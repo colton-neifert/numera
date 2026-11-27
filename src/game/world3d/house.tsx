@@ -27,8 +27,18 @@ import { StaticMerge } from "./staticMerge";
 import { roofGeo, roofMaterial, roofDims } from "./roofGeo";
 import { worldTex } from "./tex";
 import { OakCounterWares, WareRack } from "./shopWares";
+import { SITES } from "./greatSites";
+import { MARKET, PLAZA_R } from "./marketShape";
+import {
+	farSiteHouses,
+	marketTownHouses,
+	atFrontDoor,
+	doorPos as doorPosOf,
+	doorOutSpot as doorOutSpotOf,
+	doorInWalk as doorInWalkOf,
+} from "./townHouseList";
 
-export const HOUSES = [
+const OAKSTEAD_HOUSES = [
 	{
 		id: "home",
 		world: "meadow",
@@ -250,6 +260,42 @@ export const HOUSES = [
 		d: 42
 	}
 ];
+export const HOUSES: {
+	id: string;
+	world?: string;
+	x: number;
+	z: number;
+	name: string;
+	kind: string;
+	w?: number;
+	d?: number;
+	h?: number;
+	yaw?: number;
+	always?: boolean;
+	kit?: string;
+	locked?: boolean;
+	lockSay?: string;
+	plaster?: string;
+	site?: string;
+}[] = [...OAKSTEAD_HOUSES, ...farSiteHouses(SITES), ...marketTownHouses(MARKET, PLAZA_R)];
+
+export function doorOutSpot(h) {
+	const { d } = houseSize(h);
+	return doorOutSpotOf({
+		...h,
+		d,
+		doorHz: h.kind === "shrine" ? SHRINE_BODY.hz : undefined,
+		outPad: h.kind === "shrine" ? 2.5 : 1.4,
+	});
+}
+export function doorInWalk(h) {
+	const { d } = houseSize(h);
+	return doorInWalkOf({
+		...h,
+		d,
+		doorHz: h.kind === "shrine" ? SHRINE_BODY.hz : undefined,
+	});
+}
 
 /** Run 177 OAKSTEAD_SMALL (Payton): Oakstead is a few houses around the well/square, a shop, and a small farm/pen — not a big town. */
 export const OAKSTEAD_ACTIVE = new Set([
@@ -267,7 +313,8 @@ export const OAKSTEAD_ACTIVE = new Set([
 	"sum-shrine",
 ]);
 
-export function houseLive(h: { id: string; world?: string }) {
+export function houseLive(h: { id: string; world?: string; always?: boolean }) {
+	if (h.always) return true;
 	if (h.world && h.world !== "meadow") return true;
 	return OAKSTEAD_ACTIVE.has(h.id);
 }
@@ -635,6 +682,7 @@ export function collideHouses(nx, nz, worldId, forNpc = false) {
 		if (h.world !== worldId) continue;
 		if (!houseLive(h)) continue;
 		if (h.kind === "keep") continue;
+		if (h.kit === "town" && h.yaw) continue;
 		const gy = heightAt(h.x, h.z);
 		if (!forNpc && live.y > gy + roofLift(h) + 0.35) continue;
 		if (h.id === "yours" && live.y < gy + TREE_HOUSE_H - 1.15) {
@@ -723,6 +771,7 @@ export function camNudge(x, z, y, worldId) {
 		if (h.world !== worldId) continue;
 		if (!houseLive(h)) continue;
 		if (h.id === "yours" || h.kind === "keep" || h.kind === "mill") continue;
+		if (h.kit === "town" && h.yaw) continue;
 		const gy = heightAt(h.x, h.z);
 		const roof = gy + roofLift(h) + 0.85;
 		if (y > roof) continue;
@@ -996,7 +1045,7 @@ export function Houses({ worldId }) {
 	});
 	if (inside) return null;
 	const cheap = live.quality !== "high";
-	let huts = HOUSES.filter((h) => h.world === worldId && houseLive(h) && h.kind !== "mill" && h.kind !== "keep" && h.kind !== "shrine" && h.id !== "yours");
+	let huts = HOUSES.filter((h) => h.world === worldId && houseLive(h) && h.kind !== "mill" && h.kind !== "keep" && h.kind !== "shrine" && h.id !== "yours" && h.kit !== "town");
 	if (cheap) {
 		huts = huts
 			.filter((h) => Math.hypot(h.x - at.x, h.z - at.z) < 58)
@@ -1647,6 +1696,20 @@ function Hut({ id, x, z, warm, chimney, brick, logs, w = HOUSE_W, d = HOUSE_D })
 			}),
 			_jsx(CottageTrim, { w: W, d: D }),
 			_jsx(RoleDress, { id, w: W, d: D }),
+			// Run 325 HOUSE_LOOK: side-wall timber, window mullions, and a hanging porch lantern.
+			[-1, 1].map((sx) => _jsxs("group", { key: `sideTimber${sx}`, children: [
+				_jsxs("mesh", { position: [sx * (W * .5 + .03), 1.7, 0], children: [_jsx("boxGeometry", { args: [.1, .14, D - .3] }), _jsx("meshStandardMaterial", { color: "#5a3d24" })] }),
+				_jsxs("mesh", { position: [sx * (W * .5 + .03), 2.35, 0], children: [_jsx("boxGeometry", { args: [.1, .12, D - .3] }), _jsx("meshStandardMaterial", { color: "#5a3d24" })] }),
+			] })),
+			[-W * .28, W * .28].map((wx) => _jsxs("group", { key: `mull${wx}`, children: [
+				_jsxs("mesh", { position: [wx, 1.85, D * .5 + .07], children: [_jsx("boxGeometry", { args: [.04, .62, .03] }), _jsx("meshStandardMaterial", { color: "#3a2818" })] }),
+				_jsxs("mesh", { position: [wx, 1.85, D * .5 + .07], children: [_jsx("boxGeometry", { args: [.62, .04, .03] }), _jsx("meshStandardMaterial", { color: "#3a2818" })] }),
+			] })),
+			_jsxs("group", { position: [.95, 2.22, D * .5 + .22], children: [
+				_jsxs("mesh", { position: [-.16, .08, 0], rotation: [0, 0, .5], children: [_jsx("boxGeometry", { args: [.36, .05, .05] }), _jsx("meshStandardMaterial", { color: "#2a2018" })] }),
+				_jsxs("mesh", { position: [0, -.12, 0], children: [_jsx("sphereGeometry", { args: [.09, 8, 6] }), _jsx("meshStandardMaterial", { color: "#f4d090", emissive: "#ffb060", emissiveIntensity: .55 })] }),
+				_jsxs("mesh", { position: [0, .02, 0], children: [_jsx("cylinderGeometry", { args: [.06, .07, .05, 8] }), _jsx("meshStandardMaterial", { color: "#2a2018" })] }),
+			] }),
 			_jsx("group", { userData: { live: true }, children: _jsx(MagicYard, { w: W, d: D, seed: id.length * 3 }) }),
 			_jsxs("mesh", {
 				position: [-.72, 1.15, D * .5 + .08],
@@ -2095,7 +2158,11 @@ export function tryHouse(nx, nz, worldId) {
 			live.nearHouse = null;
 			return null;
 		}
-		live.nearExit = mill ? nz > hut.z + 1.6 && Math.hypot(nx - hut.x, nz - doorZ) < 1.55 : Math.abs(nx - hut.x) < 1.35 && Math.abs(nz - doorZ) < 1.55 && nz > hut.z;
+		live.nearExit = mill ? nz > hut.z + 1.6 && Math.hypot(nx - hut.x, nz - doorZ) < 1.55 : (() => {
+			const { d } = houseSize(hut);
+			const p = doorPosOf({ x: hut.x, z: hut.z, d, yaw: hut.yaw }, -0.25);
+			return Math.hypot(nx - p.x, nz - p.z) < 1.55;
+		})();
 		live.nearHouse = null;
 		return null;
 	}
@@ -2120,7 +2187,7 @@ export function tryHouse(nx, nz, worldId) {
 		if (h.kind === "shrine") return nz > doorFaceZ(h) - .1 && Math.hypot(nx - h.x, nz - (doorFaceZ(h) + .9)) < 1.8;
 		const { d } = houseSize(h);
 		// Only from the door's own side: no Enter prompt through the back or side wall of the house.
-		return nz > h.z + d * .5 - .05 && Math.hypot(nx - h.x, nz - (h.z + d * .5 + .2)) < 1.55;
+		return atFrontDoor({ x: h.x, z: h.z, d, yaw: h.yaw }, nx, nz);
 	}), nx, nz)?.id ?? null;
 	live.nearExit = false;
 	return null;
@@ -2129,8 +2196,12 @@ function nearestDoor(list: typeof HOUSES, nx: number, nz: number) {
 	let best: (typeof HOUSES)[number] | undefined;
 	let bd = Infinity;
 	for (const h of list) {
-		const dz = h.kind === "mill" ? 3.45 : h.kind === "shrine" ? SHRINE_BODY.hz + .9 : houseSize(h).d * .5 + .2;
-		const dd = Math.hypot(nx - h.x, nz - (h.z + dz));
+		const p = h.kind === "mill"
+			? { x: h.x, z: h.z + 3.45 }
+			: h.kind === "shrine"
+				? { x: h.x, z: h.z + SHRINE_BODY.hz + .9 }
+				: doorPosOf({ x: h.x, z: h.z, d: houseSize(h).d, yaw: h.yaw }, 0.2);
+		const dd = Math.hypot(nx - p.x, nz - p.z);
 		if (dd < bd) { bd = dd; best = h; }
 	}
 	return best;

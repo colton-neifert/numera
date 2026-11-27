@@ -123,7 +123,8 @@ import {
   HOUSES,
   houseLive,
   houseSize,
-  doorFaceZ,
+  doorOutSpot,
+  doorInWalk,
   interiorHalf,
   tryHouse,
   collideHouses,
@@ -2868,13 +2869,12 @@ function Player({
       }
       const hut = HOUSES.find((h) => h.id === live.doorUse!.id);
       if (hut) {
-        const doorZ = doorFaceZ(hut);
-        // Run 158 b31: the shrine has steps out front; arrive past them, on the ground.
-        const outZ = doorZ + (hut.kind === "shrine" ? 2.5 : 1.4);
+        const inward = doorInWalk(hut);
+        const out = doorOutSpot(hut);
         if (live.doorUse.dir === "in") {
           const u = Math.min(1, live.doorUse.t);
-          live.x += (hut.x - live.x) * dt * 3.2;
-          live.z += (hut.z - 0.4 - live.z) * dt * 3.2;
+          live.x += (inward.x - live.x) * dt * 3.2;
+          live.z += (inward.z - live.z) * dt * 3.2;
           if (u > 0.28) live.doorUse.opened = true;
           if (live.doorUse.t > 1.05) {
             live.house = live.doorUse.id;
@@ -2909,8 +2909,8 @@ function Player({
             live.doorUse = null;
           }
         } else {
-          live.x += (hut.x - live.x) * dt * 3.2;
-          live.z += (outZ - 0.05 - live.z) * dt * 3.2;
+          live.x += (out.x - live.x) * dt * 3.2;
+          live.z += (out.z - live.z) * dt * 3.2;
           if (live.doorUse.t > 1.05) {
             if (hut.id === "inn") {
               live.innFloor = 0;
@@ -2918,11 +2918,11 @@ function Player({
             }
             live.house = null;
             live.houseY = 0;
-            live.x = hut.x;
-            live.z = outZ;
+            live.x = out.x;
+            live.z = out.z;
             // Run 158 b31 (Payton: leaving the shrine put him into the ground): stand on the ground, facing out.
             live.y = heightAt(live.x, live.z);
-            live.yaw = Math.PI;
+            live.yaw = out.yaw;
             vy.current = 0;
             live.grounded = true;
             live.doorUse = null;

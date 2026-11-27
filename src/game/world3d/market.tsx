@@ -17,6 +17,8 @@ import { StaticMerge } from "./staticMerge";
 import { MARKET, MARKET_FLOOR, PLAZA_R, FOUNTAIN_R } from "./marketShape";
 import { MarketStalls, collideStalls } from "./castleYard";
 import { sfx } from "../audio";
+import { worldTex } from "./tex";
+import { inMarketDoorAlcove, marketHousePlacements } from "./townHouseList";
 
 const F = MARKET_FLOOR;
 const SOUTH_LANE = { hw: 3.0, end: -28 };
@@ -56,6 +58,7 @@ export const MARKET_CAM = { x: MARKET.x, y: F + 4.6, z: MARKET.z - 0.4 };
 export const marketArrive = { t: 9 };
 
 export function collideMarket(nx: number, nz: number): { x: number; z: number } | null {
+  if (live.house || live.doorUse) return null;
   let x = lx(nx);
   let z = lz(nz);
   let hit = false;
@@ -71,8 +74,21 @@ export function collideMarket(nx: number, nz: number): { x: number; z: number } 
   const inNorth = Math.abs(x) < NORTH_LANE.hw && z > 0;
   const rr = Math.hypot(x, z);
   if (rr > PLAZA_R && !inSouth && !inNorth) {
-    // lanes: hold to the lane walls once past the ring
-    if (z < -PLAZA_R + 3 && Math.abs(x) < SOUTH_LANE.hw + 1.2 && rr > PLAZA_R) {
+    // Run 325 HOUSE_WALKIN: a short alcove at each door so you can walk up and go in.
+    if (inMarketDoorAlcove(x, z, PLAZA_R)) {
+      for (const h of marketHousePlacements(MARKET, PLAZA_R)) {
+        const fx = Math.sin(h.yaw), fz = Math.cos(h.yaw);
+        const rx = x - h.lx, rz = z - h.lz;
+        const along = rx * fx + rz * fz;
+        const side = -rx * fz + rz * fx;
+        const face = h.d * 0.5 + 0.1;
+        if (Math.abs(side) < h.w * 0.5 + 0.25 && along < face && along > -h.d * 0.2) {
+          x = h.lx + face * fx + side * -fz;
+          z = h.lz + face * fz + side * fx;
+          hit = true;
+        }
+      }
+    } else if (z < -PLAZA_R + 3 && Math.abs(x) < SOUTH_LANE.hw + 1.2 && rr > PLAZA_R) {
       x = Math.sign(x || 1) * SOUTH_LANE.hw;
     } else if (z > PLAZA_R - 3 && Math.abs(x) < NORTH_LANE.hw + 1.2 && rr > PLAZA_R) {
       x = Math.sign(x || 1) * NORTH_LANE.hw;
@@ -138,10 +154,11 @@ function stepMarket() {
 
 // ---------------------------------------------------------------- art
 
-const PLASTERS = ["#e6d8bc", "#e8d2b0", "#dcd4c4", "#ead9b8", "#e2cfae", "#d8cbb4"];
+const PLASTERS = ["#e4d5b8", "#e6d0ac", "#d8d0c0", "#e8d6b0", "#dcc8a8", "#d4c6b0"];
 const ROOFS = ["#9a4a32", "#7a4a36", "#8a5a3a", "#a8583a", "#6a5446"];
 const SHUTTERS = ["#4f6a46", "#3a5a88", "#8a3a30", "#5a4a70", "#3f6a68"];
 const BEAM = "#5a3c24";
+const BEAM_DARK = "#3e2a18";
 
 function prismGeo(w: number, h: number, len: number) {
   const s = new THREE.Shape();
@@ -155,7 +172,7 @@ function prismGeo(w: number, h: number, len: number) {
   return g;
 }
 const ROOF_CACHE = new Map<string, THREE.BufferGeometry>();
-function roofGeo(w: number, h: number, len: number) {
+function roofPrism(w: number, h: number, len: number) {
   const k = `${w}:${h}:${len}`;
   let g = ROOF_CACHE.get(k);
   if (!g) {
@@ -165,49 +182,194 @@ function roofGeo(w: number, h: number, len: number) {
   return g;
 }
 
+function CottageYard({ w, d, i }: { w: number; d: number; i: number }) {
+  const fz = d / 2;
+  const bush = (x: number, z: number, s: number, k: string) => (
+    <group key={k} position={[x, 0, z]}>
+      <mesh position={[0, 0.22 * s, 0]} castShadow>
+        <sphereGeometry args={[0.28 * s, 7, 5]} />
+        {lamb(i % 2 ? "#4a7a38" : "#3d6a32", { kind: "leaf" })}
+      </mesh>
+      <mesh position={[0.12 * s, 0.38 * s, 0.05]} castShadow>
+        <sphereGeometry args={[0.2 * s, 6, 5]} />
+        {lamb("#5a8a3c", { kind: "leaf" })}
+      </mesh>
+    </group>
+  );
+  return (
+    <StaticMerge>
+      {/* barrels */}
+      {[-w * 0.42, w * 0.46].map((x, k) => (
+        <mesh key={`ba${k}`} position={[x, 0.32, fz + 0.85]} castShadow>
+          <cylinderGeometry args={[0.22, 0.24, 0.62, 8]} />
+          {lamb(k ? "#6a4a28" : "#5a3e22", { kind: "wood" })}
+        </mesh>
+      ))}
+      {/* bench */}
+      <group position={[w * 0.18, 0, fz + 1.15]}>
+        <mesh position={[0, 0.28, 0]} castShadow>
+          <boxGeometry args={[1.15, 0.07, 0.34]} />
+          {lamb("#6a4a2c", { kind: "wood" })}
+        </mesh>
+        {[-0.48, 0.48].map((x) => (
+          <mesh key={x} position={[x, 0.14, 0]} castShadow>
+            <boxGeometry args={[0.07, 0.28, 0.3]} />
+            {lamb("#4a3220", { kind: "wood" })}
+          </mesh>
+        ))}
+      </group>
+      {bush(-w * 0.52, fz + 1.15, 1.05, "bl")}
+      {bush(w * 0.58, fz + 1.05, 0.9, "br")}
+      {/* crate */}
+      <mesh position={[-w * 0.22, 0.2, fz + 1.05]} rotation={[0, 0.3, 0]} castShadow>
+        <boxGeometry args={[0.38, 0.38, 0.38]} />
+        {lamb("#7a5a32", { kind: "wood" })}
+      </mesh>
+    </StaticMerge>
+  );
+}
+
+function TownHouseGlow({
+  w,
+  d,
+  h,
+  i,
+}: {
+  w: number;
+  d: number;
+  h: number;
+  i: number;
+}) {
+  const winA = useRef<THREE.MeshStandardMaterial>(null);
+  const winB = useRef<THREE.MeshStandardMaterial>(null);
+  const winU = useRef<THREE.MeshStandardMaterial>(null);
+  const lamp = useRef<THREE.PointLight>(null);
+  const two = h > 5.5;
+  const g1 = two ? 3.1 : h;
+  const jet = two ? 0.42 : 0;
+  const fz = d / 2;
+  useFrame(() => {
+    const lit = live.night;
+    const glow = lit ? "#f4c878" : "#f0d090";
+    const emit = lit ? 1.15 : 0.12;
+    for (const m of [winA.current, winB.current, winU.current]) {
+      if (!m) continue;
+      m.color.set(glow);
+      m.emissive.set("#f0b040");
+      m.emissiveIntensity = emit;
+    }
+    if (lamp.current) lamp.current.intensity = lit ? 3.8 : 0.15;
+  });
+  const pane = (x: number, y: number, z: number, ref: typeof winA, k: string) => (
+    <mesh key={k} position={[x, y, z + 0.03]} userData={{ live: true }}>
+      <planeGeometry args={[0.7, 0.82]} />
+      <meshStandardMaterial ref={ref} color="#f0d090" emissive="#f0b040" emissiveIntensity={0.12} />
+    </mesh>
+  );
+  return (
+    <group>
+      {pane(-w / 2 + 1.3, 2.0, fz, winA, "ga")}
+      {pane(w / 2 - 1.3, 2.0, fz, winB, "gb")}
+      {two ? pane(0, g1 + 1.25, fz + jet, winU, "u") : null}
+      {live.quality === "high" ? (
+        <pointLight ref={lamp} position={[0.7, 2.15, fz + 0.35]} color="#ffb060" intensity={0.15} distance={7} />
+      ) : null}
+    </group>
+  );
+}
+
 /**
  * A timber-framed town house; door and windows on its +z face (turned to face the square).
- * Look pass 6: no longer one plaster box. Rubble-stone plinth, studs and braces across the front, a jettied upper
- * storey on carved brackets (two-storey houses), real windows (frame, cross mullion, sill, lintel, shutters, warm
- * glass), deep eaves with rafter ends, and a stone chimney with a corbelled cap and a clay pot.
+ * Run 325 HOUSE_LOOK: textured plaster (not flat pastel sheets), deeper beveled timber, a shingled prism
+ * roof with eaves, rafters, barge boards and a dormer on two-storey houses, recessed multi-pane windows
+ * with shutters and flower boxes, a carved door with a handle and stone step, a hanging lantern, and
+ * optional yard props. Window glass and the lantern stay live so they glow at night.
  */
-export function TownHouse({ w, d, h, i, plaster: plasterIn }: { w: number; d: number; h: number; i: number; plaster?: string }) {
+export function TownHouse({
+  w,
+  d,
+  h,
+  i,
+  plaster: plasterIn,
+  yard = false,
+}: {
+  w: number;
+  d: number;
+  h: number;
+  i: number;
+  plaster?: string;
+  yard?: boolean;
+}) {
   const plaster = plasterIn ?? PLASTERS[i % PLASTERS.length]!;
   const roof = ROOFS[i % ROOFS.length]!;
   const shut = SHUTTERS[i % SHUTTERS.length]!;
   const two = h > 5.5;
-  const g1 = two ? 3.1 : h; // top of the ground storey
-  const jet = two ? 0.42 : 0; // upper storey pushed out over the street
-  const fz = d / 2; // ground-floor front face
+  const g1 = two ? 3.1 : h;
+  const jet = two ? 0.42 : 0;
+  const fz = d / 2;
   const stone = rockSolidMaterial("#8a8070", 0.2, 0.9);
-  const win = (x: number, y: number, z: number, k: string) => (
+  const plasterMap = worldTex("/game/world/plaster.jpg", 2.4, 1.9);
+  const roofMap = worldTex("/game/world/roof.jpg", 2.6, 2.1);
+  const win = (x: number, y: number, z: number, k: string, box = true) => (
     <group key={k} position={[x, y, z + 0.02]}>
-      <mesh>
-        <planeGeometry args={[0.78, 0.9]} />
-        {lamb("#2a2016", { emissive: "#ffb860", emit: 0.16 })}
+      {/* recessed opening */}
+      <mesh position={[0, 0, -0.04]}>
+        <boxGeometry args={[0.86, 0.98, 0.12]} />
+        {lamb("#2a2018")}
       </mesh>
-      {/* frame: head, sill, jambs; then the cross mullion */}
-      <mesh position={[0, 0.5, 0.05]}><boxGeometry args={[1.02, 0.12, 0.12]} />{lamb(BEAM, { kind: "wood" })}</mesh>
-      <mesh position={[0, -0.5, 0.08]}><boxGeometry args={[1.1, 0.09, 0.2]} />{lamb("#9a8a74", { kind: "stone" })}</mesh>
+      {/* glass is live (TownHouseGlow); a dark well sits behind it */}
+      <mesh>
+        <planeGeometry args={[0.74, 0.86]} />
+        {lamb("#2a2016", { emissive: "#ffb860", emit: 0.08 })}
+      </mesh>
+      <mesh position={[0, 0.5, 0.06]}>
+        <boxGeometry args={[1.04, 0.13, 0.14]} />
+        {lamb(BEAM, { kind: "wood" })}
+      </mesh>
+      <mesh position={[0, -0.5, 0.09]}>
+        <boxGeometry args={[1.12, 0.1, 0.22]} />
+        {lamb("#9a8a74", { kind: "stone" })}
+      </mesh>
       {[-1, 1].map((sd) => (
-        <mesh key={`j${sd}`} position={[sd * 0.44, 0, 0.04]}><boxGeometry args={[0.09, 0.92, 0.09]} />{lamb(BEAM, { kind: "wood" })}</mesh>
+        <mesh key={`j${sd}`} position={[sd * 0.45, 0, 0.05]}>
+          <boxGeometry args={[0.1, 0.96, 0.12]} />
+          {lamb(BEAM, { kind: "wood" })}
+        </mesh>
       ))}
-      <mesh position={[0, 0.05, 0.03]}><boxGeometry args={[0.045, 0.82, 0.04]} />{lamb("#3a2818", { kind: "wood" })}</mesh>
-      <mesh position={[0, 0.05, 0.03]}><boxGeometry args={[0.76, 0.045, 0.04]} />{lamb("#3a2818", { kind: "wood" })}</mesh>
+      <mesh position={[0, 0.04, 0.05]}>
+        <boxGeometry args={[0.05, 0.84, 0.05]} />
+        {lamb(BEAM_DARK, { kind: "wood" })}
+      </mesh>
+      <mesh position={[0, 0.04, 0.05]}>
+        <boxGeometry args={[0.78, 0.05, 0.05]} />
+        {lamb(BEAM_DARK, { kind: "wood" })}
+      </mesh>
       {[-1, 1].map((sd) => (
-        <group key={`s${sd}`} position={[sd * 0.68, 0, 0.06]} rotation={[0, sd * 0.35, 0]}>
-          <mesh><boxGeometry args={[0.36, 0.94, 0.04]} />{lamb(shut, { kind: "wood" })}</mesh>
-          <mesh position={[0, 0.2, 0.025]}><boxGeometry args={[0.3, 0.04, 0.02]} />{lamb("#2a2018", { kind: "metal" })}</mesh>
-          <mesh position={[0, -0.2, 0.025]}><boxGeometry args={[0.3, 0.04, 0.02]} />{lamb("#2a2018", { kind: "metal" })}</mesh>
+        <group key={`s${sd}`} position={[sd * 0.7, 0, 0.07]} rotation={[0, sd * 0.38, 0]}>
+          <mesh>
+            <boxGeometry args={[0.36, 0.96, 0.05]} />
+            {lamb(shut, { kind: "wood" })}
+          </mesh>
+          <mesh position={[0, 0.2, 0.03]}>
+            <boxGeometry args={[0.3, 0.04, 0.02]} />
+            {lamb("#2a2018", { kind: "metal" })}
+          </mesh>
+          <mesh position={[0, -0.2, 0.03]}>
+            <boxGeometry args={[0.3, 0.04, 0.02]} />
+            {lamb("#2a2018", { kind: "metal" })}
+          </mesh>
         </group>
       ))}
-      {i % 3 === 0 ? (
-        <group position={[0, -0.62, 0.2]}>
-          <mesh><boxGeometry args={[0.9, 0.18, 0.22]} />{lamb("#6a4a2c", { kind: "wood" })}</mesh>
+      {box ? (
+        <group position={[0, -0.64, 0.22]}>
+          <mesh>
+            <boxGeometry args={[0.92, 0.2, 0.24]} />
+            {lamb("#6a4a2c", { kind: "wood" })}
+          </mesh>
           {[-0.3, -0.1, 0.1, 0.3].map((fx, k) => (
-            <mesh key={k} position={[fx, 0.14, 0]} rotation={[0, k * 1.3, 0]}>
-              <coneGeometry args={[0.09, 0.16, 5]} />
-              {lamb(k % 2 ? "#d8506a" : "#e8c048")}
+            <mesh key={k} position={[fx, 0.16, 0]} rotation={[0, k * 1.3, 0]}>
+              <coneGeometry args={[0.09, 0.18, 5]} />
+              {lamb(k % 2 ? "#c45c68" : "#e0c048", { kind: "leaf" })}
             </mesh>
           ))}
         </group>
@@ -217,30 +379,35 @@ export function TownHouse({ w, d, h, i, plaster: plasterIn }: { w: number; d: nu
   const sideX = w / 2 - 1.3;
   const studs = (y0: number, y1: number, z: number, wid: number, k: string) =>
     [-0.5, -0.25, 0.25, 0.5].map((t) => (
-      <mesh key={`${k}${t}`} position={[t * (wid - 0.3), (y0 + y1) / 2, z + 0.03]}>
-        <boxGeometry args={[0.14, y1 - y0, 0.07]} />
+      <mesh key={`${k}${t}`} position={[t * (wid - 0.3), (y0 + y1) / 2, z + 0.05]}>
+        <boxGeometry args={[0.16, y1 - y0, 0.1]} />
         {lamb(BEAM, { kind: "wood" })}
       </mesh>
     ));
+  const roofH = 2.7;
+  const roofLen = w + 1.2;
+  const roofSpan = d + jet + 1.6;
   return (
+    <>
     <StaticMerge>
-      {/* rubble plinth */}
+      {/* rubble-stone foundation with a slightly irregular cap */}
       <mesh position={[0, 0.45, 0]} castShadow receiveShadow material={stone}>
-        <boxGeometry args={[w + 0.24, 0.9, d + 0.24]} />
+        <boxGeometry args={[w + 0.28, 0.9, d + 0.28]} />
       </mesh>
-      {/* ground storey */}
+      <mesh position={[0, 0.92, 0]} material={stone}>
+        <boxGeometry args={[w + 0.34, 0.1, d + 0.34]} />
+      </mesh>
+      {/* ground storey — textured plaster, not a flat colour sheet */}
       <mesh position={[0, 0.9 + (g1 - 0.9) / 2, 0]} castShadow receiveShadow>
         <boxGeometry args={[w, g1 - 0.9, d]} />
-        {lamb(plaster, { kind: "plaster" })}
+        {lamb(plaster, { kind: "plaster", map: plasterMap })}
       </mesh>
       {two ? (
         <>
-          {/* jettied upper storey */}
           <mesh position={[0, g1 + (h - g1) / 2, jet / 2]} castShadow receiveShadow>
             <boxGeometry args={[w + 0.2, h - g1, d + jet]} />
-            {lamb(plaster, { kind: "plaster" })}
+            {lamb(plaster, { kind: "plaster", map: plasterMap })}
           </mesh>
-          {/* floor joist ends and carved brackets under the jetty */}
           {Array.from({ length: Math.round(w / 0.7) }, (_, k) => (
             <mesh key={`jo${k}`} position={[-w / 2 + 0.35 + k * 0.7, g1 - 0.08, fz + jet - 0.05]}>
               <boxGeometry args={[0.14, 0.16, 0.22]} />
@@ -249,79 +416,184 @@ export function TownHouse({ w, d, h, i, plaster: plasterIn }: { w: number; d: nu
           ))}
           {[-1, 0, 1].map((sx) => (
             <mesh key={`br${sx}`} position={[sx * (w / 2 - 0.3), g1 - 0.42, fz + 0.18]} rotation={[0.75, 0, 0]}>
-              <boxGeometry args={[0.14, 0.62, 0.12]} />
+              <boxGeometry args={[0.16, 0.64, 0.14]} />
               {lamb(BEAM, { kind: "wood" })}
             </mesh>
           ))}
-          <mesh position={[0, g1 + 0.06, fz + jet + 0.02]}><boxGeometry args={[w + 0.3, 0.18, 0.1]} />{lamb(BEAM, { kind: "wood" })}</mesh>
+          <mesh position={[0, g1 + 0.06, fz + jet + 0.04]}>
+            <boxGeometry args={[w + 0.34, 0.2, 0.14]} />
+            {lamb(BEAM, { kind: "wood" })}
+          </mesh>
           {studs(g1 + 0.15, h - 0.1, fz + jet, w + 0.2, "us")}
           {[-1, 1].map((sx) => (
-            <mesh key={`ub${sx}`} position={[sx * (w / 2 - 0.75), g1 + (h - g1) * 0.5, fz + jet + 0.04]} rotation={[0, 0, sx * 0.62]}>
-              <boxGeometry args={[0.12, (h - g1) * 1.05, 0.06]} />
+            <mesh key={`ub${sx}`} position={[sx * (w / 2 - 0.75), g1 + (h - g1) * 0.5, fz + jet + 0.05]} rotation={[0, 0, sx * 0.62]}>
+              <boxGeometry args={[0.14, (h - g1) * 1.05, 0.08]} />
               {lamb(BEAM, { kind: "wood" })}
             </mesh>
           ))}
-          {win(-sideX * 0.45, g1 + 1.25, fz + jet, "ua")}
-          {win(sideX * 0.45, g1 + 1.25, fz + jet, "ub")}
+          {win(-sideX * 0.45, g1 + 1.25, fz + jet, "ua", false)}
+          {win(sideX * 0.45, g1 + 1.25, fz + jet, "ub", i % 2 === 0)}
         </>
       ) : null}
-      {/* corner posts and rails */}
+      {/* corner posts (bevelled by sticking out of the plaster) and rails on every face */}
       {[-1, 1].flatMap((sx) =>
         [-1, 1].map((sz) => (
           <mesh key={`p${sx}${sz}`} position={[sx * (w / 2 - 0.02), 0.9 + (g1 - 0.9) / 2, sz * (d / 2 - 0.02)]}>
-            <boxGeometry args={[0.22, g1 - 0.9, 0.22]} />
+            <boxGeometry args={[0.26, g1 - 0.9, 0.26]} />
             {lamb(BEAM, { kind: "wood" })}
           </mesh>
         )),
       )}
-      <mesh position={[0, 0.96, 0]}><boxGeometry args={[w + 0.06, 0.18, d + 0.06]} />{lamb(BEAM, { kind: "wood" })}</mesh>
+      <mesh position={[0, 0.96, 0]}>
+        <boxGeometry args={[w + 0.08, 0.2, d + 0.08]} />
+        {lamb(BEAM, { kind: "wood" })}
+      </mesh>
+      <mesh position={[0, g1 - 0.08, 0]}>
+        <boxGeometry args={[w + 0.08, 0.16, d + 0.08]} />
+        {lamb(BEAM, { kind: "wood" })}
+      </mesh>
       {studs(1.05, g1 - 0.05, fz, w, "gs").filter((_, k) => k === 0 || k === 3)}
       {[-1, 1].map((sx) => (
-        <mesh key={`b${sx}`} position={[sx * (w / 2 - 0.9), 1.05 + (g1 - 1.05) * 0.5, fz + 0.03]} rotation={[0, 0, sx * 0.55]}>
-          <boxGeometry args={[0.12, (g1 - 1.05) * 1.1, 0.06]} />
+        <mesh key={`b${sx}`} position={[sx * (w / 2 - 0.9), 1.05 + (g1 - 1.05) * 0.5, fz + 0.05]} rotation={[0, 0, sx * 0.55]}>
+          <boxGeometry args={[0.14, (g1 - 1.05) * 1.1, 0.08]} />
           {lamb(BEAM, { kind: "wood" })}
         </mesh>
       ))}
+      {/* mid rail and a cross brace on each side wall so the box is not a bare plaster slab */}
+      {[-1, 1].map((sx) => (
+        <group key={`sw${sx}`}>
+          <mesh position={[sx * (w / 2 + 0.03), 1.9, 0]}>
+            <boxGeometry args={[0.1, 0.12, d - 0.3]} />
+            {lamb(BEAM, { kind: "wood" })}
+          </mesh>
+          <mesh position={[sx * (w / 2 + 0.03), 2.0, 0]} rotation={[sx * 0.45, 0, 0]}>
+            <boxGeometry args={[0.08, 0.1, d * 0.7]} />
+            {lamb(BEAM, { kind: "wood" })}
+          </mesh>
+        </group>
+      ))}
       {win(-sideX, 2.0, fz, "a")}
       {win(sideX, 2.0, fz, "b")}
-      {/* door: planked, with a lintel, jambs, iron straps and a stone step */}
+      {/* door: planked, lintel, jambs, iron straps, ring handle, stone doorstep */}
       {[-0.4, -0.13, 0.13, 0.4].map((x, k) => (
-        <mesh key={`dp${k}`} position={[x, 1.15, fz + 0.03]}>
-          <boxGeometry args={[0.26, 2.1 - (k % 2) * 0.02, 0.08]} />
+        <mesh key={`dp${k}`} position={[x, 1.15, fz + 0.04]}>
+          <boxGeometry args={[0.26, 2.1 - (k % 2) * 0.02, 0.09]} />
           {lamb(k % 2 ? "#46301c" : "#3e2a18", { kind: "wood" })}
         </mesh>
       ))}
       {[0.6, 1.7].map((y) => (
-        <mesh key={`ds${y}`} position={[0, y, fz + 0.08]}><boxGeometry args={[1.0, 0.06, 0.02]} />{lamb("#2a2018", { kind: "metal" })}</mesh>
+        <mesh key={`ds${y}`} position={[0, y, fz + 0.1]}>
+          <boxGeometry args={[1.0, 0.06, 0.02]} />
+          {lamb("#2a2018", { kind: "metal" })}
+        </mesh>
       ))}
-      <mesh position={[0, 2.35, fz + 0.08]}><boxGeometry args={[1.6, 0.22, 0.22]} />{lamb(BEAM, { kind: "wood" })}</mesh>
-      {[-0.64, 0.64].map((x) => (
-        <mesh key={`j${x}`} position={[x, 1.2, fz + 0.07]}><boxGeometry args={[0.16, 2.3, 0.18]} />{lamb(BEAM, { kind: "wood" })}</mesh>
-      ))}
-      <mesh position={[0, 0.07, fz + 0.45]} material={stone}><boxGeometry args={[1.5, 0.14, 0.6]} /></mesh>
-      {/* roof: deeper eaves (more over the street), barge boards, rafter ends */}
-      <mesh geometry={roofGeo(d + jet + 1.5, 2.7, w + 1.1)} position={[0, h, jet / 2]} rotation={[0, Math.PI / 2, 0]} castShadow>
-        {lamb(roof, { kind: "shingle" })}
+      <mesh position={[0.38, 1.12, fz + 0.14]}>
+        <torusGeometry args={[0.07, 0.018, 6, 10]} />
+        {lamb("#c9a227", { kind: "metal" })}
       </mesh>
-      <mesh position={[0, h - 0.02, jet / 2]}><boxGeometry args={[w + 0.5, 0.14, d + jet + 0.8]} />{lamb("#4a3020", { kind: "wood" })}</mesh>
-      {Array.from({ length: Math.round(w / 0.6) }, (_, k) => (
-        <mesh key={`ra${k}`} position={[-w / 2 + 0.3 + k * 0.6, h - 0.1, fz + jet + 0.55]}>
-          <boxGeometry args={[0.1, 0.12, 0.5]} />
+      <mesh position={[0.38, 1.2, fz + 0.12]}>
+        <boxGeometry args={[0.04, 0.08, 0.03]} />
+        {lamb("#8a7a38", { kind: "metal" })}
+      </mesh>
+      <mesh position={[0, 2.35, fz + 0.1]}>
+        <boxGeometry args={[1.7, 0.24, 0.24]} />
+        {lamb(BEAM, { kind: "wood" })}
+      </mesh>
+      {[-0.64, 0.64].map((x) => (
+        <mesh key={`j${x}`} position={[x, 1.2, fz + 0.08]}>
+          <boxGeometry args={[0.18, 2.3, 0.2]} />
+          {lamb(BEAM, { kind: "wood" })}
+        </mesh>
+      ))}
+      <mesh position={[0, 0.08, fz + 0.5]} material={stone}>
+        <boxGeometry args={[1.55, 0.16, 0.7]} />
+      </mesh>
+      <mesh position={[0, 0.2, fz + 0.32]} material={stone}>
+        <boxGeometry args={[1.35, 0.12, 0.42]} />
+      </mesh>
+      {/* hanging lantern on a bracket */}
+      <group position={[0.95, 2.15, fz + 0.22]}>
+        <mesh position={[-0.16, 0.08, 0]} rotation={[0, 0, 0.5]}>
+          <boxGeometry args={[0.36, 0.05, 0.05]} />
+          {lamb("#2a2018", { kind: "metal" })}
+        </mesh>
+        <mesh position={[0, -0.12, 0]}>
+          <sphereGeometry args={[0.09, 8, 6]} />
+          {lamb("#f4d090", { emissive: "#ffb060", emit: 0.55 })}
+        </mesh>
+        <mesh position={[0, 0.02, 0]}>
+          <cylinderGeometry args={[0.06, 0.07, 0.05, 8]} />
+          {lamb("#2a2018", { kind: "metal" })}
+        </mesh>
+      </group>
+      {/* shingled roof, deep eaves, barge boards, rafter tails, ridge cap */}
+      <mesh geometry={roofPrism(roofSpan, roofH, roofLen)} position={[0, h, jet / 2]} rotation={[0, Math.PI / 2, 0]} castShadow>
+        {lamb(roof, { kind: "shingle", map: roofMap })}
+      </mesh>
+      <mesh position={[0, h - 0.02, jet / 2]}>
+        <boxGeometry args={[w + 0.5, 0.14, d + jet + 0.9]} />
+        {lamb("#4a3020", { kind: "wood" })}
+      </mesh>
+      {/* ridge cap */}
+      <mesh position={[0, h + roofH - 0.08, jet / 2]} rotation={[0, 0, 0]}>
+        <boxGeometry args={[w + 1.15, 0.12, 0.22]} />
+        {lamb("#5a3220", { kind: "wood" })}
+      </mesh>
+      {Array.from({ length: Math.round(w / 0.55) }, (_, k) => (
+        <mesh key={`ra${k}`} position={[-w / 2 + 0.28 + k * 0.55, h - 0.08, fz + jet + 0.62]}>
+          <boxGeometry args={[0.1, 0.12, 0.55]} />
           {lamb("#4a3020", { kind: "wood" })}
         </mesh>
       ))}
+      {/* barge boards on both gable ends */}
+      {[-1, 1].map((sx) => (
+        <group key={`bg${sx}`} position={[sx * (w / 2 + 0.52), h, jet / 2]}>
+          <mesh rotation={[0, 0, 0.75]}>
+            <boxGeometry args={[0.1, 3.0, 0.12]} />
+            {lamb(BEAM_DARK, { kind: "wood" })}
+          </mesh>
+          <mesh rotation={[0, 0, -0.75]}>
+            <boxGeometry args={[0.1, 3.0, 0.12]} />
+            {lamb(BEAM_DARK, { kind: "wood" })}
+          </mesh>
+        </group>
+      ))}
+      {/* dormer on two-storey houses */}
+      {two ? (
+        <group position={[0, h + 0.15, fz + jet - 0.15]}>
+          <mesh position={[0, 0.55, 0.15]} castShadow>
+            <boxGeometry args={[1.15, 1.0, 0.7]} />
+            {lamb(plaster, { kind: "plaster", map: plasterMap })}
+          </mesh>
+          <mesh geometry={roofPrism(0.85, 0.7, 1.35)} position={[0, 1.05, 0.15]} rotation={[0, Math.PI / 2, 0]} castShadow>
+            {lamb(roof, { kind: "shingle", map: roofMap })}
+          </mesh>
+          <mesh position={[0, 0.55, 0.52]}>
+            <planeGeometry args={[0.42, 0.5]} />
+            {lamb("#2a2016", { emissive: "#ffb860", emit: 0.2 })}
+          </mesh>
+        </group>
+      ) : null}
       {/* stone chimney with a corbelled cap and a clay pot, on every house */}
       <group position={[(i % 2 ? -1 : 1) * w * 0.28, h, -d * 0.12]}>
-        <mesh position={[0, 1.4, 0]} castShadow material={stone}><boxGeometry args={[0.7, 2.8, 0.7]} /></mesh>
-        <mesh position={[0, 2.86, 0]} castShadow material={stone}><boxGeometry args={[0.86, 0.14, 0.86]} /></mesh>
+        <mesh position={[0, 1.4, 0]} castShadow material={stone}>
+          <boxGeometry args={[0.7, 2.8, 0.7]} />
+        </mesh>
+        <mesh position={[0, 2.86, 0]} castShadow material={stone}>
+          <boxGeometry args={[0.86, 0.14, 0.86]} />
+        </mesh>
         <mesh position={[0, 3.08, 0]} castShadow>
           <cylinderGeometry args={[0.13, 0.17, 0.32, 10]} />
           {lamb("#a8583a", { kind: "stone" })}
         </mesh>
       </group>
     </StaticMerge>
+    <TownHouseGlow w={w} d={d} h={h} i={i} />
+    {yard ? <CottageYard w={w} d={d} i={i} /> : null}
+    </>
   );
 }
+
 
 function Fountain() {
   const spray = useRef<THREE.Group>(null);
@@ -576,25 +848,13 @@ function TownWall() {
   );
 }
 
-const HOUSE_ANG = [20, 47, 74, 101, 128, 160, 200, 232, 259, 286, 313, 340];
 export function MarketTown() {
   const root = useRef<THREE.Group>(null);
   useFrame(() => {
     stepMarket();
     if (root.current) root.current.visible = live.realm === "market";
   });
-  const houses = useMemo(
-    () =>
-      HOUSE_ANG.map((deg, i) => {
-        const a = (deg * Math.PI) / 180;
-        const w = i % 3 === 1 ? 7.0 : 8.0;
-        const d = 6;
-        const h = i % 2 ? 6.4 : 4.8;
-        const r = PLAZA_R + 0.6 + d / 2;
-        return { x: Math.sin(a) * r, z: Math.cos(a) * r, rot: a + Math.PI, w, d, h, i };
-      }),
-    [],
-  );
+  const houses = useMemo(() => marketHousePlacements(MARKET, PLAZA_R), []);
   return (
     <group ref={root} visible={false}>
       {/* Run 158 b22 (Payton: the Market houses and the first frame after the fade read dark): the low sun leaves the
@@ -605,7 +865,7 @@ export function MarketTown() {
       <Fountain />
       <TownWall />
       {houses.map((h) => (
-        <group key={h.i} position={[MARKET.x + h.x, F, MARKET.z + h.z]} rotation={[0, h.rot, 0]}>
+        <group key={h.i} position={[h.x, F, h.z]} rotation={[0, h.yaw, 0]}>
           <TownHouse w={h.w} d={h.d} h={h.h} i={h.i} />
         </group>
       ))}

@@ -19,6 +19,8 @@ import { sfx } from "../audio";
  */
 export const ROOM_FLIP: Record<string, 1 | -1> = {
   home: 1, cabin: -1, oak0: -1, oak1: 1, oak2: -1, oak3: 1, oak4: -1, oak5: 1, oak6: -1, oak7: 1, oak8: -1, loft: 1, smith: -1, farm: 1,
+  magic0: -1, magic1: 1, magic2: -1, village0: 1, village1: -1, village2: 1, haunt0: -1, haunt1: 1, haunt2: -1,
+  mkt0: 1, mkt1: -1, mkt2: 1, mkt3: -1, mkt4: 1, mkt5: -1, mkt6: 1, mkt7: -1, mkt8: 1, mkt9: -1, mkt10: 1, mkt11: -1,
 };
 export const roomFlip = (id: string): 1 | -1 => ROOM_FLIP[id] ?? 1;
 
@@ -42,6 +44,27 @@ const ROOM_SET: Record<string, Prop[]> = {
   loft: [{ k: "canvas", x: -4.4, z: -1.5, r: 1.2 }],
   smith: [{ k: "anvil", x: 0.9, z: -4.0 }, { k: "tools", x: -4.8, z: -1.5, r: Math.PI / 2 }],
   farm: [{ k: "hay", x: 0.9, z: -4.1 }, { k: "churn", x: -4.3, z: -1.2 }],
+  magic0: [{ k: "herbs", x: -4.8, z: -1.5, r: Math.PI / 2 }, { k: "yarn", x: 0.9, z: -4.0 }],
+  magic1: [{ k: "books", x: 0.9, z: -4.6 }, { k: "cage", x: -4.3, z: -1.3 }],
+  magic2: [{ k: "pots", x: 0.9, z: -4.35 }, { k: "barrel", x: -4.4, z: -1.6 }],
+  village0: [{ k: "wheel", x: 0.9, z: -4.0 }, { k: "sacks", x: -4.3, z: -1.4 }],
+  village1: [{ k: "block", x: 0.6, z: -4.0 }, { k: "crates", x: -4.3, z: -1.5 }],
+  village2: [{ k: "pots", x: 0.9, z: -4.35 }, { k: "can", x: -4.3, z: -1.0 }],
+  haunt0: [{ k: "sheets", x: 0.9, z: -4.1 }, { k: "books", x: -4.1, z: -1.4 }],
+  haunt1: [{ k: "cage", x: 0.9, z: -4.3 }, { k: "crates", x: -4.3, z: -1.5 }],
+  haunt2: [{ k: "logs", x: -4.5, z: -1.6, r: Math.PI / 2 }, { k: "barrel", x: 0.9, z: -4.2 }],
+  mkt0: [{ k: "sacks", x: 0.9, z: -4.1 }, { k: "scale", x: -4.3, z: -1.4 }],
+  mkt1: [{ k: "yarn", x: 0.9, z: -4.0 }, { k: "crates", x: -4.3, z: -1.5 }],
+  mkt2: [{ k: "books", x: 0.9, z: -4.6 }, { k: "pots", x: -4.3, z: -1.2 }],
+  mkt3: [{ k: "barrel", x: -4.4, z: -1.6 }, { k: "sacks", x: 0.9, z: -4.1 }],
+  mkt4: [{ k: "herbs", x: -4.8, z: -1.5, r: Math.PI / 2 }, { k: "can", x: 0.9, z: -4.0 }],
+  mkt5: [{ k: "horse", x: -4.3, z: -1.3, r: 0.6 }, { k: "blocks", x: 0.7, z: -3.9 }],
+  mkt6: [{ k: "rods", x: 0.9, z: -4.55 }, { k: "barrel", x: -4.4, z: -1.6 }],
+  mkt7: [{ k: "maptable", x: -4.1, z: -1.4 }, { k: "books", x: 0.9, z: -4.6 }],
+  mkt8: [{ k: "pots", x: 0.9, z: -4.35 }, { k: "wheel", x: -4.3, z: -1.2 }],
+  mkt9: [{ k: "crates", x: -4.3, z: -1.5 }, { k: "sacks", x: 0.9, z: -4.1 }],
+  mkt10: [{ k: "armor", x: 0.9, z: -4.2 }, { k: "rack", x: -4.8, z: -1.5, r: Math.PI / 2 }],
+  mkt11: [{ k: "canvas", x: -4.4, z: -1.5, r: 1.2 }, { k: "pots", x: 0.9, z: -4.2 }],
 };
 /** Footprint half-sizes for collision (pushAabb in collideFurniture), in local pre-flip coords. */
 const PROP_HALF: Partial<Record<PropKind, [number, number]>> = {
@@ -68,6 +91,27 @@ const ROOM_FIND: Record<string, Find> = {
   loft: { x: 4.55, z: -1.5, look: "note", hint: "A sketch · F", say: "A sketch of the stone bridge over the east stream. A tiny gem is drawn right on the top of the arch." },
   smith: { x: 4.55, z: -1.5, look: "book", hint: "Flint's ledger · F", say: "Flint's ledger: \"Horseshoes for the carrot horse. Paid in carrots. Again.\"" },
   farm: { x: 4.55, z: -1.5, look: "basket", hint: "An egg basket · F", say: "The egg basket. Under the straw, two coins and a feather. The hens are better savers than Bramble.", coins: 2 },
+  magic0: { x: 4.55, z: -1.5, look: "flowers", hint: "A rose press · F", say: "Pressed roses, still faintly pink. A note: \"Oddwick keeps its colour even in the rain.\"" },
+  magic1: { x: 4.55, z: -1.5, look: "book", hint: "A sky chart · F", say: "A handwritten sky chart. Someone circled a blue window: \"The light here is different. Friendly different.\"" },
+  magic2: { x: 4.55, z: -1.5, look: "tin", hint: "A honey tin · F", say: "A tin of honeyed biscuits and two coins tucked under the lid. \"For guests,\" the label says.", coins: 2 },
+  village0: { x: 4.55, z: -1.5, look: "note", hint: "A hearth note · F", say: "A note by the stove: \"Bread at dawn, soup at dusk. If the fire's lit, you're welcome.\"" },
+  village1: { x: 4.55, z: -1.5, look: "board", hint: "A well tally · F", say: "Marks for every bucket drawn. At the bottom: \"The well never lies about the weather.\"" },
+  village2: { x: 4.55, z: -1.5, look: "basket", hint: "A warm loaf · F", say: "A basket of cooling bread. Under the cloth, a coin \"for the next traveller.\"", coins: 1 },
+  haunt0: { x: 4.55, z: -1.5, look: "book", hint: "A dusty journal · F", say: "The last entry is smudged. You can still read: \"The doors still move. We don't.\"" },
+  haunt1: { x: 4.55, z: -1.5, look: "note", hint: "A faded letter · F", say: "A letter never sent. \"If you find this house quiet, it isn't empty. It's waiting.\"" },
+  haunt2: { x: 4.55, z: -1.5, look: "carving", hint: "A scratched floor · F", say: "Someone carved a little door in the floorboard. It doesn't open. The real door behind you still does." },
+  mkt0: { x: 4.55, z: -1.5, look: "purse", hint: "A stall purse · F", say: "A purse slipped behind the cupboard. Three coins and a market token.", coins: 3 },
+  mkt1: { x: 4.55, z: -1.5, look: "note", hint: "A tailor's note · F", say: "\"Measure twice. The fountain makes a good looking-glass if the shop one fogs.\"" },
+  mkt2: { x: 4.55, z: -1.5, look: "book", hint: "A recipe book · F", say: "Market recipes. The last one is just: \"Ask Pell. She already knows.\"" },
+  mkt3: { x: 4.55, z: -1.5, look: "tin", hint: "A spice tin · F", say: "A spice tin with two coins under the lid and a smell like far roads.", coins: 2 },
+  mkt4: { x: 4.55, z: -1.5, look: "flowers", hint: "A window box diary · F", say: "Dates and weather next to flower names. Today's page is blank, waiting." },
+  mkt5: { x: 4.55, z: -1.5, look: "carving", hint: "A toy horse · F", say: "A carved horse, worn smooth. On the belly: \"For the child who watches the stalls.\"" },
+  mkt6: { x: 4.55, z: -1.5, look: "book", hint: "A fishing tally · F", say: "\"Caught nothing. Bought fish at the stall anyway. The fountain doesn't count.\"" },
+  mkt7: { x: 4.55, z: -1.5, look: "map", hint: "A market map · F", say: "A hand map of the square. An X on a house around the ring: \"ours.\"" },
+  mkt8: { x: 4.55, z: -1.5, look: "basket", hint: "A bowl of fruit · F", say: "A bowl of late fruit and a coin for whoever washes the bowl.", coins: 1 },
+  mkt9: { x: 4.55, z: -1.5, look: "board", hint: "A rent board · F", say: "Names and marks. One line is just a doodle of the fountain." },
+  mkt10: { x: 4.55, z: -1.5, look: "note", hint: "A guard's list · F", say: "\"Night watch: walk the ring, check the south lane, don't fall in the fountain again.\"" },
+  mkt11: { x: 4.55, z: -1.5, look: "book", hint: "A painter's notes · F", say: "Colour notes for the square. \"The plaster is never just one cream. Look again at dusk.\"" },
 };
 export const roomFindFlag = (id: string) => `meadow:room-${id}`;
 
