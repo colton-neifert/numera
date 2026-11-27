@@ -77,6 +77,7 @@ import { FLIP_AIR, FLIP_PRE, FLIP_RFOOT, backflipPose } from "./heroFlip";
 import { AuthoredHeroPart } from "./AuthoredHero";
 import { DADDY_POSE } from "./bigDaddyPose";
 import { horseBodyGeo, horseHeadGeo, horseLowerLegGeo, horseManeGeo, horseNeckGeo, horseTailGeo, horseUpperLegGeo } from "./horseGeo";
+import { BIKE_REAR_Z, BIKE_WHEEL_R } from "./bikeGeo";
 import { chaseStep, makeChase } from "./animalCalm";
 /** Run 177 ANIMAL_CALM: the horse's run-at tracker (she only bolts from a long unbroken run straight at her). */
 const horseChase = makeChase();
@@ -1834,33 +1835,45 @@ export function Humanoid({
       const lean = live.mounted ? live.horseLean : 0;
       const buzz = live.mounted ? Math.sin(live.playT * 42) * (0.006 + Math.min(1, Math.abs(live.speed) / 30) * 0.01) : 0;
       // Sport tuck: chest over the tank, hands on the low clip-ons, feet on the rearset pegs.
-      setArms(0.2 + settle * 0.95, -0.12 * settle, 0.16 * settle, 0.2 + settle * 0.95, 0.12 * settle, -0.16 * settle);
-      if (lFore.current) lFore.current.rotation.set(0.25 + settle * 0.72, 0.04, 0);
-      if (rFore.current) rFore.current.rotation.set(0.25 + settle * 0.72, -0.04, 0);
-      if (lHand.current) lHand.current.rotation.set(0.15, 0.08, -0.2);
-      if (rHand.current) rHand.current.rotation.set(0.15, -0.08, 0.2);
+      // On this rig +x pitch tips the shoulders BACK, so the tuck uses negative torso/root pitch.
+      // Arm pitch 1.15 swung the hands up in front of the face; a milder reach plus bent
+      // forearms puts the fists down on the gold bars.
+      setArms(0.12 + settle * 0.48, -0.06 * settle, 0.08 * settle, 0.12 + settle * 0.48, 0.06 * settle, -0.08 * settle);
+      if (lFore.current) lFore.current.rotation.set(0.2 + settle * 0.58, 0.05, 0);
+      if (rFore.current) rFore.current.rotation.set(0.2 + settle * 0.58, -0.05, 0);
+      if (lHand.current) lHand.current.rotation.set(0.2, 0.1, -0.15);
+      if (rHand.current) rHand.current.rotation.set(0.2, -0.1, 0.15);
       if (lLeg.current) {
         lLeg.current.position.set(-0.13, 0.48, 0.02);
-        lLeg.current.rotation.set(0.55 + settle * 0.28, 0.06, 0.22);
+        lLeg.current.rotation.set(0.7 + settle * 0.28, 0.08, 0.32);
       }
       if (rLeg.current) {
         rLeg.current.position.set(0.13, 0.48, 0.02);
-        rLeg.current.rotation.set(0.55 + settle * 0.28, -0.06, -0.22);
+        rLeg.current.rotation.set(0.7 + settle * 0.28, -0.08, -0.32);
       }
-      if (lShin.current) lShin.current.rotation.x = -0.4 - settle * 1.05;
-      if (rShin.current) rShin.current.rotation.x = -0.4 - settle * 1.05;
-      if (lBoot.current) lBoot.current.rotation.set(0.15, 0, 0);
-      if (rBoot.current) rBoot.current.rotation.set(0.15, 0, 0);
+      if (lShin.current) lShin.current.rotation.x = -0.55 - settle * 0.95;
+      if (rShin.current) rShin.current.rotation.x = -0.55 - settle * 0.95;
+      if (lBoot.current) lBoot.current.rotation.set(0.22, 0, 0);
+      if (rBoot.current) rBoot.current.rotation.set(0.22, 0, 0);
       if (torso.current) {
         torso.current.position.y = 0.58;
-        torso.current.rotation.set(0.18 + settle * 0.28, 0, lean * 0.35);
+        torso.current.rotation.set(-0.06 - settle * 0.34, 0, lean * 0.35);
       }
-      if (head.current) head.current.rotation.set(-0.08, 0, -lean * 0.4);
+      // Chin up a little relative to the tucked chest so he looks down the road, not at the tank.
+      if (head.current) head.current.rotation.set(0.18, 0, -lean * 0.4);
       const bp = live.mounted ? live.bikePitch : 0;
-      root.current.rotation.set(-0.04 + settle * 0.1 + bp, 0, lean * 0.85);
-      root.current.position.y = 0.18 + settle * 0.28 + buzz + Math.sin(bp) * 0.72 + 0.33 * (1 - Math.cos(bp));
-      // Run 318 WHEELIE_FIX: rotating about the rear axle (0.72 behind the seat) also shifts the seat a few cm.
-      root.current.position.z = bp > 0.001 ? 0.72 * (1 - Math.cos(bp)) - 0.33 * Math.sin(bp) : 0;
+      root.current.rotation.set(-0.1 * settle + bp, 0, lean * 0.85);
+      // Stand-lift is removed while mounted, and the new hero's hips already sit ~0.9 m above root.
+      // The old 0.46 lift left him floating ~0.8 m over the 0.66 m saddle; a negative root Y seats the butt.
+      const baseY = -0.11 + buzz;
+      const baseZ = 0.16;
+      const pivY = BIKE_WHEEL_R.rear;
+      const pivZ = BIKE_REAR_Z;
+      const c = Math.cos(bp);
+      const s = Math.sin(bp);
+      // Rigid follow of the saddle: rotate about the same rear axle the bike uses during a wheelie.
+      root.current.position.y = pivY + (baseY - pivY) * c - (baseZ - pivZ) * s;
+      root.current.position.z = pivZ + (baseY - pivY) * s + (baseZ - pivZ) * c;
       return;
     }
 

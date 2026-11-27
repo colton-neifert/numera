@@ -69,6 +69,7 @@ export function BigDaddyBike() {
   const beamMesh = useRef<THREE.Mesh>(null);
   const lamp = useRef<THREE.Mesh>(null);
   const spot = useRef<THREE.SpotLight>(null);
+  const spotTarget = useRef<THREE.Object3D>(null);
   const yawPrev = useRef<number | null>(null);
   const lean = useRef(0);
   const wheelie = useRef(0);
@@ -206,6 +207,11 @@ export function BigDaddyBike() {
       const useSpot = beamOn && live.quality !== "low";
       spot.current.visible = useSpot;
       spot.current.intensity = useSpot ? 3.2 + dark * 7.5 : 0;
+      // Keep the target in the bike graph so the beam follows yaw, lean, and wheelie pitch.
+      if (spotTarget.current) {
+        if (spot.current.target !== spotTarget.current) spot.current.target = spotTarget.current;
+        spotTarget.current.updateMatrixWorld();
+      }
     }
   });
 
@@ -233,7 +239,8 @@ export function BigDaddyBike() {
       <mesh geometry={G.gripR} material={mats.black} />
       <mesh geometry={G.pegL} material={mats.steel} />
       <mesh geometry={G.pegR} material={mats.steel} />
-      <group position={[0, 0.52, -1.02]} rotation={[Math.PI / 2, 0, 0]}>
+      {/* Lathe lamp/beam grow along +Y. -X rotation of π/2 aims them along bike-forward (-Z); +π/2 aimed them out the tail. */}
+      <group position={[0, 0.52, -1.02]} rotation={[-Math.PI / 2, 0, 0]}>
         <mesh ref={lamp} geometry={G.headlight} material={mats.lamp} />
         <mesh geometry={G.lightRing} material={mats.gold} />
       </group>
@@ -242,23 +249,23 @@ export function BigDaddyBike() {
         geometry={G.beam}
         material={mats.beam}
         position={[0, 0.52, -1.08]}
-        rotation={[Math.PI / 2, 0, 0]}
+        rotation={[-Math.PI / 2 - 0.08, 0, 0]}
         visible={false}
         frustumCulled={false}
       />
-      <spotLight
-        ref={spot}
-        color="#ffe6b0"
-        intensity={0}
-        distance={26}
-        angle={0.4}
-        penumbra={0.62}
-        decay={1.8}
-        position={[0, 0.54, -1.05]}
-        castShadow={false}
-      >
-        <object3D attach="target" position={[0, 0.12, -9]} />
-      </spotLight>
+      <group position={[0, 0.54, -1.05]}>
+        <spotLight
+          ref={spot}
+          color="#ffe6b0"
+          intensity={0}
+          distance={26}
+          angle={0.4}
+          penumbra={0.62}
+          decay={1.8}
+          castShadow={false}
+        />
+        <object3D ref={spotTarget} position={[0, -0.55, -8]} />
+      </group>
       <Wheel
         z={BIKE_FRONT_Z}
         radius={BIKE_WHEEL_R.front}
