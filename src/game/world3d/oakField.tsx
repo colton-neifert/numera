@@ -118,6 +118,9 @@ export function OaksteadField() {
       <FieldDeer />
       {/* Run 209: a second deer on the west Field, so deer (plural) wander both sides. */}
       <FieldDeer home={{ x: -118, z: -24 }} bed={{ x: -124, z: -78 }} />
+      {/* Run 318 WOODS_FAUNA (Payton): deer wander the pond woods and the West woods (they bed down in the trees). */}
+      <FieldDeer home={{ x: -122, z: -140 }} bed={{ x: -130, z: -168 }} />
+      <FieldDeer home={{ x: -178, z: 14 }} bed={{ x: -190, z: 32 }} />
     </group>
   );
 }
