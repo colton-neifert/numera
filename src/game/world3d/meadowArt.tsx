@@ -12,7 +12,7 @@ import * as THREE from "three";
 import { inPathBlock } from "./wallPath";
 import { WildPondShore } from "./wildPond";
 import { FogCull } from "./fogCull";
-import { FieldFlowers, FieldRabbits, FarTower, FieldCaches } from "./fieldLife";
+import { FieldFlowers, FieldRabbits, FarTower, FieldCaches, AncientTrees } from "./fieldLife";
 import { FarDoor } from "./farDoorArt";
 import { LightBudget } from "./lightBudget";
 import { ShaderWarm } from "./shaderWarm";
@@ -210,6 +210,29 @@ function Tower({
       <mesh position={[0, h * 0.5, 0]} castShadow>
         <cylinderGeometry args={[r * 0.94, r * 1.04, h, RS]} />
         {stone("#cbbb9e")}
+      </mesh>
+      {/* Run 318 GRAND_CASTLE (Payton 2026-11-26): four sloped buttresses at the foot, a painted heraldic band and a
+          gold trim ring under the corbels so every tower reads grander. */}
+      {[0, 1, 2, 3].map((i) => {
+        const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+        return (
+          <mesh key={`bt${i}`} position={[Math.sin(a) * r * 1.16, 1.5 + h * 0.03, Math.cos(a) * r * 1.16]} rotation={[0, a, 0]} castShadow>
+            <boxGeometry args={[r * 0.5, 3.0 + h * 0.06, r * 0.5]} />
+            {stone("#a89a84")}
+          </mesh>
+        );
+      })}
+      <mesh position={[0, h * 0.86, 0]}>
+        <cylinderGeometry args={[r * 1.0, r * 1.0, 0.7, RS]} />
+        {lamb(flag ?? "#a8442c", { flat: true })}
+      </mesh>
+      <mesh position={[0, h * 0.86 - 0.42, 0]}>
+        <cylinderGeometry args={[r * 1.02, r * 1.02, 0.08, RS]} />
+        {lamb("#c9a227", { flat: true })}
+      </mesh>
+      <mesh position={[0, h * 0.86 + 0.42, 0]}>
+        <cylinderGeometry args={[r * 1.02, r * 1.02, 0.08, RS]} />
+        {lamb("#c9a227", { flat: true })}
       </mesh>
       {[0.36, 0.66].map((u) => (
         <mesh key={u} position={[0, h * u, 0]}>
@@ -467,6 +490,32 @@ export function MeadowKeep() {
       ))}
       <Tower x={-6.2} z={-1.15} h={16.2} r={1.82} roof={4.8} warm />
       <Tower x={6.2} z={-1.15} h={14.8} r={1.7} roof={4.4} warm />
+      {/* Run 318 GRAND_CASTLE: corner quoins up the keep, a pointed stone arch round the front door, gold-trimmed
+          crest shield over it. */}
+      {[-12.2, 12.2].map((qx) =>
+        [-8.2, 8.2].map((qz) =>
+          Array.from({ length: 6 }, (_, k) => (
+            <mesh key={`q${qx}${qz}${k}`} position={[qx + (k % 2 ? 0.1 : -0.1) * Math.sign(qx), 0.5 + k * 1.05, qz + (k % 2 ? 0.1 : -0.1) * Math.sign(qz)]}>
+              <boxGeometry args={[k % 2 ? 0.9 : 0.62, 0.95, k % 2 ? 0.62 : 0.9]} />
+              {stone(k % 2 ? "#bfae92" : "#cdbfa4")}
+            </mesh>
+          )),
+        ),
+      )}
+      {[-1.5, 1.5].map((ax) => (
+        <mesh key={`ja${ax}`} position={[ax * 1.0, 2.6, 8.7]} castShadow>
+          <boxGeometry args={[0.5, 5.2, 0.4]} />
+          {stone("#b8a888")}
+        </mesh>
+      ))}
+      <mesh position={[0, 5.45, 8.7]} castShadow>
+        <boxGeometry args={[3.5, 0.5, 0.4]} />
+        {stone("#b8a888")}
+      </mesh>
+      <mesh position={[0, 6.1, 8.7]} rotation={[0, 0, 0]}>
+        <cylinderGeometry args={[0.42, 0.42, 0.1, 5]} />
+        {lamb("#c9a227", { flat: true })}
+      </mesh>
       {[-1, 0, 1].map((i) => (
         <mesh key={i} position={[0, 0.2 + i * 0.16, 7.55 + i * 0.48]} receiveShadow>
           <boxGeometry args={[4.6 - i * 0.28, 0.2, 1.1]} />
@@ -2268,6 +2317,7 @@ export function MeadowArt() {
         <FieldFlowers />
         <FieldRabbits />
         <FarTower />
+        <AncientTrees />
         <FarDoor /* run 235: the high door + hook ring (8-temple plan phase B) */ />
         <FieldCaches />
         {/* Island Plan Phase 1 (flag, off by default): sea, beaches, island pines. */}
