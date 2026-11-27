@@ -165,6 +165,22 @@ function fallMaterial() {
   return FALL_MAT;
 }
 
+let mistTexCache: THREE.CanvasTexture | null = null;
+function mistTex() {
+  if (mistTexCache) return mistTexCache;
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const g = c.getContext("2d")!;
+  const gr = g.createRadialGradient(32, 32, 2, 32, 32, 31);
+  gr.addColorStop(0, "rgba(255,255,255,0.9)");
+  gr.addColorStop(0.5, "rgba(255,255,255,0.35)");
+  gr.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 64, 64);
+  mistTexCache = new THREE.CanvasTexture(c);
+  return mistTexCache;
+}
+
 const STONE = ["#7a7468", "#6e685c", "#857c6c", "#686256"];
 const MOSS = "#5a7a3e";
 
@@ -203,6 +219,7 @@ export function RockFall({
   drainWithPond?: boolean;
 }) {
   const mist = useRef<THREE.Group>(null);
+  const plume = useRef<THREE.Group>(null);
   const water = useRef<THREE.Group>(null);
   const drips = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
@@ -216,6 +233,16 @@ export function RockFall({
         c.position.y = 1.2 + (1 - u) * (h * 0.55);
         const mat = (c as THREE.Mesh).material as THREE.MeshBasicMaterial;
         if (mat) mat.opacity = 0.45 * (1 - u) * (1 - flow);
+      });
+    }
+    if (plume.current) {
+      plume.current.visible = flow > 0.06;
+      plume.current.children.forEach((c, i) => {
+        const u = (t * 0.25 + i * 0.113) % 1;
+        c.position.y = 0.3 + u * (1.6 + h * 0.08);
+        c.position.x += Math.sin(t * 0.6 + i) * 0.0015;
+        c.scale.setScalar((1.4 + u * 2.6) * Math.max(0.8, fallW / 2.1));
+        ((c as THREE.Sprite).material as THREE.SpriteMaterial).opacity = 0.34 * Math.sin(u * Math.PI) * flow;
       });
     }
     if (!mist.current) return;
@@ -278,6 +305,14 @@ export function RockFall({
         <circleGeometry args={[fallW * 0.65, 14]} />
         <meshBasicMaterial color="#eef7f8" transparent opacity={0.55} depthWrite={false} />
       </mesh>
+      {/* Run 318 FALL_MIST (Payton): a soft rolling mist plume at the foot (radial-gradient sprites, rises and widens). */}
+      <group ref={plume} position={[0, 0.2, 0.9]}>
+        {Array.from({ length: 9 }, (_, i) => (
+          <sprite key={`pl${i}`} position={[(i / 8 - 0.5) * fallW * 1.5, 0.3, (i % 3) * 0.35]}>
+            <spriteMaterial map={mistTex()} transparent opacity={0.3} depthWrite={false} color="#f4fbff" />
+          </sprite>
+        ))}
+      </group>
       <group ref={mist} position={[0, 0, 0.75]}>
         {[-0.55, 0, 0.55, -0.25, 0.3].map((o, i) => (
           <mesh key={i} position={[o * fallW, 0.4, (i % 2) * 0.3]}>

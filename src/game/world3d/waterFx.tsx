@@ -7,7 +7,9 @@ import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
-import { POND, pondSurfaceY, standingInWater } from "./field";
+import { POND, POND_FULL_Y, POND_PLUNGE, pondSurfaceY, standingInWater } from "./field";
+
+let ambT = 0;
 
 const NP = 520; // particles
 const NR = 72; // ripple rings
@@ -167,6 +169,20 @@ export function WaterFxPools() {
 
   useFrame((_, dtRaw) => {
     const dt = Math.min(0.05, dtRaw);
+    // Run 318 WATER_SHIMMER (Payton 2026-11-26): the woods pond is never still. While the hero is within ~55 m, gentle
+    // ambient rings (fish, breeze) and pin glints appear on the surface and under the waterfall (pooled, no new draws).
+    if (!live.house && !live.dungeon && pondSurfaceY() > POND_FULL_Y - 1.2 && Math.hypot(live.x - POND.x, live.z - POND.z) < 55) {
+      ambT -= dt;
+      if (ambT <= 0) {
+        ambT = 0.35 + Math.random() * 0.6;
+        const a = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()) * POND.r * 0.85;
+        const sy = pondSurfaceY() + 0.012;
+        const fx = POND.x + Math.cos(a) * d, fz = POND.z + Math.sin(a) * d;
+        ripple(fx, sy, fz, 0.35 + Math.random() * 0.5, 1.6 + Math.random() * 0.9, 0.22);
+        if (Math.random() < 0.5) speckles(fx, sy, fz, 5, 0.9, 0, 0);
+        if (Math.random() < 0.4) ripple(POND_PLUNGE.x + (Math.random() - 0.5) * 2, sy, POND_PLUNGE.z + (Math.random() - 0.5) * 1.5, 0.5 + Math.random() * 0.5, 1.2, 0.3);
+      }
+    }
     live.wfx = waterFxStats; // QA: probes read the app's own instance (an in-page import can be a stale HMR copy)
     // Particles: integrate, retire (swap-remove), write attributes.
     const P = parts.pos.array as Float32Array, S = parts.sza.array as Float32Array, F = parts.flat.array as Float32Array;
