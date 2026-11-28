@@ -1,0 +1,58 @@
+// Run 330 VOLCANO: Ember Peak shape, lava pools, lava sting zones and the capped hot-vent lift (pure math).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import ts from "typescript";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const dir = mkdtempSync(join(tmpdir(), "volcano-"));
+writeFileSync(join(dir, "islandShape.mjs"), ts.transpileModule(readFileSync("src/game/world3d/island/islandShape.ts", "utf8"), {
+  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
+}).outputText);
+const I = await import(pathToFileURL(join(dir, "islandShape.mjs")).href);
+const V = I.VOLCANO;
+
+test("Run 330: Ember Peak is a tall cone in the NW corner with a crater and a lava lake in it", () => {
+  assert.ok(V.x < -600 && V.z > 600, "north-west corner");
+  const rim = Math.max(...[0, 1, 2, 3, 4, 5].map((i) => I.islandMacro(V.x + Math.cos(i) * V.crater, V.z + Math.sin(i) * V.crater)));
+  const floor = I.islandMacro(V.x, V.z);
+  assert.ok(rim > 150, `rim ${rim}`);
+  assert.ok(floor < rim - 10, "crater bowl");
+  assert.ok(I.craterLakeY() > floor && I.craterLakeY() < rim, "lake sits in the bowl");
+  assert.ok(I.islandMacro(V.x + 200, V.z - 200) < rim - 40, "slopes fall away");
+});
+
+test("Run 330: lava pools sit on land, flat, with their surface just under the rim", () => {
+  for (const p of I.LAVA_POOLS) {
+    assert.ok(I.coastQ(p.x, p.z) < 0.86, "inland, off the beach");
+    const s = I.poolSurfY(p);
+    for (let a = 0; a < 6.28; a += 0.5) assert.ok(I.islandMacro(p.x + Math.cos(a) * p.r * 0.95, p.z + Math.sin(a) * p.r * 0.95) > s, "rim above lava");
+    assert.ok(I.islandMacro(p.x, p.z) < s, "bowl floor under lava");
+    assert.ok(I.lavaAt(p.x, p.z), "pool centre is lava");
+  }
+  assert.equal(I.lavaAt(V.x + 120, V.z + 300), null);
+  assert.equal(I.lavaAt(0, 0), null, "heartland never lava");
+});
+
+test("Run 330: hot vents lift only over lava and fade to zero at the cap height", () => {
+  const p = I.LAVA_POOLS[0];
+  const s = I.poolSurfY(p);
+  const surf = (x, z) => (Math.hypot(x - p.x, z - p.z) < 0.5 ? s : I.islandMacro(x, z) + 1);
+  assert.ok(I.ventLift(p.x, s + 3, p.z, surf) > 10, "strong lift low over the pool");
+  assert.ok(I.ventLift(p.x, s + I.VENT_CAP_POOL * 0.8, p.z, surf) < I.ventLift(p.x, s + 3, p.z, surf), "weaker higher up");
+  assert.equal(I.ventLift(p.x, s + I.VENT_CAP_POOL + 1, p.z, surf), 0, "nothing past the cap");
+  assert.equal(I.ventLift(p.x + 60, s + 3, p.z + 60, surf), 0, "nothing away from vents");
+  const lake = I.craterLakeY();
+  assert.ok(I.ventLift(V.x, lake + 5, V.z, surf) > 10, "crater lifts too");
+  assert.equal(I.ventLift(V.x, lake + I.VENT_CAP_CRATER + 1, V.z, surf), 0);
+});
+
+test("Run 330: no grass, pines or snow on the volcano; ash paint instead", () => {
+  const y = I.islandMacro(V.x + 150, V.z - 100);
+  assert.ok(I.islandLush(V.x + 150, V.z - 100, y) < 0.05);
+  const pt = I.islandPaint(V.x + 150, V.z - 100, y, 0.3);
+  assert.ok(pt.ash > 0.9 && pt.snow < 0.01);
+  assert.ok(!I.islandPines(I.islandMacro, true).some((t) => Math.hypot(t.x - V.x, t.z - V.z) < V.r * 0.9));
+});
