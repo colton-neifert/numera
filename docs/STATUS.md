@@ -1,3 +1,12 @@
+## Run 339 (day block, Sat Nov 28 ~1:30 PM CT) — TRAVELING_TRADERS: wandering pack traders buy parts and meat
+
+- Payton: people walking around with a big backpack, who buy creature parts and meat and sell you stuff; they say "Got anything to trade, traveler?" Four traders walk looping foot-paths between towns and regions: Calder (Oakstead–Ringhold–Dunes), Rue (Oakstead–Pinewood–Marsh), Osmond (Oakstead–Ringhold–Windcliff–Frost), Tavia (Oakstead–Beach). Each is a friendly villager rig (coat, cloak, vest or cape) carrying a big travel pack (wooden frame, stuffed canvas sack, bedroll, hanging flask — no boxes or balls).
+- Talk opens a wood-and-gold buy/sell board (`TraderBoard`, same carved-plank chrome as the stall). Sell meat (5), roast meat (10), bone (6), horn (8), tooth (7) or bog scale (12). Buy 5 arrows (10), 3 bombs (12), a red potion that fills two hearts (16), or a short blue/green potion (20). Prices are modest; selling is a reward. Bow/bomb bag, full quiver, full hearts and a full wallet all fail with a clear note. No new save fields: coins, pantry and the existing `parts` bag are enough, and old saves just have empty parts.
+- Hooked in `WorldCanvas` (mount, near/talk, freeze) and `OverworldScreen`. `N64Person` can take a pack as a child and an optional stroll index.
+- Tests: `scripts/traders.test.mjs` (4 looping routes, greeting, sell/buy math, empty-bag and full-wallet safety). npm 836/836. tsc clean.
+- Shots (SwiftShader, HUD hidden, inspected): `screenshots/run339/traders/walk-behind.jpg` (Calder from behind: rust coat, wooden frame, green bedroll, blue flask), `walk-side.jpg` (side: big teardrop pack, beard, friendly face), `sell-panel.jpg` (board with greeting, Sell tab, parts and meat with prices), `buy-panel.jpg` (arrows, bombs, potions).
+- Honest gaps: the photos are a standing pose (lineup) so the pack reads, not mid-stride walking; in the pictures the pack sits a little high on the head (already tucked down a bit in the code after the shots). The sell-panel picture still shows the greeting twice (title and a yellow note; already fixed in code, live play only shows it at the top). Blue and green potions share the red bottle icon. The traders start spread along their long loops, so you may have to look around Oakstead's paths to find one. The Cheats button was painted out of these shots; it is still dev-only / `?dev=1` in play.
+
 ## Run 337 (day block, Sat Nov 28 ~11:30 AM CT) — VOLCANO_DRIP + HOPPER_LOOT
 
 ### VOLCANO_DRIP: lava drips off ledges; pools and flows bubble
