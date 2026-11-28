@@ -10,7 +10,7 @@
  */
 import { groundReliefMask } from "./field";
 import { reliefFeatLook, reliefNoise as vn, ramp } from "./groundRelief";
-import { ISLAND_ON, coreKeep, islandBiome } from "./island/islandShape";
+import { ISLAND_ON, coreKeep, islandBiome, regionBare } from "./island/islandShape";
 import { landW } from "./lands";
 import { keepBrookU } from "./keepBrook";
 
@@ -69,5 +69,17 @@ export function groundPatch(x: number, z: number, slope: number, into: Patch = O
   into.litter = litter;
   into.moss = moss;
   into.grass = 1 - bare;
+  // Run 330: snow, desert and volcano keep their own ground — no pebbles, dirt piles or lawn.
+  if (ISLAND_ON) {
+    const rb = regionBare(x, z);
+    if (rb > 0.02) {
+      const k = 1 - rb;
+      into.rock *= k;
+      into.dirt *= k;
+      into.litter *= k;
+      into.moss *= k;
+      into.grass *= k;
+    }
+  }
   return into;
 }

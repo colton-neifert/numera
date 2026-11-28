@@ -25,46 +25,96 @@ import {
 
 const HURT = 2; // one heart
 const NAMES: Record<FoeKind, string> = { ember: "Cinder Hopper", frost: "Frost Hopper", marsh: "Bog Hopper", dunes: "Dune Hopper", pine: "Bark Hopper" };
-const PAL: Record<FoeKind, { body: string; prop: string; glow?: string }> = {
-  ember: { body: "#3a302c", prop: "#5a4238", glow: "#ff7a28" },
-  frost: { body: "#b8d4e6", prop: "#e8f6ff" },
+const PAL: Record<FoeKind, { body: string; prop: string }> = {
+  ember: { body: "#2a2624", prop: "#4a3830" },
+  frost: { body: "#c5dcea", prop: "#eef7ff" },
   marsh: { body: "#4f6a3a", prop: "#6f9a3c" },
   dunes: { body: "#c8a06a", prop: "#a8743e" },
   pine: { body: "#6a4a30", prop: "#8a6038" },
 };
 
-/** Squat teardrop body (lathe): round wide bottom, soft pointed top. Not a ball. */
+/** Smooth pear body: fat belly, tucked chin, rounded crown. High segments so it is not faceted. Not a ball. */
 function bodyGeo() {
-  const prof = [0.001, 0.34, 0.46, 0.48, 0.42, 0.3, 0.16, 0.001];
-  const g = new THREE.LatheGeometry(prof.map((r, i) => new THREE.Vector2(r, (i / (prof.length - 1)) * 0.82)), 10);
+  const prof: [number, number][] = [
+    [0.001, 0],
+    [0.22, 0.03],
+    [0.4, 0.1],
+    [0.5, 0.22],
+    [0.54, 0.38],
+    [0.5, 0.54],
+    [0.4, 0.68],
+    [0.26, 0.8],
+    [0.12, 0.88],
+    [0.001, 0.92],
+  ];
+  const g = new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 28);
   g.computeVertexNormals();
   return g;
 }
-function spikeGeo() {
-  return new THREE.LatheGeometry([new THREE.Vector2(0.09, 0), new THREE.Vector2(0.06, 0.12), new THREE.Vector2(0.001, 0.26)], 5);
-}
-function hatGeo() {
-  return new THREE.LatheGeometry([new THREE.Vector2(0.001, 0.1), new THREE.Vector2(0.42, 0.02), new THREE.Vector2(0.44, 0), new THREE.Vector2(0.001, 0.04)], 8);
-}
-function collarGeo() {
-  const g = new THREE.RingGeometry(0.3, 0.62, 12, 1);
-  g.rotateX(-Math.PI / 2 + 0.35);
+/** Charcoal body with broken orange ember cracks (vertex colours). */
+function emberBodyGeo() {
+  const g = bodyGeo();
+  const p = g.getAttribute("position") as THREE.BufferAttribute;
+  const col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i);
+    const y = p.getY(i);
+    const z = p.getZ(i);
+    const a = Math.atan2(x, z);
+    const k1 = Math.abs(Math.sin(a * 2.4 + y * 10));
+    const k2 = Math.abs(Math.sin(y * 14 + a * 1.6 + 0.9));
+    const gap = 0.25 + 0.75 * (0.5 + 0.5 * Math.sin(a * 5.5 - y * 6));
+    const crack = Math.max(0, 1 - Math.min(k1, k2) / 0.18) * gap;
+    const r = 0.12 + crack * 0.95;
+    const gch = 0.11 + crack * 0.38;
+    const b = 0.10 + crack * 0.04;
+    col[i * 3] = r;
+    col[i * 3 + 1] = gch;
+    col[i * 3 + 2] = b;
+  }
+  g.setAttribute("color", new THREE.BufferAttribute(col, 3));
   return g;
 }
+function spikeGeo() {
+  return new THREE.LatheGeometry([new THREE.Vector2(0.07, 0), new THREE.Vector2(0.05, 0.14), new THREE.Vector2(0.001, 0.3)], 10);
+}
+function hatGeo() {
+  return new THREE.LatheGeometry([new THREE.Vector2(0.001, 0.08), new THREE.Vector2(0.4, 0.02), new THREE.Vector2(0.42, 0), new THREE.Vector2(0.001, 0.03)], 16);
+}
+function collarGeo() {
+  const g = new THREE.RingGeometry(0.28, 0.6, 20, 1);
+  g.rotateX(-Math.PI / 2 + 0.35);
+  g.computeVertexNormals();
+  return g;
+}
+/** Shallow rounded eye lens, not a flat disc or a ball. */
 function eyeGeo() {
-  return new THREE.CircleGeometry(0.085, 10);
+  return new THREE.LatheGeometry(
+    [new THREE.Vector2(0.001, 0), new THREE.Vector2(0.09, 0.02), new THREE.Vector2(0.08, 0.055), new THREE.Vector2(0.001, 0.065)],
+    16,
+  );
+}
+/** Flattened teardrop paw. */
+function footGeo() {
+  const g = new THREE.LatheGeometry(
+    [new THREE.Vector2(0.001, 0), new THREE.Vector2(0.11, 0.015), new THREE.Vector2(0.13, 0.04), new THREE.Vector2(0.07, 0.07), new THREE.Vector2(0.001, 0.08)],
+    14,
+  );
+  g.scale(1.35, 1, 0.9);
+  g.computeVertexNormals();
+  return g;
 }
 
-type Geos = { body: THREE.BufferGeometry; spike: THREE.BufferGeometry; hat: THREE.BufferGeometry; collar: THREE.BufferGeometry; eye: THREE.BufferGeometry };
+type Geos = { body: THREE.BufferGeometry; ember: THREE.BufferGeometry; spike: THREE.BufferGeometry; hat: THREE.BufferGeometry; collar: THREE.BufferGeometry; eye: THREE.BufferGeometry; foot: THREE.BufferGeometry };
 
 function Prop({ kind, geos, mat }: { kind: FoeKind; geos: Geos; mat: THREE.Material }) {
-  if (kind === "marsh") return <mesh geometry={geos.hat} material={mat} position={[0, 0.74, 0]} rotation={[0.15, 0, 0.1]} />;
-  if (kind === "dunes") return <mesh geometry={geos.collar} material={mat} position={[0, 0.5, -0.05]} />;
+  if (kind === "marsh") return <mesh geometry={geos.hat} material={mat} position={[0, 0.86, 0]} rotation={[0.15, 0, 0.1]} />;
+  if (kind === "dunes") return <mesh geometry={geos.collar} material={mat} position={[0, 0.56, -0.04]} />;
   const spikes: [number, number, number, number, number][] =
     kind === "ember"
-      ? [[-0.16, 0.72, 0.05, 0, 0.45], [0.16, 0.72, 0.05, 0, -0.45]]
+      ? [[-0.16, 0.82, 0.04, 0, 0.4], [0.16, 0.82, 0.04, 0, -0.4]]
       : kind === "frost"
-        ? [[0, 0.8, 0, 0, 0], [0, 0.72, -0.14, -0.5, 0], [0, 0.6, -0.26, -0.9, 0]]
+        ? [[0, 0.9, 0, 0, 0], [0, 0.8, -0.14, -0.5, 0], [0, 0.66, -0.26, -0.9, 0]]
         : [[0, 0.7, -0.2, -0.7, 0], [-0.18, 0.58, -0.28, -0.9, 0.3], [0.18, 0.58, -0.28, -0.9, -0.3], [0, 0.42, -0.4, -1.2, 0]];
   return (
     <>
@@ -80,10 +130,23 @@ function Hopper({ spot, st, geos }: { spot: FoeSpot; st: FoeState; geos: Geos })
   const pal = PAL[spot.kind];
   const mats = useDisposable(
     () => ({
-      body: new THREE.MeshLambertMaterial({ color: pal.body, emissive: pal.glow ?? "#000000", emissiveIntensity: pal.glow ? 0.07 : 0 }),
+      body: new THREE.MeshLambertMaterial({
+        color: spot.kind === "ember" ? "#ffffff" : pal.body,
+        vertexColors: spot.kind === "ember",
+        emissive: "#000000",
+        emissiveIntensity: 0,
+      }),
       prop: new THREE.MeshLambertMaterial({ color: pal.prop }),
-      eye: new THREE.MeshBasicMaterial({ color: "#fff8e8" }),
+      eye: new THREE.MeshLambertMaterial({ color: "#fff8e8" }),
       pupil: new THREE.MeshBasicMaterial({ color: spot.kind === "ember" ? "#ff9a30" : "#1a1410" }),
+      foot: new THREE.MeshLambertMaterial({ color: pal.body }),
+      cracks: new THREE.ShaderMaterial({
+        vertexColors: true,
+        transparent: true,
+        depthWrite: false,
+        vertexShader: "attribute vec3 color; varying vec3 vC; void main(){ vC=color; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
+        fragmentShader: "varying vec3 vC; void main(){ if(vC.r<0.45) discard; gl_FragColor=vec4(1.0,0.45,0.1,1.0); }",
+      }),
     }),
     [spot.kind],
   );
@@ -102,11 +165,16 @@ function Hopper({ spot, st, geos }: { spot: FoeSpot; st: FoeState; geos: Geos })
   });
   return (
     <group ref={g}>
-      <mesh geometry={geos.body} material={mats.body} />
-      <mesh geometry={geos.eye} material={mats.eye} position={[-0.14, 0.5, 0.405]} rotation={[-0.25, -0.3, 0]} />
-      <mesh geometry={geos.eye} material={mats.eye} position={[0.14, 0.5, 0.405]} rotation={[-0.25, 0.3, 0]} />
-      <mesh geometry={geos.eye} material={mats.pupil} position={[-0.135, 0.5, 0.42]} rotation={[-0.25, -0.3, 0]} scale={0.5} />
-      <mesh geometry={geos.eye} material={mats.pupil} position={[0.135, 0.5, 0.42]} rotation={[-0.25, 0.3, 0]} scale={0.5} />
+      <mesh geometry={spot.kind === "ember" ? geos.ember : geos.body} material={mats.body} />
+      {spot.kind === "ember" ? <mesh geometry={geos.ember} material={mats.cracks} scale={1.012} /> : null}
+      <mesh geometry={geos.eye} material={mats.eye} position={[-0.2, 0.58, 0.4]} rotation={[-0.35, -0.45, 0]} scale={1.2} />
+      <mesh geometry={geos.eye} material={mats.eye} position={[0.2, 0.58, 0.4]} rotation={[-0.35, 0.45, 0]} scale={1.2} />
+      <mesh geometry={geos.eye} material={mats.pupil} position={[-0.195, 0.585, 0.45]} rotation={[-0.35, -0.45, 0]} scale={0.55} />
+      <mesh geometry={geos.eye} material={mats.pupil} position={[0.195, 0.585, 0.45]} rotation={[-0.35, 0.45, 0]} scale={0.55} />
+      <mesh geometry={geos.foot} material={mats.foot} position={[-0.2, 0.01, 0.22]} />
+      <mesh geometry={geos.foot} material={mats.foot} position={[0.2, 0.01, 0.22]} />
+      <mesh geometry={geos.foot} material={mats.foot} position={[-0.22, 0.01, -0.16]} rotation={[0, 0.4, 0]} />
+      <mesh geometry={geos.foot} material={mats.foot} position={[0.22, 0.01, -0.16]} rotation={[0, -0.4, 0]} />
       <Prop kind={spot.kind} geos={geos} mat={mats.prop} />
     </group>
   );
@@ -127,7 +195,7 @@ export const regionFoeStats = { defeated: 0, stings: 0 };
 export function RegionFoes() {
   const on = useMemo(() => REGION_FOES_ON && !enemiesForcedOff(), []);
   const states = useMemo(() => REGION_FOES.map(foeStart), []);
-  const geos = useDisposable<Geos>(() => ({ body: bodyGeo(), spike: spikeGeo(), hat: hatGeo(), collar: collarGeo(), eye: eyeGeo() }), []);
+  const geos = useDisposable<Geos>(() => ({ body: bodyGeo(), ember: emberBodyGeo(), spike: spikeGeo(), hat: hatGeo(), collar: collarGeo(), eye: eyeGeo(), foot: footGeo() }), []);
   const cool = useRef(0);
   const told = useRef(new Set<FoeKind>());
   useEffect(() => {

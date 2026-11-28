@@ -470,6 +470,12 @@ export const CLIMATE_SPOTS = {
 };
 const climDisc = (x: number, z: number, s: { x: number; z: number; rIn: number; rOut: number }) => 1 - sstep(s.rIn, s.rOut, Math.hypot(x - s.x, z - s.z));
 
+/** 0..1: snow, desert and the volcano stay bare of grass, pebbles and dirt scatter. */
+export function regionBare(x: number, z: number) {
+  const S = CLIMATE_SPOTS;
+  return Math.min(1, volcanoW(x, z) + climDisc(x, z, S.snow) + climDisc(x, z, S.desert));
+}
+
 /** How much grass grows here, 0..1 (the beach, rock, snow and dry land stay bare). */
 export function islandLush(x: number, z: number, y: number) {
   const keep = coreKeep(x, z);
@@ -487,10 +493,10 @@ export function islandLush(x: number, z: number, y: number) {
   m -= sstep(0.65, 1.15, slope) * 0.95;
   // Run 330: the volcano is bare ash and dark rock.
   m -= volcanoW(x, z);
-  // Run 330 (Payton: "don't make too much grass everywhere"): each place shows its own ground — snow, sand and
-  // needle litter thin the lawn; the rainy marsh keeps its grass between the puddles.
+  // Run 330: snow, desert and the volcano have no lawn; pine and marsh only thin theirs.
   const S = CLIMATE_SPOTS;
-  m -= climDisc(x, z, S.snow) * 0.85 + climDisc(x, z, S.desert) * 0.8 + climDisc(x, z, S.forest) * 0.35 + climDisc(x, z, S.rain) * 0.15;
+  m *= 1 - regionBare(x, z);
+  m -= climDisc(x, z, S.forest) * 0.35 + climDisc(x, z, S.rain) * 0.15;
   return keep + (1 - keep) * Math.max(0, m);
 }
 

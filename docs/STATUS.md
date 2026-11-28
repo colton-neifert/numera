@@ -3,6 +3,11 @@
 - Open pose is now a hang-glider canopy: `KITE_OPEN_TILT = -π/2 + 0.28` (mostly flat, nose slightly up), parked overhead at `KITE_OPEN_POS`. The tilt finishes early in the snap so a mid-open already shows the cloth face. The wooden handle bar is a sibling of the sail (so the flat tilt doesn't carry it away) at `KITE_HANDLE_POS` under the cloth, slightly thicker, with leather lines going up. Glide pose raises both arms (`setArms(1.72, …)`). Teal panel is `#4ae8d2` (was `#2a8f86`, near-black in shadow) plus a little cloth emissive so the underside stays readable.
 - Files: `kiteGeo.ts`, `kiteGlider.tsx`, glide pose in `actors.tsx`; test `scripts/kite-glider.test.mjs`; shots `screenshots/run332/kite/` (kite-pop, glide-side, glide-behind, glide-above). Physics / updraft untouched.
 - Honest gaps: the handle bar is still easy to miss (short, sits under the sail; a true side view is end-on, so the side shot is a slight 3/4). Hands are raised near the bar but don't look locked onto it in every frame. Mid-open cloth isn't fully spread (`scale.x = open`). glide-above has a gray slab in the lower-left foreground. Shots are low-quality SwiftShader (high-quality headless crashed). No live jump-to-glide playtest, no iPad, sound not heard.
+## SNOW_GROUND_330c + HOPPER_LOOK_330 (Run 330)
+- Snow ground is now bright white-blue with soft drifts. regionBare() (in islandShape) zeroes grass, pebbles, dirt piles and forest litter in the snow, desert and volcano (groundPatch hook + islandLush). Shot: screenshots/run330/regions/snow4.jpg.
+- Hoppers rebuilt: smooth 28-segment pear body (not faceted, not a ball), two rounded eyes, four teardrop feet, region props. Cinder Hopper is charcoal with glowing orange ember cracks (vertex colours + unlit overlay). Still on by default. Shot: screenshots/run330/foes/cinder6.jpg.
+- Known: the snow is a cool white more than a strong blue, and a few tiny dark flecks remain. Cinder eyes read a bit like bright dots; the body goes warmer brown in sunlight than deep charcoal; feet are easy to miss under the belly. A little grass still grows on the volcano foothills, outside the core ash.
+
 ## REGION_FOES_330 (Run 330)
 - Added 15 hopping critters, 3 per island place, all one original family in the shared look. Each place changes only the colours and one prop:
   - Cinder Hopper (volcano): horns, faint ember glow.
