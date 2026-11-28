@@ -11,6 +11,7 @@ import { VolcanoArt } from "./volcanoArt";
 import { Waystones } from "./waystones";
 import { RegionFoes } from "./regionFoes";
 import { WeatherFx } from "./weatherFx";
+import { MarshPuddles } from "./marshPuddles";
 import { CORE, ISLE_SPOTS, LAKES, SEA_Y, WIND_CLIFF, coastQ, coreKeep, islandMacro, islandPines, islandTallU, vnoise } from "./islandShape";
 
 /**
@@ -399,6 +400,7 @@ export function IslandArt() {
       <IslandRockArt />
       <VolcanoArt />
       <WeatherFx />
+      <MarshPuddles />
       <Waystones />
       <RegionFoes />
       <IslandStats />

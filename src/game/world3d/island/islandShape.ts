@@ -1024,3 +1024,72 @@ export function ventLift(x: number, y: number, z: number, surf: (x: number, z: n
   for (const p of LAVA_POOLS) test(p.x, p.z, p.r * 1.5, VENT_CAP_POOL, surf(p.x, p.z));
   return best;
 }
+
+/** Run 338: 0..1 still-water weight in the rainy marsh (same noise the mud tint uses). */
+export function marshPuddleW(x: number, z: number) {
+  return Math.min(1, Math.max(0, (vnoise(x * 0.05 + 21, z * 0.05 - 13) - 0.66) * 7));
+}
+
+export type MarshPuddle = { x: number; z: number; y: number; rx: number; rz: number; yaw: number };
+
+let _marshPuds: MarshPuddle[] | null = null;
+
+/**
+ * Run 338: still-water puddles in the rainy marsh's flat low spots. Cached; a couple dozen at most, iPad-safe.
+ * The water itself is drawn in islandArt; this is just where the puddles sit.
+ */
+export function marshPuddles(): MarshPuddle[] {
+  if (_marshPuds) return _marshPuds;
+  const S = CLIMATE_SPOTS.rain;
+  const out: MarshPuddle[] = [];
+  const step = 22;
+  const slopeAt = (x: number, z: number) => {
+    const hx = islandMacro(x + 2, z) - islandMacro(x - 2, z);
+    const hz = islandMacro(x, z + 2) - islandMacro(x, z - 2);
+    return Math.hypot(hx, hz) / 4;
+  };
+  for (let x = S.x - S.rOut; x <= S.x + S.rOut; x += step) {
+    for (let z = S.z - S.rOut; z <= S.z + S.rOut; z += step) {
+      const rain = climDisc(x, z, S);
+      if (rain < 0.55) continue;
+      if (coastQ(x, z) > 0.82) continue;
+      const y = islandMacro(x, z);
+      if (y < SEA_Y + 1.5) continue;
+      if (slopeAt(x, z) > 0.18) continue;
+      // Prefer slight hollows (the marsh floor only dips a few centimetres).
+      const neigh = (islandMacro(x + 8, z) + islandMacro(x - 8, z) + islandMacro(x, z + 8) + islandMacro(x, z - 8)) / 4;
+      if (y > neigh - 0.008) continue;
+      const w = marshPuddleW(x, z);
+      if (w < 0.8) continue;
+      let peak = true;
+      for (const [dx, dz] of [[-step, 0], [step, 0], [0, -step], [0, step]] as const) {
+        if (marshPuddleW(x + dx, z + dz) > w + 0.02) { peak = false; break; }
+      }
+      if (!peak) continue;
+      const reach = (ang: number) => {
+        let r = 1.6;
+        for (; r < 8; r += 0.8) {
+          const px = x + Math.cos(ang) * r, pz = z + Math.sin(ang) * r;
+          if (marshPuddleW(px, pz) < 0.42 || slopeAt(px, pz) > 0.24 || climDisc(px, pz, S) < 0.4) break;
+        }
+        return r;
+      };
+      const e = reach(0), we = reach(Math.PI), n = reach(Math.PI / 2), so = reach(-Math.PI / 2);
+      const rx = Math.max(2.0, Math.min(6.4, (e + we) * 0.4));
+      const rz = Math.max(1.8, Math.min(5.8, (n + so) * 0.4));
+      if (rx + rz < 4.6) continue;
+      let ok = true;
+      for (const p of out) {
+        if (Math.hypot(x - p.x, z - p.z) < Math.max(p.rx, p.rz) + Math.max(rx, rz) + 8) { ok = false; break; }
+      }
+      if (!ok) continue;
+      const yaw = (vnoise(x * 0.02, z * 0.02) - 0.5) * 1.6;
+      const yW = Math.min(y, islandMacro(x + 1, z), islandMacro(x - 1, z), islandMacro(x, z + 1), islandMacro(x, z - 1)) + 0.05;
+      out.push({ x, z, y: yW, rx, rz, yaw });
+    }
+  }
+  // A couple dozen puddles is enough to read as real water without flooding the marsh.
+  if (out.length > 22) out.length = 22;
+  _marshPuds = out;
+  return out;
+}

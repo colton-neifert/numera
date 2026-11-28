@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { lavaHeat, vnoise } from "./islandShape";
+import { lavaHeat, marshPuddleW, vnoise } from "./islandShape";
 import { climateAt } from "./climate";
 
 /**
@@ -76,7 +76,7 @@ export function regionGround(p: RegionPaint, x: number, z: number, y: number, sl
     const n = vnoise(x * 0.06 - 4, z * 0.06 + 9);
     _g.copy(C.mud).lerp(C.mudDark, n);
     out.lerp(_g, c.rain * 0.55 * flat);
-    const pud = Math.min(1, Math.max(0, (vnoise(x * 0.05 + 21, z * 0.05 - 13) - 0.66) * 7));
+    const pud = marshPuddleW(x, z);
     if (pud > 0) out.lerp(C.puddle, c.rain * pud * flat * 0.85);
   }
   if (c.desert > 0.02) {
