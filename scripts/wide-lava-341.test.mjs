@@ -34,7 +34,7 @@ test("branches and cross-links are wider than before too, and widen toward their
     const f = I.LAVA_FLOWS[k];
     const s = I.lavaFlowStart(f);
     const a = I.lavaFlowHalf(s + 5, f), b = I.lavaFlowHalf(f.end - 5, f);
-    assert.ok(a > 1.9, `flow ${k} head ${a}`);
+    assert.ok(a > 3.0, `flow ${k} head ${a}`);
     assert.ok(b > a - 0.8, `flow ${k} widens ${a} -> ${b}`);
   }
 });

@@ -226,9 +226,13 @@ export function airBlend(u: number, air: boolean, dt: number): number {
   return Math.abs(n - goal) < 0.002 ? goal : n;
 }
 
-/** Camera offsets from the hero's feet (metres) for the ground and the air view. back = behind, right, up. */
+/** Camera offsets from the hero's feet (metres) for the ground and the air view. back = behind, right, up.
+ * Run 341b: the first air view (0.6 back / 0.4 right) put the hero's head over the left quarter and made the bow huge.
+ * The air camera now sits further right and a little further back and up, so the head is only a sliver at the left
+ * edge (or out of frame), and the bow, arrow tip and sight line stay in view without filling the screen.
+ */
 export const AIM_CAM_GROUND = { back: 0.78, right: 0.52, up: 1.62 };
-export const AIM_CAM_AIR = { back: 0.6, right: 0.4, up: 1.6 };
+export const AIM_CAM_AIR = { back: 0.98, right: 1.08, up: 1.8 };
 
 export function aimCamOffset(u: number): { back: number; right: number; up: number } {
   const k = Math.min(1, Math.max(0, u));

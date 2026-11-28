@@ -1,3 +1,10 @@
+## Run 341b (day block, Sat Nov 28 ~2:50 PM CT) — air aim camera polish + wider lava branches
+
+- Air camera (`AIM_CAM_AIR`) moved to 0.98 m back, 1.08 m right, 1.8 m up (was 0.6 / 0.4 / 1.6). The hero's head is out of frame while falling, and only a small sliver at the left edge while kite-gliding; the bow, arrow tip and gold sight line stay in the lower left. The first `air-fall.png` in run 341 was a chase-camera miss: a leftover nocked bow ate the hold, so the close-up never started. `__controlsTest.resetBow()` clears the button, and the new shot script waits until `aimAirU > 0.85` and `slingPull > 0.7` while airborne. Falling close-up is confirmed (`u` 0.88, `pull` 1, crosshair on).
+- Lava branches start at 3.4 m half-width (was 2.3) and widen to ~0.95 of their pool radius; cross-links run 3.6 -> 6 m (was 2.6 -> 4.4). Still one connected network. Tests in `wide-lava-341.test.mjs`.
+- tsc clean, npm 872/872. Shots (inspected, SwiftShader Low): `screenshots/run341b/bow/air-fall.png`, `air-fall-2.png`, `air-glide.png`; `screenshots/run341b/lava/rivers-high.png`, `rivers-south.png`.
+- Honest gaps: the gold sight rings sit left of the crosshair (the sight is a short 1.7 m mark on the bow, and the camera is to the right of it); some cross-links still look slim from directly above; no iPad / pad test.
+
 ## Run 341 (day block, Sat Nov 28 ~2:30 PM CT) — BOW_AIM_PLAY + WIDE_LAVA: aim with a crosshair, tap-tap or hold-release, close air view
 
 - Payton's ask (pt878u): drawing the bow roots the hero; the stick / WASD / touch stick / finger drag turns and tilts the aim; four-line crosshair with an empty middle; tap pulls the bow out and a second tap fires, or hold to draw and release to fire; in the air the camera comes in close to the bow with a sight line.

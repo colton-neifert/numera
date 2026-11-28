@@ -205,13 +205,16 @@ describe("air camera", () => {
     }
     assert.equal(u, 0);
   });
-  it("the air view sits closer behind the bow than the ground view, and the offsets interpolate", () => {
-    assert.ok(AIM_CAM_AIR.back < AIM_CAM_GROUND.back);
-    assert.ok(AIM_CAM_AIR.right < AIM_CAM_GROUND.right);
+  it("the air view sits further right, back and up than the ground view, and the offsets interpolate", () => {
+    // So the head leaves the left of the frame and the bow is not huge, while still showing the bow and sight line.
+    assert.ok(AIM_CAM_AIR.back > AIM_CAM_GROUND.back);
+    assert.ok(AIM_CAM_AIR.right > AIM_CAM_GROUND.right);
+    assert.ok(AIM_CAM_AIR.up > AIM_CAM_GROUND.up);
     assert.deepEqual(aimCamOffset(0), AIM_CAM_GROUND);
     assert.deepEqual(aimCamOffset(1), AIM_CAM_AIR);
     const m = aimCamOffset(0.5);
-    assert.ok(m.back < AIM_CAM_GROUND.back && m.back > AIM_CAM_AIR.back);
+    assert.ok(m.back > AIM_CAM_GROUND.back && m.back < AIM_CAM_AIR.back);
+    assert.ok(m.right > AIM_CAM_GROUND.right && m.right < AIM_CAM_AIR.right);
     assert.deepEqual(aimCamOffset(9), AIM_CAM_AIR);
   });
 });
@@ -263,6 +266,12 @@ describe("wiring", () => {
     assert.match(wc, /live\.x \+ live\.bowOff\.x, y: live\.y \+ live\.bowOff\.y/);
     assert.match(wc, /placeSight\(\)/);
     assert.match(wc, /hideSight\(\)/);
+  });
+  it("QA can reset the bow button, and the air camera is further right than the ground camera in WorldCanvas too", () => {
+    assert.match(wc, /resetBow: \(\) =>/);
+    assert.match(wc, /bowBtn.mode = "idle"/);
+    const rules = readFileSync("src/game/bowAim.ts", "utf8");
+    assert.match(rules, /AIM_CAM_AIR = \{ back: 0\.98, right: 1\.08, up: 1\.8 \}/);
   });
   it("the aerial slow-mo still starts from the same drawn-string flag", () => {
     const t = readFileSync("src/game/world3d/timeScaleLoop.ts", "utf8");

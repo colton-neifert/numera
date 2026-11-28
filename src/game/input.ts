@@ -698,6 +698,7 @@ declare global {
       warp?: (x: number, z: number) => void;
       clamp?: (x: number, z: number) => { x: number; z: number };
       getBalloon?: () => { ride: boolean; h: number; x: number; z: number; glide: number };
+      resetBow?: () => void;
       setShot?: (cam: { x: number; y: number; z: number; lx: number; ly: number; lz: number } | null) => void;
       setPull?: (n: number) => void;
       getHorse?: () => { x: number | null; z: number | null; yaw: number; mounted: boolean };

@@ -2476,6 +2476,18 @@ function Player({
         moatGate.down = down;
       },
       getBridge: () => moatGate.down,
+      resetBow: () => {
+        // Run 341b: QA / a fresh air drop must not inherit a nocked or latched bow button.
+        bowBtn.mode = "idle";
+        bowBtn.t = 0;
+        live.slingPull = 0;
+        live.bowNock = false;
+        live.itemLatch = false;
+        live.aimAirU = 0;
+        live.aimPitch = 0;
+        live.aimHit = null;
+        live.aimShot = null;
+      },
       setShot: (cam: { x: number; y: number; z: number; lx: number; ly: number; lz: number } | null) => {
         live.shotCam = cam;
       },

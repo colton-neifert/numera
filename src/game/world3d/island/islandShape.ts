@@ -844,15 +844,16 @@ export function lavaFlowAngle(f: LavaFlow, d: number): number {
 /**
  * A flow's half width at distance d. Run 341 WIDE_LAVA (Payton): the Run 340 rivers (half width 1.2 -> 3.8 m) read as
  * thin glowing threads from high up, so they are about 2.5x wider now: a main river runs 2.6 -> ~9.8 m either side
- * (a ~20 m tongue where it reaches its pool), a branch (2.3 m) widens toward its own pool, a cross-link runs 2.6 -> 4.4 m. The
+ * (a ~20 m tongue where it reaches its pool), a branch (3.4 m) widens toward its own pool, a cross-link runs 3.6 -> 6 m. The
  * mouth never grows wider than the pool it feeds, so every flow still ends inside lava.
  */
 export function lavaFlowHalf(d: number, f: LavaFlow) {
   const s = lavaFlowStart(f);
   const t = Math.max(0, Math.min(1, (d - s) / Math.max(1, f.end - s)));
   const wob = Math.sin(d * 0.07);
-  if (f.join) return 2.6 + t * 1.8 + wob * 0.3;
-  if (f.parent !== undefined) return 2.3 + t * Math.max(1, f.r * 0.85 - 2.3) + wob * 0.35;
+  // Run 341b: branches and cross-links were still thin threads from high up; widened again (mouth still fits the pool).
+  if (f.join) return 3.6 + t * 2.4 + wob * 0.35;
+  if (f.parent !== undefined) return 3.4 + t * Math.max(1.2, f.r * 0.95 - 3.4) + wob * 0.4;
   return 2.6 + t * Math.max(1, f.r * 0.9 - 2.6) + wob * 0.6;
 }
 /** Where a flow reaches its pool, or null for a cross-link (it ends in another river). */
