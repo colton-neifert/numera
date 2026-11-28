@@ -238,10 +238,26 @@ import { climbTopAt, startLedge, ledgeAt } from "./ledgeClimb";
 import { LedgeStones } from "./ledgeStones";
 import { ClimbSteps } from "./climbSteps";
 import { ClimbRoom } from "./climbRoom";
-import { AimReticle, aiming, aimCamPose } from "./aimReticle";
+import { AimReticle, aiming, hideSight, placeSight } from "./aimReticle";
+import {
+  aimCamOffset,
+  aimDirection,
+  airBlend,
+  arrowSpeed,
+  castAimRay,
+  freshBowButton,
+  launchVelocity,
+  stepBowButton,
+  stepDraw,
+  turnAim,
+} from "../bowAim";
 const aimPose = { eye: new THREE.Vector3(), look: new THREE.Vector3() };
 const aimLook = new THREE.Vector3();
 const aimOn = { v: false };
+const aimDirV = new THREE.Vector3();
+const aimDirGoal = new THREE.Vector3();
+const aimRayO = new THREE.Vector3();
+const bowBtn = freshBowButton();
 const songCamOn = { v: false };
 const songLook = new THREE.Vector3();
 const songLookTarget = new THREE.Vector3();
@@ -3238,7 +3254,22 @@ function Player({
         live.yaw += turn * Math.min(1, dt * 6);
       }
     }
-    const axes = moveAxes();
+    let axes = moveAxes();
+    // Run 341 BOW_AIM_PLAY: a drawn bow roots the hero. The move stick / keys / touch stick (and a finger drag or the
+    // pad's look stick) turn and tilt the aim instead of walking. Gliding on the kite keeps flying straight ahead.
+    const bowRoot = !freeze && aiming() && !live.climbing && !live.balloonRide && !live.zipping && !live.cine && !live.shotCam;
+    if (bowRoot) {
+      const adt = Math.min(0.05, live.realDt > 0 ? live.realDt : dt); // turning the aim stays at real speed in slow-mo
+      const t = turnAim(live.yaw, live.aimPitch, { steer: axes.steer, throttle: axes.throttle, lookX: lookDrag.x + lookAxes() * adt * 1.6, lookY: lookDrag.y, dt: adt });
+      live.yaw = t.yaw;
+      live.aimPitch = t.pitch;
+      lookDrag.x = 0;
+      lookDrag.y = 0;
+      axes = live.gliding ? { steer: 0, throttle: 1 } : { steer: 0, throttle: 0 };
+    } else if (live.aimPitch !== 0) {
+      live.aimPitch *= Math.exp(-dt * 8);
+      if (Math.abs(live.aimPitch) < 0.004) live.aimPitch = 0;
+    }
     // Run 34: after topping a vine wall the stick is ignored for a moment, so a held "up" doesn't walk
     // straight off the back of the ledge you just climbed onto.
     if (live.crestT > 0) live.crestT = Math.max(0, live.crestT - dt);
@@ -3420,7 +3451,7 @@ function Player({
           lockLos.current = blind ? lockLos.current + dt : 0;
           const gone = (ch && (rt.opened.has(ch.id) || chestAlreadyLooted(worldId, ch))) || (live.lock.id.startsWith("cf-") && !live.foeTrack[live.lock.id]);
           if (Math.hypot(dx, dz) > brk || lockLos.current > 1.2 || gone) live.lock = null;
-          else if (!live.hop) {
+          else if (!live.hop && !bowRoot) {
             // Turn to face the target smoothly (a snap read as a pop on lock-in).
             const want = Math.atan2(-dx, -dz);
             let d = want - live.yaw;
@@ -4518,6 +4549,7 @@ function Player({
         // Every blocked frame: no half-drawn bow or wound bomb may fire on the release.
         if (blocked) {
           live.slingPull = 0;
+          live.bowNock = false;
           live.bombWind = 0;
         }
       }
@@ -4617,30 +4649,38 @@ function Player({
       }
 
       if ((live.holding === "bow" && g.hasBow) || (live.holding === "sling" && g.hasSling)) {
-        if (isSwingHeld() && !live.itemLatch && !live.itemsAway) {
+        // Run 341 BOW_AIM_PLAY: tap = pull the bow out, tap again = loose it; hold = draw, release = loose it.
+        const rdt = live.timeScale < 0.999 ? dt / Math.max(0.05, live.timeScale) : dt; // the string draws at real speed in slow-mo
+        const bo = stepBowButton(bowBtn, { held: isSwingHeld(), press: wantSwing, dt: rdt, ok: !live.itemLatch && !live.itemsAway && !live.house && !live.swim });
+        live.bowNock = bo.nocked;
+        if (bo.draw) {
           if (live.slingPull === 0 && live.holding === "bow") sfx.bowDraw();
-          // Run 338 AIR_SLOWMO: the string draws at normal speed even while time is slowed.
-          live.slingPull = Math.min(1, live.slingPull + (live.timeScale < 0.999 ? dt / Math.max(0.05, live.timeScale) : dt) * 2.4);
-        } else if (live.slingPull > 0.02) {
+          live.slingPull = stepDraw(live.slingPull, rdt, true);
+        } else if (!bo.fire) live.slingPull = 0;
+        if (bo.fire && live.slingPull > 0.02) {
           const pull = live.slingPull;
           live.slingPull = 0;
+          live.bowNock = false;
           const seed = live.holding === "sling";
           const spent = seed ? g.spendSeed() : g.spendArrow();
           if (spent) {
             // From the bow itself when it was drawn this moment (before: a point by the right hand + 0.12 m).
             const bw = live.bowAt && live.playT - live.bowAt.t < 0.2 ? live.bowAt : null;
             const h = bw ? { x: bw.x, y: bw.y - 0.12, z: bw.z } : handPos();
-            const fx = -Math.sin(live.yaw);
-            const fz = -Math.cos(live.yaw);
-            const speed = 14 + pull * 16;
-            const aimY = live.lock ? 0.18 : 0.04;
+            const from = bw ? { x: live.x + live.bowOff.x, y: live.y + live.bowOff.y, z: live.z + live.bowOff.z } : { x: h.x, y: h.y + 0.12, z: h.z };
+            const speed = arrowSpeed(pull);
+            // Where the centre of the screen points (ray from the camera), else straight ahead along the aim.
+            const hit = live.aimHit && live.playT - live.aimHit.t < 0.4 ? live.aimHit : null;
+            const dir = aimDirection(live.yaw, live.aimPitch);
+            const to = hit ?? { x: from.x + dir.x * 30, y: from.y + dir.y * 30, z: from.z + dir.z * 30 };
+            const v = launchVelocity(from, to, speed);
             live.arrows.push({
-              x: h.x,
-              y: h.y + 0.12,
-              z: h.z,
-              vx: fx * speed,
-              vy: aimY * speed,
-              vz: fz * speed,
+              x: from.x,
+              y: from.y,
+              z: from.z,
+              vx: v.vx,
+              vy: v.vy,
+              vz: v.vz,
               age: 0,
               kind: seed ? "seed" : "arrow",
             });
@@ -4651,7 +4691,15 @@ function Player({
             live.itemEmptyN++;
             sfx.block();
           }
+        } else if (bo.fire || bo.slack) {
+          live.slingPull = 0;
+          live.bowNock = false;
         }
+      } else if (live.bowNock || bowBtn.mode !== "idle") {
+        // Another item was picked: no half-drawn bow waits behind it.
+        live.bowNock = false;
+        bowBtn.mode = "idle";
+        bowBtn.t = 0;
       }
 
       if (live.holding === "sword" && g.hasSword) {
@@ -5154,7 +5202,10 @@ function Player({
         orbit.current = 0;
       }
     } else staleShot.on = false;
-    if (!aiming()) aimOn.v = false;
+    if (!aiming()) {
+      aimOn.v = false;
+      hideSight();
+    }
     if (!(live.ocarina && !live.mounted && !live.house && !live.swim) && !(live.bottleLook > 0.15 && !live.mounted && !live.house && !live.swim)) songCamOn.v = false;
 
     // Run 158 b29 WALL_PATHS: low camera along a gate's canyon path (never up where the open top would show).
@@ -5183,15 +5234,59 @@ function Player({
       camera.lookAt(live.shotCam.lx, live.shotCam.ly, live.shotCam.lz);
       mktCam.current = false;
     } else if (aiming()) {
-      // Run 175 BOW_AIM (OoT): drawn bow or slingshot = close over the right shoulder, beside the weapon.
-      aimCamPose(aimPose);
-      if (!aimOn.v) aimLook.copy(aimPose.look);
+      // Run 341 BOW_AIM_PLAY: close over the right shoulder, looking exactly where the aim points (yaw + tilt).
+      // In the air (falling or kite-gliding) the camera slides right in beside the bow so its tip and the sight line show.
+      const cdt = Math.min(0.05, live.realDt > 0 ? live.realDt : dt);
+      live.aimAirU = airBlend(live.aimAirU, !live.grounded || live.gliding, cdt);
+      const co = aimCamOffset(live.aimAirU);
+      const afx = -Math.sin(live.yaw), afz = -Math.cos(live.yaw);
+      const arx = Math.cos(live.yaw), arz = -Math.sin(live.yaw);
+      aimPose.eye.set(live.x - afx * co.back + arx * co.right, live.y + co.up, live.z - afz * co.back + arz * co.right);
+      const gd = aimDirection(live.yaw, live.aimPitch);
+      aimDirGoal.set(gd.x, gd.y, gd.z);
+      if (!aimOn.v) camera.getWorldDirection(aimDirV);
       aimOn.v = true;
       songCamOn.v = false;
-      camera.position.lerp(aimPose.eye, 1 - Math.exp(-dt * 9));
-      aimLook.lerp(aimPose.look, 1 - Math.exp(-dt * 12));
+      orbit.current = 0;
+      camera.position.lerp(aimPose.eye, 1 - Math.exp(-cdt * (9 + 26 * live.aimAirU)));
+      aimDirV.lerp(aimDirGoal, 1 - Math.exp(-cdt * 16)).normalize();
+      aimLook.copy(camera.position).addScaledVector(aimDirV, 30);
       camera.lookAt(aimLook);
       mktCam.current = false;
+      // The ray from the camera through the centre of the screen: where the shot will go.
+      const dead = useGame.getState().defeated[worldId] ?? [];
+      const alive: { x: number; z: number }[] = [];
+      for (const id in live.foeTrack) if ((live.foeHp[id] ?? 1) > 0 && !dead.includes(id)) alive.push(live.foeTrack[id]!);
+      const hit = castAimRay(
+        camera.position,
+        aimDirV,
+        {
+          ground: heightAt,
+          foe: (x, y, z) => {
+            for (const f of alive) if (Math.hypot(x - f.x, z - f.z) < 0.8 && y < heightAt(f.x, f.z) + 2.3) return true;
+            return false;
+          },
+          solid: (x, z) => {
+            const h = collideHouses(x, z, worldId);
+            if (h && Math.hypot(h.x - x, h.z - z) > 0.01) return true;
+            const k = collideKeep(x, z);
+            if (k && Math.hypot(k.x - x, k.z - z) > 0.01) return true;
+            const v = collideVillage(x, z);
+            return Boolean(v && Math.hypot(v.x - x, v.z - z) > 0.01);
+          },
+        },
+        60,
+        1.4,
+      );
+      live.aimHit = { ...hit, t: live.playT };
+      if (live.bowAt && live.playT - live.bowAt.t < 0.3) {
+        // The sight line runs straight from the bow (today's hero position + the grip's offset) to the target point;
+        // the arrow's arc is solved to land there.
+        const gx = live.x + live.bowOff.x, gy = live.y + live.bowOff.y, gz = live.z + live.bowOff.z;
+        const ln = Math.hypot(hit.x - gx, hit.y - gy, hit.z - gz) || 1;
+        live.aimShot = { ox: gx, oy: gy, oz: gz, dx: (hit.x - gx) / ln, dy: (hit.y - gy) / ln, dz: (hit.z - gz) / ln, t: live.playT };
+      }
+      placeSight();
     } else if (live.ocarina && !live.mounted && !live.house && !live.swim) {
       // Run 176 SONG_PLAY: close on the hero's face and hands on the ocarina/flute, gentle sway (OoT play camera).
       const fy = -Math.sin(live.yaw), fz = -Math.cos(live.yaw);
@@ -5433,8 +5528,12 @@ function Player({
       camera.lookAt(who.x + sx * tx * sd, face - ty, who.z + sz * tx * sd);
     } else {
     const lookAmt = lookAxes();
-    orbit.current += lookAmt * dt * 1.6 + lookDrag.x;
-    camPitch.current = Math.max(-0.55, Math.min(0.85, camPitch.current + lookDrag.y));
+    if (aiming()) {
+      orbit.current = 0; // Run 341: the drag and Q / T turned the aim already (see bowRoot)
+    } else {
+      orbit.current += lookAmt * dt * 1.6 + lookDrag.x;
+      camPitch.current = Math.max(-0.55, Math.min(0.85, camPitch.current + lookDrag.y));
+    }
     lookDrag.x = 0;
     lookDrag.y = 0;
     const lockOn = Boolean(live.lock && live.lock.kind !== "focus" && !live.house && !live.zipping);

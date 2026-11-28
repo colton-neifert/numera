@@ -432,6 +432,11 @@ function Bottle({ bottleIn }: { bottleIn: Props["legacy"]["bottleIn"] }) {
     </>
   );
 }
+/**
+ * Run 341 BOW_AIM_PLAY: the bow in Payton's hand. Frame (set each frame by actors.tsx, which aligns it to the aim):
+ * grip at the origin, limbs along +-Y, the stave bulging toward -X (the way the arrow flies), the string across the tips
+ * at x = BOW_R, and the nock drawn back along +X. The arrow group points along local +Y (actors turns it onto -X).
+ */
 function LegacyBow({
   ref,
   arrowRef,
@@ -443,27 +448,46 @@ function LegacyBow({
   strA: MeshRef;
   strB: MeshRef;
 }) {
+  const R = 0.28;
   return (
-    <group ref={ref} visible={false} position={[0.03, -0.07, -0.015]} rotation={[Math.PI / 2, 0, 0.4]}>
-      <group position={[0.28, 0, 0]}>
-        <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.28, 0.02, 4, 12, Math.PI]} />
+    <group ref={ref} visible={false} position={[0.03, -0.07, -0.015]}>
+      <group position={[R, 0, 0]}>
+        <mesh rotation={[0, 0, Math.PI / 2]}>
+          <torusGeometry args={[R, 0.024, 6, 16, Math.PI]} />
           <meshLambertMaterial color="#6a4a28" />
         </mesh>
-      </group>
-      <group ref={arrowRef}>
-        <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.008, 0.008, 0.55, 5]} />
+        <mesh rotation={[0, 0, Math.PI / 2]} position={[0, 0, 0.012]}>
+          <torusGeometry args={[R, 0.01, 4, 16, Math.PI]} />
           <meshLambertMaterial color="#c4a06a" />
         </mesh>
       </group>
+      <mesh position={[-0.004, 0, 0]}>
+        <cylinderGeometry args={[0.03, 0.03, 0.12, 8]} />
+        <meshLambertMaterial color="#3a2614" />
+      </mesh>
+      <group ref={arrowRef} visible={false}>
+        <mesh position={[0, 0.4, 0]}>
+          <cylinderGeometry args={[0.0085, 0.0085, 0.8, 6]} />
+          <meshLambertMaterial color="#c4a06a" />
+        </mesh>
+        <mesh position={[0, 0.84, 0]}>
+          <coneGeometry args={[0.024, 0.08, 6]} />
+          <meshLambertMaterial color="#aab0b8" />
+        </mesh>
+        {[0, 1, 2].map((k) => (
+          <mesh key={k} position={[0, 0.07, 0]} rotation={[0, (k * Math.PI * 2) / 3, 0]}>
+            <planeGeometry args={[0.04, 0.1]} />
+            <meshBasicMaterial color={k ? "#e8e4dc" : "#b03030"} side={THREE.DoubleSide} />
+          </mesh>
+        ))}
+      </group>
       <mesh ref={strA}>
-        <cylinderGeometry args={[0.004, 0.004, 1, 4]} />
-        <meshLambertMaterial color="#e8dcc4" />
+        <cylinderGeometry args={[0.0045, 0.0045, 1, 4]} />
+        <meshBasicMaterial color="#e8e0c8" />
       </mesh>
       <mesh ref={strB}>
-        <cylinderGeometry args={[0.004, 0.004, 1, 4]} />
-        <meshLambertMaterial color="#e8dcc4" />
+        <cylinderGeometry args={[0.0045, 0.0045, 1, 4]} />
+        <meshBasicMaterial color="#e8e0c8" />
       </mesh>
     </group>
   );

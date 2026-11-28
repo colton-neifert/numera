@@ -1,5 +1,6 @@
 import { enemiesOn } from "../foesSwitch";
 import { SlowmoFx } from "../components/SlowmoFx";
+import { BowCrosshair } from "../components/BowCrosshair";
 import { STORE_BUILD } from "../storeBuild";
 import { Storybook } from "../components/Storybook";
 import { BALLOON_PRICE } from "../world3d/balloonFlight";
@@ -422,6 +423,8 @@ export function OverworldScreen() {
     live.shotCam = null;
     live.slingU = 0;
     live.slingPull = 0;
+    live.bowNock = false;
+    live.aimPitch = 0;
     live.slingShot = false;
     live.steerOverride = null;
     live.ceremony = null;
@@ -1618,6 +1621,7 @@ export function OverworldScreen() {
         </>
       ) : null}
       <SlowmoFx />
+      <BowCrosshair />
       {wakeFade > 0.02 ? (
         <div
           className="pointer-events-none absolute inset-0 z-50 bg-black"

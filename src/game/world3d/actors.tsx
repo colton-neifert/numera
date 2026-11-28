@@ -3,6 +3,7 @@ import { OutfitGear, outfitHidesBoot, outfitHidesHair, outfitSkirt } from "./out
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { payOnce } from "./discovery";
 import { isSwingHeld } from "../input";
+import { aimDirection } from "../bowAim";
 import { BladeGlow } from "./swordTrail";
 import { RoleGear } from "./roleGear";
 import { gestureFor, isYes, talkPose, type GestureKind } from "./talkGesture";
@@ -1110,6 +1111,10 @@ sleeveFolds(THIGH_GEO, THIGH_LEN, [0.92], 0.003);
 sleeveFolds(SHIN_GEO, SHIN_LEN, [0.08, 0.8], 0.0028);
 
 const BOW_R = 0.28;
+/** How far the nock comes back from the string's rest at a full draw (m). */
+const BOW_DRAW_LEN = 0.36;
+const _bX = new THREE.Vector3(), _bY = new THREE.Vector3(), _bZ = new THREE.Vector3();
+const _bM = new THREE.Matrix4(), _bQ = new THREE.Quaternion(), _bP = new THREE.Quaternion();
 /** Draw-arm keys [pull, armX, armY, armZ, foreX, foreY]: rest, hand on the string, mid-arc, cheek anchor. */
 const DRAW_KEYS: number[][] = [
   [0, 0.2, 0.1, 0.12, -0.3, 0.1],
@@ -2956,7 +2961,7 @@ export function Humanoid({
       const quiver = p0 > 0.98 ? Math.sin(live.playT * 31) * 0.01 : 0;
       // At rest the bow hangs in the right hand a little forward of and away from the thigh; the bow itself
       // counter-rotates against the arm so it stays upright (slightly canted) through the whole draw.
-      const rax = 0.3 + pull * 1.78 + quiver;
+      const rax = 0.3 + pull * 1.78 + quiver + (hero ? live.aimPitch * 0.8 * pull : 0); // Run 341: the bow arm follows the tilt
       const rfx = 0.3 - pull * 0.35;
       // Draw arm (solved offline for the turned torso): elbow up and out at shoulder height, the hand
       // anchored at the left cheek at full draw.
@@ -2966,29 +2971,32 @@ export function Humanoid({
       setArms(dk[0], dk[1], dk[2], rax, -0.1 + pull * 0.1, 0.2 + pull * 0.18);
       if (lFore.current) lFore.current.rotation.set(dk[3], dk[4], 0.08);
       if (rFore.current) rFore.current.rotation.set(rfx, 0, 0);
-      if (bow.current) bow.current.rotation.set(0.2 - (rax + rfx), 0, 0.4 - pull * 0.25);
+      // Run 341 BOW_AIM_PLAY: the bow is aligned to the AIM in the world (limbs upright, bulging forward along the aim
+      // yaw + tilt), whatever the arm solve does, so the arrow on the string always points where the shot will go.
+      if (bow.current) {
+        const F = aimDirection(live.yaw, live.aimPitch);
+        _bX.set(-F.x, -F.y, -F.z);
+        _bY.set(0, 1, 0).addScaledVector(_bX, -_bX.y).normalize();
+        _bZ.crossVectors(_bX, _bY);
+        _bM.makeBasis(_bX, _bY, _bZ);
+        _bQ.setFromRotationMatrix(_bM);
+        bow.current.parent?.updateWorldMatrix(true, false);
+        bow.current.parent?.getWorldQuaternion(_bP);
+        bow.current.quaternion.copy(_bP.invert().multiply(_bQ));
+      }
       // Where the arrow leaves from (WorldCanvas reads it on release): the bow grip in world space.
       if (bow.current) {
         bow.current.updateWorldMatrix(true, false);
         _bowHand.setFromMatrixPosition(bow.current.matrixWorld);
         live.bowAt = { x: _bowHand.x, y: _bowHand.y, z: _bowHand.z, t: live.playT };
+        live.bowOff.x = _bowHand.x - live.x;
+        live.bowOff.y = _bowHand.y - live.y;
+        live.bowOff.z = _bowHand.z - live.z;
       }
-      // String to the draw hand: find the left hand in the bow's frame and pull the nock toward it.
-      if (bow.current && lHand.current && root.current) {
-        root.current.updateMatrixWorld(true);
-        lHand.current.getWorldPosition(_bowHand);
-        bow.current.worldToLocal(_bowHand);
-        const restX = BOW_R;
-        const nx = restX + (_bowHand.x - restX) * pull;
-        const ny = _bowHand.y * pull;
-        const nz = _bowHand.z * pull;
-        _bowHand.set(nx, ny, nz);
-        // Never longer than a real draw.
-        _bowDir.set(nx - restX, ny, nz);
-        if (_bowDir.length() > 0.62) {
-          _bowDir.setLength(0.62);
-          _bowHand.set(restX + _bowDir.x, _bowDir.y, _bowDir.z);
-        }
+      // String and arrow: the nock rides back along the bow's own axis (+X) as the string is drawn.
+      if (bow.current) {
+        const nx = BOW_R + BOW_DRAW_LEN * pull;
+        _bowHand.set(nx, 0, 0);
         [strA.current, strB.current].forEach((m, k) => {
           if (!m) return;
           _bowTip.set(BOW_R, k ? -BOW_R : BOW_R, 0);
@@ -3002,7 +3010,7 @@ export function Humanoid({
           nocked.current.visible = pull > 0.08;
           nocked.current.position.copy(_bowHand);
           // From the nock out past the grip.
-          _bowDir.set(-_bowHand.x, -_bowHand.y, -_bowHand.z).normalize();
+          _bowDir.set(-1, 0, 0);
           nocked.current.quaternion.setFromUnitVectors(_bowUp, _bowDir);
         }
       }

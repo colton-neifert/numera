@@ -1,0 +1,271 @@
+// Run 341 BOW_AIM_PLAY: tap-tap / hold-release bow button, rooted aim turning, camera ray, arrow arc, air camera, crosshair.
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { readFileSync } from "node:fs";
+import {
+  BOW_TAP_S, BOW_NOCK_MAX_S, BOW_MIN_PULL, ARROW_GRAV, ARROW_LIFE,
+  freshBowButton, stepBowButton, stepDraw, aimStickCurve, turnAim, aimDirection, castAimRay,
+  arrowSpeed, launchVelocity, airBlend, aimCamOffset, AIM_CAM_AIR, AIM_CAM_GROUND, AIM_PITCH_MAX, AIM_PITCH_MIN,
+} from "../src/game/bowAim.ts";
+
+const FR = 1 / 60;
+/** Drive the button: `script` is a list of [seconds, held]; returns every frame's output. */
+function play(script, s = freshBowButton(), ok = true) {
+  const outs = [];
+  let was = false;
+  for (const [secs, held] of script) {
+    for (let t = 0; t < secs - 1e-9; t += FR) {
+      const press = held && !was;
+      outs.push(stepBowButton(s, { held, press, dt: FR, ok }));
+      was = held;
+    }
+  }
+  return outs;
+}
+const fires = (o) => o.filter((x) => x.fire).length;
+
+describe("bow button", () => {
+  it("a quick tap pulls the bow out and does NOT fire", () => {
+    const s = freshBowButton();
+    const o = play([[0.1, true], [0.5, false]], s);
+    assert.equal(fires(o), 0);
+    assert.equal(s.mode, "nocked");
+    assert.ok(o[o.length - 1].nocked && o[o.length - 1].draw);
+  });
+  it("tapping again fires, once", () => {
+    const s = freshBowButton();
+    const o = play([[0.1, true], [0.6, false], [0.1, true], [0.4, false]], s);
+    assert.equal(fires(o), 1);
+    assert.equal(s.mode, "idle");
+    assert.ok(!o[o.length - 1].draw);
+  });
+  it("the second tap works even if it is faster than one frame (press edge only)", () => {
+    const s = freshBowButton();
+    play([[0.1, true], [0.4, false]], s);
+    const out = stepBowButton(s, { held: false, press: true, dt: FR, ok: true });
+    assert.ok(out.fire);
+  });
+  it("hold draws the string and release fires", () => {
+    const s = freshBowButton();
+    const o = play([[0.9, true], [0.3, false]], s);
+    assert.equal(fires(o), 1);
+    // The string drew the whole time it was held, and nothing fired before the release.
+    const held = o.slice(0, Math.round(0.9 / FR));
+    assert.ok(held.every((x) => x.draw && !x.fire));
+    assert.equal(s.mode, "idle");
+  });
+  it("a press just past the tap time counts as a hold", () => {
+    const s = freshBowButton();
+    const o = play([[BOW_TAP_S + 0.1, true], [0.2, false]], s);
+    assert.equal(fires(o), 1);
+  });
+  it("holding through the second tap does not draw again until it is let go", () => {
+    const s = freshBowButton();
+    const o = play([[0.1, true], [0.4, false], [0.5, true]], s);
+    assert.equal(fires(o), 1);
+    assert.equal(s.mode, "latch");
+    const after = play([[0.3, true]], s);
+    assert.ok(after.every((x) => !x.draw && !x.fire));
+    play([[0.1, false]], s);
+    assert.equal(s.mode, "idle");
+  });
+  it("a nocked bow goes slack after a while", () => {
+    const s = freshBowButton();
+    const o = play([[0.1, true], [BOW_NOCK_MAX_S + 1, false]], s);
+    assert.equal(fires(o), 0);
+    assert.ok(o.some((x) => x.slack));
+    assert.equal(s.mode, "idle");
+  });
+  it("blocked or stowed: nothing draws or fires, a held button waits", () => {
+    const s = freshBowButton();
+    const o = play([[0.5, true]], s, false);
+    assert.ok(o.every((x) => !x.draw && !x.fire && !x.nocked));
+    assert.equal(s.mode, "latch");
+  });
+  it("draw runs 0 -> 1 in under half a second and never leaves 0..1", () => {
+    let p = 0;
+    let n = 0;
+    while (p < 1 && n < 200) {
+      p = stepDraw(p, FR, true);
+      n++;
+    }
+    assert.ok(n * FR < 0.5);
+    assert.equal(stepDraw(1, FR, true), 1);
+    assert.equal(stepDraw(0.7, FR, false), 0);
+    assert.equal(stepDraw(NaN, FR, true) > 0, true);
+  });
+});
+
+describe("turning the aim (rooted)", () => {
+  it("stick left turns the aim left (yaw up), right turns it right", () => {
+    assert.ok(turnAim(0, 0, { steer: 1, throttle: 0, lookX: 0, lookY: 0, dt: FR }).yaw > 0);
+    assert.ok(turnAim(0, 0, { steer: -1, throttle: 0, lookX: 0, lookY: 0, dt: FR }).yaw < 0);
+  });
+  it("stick up tilts the aim up, down tilts it down, and the tilt is clamped", () => {
+    assert.ok(turnAim(0, 0, { steer: 0, throttle: 1, lookX: 0, lookY: 0, dt: FR }).pitch > 0);
+    assert.ok(turnAim(0, 0, { steer: 0, throttle: -1, lookX: 0, lookY: 0, dt: FR }).pitch < 0);
+    let p = 0;
+    for (let i = 0; i < 600; i++) p = turnAim(0, p, { steer: 0, throttle: 1, lookX: 0, lookY: 0, dt: FR }).pitch;
+    assert.equal(p, AIM_PITCH_MAX);
+    for (let i = 0; i < 1200; i++) p = turnAim(0, p, { steer: 0, throttle: -1, lookX: 0, lookY: 0, dt: FR }).pitch;
+    assert.equal(p, AIM_PITCH_MIN);
+  });
+  it("a finger drag turns the aim too (drag right = turn right, drag down = look down)", () => {
+    assert.ok(turnAim(0, 0, { steer: 0, throttle: 0, lookX: -0.2, lookY: 0, dt: FR }).yaw < 0);
+    assert.ok(turnAim(0, 0, { steer: 0, throttle: 0, lookX: 0, lookY: 0.2, dt: FR }).pitch < 0);
+  });
+  it("a tiny stick wobble does nothing; the curve is fine near the centre and quick at the edge", () => {
+    assert.equal(aimStickCurve(0.05), 0);
+    assert.ok(aimStickCurve(0.4) < 0.4 * 0.7);
+    assert.equal(aimStickCurve(1), 1);
+    assert.equal(aimStickCurve(-1), -1);
+    assert.equal(aimStickCurve(NaN), 0);
+  });
+  it("aim direction is a unit vector, forward at yaw 0, up when tilted up", () => {
+    const d = aimDirection(0, 0);
+    assert.ok(Math.abs(d.z + 1) < 1e-9 && Math.abs(d.x) < 1e-9 && Math.abs(d.y) < 1e-9);
+    const u = aimDirection(0.7, 0.5);
+    assert.ok(Math.abs(Math.hypot(u.x, u.y, u.z) - 1) < 1e-9);
+    assert.ok(u.y > 0.4);
+    assert.ok(aimDirection(Math.PI / 2, 0).x < -0.99);
+  });
+});
+
+describe("ray and arrow arc", () => {
+  const flat = { ground: () => 0, foe: () => false, solid: () => false };
+  it("a level ray over flat ground never hits; a downward ray lands on the ground at the right spot", () => {
+    assert.equal(castAimRay({ x: 0, y: 1.6, z: 0 }, aimDirection(0, 0), flat, 60).kind, "none");
+    const d = aimDirection(0, -0.3);
+    const h = castAimRay({ x: 0, y: 1.6, z: 0 }, d, flat, 60);
+    assert.equal(h.kind, "ground");
+    assert.ok(Math.abs(h.y) < 0.12);
+    assert.ok(Math.abs(h.z - -(1.6 - 0.05) / Math.tan(0.3)) < 0.3, `z ${h.z}`);
+  });
+  it("finds a foe and a wall on the ray and skips what is behind the camera start", () => {
+    const foe = { ...flat, foe: (x, y, z) => Math.hypot(x - 0, z - -12) < 0.8 && y < 2 };
+    const h = castAimRay({ x: 0, y: 1.2, z: 0 }, aimDirection(0, 0), foe, 60);
+    assert.equal(h.kind, "foe");
+    assert.ok(Math.abs(h.z + 12) < 1.2);
+    const wall = { ...flat, solid: (x, z) => z < -20 };
+    assert.equal(castAimRay({ x: 0, y: 1.2, z: 0 }, aimDirection(0, 0), wall, 60).kind, "wall");
+    const near = { ...flat, foe: (x, y, z) => Math.hypot(x, z) < 1.0 };
+    assert.equal(castAimRay({ x: 0, y: 1.2, z: 0 }, aimDirection(0, 0), near, 60, 1.4).kind, "none");
+  });
+  it("hills in the way stop the ray", () => {
+    const hill = { ...flat, ground: (x, z) => (z < -15 ? 6 : 0) };
+    const h = castAimRay({ x: 0, y: 1.6, z: 0 }, aimDirection(0, 0), hill, 60);
+    assert.equal(h.kind, "ground");
+    assert.ok(h.z < -14 && h.z > -17);
+  });
+  it("the arrow arc passes through the target point (gravity 4.2) for near, far, high and low shots", () => {
+    const from = { x: 3, y: 5, z: -2 };
+    for (const to of [{ x: 3, y: 5, z: -22 }, { x: -12, y: 1, z: -30 }, { x: 8, y: 12, z: -10 }, { x: 3, y: -20, z: -4 }, { x: 40, y: 3, z: 0 }]) {
+      for (const pull of [0.2, 0.6, 1]) {
+        const sp = arrowSpeed(pull);
+        const v = launchVelocity(from, to, sp);
+        // Fly it like WorldCanvas does and take the closest approach to the (possibly pulled in) target.
+        const dist = Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z);
+        const k = Math.min(1, v.reach / dist);
+        const goal = { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k, z: from.z + (to.z - from.z) * k };
+        let x = from.x, y = from.y, z = from.z, vy = v.vy, best = 1e9;
+        for (let t = 0; t < ARROW_LIFE; t += 0.002) {
+          x += v.vx * 0.002; y += vy * 0.002; z += v.vz * 0.002; vy -= ARROW_GRAV * 0.002;
+          best = Math.min(best, Math.hypot(x - goal.x, y - goal.y, z - goal.z));
+        }
+        assert.ok(best < 0.35, `miss ${best.toFixed(2)} to ${JSON.stringify(to)} pull ${pull}`);
+      }
+    }
+  });
+  it("a straight-ahead target needs a lift, and a far target is pulled in to what the arrow can reach", () => {
+    const v = launchVelocity({ x: 0, y: 1, z: 0 }, { x: 0, y: 1, z: -30 }, arrowSpeed(1));
+    assert.ok(v.vy > 0.5);
+    const far = launchVelocity({ x: 0, y: 1, z: 0 }, { x: 0, y: 1, z: -900 }, arrowSpeed(0.5));
+    assert.ok(far.reach <= arrowSpeed(0.5) * ARROW_LIFE);
+  });
+  it("arrow speed keeps the old range (14..30) and an eager tap still flies", () => {
+    assert.equal(arrowSpeed(1), 30);
+    assert.equal(arrowSpeed(0), 14 + BOW_MIN_PULL * 16);
+    assert.equal(arrowSpeed(NaN), 14 + BOW_MIN_PULL * 16);
+    assert.deepEqual(launchVelocity({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }, 20).reach, 0);
+  });
+});
+
+describe("air camera", () => {
+  it("blends in quickly when airborne and back out smoothly", () => {
+    let u = 0;
+    for (let i = 0; i < 30; i++) u = airBlend(u, true, FR);
+    assert.ok(u > 0.7 && u < 1);
+    for (let i = 0; i < 120; i++) u = airBlend(u, true, FR);
+    assert.equal(u, 1);
+    let prev = u;
+    for (let i = 0; i < 200; i++) {
+      u = airBlend(u, false, FR);
+      assert.ok(u <= prev);
+      prev = u;
+    }
+    assert.equal(u, 0);
+  });
+  it("the air view sits closer behind the bow than the ground view, and the offsets interpolate", () => {
+    assert.ok(AIM_CAM_AIR.back < AIM_CAM_GROUND.back);
+    assert.ok(AIM_CAM_AIR.right < AIM_CAM_GROUND.right);
+    assert.deepEqual(aimCamOffset(0), AIM_CAM_GROUND);
+    assert.deepEqual(aimCamOffset(1), AIM_CAM_AIR);
+    const m = aimCamOffset(0.5);
+    assert.ok(m.back < AIM_CAM_GROUND.back && m.back > AIM_CAM_AIR.back);
+    assert.deepEqual(aimCamOffset(9), AIM_CAM_AIR);
+  });
+});
+
+describe("wiring", () => {
+  const wc = readFileSync("src/game/world3d/WorldCanvas.tsx", "utf8");
+  it("the drawn bow roots the hero and the stick turns the aim", () => {
+    assert.match(wc, /const bowRoot = !freeze && aiming\(\)/);
+    assert.match(wc, /turnAim\(live\.yaw, live\.aimPitch/);
+    assert.match(wc, /axes = live\.gliding \? \{ steer: 0, throttle: 1 \} : \{ steer: 0, throttle: 0 \}/);
+    assert.match(wc, /else if \(!live\.hop && !bowRoot\)/);
+  });
+  it("arrows leave along the camera ray, not the hero's heading", () => {
+    assert.match(wc, /launchVelocity\(from, to, speed\)/);
+    assert.match(wc, /castAimRay\(\s*camera\.position/);
+    assert.doesNotMatch(wc, /const aimY = live\.lock \? 0\.18 : 0\.04/);
+  });
+  it("tap-tap and hold-release both come from stepBowButton", () => {
+    assert.match(wc, /stepBowButton\(bowBtn/);
+  });
+  it("the bow comes out and starts its pull in the same first press", () => {
+    const stow = readFileSync("src/game/world3d/itemStow.ts", "utf8");
+    assert.match(stow, /hold === "bow" \|\| hold === "sling"\) return \{ wantSwing/);
+  });
+  it("the crosshair is four lines (up, down, left, right) with no centre mark, shown only while aiming", () => {
+    const x = readFileSync("src/game/components/BowCrosshair.tsx", "utf8");
+    assert.match(x, /CROSSHAIR_LINES = \["up", "down", "left", "right"\]/);
+    assert.match(x, /aiming\(\)/);
+    assert.doesNotMatch(x, /borderRadius: "50%"|circleGeometry/);
+    const o = readFileSync("src/game/screens/OverworldScreen.tsx", "utf8");
+    assert.match(o, /<BowCrosshair \/>/);
+  });
+  it("the air sight line rides on the bow and only shows in the air", () => {
+    const r = readFileSync("src/game/world3d/aimReticle.tsx", "utf8");
+    assert.match(r, /live\.aimAirU > 0\.35/);
+    assert.match(r, /live\.aimShot/);
+  });
+  it("the bow model is aligned to the aim in the world, and the nock rides back along the bow's own axis", () => {
+    const a = readFileSync("src/game/world3d/actors.tsx", "utf8");
+    assert.match(a, /aimDirection\(live\.yaw, live\.aimPitch\)/);
+    assert.match(a, /const nx = BOW_R \+ BOW_DRAW_LEN \* pull/);
+    assert.match(a, /live\.bowOff\.x = _bowHand\.x - live\.x/);
+    const h = readFileSync("src/game/world3d/AuthoredHero.tsx", "utf8");
+    // Limbs along Y (torus turned about Z), string tips at x = R, arrow along local +Y (no 90-degree turn about X).
+    assert.match(h, /torusGeometry args=\{\[R, 0\.024, 6, 16, Math\.PI\]\}/);
+    assert.doesNotMatch(h.slice(h.indexOf("function LegacyBow")), /rotation=\{\[Math\.PI \/ 2, 0, 0\.4\]\}/);
+  });
+  it("shots and the sight line start from today's hero position plus the grip offset (nothing trails a falling hero)", () => {
+    assert.match(wc, /live\.x \+ live\.bowOff\.x, y: live\.y \+ live\.bowOff\.y/);
+    assert.match(wc, /placeSight\(\)/);
+    assert.match(wc, /hideSight\(\)/);
+  });
+  it("the aerial slow-mo still starts from the same drawn-string flag", () => {
+    const t = readFileSync("src/game/world3d/timeScaleLoop.ts", "utf8");
+    assert.match(t, /aiming: live\.slingPull > 0\.02/);
+  });
+});

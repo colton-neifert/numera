@@ -31,6 +31,7 @@ export function putAway(quiet = false) {
   live.itemsAway = true;
   live.itemLatch = false;
   live.slingPull = 0;
+  live.bowNock = false;
   live.bombWind = 0;
   live.charging = false;
   live.chargeHold = 0;
@@ -52,7 +53,8 @@ export function gateItems(dt: number, wantSwing: boolean, wantBomb: boolean, wan
   if (live.itemsAway) {
     if (press) {
       drawItem();
-      if (hold === "sword") return { wantSwing, wantBomb: false, wantThrow };
+      // Run 341 BOW_AIM_PLAY: the bow and slingshot come out AND start the tap-to-pull in the same press (tap pulls it out, tap again fires).
+      if (hold === "sword" || hold === "bow" || hold === "sling") return { wantSwing, wantBomb: false, wantThrow };
       live.itemLatch = isSwingHeld();
       return { wantSwing: false, wantBomb: false, wantThrow: hold === "boom" ? false : wantThrow };
     }

@@ -154,6 +154,15 @@ export const live = {
   axes: [] as { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; yaw: number; stuck: boolean }[],
   slingU: 0,
   slingPull: 0,
+  /** Run 341 BOW_AIM_PLAY: a quick tap pulled the bow out and it waits for the second tap (string full, hero rooted). */
+  bowNock: false,
+  /** Run 341: aim tilt in radians (+ = up). Yaw is live.yaw while the bow is drawn. */
+  aimPitch: 0,
+  /** Run 341: 0..1 how close the aim camera sits beside the bow (1 = in the air, falling or kite-gliding). */
+  aimAirU: 0,
+  /** Run 341: what the screen centre points at (camera ray), and the shot that will leave the bow. */
+  aimHit: null as null | { x: number; y: number; z: number; d: number; kind: "ground" | "foe" | "wall" | "none"; t: number },
+  aimShot: null as null | { ox: number; oy: number; oz: number; dx: number; dy: number; dz: number; t: number },
   /** Run 176 AIM_WINK: left eye shut while drawing the bow/slingshot (LushEyes reads this). */
   aimWink: false,
   slingShot: false,
@@ -324,6 +333,8 @@ export const live = {
   grassCut: 0,
   /** World position of the held bow's grip, written each frame it's drawn (arrows leave from here). */
   bowAt: null as null | { x: number; y: number; z: number; t: number },
+  /** Run 341: the bow grip relative to the hero's position when bowAt was written (so the aim code can use today's hero position). */
+  bowOff: { x: 0, y: 1.3, z: 0 },
   /** 0..1 climb pose (0 = standing at her left side, 1 = seated); mountT also covers the walk to that side. */
   mountPose: 0,
   /** Mount bookkeeping: where the walk started, how long the whole thing takes, which fraction is the walk. */
