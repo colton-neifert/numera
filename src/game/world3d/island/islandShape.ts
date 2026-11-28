@@ -942,6 +942,56 @@ export function lavaFlowHalf(d: number, f: { end: number }) {
   return 1.2 + t * 2.6 + Math.sin(d * 0.07) * 0.35;
 }
 
+/** Run 337 VOLCANO_DRIP: a lava-flow lip where a banded rock ledge drops away, so lava can pour and drip off. */
+export type LavaDripLip = { x: number; y: number; z: number; h: number; yaw: number; w: number };
+export function lavaDripLips(): LavaDripLip[] {
+  const out: LavaDripLip[] = [];
+  const push = (x: number, y: number, z: number, h: number, yaw: number, w: number) => {
+    out.push({ x, y, z, h: Math.min(3.8, Math.max(1.7, h)), yaw, w });
+  };
+  // Crater lip: lava spilling out over the rim at the head of every flow.
+  for (const f of LAVA_FLOWS) {
+    const d = VOLCANO.crater + 2;
+    const a = lavaFlowAngle(f, d);
+    const x = VOLCANO.x + Math.cos(a) * d;
+    const z = VOLCANO.z + Math.sin(a) * d;
+    const y = islandMacro(x, z);
+    push(x, y + 0.2, z, 2.4 + 0.4 * hash2(Math.round(a * 20), 9), a, lavaFlowHalf(d, f) * 0.85);
+  }
+  for (const f of LAVA_FLOWS) {
+    const dStart = VOLCANO.crater + 16;
+    const dEnd = f.end - 18;
+    const step = 2;
+    const samp: { d: number; y: number; a: number; x: number; z: number; drop: number }[] = [];
+    let prevY = NaN;
+    for (let d = dStart; d <= dEnd; d += step) {
+      const a = lavaFlowAngle(f, d);
+      const x = VOLCANO.x + Math.cos(a) * d;
+      const z = VOLCANO.z + Math.sin(a) * d;
+      const y = islandMacro(x, z);
+      samp.push({ d, y, a, x, z, drop: Number.isFinite(prevY) ? prevY - y : 0 });
+      prevY = y;
+    }
+    for (let i = 1; i < samp.length; i++) {
+      const slope = samp[i]!.drop / step;
+      const prevSlope = samp[i - 1]!.drop / step;
+      // A real ledge: the slope steepens after a flatter tread (not just the cone's steady grade).
+      if (slope < 1.08 || prevSlope >= 0.88) continue;
+      let j = i;
+      let total = 0;
+      while (j < samp.length && samp[j]!.drop / step > 1.0) {
+        total += samp[j]!.drop;
+        j++;
+      }
+      if (total < 2.0) continue;
+      const lip = samp[i - 1]!;
+      push(lip.x, lip.y + 0.28, lip.z, 1.3 + total * 0.32, lip.a, lavaFlowHalf(lip.d, f));
+      i = j;
+    }
+  }
+  return out;
+}
+
 /** Is (x,z) on lava? `ground(x,z)` gives the island ground. Returns the pool / lake it's in, or null. */
 export function lavaAt(x: number, z: number): { x: number; z: number; r: number; lake: boolean } | null {
   const dV = Math.hypot(x - VOLCANO.x, z - VOLCANO.z);

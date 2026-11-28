@@ -8,15 +8,17 @@ import { live } from "../live";
 import { puffAt } from "../fx";
 import { softDot } from "../softDot";
 import { useDisposable } from "../useDisposable";
-import { LAVA_FLOWS, LAVA_POOLS, VOLCANO, VENT_CAP_CRATER, VENT_CAP_POOL, craterLakeY, islandMacro, poolSurfY, lavaAt, lavaFlowAngle, lavaFlowHalf, ventLift, volcanoCrags } from "./islandShape";
+import { LAVA_FLOWS, LAVA_POOLS, VOLCANO, VENT_CAP_CRATER, VENT_CAP_POOL, craterLakeY, islandMacro, poolSurfY, lavaAt, lavaFlowAngle, lavaFlowHalf, lavaDripLips, ventLift, volcanoCrags } from "./islandShape";
 import { rockDetailMaterial } from "../rockMat";
 
 /**
  * Run 330 VOLCANO art + play (island only): raised glowing lava flows down Ember Peak's gullies, a crater lava lake,
  * lava pools round the foot with rising steam, drifting ash and embers, and the hot-vent lift + lava sting.
+ * Run 337 VOLCANO_DRIP: lava pours and drips off banded ledges (and the crater lip); pools and flows bubble.
  *
  * iPad budget: all flows are ONE mesh, all pools + the lake ONE mesh (same shader), steam + embers ONE Points draw
- * (animated in the vertex shader, no per-frame CPU work). Low tier halves the steam count. Nothing runs past 900 m.
+ * (animated in the vertex shader, no per-frame CPU work). Drips and falling drops are two more merged meshes, also
+ * vertex-animated. Low tier halves the steam and falling-drop count. Nothing runs past 900 m.
  */
 
 const poolSurf = (x: number, z: number) => {
@@ -27,14 +29,55 @@ const poolSurf = (x: number, z: number) => {
 const LAVA_VS = /* glsl */ `
 #include <common>
 #include <fog_pars_vertex>
+uniform float uTime;
 attribute float aFlow;
 varying vec2 vUv;
 varying vec3 vW;
 varying float vFlow;
+varying float vBub;
+varying float vPop;
+float lh(vec2 p){ p = fract(p * vec2(127.1, 311.7)); p += dot(p, p + 19.19); return fract(p.x * p.y); }
 void main() {
   vUv = uv;
   vFlow = aFlow;
-  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vec3 p = position;
+  float bub = 0.0;
+  float pop = 0.0;
+  if (aFlow < 0.5) {
+    // Pools and the crater lake: rising bubbles that swell and pop, plus a low simmer.
+    vec2 w = p.xz;
+    for (int k = 0; k < 2; k++) {
+      float cell = k == 0 ? 3.2 : 1.65;
+      vec2 id = floor(w / cell);
+      vec2 f = fract(w / cell) - 0.5;
+      vec2 jv = vec2(lh(id + 3.1 + float(k)), lh(id + 8.7 + float(k))) - 0.5;
+      f -= jv * 0.35;
+      float h = lh(id + float(k) * 13.0);
+      float life = fract(uTime * (0.22 + h * 0.2) + h);
+      float grow = smoothstep(0.0, 0.62, life) * (1.0 - smoothstep(0.72, 0.9, life));
+      float rad = 0.22 + 0.2 * h;
+      float d2 = dot(f * cell, f * cell);
+      bub += exp(-d2 / (rad * rad * 2.8 + 0.05)) * (0.16 + 0.16 * h) * grow;
+      float popping = smoothstep(0.7, 0.82, life) * (1.0 - smoothstep(0.86, 0.98, life));
+      pop += popping * exp(-d2 * 2.4);
+    }
+    bub += 0.035 * sin(uTime * 1.7 + w.x * 1.3) * sin(uTime * 1.3 + w.y * 1.1);
+    p.y += bub;
+  } else if (aFlow < 1.5) {
+    // Flows: rolling lumps traveling downhill, quieter at the crusty edges.
+    float edge = max(0.0, 1.0 - abs(vUv.x - 0.5) * 1.7);
+    float n = max(0.0, sin(vUv.y * 0.55 - uTime * 1.7 + vUv.x * 6.0));
+    float n2 = max(0.0, sin(vUv.y * 1.15 - uTime * 2.4 + 1.7));
+    bub = (n * 0.13 + n2 * 0.07) * edge;
+    p.y += bub;
+  } else {
+    // Hanging drips: the tip stretches as a new blob forms, then lets go.
+    float pulse = 0.5 + 0.5 * sin(uTime * 2.2 + position.x * 0.35 + position.z * 0.3);
+    p.y -= pulse * 0.16 * vUv.y * vUv.y;
+  }
+  vBub = bub;
+  vPop = pop;
+  vec4 wp = modelMatrix * vec4(p, 1.0);
   vW = wp.xyz;
   vec4 mvPosition = viewMatrix * wp;
   gl_Position = projectionMatrix * mvPosition;
@@ -47,23 +90,31 @@ uniform float uTime;
 varying vec2 vUv;
 varying vec3 vW;
 varying float vFlow;
+varying float vBub;
+varying float vPop;
 float lh(vec2 p){ p = fract(p * vec2(127.1, 311.7)); p += dot(p, p + 19.19); return fract(p.x * p.y); }
 float ln(vec2 p){ vec2 i = floor(p); vec2 f = fract(p); vec2 u = f*f*(3.0-2.0*f);
   return mix(mix(lh(i), lh(i+vec2(1,0)), u.x), mix(lh(i+vec2(0,1)), lh(i+vec2(1,1)), u.x), u.y); }
 void main() {
-  // Flows scroll downhill along uv.y (metres); pools churn slowly in world xz.
-  vec2 p = mix(vW.xz * 0.22 + vec2(uTime * 0.05, -uTime * 0.04), vec2(vUv.x * 1.6, vUv.y * 0.18 - uTime * 0.55), vFlow);
+  // Flows scroll downhill along uv.y (metres); pools churn slowly in world xz. Hanging drips stay molten.
+  float flowK = step(0.5, vFlow) * (1.0 - step(1.5, vFlow));
+  vec2 p = mix(vW.xz * 0.22 + vec2(uTime * 0.05, -uTime * 0.04), vec2(vUv.x * 1.6, vUv.y * 0.18 - uTime * 0.55), flowK);
   float n = ln(p * 2.0) * 0.55 + ln(p * 4.3 + 7.0) * 0.3 + ln(p * 9.1 - 3.0) * 0.15;
-  // Dark cooling crust plates with bright cracks between them; edges of a flow crust over more.
-  float edge = vFlow > 0.5 ? abs(vUv.x - 0.5) * 2.0 : 0.0;
-  // Run 334: crust only on the cooler edges, so the middle runs bright; drip pulses slide downhill.
+  float edge = flowK > 0.5 ? abs(vUv.x - 0.5) * 2.0 : 0.0;
   float crust = smoothstep(0.46, 0.6, n + edge * edge * 0.62);
   vec3 hot = mix(vec3(1.0, 0.86, 0.32), vec3(1.0, 0.34, 0.03), smoothstep(0.2, 0.52, n));
   hot = mix(hot, vec3(0.86, 0.12, 0.02), smoothstep(0.55, 0.8, n) * 0.6);
   vec3 cool = mix(vec3(0.07, 0.05, 0.045), vec3(0.22, 0.07, 0.03), ln(p * 6.0));
-  float drip = vFlow * smoothstep(0.75, 1.0, sin(vUv.y * 0.32 - uTime * 2.4 + vUv.x * 1.2) * 0.5 + 0.5);
+  float drip = flowK * smoothstep(0.75, 1.0, sin(vUv.y * 0.32 - uTime * 2.4 + vUv.x * 1.2) * 0.5 + 0.5);
   float pulse = 0.92 + 0.08 * sin(uTime * 2.0 + n * 6.0) + drip * 0.35;
   vec3 col = mix(hot * 1.25 * pulse, cool, crust * 0.9);
+  // Bubbles glow hotter on top; a pop leaves a brief bright ring.
+  col = mix(col, vec3(1.0, 0.95, 0.5), smoothstep(0.07, 0.24, vBub) * 0.6);
+  col += vec3(1.0, 0.75, 0.3) * vPop * 0.85;
+  if (vFlow > 1.5) {
+    float dp = 0.9 + 0.15 * sin(uTime * 2.6 + vW.x + vW.z);
+    col = mix(vec3(1.0, 0.42, 0.06), vec3(1.0, 0.92, 0.4), 0.3 + 0.45 * vUv.y) * dp;
+  }
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -140,53 +191,45 @@ function flowGeo() {
   return g;
 }
 
-/** Pools and the crater lake: flat discs (ragged edge) in one geometry. */
+/** Pools and the crater lake: tessellated discs (ragged edge) so the surface can bubble. */
 function poolGeo() {
-  const parts: THREE.BufferGeometry[] = [];
-  const disc = (x: number, y: number, z: number, r: number) => {
-    const c = new THREE.CircleGeometry(r, 20);
-    const p = c.getAttribute("position") as THREE.BufferAttribute;
-    for (let i = 1; i < p.count; i++) {
-      const a = Math.atan2(p.getY(i), p.getX(i));
-      const k = 1 + 0.09 * Math.sin(a * 5 + x) + 0.05 * Math.sin(a * 9 + z);
-      p.setXY(i, p.getX(i) * k, p.getY(i) * k);
-    }
-    c.rotateX(-Math.PI / 2);
-    c.translate(x, y, z);
-    c.deleteAttribute("normal");
-    const n = p.count;
-    c.setAttribute("aFlow", new THREE.Float32BufferAttribute(new Float32Array(n), 1));
-    parts.push(c);
-  };
-  disc(VOLCANO.x, craterLakeY(), VOLCANO.z, VOLCANO.crater * 0.7);
-  for (const p of LAVA_POOLS) disc(p.x, poolSurf(p.x, p.z), p.z, p.r * 0.85);
-  // Merge by hand (keeps the bundle free of BufferGeometryUtils).
-  let total = 0;
-  let totalIdx = 0;
-  for (const g of parts) {
-    total += g.getAttribute("position").count;
-    totalIdx += g.getIndex()!.count;
-  }
-  const pos = new Float32Array(total * 3);
-  const uv = new Float32Array(total * 2);
-  const fl = new Float32Array(total);
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const fl: number[] = [];
   const idx: number[] = [];
-  let o = 0;
-  for (const g of parts) {
-    const p = g.getAttribute("position") as THREE.BufferAttribute;
-    const u = g.getAttribute("uv") as THREE.BufferAttribute;
-    pos.set(p.array as Float32Array, o * 3);
-    uv.set(u.array as Float32Array, o * 2);
-    const gi = g.getIndex()!;
-    for (let i = 0; i < gi.count; i++) idx.push(gi.getX(i) + o);
-    o += p.count;
-    g.dispose();
-  }
-  void totalIdx;
+  const disc = (cx: number, y: number, cz: number, r: number, rings = 10, segs = 32) => {
+    const base = pos.length / 3;
+    pos.push(cx, y, cz);
+    uv.push(0.5, 0.5);
+    fl.push(0);
+    for (let i = 1; i <= rings; i++) {
+      const rr = Math.pow(i / rings, 0.72) * r;
+      for (let j = 0; j < segs; j++) {
+        const a = (j / segs) * Math.PI * 2;
+        const k = i === rings ? 1 + 0.09 * Math.sin(a * 5 + cx) + 0.05 * Math.sin(a * 9 + cz) : 1;
+        const x = cx + Math.cos(a) * rr * k;
+        const z = cz + Math.sin(a) * rr * k;
+        pos.push(x, y, z);
+        uv.push(0.5 + Math.cos(a) * 0.5 * (i / rings), 0.5 + Math.sin(a) * 0.5 * (i / rings));
+        fl.push(0);
+      }
+    }
+    for (let j = 0; j < segs; j++) idx.push(base, base + 1 + j, base + 1 + ((j + 1) % segs));
+    for (let i = 0; i < rings - 1; i++) {
+      const a0 = base + 1 + i * segs;
+      const a1 = base + 1 + (i + 1) * segs;
+      for (let j = 0; j < segs; j++) {
+        const j2 = (j + 1) % segs;
+        idx.push(a0 + j, a1 + j, a0 + j2, a0 + j2, a1 + j, a1 + j2);
+      }
+    }
+  };
+  disc(VOLCANO.x, craterLakeY(), VOLCANO.z, VOLCANO.crater * 0.7, 12, 36);
+  for (const q of LAVA_POOLS) disc(q.x, poolSurf(q.x, q.z), q.z, q.r * 0.85, 8, 28);
   const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
-  g.setAttribute("aFlow", new THREE.BufferAttribute(fl, 1));
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute("aFlow", new THREE.Float32BufferAttribute(fl, 1));
   g.setIndex(idx);
   g.computeBoundingSphere();
   return g;
@@ -533,12 +576,184 @@ function useLayoutLay(refs: React.RefObject<THREE.InstancedMesh | null>[], list:
   });
 }
 
+/**
+ * Run 337 VOLCANO_DRIP: hanging pours and strands at every lava-flow ledge, plus falling teardrops.
+ * One merged mesh for the pours (same lava material, aFlow = 2) and one for the falling drops (vertex-animated).
+ */
+function dripGeo() {
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const fl: number[] = [];
+  const idx: number[] = [];
+  const addVert = (x: number, y: number, z: number, u: number, v: number) => {
+    pos.push(x, y, z);
+    uv.push(u, v);
+    fl.push(2);
+  };
+  const lips = lavaDripLips();
+  for (const lip of lips) {
+    const ox = Math.cos(lip.yaw);
+    const oz = Math.sin(lip.yaw);
+    const sx = -oz;
+    const sz = ox;
+    // Pour apron: a short curtain that folds over the lip and hangs down.
+    const AC = 7, DOWN = 8;
+    const base = pos.length / 3;
+    for (let i = 0; i <= DOWN; i++) {
+      const v = i / DOWN;
+      const along = v < 0.22 ? -0.4 + v * 1.8 : 0.0 + (v - 0.22) * 0.7;
+      const down = v < 0.22 ? v * 0.15 : 0.15 + ((v - 0.22) / 0.78) * (lip.h * 0.78);
+      const half = lip.w * (1.15 - v * 0.45);
+      for (let j = 0; j <= AC; j++) {
+        const u = j / AC;
+        const s = (u - 0.5) * 2;
+        const ragged = 1 + 0.08 * Math.sin(s * 5 + lip.x);
+        const x = lip.x + sx * s * half * ragged + ox * along;
+        const z = lip.z + sz * s * half * ragged + oz * along;
+        addVert(x, lip.y - down, z, u, v);
+      }
+    }
+    for (let i = 0; i < DOWN; i++)
+      for (let j = 0; j < AC; j++) {
+        const a = base + i * (AC + 1) + j;
+        const b = a + AC + 1;
+        idx.push(a, b, a + 1, a + 1, b, b + 1);
+      }
+    // Hanging strands: a few tapered drools across the lip, each with a swollen tip.
+    const nStr = 3 + Math.round(vh(lip.x, lip.z) * 2);
+    for (let s = 0; s < nStr; s++) {
+      const across = ((s + 0.5) / nStr - 0.5) * 2 * lip.w * 0.9;
+      const len = lip.h * (0.72 + 0.28 * vh(lip.z + s, lip.x));
+      const SEGS = 7;
+      const RAD = 6;
+      const b2 = pos.length / 3;
+      for (let i = 0; i <= SEGS; i++) {
+        const t = i / SEGS;
+        const along = 0.12 + t * 0.35;
+        const y = lip.y - t * len;
+        const rad = t < 0.82 ? 0.13 * (1 - t * 0.5) : 0.085 * Math.sin(((t - 0.82) / 0.18) * Math.PI);
+        const cx = lip.x + sx * across + ox * along;
+        const cz = lip.z + sz * across + oz * along;
+        for (let j = 0; j <= RAD; j++) {
+          const a = (j / RAD) * Math.PI * 2;
+          addVert(cx + Math.cos(a) * rad, y, cz + Math.sin(a) * rad, j / RAD, t);
+        }
+      }
+      for (let i = 0; i < SEGS; i++)
+        for (let j = 0; j < RAD; j++) {
+          const a = b2 + i * (RAD + 1) + j;
+          const b = a + RAD + 1;
+          idx.push(a, b, a + 1, a + 1, b, b + 1);
+        }
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute("aFlow", new THREE.Float32BufferAttribute(fl, 1));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  g.computeBoundingSphere();
+  return g;
+}
+
+const DROP_VS = /* glsl */ `
+uniform float uTime;
+attribute float aPhase;
+attribute float aFall;
+varying float vA;
+varying vec3 vC;
+void main() {
+  float t = fract(uTime * 0.36 + aPhase);
+  float fall = t * t * (aFall + 0.4);
+  float stretch = 1.0 + t * 1.5;
+  vec3 p = position;
+  p.y = p.y * stretch - fall;
+  p.xz *= 1.0 / sqrt(stretch);
+  vA = 1.0 - smoothstep(0.78, 0.98, t);
+  vC = mix(vec3(1.0, 0.45, 0.08), vec3(1.0, 0.92, 0.4), 0.25 + t * 0.4);
+  vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
+  gl_Position = projectionMatrix * mvPosition;
+}`;
+const DROP_FS = /* glsl */ `
+varying float vA;
+varying vec3 vC;
+void main() {
+  gl_FragColor = vec4(vC * (0.85 + 0.15 * vA), 1.0);
+}`;
+
+/** A teardrop of lava (unit: tip points -Y, about 0.28 m tall). Not a sphere. */
+function teardropGeo() {
+  const pts = [
+    new THREE.Vector2(0.0, 0.0),
+    new THREE.Vector2(0.055, -0.02),
+    new THREE.Vector2(0.07, -0.08),
+    new THREE.Vector2(0.05, -0.16),
+    new THREE.Vector2(0.028, -0.22),
+    new THREE.Vector2(0.0, -0.28),
+  ];
+  return new THREE.LatheGeometry(pts, 8);
+}
+
+function dropGeo(lite: boolean) {
+  const lips = lavaDripLips();
+  const src = teardropGeo();
+  const sp = src.getAttribute("position") as THREE.BufferAttribute;
+  const si = src.getIndex();
+  const pos: number[] = [];
+  const phase: number[] = [];
+  const fall: number[] = [];
+  const idx: number[] = [];
+  const per = lite ? 1 : 2;
+  for (const lip of lips) {
+    const ox = Math.cos(lip.yaw);
+    const oz = Math.sin(lip.yaw);
+    const sx = -oz;
+    const sz = ox;
+    for (let k = 0; k < per; k++) {
+      const across = ((k + 0.5) / per - 0.5) * 2 * lip.w * 0.7;
+      const x0 = lip.x + sx * across + ox * 0.25;
+      const z0 = lip.z + sz * across + oz * 0.25;
+      const y0 = lip.y - 0.15;
+      const base = pos.length / 3;
+      for (let i = 0; i < sp.count; i++) {
+        pos.push(x0 + sp.getX(i), y0 + sp.getY(i), z0 + sp.getZ(i));
+        phase.push(vh(lip.x + k * 9, lip.z + k) * 0.85 + k * 0.37);
+        fall.push(lip.h * (0.85 + 0.2 * vh(lip.z, k + 3)));
+      }
+      if (si) for (let i = 0; i < si.count; i++) idx.push(si.getX(i) + base);
+    }
+  }
+  src.dispose();
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("aPhase", new THREE.Float32BufferAttribute(phase, 1));
+  g.setAttribute("aFall", new THREE.Float32BufferAttribute(fall, 1));
+  g.setIndex(idx);
+  g.computeBoundingSphere();
+  // The drops travel downward, so grow the bound so they are not culled mid-fall.
+  if (g.boundingSphere) g.boundingSphere.radius += 6;
+  return g;
+}
+
 function VolcanoLava() {
   const mat = useLavaMat();
   const flows = useDisposable(() => flowGeo(), []);
   const pools = useDisposable(() => poolGeo(), []);
+  const drips = useDisposable(() => dripGeo(), []);
   const lite = live.quality === "low";
   const steam = useDisposable(() => steamGeo(lite), [lite]);
+  const drops = useDisposable(() => dropGeo(lite), [lite]);
+  const dropMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 } },
+        vertexShader: DROP_VS,
+        fragmentShader: DROP_FS,
+        toneMapped: false,
+      }),
+    [],
+  );
   const steamMat = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -576,6 +791,7 @@ function VolcanoLava() {
     if (far) return;
     mat.uniforms.uTime!.value = clock.elapsedTime;
     steamMat.uniforms.uTime!.value = clock.elapsedTime;
+    dropMat.uniforms.uTime!.value = clock.elapsedTime;
     fx.glow.uniforms.uTime!.value = clock.elapsedTime;
     fx.heat.uniforms.uTime!.value = clock.elapsedTime;
     steamMat.uniforms.uScale!.value = size.height * 0.9;
@@ -584,6 +800,8 @@ function VolcanoLava() {
     <group ref={grp}>
       <mesh geometry={flows} material={mat} />
       <mesh geometry={pools} material={mat} />
+      <mesh geometry={drips} material={mat} />
+      <mesh geometry={drops} material={dropMat} />
       <mesh geometry={glow} material={fx.glow} renderOrder={2} />
       <mesh geometry={heat} material={fx.heat} renderOrder={4} />
       <points geometry={steam} material={steamMat} />
