@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { coreKeep, volcanoW } from "./islandShape";
+import { CLIMATE_SPOTS, coreKeep, volcanoW } from "./islandShape";
 
 /**
  * Run 330 CLIMATE: per-place weather on the island. Pure weights (`climateAt`) plus an eased copy that follows the
@@ -21,13 +21,8 @@ function sstep(a: number, b: number, v: number) {
 }
 const disc = (x: number, z: number, cx: number, cz: number, rIn: number, rOut: number) => 1 - sstep(rIn, rOut, Math.hypot(x - cx, z - cz));
 
-/** Where each place's weather is centred (also used for the region names / waystones). */
-export const CLIMATE_SPOTS = {
-  snow: { x: 120, z: 1060, rIn: 220, rOut: 470 },
-  rain: { x: -860, z: -860, rIn: 230, rOut: 480 },
-  desert: { x: 1080, z: -520, rIn: 260, rOut: 520 },
-  forest: { x: -1080, z: -80, rIn: 200, rOut: 430 },
-};
+/** Where each place's weather is centred (lives in islandShape so the grass density can read it too). */
+export { CLIMATE_SPOTS };
 
 export function climateAt(x: number, z: number): Climate {
   const out = 1 - coreKeep(x, z);

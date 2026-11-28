@@ -3,6 +3,16 @@
 - Open pose is now a hang-glider canopy: `KITE_OPEN_TILT = -π/2 + 0.28` (mostly flat, nose slightly up), parked overhead at `KITE_OPEN_POS`. The tilt finishes early in the snap so a mid-open already shows the cloth face. The wooden handle bar is a sibling of the sail (so the flat tilt doesn't carry it away) at `KITE_HANDLE_POS` under the cloth, slightly thicker, with leather lines going up. Glide pose raises both arms (`setArms(1.72, …)`). Teal panel is `#4ae8d2` (was `#2a8f86`, near-black in shadow) plus a little cloth emissive so the underside stays readable.
 - Files: `kiteGeo.ts`, `kiteGlider.tsx`, glide pose in `actors.tsx`; test `scripts/kite-glider.test.mjs`; shots `screenshots/run332/kite/` (kite-pop, glide-side, glide-behind, glide-above). Physics / updraft untouched.
 - Honest gaps: the handle bar is still easy to miss (short, sits under the sail; a true side view is end-on, so the side shot is a slight 3/4). Hands are raised near the bar but don't look locked onto it in every frame. Mid-open cloth isn't fully spread (`scale.x = open`). glide-above has a gray slab in the lower-left foreground. Shots are low-quality SwiftShader (high-quality headless crashed). No live jump-to-glide playtest, no iPad, sound not heard.
+## REGION_GROUND_330 (Run 330)
+- Each island place now has its own ground in one painted style (island/regionGround.ts, blended by climateAt):
+  - snow: patchy snow on the north flats.
+  - rain marsh: wet mud with grey-blue puddles.
+  - desert dunes: warm sand with wind ripples.
+  - pinewood: needle litter with moss.
+- islandLush thins the grass by region (snow -0.7, desert -0.8, forest -0.35, marsh -0.15). CLIMATE_SPOTS moved into islandShape; climate.ts re-exports it.
+- Shots: screenshots/run330/regions/snow2.jpg, marsh.jpg, dunes.jpg, pinewood.jpg.
+- Known: the snow reads as grey frost more than bright snow, and short grass tufts still poke through. The marsh puddles are paint only, not real water.
+
 ## WAYSTONES_330 (Run 330)
 - There are 9 waystones, all original: a carved standing stone with a floating gem and a rune ring. They sit at Oakstead Green, Ringhold Gate, Wind Cliff, Frost Lookout, Ember Peak (foothill), Pinewood, Rainy Marsh, Sunny Dunes and South Beach. Data is in island/waystoneRules.ts (pure; tests in scripts/waystones.test.mjs), art and touch logic in island/waystones.tsx (mounted in IslandArt), and the DOM Travel button in components/WaystoneTravel.tsx (mounted in OverworldScreen).
 - Walking up to a stone wakes it: the gem lights and it is saved as quests["way:<id>"] = 1, which is additive, so old saves simply have none woken. Standing at a woken stone shows a Travel button that lists the other woken stones, and you warp to just in front of the one you pick.

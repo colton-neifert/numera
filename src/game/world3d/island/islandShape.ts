@@ -461,6 +461,15 @@ export function islandPaint(x: number, z: number, y: number, slope: number) {
   };
 }
 
+/** Run 330 CLIMATE: where each island place's weather is centred (climate.ts re-exports it). */
+export const CLIMATE_SPOTS = {
+  snow: { x: 120, z: 1060, rIn: 220, rOut: 470 },
+  rain: { x: -860, z: -860, rIn: 230, rOut: 480 },
+  desert: { x: 1080, z: -520, rIn: 260, rOut: 520 },
+  forest: { x: -1080, z: -80, rIn: 200, rOut: 430 },
+};
+const climDisc = (x: number, z: number, s: { x: number; z: number; rIn: number; rOut: number }) => 1 - sstep(s.rIn, s.rOut, Math.hypot(x - s.x, z - s.z));
+
 /** How much grass grows here, 0..1 (the beach, rock, snow and dry land stay bare). */
 export function islandLush(x: number, z: number, y: number) {
   const keep = coreKeep(x, z);
@@ -478,6 +487,10 @@ export function islandLush(x: number, z: number, y: number) {
   m -= sstep(0.65, 1.15, slope) * 0.95;
   // Run 330: the volcano is bare ash and dark rock.
   m -= volcanoW(x, z);
+  // Run 330 (Payton: "don't make too much grass everywhere"): each place shows its own ground — snow, sand and
+  // needle litter thin the lawn; the rainy marsh keeps its grass between the puddles.
+  const S = CLIMATE_SPOTS;
+  m -= climDisc(x, z, S.snow) * 0.7 + climDisc(x, z, S.desert) * 0.8 + climDisc(x, z, S.forest) * 0.35 + climDisc(x, z, S.rain) * 0.15;
   return keep + (1 - keep) * Math.max(0, m);
 }
 
