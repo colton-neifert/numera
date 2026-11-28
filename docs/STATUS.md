@@ -427,3 +427,6 @@
 - New `RoomTrim326` in `house.tsx` (only plain `RoomShell` rooms, not logs/big/huge): wainscot with planks, top rail, baseboard, a warm glowing window on each side wall and a round red rug with gold ring. Decor only, no collision change; I dropped ceiling beams because they blocked the high interior camera.
 - Shot: `screenshots/run326/oak1-interior.jpg` (and `oak1-interior-side.jpg`, taken before the rug shrink). tsc clean, npm 745/745. Not pushed.
 - Remains: real-key walk/exit proof on a faster GPU; Market/Oddwick other building kinds (shops, towers) not yet matched; interiors are still a shared floor plan per house.
+## Run 329 (night block, Nov 27 ~10:30 PM CT) — ROOM_FIX_329: the black slab was the interior door
+- The black slab at the left edge of the village0 interior was `InnerDoor` (colour #0c0a08); it is now a plank door with frame, seams and iron straps. The two cream pillars were the "divided" plan's plaster partition: now half-timbered (posts, plate beam, sill, lintel, curtain). Bed gets headboard/footboard/quilt/pillow/bedside lamp. Divided rooms' stove moved off the bed (west wall, z -3). All plain cottage windows get curtains, a sill and a potted plant. Decor only; collision unchanged.
+- Shots: `screenshots/run329/` (village0, oak1). tsc clean, npm 752/752. Not pushed.

@@ -2503,6 +2503,11 @@ function RoomTrim326({ H, S = 1 }) {
 			_jsxs("mesh", { children: [_jsx("boxGeometry", { args: [.06, 1.0, 1.1] }), _jsx("meshStandardMaterial", { color: "#ffd890", emissive: "#ffb850", emissiveIntensity: .8 })] }),
 			_jsxs("mesh", { position: [-.04 * sg, 0, 0], children: [_jsx("boxGeometry", { args: [.08, 1.14, 1.24] }), _jsx("meshStandardMaterial", { color: wood })] }),
 			_jsxs("mesh", { position: [-.1 * sg, 0, 0], children: [_jsx("boxGeometry", { args: [.05, .06, 1.1] }), _jsx("meshStandardMaterial", { color: wood })] }),
+			// Run 329: curtains either side, a sill and a pot of greenery.
+			...[-.66, .66].map((dz) => _jsxs("mesh", { position: [-.1 * sg, -.05, dz], children: [_jsx("boxGeometry", { args: [.06, 1.12, .3] }), _jsx("meshStandardMaterial", { color: "#8a2e2a" })] }, dz)),
+			_jsxs("mesh", { position: [-.14 * sg, -.6, 0], children: [_jsx("boxGeometry", { args: [.24, .07, 1.4] }), _jsx("meshStandardMaterial", { color: "#6a4a28" })] }),
+			_jsxs("mesh", { position: [-.16 * sg, -.45, .3], children: [_jsx("sphereGeometry", { args: [.14, 8, 6] }), _jsx("meshStandardMaterial", { color: "#3d8a58" })] }),
+			_jsxs("mesh", { position: [-.16 * sg, -.54, .3], children: [_jsx("cylinderGeometry", { args: [.08, .06, .12, 8] }), _jsx("meshStandardMaterial", { color: "#a8603a" })] }),
 		] }, wx)),
 		S === 1 ? _jsxs("mesh", { position: [0, .095, 0], rotation: [-Math.PI / 2, 0, 0], receiveShadow: true, children: [_jsx("circleGeometry", { args: [1.7, 28] }), _jsx("meshStandardMaterial", { color: "#8a3a2e" })] }) : null,
 		S === 1 ? _jsxs("mesh", { position: [0, .1, 0], rotation: [-Math.PI / 2, 0, 0], children: [_jsx("ringGeometry", { args: [1.15, 1.35, 28] }), _jsx("meshStandardMaterial", { color: "#d8b060" })] }) : null,
@@ -3064,7 +3069,7 @@ export function HouseInterior({ id }) {
 				id === "yours" ? _jsx(Chair, { x: -2.1, z: -1.4, rot: 0.8 }) : null,
 				id === "yours" ? null : _jsx(Shelf, {}),
 				id === "yours" ? null : _jsx(Basin, {}),
-				id === "yours" ? null : _jsx(CottageBits, {}),
+				id === "yours" ? null : _jsx(CottageBits, { noStove: townPlanOf(id) === "divided" }),
 				id === "yours" ? null : id === "home" || id === "oak1" || id === "oak4" ? _jsx(WallClock, {
 					x: 0,
 					y: 2.7,
@@ -5101,13 +5106,13 @@ function Basin() {
 		]
 	});
 }
-function CottageBits() {
+function CottageBits({ noStove = false }) {
 	return _jsxs("group", { children: [
 		_jsxs("group", {
 			position: [
 				-4.6,
 				0,
-				1.8
+				noStove ? -3.0 : 1.8
 			],
 			children: [
 				_jsxs("mesh", {
