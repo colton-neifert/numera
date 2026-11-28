@@ -794,7 +794,7 @@ export function Backpack({ onClose }: { onClose: () => void }) {
 
         {cur?.id === "map" ? (
           <div className="mx-auto mt-2 w-full max-w-md">
-            <ValeMap you={{ x: live.x, z: live.z }} />
+            <ValeMap you={{ x: live.x, z: live.z }} onTravel={onClose} />
           </div>
         ) : null}
 

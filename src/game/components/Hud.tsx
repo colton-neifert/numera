@@ -436,7 +436,7 @@ const MAP_MARKS: { id: string; label: string; x: number; z: number; kind: "town"
   { id: "root", label: "Oldroot Cave", x: ISLAND_ON ? ISLE_MOUTH.x : -86, z: ISLAND_ON ? ISLE_MOUTH.z : -16, kind: "cave", need: "map_oldroot" },
 ];
 
-export function ValeMap({ you }: { you?: { x: number; z: number } }) {
+export function ValeMap({ you, onTravel }: { you?: { x: number; z: number }; onTravel?: () => void }) {
   const quests = useGame((s) => s.quests);
   // Brief 20 phase 2: the map marks the NEXT jewel temple only (once its entrance is open), not every temple mouth.
   const cleared = useGame((s) => s.worldsCleared);
@@ -608,8 +608,8 @@ export function ValeMap({ you }: { you?: { x: number; z: number } }) {
             title={here ? `You are at ${w.name}` : `Travel to ${w.name}`}
             className="absolute z-[8] -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded px-1 py-0.5 text-[10px] font-semibold leading-none text-[#e8fff9] drop-shadow"
             style={{
-              left: `${px(w.x)}%`,
-              top: `${pz(w.z)}%`,
+              left: `${Math.max(14, Math.min(86, px(w.x)))}%`,
+              top: `${Math.max(6, Math.min(94, pz(w.z)))}%`,
               minWidth: 44,
               minHeight: 28,
               background: here ? "rgba(40,70,64,0.55)" : "rgba(23,64,58,0.82)",
@@ -628,7 +628,7 @@ export function ValeMap({ you }: { you?: { x: number; z: number } }) {
               live.camYaw = a.yaw;
               live.hint = `Arrived at ${w.name}.`;
               sfx.warp();
-              live.openPack = false;
+              onTravel?.();
             }}
           >
             ▴ {w.name}
