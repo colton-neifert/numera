@@ -430,3 +430,5 @@
 ## Run 329 (night block, Nov 27 ~10:30 PM CT) — ROOM_FIX_329: the black slab was the interior door
 - The black slab at the left edge of the village0 interior was `InnerDoor` (colour #0c0a08); it is now a plank door with frame, seams and iron straps. The two cream pillars were the "divided" plan's plaster partition: now half-timbered (posts, plate beam, sill, lintel, curtain). Bed gets headboard/footboard/quilt/pillow/bedside lamp. Divided rooms' stove moved off the bed (west wall, z -3). All plain cottage windows get curtains, a sill and a potted plant. Decor only; collision unchanged.
 - Shots: `screenshots/run329/` (village0, oak1). tsc clean, npm 752/752. Not pushed.
+## Run 329b (night block) — ROOM_DRESS_329b: herb bundles, iron pot and a hanging lantern in plain cottage rooms
+- `RoomTrim326` adds herb bundles + pot on the back wall and a hanging lantern (warm emissive) over the rug. Decor only. Shot `screenshots/run329/oak1-a.jpg`. tsc clean, npm 752/752. Not pushed.

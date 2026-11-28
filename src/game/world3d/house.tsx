@@ -2509,6 +2509,17 @@ function RoomTrim326({ H, S = 1 }) {
 			_jsxs("mesh", { position: [-.16 * sg, -.45, .3], children: [_jsx("sphereGeometry", { args: [.14, 8, 6] }), _jsx("meshStandardMaterial", { color: "#3d8a58" })] }),
 			_jsxs("mesh", { position: [-.16 * sg, -.54, .3], children: [_jsx("cylinderGeometry", { args: [.08, .06, .12, 8] }), _jsx("meshStandardMaterial", { color: "#a8603a" })] }),
 		] }, wx)),
+		// Run 329: herb bundles + iron pot hung on the back wall, a hanging lantern with a warm glow over the rug.
+		...[-3.2, -2.7, -2.2].map((x, i) => _jsxs("group", { position: [x * S, 2.2, -zIn + .12], children: [
+			_jsxs("mesh", { position: [0, .1, 0], children: [_jsx("coneGeometry", { args: [.1, .42, 6] }), _jsx("meshStandardMaterial", { color: ["#6a8a4a", "#a89a50", "#7a5a8a"][i] })] }),
+			_jsxs("mesh", { position: [0, .36, 0], children: [_jsx("boxGeometry", { args: [.03, .12, .03] }), _jsx("meshStandardMaterial", { color: "#3e2816" })] }),
+		] }, x)),
+		_jsxs("mesh", { position: [2.6 * S, 1.9, -zIn + .16], children: [_jsx("cylinderGeometry", { args: [.2, .17, .22, 10] }), _jsx("meshStandardMaterial", { color: "#2a2a2e" })] }),
+		_jsxs("group", { position: [S === 1 ? 0 : 0, H - .55, 0], children: [
+			_jsxs("mesh", { position: [0, .35, 0], children: [_jsx("boxGeometry", { args: [.02, .5, .02] }), _jsx("meshStandardMaterial", { color: "#2a2a2e" })] }),
+			_jsxs("mesh", { children: [_jsx("boxGeometry", { args: [.24, .3, .24] }), _jsx("meshStandardMaterial", { color: "#ffd890", emissive: "#ffb850", emissiveIntensity: .9 })] }),
+			_jsxs("mesh", { position: [0, .19, 0], children: [_jsx("coneGeometry", { args: [.2, .12, 4] }), _jsx("meshStandardMaterial", { color: "#2a2a2e" })] }),
+		] }),
 		S === 1 ? _jsxs("mesh", { position: [0, .095, 0], rotation: [-Math.PI / 2, 0, 0], receiveShadow: true, children: [_jsx("circleGeometry", { args: [1.7, 28] }), _jsx("meshStandardMaterial", { color: "#8a3a2e" })] }) : null,
 		S === 1 ? _jsxs("mesh", { position: [0, .1, 0], rotation: [-Math.PI / 2, 0, 0], children: [_jsx("ringGeometry", { args: [1.15, 1.35, 28] }), _jsx("meshStandardMaterial", { color: "#d8b060" })] }) : null,
 	] });
