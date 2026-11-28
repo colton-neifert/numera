@@ -575,17 +575,31 @@ function groundMaterial(level: number, shared: Shared) {
           if (gk.x > 0.04 || gk.y > 0.04 || gk.z > 0.04) {
             float pebAmt = max(gk.x, gk.y * 0.45);
             if (pebAmt > 0.04) {
-              vec2 q = wp * 3.1;
-              vec2 id = floor(q);
-              vec2 fq = fract(q) - 0.5;
-              float hh = lushHash(id + 3.7);
-              vec2 off = (vec2(lushHash(id + 7.1), lushHash(id + 1.3)) - 0.5) * 0.46;
-              float dd = length(fq - off);
-              float rr = 0.13 + 0.17 * hh;
-              float pk = smoothstep(rr, rr - 0.07, dd) * step(0.28, hh * 0.55 + pebAmt * 0.6);
-              vec3 pc = mix(vec3(0.62, 0.57, 0.50), vec3(0.40, 0.36, 0.31), lushHash(id + 9.2));
-              pc = mix(pc, vec3(0.70, 0.60, 0.46), step(0.82, hh) * 0.6);
-              diffuseColor.rgb = mix(diffuseColor.rgb, pc * (0.88 + 0.24 * (1.0 - smoothstep(0.0, rr, dd))), pk * 0.92);
+              // two sizes of stones, rotated grid, some elongated; grey-brown with a dark rim so they read as lumps, not dots
+              float pk = 0.0; vec3 pcol = vec3(0.0); float rim = 0.0;
+              for (int L = 0; L < 2; L++) {
+                float sc = L == 0 ? 1.9 : 4.4;
+                vec2 q = vec2(wp.x * 0.9 - wp.y * 0.44, wp.x * 0.44 + wp.y * 0.9) * sc + float(L) * 13.0;
+                vec2 id = floor(q);
+                vec2 fq = fract(q) - 0.5;
+                float hh = lushHash(id + 3.7);
+                vec2 off = (vec2(lushHash(id + 7.1), lushHash(id + 1.3)) - 0.5) * 0.5;
+                vec2 dv = (fq - off) * vec2(1.0, 0.7 + 0.9 * lushHash(id + 4.4));
+                float dd = length(dv);
+                float rr = (L == 0 ? 0.16 : 0.12) + 0.2 * hh * hh;
+                float on = step(L == 0 ? 0.42 : 0.5, hh * 0.5 + pebAmt * 0.62);
+                float k = smoothstep(rr, rr - 0.06, dd) * on;
+                if (k > pk) {
+                  pk = k;
+                  float tone = lushHash(id + 9.2);
+                  pcol = mix(vec3(0.50, 0.46, 0.42), vec3(0.27, 0.24, 0.21), tone);
+                  pcol = mix(pcol, vec3(0.50, 0.38, 0.27), step(0.78, hh) * 0.7);
+                  pcol *= 0.8 + 0.4 * (1.0 - smoothstep(0.0, rr, dd)) * (0.6 + 0.4 * fq.y + 0.4);
+                  rim = smoothstep(rr * 0.62, rr, dd);
+                }
+              }
+              pcol *= 1.0 - rim * 0.35;
+              diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * 0.6, pcol, 0.94), pk);
               // second, finer layer of grit
               vec2 q2 = wp * 9.3; vec2 id2 = floor(q2); vec2 f2 = fract(q2) - 0.5;
               float g2 = smoothstep(0.17, 0.08, length(f2 - (vec2(lushHash(id2 + 2.2), lushHash(id2 + 5.5)) - 0.5) * 0.5)) * step(0.55, lushHash(id2 + 8.8));

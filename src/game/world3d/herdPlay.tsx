@@ -52,15 +52,15 @@ function Cairn() {
       Math.hypot(rs[0]!.x - rs[1]!.x, rs[0]!.z - rs[1]!.z) < 0.7 &&
       Math.hypot(rs[1]!.x - rs[2]!.x, rs[1]!.z - rs[2]!.z) < 0.7;
     if (close) {
-      rs[1]!.y = 0.32;
-      rs[2]!.y = 0.62;
+      rs[1]!.y = 0.2;
+      rs[2]!.y = 0.38;
       addTrapSpot(rs[0]!.x, rs[0]!.z, 0.55, 0.9);
       pay(10, "cairn");
       live.listen = "Three stones. A little tower. People used to do this.";
     }
     rs.forEach((r, i) => {
       const g = gs[i]!.current;
-      if (g) g.position.set(r.x, heightAt(r.x, r.z) + 0.16 + r.y, r.z);
+      if (g) g.position.set(r.x, heightAt(r.x, r.z) + 0.1 + r.y, r.z);
     });
     if (rs.some((r) => Math.hypot(live.x - r.x, live.z - r.z) < 1.6) && !close)
       live.listen = live.listen || "Three stones. Stack them.";
@@ -69,8 +69,9 @@ function Cairn() {
     <group>
       {gs.map((ref, i) => (
         <group key={i} ref={ref}>
-          <mesh geometry={rockGeo(0.2 + i * 0.03)}>
-            <meshLambertMaterial color={i === 1 ? "#9c7954" : "#7e6544"} />
+          {/* Run 331 CAIRN_STONES: flat irregular river stones, not balls (and no tan one) */}
+          <mesh geometry={rockGeo(0.24 - i * 0.03, i + 1)} scale={[1.25 - i * 0.05, 0.42, 1.0]} rotation={[0.04 * (i - 1), 1.7 * i, 0]}>
+            <meshLambertMaterial color={["#7d7467", "#8e8576", "#6f675c"][i]} />
           </mesh>
         </group>
       ))}

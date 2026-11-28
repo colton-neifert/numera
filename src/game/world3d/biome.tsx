@@ -1,3 +1,4 @@
+import { CairnStack } from "./cairnStones"; // Run 331 CAIRN_STONES
 import { payOnce } from "./discovery";
 import { rockGeo } from "./rockMat";
 import { useRef, useState } from "react";
@@ -131,19 +132,8 @@ function Cairn({ x, z, id }: { x: number; z: number; id: string }) {
   });
   return (
     <group position={[x, y, z]}>
-      <mesh position={[0, 0.16, 0]} rotation={[0.1, 0.4, 0]}>
-        <boxGeometry args={[0.55, 0.32, 0.42]} />
-        <meshLambertMaterial color="#8a8884" />
-      </mesh>
-      <mesh position={[0.04, 0.42, -0.04]} rotation={[-0.08, 0.6, 0.05]}>
-        <boxGeometry args={[0.38, 0.24, 0.3]} />
-        <meshLambertMaterial color="#9a9894" />
-      </mesh>
-      <mesh position={[0, 0.62, 0]} rotation={[0.12, -0.3, 0]}>
-        <boxGeometry args={[0.22, 0.18, 0.2]} />
-        <meshLambertMaterial color="#7a7874" />
-      </mesh>
-      <mesh ref={glow} position={[0, 0.82, 0]} visible={false}>
+      <CairnStack count={4} scale={1.25} />
+      <mesh ref={glow} position={[0, 0.7, 0]} visible={false}>
         <sphereGeometry args={[0.08, 6, 5]} />
         <meshBasicMaterial color="#c9a227" />
       </mesh>
