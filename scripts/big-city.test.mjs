@@ -1,7 +1,7 @@
 // Run 330 BIG_CITY: the Market is a big round walled city. Houses are many, don't overlap, stay inside the wall, keep the avenues open.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { marketCityPlacements, marketHousePlacements } from "../src/game/world3d/townHouseList.ts";
+import { marketCityPlacements, marketHousePlacements, marketLampSpots } from "../src/game/world3d/townHouseList.ts";
 import { CITY_R, AVENUE_HW, PLAZA_R } from "../src/game/world3d/marketShape.ts";
 
 const O = { x: 0, z: 0 };
@@ -42,6 +42,19 @@ describe("big round city", () => {
     }
     for (const h of marketCityPlacements(O)) for (const [x, z] of corners(h)) {
       assert.ok(Math.abs(x) > AVENUE_HW + 0.3 && Math.abs(z) > AVENUE_HW + 0.3, `city house ${h.i} on an avenue`);
+    }
+  });
+  it("street lamps stand in the streets: not in a house, not on an avenue", () => {
+    const lamps = marketLampSpots();
+    assert.ok(lamps.length >= 30);
+    for (const l of lamps) {
+      assert.ok(Math.abs(l.x) > AVENUE_HW + 1 && Math.abs(l.z) > AVENUE_HW + 1, "lamp on an avenue");
+      for (const h of all) {
+        const fx = Math.sin(h.yaw), fz = Math.cos(h.yaw);
+        const rx = l.x - h.lx, rz = l.z - h.lz;
+        const along = rx * fx + rz * fz, side = -rx * fz + rz * fx;
+        assert.ok(Math.abs(along) > h.d / 2 + 0.8 || Math.abs(side) > h.w / 2 + 0.8, `lamp inside/at house ${h.i}`);
+      }
     }
   });
 });

@@ -1,6 +1,7 @@
 // Run 157 WAND_COMMANDS (Payton): type or say a command in the Wand. Plain keyword matching on the device, no AI
 // and no network: "take me to the haunted house", "go to jail", "give 10 bombs", "heal", "make it night", "horse".
 import { live } from "./world3d/live";
+import { fireState } from "./world3d/grassFireRules";
 import { useGame } from "./store";
 import { WORLD_ORDER } from "./content";
 import { POND, VX, VZ, VR, LOOK_AT, FOREST_GATE, KEEP_Z } from "./world3d/field";
@@ -85,6 +86,11 @@ export function runWand(text: string): WandResult {
     const r = toggleBigDaddy();
     const msg = live.hint || "Big Daddy!";
     return { ok: r !== "house" && r !== false, msg };
+  }
+  // Run 330 GRASS_FIRE: "fire arrows" lights every arrow you shoot (say it again to put them out).
+  if (/fire\s*arrows?/.test(t) || /flaming\s*arrows?/.test(t)) {
+    fireState.wand = !fireState.wand;
+    return { ok: true, msg: fireState.wand ? "Fire arrows! Shoot them into grass." : "Arrows back to normal" };
   }
   const g = useGame.getState();
   const num = Number((t.match(/\d+/) ?? [])[0] ?? NaN);

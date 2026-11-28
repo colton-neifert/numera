@@ -4,10 +4,12 @@ import * as THREE from "three";
 import { live } from "../live";
 import { sfx } from "../../audio";
 import { spawnClippings } from "../longGrass";
+import { grassBurns } from "../grassBurnUniform";
 import { atmo, gfxLevel } from "./atmo";
 import { grassBlock, landMul, rockOcc, sampleGrass, sampleH, seeded, vnoise } from "./grid";
 import { hideoutFootprint } from "../pipHideout";
 import { wildflowerPlantGeo } from "../wildflowers";
+import { GroundScatter } from "./scatter";
 import { GROUND, NIGHT_DESAT, NIGHT_DESAT_GLSL, groundShade, turfColor, turfTint, turfWarm } from "./palette";
 
 /**
@@ -131,6 +133,7 @@ function grassMaterial(t: Tier, u: Uniforms) {
   m.customProgramCacheKey = () => `lush-grass-${t.flower ? 1 : 0}`;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u, {
+      uBurns: { value: grassBurns }, // Run 330 GRASS_FIRE: charred patches (x, z, r, black)
       uFadeIn: { value: new THREE.Vector2(...t.fadeIn) },
       uFadeOut: { value: new THREE.Vector2(...t.fadeOut) },
       uTip: { value: GROUND.tip },
@@ -142,7 +145,7 @@ function grassMaterial(t: Tier, u: Uniforms) {
         "#include <common>",
         `#include <common>
         attribute vec3 aOffset; attribute vec4 aParams; attribute vec3 aRoot;
-        uniform float uTime; uniform vec3 uHero; uniform vec2 uFadeIn; uniform vec2 uFadeOut; uniform vec4 uCuts[${MAX_CUTS}];
+        uniform float uTime; uniform vec3 uHero; uniform vec2 uFadeIn; uniform vec2 uFadeOut; uniform vec4 uCuts[${MAX_CUTS}]; uniform vec4 uBurns[8]; varying float vLushBurn;
         varying float vLushH; varying float vLushRnd; varying vec3 vLushRoot; varying vec3 vLushWorld; varying float vLushPart; varying float vLushWarm;`,
       )
       .replace(
@@ -163,6 +166,14 @@ function grassMaterial(t: Tier, u: Uniforms) {
           vec4 c = uCuts[i];
           cut = max(cut, c.w * (1.0 - smoothstep(c.z * 0.75, c.z, distance(aOffset.xz, c.xy))));
         }
+        // Run 330 GRASS_FIRE: burned patches are short black stubble until they grow back.
+        float burn = 0.0;
+        for (int i = 0; i < 8; i++) {
+          vec4 b = uBurns[i];
+          burn = max(burn, b.w * (1.0 - smoothstep(b.z * 0.8, b.z + 0.4, distance(aOffset.xz, b.xy))));
+        }
+        vLushBurn = burn;
+        cut = max(cut, burn);
         float grow = aParams.y * fade;
         lp.xz *= grow * (1.0 - cut * 0.35);
         lp.y *= grow * (1.0 - cut * 0.8);
@@ -190,7 +201,7 @@ function grassMaterial(t: Tier, u: Uniforms) {
         "#include <common>",
         `#include <common>
         uniform vec3 uTip; uniform vec3 uDry; uniform vec3 uSunDir; uniform vec3 uSunColor; uniform float uBack; uniform float uNightDesat;
-        varying float vLushH; varying float vLushRnd; varying vec3 vLushRoot; varying vec3 vLushWorld; varying float vLushPart; varying float vLushWarm;`,
+        varying float vLushH; varying float vLushRnd; varying vec3 vLushRoot; varying vec3 vLushWorld; varying float vLushPart; varying float vLushWarm; varying float vLushBurn;`,
       )
       .replace(
         "#include <color_fragment>",
@@ -225,7 +236,8 @@ function grassMaterial(t: Tier, u: Uniforms) {
           float lift = mix(lumG, max(lumG, 0.16), 0.85);
           moonGrass = moonGrass / max(lumG, 0.04) * lift;
           diffuseColor.rgb = mix(diffuseColor.rgb, moonGrass, uNightDesat);
-        }`,
+        }
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.05, 0.04, 0.035), vLushBurn);`,
       )
       .replace("#include <normal_fragment_begin>", `#include <normal_fragment_begin>\nnormal = normalize(vNormal);`)
       .replace(
@@ -335,7 +347,12 @@ function buildTile(t: Tier, base: THREE.BufferGeometry, tx: number, tz: number) 
 
 export function LushGrass() {
   const { gl } = useThree();
-  return <LushGrassField low={gfxLevel(gl) !== "high"} />;
+  return (
+    <>
+      <LushGrassField low={gfxLevel(gl) !== "high"} />
+      <GroundScatter />
+    </>
+  );
 }
 
 function LushGrassField({ low }: { low: boolean }) {

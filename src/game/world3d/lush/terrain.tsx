@@ -11,6 +11,7 @@ import { GROUND, NIGHT_DESAT, NIGHT_DESAT_GLSL, groundShade, turfColor, turfTint
 import { atmo } from "./atmo";
 import { ISLAND_ON, duneSand, islandPaint, vnoise } from "../island/islandShape";
 import { regionGround } from "../island/regionGround";
+import { groundPatch, type Patch } from "../groundPatch";
 import { isleSledCover } from "../sledShape";
 import { isleDeepCover } from "../deepShape";
 
@@ -90,6 +91,39 @@ let _lakeMud: THREE.Color | null = null;
 let _lakeWet: THREE.Color | null = null;
 let _lakeStain: THREE.Color | null = null;
 
+/**
+ * Run 331 GROUND_VARIETY: brown earth, grey-brown stony ground and forest-floor leaf litter laid over the turf where
+ * groundPatch says so. The amounts are left in _patch for the chunk builder (the shader paints pebbles and flecks).
+ */
+const PATCH_COL = {
+  dirt: new THREE.Color("#7a5a3a"),
+  dirtDark: new THREE.Color("#563f2a"),
+  rock: new THREE.Color("#8a8173"),
+  rockDark: new THREE.Color("#6c645a"),
+  litter: new THREE.Color("#7b5632"),
+  litterDark: new THREE.Color("#55391f"),
+  moss: new THREE.Color("#3d5a2b"),
+};
+const _patch: Patch = { rock: 0, dirt: 0, litter: 0, moss: 0, grass: 1 };
+const _pc = new THREE.Color();
+function patchTint(x: number, z: number, slope: number, out: THREE.Color) {
+  groundPatch(x, z, slope, _patch);
+  const n = vnoise(x * 0.23 + 4.4, z * 0.23 - 9.1);
+  if (_patch.litter > 0.02) {
+    _pc.copy(PATCH_COL.litterDark).lerp(PATCH_COL.litter, n);
+    out.lerp(_pc, Math.min(1, _patch.litter) * 0.8);
+    if (_patch.moss > 0.02) out.lerp(PATCH_COL.moss, Math.min(1, _patch.moss) * 0.55 * (1 - _patch.litter * 0.35));
+  }
+  if (_patch.dirt > 0.02) {
+    _pc.copy(PATCH_COL.dirtDark).lerp(PATCH_COL.dirt, 0.25 + n * 0.75);
+    out.lerp(_pc, Math.min(1, _patch.dirt) * 0.95);
+  }
+  if (_patch.rock > 0.02) {
+    _pc.copy(PATCH_COL.rockDark).lerp(PATCH_COL.rock, 0.2 + n * 0.8);
+    out.lerp(_pc, Math.min(1, _patch.rock) * 0.95);
+  }
+}
+
 function groundColor(x: number, z: number, y: number, slope: number, out: THREE.Color) {
   turfTint(x, z, turfColor(groundShade(x, z), out));
   // Hill tops catch the low sun.
@@ -130,6 +164,12 @@ function groundColor(x: number, z: number, y: number, slope: number, out: THREE.
     if (sh > 0) out.lerp(ZONE_SHADE, Math.min(1, sh * 1.6) * 0.55);
     const fr = pathFringe(x, z);
     if (fr > 0) out.lerp(GROUND.dry, fr * fr * 0.45);
+  }
+  if (onPad) {
+    _patch.rock = _patch.dirt = _patch.litter = _patch.moss = 0;
+    _patch.grass = 1;
+  } else {
+    patchTint(x, z, slope, out);
   }
   const pth = Math.max(pathU(x, z), keepRoadU(x, z));
   if (pth > 0.08) out.lerp(GROUND.dirt, Math.min(1, (pth - 0.08) / 0.45) * 0.94);
@@ -245,6 +285,7 @@ function buildChunk(cx: number, cz: number, lod: Lod) {
   const nrm = new Float32Array(count * 3);
   const col = new Float32Array(count * 3);
   const clf = new Float32Array(count * 2);
+  const gnd = new Float32Array(count * 3);
   const d = CELL * step;
   let minY = Infinity;
   let maxY = -Infinity;
@@ -304,6 +345,9 @@ function buildChunk(cx: number, cz: number, lod: Lod) {
       clf[c2] = Math.max(sAvg, steep * 0.6 + sAvg * 0.4);
       clf[c2 + 1] = foot;
       groundColor(x, z, y, Math.hypot(hx, hz) / (2 * d), _c);
+      gnd[(j * side + i) * 3] = _patch.rock;
+      gnd[(j * side + i) * 3 + 1] = _patch.dirt;
+      gnd[(j * side + i) * 3 + 2] = _patch.litter;
       col[k] = _c.r;
       col[k + 1] = _c.g;
       col[k + 2] = _c.b;
@@ -343,6 +387,9 @@ function buildChunk(cx: number, cz: number, lod: Lod) {
     col[dst + 2] = col[src + 2]!;
     clf[(base + s) * 2] = clf[border[s]! * 2]!;
     clf[(base + s) * 2 + 1] = clf[border[s]! * 2 + 1]! - drop;
+    gnd[(base + s) * 3] = gnd[border[s]! * 3]!;
+    gnd[(base + s) * 3 + 1] = gnd[border[s]! * 3 + 1]!;
+    gnd[(base + s) * 3 + 2] = gnd[border[s]! * 3 + 2]!;
   }
   for (let s = 0; s < border.length - 1; s++) {
     const a = border[s]!;
@@ -357,6 +404,7 @@ function buildChunk(cx: number, cz: number, lod: Lod) {
   g.setAttribute("normal", new THREE.BufferAttribute(nrm, 3));
   g.setAttribute("color", new THREE.BufferAttribute(col, 3));
   g.setAttribute("lushCliff", new THREE.BufferAttribute(clf, 2));
+  g.setAttribute("lushGround", new THREE.BufferAttribute(gnd, 3));
   g.setIndex(idx);
   const half = lod.size / 2;
   g.boundingSphere = new THREE.Sphere(
@@ -457,12 +505,13 @@ function groundMaterial(level: number, shared: Shared) {
     sh.uniforms.uFine = shared.uFine[level]!;
     sh.uniforms.uNightDesat = NIGHT_DESAT;
     sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", `#include <common>\nvarying vec3 vLushPos;\nvarying float vLushSteep;\nvarying vec3 vLushCliff;\nattribute vec2 lushCliff;\nuniform float uSink;\nuniform vec4 uFine;`)
+      .replace("#include <common>", `#include <common>\nvarying vec3 vLushPos;\nvarying float vLushSteep;\nvarying vec3 vLushCliff;\nvarying vec3 vLushGround;\nattribute vec2 lushCliff;\nattribute vec3 lushGround;\nuniform float uSink;\nuniform vec4 uFine;`)
       .replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
         ${level > 0 ? sinkGlsl(level, inner) : ""}
         vLushPos = transformed;
+        vLushGround = lushGround;
         vLushSteep = 1.0 - clamp(normal.y, 0.0, 1.0);
         vLushCliff = vec3(lushCliff.x, lushCliff.y - (position.y - transformed.y), abs(normal.x) / (abs(normal.x) + abs(normal.z) + 1e-4));`,
       );
@@ -473,6 +522,7 @@ function groundMaterial(level: number, shared: Shared) {
         varying vec3 vLushPos;
         varying float vLushSteep;
         varying vec3 vLushCliff;
+        varying vec3 vLushGround;
         uniform sampler2D uMask; uniform vec3 uMaskRect; uniform vec3 uDirt; uniform vec3 uDirtDark; uniform float uNightDesat;
         ${NOISE_GLSL}
         float lushFine(vec2 p){ return lushNoise(p * 2.3) * 0.6 + lushNoise(p * 7.1) * 0.4; }`,
@@ -519,6 +569,59 @@ function groundMaterial(level: number, shared: Shared) {
             diffuseColor.rgb = mix(diffuseColor.rgb, soilC, soil * 0.42 * lawn);
             diffuseColor.rgb *= 1.0 - roots * 0.2 * lawn;
             diffuseColor.rgb = mix(diffuseColor.rgb, dryC, dry * 0.3 * lawn);
+          }
+          // Run 331 GROUND_VARIETY: pebbles and flecks on stony and dirt ground, leaf flecks on the forest floor.
+          vec3 gk = vLushGround;
+          if (gk.x > 0.04 || gk.y > 0.04 || gk.z > 0.04) {
+            float pebAmt = max(gk.x, gk.y * 0.45);
+            if (pebAmt > 0.04) {
+              vec2 q = wp * 3.1;
+              vec2 id = floor(q);
+              vec2 fq = fract(q) - 0.5;
+              float hh = lushHash(id + 3.7);
+              vec2 off = (vec2(lushHash(id + 7.1), lushHash(id + 1.3)) - 0.5) * 0.46;
+              float dd = length(fq - off);
+              float rr = 0.13 + 0.17 * hh;
+              float pk = smoothstep(rr, rr - 0.07, dd) * step(0.28, hh * 0.55 + pebAmt * 0.6);
+              vec3 pc = mix(vec3(0.62, 0.57, 0.50), vec3(0.40, 0.36, 0.31), lushHash(id + 9.2));
+              pc = mix(pc, vec3(0.70, 0.60, 0.46), step(0.82, hh) * 0.6);
+              diffuseColor.rgb = mix(diffuseColor.rgb, pc * (0.88 + 0.24 * (1.0 - smoothstep(0.0, rr, dd))), pk * 0.92);
+              // second, finer layer of grit
+              vec2 q2 = wp * 9.3; vec2 id2 = floor(q2); vec2 f2 = fract(q2) - 0.5;
+              float g2 = smoothstep(0.17, 0.08, length(f2 - (vec2(lushHash(id2 + 2.2), lushHash(id2 + 5.5)) - 0.5) * 0.5)) * step(0.55, lushHash(id2 + 8.8));
+              diffuseColor.rgb *= 1.0 - g2 * 0.22 * pebAmt;
+            }
+            if (gk.y > 0.04) {
+              // dirt: darker clods and a few rain-packed streaks
+              float clod = smoothstep(0.55, 0.85, lushNoise(wp * 4.4 + 2.0));
+              diffuseColor.rgb *= 1.0 - clod * 0.2 * gk.y;
+            }
+            if (gk.z > 0.04) {
+              // forest floor: scattered leaves in two autumn tones, fine root lines
+              vec2 ql = wp * 5.2;
+              vec2 il = floor(ql);
+              vec2 fl = fract(ql) - 0.5;
+              float lh = lushHash(il + 4.1);
+              float leaf = smoothstep(0.2, 0.08, length((fl - (vec2(lushHash(il + 6.3), lushHash(il + 2.9)) - 0.5) * 0.4) * vec2(1.0, 1.9))) * step(0.5, lh);
+              vec3 lc = mix(vec3(0.66, 0.42, 0.16), vec3(0.45, 0.27, 0.12), lushHash(il + 1.7));
+              diffuseColor.rgb = mix(diffuseColor.rgb, lc, leaf * 0.7 * gk.z);
+            }
+          }
+          // Run 331 FAR_GRASS: past the blades the lawn still reads as grass: soft fine streaks and darker tufts that
+          // build up with distance (where the 3D blades have thinned out) and relax again far out.
+          {
+            float dcam = distance(wp, cameraPosition.xz);
+            float farK = smoothstep(14.0, 55.0, dcam) * (1.0 - smoothstep(320.0, 700.0, dcam));
+            float grassOpen = lawn * (1.0 - clamp(gk.x + gk.y + gk.z * 0.6, 0.0, 1.0));
+            if (farK > 0.01 && grassOpen > 0.05) {
+              float streak = lushNoise(vec2(wp.x * 3.3 + wp.y * 0.7, wp.y * 8.5 - wp.x * 0.9));
+              float tuft = smoothstep(0.58, 0.86, lushNoise(wp * 0.95 + 31.0));
+              float blades = lushNoise(wp * 13.0);
+              vec3 tc = diffuseColor.rgb;
+              tc *= 0.9 + (streak - 0.5) * 0.34 + (blades - 0.5) * 0.18;
+              tc = mix(tc, tc * vec3(0.72, 0.86, 0.66), tuft * 0.5);
+              diffuseColor.rgb = mix(diffuseColor.rgb, tc, farK * grassOpen);
+            }
           }
           float snowK = 1.0 - smoothstep(0.72, 0.86, lum); // leave snow alone
           if (stS > 0.12) {

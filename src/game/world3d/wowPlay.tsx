@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { Mountain } from "./mountain";
+import { KeepBrookAndBridge } from "./keepBridgeArt";
 import { heightAt, KEEP_Z, LOOK_AT, VX, VZ, ELDER_OAK, WATCH_SPIRE, HORN_PEAK, GLOW_GLADE, WOW_CART, WOW_BRIDGE, WOW_CLEAR, POND, vPullT } from "./field";
 import { live } from "./live";
 import { lamb } from "./mats";
@@ -221,107 +222,6 @@ const CART_PRINTS: PrintPt[] = [
   { x: WOW_CART.x - 20.4, z: WOW_CART.z + 23.2 },
 ];
 
-function KeepRoadBridge() {
-  const { y0, pitch, bed, pebbles } = useMemo(() => {
-    const x = WOW_BRIDGE.x;
-    const z = WOW_BRIDGE.z;
-    const hN = heightAt(x, z + 2.3);
-    const hS = heightAt(x, z - 2.3);
-    // The stream bed runs across the road (along x), following the ground, 2.4 m wide.
-    const g = new THREE.PlaneGeometry(13, 2.4, 13, 2).rotateX(-Math.PI / 2);
-    const p = g.attributes.position as THREE.BufferAttribute;
-    for (let i = 0; i < p.count; i++) p.setY(i, heightAt(x + p.getX(i), z + p.getZ(i)) + 0.025);
-    g.computeVertexNormals();
-    const rnd = (() => {
-      let s0 = 1207;
-      return () => ((s0 = (s0 * 16807) % 2147483647) - 1) / 2147483646;
-    })();
-    const pebbles: [number, number, number, number, number][] = [];
-    for (let i = 0; i < 34; i++) {
-      const px = x + (rnd() - 0.5) * 12.4;
-      const pz = z + (rnd() - 0.5) * 2;
-      pebbles.push([px, heightAt(px, pz) + 0.05, pz, 0.12 + rnd() * 0.22, rnd() * 6]);
-    }
-    return { y0: (hN + hS) / 2, pitch: -Math.atan((hN - hS) / 4.6), bed: g, pebbles };
-  }, []);
-  useEffect(() => () => bed.dispose(), [bed]);
-  const pebRef = useRef<THREE.InstancedMesh>(null);
-  useEffect(() => {
-    const m = pebRef.current;
-    if (!m) return;
-    const o = new THREE.Object3D();
-    pebbles.forEach(([x, y, z, s, r], i) => {
-      o.position.set(x, y, z);
-      o.rotation.set(0, r, 0);
-      o.scale.set(s * 1.3, s * 0.6, s);
-      o.updateMatrix();
-      m.setMatrixAt(i, o.matrix);
-    });
-    m.instanceMatrix.needsUpdate = true;
-    m.computeBoundingSphere();
-  }, [pebbles]);
-  const planks = [-2, -1.42, -0.84, -0.26, 0.32, 0.9, 1.48, 2.06].filter((_, i) => i !== 5); // one plank gone
-  return (
-    <group>
-      {/* Run 158: the bed's vertices are local, so place it at the bridge; it used to sit at the world origin
-          (across the lamp path, 2 m up) as a floating grey slab. */}
-      <mesh geometry={bed} position={[WOW_BRIDGE.x, 0, WOW_BRIDGE.z]} receiveShadow>
-        <meshLambertMaterial color="#6e6656" />
-      </mesh>
-      {/* Run 158 sweep: a thin trickle of water down the middle of the bed, so the bridge crosses a creek, not a slab. */}
-      <mesh geometry={bed} position={[WOW_BRIDGE.x, 0.03, WOW_BRIDGE.z]} scale={[1, 1, 0.5]} renderOrder={1}>
-        <meshLambertMaterial color="#5f8ea4" emissive="#1c3440" emissiveIntensity={0.25} transparent opacity={0.72} depthWrite={false} />
-      </mesh>
-      <instancedMesh geometry={rockGeo(1)} ref={pebRef} args={[undefined, undefined, pebbles.length]} castShadow>
-        <meshLambertMaterial color="#b69c83" />
-      </instancedMesh>
-      <group position={[WOW_BRIDGE.x, y0, WOW_BRIDGE.z]} rotation={[pitch, 0, 0]}>
-        {/* Stone footings either bank. */}
-        {/* Run 158 BRIEF19_ROCKS: bedded boulders under each end, not a grey slab. */}
-        {[-2.45, 2.45].flatMap((z) =>
-          [-1.05, 0, 1.05].map((x, k) => (
-            <mesh key={`${z}${x}`} geometry={rockGeo(0.42, (k + (z > 0 ? 3 : 0)) % 6)} position={[x, -0.12, z]} rotation={[0, k * 1.7 + z, 0]} scale={[1.25, 0.8, 1]} castShadow receiveShadow>
-              {lamb(k % 2 ? "#a88a6b" : "#9a7c5a", { kind: "stone" })}
-            </mesh>
-          )),
-        )}
-        {/* Two beams under the deck. */}
-        {[-1.05, 1.05].map((x) => (
-          <mesh key={x} position={[x, 0.02, 0.03]}>
-            <boxGeometry args={[0.16, 0.16, 4.9]} />
-            {lamb("#4a3220", { kind: "wood" })}
-          </mesh>
-        ))}
-        {planks.map((z, i) => (
-          <mesh key={z} position={[0, 0.13, z]} rotation={[0, (i % 3) * 0.02 - 0.02, 0]} castShadow receiveShadow>
-            <boxGeometry args={[2.6, 0.08, 0.5]} />
-            {lamb(i % 2 ? "#7a5634" : "#6a4a28", { kind: "wood" })}
-          </mesh>
-        ))}
-        {/* Posts, and handrails: the left one whole, the right one snapped in the middle, its end hanging down. */}
-        {[-1.32, 1.32].map((x) =>
-          [-2.1, 0, 2.1].map((z) => (
-            <mesh key={`${x}${z}`} position={[x, 0.55, z]} castShadow>
-              <boxGeometry args={[0.13, 0.95, 0.13]} />
-              {lamb("#5a3d24", { kind: "wood" })}
-            </mesh>
-          )),
-        )}
-        <mesh position={[-1.32, 0.98, 0]} castShadow>
-          <boxGeometry args={[0.09, 0.09, 4.4]} />
-          {lamb("#6a4a28", { kind: "wood" })}
-        </mesh>
-        {/* Run 158 sweep: the snapped right rail hung down across the walkway (Payton: "fence rail crossing into the
-            path"). Both rails are whole now. */}
-        <mesh position={[1.32, 0.98, 0]} castShadow>
-          <boxGeometry args={[0.09, 0.09, 4.4]} />
-          {lamb("#6a4a28", { kind: "wood" })}
-        </mesh>
-      </group>
-    </group>
-  );
-}
-
 function KeepRoadStories() {
   const yCart = heightAt(WOW_CART.x, WOW_CART.z);
   const yBr = heightAt(WOW_BRIDGE.x, WOW_BRIDGE.z);
@@ -356,7 +256,7 @@ function KeepRoadStories() {
       {/* Run 120: the old span read as a brown table on the road (two 1.1 m solid side walls and a floating plank,
           over nothing). Now a plain little plank footbridge the road crosses, over a dry stony stream bed, with posts and
           handrails; one plank gone and the right rail snapped and hanging, so it still reads as old and broken. */}
-      <KeepRoadBridge />
+      <KeepBrookAndBridge />
       {/* Footprints peeling off the road toward the glow glade. */}
       <BootPrints path={CART_PRINTS} opacity={0.62} />
     </group>

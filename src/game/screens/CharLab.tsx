@@ -20,6 +20,7 @@ import { NPCS } from "../dialogue";
 import { heroLab } from "../world3d/hairLocks";
 import { browLab } from "../world3d/lush/face";
 import { HeroProposal } from "../world3d/people/heroProposal";
+import { useGame } from "../store";
 // Run 147z17: ?brow=mad|sad|... forces the hero brow expression (QA of each brow shape).
 if (typeof window !== "undefined") browLab.kind = new URLSearchParams(window.location.search).get("brow") ?? "";
 
@@ -34,6 +35,12 @@ const SUN = new THREE.Vector3(-0.52, 0.34, 0.78).normalize();
 /** Run 177 HERO_FID: concept image on a paper card beside the hero (&ref=1 or &refUrl=...). */
 function HeroRefPlane() {
   const q = useMemo(() => new URLSearchParams(typeof window === "undefined" ? "" : window.location.search), []);
+  // Run 333: QA hook for the outfit shots (?outfit=fire, or window.__labGame.setState({ heroOutfit: "fire" }) between frames).
+  useEffect(() => {
+    (window as unknown as { __labGame?: typeof useGame }).__labGame = useGame;
+    const o = q.get("outfit");
+    if (o) useGame.setState(o.startsWith("suit-") ? { heroOutfit: "", wearSuit: o.slice(5) as "water" | "heat" } : { heroOutfit: o as never, wearSuit: "" });
+  }, [q]);
   const url = q.get("refUrl") || (q.get("ref") ? "/screenshots/run177/hero-fid/concept.png" : "");
   if (!url) return null;
   return <HeroRefCard url={url} x={Number(q.get("refX") ?? -1.55)} s={Number(q.get("refScale") ?? 1.55)} />;

@@ -18,7 +18,7 @@ import { MARKET, MARKET_FLOOR, PLAZA_R, FOUNTAIN_R, CITY_R, AVENUE_HW } from "./
 import { MarketStalls, collideStalls } from "./castleYard";
 import { sfx } from "../audio";
 import { worldTex } from "./tex";
-import { marketCityPlacements, marketHousePlacements } from "./townHouseList";
+import { marketCityPlacements, marketHousePlacements, marketLampSpots } from "./townHouseList";
 
 const F = MARKET_FLOOR;
 // Run 330 BIG_CITY: the wall is CITY_R out; the avenues run from the square through the big gates and a little way outside.
@@ -28,6 +28,7 @@ const NORTH_LANE = { hw: AVENUE_HW, end: CITY_R + 3.5 };
 const LANE_CAM_LEN = 14;
 const CAM_BASE = -(CITY_R - 2);
 /** All houses (square ring + the two city rings) as local boxes, for collision and drawing. */
+const LAMPS = marketLampSpots();
 const ALL_HOUSES = [...marketHousePlacements(MARKET, PLAZA_R), ...marketCityPlacements(MARKET)];
 /** Gatehouse triggers on the surface (castle passage between the drawbridge and the yard). */
 const GATE_IN = { hw: 2.0, z0: 70.0, z1: 72.6 };
@@ -91,6 +92,16 @@ export function collideMarket(nx: number, nz: number): { x: number; z: number } 
       else ns = Math.sign(side || 1) * hs;
       x = h.lx + na * fx - ns * fz;
       z = h.lz + na * fz + ns * fx;
+      hit = true;
+    }
+  }
+  for (const l of LAMPS) {
+    const dx = x - l.x, dz = z - l.z;
+    const dd = dx * dx + dz * dz;
+    if (dd < 0.45 * 0.45) {
+      const k = 0.45 / (Math.sqrt(dd) || 0.001);
+      x = l.x + dx * k;
+      z = l.z + dz * k;
       hit = true;
     }
   }
@@ -937,6 +948,34 @@ function TownWall() {
   );
 }
 
+/** Run 330: iron street lamps along the ring streets (warm glass heads; no real light, so they cost almost nothing). */
+function CityLamps() {
+  return (
+    <StaticMerge>
+      {LAMPS.map((l, k) => (
+        <group key={k} position={[MARKET.x + l.x, F, MARKET.z + l.z]}>
+          <mesh position={[0, 0.12, 0]}>
+            <cylinderGeometry args={[0.26, 0.32, 0.24, 8]} />
+            {lamb("#5a554e", { kind: "metal" })}
+          </mesh>
+          <mesh position={[0, 1.7, 0]}>
+            <cylinderGeometry args={[0.07, 0.1, 3.3, 8]} />
+            {lamb("#2f2c28", { kind: "metal" })}
+          </mesh>
+          <mesh position={[0, 3.45, 0]}>
+            <boxGeometry args={[0.46, 0.5, 0.46]} />
+            {lamb("#ffd890", { emissive: "#ffb860", emit: 0.7 })}
+          </mesh>
+          <mesh position={[0, 3.82, 0]}>
+            <coneGeometry args={[0.4, 0.3, 4]} />
+            {lamb("#2f2c28", { kind: "metal" })}
+          </mesh>
+        </group>
+      ))}
+    </StaticMerge>
+  );
+}
+
 export function MarketTown() {
   const root = useRef<THREE.Group>(null);
   useFrame(() => {
@@ -953,6 +992,7 @@ export function MarketTown() {
       <Ground />
       <Fountain />
       <TownWall />
+      <CityLamps />
       {houses.map((h) => (
         <group key={h.i} position={[h.x, F, h.z]} rotation={[0, h.yaw, 0]}>
           <TownHouse w={h.w} d={h.d} h={h.h} i={h.i} />

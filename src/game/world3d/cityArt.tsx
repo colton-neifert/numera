@@ -38,6 +38,7 @@ import {
   RADIALS,
   GROUND_H,
   FLOOR_H,
+  APRON_R,
   angDiff,
   cityHouses,
   cityLamps,
@@ -348,8 +349,6 @@ function gateInto(B: Builder, a: number) {
   const disc = new THREE.CylinderGeometry(1.25, 1.25, 0.25, 24);
   B.add("stone", disc, "#c9a227", [0, SPRING + GATE_HW + 2.2, D / 2 + 0.14], [Math.PI / 2, 0, 0], M);
   disc.dispose();
-  // passage floor flagstones
-  B.add("stone", box(GATE_HW * 2, 0.08, D + 0.2), "#a49a88", [0, 0.04, 0], undefined, M);
 }
 
 let PLANK: THREE.Texture | null = null;
@@ -538,10 +537,13 @@ function Ground() {
       ))}
       {/* paved approaches out of each gate */}
       {GATES.map((g) => {
-        const r = WALL_OUT + GATE_DEPTH / 2 + 7;
+        // from inside the gatehouse out past its towers: the passage and its front step are cobbled too
+        const r0 = CITY_R - GATE_DEPTH / 2 - 0.5;
+        const r1 = APRON_R;
+        const r = (r0 + r1) / 2;
         return (
-          <mesh key={g.id} position={[Math.sin(g.a) * r, 0.05, Math.cos(g.a) * r]} rotation={[-Math.PI / 2, 0, g.a]} receiveShadow material={road}>
-            <planeGeometry args={[GATE_HW * 2 + 2, 16]} />
+          <mesh key={g.id} position={[Math.sin(g.a) * r, 0.062, Math.cos(g.a) * r]} rotation={[-Math.PI / 2, 0, g.a]} receiveShadow material={road}>
+            <planeGeometry args={[GATE_HW * 2 + 2.4, r1 - r0]} />
           </mesh>
         );
       })}
@@ -557,9 +559,9 @@ function Lamps({ glow }: { glow: THREE.Material }) {
   const geos = useMemo(
     () => ({
       post: new THREE.CylinderGeometry(0.06, 0.09, 3.3, 8),
-      cage: new THREE.CylinderGeometry(0.2, 0.15, 0.5, 6, 1, true),
+      cage: new THREE.CylinderGeometry(0.11, 0.13, 0.12, 6),
       cap: new THREE.ConeGeometry(0.26, 0.24, 6),
-      bulb: new THREE.CylinderGeometry(0.14, 0.11, 0.38, 6),
+      bulb: new THREE.CylinderGeometry(0.19, 0.14, 0.46, 8),
     }),
     [],
   );
@@ -569,8 +571,9 @@ function Lamps({ glow }: { glow: THREE.Material }) {
     pts.forEach((p, i) => {
       m.makeTranslation(p.x, CITY_Y + 1.65, p.z);
       post.current?.setMatrixAt(i, m);
-      m.makeTranslation(p.x, CITY_Y + 3.55, p.z);
+      m.makeTranslation(p.x, CITY_Y + 3.3, p.z);
       cage.current?.setMatrixAt(i, m);
+      m.makeTranslation(p.x, CITY_Y + 3.6, p.z);
       bulb.current?.setMatrixAt(i, m);
       m.makeTranslation(p.x, CITY_Y + 3.92, p.z);
       capRef.current?.setMatrixAt(i, m);
@@ -586,12 +589,42 @@ function Lamps({ glow }: { glow: THREE.Material }) {
         {lamb("#2c2a28", { kind: "metal" })}
       </instancedMesh>
       <instancedMesh ref={cage} args={[geos.cage, undefined, pts.length]}>
-        {lamb("#2c2a28", { kind: "metal", side: THREE.DoubleSide })}
+        {lamb("#2c2a28", { kind: "metal" })}
       </instancedMesh>
       <instancedMesh ref={capRef} args={[geos.cap, undefined, pts.length]}>
         {lamb("#2c2a28", { kind: "metal" })}
       </instancedMesh>
       <instancedMesh ref={bulb} args={[geos.bulb, glow, pts.length]} />
+      {live.quality === "high" ? <PlazaLights /> : null}
+    </group>
+  );
+}
+
+/** High tier only: four warm lamps light the plaza cobbles at night (point lights are costly on iPad). */
+function PlazaLights() {
+  const refs = useRef<(THREE.PointLight | null)[]>([]);
+  useFrame(() => {
+    const on = live.night && Math.hypot(live.x - CITY.x, live.z - CITY.z) < 90;
+    for (const l of refs.current) if (l) l.intensity = on ? 9 : 0;
+  });
+  return (
+    <group>
+      {[0.5, 2.5, 4.5, 6.5].map((k, i) => {
+        const a = k * (Math.PI / 4);
+        return (
+          <pointLight
+            key={i}
+            ref={(l) => {
+              refs.current[i] = l;
+            }}
+            position={[CITY.x + Math.sin(a) * (PLAZA_R - 1.6), CITY_Y + 3.4, CITY.z + Math.cos(a) * (PLAZA_R - 1.6)]}
+            color="#ffb860"
+            intensity={0}
+            distance={14}
+            decay={1.6}
+          />
+        );
+      })}
     </group>
   );
 }
@@ -689,6 +722,76 @@ export function RoundCity() {
       <Fountain />
       <Lamps glow={glow} />
       <NearFolk />
+      <CamProxies />
+    </group>
+  );
+}
+
+/**
+ * The follow camera only pulls in front of meshes smaller than ~24 m (bigger ones are treated as terrain), and the
+ * merged city spans 130 m. So each house, wall run and tower near the hero gets an invisible-to-the-eye stand-in box
+ * (no colour writes) the camera rays can hit; only the ones within ~34 m are switched on.
+ */
+function CamProxies() {
+  const list = useMemo(() => {
+    const out: { x: number; y: number; z: number; yaw: number; sx: number; sy: number; sz: number }[] = [];
+    for (const h of cityHouses()) out.push({ x: h.x, y: CITY_Y + h.h / 2, z: h.z, yaw: h.yaw, sx: h.w - 0.3, sy: h.h, sz: h.d - 0.3 });
+    const N = 112;
+    const step = (Math.PI * 2) / N;
+    const chord = 2 * CITY_R * Math.sin(step / 2);
+    for (let i = 0; i < N; i++) {
+      const a = (i + 0.5) * step;
+      if (GATES.some((g) => Math.abs(angDiff(a, g.a)) * CITY_R < GATE_HW + GATE_TOWER_R * 2)) continue;
+      out.push({ x: CITY.x + Math.sin(a) * CITY_R, y: CITY_Y + WALL_H / 2, z: CITY.z + Math.cos(a) * CITY_R, yaw: a, sx: chord, sy: WALL_H, sz: WALL_T - 0.3 });
+    }
+    for (const g of GATES) {
+      for (const sd of [-1, 1]) {
+        const v = sd * (GATE_HW + GATE_TOWER_R);
+        out.push({
+          x: CITY.x + CITY_R * Math.sin(g.a) + v * Math.cos(g.a),
+          y: CITY_Y + GATE_TOP / 2,
+          z: CITY.z + CITY_R * Math.cos(g.a) - v * Math.sin(g.a),
+          yaw: g.a,
+          sx: GATE_TOWER_R * 2 - 0.3,
+          sy: GATE_TOP,
+          sz: GATE_DEPTH - 0.3,
+        });
+      }
+    }
+    return out;
+  }, []);
+  const unit = useMemo(() => new THREE.BoxGeometry(1, 1, 1), []);
+  const mat = useMemo(() => new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true }), []);
+  const refs = useRef<(THREE.Mesh | null)[]>([]);
+  const t = useRef(0);
+  useFrame((_, dt) => {
+    t.current -= dt;
+    if (t.current > 0) return;
+    t.current = 0.35;
+    for (let i = 0; i < list.length; i++) {
+      const m = refs.current[i];
+      if (!m) continue;
+      const p = list[i]!;
+      m.visible = Math.hypot(live.x - p.x, live.z - p.z) < 34;
+    }
+  });
+  return (
+    <group>
+      {list.map((p, i) => (
+        <mesh
+          key={i}
+          ref={(m) => {
+            refs.current[i] = m;
+          }}
+          geometry={unit}
+          material={mat}
+          position={[p.x, p.y, p.z]}
+          rotation={[0, p.yaw, 0]}
+          scale={[p.sx, p.sy, p.sz]}
+          visible={false}
+          renderOrder={-1}
+        />
+      ))}
     </group>
   );
 }

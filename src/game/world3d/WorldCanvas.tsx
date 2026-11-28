@@ -103,7 +103,7 @@ import { rankTargets, nextTarget, TARGET_BREAK, type TargetCand, type TargetKind
 import { HeroBoom, HeroBomb, ThrowKnife } from "./heroes";
 import { GetItemAloft } from "./getItemAloft";
 import { getStoryEnv, RIM_AMOUNT } from "./mats";
-import { heightAt, pondU, pondWetU, mainPondSwimY, inMainPondBasin, MAIN_SWIM_SINK, standingInWater, footKind, footCall, spawnOnField, fieldActors, isDungeon, WORLD_TINT, treeSolids, ROCKS, rockGone, rockRadius, climbOnRocks, grottoDrop, TREE_HOME, TREE_HOUSE_H, TREE_HW, TREE_HD, VX, VZ, VR, POND, DOCK, KEEP_Z, inCastleField, castleFieldD, CASTLE_FIELD, JAIL_Z, SNOW_AT, moatRing, onDrawbridge, drawbridgeDeckY, onStreamBridge, streamBridgeDeck, moatGate, vPull } from "./field";
+import { heightAt, pondU, pondWetU, mainPondSwimY, inMainPondBasin, MAIN_SWIM_SINK, standingInWater, footKind, footCall, spawnOnField, fieldActors, isDungeon, WORLD_TINT, treeSolids, ROCKS, rockGone, rockRadius, climbOnRocks, grottoDrop, TREE_HOME, TREE_HOUSE_H, TREE_HW, TREE_HD, VX, VZ, VR, POND, DOCK, KEEP_Z, inCastleField, castleFieldD, CASTLE_FIELD, JAIL_Z, SNOW_AT, moatRing, onDrawbridge, drawbridgeDeckY, onStreamBridge, streamBridgeDeck, onKeepBridge, keepBridgeDeck, moatGate, vPull } from "./field";
 import { GrassTerrain } from "./painted";
 import { N64Grove, N64Foe, foeRand, FallingApples, fallenTrees, treeKey, type FangPose } from "./n64";
 import {
@@ -4080,6 +4080,8 @@ function Player({
           worldId === "meadow" && !live.house && onDrawbridge(live.x, live.z) && live.y > drawbridgeDeckY() - 0.42 ? drawbridgeDeckY() : lo,
           // Run 33: the arched stone bridge over the east stream.
           worldId === "meadow" && !live.house && onStreamBridge(live.x, live.z) && live.y > streamBridgeDeck(live.x) - 0.42 ? streamBridgeDeck(live.x) : lo,
+          // Run 331 KEEP_BROOK: the plank bridge over the keep-road brook (same rule: a floor only from its own level).
+          worldId === "meadow" && !live.house && onKeepBridge(live.x, live.z) && live.y > keepBridgeDeck(live.z) - 0.42 ? keepBridgeDeck(live.z) : lo,
           worldId === "meadow" && !live.house ? ladderDeckFloor(live.x, live.z, live.y) : lo,
         ) + sink;
       // Run 158 NO_LAUNCH (Payton: "random spots near the woods fling me up"): walking into a floor that is suddenly

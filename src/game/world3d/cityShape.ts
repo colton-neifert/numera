@@ -29,6 +29,8 @@ export const GATES = [
   { id: "north", a: Math.PI, name: "North Gate" },
   { id: "west", a: -Math.PI / 2, name: "West Gate" },
 ] as const;
+/** The cobbled step out of each gate runs out to here (radius). */
+export const APRON_R = CITY_R + GATE_DEPTH / 2 + 16;
 /** Round towers standing on the wall between the gates. */
 export const WALL_TOWER_R = 3.4;
 export const WALL_TOWERS = [Math.PI / 4, (3 * Math.PI) / 4, -Math.PI / 4, -(3 * Math.PI) / 4, 0, Math.PI / 2];
@@ -203,7 +205,15 @@ export function nearCity(x: number, z: number, pad = 0) {
 
 /** No grass, flowers or dirt: the whole floor inside the wall (and under it) is paving. */
 export function cityGroundCut(x: number, z: number) {
-  return Math.hypot(x - CITY.x, z - CITY.z) < WALL_OUT + 1.5;
+  const L = cityLocal(x, z);
+  if (L.r < WALL_OUT + 1.5) return true;
+  if (L.r > APRON_R + 1) return false;
+  // the cobbled gate passages and their front steps
+  for (const g of GATES) {
+    const da = angDiff(L.a, g.a);
+    if (Math.abs(da) < Math.PI / 2 && Math.abs(Math.sin(da) * L.r) < GATE_HW + 1.8) return true;
+  }
+  return false;
 }
 
 /** Height: the city and apron are one flat floor that eases back into the field. */
@@ -335,13 +345,19 @@ let LAMPS: { x: number; z: number }[] | null = null;
 export function cityLamps() {
   if (LAMPS) return LAMPS;
   const out: { x: number; z: number }[] = [];
-  const put = (a: number, r: number) => out.push({ x: CITY.x + Math.sin(a) * r, z: CITY.z + Math.cos(a) * r });
+  // never in front of a door
+  const doors = cityHouses().map((h) => ({ x: h.x + Math.sin(h.yaw) * (h.d / 2 + 0.5), z: h.z + Math.cos(h.yaw) * (h.d / 2 + 0.5) }));
+  const put = (a: number, r: number) => {
+    const p = { x: CITY.x + Math.sin(a) * r, z: CITY.z + Math.cos(a) * r };
+    if (doors.some((d) => Math.hypot(d.x - p.x, d.z - p.z) < 2.0)) return;
+    out.push(p);
+  };
   // plaza ring
   for (let i = 0; i < 8; i++) put((i + 0.5) * (Math.PI / 4), PLAZA_R - 1.6);
   // ring roads (outer edge of road 1 and road 2), skipping street mouths
   for (const [rr, n] of [
-    [RING_ROADS[0]!.r1 - 0.8, 16],
-    [RING_ROADS[1]!.r1 - 0.8, 24],
+    [RING_ROADS[0]!.r0 + 0.8, 18],
+    [RING_ROADS[1]!.r1 - 0.8, 44],
     [WALL_IN - 1.0, 32],
   ] as const) {
     for (let i = 0; i < n; i++) {

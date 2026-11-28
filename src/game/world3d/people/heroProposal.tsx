@@ -5,6 +5,7 @@ import { atmo } from "../lush/atmo";
 import { handGeo, handNailGeo } from "./softBody";
 import { solveTwoBone } from "../heavySword";
 import { live } from "../live";
+import { KitSlot, usePal } from "./heroOutfitKit";
 
 /**
  * Run 292 HERO_PROPOSAL (Payton: painterly-real; now the default in-game hero): a teen adventurer sculpted from
@@ -36,7 +37,7 @@ const C = {
 
 /* ---------------------------------------------------------------- materials */
 let weave: THREE.CanvasTexture | null = null;
-function weaveTex() {
+export function weaveTex() {
   if (weave || typeof document === "undefined") return weave;
   const n = 64;
   const c = document.createElement("canvas");
@@ -63,7 +64,7 @@ function weaveTex() {
   return weave;
 }
 
-function patch(m: THREE.MeshLambertMaterial, key: string, sss: THREE.Color | null) {
+export function patch(m: THREE.MeshLambertMaterial, key: string, sss: THREE.Color | null) {
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uPSun = { value: atmo.sunDir };
     sh.uniforms.uPSunCol = { value: atmo.sunColor };
@@ -90,16 +91,16 @@ function patch(m: THREE.MeshLambertMaterial, key: string, sss: THREE.Color | nul
   return m;
 }
 const mats = new Map<string, THREE.Material>();
-function mat(key: string, make: () => THREE.Material) {
+export function mat(key: string, make: () => THREE.Material) {
   let m = mats.get(key);
   if (!m) mats.set(key, (m = make()));
   return m;
 }
-const cloth = (c: string) => mat(`c${c}`, () => patch(new THREE.MeshLambertMaterial({ color: c, map: weaveTex() }), "pro-cloth", null));
-const leather = (c: string) => mat(`l${c}`, () => patch(new THREE.MeshLambertMaterial({ color: c }), "pro-cloth", null));
+export const cloth = (c: string) => mat(`c${c}`, () => patch(new THREE.MeshLambertMaterial({ color: c, map: weaveTex() }), "pro-cloth", null));
+export const leather = (c: string) => mat(`l${c}`, () => patch(new THREE.MeshLambertMaterial({ color: c }), "pro-cloth", null));
 const skinMat = (vc = false) =>
   mat(`s${vc}`, () => patch(new THREE.MeshLambertMaterial({ color: C.skin, vertexColors: vc }), "pro-skin", new THREE.Color(C.skin).lerp(new THREE.Color("#d8452e"), 0.5)));
-const plain = (c: string, shiny = false) =>
+export const plain = (c: string, shiny = false) =>
   mat(`p${c}${shiny}`, () => (shiny ? new THREE.MeshPhongMaterial({ color: c, shininess: 80, specular: "#ffffff" }) : new THREE.MeshLambertMaterial({ color: c })));
 
 /** Run 294: smooth painted hair — no strand map, no bump. Run 295: hair-tinted subtle sheen (not orange); optional polygonOffset so locks sit in front of the cap. */
@@ -139,15 +140,15 @@ const hairPaint = (c: string, double = false, offset = false) =>
   });
 
 /* ---------------------------------------------------------------- geometry helpers */
-const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
-const sm = (a: number, b: number, x: number) => {
+export const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+export const sm = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
 const gs = (q: number) => Math.exp(-q);
 
 /** Smooth swept tube along a Catmull-Rom curve. r(t, θ) gives the radius; `flat` squashes the binormal axis. */
-function sweep(pts: THREE.Vector3[], r: (t: number, th: number) => number, o: { segs?: number; n?: number; flat?: number; capEnd?: boolean; capStart?: boolean; closed?: boolean; up?: THREE.Vector3 } = {}) {
+export function sweep(pts: THREE.Vector3[], r: (t: number, th: number) => number, o: { segs?: number; n?: number; flat?: number; capEnd?: boolean; capStart?: boolean; closed?: boolean; up?: THREE.Vector3 } = {}) {
   const curve = new THREE.CatmullRomCurve3(pts, o.closed ?? false, "centripetal");
   const segs = o.segs ?? 24;
   const n = o.n ?? 12;
@@ -202,7 +203,7 @@ function sweep(pts: THREE.Vector3[], r: (t: number, th: number) => number, o: { 
 }
 
 /** Lathe from a top-down profile [r, y] (outward faces), optional radial ripple(θ, y) for folds and oval scale. */
-function lath(prof: [number, number][], segs: number, o: { ripple?: (th: number, y: number) => number; sx?: number; sz?: number; dz?: number } = {}) {
+export function lath(prof: [number, number][], segs: number, o: { ripple?: (th: number, y: number) => number; sx?: number; sz?: number; dz?: number } = {}) {
   const g = new THREE.LatheGeometry([...prof].reverse().map(([r, y]) => new THREE.Vector2(Math.max(0.0005, r), y)), segs);
   const p = g.getAttribute("position");
   for (let i = 0; i < p.count; i++) {
@@ -932,6 +933,7 @@ function earGeo() {
   return { body, inner, rim };
 }
 
+const KIT_NONE = { arms: [], legs: [] };
 let GEOS: ReturnType<typeof build> | null = null;
 function build() {
   return { head: headGeoPro(), eyeCard: eyeCardGeo(), browCard: browCardGeo(), hair: hairGeos(), body: bodyGeos(), bodyRig: bodyGeos(true), ear: earGeo(), hand: [handGeo(-1, true, true), handGeo(1, true, true)] as const, nail: [handNailGeo(-1, true), handNailGeo(1, true)] as const, fist: [handGeo(-1, true, true, true), handGeo(1, true, true, true)] as const, fistNail: [handNailGeo(-1, true, true), handNailGeo(1, true, true)] as const, mudra: [handGeo(-1, true, true, false, true), handGeo(1, true, true, false, true)] as const, mudraNail: [handNailGeo(-1, true, false, true), handNailGeo(1, true, false, true)] as const, cuff: lath([[0.001, 0.09], [0.03, 0.09], [0.033, 0.084], [0.033, 0.03], [0.031, 0.012], [0.027, 0.006], [0.001, 0.006]], 20, { sz: 0.82, ripple: (th, y) => 0.0012 * Math.sin(th * 6 + y * 80) }) };
@@ -1010,6 +1012,7 @@ function HeadPart({ G }: { G: Geos }) {
         ))}
         <mesh geometry={mouth} material={plain("#8a4a42")} />
         <mesh geometry={noseLine} material={plain("#d09a84")} />
+        <KitSlot slot="head" B={KIT_NONE} />
         <mesh geometry={G.hair.shell} material={hairShellMat} castShadow renderOrder={0} />
         {G.hair.locks.map((g, i) => (
           <mesh key={i} geometry={g} material={hairMat} renderOrder={1} />
@@ -1035,12 +1038,13 @@ function LegSpace({ children }: { children: ReactNode }) {
 }
 
 function TorsoPart({ B }: { B: Body }) {
-  const ov = cloth(C.overalls);
+  const pal = usePal();
+  const ov = cloth(pal.overalls);
   return (
     <TorsoSpace>
       <mesh geometry={B.neck} material={skinMat()} castShadow />
-      <mesh geometry={B.torso} material={cloth(C.shirt)} castShadow />
-      <mesh geometry={B.collar} material={cloth(C.shirt)} castShadow />
+      <mesh geometry={B.torso} material={cloth(pal.shirt)} castShadow />
+      <mesh geometry={B.collar} material={cloth(pal.shirt)} castShadow />
       <mesh geometry={B.bib} material={ov} castShadow />
       <mesh geometry={B.bibPocket} material={ov} castShadow />
       <mesh geometry={B.waistband} material={ov} castShadow />
@@ -1054,18 +1058,21 @@ function TorsoPart({ B }: { B: Body }) {
       {B.strapBtn.map((g, i) => (
         <mesh key={`on${i}`} geometry={g} material={plain(C.brass, true)} />
       ))}
-      <mesh geometry={B.strap} material={leather(C.leather)} castShadow />
-      <mesh geometry={B.belt} material={leather(C.leather)} castShadow />
+      <mesh geometry={B.strap} material={leather(pal.leather)} castShadow />
+      <mesh geometry={B.belt} material={leather(pal.leather)} castShadow />
       <mesh geometry={B.buckle} material={plain(C.brass, true)} />
-      <mesh geometry={B.pouch} material={leather(C.leatherLight)} castShadow />
+      <mesh geometry={B.pouch} material={leather(pal.leatherLight)} castShadow />
+      <KitSlot slot="torso" B={B} />
     </TorsoSpace>
   );
 }
 function UpperArmPart({ B, i }: { B: Body; i: number; cap?: boolean }) {
+  const pal = usePal();
   const a = B.arms[i]!;
   return (
     <TorsoSpace>
-      <mesh geometry={a.upper} material={cloth(C.shirt)} castShadow />
+      <mesh geometry={a.upper} material={cloth(pal.shirt)} castShadow />
+      <KitSlot slot="arm" i={i} B={B} />
     </TorsoSpace>
   );
 }
@@ -1106,16 +1113,19 @@ function Scabbard({ g }: { g: ReturnType<typeof scabbardGeos> }) {
   );
 }
 function ForeArmPart({ B, i }: { B: Body; i: number }) {
+  const pal = usePal();
   const a = B.arms[i]!;
   return (
     <TorsoSpace>
-      <mesh geometry={a.fore} material={cloth(C.shirt)} castShadow />
-      <mesh geometry={a.bracer} material={leather(C.leather)} castShadow />
+      <mesh geometry={a.fore} material={cloth(pal.shirt)} castShadow />
+      <mesh geometry={a.bracer} material={leather(pal.leather)} castShadow />
+      <KitSlot slot="fore" i={i} B={B} />
     </TorsoSpace>
   );
 }
 /** Hand at the wrist (not squashed, so the fingers keep their real shape). */
 function HandPart({ G, B, i, tilt, open, fist, mudra }: { G: Geos; B: Body; i: number; tilt: number; open?: RefObject<THREE.Group | null>; fist?: RefObject<THREE.Group | null>; mudra?: RefObject<THREE.Group | null> }) {
+  const pal = usePal();
   const w = torsoPt(B.arms[i]!.wr);
   return (
     <group position={[w.x, w.y + 0.03, w.z]} rotation={[tilt, 0, 0]}>
@@ -1138,42 +1148,49 @@ function HandPart({ G, B, i, tilt, open, fist, mudra }: { G: Geos; B: Body; i: n
         </group>
       ) : null}
       {/* Run 293b: a leather wrist cuff closing the gap between the bracer and the hand (no long bare wrist). */}
-      <mesh geometry={G.cuff} material={leather(C.leather)} castShadow />
+      <mesh geometry={G.cuff} material={leather(pal.leather)} castShadow />
     </group>
   );
 }
 function ThighPart({ B, i }: { B: Body; i: number }) {
+  const pal = usePal();
   return (
     <LegSpace>
-      <mesh geometry={B.legs[i]!.trousers} material={cloth(C.overalls)} castShadow />
+      <mesh geometry={B.legs[i]!.trousers} material={cloth(pal.overalls)} castShadow />
+      <KitSlot slot="thigh" i={i} B={B} />
     </LegSpace>
   );
 }
 function ShinPart({ B, i }: { B: Body; i: number }) {
+  const pal = usePal();
   const l = B.legs[i]!;
   return (
     <LegSpace>
-      <mesh geometry={l.trousersLo} material={cloth(C.overalls)} castShadow />
-      <mesh geometry={l.shaft} material={leather(C.leather)} castShadow />
-      <mesh geometry={l.cuff} material={leather(C.leatherLight)} castShadow />
-      <mesh geometry={l.tongue} material={leather("#4a3018")} castShadow />
-      <mesh geometry={l.laces} material={plain("#111111")} castShadow />
+      <mesh geometry={l.trousersLo} material={cloth(pal.overalls)} castShadow />
+      <mesh geometry={l.shaft} material={leather(pal.boot)} castShadow />
+      <mesh geometry={l.cuff} material={leather(pal.bootLight)} castShadow />
+      <mesh geometry={l.tongue} material={leather(pal.tongue)} castShadow />
+      <mesh geometry={l.laces} material={plain(pal.lace)} castShadow />
       <mesh geometry={l.eyelets} material={plain("#6a6864", true)} castShadow />
+      <KitSlot slot="shin" i={i} B={B} />
     </LegSpace>
   );
 }
 function FootPart({ B, i }: { B: Body; i: number }) {
+  const pal = usePal();
   const l = B.legs[i]!;
   return (
     <LegSpace>
-      <mesh geometry={l.foot} material={leather(C.leather)} castShadow />
-      <mesh geometry={l.sole} material={leather("#3a2616")} castShadow />
+      <mesh geometry={l.foot} material={leather(pal.boot)} castShadow />
+      <mesh geometry={l.sole} material={leather(pal.sole)} castShadow />
+      <KitSlot slot="foot" i={i} B={B} />
     </LegSpace>
   );
 }
 /** Crotch gusset in leg space (not squashed with the torso), so the two pant legs stay clearly separate. */
 function CrotchPart({ B }: { B: Body }) {
-  const ov = cloth(C.overalls);
+  const pal = usePal();
+  const ov = cloth(pal.overalls);
   return (
     <LegSpace>
       <mesh geometry={B.crotchF} material={ov} castShadow />

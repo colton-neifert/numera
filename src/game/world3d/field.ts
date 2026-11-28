@@ -1,10 +1,10 @@
 import { ISLE_SLED_PATH, ISLE_SLED_PATH_HALF, inSledZone, sledHeight } from "./sledShape";
-import { ISLAND_ON, islandHeight, vnoise } from "./island/islandShape";
+import { ISLAND_ON, islandHeight, vnoise, coastQ, coreKeep, islandBiome, LOOKOUTS, WIND_CLIFF } from "./island/islandShape";
 import { inJailZone, JAIL_FLOOR } from "./jailShape";
 import { DEEP_FLOOR, ISLE_DEEP_PATH, ISLE_DEEP_PATH_HALF, inDeepZone } from "./deepShape";
 import { inMarketZone, MARKET_FLOOR } from "./marketShape";
 import { cityFlatten, CITY, CITY_R, WALL_OUT, GATE_DEPTH } from "./cityShape";
-import { ISLE_WAY_PATH, ISLE_WAY_PATH_HALF, inWayZone, wayHeight, WAY_FLOOR } from "./waystoneShape";
+import { ISLE_WAY_PATH, ISLE_WAY_PATH_HALF, inWayZone, wayHeight, WAY_FLOOR, WAY } from "./waystoneShape";
 import { ISLE_MOUTH, ISLE_MOUTH_FLOOR, ISLE_OLDROOT_PATH, ISLE_OLDROOT_PATH_HALF, mouthLocal } from "./oldrootShape";
 import { CAVE_AT, CAVE_FLOOR } from "./realms";
 import { remapIsleSave } from "./isleSave";
@@ -19,6 +19,9 @@ import { treeLift } from "./giantTreeData";
 import { RANGE_HALF, RANGE_X0, RANGE_X1, RANGE_Z, rangeLift } from "./rangeData";
 import { canyonLift } from "./canyonData";
 import { enemiesOn } from "../foesSwitch";
+import * as SELF from "./field";
+import { keepBrookCarve, keepBrookU, keepBrookZ, KEEP_BROOK, KEEP_BRIDGE, onKeepBridge } from "./keepBrook";
+import { featOfCell, reliefFeat, reliefRoll, ramp as reliefRamp } from "./groundRelief";
 
 /** Oakstead sits on a flat green in the middle. Castle hill is a short walk north. */
 export const VX = 0;
@@ -255,6 +258,9 @@ export const FIELD_HOLLOWS = [
   { x: 60, z: 128, r: 14, d: 2.0 },
 ];
 export function fieldShape(x: number, z: number) {
+  return fieldShapeBase(x, z) + groundRelief(x, z) - keepBrookCarve(x, z);
+}
+function fieldShapeBase(x: number, z: number) {
   const fx = x - CASTLE_FIELD.x;
   const fz = z - CASTLE_FIELD.z;
   const n = (fx * fx + fz * fz) / fieldBaseR(fx, fz) ** 2;
@@ -277,6 +283,196 @@ export function fieldShape(x: number, z: number) {
   // Fade out toward the tree ring so the trunks stand on the old ground.
   return n < 0.85 ? y : y * Math.max(0, (1.05 - n) / 0.2);
 }
+/**
+ * Run 331 GROUND_RELIEF: small and medium scale shape on top of everything (see groundRelief.ts). The two masks are
+ * worked out once per 3 m corner (cached, bilinear in between) so the ground is cheap to ask for:
+ *   roll : 0 on house pads, paths, water, the village green, the keep and its moat, the coast and the volcano.
+ *   feat : the same, wider, plus clear of every named point of interest (potholes and piles stay out of the way).
+ */
+const RM_CELL = 3;
+const rmCache = new Map<number, [number, number]>();
+let rmRev = -1;
+let rmPoi: Map<number, { x: number; z: number }[]> | null = null;
+let reliefLive = false;
+function poiBuckets() {
+  if (rmPoi) return rmPoi;
+  const m = new Map<number, { x: number; z: number }[]>();
+  const add = (x: number, z: number) => {
+    const k = Math.floor(x / 16) * 4096 + Math.floor(z / 16);
+    const l = m.get(k);
+    if (l) l.push({ x, z });
+    else m.set(k, [{ x, z }]);
+  };
+  const ns = SELF as unknown as Record<string, unknown>;
+  for (const key of Object.keys(ns)) {
+    if (!/^[A-Z][A-Z0-9_]*$/.test(key)) continue;
+    const v = ns[key] as { x?: unknown; z?: unknown } | undefined;
+    if (v && typeof v === "object" && typeof v.x === "number" && typeof v.z === "number" && Number.isFinite(v.x) && Number.isFinite(v.z)) add(v.x, v.z);
+  }
+  for (const p of EXTRA_FLAT) add(p.x, p.z);
+  rmPoi = m;
+  return m;
+}
+/** Places outside field.ts that must stay level (islands' caves, towers, lookouts, the cave mouth...). */
+const EXTRA_FLAT: { x: number; z: number }[] = [
+  { x: CAVE_AT.x, z: CAVE_AT.z },
+  { x: ISLE_MOUTH.x, z: ISLE_MOUTH.z },
+  { x: WAY.x, z: WAY.z },
+];
+function nearPoi(x: number, z: number, reach: number) {
+  const B = poiBuckets();
+  const cx = Math.floor(x / 16);
+  const cz = Math.floor(z / 16);
+  let best = Infinity;
+  for (let i = cx - 1; i <= cx + 1; i++)
+    for (let j = cz - 1; j <= cz + 1; j++) {
+      const l = B.get(i * 4096 + j);
+      if (!l) continue;
+      for (const p of l) {
+        const d = Math.hypot(x - p.x, z - p.z);
+        if (d < best) best = d;
+      }
+    }
+  return best < reach ? best : Infinity;
+}
+function distToPolylines(x: number, z: number): number {
+  let best = Infinity;
+  const run = (pts: readonly (readonly [number, number])[], half: number) => {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i]!;
+      const b = pts[i + 1]!;
+      const d = distSeg(x, z, a[0], a[1], b[0], b[1]) - half;
+      if (d < best) best = d;
+    }
+  };
+  for (const r of PATH_RUNS) run(r.pts, r.half);
+  if (ISLAND_ON) {
+    run(ISLE_SLED_PATH, ISLE_SLED_PATH_HALF);
+    run(ISLE_DEEP_PATH, ISLE_DEEP_PATH_HALF);
+    run(ISLE_WAY_PATH, ISLE_WAY_PATH_HALF);
+    run(ISLE_OLDROOT_PATH, ISLE_OLDROOT_PATH_HALF);
+  }
+  return best;
+}
+function reliefMaskAt(x: number, z: number): [number, number] {
+  let roll = 1;
+  let feat = 1;
+  const both = (v: number) => {
+    roll = Math.min(roll, v);
+    feat = Math.min(feat, v);
+  };
+  // Paths stay flat and walkable (with a few metres of verge), likewise the packed-earth keep road.
+  const pd = distToPolylines(x, z);
+  if (pd < 6) {
+    roll = Math.min(roll, reliefRamp(0.5, 6, pd) * 0.9 + 0.1 * (pd > 0 ? 1 : 0));
+    feat = Math.min(feat, reliefRamp(1.5, 8, pd));
+  }
+  if (z > VZ + 10 && z < KEEP_Z - 8) {
+    const kr = Math.abs(x + Math.sin(z * 0.045) * 1.6);
+    if (kr < 9) both(reliefRamp(3, 9, kr));
+  }
+  // House pads (every town), with a skirt.
+  for (const p of housePads()) {
+    const dx = Math.abs(x - p.x) - p.hx;
+    const dz = Math.abs(z - p.z) - p.hz;
+    if (dx > 9 || dz > 9) continue;
+    const d = Math.hypot(Math.max(0, dx), Math.max(0, dz));
+    roll = Math.min(roll, reliefRamp(0.5, 7, d));
+    feat = Math.min(feat, reliefRamp(3, 11, d));
+  }
+  // Oakstead's green and the keep crown.
+  const vd = Math.hypot(x - VX, z - VZ);
+  if (vd < VR + 14) {
+    roll = Math.min(roll, reliefRamp(VR - 6, VR + 14, vd) * 0.5 + 0.12);
+    feat = Math.min(feat, reliefRamp(VR - 4, VR + 14, vd));
+  }
+  const kd = Math.hypot(x, z - KEEP_Z);
+  if (kd < 62) both(reliefRamp(40, 62, kd));
+  // Water: rivers, creeks, ponds, the moat. Banks and beds keep their own carved shape.
+  const wu = waterU(x, z, 3.4);
+  if (wu > 0.02) both(1 - reliefRamp(0.04, 0.5, wu));
+  const cu = creekU(x, z);
+  if (cu > 0.02) both(1 - reliefRamp(0.02, 0.4, cu));
+  const pu = pondU(x, z);
+  if (pu > 0.01) both(1 - reliefRamp(0.01, 0.2, pu));
+  const mu = moatRing(x, z);
+  if (mu > 0) both(0);
+  // The keep-road brook and its bridge keep their own shaped banks.
+  if (x > KEEP_BROOK.x0 - 12 && x < KEEP_BROOK.x1 + 12) both(reliefRamp(KEEP_BROOK.bank + 0.6, KEEP_BROOK.bank + 7, Math.abs(z - keepBrookZ(x))));
+  both(reliefRamp(4, 11, Math.hypot(x - WOW_BRIDGE.x, z - WOW_BRIDGE.z)));
+  // The island: nothing in the sea, on beaches, up the big mountains, in the canyon or on the volcano.
+  if (ISLAND_ON) {
+    const q = coastQ(x, z);
+    if (q > 0.74) both(1 - reliefRamp(0.74, 0.86, q));
+    if (coreKeep(x, z) < 1) {
+      const b = islandBiome(x, z);
+      both(1 - 0.6 * b.mount);
+      both(1 - 0.9 * b.mesa);
+      // Ember Peak (north-west corner, NUM-8): lava pools sit at fixed levels, so the volcano stays as authored.
+      both(reliefRamp(250, 640, Math.hypot(x + 900, z - 870)));
+      for (const L of LOOKOUTS) both(reliefRamp(L.r * 1.2, L.r * 3, Math.hypot(x - L.x, z - L.z)));
+      both(reliefRamp(WIND_CLIFF.rOut, WIND_CLIFF.rOut + 14, Math.hypot(x - WIND_CLIFF.x, z - WIND_CLIFF.z)));
+    }
+  }
+  // Points of interest (named spots in this file): keep potholes and piles at least a few metres off them.
+  const np = nearPoi(x, z, 9);
+  if (np < 9) feat = Math.min(feat, reliefRamp(3, 9, np));
+  return [Math.max(0, roll), Math.max(0, feat)];
+}
+function reliefMask(ix: number, iz: number): [number, number] {
+  if (rmRev !== TERRAIN_REV) {
+    rmCache.clear();
+    rmRev = TERRAIN_REV;
+  }
+  const k = (ix + 32768) * 65536 + (iz + 32768);
+  let v = rmCache.get(k);
+  if (!v) {
+    v = reliefMaskAt(ix * RM_CELL, iz * RM_CELL);
+    if (rmCache.size > 700000) rmCache.clear();
+    rmCache.set(k, v);
+  }
+  return v;
+}
+/** Relief height (metres) at a point: noise times the bilinear mask. */
+export function groundRelief(x: number, z: number): number {
+  if (!reliefLive) return 0;
+  const fx = x / RM_CELL;
+  const fz = z / RM_CELL;
+  const ix = Math.floor(fx);
+  const iz = Math.floor(fz);
+  const ux = fx - ix;
+  const uz = fz - iz;
+  const a = reliefMask(ix, iz);
+  const b = reliefMask(ix + 1, iz);
+  const c = reliefMask(ix, iz + 1);
+  const d = reliefMask(ix + 1, iz + 1);
+  const m = (i: 0 | 1) => (a[i] * (1 - ux) + b[i] * ux) * (1 - uz) + (c[i] * (1 - ux) + d[i] * ux) * uz;
+  const mr = m(0);
+  const mf = m(1);
+  if (mr <= 0.001 && mf <= 0.001) return 0;
+  // Heartland a touch calmer than the open island.
+  const core = ISLAND_ON ? 0.8 + 0.2 * (1 - coreKeepR(x, z)) : 0.8;
+  return (reliefRoll(x, z) * mr + reliefFeat(x, z) * mf) * core;
+}
+function coreKeepR(x: number, z: number) {
+  return ISLAND_ON ? coreKeep(x, z) : 1;
+}
+export function groundReliefMask(x: number, z: number) {
+  const fx = x / RM_CELL;
+  const fz = z / RM_CELL;
+  const ix = Math.floor(fx);
+  const iz = Math.floor(fz);
+  const ux = fx - ix;
+  const uz = fz - iz;
+  const a = reliefMask(ix, iz);
+  const b = reliefMask(ix + 1, iz);
+  const c = reliefMask(ix, iz + 1);
+  const d = reliefMask(ix + 1, iz + 1);
+  const m = (i: 0 | 1) => (a[i] * (1 - ux) + b[i] * ux) * (1 - uz) + (c[i] * (1 - ux) + d[i] * ux) * uz;
+  return { roll: m(0), feat: m(1) };
+}
+void featOfCell;
+
 /** Inside Oakstead Field, `pad` metres past the ring counts as inside too. */
 export function inCastleField(x: number, z: number, pad = 0) {
   return castleFieldD(x, z) < CASTLE_FIELD.r + pad;
@@ -842,6 +1038,10 @@ export function heightAt(x: number, z: number): number {
     const deck = streamBridgeDeck(x);
     if (!live.swim || live.y > deck - 0.35) return Math.max(ground, deck);
   }
+  if (onKeepBridge(x, z)) {
+    const deck = keepBridgeDeck(z);
+    if (!live.swim || live.y > deck - 0.35) return Math.max(ground, deck);
+  }
   const deck = live.deck;
   if (live.chainY != null) return Math.max(ground, live.chainY);
   if (deck && Math.hypot(x - deck.x, z - deck.z) < deck.r) return Math.max(ground, deck.y);
@@ -947,6 +1147,21 @@ export function streamBridgeDeck(x: number) {
   const ends = fieldHeight(B.x0, B.z) + (fieldHeight(B.x1, B.z) - fieldHeight(B.x0, B.z)) * t;
   return ends + 0.25 + Math.sin(Math.PI * t) * B.arch;
 }
+
+/** Run 331 KEEP_BROOK: top of the plank bridge over the keep-road brook (z along the road), a gentle arch bank to bank. */
+let kbDeckRev = -1;
+let kbEnds: [number, number] = [0, 0];
+export function keepBridgeDeck(z: number) {
+  if (kbDeckRev !== TERRAIN_REV) {
+    const zc = keepBrookZ(KEEP_BRIDGE.x);
+    kbEnds = [fieldHeight(KEEP_BRIDGE.x, zc - KEEP_BRIDGE.span), fieldHeight(KEEP_BRIDGE.x, zc + KEEP_BRIDGE.span)];
+    kbDeckRev = TERRAIN_REV;
+  }
+  const zc = keepBrookZ(KEEP_BRIDGE.x);
+  const t = Math.max(0, Math.min(1, (z - (zc - KEEP_BRIDGE.span)) / (KEEP_BRIDGE.span * 2)));
+  return kbEnds[0] + (kbEnds[1] - kbEnds[0]) * t + 0.2 + Math.sin(Math.PI * t) * 0.3;
+}
+export { onKeepBridge };
 
 /** Top of the lowered drawbridge planks (matches the rendered deck in moat.tsx). */
 export function drawbridgeDeckY() {
@@ -1511,7 +1726,7 @@ export function standingInWater(x: number, z: number) {
   // Run 136: the wild pond's shallow shelf is wading too (splash steps, wet feet), not just its deep middle.
   // Run 225: a drained woods lake is dry floor, not a swim. Other ponds still use pondU via pondWetU.
   const stream = waterU(x, z, 0.15) > 0.78 && !(mainPondDrained() && nearTownDrain(x, z));
-  return pondWetU(x, z) > 0.48 || stream || creekU(x, z) > 0.58 || hushShallow(x, z) || wildPondQ(x, z) < 0.96 || inBrook(x, z);
+  return pondWetU(x, z) > 0.48 || stream || creekU(x, z) > 0.58 || hushShallow(x, z) || wildPondQ(x, z) < 0.96 || inBrook(x, z) || (keepBrookU(x, z) > 0.55 && !onKeepBridge(x, z));
 }
 
 export function footKind(x: number, z: number, indoor?: boolean, dungeon?: boolean): "grass" | "stone" | "dirt" | "wood" | "water" {
@@ -2604,3 +2819,6 @@ export const WORLD_TINT: Record<
   // Run 252: Far Tower inside - dark slate stone with a purple hush (Onyx's colours).
   tower: { grass: "#4a4458", leaf: "#2e2840", fog: "#5a4a78", sky: [22, 14, 40] },
 };
+
+// Run 331: everything above (paths, pads, POIs) exists now, so the ground relief may start answering.
+reliefLive = true;

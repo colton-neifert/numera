@@ -5,6 +5,7 @@ import { RIDGE_C, RIDGE_RX, RIDGE_RZ, ellipseR } from "../ridgeData";
 import { LANDS, landW, riverU } from "../lands";
 import { cityGroundCut } from "../cityShape";
 import { waterU, creekU, waterSurfaceAt } from "./waterRuns";
+import { groundPatch } from "../groundPatch";
 import { hideoutFootprint } from "../pipHideout";
 
 /** World metres per height-grid cell. Terrain, grass and flowers all sample this one grid so they agree. */
@@ -129,6 +130,9 @@ export function grassAt(x: number, z: number) {
   if (ISLAND_ON) m *= 1 - isleSledCover(x, z);
   // Run 329 ROUND_CITY: Ringhold is paved wall to wall: no blades or flowers inside.
   if (cityGroundCut(x, z)) return 0;
+  if (m <= 0.02) return 0;
+  // Run 331 GROUND_VARIETY: bare earth, stony ground and the forest floor keep their blades thin or off entirely.
+  m *= groundPatch(x, z, 0).grass;
   if (m <= 0.02) return 0;
   const p = pathU(x, z);
   if (p > 0) m *= 1 - smooth(0.02, 0.4, p);

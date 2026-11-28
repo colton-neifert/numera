@@ -1,4 +1,5 @@
 import { CastleFieldRing } from "./castleFieldArt";
+import { GrassFire } from "./grassFire";
 import { ISLAND_ON } from "./island/islandShape";
 import { IslandArt } from "./island/islandArt";
 import { inCastleField, vPullT, vPull, fieldEdgePoint, castleFieldD, CASTLE_FIELD } from "./field";
@@ -2283,6 +2284,7 @@ export function MeadowArt() {
         <LushTreeClock fade />
         {/* Patchy, governor-thinned grass on every tier; the low tier is one short layer near the hero. */}
         <LushGrass />
+        <GrassFire />
         <MossPatches />
         <LongGrass />
         {/* Run 153 OAKSTEAD_FIELD: the castle stands only in Oakstead Field (drawn while you are there). */}

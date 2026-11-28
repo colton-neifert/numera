@@ -170,6 +170,21 @@ export function marketCityPlacements(market = { x: 5400, z: 5300 }) {
   return out;
 }
 
+/** Run 330: street lamps on two ring streets (r 28 between the square ring and ring 2, r 45 between rings 2 and 3), clear of the avenues. Local to the Market centre. */
+export function marketLampSpots(): { x: number; z: number }[] {
+  const out: { x: number; z: number }[] = [];
+  for (const [r, n] of [[28, 20], [45, 30]] as const) {
+    for (let j = 0; j < n; j++) {
+      const a = ((j + 0.5 * (r === 28 ? 1 : 0)) / n) * Math.PI * 2;
+      const x = Math.sin(a) * r;
+      const z = Math.cos(a) * r;
+      if (Math.abs(x) < 5.5 || Math.abs(z) < 5.5) continue;
+      out.push({ x, z });
+    }
+  }
+  return out;
+}
+
 export function marketTownHouses(market = { x: 5400, z: 5300 }, plazaR = 17.4) {
   return [...marketHousePlacements(market, plazaR), ...marketCityPlacements(market)].map((h) => ({
     id: `mkt${h.i}`,
