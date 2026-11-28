@@ -742,10 +742,11 @@ function shinParts(id: string, c: Ctx): Parts {
   const knee = L.knee, ank = L.ank;
   const at = (t: number) => lerpV(knee, ank, t);
   const kneePad = (m: THREE.Material, r = 0.062, h = 0.052) => {
-    const g = lath([[0.001, h], [r * 0.5, h * 0.95], [r * 0.9, h * 0.6], [r, h * 0.1], [r * 0.95, -h * 0.4], [0.001, -h * 0.5]], 18);
+    // a flattened, slightly pointed knee plate (a shield-shaped dome, taller than wide), not a ball
+    const g = lath([[0.001, h * 0.34], [r * 0.4, h * 0.32], [r * 0.82, h * 0.2], [r * 1.0, h * 0.06], [r * 0.98, -h * 0.1], [0.001, -h * 0.12]], 18);
     g.rotateX(-Math.PI / 2);
-    g.scale(1, 1, 0.8);
-    return P(mv(g, knee.x, knee.y + 0.005, knee.z - 0.045), m);
+    g.scale(1, 1.3, 1);
+    return P(mv(g, knee.x, knee.y + 0.005, knee.z - 0.046), m);
   };
   const shaftR = 0.05;
   const bootRing = (y: number, r: number, h: number, m: THREE.Material, b = 0.005) => P(ring(ank.x, ank.z, y, r, h, b), m);
