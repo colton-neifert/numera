@@ -266,11 +266,12 @@ const ITEMS: Record<string, { bg: string; draw: string }> = {
   meat: {
     bg: "#2a2218",
     draw: `
-      <polygon points="22,58 34,36 58,28 78,40 82,58 70,78 40,82 22,70" fill="#8a3020"/>
-      <polygon points="30,58 40,42 58,36 74,46 76,58 66,74 42,76 30,66" fill="#c45038"/>
-      <polygon points="44,44 60,40 68,50 58,58 46,54" fill="#e07850"/>
-      <polygon points="18,50 26,46 22,62 14,64" fill="#efe6d4"/>
-      <polygon points="14,46 20,44 18,54 12,54" fill="#d8ccb0"/>
+      <polygon points="40,42 52,28 78,26 90,42 88,62 70,80 46,78 36,62" fill="#8a3020"/>
+      <polygon points="46,44 56,32 76,32 86,44 84,60 68,74 48,72 40,58" fill="#c45038"/>
+      <polygon points="58,40 76,38 80,50 68,58 54,52" fill="#e07850"/>
+      <polygon points="8,46 16,40 40,46 36,58 16,60 6,54" fill="#efe6d4"/>
+      <ellipse cx="10" cy="42" rx="8" ry="9" fill="#d8ccb0"/>
+      <ellipse cx="10" cy="58" rx="8" ry="9" fill="#cfc4aa"/>
     `,
   },
   roastMeat: {
@@ -312,9 +313,10 @@ const ITEMS: Record<string, { bg: string; draw: string }> = {
   scale: {
     bg: "#2a2218",
     draw: `
-      <polygon points="48,16 72,30 80,54 68,78 48,86 28,78 16,54 24,30" fill="#3a6a30"/>
-      <polygon points="48,24 66,34 72,52 62,72 48,78 34,72 24,52 30,34" fill="#5a9a48"/>
-      <polygon points="48,30 60,40 58,56 48,66 38,56 36,40" fill="#8aba60"/>
+      <polygon points="50,10 74,28 82,56 66,82 50,92 34,82 18,56 26,28" fill="#2a4a24"/>
+      <polygon points="50,16 70,30 76,54 62,78 50,86 38,78 24,54 30,30" fill="#3a6a30"/>
+      <polygon points="50,22 66,34 70,52 60,72 50,78 40,72 30,52 34,34" fill="#5a9a48"/>
+      <polygon points="50,24 56,40 54,62 50,84 46,62 44,40" fill="#8aba60"/>
     `,
   },
     heartfruit: {
