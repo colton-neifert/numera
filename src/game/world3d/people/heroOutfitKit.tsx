@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { useMemo } from "react";
 import { useGame } from "../../store";
-import { V, cloth, leather, mat, patch, plain, sm, sweep, lath, weaveTex } from "./heroProposal";
+import { V, cloth, leather, mat, patch, sm, sweep, lath, weaveTex } from "./heroProposal";
 
 /**
  * Run 333 HERO_OUTFITS_NEW_RIG (Payton: "the different suits on this guy don't work"). The ten backpack outfits and the
@@ -180,17 +180,6 @@ function bake(parts: Parts) {
   }
   return [...by].map(([m, gs]) => ({ m, g: merge(gs) }));
 }
-const rr = (v: number) => Math.round(v * 1000) / 1000;
-void rr;
-const mirror = (g: THREE.BufferGeometry) => {
-  g.scale(-1, 1, 1);
-  const idx = g.getIndex();
-  if (idx) for (let i = 0; i < idx.count; i += 3) { const a = idx.getX(i); idx.setX(i, idx.getX(i + 1)); idx.setX(i + 1, a); }
-  g.computeVertexNormals();
-  return g;
-};
-void mirror; void plain; void leather; void cloth; void sm;
-
 /* ------------------------------------------------------------------ per-slot builders */
 export type Slot = "head" | "torso" | "back" | "arm" | "fore" | "thigh" | "shin" | "foot";
 type Limb = { sh: THREE.Vector3; el: THREE.Vector3; wr: THREE.Vector3 };
@@ -205,8 +194,6 @@ function dome(c: THREE.Vector3, r: number, h: number, sd: number, tilt = 0.18, n
   g.rotateZ(-sd * tilt);
   return mv(g, c.x, c.y, c.z);
 }
-function foldTri(g: THREE.BufferGeometry) { return g; }
-void foldTri;
 
 function headParts(id: string): Parts {
   const out: Parts = [];
