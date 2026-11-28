@@ -1,3 +1,6 @@
+## Run 328 (night block, Fri Nov 27 ~9:50 PM CT) — resume check + deploy
+- Stalled since 8:39 PM; resumed. Work through WALKIN_PROOF_328 (aef64195) is committed: tower gallery stair, Oakstead trim, walk-in shots in `screenshots/run328c/` (village0/haunt0/magic0). tsc clean, npm 752/752. Deployed HEAD so live matches.
+- Honest gaps: village0 shot shows a black slab and two cream pillar blocks on the room's left edge (probably door/frame or a prop; not investigated); interiors still low-poly, ~2 fps SwiftShader so real-key walking not proven. NPC variety shipped in SAME_WORLD_324. Not pushed.
 ## Run 323 (day block, Fri Nov 27 ~10:20 AM CT) — audit of the Nov 27 slice list
 - All listed slices were already committed Nov 26 (runs 316-321): wheelie/boost (ebcd8d54, 164f44b7), shirt gap (ad97f106), dark sword + wooden iron-rim shield + Oakstead crest (00b9f6fe), sunset glow (768cc452), waterfall mist + ripples (1491da0c), fireflies + lanterns (e7f67369), deer/rabbits (be0b3735, a94fc2d2), ancient trees (a94fc2d2), villager variety (b3f9536f), wood-and-gold menus (a3960ab6), grand castles (3c714916), title = hero on horse (TitleRide, Run 152). Live = 8b4d1ad7. tsc clean, npm 724/724. Harness-only commit for qa-playthrough8; no deploy needed. Not pushed.
 ## Run 317 (day block, Thu Nov 26 ~2:40 PM CT) — BIKE_WHEELIE: wheelie + speed boost on Big Daddy
