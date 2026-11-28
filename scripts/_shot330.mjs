@@ -20,14 +20,14 @@ async function glShot(page) {
 }
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || "/usr/bin/google-chrome",
   args: ["--no-sandbox", "--disable-dev-shm-usage", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+const page = await browser.newPage({ viewport: { width: Number(process.env.VW || 1280), height: Number(process.env.VH || 720) } });
 page.on("pageerror", (e) => console.log("PAGEERR", e.message));
 await page.goto(`${ORIGIN}/?quality=${process.env.Q || "high"}&r=${Date.now()}`, { waitUntil: "domcontentloaded", timeout: 90000 });
 for (let i = 0; i < 80; i++) { if (await page.evaluate(() => Boolean(window.__gameTest))) break; await page.waitForTimeout(500); }
 const skip = page.getByRole("button", { name: /skip/i }).first();
 if (await skip.count()) await skip.click({ force: true }).catch(() => {});
 await page.evaluate(() => window.__gameTest.boot());
-await page.waitForFunction(() => window.__gameTest?.get?.()?.screen === "overworld" && window.__controlsTest?.getHeight, null, { timeout: 90000 });
+await page.waitForFunction(() => window.__gameTest?.get?.()?.screen === "overworld" && window.__controlsTest?.getHeight, null, { timeout: 300000 });
 await page.waitForTimeout(3000);
 await page.addStyleTag({ content: `.pointer-events-none, .pointer-events-auto, [data-act], .oot-hearts, .oot-magic { opacity: 0 !important; }` });
 if (process.env.PRE) await page.evaluate(process.env.PRE);
@@ -48,9 +48,13 @@ for (const s of shots) {
       L.shotCam = shot; window.__controlsTest?.setShot?.(shot); requestAnimationFrame(tick); };
     tick();
   }, p);
+  if (s.eval) await page.evaluate(s.eval);
   await page.waitForTimeout(s.wait ?? 6000);
+  if (s.eval2) console.log(s.name, 'eval2', JSON.stringify(await page.evaluate(s.eval2)));
   const info = await page.evaluate(() => { const l = window.__gameTest.live(); return { x: l.x, y: l.y, z: l.z, hint: l.hint, updraft: l.updraft, hp: window.__gameTest.get().hp }; });
   console.log(s.name, JSON.stringify(info));
+  if (s.click) { await page.getByRole("button", { name: s.click }).first().click({ timeout: 20000 }).catch((e) => console.log("click fail", String(e).slice(0, 120))); await page.waitForTimeout(1500); }
+  if (s.page) { await page.screenshot({ path: `${out}/${s.name}.jpg`, type: "jpeg", quality: 85, timeout: 120000 }); await page.evaluate(() => { window.__hold330 = false; }); console.log("wrote", `${out}/${s.name}.jpg`); continue; }
   const url = await glShot(page);
   await page.evaluate(() => { window.__hold330 = false; });
   if (!url || url.length < 2000) { console.log("EMPTY", s.name); continue; }
