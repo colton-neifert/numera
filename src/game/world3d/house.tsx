@@ -7,6 +7,8 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { roomFlip, RoomSet, RoomFind, roomPropBoxes } from "./roomFinds";
+import { townExitSpot, townPlanBoxes, townPlanOf } from "./townPlans";
+import { TownPlanArt } from "./townPlanArt";
 const CanvasTexture = THREE.CanvasTexture;
 const RepeatWrapping = THREE.RepeatWrapping;
 const NearestFilter = THREE.NearestFilter;
@@ -916,6 +918,7 @@ export function collideFurniture(nx, nz) {
 		bump(pushAabb(x, z, hut.x + 2.35 * fl, hut.z + 1.15, .95, .58, .4));
 		bump(pushAabb(x, z, hut.x + 3.6 * fl, hut.z - 3.4, .42, .28, .38));
 		for (const [bx, bz, bhx, bhz] of roomPropBoxes(hut.id, hut.x, hut.z)) bump(pushAabb(x, z, bx, bz, bhx, bhz, .36));
+		for (const [bx, bz, bhx, bhz] of townPlanBoxes(hut.id, hut.x, hut.z, fl)) bump(pushAabb(x, z, bx, bz, bhx, bhz, .36));
 	}
 	if (hut.id === "yours") {
 		bump(pushAabb(x, z, hut.x - 2.2, hut.z - 3.35, 1.2, 0.68, .32));
@@ -2160,7 +2163,9 @@ export function tryHouse(nx, nz, worldId) {
 		}
 		live.nearExit = mill ? nz > hut.z + 1.6 && Math.hypot(nx - hut.x, nz - doorZ) < 1.55 : (() => {
 			const { d } = houseSize(hut);
-			const p = doorPosOf({ x: hut.x, z: hut.z, d, yaw: hut.yaw }, -0.25);
+			// Run 327 TOWN_EXIT: town-kit rooms are axis-aligned with the visible door on the +z wall, so the E-to-exit spot is
+			// there too (the yawed Market face and the 4.4 m Oddwick shell used to put it somewhere in the middle of the room).
+			const p = hut.kit === "town" ? townExitSpot(hut) : doorPosOf({ x: hut.x, z: hut.z, d, yaw: hut.yaw }, -0.25);
 			return Math.hypot(nx - p.x, nz - p.z) < 1.55;
 		})();
 		live.nearHouse = null;
@@ -3017,6 +3022,7 @@ export function HouseInterior({ id }) {
 		],
 		children: _jsxs(RoomShell, {
 			logs,
+			tall: townPlanOf(id) === "tower",
 			openSouth: id === "yours",
 			// Run 54: each cottage mirrors the shared furniture its own way and adds its own props and find (roomFinds.tsx).
 			children: [_jsxs("group", { scale: [roomFlip(id), 1, 1], children: [
@@ -3052,6 +3058,7 @@ export function HouseInterior({ id }) {
 				}) : null,
 				id === "loft" ? _jsx(LoftStudio, {}) : null,
 				_jsx(RoomSet, { id }),
+				_jsx(TownPlanArt, { id }),
 				_jsx(RoomFind, { id, hx0: hut.x, hz0: hut.z }),
 			] }),
 				_jsx("pointLight", {
