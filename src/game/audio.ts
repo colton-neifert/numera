@@ -1089,6 +1089,15 @@ export const sfx = {
     count("bowDraw");
     onBus(V.bowDraw);
   },
+  /** Run 338 AIR_SLOWMO: time slows / snaps back. */
+  slowIn: () => {
+    count("slowIn");
+    onBus(V.slowIn);
+  },
+  slowOut: () => {
+    count("slowOut");
+    onBus(V.slowOut);
+  },
   arrow: () => {
     count("arrow");
     onBus(V.arrowRelease);

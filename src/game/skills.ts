@@ -29,7 +29,8 @@ export function grantMagic() {
 
 /** Called each frame from the player loop. */
 export function stepMagic(dt: number) {
-  if (!hasMagic()) return;
+  // Run 338: the bar also refills once the bow slow-mo has switched it on (before magic is taught).
+  if (!hasMagic() && !live.slowmoMeter) return;
   live.mp = Math.min(1, (live.mp ?? 0) + dt / MAGIC_REFILL_S);
   if (live.fireRing) {
     live.fireRing.t += dt;

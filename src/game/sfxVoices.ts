@@ -157,6 +157,52 @@ export function bowDraw(a: BaseAudioContext, out: AudioNode, t: number) {
   for (let i = 0; i < 6; i++) burst(a, out, t + i * 0.045, 0.04, 0.012 + i * 0.002, "bandpass", 380 + i * 60 + Math.random() * 40, 6);
   burst(a, out, t, 0.32, 0.006, "bandpass", 1800, 2);
 }
+/** Run 338 AIR_SLOWMO: time slows. A soft low whoosh falling away, with a muffled thump underneath. */
+export function slowIn(a: BaseAudioContext, out: AudioNode, t: number) {
+  const pool = noiseBufs(a);
+  const src = a.createBufferSource();
+  src.buffer = pool[0];
+  const f = a.createBiquadFilter();
+  f.type = "bandpass";
+  f.Q.value = 0.9;
+  f.frequency.setValueAtTime(2200, t);
+  f.frequency.exponentialRampToValueAtTime(260, t + 0.42);
+  const g = a.createGain();
+  g.gain.value = 0; // silent until its envelope starts (default gain is 1)
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(0.05, t + 0.08);
+  g.gain.setTargetAtTime(0.0001, t + 0.16, 0.12);
+  src.connect(f);
+  f.connect(g);
+  g.connect(out);
+  src.start(t, Math.random() * 0.2);
+  src.stop(t + 0.7);
+  done(src, [src, f, g]);
+  thump(a, out, t, 150, 48, 0.36, 0.05, "sine");
+}
+/** Run 338 AIR_SLOWMO: time snaps back. The same whoosh, rising and a bit quicker. */
+export function slowOut(a: BaseAudioContext, out: AudioNode, t: number) {
+  const pool = noiseBufs(a);
+  const src = a.createBufferSource();
+  src.buffer = pool[0];
+  const f = a.createBiquadFilter();
+  f.type = "bandpass";
+  f.Q.value = 0.9;
+  f.frequency.setValueAtTime(260, t);
+  f.frequency.exponentialRampToValueAtTime(2400, t + 0.24);
+  const g = a.createGain();
+  g.gain.value = 0; // silent until its envelope starts (default gain is 1)
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(0.04, t + 0.1);
+  g.gain.setTargetAtTime(0.0001, t + 0.14, 0.07);
+  src.connect(f);
+  f.connect(g);
+  g.connect(out);
+  src.start(t, Math.random() * 0.2);
+  src.stop(t + 0.5);
+  done(src, [src, f, g]);
+  thump(a, out, t + 0.06, 70, 160, 0.16, 0.03, "sine");
+}
 export function arrowRelease(a: BaseAudioContext, out: AudioNode, t: number) {
   thump(a, out, t, 210, 120, 0.09, 0.03, "triangle");
   swingWhoosh(a, out, t + 0.01, 0.55);

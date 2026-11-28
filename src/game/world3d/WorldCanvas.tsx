@@ -48,6 +48,8 @@ import { chartPose } from "./balloonChart";
 import { STYLE_ATMOS } from "./dungeonStyles";
 import { memo, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { installTimeScale } from "./timeScaleLoop";
+import { arrowTimeMul } from "../timeScale";
 import * as THREE from "three";
 import type { Encounter, WorldId } from "../types";
 import { ENEMIES } from "../content";
@@ -4541,7 +4543,8 @@ function Player({
       if ((live.holding === "bow" && g.hasBow) || (live.holding === "sling" && g.hasSling)) {
         if (isSwingHeld() && !live.itemLatch && !live.itemsAway) {
           if (live.slingPull === 0 && live.holding === "bow") sfx.bowDraw();
-          live.slingPull = Math.min(1, live.slingPull + dt * 2.4);
+          // Run 338 AIR_SLOWMO: the string draws at normal speed even while time is slowed.
+          live.slingPull = Math.min(1, live.slingPull + (live.timeScale < 0.999 ? dt / Math.max(0.05, live.timeScale) : dt) * 2.4);
         } else if (live.slingPull > 0.02) {
           const pull = live.slingPull;
           live.slingPull = 0;
@@ -6052,7 +6055,8 @@ function FlyingArrows({
       for (let i = live.arrows.length - 1; i >= 0; i--) {
         const a = live.arrows[i]!;
         const steps = 3;
-        const sdt = dt / steps;
+        // Run 338 AIR_SLOWMO: in slow-mo the shot still flies at ~0.6x its normal real-time speed.
+        const sdt = (dt * arrowTimeMul(live.timeScale)) / steps;
         let dead = false;
         for (let s = 0; s < steps; s++) {
           a.x += a.vx * sdt;
@@ -7747,6 +7751,7 @@ export function WorldCanvas({
       }}
       onCreated={(state) => {
         const { gl } = state;
+        installTimeScale(state.clock); // Run 338 AIR_SLOWMO: the one central time scale
         if (import.meta.env.DEV) (window as unknown as { __three?: unknown }).__three = state;
         const hi = gfxLevel(gl) === "high";
         live.quality = hi ? "high" : "low";

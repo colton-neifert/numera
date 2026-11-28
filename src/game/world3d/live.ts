@@ -436,6 +436,13 @@ export const live = {
   nearSledder: false,
   /** Run 155 MAGIC: meter 0..1 (refills slowly), the Fire Ring burst, and the Stockade's talk targets. */
   mp: 0,
+  /** Run 338 AIR_SLOWMO: the magic bar is also the slow-mo bar, so it shows up (full) even before magic is taught. */
+  slowmoMeter: false,
+  /** Run 338: the game's time multiplier this frame (1 = normal; ~0.27 in bow slow-mo) and the real frame time. */
+  timeScale: 1,
+  realDt: 0,
+  /** 0..1 how much bow slow-mo is showing (blur / vignette). */
+  slowmoU: 0,
   fireRing: null as null | { x: number; z: number; y: number; t: number },
   nearJailMan: false,
   nearDeepChest: false,

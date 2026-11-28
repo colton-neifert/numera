@@ -1,4 +1,5 @@
 import { enemiesOn } from "../foesSwitch";
+import { SlowmoFx } from "../components/SlowmoFx";
 import { STORE_BUILD } from "../storeBuild";
 import { Storybook } from "../components/Storybook";
 import { BALLOON_PRICE } from "../world3d/balloonFlight";
@@ -318,7 +319,8 @@ export function OverworldScreen() {
   const [nearCook, setNearCook] = useState(-1);
   const [cookOpen, setCookOpen] = useState(false);
   const [mp, setMp] = useState(0);
-  const hasMagicMeter = useGame((st) => (st.quests?.magic ?? 0) >= 1);
+  const [slowMeter, setSlowMeter] = useState(false);
+  const hasMagicMeter = useGame((st) => (st.quests?.magic ?? 0) >= 1) || slowMeter;
   const [magicPulse, setMagicPulse] = useState(false);
   const lastMp = useRef(1);
   const showMagic = hasMagicMeter && (mp < 0.98 || magicPulse);
@@ -627,6 +629,7 @@ export function OverworldScreen() {
       if (live.cookOpen && live.nearCookFire < 0) live.cookOpen = false;
       setCookOpen(live.cookOpen);
       setMp(Math.round((live.mp ?? 0) * 50) / 50);
+      setSlowMeter(live.slowmoMeter);
       setMini((prev) => {
         const m = activeMini();
         if (!m) return null;
@@ -1604,6 +1607,7 @@ export function OverworldScreen() {
           ) : null}
         </>
       ) : null}
+      <SlowmoFx />
       {wakeFade > 0.02 ? (
         <div
           className="pointer-events-none absolute inset-0 z-50 bg-black"
