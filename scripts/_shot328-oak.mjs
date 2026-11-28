@@ -1,7 +1,7 @@
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 import { marketTownHouses } from "../src/game/world3d/townHouseList.ts";
-const out = "screenshots/run328c";
+const out = "screenshots/run329";
 mkdirSync(out, { recursive: true });
 const log = (...a) => console.log(...a);
 

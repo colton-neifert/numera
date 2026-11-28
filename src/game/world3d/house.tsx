@@ -2544,7 +2544,7 @@ function InnerDoor({ z, scale = 1 }) {
 				1.22,
 				2.32,
 				.16
-			] }), _jsx("meshStandardMaterial", { color: "#0c0a08" })]
+			] }), _jsx("meshStandardMaterial", { color: "#6a4526" })]
 		}), _jsxs("mesh", {
 			position: [
 				.42,
@@ -2557,7 +2557,12 @@ function InnerDoor({ z, scale = 1 }) {
 				10,
 				8
 			] }), _jsx("meshStandardMaterial", { color: "#c9a227" })]
-		})]
+		}),
+		// Run 329: the interior door is a real plank door: frame, plank seams, iron straps and a warm gap of daylight.
+		_jsxs("mesh", { position: [0, 1.2, .02], children: [_jsx("boxGeometry", { args: [1.42, .14, .2] }), _jsx("meshStandardMaterial", { color: "#3e2816" })] }),
+		...[-.62, .62].map((x) => _jsxs("mesh", { position: [x, 0, -.02], children: [_jsx("boxGeometry", { args: [.14, 2.4, .2] }), _jsx("meshStandardMaterial", { color: "#3e2816" })] }, x)),
+		...[-.3, 0, .3].map((x) => _jsxs("mesh", { position: [x, 0, -.09], children: [_jsx("boxGeometry", { args: [.03, 2.2, .02] }), _jsx("meshStandardMaterial", { color: "#3a2412" })] }, x)),
+		...[-.7, .7].map((y) => _jsxs("mesh", { position: [0, y, -.1], children: [_jsx("boxGeometry", { args: [1.1, .1, .03] }), _jsx("meshStandardMaterial", { color: "#2a2a2e" })] }, y))]
 	});
 }
 export function HouseInterior({ id }) {
