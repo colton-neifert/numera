@@ -9,6 +9,7 @@ import { pathU, standingInWater, VX, VZ, VR } from "../world3d/field";
 import { RIDGE_C, RIDGE_RX, RIDGE_RZ, RIDGE_THICK, ellipseR } from "../world3d/ridgeData";
 import { HUB_EXITS, hubSignSpot } from "../world3d/fieldHub";
 import { CASTLE_FIELD, castleFieldD } from "../world3d/field";
+import { CITY, CITY_R, CITY_NAME, GATES, PLAZA_R } from "../world3d/cityShape";
 
 const X0 = -280;
 const Z0 = -240;
@@ -144,6 +145,42 @@ export const Minimap = memo(function Minimap({ show, size = 112 }: { show: boole
             const label = e.name.replace(/^The\s+/, "").split(" ")[0]!.slice(0, 6);
             g.fillStyle = "rgba(255, 245, 200, 0.9)";
             g.fillText(label, mx, mz - s * 0.055);
+          }
+        }
+        // Run 329 ROUND_CITY: Ringhold's round wall, gates and plaza (the city sits past the ridge, off the raster).
+        if ((!live.realm || live.realm === "surface") && !live.house) {
+          const cx = s / 2 + ((CITY.x - live.x) / span) * s;
+          const cz = s / 2 + ((CITY.z - live.z) / span) * s;
+          const rr = (CITY_R / span) * s;
+          if (Math.hypot(cx - s / 2, cz - s / 2) < s / 2 + rr) {
+            g.save();
+            g.beginPath();
+            g.arc(s / 2, s / 2, s / 2 - 2, 0, Math.PI * 2);
+            g.clip();
+            g.fillStyle = "rgba(196, 186, 164, 0.55)";
+            g.beginPath();
+            g.arc(cx, cz, rr, 0, Math.PI * 2);
+            g.fill();
+            g.lineWidth = Math.max(2, s * 0.022);
+            g.strokeStyle = "rgba(240, 232, 214, 0.95)";
+            g.stroke();
+            g.fillStyle = "rgba(120, 190, 220, 0.9)";
+            g.beginPath();
+            g.arc(cx, cz, Math.max(1.5, (PLAZA_R / span) * s * 0.5), 0, Math.PI * 2);
+            g.fill();
+            g.fillStyle = "rgba(70, 50, 30, 0.95)";
+            for (const gt of GATES) {
+              g.beginPath();
+              g.arc(cx + Math.sin(gt.a) * rr, cz + Math.cos(gt.a) * rr, Math.max(2, s * 0.02), 0, Math.PI * 2);
+              g.fill();
+            }
+            g.restore();
+            g.font = `bold ${Math.max(8, Math.round(s * 0.075))}px sans-serif`;
+            g.textAlign = "center";
+            g.textBaseline = "middle";
+            g.fillStyle = "rgba(255, 245, 200, 0.95)";
+            const ly = Math.max(s * 0.2, Math.min(s * 0.85, cz - rr - s * 0.05));
+            if (Math.hypot(cx - s / 2, ly - s / 2) < s / 2 - 8) g.fillText(CITY_NAME, cx, ly);
           }
         }
         // Player arrow.

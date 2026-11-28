@@ -31,6 +31,7 @@ import { worldTex } from "./tex";
 import { OakCounterWares, WareRack } from "./shopWares";
 import { SITES } from "./greatSites";
 import { MARKET, PLAZA_R } from "./marketShape";
+import { cityEnterHouses } from "./cityShape";
 import {
 	farSiteHouses,
 	marketTownHouses,
@@ -279,7 +280,7 @@ export const HOUSES: {
 	lockSay?: string;
 	plaster?: string;
 	site?: string;
-}[] = [...OAKSTEAD_HOUSES, ...farSiteHouses(SITES), ...marketTownHouses(MARKET, PLAZA_R)];
+}[] = [...OAKSTEAD_HOUSES, ...farSiteHouses(SITES), ...marketTownHouses(MARKET, PLAZA_R), ...cityEnterHouses()];
 
 export function doorOutSpot(h) {
 	const { d } = houseSize(h);

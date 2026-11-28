@@ -833,6 +833,12 @@ export const sfx = {
     noise(0.14, 0.022, 620);
     window.setTimeout(() => noise(0.1, 0.016, 480), 80);
   },
+  /** Run 332: a soft fabric snap when the kite glider pops open. No metal clang. */
+  kiteSnap: () => {
+    noise(0.09, 0.028, 1400);
+    noise(0.06, 0.016, 900);
+    window.setTimeout(() => noise(0.05, 0.014, 700), 55);
+  },
   charge: () => {
     rumble(40, 0.4, 0.4);
     tone(330, 0.07, "sine", 0.016);

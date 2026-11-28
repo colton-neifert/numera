@@ -312,6 +312,8 @@ function islandMacroRaw(x: number, z: number): number {
       y += (lookY[i]! - y) * t;
     }
   }
+  // Run 330: Ember Peak volcano (NW corner), before the coast so the beach still rings it.
+  y = volcanoLift(x, z, y);
   // Coast: inland ground eases down to a wide gentle beach, then a shallow shelf into the sea.
   const beachTop = SEA_Y + 2.1;
   if (q > 0.86) {
@@ -364,6 +366,7 @@ export const ISLE_SPOTS: Record<string, { x: number; z: number; yaw: number }> =
   dry: { x: 900, z: -420, yaw: -2.6 },
   tallgrass: { x: -820, z: -820, yaw: 2.4 },
   rim: { x: 820, z: 640, yaw: -2.0 },
+  volcano: { x: -640, z: 700, yaw: -0.9 },
 };
 
 /**
@@ -406,6 +409,7 @@ export function islandPines(ground: (x: number, z: number) => number, lite: bool
       want = Math.max(want, b.mount * 0.28 * sstep(0.5, 0.7, vnoise(x * 0.02 + 4, z * 0.02)));
       want *= 1 - b.dry;
       want *= 1 - b.mesa * 0.85;
+      want *= 1 - volcanoW(x, z);
       if (hash2(ix * 3 + 1, iz * 5 - 2) > want) continue;
       const h = ground(x, z);
       if (h < SEA_Y + 2.6 || h > 150) continue;
@@ -442,13 +446,15 @@ export function islandPaint(x: number, z: number, y: number, slope: number) {
   );
   const snow = sstep(160, 180, y + n * 10) * (slope < 1.1 ? 1 : 0.3);
   const floor = b.mesa * canyon.open * (1 - sand);
+  const vw = volcanoW(x, z);
   return {
+    ash: vw * (1 - sand) * k,
     k,
     sand: sand * k,
     wet: wet * k,
-    rock: rock * k,
+    rock: rock * (1 - vw * 0.7) * k,
     wall: wall * k,
-    snow: snow * k,
+    snow: snow * (1 - vw) * k,
     dry: Math.max(b.dry, floor * 0.7, b.mesa * 0.4) * k,
     pine: b.pine * k,
     tall: b.tall * k,
@@ -470,6 +476,8 @@ export function islandLush(x: number, z: number, y: number) {
   const hz = islandMacro(x, z + 3) - islandMacro(x, z - 3);
   const slope = Math.hypot(hx, hz) / 6;
   m -= sstep(0.65, 1.15, slope) * 0.95;
+  // Run 330: the volcano is bare ash and dark rock.
+  m -= volcanoW(x, z);
   return keep + (1 - keep) * Math.max(0, m);
 }
 
@@ -616,4 +624,144 @@ export function islePassOf(a: number, pad = 0): IslePass | null {
     if (Math.abs(d) < p.half - pad) return p;
   }
   return null;
+}
+
+/* ------------------------------------------------------------------------------------------------------------ */
+/**
+ * Run 330 VOLCANO: the Ember Peak volcano in the island's north-west corner. PURE MATH ONLY (no three.js / React),
+ * inlined here so node tests can load it.
+ *
+ * A tall dark cone (on top of the old NW spine peak) with a crater lava lake, raised glowing lava flows running
+ * down its gullies to lava pools round the foot, and hot vents (the pools + the crater) that lift a gliding hero
+ * up to a capped height.
+ */
+
+export const VOLCANO = { x: -900, z: 870, r: 340, h: 182, crater: 40, craterDepth: 24 };
+
+
+/** Cone profile (m above the base) at distance d, crater bowl inside the rim. */
+function coneAt(d: number, ang: number) {
+  const V = VOLCANO;
+  const dd = d * (1 + 0.05 * Math.sin(ang * 5 + 0.7) + 0.03 * Math.sin(ang * 11 + 2.1));
+  if (dd >= V.r) return 0;
+  const rim = V.h * Math.pow(1 - V.crater / V.r, 1.25);
+  if (dd <= V.crater) {
+    const u = dd / V.crater;
+    return rim - V.craterDepth * (1 - u * u * u);
+  }
+  // Gully ridges: radial ribs so the slopes read as a real volcano, not a smooth cone.
+  const rib = (0.5 + 0.5 * Math.sin(ang * 13 + Math.sin(dd * 0.02) * 1.6)) * 4.5 * sstep(V.crater, V.crater + 50, dd) * (1 - sstep(V.r * 0.6, V.r, dd));
+  return V.h * Math.pow(1 - dd / V.r, 1.25) + rib;
+}
+
+/** 0..1 how much of the volcano's look (ash ground, no grass) applies here. */
+export function volcanoW(x: number, z: number) {
+  return 1 - sstep(VOLCANO.r * 0.92, VOLCANO.r * 1.3, Math.hypot(x - VOLCANO.x, z - VOLCANO.z));
+}
+
+/** Lava flow paths: angle out of the crater (rad, atan2(dz, dx)) and the distance where the flow ends in a pool. */
+export const LAVA_FLOWS: { a: number; end: number }[] = [
+  { a: -0.55, end: 270 },
+  { a: -1.35, end: 300 },
+  { a: -2.25, end: 250 },
+  { a: 0.35, end: 230 },
+  { a: 2.75, end: 165 },
+];
+
+/** Lava pools: one at the foot of every flow, plus a few loose steaming puddles on the lower slopes. */
+export type LavaPool = { x: number; z: number; r: number };
+export const LAVA_POOLS: LavaPool[] = (() => {
+  const out: LavaPool[] = [];
+  for (const f of LAVA_FLOWS) out.push({ x: VOLCANO.x + Math.cos(f.a) * f.end, z: VOLCANO.z + Math.sin(f.a) * f.end, r: 11 });
+  const extra: [number, number, number][] = [
+    [-0.95, 205, 6],
+    [-1.8, 235, 7],
+    [-2.7, 190, 5.5],
+    [0.9, 200, 6],
+    [-0.1, 160, 5],
+  ];
+  for (const [a, d, r] of extra) out.push({ x: VOLCANO.x + Math.cos(a) * d, z: VOLCANO.z + Math.sin(a) * d, r });
+  return out;
+})();
+
+/**
+ * Volcano ground on top of the island ground `y`. Pools are shallow bowls (the lava surface sits 0.6 m under the
+ * rim) so you can see them and walk round them.
+ */
+let poolLv: number[] | null = null;
+let poolBusy = false;
+/** Each pool's terrace level (the ground before the pool bowl is cut), solved once. */
+function poolLevels() {
+  if (!poolLv) {
+    poolBusy = true;
+    poolLv = LAVA_POOLS.map((p) => islandMacroRaw(p.x, p.z));
+    poolBusy = false;
+  }
+  return poolLv;
+}
+/** The lava surface of pool `p` (0.6 m under its terrace). */
+export function poolSurfY(p: LavaPool) {
+  const i = LAVA_POOLS.indexOf(p);
+  return i < 0 ? 0 : poolLevels()[i]! - 0.6;
+}
+
+export function volcanoLift(x: number, z: number, y: number) {
+  const dx = x - VOLCANO.x;
+  const dz = z - VOLCANO.z;
+  const d = Math.hypot(dx, dz);
+  if (d > VOLCANO.r * 1.12) return y;
+  const cone = 9 + coneAt(d, Math.atan2(dz, dx));
+  // Out on the flanks the old spine can stand higher (max); the upper cone and crater are the volcano's own shape.
+  const core = 1 - sstep(VOLCANO.r * 0.35, VOLCANO.r * 0.7, d);
+  let out = Math.max(y, cone) + (cone - Math.max(y, cone)) * core;
+  if (!poolBusy) {
+    const L = poolLevels();
+    for (let i = 0; i < LAVA_POOLS.length; i++) {
+      const p = LAVA_POOLS[i]!;
+      const pd = Math.hypot(x - p.x, z - p.z);
+      if (pd > p.r * 1.8) continue;
+      // A level terrace with a shallow bowl in it, so the lava sits flat even on the slope.
+      out += (L[i]! - out) * (1 - sstep(p.r, p.r * 1.8, pd));
+      out -= 1.6 * (1 - sstep(p.r * 0.5, p.r * 0.95, pd));
+    }
+  }
+  return out;
+}
+
+/** The crater lava lake's surface height. */
+export function craterLakeY() {
+  return 9 + VOLCANO.h * Math.pow(1 - VOLCANO.crater / VOLCANO.r, 1.25) - VOLCANO.craterDepth + 5;
+}
+
+/** Is (x,z) on lava? `ground(x,z)` gives the island ground. Returns the pool / lake it's in, or null. */
+export function lavaAt(x: number, z: number): { x: number; z: number; r: number; lake: boolean } | null {
+  const dV = Math.hypot(x - VOLCANO.x, z - VOLCANO.z);
+  if (dV < VOLCANO.crater * 0.62) return { x: VOLCANO.x, z: VOLCANO.z, r: VOLCANO.crater * 0.62, lake: true };
+  if (dV > VOLCANO.r * 1.1) return null;
+  for (const p of LAVA_POOLS) if (Math.hypot(x - p.x, z - p.z) < p.r * 0.72) return { ...p, lake: false };
+  return null;
+}
+
+/** Hot vents: the crater and every pool. Lift reaches `cap` metres above the vent surface, then fades out. */
+export const VENT_CAP_POOL = 34;
+export const VENT_CAP_CRATER = 46;
+/**
+ * Upward push (m/s^2) on a gliding hero at (x, y, z), 0 if no vent is under him. `surfY(p)` gives a vent's surface.
+ * Strong low down, easing to 0 at the cap, so he settles and hovers at about the cap height.
+ */
+export function ventLift(x: number, y: number, z: number, surf: (x: number, z: number) => number) {
+  let best = 0;
+  const dV = Math.hypot(x - VOLCANO.x, z - VOLCANO.z);
+  if (dV > VOLCANO.r * 1.15) return 0;
+  const test = (cx: number, cz: number, r: number, cap: number, sy: number) => {
+    const d = Math.hypot(x - cx, z - cz);
+    if (d > r) return;
+    const h = y - sy;
+    if (h > cap || h < -2) return;
+    const k = (1 - sstep(r * 0.55, r, d)) * (1 - sstep(cap * 0.6, cap, h));
+    best = Math.max(best, 26 * k);
+  };
+  test(VOLCANO.x, VOLCANO.z, VOLCANO.crater * 0.9, VENT_CAP_CRATER, craterLakeY());
+  for (const p of LAVA_POOLS) test(p.x, p.z, p.r * 1.5, VENT_CAP_POOL, surf(p.x, p.z));
+  return best;
 }

@@ -146,6 +146,8 @@ export const live = {
   /** Run 229: Shiny Magic Sword freeze — foe id -> playT it thaws. Session only. */
   foeFreeze: {} as Record<string, number>,
   gliding: false,
+  /** Run 330: hot-vent lift (m/s^2) under the hero this frame (volcano pools / crater); 0 elsewhere. */
+  updraft: 0,
   secretGot: 0,
   axes: [] as { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; yaw: number; stuck: boolean }[],
   slingU: 0,

@@ -3,6 +3,7 @@ import { ISLAND_ON, islandHeight, vnoise } from "./island/islandShape";
 import { inJailZone, JAIL_FLOOR } from "./jailShape";
 import { DEEP_FLOOR, ISLE_DEEP_PATH, ISLE_DEEP_PATH_HALF, inDeepZone } from "./deepShape";
 import { inMarketZone, MARKET_FLOOR } from "./marketShape";
+import { cityFlatten, CITY, CITY_R, WALL_OUT, GATE_DEPTH } from "./cityShape";
 import { ISLE_WAY_PATH, ISLE_WAY_PATH_HALF, inWayZone, wayHeight, WAY_FLOOR } from "./waystoneShape";
 import { ISLE_MOUTH, ISLE_MOUTH_FLOOR, ISLE_OLDROOT_PATH, ISLE_OLDROOT_PATH_HALF, mouthLocal } from "./oldrootShape";
 import { CAVE_AT, CAVE_FLOOR } from "./realms";
@@ -1088,7 +1089,9 @@ export function fieldHeight(x: number, z: number): number {
   // Run 290: keep the far cave interior on a flat floor when the island sea would otherwise swallow it.
   if (ISLAND_ON && Math.abs(x - CAVE_AT.x) < 16 && Math.abs(z - CAVE_AT.z) < 20) return CAVE_FLOOR;
   if (!ISLAND_ON && inWayZone(x, z)) return WAY_FLOOR; // the open shaft is in heightAt (this one is cached on a grid)
-  return eastBankEase(x, z, northRoadEase(x, z, settleHousePads(x, z, fieldHeightRaw(x, z)))) + fieldShape(x, z);
+  const y = eastBankEase(x, z, northRoadEase(x, z, settleHousePads(x, z, fieldHeightRaw(x, z)))) + fieldShape(x, z);
+  // Run 329 ROUND_CITY: Ringhold and its apron sit on one flat floor.
+  return cityFlatten(x, z, y);
 }
 
 /**
@@ -1598,6 +1601,9 @@ export const PATH_RUNS: { pts: [number, number][]; half: number }[] = (() => {
     { half: 2.0, pts: [[-30, 92], [-38, 112], [-40, 120]] },
     { half: 2.0, pts: [[100, 92], [116, 104]] },
     { half: 2.0, pts: [[20, 125], [52, 126]] },
+    // Run 329 ROUND_CITY: roads to Ringhold's gates (north gate off the long east road; west gate from the Stone Road cut).
+    { half: 3.0, pts: [[CITY.x, -146], [CITY.x, -100], [CITY.x, CITY.z - WALL_OUT - GATE_DEPTH / 2 - 14]] },
+    { half: 2.8, pts: [[266, 5], [312, 14], [370, 24], [CITY.x - CITY_R - GATE_DEPTH / 2 - 14, CITY.z]] },
     { half: 0.72, pts: DEER_TRAIL },
     { half: 0.52, pts: CLIFF_TRAIL },
     { half: 0.62, pts: SOUTH_TRAIL },

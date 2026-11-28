@@ -3,6 +3,7 @@ import { ISLAND_ON, coreKeep, duneSand, islandLush } from "../island/islandShape
 import { isleSledCover } from "../sledShape";
 import { RIDGE_C, RIDGE_RX, RIDGE_RZ, ellipseR } from "../ridgeData";
 import { LANDS, landW, riverU } from "../lands";
+import { cityGroundCut } from "../cityShape";
 import { waterU, creekU, waterSurfaceAt } from "./waterRuns";
 import { hideoutFootprint } from "../pipHideout";
 
@@ -126,6 +127,8 @@ export function grassAt(x: number, z: number) {
   if (ISLAND_ON) m *= 1 - duneSand(x, z);
   // Run 284 (flag): no blades or flowers through the Sled Hill snow.
   if (ISLAND_ON) m *= 1 - isleSledCover(x, z);
+  // Run 329 ROUND_CITY: Ringhold is paved wall to wall: no blades or flowers inside.
+  if (cityGroundCut(x, z)) return 0;
   if (m <= 0.02) return 0;
   const p = pathU(x, z);
   if (p > 0) m *= 1 - smooth(0.02, 0.4, p);

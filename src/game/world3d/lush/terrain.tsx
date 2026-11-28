@@ -10,6 +10,7 @@ import { CELL, gridH, keepRoadU, landMul } from "./grid";
 import { GROUND, NIGHT_DESAT, NIGHT_DESAT_GLSL, groundShade, turfColor, turfTint } from "./palette";
 import { atmo } from "./atmo";
 import { ISLAND_ON, duneSand, islandPaint, vnoise } from "../island/islandShape";
+import { regionGround } from "../island/regionGround";
 import { isleSledCover } from "../sledShape";
 import { isleDeepCover } from "../deepShape";
 
@@ -219,6 +220,7 @@ function islandColor(x: number, z: number, y: number, slope: number, out: THREE.
       out.lerp(_dc, p.wall * 0.42);
     }
     if (p.snow > 0.02) out.lerp(ISLE_COL.snow, p.snow * 0.95);
+    regionGround(p, x, z, y, slope, out); // Run 330: volcano ash and other island-place grounds
     if (p.sand > 0.02) out.lerp(ISLE_COL.sand, p.sand);
     if (p.wet > 0.02) out.lerp(ISLE_COL.wet, p.wet * 0.8);
   }

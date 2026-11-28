@@ -35,6 +35,7 @@ import { CHEST_TIMES, chestKindOf } from "./chestFeel";
 import { collideCastleField, watchCastleField, FIELD_NAME, fieldGateOut } from "./castleField";
 import { FireNear } from "./fireNear";
 import { regionEase } from "./regionGrade";
+import { climateGrade } from "./island/climate";
 import { stepWallPath, wallCamSnap, wallPathCam, watchWallPath } from "./wallPath";
 import { collideLakeRocks, lakeWadeAt } from "./lakePool";
 import { bottleUse, ReviveHeart } from "./bottles";
@@ -246,6 +247,8 @@ import { collideMoat, collideCastleGate } from "./moat";
 import { collidePlains } from "./plainsArt";
 import { stallCamProbe, collideCastle, stepCastleShop } from "./castleYard";
 import { MarketTown, collideMarket, marketCamOn, marketLaneCam, MARKET_CAM, marketArrive } from "./market";
+import { RoundCity } from "./cityArt";
+import { collideCity } from "./cityShape";
 import { collideRegions, stepRegions } from "./greatRegions";
 import { collideRidge, watchRidgeGate } from "./ridgeData";
 import { watchFieldHub } from "./fieldHub";
@@ -1108,6 +1111,13 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
     x = h.x;
     z = h.z;
   }
+  // Run 329 ROUND_CITY: Ringhold's ring wall, gatehouses, towers, houses, fountain and lamp posts.
+  const city = worldId === "meadow" && ow && !live.house && !live.doorUse ? collideCity(x, z) : null;
+  if (city) {
+    if (colTrace.on) colTrace.tags.push("city");
+    x = city.x;
+    z = city.z;
+  }
   const k = ow ? collideKeep(x, z) : null;
   if (k) {
     if (colTrace.on) colTrace.tags.push("k");
@@ -1858,6 +1868,14 @@ function DayNight({ worldId }: { worldId: WorldId }) {
         fogNear += 60 * w;
         fogFar += 220 * w;
         sunI *= 1 + 0.12 * w * dayK;
+      }
+      if (ISLAND_ON) {
+        // Run 330 CLIMATE: island places shift light/fog a little (volcano haze, snow, rain, desert sun, forest shade).
+        const cg = climateGrade(live.x, live.z, dayK, fogCol.current, sunCol.current, hemiSky.current, hemiGnd.current, bgCol.current);
+        fogNear *= cg.near;
+        fogFar *= cg.far;
+        sunI *= cg.sun;
+        ambI += cg.amb;
       }
     }
 
@@ -4202,7 +4220,7 @@ function Player({
           !live.zipping &&
           !live.cine && // Brief 20 phase 5: no gliding out of the Waystone fall
           live.ledgeDropT <= 0 &&
-          live.y - ground > 2.4;
+          live.y - ground > (live.updraft > 0 ? 0.8 : 2.4); // Run 330: a hot vent lets wings open from a hop
         if (canGlide && (!live.grounded || vy.current < -0.2)) {
           live.gliding = true;
           // Up-thrust only if the player is actively holding jump (an intentional hop into the glide).
@@ -4213,6 +4231,8 @@ function Player({
             if (vy.current < -3.4) vy.current = -3.4;
             if (vy.current > 0.2) vy.current *= Math.exp(-dt * 6);
           }
+          // Run 330 VOLCANO: hot air over lava pushes the glider up (volcanoArt sets live.updraft; 0 at the cap).
+          if (live.updraft > 0) vy.current = Math.min(7, vy.current + live.updraft * dt);
         } else {
           live.gliding = false;
           // Hops fly their own, floatier ballistic arc (backflip ~0.55 s / 1 m, side jump ~0.42 s / 0.5 m).
@@ -7490,6 +7510,7 @@ function WorldScene({
       {worldId === "meadow" && !inside ? <JailOutside /> : null}
       {worldId === "meadow" && !inside ? <JailInside /> : null}
       {worldId === "meadow" && !inside ? <MarketTown /> : null}
+      {worldId === "meadow" && !inside ? <RoundCity /> : null}
       <FireRing />
       {worldId === "meadow" && !inside ? <HorseCourse /> : null}
       {worldId === "meadow" && !inside ? <MapleRace /> : null}

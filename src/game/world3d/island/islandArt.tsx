@@ -7,6 +7,8 @@ import { LushForest, type TreeSpec } from "../lush/trees";
 import { sampleH } from "../lush/grid";
 import { useDisposable } from "../useDisposable";
 import { IslandRockArt } from "./islandRocks";
+import { VolcanoArt } from "./volcanoArt";
+import { WeatherFx } from "./weatherFx";
 import { CORE, ISLE_SPOTS, SEA_Y, WIND_CLIFF, coastQ, coreKeep, islandMacro, islandPines, islandTallU, vnoise } from "./islandShape";
 
 /**
@@ -390,6 +392,8 @@ export function IslandArt() {
       <IslandTallGrass />
       <WindCliffPennant />
       <IslandRockArt />
+      <VolcanoArt />
+      <WeatherFx />
       <IslandStats />
     </>
   );

@@ -21,6 +21,7 @@ import { ShinySword, NightfallSword } from "./treasureModels";
 import { HeroCrown } from "./lakeTreasureArt";
 import { GroundBlob } from "./mats";
 import { HeroProposalRig } from "./people/heroProposal";
+import { KiteGlider } from "./kiteGlider";
 
 /** Payton approved the new hero as the default (2026-11-25). ?oldhero=1 shows the previous skinned mesh. */
 const NEW_HERO = typeof window === "undefined" || new URLSearchParams(window.location.search).get("oldhero") !== "1";
@@ -231,6 +232,8 @@ export function AuthoredHeroPart({ refs, legacy }: Props) {
           ))}
           <group ref={refs.torso} name="heroTorso">
             <group ref={refs.chest} name="heroChest" />
+            {/* Run 332: pop-out wooden kite glider (Payton). */}
+            <KiteGlider />
             <group ref={refs.head} name="heroHead">
               <group ref={refs.hairSwing}>
                 <HeroFlute ref={legacy.flute} />

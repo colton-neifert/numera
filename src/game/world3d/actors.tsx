@@ -3020,9 +3020,10 @@ export function Humanoid({
 
     if (hero && live.gliding && !act) {
       const bank = Math.sin(phase.current * 0.8) * 0.06;
-      setArms(-0.28, 0.18, 1.2, -0.28, -0.18, -1.2);
-      if (lFore.current) lFore.current.rotation.set(-0.15, 0, 0.08);
-      if (rFore.current) rFore.current.rotation.set(-0.15, 0, -0.08);
+      // Run 332: hold the wooden kite bar in front of the chest, not an airplane-arms pose.
+      setArms(1.05, 0.12, 0.38, 1.05, -0.12, -0.38);
+      if (lFore.current) lFore.current.rotation.set(0.72, 0.06, 0.12);
+      if (rFore.current) rFore.current.rotation.set(0.72, -0.06, -0.12);
       if (lLeg.current) lLeg.current.rotation.set(0.42, 0.04, 0.06);
       if (rLeg.current) rLeg.current.rotation.set(0.28, -0.04, -0.06);
       if (lShin.current) lShin.current.rotation.x = -0.18;
@@ -4783,6 +4784,7 @@ export function N64Person({
   sit,
   floorY,
   holdTray,
+  stroll,
 }: {
   look: HumanLook;
   x: number;
@@ -4797,8 +4799,11 @@ export function N64Person({
   sit?: boolean;
   floorY?: number;
   holdTray?: boolean;
+  /** Run 329 ROUND_CITY: walk this closed loop of points forever (townsfolk on the city streets). */
+  stroll?: { x: number; z: number }[];
 }) {
   const root = useRef<THREE.Group>(null);
+  const strollAt = useRef(1);
   const wasLined = useRef(false);
   const climbDown = useRef(0); // Run 148 MIRA_CLIMB
   const body = useMemo(() => npcBody(kid ? undefined : id, look), [id, kid, look]);
@@ -4847,7 +4852,24 @@ export function N64Person({
     sitPose.current = Boolean(sit);
     let px = stay ? x : pos.current.x;
     let pz = stay ? z : pos.current.z;
-    if (id === "bram" && !live.house && live.carryKid !== "bram") {
+    if (stroll && stroll.length > 1 && !talking) {
+      // Run 329 ROUND_CITY: a townsperson strolling a loop round the streets.
+      const tgt = stroll[strollAt.current % stroll.length]!;
+      const dx = tgt.x - px;
+      const dz = tgt.z - pz;
+      const d = Math.hypot(dx, dz);
+      if (d < 0.6) strollAt.current = (strollAt.current + 1) % stroll.length;
+      else {
+        const sp = 1.25 * body.pace * dt;
+        px += (dx / d) * Math.min(d, sp);
+        pz += (dz / d) * Math.min(d, sp);
+        yaw.current = Math.atan2(-dx, -dz);
+      }
+      gait.current = true;
+    } else if (stroll && talking) {
+      gait.current = false;
+      yaw.current = Math.atan2(-(live.x - px), -(live.z - pz));
+    } else if (id === "bram" && !live.house && live.carryKid !== "bram") {
       const homeD = Math.hypot(live.x - TREE_TRUNK.x, live.z - TREE_TRUNK.z);
       if (homeD > 6.5 && Math.abs(live.speed) > 4.5) {
         const tx = live.x - Math.sin(live.yaw + 1.05) * 1.9;

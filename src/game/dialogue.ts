@@ -2264,6 +2264,15 @@ const PASSER: Record<string, { name: string; say: string }> = {
   "m-stranger": { name: "Stranger", say: "{name}. I took a wrong path. Point me at the well and I will not ask twice." },
   "m-kid1": { name: "Dot", say: "We're racing. Don't tell Wren. She says the square is not a racetrack. It is." },
   "m-kid2": { name: "Jem", say: "{name}!! Dot cheats. She starts early. I start louder. That makes us even." },
+  // Run 329 ROUND_CITY: Ringhold townsfolk out for a stroll.
+  "ring-folk-0": { name: "Rowan", say: "Welcome to Ringhold, {name}! Round wall, round roads. You can't get lost. I do anyway." },
+  "ring-folk-1": { name: "Tamsin", say: "I walk the whole ring road every morning. Forty laps! ...Fine. Four." },
+  "ring-folk-2": { name: "Brock", say: "The big gates open by themselves when you walk up. I still knock. Manners, {name}." },
+  "ring-folk-3": { name: "Wynn", say: "Count the houses for me, {name}? I got to sixty-two and a cat walked by." },
+  "ring-folk-4": { name: "Old Hollis", say: "I helped lay these cobbles. Not one blade of grass gets through. Not one!" },
+  "ring-folk-5": { name: "Pell", say: "Climb the wall? No, no. You look at the wall. The wall looks at the fields." },
+  "ring-folk-6": { name: "Juniper", say: "At night every lantern in the city lights up. Stay and see it, {name}!" },
+  "ring-folk-7": { name: "Marlo", say: "The fountain's in the very middle. Everything in Ringhold points to it." },
 };
 
 export function passerBy(id: string): { id: string; name: string; lines: (hero: string) => TalkLine[] } | undefined {

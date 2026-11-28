@@ -131,8 +131,47 @@ export function marketHousePlacements(market = { x: 5400, z: 5300 }, plazaR = 17
   });
 }
 
+/**
+ * Run 330 BIG_CITY: two more rings of houses (r 36 and r 54) inside the big round wall, doors facing the middle.
+ * Avenues stay clear: N-S (the real gates) and E-W (the barred gates). Same shape as marketHousePlacements.
+ */
+export function marketCityPlacements(market = { x: 5400, z: 5300 }) {
+  const out: ReturnType<typeof marketHousePlacements> = [];
+  const rings: { r: number; n: number; off: number }[] = [
+    { r: 36, n: 20, off: 0.5 },
+    { r: 54, n: 30, off: 0.5 },
+  ];
+  let k = 12;
+  for (const ring of rings) {
+    for (let j = 0; j < ring.n; j++) {
+      const a = ((j + ring.off) / ring.n) * Math.PI * 2;
+      const sx = Math.sin(a) * ring.r;
+      const sz = Math.cos(a) * ring.r;
+      // keep the four avenues (and the barred gates' forecourts) open
+      if (Math.abs(sx) < 8.6 || Math.abs(sz) < 8.6) continue;
+      const w = [8.0, 7.0, 7.6, 8.4][(j + k) % 4]!;
+      const d = 6;
+      const h = (j + k) % 3 === 1 ? 4.8 : 6.4;
+      out.push({
+        i: k,
+        a,
+        w,
+        d,
+        h,
+        yaw: a + Math.PI,
+        lx: sx,
+        lz: sz,
+        x: market.x + sx,
+        z: market.z + sz,
+      });
+      k++;
+    }
+  }
+  return out;
+}
+
 export function marketTownHouses(market = { x: 5400, z: 5300 }, plazaR = 17.4) {
-  return marketHousePlacements(market, plazaR).map((h) => ({
+  return [...marketHousePlacements(market, plazaR), ...marketCityPlacements(market)].map((h) => ({
     id: `mkt${h.i}`,
     world: "meadow" as const,
     kind: "cottage" as const,
