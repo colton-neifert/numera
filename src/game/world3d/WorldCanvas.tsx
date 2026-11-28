@@ -1,5 +1,5 @@
 import { FLIPPERS_QUEST, hasFlippers, stepDiveDepth, swimSpeedMul } from "../flippers";
-import { CORE as ISLE_CORE, ISLAND_ON, islandStep } from "./island/islandShape";
+import { CORE as ISLE_CORE, ISLAND_ON, collideVolcanoCrags, islandStep } from "./island/islandShape";
 import { remapIsleSave } from "./isleSave";
 import { GOGGLES_QUEST, goggleView, hasGoggles } from "../goggles";
 import { hasTimeFreezer, TF_QUEST } from "../timeFreeze";
@@ -1261,6 +1261,13 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
     if (colTrace.on) colTrace.tags.push("region");
     x = region.x;
     z = region.z;
+  }
+  // Run 334 VOLCANO_LOOK: basalt crags on Ember Peak are solid.
+  const vcrag = ISLAND_ON && worldId === "meadow" && onSurface() && !live.house ? collideVolcanoCrags(x, z) : null;
+  if (vcrag) {
+    if (colTrace.on) colTrace.tags.push("vcrag");
+    x = vcrag.x;
+    z = vcrag.z;
   }
   const found = ow ? collideFinds(x, z) : null;
   if (found) {

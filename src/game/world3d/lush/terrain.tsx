@@ -9,7 +9,7 @@ import { waterU, creekU } from "./waterRuns";
 import { CELL, gridH, keepRoadU, landMul } from "./grid";
 import { GROUND, NIGHT_DESAT, NIGHT_DESAT_GLSL, groundShade, turfColor, turfTint } from "./palette";
 import { atmo } from "./atmo";
-import { ISLAND_ON, duneSand, islandPaint, vnoise } from "../island/islandShape";
+import { ISLAND_ON, VOLCANO, duneSand, islandPaint, vnoise } from "../island/islandShape";
 import { regionGround } from "../island/regionGround";
 import { groundPatch, type Patch } from "../groundPatch";
 import { isleSledCover } from "../sledShape";
@@ -504,6 +504,8 @@ function groundMaterial(level: number, shared: Shared) {
     sh.uniforms.uSink = shared.uSink[level]!;
     sh.uniforms.uFine = shared.uFine[level]!;
     sh.uniforms.uNightDesat = NIGHT_DESAT;
+    // Run 334 VOLCANO_LOOK: Ember Peak's cliff bands are dark brown / charcoal rock, not the pale sandstone blocks.
+    sh.uniforms.uVolc = { value: new THREE.Vector3(VOLCANO.x, VOLCANO.z, ISLAND_ON ? VOLCANO.r * 1.05 : 0) };
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", `#include <common>\nvarying vec3 vLushPos;\nvarying float vLushSteep;\nvarying vec3 vLushCliff;\nvarying vec3 vLushGround;\nattribute vec2 lushCliff;\nattribute vec3 lushGround;\nuniform float uSink;\nuniform vec4 uFine;`)
       .replace(
@@ -523,7 +525,7 @@ function groundMaterial(level: number, shared: Shared) {
         varying float vLushSteep;
         varying vec3 vLushCliff;
         varying vec3 vLushGround;
-        uniform sampler2D uMask; uniform vec3 uMaskRect; uniform vec3 uDirt; uniform vec3 uDirtDark; uniform float uNightDesat;
+        uniform sampler2D uMask; uniform vec3 uMaskRect; uniform vec3 uDirt; uniform vec3 uDirtDark; uniform float uNightDesat; uniform vec3 uVolc;
         ${NOISE_GLSL}
         float lushFine(vec2 p){ return lushNoise(p * 2.3) * 0.6 + lushNoise(p * 7.1) * 0.4; }`,
       )
@@ -555,7 +557,9 @@ function groundMaterial(level: number, shared: Shared) {
           diffuseColor.rgb *= mix(0.86 + fine * 0.2 + broad * 0.1, 0.82 + fine * 0.28 + broad * 0.16, flatK);
           float lum = dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11));
           // Meadow floor under the blades: soil pockets, darker roots, dry flecks, mixed greens — not flat olive paint.
-          float lawn = flatK * (1.0 - smoothstep(0.12, 0.28, stS)) * (1.0 - smoothstep(0.72, 0.86, lum));
+          // Run 334: Ember Peak is ash and rock — no lawn tint, dry flecks or far-grass streaks on it.
+          float volcK = uVolc.z > 0.0 ? 1.0 - smoothstep(uVolc.z * 0.8, uVolc.z, distance(wp, uVolc.xy)) : 0.0;
+          float lawn = flatK * (1.0 - smoothstep(0.12, 0.28, stS)) * (1.0 - smoothstep(0.72, 0.86, lum)) * (1.0 - volcK);
           if (lawn > 0.05) {
             float soil = smoothstep(0.6, 0.84, lushNoise(wp * 1.05) * 0.55 + lushNoise(wp * 3.2 + 5.0) * 0.45);
             float roots = smoothstep(0.72, 0.92, lushNoise(wp * 6.4 + 9.0));
@@ -670,12 +674,14 @@ function groundMaterial(level: number, shared: Shared) {
             rockC *= (0.84 + grit * 0.2 + broad * 0.12) * (1.04 - bed * 0.16);
             // Damp streaks under the lip and lichen patches, both soft and broad.
             float lichen = smoothstep(0.62, 0.8, broad + (fine - 0.5) * 0.4);
-            rockC = mix(rockC, vec3(0.36, 0.40, 0.27), lichen * 0.35);
+            rockC = mix(rockC, vec3(0.36, 0.40, 0.27), lichen * 0.35 * (1.0 - volcK));
+            rockC *= mix(vec3(1.0), vec3(0.56, 0.45, 0.39), volcK);
             diffuseColor.rgb = mix(diffuseColor.rgb, rockC, cr);
             // Scree and moss apron at the foot (and on the lowest metre of the face), broken up by noise.
             float apron = smoothstep(0.14, 0.4, stS + fray) * (1.0 - cr) * (1.0 - smoothstep(0.8, 2.6, above));
             float pick = mix(lushNoise(wp * 0.9 + 17.0), lushNoise(vec2(mix(pB.x, pA.x, wx), vLushPos.y * 1.6) * 0.9 + 17.0), face);
-            vec3 scree = mix(vec3(0.44, 0.41, 0.37), vec3(0.23, 0.32, 0.16), smoothstep(0.35, 0.65, pick));
+            vec3 scree = mix(vec3(0.44, 0.41, 0.37), vec3(0.23, 0.32, 0.16), smoothstep(0.35, 0.65, pick) * (1.0 - volcK));
+            scree *= mix(vec3(1.0), vec3(0.55, 0.46, 0.4), volcK);
             scree *= 0.85 + lushNoise(wp * 5.3 + vLushPos.y) * 0.3;
             diffuseColor.rgb = mix(diffuseColor.rgb, scree, apron * 0.55 * snowK);
           }

@@ -533,6 +533,8 @@ export function islandRocksCell(ci: number, cj: number, lite: boolean): IsleRock
       const x = gx + (r1 - 0.5) * step * 0.9;
       const z = gz + (r2 - 0.5) * step * 0.9;
       if (coreKeep(x, z) > 0) continue;
+      // Run 334: no pale stones on Ember Peak (it has its own dark basalt crags).
+      if (volcanoW(x, z) > 0.25) continue;
       const q = coastQ(x, z);
       if (q > 0.965) continue;
       const y = islandMacro(x, z);
@@ -655,22 +657,52 @@ export function islePassOf(a: number, pad = 0): IslePass | null {
  * up to a capped height.
  */
 
-export const VOLCANO = { x: -900, z: 870, r: 340, h: 182, crater: 40, craterDepth: 24 };
+export const VOLCANO = { x: -900, z: 870, r: 340, h: 232, crater: 44, craterDepth: 30 };
 
+/**
+ * Run 334 VOLCANO_LOOK: a stratovolcano profile (long gentle apron, steep upper cone), not a plain cone. 0..1 of h.
+ */
+function coneProfile(u: number) {
+  const w = 1 - u;
+  return 0.62 * Math.pow(w, 2.2) + 0.38 * w;
+}
+/** The crater rim height above the base (before the jagged rim spikes). */
+function rimBase() {
+  return VOLCANO.h * coneProfile(VOLCANO.crater / VOLCANO.r);
+}
+/** 0..1: how strongly the cone is stepped into rock bands at this angle (some sides stay smooth, walkable ramps). */
+export function volcanoBandK(ang: number) {
+  return sstep(-0.25, 0.35, Math.sin(ang * 2 + 0.4) + 0.35 * Math.sin(ang * 5 - 1.1));
+}
 
 /** Cone profile (m above the base) at distance d, crater bowl inside the rim. */
 function coneAt(d: number, ang: number) {
   const V = VOLCANO;
   const dd = d * (1 + 0.05 * Math.sin(ang * 5 + 0.7) + 0.03 * Math.sin(ang * 11 + 2.1));
   if (dd >= V.r) return 0;
-  const rim = V.h * Math.pow(1 - V.crater / V.r, 1.25);
+  const rim = rimBase();
+  // Jagged rim: broken crags standing up round the crater lip (only ever adds, so the lake level is unchanged).
+  const jag = Math.max(0, Math.sin(ang * 3 + 0.5) * 0.6 + Math.sin(ang * 7 + 2.0) * 0.5 + Math.sin(ang * 17) * 0.2) * 11;
+  const lip = (1 - sstep(V.crater + 4, V.crater + 46, dd)) * sstep(V.crater - 6, V.crater + 2, dd);
   if (dd <= V.crater) {
     const u = dd / V.crater;
-    return rim - V.craterDepth * (1 - u * u * u);
+    return rim - V.craterDepth * (1 - u * u * u) + jag * lip;
   }
-  // Gully ridges: radial ribs so the slopes read as a real volcano, not a smooth cone.
-  const rib = (0.5 + 0.5 * Math.sin(ang * 13 + Math.sin(dd * 0.02) * 1.6)) * 4.5 * sstep(V.crater, V.crater + 50, dd) * (1 - sstep(V.r * 0.6, V.r, dd));
-  return V.h * Math.pow(1 - dd / V.r, 1.25) + rib;
+  let y = V.h * coneProfile(dd / V.r);
+  // Lava-cut gullies: sharp radial ridges with deep troughs between (ridged noise, warped so they wander).
+  const zone = sstep(V.crater + 6, V.crater + 60, dd) * (1 - sstep(V.r * 0.62, V.r * 0.98, dd));
+  const warp = Math.sin(dd * 0.017 + ang * 2) * 0.9 + Math.sin(dd * 0.041) * 0.3;
+  const ridge = 1 - Math.abs(Math.sin(ang * 9 + warp));
+  y += (ridge * ridge * 11 - 4) * zone;
+  // Rock bands: the slope breaks into ledges with short steep risers, so the cone reads as tall layered rock
+  // (the cliff shader paints the risers) instead of a smooth ash pile.
+  const band = 15 + 3 * Math.sin(ang * 4 + 1.3);
+  const t = y / band;
+  const fr = t - Math.floor(t);
+  const stepped = (Math.floor(t) + sstep(0.5, 1.0, fr)) * band;
+  const bk = volcanoBandK(ang) * sstep(V.crater + 14, V.crater + 40, dd) * (1 - sstep(V.r * 0.55, V.r * 0.8, dd));
+  y += (stepped - y) * bk * 0.8;
+  return y + jag * lip;
 }
 
 /** 0..1 how much of the volcano's look (ash ground, no grass) applies here. */
@@ -749,7 +781,92 @@ export function volcanoLift(x: number, z: number, y: number) {
 
 /** The crater lava lake's surface height. */
 export function craterLakeY() {
-  return 9 + VOLCANO.h * Math.pow(1 - VOLCANO.crater / VOLCANO.r, 1.25) - VOLCANO.craterDepth + 5;
+  return 9 + rimBase() - VOLCANO.craterDepth + 5;
+}
+
+/** Run 334: 0..1 how close (x, z) is to a lava flow or pool (for the scorched rock beside it). Cheap. */
+export function lavaHeat(x: number, z: number) {
+  const dx = x - VOLCANO.x;
+  const dz = z - VOLCANO.z;
+  const d = Math.hypot(dx, dz);
+  if (d > VOLCANO.r) return 0;
+  let best = 0;
+  for (const p of LAVA_POOLS) {
+    const pd = Math.hypot(x - p.x, z - p.z);
+    if (pd < p.r * 2.4) best = Math.max(best, 1 - sstep(p.r * 0.8, p.r * 2.4, pd));
+  }
+  const a = Math.atan2(dz, dx);
+  for (const f of LAVA_FLOWS) {
+    if (d < VOLCANO.crater - 6 || d > f.end) continue;
+    let da = a - lavaFlowAngle(f, d);
+    while (da > Math.PI) da -= Math.PI * 2;
+    while (da < -Math.PI) da += Math.PI * 2;
+    const off = Math.abs(da) * d;
+    const w = lavaFlowHalf(d, f);
+    if (off < w * 3.2) best = Math.max(best, 1 - sstep(w * 0.9, w * 3.2, off));
+  }
+  return best;
+}
+/**
+ * Run 334 VOLCANO_LOOK: tall basalt-column crags round the crater lip and on the upper flanks (never on a lava
+ * flow or pool). s = scale (m), r = blocking radius. Pure + deterministic so tests and collision can use it.
+ */
+export type VolcanoCrag = { x: number; z: number; y: number; s: number; yaw: number; v: number; r: number };
+let crags: VolcanoCrag[] | null = null;
+export function volcanoCrags(): VolcanoCrag[] {
+  if (crags) return crags;
+  const out: VolcanoCrag[] = [];
+  const V = VOLCANO;
+  const clearOfLava = (a: number, d: number, pad: number) => {
+    for (const f of LAVA_FLOWS) {
+      let da = a - lavaFlowAngle(f, d);
+      while (da > Math.PI) da -= Math.PI * 2;
+      while (da < -Math.PI) da += Math.PI * 2;
+      if (Math.abs(da) * d < lavaFlowHalf(d, f) * 3 + pad) return false;
+    }
+    const x = V.x + Math.cos(a) * d, z = V.z + Math.sin(a) * d;
+    for (const p of LAVA_POOLS) if (Math.hypot(x - p.x, z - p.z) < p.r * 2 + pad) return false;
+    return true;
+  };
+  const add = (a: number, d: number, s: number, k: number) => {
+    if (!clearOfLava(a, d, s * 1.6)) return;
+    const x = V.x + Math.cos(a) * d, z = V.z + Math.sin(a) * d;
+    let lo = Infinity;
+    for (let i = 0; i < 6; i++) lo = Math.min(lo, islandMacroRaw(x + Math.cos(i) * s * 1.3, z + Math.sin(i) * s * 1.3));
+    out.push({ x, z, y: lo - s * 0.45, s, yaw: hash2(k, 3) * Math.PI * 2, v: k % 2, r: s * 1.1 });
+  };
+  for (let i = 0; i < 11; i++) {
+    const a = (i / 11) * Math.PI * 2 + (hash2(i, 41) - 0.5) * 0.3;
+    add(a, V.crater + 10 + hash2(i, 42) * 16, 2.0 + hash2(i, 43) * 1.2, i);
+  }
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2 + (hash2(i, 51) - 0.5) * 0.4;
+    add(a, 80 + hash2(i, 52) * 110, 1.8 + hash2(i, 53) * 1.4, i + 20);
+  }
+  crags = out;
+  return out;
+}
+/** Run 334: push the hero out of a basalt crag. */
+export function collideVolcanoCrags(nx: number, nz: number): { x: number; z: number } | null {
+  if (Math.hypot(nx - VOLCANO.x, nz - VOLCANO.z) > VOLCANO.r) return null;
+  for (const c of volcanoCrags()) {
+    const d = Math.hypot(nx - c.x, nz - c.z);
+    if (d < c.r) {
+      const k = c.r / (d || 1);
+      return { x: c.x + (nx - c.x) * k, z: c.z + (nz - c.z) * k };
+    }
+  }
+  return null;
+}
+
+/** Run 334: a lava flow's centre-line angle at distance d (it wanders a little down the slope). */
+export function lavaFlowAngle(f: { a: number }, d: number) {
+  return f.a + Math.sin(d * 0.021 + f.a * 3) * 0.05;
+}
+/** Run 334: a lava flow's half width at distance d (a thin drip at the top, a wide tongue near its pool). */
+export function lavaFlowHalf(d: number, f: { end: number }) {
+  const t = Math.max(0, Math.min(1, (d - VOLCANO.crater) / Math.max(1, f.end - VOLCANO.crater)));
+  return 1.2 + t * 2.6 + Math.sin(d * 0.07) * 0.35;
 }
 
 /** Is (x,z) on lava? `ground(x,z)` gives the island ground. Returns the pool / lake it's in, or null. */

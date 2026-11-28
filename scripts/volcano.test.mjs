@@ -56,3 +56,36 @@ test("Run 330: no grass, pines or snow on the volcano; ash paint instead", () =>
   assert.ok(pt.ash > 0.9 && pt.snow < 0.01);
   assert.ok(!I.islandPines(I.islandMacro, true).some((t) => Math.hypot(t.x - V.x, t.z - V.z) < V.r * 0.9));
 });
+
+test("Run 334 VOLCANO_LOOK: crags stand clear of lava, block the hero, and some sides stay walkable", () => {
+  const crags = I.volcanoCrags();
+  assert.ok(crags.length >= 10, `crags ${crags.length}`);
+  for (const c of crags) {
+    assert.equal(I.lavaAt(c.x, c.z), null, "no crag in lava");
+    assert.ok(Math.hypot(c.x - V.x, c.z - V.z) < V.r, "on the volcano");
+    assert.ok(I.collideVolcanoCrags(c.x + 0.1, c.z), "solid");
+  }
+  assert.equal(I.collideVolcanoCrags(0, 0), null);
+  // At least a quarter of the radial lines up the cone have no cliff steeper than the walk limit.
+  let ok = 0, n = 0;
+  for (let a = 0; a < Math.PI * 2; a += Math.PI / 18) {
+    n++;
+    let worst = 0;
+    for (let d = V.r; d > V.crater + 2; d -= 1.5) {
+      const h0 = I.islandMacro(V.x + Math.cos(a) * d, V.z + Math.sin(a) * d);
+      const h1 = I.islandMacro(V.x + Math.cos(a) * (d - 1.5), V.z + Math.sin(a) * (d - 1.5));
+      worst = Math.max(worst, (h1 - h0) / 1.5);
+    }
+    if (worst < 1.6) ok++;
+  }
+  assert.ok(ok >= n / 4, `walkable sides ${ok}/${n}`);
+});
+
+test("Run 334 VOLCANO_LOOK: rock next to lava is scorched; far rock is not", () => {
+  const f = I.LAVA_FLOWS[0];
+  const d = 150;
+  const a = I.lavaFlowAngle(f, d);
+  assert.ok(I.lavaHeat(V.x + Math.cos(a) * d, V.z + Math.sin(a) * d) > 0.9);
+  assert.equal(I.lavaHeat(V.x + 600, V.z), 0);
+  assert.ok(I.lavaFlowHalf(V.crater + 5, f) < I.lavaFlowHalf(f.end - 10, f), "thin drip at the top, wide at the bottom");
+});

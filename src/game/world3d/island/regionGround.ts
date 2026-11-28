@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { vnoise } from "./islandShape";
+import { lavaHeat, vnoise } from "./islandShape";
 import { climateAt } from "./climate";
 
 /**
@@ -13,10 +13,15 @@ import { climateAt } from "./climate";
  * Each blends in with the place's weather weight (climateAt), so borders fade over the same ~250 m as the light.
  */
 const C = {
-  ash: new THREE.Color("#4a4038"),
-  ashLight: new THREE.Color("#6b5c50"),
-  cinder: new THREE.Color("#7a4632"),
-  basalt: new THREE.Color("#2f2a28"),
+  ash: new THREE.Color("#5e4c3e"),
+  ashLight: new THREE.Color("#806a56"),
+  cinder: new THREE.Color("#8a5038"),
+  basalt: new THREE.Color("#3a302a"),
+  // Run 334 VOLCANO_LOOK: layered rock on the steep bands (warm brown and charcoal beds, rusty lips).
+  bedWarm: new THREE.Color("#7a5840"),
+  bedDark: new THREE.Color("#3a302a"),
+  bedRust: new THREE.Color("#8a5034"),
+  scorch: new THREE.Color("#5a2a1c"),
   snow: new THREE.Color("#f7fbff"),
   snowHi: new THREE.Color("#ffffff"),
   snowShade: new THREE.Color("#cfe4f6"),
@@ -29,6 +34,7 @@ const C = {
   moss: new THREE.Color("#4f6a32"),
 };
 const _g = new THREE.Color();
+const _bed = new THREE.Color();
 
 export type RegionPaint = { ash?: number };
 
@@ -39,8 +45,20 @@ export function regionGround(p: RegionPaint, x: number, z: number, y: number, sl
     const f = vnoise(x * 0.35, z * 0.35);
     _g.copy(C.ash).lerp(C.ashLight, Math.max(0, n - 0.45) * 1.4);
     _g.lerp(C.cinder, Math.max(0, vnoise(x * 0.018 - 5, z * 0.018 + 2) - 0.58) * 1.8);
-    if (slope > 0.3) _g.lerp(C.basalt, Math.min(1, (slope - 0.3) * 1.4) * 0.6);
-    _g.multiplyScalar(0.86 + f * 0.26 + Math.sin(y * 0.7 + n * 4) * 0.04);
+    if (slope > 0.3) _g.lerp(C.basalt, Math.min(1, (slope - 0.3) * 1.4) * 0.5);
+    // Run 334: steep risers show layered beds — warm brown and charcoal stripes that wander along the slope.
+    const steep = Math.min(1, Math.max(0, (slope - 0.55) * 1.6));
+    if (steep > 0) {
+      const warp = vnoise(x * 0.02 + 1.7, z * 0.02 - 4.4) * 5 + vnoise(x * 0.08, z * 0.08) * 1.4;
+      const bed = Math.sin(y * 0.85 + warp);
+      _bed.copy(C.bedDark).lerp(C.bedWarm, bed * 0.5 + 0.5);
+      _bed.lerp(C.bedRust, Math.max(0, Math.sin(y * 0.31 + warp * 0.6) - 0.6) * 2.2);
+      _g.lerp(_bed, steep * 0.85);
+    }
+    // Scorched red-brown rock right beside the lava.
+    const heat = lavaHeat(x, z);
+    if (heat > 0.01) _g.lerp(C.scorch, heat * 0.7);
+    _g.multiplyScalar(0.84 + f * 0.3 + Math.sin(y * 0.7 + n * 4) * 0.04);
     out.lerp(_g, ash);
   }
   const c = climateAt(x, z);
