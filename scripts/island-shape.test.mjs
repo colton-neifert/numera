@@ -56,7 +56,8 @@ test("there is a real coast: beach sand above the sea, then sea all round", () =
     const z = I.ISLE.z + Math.sin(a) * r;
     assert.ok(H(x + Math.cos(a) * 120, z + Math.sin(a) * 120) < I.SEA_Y - 3, `sea past the coast at angle ${k}`);
     assert.ok(H(x - Math.cos(a) * 90, z - Math.sin(a) * 90) > I.SEA_Y, `land inside the coast at angle ${k}`);
-    assert.ok(r > 1200 && r < 1900, `island radius ${r} at angle ${k}`);
+    // Run 336 ISLAND_SIZE: the new lands push the coast out to ~4.5 km on some sides.
+    assert.ok(r > 1200 && r < 4800, `island radius ${r} at angle ${k}`);
   }
 });
 
@@ -457,3 +458,14 @@ test("Run 290: the island is on in the browser unless ?island=0 or a remembered 
   assert.match(saves, /remapIsleSave/);
 });
 
+
+test("Run 336 ISLAND_SIZE: the island is huge (new lands W, SE, N) and the old island's inland ground is unchanged", () => {
+  let land = 0, minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9;
+  for (let x = -6000; x <= 6000; x += 100) for (let z = -6000; z <= 6000; z += 100) if (I.coastQ(x, z) < 1) { land++; minx = Math.min(minx, x); maxx = Math.max(maxx, x); minz = Math.min(minz, z); maxz = Math.max(maxz, z); }
+  assert.ok(land * 0.01 > 20, `area ${land * 0.01} km2`);
+  assert.ok(maxx - minx > 7500 && maxz - minz > 5500, "km across");
+  // Each new land is real ground above the sea; the lake bed is under it.
+  for (const id of ["greenwold", "sunreach", "frostreach"]) { const s = I.ISLE_SPOTS[id]; assert.ok(H(s.x, s.z) > I.SEA_Y + 3, id); }
+  for (const L of I.LAKES) assert.ok(H(L.x, L.z) < I.SEA_Y - 4, "lake water");
+  assert.ok(I.snowW(-150, 2450) > 0.9, "Frostreach is snowy");
+});

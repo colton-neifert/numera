@@ -167,13 +167,53 @@ function polyDist(x: number, z: number, pts: [number, number][]) {
   return { d: best, along };
 }
 
+/**
+ * Run 336 ISLAND_SIZE (Payton: a HUGE island, too big to cross on foot; waystones are the checkpoints). Three new
+ * lands joined onto the old island, which stays exactly where it was (every old place keeps its coordinates):
+ *   west     : the Greenwold — rolling green hills, oak and birch groves, a big lake (Mirrormere), pine on the north
+ *   sunreach : Sunreach — wide golden savanna to the south-east, lone trees, a few low mesas
+ *   north    : Frostreach — snowy tundra and white hills beyond the mountain spine
+ * The coast is a smooth union of the old island and the lobes; land now runs about 8.6 km east-west, 6.4 km north-south.
+ */
+export type IsleLobe = { id: string; x: number; z: number; rx: number; rz: number; ph: number };
+export const ISLE_LOBES: IsleLobe[] = [
+  { id: "west", x: -3000, z: -350, rx: 1550, rz: 1750, ph: 1.7 },
+  { id: "sunreach", x: 2700, z: -1500, rx: 1400, rz: 1300, ph: 4.1 },
+  { id: "north", x: -200, z: 2400, rx: 1550, rz: 1250, ph: 2.9 },
+  // Broad land necks so the new lands are one island with the old one (no sea or beach strip between).
+  // They only lower coastQ where the old island was already coast (q > 0.86), so old inland ground is unchanged.
+  { id: "neck-west", x: -1550, z: -250, rx: 700, rz: 1100, ph: 0.6 },
+  { id: "neck-north", x: -200, z: 1450, rx: 1350, rz: 560, ph: 5.2 },
+  { id: "neck-sun", x: 1650, z: -950, rx: 850, rz: 650, ph: 3.3 },
+];
+/** Run 336: the inland lake in the Greenwold (its bed dips under sea level, so the sea plane is the water). */
+export const LAKES: { id: string; x: number; z: number; r: number }[] = [{ id: "mirrormere", x: -3050, z: -250, r: 300 }];
+
+function ellQ(x: number, z: number, cx: number, cz: number, rx: number, rz: number, ph: number) {
+  const dx = (x - cx) / rx;
+  const dz = (z - cz) / rz;
+  const a = Math.atan2(dz, dx);
+  const wob = 1 + 0.07 * Math.sin(3 * a + 0.4 + ph) + 0.05 * Math.cos(5 * a + 1.3 + ph * 2) + 0.03 * Math.sin(9 * a + 2.1 + ph) + 0.016 * Math.sin(17 * a + 0.7);
+  return Math.hypot(dx, dz) / wob;
+}
+function smin(a: number, b: number, k: number) {
+  const h = Math.max(k - Math.abs(a - b), 0) / k;
+  return Math.min(a, b) - h * h * k * 0.25;
+}
 /** 0 at the island centre, 1 on the (wavy) coastline, > 1 out at sea. */
 export function coastQ(x: number, z: number) {
-  const dx = (x - ISLE.x) / ISLE.rx;
-  const dz = (z - ISLE.z) / ISLE.rz;
-  const a = Math.atan2(dz, dx);
-  const wob = 1 + 0.07 * Math.sin(3 * a + 0.4) + 0.05 * Math.cos(5 * a + 1.3) + 0.03 * Math.sin(9 * a + 2.1) + 0.016 * Math.sin(17 * a + 0.7);
-  return Math.hypot(dx, dz) / wob;
+  let q = ellQ(x, z, ISLE.x, ISLE.z, ISLE.rx, ISLE.rz, 0);
+  for (const L of ISLE_LOBES) {
+    // Cheap reject: far outside this lobe's box it cannot change the answer.
+    if (Math.abs(x - L.x) > L.rx * 1.6 || Math.abs(z - L.z) > L.rz * 1.6) continue;
+    q = smin(q, ellQ(x, z, L.x, L.z, L.rx, L.rz, L.ph), 0.14);
+  }
+  return q;
+}
+/** Run 336: 0..1 how much (x, z) is inside new lobe `id` (1 well inside, 0 on the old island or the sea). */
+export function lobeW(x: number, z: number, id: string) {
+  const L = ISLE_LOBES.find((l) => l.id === id)!;
+  return 1 - sstep(0.55, 0.85, ellQ(x, z, L.x, L.z, L.rx, L.rz, L.ph)) * 1;
 }
 
 /** 1 deep in the heartland (old ground kept), 0 out on the new island. */
@@ -198,9 +238,9 @@ export function duneSand(x: number, z: number) {
 export type IsleBiome = { pine: number; dry: number; tall: number; mount: number; mesa: number; spineD: number; canyon: { d: number; along: number } };
 export function islandBiome(x: number, z: number): IsleBiome {
   const w = (cx: number, cz: number, r: number) => 1 - sstep(r * 0.55, r, Math.hypot(x - cx, z - cz));
-  const pine = Math.max(w(-1060, -120, 620), w(-920, 460, 520), w(-560, 760, 360) * 0.85);
-  const dry = Math.max(w(1060, -480, 640), w(640, -980, 380) * 0.8);
-  const tall = Math.max(w(-880, -860, 560), w(-300, -1080, 380) * 0.9);
+  const pine = Math.max(w(-1060, -120, 620), w(-920, 460, 520), w(-560, 760, 360) * 0.85, w(-2500, 800, 620), w(-3700, -1200, 520) * 0.8, w(-800, 2350, 520) * 0.6, w(700, 2700, 480) * 0.55);
+  const dry = Math.max(w(1060, -480, 640), w(640, -980, 380) * 0.8, w(3400, -800, 480) * 0.75);
+  const tall = Math.max(w(-880, -860, 560), w(-300, -1080, 380) * 0.9, w(2500, -1600, 950), w(-2500, -1500, 520) * 0.8);
   const sp = polyDist(x, z, MOUNT_SPINE).d;
   const mount = 1 - sstep(220, 420, sp);
   const canyon = polyDist(x, z, CANYON_RUN);
@@ -312,6 +352,24 @@ function islandMacroRaw(x: number, z: number): number {
       y += (lookY[i]! - y) * t;
     }
   }
+  // Run 336 ISLAND_SIZE: the new lands' own relief (only well inside a lobe, so the old island is unchanged).
+  {
+    const wW = lobeW(x, z, "west");
+    if (wW > 0) y += wW * (fbm(x * 0.0035 + 3, z * 0.0035 - 7) * 46 - 10 + fbm(x * 0.012, z * 0.012) * 8);
+    const wN = lobeW(x, z, "north");
+    if (wN > 0) y += wN * (fbm(x * 0.003 - 11, z * 0.003 + 2) * 70 + 6 + (1 - Math.abs(fbm(x * 0.009, z * 0.009) * 2 - 1)) * 14);
+    const wS = lobeW(x, z, "sunreach");
+    if (wS > 0) y += wS * (Math.sin(x * 0.0021 + 0.7) * Math.cos(z * 0.0026) * 9 + fbm(x * 0.006, z * 0.006) * 8);
+    for (const L of LAKES) {
+      const d = Math.hypot(x - L.x, z - L.z) * (1 + 0.1 * Math.sin(Math.atan2(z - L.z, x - L.x) * 3 + 1.2));
+      if (d < L.r * 1.6) {
+        // A shelving shore into a bowl whose middle sits ~7 m under the sea plane (that is the lake water).
+        const bed = SEA_Y - 7 * (1 - sstep(0, L.r, d)) - 0.6;
+        const t = 1 - sstep(L.r * 0.85, L.r * 1.6, d);
+        y += (Math.min(y, bed + sstep(L.r * 0.7, L.r * 1.1, d) * 4) - y) * t;
+      }
+    }
+  }
   // Run 330: Ember Peak volcano (NW corner), before the coast so the beach still rings it.
   y = volcanoLift(x, z, y);
   // Coast: inland ground eases down to a wide gentle beach, then a shallow shelf into the sea.
@@ -367,6 +425,10 @@ export const ISLE_SPOTS: Record<string, { x: number; z: number; yaw: number }> =
   tallgrass: { x: -820, z: -820, yaw: 2.4 },
   rim: { x: 820, z: 640, yaw: -2.0 },
   volcano: { x: -640, z: 700, yaw: -0.9 },
+  // Run 336 new lands
+  greenwold: { x: -2600, z: -250, yaw: Math.PI / 2 },
+  sunreach: { x: 2400, z: -1250, yaw: 0 },
+  frostreach: { x: -150, z: 2450, yaw: Math.PI },
 };
 
 /**
@@ -394,8 +456,11 @@ export function islandStep(fx: number, fz: number, tx: number, tz: number, groun
 export function islandPines(ground: (x: number, z: number) => number, lite: boolean) {
   const out: { x: number; z: number; s: number; seed: number }[] = [];
   const step = lite ? 17 : 13;
-  for (let gz = -1400; gz <= 1300; gz += step) {
-    for (let gx = -1650; gx <= 1650; gx += step) {
+  // Run 336: the grid now spans the new lands too (coarser there so the tree count stays iPad-safe).
+  for (let gz = -2900; gz <= 3750; gz += step) {
+    for (let gx = -4650; gx <= 4200; gx += step) {
+      const oldIsle = gx >= -1650 && gx <= 1650 && gz >= -1400 && gz <= 1300;
+      if (!oldIsle && ((Math.round(gx / step) & 1) || (Math.round(gz / step) & 1))) continue;
       const ix = Math.round(gx / step);
       const iz = Math.round(gz / step);
       const x = gx + (hash2(ix, iz) - 0.5) * step * 0.9;
@@ -467,13 +532,21 @@ export const CLIMATE_SPOTS = {
   rain: { x: -860, z: -860, rIn: 230, rOut: 480 },
   desert: { x: 1080, z: -520, rIn: 260, rOut: 520 },
   forest: { x: -1080, z: -80, rIn: 200, rOut: 430 },
+  /** Run 336: Frostreach, the snowy north land beyond the spine. */
+  snow2: { x: -200, z: 2650, rIn: 650, rOut: 1050 },
 };
 const climDisc = (x: number, z: number, s: { x: number; z: number; rIn: number; rOut: number }) => 1 - sstep(s.rIn, s.rOut, Math.hypot(x - s.x, z - s.z));
+
+/** Run 336: snow weight from both snowy places (the north peaks and Frostreach). */
+export function snowW(x: number, z: number) {
+  const S = CLIMATE_SPOTS;
+  return Math.max(climDisc(x, z, S.snow), climDisc(x, z, S.snow2));
+}
 
 /** 0..1: snow, desert and the volcano stay bare of grass, pebbles and dirt scatter. */
 export function regionBare(x: number, z: number) {
   const S = CLIMATE_SPOTS;
-  return Math.min(1, volcanoW(x, z) + climDisc(x, z, S.snow) + climDisc(x, z, S.desert));
+  return Math.min(1, volcanoW(x, z) + snowW(x, z) + climDisc(x, z, S.desert));
 }
 
 /** How much grass grows here, 0..1 (the beach, rock, snow and dry land stay bare). */

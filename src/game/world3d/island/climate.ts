@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { CLIMATE_SPOTS, coreKeep, volcanoW } from "./islandShape";
+import { CLIMATE_SPOTS, coreKeep, snowW, volcanoW } from "./islandShape";
 
 /**
  * Run 330 CLIMATE: per-place weather on the island. Pure weights (`climateAt`) plus an eased copy that follows the
@@ -30,7 +30,7 @@ export function climateAt(x: number, z: number): Climate {
   const volcano = volcanoW(x, z);
   return {
     volcano,
-    snow: disc(x, z, S.snow.x, S.snow.z, S.snow.rIn, S.snow.rOut) * out * (1 - volcano),
+    snow: snowW(x, z) * out * (1 - volcano),
     rain: disc(x, z, S.rain.x, S.rain.z, S.rain.rIn, S.rain.rOut) * out,
     desert: disc(x, z, S.desert.x, S.desert.z, S.desert.rIn, S.desert.rOut) * out,
     forest: disc(x, z, S.forest.x, S.forest.z, S.forest.rIn, S.forest.rOut) * out * (1 - volcano),

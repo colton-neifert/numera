@@ -11,7 +11,7 @@ import { VolcanoArt } from "./volcanoArt";
 import { Waystones } from "./waystones";
 import { RegionFoes } from "./regionFoes";
 import { WeatherFx } from "./weatherFx";
-import { CORE, ISLE_SPOTS, SEA_Y, WIND_CLIFF, coastQ, coreKeep, islandMacro, islandPines, islandTallU, vnoise } from "./islandShape";
+import { CORE, ISLE_SPOTS, LAKES, SEA_Y, WIND_CLIFF, coastQ, coreKeep, islandMacro, islandPines, islandTallU, vnoise } from "./islandShape";
 
 /**
  * Island Plan Phase 1 (Run 275) art, drawn only when ISLAND_ON: the calm sea with small white waves rolling onto
@@ -22,9 +22,10 @@ import { CORE, ISLE_SPOTS, SEA_Y, WIND_CLIFF, coastQ, coreKeep, islandMacro, isl
  * 320 m buckets, culled past 480 m on the low tier), and the low tier plants about 60% as many.
  */
 
-const DEPTH_RECT = { x0: -1950, z0: -1800, size: 3900 };
+// Run 336 ISLAND_SIZE: the sea depth map now covers the grown island and its new lands (and the inland lake).
+const DEPTH_RECT = { x0: -4900, z0: -3150, size: 9400 };
 const DEPTH_MAX = 24;
-const DEPTH_PX = 512;
+const DEPTH_PX = 768;
 
 function bakeDepth() {
   const n = DEPTH_PX;
@@ -36,7 +37,9 @@ function bakeDepth() {
       const z = DEPTH_RECT.z0 + (j + 0.5) * step;
       const q = coastQ(x, z);
       let d: number;
-      if (q < 0.84 || coreKeep(x, z) > 0) d = 0; // inland: dry land
+      const lake = LAKES.some((l) => Math.hypot(x - l.x, z - l.z) < l.r * 1.3);
+      if ((q < 0.84 && !lake) || coreKeep(x, z) > 0) d = 0; // inland: dry land
+      else if (q > 1.4) d = DEPTH_MAX; // open sea: always past the deepest colour, skip the height
       else d = Math.max(0, Math.min(DEPTH_MAX, SEA_Y - islandMacro(x, z)));
       data[j * n + i] = Math.round((d / DEPTH_MAX) * 255);
     }

@@ -16,6 +16,14 @@ export const WAYSTONES: readonly Waystone[] = [
   { id: "marsh", name: "Rainy Marsh", x: -820, z: -820, yaw: 2.4 },
   { id: "dunes", name: "Sunny Dunes", x: 900, z: -420, yaw: -2.6 },
   { id: "beach", name: "South Beach", x: -40, z: -1335, yaw: Math.PI },
+  // Run 336 ISLAND_SIZE: checkpoints across the new lands (the island is now too big to cross on foot).
+  { id: "westgate", name: "Westgate Hills", x: -1900, z: -250, yaw: Math.PI / 2 },
+  { id: "mirrormere", name: "Mirrormere", x: -2700, z: -450, yaw: Math.PI / 2 },
+  { id: "farwest", name: "Far West Shore", x: -4000, z: -300, yaw: Math.PI / 2 },
+  { id: "sunreach", name: "Sunreach", x: 2400, z: -1250, yaw: -Math.PI / 2 },
+  { id: "savanna", name: "Far Savanna", x: 3400, z: -1900, yaw: -Math.PI / 2 },
+  { id: "frostreach", name: "Frostreach", x: -150, z: 2450, yaw: Math.PI },
+  { id: "whitehollow", name: "White Hollow", x: -700, z: 3100, yaw: Math.PI },
 ];
 
 export const WAY_TOUCH_R = 3.2;
