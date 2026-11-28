@@ -28,7 +28,8 @@
   - pinewood: needle litter with moss.
 - islandLush thins the grass by region (snow -0.7, desert -0.8, forest -0.35, marsh -0.15). CLIMATE_SPOTS moved into islandShape; climate.ts re-exports it.
 - Shots: screenshots/run330/regions/snow2.jpg, marsh.jpg, dunes.jpg, pinewood.jpg.
-- Known: the snow reads as grey frost more than bright snow, and short grass tufts still poke through. The marsh puddles are paint only, not real water.
+- Snow cover was made whiter and denser, with less grass (snow3.jpg); NUM-23's pebble scatter still dots it.
+- Known: the marsh The marsh puddles are paint only, not real water.
 
 ## WAYSTONES_330 (Run 330)
 - There are 9 waystones, all original: a carved standing stone with a floating gem and a rune ring. They sit at Oakstead Green, Ringhold Gate, Wind Cliff, Frost Lookout, Ember Peak (foothill), Pinewood, Rainy Marsh, Sunny Dunes and South Beach. Data is in island/waystoneRules.ts (pure; tests in scripts/waystones.test.mjs), art and touch logic in island/waystones.tsx (mounted in IslandArt), and the DOM Travel button in components/WaystoneTravel.tsx (mounted in OverworldScreen).

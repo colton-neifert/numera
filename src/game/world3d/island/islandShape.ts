@@ -490,7 +490,7 @@ export function islandLush(x: number, z: number, y: number) {
   // Run 330 (Payton: "don't make too much grass everywhere"): each place shows its own ground — snow, sand and
   // needle litter thin the lawn; the rainy marsh keeps its grass between the puddles.
   const S = CLIMATE_SPOTS;
-  m -= climDisc(x, z, S.snow) * 0.7 + climDisc(x, z, S.desert) * 0.8 + climDisc(x, z, S.forest) * 0.35 + climDisc(x, z, S.rain) * 0.15;
+  m -= climDisc(x, z, S.snow) * 0.85 + climDisc(x, z, S.desert) * 0.8 + climDisc(x, z, S.forest) * 0.35 + climDisc(x, z, S.rain) * 0.15;
   return keep + (1 - keep) * Math.max(0, m);
 }
 

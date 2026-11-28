@@ -45,9 +45,9 @@ export function regionGround(p: RegionPaint, x: number, z: number, y: number, sl
   const c = climateAt(x, z);
   const flat = 1 - Math.min(1, Math.max(0, (slope - 0.55) * 2.2));
   if (c.snow > 0.02) {
-    const patch = 0.5 + 0.5 * Math.min(1, Math.max(0, (vnoise(x * 0.03 + 7, z * 0.03 - 2) - 0.2) * 2.5));
+    const patch = 0.78 + 0.22 * Math.min(1, Math.max(0, (vnoise(x * 0.03 + 7, z * 0.03 - 2) - 0.2) * 2.5));
     _g.copy(C.snow).lerp(C.snowShade, Math.max(0, 0.6 - vnoise(x * 0.11, z * 0.11)) * 0.9);
-    out.lerp(_g, c.snow * patch * flat * 0.9);
+    out.lerp(_g, c.snow * patch * flat * 0.97);
   }
   if (c.rain > 0.02) {
     const n = vnoise(x * 0.06 - 4, z * 0.06 + 9);
