@@ -1,0 +1,56 @@
+/**
+ * Run 330 WAYSTONES (Payton: "teleportation places for each checkpoint"). Pure data + rules, no imports, so field.ts can
+ * keep the ground flat under each stone and the node tests can load it. Touch a stone to wake it (saved as
+ * quests["way:<id>"] = 1, additive, so old saves just have none woken); standing at any woken stone lets you travel
+ * to any other woken stone.
+ */
+export type Waystone = { id: string; name: string; x: number; z: number; yaw: number };
+
+export const WAYSTONES: readonly Waystone[] = [
+  { id: "oakstead", name: "Oakstead Green", x: 12, z: -96, yaw: -Math.PI / 2 },
+  { id: "ringhold", name: "Ringhold Gate", x: 500, z: -60, yaw: Math.PI },
+  { id: "windcliff", name: "Wind Cliff", x: 470, z: 520, yaw: Math.PI * 0.95 },
+  { id: "frost", name: "Frost Lookout", x: -164, z: 899, yaw: 0.2 },
+  { id: "ember", name: "Ember Peak", x: -580, z: 640, yaw: -0.9 },
+  { id: "pinewood", name: "Pinewood", x: -1000, z: -100, yaw: 0.6 },
+  { id: "marsh", name: "Rainy Marsh", x: -820, z: -820, yaw: 2.4 },
+  { id: "dunes", name: "Sunny Dunes", x: 900, z: -420, yaw: -2.6 },
+  { id: "beach", name: "South Beach", x: -40, z: -1335, yaw: Math.PI },
+];
+
+export const WAY_TOUCH_R = 3.2;
+export const WAY_NEAR_R = 6;
+/** The spot you arrive at: a few metres in front of the stone, so you do not land inside it. */
+export const WAY_ARRIVE = 4.5;
+
+export const wayKey = (id: string) => `way:${id}`;
+
+export function wokenIds(quests: Record<string, number> | undefined | null): string[] {
+  const q = quests ?? {};
+  return WAYSTONES.filter((w) => (q[wayKey(w.id)] ?? 0) > 0).map((w) => w.id);
+}
+
+/** The stone within r of (x, z), nearest first, or null. */
+export function stoneNear(x: number, z: number, r: number): Waystone | null {
+  let best: Waystone | null = null;
+  let bd = r;
+  for (const w of WAYSTONES) {
+    const d = Math.hypot(x - w.x, z - w.z);
+    if (d < bd) {
+      bd = d;
+      best = w;
+    }
+  }
+  return best;
+}
+
+export function arriveAt(w: Waystone): { x: number; z: number; yaw: number } {
+  return { x: w.x + Math.sin(w.yaw) * WAY_ARRIVE, z: w.z + Math.cos(w.yaw) * WAY_ARRIVE, yaw: w.yaw };
+}
+
+/** Places you can travel to from `fromId`: every other woken stone. Travel only works from a woken stone. */
+export function destinations(fromId: string | null, quests: Record<string, number> | undefined | null): Waystone[] {
+  const woke = wokenIds(quests);
+  if (!fromId || !woke.includes(fromId)) return [];
+  return WAYSTONES.filter((w) => w.id !== fromId && woke.includes(w.id));
+}

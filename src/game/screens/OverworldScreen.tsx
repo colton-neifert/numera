@@ -55,6 +55,7 @@ import { WorldCanvas, type WorldHooks } from "../world3d/WorldCanvas";
 import { FightOverlay } from "./FightOverlay";
 import { StoryShot, shotFromVid } from "../intro/StoryShot";
 import { Backpack } from "../components/Backpack";
+import { WaystoneTravel } from "../components/WaystoneTravel";
 import { Minimap } from "../components/Minimap";
 import { CookPanel } from "../components/CookPanel";
 import { companion, companionLine, listenLine, HELP_GAP_MS, HELP_REPEAT_MS } from "../companion";
@@ -1765,6 +1766,7 @@ export function OverworldScreen() {
           ) : null}
         </div>
       ) : null}
+      {!pack ? <WaystoneTravel /> : null}
       {pack ? (
         <Backpack
           onClose={() => {

@@ -1,4 +1,5 @@
 import { ISLE_SLED_PATH, ISLE_SLED_PATH_HALF, inSledZone, sledHeight } from "./sledShape";
+import { WAYSTONES } from "./island/waystoneRules";
 import { ISLAND_ON, islandHeight, vnoise, coastQ, coreKeep, islandBiome, LOOKOUTS, WIND_CLIFF, VOLCANO } from "./island/islandShape";
 import { inJailZone, JAIL_FLOOR } from "./jailShape";
 import { DEEP_FLOOR, ISLE_DEEP_PATH, ISLE_DEEP_PATH_HALF, inDeepZone } from "./deepShape";
@@ -318,6 +319,7 @@ const EXTRA_FLAT: { x: number; z: number }[] = [
   { x: CAVE_AT.x, z: CAVE_AT.z },
   { x: ISLE_MOUTH.x, z: ISLE_MOUTH.z },
   { x: WAY.x, z: WAY.z },
+  ...WAYSTONES.map((w) => ({ x: w.x, z: w.z })),
 ];
 function nearPoi(x: number, z: number, reach: number) {
   const B = poiBuckets();
