@@ -15,6 +15,7 @@ export function applyVol(v?: { music: number; sfx: number; talk: number; amb: nu
 }
 import { DEFAULT_LOOK, lookForGender, type HeroLookPick } from "./looks";
 import { COOKS, PANTRY, normPantry, type PantryId, type RawFood } from "./pantry";
+import { LOOT_MAX, normParts, type PartId } from "./loot";
 import { planMix } from "./mixes";
 import { normalizeLook } from "./saveRules";
 import { create } from "zustand";
@@ -149,6 +150,8 @@ type GameStore = {
   cooked: number;
   /** Run 157 PANTRY: bananas, flowers and the cooked foods (see pantry.ts). */
   pantry: Partial<Record<PantryId, number>>;
+  /** Run 337: creature parts from gross critters (sellable later; never eaten). */
+  parts: Partial<Record<PartId, number>>;
   innRoom: number;
   innBed: "" | "hard" | "comfy" | "plush";
   songs: string[];
@@ -192,6 +195,7 @@ type GameStore = {
   eatCooked: () => void;
   addPantry: (id: PantryId, n?: number) => void;
   eatPantry: (id: PantryId) => boolean;
+  addPart: (id: PartId, n?: number) => void;
   /** Run 157 MIXES: use one of each picked food to make a mixed dish (cooked on a fire or not). Returns its name. */
   mixFoods: (ings: RawFood[], cooked: boolean) => string;
   /** Cook one raw food on a fire; returns the cooked name or "" if you had none. */
@@ -431,6 +435,7 @@ export const useGame = create<GameStore>()(
       fish: 0,
       cooked: 0,
       pantry: {},
+      parts: {},
       innRoom: 0,
       innBed: "",
       songs: [],
@@ -576,6 +581,11 @@ export const useGame = create<GameStore>()(
         const p = { ...(get().pantry ?? {}) };
         p[id] = Math.min(99, (p[id] ?? 0) + n);
         set({ pantry: p });
+      },
+      addPart: (id, n = 1) => {
+        const p = { ...(get().parts ?? {}) };
+        p[id] = Math.min(LOOT_MAX, (p[id] ?? 0) + n);
+        set({ parts: p });
       },
       eatPantry: (id) => {
         const p = { ...(get().pantry ?? {}) };
@@ -1701,6 +1711,7 @@ export const useGame = create<GameStore>()(
         fish: s.fish,
         cooked: s.cooked,
         pantry: s.pantry,
+        parts: s.parts,
         songs: s.songs,
         seenItems: s.seenItems,
         gems: s.gems,
@@ -1735,6 +1746,7 @@ export const useGame = create<GameStore>()(
           heroOutfit: normHeroOutfit((p as unknown as Record<string, unknown>).heroOutfit),
           mathSpots: normMathSpots(p.mathSpots),
           pantry: normPantry(p.pantry),
+          parts: normParts(p.parts),
           // Run 234: 8-temple plan save migration (adds quest keys once; never removes progress).
           quests: migrateTemplePlan8(p.worldsCleared, p.quests ?? {}, p.gems ?? current.gems),
         };

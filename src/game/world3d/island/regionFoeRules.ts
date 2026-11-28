@@ -7,7 +7,8 @@
  *   marsh  : Bog Hopper (rainy marsh) — mossy green, a leaf hat
  *   dunes  : Dune Hopper (sunny dunes) — sandy tan, a frilled collar
  *   pine   : Bark Hopper (pinewood) — bark brown, a pinecone-scale back
- * Bloodless: a defeated hopper bursts into a puff of smoke and drops a coin or two. They respawn once you are far away.
+ * Bloodless: a defeated hopper pops in a purple burst of dark smoke and drops meat (animals) or a creature part
+ * (gross / bog critters). They respawn once you are far away. They flick a long tongue as their attack.
  * Their own switch (REGION_FOES_ON), separate from the old monsters' enemiesOn(); ?enemies=0 still turns them off.
  */
 export type FoeKind = "ember" | "frost" | "marsh" | "dunes" | "pine";
@@ -39,10 +40,10 @@ export const FOE_RESPAWN_FAR = 140;
 export const FOE_SPEED = 3.2;
 export const FOE_COINS = 2;
 
-export type FoeState = { x: number; z: number; yaw: number; alive: boolean; hop: number; tx: number; tz: number; wait: number };
+export type FoeState = { x: number; z: number; yaw: number; alive: boolean; hop: number; tx: number; tz: number; wait: number; tongue: number; tongueCool: number };
 
 export function foeStart(s: FoeSpot): FoeState {
-  return { x: s.x, z: s.z, yaw: 0, alive: true, hop: 0, tx: s.x, tz: s.z, wait: 0 };
+  return { x: s.x, z: s.z, yaw: 0, alive: true, hop: 0, tx: s.x, tz: s.z, wait: 0, tongue: 0, tongueCool: 0 };
 }
 
 /**
@@ -87,4 +88,14 @@ export function foeStep(f: FoeState, home: FoeSpot, hx: number, hz: number, dt: 
 export function hopY(hop: number) {
   const u = hop % Math.PI;
   return u < Math.PI * 0.8 ? Math.sin(u / 0.8) * 0.45 : 0;
+}
+
+/** How far the tongue sticks out (m) during a flick lasting TONGUE_FLICK seconds. 0 at start and end. */
+export const TONGUE_MAX = 1.35;
+export const TONGUE_FLICK = 0.48;
+export const TONGUE_COOL = 1.35;
+export function tongueReach(t: number) {
+  const u = t / TONGUE_FLICK;
+  if (u <= 0 || u >= 1) return 0;
+  return (u < 0.4 ? u / 0.4 : 1 - (u - 0.4) / 0.6) * TONGUE_MAX;
 }

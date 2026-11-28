@@ -1,6 +1,7 @@
 import { HERO_OUTFITS, type HeroOutfitId } from "../heroOutfits";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PANTRY, PANTRY_IDS, heartsLabel, type PantryId } from "../pantry";
+import { PART_IDS, PARTS, type PartId } from "../loot";
 import { sfx, setMusicMix, setSfxMix, getMusicMix, getSfxMix, setTalkMix, getTalkMix, setAmbMix, getAmbMix, setMuted } from "../audio";
 import { useGame } from "../store";
 import { live } from "../world3d/live";
@@ -83,7 +84,8 @@ export type PackId =
   | "bottle"
   | "tunic"
   | `outfit-${HeroOutfitId}`
-  | PantryId;
+  | PantryId
+  | PartId;
 
 type PackEntry = {
   id: PackId;
@@ -410,6 +412,10 @@ function useOwned(): PackEntry[] {
   for (const id of PANTRY_IDS) {
     const c = g.pantry?.[id] ?? 0;
     if (c > 0) list.push({ id, name: PANTRY[id].name, blurb: PANTRY[id].blurb, action: "use", count: c, max: PANTRY_MAX });
+  }
+  for (const id of PART_IDS) {
+    const c = g.parts?.[id] ?? 0;
+    if (c > 0) list.push({ id, name: PARTS[id].name, blurb: PARTS[id].blurb, action: "info", count: c });
   }
   if ((g.wood ?? 0) > 0)
     list.push({

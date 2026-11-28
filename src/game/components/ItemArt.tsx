@@ -263,7 +263,61 @@ const ITEMS: Record<string, { bg: string; draw: string }> = {
       <polygon points="62,24 70,18 78,24 74,28 66,28" fill="#d8a080"/>
     `,
   },
-  heartfruit: {
+  meat: {
+    bg: "#2a2218",
+    draw: `
+      <polygon points="22,58 34,36 58,28 78,40 82,58 70,78 40,82 22,70" fill="#8a3020"/>
+      <polygon points="30,58 40,42 58,36 74,46 76,58 66,74 42,76 30,66" fill="#c45038"/>
+      <polygon points="44,44 60,40 68,50 58,58 46,54" fill="#e07850"/>
+      <polygon points="18,50 26,46 22,62 14,64" fill="#efe6d4"/>
+      <polygon points="14,46 20,44 18,54 12,54" fill="#d8ccb0"/>
+    `,
+  },
+  roastMeat: {
+    bg: "#2a2218",
+    draw: `
+      <polygon points="22,58 34,36 58,28 78,40 82,58 70,78 40,82 22,70" fill="#5a2414"/>
+      <polygon points="30,58 40,42 58,36 74,46 76,58 66,74 42,76 30,66" fill="#a44828"/>
+      <polygon points="40,50 68,46 64,54 38,56" fill="#3a1c10"/>
+      <polygon points="38,60 70,56 66,64 36,66" fill="#3a1c10"/>
+      <polygon points="18,50 26,46 22,62 14,64" fill="#efe6d4"/>
+    `,
+  },
+  bone: {
+    bg: "#2a2218",
+    draw: `
+      <polygon points="16,40 28,28 40,36 70,58 82,70 78,80 66,72 36,50 24,52" fill="#e8dcc0"/>
+      <polygon points="14,32 24,22 32,28 22,42" fill="#efe6d4"/>
+      <polygon points="22,48 32,44 28,56 16,54" fill="#efe6d4"/>
+      <polygon points="70,64 82,62 88,74 76,80" fill="#efe6d4"/>
+      <polygon points="64,74 76,70 80,84 68,84" fill="#d8ccb0"/>
+    `,
+  },
+  horn: {
+    bg: "#2a2218",
+    draw: `
+      <polygon points="22,78 30,70 48,40 62,20 78,12 80,22 68,32 52,54 36,78" fill="#c4a06a"/>
+      <polygon points="30,70 48,42 58,28 70,22 62,32 50,52 38,72" fill="#e8c48a"/>
+      <polygon points="22,78 36,78 32,88 18,86" fill="#8a6238"/>
+    `,
+  },
+  tooth: {
+    bg: "#2a2218",
+    draw: `
+      <polygon points="30,78 36,28 48,14 60,28 66,78 56,86 40,86" fill="#f2ead4"/>
+      <polygon points="38,70 48,24 58,70 52,80 44,80" fill="#fff8e8"/>
+      <polygon points="36,28 48,18 48,30" fill="#e8dcc0"/>
+    `,
+  },
+  scale: {
+    bg: "#2a2218",
+    draw: `
+      <polygon points="48,16 72,30 80,54 68,78 48,86 28,78 16,54 24,30" fill="#3a6a30"/>
+      <polygon points="48,24 66,34 72,52 62,72 48,78 34,72 24,52 30,34" fill="#5a9a48"/>
+      <polygon points="48,30 60,40 58,56 48,66 38,56 36,40" fill="#8aba60"/>
+    `,
+  },
+    heartfruit: {
     bg: "#2a1a22",
     draw: `
       <circle cx="50" cy="50" r="40" fill="#ff6a8a" opacity="0.18"/>

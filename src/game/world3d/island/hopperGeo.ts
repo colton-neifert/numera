@@ -229,3 +229,13 @@ export function frill() {
   g.computeVertexNormals();
   return g;
 }
+
+/** A long flicking tongue (unit length ~1.15 m along +z). Attack-only; the face itself is unchanged. */
+export function tongueGeo() {
+  return taperTube(
+    [V(0, 0, 0), V(0, -0.02, 0.28), V(0.01, -0.05, 0.62), V(0, -0.04, 0.9), V(0, -0.02, 1.15)],
+    [0.032, 0.028, 0.024, 0.02, 0.014],
+    8,
+    5,
+  );
+}

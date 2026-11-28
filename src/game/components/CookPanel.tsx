@@ -9,7 +9,7 @@ import { COOKS, RAW_ORDER, heartsLabel, PANTRY, type RawFood } from "../pantry";
 import { ItemArt } from "./ItemArt";
 import { MixBox } from "./MixBox";
 
-const RAW_NAME: Record<RawFood, string> = { fish: "Fish", apple: "Apple", mushroom: "Heart Mushroom", banana: "Banana", flower: "Sweet Flower" };
+const RAW_NAME: Record<RawFood, string> = { fish: "Fish", apple: "Apple", mushroom: "Heart Mushroom", banana: "Banana", flower: "Sweet Flower", meat: "Raw Meat" };
 
 export function CookPanel({ onClose }: { onClose: () => void }) {
   const g = useGame();
@@ -19,6 +19,7 @@ export function CookPanel({ onClose }: { onClose: () => void }) {
     mushroom: g.mushrooms ?? 0,
     banana: g.pantry?.banana ?? 0,
     flower: g.pantry?.flower ?? 0,
+    meat: g.pantry?.meat ?? 0,
   };
   const rows = RAW_ORDER.filter((r) => have[r] > 0);
   const cook = (r: RawFood) => {
@@ -37,7 +38,7 @@ export function CookPanel({ onClose }: { onClose: () => void }) {
             ✕
           </button>
         </div>
-        <p className="mt-1 text-sm text-muted">{rows.length ? "Cooked food fills more hearts." : "Nothing to cook. Find fish, apples, bananas, flowers or heart mushrooms."}</p>
+        <p className="mt-1 text-sm text-muted">{rows.length ? "Cooked food fills more hearts." : "Nothing to cook. Find fish, apples, bananas, flowers, heart mushrooms or meat."}</p>
         <div className="mt-3 flex flex-col gap-2">
           {rows.map((r) => {
             const c = COOKS[r];

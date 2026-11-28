@@ -4,8 +4,8 @@
 
 import { MIX_DEFS, mixHp, type MixId } from "./mixes";
 
-export type PantryId = MixId | "banana" | "flower" | "heartfruit" | "bakedApple" | "roastBanana" | "skewer" | "flowerTea";
-export type RawFood = "fish" | "apple" | "mushroom" | "banana" | "flower";
+export type PantryId = MixId | "banana" | "flower" | "heartfruit" | "bakedApple" | "roastBanana" | "skewer" | "flowerTea" | "meat" | "roastMeat";
+export type RawFood = "fish" | "apple" | "mushroom" | "banana" | "flower" | "meat";
 
 export const PANTRY: Record<PantryId, { name: string; hp: number; blurb: string }> = {
   banana: { name: "Banana", hp: 4, blurb: "Peel it and eat it for one heart. Cook it for more." },
@@ -15,6 +15,8 @@ export const PANTRY: Record<PantryId, { name: string; hp: number; blurb: string 
   roastBanana: { name: "Roast Banana", hp: 8, blurb: "Gooey and sweet. Two hearts." },
   skewer: { name: "Mushroom Skewer", hp: 12, blurb: "Heart mushrooms on a stick. Three hearts." },
   flowerTea: { name: "Flower Tea", hp: 6, blurb: "Hot sweet tea. One and a half hearts." },
+  meat: { name: "Raw Meat", hp: 4, blurb: "A little raw meat. Eat it for one heart, or cook it at a fire for more." },
+  roastMeat: { name: "Roast Meat", hp: 8, blurb: "Cooked at a fire. Two hearts." },
   ...(Object.fromEntries(
     MIX_DEFS.map((d) => [d.id, { name: d.name, hp: mixHp(d.id), blurb: d.cooked ? "A cooked mix. Fills extra hearts." : "A mix of foods. Fills a bit more than each on its own." }]),
   ) as Record<MixId, { name: string; hp: number; blurb: string }>),
@@ -28,8 +30,9 @@ export const COOKS: Record<RawFood, { to: PantryId | "cooked"; name: string; hp:
   mushroom: { to: "skewer", name: "Mushroom Skewer", hp: 12 },
   banana: { to: "roastBanana", name: "Roast Banana", hp: 8 },
   flower: { to: "flowerTea", name: "Flower Tea", hp: 6 },
+  meat: { to: "roastMeat", name: "Roast Meat", hp: 8 },
 };
-export const RAW_ORDER: RawFood[] = ["fish", "apple", "mushroom", "banana", "flower"];
+export const RAW_ORDER: RawFood[] = ["fish", "apple", "mushroom", "banana", "flower", "meat"];
 
 /** "+½", "+1", "+1½", "+2" … from hp (4 per heart). */
 export function heartsLabel(hp: number) {

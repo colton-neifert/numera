@@ -45,3 +45,13 @@ test("Run 330: hop arc stays low and lands", () => {
   assert.ok(max > 0.3 && max <= 0.46);
   assert.equal(R.hopY(Math.PI * 0.9), 0);
 });
+
+test("Run 337: a tongue flick extends then retracts, and is long enough to reach past a touch", () => {
+  assert.equal(R.tongueReach(0), 0);
+  assert.equal(R.tongueReach(R.TONGUE_FLICK), 0);
+  const mid = R.tongueReach(R.TONGUE_FLICK * 0.4);
+  assert.ok(mid >= R.TONGUE_MAX - 1e-6, `peak ${mid}`);
+  assert.ok(mid > R.FOE_TOUCH_R, "tongue reaches farther than a body bump");
+  assert.ok(R.tongueReach(R.TONGUE_FLICK * 0.2) > 0.4);
+  assert.ok(R.tongueReach(R.TONGUE_FLICK * 0.8) > 0.2);
+});

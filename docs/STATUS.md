@@ -1,3 +1,19 @@
+## Run 337 (day block, Sat Nov 28 ~11:30 AM CT) — VOLCANO_DRIP + HOPPER_LOOT
+
+### VOLCANO_DRIP: lava drips off ledges; pools and flows bubble
+- Payton asked for lava that drips and bubbles. `lavaDripLips()` finds real banded-ledge lips (and the crater overflow at the head of every flow). `volcanoArt` adds a merged pour-apron + hanging strands mesh (same lava shader, aFlow=2, tip stretch) and vertex-animated falling teardrops. Pools were retessellated so the surface can bulge; the lava shader grows and pops bubbles on pools and sends rolling lumps down the flows.
+- Tests: `scripts/volcano.test.mjs` (+1: >=12 lips, crater overflows + mid-slope ledges, on-flow, height bounds).
+- Shots (SwiftShader, HUD hidden, inspected): `screenshots/run337/volcano/drip-ledge.jpg` (lava pouring off a shelf), `bubble-pool.jpg`, `bubble-lake.jpg`, `day-wide.jpg`.
+- Honest gaps: hanging strands and falling drops are hard to read at distance (the pour-over-the-ledge in drip-ledge is the clear read); heat columns still look a bit like pale flame plumes; the crater lake can show a faint radial fan in a straight-down view; far cone rock is still a smooth dark silhouette.
+
+### HOPPER_LOOT: one-cut purple poof, meat or parts, cook-at-fire, long tongue, pickup sparkles
+- Hopper look is unchanged from 335. One sword cut or arrow still beats a hopper. On defeat the body vanishes into a purple pop + purple wisps + dark smoke that drifts away on the wind (`hopperPoof` in fx.tsx). After a short beat it drops loot from a per-type table (`src/game/loot.ts`): Ember/Frost/Dune/Bark hoppers drop raw meat; the Bog Hopper (gross/bog) drops a Bog Scale. Part ids bone/horn/tooth/scale are in the save bag (`parts` / `addPart`) and shown on the backpack gear page, ready to sell later — no wandering traders and no guts in this slice.
+- Raw meat is pantry food (1 heart). Cooking it at a campfire makes Roast Meat (2 hearts) via the existing CookPanel. Parts are not eaten.
+- Attack: a long tongue flicks out (`tongueGeo`, `tongueReach`), can sting and knock the hero back; hiss SFX. Pickup sparkles: a shared instanced 4-point twinkle (1–2, now and then) on every `live.drops` item (rupees, hearts, meat, parts, etc.).
+- Tests: `scripts/loot.test.mjs` (table, no guts, meat 4 hp / roast 8 hp, parts clamp); `scripts/region-foes.test.mjs` (+1 tongue extend/retract). npm 800/800. tsc clean.
+- Shots (inspected): `screenshots/run337/loot/tongue.jpg` (Cinder Hopper face + long pink tongue), `meat-sparkle.jpg` (raw meat + bog scale with a sparkle). No clean still of the purple poof yet (the burst is short and the shot tool kept missing the frame; it is implemented and should be obvious in play).
+- Honest gaps: meat mesh is a simple red haunch (reads, a bit blobby); the scale is a flat notched disc; poof still needs a good photograph in real play; sparkles only cover `live.drops` so far (ground swords / field fruit need the same `userData.pickup` tag if they are not already drops).
+
 ## Run 335 (day block, Sat Nov 28 ~10:30 AM CT) — HOPPER_LOOK: the hoppers are real little creatures
 - Payton: the hoppers still read as lumpy blobs. They are now squat horned-toad / frog creatures (`island/hopperGeo.ts`): one smooth lofted body + head (flat belly, rounded back, tapered rump, snout), a clear face (two bulging eyes in lids with dark pupils and a white highlight, a smile, two nostrils), folded frog back legs and thin front legs, each with three toes (smooth tapered tubes). Belly is lighter than the back, with camouflage spots per place.
 - Per place (habitat look): Cinder Hopper charcoal with glowing ember cracks, glowing amber eyes and two swept horns; Frost Hopper pale ice-blue with a crest of faceted ice shards; Bog Hopper mossy green with a cream belly and a lily-leaf cap; Dune Hopper sandy with an orange frill; Bark Hopper bark-brown with a row of back spines.

@@ -348,7 +348,7 @@ export const live = {
   bombs: [] as { x: number; y: number; z: number; vx: number; vy: number; vz: number; fuse: number; boom: boolean; spin: number; bounce: number }[],
   drops: [] as {
     id: string;
-    kind: "heart" | "coin" | "arrow" | "bomb" | "seed" | "crystal" | "sword" | "axe" | "ocarina" | "bow" | "sling" | "boom" | "bombs" | "compass";
+    kind: "heart" | "coin" | "arrow" | "bomb" | "seed" | "crystal" | "sword" | "axe" | "ocarina" | "bow" | "sling" | "boom" | "bombs" | "compass" | "meat" | "bone" | "horn" | "tooth" | "scale";
     x: number;
     y: number;
     z: number;

@@ -10,6 +10,7 @@ import { RockFootClock } from "./lush/rockFoot";
 import { atmo } from "./lush/atmo";
 import { WaterFxPools, HeroWaterFx } from "./waterFx";
 import { AmbientLife } from "./ambientLife";
+import { useDisposable } from "./useDisposable";
 
 export function WorldPolish({ worldId: _worldId }: { worldId: string }) {
   const hi = live.quality === "high";
@@ -24,6 +25,8 @@ export function WorldPolish({ worldId: _worldId }: { worldId: string }) {
       <HeroWaterFx />
       <AmbientLife />
       <HitSparks />
+      <HopperPoof />
+      <PickupSparkles />
     </group>
   );
 }
@@ -532,4 +535,194 @@ export function sparkAt(x: number, y: number, z: number, n = 7) {
 
 export function crackAt(x: number, z: number) {
   live.cracks.push({ x, z, t: 0, spin: Math.random() * Math.PI });
+}
+
+
+/** Run 337: purple pop + purple wisps + dark smoke that drifts away on the wind (bloodless hopper defeat). */
+type Wisp = { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; life: number; s: number; kind: "pop" | "wisp" | "smoke" };
+const wisps: Wisp[] = [];
+let flushPoof: (() => void) | null = null;
+const WIND_X = 1.7;
+const WIND_Z = 0.55;
+
+export function hopperPoof(x: number, z: number, y?: number) {
+  const yy = y ?? heightAt(x, z) + 0.45;
+  wisps.push({ x, y: yy, z, vx: 0, vy: 1.1, vz: 0, t: 0, life: 0.32, s: 1.45, kind: "pop" });
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + Math.random() * 0.4;
+    wisps.push({
+      x, y: yy + 0.08, z,
+      vx: Math.cos(a) * 1.15, vy: 0.7 + Math.random() * 0.7, vz: Math.sin(a) * 1.15,
+      t: 0, life: 0.65 + Math.random() * 0.2, s: 0.22 + Math.random() * 0.1, kind: "wisp",
+    });
+  }
+  for (let i = 0; i < 8; i++) {
+    wisps.push({
+      x: x + (Math.random() - 0.5) * 0.28,
+      y: yy,
+      z: z + (Math.random() - 0.5) * 0.28,
+      vx: WIND_X * (0.65 + Math.random() * 0.5) + (Math.random() - 0.5) * 0.45,
+      vy: 0.32 + Math.random() * 0.45,
+      vz: WIND_Z * (0.65 + Math.random() * 0.5) + (Math.random() - 0.5) * 0.45,
+      t: 0, life: 1.05 + Math.random() * 0.4, s: 0.32 + Math.random() * 0.18, kind: "smoke",
+    });
+  }
+  flushPoof?.();
+}
+if (typeof window !== "undefined") (window as unknown as { __hopperPoof?: typeof hopperPoof }).__hopperPoof = hopperPoof;
+
+function puffCloud() {
+  // Flattened cloudlet, not a sphere.
+  return new THREE.LatheGeometry(
+    [new THREE.Vector2(0.0, 0.0), new THREE.Vector2(0.14, 0.03), new THREE.Vector2(0.18, 0.09), new THREE.Vector2(0.1, 0.15), new THREE.Vector2(0.0, 0.17)],
+    8,
+  );
+}
+function popBurst() {
+  // A 4-point star flash (two thin diamonds).
+  const pos: number[] = [];
+  const push = (pts: number[]) => { for (const n of pts) pos.push(n); };
+  // diamond in XY
+  push([0, 0.32, 0, 0.1, 0, 0, 0, -0.32, 0, -0.1, 0, 0, 0, 0.32, 0, 0, 0, 0.1, 0, -0.32, 0, 0, 0, -0.1]);
+  // diamond in XZ
+  push([0, 0, 0.32, 0.1, 0, 0, 0, 0, -0.32, -0.1, 0, 0, 0, 0, 0.32, 0, 0, 0.1, 0, 0, -0.32, 0, 0, -0.1]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+function HopperPoof() {
+  const cloudMesh = useRef<THREE.InstancedMesh>(null);
+  const starMesh = useRef<THREE.InstancedMesh>(null);
+  const smokeMesh = useRef<THREE.InstancedMesh>(null);
+  const cloud = useDisposable(() => puffCloud(), []);
+  const star = useDisposable(() => popBurst(), []);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+  const mats = useMemo(
+    () => ({
+      wisp: new THREE.MeshBasicMaterial({ color: "#c070ff", transparent: true, opacity: 0.85, depthWrite: false, toneMapped: false }),
+      smoke: new THREE.MeshBasicMaterial({ color: "#1a1614", transparent: true, opacity: 0.7, depthWrite: false, toneMapped: false }),
+      pop: new THREE.MeshBasicMaterial({ color: "#e0a0ff", transparent: true, opacity: 0.95, depthWrite: false, toneMapped: false }),
+    }),
+    [],
+  );
+  const flush = () => {
+    const place = (mesh: THREE.InstancedMesh | null, kind: Wisp["kind"], mat: THREE.MeshBasicMaterial) => {
+      if (!mesh) return;
+      let n = 0;
+      let opacity = 0;
+      for (const w of wisps) {
+        if (w.kind !== kind) continue;
+        const a = Math.max(0, 1 - w.t / w.life);
+        opacity = Math.max(opacity, kind === "pop" ? 0.95 * a : kind === "wisp" ? 0.8 * a : 0.72 * a);
+        dummy.position.set(w.x, w.y, w.z);
+        dummy.scale.setScalar(w.s);
+        dummy.rotation.set(kind === "smoke" ? 0.3 : 0, w.x + w.z, 0);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(n++, dummy.matrix);
+      }
+      mat.opacity = n ? opacity : 0;
+      mesh.count = n;
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.visible = n > 0;
+    };
+    place(starMesh.current, "pop", mats.pop);
+    place(cloudMesh.current, "wisp", mats.wisp);
+    place(smokeMesh.current, "smoke", mats.smoke);
+  };
+  flushPoof = flush;
+  useFrame((_, dt) => {
+    for (const w of wisps) {
+      w.t += dt;
+      w.x += w.vx * dt;
+      w.y += w.vy * dt;
+      w.z += w.vz * dt;
+      if (w.kind === "smoke") {
+        w.vx += 0.4 * dt;
+        w.s += dt * 0.55;
+        w.vy *= 1 - dt * 0.15;
+      } else if (w.kind === "wisp") {
+        w.s += dt * 0.2;
+      } else {
+        w.s += dt * 2.4;
+      }
+    }
+    if (wisps.some((w) => w.t > w.life)) {
+      for (let i = wisps.length - 1; i >= 0; i--) if (wisps[i]!.t > wisps[i]!.life) wisps.splice(i, 1);
+    }
+    flush();
+  });
+  const MAX = 16;
+  return (
+    <group userData={{ noCull: true }}>
+      <instancedMesh ref={starMesh} args={[star, mats.pop, MAX]} frustumCulled={false} userData={{ noCull: true }} renderOrder={5} />
+      <instancedMesh ref={cloudMesh} args={[cloud, mats.wisp, MAX]} frustumCulled={false} userData={{ noCull: true }} renderOrder={5} />
+      <instancedMesh ref={smokeMesh} args={[cloud, mats.smoke, MAX]} frustumCulled={false} userData={{ noCull: true }} renderOrder={5} />
+    </group>
+  );
+}
+
+/** A 4-point sparkle (thin diamonds on two axes), not a box or a ball. */
+function sparkleGeo() {
+  const pos: number[] = [];
+  const spike = (ax: number, ay: number, az: number, bx: number, by: number, bz: number) => {
+    pos.push(ax, ay, az, bx * 0.12, by * 0.12, bz * 0.12, -ax, -ay, -az, ax, ay, az, -bx * 0.12, -by * 0.12, -bz * 0.12, -ax, -ay, -az);
+  };
+  spike(0.11, 0, 0, 0, 0.11, 0);
+  spike(0, 0.11, 0, 0, 0, 0.11);
+  spike(0, 0, 0.11, 0.11, 0, 0);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  return g;
+}
+
+const SPARK_MAX = 24;
+
+/** Run 337: every ground pickup gets an occasional twinkle or two so it's easy to spot. Shared instanced mesh. */
+function PickupSparkles() {
+  const mesh = useRef<THREE.InstancedMesh>(null);
+  const geo = useDisposable(() => sparkleGeo(), []);
+  const mat = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        color: "#fff6c8",
+        transparent: true,
+        opacity: 0.9,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    [],
+  );
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+  useFrame(({ clock }) => {
+    const m = mesh.current;
+    if (!m) return;
+    const t = clock.elapsedTime;
+    let n = 0;
+    for (const d of live.drops) {
+      if (n >= SPARK_MAX) break;
+      if (Math.hypot(live.x - d.x, live.z - d.z) > 48) continue;
+      const phase = d.x * 12.9898 + d.z * 78.233;
+      const y0 = (d.y || heightAt(d.x, d.z)) + 0.52;
+      for (let k = 0; k < 2 && n < SPARK_MAX; k++) {
+        const u = Math.sin(t * 1.35 + phase + k * 1.7);
+        if (u < 0.48) continue; // only now and then
+        const tw = (u - 0.48) / 0.52;
+        const ang = phase + k * 2.1 + t * 0.4;
+        dummy.position.set(d.x + Math.cos(ang) * 0.18, y0 + tw * 0.16 + k * 0.06, d.z + Math.sin(ang) * 0.18);
+        const sc = 0.35 + tw * 0.7;
+        dummy.scale.setScalar(sc);
+        dummy.rotation.set(0, t * 2.2 + k, 0);
+        dummy.updateMatrix();
+        m.setMatrixAt(n++, dummy.matrix);
+      }
+    }
+    m.count = n;
+    m.instanceMatrix.needsUpdate = true;
+    m.visible = n > 0;
+  });
+  return (
+    <instancedMesh ref={mesh} args={[geo, mat, SPARK_MAX]} frustumCulled={false} userData={{ noCull: true }} renderOrder={6} />
+  );
 }

@@ -5,24 +5,28 @@ import { useGame } from "../../store";
 import { sfx } from "../../audio";
 import { gentleHurt } from "../../relics";
 import { live } from "../live";
-import { puffAt } from "../fx";
+import { hopperPoof } from "../fx";
 import { fieldHeight } from "../field";
 import { useDisposable } from "../useDisposable";
-import { backLeg, eyeballGeo, frill, frontLeg, horn, hopperBody, iceShard, leafCap, lidGeo, mouthGeo, pupilGeo, spineSpike } from "./hopperGeo";
+import { backLeg, eyeballGeo, frill, frontLeg, horn, hopperBody, iceShard, leafCap, lidGeo, mouthGeo, pupilGeo, spineSpike, tongueGeo } from "./hopperGeo";
 import {
-  FOE_COINS,
   FOE_HIT_R,
   FOE_RESPAWN_FAR,
   FOE_TOUCH_R,
   REGION_FOES,
   REGION_FOES_ON,
+  TONGUE_COOL,
+  TONGUE_FLICK,
+  TONGUE_MAX,
   foeStart,
   foeStep,
   hopY,
+  tongueReach,
   type FoeKind,
   type FoeSpot,
   type FoeState,
 } from "./regionFoeRules";
+import { foeDrop, type LootKind } from "../../loot";
 
 const HURT = 2; // one heart
 const NAMES: Record<FoeKind, string> = { ember: "Cinder Hopper", frost: "Frost Hopper", marsh: "Bog Hopper", dunes: "Dune Hopper", pine: "Bark Hopper" };
@@ -51,6 +55,7 @@ type Geos = {
   shard: THREE.BufferGeometry;
   leaf: THREE.BufferGeometry;
   frill: THREE.BufferGeometry;
+  tongue: THREE.BufferGeometry;
 };
 
 function makeGeos(): Geos {
@@ -73,6 +78,7 @@ function makeGeos(): Geos {
     shard: iceShard(0.2),
     leaf: leafCap(),
     frill: frill(),
+    tongue: tongueGeo(),
   };
 }
 
@@ -126,6 +132,7 @@ function Hopper({ spot, st, geos }: { spot: FoeSpot; st: FoeState; geos: Geos })
   const br = useRef<THREE.Group>(null);
   const fl = useRef<THREE.Group>(null);
   const fr = useRef<THREE.Group>(null);
+  const tg = useRef<THREE.Group>(null);
   const pal = PAL[spot.kind];
   const mats = useDisposable(
     () => ({
@@ -136,6 +143,7 @@ function Hopper({ spot, st, geos }: { spot: FoeSpot; st: FoeState; geos: Geos })
       pupil: new THREE.MeshBasicMaterial({ color: "#140e0a" }),
       shine: new THREE.MeshBasicMaterial({ color: "#ffffff" }),
       mouth: new THREE.MeshBasicMaterial({ color: "#2a1410" }),
+      tongue: new THREE.MeshLambertMaterial({ color: "#d06070" }),
       cracks: new THREE.ShaderMaterial({
         vertexColors: true,
         transparent: true,
@@ -165,6 +173,12 @@ function Hopper({ spot, st, geos }: { spot: FoeSpot; st: FoeState; geos: Geos })
     if (fr.current) fr.current.rotation.x = ext * 0.7;
     const sq = h > 0.02 ? 1.04 : 0.97;
     o.scale.set(1 / Math.sqrt(sq), sq, 1 / Math.sqrt(sq));
+    if (tg.current) {
+      const len = tongueReach(st.tongue);
+      tg.current.visible = len > 0.04;
+      const k = Math.max(0.04, len / 1.15);
+      tg.current.scale.set(1, 1, k);
+    }
   });
   return (
     <group ref={g}>
@@ -177,6 +191,9 @@ function Hopper({ spot, st, geos }: { spot: FoeSpot; st: FoeState; geos: Geos })
         <mesh geometry={geos.mouth} material={mats.mouth} />
         <mesh geometry={geos.eye} material={mats.mouth} position={[-0.04, 0.47, 0.485]} scale={0.12} />
         <mesh geometry={geos.eye} material={mats.mouth} position={[0.04, 0.47, 0.485]} scale={0.12} />
+        <group ref={tg} position={[0, 0.44, 0.46]} visible={false}>
+          <mesh geometry={geos.tongue} material={mats.tongue} />
+        </group>
         <Prop kind={spot.kind} geos={geos} mat={mats.prop} />
       </group>
       <group ref={bl} position={[-0.2, 0.25, -0.16]} scale={[1, 0.86, 1]}>
@@ -213,6 +230,7 @@ export function RegionFoes() {
   const geos = useDisposable<Geos>(() => makeGeos(), []);
   const cool = useRef(0);
   const told = useRef(new Set<FoeKind>());
+  const pending = useRef<{ t: number; kind: LootKind; x: number; y: number; z: number }[]>([]);
   useEffect(() => {
     (window as unknown as { __regionFoes?: unknown }).__regionFoes = { states, stats: regionFoeStats };
   }, [states]);
@@ -220,6 +238,15 @@ export function RegionFoes() {
     if (!on) return;
     const dt = Math.min(0.05, raw);
     cool.current = Math.max(0, cool.current - dt);
+    const wait = pending.current;
+    for (let i = wait.length - 1; i >= 0; i--) {
+      wait[i]!.t -= dt;
+      if (wait[i]!.t <= 0) {
+        const d = wait[i]!;
+        live.drops.push({ id: `loot-${d.x.toFixed(1)}-${d.z.toFixed(1)}-${Math.random().toString(36).slice(2, 7)}`, kind: d.kind, x: d.x, y: d.y, z: d.z, n: 1 });
+        wait.splice(i, 1);
+      }
+    }
     if (live.house) return;
     REGION_FOES.forEach((spot, i) => {
       const st = states[i]!;
@@ -233,7 +260,7 @@ export function RegionFoes() {
       const d = Math.hypot(live.x - st.x, live.z - st.z);
       if (d < 12 && !told.current.has(spot.kind)) {
         told.current.add(spot.kind);
-        live.hint = `${NAMES[spot.kind]}! Bop it with your sword or an arrow.`;
+        live.hint = `${NAMES[spot.kind]}! One sword cut beats it.`;
       }
       let hit = live.swinging && live.swingU > 0.28 && live.swingU < 0.75 && d < FOE_HIT_R;
       if (!hit) {
@@ -242,12 +269,39 @@ export function RegionFoes() {
       }
       if (hit) {
         st.alive = false;
+        st.tongue = 0;
         regionFoeStats.defeated++;
         sfx.hit();
-        puffAt(st.x, st.z, undefined, true);
-        useGame.getState().addCoins(FOE_COINS);
-        sfx.coin();
+        const y = fieldHeight(st.x, st.z);
+        hopperPoof(st.x, st.z, y + 0.45);
+        pending.current.push({ t: 0.22, kind: foeDrop(spot.kind), x: st.x, y: y + 0.2, z: st.z });
         return;
+      }
+      if (st.tongue > 0) {
+        st.tongue += dt;
+        if (st.tongue >= TONGUE_FLICK) st.tongue = 0;
+        const reach = tongueReach(st.tongue);
+        if (reach > 0.35 && d < reach + 0.35 && cool.current <= 0 && live.heroFlash < 0.2) {
+          cool.current = 1.1;
+          regionFoeStats.stings++;
+          const gs = useGame.getState();
+          const hp = gentleHurt(gs.hp, HURT);
+          if (hp !== gs.hp) {
+            useGame.setState({ hp });
+            live.heroFlash = 0.75;
+            sfx.ouch();
+            const nx = (live.x - st.x) / (d || 1);
+            const nz = (live.z - st.z) / (d || 1);
+            live.knock = { vx: nx * 6.5, vz: nz * 6.5, t: 0.28 };
+          }
+        }
+      } else {
+        st.tongueCool = Math.max(0, (st.tongueCool ?? 0) - dt);
+        if (d < TONGUE_MAX + 0.55 && st.tongueCool <= 0 && far < 90) {
+          st.tongue = 0.001;
+          st.tongueCool = TONGUE_COOL;
+          sfx.hiss();
+        }
       }
       if (d < FOE_TOUCH_R && cool.current <= 0 && live.heroFlash < 0.2) {
         cool.current = 1.1;

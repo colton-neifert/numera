@@ -2,6 +2,7 @@ import { normStaminaMax } from "./stamina";
 import { migrateRelics, type SuitWear } from "./relics";
 import { migrateTemplePlan8 } from "./templePlan";
 import { normPantry } from "./pantry";
+import { normParts } from "./loot";
 import { DEFAULT_OUTFIT, DEFAULT_WEAPON, playerMaxHp, type GemId } from "./content";
 import { DEFAULT_LOOK, type HeroLookPick } from "./looks";
 import { normMathSpots, useGame, type MathSpotsSave } from "./store";
@@ -81,6 +82,7 @@ export type SaveData = {
   fish?: number;
   cooked?: number;
   pantry?: Record<string, number>;
+  parts?: Record<string, number>;
   mailGot?: string[];
   mailSent?: string[];
   mailWait?: string[];
@@ -185,6 +187,7 @@ export function emptySave(name = ""): SaveData {
     fish: 0,
     cooked: 0,
     pantry: {},
+    parts: {},
     mailGot: [],
     mailSent: [],
     mailWait: [],
@@ -330,6 +333,7 @@ export function snapshotSave(): SaveData {
     fish: s.fish ?? 0,
     cooked: s.cooked ?? 0,
     pantry: { ...(s.pantry ?? {}) },
+    parts: { ...(s.parts ?? {}) },
     mailGot: s.mailGot ?? [],
     mailSent: s.mailSent ?? [],
     mailWait: s.mailWait ?? [],
@@ -453,6 +457,7 @@ export function loadSlot(i: number) {
     fish: data.fish ?? 0,
     cooked: data.cooked ?? 0,
     pantry: normPantry(data.pantry),
+    parts: normParts(data.parts),
     mathRung: clampRung(data.grade ?? "g23", typeof data.mathRung === "number" ? data.mathRung : undefined),
     mathStreak: typeof data.mathStreak === "number" ? data.mathStreak : 0,
     mailGot: data.mailGot ?? [],
@@ -544,6 +549,7 @@ export function continueSlot() {
     fish: data.fish ?? 0,
     cooked: data.cooked ?? 0,
     pantry: normPantry(data.pantry),
+    parts: normParts(data.parts),
     mathRung: clampRung(data.grade ?? "g23", typeof data.mathRung === "number" ? data.mathRung : undefined),
     mathStreak: typeof data.mathStreak === "number" ? data.mathStreak : 0,
     mailGot: data.mailGot ?? [],
