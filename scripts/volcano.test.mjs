@@ -114,7 +114,7 @@ test("Run 337 VOLCANO_DRIP: lava pours off the crater lip and off real banded le
     const dist = Math.hypot(d.x - V.x, d.z - V.z);
     assert.ok(dist < V.r, "on the volcano");
     assert.ok(d.h >= 1.7 && d.h <= 3.8, `h ${d.h}`);
-    assert.ok(d.w > 0.6 && d.w < 4.5, `w ${d.w}`);
+    assert.ok(d.w > 0.6 && d.w < 11, `w ${d.w}`); // Run 341 WIDE_LAVA: rivers are ~2.5x wider
     assert.ok(I.lavaHeat(d.x, d.z) > 0.5, "on a flow");
     if (dist < V.crater + 8) rim++;
     else ledge++;

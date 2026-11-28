@@ -149,7 +149,7 @@ function flowGeo() {
   const uv: number[] = [];
   const flow: number[] = [];
   const idx: number[] = [];
-  const ACROSS = 7;
+  const ACROSS = 9; // Run 341: wider ribbons, a couple more columns so they still hug the ground
   for (const f of LAVA_FLOWS) {
     const d0 = f.parent === undefined ? VOLCANO.crater - 4 : lavaFlowStart(f) - 3;
     // Run 340: runs right into its pool (or into the river it joins), so every flow is connected.
@@ -356,7 +356,7 @@ function glowGeo() {
       const a = lavaFlowAngle(f, d);
       const cx = VOLCANO.x + Math.cos(a) * d;
       const cz = VOLCANO.z + Math.sin(a) * d;
-      const w = lavaFlowHalf(d, f) * 3.4;
+      const w = lavaFlowHalf(d, f) * 2.2; // Run 341: the rivers are wider, so the glow fringe is a smaller multiple
       for (let j = 0; j < ACROSS; j++) {
         const s = ((j / (ACROSS - 1)) - 0.5) * 2;
         const x = cx - Math.sin(a) * s * w;
