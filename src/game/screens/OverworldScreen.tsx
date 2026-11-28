@@ -39,6 +39,7 @@ import { startLesson } from "../songLesson"; // Run 148 SONG_LESSON
 import { SongStaff } from "../components/SongStaff"; // Run 148 SONG_LESSON
 import { speakLine, stopSpeech } from "../speech";
 import { live, parsePartySize, ashPays, gameClock, dayFromHour } from "../world3d/live";
+import { sinkFade } from "../world3d/glideRules";
 import { toggleBigDaddy } from "../world3d/bigDaddy";
 import { bazaarChoose, bazaarLeave, bazaarPick, bazaarStock } from "../world3d/castleYard";
 import { WareBoard, WareRow, WareSlot } from "../components/ShopBoard";
@@ -668,6 +669,7 @@ export function OverworldScreen() {
         Math.max(
           live.sleepFade,
           live.jail.fade,
+          live.lavaSink ? sinkFade(live.lavaSink.t) : 0,
           live.passedOut
             ? Math.min(1, Math.max(0, (live.wakeT - 0.9) / 0.5)) // the faint pose shows before the fade
             : live.wakeHome

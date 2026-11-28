@@ -2125,6 +2125,36 @@ export function Humanoid({
       return;
     }
 
+    // Run 340 DEEP_LAVA (Payton): sinking in deep lava. He struggles (arms flailing, legs kicking, head up), then one
+    // hand reaches up last as he goes under. Bloodless: just sinking, a glow and bubbles, then the fade.
+    if (hero && live.lavaSink && !act) {
+      const t = live.lavaSink.t;
+      const last = Math.max(0, Math.min(1, (t - 1.35) / 0.5)); // 0 flailing .. 1 one hand up
+      const fl = 1 - last;
+      const sw = (f: number, ph = 0) => Math.sin(t * f + ph);
+      setArms(2.0 + 0.8 * sw(11) * fl + 0.2 * last, 0.1, 0.55 + 0.45 * sw(8.5, 1) * fl + 0.3 * last, 2.2 + 0.7 * sw(10, 2) * fl + 0.8 * last, -0.1, -0.5 - 0.4 * sw(9, 0.5) * fl - 0.05 * last);
+      if (lFore.current) lFore.current.rotation.set(-0.4 * fl - 0.1, 0, 0);
+      if (rFore.current) rFore.current.rotation.set(-0.3 * fl, 0, 0);
+      if (lLeg.current) {
+        lLeg.current.position.set(-0.13, 0.52, 0.04);
+        lLeg.current.rotation.set(0.5 * sw(9) * fl, 0, 0.1);
+      }
+      if (rLeg.current) {
+        rLeg.current.position.set(0.13, 0.52, 0.04);
+        rLeg.current.rotation.set(-0.5 * sw(9) * fl, 0, -0.1);
+      }
+      if (lShin.current) lShin.current.rotation.x = -0.5 * (0.5 + 0.5 * sw(9, 1)) * fl;
+      if (rShin.current) rShin.current.rotation.x = -0.5 * (0.5 + 0.5 * sw(9, 3)) * fl;
+      if (torso.current) {
+        torso.current.position.y = 0.58;
+        torso.current.rotation.set(0.12 + 0.1 * sw(7) * fl, 0, 0.12 * sw(5) * fl);
+      }
+      if (head.current) head.current.rotation.set(0.35 + 0.15 * sw(6, 2) * fl, 0.2 * sw(4) * fl, 0);
+      root.current.rotation.x = 0;
+      root.current.position.y = 0;
+      return;
+    }
+
     // Faint: knees give, slump forward, arms limp. Holds while passedOut (controls are frozen in WorldCanvas).
     if (hero && (live.passedOut || live.reviveT > 0) && !act) {
       // Run 151 BOTTLE: the revive reuses the faint, then plays it back up as the heart lands.

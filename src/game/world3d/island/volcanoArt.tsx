@@ -8,8 +8,9 @@ import { live } from "../live";
 import { puffAt } from "../fx";
 import { softDot } from "../softDot";
 import { useDisposable } from "../useDisposable";
-import { LAVA_FLOWS, LAVA_POOLS, VOLCANO, VENT_CAP_CRATER, VENT_CAP_POOL, craterLakeY, islandMacro, poolSurfY, lavaAt, lavaFlowAngle, lavaFlowHalf, lavaDripLips, ventLift, volcanoCrags } from "./islandShape";
+import { LAVA_FLOWS, LAVA_POOLS, VOLCANO, VENT_CAP_CRATER, VENT_CAP_POOL, craterLakeY, islandMacro, poolSurfY, lavaAt, lavaFlowAngle, lavaFlowHalf, lavaFlowStart, lavaDripLips, ventLift, volcanoCrags } from "./islandShape";
 import { rockDetailMaterial } from "../rockMat";
+import { LAVA_BURN_EVERY, SINK_TOTAL, lavaBurnStep, sinkFeetBelow } from "../glideRules";
 
 /**
  * Run 330 VOLCANO art + play (island only): raised glowing lava flows down Ember Peak's gullies, a crater lava lake,
@@ -150,8 +151,9 @@ function flowGeo() {
   const idx: number[] = [];
   const ACROSS = 7;
   for (const f of LAVA_FLOWS) {
-    const d0 = VOLCANO.crater - 4;
-    const d1 = f.end - 12;
+    const d0 = f.parent === undefined ? VOLCANO.crater - 4 : lavaFlowStart(f) - 3;
+    // Run 340: runs right into its pool (or into the river it joins), so every flow is connected.
+    const d1 = f.join ? f.end + 1 : f.end - f.r * 0.5;
     const steps = Math.ceil((d1 - d0) / 2);
     const base = pos.length / 3;
     for (let i = 0; i <= steps; i++) {
@@ -303,9 +305,10 @@ function steamGeo(lite: boolean) {
   // Lava-flow steam: wisps along each flow.
   for (const f of LAVA_FLOWS) {
     for (let i = 0; i < per; i++) {
-      const d = VOLCANO.crater + rnd() * (f.end - VOLCANO.crater);
-      const x = VOLCANO.x + Math.cos(f.a) * d;
-      const z = VOLCANO.z + Math.sin(f.a) * d;
+      const d = lavaFlowStart(f) + rnd() * (f.end - lavaFlowStart(f));
+      const fa = lavaFlowAngle(f, d);
+      const x = VOLCANO.x + Math.cos(fa) * d;
+      const z = VOLCANO.z + Math.sin(fa) * d;
       pos.push(x, islandMacro(x, z) + 1, z);
       seed.push(rnd(), 8 + rnd() * 10, 2 + rnd() * 3, 0);
     }
@@ -344,7 +347,7 @@ function glowGeo() {
   const idx: number[] = [];
   const ACROSS = 9;
   for (const f of LAVA_FLOWS) {
-    const d0 = VOLCANO.crater;
+    const d0 = f.parent === undefined ? VOLCANO.crater : lavaFlowStart(f);
     const d1 = f.end - 6;
     const steps = Math.ceil((d1 - d0) / 3);
     const base = pos.length / 3;
@@ -813,45 +816,140 @@ function VolcanoLava() {
   );
 }
 
-/** Lava stings (gentle, never the last heart) and sets you back on the safe rim; hot vents lift a glider. */
+/**
+ * Run 340 LAVA_PLAY (Payton). Shallow lava (the rivers, pool edges, the crater lake's rim) burns a little every
+ * second: a hot flash and a sizzle, never the last heart, no big hit and no bounce-out. DEEP lava (the crater lake,
+ * the big pools' cores) is the end: he sinks slowly, struggling, one hand reaching up last, with an orange glow and
+ * bubbles, fades out and wakes at home like any faint (WorldCanvas runs that part). Bloodless. Hot vents lift a glider.
+ */
 function VolcanoPlay() {
-  const cool = useRef(0);
+  const burnT = useRef(LAVA_BURN_EVERY);
   const told = useRef(0);
+  const blip = useRef(0);
   useFrame((_, raw) => {
     const dt = Math.min(0.05, raw);
-    cool.current = Math.max(0, cool.current - dt);
     live.updraft = 0;
+    const sk = live.lavaSink;
+    if (sk) {
+      // Frozen in the lava (WorldCanvas freezes the controls while lavaSink is set).
+      sk.t = Math.min(SINK_TOTAL + 0.5, sk.t + dt);
+      live.speed = 0;
+      live.x = sk.x;
+      live.z = sk.z;
+      live.y = sk.surf - sinkFeetBelow(sk.t);
+      live.airVy = 0;
+      live.grounded = true;
+      live.heroFlash = 0.35 + 0.2 * Math.sin(sk.t * 9);
+      blip.current -= dt;
+      if (blip.current <= 0 && !sk.died) {
+        blip.current = 0.55;
+        sfx.sizzle();
+      }
+      if (sk.t >= SINK_TOTAL && !sk.died) {
+        sk.died = true;
+        const gs = useGame.getState();
+        gs.hurtField(9999, true);
+        if (useGame.getState().hp > 0) {
+          // A bottled heart caught him (WorldCanvas plays the revive): set him back on safe rock by the lava.
+          const ang = Math.atan2(sk.z - VOLCANO.z, sk.x - VOLCANO.x);
+          const out = (Math.hypot(sk.x - VOLCANO.x, sk.z - VOLCANO.z) < VOLCANO.crater ? VOLCANO.crater + 4 : Math.hypot(sk.x - VOLCANO.x, sk.z - VOLCANO.z) + 14);
+          live.x = VOLCANO.x + Math.cos(ang) * out;
+          live.z = VOLCANO.z + Math.sin(ang) * out;
+          live.y = islandMacro(live.x, live.z) + 0.5;
+          live.lavaSink = null;
+        }
+      }
+      return;
+    }
     if (live.realm !== "surface" || live.house || live.dungeon) return;
     if (Math.hypot(live.x - VOLCANO.x, live.z - VOLCANO.z) > VOLCANO.r * 1.2) return;
     live.updraft = ventLift(live.x, live.y, live.z, poolSurf);
     if (live.updraft > 0 && told.current < 1) {
       told.current = 1;
-      live.hint = useGame.getState().hasGlider ? "Hot air rising! Jump and open your wings over the lava to ride it up." : "Hot air is rising off the lava. Wings could ride it up.";
+      live.hint = useGame.getState().hasGlider ? "Hot air rising! Jump and open your kite over the lava to ride it up." : "Hot air is rising off the lava. A kite could ride it up.";
     }
     const lava = lavaAt(live.x, live.z);
-    if (!lava || cool.current > 0 || live.cheatFly) return;
-    const sy = lava.lake ? craterLakeY() : poolSurf(lava.x, lava.z);
-    if (live.y > sy + 0.9) return;
-    cool.current = 1.2;
+    if (!lava || live.cheatFly || live.god || live.balloonRide || live.zipping) {
+      burnT.current = Math.min(burnT.current, LAVA_BURN_EVERY * 0.5);
+      return;
+    }
+    const sy = lava.lake ? craterLakeY() : lava.flow ? islandMacro(live.x, live.z) + 0.5 : poolSurf(lava.x, lava.z);
+    if (live.y > sy + 0.6) return;
+    if (lava.deep) {
+      live.lavaSink = { t: 0, surf: sy, x: live.x, z: live.z, died: false };
+      live.mounted = false;
+      live.gliding = false;
+      live.hop = null;
+      sfx.sizzle();
+      sfx.ouch();
+      puffAt(live.x, live.z, sy + 0.3, true);
+      return;
+    }
+    const b = lavaBurnStep(burnT.current, dt, true);
+    burnT.current = b.timer;
+    if (b.hp <= 0) return;
     const gs = useGame.getState();
-    const hp = gentleHurt(gs.hp, 1);
+    const hp = gentleHurt(gs.hp, b.hp);
     if (hp !== gs.hp) useGame.setState({ hp });
     live.heroFlash = 0.8;
-    live.trauma = Math.min(1, live.trauma + 0.25);
+    live.trauma = Math.min(1, live.trauma + 0.12);
     sfx.sizzle();
-    sfx.ouch();
     puffAt(live.x, live.z, sy + 0.3, true);
-    const ang = Math.atan2(live.z - lava.z, live.x - lava.x);
-    const out = lava.lake ? VOLCANO.crater + 4 : lava.r * 1.7 + 1.5;
-    live.x = lava.x + Math.cos(ang) * out;
-    live.z = lava.z + Math.sin(ang) * out;
-    live.speed = 0;
     if (told.current < 2) {
       told.current = 2;
-      live.hint = "Ouch, hot! Lava stings. Keep to the dark rock.";
+      live.hint = "Hot! Lava burns. Get out of it, and never jump into the deep lava!";
     }
   });
   return null;
+}
+
+/** Orange glow ring + a few rising bubbles over the spot where the hero sinks (flat discs, additive). */
+function LavaSinkFx() {
+  const ring = useRef<THREE.Mesh>(null);
+  const bub = useRef<THREE.Group>(null);
+  const mats = useDisposable(
+    () => ({
+      ring: new THREE.MeshBasicMaterial({ color: "#ff7a1c", transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }),
+      bub: new THREE.MeshBasicMaterial({ color: "#ffd070", transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, fog: false }),
+    }),
+    [],
+  );
+  const geos = useDisposable(() => ({ ring: new THREE.RingGeometry(0.5, 1.5, 32), bub: new THREE.CircleGeometry(0.16, 12) }), []);
+  useFrame(() => {
+    const sk = live.lavaSink;
+    const r = ring.current;
+    const g = bub.current;
+    if (!sk || !r || !g) {
+      if (r) r.visible = false;
+      if (g) g.visible = false;
+      return;
+    }
+    r.visible = g.visible = true;
+    r.position.set(sk.x, sk.surf + 0.06, sk.z);
+    r.rotation.x = -Math.PI / 2;
+    const pulse = 1 + 0.18 * Math.sin(sk.t * 7);
+    r.scale.setScalar((0.9 + sk.t * 0.55) * pulse);
+    mats.ring.opacity = 0.65 * Math.max(0, 1 - sk.t / (SINK_TOTAL + 0.6));
+    g.position.set(sk.x, sk.surf + 0.05, sk.z);
+    g.children.forEach((c, i) => {
+      const life = (sk.t * 0.9 + i * 0.37) % 1;
+      const a = i * 2.4;
+      const rad = 0.35 + 0.9 * ((i * 0.618) % 1);
+      c.position.set(Math.cos(a + sk.t) * rad, 0.1 + life * 0.7, Math.sin(a + sk.t) * rad);
+      c.rotation.set(-Math.PI / 2, 0, 0);
+      c.scale.setScalar(0.5 + life * 1.5 * (1 - Math.max(0, life - 0.8) * 5));
+    });
+  });
+  return (
+    <>
+      <mesh ref={ring} geometry={geos.ring} material={mats.ring} visible={false} renderOrder={6} />
+      <group ref={bub} visible={false}>
+        {Array.from({ length: 9 }, (_, i) => (
+          <mesh key={i} geometry={geos.bub} material={mats.bub} renderOrder={6} />
+        ))}
+      </group>
+    </>
+  );
 }
 
 export function VolcanoArt() {
@@ -859,6 +957,7 @@ export function VolcanoArt() {
     <>
       <VolcanoLava />
       <VolcanoPlay />
+      <LavaSinkFx />
     </>
   );
 }

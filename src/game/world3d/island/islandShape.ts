@@ -519,7 +519,7 @@ export function islandPaint(x: number, z: number, y: number, slope: number) {
     wet: wet * k,
     rock: rock * (1 - vw * 0.7) * k,
     wall: wall * k,
-    snow: snow * (1 - vw) * k,
+    snow: snow * (1 - vw) * snowAllowed(x, z) * k,
     dry: Math.max(b.dry, floor * 0.7, b.mesa * 0.4) * k,
     pine: b.pine * k,
     tall: b.tall * k,
@@ -537,10 +537,18 @@ export const CLIMATE_SPOTS = {
 };
 const climDisc = (x: number, z: number, s: { x: number; z: number; rIn: number; rOut: number }) => 1 - sstep(s.rIn, s.rOut, Math.hypot(x - s.x, z - s.z));
 
+/**
+ * Run 340 NO_SNOW_NEAR_VOLCANO (Payton): 0..1 how much snow is allowed here. Zero within ~1.6 volcano radii (about
+ * 540 m of Ember Peak), easing back in by ~2.8 radii (about 950 m), so snow never shows near the lava.
+ */
+export function snowAllowed(x: number, z: number) {
+  return sstep(VOLCANO.r * 1.6, VOLCANO.r * 2.8, Math.hypot(x - VOLCANO.x, z - VOLCANO.z));
+}
+
 /** Run 336: snow weight from both snowy places (the north peaks and Frostreach). */
 export function snowW(x: number, z: number) {
   const S = CLIMATE_SPOTS;
-  return Math.max(climDisc(x, z, S.snow), climDisc(x, z, S.snow2));
+  return Math.max(climDisc(x, z, S.snow), climDisc(x, z, S.snow2)) * snowAllowed(x, z);
 }
 
 /** 0..1: snow, desert and the volcano stay bare of grass, pebbles and dirt scatter. */
@@ -783,28 +791,77 @@ export function volcanoW(x: number, z: number) {
   return 1 - sstep(VOLCANO.r * 0.92, VOLCANO.r * 1.3, Math.hypot(x - VOLCANO.x, z - VOLCANO.z));
 }
 
-/** Lava flow paths: angle out of the crater (rad, atan2(dz, dx)) and the distance where the flow ends in a pool. */
-export const LAVA_FLOWS: { a: number; end: number }[] = [
-  { a: -0.55, end: 270 },
-  { a: -1.35, end: 300 },
-  { a: -2.25, end: 250 },
-  { a: 0.35, end: 230 },
-  { a: 2.75, end: 165 },
+/**
+ * Lava flow network (Run 340 LAVA_RIVERS). Five main rivers run from the crater lip down their gullies into deep
+ * pools. Branches split off a parent river part-way down (`parent`, `d0`) and run on to their own small pool, and
+ * two cross-links (`join`) split off one river and flow back into the next one, so the flows are one connected
+ * network with no loose ribbon. `a` is the angle (rad, atan2(dz, dx)) out of the crater; `end` is the distance
+ * where the flow reaches its pool (or, for a join, the parent river); `r` is the pool radius.
+ */
+export type LavaFlow = { a: number; end: number; r: number; parent?: number; d0?: number; join?: boolean };
+export const LAVA_FLOWS: LavaFlow[] = [
+  // main rivers (0-4)
+  { a: -0.55, end: 270, r: 11 },
+  { a: -1.35, end: 300, r: 11 },
+  { a: -2.25, end: 250, r: 11 },
+  { a: 0.35, end: 230, r: 11 },
+  { a: 2.75, end: 165, r: 11 },
+  // branches that run to their own small pool (5-9)
+  { a: -0.95, end: 205, r: 6, parent: 0, d0: 110 },
+  { a: -1.8, end: 235, r: 7, parent: 1, d0: 140 },
+  { a: -2.7, end: 190, r: 5.5, parent: 2, d0: 115 },
+  { a: 0.9, end: 200, r: 6, parent: 3, d0: 100 },
+  { a: -0.1, end: 160, r: 5, parent: 3, d0: 75 },
+  // cross-links: a river that splits off and flows into the next one (10-11)
+  { a: 0, end: 245, r: 0, parent: 1, d0: 170, join: true },
+  { a: 0, end: 262, r: 0, parent: 2, d0: 175, join: true },
 ];
+// Cross-link index -> the river it flows into (link 10 leaves river 1 and joins river 0; link 11 leaves 2, joins 1).
+const LINK_TARGET: Record<number, number> = { 10: 0, 11: 1 };
 
-/** Lava pools: one at the foot of every flow, plus a few loose steaming puddles on the lower slopes. */
+/** Where along its length a flow starts: the crater lip for a main river, the split point for a branch. */
+export function lavaFlowStart(f: LavaFlow) {
+  return f.d0 ?? VOLCANO.crater - 4;
+}
+const flowWiggle = (f: { a: number }, d: number) => Math.sin(d * 0.021 + f.a * 3) * 0.05;
+function mainAngle(f: LavaFlow, d: number) {
+  // The wander dies away near the pool so the river lands exactly on it.
+  return f.a + flowWiggle(f, d) * (1 - sstep(f.end - 70, f.end - 10, d));
+}
+/** A flow's centre-line angle at distance d (it wanders a little down the slope; branches blend off their parent). */
+export function lavaFlowAngle(f: LavaFlow, d: number): number {
+  if (f.parent === undefined) return mainAngle(f, d);
+  const par = LAVA_FLOWS[f.parent]!;
+  const d0 = f.d0!;
+  const dd = Math.max(d, d0);
+  const a0 = lavaFlowAngle(par, d0);
+  const aT = f.join ? lavaFlowAngle(LAVA_FLOWS[LINK_TARGET[LAVA_FLOWS.indexOf(f)]!]!, f.end) : f.a;
+  const span = (f.end - d0) * (f.join ? 1 : 0.7);
+  const u = Math.min(1, (dd - d0) / span);
+  const e = u * u * (3 - 2 * u);
+  return a0 + (aT - a0) * e + 0.03 * Math.sin(dd * 0.05 + f.a * 5) * Math.sin(Math.PI * e);
+}
+/** A flow's half width at distance d (a thin drip at the top, a wide tongue near its pool). */
+export function lavaFlowHalf(d: number, f: LavaFlow) {
+  const s = lavaFlowStart(f);
+  const t = Math.max(0, Math.min(1, (d - s) / Math.max(1, f.end - s)));
+  if (f.parent !== undefined) return 1.0 + t * 1.4 + Math.sin(d * 0.07) * 0.25;
+  return 1.2 + t * 2.6 + Math.sin(d * 0.07) * 0.35;
+}
+/** Where a flow reaches its pool, or null for a cross-link (it ends in another river). */
+export function lavaFlowPoolAt(f: LavaFlow): { x: number; z: number } | null {
+  if (f.join) return null;
+  return { x: VOLCANO.x + Math.cos(f.a) * f.end, z: VOLCANO.z + Math.sin(f.a) * f.end };
+}
+
+/** Lava pools: one at the foot of every river and branch (the main ones are deep). */
 export type LavaPool = { x: number; z: number; r: number };
 export const LAVA_POOLS: LavaPool[] = (() => {
   const out: LavaPool[] = [];
-  for (const f of LAVA_FLOWS) out.push({ x: VOLCANO.x + Math.cos(f.a) * f.end, z: VOLCANO.z + Math.sin(f.a) * f.end, r: 11 });
-  const extra: [number, number, number][] = [
-    [-0.95, 205, 6],
-    [-1.8, 235, 7],
-    [-2.7, 190, 5.5],
-    [0.9, 200, 6],
-    [-0.1, 160, 5],
-  ];
-  for (const [a, d, r] of extra) out.push({ x: VOLCANO.x + Math.cos(a) * d, z: VOLCANO.z + Math.sin(a) * d, r });
+  for (const f of LAVA_FLOWS) {
+    const c = lavaFlowPoolAt(f);
+    if (c) out.push({ x: c.x, z: c.z, r: f.r });
+  }
   return out;
 })();
 
@@ -870,7 +927,7 @@ export function lavaHeat(x: number, z: number) {
   }
   const a = Math.atan2(dz, dx);
   for (const f of LAVA_FLOWS) {
-    if (d < VOLCANO.crater - 6 || d > f.end) continue;
+    if (d < lavaFlowStart(f) - 2 || d > f.end) continue;
     let da = a - lavaFlowAngle(f, d);
     while (da > Math.PI) da -= Math.PI * 2;
     while (da < -Math.PI) da += Math.PI * 2;
@@ -932,16 +989,6 @@ export function collideVolcanoCrags(nx: number, nz: number): { x: number; z: num
   return null;
 }
 
-/** Run 334: a lava flow's centre-line angle at distance d (it wanders a little down the slope). */
-export function lavaFlowAngle(f: { a: number }, d: number) {
-  return f.a + Math.sin(d * 0.021 + f.a * 3) * 0.05;
-}
-/** Run 334: a lava flow's half width at distance d (a thin drip at the top, a wide tongue near its pool). */
-export function lavaFlowHalf(d: number, f: { end: number }) {
-  const t = Math.max(0, Math.min(1, (d - VOLCANO.crater) / Math.max(1, f.end - VOLCANO.crater)));
-  return 1.2 + t * 2.6 + Math.sin(d * 0.07) * 0.35;
-}
-
 /** Run 337 VOLCANO_DRIP: a lava-flow lip where a banded rock ledge drops away, so lava can pour and drip off. */
 export type LavaDripLip = { x: number; y: number; z: number; h: number; yaw: number; w: number };
 export function lavaDripLips(): LavaDripLip[] {
@@ -951,6 +998,7 @@ export function lavaDripLips(): LavaDripLip[] {
   };
   // Crater lip: lava spilling out over the rim at the head of every flow.
   for (const f of LAVA_FLOWS) {
+    if (f.parent !== undefined) continue;
     const d = VOLCANO.crater + 2;
     const a = lavaFlowAngle(f, d);
     const x = VOLCANO.x + Math.cos(a) * d;
@@ -959,8 +1007,8 @@ export function lavaDripLips(): LavaDripLip[] {
     push(x, y + 0.2, z, 2.4 + 0.4 * hash2(Math.round(a * 20), 9), a, lavaFlowHalf(d, f) * 0.85);
   }
   for (const f of LAVA_FLOWS) {
-    const dStart = VOLCANO.crater + 16;
-    const dEnd = f.end - 18;
+    const dStart = (f.d0 ?? VOLCANO.crater) + 16;
+    const dEnd = f.end - Math.max(18, f.r * 1.6);
     const step = 2;
     const samp: { d: number; y: number; a: number; x: number; z: number; drop: number }[] = [];
     let prevY = NaN;
@@ -992,18 +1040,36 @@ export function lavaDripLips(): LavaDripLip[] {
   return out;
 }
 
-/** Is (x,z) on lava? `ground(x,z)` gives the island ground. Returns the pool / lake it's in, or null. */
-export function lavaAt(x: number, z: number): { x: number; z: number; r: number; lake: boolean } | null {
-  const dV = Math.hypot(x - VOLCANO.x, z - VOLCANO.z);
-  if (dV < VOLCANO.crater * 0.62) return { x: VOLCANO.x, z: VOLCANO.z, r: VOLCANO.crater * 0.62, lake: true };
+/** What lava is under (x, z) (null = none). Deep = the crater lake core and the big pools' cores (the hero sinks). */
+export type LavaHit = { x: number; z: number; r: number; lake: boolean; deep: boolean; flow: boolean };
+/** Is (x,z) on lava? Returns the pool / lake / flow it's in, or null. */
+export function lavaAt(x: number, z: number): LavaHit | null {
+  const dx = x - VOLCANO.x;
+  const dz = z - VOLCANO.z;
+  const dV = Math.hypot(dx, dz);
+  if (dV < VOLCANO.crater * 0.62) return { x: VOLCANO.x, z: VOLCANO.z, r: VOLCANO.crater * 0.62, lake: true, deep: dV < VOLCANO.crater * 0.5, flow: false };
   if (dV > VOLCANO.r * 1.1) return null;
-  for (const p of LAVA_POOLS) if (Math.hypot(x - p.x, z - p.z) < p.r * 0.72) return { ...p, lake: false };
+  for (const p of LAVA_POOLS) {
+    const pd = Math.hypot(x - p.x, z - p.z);
+    if (pd < p.r * 0.72) return { ...p, lake: false, deep: p.r >= 10 && pd < p.r * 0.42, flow: false };
+  }
+  // The rivers themselves: shallow lava, a burn but never a sink.
+  const a = Math.atan2(dz, dx);
+  for (const f of LAVA_FLOWS) {
+    if (dV < lavaFlowStart(f) || dV > f.end) continue;
+    let da = a - lavaFlowAngle(f, dV);
+    while (da > Math.PI) da -= Math.PI * 2;
+    while (da < -Math.PI) da += Math.PI * 2;
+    const w = lavaFlowHalf(dV, f);
+    if (Math.abs(da) * dV < w * 0.85) return { x, z, r: w, lake: false, deep: false, flow: true };
+  }
   return null;
 }
 
 /** Hot vents: the crater and every pool. Lift reaches `cap` metres above the vent surface, then fades out. */
-export const VENT_CAP_POOL = 34;
-export const VENT_CAP_CRATER = 46;
+/** Run 340 HOT_UPDRAFT (Payton): much higher columns (was 34 / 46 m): a fast climb, then a hover at the top. */
+export const VENT_CAP_POOL = 95;
+export const VENT_CAP_CRATER = 130;
 /**
  * Upward push (m/s^2) on a gliding hero at (x, y, z), 0 if no vent is under him. `surfY(p)` gives a vent's surface.
  * Strong low down, easing to 0 at the cap, so he settles and hovers at about the cap height.
@@ -1018,7 +1084,7 @@ export function ventLift(x: number, y: number, z: number, surf: (x: number, z: n
     const h = y - sy;
     if (h > cap || h < -2) return;
     const k = (1 - sstep(r * 0.55, r, d)) * (1 - sstep(cap * 0.6, cap, h));
-    best = Math.max(best, 26 * k);
+    best = Math.max(best, 46 * k);
   };
   test(VOLCANO.x, VOLCANO.z, VOLCANO.crater * 0.9, VENT_CAP_CRATER, craterLakeY());
   for (const p of LAVA_POOLS) test(p.x, p.z, p.r * 1.5, VENT_CAP_POOL, surf(p.x, p.z));

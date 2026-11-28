@@ -440,6 +440,8 @@ export const live = {
   mp: 0,
   /** Run 338 AIR_SLOWMO: the magic bar is also the slow-mo bar, so it shows up (full) even before magic is taught. */
   slowmoMeter: false,
+  /** Run 340 DEEP_LAVA: the hero is sinking in deep lava (seconds since he touched it, the lava surface y). Null otherwise. */
+  lavaSink: null as null | { t: number; surf: number; x: number; z: number; died: boolean },
   /** Run 338: the game's time multiplier this frame (1 = normal; ~0.27 in bow slow-mo) and the real frame time. */
   timeScale: 1,
   realDt: 0,

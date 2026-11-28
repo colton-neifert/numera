@@ -107,7 +107,7 @@ function parts() {
  * down at the sides; two roots sweep out along the bottom; diamond sparks ring it (top, upper pair, side pair,
  * lower pair, bottom).
  */
-function emblemTex(carved = false) {
+export function emblemTex(carved = false) {
   const S = 512;
   const c = document.createElement("canvas");
   c.width = c.height = S;

@@ -1,7 +1,7 @@
 /**
  * Run 332 KITE_GLIDER (Payton): a pop-out wooden kite, not metal "seatbelt" wings.
  * Structure: one main wooden spine-stick, plus two cross spars facing the opposite way,
- * with colorful kite cloth stretched between, a stitched hem, a small tail, and a
+ * with dark kite cloth (navy / charcoal, the gold Oakstead mark on top) stretched between, a stitched hem, a small tail, and a
  * wooden handle bar with leather lines. No box/sphere primitives, no metal.
  */
 import * as THREE from "three";
@@ -9,10 +9,11 @@ import * as THREE from "three";
 export const WOOD = "#8a5a2e";
 export const WOOD_DK = "#5c3818";
 export const WOOD_LT = "#c48a4a";
-export const CLOTH_RED = "#c43c28";
+/** Run 340 (Payton): dark cloth with the gold Oakstead mark. Deep navy and charcoal panels, a gold trim on the tail. */
+export const CLOTH_NAVY = "#1b2540";
+export const CLOTH_CHARCOAL = "#2b2e36";
 export const CLOTH_GOLD = "#e2a84a";
-export const CLOTH_TEAL = "#4ae8d2";
-export const CLOTH_CREAM = "#f0e2c4";
+export const CLOTH_CREAM = "#cfd3dc";
 export const STITCH = "#5a2a18";
 export const LEATHER = "#5a3a22";
 export const LEATHER_LT = "#7a5232";
@@ -21,16 +22,18 @@ export const LEATHER_LT = "#7a5232";
 export const KITE_OPEN_T = 0.22;
 /** Seconds for the fold-away. */
 export const KITE_FOLD_T = 0.28;
+/** Run 340: the whole open kite is this much of its old size (noticeably smaller). */
+export const KITE_SCALE = 0.66;
 /** Open canopy tilt (rad): mostly flat like a hang-glider, nose slightly up. */
 export const KITE_OPEN_TILT = -Math.PI / 2 + 0.28;
 /** Closed / packed tilt: nearly upright, tucked to the back. */
 export const KITE_PACK_TILT = 0.55;
 /** Torso-space position of the open canopy (overhead, slightly forward of the back). */
-export const KITE_OPEN_POS: [number, number, number] = [0, 1.62, -0.06];
+export const KITE_OPEN_POS: [number, number, number] = [0, 1.5, -0.06];
 /** Torso-space position of the packed kite (between the shoulder blades). */
 export const KITE_PACK_POS: [number, number, number] = [0, 0.32, 0.22];
 /** Torso-space position of the wooden handle bar, under the open canopy. */
-export const KITE_HANDLE_POS: [number, number, number] = [0, 1.18, -0.22];
+export const KITE_HANDLE_POS: [number, number, number] = [0, 1.12, -0.2];
 
 /**
  * Snap-open ease: a quick pop with a tiny overshoot, then settle to 1.
@@ -256,10 +259,10 @@ export function clothPanelGeo(
 
 export function allClothPanels(): { geo: THREE.BufferGeometry; rest: Float32Array; color: string }[] {
   return [
-    clothPanelGeo(NOSE, LEFT, CLOTH_RED),
-    clothPanelGeo(NOSE, RIGHT, CLOTH_GOLD),
-    clothPanelGeo(TAIL, LEFT, CLOTH_GOLD),
-    clothPanelGeo(TAIL, RIGHT, CLOTH_TEAL),
+    clothPanelGeo(NOSE, LEFT, CLOTH_NAVY),
+    clothPanelGeo(NOSE, RIGHT, CLOTH_CHARCOAL),
+    clothPanelGeo(TAIL, LEFT, CLOTH_CHARCOAL),
+    clothPanelGeo(TAIL, RIGHT, CLOTH_NAVY),
   ];
 }
 
@@ -363,3 +366,25 @@ export function flutterCloth(geo: THREE.BufferGeometry, rest: Float32Array, t: n
 }
 
 export const KITE_CORNERS = { NOSE, TAIL, LEFT, RIGHT, CENTER };
+
+/**
+ * Run 340: a curved plane that lies on top of the sail (it follows the billow), for the gold Oakstead mark. `back`
+ * builds the under-side copy (mirrored U so it also reads right from below).
+ */
+export function emblemPlaneGeo(back = false): THREE.PlaneGeometry {
+  const size = 0.92;
+  const g = new THREE.PlaneGeometry(size, size, 10, 10);
+  const pos = g.getAttribute("position");
+  const uv = g.getAttribute("uv");
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i) + 0.12;
+    // 0 at the sail edge, 1 at the middle of the diamond (same shape the panels use).
+    const v = Math.max(0, 1 - (Math.abs(x) / 1.05 + Math.abs(y - 0.1) / 0.83));
+    const z = 0.02 * (1 - v) + 0.11 * v + camber(x, y) * v;
+    pos.setXYZ(i, x, y, z + (back ? -0.035 : 0.035));
+    if (back) uv.setX(i, 1 - uv.getX(i));
+  }
+  g.computeVertexNormals();
+  return g;
+}

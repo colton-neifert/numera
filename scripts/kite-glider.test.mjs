@@ -19,12 +19,16 @@ test("the kite is a wooden spine plus two opposite cross spars, with cloth betwe
   assert.match(geo, /export function handleBarGeo/);
   assert.match(geo, /export function lineGeo/);
   assert.match(geo, /export function tailFlagGeo/);
-  assert.match(geo, /CLOTH_RED/);
+  assert.match(geo, /CLOTH_NAVY/);
+  assert.match(geo, /CLOTH_CHARCOAL/);
   assert.match(geo, /CLOTH_GOLD/);
-  assert.match(geo, /CLOTH_TEAL/);
-  // Bright aqua, not the old near-black teal.
-  const teal = geo.match(/export const CLOTH_TEAL = "(#[0-9a-fA-F]+)"/)?.[1];
-  assert.equal(teal, "#4ae8d2");
+  // Run 340: dark cloth (navy / charcoal), not the old bright red / gold / aqua.
+  const lum = (h) => { const n = parseInt(h.slice(1), 16); return (0.3 * (n >> 16) + 0.59 * ((n >> 8) & 255) + 0.11 * (n & 255)) / 255; };
+  for (const name of ["CLOTH_NAVY", "CLOTH_CHARCOAL"]) {
+    const c = geo.match(new RegExp(`export const ${name} = "(#[0-9a-fA-F]+)"`))?.[1];
+    assert.ok(c && lum(c) < 0.2, `${name} is dark`);
+  }
+  assert.doesNotMatch(geo, /CLOTH_RED|CLOTH_TEAL|#4ae8d2/);
   assert.match(geo, /WOOD/);
 });
 
@@ -110,4 +114,15 @@ test("snap ease pops past 1 then settles; fold eases down to 0", () => {
   assert.equal(kiteFoldEase(1), 0);
   assert.ok(KITE_OPEN_T <= 0.3 && KITE_OPEN_T >= 0.15);
   assert.ok(KITE_FOLD_T <= 0.4 && KITE_FOLD_T >= 0.2);
+});
+
+test("Run 340: the kite is noticeably smaller and wears the gold Oakstead mark on its cloth", () => {
+  const sc = Number(geo.match(/export const KITE_SCALE = ([0-9.]+)/)?.[1]);
+  assert.ok(sc > 0.4 && sc <= 0.75, `scale ${sc}`);
+  assert.match(art, /KITE_SCALE/);
+  assert.match(art, /emblemTex/);
+  assert.match(art, /emblemPlaneGeo\(true\)/);
+  assert.match(geo, /export function emblemPlaneGeo/);
+  assert.match(readFileSync("src/game/world3d/dekuShield.tsx", "utf8"), /export function emblemTex/);
+  assert.match(readFileSync("src/game/world3d/dekuShield.tsx", "utf8"), /spiral that grows into a/);
 });

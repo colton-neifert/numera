@@ -23,7 +23,8 @@ import { collideCrystal, CRYSTAL_AT } from "./pipCrystal";
 import { GemDive, dive, startDive } from "./gemDive";
 import { PantryWorld, stepPantry } from "./pantryPlay";
 import { stepShirtReact } from "./shirtReact";
-import { fireRingR, stepMagic } from "../skills";
+import { fireRingR, stepMagic, hasMagic } from "../skills";
+import { GLIDE_SINK, GLIDE_SPEED_MUL, kiteCanOpen, kiteDrain, fallTop, landingDamage, ventTargetVy } from "./glideRules";
 import { JailInside, JailOutside, collideJail, collideJailGate, stepJail } from "./jailQuest";
 import { FireRing } from "./fireRing";
 import { softDot } from "./softDot";
@@ -2177,6 +2178,12 @@ function Player({
     if (import.meta.env.DEV) Object.assign(window as unknown as Record<string, unknown>, { __cam: camera, __atmo: atmo, __scene: scene, __gl: gl, __hero: group });
   }, [camera, scene, gl]);
   const vy = useRef(0);
+  // Run 340 KITE_PLAY: the kite ran out of energy on this air trip / top of the current fall / last frame the airborne block ran / last time the kite was open.
+  const kiteSpent = useRef(false);
+  const fallTopRef = useRef(0);
+  const fallStamp = useRef(-9);
+  const glideEnd = useRef(-9);
+  const wasGlide = useRef(false);
   const lastGood = useRef({ x: 2, y: 4, z: -130 });
   const badPosWarned = useRef(false);
   const motionPrev = useRef({ x: NaN, z: NaN, yaw: 0, dt: 0 });
@@ -2590,6 +2597,7 @@ function Player({
         live.passedOut = false;
         live.wakeT = 0;
         live.knock = null;
+        live.lavaSink = null; // Run 340: he woke at home; the lava sink is over
         useGame.getState().healAll();
         sfx.respawn();
         // From a temple, warpTo would be eaten by this (temple) frame before the meadow mounts, which then fell back
@@ -3213,6 +3221,7 @@ function Player({
       Boolean(live.talking) ||
       Boolean(live.bazaar) ||
       Boolean(live.trader) ||
+      Boolean(live.lavaSink) ||
       (live.mountT > 0 && !live.mounted) ||
       live.dismountT > 0;
     // A hop never survives a freeze (math fight, door, cutscene): it would hang mid-air with its clock stopped.
@@ -3462,7 +3471,7 @@ function Player({
       else live.wetT = Math.max(0, live.wetT - dt * 2.2);
       const guard = live.shieldKneel ? 0 : live.shieldUp && live.hasShield ? (live.shieldAge < 0.34 ? 0.86 : 0.7) : 1;
       const sneaking = live.crouch && !live.mounted;
-      const glide = live.gliding ? 0.55 : 1;
+      const glide = live.gliding ? GLIDE_SPEED_MUL : 1; // Run 340: the kite is fast now (was a slow 0.55)
       const stickPush = Math.min(1, Math.abs(drive));
       // Run 158 PACE (Payton: "always going too fast"): about 30% slower on foot, OoT-like. Was walk 6.4 / run 16.5.
       const walkCap = sneaking ? 2.6 : 4.6;
@@ -4226,7 +4235,7 @@ function Player({
         // Run 177 LEDGE_FALL (Payton): walk-off must never float up. Glider up-thrust only after a real jump
         // (jump held while airborne), never during/after an auto ledge-drop hop.
         if (live.ledgeDropT > 0) live.ledgeDropT = Math.max(0, live.ledgeDropT - dt);
-        const canGlide =
+        const canGlideBase =
           useGame.getState().hasGlider &&
           !live.house &&
           !live.mounted &&
@@ -4236,20 +4245,52 @@ function Player({
           !live.climbing &&
           !live.zipping &&
           !live.cine && // Brief 20 phase 5: no gliding out of the Waystone fall
-          live.ledgeDropT <= 0 &&
-          live.y - ground > (live.updraft > 0 ? 0.8 : 2.4); // Run 330: a hot vent lets wings open from a hop
+          live.ledgeDropT <= 0;
+        // Run 340 KITE_PLAY: opens from low heights (a small rise, or running down a hill with jump held), drains the
+        // magic bar slowly, and closes when it is empty (the fall then hurts by height; see landingDamage below).
+        const gHeight = live.y - ground;
+        if (live.grounded) kiteSpent.current = false;
+        if (live.playT - fallStamp.current > 0.25 || live.grounded) fallTopRef.current = live.y;
+        else fallTopRef.current = fallTop(fallTopRef.current, live.y, true);
+        fallStamp.current = live.playT;
+        let dropAhead = 0;
+        if (canGlideBase && !live.gliding && gHeight < 1.45 && gHeight > 0.3) {
+          const ga = heightAt(live.x - Math.sin(live.yaw) * 4, live.z - Math.cos(live.yaw) * 4);
+          if (Number.isFinite(ga) && Number.isFinite(ground)) dropAhead = ground - ga;
+        }
+        const metered = hasMagic() || live.slowmoMeter;
+        const mpNow = metered ? live.mp ?? 0 : 1;
+        const stayOpen = live.gliding && !kiteSpent.current && (mpNow > 1e-6 || live.updraft > 0) && gHeight > 0.05;
+        const canGlide =
+          canGlideBase &&
+          (stayOpen ||
+            kiteCanOpen({ hasGlider: true, height: gHeight, vy: vy.current, jumpHeld: isJumpHeld(), dropAhead, updraft: live.updraft > 0, mp: mpNow, spent: kiteSpent.current }));
         if (canGlide && (!live.grounded || vy.current < -0.2)) {
+          if (!live.gliding && !metered) {
+            // The first kite flight switches the green bar on (the same bar the bow slow-mo uses), full.
+            live.slowmoMeter = true;
+            live.mp = 1;
+          }
           live.gliding = true;
           // Up-thrust only if the player is actively holding jump (an intentional hop into the glide).
           if (isJumpHeld() && throttle > 0.15) vy.current = Math.min(3.2, vy.current + 10 * dt);
           else if (throttle < -0.15) vy.current = Math.max(-7.5, vy.current - 14 * dt);
           else {
             vy.current -= 8 * dt;
-            if (vy.current < -3.4) vy.current = -3.4;
+            if (vy.current < -GLIDE_SINK) vy.current = -GLIDE_SINK;
             if (vy.current > 0.2) vy.current *= Math.exp(-dt * 6);
           }
-          // Run 330 VOLCANO: hot air over lava pushes the glider up (volcanoArt sets live.updraft; 0 at the cap).
-          if (live.updraft > 0) vy.current = Math.min(7, vy.current + live.updraft * dt);
+          // Run 340 HOT_UPDRAFT: a hot vent shoots the kite up fast, then it HOVERS at the top of the column for as
+          // long as the heat lasts (the target climb fades to a tiny sink at the cap). Hot air also feeds the kite.
+          if (live.updraft > 0) vy.current += (ventTargetVy(live.updraft) - vy.current) * Math.min(1, dt * 4);
+          if (metered || live.slowmoMeter) {
+            live.mp = kiteDrain(live.mp ?? 0, dt, live.updraft > 0);
+            if ((live.mp ?? 0) <= 1e-6 && !(live.updraft > 0)) {
+              kiteSpent.current = true;
+              live.hint = "The kite is out of energy!";
+              sfx.locked();
+            }
+          }
         } else {
           live.gliding = false;
           // Hops fly their own, floatier ballistic arc (backflip ~0.55 s / 1 m, side jump ~0.42 s / 0.5 m).
@@ -4259,6 +4300,14 @@ function Player({
           if (!live.grounded && vy.current > 0.25 && !live.hop && !live.horseAuto && (live.ledgeDropT > 0 || !isJumpHeld())) vy.current *= Math.exp(-dt * 12);
           if (!live.grounded && vy.current < 0 && !live.hop) vy.current -= GRAV * (live.ledgeDropT > 0 ? 0.7 : 0.38) * dt;
         }
+        // Run 340: a kite that closes (landed, out of energy, hit water) starts a fresh fall count from here, so only
+        // the drop AFTER it closed can hurt. Out of energy high up = a long fall = it hurts.
+        if (wasGlide.current && !live.gliding) {
+          fallTopRef.current = live.y;
+          glideEnd.current = kiteSpent.current ? -9 : live.playT;
+        }
+        if (live.gliding) glideEnd.current = live.playT;
+        wasGlide.current = live.gliding;
         // Brief 20 phase 9e: the hookshot carries him level (hookshot.tsx tickHook sets y); no falling mid-pull.
         if (live.hook?.phase === "pull") vy.current = 0;
         live.y += vy.current * dt;
@@ -4285,6 +4334,29 @@ function Player({
           : ground;
         const floor = Number.isFinite(floor0) ? floor0 : Number.isFinite(heightAt(live.x, live.z)) ? heightAt(live.x, live.z) : lastGood.current.y;
         if (live.y <= floor) {
+          if (!live.grounded) {
+            // Run 340 FALL_DAMAGE (Payton): the higher the fall, the more it hurts. None for small drops, in water, or
+            // while gliding. Bloodless: a flash, a flinch, a stumble and a short shove back. Never the last heart.
+            const gs0 = useGame.getState();
+            const dmg = landingDamage({
+              fallH: fallTopRef.current - floor,
+              hp: gs0.hp,
+              gliding: live.gliding,
+              glidedRecently: live.playT - glideEnd.current < 0.25,
+              water: live.swim || standingInWater(live.x, live.z),
+              exempt: Boolean(live.mounted || live.hop || live.cheatFly || live.cine || live.balloonRide || live.zipping || live.climbing || live.god || live.roomWarp || live.realmWarp || live.warpTo || live.liftUp || live.sled || live.leap || live.pit > 0 || live.hook),
+            });
+            if (dmg > 0) {
+              useGame.setState({ hp: gs0.hp - dmg });
+              live.heroFlash = 1;
+              live.trauma = Math.min(1, live.trauma + 0.3 + dmg * 0.03);
+              live.hopRecover = Math.max(live.hopRecover, 0.45);
+              live.speed *= 0.25;
+              live.knock = { vx: Math.sin(live.yaw) * 3.2, vz: Math.cos(live.yaw) * 3.2, t: 0.2 };
+              sfx.ouch();
+              live.hint = dmg >= 8 ? "Ouch! That was a long fall." : "Oof! Falling hurts.";
+            }
+          }
           if (!live.grounded && vy.current < -2 && sink > -0.5) {
             const wet = standingInWater(live.x, live.z);
             if (wet) {

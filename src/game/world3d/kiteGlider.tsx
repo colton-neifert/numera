@@ -14,13 +14,15 @@ import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { sfx } from "../audio";
 import { useGame } from "../store";
+import { emblemTex } from "./dekuShield";
 import { live } from "./live";
 import { lamb } from "./mats";
 import {
+  CLOTH_CHARCOAL,
   CLOTH_CREAM,
   CLOTH_GOLD,
-  CLOTH_RED,
-  CLOTH_TEAL,
+  CLOTH_NAVY,
+  KITE_SCALE,
   KITE_FOLD_T,
   KITE_HANDLE_POS,
   KITE_OPEN_POS,
@@ -36,6 +38,7 @@ import {
   WOOD_LT,
   allClothPanels,
   crossSparGeo,
+  emblemPlaneGeo,
   flutterCloth,
   handleBarGeo,
   handleGripGeo,
@@ -155,6 +158,8 @@ export function KiteGlider() {
       lineR0: lineGeo(1, 0),
       lineR1: lineGeo(1, 1),
       tail: tailFlagGeo(),
+      emblemTop: emblemPlaneGeo(false),
+      emblemBack: emblemPlaneGeo(true),
       packSpine: packSpineGeo(),
       sleeve: packSleeveGeo(),
       strap: packStrapGeo(),
@@ -163,6 +168,7 @@ export function KiteGlider() {
   }, []);
   const weave = useMemo(() => clothTex(), []);
   const grain = useMemo(() => woodTex(), []);
+  const mark = useMemo(() => (typeof document === "undefined" ? null : emblemTex()), []);
 
   useFrame(({ clock: clk }, dt) => {
     if (!has) return;
@@ -205,7 +211,7 @@ export function KiteGlider() {
       // Pops out of the pack, rises overhead, and tilts flat (nose slightly up)
       // like a hang-glider so the diamond reads from the side instead of as a blade.
       // The tilt finishes early so a mid-open still shows the cloth face.
-      const s = 0.42 + open * (0.58 + over * 0.08);
+      const s = (0.3 + open * (0.7 + over * 0.08)) * KITE_SCALE;
       const tiltT = Math.min(1, open * 1.85);
       deploy.current.scale.setScalar(s);
       deploy.current.position.set(
@@ -261,7 +267,7 @@ export function KiteGlider() {
           {lamb(WOOD, { kind: "wood", map: grain, rim: true })}
         </mesh>
         <mesh geometry={geos.sleeve} rotation={[0, 0, 0]} castShadow>
-          {lamb(CLOTH_RED, { kind: "cloth", map: weave, side: DS })}
+          {lamb(CLOTH_NAVY, { kind: "cloth", map: weave, side: DS })}
         </mesh>
         <mesh geometry={geos.strap}>
           {lamb(LEATHER, { kind: "leather" })}
@@ -310,18 +316,29 @@ export function KiteGlider() {
           <mesh geometry={geos.hem}>
             {lamb(STITCH, { kind: "cloth", side: DS })}
           </mesh>
+          {/* The gold Oakstead mark (the shield's spiral-tree with diamond sparks), on top and mirrored underneath. */}
+          {mark ? (
+            <>
+              <mesh geometry={geos.emblemTop} renderOrder={2}>
+                <meshLambertMaterial map={mark} transparent alphaTest={0.4} emissive="#6a4a10" emissiveMap={mark} emissiveIntensity={0.55} side={THREE.FrontSide} />
+              </mesh>
+              <mesh geometry={geos.emblemBack} renderOrder={2}>
+                <meshLambertMaterial map={mark} transparent alphaTest={0.4} emissive="#6a4a10" emissiveMap={mark} emissiveIntensity={0.55} side={THREE.BackSide} />
+              </mesh>
+            </>
+          ) : null}
         </group>
 
         {/* Tail ribbon off the bottom point. */}
         <group ref={tail} position={[0, -0.76, 0.04]}>
           <mesh geometry={geos.tail} position={[0, 0, 0]} rotation={[0.15, 0, 0]}>
-            {lamb(CLOTH_RED, { kind: "cloth", side: DS, transparent: true, opacity: 0.9 })}
+            {lamb(CLOTH_NAVY, { kind: "cloth", side: DS, transparent: true, opacity: 0.9 })}
           </mesh>
           <mesh geometry={geos.tail} position={[0, -0.3, 0.01]} rotation={[0.2, 0.1, 0]} scale={[0.85, 0.9, 1]}>
             {lamb(CLOTH_GOLD, { kind: "cloth", side: DS, transparent: true, opacity: 0.9 })}
           </mesh>
           <mesh geometry={geos.tail} position={[0, -0.56, 0.02]} rotation={[0.25, -0.08, 0]} scale={[0.65, 0.8, 1]}>
-            {lamb(CLOTH_TEAL, { kind: "cloth", side: DS, transparent: true, opacity: 0.9 })}
+            {lamb(CLOTH_CHARCOAL, { kind: "cloth", side: DS, transparent: true, opacity: 0.9 })}
           </mesh>
         </group>
 
