@@ -138,6 +138,7 @@ import {
   CAVE_MOUTH,
   bunkSpots,
   innStairLift,
+  townGalleryLift,
   innStairArrive,
   homeMailSpot,
   roofAt,
@@ -4054,7 +4055,7 @@ function Player({
       const lo = live.dungeon ? -99 : 0;
       let ground =
         Math.max(
-          terrain + (live.flat ? 0 : climbOnRocks(live.x, live.z)) + (hut ? innStairLift(hut, live.x, live.z) : 0) + logTop + traps + ledge,
+          terrain + (live.flat ? 0 : climbOnRocks(live.x, live.z)) + (hut ? innStairLift(hut, live.x, live.z) + townGalleryLift(hut, live.x, live.z) : 0) + logTop + traps + ledge,
           live.dungeon ? lo : perch > live.y + 0.42 && live.house !== "yours" ? 0 : perch,
           // The lowered drawbridge is a floor of its own over the moat and through the gate passage.
           // Run 158 UNDER_DECKS: a deck is your floor only from its own level (walk under a bridge, not onto it).

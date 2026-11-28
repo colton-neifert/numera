@@ -2,7 +2,7 @@
 // never blocks the door lane, never overlaps the shared furniture/props/find, and E-to-exit sits at the visible door.
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { townPlanOf, townPlanBoxes, townExitSpot, TOWN_PLAN_IDS, PLAN_BOXES } from "../src/game/world3d/townPlans.ts";
+import { townPlanOf, townPlanBoxes, townExitSpot, TOWN_PLAN_IDS, PLAN_BOXES, towerLiftLocal, TOWER_GALLERY, TOWER_DECK_RAILS } from "../src/game/world3d/townPlans.ts";
 import { marketTownHouses, farSiteHouses } from "../src/game/world3d/townHouseList.ts";
 import ts from "typescript";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -61,5 +61,27 @@ describe("town interiors", () => {
   it("plans have collision boxes except the plain cottage", () => {
     assert.equal(PLAN_BOXES.cottage.length, 0);
     for (const p of ["shop", "tower", "divided"]) assert.ok(PLAN_BOXES[p].length > 0);
+  });
+  it("tower gallery: stairs rise smoothly to the deck, the deck is level, and ground walkers cannot get under it", () => {
+    const G = TOWER_GALLERY;
+    let prev = 0;
+    for (let z = G.sz1 + 0.5; z >= G.sz0 - 0.01; z -= 0.1) {
+      const y = towerLiftLocal(-3, z, false);
+      assert.ok(y >= prev - 1e-9 && y - prev < 0.1, `stair step too steep at z ${z.toFixed(1)}`);
+      prev = y;
+    }
+    assert.ok(Math.abs(prev - G.H) < 0.25, "stair tops out near deck height");
+    assert.equal(towerLiftLocal(-4.5, 0, true), G.H);
+    assert.equal(towerLiftLocal(-4.5, 0, false), 0, "no free lift onto the deck from the ground");
+    assert.equal(towerLiftLocal(1, 2, true), 0);
+    assert.ok(TOWER_DECK_RAILS.length >= 3);
+  });
+  it("tower: the stair mouth and the base of the stair are open (nobody gets trapped on the deck or at the foot)", () => {
+    const g = TOWER_GALLERY, r = 0.36;
+    const rails = [...PLAN_BOXES.tower.slice(0, 2), ...TOWER_DECK_RAILS];
+    // a walker at the stair centre line, from the foot to the deck, never overlaps a stringer or rail
+    for (let z = g.sz1 + 0.3; z >= g.dz0 + 0.6; z -= 0.1) for (const b of rails) assert.ok(!overlap([-3.0, z, r, r], b), `blocked on stairs/deck at z ${z.toFixed(1)}`);
+    // foot of the stair to the door lane (x 0) along z 4.5
+    for (let x = -3; x <= 0; x += 0.1) for (const b of PLAN_BOXES.tower) assert.ok(!overlap([x, 4.5, r, r], b), "foot blocked");
   });
 });

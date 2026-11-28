@@ -7,7 +7,7 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { roomFlip, RoomSet, RoomFind, roomPropBoxes } from "./roomFinds";
-import { townExitSpot, townPlanBoxes, townPlanOf } from "./townPlans";
+import { townExitSpot, townPlanBoxes, townPlanOf, townStairLift } from "./townPlans";
 import { TownPlanArt } from "./townPlanArt";
 const CanvasTexture = THREE.CanvasTexture;
 const RepeatWrapping = THREE.RepeatWrapping;
@@ -918,7 +918,7 @@ export function collideFurniture(nx, nz) {
 		bump(pushAabb(x, z, hut.x + 2.35 * fl, hut.z + 1.15, .95, .58, .4));
 		bump(pushAabb(x, z, hut.x + 3.6 * fl, hut.z - 3.4, .42, .28, .38));
 		for (const [bx, bz, bhx, bhz] of roomPropBoxes(hut.id, hut.x, hut.z)) bump(pushAabb(x, z, bx, bz, bhx, bhz, .36));
-		for (const [bx, bz, bhx, bhz] of townPlanBoxes(hut.id, hut.x, hut.z, fl)) bump(pushAabb(x, z, bx, bz, bhx, bhz, .36));
+		for (const [bx, bz, bhx, bhz] of townPlanBoxes(hut.id, hut.x, hut.z, fl, live.y - heightAt(hut.x, hut.z) > 1.7)) bump(pushAabb(x, z, bx, bz, bhx, bhz, .36));
 	}
 	if (hut.id === "yours") {
 		bump(pushAabb(x, z, hut.x - 2.2, hut.z - 3.35, 1.2, 0.68, .32));
@@ -978,6 +978,12 @@ export function innStairLift(hut, x, z) {
 		if (d >= 0) return 1.12 - d * 1.12;
 	}
 	return 0;
+}
+
+/** Run 328: the tower plan's stair up to its gallery (townPlans.ts). */
+export function townGalleryLift(hut, x, z) {
+	if (!hut || !live.house || live.house !== hut.id || hut.kind === "inn") return 0;
+	return townStairLift(hut.id, hut.x, hut.z, roomFlip(hut.id), x, z, live.y - heightAt(hut.x, hut.z));
 }
 
 export function innStairArrive(hut, x, z) {
