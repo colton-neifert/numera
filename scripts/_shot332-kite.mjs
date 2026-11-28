@@ -5,7 +5,7 @@ process.stdout.write(""); // keep stdout
 
 
 const kinds = process.argv.slice(2);
-const want = kinds.length ? kinds : ["kite-pop", "glide-side", "glide-behind"];
+const want = kinds.length ? kinds : ["kite-pop", "glide-side", "glide-behind", "glide-above"];
 const out = "screenshots/run332/kite";
 mkdirSync(out, { recursive: true });
 
@@ -13,9 +13,10 @@ mkdirSync(out, { recursive: true });
 const AT = { x: 80, z: 70 };
 
 const cams = {
-  "kite-pop": { ox: 3.0, oy: 1.0, oz: 2.6, lx: 0, ly: 1.1, lz: 0.2, open: 0.55 },
-  "glide-side": { ox: 4.2, oy: 0.9, oz: 0.15, lx: 0, ly: 1.1, lz: 0.2, open: 1 },
-  "glide-behind": { ox: 0.1, oy: 1.4, oz: 4.8, lx: 0, ly: 1.1, lz: 0.2, open: 1 },
+  "kite-pop": { ox: 3.2, oy: 1.9, oz: 2.6, lx: 0, ly: 1.45, lz: 0.05, open: 0.55 },
+  "glide-side": { ox: 4.2, oy: 1.5, oz: 1.7, lx: 0, ly: 1.45, lz: 0.05, open: 1 },
+  "glide-behind": { ox: 0.15, oy: 1.15, oz: 4.4, lx: 0, ly: 1.45, lz: 0.05, open: 1 },
+  "glide-above": { ox: 2.0, oy: 3.3, oz: 2.4, lx: 0, ly: 1.4, lz: 0.0, open: 1 },
 };
 
 const browser = await chromium.launch({

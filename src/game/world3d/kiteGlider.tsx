@@ -1,8 +1,10 @@
 /**
  * Run 332 KITE_GLIDER (Payton): the hero's glider is a wooden kite that pops out of his
- * back when a glide starts, and folds away again when he lands. Colorful kite cloth
- * (slightly translucent, stitched edges, a soft flutter and a small tail). He holds a
- * wooden handle bar under it. Soft fabric-snap on open. No metal.
+ * back when a glide starts, and folds away again when he lands. The open canopy sits
+ * overhead, tilted mostly flat like a hang-glider (nose slightly up) so the cloth
+ * reads from the side, behind and above. Colorful kite cloth (slightly translucent,
+ * stitched edges, a soft flutter and a small tail). He holds a wooden handle bar
+ * under it with both hands raised. Soft fabric-snap on open. No metal.
  *
  * Physics, controls, and updraft hooks stay in WorldCanvas (another worker's volcano
  * vents push the glider up). This file is look + deploy animation + the open sound.
@@ -20,7 +22,12 @@ import {
   CLOTH_RED,
   CLOTH_TEAL,
   KITE_FOLD_T,
+  KITE_HANDLE_POS,
+  KITE_OPEN_POS,
   KITE_OPEN_T,
+  KITE_OPEN_TILT,
+  KITE_PACK_POS,
+  KITE_PACK_TILT,
   LEATHER,
   LEATHER_LT,
   STITCH,
@@ -129,6 +136,7 @@ export function KiteGlider() {
   const clothG = useRef<THREE.Group>(null);
   const sparL = useRef<THREE.Group>(null);
   const sparR = useRef<THREE.Group>(null);
+  const handle = useRef<THREE.Group>(null);
   const clock = useRef({ open: 0, dir: 0 as 0 | 1 | -1, was: false, played: false });
   const geos = useMemo(() => {
     const panels = allClothPanels();
@@ -194,13 +202,24 @@ export function KiteGlider() {
     const open = Math.max(0, Math.min(1, k));
     const over = Math.max(0, k - 1); // tiny snap stretch
     if (deploy.current) {
-      // Pops out of the pack: tucked against the back, then a uniform snap-up.
-      // (A non-uniform XYZ scale made mid-open look like a squashed diamond.)
+      // Pops out of the pack, rises overhead, and tilts flat (nose slightly up)
+      // like a hang-glider so the diamond reads from the side instead of as a blade.
+      // The tilt finishes early so a mid-open still shows the cloth face.
       const s = 0.42 + open * (0.58 + over * 0.08);
+      const tiltT = Math.min(1, open * 1.85);
       deploy.current.scale.setScalar(s);
-      deploy.current.position.set(0, 0.28 + open * 0.56, 0.18 + open * 0.24);
-      deploy.current.rotation.x = (1 - open) * 0.7 - 0.12;
+      deploy.current.position.set(
+        KITE_PACK_POS[0] + (KITE_OPEN_POS[0] - KITE_PACK_POS[0]) * open,
+        KITE_PACK_POS[1] + (KITE_OPEN_POS[1] - KITE_PACK_POS[1]) * open,
+        KITE_PACK_POS[2] + (KITE_OPEN_POS[2] - KITE_PACK_POS[2]) * open,
+      );
+      deploy.current.rotation.x = KITE_PACK_TILT + (KITE_OPEN_TILT - KITE_PACK_TILT) * tiltT;
       deploy.current.visible = open > 0.02;
+    }
+    if (handle.current) {
+      handle.current.visible = open > 0.12;
+      handle.current.scale.setScalar(Math.max(0.15, open));
+      handle.current.position.set(KITE_HANDLE_POS[0], KITE_HANDLE_POS[1] * Math.max(0.35, open), KITE_HANDLE_POS[2] * open);
     }
     if (sparL.current) sparL.current.rotation.z = (1 - open) * 1.15;
     if (sparR.current) sparR.current.rotation.z = (1 - open) * -1.15;
@@ -225,7 +244,8 @@ export function KiteGlider() {
     if (tail.current) {
       const t = clk.elapsedTime;
       tail.current.visible = open > 0.35;
-      tail.current.rotation.x = 0.2 + Math.sin(t * 6.2) * 0.22 * open;
+      // Parent is nearly flat; add ~+90° so the ribbons droop down and stream back.
+      tail.current.rotation.x = Math.PI / 2 - 0.28 + 0.15 + Math.sin(t * 6.2) * 0.22 * open;
       tail.current.rotation.z = Math.sin(t * 4.1) * 0.18 * open;
       tail.current.rotation.y = Math.sin(t * 3.2) * 0.12 * open;
     }
@@ -248,7 +268,7 @@ export function KiteGlider() {
         </mesh>
       </group>
 
-      {/* The open kite: spine up the back, two cross spars the other way, cloth between. */}
+      {/* The open kite: overhead hang-glider canopy, spine + two opposite cross spars, cloth between. */}
       <group ref={deploy} position={[0, 0.84, 0.42]} rotation={[-0.12, 0, 0]} visible={false}>
         <mesh geometry={geos.spine} scale={[1, 1, 0.72]} castShadow>
           {lamb(WOOD, { kind: "wood", map: grain, rim: true })}
@@ -280,8 +300,10 @@ export function KiteGlider() {
                 map: weave,
                 side: DS,
                 transparent: true,
-                opacity: 0.86,
+                opacity: 0.9,
                 vertexColors: true,
+                emissive: p.color,
+                emit: 0.22,
               })}
             </mesh>
           ))}
@@ -303,18 +325,20 @@ export function KiteGlider() {
           </mesh>
         </group>
 
-        {/* Wooden handle bar, hanging under the sail so he can hold it. */}
-        <group position={[0, -0.12, -0.62]} rotation={[0.15, 0, 0]}>
-          <mesh geometry={geos.handle} scale={[1, 1, 0.75]} castShadow>
-            {lamb(WOOD, { kind: "wood", map: grain, rim: true })}
-          </mesh>
-          <mesh geometry={geos.gripL}>{lamb(LEATHER_LT, { kind: "leather" })}</mesh>
-          <mesh geometry={geos.gripR}>{lamb(LEATHER_LT, { kind: "leather" })}</mesh>
-          <mesh geometry={geos.lineL0}>{lamb(LEATHER, { kind: "leather" })}</mesh>
-          <mesh geometry={geos.lineL1}>{lamb(LEATHER, { kind: "leather" })}</mesh>
-          <mesh geometry={geos.lineR0}>{lamb(LEATHER, { kind: "leather" })}</mesh>
-          <mesh geometry={geos.lineR1}>{lamb(LEATHER, { kind: "leather" })}</mesh>
-        </group>
+      </group>
+
+      {/* Wooden handle bar under the canopy — not parented to the sail, so it stays
+          holdable and visible below the cloth after the canopy tilts flat. */}
+      <group ref={handle} position={KITE_HANDLE_POS} visible={false}>
+        <mesh geometry={geos.handle} scale={[1, 1, 0.75]} castShadow>
+          {lamb(WOOD, { kind: "wood", map: grain, rim: true })}
+        </mesh>
+        <mesh geometry={geos.gripL}>{lamb(LEATHER_LT, { kind: "leather" })}</mesh>
+        <mesh geometry={geos.gripR}>{lamb(LEATHER_LT, { kind: "leather" })}</mesh>
+        <mesh geometry={geos.lineL0}>{lamb(LEATHER, { kind: "leather" })}</mesh>
+        <mesh geometry={geos.lineL1}>{lamb(LEATHER, { kind: "leather" })}</mesh>
+        <mesh geometry={geos.lineR0}>{lamb(LEATHER, { kind: "leather" })}</mesh>
+        <mesh geometry={geos.lineR1}>{lamb(LEATHER, { kind: "leather" })}</mesh>
       </group>
     </group>
   );

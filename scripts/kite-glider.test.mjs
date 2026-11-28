@@ -22,6 +22,9 @@ test("the kite is a wooden spine plus two opposite cross spars, with cloth betwe
   assert.match(geo, /CLOTH_RED/);
   assert.match(geo, /CLOTH_GOLD/);
   assert.match(geo, /CLOTH_TEAL/);
+  // Bright aqua, not the old near-black teal.
+  const teal = geo.match(/export const CLOTH_TEAL = "(#[0-9a-fA-F]+)"/)?.[1];
+  assert.equal(teal, "#4ae8d2");
   assert.match(geo, /WOOD/);
 });
 
@@ -55,8 +58,8 @@ test("the kite is mounted on the hero's back and he holds the wooden bar while g
   assert.match(hero, /<KiteGlider \/>/);
   const pose = actors.slice(actors.indexOf("if (hero && live.gliding && !act)"), actors.indexOf("if (hero && live.gliding && !act)") + 700);
   // Arms hold the bar in front, not the old airplane T-pose (lz ±1.2).
-  assert.match(pose, /Run 332/);
-  assert.match(pose, /setArms\(1\.05, 0\.12, 0\.38, 1\.05, -0\.12, -0\.38\)/);
+  assert.match(pose, /Run 332b/);
+  assert.match(pose, /setArms\(1\.72, 0\.08, 0\.28, 1\.72, -0\.08, -0\.28\)/);
   assert.doesNotMatch(pose, /setArms\(-0\.28, 0\.18, 1\.2/);
 });
 
@@ -68,6 +71,18 @@ test("this pass does not rewrite glide physics or the updraft hook", () => {
   assert.doesNotMatch(geo, /live\.updraft/);
   assert.doesNotMatch(art, /vy\.current/);
   assert.doesNotMatch(geo, /vy\.current/);
+});
+
+test("the open canopy is a flat hang-glider overhead, nose slightly up, with a handle under it", () => {
+  assert.match(geo, /export const KITE_OPEN_TILT = -Math\.PI \/ 2 \+ 0\.28/);
+  assert.match(geo, /export const KITE_OPEN_POS/);
+  assert.match(geo, /export const KITE_HANDLE_POS/);
+  assert.match(art, /KITE_OPEN_TILT/);
+  assert.match(art, /ref=\{handle\}/);
+  // Handle is a sibling of the sail so the flat tilt does not hide the bar.
+  const handleAt = art.indexOf("{/* Wooden handle bar under the canopy");
+  const deployOpen = art.indexOf("ref={deploy}");
+  assert.ok(handleAt > deployOpen, "handle comes after the sail group");
 });
 
 test("look and copy stay original — no Nintendo names, no Skybelt metal wings", () => {

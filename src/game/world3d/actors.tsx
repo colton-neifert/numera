@@ -3020,10 +3020,10 @@ export function Humanoid({
 
     if (hero && live.gliding && !act) {
       const bank = Math.sin(phase.current * 0.8) * 0.06;
-      // Run 332: hold the wooden kite bar in front of the chest, not an airplane-arms pose.
-      setArms(1.05, 0.12, 0.38, 1.05, -0.12, -0.38);
-      if (lFore.current) lFore.current.rotation.set(0.72, 0.06, 0.12);
-      if (rFore.current) rFore.current.rotation.set(0.72, -0.06, -0.12);
+      // Run 332b: both arms raised to the wooden handle bar under the overhead canopy.
+      setArms(1.72, 0.08, 0.28, 1.72, -0.08, -0.28);
+      if (lFore.current) lFore.current.rotation.set(0.5, 0.04, 0.1);
+      if (rFore.current) rFore.current.rotation.set(0.5, -0.04, -0.1);
       if (lLeg.current) lLeg.current.rotation.set(0.42, 0.04, 0.06);
       if (rLeg.current) rLeg.current.rotation.set(0.28, -0.04, -0.06);
       if (lShin.current) lShin.current.rotation.x = -0.18;

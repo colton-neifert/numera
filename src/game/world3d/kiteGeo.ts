@@ -11,7 +11,7 @@ export const WOOD_DK = "#5c3818";
 export const WOOD_LT = "#c48a4a";
 export const CLOTH_RED = "#c43c28";
 export const CLOTH_GOLD = "#e2a84a";
-export const CLOTH_TEAL = "#2a8f86";
+export const CLOTH_TEAL = "#4ae8d2";
 export const CLOTH_CREAM = "#f0e2c4";
 export const STITCH = "#5a2a18";
 export const LEATHER = "#5a3a22";
@@ -21,6 +21,16 @@ export const LEATHER_LT = "#7a5232";
 export const KITE_OPEN_T = 0.22;
 /** Seconds for the fold-away. */
 export const KITE_FOLD_T = 0.28;
+/** Open canopy tilt (rad): mostly flat like a hang-glider, nose slightly up. */
+export const KITE_OPEN_TILT = -Math.PI / 2 + 0.28;
+/** Closed / packed tilt: nearly upright, tucked to the back. */
+export const KITE_PACK_TILT = 0.55;
+/** Torso-space position of the open canopy (overhead, slightly forward of the back). */
+export const KITE_OPEN_POS: [number, number, number] = [0, 1.62, -0.06];
+/** Torso-space position of the packed kite (between the shoulder blades). */
+export const KITE_PACK_POS: [number, number, number] = [0, 0.32, 0.22];
+/** Torso-space position of the wooden handle bar, under the open canopy. */
+export const KITE_HANDLE_POS: [number, number, number] = [0, 1.18, -0.22];
 
 /**
  * Snap-open ease: a quick pop with a tiny overshoot, then settle to 1.
@@ -120,13 +130,13 @@ export function wrapRingGeo(): THREE.LatheGeometry {
 export function handleBarGeo(): THREE.TubeGeometry {
   return tube(
     [
-      [-0.34, 0, 0.01],
-      [-0.18, 0.01, 0.0],
+      [-0.38, 0, 0.01],
+      [-0.2, 0.01, 0.0],
       [0, 0.016, -0.004],
-      [0.18, 0.01, 0.0],
-      [0.34, 0, 0.01],
+      [0.2, 0.01, 0.0],
+      [0.38, 0, 0.01],
     ],
-    0.016,
+    0.022,
     14,
     8,
   );
@@ -146,30 +156,30 @@ export function handleGripGeo(side: -1 | 1): THREE.TubeGeometry {
   );
 }
 
-/** Leather flying lines from the handle up to the frame (two per side). */
+/** Leather flying lines from the handle up to an overhead canopy (two per side). */
 export function lineGeo(side: -1 | 1, which: 0 | 1): THREE.TubeGeometry {
   const s = side;
   if (which === 0) {
-    // Handle end → near the spar crossing.
+    // Handle end → the spar crossing above.
     return tube(
       [
         [s * 0.3, 0, 0],
-        [s * 0.22, 0.22, 0.12],
-        [s * 0.08, 0.48, 0.22],
-        [s * 0.04, 0.62, 0.28],
+        [s * 0.16, 0.22, 0.06],
+        [s * 0.06, 0.4, 0.12],
+        [s * 0.02, 0.52, 0.16],
       ],
       0.0045,
       10,
       5,
     );
   }
-  // Handle end → out toward that wing tip (a little shorter).
+  // Handle end → out toward that wing tip.
   return tube(
     [
       [s * 0.3, 0, 0],
-      [s * 0.38, 0.18, 0.1],
-      [s * 0.55, 0.38, 0.18],
-      [s * 0.7, 0.5, 0.22],
+      [s * 0.4, 0.2, 0.05],
+      [s * 0.58, 0.36, 0.1],
+      [s * 0.72, 0.48, 0.14],
     ],
     0.004,
     10,
