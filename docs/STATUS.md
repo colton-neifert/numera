@@ -36,7 +36,8 @@
 - Walking up to a stone wakes it: the gem lights and it is saved as quests["way:<id>"] = 1, which is additive, so old saves simply have none woken. Standing at a woken stone shows a Travel button that lists the other woken stones, and you warp to just in front of the one you pick.
 - field.ts EXTRA_FLAT includes every waystone, so ground relief stays off them.
 - Stone groups are tagged noCull, because fogCull hid a freshly mounted stone even up close.
-- Known: the rings sink into the slope where the ground tilts. There is no map-screen travel yet; you travel from the stones themselves. Shots: screenshots/run330/waystones/oak_stone.jpg, oak_menu.jpg, ember_stone3.jpg.
+- The rune ring now follows the ground slope (WAYSTONES_330b). It is hard to see on a sleeping stone (ember_stone4.jpg).
+- Known: There is no map-screen travel yet; you travel from the stones themselves. Shots: screenshots/run330/waystones/oak_stone.jpg, oak_menu.jpg, ember_stone3.jpg.
 
 ## GRASS_FIRE_330b + RELIEF_MASK_330 (Run 330)
 - Grass fire flames now actually draw: fogCull was measuring the flame InstancedMesh while its count was 0 and taking it off layer 0. Flames are now JSX instancedMeshes in a `noCull` group, drawn after the new soft scorch decal (renderOrder 3). There is a soft-edged scorch decal per burn under the blackened blades. Shot: screenshots/run330/grassfire/burning5.jpg.

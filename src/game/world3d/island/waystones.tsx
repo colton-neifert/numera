@@ -45,6 +45,20 @@ function ringGeo() {
 
 function OneStone({ w, stone, gem, ring }: { w: Waystone; stone: THREE.BufferGeometry; gem: THREE.BufferGeometry; ring: THREE.BufferGeometry }) {
   const y = useMemo(() => fieldHeight(w.x, w.z), [w.x, w.z]);
+  // The rune ring follows the ground (a flat ring sank into sloped spots).
+  const ringFit = useDisposable(() => {
+    const g = ring.clone();
+    const p = g.getAttribute("position") as THREE.BufferAttribute;
+    const c = Math.cos(w.yaw);
+    const sn = Math.sin(w.yaw);
+    for (let i = 0; i < p.count; i++) {
+      const lx = p.getX(i);
+      const lz = p.getZ(i);
+      p.setY(i, fieldHeight(w.x + lx * c + lz * sn, w.z - lx * sn + lz * c) - y + 0.08);
+    }
+    p.needsUpdate = true;
+    return g;
+  }, [ring, w.x, w.z, w.yaw, y]);
   const woke = useGame((s) => ((s.quests ?? {})[wayKey(w.id)] ?? 0) > 0);
   const root = useRef<THREE.Group>(null);
   const gemRef = useRef<THREE.Mesh>(null);
@@ -72,7 +86,7 @@ function OneStone({ w, stone, gem, ring }: { w: Waystone; stone: THREE.BufferGeo
         <meshLambertMaterial color="#8a8478" />
       </mesh>
       <mesh ref={gemRef} geometry={gem} material={gemMat} position={[0, 3.9, 0]} />
-      <mesh geometry={ring} material={ringMat} position={[0, 0.06, 0]} />
+      <mesh geometry={ringFit} material={ringMat} />
     </group>
   );
 }
