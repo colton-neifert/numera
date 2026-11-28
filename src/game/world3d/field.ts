@@ -1,5 +1,5 @@
 import { ISLE_SLED_PATH, ISLE_SLED_PATH_HALF, inSledZone, sledHeight } from "./sledShape";
-import { ISLAND_ON, islandHeight, vnoise, coastQ, coreKeep, islandBiome, LOOKOUTS, WIND_CLIFF } from "./island/islandShape";
+import { ISLAND_ON, islandHeight, vnoise, coastQ, coreKeep, islandBiome, LOOKOUTS, WIND_CLIFF, VOLCANO } from "./island/islandShape";
 import { inJailZone, JAIL_FLOOR } from "./jailShape";
 import { DEEP_FLOOR, ISLE_DEEP_PATH, ISLE_DEEP_PATH_HALF, inDeepZone } from "./deepShape";
 import { inMarketZone, MARKET_FLOOR } from "./marketShape";
@@ -400,6 +400,8 @@ function reliefMaskAt(x: number, z: number): [number, number] {
   // The keep-road brook and its bridge keep their own shaped banks.
   if (x > KEEP_BROOK.x0 - 12 && x < KEEP_BROOK.x1 + 12) both(reliefRamp(KEEP_BROOK.bank + 0.6, KEEP_BROOK.bank + 7, Math.abs(z - keepBrookZ(x))));
   both(reliefRamp(4, 11, Math.hypot(x - WOW_BRIDGE.x, z - WOW_BRIDGE.z)));
+  // Ringhold (Run 330): the walled city floor and its gate aprons stay level.
+  both(reliefRamp(WALL_OUT + GATE_DEPTH, WALL_OUT + GATE_DEPTH + 14, Math.hypot(x - CITY.x, z - CITY.z)));
   // The island: nothing in the sea, on beaches, up the big mountains, in the canyon or on the volcano.
   if (ISLAND_ON) {
     const q = coastQ(x, z);
@@ -409,7 +411,8 @@ function reliefMaskAt(x: number, z: number): [number, number] {
       both(1 - 0.6 * b.mount);
       both(1 - 0.9 * b.mesa);
       // Ember Peak (north-west corner, NUM-8): lava pools sit at fixed levels, so the volcano stays as authored.
-      both(reliefRamp(250, 640, Math.hypot(x + 900, z - 870)));
+      // Run 330: masked out to the cone's real edge (volcanoW reaches 0 at r*1.3; pools sit out to ~r*0.9).
+      both(reliefRamp(VOLCANO.r * 1.3, VOLCANO.r * 1.7, Math.hypot(x - VOLCANO.x, z - VOLCANO.z)));
       for (const L of LOOKOUTS) both(reliefRamp(L.r * 1.2, L.r * 3, Math.hypot(x - L.x, z - L.z)));
       both(reliefRamp(WIND_CLIFF.rOut, WIND_CLIFF.rOut + 14, Math.hypot(x - WIND_CLIFF.x, z - WIND_CLIFF.z)));
     }

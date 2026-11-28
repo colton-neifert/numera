@@ -62,24 +62,19 @@ const MAX_FLAMES = MAX_BURNS * 12;
 
 function Flames() {
   const geo = useDisposable(() => flameGeo(), []);
-  const mesh = useMemo(() => {
-    const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: "#ffb040", transparent: true, opacity: 0.88, depthWrite: false }), MAX_FLAMES);
-    m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX_FLAMES * 3), 3);
-    m.count = 0;
-    m.frustumCulled = false;
-    return m;
-  }, [geo]);
-  const arrowFx = useMemo(() => {
-    const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: "#ffa030", transparent: true, opacity: 0.9, depthWrite: false }), 16);
-    m.count = 0;
-    m.frustumCulled = false;
-    return m;
-  }, [geo]);
+  // The group is tagged noCull: fogCull measures instanced bounds and took the flames off layer 0 while their count was 0.
+  const flameMat = useDisposable(() => new THREE.MeshBasicMaterial({ color: "#ffb040", transparent: true, opacity: 0.88, depthWrite: false }), []);
+  const arrowMat = useDisposable(() => new THREE.MeshBasicMaterial({ color: "#ffa030", transparent: true, opacity: 0.9, depthWrite: false }), []);
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const arrowRef = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const col = useMemo(() => new THREE.Color(), []);
   const seen = useRef(new Map<object, { x: number; y: number; z: number; fire: boolean }>());
   const smokeT = useRef(0);
   useFrame(({ clock }, raw) => {
+    const mesh = meshRef.current;
+    const arrowFx = arrowRef.current;
+    if (!mesh || !arrowFx) return;
     const dt = Math.min(0.05, raw);
     const t = clock.elapsedTime;
     const lite = live.quality === "low";
@@ -159,16 +154,84 @@ function Flames() {
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   });
   return (
-    <>
-      <primitive object={mesh} />
-      <primitive object={arrowFx} />
-    </>
+    <group userData={{ noCull: true }}>
+      <instancedMesh ref={meshRef} args={[geo, flameMat, MAX_FLAMES]} count={0} frustumCulled={false} renderOrder={3} />
+      <instancedMesh ref={arrowRef} args={[geo, arrowMat, 16]} count={0} frustumCulled={false} renderOrder={3} />
+    </group>
   );
+}
+
+
+/** Black scorched ground under each burn (the grass shader blackens the blades; this darkens the soil between them). */
+const SEG = 20;
+const RINGS = 4;
+function scorchGeo() {
+  const n = 1 + RINGS * SEG;
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+  const idx: number[] = [];
+  for (let k = 0; k < SEG; k++) idx.push(0, 1 + ((k + 1) % SEG), 1 + k);
+  for (let r = 1; r < RINGS; r++)
+    for (let k = 0; k < SEG; k++) {
+      const a = 1 + (r - 1) * SEG + k;
+      const b = 1 + (r - 1) * SEG + ((k + 1) % SEG);
+      const c = 1 + r * SEG + k;
+      const d = 1 + r * SEG + ((k + 1) % SEG);
+      idx.push(a, b, d, a, d, c);
+    }
+  g.setIndex(idx);
+  // Soft edge: the outer ring fades out (4-channel vertex colour = alpha).
+  const col = new Float32Array(n * 4);
+  for (let i = 0; i < n; i++) {
+    const ring = i === 0 ? 0 : Math.floor((i - 1) / SEG) + 1;
+    const a = ring >= RINGS ? 0 : ring === RINGS - 1 ? 0.75 : 1;
+    col.set([1, 1, 1, a], i * 4);
+  }
+  g.setAttribute("color", new THREE.BufferAttribute(col, 4));
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
+  return g;
+}
+function Scorch({ slot }: { slot: number }) {
+  const geo = useDisposable(() => scorchGeo(), []);
+  const mat = useMemo(() => new THREE.MeshBasicMaterial({ color: "#1a1410", vertexColors: true, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), []);
+  const ref = useRef<THREE.Mesh>(null);
+  useFrame(() => {
+    const b = fireState.burns[slot];
+    const m = ref.current;
+    if (!m) return;
+    if (!b || Math.hypot(b.x - live.x, b.z - live.z) > 200) {
+      m.visible = false;
+      return;
+    }
+    m.visible = true;
+    const R = charR(b) * 1.05;
+    const p = geo.getAttribute("position") as THREE.BufferAttribute;
+    p.setXYZ(0, b.x, sampleH(b.x, b.z) + 0.07, b.z);
+    for (let r = 1; r <= RINGS; r++)
+      for (let k = 0; k < SEG; k++) {
+        const a = (k / SEG) * Math.PI * 2;
+        const wob = 1 + 0.12 * Math.sin(a * 3 + b.x) + 0.07 * Math.sin(a * 7 + b.z);
+        const rr = (r / RINGS) * R * 1.15 * (r >= RINGS - 1 ? wob : 1);
+        const x = b.x + Math.cos(a) * rr;
+        const z = b.z + Math.sin(a) * rr;
+        p.setXYZ(1 + (r - 1) * SEG + k, x, sampleH(x, z) + 0.07, z);
+      }
+    p.needsUpdate = true;
+    mat.opacity = 0.72 * charAmt(b);
+  });
+  return <mesh ref={ref} geometry={geo} material={mat} frustumCulled={false} renderOrder={1} />;
 }
 
 export { fireState };
 
 export function GrassFire() {
-  return <Flames />;
+  return (
+    <>
+      <Flames />
+      {Array.from({ length: MAX_BURNS }, (_, i) => (
+        <Scorch key={i} slot={i} />
+      ))}
+    </>
+  );
 }
 if (typeof window !== "undefined") (window as unknown as { __grassFire?: unknown }).__grassFire = { fireState, fireArrowLanded, arrowsAreFire };
