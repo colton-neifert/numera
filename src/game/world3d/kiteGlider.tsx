@@ -127,6 +127,8 @@ export function KiteGlider() {
   const pack = useRef<THREE.Group>(null);
   const tail = useRef<THREE.Group>(null);
   const clothG = useRef<THREE.Group>(null);
+  const sparL = useRef<THREE.Group>(null);
+  const sparR = useRef<THREE.Group>(null);
   const clock = useRef({ open: 0, dir: 0 as 0 | 1 | -1, was: false, played: false });
   const geos = useMemo(() => {
     const panels = allClothPanels();
@@ -192,14 +194,16 @@ export function KiteGlider() {
     const open = Math.max(0, Math.min(1, k));
     const over = Math.max(0, k - 1); // tiny snap stretch
     if (deploy.current) {
-      // Pops out of the pack: starts small and tucked, snaps to full span.
-      const sx = 0.08 + open * (0.92 + over * 0.15);
-      const sy = 0.22 + open * (0.78 + over * 0.08);
-      deploy.current.scale.set(sx, sy, 0.2 + open * 0.8);
-      deploy.current.position.set(0, 0.22 + open * 0.62, 0.2 + open * 0.22);
-      deploy.current.rotation.x = (1 - open) * 0.55 - 0.12;
+      // Pops out of the pack: tucked against the back, then a uniform snap-up.
+      // (A non-uniform XYZ scale made mid-open look like a squashed diamond.)
+      const s = 0.42 + open * (0.58 + over * 0.08);
+      deploy.current.scale.setScalar(s);
+      deploy.current.position.set(0, 0.28 + open * 0.56, 0.18 + open * 0.24);
+      deploy.current.rotation.x = (1 - open) * 0.7 - 0.12;
       deploy.current.visible = open > 0.02;
     }
+    if (sparL.current) sparL.current.rotation.z = (1 - open) * 1.15;
+    if (sparR.current) sparR.current.rotation.z = (1 - open) * -1.15;
     if (pack.current) {
       const p = 1 - open;
       pack.current.scale.setScalar(0.35 + p * 0.65);
@@ -207,7 +211,7 @@ export function KiteGlider() {
       pack.current.rotation.z = Math.sin(clk.elapsedTime * 1.3) * 0.03 * p;
     }
     if (clothG.current) {
-      clothG.current.scale.setScalar(0.2 + open * 0.8);
+      clothG.current.scale.set(Math.max(0.08, open), 1, 1);
       const t = clk.elapsedTime;
       let i = 0;
       for (const p of geos.panels) {
@@ -249,12 +253,16 @@ export function KiteGlider() {
         <mesh geometry={geos.spine} scale={[1, 1, 0.72]} castShadow>
           {lamb(WOOD, { kind: "wood", map: grain, rim: true })}
         </mesh>
-        <mesh geometry={geos.crossL} scale={[1, 1, 0.72]} castShadow>
-          {lamb(WOOD_DK, { kind: "wood", map: grain, rim: true })}
-        </mesh>
-        <mesh geometry={geos.crossR} scale={[1, 1, 0.72]} castShadow>
-          {lamb(WOOD_DK, { kind: "wood", map: grain, rim: true })}
-        </mesh>
+        <group ref={sparL}>
+          <mesh geometry={geos.crossL} scale={[1, 1, 0.72]} castShadow>
+            {lamb(WOOD_DK, { kind: "wood", map: grain, rim: true })}
+          </mesh>
+        </group>
+        <group ref={sparR}>
+          <mesh geometry={geos.crossR} scale={[1, 1, 0.72]} castShadow>
+            {lamb(WOOD_DK, { kind: "wood", map: grain, rim: true })}
+          </mesh>
+        </group>
         <mesh geometry={geos.wrap} position={[0, 0.14, 0.02]} rotation={[Math.PI / 2, 0, 0]}>
           {lamb(LEATHER, { kind: "leather" })}
         </mesh>

@@ -1,0 +1,98 @@
+// Run 332 KITE_GLIDER: the hero's glider is a pop-out wooden kite (no metal, no box/ball primitives).
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import ts from "typescript";
+
+const geo = readFileSync("src/game/world3d/kiteGeo.ts", "utf8");
+const art = readFileSync("src/game/world3d/kiteGlider.tsx", "utf8");
+const hero = readFileSync("src/game/world3d/AuthoredHero.tsx", "utf8");
+const actors = readFileSync("src/game/world3d/actors.tsx", "utf8");
+const audio = readFileSync("src/game/audio.ts", "utf8");
+const canvas = readFileSync("src/game/world3d/WorldCanvas.tsx", "utf8");
+
+test("the kite is a wooden spine plus two opposite cross spars, with cloth between", () => {
+  assert.match(geo, /export function spineGeo/);
+  assert.match(geo, /export function crossSparGeo\(side: -1 \| 1\)/);
+  assert.match(geo, /export function clothPanelGeo/);
+  assert.match(geo, /export function hemGeo/);
+  assert.match(geo, /export function handleBarGeo/);
+  assert.match(geo, /export function lineGeo/);
+  assert.match(geo, /export function tailFlagGeo/);
+  assert.match(geo, /CLOTH_RED/);
+  assert.match(geo, /CLOTH_GOLD/);
+  assert.match(geo, /CLOTH_TEAL/);
+  assert.match(geo, /WOOD/);
+});
+
+test("kite parts are swept, lathed, or shaped — no box, ball, or cylinder primitives, and no metal", () => {
+  for (const src of [geo, art]) {
+    assert.doesNotMatch(src, /BoxGeometry|SphereGeometry|boxGeometry|sphereGeometry|CylinderGeometry|cylinderGeometry|IcosahedronGeometry|ConeGeometry|coneGeometry/i);
+    assert.doesNotMatch(src, /kind:\s*"metal"/);
+    assert.doesNotMatch(src, /BIKE_CHROME|BIKE_STEEL|#c5ccd4|#5c636a/);
+  }
+  assert.match(geo, /TubeGeometry|LatheGeometry|ExtrudeGeometry|BufferGeometry/);
+  assert.match(art, /kind: "wood"/);
+  assert.match(art, /kind: "cloth"/);
+  assert.match(art, /kind: "leather"/);
+});
+
+test("the kite pops open with a snap ease, folds away on landing, and rustles a fabric snap", () => {
+  assert.match(geo, /export function kiteSnapEase/);
+  assert.match(geo, /export function kiteFoldEase/);
+  assert.match(geo, /KITE_OPEN_T/);
+  assert.match(geo, /KITE_FOLD_T/);
+  assert.match(art, /sfx\.kiteSnap\(\)/);
+  assert.match(audio, /kiteSnap:/);
+  assert.match(audio, /soft fabric snap/);
+  // No metal clang on open.
+  const snap = audio.slice(audio.indexOf("kiteSnap:"), audio.indexOf("kiteSnap:") + 280);
+  assert.doesNotMatch(snap, /clang|metal|steel/i);
+});
+
+test("the kite is mounted on the hero's back and he holds the wooden bar while gliding", () => {
+  assert.match(hero, /import \{ KiteGlider \} from "\.\/kiteGlider"/);
+  assert.match(hero, /<KiteGlider \/>/);
+  const pose = actors.slice(actors.indexOf("if (hero && live.gliding && !act)"), actors.indexOf("if (hero && live.gliding && !act)") + 700);
+  // Arms hold the bar in front, not the old airplane T-pose (lz ±1.2).
+  assert.match(pose, /Run 332/);
+  assert.match(pose, /setArms\(1\.05, 0\.12, 0\.38, 1\.05, -0\.12, -0\.38\)/);
+  assert.doesNotMatch(pose, /setArms\(-0\.28, 0\.18, 1\.2/);
+});
+
+test("this pass does not rewrite glide physics or the updraft hook", () => {
+  assert.match(canvas, /useGame\.getState\(\)\.hasGlider/);
+  assert.match(canvas, /live\.gliding = true/);
+  // Flight step and vent lift stay in WorldCanvas; the kite is look + sound only.
+  assert.doesNotMatch(art, /live\.updraft/);
+  assert.doesNotMatch(geo, /live\.updraft/);
+  assert.doesNotMatch(art, /vy\.current/);
+  assert.doesNotMatch(geo, /vy\.current/);
+});
+
+test("look and copy stay original — no Nintendo names, no Skybelt metal wings", () => {
+  for (const src of [geo, art]) {
+    assert.doesNotMatch(src, /paraglider|sailcloth|loftwing|nintendo|zelda|hylian|korok|revali/i);
+    assert.doesNotMatch(src, /Skybelt|skybelt/);
+  }
+});
+
+test("snap ease pops past 1 then settles; fold eases down to 0", () => {
+  const opts = { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 } };
+  const start = geo.indexOf("export const KITE_OPEN_T");
+  const end = geo.indexOf("function tube(");
+  const chunk = geo.slice(start, end).replaceAll("export ", "");
+  const out = ts.transpileModule(chunk, opts).outputText;
+  const fn = new Function(`${out}\nreturn { kiteSnapEase, kiteFoldEase, KITE_OPEN_T, KITE_FOLD_T };`);
+  const { kiteSnapEase, kiteFoldEase, KITE_OPEN_T, KITE_FOLD_T } = fn();
+  assert.equal(kiteSnapEase(0), 0);
+  assert.ok(kiteSnapEase(0.15) > 0.2 && kiteSnapEase(0.15) < 0.85);
+  assert.ok(kiteSnapEase(0.5) > 1, "already overshooting by mid-open");
+  assert.ok(kiteSnapEase(0.62) > 1, "mid-snap overshoots so the cloth pops");
+  assert.ok(Math.abs(kiteSnapEase(1) - 1) < 1e-6);
+  assert.equal(kiteFoldEase(0), 1);
+  assert.ok(kiteFoldEase(0.5) < 0.8 && kiteFoldEase(0.5) > 0.1);
+  assert.equal(kiteFoldEase(1), 0);
+  assert.ok(KITE_OPEN_T <= 0.3 && KITE_OPEN_T >= 0.15);
+  assert.ok(KITE_FOLD_T <= 0.4 && KITE_FOLD_T >= 0.2);
+});
