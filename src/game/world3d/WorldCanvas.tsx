@@ -251,6 +251,9 @@ import { collideMoat, collideCastleGate } from "./moat";
 import { collidePlains } from "./plainsArt";
 import { stallCamProbe, collideCastle, stepCastleShop } from "./castleYard";
 import { MarketTown, collideMarket, marketCamOn, marketLaneCam, MARKET_CAM, marketArrive } from "./market";
+import { TravelingTraders } from "./traders";
+import { isTraderId } from "./traderRules";
+import { openTrader } from "./traderShop";
 import { RoundCity } from "./cityArt";
 import { collideCity } from "./cityShape";
 import { collideRegions, stepRegions } from "./greatRegions";
@@ -3102,7 +3105,7 @@ function Player({
     if (!live.house) {
       for (const [id, p] of Object.entries(live.npcPos)) {
         if (!p || people.some((n) => n.id === id)) continue;
-        if (!passerBy(id) && !npcById(id)) continue;
+        if (!passerBy(id) && !npcById(id) && !isTraderId(id)) continue;
         const kind = npcById(id)?.kind;
         if (kind && kind !== "person") continue;
         const d = Math.hypot(live.x - p.x, live.z - p.z);
@@ -3209,6 +3212,7 @@ function Player({
       live.jailCrawl ||
       Boolean(live.talking) ||
       Boolean(live.bazaar) ||
+      Boolean(live.trader) ||
       (live.mountT > 0 && !live.mounted) ||
       live.dismountT > 0;
     // A hop never survives a freeze (math fight, door, cutscene): it would hang mid-air with its clock stopped.
@@ -4797,7 +4801,8 @@ function Player({
         live.nearAltar = null;
       } else if (live.nearNpc) {
         // Run 143: a problem before the talk only sometimes (mathSpots.ts); it used to be every talk.
-        beginTalk(live.nearNpc);
+        if (isTraderId(live.nearNpc)) openTrader(live.nearNpc);
+        else beginTalk(live.nearNpc);
       } else if (live.nearHouse && !live.house) {
         const hut = HOUSES.find((h) => h.id === live.nearHouse);
         if (hut && hut.locked) {
@@ -7362,7 +7367,7 @@ function Drops() {
           live.hint = "Raw Meat! Eat it for a little heart, or cook it at a fire for more.";
         } else if (isPartId(d.kind)) {
           g.addPart(d.kind);
-          live.hint = `${PARTS[d.kind].name}! Someone may want to buy it later.`;
+          live.hint = `${PARTS[d.kind].name}! A traveling trader will buy this.`;
         }
         live.drops.splice(i, 1);
         sfx.pick();
@@ -7538,6 +7543,7 @@ function WorldScene({
       {worldId === "meadow" && !inside ? <JailOutside /> : null}
       {worldId === "meadow" && !inside ? <JailInside /> : null}
       {worldId === "meadow" && !inside ? <MarketTown /> : null}
+      {worldId === "meadow" && !inside ? <TravelingTraders /> : null}
       {worldId === "meadow" && !inside ? <RoundCity /> : null}
       <FireRing />
       {worldId === "meadow" && !inside ? <HorseCourse /> : null}

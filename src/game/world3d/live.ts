@@ -105,6 +105,8 @@ export const live = {
     price: number;
     hp?: number;
   },
+  /** Run 339 TRAVELING_TRADERS: buy/sell board while talking to a wandering pack trader. Session only. */
+  trader: null as null | { id: string; name: string; tab: "sell" | "buy"; index: number; note: string },
   /** Oakstead stall: the ware your pointer/focus is on, so the counter can ring it in gold. */
   shopPick: null as string | null,
   deck: null as null | { x: number; z: number; y: number; r: number },

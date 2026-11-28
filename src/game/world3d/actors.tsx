@@ -10,7 +10,7 @@ import { idleSeed } from "./idleSeed";
 import { StaticMerge } from "./staticMerge";
 import { pleat } from "./clothFx";
 import { npcRole, roleHair, roleHat, roleKit } from "./roleStyle";
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { BOY_LOOK, GIRL_LOOK } from "../looks";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -4785,6 +4785,8 @@ export function N64Person({
   floorY,
   holdTray,
   stroll,
+  strollAt: strollAtProp,
+  children,
 }: {
   look: HumanLook;
   x: number;
@@ -4801,9 +4803,13 @@ export function N64Person({
   holdTray?: boolean;
   /** Run 329 ROUND_CITY: walk this closed loop of points forever (townsfolk on the city streets). */
   stroll?: { x: number; z: number }[];
+  /** Optional shared index so a remount (or a long trade route) keeps its place on the loop. */
+  strollAt?: { current: number };
+  children?: ReactNode;
 }) {
   const root = useRef<THREE.Group>(null);
-  const strollAt = useRef(1);
+  const strollAtLocal = useRef(1);
+  const strollAt = strollAtProp ?? strollAtLocal;
   const wasLined = useRef(false);
   const climbDown = useRef(0); // Run 148 MIRA_CLIMB
   const body = useMemo(() => npcBody(kid ? undefined : id, look), [id, kid, look]);
@@ -5387,6 +5393,7 @@ export function N64Person({
         moodId={id}
         holdTray={holdTray}
       />
+      {children}
     </group>
   );
 }

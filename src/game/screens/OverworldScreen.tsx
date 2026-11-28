@@ -42,6 +42,7 @@ import { live, parsePartySize, ashPays, gameClock, dayFromHour } from "../world3
 import { toggleBigDaddy } from "../world3d/bigDaddy";
 import { bazaarChoose, bazaarLeave, bazaarPick, bazaarStock } from "../world3d/castleYard";
 import { WareBoard, WareRow, WareSlot } from "../components/ShopBoard";
+import { TraderBoard } from "../components/TraderBoard";
 import { KEEP_Z, MOAT_IN, POND, TREE_HOME, heightAt, SNOW_AT, VX, VZ, waterSoundAt } from "../world3d/field";
 import { hiddenMood } from "../world3d/hidden";
 import { pickTableIndex, TOWN_PARTY, HOUSES } from "../world3d/house";
@@ -296,6 +297,7 @@ export function OverworldScreen() {
   const [shop, setShop] = useState(false);
   const [shopPick, setShopPick] = useState<string>("hearts");
   const [bazaar, setBazaar] = useState(live.bazaar);
+  const [trader, setTrader] = useState(live.trader);
   const [innDesk, setInnDesk] = useState(false);
   const [eatery, setEatery] = useState(false);
   const [inside, setInside] = useState(false);
@@ -590,6 +592,12 @@ export function OverworldScreen() {
         if (!b) return prev ? null : prev;
         if (prev && prev.shop === b.shop && prev.index === b.index && prev.ask === b.ask && prev.yes === b.yes && prev.note === b.note) return prev;
         return { ...b };
+      });
+      setTrader((prev) => {
+        const t = live.trader;
+        if (!t) return prev ? null : prev;
+        if (prev && prev.id === t.id && prev.tab === t.tab && prev.index === t.index && prev.note === t.note) return prev;
+        return { ...t };
       });
       setInnDesk(live.house === "inn" && live.innFloor === 0 && !live.innInRoom && !live.bed);
       setEatery(false);
@@ -1481,7 +1489,7 @@ export function OverworldScreen() {
     if (doorQuiz || live.talking) return;
     startPackQuiz();
   };
-  const chipOn = !talkId && Boolean(altar || chair || bed || nearRuby || dungeonExit || pitExit || pickShroom || (mailBox && !mailSend) || (near && !doorQuiz) || shake || nearLeap || nearDiver || nearSledder || nearJailMan || nearDeepChest || nearPick || (nearCook >= 0 && !cookOpen) || door || chest || (songGate && !song) || swim || zip || horse || bike);
+  const chipOn = !talkId && !trader && Boolean(altar || chair || bed || nearRuby || dungeonExit || pitExit || pickShroom || (mailBox && !mailSend) || (near && !doorQuiz) || shake || nearLeap || nearDiver || nearSledder || nearJailMan || nearDeepChest || nearPick || (nearCook >= 0 && !cookOpen) || door || chest || (songGate && !song) || swim || zip || horse || bike);
 
   return (
     <div className="relative h-full w-full bg-[#3a4a28]">
@@ -1849,7 +1857,7 @@ export function OverworldScreen() {
         >
           {mailReady ? (padUi ? "Send a letter" : "Send a letter · F") : padUi ? "Prove the mailbox" : "Prove the mailbox · F"}
         </button>
-      ) : near && !talkId && !doorQuiz ? (
+      ) : near && !talkId && !doorQuiz && !trader ? (
         <button
           type="button"
           className="talk-prompt prompt-lift pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 rounded-md px-4 py-2"
@@ -2093,6 +2101,7 @@ export function OverworldScreen() {
           </div>
         </div>
       ) : null}
+      {trader ? <TraderBoard shop={trader} /> : null}
       {bazaar ? (
         <div className="pointer-events-auto absolute bottom-3 left-1/2 z-40 w-[min(92vw,23rem)] -translate-x-1/2">
           <WareBoard title={bazaar.shopName}>

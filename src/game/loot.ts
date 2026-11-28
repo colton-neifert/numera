@@ -1,18 +1,17 @@
 /**
  * Run 337 HOPPER_LOOT: what a defeated island critter leaves behind.
  * Normal animals drop raw meat (cooks at a fire for more hearts). Gross / bog critters drop a clean creature
- * part (bone, horn, tooth or scale) instead of meat — never guts. Part ids are ready to sell later; wandering
- * traders are a separate slice and are not built here.
+ * part (bone, horn, tooth or scale) instead of meat — never guts. Part ids sell to traveling traders who walk the island with a big backpack.
  */
 export const PART_IDS = ["bone", "horn", "tooth", "scale"] as const;
 export type PartId = (typeof PART_IDS)[number];
 export type LootKind = "meat" | PartId;
 
 export const PARTS: Record<PartId, { name: string; blurb: string }> = {
-  bone: { name: "Old Bone", blurb: "A clean bone from a creature. Someone may want to buy it later." },
-  horn: { name: "Curved Horn", blurb: "A hard little horn. Someone may want to buy it later." },
-  tooth: { name: "Sharp Tooth", blurb: "A pointy tooth. Someone may want to buy it later." },
-  scale: { name: "Bog Scale", blurb: "A slick green scale. Someone may want to buy it later." },
+  bone: { name: "Old Bone", blurb: "A clean bone from a creature. A traveling trader will buy this." },
+  horn: { name: "Curved Horn", blurb: "A hard little horn. A traveling trader will buy this." },
+  tooth: { name: "Sharp Tooth", blurb: "A pointy tooth. A traveling trader will buy this." },
+  scale: { name: "Bog Scale", blurb: "A slick green scale. A traveling trader will buy this." },
 };
 
 export const LOOT_MAX = 99;
