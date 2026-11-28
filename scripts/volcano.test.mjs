@@ -89,3 +89,19 @@ test("Run 334 VOLCANO_LOOK: rock next to lava is scorched; far rock is not", () 
   assert.equal(I.lavaHeat(V.x + 600, V.z), 0);
   assert.ok(I.lavaFlowHalf(V.crater + 5, f) < I.lavaFlowHalf(f.end - 10, f), "thin drip at the top, wide at the bottom");
 });
+
+test("Run 335 HOPPER_LOOK: Cinder Hoppers live on the volcano's ash, clear of lava; two per place, spread out", async () => {
+  writeFileSync(join(dir, "foes.mjs"), ts.transpileModule(readFileSync("src/game/world3d/island/regionFoeRules.ts", "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
+  }).outputText);
+  const R = await import(pathToFileURL(join(dir, "foes.mjs")).href);
+  for (const f of R.REGION_FOES.filter((f) => f.kind === "ember")) {
+    assert.ok(I.volcanoW(f.x, f.z) > 0.9, "on ash");
+    for (const p of I.LAVA_POOLS) assert.ok(Math.hypot(f.x - p.x, f.z - p.z) > p.r + R.FOE_LEASH_R, "lava out of reach");
+  }
+  for (const k of ["ember", "frost", "marsh", "dunes", "pine"]) {
+    const list = R.REGION_FOES.filter((f) => f.kind === k);
+    assert.equal(list.length, 2, k);
+    assert.ok(Math.hypot(list[0].x - list[1].x, list[0].z - list[1].z) > 80, `${k} spread out`);
+  }
+});

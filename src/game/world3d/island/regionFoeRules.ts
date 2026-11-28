@@ -1,6 +1,7 @@
 /**
  * Run 330 REGION_FOES (Payton: "work on enemies" for the new island places). Pure data + rules, no imports.
- * One small hopping critter family in the shared Numeria look; each place only changes its colours and one prop:
+ * One small hopping critter family in the shared Numeria look; each place only changes its colours and one prop.
+ * Run 335: they are squat horned-toad / frog creatures now (smooth body + head, clear face, folded legs, toes):
  *   ember  : Cinder Hopper (volcano) — charcoal crust, glowing orange cracks, two little horns
  *   frost  : Frost Hopper (snow peaks) — pale ice-blue, a crest of ice shards
  *   marsh  : Bog Hopper (rainy marsh) — mossy green, a leaf hat
@@ -16,21 +17,17 @@ export const REGION_FOES_ON = true;
 
 /** Homes, a short walk from each region's waystone (not on it: the stones stay a safe spot). */
 export const REGION_FOES: readonly FoeSpot[] = [
-  { kind: "ember", x: -600, z: 668 },
-  { kind: "ember", x: -556, z: 622 },
-  { kind: "ember", x: -620, z: 630 },
+  // Run 335 HOPPER_LOOK (Payton: "few and spread out"): two per place, about 120 m apart, not a cluster of three.
+  { kind: "ember", x: -700, z: 700 },
+  { kind: "ember", x: -760, z: 610 },
   { kind: "frost", x: -140, z: 925 },
-  { kind: "frost", x: -190, z: 930 },
-  { kind: "frost", x: -150, z: 870 },
+  { kind: "frost", x: -20, z: 900 },
   { kind: "marsh", x: -790, z: -840 },
-  { kind: "marsh", x: -845, z: -795 },
-  { kind: "marsh", x: -800, z: -790 },
+  { kind: "marsh", x: -920, z: -720 },
   { kind: "dunes", x: 925, z: -440 },
-  { kind: "dunes", x: 875, z: -445 },
-  { kind: "dunes", x: 920, z: -395 },
+  { kind: "dunes", x: 1040, z: -480 },
   { kind: "pine", x: -975, z: -120 },
-  { kind: "pine", x: -1025, z: -80 },
-  { kind: "pine", x: -1020, z: -125 },
+  { kind: "pine", x: -1120, z: -20 },
 ];
 
 export const FOE_WANDER_R = 8;
