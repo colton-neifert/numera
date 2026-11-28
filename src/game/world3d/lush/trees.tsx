@@ -66,11 +66,11 @@ export function treeMaterial() {
     alphaTest: 0.42,
     side: THREE.DoubleSide,
   });
-  m.customProgramCacheKey = () => "lush-tree-cards";
+  m.customProgramCacheKey = () => "lush-tree-cards-331";
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
     sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", `#include <common>\nattribute float aSway; attribute vec3 aBark; uniform float uTime; varying float vLushLeaf; varying vec3 vLushW; varying vec3 vBark;`)
+      .replace("#include <common>", `#include <common>\nattribute float aSway; attribute vec3 aBark; uniform float uTime; varying float vLushLeaf; varying vec3 vLushW; varying vec3 vBark; varying float vAboveBase;`)
       .replace(
         "#include <begin_vertex>",
         `#include <begin_vertex>
@@ -92,9 +92,18 @@ export function treeMaterial() {
           vBark = aBark;
         }`,
       )
-      .replace("#include <worldpos_vertex>", `#include <worldpos_vertex>\nvLushW = (modelMatrix * vec4(transformed, 1.0)).xyz;\n#ifdef USE_INSTANCING\nvLushW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;\n#endif`);
+      .replace("#include <worldpos_vertex>", `#include <worldpos_vertex>
+        {
+          vec3 origin = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+          vLushW = (modelMatrix * vec4(transformed, 1.0)).xyz;
+          #ifdef USE_INSTANCING
+            origin = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+            vLushW = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
+          #endif
+          vAboveBase = vLushW.y - origin.y;
+        }`);
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", `#include <common>\nuniform vec3 uSunDir; uniform vec3 uSunColor; uniform float uBack; uniform float uNightCool; uniform float uFadeOn; uniform vec3 uFadeHero; varying float vLushLeaf; varying vec3 vLushW; varying vec3 vBark;
+      .replace("#include <common>", `#include <common>\nuniform vec3 uSunDir; uniform vec3 uSunColor; uniform float uBack; uniform float uNightCool; uniform float uFadeOn; uniform vec3 uFadeHero; varying float vLushLeaf; varying vec3 vLushW; varying vec3 vBark; varying float vAboveBase;
 float lushH(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float lushN(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(lushH(i), lushH(i + vec2(1.0, 0.0)), f.x), mix(lushH(i + vec2(0.0, 1.0)), lushH(i + vec2(1.0, 1.0)), f.x), f.y); }`)
@@ -138,7 +147,9 @@ float lushN(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2
           // nearly touching), so a trunk between the camera and the hero no longer hides him.
           float line = vLushLeaf > 0.5 ? (1.0 - smoothstep(1.3, 2.4, off)) * ends : (1.0 - smoothstep(0.45, 0.9, off)) * ends;
           float near = vLushLeaf > 0.5 ? 1.0 - smoothstep(1.8, 3.0, length(vLushW - cameraPosition)) : 1.0 - smoothstep(0.9, 1.6, length(vLushW - cameraPosition));
-          float fade = max(line, near);
+          // Run 331: the near/line dither is for tree canopies (so a low camera does not hit a green wall).
+          // On a shrub underfoot it read as a dark see-through mesh; leaves close to the trunk stay solid.
+          float fade = max(line, near) * smoothstep(1.2, 2.0, vAboveBase);
           float noise = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
           if (noise < fade * 0.82) discard;
         }`,
