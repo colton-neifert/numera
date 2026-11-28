@@ -112,8 +112,11 @@ void main() {
   col = mix(col, vec3(1.0, 0.95, 0.5), smoothstep(0.07, 0.24, vBub) * 0.6);
   col += vec3(1.0, 0.75, 0.3) * vPop * 0.85;
   if (vFlow > 1.5) {
-    float dp = 0.9 + 0.15 * sin(uTime * 2.6 + vW.x + vW.z);
-    col = mix(vec3(1.0, 0.42, 0.06), vec3(1.0, 0.92, 0.4), 0.3 + 0.45 * vUv.y) * dp;
+    // Mid-range read: hotter, brighter core so hanging pours stay visible past a few dozen metres.
+    float dp = 1.05 + 0.22 * sin(uTime * 2.6 + vW.x + vW.z);
+    vec3 rim = vec3(1.0, 0.4, 0.05);
+    vec3 core = vec3(1.25, 1.02, 0.48);
+    col = mix(rim, core, 0.4 + 0.55 * vUv.y) * dp;
   }
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
@@ -603,7 +606,7 @@ function dripGeo() {
       const v = i / DOWN;
       const along = v < 0.22 ? -0.4 + v * 1.8 : 0.0 + (v - 0.22) * 0.7;
       const down = v < 0.22 ? v * 0.15 : 0.15 + ((v - 0.22) / 0.78) * (lip.h * 0.78);
-      const half = lip.w * (1.15 - v * 0.45);
+      const half = lip.w * (1.28 - v * 0.35);
       for (let j = 0; j <= AC; j++) {
         const u = j / AC;
         const s = (u - 0.5) * 2;
@@ -631,7 +634,7 @@ function dripGeo() {
         const t = i / SEGS;
         const along = 0.12 + t * 0.35;
         const y = lip.y - t * len;
-        const rad = t < 0.82 ? 0.13 * (1 - t * 0.5) : 0.085 * Math.sin(((t - 0.82) / 0.18) * Math.PI);
+        const rad = t < 0.82 ? 0.3 * (1 - t * 0.38) : 0.2 * Math.sin(((t - 0.82) / 0.18) * Math.PI);
         const cx = lip.x + sx * across + ox * along;
         const cz = lip.z + sz * across + oz * along;
         for (let j = 0; j <= RAD; j++) {
@@ -671,7 +674,7 @@ void main() {
   p.y = p.y * stretch - fall;
   p.xz *= 1.0 / sqrt(stretch);
   vA = 1.0 - smoothstep(0.78, 0.98, t);
-  vC = mix(vec3(1.0, 0.45, 0.08), vec3(1.0, 0.92, 0.4), 0.25 + t * 0.4);
+  vC = mix(vec3(1.05, 0.5, 0.08), vec3(1.3, 1.05, 0.48), 0.3 + t * 0.5);
   vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mvPosition;
 }`;
@@ -679,18 +682,18 @@ const DROP_FS = /* glsl */ `
 varying float vA;
 varying vec3 vC;
 void main() {
-  gl_FragColor = vec4(vC * (0.85 + 0.15 * vA), 1.0);
+  gl_FragColor = vec4(vC * (1.15 + 0.25 * vA), 1.0);
 }`;
 
-/** A teardrop of lava (unit: tip points -Y, about 0.28 m tall). Not a sphere. */
+/** A teardrop of lava (unit: tip points -Y, about 0.44 m tall). Not a sphere. */
 function teardropGeo() {
   const pts = [
     new THREE.Vector2(0.0, 0.0),
-    new THREE.Vector2(0.055, -0.02),
-    new THREE.Vector2(0.07, -0.08),
-    new THREE.Vector2(0.05, -0.16),
-    new THREE.Vector2(0.028, -0.22),
-    new THREE.Vector2(0.0, -0.28),
+    new THREE.Vector2(0.085, -0.03),
+    new THREE.Vector2(0.11, -0.12),
+    new THREE.Vector2(0.08, -0.25),
+    new THREE.Vector2(0.042, -0.34),
+    new THREE.Vector2(0.0, -0.44),
   ];
   return new THREE.LatheGeometry(pts, 8);
 }
