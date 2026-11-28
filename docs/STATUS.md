@@ -3,6 +3,23 @@
 - Open pose is now a hang-glider canopy: `KITE_OPEN_TILT = -π/2 + 0.28` (mostly flat, nose slightly up), parked overhead at `KITE_OPEN_POS`. The tilt finishes early in the snap so a mid-open already shows the cloth face. The wooden handle bar is a sibling of the sail (so the flat tilt doesn't carry it away) at `KITE_HANDLE_POS` under the cloth, slightly thicker, with leather lines going up. Glide pose raises both arms (`setArms(1.72, …)`). Teal panel is `#4ae8d2` (was `#2a8f86`, near-black in shadow) plus a little cloth emissive so the underside stays readable.
 - Files: `kiteGeo.ts`, `kiteGlider.tsx`, glide pose in `actors.tsx`; test `scripts/kite-glider.test.mjs`; shots `screenshots/run332/kite/` (kite-pop, glide-side, glide-behind, glide-above). Physics / updraft untouched.
 - Honest gaps: the handle bar is still easy to miss (short, sits under the sail; a true side view is end-on, so the side shot is a slight 3/4). Hands are raised near the bar but don't look locked onto it in every frame. Mid-open cloth isn't fully spread (`scale.x = open`). glide-above has a gray slab in the lower-left foreground. Shots are low-quality SwiftShader (high-quality headless crashed). No live jump-to-glide playtest, no iPad, sound not heard.
+## REGION_FOES_330 (Run 330)
+- Added 15 hopping critters, 3 per island place, all one original family in the shared look. Each place changes only the colours and one prop:
+  - Cinder Hopper (volcano): horns, faint ember glow.
+  - Frost Hopper: ice-shard crest.
+  - Bog Hopper (marsh): leaf hat.
+  - Dune Hopper: frilled collar.
+  - Bark Hopper (pinewood): scale spikes.
+- Behaviour:
+  - Hoppers wander near home and chase when you come within 13 m. They are leashed 22 m from home.
+  - A touch costs 1 heart (gentleHurt).
+  - A sword swing or an arrow defeats one with a puff of smoke and +2 coins (money from enemies).
+  - They respawn once you are 140 m away.
+- Code: rules in island/regionFoeRules.ts (tests in scripts/region-foes.test.mjs), art and logic in island/regionFoes.tsx (in IslandArt).
+- They have their own switch, REGION_FOES_ON = true. This is separate from Run 291's enemiesOn(), which keeps the old monsters off; ?enemies=0 turns the hoppers off too.
+- Shots: screenshots/run330/foes/cinder.jpg, dune.jpg, bog.jpg.
+- Known: the bodies are low-poly and faceted, and the hoppers have no attack animation and no knockback.
+
 ## REGION_GROUND_330 (Run 330)
 - Each island place now has its own ground in one painted style (island/regionGround.ts, blended by climateAt):
   - snow: patchy snow on the north flats.

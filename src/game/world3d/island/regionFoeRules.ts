@@ -1,0 +1,93 @@
+/**
+ * Run 330 REGION_FOES (Payton: "work on enemies" for the new island places). Pure data + rules, no imports.
+ * One small hopping critter family in the shared Numeria look; each place only changes its colours and one prop:
+ *   ember  : Cinder Hopper (volcano) — charcoal crust, glowing orange cracks, two little horns
+ *   frost  : Frost Hopper (snow peaks) — pale ice-blue, a crest of ice shards
+ *   marsh  : Bog Hopper (rainy marsh) — mossy green, a leaf hat
+ *   dunes  : Dune Hopper (sunny dunes) — sandy tan, a frilled collar
+ *   pine   : Bark Hopper (pinewood) — bark brown, a pinecone-scale back
+ * Bloodless: a defeated hopper bursts into a puff of smoke and drops a coin or two. They respawn once you are far away.
+ * Their own switch (REGION_FOES_ON), separate from the old monsters' enemiesOn(); ?enemies=0 still turns them off.
+ */
+export type FoeKind = "ember" | "frost" | "marsh" | "dunes" | "pine";
+export type FoeSpot = { kind: FoeKind; x: number; z: number };
+
+export const REGION_FOES_ON = true;
+
+/** Homes, a short walk from each region's waystone (not on it: the stones stay a safe spot). */
+export const REGION_FOES: readonly FoeSpot[] = [
+  { kind: "ember", x: -600, z: 668 },
+  { kind: "ember", x: -556, z: 622 },
+  { kind: "ember", x: -620, z: 630 },
+  { kind: "frost", x: -140, z: 925 },
+  { kind: "frost", x: -190, z: 930 },
+  { kind: "frost", x: -150, z: 870 },
+  { kind: "marsh", x: -790, z: -840 },
+  { kind: "marsh", x: -845, z: -795 },
+  { kind: "marsh", x: -800, z: -790 },
+  { kind: "dunes", x: 925, z: -440 },
+  { kind: "dunes", x: 875, z: -445 },
+  { kind: "dunes", x: 920, z: -395 },
+  { kind: "pine", x: -975, z: -120 },
+  { kind: "pine", x: -1025, z: -80 },
+  { kind: "pine", x: -1020, z: -125 },
+];
+
+export const FOE_WANDER_R = 8;
+export const FOE_SEE_R = 13;
+export const FOE_LEASH_R = 22;
+export const FOE_HIT_R = 1.9;
+export const FOE_TOUCH_R = 0.9;
+export const FOE_RESPAWN_FAR = 140;
+export const FOE_SPEED = 3.2;
+export const FOE_COINS = 2;
+
+export type FoeState = { x: number; z: number; yaw: number; alive: boolean; hop: number; tx: number; tz: number; wait: number };
+
+export function foeStart(s: FoeSpot): FoeState {
+  return { x: s.x, z: s.z, yaw: 0, alive: true, hop: 0, tx: s.x, tz: s.z, wait: 0 };
+}
+
+/**
+ * One step: chase the hero when near (never past the leash from home), otherwise wander between random points
+ * near home. `rnd` is injected so tests are deterministic.
+ */
+export function foeStep(f: FoeState, home: FoeSpot, hx: number, hz: number, dt: number, rnd: () => number) {
+  const dHero = Math.hypot(hx - f.x, hz - f.z);
+  const heroHome = Math.hypot(hx - home.x, hz - home.z);
+  if (dHero < FOE_SEE_R && heroHome < FOE_LEASH_R) {
+    f.tx = hx;
+    f.tz = hz;
+    f.wait = 0;
+  } else if (f.wait > 0) {
+    f.wait -= dt;
+  } else if (Math.hypot(f.tx - f.x, f.tz - f.z) < 0.4 || Math.hypot(f.tx - home.x, f.tz - home.z) > FOE_WANDER_R + 0.5) {
+    const a = rnd() * Math.PI * 2;
+    const r = rnd() * FOE_WANDER_R;
+    f.tx = home.x + Math.cos(a) * r;
+    f.tz = home.z + Math.sin(a) * r;
+    f.wait = 0.6 + rnd() * 1.4;
+  }
+  const dx = f.tx - f.x;
+  const dz = f.tz - f.z;
+  const d = Math.hypot(dx, dz);
+  if (d > 0.3 && f.wait <= 0) {
+    const step = Math.min(d, FOE_SPEED * dt);
+    f.x += (dx / d) * step;
+    f.z += (dz / d) * step;
+    f.yaw = Math.atan2(dx, dz);
+    f.hop += dt * 7;
+  }
+  // Never leave the leash ring around home.
+  const hd = Math.hypot(f.x - home.x, f.z - home.z);
+  if (hd > FOE_LEASH_R) {
+    f.x = home.x + ((f.x - home.x) / hd) * FOE_LEASH_R;
+    f.z = home.z + ((f.z - home.z) / hd) * FOE_LEASH_R;
+  }
+}
+
+/** Hop height (m) for the bounce phase: a quick arc, then a rest on the ground. */
+export function hopY(hop: number) {
+  const u = hop % Math.PI;
+  return u < Math.PI * 0.8 ? Math.sin(u / 0.8) * 0.45 : 0;
+}
