@@ -122,3 +122,22 @@ test("Run 337 VOLCANO_DRIP: lava pours off the crater lip and off real banded le
   assert.ok(rim >= 5, `crater overflows ${rim}`);
   assert.ok(ledge >= 6, `banded ledges ${ledge}`);
 });
+
+test("Run 338: Ember Peak waystone stands on the ash, clear of lava and hoppers", async () => {
+  writeFileSync(join(dir, "way.mjs"), ts.transpileModule(readFileSync("src/game/world3d/island/waystoneRules.ts", "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
+  }).outputText);
+  writeFileSync(join(dir, "foes2.mjs"), ts.transpileModule(readFileSync("src/game/world3d/island/regionFoeRules.ts", "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
+  }).outputText);
+  const W = await import(pathToFileURL(join(dir, "way.mjs")).href);
+  const R = await import(pathToFileURL(join(dir, "foes2.mjs")).href);
+  const ember = W.WAYSTONES.find((w) => w.id === "ember");
+  assert.ok(ember, "ember stone");
+  assert.ok(I.volcanoW(ember.x, ember.z) > 0.9, "on ash");
+  assert.equal(I.lavaAt(ember.x, ember.z), null, "not in lava");
+  for (const p of I.LAVA_POOLS) assert.ok(Math.hypot(ember.x - p.x, ember.z - p.z) > p.r + 8, "clear of lava pools");
+  for (const f of R.REGION_FOES.filter((f) => f.kind === "ember")) {
+    assert.ok(Math.hypot(ember.x - f.x, ember.z - f.z) >= 20, "clear of hoppers");
+  }
+});

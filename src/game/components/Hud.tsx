@@ -17,6 +17,7 @@ import { ISLE_MOUTH } from "../world3d/oldrootShape";
 import { askClue, type HintSnap } from "../askHint";
 import { useGame } from "../store";
 import { sfx } from "../audio";
+import { WAYSTONES, arriveAt, mapDestinations } from "../world3d/island/waystoneRules";
 
 export const HP_PER_HEART = 4;
 
@@ -466,9 +467,11 @@ export function ValeMap({ you }: { you?: { x: number; z: number } }) {
     return () => window.clearInterval(id);
   }, []);
   const shown = MAP_MARKS.filter((m) => !m.need || (quests?.[m.need] ?? 0) >= 1);
+  const stones = mapDestinations(quests);
   const pts = [
     ...shown.map((m) => ({ x: m.x, z: m.z })),
     ...found.map((g) => ({ x: g.x, z: g.z })),
+    ...stones.map((w) => ({ x: w.x, z: w.z })),
     { x: you?.x ?? live.x, z: you?.z ?? live.z },
   ];
   let x0 = Math.min(...pts.map((p) => p.x));
@@ -596,6 +599,47 @@ export function ValeMap({ you }: { you?: { x: number; z: number } }) {
           </span>
         );
       })}
+      {stones.map((w) => {
+        const here = Math.hypot((you?.x ?? live.x) - w.x, (you?.z ?? live.z) - w.z) < 8;
+        return (
+          <button
+            key={`way:${w.id}`}
+            type="button"
+            title={here ? `You are at ${w.name}` : `Travel to ${w.name}`}
+            className="absolute z-[8] -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded px-1 py-0.5 text-[10px] font-semibold leading-none text-[#e8fff9] drop-shadow"
+            style={{
+              left: `${px(w.x)}%`,
+              top: `${pz(w.z)}%`,
+              minWidth: 44,
+              minHeight: 28,
+              background: here ? "rgba(40,70,64,0.55)" : "rgba(23,64,58,0.82)",
+              border: "1px solid #7ff0e0",
+            }}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              if (Math.hypot(live.x - w.x, live.z - w.z) < 8) {
+                live.hint = `You are already at ${w.name}.`;
+                return;
+              }
+              const a = arriveAt(w);
+              live.warpTo = { x: a.x, z: a.z };
+              live.yaw = a.yaw;
+              live.camYaw = a.yaw;
+              live.hint = `Arrived at ${w.name}.`;
+              sfx.warp();
+              live.openPack = false;
+            }}
+          >
+            ▴ {w.name}
+          </button>
+        );
+      })}
+      {stones.length > 0 && (
+        <span className="absolute left-1 bottom-1 rounded bg-[#1a1410]/55 px-1 py-0.5 text-[9px] tracking-wide text-[#bff4ea]">
+          tap a stone to travel
+        </span>
+      )}
       <span
         ref={youRef}
         className="absolute z-10"

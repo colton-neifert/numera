@@ -44,3 +44,10 @@ test("Run 330: you arrive beside the stone, not inside it", () => {
     assert.equal(R.stoneNear(a.x, a.z, R.WAY_NEAR_R)?.id, w.id, "the Travel button is right there when you land");
   }
 });
+
+test("Run 338: the map lets you travel to any woken stone, even when you are not standing at one", () => {
+  const q = { [R.wayKey("oakstead")]: 1, [R.wayKey("ember")]: 1, [R.wayKey("dunes")]: 1 };
+  assert.deepEqual(R.mapDestinations(q).map((w) => w.id).sort(), ["dunes", "ember", "oakstead"]);
+  assert.deepEqual(R.mapDestinations({}), []);
+  assert.deepEqual(R.mapDestinations(undefined), []);
+});
