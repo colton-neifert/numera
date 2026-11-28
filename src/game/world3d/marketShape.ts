@@ -8,7 +8,3 @@ export const FOUNTAIN_R = 2.5;
 export function inMarketZone(x: number, z: number) {
   return Math.abs(x - MARKET.x) < 70 && Math.abs(z - MARKET.z) < 70;
 }
-/** Run 330 BIG_CITY: the town wall is a big circle this far out (it was 30 m). Two more rings of houses fill the inside. */
-export const CITY_R = 62;
-/** Half-width of the paved avenues that run from the gates to the square. */
-export const AVENUE_HW = 3.2;

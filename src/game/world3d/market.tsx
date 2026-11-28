@@ -14,22 +14,15 @@ import { rockSolidMaterial } from "./rockMat";
 import { cobbleMaterial } from "./lush/cobble";
 import { beginRealm } from "./realms";
 import { StaticMerge } from "./staticMerge";
-import { MARKET, MARKET_FLOOR, PLAZA_R, FOUNTAIN_R, CITY_R, AVENUE_HW } from "./marketShape";
+import { MARKET, MARKET_FLOOR, PLAZA_R, FOUNTAIN_R } from "./marketShape";
 import { MarketStalls, collideStalls } from "./castleYard";
 import { sfx } from "../audio";
 import { worldTex } from "./tex";
-import { marketCityPlacements, marketHousePlacements, marketLampSpots } from "./townHouseList";
+import { inMarketDoorAlcove, marketHousePlacements } from "./townHouseList";
 
 const F = MARKET_FLOOR;
-// Run 330 BIG_CITY: the wall is CITY_R out; the avenues run from the square through the big gates and a little way outside.
-const SOUTH_LANE = { hw: AVENUE_HW, end: -(CITY_R + 3.5) };
-const NORTH_LANE = { hw: AVENUE_HW, end: CITY_R + 3.5 };
-/** Arrival camera span: the high lane camera only follows him this far in from the gate. */
-const LANE_CAM_LEN = 14;
-const CAM_BASE = -(CITY_R - 2);
-/** All houses (square ring + the two city rings) as local boxes, for collision and drawing. */
-const LAMPS = marketLampSpots();
-const ALL_HOUSES = [...marketHousePlacements(MARKET, PLAZA_R), ...marketCityPlacements(MARKET)];
+const SOUTH_LANE = { hw: 3.0, end: -28 };
+const NORTH_LANE = { hw: 2.4, end: 24 };
 /** Gatehouse triggers on the surface (castle passage between the drawbridge and the yard). */
 const GATE_IN = { hw: 2.0, z0: 70.0, z1: 72.6 };
 const GATE_OUT = { hw: 2.0, z0: 75.0, z1: 76.6 };
@@ -48,15 +41,15 @@ export function marketCamOn(): "fountain" | "lane" | null {
   const x = lx(live.x);
   const z = lz(live.z);
   if (Math.hypot(x, z) < PLAZA_R + 1) return "fountain";
-  if (Math.abs(x) < SOUTH_LANE.hw + 0.5 && z < CAM_BASE + LANE_CAM_LEN && z > SOUTH_LANE.end - 1) return "lane";
+  if (Math.abs(x) < SOUTH_LANE.hw + 0.5 && z < 0 && z > SOUTH_LANE.end - 1) return "lane";
   return null;
 }
 /** Lane camera: from high over the gate end, lowering and closing in as he walks toward the square. */
 export function marketLaneCam(out: THREE.Vector3) {
   const z = lz(live.z);
-  const u = Math.min(1, Math.max(0, (z - CAM_BASE) / LANE_CAM_LEN));
+  const u = Math.min(1, Math.max(0, (z - SOUTH_LANE.end) / (-PLAZA_R - SOUTH_LANE.end)));
   // stays inside the town gate (a dark gateway is right behind it), looking down the lane over his head
-  out.set(MARKET.x, F + 7.5 - u * 2.5, MARKET.z + CAM_BASE - 0.5 - (1 - u) * 0.5 + u * 4);
+  out.set(MARKET.x, F + 7.5 - u * 2.5, MARKET.z + SOUTH_LANE.end - 0.5 - (1 - u) * 0.5 + u * 4);
   return out;
 }
 /** The fixed fountain camera spot (it only turns). */
@@ -77,45 +70,33 @@ export function collideMarket(nx: number, nz: number): { x: number; z: number } 
     z *= k;
     hit = true;
   }
-  // Run 330 BIG_CITY: streets are open everywhere inside the wall. Houses are solid boxes (door side included, a
-  // hair off the wall so the Enter prompt still reaches), the wall is a ring with two real gate lanes (N, S).
-  for (const h of ALL_HOUSES) {
-    const fx = Math.sin(h.yaw), fz = Math.cos(h.yaw);
-    const rx = x - h.lx, rz = z - h.lz;
-    if (rx * rx + rz * rz > 36) continue;
-    const along = rx * fx + rz * fz;
-    const side = -rx * fz + rz * fx;
-    const ha = h.d * 0.5 + 0.3, hs = h.w * 0.5 + 0.3;
-    if (Math.abs(along) < ha && Math.abs(side) < hs) {
-      let na = along, ns = side;
-      if (ha - Math.abs(along) < hs - Math.abs(side)) na = Math.sign(along || 1) * ha;
-      else ns = Math.sign(side || 1) * hs;
-      x = h.lx + na * fx - ns * fz;
-      z = h.lz + na * fz + ns * fx;
-      hit = true;
-    }
-  }
-  for (const l of LAMPS) {
-    const dx = x - l.x, dz = z - l.z;
-    const dd = dx * dx + dz * dz;
-    if (dd < 0.45 * 0.45) {
-      const k = 0.45 / (Math.sqrt(dd) || 0.001);
-      x = l.x + dx * k;
-      z = l.z + dz * k;
-      hit = true;
-    }
-  }
+  const inSouth = Math.abs(x) < SOUTH_LANE.hw && z < 0;
+  const inNorth = Math.abs(x) < NORTH_LANE.hw && z > 0;
   const rr = Math.hypot(x, z);
-  const inLane = Math.abs(x) < SOUTH_LANE.hw + 0.4 && Math.abs(z) > CITY_R - 8;
-  if (inLane) {
-    if (Math.abs(z) > CITY_R - 3 && Math.abs(x) > SOUTH_LANE.hw - 0.3) {
-      x = Math.sign(x) * (SOUTH_LANE.hw - 0.3);
-      hit = true;
+  if (rr > PLAZA_R && !inSouth && !inNorth) {
+    // Run 325 HOUSE_WALKIN: a short alcove at each door so you can walk up and go in.
+    if (inMarketDoorAlcove(x, z, PLAZA_R)) {
+      for (const h of marketHousePlacements(MARKET, PLAZA_R)) {
+        const fx = Math.sin(h.yaw), fz = Math.cos(h.yaw);
+        const rx = x - h.lx, rz = z - h.lz;
+        const along = rx * fx + rz * fz;
+        const side = -rx * fz + rz * fx;
+        const face = h.d * 0.5 + 0.1;
+        if (Math.abs(side) < h.w * 0.5 + 0.25 && along < face && along > -h.d * 0.2) {
+          x = h.lx + face * fx + side * -fz;
+          z = h.lz + face * fz + side * fx;
+          hit = true;
+        }
+      }
+    } else if (z < -PLAZA_R + 3 && Math.abs(x) < SOUTH_LANE.hw + 1.2 && rr > PLAZA_R) {
+      x = Math.sign(x || 1) * SOUTH_LANE.hw;
+    } else if (z > PLAZA_R - 3 && Math.abs(x) < NORTH_LANE.hw + 1.2 && rr > PLAZA_R) {
+      x = Math.sign(x || 1) * NORTH_LANE.hw;
+    } else {
+      const k = PLAZA_R / rr;
+      x *= k;
+      z *= k;
     }
-  } else if (rr > CITY_R - 1.6) {
-    const k = (CITY_R - 1.6) / rr;
-    x *= k;
-    z *= k;
     hit = true;
   }
   if (z < SOUTH_LANE.end - 1.5) {
@@ -154,11 +135,11 @@ function stepMarket() {
       } else {
         sfx.creak();
         marketArrive.t = 0;
-        beginRealm("market", "The Market", MARKET.x, MARKET.z + CAM_BASE + 4.5, Math.PI);
+        beginRealm("market", "The Market", MARKET.x, MARKET.z + SOUTH_LANE.end + 4.5, Math.PI);
       }
     } else if (Math.abs(live.x) < GATE_OUT.hw && live.z > GATE_OUT.z0 && live.z < GATE_OUT.z1 && cameFrom >= GATE_OUT.z1 - 0.4) {
       marketArrive.t = 9;
-      beginRealm("market", "The Market", MARKET.x, MARKET.z + CITY_R - 5, 0);
+      beginRealm("market", "The Market", MARKET.x, MARKET.z + NORTH_LANE.end - 3, 0);
     }
   } else if (live.realm === "market") {
     const z = lz(live.z);
@@ -708,30 +689,21 @@ function Fountain() {
 function Ground() {
   return (
     <group position={[MARKET.x, F, MARKET.z]}>
-      {/* grass only shows outside the wall; everything inside is paved */}
       <mesh position={[0, -0.06, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <circleGeometry args={[CITY_R + 8, 64]} />
+        <circleGeometry args={[70, 40]} />
         {lamb("#6f8a4a", { kind: "grass" })}
       </mesh>
-      {/* Run 330 BIG_CITY: the whole inside of the wall is cobbled street (dark kerb rings round the square) */}
-      <mesh position={[0, -0.01, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={cobbleMaterial("#aaa08e", MARKET, [24.5, 44.5])}>
-        <circleGeometry args={[CITY_R + 0.4, 96]} />
-      </mesh>
-      {/* Pass 5: real cobbles (stones, mortar, grime, darker kerb rings) round the fountain */}
+      {/* Pass 5: real cobbles (stones, mortar, grime, darker kerb rings) instead of a flat disc with painted rings and spokes. */}
       <mesh position={[0, 0.0, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={cobbleMaterial("#bab09e", MARKET, [4.5, 8.5, 12.5, 16.5])}>
         <circleGeometry args={[PLAZA_R + 3.6, 64]} />
       </mesh>
-      {/* avenues out through the gates, and the E-W cross street */}
-      {[-1, 1].map((sz) => (
-        <mesh key={`av${sz}`} position={[0, 0.006, sz * (CITY_R + 3.5) * 0.5]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={cobbleMaterial("#b4a894")}>
-          <planeGeometry args={[AVENUE_HW * 2 + 1, CITY_R + 3.5]} />
-        </mesh>
-      ))}
-      {[-1, 1].map((sx) => (
-        <mesh key={`ew${sx}`} position={[sx * (CITY_R * 0.5 + 6), 0.006, 0]} rotation={[-Math.PI / 2, 0, Math.PI / 2]} receiveShadow material={cobbleMaterial("#b4a894")}>
-          <planeGeometry args={[AVENUE_HW * 2 + 1, CITY_R - 12]} />
-        </mesh>
-      ))}
+      {/* lanes */}
+      <mesh position={[0, 0.006, -24]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={cobbleMaterial("#b4a894")}>
+        <planeGeometry args={[SOUTH_LANE.hw * 2 + 1, 14]} />
+      </mesh>
+      <mesh position={[0, 0.006, 22]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={cobbleMaterial("#b4a894")}>
+        <planeGeometry args={[NORTH_LANE.hw * 2 + 1, 12]} />
+      </mesh>
     </group>
   );
 }
@@ -750,95 +722,23 @@ function gateArchGeo() {
   return GATE_ARCH;
 }
 
-const WALL_SEGS = 56;
-const WALL_L = (Math.PI * 2 * CITY_R) / WALL_SEGS;
-const WALL_H = 10;
 /** Town wall closing the view, with a dark gateway at each lane and the castle rising to the north. */
 function TownWall() {
   return (
     <group position={[MARKET.x, F, MARKET.z]}>
-      <StaticMerge>
-        {Array.from({ length: WALL_SEGS }, (_, k) => {
-          const a = (k / WALL_SEGS) * Math.PI * 2;
-          const wx = Math.sin(a) * CITY_R;
-          const wz = Math.cos(a) * CITY_R;
-          // leave the four gate mouths open (the gate buildings fill them)
-          if ((Math.abs(wx) < 10.5 && Math.abs(wz) > CITY_R * 0.9) || (Math.abs(wz) < 10.5 && Math.abs(wx) > CITY_R * 0.9)) return null;
-          const tone = k % 2 ? "#a49a88" : "#9c927f";
-          return (
-            <group key={k} position={[wx, 0, wz]} rotation={[0, a, 0]}>
-              <mesh position={[0, WALL_H / 2, 0]} castShadow receiveShadow>
-                <boxGeometry args={[WALL_L + 0.1, WALL_H, 2.6]} />
-                <primitive object={rockSolidMaterial(tone, 0.16, 0.9)} attach="material" />
-              </mesh>
-              {/* walkway lip and merlons on the parapet */}
-              <mesh position={[0, WALL_H + 0.15, 0.7]}>
-                <boxGeometry args={[WALL_L + 0.1, 0.3, 1.2]} />
-                <primitive object={rockSolidMaterial("#aaa08e", 0.16, 0.9)} attach="material" />
-              </mesh>
-              {[-2.4, 0, 2.4].map((mx) => (
-                <mesh key={mx} position={[mx, WALL_H + 0.8, -0.85]}>
-                  <boxGeometry args={[1.5, 1.0, 0.8]} />
-                  <primitive object={rockSolidMaterial(tone, 0.16, 0.9)} attach="material" />
-                </mesh>
-              ))}
-            </group>
-          );
-        })}
-      </StaticMerge>
-      {/* round corner towers between the gates */}
-      {[45, 135, 225, 315].map((deg) => {
-        const a = (deg * Math.PI) / 180;
+      {Array.from({ length: 28 }, (_, k) => {
+        const a = (k / 28) * Math.PI * 2;
+        const near = Math.abs(Math.sin(a / 2)) < 0.12 || Math.abs(Math.cos(a / 2)) < 0.12;
+        if (near) return null;
         return (
-          <group key={`wt${deg}`} position={[Math.sin(a) * CITY_R, 0, Math.cos(a) * CITY_R]}>
-            <mesh position={[0, WALL_H * 0.6 + 1.2, 0]} castShadow>
-              <cylinderGeometry args={[3.2, 3.5, WALL_H * 1.2 + 2.4, 16]} />
-              <primitive object={rockSolidMaterial("#a39886", 0.16, 0.9)} attach="material" />
-            </mesh>
-            <mesh position={[0, WALL_H * 1.2 + 2.8, 0]}>
-              <coneGeometry args={[3.9, 5.2, 16]} />
-              {lamb("#a8583a", { kind: "shingle" })}
-            </mesh>
-          </group>
+          <mesh key={k} position={[Math.sin(a) * 30, 4.2, Math.cos(a) * 30]} rotation={[0, a, 0]} castShadow receiveShadow>
+            <boxGeometry args={[7.0, 8.4, 1.6]} />
+            <primitive object={rockSolidMaterial(k % 2 ? "#a49a88" : "#9c927f", 0.16, 0.9)} attach="material" />
+          </mesh>
         );
       })}
-      {/* barred east and west gates: same big gatehouse, wooden leaves shut */}
-      {[-1, 1].map((sx) => (
-        <group key={`bg${sx}`} position={[sx * CITY_R, 0, 0]} rotation={[0, sx * -Math.PI / 2, 0]} scale={1.45}>
-          {[-1, 1].map((tx) => (
-            <mesh key={tx} position={[tx * 4.4, 5.2, 0]} castShadow>
-              <cylinderGeometry args={[2.0, 2.2, 10.4, 16]} />
-              <primitive object={rockSolidMaterial("#a39886", 0.16, 0.9)} attach="material" />
-            </mesh>
-          ))}
-          <mesh position={[0, 6.9, 0]}>
-            <boxGeometry args={[7, 3.0, 1.8]} />
-            <primitive object={rockSolidMaterial("#9c927f", 0.16, 0.9)} attach="material" />
-          </mesh>
-          <mesh position={[0, 1.7, 0.1]}>
-            <boxGeometry args={[4.7, 3.4, 0.5]} />
-            {lamb("#4e3622", { kind: "wood" })}
-          </mesh>
-          <mesh position={[0, 3.4, 0.1]} rotation={[0, 0, 0]} scale={[1, 1, 0.22]}>
-            <cylinderGeometry args={[2.35, 2.35, 1.1, 16, 1, false, -Math.PI / 2, Math.PI]} />
-            {lamb("#4e3622", { kind: "wood" })}
-          </mesh>
-          {[-1.5, 0, 1.5].map((bx) => (
-            <mesh key={bx} position={[bx, 1.7, 0.4]}>
-              <boxGeometry args={[0.18, 3.2, 0.1]} />
-              {lamb("#3a362f", { kind: "metal" })}
-            </mesh>
-          ))}
-          {[-3, -1.5, 0, 1.5, 3].map((x) => (
-            <mesh key={`m${x}`} position={[x, 8.85, 0]}>
-              <boxGeometry args={[0.9, 0.9, 1.8]} />
-              <primitive object={rockSolidMaterial("#9c927f", 0.16, 0.9)} attach="material" />
-            </mesh>
-          ))}
-        </group>
-      ))}
       {[-1, 1].map((sz) => (
-        <group key={sz} position={[0, 0, sz * CITY_R]} scale={1.45}>
+        <group key={sz} position={[0, 0, sz * 30]}>
           {[-1, 1].map((sx) => (
             <mesh key={sx} position={[sx * 4.4, 5.2, 0]} castShadow>
               <cylinderGeometry args={[2.0, 2.2, 10.4, 16]} />
@@ -894,7 +794,7 @@ function TownWall() {
         </group>
       ))}
       {/* the castle beyond the north wall (pass 6b: coursed ashlar masonry; pass 7: the same warm cream as the town wall, not the castle grey) */}
-      <group position={[0, 0, CITY_R + 34]}>
+      <group position={[0, 0, 62]}>
         <mesh position={[0, 11, 0]} castShadow>
           <boxGeometry args={[22, 22, 12]} />
           <primitive object={stoneMaterialAsIs("#a8a08c")} attach="material" />
@@ -948,41 +848,13 @@ function TownWall() {
   );
 }
 
-/** Run 330: iron street lamps along the ring streets (warm glass heads; no real light, so they cost almost nothing). */
-function CityLamps() {
-  return (
-    <StaticMerge>
-      {LAMPS.map((l, k) => (
-        <group key={k} position={[MARKET.x + l.x, F, MARKET.z + l.z]}>
-          <mesh position={[0, 0.12, 0]}>
-            <cylinderGeometry args={[0.26, 0.32, 0.24, 8]} />
-            {lamb("#5a554e", { kind: "metal" })}
-          </mesh>
-          <mesh position={[0, 1.7, 0]}>
-            <cylinderGeometry args={[0.07, 0.1, 3.3, 8]} />
-            {lamb("#2f2c28", { kind: "metal" })}
-          </mesh>
-          <mesh position={[0, 3.45, 0]}>
-            <boxGeometry args={[0.46, 0.5, 0.46]} />
-            {lamb("#ffd890", { emissive: "#ffb860", emit: 0.7 })}
-          </mesh>
-          <mesh position={[0, 3.82, 0]}>
-            <coneGeometry args={[0.4, 0.3, 4]} />
-            {lamb("#2f2c28", { kind: "metal" })}
-          </mesh>
-        </group>
-      ))}
-    </StaticMerge>
-  );
-}
-
 export function MarketTown() {
   const root = useRef<THREE.Group>(null);
   useFrame(() => {
     stepMarket();
     if (root.current) root.current.visible = live.realm === "market";
   });
-  const houses = ALL_HOUSES;
+  const houses = useMemo(() => marketHousePlacements(MARKET, PLAZA_R), []);
   return (
     <group ref={root} visible={false}>
       {/* Run 158 b22 (Payton: the Market houses and the first frame after the fade read dark): the low sun leaves the
@@ -992,7 +864,6 @@ export function MarketTown() {
       <Ground />
       <Fountain />
       <TownWall />
-      <CityLamps />
       {houses.map((h) => (
         <group key={h.i} position={[h.x, F, h.z]} rotation={[0, h.yaw, 0]}>
           <TownHouse w={h.w} d={h.d} h={h.h} i={h.i} />

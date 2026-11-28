@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { townPlanOf, townPlanBoxes, townExitSpot, TOWN_PLAN_IDS, PLAN_BOXES, towerLiftLocal, TOWER_GALLERY, TOWER_DECK_RAILS } from "../src/game/world3d/townPlans.ts";
-import { marketTownHouses, marketCityPlacements, farSiteHouses } from "../src/game/world3d/townHouseList.ts";
+import { marketTownHouses, farSiteHouses } from "../src/game/world3d/townHouseList.ts";
 import ts from "typescript";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -27,7 +27,7 @@ const shared = (h) => { const f = roomFlip(h.id); return [[h.x - 3.35 * f, h.z -
 
 describe("town interiors", () => {
   it("covers all 27 town houses, with all four plans present among them", () => {
-    assert.equal(houses.length, 12 + marketCityPlacements().length + 9);
+    assert.equal(houses.length, 12 + 9);
     const plans = new Set(houses.map((h) => townPlanOf(h.id)));
     for (const p of ["shop", "tower", "divided"]) assert.ok(plans.has(p), p);
     assert.ok(TOWN_PLAN_IDS.every((id) => houses.some((h) => h.id === id)));

@@ -6,15 +6,7 @@ const PLAN_OF: Record<string, TownPlan> = {
   mkt2: "divided", mkt4: "divided", mkt8: "divided", mkt10: "divided", village0: "divided", village1: "divided",
   haunt0: "divided", haunt1: "divided", haunt2: "divided",
 };
-const CITY_PLANS: TownPlan[] = ["cottage", "divided", "shop", "cottage", "tower", "divided"];
-/** Run 330: the big-city houses (mkc ids = mkt12 and up) cycle through the plans so streets don't all look alike inside. */
-export const townPlanOf = (id: string): TownPlan => {
-  const hit = PLAN_OF[id];
-  if (hit) return hit;
-  const m = /^mkt(\d+)$/.exec(id);
-  if (m && Number(m[1]) >= 12) return CITY_PLANS[Number(m[1]) % CITY_PLANS.length]!;
-  return "cottage";
-};
+export const townPlanOf = (id: string): TownPlan => PLAN_OF[id] ?? "cottage";
 export const TOWN_PLAN_IDS = Object.keys(PLAN_OF);
 /** Local (pre-flip) collision boxes [cx, cz, hx, hz]; the door is at x 0, z +4.9 and the cottage interior is 5.15 x 4.85 half-size. */
 export const PLAN_BOXES: Record<TownPlan, [number, number, number, number][]> = {

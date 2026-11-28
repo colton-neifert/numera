@@ -52,10 +52,10 @@ describe("yawed Market doors face the plaza", () => {
     assert.ok(Math.abs(d.z + 1) < 1e-12);
   });
 
-  it("Market houses (12 square ring + the Run 330 city rings) sit outside the plaza ring, doors inward", () => {
+  it("twelve Market houses sit outside the plaza ring, doors inward", () => {
     const houses = marketTownHouses();
-    assert.equal(houses.length, HOUSE_ANG.length + houses.filter((h) => Number(h.id.slice(3)) >= 12).length);
-    assert.ok(houses.length > 12);
+    assert.equal(houses.length, HOUSE_ANG.length);
+    assert.equal(houses.length, 12);
     for (const h of houses) {
       const r = Math.hypot(h.x - 5400, h.z - 5300);
       assert.ok(r > PLAZA_R, `${h.id} should sit outside the plaza`);
