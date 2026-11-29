@@ -3,7 +3,7 @@ import { OutfitGear, outfitHidesBoot, outfitHidesHair, outfitSkirt } from "./out
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { payOnce } from "./discovery";
 import { isSwingHeld } from "../input";
-import { aimDirection } from "../bowAim";
+import { aimDirection, BOW_DEPTH, BOW_DRAW_LEN, BOW_HALF } from "../bowAim";
 import { BladeGlow } from "./swordTrail";
 import { RoleGear } from "./roleGear";
 import { gestureFor, isYes, talkPose, type GestureKind } from "./talkGesture";
@@ -1110,9 +1110,6 @@ sleeveFolds(NPC_SLEEVE_FORE_GEO, 0.24, [0.12, 0.62], 0.003);
 sleeveFolds(THIGH_GEO, THIGH_LEN, [0.92], 0.003);
 sleeveFolds(SHIN_GEO, SHIN_LEN, [0.08, 0.8], 0.0028);
 
-const BOW_R = 0.28;
-/** How far the nock comes back from the string's rest at a full draw (m). */
-const BOW_DRAW_LEN = 0.36;
 const _bX = new THREE.Vector3(), _bY = new THREE.Vector3(), _bZ = new THREE.Vector3();
 const _bM = new THREE.Matrix4(), _bQ = new THREE.Quaternion(), _bP = new THREE.Quaternion();
 /** Draw-arm keys [pull, armX, armY, armZ, foreX, foreY]: rest, hand on the string, mid-arc, cheek anchor. */
@@ -1520,6 +1517,8 @@ export function Humanoid({
     // showed in the fist and got waved about once the item card was dismissed (getItem cleared mid-reach).
     const stow = Boolean(chestPosing() || live.sit || live.lesson || live.climbing || live.bigDaddy || (hero && live.itemsAway && hold !== "pole")); // Run 149 ITEM_STOW // Run 148 HERO_SIT_STOW, LESSON_STOW
     if (axe.current) axe.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "axe";
+    // Run 357: Payton — the longbow is only visible when it is in the left hand (taken out). It is never
+    // worn on the back; putting it away or switching tools hides it completely.
     if (bow.current) bow.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "bow";
     if (sling.current) sling.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "sling";
     if (boom.current) boom.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "boom" && live.booms.length === 0;
@@ -2953,24 +2952,25 @@ export function Humanoid({
         rLeg.current.position.set(0.14, 0.52, 0);
         rLeg.current.rotation.set(walk ? -Math.sin(phase.current) * 0.5 : 0.06, 0, -0.04);
       }
-      // Draw: the bow arm (right) comes up level and points at the target while the left hand pulls the
-      // string back to the cheek and the shoulders turn side-on. live.slingPull runs 0..1 while held.
-      // (Positive arm x swings an arm forward.)
+      // Run 357 BOW_LEFT (Payton): the bow arm is now the LEFT, coming up level and pointing at the target,
+      // while the right hand pulls the string back to the right cheek and the shoulders turn side-on.
+      // live.slingPull runs 0..1 while held. (Positive arm x swings an arm forward.)
       const p0 = Math.min(1, Math.max(0, live.slingPull));
       const pull = p0 * (2 - p0);
       const quiver = p0 > 0.98 ? Math.sin(live.playT * 31) * 0.01 : 0;
-      // At rest the bow hangs in the right hand a little forward of and away from the thigh; the bow itself
-      // counter-rotates against the arm so it stays upright (slightly canted) through the whole draw.
-      const rax = 0.3 + pull * 1.78 + quiver + (hero ? live.aimPitch * 0.8 * pull : 0); // Run 341: the bow arm follows the tilt
-      const rfx = 0.3 - pull * 0.35;
-      // Draw arm (solved offline for the turned torso): elbow up and out at shoulder height, the hand
-      // anchored at the left cheek at full draw.
-      // The draw hand follows an arc (solved offline at keys along it): forward to the string at the grip,
-      // then up and back around to the anchor just under the cheek, level with the bow hand.
-      const dk = drawKey(pull);
-      setArms(dk[0], dk[1], dk[2], rax, -0.1 + pull * 0.1, 0.2 + pull * 0.18);
-      if (lFore.current) lFore.current.rotation.set(dk[3], dk[4], 0.08);
-      if (rFore.current) rFore.current.rotation.set(rfx, 0, 0);
+      // The left hand holds the grip out in front of the chest; the bow is aligned to the aim in the world
+      // (below). On this rig, positive upper-arm X reaches forward. At full draw the right hand comes back
+      // toward the string (slightly behind the head).
+      const lax = 0.85 + pull * 0.5 + quiver + (hero ? live.aimPitch * 0.5 * pull : 0);
+      const lfz = -0.1 - pull * 0.05;
+      const lfx = 0.05 - pull * 0.15;
+      const rax = -0.3 - pull * 0.85;
+      const ray = -0.05 - pull * 0.2;
+      const raz = -0.2 - pull * 0.25;
+      const rfx = -0.2 - pull * 0.3;
+      setArms(lax, 0.1, lfz, rax, ray, raz);
+      if (lFore.current) lFore.current.rotation.set(lfx, 0, 0);
+      if (rFore.current) rFore.current.rotation.set(rfx, 0, -0.08);
       // Run 341 BOW_AIM_PLAY: the bow is aligned to the AIM in the world (limbs upright, bulging forward along the aim
       // yaw + tilt), whatever the arm solve does, so the arrow on the string always points where the shot will go.
       if (bow.current) {
@@ -2984,10 +2984,11 @@ export function Humanoid({
         bow.current.parent?.getWorldQuaternion(_bP);
         bow.current.quaternion.copy(_bP.invert().multiply(_bQ));
       }
-      // Where the arrow leaves from (WorldCanvas reads it on release): the bow grip in world space.
+      // Where the arrow leaves from (WorldCanvas reads it on release): the nock on the string, not the grip.
       if (bow.current) {
         bow.current.updateWorldMatrix(true, false);
-        _bowHand.setFromMatrixPosition(bow.current.matrixWorld);
+        const nx0 = BOW_DEPTH + BOW_DRAW_LEN * pull;
+        _bowHand.set(nx0, 0, 0).applyMatrix4(bow.current.matrixWorld);
         live.bowAt = { x: _bowHand.x, y: _bowHand.y, z: _bowHand.z, t: live.playT };
         live.bowOff.x = _bowHand.x - live.x;
         live.bowOff.y = _bowHand.y - live.y;
@@ -2995,11 +2996,11 @@ export function Humanoid({
       }
       // String and arrow: the nock rides back along the bow's own axis (+X) as the string is drawn.
       if (bow.current) {
-        const nx = BOW_R + BOW_DRAW_LEN * pull;
+        const nx = BOW_DEPTH + BOW_DRAW_LEN * pull;
         _bowHand.set(nx, 0, 0);
         [strA.current, strB.current].forEach((m, k) => {
           if (!m) return;
-          _bowTip.set(BOW_R, k ? -BOW_R : BOW_R, 0);
+          _bowTip.set(BOW_DEPTH, k ? -BOW_HALF : BOW_HALF, 0);
           _bowDir.subVectors(_bowHand, _bowTip);
           const len = _bowDir.length();
           m.position.copy(_bowTip).addScaledVector(_bowDir, 0.5);
@@ -3014,13 +3015,13 @@ export function Humanoid({
           nocked.current.quaternion.setFromUnitVectors(_bowUp, _bowDir);
         }
       }
-      if (!walk && lLeg.current) lLeg.current.rotation.set(0.08 + pull * 0.16, 0, 0.04 + pull * 0.08);
-      if (!walk && rLeg.current) rLeg.current.rotation.set(0.06 - pull * 0.1, 0, -0.04 - pull * 0.06);
+      if (!walk && lLeg.current) lLeg.current.rotation.set(0.06 - pull * 0.1, 0, 0.04 + pull * 0.06);
+      if (!walk && rLeg.current) rLeg.current.rotation.set(0.08 + pull * 0.16, 0, -0.04 - pull * 0.08);
       if (torso.current) {
         torso.current.position.y = 0.58 - pull * 0.015;
-        torso.current.rotation.set(-0.05, 0.12 + pull * 0.32, 0.04);
+        torso.current.rotation.set(-0.05, -0.08 - pull * 0.18, -0.04);
       }
-      if (head.current) head.current.rotation.set(0, -pull * 0.3, 0);
+      if (head.current) head.current.rotation.set(0, pull * 0.3, 0);
       root.current.rotation.x = -0.04 - pull * 0.03;
       root.current.position.y = hopY.current;
       return;
@@ -4462,14 +4463,14 @@ export function Humanoid({
             ) : null}
             {hero ? (
               <group ref={bow} visible={false} position={[0.04, -0.18, 0.04]} rotation={[0.2, 0, 0.4]}>
-                {/* Grip (middle of the stave) sits at the origin; tips at (BOW_R, ±BOW_R). */}
-                <group position={[BOW_R, 0, 0]}>
+                {/* Grip (middle of the stave) sits at the origin; tips at (BOW_DEPTH, ±BOW_HALF). */}
+                <group position={[BOW_DEPTH, 0, 0]}>
                   <mesh rotation={[0, 0, Math.PI / 2]}>
-                    <torusGeometry args={[BOW_R, 0.028, 5, 12, Math.PI]} />
+                    <torusGeometry args={[BOW_HALF, 0.028, 5, 12, Math.PI]} />
                     {lamb("#6a4a28", { kind: "wood" })}
                   </mesh>
                   <mesh rotation={[0, 0, Math.PI / 2]} position={[0, 0, 0.01]}>
-                    <torusGeometry args={[BOW_R, 0.012, 4, 12, Math.PI]} />
+                    <torusGeometry args={[BOW_HALF, 0.012, 4, 12, Math.PI]} />
                     {lamb("#c4a06a", { kind: "wood" })}
                   </mesh>
                 </group>

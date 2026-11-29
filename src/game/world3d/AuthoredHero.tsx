@@ -22,6 +22,7 @@ import { HeroCrown } from "./lakeTreasureArt";
 import { GroundBlob } from "./mats";
 import { HeroProposalRig } from "./people/heroProposal";
 import { KiteGlider } from "./kiteGlider";
+import { BOW_DEPTH, BOW_HALF } from "../bowAim";
 
 /** Payton approved the new hero as the default (2026-11-25). ?oldhero=1 shows the previous skinned mesh. */
 const NEW_HERO = typeof window === "undefined" || new URLSearchParams(window.location.search).get("oldhero") !== "1";
@@ -206,7 +207,7 @@ export function AuthoredHeroPart({ refs, legacy }: Props) {
   }, [rig, skinnedMeshes, skinnedRoot, refs]);
 
   // The gear the new hero carries on his own joints.
-  const heroGear = useMemo(() => ({ hand: refs.rHand, blade: refs.blade, shieldUp: legacy.shieldUp, shield: legacy.shield, sheath: legacy.sheath }), [refs, legacy]);
+  const heroGear = useMemo(() => ({ hand: refs.rHand, bowHand: refs.lHand, blade: refs.blade, shieldUp: legacy.shieldUp, shield: legacy.shield, sheath: legacy.sheath }), [refs, legacy]);
   return (
     <group ref={refs.standLift}>
       <group ref={refs.root} scale={1.1}>
@@ -254,10 +255,14 @@ export function AuthoredHeroPart({ refs, legacy }: Props) {
                     position={[side * -0.008, -0.262, 0.025]}
                   >
                     {side < 0 ? (
-                      <mesh ref={legacy.rock} visible={false}>
-                        <dodecahedronGeometry args={[0.1, 0]} />
-                        <meshLambertMaterial color="#7a7468" />
-                      </mesh>
+                      <>
+                        <mesh ref={legacy.rock} visible={false}>
+                          <dodecahedronGeometry args={[0.1, 0]} />
+                          <meshLambertMaterial color="#7a7468" />
+                        </mesh>
+                        {/* Run 357: longbow lives in the LEFT hand; the right fist still holds sword and the other tools. */}
+                        <LegacyBow ref={legacy.bow} arrowRef={legacy.nocked} strA={legacy.strA} strB={legacy.strB} />
+                      </>
                     ) : (
                       <HeldEquipment refs={refs} legacy={legacy} />
                     )}
@@ -308,7 +313,6 @@ function HeldEquipment({ refs, legacy }: Props) {
           <meshLambertMaterial color="#6a4a28" />
         </mesh>
       </group>
-      <LegacyBow ref={legacy.bow} arrowRef={legacy.nocked} strA={legacy.strA} strB={legacy.strB} />
       <group ref={legacy.sling} visible={false} position={[0, -0.06, 0]}>
         <HeroSling scale={0.75} />
       </group>
@@ -433,10 +437,112 @@ function Bottle({ bottleIn }: { bottleIn: Props["legacy"]["bottleIn"] }) {
   );
 }
 /**
- * Run 341 BOW_AIM_PLAY: the bow in Payton's hand. Frame (set each frame by actors.tsx, which aligns it to the aim):
- * grip at the origin, limbs along +-Y, the stave bulging toward -X (the way the arrow flies), the string across the tips
- * at x = BOW_R, and the nock drawn back along +X. The arrow group points along local +Y (actors turns it onto -X).
+ * Run 357 BOW_LEFT: a wooden longbow almost as tall as the hero, gripped in the left hand.
+ * Frame (actors.tsx aligns it to the aim each frame): grip at the origin, limbs along +-Y, shallow D-belly
+ * toward -X (the way the arrow flies), string in the x = BOW_DEPTH plane, nock drawn back along +X.
+ * The arrow group points along local +Y (actors turns it onto -X).
  */
+function longbowStaveGeo(half: number, depth: number) {
+  const N = 36, S = 8;
+  const pos: number[] = [], nor: number[] = [], idx: number[] = [];
+  const rings: { p: THREE.Vector3; t: THREE.Vector3 }[] = [];
+  for (let i = 0; i < N; i++) {
+    const u = i / (N - 1);
+    const y = (u * 2 - 1) * half;
+    const t = y / half;
+    // Shallow parabola: tips at (depth, +-half), grip at the origin.
+    const x = depth * t * t;
+    // Slight side flattening so the belly is a D, not a round tube.
+    const a = Math.abs(t);
+    const r = 0.01 + 0.016 * (1 - a * 0.72) * (a < 0.1 ? 1.35 : 1);
+    const p = new THREE.Vector3(x, y, 0);
+    // Tangent along the stave.
+    const dt = 0.02;
+    const t2 = Math.min(1, Math.max(-1, t + dt));
+    const p2 = new THREE.Vector3(depth * t2 * t2, t2 * half, 0);
+    const tang = p2.sub(p).normalize();
+    rings.push({ p, t: tang });
+    // Will fill after we have a normal frame.
+    void r;
+  }
+  // Parallel-transport a normal.
+  const Ns: THREE.Vector3[] = [];
+  const Bs: THREE.Vector3[] = [];
+  const ref = Math.abs(rings[0]!.t.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0);
+  Ns.push(ref.clone().cross(rings[0]!.t).normalize());
+  for (let i = 1; i < N; i++) {
+    const prev = Ns[i - 1]!;
+    const ti = rings[i]!.t;
+    Ns.push(prev.clone().addScaledVector(ti, -prev.dot(ti)).normalize());
+  }
+  for (let i = 0; i < N; i++) Bs.push(rings[i]!.t.clone().cross(Ns[i]!).normalize());
+  const rad = (t: number) => {
+    const a = Math.abs(t);
+    return 0.01 + 0.016 * (1 - a * 0.72) * (a < 0.1 ? 1.35 : 1);
+  };
+  for (let i = 0; i < N; i++) {
+    const t = i / (N - 1) * 2 - 1;
+    const r = rad(t);
+    for (let j = 0; j <= S; j++) {
+      const th = (j / S) * Math.PI * 2;
+      // Flatten slightly in Z so the stave reads as a carved limb, not a round dowel.
+      const sz = 0.78 + 0.22 * Math.abs(Math.cos(th));
+      const dir = Ns[i]!.clone().multiplyScalar(Math.cos(th)).addScaledVector(Bs[i]!, Math.sin(th) * sz);
+      const q = rings[i]!.p.clone().addScaledVector(dir, r);
+      pos.push(q.x, q.y, q.z);
+      nor.push(dir.x, dir.y, dir.z);
+    }
+  }
+  for (let i = 0; i < N - 1; i++) {
+    for (let j = 0; j < S; j++) {
+      const a = i * (S + 1) + j;
+      const b = a + S + 1;
+      idx.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+function longbowWrapGeo(half: number) {
+  // Leather wrap around the grip, a short plump band along the stave.
+  const N = 8, S = 10;
+  const pos: number[] = [], nor: number[] = [], idx: number[] = [];
+  for (let i = 0; i < N; i++) {
+    const u = i / (N - 1);
+    const y = (u - 0.5) * 0.13;
+    const r = 0.026 * (0.78 + 0.22 * Math.sin(u * Math.PI));
+    for (let j = 0; j <= S; j++) {
+      const th = (j / S) * Math.PI * 2;
+      const x = Math.cos(th) * r * 0.7;
+      const z = Math.sin(th) * r;
+      pos.push(x, y, z);
+      const nx = Math.cos(th), nz = Math.sin(th);
+      nor.push(nx, 0, nz);
+    }
+  }
+  for (let i = 0; i < N - 1; i++) {
+    for (let j = 0; j < S; j++) {
+      const a = i * (S + 1) + j;
+      const b = a + S + 1;
+      idx.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+const LONGBOW_STAVE = longbowStaveGeo(BOW_HALF, BOW_DEPTH);
+const LONGBOW_WRAP = longbowWrapGeo(BOW_HALF);
+
 function LegacyBow({
   ref,
   arrowRef,
@@ -448,30 +554,25 @@ function LegacyBow({
   strA: MeshRef;
   strB: MeshRef;
 }) {
-  const R = 0.28;
   return (
-    <group ref={ref} visible={false} position={[0.03, -0.07, -0.015]}>
-      <group position={[R, 0, 0]}>
-        <mesh rotation={[0, 0, Math.PI / 2]}>
-          <torusGeometry args={[R, 0.024, 6, 16, Math.PI]} />
-          <meshLambertMaterial color="#6a4a28" />
-        </mesh>
-        <mesh rotation={[0, 0, Math.PI / 2]} position={[0, 0, 0.012]}>
-          <torusGeometry args={[R, 0.01, 4, 16, Math.PI]} />
-          <meshLambertMaterial color="#c4a06a" />
-        </mesh>
-      </group>
-      <mesh position={[-0.004, 0, 0]}>
-        <cylinderGeometry args={[0.03, 0.03, 0.12, 8]} />
+    <group ref={ref} visible={false} position={[0.03, -0.04, 0.01]}>
+      <mesh geometry={LONGBOW_STAVE} castShadow>
+        <meshLambertMaterial color="#6a4a28" />
+      </mesh>
+      <mesh geometry={LONGBOW_WRAP} castShadow>
         <meshLambertMaterial color="#3a2614" />
       </mesh>
+      {/* Horn nocks: small carved tips where the string sits. */}
+      {([-1, 1] as const).map((s) => (
+        <mesh key={s} geometry={LONGBOW_NOCK} position={[BOW_DEPTH, s * BOW_HALF, 0]} rotation={[s * 0.2, 0, 0]}><meshLambertMaterial color="#d8c4a0" /></mesh>
+      ))}
       <group ref={arrowRef} visible={false}>
-        <mesh position={[0, 0.4, 0]}>
-          <cylinderGeometry args={[0.0085, 0.0085, 0.8, 6]} />
+        <mesh position={[0, 0.46, 0]}>
+          <cylinderGeometry args={[0.0085, 0.0085, 0.92, 6]} />
           <meshLambertMaterial color="#c4a06a" />
         </mesh>
-        <mesh position={[0, 0.84, 0]}>
-          <coneGeometry args={[0.024, 0.08, 6]} />
+        <mesh position={[0, 0.94, 0]}>
+          <coneGeometry args={[0.022, 0.08, 6]} />
           <meshLambertMaterial color="#aab0b8" />
         </mesh>
         {[0, 1, 2].map((k) => (
@@ -492,4 +593,35 @@ function LegacyBow({
     </group>
   );
 }
+
+function longbowNockGeo() {
+  const N = 6, S = 6;
+  const pos: number[] = [], nor: number[] = [], idx: number[] = [];
+  for (let i = 0; i < N; i++) {
+    const u = i / (N - 1);
+    const y = (u - 0.5) * 0.045;
+    const r = 0.011 * (1 - u * 0.45);
+    for (let j = 0; j <= S; j++) {
+      const th = (j / S) * Math.PI * 2;
+      const x = Math.cos(th) * r, z = Math.sin(th) * r;
+      pos.push(x, y, z);
+      nor.push(Math.cos(th), 0.15, Math.sin(th));
+    }
+  }
+  for (let i = 0; i < N - 1; i++) {
+    for (let j = 0; j < S; j++) {
+      const a = i * (S + 1) + j;
+      const b = a + S + 1;
+      idx.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+const LONGBOW_NOCK = longbowNockGeo();
+
 useGLTF.preload(GLB);

@@ -320,12 +320,44 @@ describe("wiring", () => {
   it("the bow model is aligned to the aim in the world, and the nock rides back along the bow's own axis", () => {
     const a = readFileSync("src/game/world3d/actors.tsx", "utf8");
     assert.match(a, /aimDirection\(live\.yaw, live\.aimPitch\)/);
-    assert.match(a, /const nx = BOW_R \+ BOW_DRAW_LEN \* pull/);
+    assert.match(a, /const nx = BOW_DEPTH \+ BOW_DRAW_LEN \* pull/);
     assert.match(a, /live\.bowOff\.x = _bowHand\.x - live\.x/);
     const h = readFileSync("src/game/world3d/AuthoredHero.tsx", "utf8");
-    // Limbs along Y (torus turned about Z), string tips at x = R, arrow along local +Y (no 90-degree turn about X).
-    assert.match(h, /torusGeometry args=\{\[R, 0\.024, 6, 16, Math\.PI\]\}/);
+    // Custom longbow (no torus stave); limbs along Y, string at x = BOW_DEPTH, arrow along local +Y.
+    assert.match(h, /longbowStaveGeo\(BOW_HALF, BOW_DEPTH\)/);
+    assert.doesNotMatch(h.slice(h.indexOf("function LegacyBow")), /torusGeometry/);
     assert.doesNotMatch(h.slice(h.indexOf("function LegacyBow")), /rotation=\{\[Math\.PI \/ 2, 0, 0\.4\]\}/);
+  });
+  it("Run 357: longbow is almost hero-height, gripped in the left hand, hidden when put away", () => {
+    const rules = readFileSync("src/game/bowAim.ts", "utf8");
+    assert.match(rules, /export const BOW_HALF = 0\.58/);
+    assert.match(rules, /export const BOW_DEPTH = 0\.2/);
+    assert.match(rules, /export const BOW_DRAW_LEN = 0\.52/);
+    // ~91% of the 1.4 m hero after the 1.1 root scale: 2 * 0.58 * 1.1 = 1.276 m.
+    assert.ok(2 * 0.58 * 1.1 > 1.4 * 0.85 && 2 * 0.58 * 1.1 < 1.4 * 0.95);
+    const h = readFileSync("src/game/world3d/AuthoredHero.tsx", "utf8");
+    // Bow is a child of the left hand; HeldEquipment (right fist) no longer mounts it.
+    const left = h.slice(h.indexOf("side < 0 ?"), h.indexOf("function HeldEquipment"));
+    const held = h.slice(h.indexOf("function HeldEquipment"), h.indexOf("function LegacyBow") > 0 ? h.indexOf("function longbowStaveGeo") : h.length);
+    assert.match(left, /<LegacyBow /);
+    assert.doesNotMatch(held, /<LegacyBow /);
+    const a = readFileSync("src/game/world3d/actors.tsx", "utf8");
+    // Left arm is the bow arm; right arm uses the mirrored draw keys.
+    assert.match(a, /const lax = 0\.85 \+ pull \* 0\.5/);
+    assert.match(a, /setArms\(lax, 0\.1, lfz, rax, ray, raz\)/);
+    // Never worn on the back: visible only while holding the bow and not stowed.
+    assert.match(a, /bow\.current\.visible = Boolean\(hero\) && !riding && !tumbling && !live\.getItem && !stow && hold === "bow"/);
+    assert.doesNotMatch(a, /hold === "bow".*sheath|bow.*position=\{\[.*0\.34/);
+    // Arrow leaves from the nock on the string, not the grip.
+    assert.match(a, /const nx0 = BOW_DEPTH \+ BOW_DRAW_LEN \* pull/);
+    assert.match(a, /_bowHand\.set\(nx0, 0, 0\)\.applyMatrix4\(bow\.current\.matrixWorld\)/);
+    const hp = readFileSync("src/game/world3d/people/heroProposal.tsx", "utf8");
+    assert.match(h, /bowHand: refs\.lHand/);
+    assert.match(hp, /name="nhBowMount"/);
+    assert.match(hp, /const holdBow = Boolean\(mBow\.current\?\.children\.some/);
+    assert.match(hp, /const holdR = holdBow \|\| Boolean\(mHand/);
+    assert.match(hp, /const aimingBow = live\.holding === "bow" && !live\.itemsAway/);
+    assert.match(hp, /!heavy && !live\.bigDaddy && !aimingBow/);
   });
   it("shots start from today's hero position plus the grip offset (nothing trails a falling hero)", () => {
     assert.match(wc, /live\.x \+ live\.bowOff\.x, y: live\.y \+ live\.bowOff\.y/);
@@ -334,7 +366,7 @@ describe("wiring", () => {
     assert.match(wc, /resetBow: \(\) =>/);
     assert.match(wc, /bowBtn.mode = "idle"/);
     const rules = readFileSync("src/game/bowAim.ts", "utf8");
-    assert.match(rules, /AIM_CAM_AIR = \{ back: 0\.98, right: 1\.08, up: 1\.8 \}/);
+    assert.match(rules, /AIM_CAM_AIR = \{ back: 2\.5, right: 0\.95, up: 2\.05 \}/);
   });
   it("island hoppers write into foeTrack so the crosshair can turn red and arrows can find them", () => {
     const f = readFileSync("src/game/world3d/island/regionFoes.tsx", "utf8");

@@ -1230,12 +1230,13 @@ const RIG_K = 1.2 / 1.1;
 const RIG_TORSO_Y = 0.58;
 /** Undo the GLB-only lifts (bodyLift 0.04, actors HERO_STAND_LIFT 0.165 outside the 1.1 root): his soles sit at 0. */
 const RIG_Y = -0.04 - 0.165 / 1.1;
-/** Gear the live rig carries, moved onto his joints while he is shown: everything in the right fist (sword, bow, ...),
- *  the forearm shield, and the back shield + scabbard (actors.tsx keeps setting their local pose and visibility). */
-export type HeroRigGear = { hand: G3; blade: G3; shieldUp: G3; shield: G3; sheath: G3 };
+/** Gear the live rig carries, moved onto his joints while he is shown: the right fist (sword and most tools),
+ *  the longbow in the left fist (Run 357), the forearm shield, and the back shield + scabbard. */
+export type HeroRigGear = { hand: G3; bowHand: G3; blade: G3; shieldUp: G3; shield: G3; sheath: G3 };
 /** Where each live anchor's origin falls on his body, as offsets from his own joint (proposal units). Tuned in CharLab. */
 const MOUNT = {
   hand: V(0.004, -0.004, 0.0), // live rHand origin ≈ the wrist; the fist hangs below it like his
+  bowHand: V(-0.004, -0.004, 0.0), // mirrored wrist; LegacyBow already sits a little into the fist
   fore: V(0, 0.0, 0.0),
   backDz: -0.075, // his back is flatter than the live tunic: bring the scabbard and shield in onto it
   backDy: -0.02,
@@ -1305,6 +1306,7 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
   }, [B]);
   const root = useRef<THREE.Group>(null);
   const mHand = useRef<THREE.Group>(null);
+  const mBow = useRef<THREE.Group>(null);
   const mFore = useRef<THREE.Group>(null);
   const mBack = useRef<THREE.Group>(null);
   const mSheath = useRef<THREE.Group>(null);
@@ -1322,6 +1324,9 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
     };
     const h = gear.hand.current;
     if (h) for (const c of [...h.children]) move(c, mHand.current);
+    // Run 357: the longbow lives on the left hand; move it onto his visible left fist (the live skeleton is hidden).
+    const bh = gear.bowHand.current;
+    if (bh) for (const c of [...bh.children]) move(c, mBow.current);
     // Two-handed cuts: the forearm shield goes on his back so it never covers his chest mid-swing.
     move(gear.shieldUp.current, stowShield.current ? mStow.current : mFore.current);
     move(gear.shield.current, mBack.current);
@@ -1391,7 +1396,9 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
       cp(J.boot[i]!.current, b.current);
     }
     // Idle arm-angle correction (his side only): roll each arm in toward the hip, eased out during two-handed cuts.
-    if (!heavy && !live.bigDaddy /* Run 309: the Big Daddy pose is solved for his own arms */) {
+    // Run 357: while the longbow is out, keep the solved bow pose as-is (no inward roll or idle wrist twist).
+    const aimingBow = live.holding === "bow" && !live.itemsAway;
+    if (!heavy && !live.bigDaddy && !aimingBow /* Run 309: the Big Daddy pose is solved for his own arms */) {
       for (let i = 0; i < 2; i++) {
         const a = J.arm[i]!.current;
         if (a) a.quaternion.premultiply(_qc.setFromAxisAngle(Z_AXIS, i === 0 ? ARM_IN : -ARM_IN));
@@ -1465,8 +1472,9 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
         c.quaternion.copy(_qI).slerp(a.quaternion, i === 0 ? 0.5 + 0.5 * gw : 0.5);
       }
     }
-    const holdR = Boolean(mHand.current?.children.some((c) => c.visible));
-    const holdL = heavy ? gw > 0.5 && Boolean(blade?.visible) : Boolean(gear?.shieldUp.current?.visible);
+    const holdBow = Boolean(mBow.current?.children.some((c) => c.visible));
+    const holdR = holdBow || Boolean(mHand.current?.children.some((c) => c.visible));
+    const holdL = holdBow || (heavy ? gw > 0.5 && Boolean(blade?.visible) : Boolean(gear?.shieldUp.current?.visible));
     for (const [k, on] of [[0, holdL], [1, holdR]] as const) {
       const o = J.open[k]!.current;
       const f = J.fist[k]!.current;
@@ -1529,6 +1537,7 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
                   <group position={back(A.wr)}>
                     <HandPart G={G} B={B} i={i} tilt={0} open={J.open[i]} fist={J.fist[i]} mudra={J.mudra[i]} />
                   </group>
+                  {i === 0 ? <group ref={mBow} name="nhBowMount" position={[MOUNT.bowHand.x, MOUNT.bowHand.y, MOUNT.bowHand.z]} scale={1 / RIG_K} /> : null}
                   {i === 1 ? <group ref={mHand} name="nhHandMount" position={[MOUNT.hand.x, MOUNT.hand.y, MOUNT.hand.z]} scale={1 / RIG_K} /> : null}
                 </group>
               </group>

@@ -23,6 +23,14 @@ export const ARROW_GRAV = 4.2;
 /** Arrows die at this age (WorldCanvas), so a shot can reach at most speed * this. */
 export const ARROW_LIFE = 2.4;
 
+/** Run 357 BOW_LEFT: a longbow almost as tall as the hero (hero is ~1.4 m; this is ~91% in world units).
+ *  Values are local metres inside the hero's 1.1 scale group. Tip-to-tip is 2 * BOW_HALF.
+ *  The stave is a shallow D: grip at the origin, tips at (BOW_DEPTH, ±BOW_HALF), string in the x = BOW_DEPTH plane.
+ *  The nock draws back along +X; the arrow flies toward -X. */
+export const BOW_HALF = 0.58;
+export const BOW_DEPTH = 0.2;
+export const BOW_DRAW_LEN = 0.52;
+
 export type BowMode = "idle" | "press" | "nocked" | "latch";
 export type BowButton = { mode: BowMode; t: number };
 export type BowOut = {
@@ -293,11 +301,10 @@ export function airBlend(u: number, air: boolean, dt: number): number {
  * The air camera now sits further right and a little further back and up, so the head is only a sliver at the left
  * edge (or out of frame), and the bow, arrow tip and sight line stay in view without filling the screen.
  */
-// Run 350: 345's closer/lower camera (0.70 back / 1.22 up) still left the loose-line lower tip on the
-// bottom edge. A little further back and more over the right shoulder, slightly lower, leaves a margin
-// under the bow without the higher/farther 345 first try (up 1.4 / back 1.05) that sank it.
-export const AIM_CAM_GROUND = { back: 0.82, right: 0.64, up: 1.14 };
-export const AIM_CAM_AIR = { back: 0.98, right: 1.08, up: 1.8 };
+// Run 357: the longbow is almost hero-height, held in the left hand, so the camera stands further back
+// over the right (draw) shoulder to keep both limbs in frame. Air stays further out than ground.
+export const AIM_CAM_GROUND = { back: 2.15, right: 0.42, up: 1.32 };
+export const AIM_CAM_AIR = { back: 2.5, right: 0.95, up: 2.05 };
 
 export function aimCamOffset(u: number): { back: number; right: number; up: number } {
   const k = Math.min(1, Math.max(0, u));
