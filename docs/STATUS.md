@@ -673,3 +673,5 @@
 - Checked at start of run 351: tsc clean, npm 882/882. Not pushed. Open: Payton's eye on the bow camera and lava drips; map-pin close-the-pack fix (338) not re-photographed.
 ## Run 353 (day block, Sun Nov 29 CT) — HAND_RELAX_353: idle hands hang relaxed
 - New hero rig (`heroProposal.tsx`): in the idle correction (not two-handed cuts, not Big Daddy) each hand rolls ~63° about its forearm axis so palms turn in toward the thighs instead of facing forward (`HAND_TWIST`). Shot `screenshots/run353/hero-idle-hands.png` (SwiftShader Low, close and cropped by the shot camera). Not pushed.
+## Run 354 (day block, Sun Nov 29 ~2 PM CT) — ARM_IN_354: idle arms hang closer to the torso
+- `ARM_IN` 0.13 -> 0.21 in `heroProposal.tsx` so the idle arms sit nearer the body (less A-pose). Shots `screenshots/run354/arms-{front,q34}.png` (script `scripts/_shot354-hero.mjs`; needs `quests.onyxFieldSwoop` set or the dragon cutscene takes the camera). tsc clean, npm 882/882. Not pushed.

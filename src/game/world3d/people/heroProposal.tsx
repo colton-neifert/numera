@@ -1242,7 +1242,7 @@ const MOUNT = {
   sheath: V(0.085, 0.045, 0.012), // Run 293c: the scabbard sits out beside the back shield (live: hidden under it)
 };
 /** Idle arm-angle correction: the live idle angles the arms out for the wider GLB body; his hang closer to the hips. */
-const ARM_IN = 0.13;
+const ARM_IN = 0.21; // ARM_IN_354: was 0.13; arms hang closer to the torso
 /** HAND_RELAX_353: idle hands hang with the palms turned in toward the thighs (a roll about the forearm/hand axis), not palms-forward. */
 const HAND_TWIST = -1.1;
 /** Heavy-cut strike window (heavySword.ts keys: wind-up peaks ~0.3, the cut lands by ~0.6): the left hand rides
