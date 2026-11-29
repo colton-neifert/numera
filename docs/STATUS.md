@@ -1,3 +1,9 @@
+## Run 352 (day block, Sun Nov 29 ~11:30 AM CT) — VERIFY_352: map-pin travel re-photographed, hero close-ups checked
+
+- Map-pin close-the-pack fix (338) re-verified in a real browser (SwiftShader Low, `scripts/_shot352-map.mjs`): Backpack > Weapons & tools shows 5 `Travel to ...` pins; pressing the Ember Peak pin warped the hero (-25.8,-151.0) -> (-684.4, 821.0), `openPack` false, hint cleared. Shots: `screenshots/run352b/map-travel.jpg` (pins inside the map box) and `map-after.jpg` (hero at the Ember Peak waystone, pack closed, Travel chip showing).
+- Hero close-ups (front, 3/4, belt/crotch zoom; `scripts/_shot352-hero.mjs`, `screenshots/run352/`): no gap, clipping or stray patch at the belt/crotch (the tan patch in the first front shot is the tree-house ladder behind him). Idle hands hang palms-forward, which reads a little stiff; no change made.
+- Bow camera (350) left alone: full-draw top-tip crop is inherent to the close over-shoulder view and eight rounds of tuning have not beaten it; needs Payton's eye. No game code changed this slice. Not pushed.
+
 ## Run 350 (day block, Sun Nov 29 ~10:00 AM CT) — LOOSE_BOW: the loose-line bow sits above the bottom of the frame
 
 - Follow-up to the Run 345 honest gap: with the bow out and the four lines loose, the lower tip still touched the bottom edge. 345 had already tried a higher/farther camera (up 1.4, back 1.05), which sank the bow or left it cropped, then shipped a closer/lower one (back 0.70, up 1.22) that still kissed the bottom.
