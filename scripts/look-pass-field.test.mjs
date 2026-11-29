@@ -88,3 +88,10 @@ test("field wildflowers are complete plants in natural clumps, not lollipops", (
   const g = read("src/game/world3d/lush/grass.tsx");
   assert.match(g, /vec3\(0\.30, 0\.52, 0\.16\)/);
 });
+
+test("grass rock scan skips meshes with no position so the dragon intro cannot throw reading 'count'", () => {
+  const s = read("src/game/world3d/lush/grass.tsx");
+  assert.match(s, /getAttribute\("position"\)/);
+  assert.match(s, /if \(!pos\)/);
+  assert.match(s, /live\.shotCam && !live\.cine \? 400/);
+});

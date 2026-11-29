@@ -32,13 +32,18 @@ export function BowCrosshair() {
       if (on !== shown) {
         shown = on;
         r.style.display = on ? "block" : "none";
-        if (on) r.style.setProperty("--xh", live.aimHit?.kind === "foe" ? "#ff6a4a" : "#fff3c4");
+        if (on) {
+          const foe0 = live.aimHit?.kind === "foe";
+          r.style.setProperty("--xh", foe0 ? "#ff6a4a" : "#fff3c4");
+          r.style.setProperty("--xhglow", foe0 ? "rgba(255,90,60,0.7)" : "rgba(255,214,120,0.55)");
+        }
       }
       if (!on) return;
       const foe = live.aimHit?.kind === "foe";
       if (foe !== red) {
         red = foe;
         r.style.setProperty("--xh", foe ? "#ff6a4a" : "#fff3c4");
+        r.style.setProperty("--xhglow", foe ? "rgba(255,90,60,0.7)" : "rgba(255,214,120,0.55)");
       }
       r.style.setProperty("--xg", `${crosshairGap(live.slingPull).toFixed(1)}px`);
       const g = useGame.getState();
@@ -68,7 +73,7 @@ export function BowCrosshair() {
       position: "absolute",
       background: "var(--xh, #fff3c4)",
       borderRadius: 3,
-      boxShadow: "0 0 0 1.5px rgba(30,24,16,0.75), 0 0 8px rgba(255,214,120,0.55)",
+      boxShadow: "0 0 0 1.5px rgba(30,24,16,0.75), 0 0 8px var(--xhglow, rgba(255,214,120,0.55))",
       width: vertical ? thick : len,
       height: vertical ? len : thick,
     };

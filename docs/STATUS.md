@@ -1,3 +1,12 @@
+## Run 343 (night block, Sat Nov 28 ~8:50 PM CT) — dragon intro 'count' fix, loose bow in frame, air red-on-foe
+
+- The dragon intro page error `Cannot read properties of undefined (reading 'count')` was the grass rock-scan (`lush/grass.tsx`) in useFrame: during the Onyx cine `live.shotCam` is set, the scan spent 400 ms a frame, and a rock-tagged mesh with no position attribute threw every tick. The scan now skips meshes with no position, and the 400 ms budget is only for still QA cameras (`shotCam && !cine`). Verified in a real boot: the swoop ran with `shotCam` on for 6+ s, unique page errors [].
+- Loose-line ground retake: bow already in hand, light pull (0.16, gap 17.2 px), wait until the aim camera is next to the hero. Hero is in frame on the left, wide four lines, "17", no gold line (`screenshots/run343/bow/ground-loose.png`).
+- Air red-on-foe: hero pinned 5 m up, hopper on the air-camera ray, full draw, aimAirU 1, mark `#ff6a4a` on a Cinder Hopper, bow in frame, head out of frame, count 17 (`screenshots/run343/bow/air-foe.png`). The magic bar is draining (air slow-mo).
+- Small polish: the four lines pick up a warm red glow when they turn red (`--xhglow`).
+- Scripts: `scripts/_shot343-cine-shots.mjs`, `scripts/_shot343-air-foe.mjs`. Test in `look-pass-field.test.mjs`. Not pushed.
+- Honest gaps: the loose-line bow sits low and is a bit cropped at the bottom; in the air red shot the hopper sits a little under the mark (the ray is aimed slightly shallow so it clears the grass); no live iPad / pad test.
+
 ## Run 342 (night block, Sat Nov 28 ~8:25 PM CT) — CROSSHAIR: loose-to-tight lines, ammo count, no gold sight, red on foes
 
 - Payton's ask (pt879u + t879s4763): when the bow is out, just the four lines; when drawn, they ease in closer; show the arrow count next to the mark; no gold aim line; the crosshair turns red on an enemy (bow and slingshot, ground and air).

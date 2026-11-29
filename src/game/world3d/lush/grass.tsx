@@ -408,7 +408,9 @@ function LushGrassField({ low }: { low: boolean }) {
     }
     const t0 = performance.now();
     const pa = new THREE.Vector3(), pb = new THREE.Vector3(), pc = new THREE.Vector3(), q = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
-    while (performance.now() - t0 < (live.shotCam ? 400 : low ? 1.2 : 2.5)) {
+    // shotCam is also set during the dragon intro cine; keep the per-frame budget short then so
+    // the scan cannot hitch the cutscene. The 400 ms budget is only for still QA cameras.
+    while (performance.now() - t0 < (live.shotCam && !live.cine ? 400 : low ? 1.2 : 2.5)) {
       if (!R.cur) {
         const m = R.queue.shift();
         if (!m) break;
@@ -416,8 +418,14 @@ function LushGrassField({ low }: { low: boolean }) {
         R.cur = { m, t: 0, hit: false };
       }
       const { m } = R.cur;
-      const pos = m.geometry.getAttribute("position");
-      const idx = m.geometry.index;
+      const pos = m.geometry?.getAttribute("position");
+      const idx = m.geometry?.index;
+      // Some rock-tagged meshes have no position (disposed geo, or a helper mesh). Skip them or
+      // this useFrame throws "reading 'count'" every tick for the rest of the cine.
+      if (!pos) {
+        R.cur = null;
+        continue;
+      }
       const nt = idx ? idx.count / 3 : pos.count / 3;
       const end = Math.min(nt, R.cur.t + 400);
       for (let t = R.cur.t; t < end; t++) {
