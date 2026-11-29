@@ -238,7 +238,7 @@ import { climbTopAt, startLedge, ledgeAt } from "./ledgeClimb";
 import { LedgeStones } from "./ledgeStones";
 import { ClimbSteps } from "./climbSteps";
 import { ClimbRoom } from "./climbRoom";
-import { AimReticle, aiming, hideSight, placeSight } from "./aimReticle";
+import { aiming } from "./aimReticle";
 import {
   aimCamOffset,
   aimDirection,
@@ -5216,7 +5216,6 @@ function Player({
     } else staleShot.on = false;
     if (!aiming()) {
       aimOn.v = false;
-      hideSight();
     }
     if (!(live.ocarina && !live.mounted && !live.house && !live.swim) && !(live.bottleLook > 0.15 && !live.mounted && !live.house && !live.swim)) songCamOn.v = false;
 
@@ -5275,7 +5274,7 @@ function Player({
         {
           ground: heightAt,
           foe: (x, y, z) => {
-            for (const f of alive) if (Math.hypot(x - f.x, z - f.z) < 0.8 && y < heightAt(f.x, f.z) + 2.3) return true;
+            for (const f of alive) if (Math.hypot(x - f.x, z - f.z) < 0.9 && y < heightAt(f.x, f.z) + 3.4) return true;
             return false;
           },
           solid: (x, z) => {
@@ -5298,7 +5297,6 @@ function Player({
         const ln = Math.hypot(hit.x - gx, hit.y - gy, hit.z - gz) || 1;
         live.aimShot = { ox: gx, oy: gy, oz: gz, dx: (hit.x - gx) / ln, dy: (hit.y - gy) / ln, dz: (hit.z - gz) / ln, t: live.playT };
       }
-      placeSight();
     } else if (live.ocarina && !live.mounted && !live.house && !live.swim) {
       // Run 176 SONG_PLAY: close on the hero's face and hands on the ocarina/flute, gentle sway (OoT play camera).
       const fy = -Math.sin(live.yaw), fz = -Math.cos(live.yaw);
@@ -6073,6 +6071,20 @@ function FlyingArrows({
     const rt = puzzle.current;
     const foes = fieldActors(worldId).enemies;
 
+    const hitHopper = (x: number, y: number, z: number) => {
+      // Run 342: hoppers live in foeTrack (for the red crosshair) but not in the field `foes` list,
+      // so the arrow's own substeps must mark them or a fast shot can skip the hopper's frame check.
+      for (const id in live.foeTrack) {
+        if (!id.startsWith("hopper-")) continue;
+        if ((live.foeHp[id] ?? 1) <= 0) continue;
+        const p = live.foeTrack[id]!;
+        if (Math.hypot(x - p.x, z - p.z) < 0.9 && y < heightAt(p.x, p.z) + 3.4) {
+          live.foeHitT[id] = live.playT;
+          return id;
+        }
+      }
+      return null;
+    };
     const hitFoe = (x: number, z: number, r: number, dmg = 1) => {
       const g = useGame.getState();
       const dead = g.defeated[worldId] ?? [];
@@ -6253,7 +6265,7 @@ function FlyingArrows({
           a.vy -= 4.2 * sdt;
           a.age += sdt;
           const gy = heightAt(a.x, a.z) + 0.08;
-          if (a.y < gy || solid(a.x, a.z) || hitFoe(a.x, a.z, a.kind === "knife" ? 0.55 : 0.7, 1) || a.age > 2.4) {
+          if (a.y < gy || solid(a.x, a.z) || hitFoe(a.x, a.z, a.kind === "knife" ? 0.55 : 0.7, 1) || hitHopper(a.x, a.y, a.z) || a.age > 2.4) {
             puffAt(a.x, a.z, a.y, false);
             dead = true;
             break;
@@ -7839,7 +7851,6 @@ function WorldScene({
           <Crystals worldId={worldId} collected={collected} hooks={hooks} />
           <PuzzleLayer worldId={worldId} puzzle={puzzle} />
           <LedgeStones />
-          <AimReticle />
           <StaminaWheel />
           <SweatDrops />
           <ClimbSteps worldId={worldId} />

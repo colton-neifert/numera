@@ -252,21 +252,25 @@ export function RegionFoes() {
       const st = states[i]!;
       const far = Math.hypot(live.x - spot.x, live.z - spot.z);
       if (!st.alive) {
+        // Run 342: drop the aim-ray track so the crosshair does not stay red on an empty spot.
+        delete live.foeTrack[`hopper-${i}`];
+        live.foeHp[`hopper-${i}`] = 0;
         if (far > FOE_RESPAWN_FAR) Object.assign(st, foeStart(spot));
         return;
       }
-      if (far > 110) return;
-      foeStep(st, spot, live.x, live.z, dt, Math.random);
+      // So the four-line crosshair turns red and arrows aim at hoppers (same track the camera ray already reads).
+      live.foeTrack[`hopper-${i}`] = { x: st.x, z: st.z };
+      live.foeHp[`hopper-${i}`] = 1;
       const d = Math.hypot(live.x - st.x, live.z - st.z);
-      if (d < 12 && !told.current.has(spot.kind)) {
-        told.current.add(spot.kind);
-        live.hint = `${NAMES[spot.kind]}! One sword cut beats it.`;
-      }
+      // Hits must run even when the hopper is far from its home (the aim ray still sees it).
       let hit = live.swinging && live.swingU > 0.28 && live.swingU < 0.75 && d < FOE_HIT_R;
       if (!hit) {
         const y = fieldHeight(st.x, st.z);
-        for (const a of live.arrows) if (Math.hypot(a.x - st.x, a.z - st.z) < 0.8 && a.y < y + 1.4) hit = true;
+        // Same height as the aim-ray foe box (3.4 m): a red crosshair must mean the arrow can actually connect.
+        for (const a of live.arrows) if (Math.hypot(a.x - st.x, a.z - st.z) < 0.9 && a.y < y + 3.4) hit = true;
       }
+      // WorldCanvas arrow substeps stamp foeHitT so a fast shot cannot tunnel past this frame check.
+      if (!hit && live.playT - (live.foeHitT[`hopper-${i}`] ?? -99) < 0.5) hit = true;
       if (hit) {
         st.alive = false;
         st.tongue = 0;
@@ -276,6 +280,12 @@ export function RegionFoes() {
         hopperPoof(st.x, st.z, y + 0.45);
         pending.current.push({ t: 0.22, kind: foeDrop(spot.kind), x: st.x, y: y + 0.2, z: st.z });
         return;
+      }
+      if (far > 110) return;
+      foeStep(st, spot, live.x, live.z, dt, Math.random);
+      if (d < 12 && !told.current.has(spot.kind)) {
+        told.current.add(spot.kind);
+        live.hint = `${NAMES[spot.kind]}! One sword cut beats it.`;
       }
       if (st.tongue > 0) {
         st.tongue += dt;

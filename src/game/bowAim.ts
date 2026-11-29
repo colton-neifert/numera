@@ -242,3 +242,18 @@ export function aimCamOffset(u: number): { back: number; right: number; up: numb
     up: AIM_CAM_GROUND.up + (AIM_CAM_AIR.up - AIM_CAM_GROUND.up) * k,
   };
 }
+
+
+/* ---------------- crosshair gap (Run 342, Payton) ---------------- */
+
+/** Pixel gap from the screen centre to the inner end of each line, when the bow is out but the string is not drawn. */
+export const CROSSHAIR_GAP_LOOSE = 18;
+/** Pixel gap at a full draw: tighter, but the four lines never touch. */
+export const CROSSHAIR_GAP_TIGHT = 7;
+
+/** Inner gap (px) for a draw 0..1. Eases in as the string comes back, so the lines close smoothly. */
+export function crosshairGap(pull: number): number {
+  const p = Math.min(1, Math.max(0, Number.isFinite(pull) ? pull : 0));
+  const e = p * p * (3 - 2 * p);
+  return CROSSHAIR_GAP_LOOSE + (CROSSHAIR_GAP_TIGHT - CROSSHAIR_GAP_LOOSE) * e;
+}

@@ -68,3 +68,14 @@ test("the network stays connected: every pool is on lava, every cross-link ends 
   const off = (w * 0.6) / 150;
   assert.ok(I.lavaAt(V.x + Math.cos(a + off) * 150, V.z + Math.sin(a + off) * 150));
 });
+
+test("Run 342: cross-links are at least 5 m half-width and widen toward the river they join", () => {
+  for (const f of I.LAVA_FLOWS) {
+    if (!f.join) continue;
+    const s0 = I.lavaFlowStart(f);
+    const a = I.lavaFlowHalf(s0 + 5, f), b = I.lavaFlowHalf(f.end - 5, f);
+    assert.ok(a >= 5, `join head ${a}`);
+    assert.ok(b > a, `join widens ${a} -> ${b}`);
+    assert.ok(b >= 7.5, `join mouth ${b}`);
+  }
+});

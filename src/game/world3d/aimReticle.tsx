@@ -41,47 +41,7 @@ export function aimPoint() {
 }
 
 /**
- * Run 341 BOW_AIM_PLAY: the sight line. In the air (falling or kite-gliding) the camera sits right beside the bow and
- * a thin gold line runs from the bow's grip straight at the spot the screen centre points at, with two small rings
- * along it: line the rings up with the target. (On the ground the screen-centre crosshair does this job.)
- * WorldCanvas places it in the same frame as the camera (placeSight), so it never trails the falling hero.
+ * Run 342 CROSSHAIR (Payton): the gold sight line / landing ring is gone. Aiming uses only the four-line
+ * screen-centre crosshair in `components/BowCrosshair.tsx` (ground and air). `aiming()` is still the flag the
+ * camera, the root-in-place rule and the slow-mo read.
  */
-export const SIGHT_LEN = 1.7;
-const sightRef: { g: THREE.Group | null } = { g: null };
-const _look = new THREE.Vector3();
-
-export function hideSight() {
-  if (sightRef.g) sightRef.g.visible = false;
-}
-
-export function placeSight() {
-  const g = sightRef.g;
-  if (!g) return;
-  const s = live.aimShot;
-  const on = aiming() && live.aimAirU > 0.35 && Boolean(s) && live.playT - s!.t < 0.3;
-  g.visible = on;
-  if (!on || !s) return;
-  g.position.set(s.ox + s.dx * 0.12, s.oy + s.dy * 0.12, s.oz + s.dz * 0.12);
-  g.lookAt(_look.set(s.ox + s.dx * 4, s.oy + s.dy * 4, s.oz + s.dz * 4));
-  g.scale.setScalar(0.55 + 0.45 * Math.min(1, live.aimAirU));
-}
-
-export function AimReticle() {
-  const mat = { color: "#ffd860", transparent: true, depthTest: false, depthWrite: false, toneMapped: false } as const;
-  return (
-    <group ref={(el) => { sightRef.g = el; }} visible={false} renderOrder={999}>
-      <mesh position={[0, 0, SIGHT_LEN / 2]} rotation={[Math.PI / 2, 0, 0]} renderOrder={999}>
-        <cylinderGeometry args={[0.006, 0.01, SIGHT_LEN, 8]} />
-        <meshBasicMaterial {...mat} opacity={0.75} />
-      </mesh>
-      <mesh position={[0, 0, SIGHT_LEN]} renderOrder={999}>
-        <ringGeometry args={[0.045, 0.062, 24]} />
-        <meshBasicMaterial {...mat} opacity={0.95} side={THREE.DoubleSide} />
-      </mesh>
-      <mesh position={[0, 0, SIGHT_LEN * 0.55]} renderOrder={999}>
-        <ringGeometry args={[0.022, 0.03, 18]} />
-        <meshBasicMaterial {...mat} opacity={0.8} side={THREE.DoubleSide} />
-      </mesh>
-    </group>
-  );
-}

@@ -6,6 +6,7 @@ import {
   BOW_TAP_S, BOW_NOCK_MAX_S, BOW_MIN_PULL, ARROW_GRAV, ARROW_LIFE,
   freshBowButton, stepBowButton, stepDraw, aimStickCurve, turnAim, aimDirection, castAimRay,
   arrowSpeed, launchVelocity, airBlend, aimCamOffset, AIM_CAM_AIR, AIM_CAM_GROUND, AIM_PITCH_MAX, AIM_PITCH_MIN,
+  crosshairGap, CROSSHAIR_GAP_LOOSE, CROSSHAIR_GAP_TIGHT,
 } from "../src/game/bowAim.ts";
 
 const FR = 1 / 60;
@@ -219,6 +220,27 @@ describe("air camera", () => {
   });
 });
 
+
+describe("crosshair gap and ammo", () => {
+  it("is loose when the bow is out and not drawn, tighter when drawn, and the lines never touch", () => {
+    assert.equal(crosshairGap(0), CROSSHAIR_GAP_LOOSE);
+    assert.equal(crosshairGap(1), CROSSHAIR_GAP_TIGHT);
+    assert.ok(CROSSHAIR_GAP_TIGHT >= 6 && CROSSHAIR_GAP_TIGHT < CROSSHAIR_GAP_LOOSE - 6);
+    assert.ok(crosshairGap(0.2) < CROSSHAIR_GAP_LOOSE);
+    assert.ok(crosshairGap(0.2) > crosshairGap(0.8));
+    // Mid-draw is between the two ends (smoothstep is not linear, but is monotone).
+    let prev = CROSSHAIR_GAP_LOOSE;
+    for (let i = 1; i <= 20; i++) {
+      const g = crosshairGap(i / 20);
+      assert.ok(g <= prev + 1e-9, `gap rose at pull ${i / 20}`);
+      prev = g;
+    }
+    assert.equal(crosshairGap(-1), CROSSHAIR_GAP_LOOSE);
+    assert.equal(crosshairGap(9), CROSSHAIR_GAP_TIGHT);
+    assert.equal(crosshairGap(NaN), CROSSHAIR_GAP_LOOSE);
+  });
+});
+
 describe("wiring", () => {
   const wc = readFileSync("src/game/world3d/WorldCanvas.tsx", "utf8");
   it("the drawn bow roots the hero and the stick turns the aim", () => {
@@ -247,10 +269,20 @@ describe("wiring", () => {
     const o = readFileSync("src/game/screens/OverworldScreen.tsx", "utf8");
     assert.match(o, /<BowCrosshair \/>/);
   });
-  it("the air sight line rides on the bow and only shows in the air", () => {
+  it("the gold sight line is gone; only the four-line crosshair remains, for the bow and the slingshot", () => {
     const r = readFileSync("src/game/world3d/aimReticle.tsx", "utf8");
-    assert.match(r, /live\.aimAirU > 0\.35/);
-    assert.match(r, /live\.aimShot/);
+    assert.doesNotMatch(r, /SIGHT_LEN|placeSight|hideSight|#ffd860/);
+    assert.doesNotMatch(wc, /placeSight\(|hideSight\(|<AimReticle/);
+    const x = readFileSync("src/game/components/BowCrosshair.tsx", "utf8");
+    assert.match(x, /crosshairGap\(live\.slingPull\)/);
+    assert.match(x, /g\.arrows/);
+    assert.match(x, /g\.seeds/);
+    assert.match(x, /data-ammo/);
+    assert.match(x, /arrowsAreFire/);
+    // The slingshot uses the same aiming() flag, so it gets the same mark (no gold line).
+    assert.match(x, /aiming\(\)/);
+    const ar = readFileSync("src/game/world3d/aimReticle.tsx", "utf8");
+    assert.match(ar, /live\.holding === "bow" \|\| live\.holding === "sling"/);
   });
   it("the bow model is aligned to the aim in the world, and the nock rides back along the bow's own axis", () => {
     const a = readFileSync("src/game/world3d/actors.tsx", "utf8");
@@ -262,16 +294,29 @@ describe("wiring", () => {
     assert.match(h, /torusGeometry args=\{\[R, 0\.024, 6, 16, Math\.PI\]\}/);
     assert.doesNotMatch(h.slice(h.indexOf("function LegacyBow")), /rotation=\{\[Math\.PI \/ 2, 0, 0\.4\]\}/);
   });
-  it("shots and the sight line start from today's hero position plus the grip offset (nothing trails a falling hero)", () => {
+  it("shots start from today's hero position plus the grip offset (nothing trails a falling hero)", () => {
     assert.match(wc, /live\.x \+ live\.bowOff\.x, y: live\.y \+ live\.bowOff\.y/);
-    assert.match(wc, /placeSight\(\)/);
-    assert.match(wc, /hideSight\(\)/);
   });
   it("QA can reset the bow button, and the air camera is further right than the ground camera in WorldCanvas too", () => {
     assert.match(wc, /resetBow: \(\) =>/);
     assert.match(wc, /bowBtn.mode = "idle"/);
     const rules = readFileSync("src/game/bowAim.ts", "utf8");
     assert.match(rules, /AIM_CAM_AIR = \{ back: 0\.98, right: 1\.08, up: 1\.8 \}/);
+  });
+  it("island hoppers write into foeTrack so the crosshair can turn red and arrows can find them", () => {
+    const f = readFileSync("src/game/world3d/island/regionFoes.tsx", "utf8");
+    assert.match(f, /live\.foeTrack\[`hopper-\$\{i\}`\] = \{ x: st\.x, z: st\.z \}/);
+    assert.match(f, /delete live\.foeTrack\[`hopper-\$\{i\}`\]/);
+    // Arrow hit height matches the aim-ray foe box, so a red mark is a hit that counts.
+    assert.match(f, /a\.y < y \+ 3\.4/);
+    assert.match(f, /foeHitT\[`hopper-\$\{i\}`\]/);
+    // Hit checks run before the far-from-home cull, or a relocated / leashed hopper could not be shot.
+    assert.ok(f.indexOf("foeHitT[`hopper-${i}`]") < f.indexOf("if (far > 110) return"));
+    const x = readFileSync("src/game/components/BowCrosshair.tsx", "utf8");
+    assert.match(x, /aimHit\?\.kind === "foe"/);
+    assert.match(x, /#ff6a4a/);
+    // The arrow's own substeps also mark hoppers, so a fast shot cannot skip them.
+    assert.match(wc, /hitHopper\(a\.x, a\.y, a\.z\)/);
   });
   it("the aerial slow-mo still starts from the same drawn-string flag", () => {
     const t = readFileSync("src/game/world3d/timeScaleLoop.ts", "utf8");
