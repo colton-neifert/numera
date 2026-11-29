@@ -1,3 +1,11 @@
+## Run 348 (day block, Sun Nov 29 ~9:35 AM CT) — HEAT_SHIMMER + a player-distance drip shot
+
+- Follow-up to the Run 347 review: the far drip cameras hugged the slope so hanging drips didn't read, and the heat columns looked like pale white light beams (additive + a cream tint at the top of a 95–130 m shaft).
+- Heat columns: same mesh height (VENT_CAP_*), but the shader stays warm orange, uses a soft rising shimmer instead of solid streaks, fades sooner with height and distance, and writes real alpha so stacked faces can't bloom into a white beam. A faint vertex wobble makes the air feel like it's moving.
+- Drips: hanging pours and strands hang a little further; they thicken and stay hotter from a mid / player distance (still 1x inside ~8 m). Falling drops grow around their own origin so they still read from where you'd stand and look.
+- Tests: `scripts/volcano.test.mjs` (+1). tsc clean, npm 882/882. Shot (inspected, SwiftShader Low, HUD hidden): `screenshots/run348/volcano/drip-play.jpg` — hero on open ground ~12.5 m from a banded ledge, camera ~19 m back, glowing lava on the shelf and a bright drip under it, no white heat beams. Script `scripts/_shot348-heat-drip.mjs`. Not pushed.
+- Honest gaps: the hanging curtains are still slimmer than the old close drip-ledge still; one mid-air drop blooms into a soft orb at this distance; this frame doesn't show a vent heat column head-on (the white beams are gone from the shader; no iPad test).
+
 ## Run 347 (day block, Sun Nov 29 ~9:10 AM CT) — FAR_DRIP: lava drips still read from far away
 
 - Payton's remaining drip gap after 338: hanging strands and falling drops were hard to see from a distance (close pours already ran hot). No new draws (still one drip mesh + one drop mesh; low tier still halves the drop count); the volcano group still hides past 1400 m.

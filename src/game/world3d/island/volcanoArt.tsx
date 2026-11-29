@@ -88,7 +88,7 @@ void main() {
   vDist = length(cameraPosition - wp.xyz);
   if (aFlow > 1.5) {
     // Thicken only at range (starts ~40 m) so close pours stay the same size.
-    float fat = smoothstep(25.0, 120.0, vDist) * 1.6;
+    float fat = smoothstep(8.0, 40.0, vDist) * 1.2;
     wp.xyz += normalize(mat3(modelMatrix) * normal) * fat;
   }
   vec4 mvPosition = viewMatrix * wp;
@@ -130,7 +130,7 @@ void main() {
     vec3 rim = vec3(1.0, 0.4, 0.05);
     vec3 core = vec3(1.25, 1.02, 0.48);
     col = mix(rim, core, 0.4 + 0.55 * vUv.y) * dp;
-    col *= 1.0 + 0.7 * smoothstep(30.0, 140.0, vDist);
+    col *= 1.0 + 0.75 * smoothstep(8.0, 50.0, vDist);
   }
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
@@ -411,17 +411,24 @@ function glowGeo() {
 }
 
 const HEAT_VS = /* glsl */ `
+uniform float uTime;
 varying vec2 vUv;
 varying float vFace;
 varying float vFar;
 void main() {
   vUv = uv;
-  vec4 wp = modelMatrix * vec4(position, 1.0);
+  // Soft rising wobble so the column feels like moving air, not a solid shaft.
+  vec3 p = position;
+  float w = uv.y * 1.2;
+  p.x += sin(uTime * 1.15 + position.y * 0.07 + position.z * 0.15) * w;
+  p.z += cos(uTime * 0.95 + position.y * 0.06 + position.x * 0.15) * w;
+  vec4 wp = modelMatrix * vec4(p, 1.0);
   vec3 n = normalize(mat3(modelMatrix) * normal);
   vec3 v = normalize(cameraPosition - wp.xyz);
   vFace = abs(dot(n, v));
   vec4 mvPosition = viewMatrix * wp;
-  vFar = 1.0 - smoothstep(450.0, 950.0, -mvPosition.z);
+  // Fade earlier than before so a hillside view doesn't bloom into a far sky beam.
+  vFar = 1.0 - smoothstep(160.0, 640.0, -mvPosition.z);
   gl_Position = projectionMatrix * mvPosition;
 }`;
 const HEAT_FS = /* glsl */ `
@@ -433,18 +440,24 @@ float hh(vec2 p){ p = fract(p * vec2(127.1, 311.7)); p += dot(p, p + 19.19); ret
 float nn(vec2 p){ vec2 i = floor(p); vec2 f = fract(p); vec2 u = f*f*(3.0-2.0*f);
   return mix(mix(hh(i), hh(i+vec2(1,0)), u.x), mix(hh(i+vec2(0,1)), hh(i+vec2(1,1)), u.x), u.y); }
 void main() {
-  // Wavy streaks rising up the column: warm at the bottom, fading to nothing at the top of the lift.
-  float x = vUv.x * 18.0;
-  float y = vUv.y * 5.0 - uTime * 0.9;
-  float wob = nn(vec2(x * 0.35, y * 0.6)) * 2.2;
-  float streak = smoothstep(0.62, 0.95, nn(vec2(x + wob, y * 0.35)));
-  float fadeY = smoothstep(0.0, 0.08, vUv.y) * (1.0 - smoothstep(0.45, 1.0, vUv.y));
-  float a = streak * fadeY * smoothstep(0.15, 0.7, vFace) * 0.32 * vFar;
-  vec3 col = mix(vec3(1.0, 0.5, 0.16), vec3(1.0, 0.86, 0.66), vUv.y);
-  gl_FragColor = vec4(col * a, 1.0);
+  // Run 348 HEAT_SHIMMER: warm orange rising haze, never a pale white beam.
+  float x = vUv.x * 9.0;
+  float y = vUv.y * 7.0 - uTime * 0.85;
+  float wob = nn(vec2(x * 0.4, y * 0.5)) * 1.6;
+  float rip = nn(vec2(x + wob, y * 0.45));
+  float rip2 = nn(vec2(x * 1.8 - uTime * 0.2, y * 1.15));
+  float shimmer = smoothstep(0.42, 0.82, rip) * (0.35 + 0.65 * rip2);
+  float veil = 0.18 * (0.45 + 0.55 * nn(vec2(x * 0.22, y * 0.25)));
+  float heat = veil + shimmer * 0.7;
+  // Brightest near the vent, mostly gone by mid-height, only a faint hint toward the cap.
+  float fadeY = smoothstep(0.0, 0.07, vUv.y) * (1.0 - smoothstep(0.18, 0.72, vUv.y));
+  float a = heat * fadeY * smoothstep(0.22, 0.8, vFace) * 0.16 * vFar;
+  vec3 col = mix(vec3(1.0, 0.36, 0.04), vec3(1.0, 0.5, 0.1), 0.25 + vUv.y * 0.35);
+  gl_FragColor = vec4(col * a, a);
 }`;
 
-/** Tall see-through heat columns over every hot vent, as high as the lift goes, so you can SEE where to glide. */
+/** Tall see-through heat columns over every hot vent, as high as the lift goes, so you can SEE where to glide.
+ *  Run 348: warm orange shimmer (not pale white beams). Mesh height is unchanged. */
 function heatGeo() {
   const parts: { x: number; z: number; y: number; r: number; h: number }[] = [
     { x: VOLCANO.x, z: VOLCANO.z, y: craterLakeY(), r: VOLCANO.crater * 0.62, h: VENT_CAP_CRATER },
@@ -621,7 +634,7 @@ function dripGeo() {
     for (let i = 0; i <= DOWN; i++) {
       const v = i / DOWN;
       const along = v < 0.22 ? -0.4 + v * 1.8 : 0.0 + (v - 0.22) * 0.7;
-      const down = v < 0.22 ? v * 0.15 : 0.15 + ((v - 0.22) / 0.78) * (lip.h * 0.78);
+      const down = v < 0.22 ? v * 0.15 : 0.15 + ((v - 0.22) / 0.78) * (lip.h * 1.35);
       const half = lip.w * (1.28 - v * 0.35);
       for (let j = 0; j <= AC; j++) {
         const u = j / AC;
@@ -642,7 +655,7 @@ function dripGeo() {
     const nStr = 3 + Math.round(vh(lip.x, lip.z) * 2);
     for (let s = 0; s < nStr; s++) {
       const across = ((s + 0.5) / nStr - 0.5) * 2 * lip.w * 0.9;
-      const len = lip.h * (0.72 + 0.28 * vh(lip.z + s, lip.x));
+      const len = lip.h * (1.05 + 0.4 * vh(lip.z + s, lip.x));
       const SEGS = 7;
       const RAD = 6;
       const b2 = pos.length / 3;
@@ -695,7 +708,7 @@ void main() {
   // Grow around the drop's own origin with distance so a 0.22 m teardrop still reads far away.
   // Close-up stays 1x (the mid pour already runs hot).
   float dist = length((modelViewMatrix * vec4(fallen, 1.0)).xyz);
-  float grow = 1.0 + smoothstep(20.0, 110.0, dist) * 8.0;
+  float grow = 1.0 + smoothstep(8.0, 40.0, dist) * 4.5;
   vec3 p = fallen + rel * grow;
   vA = 1.0 - smoothstep(0.78, 0.98, t);
   vC = mix(vec3(1.05, 0.5, 0.08), vec3(1.3, 1.05, 0.48), 0.3 + t * 0.5);
