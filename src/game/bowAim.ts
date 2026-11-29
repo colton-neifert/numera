@@ -293,7 +293,7 @@ export function airBlend(u: number, air: boolean, dt: number): number {
  * The air camera now sits further right and a little further back and up, so the head is only a sliver at the left
  * edge (or out of frame), and the bow, arrow tip and sight line stay in view without filling the screen.
  */
-export const AIM_CAM_GROUND = { back: 0.78, right: 0.52, up: 1.62 };
+export const AIM_CAM_GROUND = { back: 0.7, right: 0.52, up: 1.22 };
 export const AIM_CAM_AIR = { back: 0.98, right: 1.08, up: 1.8 };
 
 export function aimCamOffset(u: number): { back: number; right: number; up: number } {

@@ -1,3 +1,9 @@
+## Run 345 (night block, Sat Nov 28 ~10:00 PM CT) — loose-line bow camera retake
+
+- Ground aim camera (`AIM_CAM_GROUND`) lowered/closer: back 0.78 -> 0.70, up 1.62 -> 1.22, so the loose-line bow sits fully above the bottom edge (limbs, nock and arrow visible). Tried up 1.4 and back 1.05 first: the bow stayed cropped or sank lower. Air camera unchanged.
+- Shot (inspected, SwiftShader Low): `screenshots/run345/bow/ground-loose.png` (script `scripts/_shot345-loose.mjs`): four wide lines, "17", no gold line, no page errors in the dragon intro. tsc clean, npm 878/878. Not pushed.
+- Honest gaps: the lower bow tip still touches the bottom edge; the hero's torso now fills the left third (the head is out of frame on the ground); tight-draw and foe-red shots were not retaken with the new camera; no live iPad / pad test; kite, fall damage, updraft, lava damage, no-snow-near-volcano, critter meat/parts and pickup sparkle were not touched this slice (not verified against STATUS this run).
+
 ## Run 344 (night block, Sat Nov 28 ~9:10 PM CT) — aim ray and arrow meet the crosshair center
 
 - Follow-up to the Run 343 air red shot, where the hopper sat under the mark: the aim ray used a 3.4 m-tall foe column and reported the first entry (the box roof from the air), so `launchVelocity` aimed high, and a downward ray could also be stolen by grass just in front of the foe.
