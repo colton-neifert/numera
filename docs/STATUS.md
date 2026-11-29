@@ -1,3 +1,10 @@
+## Run 347 (day block, Sun Nov 29 ~9:10 AM CT) — FAR_DRIP: lava drips still read from far away
+
+- Payton's remaining drip gap after 338: hanging strands and falling drops were hard to see from a distance (close pours already ran hot). No new draws (still one drip mesh + one drop mesh; low tier still halves the drop count); the volcano group still hides past 1400 m.
+- Hanging pours and strands thicken with camera distance (starts ~25 m, up to +1.6 m at 120 m) and stay a bit hotter at range. Falling teardrops now scale around their own origin (they had been scaling xz about the world origin, nowhere near Ember Peak) and grow with distance so a 0.22 m drop still reads far away; close-up stays 1x.
+- Tests: `scripts/volcano.test.mjs` (+1). tsc clean, npm 881/881. Shots (inspected, SwiftShader Low, HUD hidden): `screenshots/run347/volcano/drip-mid.jpg` (ledge pours readable on the west flank), `drip-far.jpg` (the same face from further back, lava still glowing on the slope), `drip-close.jpg` (two teardrop drops on the pour; the camera sits tight against the sheet so hanging strands are not in profile). Script `scripts/_shot347-far-drip.mjs`. Not pushed.
+- Honest gaps: the close camera is against the pour sheet rather than a clean side-on of hanging strands; falling drops at mid range are still small bright teardrops, not huge; heat columns still look like pale beams in the far shot; no live iPad test.
+
 ## Run 346 (night block, Sat Nov 28 ~10:50 PM CT) — audit of open asks + pantry plants twinkle + real-play kite/lava/updraft proof
 
 - Audit against STATUS/git: already done and live earlier today, so skipped: dark smaller Oakstead kite, low-height open, faster glide, bar drain then drop, fall damage by height, tall hot updrafts with hover, lava burn / deep-lava sink, connected lava rivers, no snow near the volcano (all Run 340 / 330c); critter meat + bloodless parts and one-cut purple poof (Run 337); wandering pack traders (Run 339); ground-drop pickup sparkles (Run 337). Run 340 never got a STATUS entry; this is it, with the real-play proof it lacked.

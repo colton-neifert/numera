@@ -20,6 +20,8 @@ import { LAVA_BURN_EVERY, SINK_TOTAL, lavaBurnStep, sinkFeetBelow } from "../gli
  * iPad budget: all flows are ONE mesh, all pools + the lake ONE mesh (same shader), steam + embers ONE Points draw
  * (animated in the vertex shader, no per-frame CPU work). Drips and falling drops are two more merged meshes, also
  * vertex-animated. Low tier halves the steam and falling-drop count. Nothing runs past 900 m.
+ * Run 347 FAR_DRIP: hanging pours/strands thicken with camera distance, and falling drops grow around their
+ * own origin, so they still read from far away without blowing out the close view or adding a draw.
  */
 
 const poolSurf = (x: number, z: number) => {
@@ -32,11 +34,14 @@ const LAVA_VS = /* glsl */ `
 #include <fog_pars_vertex>
 uniform float uTime;
 attribute float aFlow;
+attribute vec3 normal;
 varying vec2 vUv;
 varying vec3 vW;
 varying float vFlow;
 varying float vBub;
 varying float vPop;
+varying float vDist;
+varying float vDist;
 float lh(vec2 p){ p = fract(p * vec2(127.1, 311.7)); p += dot(p, p + 19.19); return fract(p.x * p.y); }
 void main() {
   vUv = uv;
@@ -80,6 +85,12 @@ void main() {
   vPop = pop;
   vec4 wp = modelMatrix * vec4(p, 1.0);
   vW = wp.xyz;
+  vDist = length(cameraPosition - wp.xyz);
+  if (aFlow > 1.5) {
+    // Thicken only at range (starts ~40 m) so close pours stay the same size.
+    float fat = smoothstep(25.0, 120.0, vDist) * 1.6;
+    wp.xyz += normalize(mat3(modelMatrix) * normal) * fat;
+  }
   vec4 mvPosition = viewMatrix * wp;
   gl_Position = projectionMatrix * mvPosition;
   #include <fog_vertex>
@@ -114,10 +125,12 @@ void main() {
   col += vec3(1.0, 0.75, 0.3) * vPop * 0.85;
   if (vFlow > 1.5) {
     // Mid-range read: hotter, brighter core so hanging pours stay visible past a few dozen metres.
+    // Far boost keeps them glowing against the cone without changing the close-up (boost starts ~50 m).
     float dp = 1.05 + 0.22 * sin(uTime * 2.6 + vW.x + vW.z);
     vec3 rim = vec3(1.0, 0.4, 0.05);
     vec3 core = vec3(1.25, 1.02, 0.48);
     col = mix(rim, core, 0.4 + 0.55 * vUv.y) * dp;
+    col *= 1.0 + 0.7 * smoothstep(30.0, 140.0, vDist);
   }
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
@@ -667,17 +680,26 @@ const DROP_VS = /* glsl */ `
 uniform float uTime;
 attribute float aPhase;
 attribute float aFall;
+attribute vec3 aOrigin;
 varying float vA;
 varying vec3 vC;
 void main() {
   float t = fract(uTime * 0.36 + aPhase);
   float fall = t * t * (aFall + 0.4);
   float stretch = 1.0 + t * 1.5;
-  vec3 p = position;
-  p.y = p.y * stretch - fall;
-  p.xz *= 1.0 / sqrt(stretch);
+  vec3 o = aOrigin;
+  vec3 rel = position - o;
+  rel.y *= stretch;
+  rel.xz *= 1.0 / sqrt(stretch);
+  vec3 fallen = vec3(o.x, o.y - fall, o.z);
+  // Grow around the drop's own origin with distance so a 0.22 m teardrop still reads far away.
+  // Close-up stays 1x (the mid pour already runs hot).
+  float dist = length((modelViewMatrix * vec4(fallen, 1.0)).xyz);
+  float grow = 1.0 + smoothstep(20.0, 110.0, dist) * 8.0;
+  vec3 p = fallen + rel * grow;
   vA = 1.0 - smoothstep(0.78, 0.98, t);
   vC = mix(vec3(1.05, 0.5, 0.08), vec3(1.3, 1.05, 0.48), 0.3 + t * 0.5);
+  vC *= 1.0 + 0.35 * smoothstep(40.0, 160.0, dist);
   vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mvPosition;
 }`;
@@ -709,6 +731,7 @@ function dropGeo(lite: boolean) {
   const pos: number[] = [];
   const phase: number[] = [];
   const fall: number[] = [];
+  const origin: number[] = [];
   const idx: number[] = [];
   const per = lite ? 1 : 2;
   for (const lip of lips) {
@@ -726,6 +749,7 @@ function dropGeo(lite: boolean) {
         pos.push(x0 + sp.getX(i), y0 + sp.getY(i), z0 + sp.getZ(i));
         phase.push(vh(lip.x + k * 9, lip.z + k) * 0.85 + k * 0.37);
         fall.push(lip.h * (0.85 + 0.2 * vh(lip.z, k + 3)));
+        origin.push(x0, y0, z0);
       }
       if (si) for (let i = 0; i < si.count; i++) idx.push(si.getX(i) + base);
     }
@@ -735,6 +759,7 @@ function dropGeo(lite: boolean) {
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute("aPhase", new THREE.Float32BufferAttribute(phase, 1));
   g.setAttribute("aFall", new THREE.Float32BufferAttribute(fall, 1));
+  g.setAttribute("aOrigin", new THREE.Float32BufferAttribute(origin, 3));
   g.setIndex(idx);
   g.computeBoundingSphere();
   // The drops travel downward, so grow the bound so they are not culled mid-fall.

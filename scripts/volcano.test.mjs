@@ -141,3 +141,21 @@ test("Run 338: Ember Peak waystone stands on the ash, clear of lava and hoppers"
     assert.ok(Math.hypot(ember.x - f.x, ember.z - f.z) >= 20, "clear of hoppers");
   }
 });
+
+test("Run 347 FAR_DRIP: hanging pours thicken with distance; drops grow around their own origin", () => {
+  const art = readFileSync("src/game/world3d/island/volcanoArt.tsx", "utf8");
+  // Same two merged meshes, no extra draw: thicken hanging lava only past ~25 m.
+  assert.match(art, /smoothstep\(25\.0, 120\.0, vDist\) \* 1\.6/);
+  assert.match(art, /col \*= 1\.0 \+ 0\.7 \* smoothstep\(30\.0, 140\.0, vDist\)/);
+  // Falling drops used to scale xz about the world origin (which is nowhere near Ember Peak).
+  assert.match(art, /attribute vec3 aOrigin/);
+  assert.match(art, /origin\.push\(x0, y0, z0\)/);
+  assert.match(art, /g\.setAttribute\("aOrigin"/);
+  assert.match(art, /float grow = 1\.0 \+ smoothstep\(20\.0, 110\.0, dist\) \* 8\.0/);
+  assert.match(art, /fallen \+ rel \* grow/);
+  assert.doesNotMatch(art, /p\.xz \*= 1\.0 \/ sqrt\(stretch\)/);
+  // Still one drip mesh + one drop mesh; low tier still halves the drop count.
+  assert.match(art, /const per = lite \? 1 : 2/);
+  assert.match(art, /<mesh geometry=\{drips\}/);
+  assert.match(art, /<mesh geometry=\{drops\}/);
+});
