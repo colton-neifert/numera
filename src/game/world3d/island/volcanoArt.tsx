@@ -20,8 +20,8 @@ import { LAVA_BURN_EVERY, SINK_TOTAL, lavaBurnStep, sinkFeetBelow } from "../gli
  * iPad budget: all flows are ONE mesh, all pools + the lake ONE mesh (same shader), steam + embers ONE Points draw
  * (animated in the vertex shader, no per-frame CPU work). Drips and falling drops are two more merged meshes, also
  * vertex-animated. Low tier halves the steam and falling-drop count. Nothing runs past 900 m.
- * Run 347 FAR_DRIP: hanging pours/strands thicken with camera distance, and falling drops grow around their
- * own origin, so they still read from far away without blowing out the close view or adding a draw.
+ * Run 349 DRIP_NARROW: no distance thickening (that ballooned the pour aprons into zigzag cliff sheets).
+ * Pours are a short narrow lip fold plus thin hanging strands; falling drops scale around their own origin.
  */
 
 const poolSurf = (x: number, z: number) => {
@@ -34,14 +34,11 @@ const LAVA_VS = /* glsl */ `
 #include <fog_pars_vertex>
 uniform float uTime;
 attribute float aFlow;
-attribute vec3 normal;
 varying vec2 vUv;
 varying vec3 vW;
 varying float vFlow;
 varying float vBub;
 varying float vPop;
-varying float vDist;
-varying float vDist;
 float lh(vec2 p){ p = fract(p * vec2(127.1, 311.7)); p += dot(p, p + 19.19); return fract(p.x * p.y); }
 void main() {
   vUv = uv;
@@ -85,12 +82,6 @@ void main() {
   vPop = pop;
   vec4 wp = modelMatrix * vec4(p, 1.0);
   vW = wp.xyz;
-  vDist = length(cameraPosition - wp.xyz);
-  if (aFlow > 1.5) {
-    // Thicken only at range (starts ~40 m) so close pours stay the same size.
-    float fat = smoothstep(8.0, 40.0, vDist) * 1.2;
-    wp.xyz += normalize(mat3(modelMatrix) * normal) * fat;
-  }
   vec4 mvPosition = viewMatrix * wp;
   gl_Position = projectionMatrix * mvPosition;
   #include <fog_vertex>
@@ -124,13 +115,11 @@ void main() {
   col = mix(col, vec3(1.0, 0.95, 0.5), smoothstep(0.07, 0.24, vBub) * 0.6);
   col += vec3(1.0, 0.75, 0.3) * vPop * 0.85;
   if (vFlow > 1.5) {
-    // Mid-range read: hotter, brighter core so hanging pours stay visible past a few dozen metres.
-    // Far boost keeps them glowing against the cone without changing the close-up (boost starts ~50 m).
+    // Mid-range read: hotter, brighter core so hanging strands stay visible past a few dozen metres.
     float dp = 1.05 + 0.22 * sin(uTime * 2.6 + vW.x + vW.z);
     vec3 rim = vec3(1.0, 0.4, 0.05);
     vec3 core = vec3(1.25, 1.02, 0.48);
     col = mix(rim, core, 0.4 + 0.55 * vUv.y) * dp;
-    col *= 1.0 + 0.75 * smoothstep(8.0, 50.0, vDist);
   }
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
@@ -610,6 +599,7 @@ function useLayoutLay(refs: React.RefObject<THREE.InstancedMesh | null>[], list:
 
 /**
  * Run 337 VOLCANO_DRIP: hanging pours and strands at every lava-flow ledge, plus falling teardrops.
+ * Run 349: the lip fold is narrow; readable drips are the thin hanging strands, not a wide cliff sheet.
  * One merged mesh for the pours (same lava material, aFlow = 2) and one for the falling drops (vertex-animated).
  */
 function dripGeo() {
@@ -634,8 +624,9 @@ function dripGeo() {
     for (let i = 0; i <= DOWN; i++) {
       const v = i / DOWN;
       const along = v < 0.22 ? -0.4 + v * 1.8 : 0.0 + (v - 0.22) * 0.7;
-      const down = v < 0.22 ? v * 0.15 : 0.15 + ((v - 0.22) / 0.78) * (lip.h * 1.35);
-      const half = lip.w * (1.28 - v * 0.35);
+      const down = v < 0.22 ? v * 0.15 : 0.15 + ((v - 0.22) / 0.78) * (lip.h * 0.78);
+      // Narrow lip fold only — never a river-width sheet over the cliff face.
+      const half = Math.min(1.05, lip.w * 0.22) * (1.0 - v * 0.28);
       for (let j = 0; j <= AC; j++) {
         const u = j / AC;
         const s = (u - 0.5) * 2;
@@ -655,7 +646,7 @@ function dripGeo() {
     const nStr = 3 + Math.round(vh(lip.x, lip.z) * 2);
     for (let s = 0; s < nStr; s++) {
       const across = ((s + 0.5) / nStr - 0.5) * 2 * lip.w * 0.9;
-      const len = lip.h * (1.05 + 0.4 * vh(lip.z + s, lip.x));
+      const len = lip.h * (0.72 + 0.28 * vh(lip.z + s, lip.x));
       const SEGS = 7;
       const RAD = 6;
       const b2 = pos.length / 3;
@@ -705,14 +696,10 @@ void main() {
   rel.y *= stretch;
   rel.xz *= 1.0 / sqrt(stretch);
   vec3 fallen = vec3(o.x, o.y - fall, o.z);
-  // Grow around the drop's own origin with distance so a 0.22 m teardrop still reads far away.
-  // Close-up stays 1x (the mid pour already runs hot).
-  float dist = length((modelViewMatrix * vec4(fallen, 1.0)).xyz);
-  float grow = 1.0 + smoothstep(8.0, 40.0, dist) * 4.5;
-  vec3 p = fallen + rel * grow;
+  // Scale around the drop's own origin (not the world origin, which is nowhere near Ember Peak).
+  vec3 p = fallen + rel;
   vA = 1.0 - smoothstep(0.78, 0.98, t);
   vC = mix(vec3(1.05, 0.5, 0.08), vec3(1.3, 1.05, 0.48), 0.3 + t * 0.5);
-  vC *= 1.0 + 0.35 * smoothstep(40.0, 160.0, dist);
   vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
   gl_Position = projectionMatrix * mvPosition;
 }`;

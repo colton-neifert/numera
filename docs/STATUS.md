@@ -1,3 +1,10 @@
+## Run 349 (day block, Sun Nov 29 ~9:50 AM CT) — DRIP_NARROW: hanging pours are thin strands, not zigzag cliff sheets
+
+- Follow-up to the Run 348 review: the official player-distance still showed the cliff covered in big translucent orange zigzag / triangle sheets plus an orange haze, with no readable drips. Cause was the 347/348 distance thickening (`fat` along the normals of a river-width pour apron, longer hangs, a mid-range colour boost, and drop grow) smearing the hanging pour into a jagged curtain.
+- Fix: removed the distance fat, the colour boost and the drop-distance grow. The lip fold is a short narrow roll (`Math.min(1.05, lip.w * 0.22)`), never a river-width sheet. Hanging-strand count and hang length are back to the 338 values. Falling drops still scale around their own origin (the 347 origin bugfix stays). The 348 warm-orange heat shimmer stays, and it stays subtle.
+- Tests: `scripts/volcano.test.mjs` (the 347 distance-thickening test is now the 349 narrow-pour test). tsc clean, npm 882/882. Checked at 10, 30 and 80 m: `screenshots/run349/volcano/drip-10m.jpg`, `drip-30m.jpg`, `drip-80m.jpg`. Official player-distance shot (inspected, SwiftShader Low, HUD hidden): `screenshots/run349/volcano/drip-play.jpg` — hero on open ash ~23 m to the side of a west-flank ledge, camera ~6.5 m behind him, two bright hanging drips off the shelf, lava as a ribbon along the ridge, no zigzag sheets over the cliff. Script `scripts/_shot349-drip-narrow.mjs`. Not pushed.
+- Honest gaps: at 10 m the hanging strands are still the chunky 338 icicles (0.2 m tip), and a close side view can be filled by the lava-river plane itself; the official frame shows two prominent drips rather than a long row; heat is a soft glow around the river, not a head-on vent column; no iPad test.
+
 ## Run 348 (day block, Sun Nov 29 ~9:35 AM CT) — HEAT_SHIMMER + a player-distance drip shot
 
 - Follow-up to the Run 347 review: the far drip cameras hugged the slope so hanging drips didn't read, and the heat columns looked like pale white light beams (additive + a cream tint at the top of a 95–130 m shaft).

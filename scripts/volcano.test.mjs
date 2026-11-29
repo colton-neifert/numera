@@ -142,19 +142,22 @@ test("Run 338: Ember Peak waystone stands on the ash, clear of lava and hoppers"
   }
 });
 
-test("Run 347 FAR_DRIP: hanging pours thicken with distance; drops grow around their own origin", () => {
+test("Run 349 DRIP_NARROW: no distance thickening; pours are a narrow lip fold plus thin strands", () => {
   const art = readFileSync("src/game/world3d/island/volcanoArt.tsx", "utf8");
-  // Same two merged meshes, no extra draw: thicken hanging lava from a mid / player distance (starts ~8 m).
-  assert.match(art, /smoothstep\(8\.0, 40\.0, vDist\) \* 1\.2/);
-  assert.match(art, /col \*= 1\.0 \+ 0\.75 \* smoothstep\(8\.0, 50\.0, vDist\)/);
-  // Falling drops used to scale xz about the world origin (which is nowhere near Ember Peak).
+  // The 347/348 normal-inflation and mid-range colour boost ballooned aprons into zigzag cliff sheets.
+  assert.doesNotMatch(art, /wp\.xyz \+= normalize\(mat3\(modelMatrix\) \* normal\) \* fat/);
+  assert.doesNotMatch(art, /col \*= 1\.0 \+ 0\.75 \* smoothstep/);
+  assert.doesNotMatch(art, /float grow = 1\.0 \+ smoothstep/);
+  // Apron is a short narrow fold, not a river-width hanging sheet. Strands keep the 338 hang length.
+  assert.match(art, /Math\.min\(1\.05, lip\.w \* 0\.22\)/);
+  assert.match(art, /lip\.h \* 0\.78/);
+  assert.match(art, /lip\.h \* \(0\.72 \+ 0\.28 \* vh/);
+  // Falling drops still scale around their own origin (not the world origin).
   assert.match(art, /attribute vec3 aOrigin/);
   assert.match(art, /origin\.push\(x0, y0, z0\)/);
   assert.match(art, /g\.setAttribute\("aOrigin"/);
-  assert.match(art, /float grow = 1\.0 \+ smoothstep\(8\.0, 40\.0, dist\) \* 4\.5/);
-  assert.match(art, /fallen \+ rel \* grow/);
+  assert.match(art, /fallen \+ rel;/);
   assert.doesNotMatch(art, /p\.xz \*= 1\.0 \/ sqrt\(stretch\)/);
-  // Still one drip mesh + one drop mesh; low tier still halves the drop count.
   assert.match(art, /const per = lite \? 1 : 2/);
   assert.match(art, /<mesh geometry=\{drips\}/);
   assert.match(art, /<mesh geometry=\{drops\}/);
@@ -178,7 +181,4 @@ test("Run 348 HEAT_SHIMMER: heat columns stay warm orange and fade, never pale w
   assert.match(vs, /sin\(uTime/);
   assert.match(art, /h: VENT_CAP_CRATER/);
   assert.match(art, /h: VENT_CAP_POOL/);
-  // Pours and strands hang a little further so they read from a standing player view.
-  assert.match(art, /lip.h \* 1\.35/);
-  assert.match(art, /lip.h \* \(1\.05 \+ 0\.4 \* vh/);
 });
