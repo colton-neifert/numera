@@ -158,7 +158,56 @@ export type RayEnv = {
 };
 export type RayHit = { x: number; y: number; z: number; d: number; kind: "ground" | "foe" | "wall" | "none" };
 
-/** March from the camera along `dir` (unit); the first ground, foe or wall is the target. Skips the first `skip` m. */
+/** Horizontal radius of the aim-ray foe cylinder (m). */
+export const FOE_AIM_RADIUS = 0.9;
+/** How tall the detection cylinder is, from the ground (m). Tall enough for a level shoulder-camera ray. */
+export const FOE_AIM_HEIGHT = 2.0;
+/** The reported foe hit (and so the arrow's target) sits this high on the body, on the same camera ray. */
+export const FOE_AIM_BODY = 0.7;
+/** If grass would win, look this far ahead (m) for a foe on the same ray so a downward shot can still clear the turf. */
+export const FOE_AIM_LOOKAHEAD = 2.4;
+
+function sample(o: { x: number; y: number; z: number }, dir: { x: number; y: number; z: number }, d: number) {
+  return { x: o.x + dir.x * d, y: o.y + dir.y * d, z: o.z + dir.z * d };
+}
+
+/** Point on the in-volume chord of the ray that sits nearest the body height, so the arrow meets the mark. */
+export function foeHitOnRay(
+  o: { x: number; y: number; z: number },
+  dir: { x: number; y: number; z: number },
+  env: RayEnv,
+  dHit: number,
+  maxD: number,
+  skip: number,
+): RayHit {
+  const step = 0.12;
+  let enter = dHit, exit = dHit;
+  for (let d = dHit; d >= skip; d -= step) {
+    const p = sample(o, dir, d);
+    if (!env.foe(p.x, p.y, p.z)) break;
+    enter = d;
+  }
+  for (let d = dHit; d <= maxD; d += step) {
+    const p = sample(o, dir, d);
+    if (!env.foe(p.x, p.y, p.z)) break;
+    exit = d;
+  }
+  let bestD = dHit, best = Infinity;
+  for (let d = enter; d <= exit + 1e-9; d += 0.06) {
+    const p = sample(o, dir, d);
+    const err = Math.abs(p.y - (env.ground(p.x, p.z) + FOE_AIM_BODY));
+    if (err < best) {
+      best = err;
+      bestD = d;
+    }
+  }
+  const p = sample(o, dir, bestD);
+  return { ...p, d: bestD, kind: "foe" };
+}
+
+/** March from the camera along `dir` (unit); the first ground, foe or wall is the target. Skips the first `skip` m.
+ *  A foe on the ray wins over grass just in front of it, and the hit is taken at body height on that same ray
+ *  so the arrow lands where the crosshair is pointing (not at the top of a tall foe box). */
 export function castAimRay(
   o: { x: number; y: number; z: number },
   dir: { x: number; y: number; z: number },
@@ -168,14 +217,25 @@ export function castAimRay(
 ): RayHit {
   let prev = skip;
   for (let d = skip; d <= maxD + 1e-6; d += d < 10 ? 0.4 : 0.9) {
-    const x = o.x + dir.x * d, y = o.y + dir.y * d, z = o.z + dir.z * d;
+    const p = sample(o, dir, d);
     let kind: RayHit["kind"] | null = null;
-    if (y < env.ground(x, z) + 0.05) kind = "ground";
-    else if (env.foe(x, y, z)) kind = "foe";
-    else if (env.solid(x, z)) kind = "wall";
+    let at = d;
+    if (env.foe(p.x, p.y, p.z)) kind = "foe";
+    else if (p.y < env.ground(p.x, p.z) + 0.05) {
+      kind = "ground";
+      for (let a = d; a <= d + FOE_AIM_LOOKAHEAD && a <= maxD; a += 0.3) {
+        const q = sample(o, dir, a);
+        if (env.foe(q.x, q.y, q.z)) {
+          kind = "foe";
+          at = a;
+          break;
+        }
+      }
+    } else if (env.solid(p.x, p.z)) kind = "wall";
+    if (kind === "foe") return foeHitOnRay(o, dir, env, at, maxD, skip);
     if (kind) {
       // Bisect between the last clear sample and this one so the mark sits on the surface.
-      let lo = prev, hi = d;
+      let lo = prev, hi = at;
       if (kind === "ground") {
         for (let k = 0; k < 6; k++) {
           const m = (lo + hi) / 2;
@@ -183,11 +243,13 @@ export function castAimRay(
           else lo = m;
         }
       }
-      return { x: o.x + dir.x * hi, y: o.y + dir.y * hi, z: o.z + dir.z * hi, d: hi, kind };
+      const h = sample(o, dir, hi);
+      return { ...h, d: hi, kind };
     }
     prev = d;
   }
-  return { x: o.x + dir.x * maxD, y: o.y + dir.y * maxD, z: o.z + dir.z * maxD, d: maxD, kind: "none" };
+  const end = sample(o, dir, maxD);
+  return { ...end, d: maxD, kind: "none" };
 }
 
 /** Launch strength (m/s) for a draw 0..1 (same numbers the bow always used). */

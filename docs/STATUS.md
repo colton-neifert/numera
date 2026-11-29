@@ -1,3 +1,10 @@
+## Run 344 (night block, Sat Nov 28 ~9:10 PM CT) — aim ray and arrow meet the crosshair center
+
+- Follow-up to the Run 343 air red shot, where the hopper sat under the mark: the aim ray used a 3.4 m-tall foe column and reported the first entry (the box roof from the air), so `launchVelocity` aimed high, and a downward ray could also be stolen by grass just in front of the foe.
+- The ray now uses a 0.9 m × 2.0 m detection cylinder and reports the point on the same camera ray nearest body height (0.7 m). A foe just behind a blade of grass still wins, and flying arrows skip dying on turf within that same lookahead so the shot that cleared the grass on the ray also clears it in flight.
+- Verified in play (same run): red mark `#ff6a4a` on a Cinder Hopper, hopper body filling the four-line gap, ammo 17; then the arrow hit, hopper down, loot sparkle (`screenshots/run344/bow/air-foe-center.png`, `air-foe-hit.png`). Script `scripts/_shot344-aim-body.mjs`. Tests in `bow-aim-play.test.mjs`. npm 878/878. Not pushed.
+- Honest gaps: the Run 343 loose-line bow is still a bit cropped at the bottom; no live iPad / pad test.
+
 ## Run 343 (night block, Sat Nov 28 ~8:50 PM CT) — dragon intro 'count' fix, loose bow in frame, air red-on-foe
 
 - The dragon intro page error `Cannot read properties of undefined (reading 'count')` was the grass rock-scan (`lush/grass.tsx`) in useFrame: during the Onyx cine `live.shotCam` is set, the scan spent 400 ms a frame, and a rock-tagged mesh with no position attribute threw every tick. The scan now skips meshes with no position, and the 400 ms budget is only for still QA cameras (`shotCam && !cine`). Verified in a real boot: the swoop ran with `shotCam` on for 6+ s, unique page errors [].

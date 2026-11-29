@@ -245,6 +245,9 @@ import {
   airBlend,
   arrowSpeed,
   castAimRay,
+  FOE_AIM_HEIGHT,
+  FOE_AIM_LOOKAHEAD,
+  FOE_AIM_RADIUS,
   freshBowButton,
   launchVelocity,
   stepBowButton,
@@ -5274,7 +5277,10 @@ function Player({
         {
           ground: heightAt,
           foe: (x, y, z) => {
-            for (const f of alive) if (Math.hypot(x - f.x, z - f.z) < 0.9 && y < heightAt(f.x, f.z) + 3.4) return true;
+            for (const f of alive) {
+              const gy = heightAt(f.x, f.z);
+              if (Math.hypot(x - f.x, z - f.z) < FOE_AIM_RADIUS && y < gy + FOE_AIM_HEIGHT && y > gy - 0.15) return true;
+            }
             return false;
           },
           solid: (x, z) => {
@@ -6265,7 +6271,21 @@ function FlyingArrows({
           a.vy -= 4.2 * sdt;
           a.age += sdt;
           const gy = heightAt(a.x, a.z) + 0.08;
-          if (a.y < gy || solid(a.x, a.z) || hitFoe(a.x, a.z, a.kind === "knife" ? 0.55 : 0.7, 1) || hitHopper(a.x, a.y, a.z) || a.age > 2.4) {
+          const foeNow = hitFoe(a.x, a.z, a.kind === "knife" ? 0.55 : 0.7, 1) || hitHopper(a.x, a.y, a.z);
+          // A downward shot that clears turf on the aim ray must also clear it in flight, or the
+          // arrow dies in the grass a metre short of the mark it was aimed at.
+          let grass = a.y < gy;
+          if (grass && !foeNow) {
+            for (const id in live.foeTrack) {
+              if ((live.foeHp[id] ?? 1) <= 0) continue;
+              const p = live.foeTrack[id]!;
+              if (Math.hypot(a.x - p.x, a.z - p.z) < FOE_AIM_LOOKAHEAD + FOE_AIM_RADIUS) {
+                grass = false;
+                break;
+              }
+            }
+          }
+          if (grass || solid(a.x, a.z) || foeNow || a.age > 2.4) {
             puffAt(a.x, a.z, a.y, false);
             dead = true;
             break;

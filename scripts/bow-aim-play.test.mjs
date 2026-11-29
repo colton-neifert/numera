@@ -7,6 +7,7 @@ import {
   freshBowButton, stepBowButton, stepDraw, aimStickCurve, turnAim, aimDirection, castAimRay,
   arrowSpeed, launchVelocity, airBlend, aimCamOffset, AIM_CAM_AIR, AIM_CAM_GROUND, AIM_PITCH_MAX, AIM_PITCH_MIN,
   crosshairGap, CROSSHAIR_GAP_LOOSE, CROSSHAIR_GAP_TIGHT,
+  FOE_AIM_BODY, FOE_AIM_HEIGHT, FOE_AIM_RADIUS,
 } from "../src/game/bowAim.ts";
 
 const FR = 1 / 60;
@@ -151,6 +152,38 @@ describe("ray and arrow arc", () => {
     assert.equal(castAimRay({ x: 0, y: 1.2, z: 0 }, aimDirection(0, 0), wall, 60).kind, "wall");
     const near = { ...flat, foe: (x, y, z) => Math.hypot(x, z) < 1.0 };
     assert.equal(castAimRay({ x: 0, y: 1.2, z: 0 }, aimDirection(0, 0), near, 60, 1.4).kind, "none");
+  });
+  it("a downward ray reports the foe at body height, not the top of the detection box", () => {
+    const foe = {
+      ground: () => 0,
+      solid: () => false,
+      foe: (x, y, z) => Math.hypot(x, z - -15) < 0.9 && y < FOE_AIM_HEIGHT && y > -0.15,
+    };
+    // Camera 10 m up, looking down the ray so it first enters the 2 m box roof, then the body.
+    const o = { x: 0, y: 10, z: 0 };
+    const dir = { x: 0, y: (FOE_AIM_BODY - 10) / Math.hypot(15, 10 - FOE_AIM_BODY), z: -15 / Math.hypot(15, 10 - FOE_AIM_BODY) };
+    const n = Math.hypot(dir.x, dir.y, dir.z) || 1;
+    dir.x /= n; dir.y /= n; dir.z /= n;
+    const h = castAimRay(o, dir, foe, 60, 1.2);
+    assert.equal(h.kind, "foe");
+    assert.ok(Math.abs(h.y - FOE_AIM_BODY) < 0.2, `y ${h.y}`);
+    assert.ok(Math.abs(h.z + 15) < 0.8, `z ${h.z}`);
+  });
+  it("a foe just behind a blade of grass still counts as a foe, so the arrow can clear the turf", () => {
+    const env = {
+      ground: (x, z) => (z < -10 && z > -11 ? 0.2 : 0),
+      solid: () => false,
+      foe: (x, y, z) => Math.hypot(x, z - -12) < 0.9 && y < FOE_AIM_HEIGHT && y > -0.15,
+    };
+    // Down from 8 m so the ray skims the bump at z ~ -10.5 before the foe at -12.
+    const o = { x: 0, y: 8, z: 0 };
+    const dir = { x: 0, y: (0.7 - 8) / Math.hypot(12, 7.3), z: -12 / Math.hypot(12, 7.3) };
+    const n = Math.hypot(dir.x, dir.y, dir.z) || 1;
+    dir.x /= n; dir.y /= n; dir.z /= n;
+    const h = castAimRay(o, dir, env, 60, 1.2);
+    assert.equal(h.kind, "foe");
+    assert.ok(Math.abs(h.y - FOE_AIM_BODY) < 0.25, `y ${h.y}`);
+    assert.ok(Math.abs(h.z + 12) < 1.0, `z ${h.z}`);
   });
   it("hills in the way stop the ray", () => {
     const hill = { ...flat, ground: (x, z) => (z < -15 ? 6 : 0) };
@@ -317,6 +350,10 @@ describe("wiring", () => {
     assert.match(x, /#ff6a4a/);
     // The arrow's own substeps also mark hoppers, so a fast shot cannot skip them.
     assert.match(wc, /hitHopper\(a\.x, a\.y, a\.z\)/);
+    // The aim ray uses the shared body-height cylinder, not a tall 3.4 m column.
+    assert.match(wc, /FOE_AIM_HEIGHT/);
+    assert.match(wc, /FOE_AIM_RADIUS/);
+    assert.match(wc, /FOE_AIM_LOOKAHEAD \+ FOE_AIM_RADIUS/);
   });
   it("the aerial slow-mo still starts from the same drawn-string flag", () => {
     const t = readFileSync("src/game/world3d/timeScaleLoop.ts", "utf8");
