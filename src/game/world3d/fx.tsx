@@ -679,6 +679,10 @@ function sparkleGeo() {
 
 const SPARK_MAX = 24;
 
+/** Run 346: other things you pick up by hand (bananas, flowers, heartfruit) register here so they twinkle too while ripe. */
+export type SparkSpot = { x: number; y: number; z: number; ready: () => boolean };
+export const sparkSpots: SparkSpot[] = [];
+
 /** Run 337: every ground pickup gets an occasional twinkle or two so it's easy to spot. Shared instanced mesh. */
 function PickupSparkles() {
   const mesh = useRef<THREE.InstancedMesh>(null);
@@ -700,11 +704,14 @@ function PickupSparkles() {
     if (!m) return;
     const t = clock.elapsedTime;
     let n = 0;
-    for (const d of live.drops) {
+    const all: { x: number; z: number; y0: number }[] = [];
+    for (const d of live.drops) all.push({ x: d.x, z: d.z, y0: (d.y || heightAt(d.x, d.z)) + 0.52 });
+    for (const sp of sparkSpots) if (Math.hypot(live.x - sp.x, live.z - sp.z) <= 48 && sp.ready()) all.push({ x: sp.x, z: sp.z, y0: sp.y });
+    for (const d of all) {
       if (n >= SPARK_MAX) break;
       if (Math.hypot(live.x - d.x, live.z - d.z) > 48) continue;
       const phase = d.x * 12.9898 + d.z * 78.233;
-      const y0 = (d.y || heightAt(d.x, d.z)) + 0.52;
+      const y0 = d.y0;
       for (let k = 0; k < 2 && n < SPARK_MAX; k++) {
         const u = Math.sin(t * 1.35 + phase + k * 1.7);
         if (u < 0.48) continue; // only now and then

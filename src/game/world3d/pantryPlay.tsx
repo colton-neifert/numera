@@ -10,7 +10,7 @@ import { heightAt } from "./field";
 import { live } from "./live";
 import { Near } from "./nearMount";
 import { Flame } from "./actors";
-import { sparkAt } from "./fx";
+import { sparkAt, sparkSpots } from "./fx";
 import { FIRE_PIT } from "./village";
 import { FOREST } from "./forestPocket";
 import { RUIN_TOWER } from "./landmarks";
@@ -58,6 +58,13 @@ export const pantryState = {
   heartfruit: HEARTFRUITS.map(() => 0),
   ver: 0,
 };
+
+// Run 346: ripe plants twinkle now and then, like every other pickup.
+BANANAS.forEach((b, i) => sparkSpots.push({ x: b.x, z: b.z, y: heightAt(b.x, b.z) + 1.9, ready: () => pantryState.banana[i] === 0 }));
+FLOWERS.forEach((f, i) => sparkSpots.push({ x: f.x, z: f.z, y: heightAt(f.x, f.z) + 0.55, ready: () => pantryState.flower[i] === 0 }));
+HEARTFRUITS.forEach((f, i) => sparkSpots.push({ x: f.x, z: f.z, y: heightAt(f.x, f.z) + 0.9, ready: () => pantryState.heartfruit[i] === 0 }));
+
+if (typeof window !== "undefined") (window as unknown as { __sparkSpots?: () => { x: number; y: number; z: number; ready: boolean }[] }).__sparkSpots = () => sparkSpots.map((s) => ({ x: s.x, y: s.y, z: s.z, ready: s.ready() }));
 
 function say(text: string, ms = 2200) {
   live.banner = text;
