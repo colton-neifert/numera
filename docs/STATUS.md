@@ -1,3 +1,10 @@
+## Run 350 (day block, Sun Nov 29 ~10:00 AM CT) — LOOSE_BOW: the loose-line bow sits above the bottom of the frame
+
+- Follow-up to the Run 345 honest gap: with the bow out and the four lines loose, the lower tip still touched the bottom edge. 345 had already tried a higher/farther camera (up 1.4, back 1.05), which sank the bow or left it cropped, then shipped a closer/lower one (back 0.70, up 1.22) that still kissed the bottom.
+- New approach: keep the camera slightly lower than 345, but stand a little further back and more over the right shoulder (`AIM_CAM_GROUND` back 0.82, right 0.64, up 1.14). The bow reads smaller and fully in frame, with grass under the lower limb. The air camera is unchanged. Tests: `scripts/bow-aim-play.test.mjs` (existing offset blend still holds). tsc clean, npm 882/882.
+- Official shot (inspected, SwiftShader Low, HUD hidden, crosshair kept): `screenshots/run350/bow/ground-loose.png` — loose four-line mark with 17 arrows, the whole stave and the nocked arrow visible, a clear gap under the lower tip. Check shot `ground-drawn.png` (tight mark; the very top of the drawn bow still goes past the top edge). Script `scripts/_shot350-loose-bow.mjs`. Not pushed.
+- Honest gaps: at a full draw the upper tip is still cropped at the top of the frame; this is a ground-only camera change (air view untouched); no iPad or controller retest this slice.
+
 ## Run 349 (day block, Sun Nov 29 ~9:50 AM CT) — DRIP_NARROW: hanging pours are thin strands, not zigzag cliff sheets
 
 - Follow-up to the Run 348 review: the official player-distance still showed the cliff covered in big translucent orange zigzag / triangle sheets plus an orange haze, with no readable drips. Cause was the 347/348 distance thickening (`fat` along the normals of a river-width pour apron, longer hangs, a mid-range colour boost, and drop grow) smearing the hanging pour into a jagged curtain.

@@ -293,7 +293,10 @@ export function airBlend(u: number, air: boolean, dt: number): number {
  * The air camera now sits further right and a little further back and up, so the head is only a sliver at the left
  * edge (or out of frame), and the bow, arrow tip and sight line stay in view without filling the screen.
  */
-export const AIM_CAM_GROUND = { back: 0.7, right: 0.52, up: 1.22 };
+// Run 350: 345's closer/lower camera (0.70 back / 1.22 up) still left the loose-line lower tip on the
+// bottom edge. A little further back and more over the right shoulder, slightly lower, leaves a margin
+// under the bow without the higher/farther 345 first try (up 1.4 / back 1.05) that sank it.
+export const AIM_CAM_GROUND = { back: 0.82, right: 0.64, up: 1.14 };
 export const AIM_CAM_AIR = { back: 0.98, right: 1.08, up: 1.8 };
 
 export function aimCamOffset(u: number): { back: number; right: number; up: number } {
