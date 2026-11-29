@@ -715,7 +715,7 @@ const TORSO_K = (1.29 - HIP_Y * LEG_K) / (1.29 - HIP_Y);
 function bodyGeos(straight = false) {
   const neck = lath([[0.001, 1.335], [0.036, 1.33], [0.037, 1.29], [0.04, 1.25], [0.05, 1.22], [0.001, 1.2]], 18, { sz: 0.9 }); // Run 293b: slimmer
   // Shirt torso: tucked into the overalls waist, no hanging hem. Smooth, higher segment count (clean edges).
-  const torso = lath([[0.001, 1.27], [0.046, 1.266], [0.078, 1.248], [0.112, 1.22], [0.142, 1.165], [0.162, 1.1], [0.166, 1.04], [0.156, 0.97], [0.15, 0.91], [0.148, 0.865], [0.001, 0.85]], 36, { sz: 0.68 });
+  const torso = lath([[0.001, 1.27], [0.046, 1.266], [0.078, 1.248], [0.112, 1.22], [0.142, 1.165], [0.162, 1.1], [0.162, 1.04], [0.142, 0.97], [0.138, 0.91], [0.134, 0.865], [0.001, 0.85]], 36, { sz: 0.68 });
   const collar = sweep(Array.from({ length: 12 }, (_, i) => {
     const a = (i / 12) * Math.PI * 2;
     return V(Math.sin(a) * 0.056, 1.268 - 0.012 * Math.max(0, -Math.cos(a)), Math.cos(a) * 0.048 + 0.002);
@@ -723,7 +723,7 @@ function bodyGeos(straight = false) {
   // Overalls: one denim-brown garment — a tall bib that covers most of the chest, waistband, thicker straps with buckles, and pant legs that split at a visible crotch.
   // Bib: a wide, tall rounded panel from just under the collar down to the waist.
   const bib = sweep(
-    [V(0, 1.248, -0.102), V(0, 1.18, -0.122), V(0, 1.06, -0.124), V(0, 0.96, -0.116), V(0, 0.915, -0.115), V(0, 0.872, -0.113)], // Run 316: runs on down under the belt: no white shirt gap
+    [V(0, 1.248, -0.102), V(0, 1.18, -0.122), V(0, 1.06, -0.124), V(0, 0.96, -0.124), V(0, 0.915, -0.124), V(0, 0.872, -0.122)], // Run 316: runs on down under the belt: no white shirt gap
     (t) => 0.016 + 0.003 * t,
     { segs: 20, n: 22, flat: 6.6, capStart: true, capEnd: true, up: V(1, 0, 0) },
   );
