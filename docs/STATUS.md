@@ -671,3 +671,5 @@
 - FAR_DRIP_347 / HEAT_SHIMMER_348 / DRIP_NARROW_349: volcano lava drips read from far and from a standing view; heat columns are warm orange shimmer (subtle); hanging pours are narrow strands, not thickened zigzag sheets.
 - CROSSHAIR_342–345 / LOOSE_BOW_350: bow aim camera sits further back and over the shoulder so the loose-line bow shows a gap under the lower tip.
 - Checked at start of run 351: tsc clean, npm 882/882. Not pushed. Open: Payton's eye on the bow camera and lava drips; map-pin close-the-pack fix (338) not re-photographed.
+## Run 353 (day block, Sun Nov 29 CT) — HAND_RELAX_353: idle hands hang relaxed
+- New hero rig (`heroProposal.tsx`): in the idle correction (not two-handed cuts, not Big Daddy) each hand rolls ~63° about its forearm axis so palms turn in toward the thighs instead of facing forward (`HAND_TWIST`). Shot `screenshots/run353/hero-idle-hands.png` (SwiftShader Low, close and cropped by the shot camera). Not pushed.

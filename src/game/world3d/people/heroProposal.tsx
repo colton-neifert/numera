@@ -1243,6 +1243,8 @@ const MOUNT = {
 };
 /** Idle arm-angle correction: the live idle angles the arms out for the wider GLB body; his hang closer to the hips. */
 const ARM_IN = 0.13;
+/** HAND_RELAX_353: idle hands hang with the palms turned in toward the thighs (a roll about the forearm/hand axis), not palms-forward. */
+const HAND_TWIST = -1.1;
 /** Heavy-cut strike window (heavySword.ts keys: wind-up peaks ~0.3, the cut lands by ~0.6): the left hand rides
  *  the hilt through it and lets go for the wind-up and follow-through. */
 const smw = (a: number, b: number, x: number) => {
@@ -1262,6 +1264,7 @@ const leftGripW = (step: number, u: number) => {
 const FREE_ARM = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.15, 0, -0.32));
 const FREE_FORE = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.6, 0, 0));
 const Z_AXIS = V(0, 0, 1);
+const Y_AXIS = V(0, 1, 0);
 const _qc = new THREE.Quaternion();
 const _qI = new THREE.Quaternion();
 const _qa = new THREE.Quaternion();
@@ -1392,6 +1395,8 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
       for (let i = 0; i < 2; i++) {
         const a = J.arm[i]!.current;
         if (a) a.quaternion.premultiply(_qc.setFromAxisAngle(Z_AXIS, i === 0 ? ARM_IN : -ARM_IN));
+        const hd = J.hand[i]!.current;
+        if (hd) hd.quaternion.multiply(_qc.setFromAxisAngle(Y_AXIS, (i === 0 ? 1 : -1) * HAND_TWIST));
       }
     }
     // Two-handed heavy sword: the live code IKs ITS left arm onto the hilt; re-solve that for his arm lengths and
