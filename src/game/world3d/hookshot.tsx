@@ -7,6 +7,7 @@ import { heightAt, ROCKS, treeSolids } from "./field";
 import { INNER_TREES, WALL_TREES } from "./forestPocket";
 import { aimDirection } from "../bowAim";
 import { roofAt, collideHouses, HOUSES, houseSize, houseLive, roofLift, roofStandY } from "./house";
+import { FIELD_LEDGES } from "./fieldLedges";
 import { roofDims } from "./roofGeo";
 import { FACES, wallBase } from "./walls";
 import { useGame } from "../store";
@@ -249,6 +250,19 @@ export function hookTargets(x = live.x, z = live.z): GrappleTarget[] {
         hx: hw * 0.45,
         hy: wallH,
         hz: hd * 0.45,
+      });
+    }
+    for (const L of FIELD_LEDGES) {
+      if (Math.hypot(L.x - x, L.z - z) > HOOK_RANGE + 12) continue;
+      const gy = heightAt(L.x, L.z);
+      out.push({
+        kind: "stone",
+        x: L.x,
+        y: gy,
+        z: L.z,
+        r: Math.max(L.rx, L.rz),
+        top: gy + L.h,
+        shape: "cyl",
       });
     }
   }

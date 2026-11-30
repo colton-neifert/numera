@@ -225,6 +225,8 @@ import { ValeFeel, creekLift, collideFall, collideCreek, collideLog, collideGlad
 import { YearsMark, houseLift, SleighPass } from "./years";
 import { Moments } from "./moments";
 import { Terraces, terraceLift, collideTerrace, onTerraceStairs } from "./terraces";
+import { fieldLedgeLift } from "./fieldLedges";
+import { FieldLedges } from "./fieldLedgeArt";
 import { SecretCave, collideSecret } from "./secretCave";
 import { BladeAltars } from "./bladeAltars";
 import { noteFoe } from "../companion";
@@ -4139,7 +4141,7 @@ function Player({
       // Run 58: never while riding: the rider was lifted onto cottage roof edges and floated 2 m over the horse.
       const perch = worldId === "meadow" && !live.mounted && (!live.house || live.house === "yours") ? roofAt(live.x, live.z, worldId) : 0;
       const terrain0 = live.realm === "crystal" ? heightAt(CRYSTAL_AT.x, CRYSTAL_AT.z) : live.realm === TREASURE_REALM ? heightAt(TREASURE_AT.x, TREASURE_AT.z) : live.house || live.dungeon || live.flat || live.realm === "waystone" || (ISLAND_ON && inWayZone(live.x, live.z)) ? heightAt(live.x, live.z) : sampleH(live.x, live.z) - grottoDrop(live.x, live.z);
-      const terrain = terrain0 + (worldId === "meadow" && !live.house && !live.dungeon ? terraceLift(live.x, live.z) + houseLift(live.x, live.z) : 0);
+      const terrain = terrain0 + (worldId === "meadow" && !live.house && !live.dungeon ? terraceLift(live.x, live.z) + houseLift(live.x, live.z) + fieldLedgeLift(live.x, live.z) : 0);
       const logTop = worldId === "meadow" && !live.house ? creekLift(live.x, live.z) : 0;
       const ledge = worldId === "meadow" && !live.house ? ledgeLift(live.x, live.z) : 0;
       const traps = trapHeight(live.x, live.z);
@@ -7829,6 +7831,7 @@ function WorldScene({
                     <Terraces />
                     <SecretCave />
                   </Near>
+                  <FieldLedges />
                   <BladeAltars />
                   <ReturnGates />
                   <Nooks />
