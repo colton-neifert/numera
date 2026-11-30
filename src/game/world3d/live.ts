@@ -258,6 +258,8 @@ export const live = {
   hasHorse: false,
   horseStam: 1,
   horseGallop: false,
+  /** Seconds left on the carrot-boost crop tap (0.35 at the start of each spend). */
+  horseWhip: 0,
   horseTired: false,
   horseX: null as number | null,
   horseZ: null as number | null,

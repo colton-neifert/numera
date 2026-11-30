@@ -271,8 +271,10 @@ export const HERO_GIRL_LOOK: HumanLook = {
   blushAmt: 0.22,
 };
 
-/** Run 158 b30: seated rein hold (upper-arm pitch / yaw / roll, forearm bend), radians. */
+/** Run 158 b30: seated LEFT-hand rein hold (upper-arm pitch / yaw / roll, forearm bend), radians.
+ *  Run 365: the right arm is held out crop-ready; these numbers are the left-hand reins only. */
 export const RIDE_ARM = { pitch: 0.55, yaw: 0.05, roll: 0.26, fore: 0.95 };
+export const RIDE_WHIP = 0.35;
 
 function lamb(color: string, opts?: { emissive?: string; emit?: number; map?: THREE.Texture | null; kind?: import("./mats").MatKind; flat?: boolean; side?: THREE.Side }) {
   // Run 291 REAL_FOLK: villager cloth gets a painted fabric grain (soft tonal mottling over a fine weave), so a
@@ -1916,33 +1918,51 @@ export function Humanoid({
       // forward, elbows by the ribs, forearms reach forward and down so both fists sit side by side, low over the
       // withers just in front of the saddle horn (RIDE_ARM tunes it). No torso twist once seated, so nothing crosses.
       const A = RIDE_ARM;
-      setArms(0.15 + reach * (A.pitch - 0.15), -A.yaw * settle, A.roll, 0.15 + reach * (A.pitch - 0.15), A.yaw * settle, -A.roll);
+      // Run 365 RIDE_LEAN: lean farther forward at a gallop/boost, a little at a walk; head stays up, looking ahead.
+      const gallop = live.horseGallop ? 1 : Math.min(1, Math.max(0, (Math.abs(live.speed) - 6) / 8));
+      const fwd = settle * (0.14 + trot * 0.08 + gallop * 0.2);
+      // Crop tap: 0.35 s, peaks mid-swing, then returns to the ready pose. Light tap, no harm.
+      if (hero && live.mounted && live.horseWhip > 0) live.horseWhip = Math.max(0, live.horseWhip - dt);
+      const u = live.mounted && live.horseWhip > 0 ? 1 - live.horseWhip / RIDE_WHIP : 0;
+      const tap = u > 0 && u < 1 ? Math.sin(u * Math.PI) : 0;
+      // Left hand stays on the reins; the right is out, slightly forward and down, ready to tap the flank.
+      setArms(
+        0.15 + reach * (A.pitch - 0.15),
+        -A.yaw * settle,
+        A.roll,
+        0.15 - tap * 0.15,
+        0.2 * settle - tap * 0.1,
+        1.15 * settle - tap * 0.85,
+      );
       if (lFore.current) lFore.current.rotation.set(0.2 + settle * (A.fore - 0.2), 0, 0);
-      if (rFore.current) rFore.current.rotation.set(0.2 + settle * (A.fore - 0.2), 0, 0);
+      if (rFore.current) rFore.current.rotation.set(0.45 + tap * 0.75, 0, -0.12);
       if (lLeg.current) {
         // Seated: thighs forward and splayed out around the barrel, shins hanging down the horse's sides.
-        lLeg.current.position.set(-0.18 - settle * 0.03, 0.46, 0.04);
-        lLeg.current.rotation.set(0.15 + reach * 1.15 - settle * 0.45, 0.08, 0.12 - settle * 0.54);
+        lLeg.current.position.set(-0.21 - settle * 0.04, 0.46, 0.02);
+        lLeg.current.rotation.set(0.15 + reach * 1.15 - settle * 0.35, 0.08, 0.12 - settle * 0.72);
       }
       if (rLeg.current) {
-        rLeg.current.position.set(0.18 + settle * 0.03, 0.46, 0.04);
-        rLeg.current.rotation.set(0.12 + settle * 0.73, -0.1, -0.12 - rise * 0.7 + settle * 1.24);
+        rLeg.current.position.set(0.21 + settle * 0.04, 0.46, 0.02);
+        rLeg.current.rotation.set(0.12 + settle * 0.73, -0.1, -0.12 - rise * 0.7 + settle * 1.42);
       }
       // Negative shin = knee bends so the lower leg hangs down the flank (positive folds it up into a tuck).
       if (lShin.current) lShin.current.rotation.x = 0.25 + reach * 0.95 - settle * 2.1;
       if (rShin.current) rShin.current.rotation.x = 0.15 - settle * 1.25 + rise * 0.2;
       if (torso.current) {
         torso.current.position.y = 0.58 + rise * 0.08;
-        torso.current.rotation.set(0.22 - settle * 0.1 - rear * 0.42 + trot * 0.06 - settleBack * 0.2, reach * 0.35 * (1 - settle), lean * 0.4);
+        torso.current.rotation.set(0.22 - settle * 0.1 - fwd - rear * 0.42 + trot * 0.06 - settleBack * 0.2, reach * 0.35 * (1 - settle), lean * 0.4);
       }
-      if (head.current) head.current.rotation.set(settleBack * 0.12, 0, -lean * 0.5);
+      // Chin up against the tucked chest so he looks down the road, not at the mane.
+      if (head.current) head.current.rotation.set(settle * (0.32 + gallop * 0.14) + settleBack * 0.12, 0, -lean * 0.5);
       // Pitch with the horse's back (slopes, gallop rock), the torso counter-leaning half of it to stay balanced.
       root.current.rotation.x = 0.12 * reach - settle * 0.16 - rear * 0.38 - settleBack * 0.06 + rideRock;
       if (torso.current && live.mounted) torso.current.rotation.x += -rideRock * 0.5 - live.horseGallopW * 0.1;
       root.current.rotation.y = 0;
       root.current.rotation.z = lean * 0.7;
       // Seat on the saddle (top ~1.41): low enough that the pelvis meets the leather with no air gap. Hero scale 1.1.
+      // Run 365: sit a little toward the cantle so a forward torso lean doesn't leave the pad empty behind him.
       root.current.position.y = rise * 0.54 + settle * 0.21 + bob;
+      root.current.position.z = settle * 0.48;
       if (live.mounted) Object.assign(riderSync, { root: root.current, t: riderSync.now, bob, rock: rideRock });
       return;
     }
@@ -3051,9 +3071,13 @@ export function Humanoid({
         rLeg.current.position.set(0.34, 0.5, 0.04);
         rLeg.current.rotation.set(0.98, -0.08, 0.78);
       }
-      setArms(0.78 + rear * 0.4, -0.42, 0.12, 0.78 + rear * 0.4, 0.42, -0.12); // Run 92: reins in front (was mirrored behind)
+      // Run 365: left on the reins, right arm out; a little more forward lean (same seat height).
+      setArms(0.78 + rear * 0.4, -0.42, 0.12, 0.45, 0.22, 0.12);
+      if (rFore.current) rFore.current.rotation.set(0.55, 0, -0.1);
+      if (torso.current) torso.current.rotation.set(-0.28, 0, 0);
+      if (head.current) head.current.rotation.set(0.28, 0, 0);
       root.current.position.y = 0.82 + rear * 0.32;
-      root.current.rotation.x = -0.12 - rear * 0.55;
+      root.current.rotation.x = -0.22 - rear * 0.55;
       return;
     }
 

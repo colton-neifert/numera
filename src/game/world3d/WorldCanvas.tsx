@@ -374,13 +374,16 @@ function keepFoeOutOfTown(p: { x: number; z: number }, worldId: WorldId) {
   return { x: VX + (dx / d) * TOWN_FENCE, z: VZ + (dz / d) * TOWN_FENCE };
 }
 
-function horseSpeedStep(speed: number, drive: number, dt: number, wantGallop: boolean, brake: boolean, feed: number, l: { horseStam: number; horseTired: boolean; horseGallop: boolean; horseBrake: boolean; hint?: string }) {
+function horseSpeedStep(speed: number, drive: number, dt: number, wantGallop: boolean, brake: boolean, feed: number, l: { horseStam: number; horseTired: boolean; horseGallop: boolean; horseBrake: boolean; horseWhip?: number; hint?: string }) {
   let msg: string | null = null;
   if (wantGallop) {
     if (l.horseTired || l.horseStam < 1 / 6 - 1e-4) msg = "She's winded. Let her trot.";
     else if (horseBurst < 1.5 + Math.min(2, feed) * 0.35 - 0.5) {
       l.horseStam = Math.max(0, l.horseStam - 1 / 6);
       horseBurst = 1.5 + Math.min(2, feed) * 0.35;
+      // Run 365 RIDE_LEAN: each carrot starts a short right-hand crop tap and a whip-crack.
+      l.horseWhip = 0.35;
+      sfx.whipCrack();
     }
   }
   horseBurst = Math.max(0, horseBurst - dt);

@@ -647,6 +647,16 @@ export const sfx = {
     count("bikeRev");
     bikeRevBlip();
   },
+  /** Run 365 RIDE_LEAN: a short leather whoosh and a sharp crack on a carrot boost. Respects sfxMix; not music. */
+  whipCrack: () => {
+    count("whip");
+    if (muted) return;
+    const v = Math.max(0.0002, sfxMix);
+    noise(0.09, 0.028 * v, 1100);
+    noise(0.035, 0.085 * v, 3400);
+    tone(2100, 0.035, "triangle", 0.032);
+    window.setTimeout(() => noise(0.05, 0.03 * v, 1600), 28);
+  },
   ok: () => sting("yes"),
   miss: () => {
     rumble(55, 0.5, 0.3);

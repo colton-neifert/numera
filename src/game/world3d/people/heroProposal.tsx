@@ -1398,7 +1398,9 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
     // Idle arm-angle correction (his side only): roll each arm in toward the hip, eased out during two-handed cuts.
     // Run 357: while the longbow is out, keep the solved bow pose as-is (no inward roll or idle wrist twist).
     const aimingBow = live.holding === "bow" && !live.itemsAway;
-    if (!heavy && !live.bigDaddy && !aimingBow /* Run 309: the Big Daddy pose is solved for his own arms */) {
+    // Run 365: keep the solved ride pose (right arm out, left on the reins) — no idle inward roll.
+    const ridingHorse = Boolean(live.mounted && live.rideKind !== "bike");
+    if (!heavy && !live.bigDaddy && !aimingBow && !ridingHorse /* Run 309: the Big Daddy pose is solved for his own arms */) {
       for (let i = 0; i < 2; i++) {
         const a = J.arm[i]!.current;
         if (a) a.quaternion.premultiply(_qc.setFromAxisAngle(Z_AXIS, i === 0 ? ARM_IN : -ARM_IN));

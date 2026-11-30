@@ -1,6 +1,6 @@
 import { HeroFlippers } from "./flipperModel";
 import { useGLTF } from "@react-three/drei";
-import { createPortal } from "@react-three/fiber";
+import { createPortal, useFrame } from "@react-three/fiber";
 import { Fragment, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
@@ -23,6 +23,7 @@ import { GroundBlob } from "./mats";
 import { HeroProposalRig } from "./people/heroProposal";
 import { KiteGlider } from "./kiteGlider";
 import { BOW_DEPTH, BOW_HALF } from "../bowAim";
+import { live } from "./live";
 
 /** Payton approved the new hero as the default (2026-11-25). ?oldhero=1 shows the previous skinned mesh. */
 const NEW_HERO = typeof window === "undefined" || new URLSearchParams(window.location.search).get("oldhero") !== "1";
@@ -304,9 +305,70 @@ export function AuthoredHeroPart({ refs, legacy }: Props) {
   );
 }
 
+
+/** Run 365 RIDE_LEAN: a short slim leather riding crop in the right fist while on the horse (not on the bike). */
+function ridingCropGeo() {
+  const pts: [number, number][] = [
+    [0.0, -0.01],
+    [0.011, 0.0],
+    [0.012, 0.02],
+    [0.011, 0.07],
+    [0.008, 0.085],
+    [0.006, 0.12],
+    [0.0045, 0.22],
+    [0.0032, 0.32],
+    [0.0026, 0.36],
+    [0.0, 0.365],
+  ];
+  const path = pts.map(([r, y]) => new THREE.Vector2(r, y));
+  const g = new THREE.LatheGeometry(path, 8);
+  g.computeVertexNormals();
+  return g;
+}
+function ridingCropPopperGeo() {
+  const pts: [number, number][] = [
+    [0.0, 0.0],
+    [0.007, 0.004],
+    [0.011, 0.014],
+    [0.008, 0.03],
+    [0.003, 0.042],
+    [0.0, 0.046],
+  ];
+  const g = new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 8);
+  g.computeVertexNormals();
+  return g;
+}
+const CROP_SHAFT = ridingCropGeo();
+const CROP_POPPER = ridingCropPopperGeo();
+
+function RidingCrop() {
+  const ref = useRef<THREE.Group>(null);
+  useFrame(() => {
+    const on = Boolean((live.mounted || live.mountT > 0 || live.dismountT > 0) && live.rideKind !== "bike");
+    if (!ref.current) return;
+    ref.current.visible = on;
+    const u = on && live.horseWhip > 0 ? 1 - live.horseWhip / 0.35 : 0;
+    const tap = u > 0 && u < 1 ? Math.sin(u * Math.PI) : 0;
+    // Tip the crop down and a little back so the mid-tap meets the flank.
+    ref.current.rotation.set(2.25 + tap * 0.85, 0.12, -0.15 - tap * 0.35);
+  });
+  return (
+    <group ref={ref} visible={false} position={[0.004, -0.04, 0.012]} rotation={[2.25, 0.12, -0.15]}>
+      <mesh geometry={CROP_SHAFT} castShadow>
+        <meshLambertMaterial color="#6b4428" />
+      </mesh>
+      {/* Leather popper at the tip (lathed flap, no ball/box primitives). */}
+      <mesh geometry={CROP_POPPER} position={[0, 0.42, 0]} castShadow>
+        <meshLambertMaterial color="#2c1a0e" />
+      </mesh>
+    </group>
+  );
+}
+
 function HeldEquipment({ refs, legacy }: Props) {
   return (
     <>
+      <RidingCrop />
       <group ref={legacy.axe} visible={false} position={[0, -0.06, 0]}>
         <mesh position={[0, -0.27, 0]}>
           <cylinderGeometry args={[0.024, 0.024, 0.55, 6]} />
