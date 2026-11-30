@@ -308,6 +308,51 @@ export type MusicScene = {
 let wantBed: Bed | null = null;
 let wantSince = 0;
 
+/**
+ * Run 358: Payton asked for NO music at all. The score player never starts, and fanfares, cues, stings and the
+ * ceremony burst are non-melodic sound effects (a soft noise swish plus one short tap) instead of tunes.
+ * The beds still decide the ambience (birds, wind, insects, village, drips); only the tunes are gone.
+ * The ocarina (an instrument the player plays) is a gameplay sound and is untouched.
+ */
+export const NO_MUSIC = true;
+
+/** A non-melodic stand-in for a jingle: soft filtered swish + one woody tap. `weight` 0..1 = how big the moment is. */
+function noteSfx(weight: number) {
+  const audio = ac();
+  if (!audio) return;
+  ensureGraph(audio);
+  const dest = sfxBus ?? audio.destination;
+  const now = audio.currentTime;
+  const w = Math.max(0.1, Math.min(1, weight));
+  const src = audio.createBufferSource();
+  src.buffer = noiseBuf(audio);
+  const f = audio.createBiquadFilter();
+  f.type = "bandpass";
+  f.frequency.setValueAtTime(900, now);
+  f.frequency.exponentialRampToValueAtTime(2600, now + 0.18 + w * 0.3);
+  f.Q.value = 1.2;
+  const g = audio.createGain();
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.exponentialRampToValueAtTime(0.03 * w + 0.01, now + 0.06);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + 0.25 + w * 0.5);
+  src.connect(f);
+  f.connect(g);
+  g.connect(dest);
+  src.start(now);
+  src.stop(now + 0.8);
+  const o = audio.createOscillator();
+  o.type = "triangle";
+  o.frequency.setValueAtTime(180, now);
+  o.frequency.exponentialRampToValueAtTime(90, now + 0.12);
+  const og = audio.createGain();
+  og.gain.setValueAtTime(0.05 * w + 0.02, now);
+  og.gain.exponentialRampToValueAtTime(0.0001, now + 0.16);
+  o.connect(og);
+  og.connect(dest);
+  o.start(now);
+  o.stop(now + 0.2);
+}
+
 function ac(): AudioContext | null {
   if (typeof window === "undefined") return null;
   if (!ctx) {
@@ -535,7 +580,7 @@ export function unlockMusic() {
   const audio = ac();
   if (!audio) return;
   ensureGraph(audio);
-  if (bed !== "none" && !muted && player && !player.current) player.play(themeForBed(bed, curWorld));
+  if (!NO_MUSIC && bed !== "none" && !muted && player && !player.current) player.play(themeForBed(bed, curWorld));
   startAmbience();
 }
 
@@ -998,7 +1043,7 @@ function phraseSec(kind: Bed) {
 
 /** Start (or crossfade to) the theme for a bed; the score player loops it with a lookahead scheduler. */
 function scheduleBed(name: Bed) {
-  if (muted || name === "none") return;
+  if (NO_MUSIC || muted || name === "none") return;
   const audio = ac();
   if (!audio) return;
   ensureGraph(audio);
@@ -1026,7 +1071,7 @@ export function setScene(s: MusicScene) {
   fireAmt = fin(s.fire);
   sceneIndoor = Boolean(s.indoor);
   battleAmt = fin(s.combat);
-  if (s.world && s.world !== curWorld && (bed === "dungeon" || bed === "forest") && !muted && player?.current) {
+  if (s.world && s.world !== curWorld && (bed === "dungeon" || bed === "forest") && !NO_MUSIC && !muted && player?.current) {
     // Run 134: temple to temple (same "dungeon" bed) never re-picked the theme; each temple has its own now.
     curWorld = s.world;
     player.play(themeForBed(bed, curWorld));
@@ -1085,6 +1130,10 @@ export type FanfareKind = "sparkle" | "short" | "full" | "jewel" | "sun" | "fire
 
 export function playFanfare(kind: FanfareKind = "full") {
   if (muted) return;
+  if (NO_MUSIC) {
+    noteSfx(kind === "sparkle" ? 0.2 : kind === "short" ? 0.45 : kind === "full" ? 0.7 : 1);
+    return;
+  }
   const audio = ac();
   if (!audio) return;
   ensureGraph(audio);
@@ -1136,6 +1185,7 @@ export function playCeremony(gem: "emerald" | "ruby" | "sapphire" | "all") {
 }
 
 function spawnThemeBurst() {
+  if (NO_MUSIC) return;
   const audio = ac();
   if (!audio || !musicBus || muted) return;
   const now = audio.currentTime;
@@ -1149,6 +1199,10 @@ export function playCue(name: "oak" | "secret" | "home" | "fear" | "victory" | "
   // Run 32e probe: every cue request, even muted or before audio unlocks.
   if (typeof window !== "undefined") ((window as unknown as { __cueLog?: string[] }).__cueLog ??= []).push(name);
   if (muted) return;
+  if (NO_MUSIC) {
+    noteSfx(name === "victory" || name === "ending" || name === "reunion" ? 1 : name === "fear" || name === "sorrow" ? 0.4 : 0.6);
+    return;
+  }
   const audio = ac();
   if (!audio) return;
   ensureGraph(audio);
@@ -1485,20 +1539,35 @@ function startAmbience() {
     }
     const outside = bed === "town" || bed === "field" || bed === "forest" || bed === "night" || bed === "shop" || bed === "ride";
     // The grove/hollow temples run the "forest" bed and village houses the "town" one: no birdsong indoors.
-    if (outside && !sceneIndoor && nightAmt < 0.45 && Math.random() < 0.28) {
-      const o = audio.createOscillator();
-      o.type = "sine";
-      const f0 = 1400 + Math.random() * 500;
-      o.frequency.setValueAtTime(f0, now);
-      o.frequency.exponentialRampToValueAtTime(f0 * (1.08 + Math.random() * 0.12), now + 0.07);
-      const g = audio.createGain();
-      g.gain.setValueAtTime(0.0001, now);
-      g.gain.exponentialRampToValueAtTime(0.0045, now + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
-      o.connect(g);
-      g.connect(ambBus);
-      o.start(now);
-      o.stop(now + 0.11);
+    if (outside && !sceneIndoor && nightAmt < 0.45 && Math.random() < 0.6) {
+      // Run 358: morning birdsong. Three little species (trill, two-note whistle, chirp run) at slightly different
+      // pitches and a random pan, louder in full daylight and fading as dusk comes.
+      const day = 1 - nightAmt / 0.45;
+      const kind = Math.floor(Math.random() * 3);
+      const base = 1500 + Math.random() * 1300;
+      const notes = kind === 0 ? 7 + Math.floor(Math.random() * 5) : kind === 1 ? 2 : 3 + Math.floor(Math.random() * 3);
+      const pan = audio.createStereoPanner();
+      pan.pan.value = Math.random() * 1.6 - 0.8;
+      pan.connect(ambBus);
+      let t0 = now + Math.random() * 0.3;
+      for (let i = 0; i < notes; i++) {
+        const o = audio.createOscillator();
+        o.type = "sine";
+        const dur = kind === 0 ? 0.045 : kind === 1 ? 0.28 : 0.1;
+        const f0 = kind === 1 ? base * (i ? 0.84 : 1) : base * (1 + (i % 2) * 0.09);
+        o.frequency.setValueAtTime(f0, t0);
+        o.frequency.exponentialRampToValueAtTime(f0 * (kind === 1 ? (i ? 0.9 : 1.15) : 1.18), t0 + dur);
+        const g = audio.createGain();
+        const peak = 0.0075 * (0.5 + 0.5 * day);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(peak, t0 + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur + 0.02);
+        o.connect(g);
+        g.connect(pan);
+        o.start(t0);
+        o.stop(t0 + dur + 0.04);
+        t0 += dur + (kind === 0 ? 0.035 : kind === 1 ? 0.08 : 0.12);
+      }
       shots?.push(`bird:${bed}`);
     }
     if ((bed === "forest" || bed === "field" || bed === "night") && !sceneIndoor && Math.random() < 0.35) {
@@ -1541,6 +1610,10 @@ function startAmbience() {
 
 export function sting(kind: "yes" | "pickup" | "treasure" | "key") {
   if (muted) return;
+  if (NO_MUSIC) {
+    noteSfx(kind === "treasure" ? 0.6 : kind === "key" ? 0.4 : 0.25);
+    return;
+  }
   const audio = ac();
   if (!audio) return;
   ensureGraph(audio);

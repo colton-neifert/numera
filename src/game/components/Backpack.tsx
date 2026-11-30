@@ -2,7 +2,7 @@ import { HERO_OUTFITS, type HeroOutfitId } from "../heroOutfits";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PANTRY, PANTRY_IDS, heartsLabel, type PantryId } from "../pantry";
 import { PART_IDS, PARTS, type PartId } from "../loot";
-import { sfx, setMusicMix, setSfxMix, getMusicMix, getSfxMix, setTalkMix, getTalkMix, setAmbMix, getAmbMix, setMuted } from "../audio";
+import { sfx, setSfxMix, getSfxMix, setTalkMix, getTalkMix, setAmbMix, getAmbMix, setMuted } from "../audio";
 import { useGame } from "../store";
 import { live } from "../world3d/live";
 import { toggleBigDaddy } from "../world3d/bigDaddy";
@@ -482,7 +482,6 @@ export function Backpack({ onClose }: { onClose: () => void }) {
   };
   const busy = useRef(false);
   const [saved, setSaved] = useState(false);
-  const [musicVol, setMusicVol] = useState(getMusicMix);
   const [sfxVol, setSfxVol] = useState(getSfxMix);
   const [talkVol, setTalkVol] = useState(getTalkMix);
   const [ambVol, setAmbVol] = useState(getAmbMix);
@@ -862,23 +861,6 @@ export function Backpack({ onClose }: { onClose: () => void }) {
         {/* Run 57: on a short screen (1024×700) the panel scrolled with no sign of it; the carousel and sound rows tighten so it fits. */}
         <div className="mt-3 rounded-lg bg-black/25 p-3 [@media(max-height:760px)]:mt-2! [@media(max-height:760px)]:py-2!">
           <p className="text-xs tracking-[0.16em] text-[#e8d48a] uppercase">Sound</p>
-          <label className="mt-2 flex items-center gap-3 text-sm text-[#efe6d4] [@media(max-height:760px)]:mt-1!">
-            Music
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.05}
-              value={musicVol}
-              className="h-2 flex-1 accent-[#c9a227]"
-              onChange={(e) => {
-                const v = Number(e.target.value);
-                setMusicVol(v);
-                setMusicMix(v);
-                useGame.getState().setVol("music", v);
-              }}
-            />
-          </label>
           <label className="mt-2 flex items-center gap-3 text-sm text-[#efe6d4] [@media(max-height:760px)]:mt-1!">
             Sounds
             <input

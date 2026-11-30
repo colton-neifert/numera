@@ -1,3 +1,11 @@
+## Run 358 (night block, Sun Nov 29 ~8:40 PM CT) — NO_MUSIC_358: no music at all; birds, footsteps and sound effects carry the sound
+
+- Payton (2026-11-29, supersedes 'almost no music'): no music; ambient sound (morning birdsong, surface-aware footsteps when running) and lots of sound effects.
+- `NO_MUSIC = true` in `src/game/music.ts`: the score player never starts (bed changes, unlock, temple switch all gated), the ceremony theme burst is silent, and fanfares / cues / stings are now short non-melodic effects (soft swish + one woody tap) instead of jingles. Beds still choose the ambience (wind, insects, village murmur, fire, water, drips). The ocarina is a player instrument and is untouched. The Backpack 'Music' slider is removed.
+- Birdsong rebuilt: three species (fast trill, two-note whistle, chirp run) with random pitch and stereo pan, louder in full daylight, gone by dusk (crickets take over). Footsteps were already per-surface (grass/dirt/stone/wood/snow/water/dungeon) with a heavier running voice; confirmed wired in WorldCanvas.
+- Tests: `scripts/no-music-358.test.mjs` (2). tsc clean, npm 885/885. Not pushed.
+- Honest gaps: no audio listen-check possible here (code and tests only); title/intro cinematics with their own score code (e.g. `onyxCineAudio`, `darkWoodsAudio`, ForgeCinema, DadBattle) were not audited for stray melodic stings; OverworldScreen still has an unused music slider state.
+
 ## Run 357 (Sun Nov 29 ~5:40 PM CT) — BOW_LEFT_357: a hero-tall longbow in the left hand, hidden when put away
 
 - Payton (pt880u): hold the bow in the left hand, make it almost as big as you, and pull the string with the right. Then (t880s4788): only show the bow when it is taken out, not worn on the back.
