@@ -764,3 +764,8 @@
 - Tests: `scripts/bike-dust-364.test.mjs` (3). tsc clean, npm 899/899. Not pushed.
 - Honest gaps: sound not heard by ear (counter only); dust is one colour everywhere (no white snow spray or dark mud); on SwiftShader the wheelie pitch eases in over ~1 s because of the slow frame clamp (fast on a real device).
 - Also checked this run (no code): Ringhold interiors for stone, whitewash, timber, clay, panelled and wood after the 361 north-wall fix (`screenshots/run363/north-after-*.jpg`, script `scripts/_shot363-north.mjs`): every style's extras sit on the north wall and read; the hero reads orange-haired from behind under the warm room light but a front shot (`run363/probe-stone-front.jpg`) shows his own dark-brown hair and overalls.
+## Run 368 (day block, Mon Nov 30 ~2:15 PM CT) — verification + MALVERAK_PLAN (docs only)
+- Verified LEDGES_367b (d2c721be): tsc clean, npm 929/929. Looked at `screenshots/run367b/ledges/vista.png`: grassy tops and chunky faces read, but the rock face still has jagged shard edges poking out near the base and looks rough up close.
+- Added `docs/malverak-boss-plan.md`: how to build the King Malverak castle fight (reuse FoeBody/Onyx pattern, spire puzzle, 2 phases, happy finish). Needs Colton's approval (schedule change) and the castle-location pick before code.
+- No game code changed, so no deploy. Not pushed.
+- Honest gaps: ledge base shards not fixed; hero/NPC, castle grandness and waterfall mist items not touched this block (short block, ended 3 PM CT).
