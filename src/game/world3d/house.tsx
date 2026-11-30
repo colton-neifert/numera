@@ -2,7 +2,8 @@
 import { MAIL_UI } from "../features";
 import { payOnce } from "./discovery";
 import { shieldDue } from "../townKit";
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState, createContext, useContext, type ReactNode } from "react";
+import { interiorStyleOf } from "./interiorStyle";
 import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -2291,9 +2292,20 @@ export function WallClock({ x = 0, y = 2.35, z = 0, scale = 1, yaw = 0 }) {
   );
 }
 
+/** Run 358: town-kit houses get their own interior style (brick, drywall, wood, stone...); null = the classic brown room. */
+const RoomStyleCtx = createContext(null);
+function styleWallMap(st) {
+	if (!st || !st.tex) return null;
+	if (st.tex === "brick") { const t = brickMap().clone(); t.repeat.set(3, 1.2); t.needsUpdate = true; return t; }
+	if (st.tex === "planks") { const t = plankMap().clone(); t.repeat.set(2, 1); t.needsUpdate = true; return t; }
+	return worldTex(st.tex === "stone" ? "/game/world/stone.jpg" : "/game/world/plaster.jpg", 3, 1.4);
+}
 function RoomShell({ logs, children, big, tall, huge, openSouth, noTrim }) {
+	const st = useContext(RoomStyleCtx);
+	const sty = !logs && !huge && !big && !tall ? st : null;
 	const fmap = plankMap();
-	const wallCol = logs ? "#6a4628" : "#8a6a48";
+	const wallMap = sty ? styleWallMap(sty) : null;
+	const wallCol = logs ? "#6a4628" : sty ? sty.wall : "#8a6a48";
 	const S = huge ? 2.85 : big ? 1.55 : 1;
 	const H = huge ? 7.2 : tall ? 5.2 : 3.4;
 	return _jsxs(_Fragment, { children: [
@@ -2322,7 +2334,7 @@ function RoomShell({ logs, children, big, tall, huge, openSouth, noTrim }) {
 				0
 			],
 			receiveShadow: true,
-			children: [_jsx("planeGeometry", { args: [14.2 * S, 13.2 * S] }), _jsx("meshStandardMaterial", { map: fmap })]
+			children: [_jsx("planeGeometry", { args: [14.2 * S, 13.2 * S] }), _jsx("meshStandardMaterial", { map: fmap, color: sty ? sty.floor : "#ffffff" })]
 		}),
 		_jsxs("mesh", {
 			position: [
@@ -2453,7 +2465,7 @@ function RoomShell({ logs, children, big, tall, huge, openSouth, noTrim }) {
 				ww,
 				H,
 				dd
-			] }), _jsx("meshStandardMaterial", { color: wallCol })]
+			] }), _jsx("meshStandardMaterial", { color: wallCol, map: wallMap })]
 		}, i)),
 		huge ? _jsxs("mesh", {
 			position: [
@@ -2466,9 +2478,9 @@ function RoomShell({ logs, children, big, tall, huge, openSouth, noTrim }) {
 				2.55,
 				H - 4.32,
 				.4
-			] }), _jsx("meshStandardMaterial", { color: wallCol })]
+			] }), _jsx("meshStandardMaterial", { color: wallCol, map: wallMap })]
 		}) : null,
-		!logs && !huge && !noTrim ? _jsx(RoomTrim326, { H, S: big ? 1.55 : 1 }) : null,
+		!logs && !huge && !noTrim ? _jsx(RoomTrim326, { H, S: big ? 1.55 : 1, sty }) : null,
 		openSouth ? _jsx(OpenDoorway, {
 			z: 5.3 * S - .2,
 			h: H
@@ -2480,8 +2492,9 @@ function RoomShell({ logs, children, big, tall, huge, openSouth, noTrim }) {
 	] });
 }
 /** HOUSE_TRIM_326: plain brown cottage rooms get a wainscot, rail, baseboard, a rug and warm window glow (decor only, no collision). */
-function RoomTrim326({ H, S = 1 }) {
-	const wood = "#4e3420", rail = "#6a4a28", plank = "#7a5632";
+function RoomTrim326({ H, S = 1, sty = null }) {
+	const wood = sty ? sty.base : "#4e3420", rail = sty ? sty.rail : "#6a4a28", plank = sty ? sty.plank : "#7a5632";
+	const rugCol = sty ? sty.rug : "#8a3a2e", curtainCol = sty ? sty.curtain : "#8a2e2a";
 	// S 1 = the plain cottage shell. S > 1 (Oakstead stall, Ash's hall, run 328): trim sits just inside the real inner wall faces,
 	// and the door wall is split so the wainscot never runs through the door.
 	const zIn = S === 1 ? 4.88 : 5.3 * S - 0.2 - 0.06, xIn = S === 1 ? 5.58 : 5.8 * S - 0.2 - 0.06;
@@ -2505,7 +2518,7 @@ function RoomTrim326({ H, S = 1 }) {
 			_jsxs("mesh", { position: [-.04 * sg, 0, 0], children: [_jsx("boxGeometry", { args: [.08, 1.14, 1.24] }), _jsx("meshStandardMaterial", { color: wood })] }),
 			_jsxs("mesh", { position: [-.1 * sg, 0, 0], children: [_jsx("boxGeometry", { args: [.05, .06, 1.1] }), _jsx("meshStandardMaterial", { color: wood })] }),
 			// Run 329: curtains either side, a sill and a pot of greenery.
-			...[-.66, .66].map((dz) => _jsxs("mesh", { position: [-.1 * sg, -.05, dz], children: [_jsx("boxGeometry", { args: [.06, 1.12, .3] }), _jsx("meshStandardMaterial", { color: "#8a2e2a" })] }, dz)),
+			...[-.66, .66].map((dz) => _jsxs("mesh", { position: [-.1 * sg, -.05, dz], children: [_jsx("boxGeometry", { args: [.06, 1.12, .3] }), _jsx("meshStandardMaterial", { color: curtainCol })] }, dz)),
 			_jsxs("mesh", { position: [-.14 * sg, -.6, 0], children: [_jsx("boxGeometry", { args: [.24, .07, 1.4] }), _jsx("meshStandardMaterial", { color: "#6a4a28" })] }),
 			_jsxs("mesh", { position: [-.16 * sg, -.45, .3], children: [_jsx("sphereGeometry", { args: [.14, 8, 6] }), _jsx("meshStandardMaterial", { color: "#3d8a58" })] }),
 			_jsxs("mesh", { position: [-.16 * sg, -.54, .3], children: [_jsx("cylinderGeometry", { args: [.08, .06, .12, 8] }), _jsx("meshStandardMaterial", { color: "#a8603a" })] }),
@@ -2521,7 +2534,7 @@ function RoomTrim326({ H, S = 1 }) {
 			_jsxs("mesh", { children: [_jsx("boxGeometry", { args: [.24, .3, .24] }), _jsx("meshStandardMaterial", { color: "#ffd890", emissive: "#ffb850", emissiveIntensity: .9 })] }),
 			_jsxs("mesh", { position: [0, .19, 0], children: [_jsx("coneGeometry", { args: [.2, .12, 4] }), _jsx("meshStandardMaterial", { color: "#2a2a2e" })] }),
 		] }),
-		S === 1 ? _jsxs("mesh", { position: [0, .095, 0], rotation: [-Math.PI / 2, 0, 0], receiveShadow: true, children: [_jsx("circleGeometry", { args: [1.7, 28] }), _jsx("meshStandardMaterial", { color: "#8a3a2e" })] }) : null,
+		S === 1 ? _jsxs("mesh", { position: [0, .095, 0], rotation: [-Math.PI / 2, 0, 0], receiveShadow: true, children: [_jsx("circleGeometry", { args: [1.7, 28] }), _jsx("meshStandardMaterial", { color: rugCol })] }) : null,
 		S === 1 ? _jsxs("mesh", { position: [0, .1, 0], rotation: [-Math.PI / 2, 0, 0], children: [_jsx("ringGeometry", { args: [1.15, 1.35, 28] }), _jsx("meshStandardMaterial", { color: "#d8b060" })] }) : null,
 	] });
 }
@@ -2583,6 +2596,11 @@ function InnerDoor({ z, scale = 1 }) {
 	});
 }
 export function HouseInterior({ id }) {
+	const hut = HOUSES.find((h) => h.id === id);
+	const st = hut && hut.kit === "town" ? interiorStyleOf(id) : null;
+	return _jsx(RoomStyleCtx.Provider, { value: st, children: _jsx(HouseInteriorInner, { id }) });
+}
+function HouseInteriorInner({ id }) {
 	if (id === "yours") return null;
 	const hut = HOUSES.find((h) => h.id === id);
 	if (!hut) return null;

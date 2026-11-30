@@ -1,3 +1,10 @@
+## Run 359 (night block, Sun Nov 29 ~9:30 PM CT) — HOUSE_STYLES_358: every Ringhold house is enterable, each with its own interior style
+
+- Payton (2026-11-29): every visible house enterable with its own interior (brick, drywall, wood, etc.). Audit: Ringhold had 100 visible townhouses but only 7 in HOUSES. `cityEnterHouses()` now returns all of `cityHouses()` (trade-named, e.g. "Cooper's house, Ringhold"); same door/enter/exit path as the original 7 (kit "town", always live). Oakstead, Market, Oddwick, village and haunt houses were already enterable.
+- New `world3d/interiorStyle.ts` (8 styles: brick, drywall, wood planks, stone, whitewash, timber/plaster, dark panelled, clay plaster; wall tint + texture, wainscot/rail/base, floor tint, rug and curtain colours). `HouseInterior` wraps in a `RoomStyleCtx`; plain `RoomShell` rooms (and their `RoomTrim326`) read it for town-kit houses only. Log cabins, big/tall/huge halls and the Oakstead rooms keep their look. Neighbouring ring houses step through the table so they rarely match.
+- Tests: `scripts/house-styles-358.test.mjs` (all enterable, unique ids, clear door steps, >= 6 styles incl. brick/drywall/wood, neighbours differ). tsc clean, npm green. Shots (inspected, SwiftShader Low): `screenshots/run358/house-{brick,drywall,stone,wood}.jpg` via `scripts/_shot358-houses.mjs` (entered through the real doorUse path). Not pushed.
+- Honest gaps: furniture layout is still the shared cottage set (only walls, floor tint, trim, rug and curtains differ); walked in via `doorUse` rather than a held-key walk for each house; brick reads fairly saturated red; I did not walk all 100 doors, only the door-step collision test and four live entries.
+
 ## Run 358 (night block, Sun Nov 29 ~8:40 PM CT) — NO_MUSIC_358: no music at all; birds, footsteps and sound effects carry the sound
 
 - Payton (2026-11-29, supersedes 'almost no music'): no music; ambient sound (morning birdsong, surface-aware footsteps when running) and lots of sound effects.

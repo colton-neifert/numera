@@ -162,30 +162,27 @@ export function cityHouses(): CityHouse[] {
   return out;
 }
 
-/** A few houses you can walk into (existing HOUSES door + town-kit rooms). */
-export const CITY_ENTER_IDS = ["ring-a0", "ring-a5", "ring-b3", "ring-b14", "ring-c7", "ring-d11", "ring-d25"];
-const ENTER_NAMES = ["Lamplighter's house", "Weaver's house", "Baker's house", "Potter's house", "Clockmaker's house", "Miller's house", "Cooper's house"];
+/** Run 358: EVERY Ringhold house can be walked into (Payton: every visible house enterable). Ids are the cityHouses() ids. */
+const TRADES = ["Lamplighter", "Weaver", "Baker", "Potter", "Clockmaker", "Miller", "Cooper", "Tanner", "Glazier", "Chandler", "Fletcher", "Mason", "Cobbler", "Dyer", "Brewer", "Thatcher", "Carter", "Saddler", "Ropemaker", "Scribe", "Gardener", "Fisher", "Shepherd", "Carpenter"];
 
 export function cityEnterHouses() {
-  const all = cityHouses();
-  return CITY_ENTER_IDS.map((id, n) => {
-    const h = all.find((q) => q.id === id)!;
-    return {
-      id: h.id,
-      world: "meadow" as const,
-      kind: "cottage" as const,
-      always: true as const,
-      kit: "town" as const,
-      yaw: h.yaw,
-      w: h.w,
-      d: h.d,
-      h: Math.min(h.h, 6.4),
-      x: h.x,
-      z: h.z,
-      name: `${ENTER_NAMES[n]!}, ${CITY_NAME}`,
-    };
-  });
+  return cityHouses().map((h, n) => ({
+    id: h.id,
+    world: "meadow" as const,
+    kind: "cottage" as const,
+    always: true as const,
+    kit: "town" as const,
+    yaw: h.yaw,
+    w: h.w,
+    d: h.d,
+    h: Math.min(h.h, 6.4),
+    x: h.x,
+    z: h.z,
+    name: `${TRADES[n % TRADES.length]!}'s house, ${CITY_NAME}`,
+  }));
 }
+
+export const CITY_ENTER_IDS = cityHouses().map((h) => h.id);
 
 export function cityLocal(x: number, z: number) {
   const lx = x - CITY.x;
