@@ -1,3 +1,11 @@
+## Run 367b (day block, Mon Nov 30 ~1:25 PM CT) — LEDGES_367b: rebuild the field-ledge look (chunky rock, grassy tops)
+
+- Review of Run 367: the official vista read as flat dark-green discs with thin grey rims (lily pads), and the face was a smooth stretched grey-tan band with an overhanging dark lip — cardboard, not rock. Placement, collision and ramps were kept.
+- Rock faces are now many instanced chiseled slabs (6 unique shapes, hard per-face normals, fieldRockMaterial with grain/cracks/lichen, warm grey-tan variation) packed into courses around each pad, with a battered irregular core behind them so cracks don't open to the sky. The cap no longer overhangs as a dark rim; grass tufts creep over a ragged lip. Walking ramps get a turf strip that follows `fieldLedgeLift`, and ramp-side stones step down with the slope.
+- Grass tops are an irregular (not oval) merged cap, vertex-coloured with the same `turfColor`/`turfTint` as the field plus a mottling shader, and instanced `grassClumpGeo` blades on the pad and lip (thinner on low quality, still present so official low shots aren't bald slabs).
+- Tests: `scripts/ledges-367b.test.mjs` (2). tsc clean, npm 929/929. Official shots (inspected, SwiftShader Low, HUD hidden, exploration-height cameras): `screenshots/run367b/ledges/vista.png` (3/4 of a ~2.55 m stone terrace in the east meadow, grassy lip and blades, hero on the field to the right), `face.png` (close packed courses and a grassy top), `on-top.png` (hero standing on the grassy cap, rock wall below). Script `scripts/_shot367b-ledges.mjs`. Not pushed.
+- Honest gaps: the faces still read more like a dry-stone / masonry retaining wall of faceted blocks than painterly weathered cliffs; some corners are cubey, especially in a tight vista; the outline is irregular but the overall pad shape is still roughly elliptical because collision was unchanged; the vista hero is small on the right; walking ramps exist but are not obvious in these three frames; no iPad device test.
+
 ## Run 367 (day block, Mon Nov 30 ~12:45 PM CT) — LEDGES_367 (NUM-36): grassy field terraces with weathered rock faces
 
 - Payton (t898u): the ground shouldn't be all boring flat fields and big mountains; he wants little ledges in the ground, with realistic rock sides like in big open-world adventure games, and grassy tops.
