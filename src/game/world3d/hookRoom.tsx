@@ -157,7 +157,7 @@ export function HookRoom() {
   const foam = useRef<THREE.Mesh>(null);
   useEffect(() => {
     if (!SWIRL_POOL_ON) return;
-    setTempleHooks("hookRoom", HOOK_RINGS);
+    setTempleHooks("hookRoom", HOOK_RINGS.map((r) => ({ ...r, y: HOOK_RING_Y })));
     return () => setTempleHooks("hookRoom", null);
   }, []);
   useFrame(({ clock }, raw) => {

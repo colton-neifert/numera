@@ -5,14 +5,33 @@ import { live } from "./live";
 import { sfx } from "../audio";
 import { heightAt, ROCKS, treeSolids } from "./field";
 import { INNER_TREES, WALL_TREES } from "./forestPocket";
+import { aimDirection } from "../bowAim";
+import { roofAt, collideHouses, HOUSES, houseSize, houseLive, roofLift, roofStandY } from "./house";
+import { roofDims } from "./roofGeo";
+import { FACES, wallBase } from "./walls";
+import { useGame } from "../store";
+import {
+  HOOK_RANGE,
+  HOOK_AIM_Y,
+  GRAPPLE_GREEN,
+  GRAPPLE_GRAY,
+  hookRayHit,
+  hookFireDist,
+  hookPullFrame,
+  hookLineColor,
+  hookSticks,
+  type GrappleTarget,
+  type HookHit,
+} from "../grappleAim";
+export { HOOK_RANGE, GRAPPLE_GREEN, GRAPPLE_GRAY, hookSticks, hookLineColor } from "../grappleAim";
 
 /**
- * Run 152 GRAPPLE / Run 177 HOOK_LASER (Payton): the grapple hook. While it's out a red laser leaves the hook tip
- * and ends in a small bright dot (gold on wood/rings). Open air past 22 m: no laser. Fire: the hook flies out
- * (22 m). It sticks only to wood (tree trunks and the wooden hook posts) and pulls you there. On anything else it
- * clinks and comes back. An enemy in the way is hit.
+ * Run 152 GRAPPLE / Run 177 HOOK_LASER / Run 366 GRAPPLE_AIM (Payton): the grapple hook. While it's out the same
+ * over-the-shoulder aim camera as the bow is used, and a laser leaves the hook tip toward the aim point. The line
+ * is green on something it can stick to (wood, vines, house roofs, gold rings) and gray otherwise. Fire on green:
+ * the hook flies out, sticks, and pulls you there (onto a roof or ledge top when it can). Fire on gray: a short
+ * miss and it falls back. Reed Crypt / Hook Crossing gold rings still pull you onto dry ground.
  */
-export const HOOK_RANGE = 22;
 /** Wooden target posts (bullseye) in the meadow: across the east stream and by the home field. */
 export const HOOK_POSTS = [
   { x: 86, z: 4 },
@@ -20,7 +39,7 @@ export const HOOK_POSTS = [
   { x: 62, z: 34 },
 ];
 const WOOD_KEYS = ["grove", "broad", "hush"];
-const AIM_Y = 1.25;
+const AIM_Y = HOOK_AIM_Y;
 
 type Circle = { x: number; z: number; r: number; wood: boolean; mover?: string };
 /**
@@ -53,10 +72,10 @@ function fieldRingFor(mover: string | null | undefined): FieldRing | null {
   if (!mover || !mover.startsWith(RING_PREFIX)) return null;
   return fieldRingSets.get(mover.slice(RING_PREFIX.length)) ?? null;
 }
-const templeHookSets = new Map<string, { x: number; z: number }[]>();
-let templeHooks: { x: number; z: number }[] = [];
+const templeHookSets = new Map<string, { x: number; z: number; y?: number }[]>();
+let templeHooks: { x: number; z: number; y?: number }[] = [];
 /** Each temple room registers its rings under its own key (null removes them). */
-export function setTempleHooks(key: string, list: { x: number; z: number }[] | null) {
+export function setTempleHooks(key: string, list: { x: number; z: number; y?: number }[] | null) {
   if (list) templeHookSets.set(key, list);
   else templeHookSets.delete(key);
   templeHooks = [...templeHookSets.values()].flat();
@@ -83,45 +102,224 @@ function solidsNear(x: number, z: number): Circle[] {
   return out;
 }
 
-/** First solid along the aim (2D ray), the foe in the way (if nearer), else the end of the range. */
-export function hookAim(): { x: number; z: number; d: number; wood: boolean; foe: string | null; mover: string | null } {
-  let yaw = live.yaw;
-  const lk = live.lock as { x?: number; z?: number } | null;
-  if (lk && typeof lk.x === "number" && typeof lk.z === "number") yaw = Math.atan2(-(lk.x - live.x), -(lk.z - live.z));
-  else if (live.dungeon || hookMovers.list.length) yaw = ringAssist(yaw, live.x, live.z, [...templeHooks, ...hookMovers.list]);
-  else if (fieldRingSets.size) yaw = ringAssist(yaw, live.x, live.z, [...fieldRingSets.values()]); // run 235: iPad-friendly aim
-  const fx = -Math.sin(yaw);
-  const fz = -Math.cos(yaw);
-  let best = HOOK_RANGE;
-  let wood = false;
-  let mover: string | null = null;
-  for (const c of solidsNear(live.x, live.z)) {
-    const ox = c.x - live.x;
-    const oz = c.z - live.z;
-    const along = ox * fx + oz * fz;
-    if (along <= 0.2) continue;
-    const perp2 = ox * ox + oz * oz - along * along;
-    if (perp2 > c.r * c.r) continue;
-    const hit = along - Math.sqrt(c.r * c.r - perp2);
-    if (hit > 0.2 && hit < best) {
-      best = hit;
-      wood = c.wood;
-      mover = c.mover ?? null;
+function hookWorld(): string | null {
+  if (live.dungeon) return null;
+  return (useGame.getState().currentWorld as string | null) ?? "meadow";
+}
+
+function hookRoofAt(x: number, z: number): number {
+  const w = hookWorld();
+  if (!w) return 0;
+  try {
+    let best = roofAt(x, z, w) || 0;
+    // The standable pad is a tight 0.4 box; the visual eaves are wider, so a hook on the tiles still counts.
+    for (const h of HOUSES) {
+      if (h.world !== w || !houseLive(h)) continue;
+      if (h.kind === "shrine" || h.kind === "eatery") continue;
+      const { w: hw, d: hd } = houseSize(h);
+      const fx = h.kind === "mill" ? 2.8 : hw * 0.55;
+      const fz = h.kind === "mill" ? 2.8 : hd * 0.55;
+      if (Math.abs(x - h.x) <= fx && Math.abs(z - h.z) <= fz) {
+        best = Math.max(best, heightAt(h.x, h.z) + roofLift(h));
+      }
+    }
+    return best;
+  } catch {
+    return 0;
+  }
+}
+
+function hookWallAt(x: number, y: number, z: number): boolean {
+  const w = hookWorld();
+  if (!w) return false;
+  try {
+    for (const h of HOUSES) {
+      if (h.world !== w || !houseLive(h)) continue;
+      if (h.kind === "shrine" || h.kind === "eatery") continue;
+      const { w: hw, d: hd } = houseSize(h);
+      if (Math.abs(x - h.x) > hw * 0.45 || Math.abs(z - h.z) > hd * 0.45) continue;
+      const gy = heightAt(h.x, h.z);
+      const ry = gy + roofLift(h);
+      if (y > gy + 0.3 && y < ry - 0.25) return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+/** Build the 3D hook targets around the hero (posts, trees, rings, vines, movers, foes). */
+export function hookTargets(x = live.x, z = live.z): GrappleTarget[] {
+  const out: GrappleTarget[] = [];
+  for (const m of hookMovers.list) {
+    if (Math.hypot(m.x - x, m.z - z) < HOOK_RANGE + 2) {
+      out.push({ kind: "mover", x: m.x, y: m.y, z: m.z, r: TEMPLE_RING_R, shape: "sphere", mover: m.id, landY: m.y, landX: m.x, landZ: m.z });
     }
   }
-  let foe: string | null = null;
-  for (const [id, p] of Object.entries(live.foeTrack)) {
-    const ox = p.x - live.x;
-    const oz = p.z - live.z;
-    const along = ox * fx + oz * fz;
-    if (along <= 0.3 || along > best) continue;
-    if (ox * ox + oz * oz - along * along > 0.8 * 0.8) continue;
-    best = along;
-    foe = id;
-    wood = false;
-    mover = null;
+  if (live.dungeon) {
+    for (const p of templeHooks) {
+      if (Math.hypot(p.x - x, p.z - z) < HOOK_RANGE + 2) {
+        const y = p.y ?? heightAt(p.x, p.z) + AIM_Y;
+        out.push({ kind: "ring", x: p.x, y, z: p.z, r: TEMPLE_RING_R, shape: "sphere", landY: heightAt(p.x, p.z), landX: p.x, landZ: p.z });
+      }
+    }
+    return out;
   }
-  return { x: live.x + fx * best, z: live.z + fz * best, d: best, wood, foe, mover };
+  const near = (c: { x: number; z: number }) => Math.abs(c.x - x) < HOOK_RANGE + 4 && Math.abs(c.z - z) < HOOK_RANGE + 4;
+  for (const r of fieldRingSets.values()) if (near(r)) {
+    out.push({ kind: "mover", x: r.x, y: r.y, z: r.z, r: r.r, shape: "sphere", mover: RING_PREFIX + r.id, landY: r.y, landX: r.x, landZ: r.z });
+  }
+  for (const [k, list] of treeSolids) {
+    const wood = WOOD_KEYS.includes(k);
+    for (const t of list) if (near(t)) {
+      const gy = heightAt(t.x, t.z);
+      out.push({ kind: wood ? "wood" : "stone", x: t.x, y: gy, z: t.z, r: Math.max(0.25, t.r), top: gy + 8, landY: gy, landX: t.x, landZ: t.z });
+    }
+  }
+  for (const t of [...INNER_TREES, ...WALL_TREES]) if (near(t)) {
+    const gy = heightAt(t.x, t.z);
+    out.push({ kind: "wood", x: t.x, y: gy, z: t.z, r: t.r * 0.5, top: gy + 8, landY: gy, landX: t.x, landZ: t.z });
+  }
+  for (const p of HOOK_POSTS) if (near(p)) {
+    const gy = heightAt(p.x, p.z);
+    out.push({ kind: "wood", x: p.x, y: gy, z: p.z, r: 0.3, top: gy + 2.5, landY: gy, landX: p.x, landZ: p.z });
+  }
+  for (const r of ROCKS) if (near(r)) {
+    const gy = heightAt(r.x, r.z);
+    const hh = Math.max(0.6, (r as { r: number; s?: number }).r * 1.15);
+    out.push({ kind: "stone", x: r.x, y: gy, z: r.z, r: r.r, top: gy + hh });
+  }
+  for (const f of FACES) {
+    if (!f.vine) continue;
+    if (!near(f)) continue;
+    const base = wallBase(f.x, f.z);
+    const hx = f.along === "x" ? f.half + 0.35 : 0.55;
+    const hz = f.along === "z" ? f.half + 0.35 : 0.55;
+    const cx = f.x + (f.along === "z" ? f.side * 0.35 : 0);
+    const cz = f.z + (f.along === "x" ? f.side * 0.35 : 0);
+    out.push({
+      kind: "vine",
+      x: cx,
+      y: base + f.h * 0.5,
+      z: cz,
+      r: Math.max(hx, hz),
+      shape: "aabb",
+      hx,
+      hy: f.h * 0.5 + 0.2,
+      hz,
+      landX: cx,
+      landY: base + f.h,
+      landZ: cz,
+    });
+  }
+  const world = hookWorld();
+  if (world) {
+    for (const h of HOUSES) {
+      if (h.world !== world || !houseLive(h)) continue;
+      if (h.kind === "shrine" || h.kind === "eatery") continue;
+      if (Math.hypot(h.x - x, h.z - z) > HOOK_RANGE + 12) continue;
+      const { w: hw, d: hd } = houseSize(h);
+      const gy = heightAt(h.x, h.z);
+      const ry = gy + roofLift(h);
+      const landY = roofStandY(h, h.x, h.z);
+      // Roof slab (visual eaves) — landing snaps to the house centre so he stands on the tiles, not the edge.
+      out.push({
+        kind: "roof",
+        x: h.x,
+        y: ry,
+        z: h.z,
+        r: Math.max(hw, hd) * 0.55,
+        shape: "aabb",
+        hx: (h.kind === "mill" ? 2.8 : hw * 0.55),
+        hy: 0.4,
+        hz: (h.kind === "mill" ? 2.8 : hd * 0.55),
+        landX: h.x,
+        landY,
+        landZ: h.z,
+      });
+      // Solid house body: a level shot hits the wall (gray) instead of flying through to a far roof.
+      const wallH = Math.max(0.4, (ry - gy) * 0.5 - 0.25);
+      out.push({
+        kind: "stone",
+        x: h.x,
+        y: gy + 0.4 + wallH,
+        z: h.z,
+        r: Math.max(hw, hd) * 0.45,
+        shape: "aabb",
+        hx: hw * 0.45,
+        hy: wallH,
+        hz: hd * 0.45,
+      });
+    }
+  }
+  for (const [id, p] of Object.entries(live.foeTrack)) {
+    if ((live.foeHp[id] ?? 1) <= 0) continue;
+    if (!near(p)) continue;
+    const gy = heightAt(p.x, p.z);
+    out.push({ kind: "foe", x: p.x, y: gy + 0.7, z: p.z, r: 0.8, top: gy + 2.0, foe: id });
+  }
+  return out;
+}
+
+/** Pull landing for a roof hit: the house centre / standable pad, not the eave the ray first kissed. */
+function snapRoofLand(hit: HookHit): HookHit {
+  if (hit.kind !== "roof") return hit;
+  const w = hookWorld();
+  if (!w) return hit;
+  let best: (typeof HOUSES)[number] | null = null;
+  let bestD = 1e9;
+  for (const h of HOUSES) {
+    if (h.world !== w || !houseLive(h)) continue;
+    if (h.kind === "shrine" || h.kind === "eatery") continue;
+    const d = Math.hypot(h.x - hit.x, h.z - hit.z);
+    const { w: hw, d: hd } = houseSize(h);
+    if (d < Math.max(hw, hd, 4) && d < bestD) {
+      best = h;
+      bestD = d;
+    }
+  }
+  if (!best) return hit;
+  // Stand on the slope that faces the incoming hook, not inside the ridge cap at the house centre.
+  const { d: hd } = houseSize(best);
+  const { half } = roofDims(hd);
+  const toward = Math.sign(hit.z - best.z) || 1;
+  const landX = best.x;
+  const landZ = best.z + toward * half * 0.28;
+  const landY = roofStandY(best, landX, landZ);
+  return { ...hit, landX, landY, landZ };
+}
+
+function snapshotHit(h: HookHit): HookHit & { t: number } {
+  return { ...h, t: live.playT };
+}
+
+/** First solid along the 3D aim (yaw + pitch), or the end of the range. */
+export function hookAim(): HookHit {
+  const fresh = live.hookSight && live.playT - live.hookSight.t < 0.25 ? live.hookSight : null;
+  if (fresh && typeof fresh.d === "number") {
+    return snapRoofLand({
+      x: fresh.x, y: fresh.y, z: fresh.z, d: fresh.d,
+      kind: (fresh.kind as HookHit["kind"]) ?? "none",
+      stick: Boolean(fresh.stick),
+      wood: Boolean(fresh.wood),
+      foe: fresh.foe ?? null,
+      mover: fresh.mover ?? null,
+      landX: fresh.landX ?? fresh.x,
+      landY: fresh.landY ?? fresh.y,
+      landZ: fresh.landZ ?? fresh.z,
+    });
+  }
+  let yaw = live.yaw;
+  const lk = live.lock as { x?: number; z?: number } | null;
+  // iPad-friendly: only snap yaw onto a nearby ring when the aim is nearly level, so a free look at a roof is left alone.
+  if (lk && typeof lk.x === "number" && typeof lk.z === "number") yaw = Math.atan2(-(lk.x - live.x), -(lk.z - live.z));
+  else if (Math.abs(live.aimPitch) < 0.35) {
+    if (live.dungeon || hookMovers.list.length) yaw = ringAssist(yaw, live.x, live.z, [...templeHooks, ...hookMovers.list]);
+    else if (fieldRingSets.size) yaw = ringAssist(yaw, live.x, live.z, [...fieldRingSets.values()]);
+  }
+  const dir = aimDirection(yaw, live.aimPitch);
+  const o = { x: live.x, y: live.y + AIM_Y, z: live.z };
+  return snapRoofLand(hookRayHit(o, dir, hookTargets(live.x, live.z), { ground: heightAt, roof: hookRoofAt, wall: hookWallAt }, HOOK_RANGE));
 }
 
 /**
@@ -147,7 +345,28 @@ export function ringAssist(yaw: number, x = live.x, z = live.z, rings = templeHo
 export function fireHook() {
   if (live.hook) return;
   const a = hookAim();
-  live.hook = { phase: "out", t: 0, x: a.x, z: a.z, d: a.d, wood: a.wood, foe: a.foe, tip: 0, y0: live.y, mover: a.mover };
+  const d = hookFireDist(a.d, a.kind);
+  const dir = aimDirection(live.yaw, live.aimPitch);
+  const x = a.kind === "none" ? live.x + dir.x * d : a.x;
+  const y = a.kind === "none" ? live.y + AIM_Y + dir.y * d : a.y;
+  const z = a.kind === "none" ? live.z + dir.z * d : a.z;
+  live.hook = {
+    phase: "out",
+    t: 0,
+    x,
+    z,
+    d,
+    wood: a.wood && a.stick,
+    foe: a.foe,
+    tip: 0,
+    y0: live.y,
+    mover: a.mover,
+    y,
+    kind: a.kind,
+    landX: a.landX,
+    landY: a.landY,
+    landZ: a.landZ,
+  };
   sfx.throw();
 }
 
@@ -183,19 +402,18 @@ export function tickHook(dt: number): string | null {
       }
     }
   } else if (h.phase === "pull") {
-    const dx = h.x - live.x;
-    const dz = h.z - live.z;
-    const d = Math.hypot(dx, dz);
-    const stop = 0.95;
-    const step = Math.min(Math.max(0, d - stop), dt * 20);
-    live.x += (dx / (d || 1)) * step;
-    live.z += (dz / (d || 1)) * step;
-    // Brief 20 phase 9d/e: carried level at the height he fired from (OoT-style), so a pull over water doesn't drop
-    // him in short of a ledge he could never climb from the water.
-    live.y = Math.max(heightAt(live.x, live.z), h.y0 ?? live.y, live.y);
+    // Brief 20 phase 9d/e: rings still carry you level at the height you fired from so a pull over water stays dry.
+    // Run 366: a roof or vine lift also raises y onto the landing.
+    const done = hookPullFrame(live, h, dt, heightAt);
     live.speed = 0;
-    h.tip = Math.hypot(h.x - live.x, h.z - live.z);
-    if (d - stop < 0.02 || h.t > 3) {
+    h.tip = Math.hypot((h.landX ?? h.x) - live.x, (h.landZ ?? h.z) - live.z);
+    if (done || h.t > 3) {
+      if (h.kind === "roof" || h.kind === "vine") {
+        if (h.landX != null) live.x = h.landX;
+        if (h.landZ != null) live.z = h.landZ;
+        if (h.landY != null) live.y = h.landY;
+        live.grounded = true;
+      }
       live.hook = null;
       return null;
     }
@@ -206,9 +424,48 @@ export function tickHook(dt: number): string | null {
   return strike;
 }
 
+/** Scene ray: only meshes already tagged with userData.grapple (never the whole scene — skinned hero bones can lack a matrixWorld). */
+function collectTagged(root: THREE.Object3D, out: THREE.Object3D[]) {
+  if (root.userData?.grapple === "wood" || root.userData?.grapple === "vine" || root.userData?.grapple === "roof" || root.userData?.grapple === "ring") {
+    out.push(root);
+  }
+  for (const c of root.children) collectTagged(c, out);
+}
+function pickTaggedGrapple(scene: THREE.Object3D, from: THREE.Vector3, dir: { x: number; y: number; z: number }): HookHit | null {
+  try {
+    const tagged: THREE.Object3D[] = [];
+    collectTagged(scene, tagged);
+    if (!tagged.length) return null;
+    const rc = new THREE.Raycaster(from, new THREE.Vector3(dir.x, dir.y, dir.z).normalize(), 0.25, HOOK_RANGE);
+    const hits = rc.intersectObjects(tagged, true);
+    for (const hit of hits) {
+      let o: THREE.Object3D | null = hit.object;
+      let kind: HookHit["kind"] | null = null;
+      while (o) {
+        const n = (o.name || "").toLowerCase();
+        if (n.includes("hero") || o.userData?.hero || n === "herohooktip") break;
+        const g = o.userData?.grapple;
+        if (g === "wood" || g === "vine" || g === "roof" || g === "ring") { kind = g; break; }
+        o = o.parent;
+      }
+      if (!kind) continue;
+      const landY = kind === "roof" ? (hookRoofAt(hit.point.x, hit.point.z) || hit.point.y) : hit.point.y;
+      return {
+        x: hit.point.x, y: hit.point.y, z: hit.point.z, d: hit.distance, kind,
+        stick: hookSticks(kind), wood: kind === "wood" || kind === "ring" || kind === "vine" || kind === "roof",
+        foe: null, mover: null, landX: hit.point.x, landY, landZ: hit.point.z,
+      };
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 /** Laser + dot while the hook is out and idle; chain + hook head while it flies. */
 export function HookFx() {
   const laser = useRef<THREE.Mesh>(null);
+  const laserMat = useRef<THREE.MeshBasicMaterial>(null);
   const dot = useRef<THREE.Mesh>(null);
   const dotMat = useRef<THREE.MeshBasicMaterial>(null);
   const chain = useRef<THREE.Mesh>(null);
@@ -220,6 +477,7 @@ export function HookFx() {
   const tipObj = useRef<THREE.Object3D | null>(null);
   const from = new THREE.Vector3();
   useFrame(() => {
+    try {
     if (!laser.current || !dot.current || !dotMat.current || !chain.current || !tip.current) return;
     const out = live.holding === "hook" && !live.itemsAway && !live.mounted && !live.swim;
     const h = live.hook;
@@ -228,7 +486,7 @@ export function HookFx() {
     const span = (mesh: THREE.Object3D, x1: number, z1: number, len: number) => {
       const full = Math.hypot(x1 - live.x, z1 - live.z) || 1;
       const u = Math.min(1, len / full);
-      const y1 = fieldRingFor(h?.mover)?.y ?? heightAt(x1, z1) + AIM_Y;
+      const y1 = fieldRingFor(h?.mover)?.y ?? (h ? (h.y ?? heightAt(x1, z1) + AIM_Y) : heightAt(x1, z1) + AIM_Y);
       v.set((x1 - live.x) * u, (y1 - y0) * u, (z1 - live.z) * u);
       const l = v.length();
       mesh.position.set(live.x + v.x * 0.5, y0 + v.y * 0.5, live.z + v.z * 0.5);
@@ -239,34 +497,47 @@ export function HookFx() {
     };
     chain.current.visible = Boolean(h);
     tip.current.visible = Boolean(h);
-    // Run 177 HOOK_LASER: laser starts at the hook tip (fallback: shoulder aim if tip missing), ends in a small
-    // bright dot; open air out to 22 m = no laser/dot. Gold lock on wood/rings; red otherwise.
+    // Run 366 GRAPPLE_AIM: laser starts at the hook tip (fallback: the hand / shoulder) and goes to the 3D aim
+    // point. Green when it will stick (wood, vines, roofs, rings); gray when it will miss. Shown whenever the hook
+    // is out and idle, including open air (a short gray line).
     let show = false;
     if (out && !h) {
-      const a = hookAim();
-      const hit = a.wood || a.mover !== null || a.foe !== null || a.d < HOOK_RANGE - 0.01;
       if (!tipObj.current || !tipObj.current.parent) tipObj.current = scene.getObjectByName("heroHookTip") ?? null;
-      if (hit) {
-        if (tipObj.current) tipObj.current.getWorldPosition(from);
-        else {
-          const fx = -Math.sin(live.yaw), fz = -Math.cos(live.yaw);
-          from.set(live.x + fx * 0.55, live.y + AIM_Y + 0.12, live.z + fz * 0.55);
-        }
-        const y1 = fieldRingFor(a.mover)?.y ?? heightAt(a.x, a.z) + AIM_Y; // run 235: aim up at a high Field ring
-        v.set(a.x - from.x, y1 - from.y, a.z - from.z);
-        const l = v.length();
-        if (l > 0.05) {
-          show = true;
-          laser.current.position.set(from.x + v.x * 0.5, from.y + v.y * 0.5, from.z + v.z * 0.5);
-          q.setFromUnitVectors(up, v.clone().normalize());
-          laser.current.quaternion.copy(q);
-          laser.current.scale.set(1, l, 1);
-          const lock = a.wood || a.mover !== null;
-          dot.current.position.set(a.x, y1, a.z);
-          dot.current.scale.setScalar(lock ? 1.65 : 1.15);
-          dotMat.current.color.set(lock ? "#ffd040" : "#ff2a2a");
-        }
+      if (tipObj.current) tipObj.current.getWorldPosition(from);
+      else {
+        const fx = -Math.sin(live.yaw), fz = -Math.cos(live.yaw);
+        from.set(live.x + fx * 0.55, live.y + AIM_Y + 0.12, live.z + fz * 0.55);
       }
+      const dir = aimDirection(live.yaw, live.aimPitch);
+      const analytical = hookRayHit(
+        { x: live.x, y: live.y + AIM_Y, z: live.z },
+        dir,
+        hookTargets(live.x, live.z),
+        { ground: heightAt, roof: hookRoofAt, wall: hookWallAt },
+        HOOK_RANGE,
+      );
+      let a: HookHit = analytical;
+      // Prefer a tagged mesh (userData.grapple) if the scene ray hits one first.
+      const tagged = pickTaggedGrapple(scene, from, dir);
+      if (tagged && tagged.d <= a.d + 0.05) a = tagged;
+      live.hookSight = snapshotHit(snapRoofLand(a));
+      const y1 = a.y;
+      v.set(a.x - from.x, y1 - from.y, a.z - from.z);
+      const l = v.length();
+      if (l > 0.05) {
+        show = true;
+        laser.current.position.set(from.x + v.x * 0.5, from.y + v.y * 0.5, from.z + v.z * 0.5);
+        q.setFromUnitVectors(up, v.clone().normalize());
+        laser.current.quaternion.copy(q);
+        laser.current.scale.set(1, l, 1);
+        const col = hookLineColor(a.kind);
+        if (laserMat.current) laserMat.current.color.set(col);
+        dot.current.position.set(a.x, y1, a.z);
+        dot.current.scale.setScalar(a.stick ? 1.65 : 1.15);
+        dotMat.current.color.set(col);
+      }
+    } else {
+      live.hookSight = null;
     }
     laser.current.visible = show;
     dot.current.visible = show;
@@ -275,16 +546,19 @@ export function HookFx() {
       tip.current.position.set(e.x, e.y, e.z);
       tip.current.rotation.set(0, Math.atan2(h.x - live.x, h.z - live.z), 0);
     }
+    } catch {
+      /* keep the frame alive if a missing matrix or a tagged mesh is mid-unmount */
+    }
   });
   return (
     <>
       <mesh ref={laser} visible={false}>
-        <cylinderGeometry args={[0.014, 0.014, 1, 6]} />
-        <meshBasicMaterial color="#ff1a1a" transparent opacity={0.92} depthWrite={false} toneMapped={false} />
+        <cylinderGeometry args={[0.02, 0.02, 1, 6]} />
+        <meshBasicMaterial ref={laserMat} color={GRAPPLE_GRAY} transparent opacity={0.95} depthWrite={false} toneMapped={false} />
       </mesh>
       <mesh ref={dot} visible={false}>
-        <sphereGeometry args={[0.065, 10, 8]} />
-        <meshBasicMaterial ref={dotMat} color="#ff2a2a" toneMapped={false} />
+        <sphereGeometry args={[0.07, 10, 8]} />
+        <meshBasicMaterial ref={dotMat} color={GRAPPLE_GRAY} toneMapped={false} />
       </mesh>
       <mesh ref={chain} visible={false}>
         <cylinderGeometry args={[0.018, 0.018, 1, 5]} />
@@ -313,7 +587,7 @@ export function HookPosts() {
       {HOOK_POSTS.map((p) => {
         const y = heightAt(p.x, p.z);
         return (
-          <group key={`${p.x},${p.z}`} position={[p.x, y, p.z]}>
+          <group key={`${p.x},${p.z}`} position={[p.x, y, p.z]} userData={{ grapple: "wood" }}>
             <mesh position={[0, 1.1, 0]} castShadow>
               <cylinderGeometry args={[0.22, 0.26, 2.2, 8]} />
               <meshLambertMaterial color="#8a5a32" />
@@ -358,4 +632,4 @@ export function HookModel({ scale = 1 }: { scale?: number }) {
 }
 
 // QA probe (brief 20 phase 9d): the live module's aim and temple targets (a dynamic import can load a second copy).
-if (typeof window !== "undefined") (window as unknown as { __hookshot?: unknown }).__hookshot = { hookAim, fireHook, hookMovers, rings: () => templeHooks.length };
+if (typeof window !== "undefined") (window as unknown as { __hookshot?: unknown }).__hookshot = { hookAim, fireHook, hookMovers, hookTargets, rings: () => templeHooks.length };

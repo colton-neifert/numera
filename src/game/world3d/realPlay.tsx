@@ -131,7 +131,7 @@ function WaterVine() {
     if (vineUp && live.climbing === "vine" && live.climbH > 4.6) pay(12, "vinenest");
   }, -2);
   return (
-    <group position={[vineAt.x, y, vineAt.z]}>
+    <group position={[vineAt.x, y, vineAt.z]} userData={{ grapple: "vine" }}>
       <mesh position={[0, 0.12, 0]} castShadow>
         <cylinderGeometry args={[0.22, 0.28, 0.22, 7]} />
         <meshLambertMaterial color={vineUp ? "#3a6a32" : "#6a4a28"} />

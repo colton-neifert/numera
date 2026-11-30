@@ -689,7 +689,8 @@ export function collideHouses(nx, nz, worldId, forNpc = false) {
 		if (h.kind === "keep") continue;
 		if (h.kit === "town" && h.yaw) continue;
 		const gy = heightAt(h.x, h.z);
-		if (!forNpc && live.y > gy + roofLift(h) + 0.35) continue;
+		// Run 366: at or above the roof tiles you are on the roof (hook landings too), not inside the walls.
+		if (!forNpc && live.y >= gy + roofLift(h) - 0.1) continue;
 		if (h.id === "yours" && live.y < gy + TREE_HOUSE_H - 1.15) {
 			const dx = x - h.x;
 			const dz = z - h.z;
@@ -790,7 +791,14 @@ export function camNudge(x, z, y, worldId) {
 	return { x: cx, z: cz };
 }
 
-function roofLift(h) {
+/** World Y of the pitched tiles at (px, pz). Ridge runs along x; the slope falls toward the eaves in z. */
+export function roofStandY(h, px, pz) {
+	const { d } = houseSize(h);
+	const { half, yE, yR } = roofDims(d);
+	const u = Math.min(1, Math.abs(pz - h.z) / Math.max(0.25, half * 0.85));
+	return heightAt(h.x, h.z) + yR + (yE - yR) * u + 0.15;
+}
+export function roofLift(h) {
 	if (h.kind === "mill") return 4.2;
 	if (h.kind === "cottage") return 2.85;
 	if (h.kind === "cabin") return 3.05;
@@ -830,7 +838,10 @@ export function roofAt(x, z, worldId) {
 		// ground, so walking the drawbridge goes through the gate instead of popping up onto the battlements.
 		if (h.id === "jail" && Math.abs(x - h.x) < GATE_PASS_HALF) continue;
 		const { w, d } = houseSize(h);
-		if (Math.abs(x - h.x) < w * 0.4 && Math.abs(z - h.z) < d * 0.4) best = Math.max(best, gy + lift);
+		if (Math.abs(x - h.x) < w * 0.4 && Math.abs(z - h.z) < d * 0.4) {
+			// Keep battlements stay a flat pad; village houses use the pitched tile height so a hook landing doesn't fall through the roof.
+			best = Math.max(best, h.kind === "keep" ? gy + lift : roofStandY(h, x, z));
+		}
 	}
 	return best;
 }
@@ -1474,7 +1485,7 @@ const ROOF_COLS = ["#b4583a", "#c8763e", "#6c7c92", "#7a8c48", "#a24a34", "#b894
 // Run 159 BRIEF19_ROOFS: one real roof mesh (tile courses, deck, fascia, barge boards, ridge cap, gable ends
 // that follow the roof line); see roofGeo.ts. Replaces the two pitched slabs with striped strips on top.
 function StoryRoof({ w, d, color = "#b4583a", gable = "plaster" }) {
-	return _jsx("mesh", { geometry: roofGeo(w, d, color, gable), material: roofMaterial(), castShadow: true, receiveShadow: true });
+	return _jsx("mesh", { geometry: roofGeo(w, d, color, gable), material: roofMaterial(), castShadow: true, receiveShadow: true, userData: { grapple: "roof" } });
 }
 function CottageTrim({ w, d }) {
 	const stones = [];

@@ -62,7 +62,7 @@ export function gateItems(dt: number, wantSwing: boolean, wantBomb: boolean, wan
   }
   const busy =
     press || isSwingHeld() || live.swinging || live.spinning || live.charging || live.slingPull > 0 || live.bombWind > 0 ||
-    live.booms.length > 0 || Boolean(live.lock) || live.engaged;
+    live.booms.length > 0 || Boolean(live.lock) || live.engaged || (hold === "hook" && !live.itemsAway);
   live.itemIdle = busy ? 0 : live.itemIdle + dt;
   if (live.itemIdle > STOW_IDLE) putAway();
   return { wantSwing, wantBomb, wantThrow };

@@ -5,9 +5,13 @@ import { heightAt } from "./field";
 /**
  * Run 175 BOW_AIM (Payton, OoT): while the bow or slingshot is drawn the camera moves in close over his right
  * shoulder, right beside the weapon, looking where the shot will go, and a small gold reticle sits where it lands.
+ * Run 366: the grapple hook uses the same camera and rooted aim as soon as it is out (no string to draw).
  */
 export function aiming() {
-  return (live.holding === "bow" || live.holding === "sling") && live.slingPull > 0.02 && !live.mounted && !live.swim && !live.itemsAway && !live.house;
+  const ready = !live.mounted && !live.swim && !live.itemsAway && !live.house;
+  const bow = (live.holding === "bow" || live.holding === "sling") && live.slingPull > 0.02;
+  const hook = live.holding === "hook" && !live.hook;
+  return (bow || hook) && ready;
 }
 
 /** The over-the-shoulder eye and look point for the current yaw. */

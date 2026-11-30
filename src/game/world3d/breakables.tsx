@@ -348,7 +348,7 @@ export function Breakables() {
   return (
     <group>
       {BREAKABLES.map((s, i) => (
-        <group key={s.id} ref={(g) => { whole.current[s.id] = g; }} position={[s.x, ys[i]!, s.z]}>
+        <group key={s.id} ref={(g) => { whole.current[s.id] = g; }} position={[s.x, ys[i]!, s.z]} userData={s.kind === "crate" ? { grapple: "wood" } : undefined}>
           {s.kind === "pot" ? (
             <>
               {/* Pass 5: a thrown clay jar (lathe profile: foot, belly, shoulder, neck, rolled lip), not two 7-sided cans. */}

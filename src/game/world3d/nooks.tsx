@@ -360,7 +360,7 @@ function Mark({ n }: { n: Nook }) {
         </mesh>
       ) : null}
       {n.shape === "vine" || n.shape === "bush" ? (
-        <mesh position={[0, 0.4, 0]}>
+        <mesh position={[0, 0.4, 0]} userData={n.shape === "vine" ? { grapple: "vine" } : undefined}>
           <sphereGeometry args={[0.45, 7, 6]} />
           {lamb("#2f6a32")}
         </mesh>

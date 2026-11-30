@@ -39,19 +39,25 @@ export function BowCrosshair() {
         }
       }
       if (!on) return;
-      const foe = live.aimHit?.kind === "foe";
-      if (foe !== red) {
+      const hook = live.holding === "hook";
+      const foe = !hook && live.aimHit?.kind === "foe";
+      const hookStick = hook && Boolean(live.hookSight?.stick);
+      const col = hook ? (hookStick ? "#3dcc4a" : "#d8dde4") : foe ? "#ff6a4a" : "#fff3c4";
+      const glow = hook ? (hookStick ? "rgba(60,200,80,0.7)" : "rgba(180,188,200,0.5)") : foe ? "rgba(255,90,60,0.7)" : "rgba(255,214,120,0.55)";
+      if (foe !== red || hook) {
         red = foe;
-        r.style.setProperty("--xh", foe ? "#ff6a4a" : "#fff3c4");
-        r.style.setProperty("--xhglow", foe ? "rgba(255,90,60,0.7)" : "rgba(255,214,120,0.55)");
+        r.style.setProperty("--xh", col);
+        r.style.setProperty("--xhglow", glow);
       }
-      r.style.setProperty("--xg", `${crosshairGap(live.slingPull).toFixed(1)}px`);
+      const gap = hook ? crosshairGap(1) : crosshairGap(live.slingPull);
+      r.style.setProperty("--xg", `${gap.toFixed(1)}px`);
       const g = useGame.getState();
       const sling = live.holding === "sling";
       const n = sling ? (g.seeds ?? 0) : (g.arrows ?? 0);
       const fire = !sling && arrowsAreFire();
       const kind: "bow" | "sling" = sling ? "sling" : "bow";
-      if (ammo.current && (n !== lastN || fire !== lastFire || kind !== lastKind)) {
+      if (ammo.current) ammo.current.style.display = hook ? "none" : "";
+      if (ammo.current && !hook && (n !== lastN || fire !== lastFire || kind !== lastKind)) {
         lastN = n;
         lastFire = fire;
         lastKind = kind;

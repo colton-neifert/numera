@@ -381,7 +381,9 @@ export const live = {
   /** Run 176 BOTTLE: seconds left looking into the bottle after a catch. */
   bottleLook: 0,
   /** Run 152 GRAPPLE: the hook in flight / pulling (hookshot.tsx). */
-  hook: null as null | { phase: "out" | "pull" | "back"; t: number; x: number; z: number; d: number; wood: boolean; foe: string | null; tip: number; y0?: number; mover?: string | null },
+  hook: null as null | { phase: "out" | "pull" | "back"; t: number; x: number; z: number; d: number; wood: boolean; foe: string | null; tip: number; y0?: number; mover?: string | null; y?: number; kind?: string; landX?: number; landY?: number; landZ?: number },
+  /** Last hook aim reading (HookFx), used so fire and the laser share one point. */
+  hookSight: null as null | { x: number; y: number; z: number; d: number; kind: string; stick: boolean; wood: boolean; foe: string | null; mover: string | null; landX: number; landY: number; landZ: number; t: number },
   /** Run 152: spot kinds by id, for the hook's hit. */
   foeKind: {} as Record<string, string>,
   /** Run 260: each foe's current pose (read by the QA playthrough to strike a boss while it is winded). */

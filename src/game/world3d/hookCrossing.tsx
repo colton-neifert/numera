@@ -166,7 +166,7 @@ export function HookCrossing() {
   const told = useRef({ flow: -1e9, rings: false, curtain: false });
   useEffect(() => {
     if (!SWIRL_POOL_ON) return;
-    setTempleHooks("hookCrossing", CROSS_RINGS);
+    setTempleHooks("hookCrossing", CROSS_RINGS.map((r) => ({ ...r, y: HOOK_RING_Y + 0.3 })));
     return () => setTempleHooks("hookCrossing", null);
   }, []);
   useFrame((_, raw) => {

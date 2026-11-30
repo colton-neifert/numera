@@ -438,7 +438,7 @@ function FaceMesh({ f }: { f: Face }) {
           ))}
         </>
       ) : (
-        <group ref={vines}>
+        <group ref={vines} userData={{ grapple: "vine" }}>
           {/* Look pass 3g: real climbing vines (were green poles with box leaves): wavy round stems with a thinner
               twin, pointed leaves in pairs, and on the forge a wooden trellis to grow up. */}
           {f.id === "roof" ? <Trellis half={f.half} h={f.h} /> : null}
