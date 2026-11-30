@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { N64Hero, N64Horse } from "../world3d/actors";
@@ -273,30 +273,44 @@ function SunsetSky() {
   );
 }
 
-function RideScene() {
-  const hero = useRef<THREE.Group>(null);
-  const { camera } = useThree();
-  const shot = useRef(0);
+/** Where the title ride is at clock time t (pure; the driver and the camera both read it). */
+function ridePose(t: number) {
+  const u = (t * 6.2) % 52;
+  const x = u - 26;
+  const z = RIDE_Z + Math.sin(t * 0.38) * 4.8;
+  const yaw = -Math.PI / 2 + Math.cos(t * 0.38) * 0.18;
+  return { x, z, yaw, y: titleGround(x, z) };
+}
+
+/** Run 362 TITLE_RIDE: writes the ride into `live` BEFORE the horse's frame runs (it is mounted ahead of the horse, so
+ * its useFrame is called first). Before this the horse read last frame's spot and trailed the rider by a frame (about
+ * a metre on a slow device), so on one camera angle the hero looked like he was running beside her. */
+function RideDriver({ hero }: { hero: RefObject<THREE.Group | null> }) {
   useFrame(({ clock }) => {
-    const t = clock.elapsedTime;
-    const loop = 52;
-    const u = (t * 6.2) % loop;
-    const x = u - 26;
-    const z = RIDE_Z + Math.sin(t * 0.38) * 4.8;
-    const yaw = -Math.PI / 2 + Math.cos(t * 0.38) * 0.18;
-    const y = titleGround(x, z);
+    const { x, y, z, yaw } = ridePose(clock.elapsedTime);
     live.x = x;
     live.z = z;
     live.y = y;
     live.yaw = yaw;
     live.speed = 12;
     live.mounted = true;
+    live.horseRear = 0;
     if (hero.current) {
       hero.current.position.set(x, y, z);
       hero.current.rotation.y = yaw;
     }
+  });
+  return null;
+}
+
+function RideScene() {
+  const hero = useRef<THREE.Group>(null);
+  const { camera } = useThree();
+  const shot = useRef(0);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    const { x, y, z, yaw } = ridePose(t);
     const fx = -Math.sin(yaw);
-    const fz = -Math.cos(yaw);
     const beat = 5.4;
     const local = t % beat;
     const next = Math.floor(t / beat) % 4;
@@ -364,7 +378,8 @@ function RideScene() {
           <meshLambertMaterial color="#5a7a9a" emissive="#2a4058" emissiveIntensity={0.2} />
         </mesh>
       </group>
-      <N64Horse x={0} z={RIDE_Z} />
+      <RideDriver hero={hero} />
+      <N64Horse x={0} z={RIDE_Z} ground={titleGround} />
       <group ref={hero}>
         <N64Hero />
       </group>

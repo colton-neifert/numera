@@ -5437,7 +5437,9 @@ export function N64Person({
   );
 }
 
-export function N64Horse({ x, z }: { x: number; z: number }) {
+export function N64Horse({ x, z, ground }: { x: number; z: number; ground?: (x: number, z: number) => number }) {
+  // Run 362 TITLE_RIDE: the title ride is its own set with its own ground; pitch/steep checks follow it, not the overworld.
+  const H = ground ?? heightAt;
   const root = useRef<THREE.Group>(null);
   const lF = useRef<THREE.Group>(null);
   const rF = useRef<THREE.Group>(null);
@@ -5478,7 +5480,7 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
       live.horseFlee = 0;
       const fx = -Math.sin(live.yaw);
       const fz = -Math.cos(live.yaw);
-      const rise = heightAt(live.x + fx * 1.15, live.z + fz * 1.15) - heightAt(live.x, live.z);
+      const rise = H(live.x + fx * 1.15, live.z + fz * 1.15) - H(live.x, live.z);
       // Run 58: she halts at a steep rise and you stay up (as in the Player's look-ahead). At a full gallop on a
       // slow frame the look-ahead could be overrun and this threw you off mid-stride near the spawn hill.
       if (rise > 0.95 && live.speed > 0) {
@@ -5559,7 +5561,7 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
             for (let m = 1; m <= 6; m++) {
               if (blockNpc(hx0 + fx * m, hz0 + fz * m, undefined, true)) break;
               // A rise she refuses ("Too steep for the horse", > 0.95 per 1.15 m) counts as blocked too.
-              if (heightAt(hx0 + fx * m, hz0 + fz * m) - heightAt(hx0 + fx * (m - 1), hz0 + fz * (m - 1)) > 0.7) break;
+              if (H(hx0 + fx * m, hz0 + fz * m) - H(hx0 + fx * (m - 1), hz0 + fz * (m - 1)) > 0.7) break;
               run = m;
             }
             if (run > bestRun) {
@@ -5600,7 +5602,7 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
     }
     // Run 58: ridden, she stands where the rider's ground is (bridge decks, terraces, mid-jump), not on bare terrain
     // under it: the rider used to float up to 4 m over her after a crest or a jump while her hooves stayed on the grass.
-    const hy = live.mounted ? live.y : heightAt(hx, hz);
+    const hy = live.mounted ? live.y : H(hx, hz);
     const spd = live.mounted ? Math.abs(live.speed) : live.horseCall || live.horseFlee > 0.05 ? 8 : 0;
     const moving = spd > 0.45 && live.horseRear < 0.2 && !live.talking;
     if (live.mounted && wasFast.current && spd < 0.35 && Math.random() < 0.22) {
@@ -5671,8 +5673,8 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
     // Body follows the ground fore and aft, so all four hooves meet the slope instead of the front pair sinking.
     const fx0 = -Math.sin(live.horseYaw ?? 0);
     const fz0 = -Math.cos(live.horseYaw ?? 0);
-    const hf = heightAt(hx + fx0 * 0.75, hz + fz0 * 0.75);
-    const hb = heightAt(hx - fx0 * 0.75, hz - fz0 * 0.75);
+    const hf = H(hx + fx0 * 0.75, hz + fz0 * 0.75);
+    const hb = H(hx - fx0 * 0.75, hz - fz0 * 0.75);
     const pitchT = Math.abs(hf - hb) < 1.2 ? Math.max(-0.32, Math.min(0.32, Math.atan2(hf - hb, 1.5))) : 0;
     gs.pitch += (pitchT - gs.pitch) * ease(8);
     live.horseBob = live.mounted ? bob : 0;
@@ -5893,7 +5895,7 @@ export function N64Horse({ x, z }: { x: number; z: number }) {
     );
   };
   return (
-    <group ref={root} position={[x, heightAt(x, z), z]} rotation={[0, 0.6, 0]}>
+    <group ref={root} position={[x, H(x, z), z]} rotation={[0, 0.6, 0]}>
       <GroundBlob radius={0.9} opacity={0.28} y={0.02} />
       {/* Run 158 b28 SMOOTH_HORSE (Payton: "boxy"): one smooth sculpted body (deep chest, sprung barrel, round rump)
           replaces the faceted cylinder + two dodecahedra; same size, top still under the saddle. */}
