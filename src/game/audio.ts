@@ -234,6 +234,40 @@ function tone(freq: number, dur: number, type: OscillatorType, gain = 0.05) {
   osc.stop(audio.currentTime + dur + 0.02);
 }
 
+/** Run 364 BIKE_REV: Big Daddy's throttle blip for a wheelie: a growl that sweeps up and settles, plus tyre scrub. */
+function bikeRevBlip() {
+  if (muted) return;
+  const audio = ac();
+  if (!audio) return;
+  const now = audio.currentTime;
+  const osc = audio.createOscillator();
+  osc.type = "sawtooth";
+  osc.frequency.setValueAtTime(92, now);
+  osc.frequency.exponentialRampToValueAtTime(270, now + 0.22);
+  osc.frequency.exponentialRampToValueAtTime(150, now + 0.6);
+  const filter = audio.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.setValueAtTime(420, now);
+  filter.frequency.exponentialRampToValueAtTime(1500, now + 0.22);
+  filter.frequency.exponentialRampToValueAtTime(600, now + 0.6);
+  const g = audio.createGain();
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, 0.11 * sfxMix), now + 0.04);
+  g.gain.exponentialRampToValueAtTime(0.0001, now + 0.66);
+  osc.connect(filter);
+  filter.connect(g);
+  tapSfx(g, audio);
+  osc.onended = () => {
+    osc.disconnect();
+    filter.disconnect();
+    g.disconnect();
+  };
+  osc.start(now);
+  osc.stop(now + 0.7);
+  noise(0.4, 0.05, 520);
+  rumble(120, 0.6, 0.4);
+}
+
 /** Dry keyboard/piano key-tap. A click plus a short square beep — not a sung note. */
 function pianoBeep(freq: number, dur = 0.018, gain = 0.05) {
   if (muted) return;
@@ -609,6 +643,10 @@ export function setBikeEngine(on: boolean, speed = 0) {
 
 export const sfx = {
   engine: setBikeEngine,
+  bikeRev: () => {
+    count("bikeRev");
+    bikeRevBlip();
+  },
   ok: () => sting("yes"),
   miss: () => {
     rumble(55, 0.5, 0.3);

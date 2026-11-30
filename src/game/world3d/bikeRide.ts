@@ -76,3 +76,18 @@ export function bikeGroundPose(heightAt: (x: number, z: number) => number, x: nu
 export function combineBikePitch(terrain: number, wheelie: number) {
   return Math.max(-0.95, Math.min(1.15, terrain + wheelie));
 }
+
+/** Run 364 BIKE_DUST: dust puffs per second off Big Daddy's back tyre. A wheelie kicks up a thick spray, a speed
+ *  burst (over the cruise cap) a lighter trail; slow, airborne or parked kicks up nothing. */
+export const BIKE_DUST_MAX = 16;
+export function bikeDustRate(wheelieLeft: number, speed: number, grounded: boolean, cruise = 30) {
+  if (!grounded || speed < 4) return 0;
+  if (wheelieLeft > 0) return 22;
+  if (speed > cruise + 1) return 9;
+  return 0;
+}
+/** Puff size over its life (0..1): swells fast, then thins out to nothing. */
+export function bikeDustScale(u: number) {
+  if (u <= 0 || u >= 1) return 0;
+  return u < 0.25 ? 0.3 + (u / 0.25) * 0.6 : 0.9 * (1 - (u - 0.25) / 0.75) + 0.12 * (1 - u);
+}

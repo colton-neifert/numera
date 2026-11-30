@@ -6,7 +6,8 @@ import { sfx } from "../audio";
 import { duskAmt, live } from "./live";
 import { heightAt } from "./field";
 import { onBike } from "./bigDaddy";
-import { bikeGroundPose, combineBikePitch } from "./bikeRide";
+import { bikeGroundPose, combineBikePitch, bikeDustRate, bikeDustScale, BIKE_DUST_MAX } from "./bikeRide";
+import { BIKE_RUN } from "./bigDaddy";
 import {
   bikeGeos as G,
   BIKE_BLACK,
@@ -63,6 +64,75 @@ function phong(color: string, extra: ConstructorParameters<typeof THREE.MeshPhon
 }
 
 
+/** Run 364 BIKE_DUST: one instanced draw of soft tan puffs thrown back off the rear tyre during a wheelie or a burst.
+ *  Lives in the bike's parent space; at most BIKE_DUST_MAX puffs, no lights, so it is iPad-safe. */
+const DUST_LIFE = 0.75;
+const _dm = new THREE.Matrix4();
+const _dq = new THREE.Quaternion();
+const _ds = new THREE.Vector3();
+const _dp = new THREE.Vector3();
+function BikeDust({ bike }: { bike: RefObject<THREE.Group | null> }) {
+  const mesh = useRef<THREE.InstancedMesh>(null);
+  const puffs = useMemo(() => Array.from({ length: BIKE_DUST_MAX }, () => ({ t: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 1 })), []);
+  const acc = useRef(0);
+  const next = useRef(0);
+  const geo = useMemo(() => new THREE.IcosahedronGeometry(0.5, 1), []);
+  const mat = useMemo(() => new THREE.MeshLambertMaterial({ color: "#efe4cc", transparent: true, opacity: 0.38, emissive: "#6a5a40", depthWrite: false }), []);
+  useFrame((_, dtRaw) => {
+    const im = mesh.current;
+    const b = bike.current;
+    if (!im || !b) return;
+    const dt = Math.min(dtRaw, 0.05);
+    const riding = live.mounted && live.rideKind === "bike" && !live.house && !live.paused;
+    const rate = riding ? bikeDustRate(live.bikeWheelie, Math.abs(live.speed), live.grounded !== false, BIKE_RUN) : 0;
+    acc.current += rate * dt;
+    if (acc.current > 0) {
+      // Rear contact patch in the parent's space (the bike root sits in the same parent).
+      _dp.set(0, 0.05, BIKE_REAR_Z + 0.18);
+      b.localToWorld(_dp);
+      if (b.parent) b.parent.worldToLocal(_dp);
+    }
+    const yaw = live.bikeYaw ?? 0;
+    const bx = Math.sin(yaw);
+    const bz = Math.cos(yaw);
+    while (acc.current >= 1) {
+      acc.current -= 1;
+      const p = puffs[next.current]!;
+      next.current = (next.current + 1) % puffs.length;
+      const side = (Math.random() - 0.5) * 1.4;
+      p.t = 0;
+      p.x = _dp.x + bz * side * 0.2;
+      p.y = _dp.y;
+      p.z = _dp.z - bx * side * 0.2;
+      const back = 2.2 + Math.random() * 1.6;
+      p.vx = bx * back + bz * side;
+      p.vy = 1.6 + Math.random() * 1.2;
+      p.vz = bz * back - bx * side;
+      p.s = 0.8 + Math.random() * 0.5;
+    }
+    let shown = 0;
+    for (const p of puffs) {
+      if (p.t >= 1) continue;
+      p.t += dt / DUST_LIFE;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.z += p.vz * dt;
+      p.vx *= 1 - dt * 2.2;
+      p.vz *= 1 - dt * 2.2;
+      p.vy *= 1 - dt * 1.5;
+      const k = bikeDustScale(p.t) * p.s;
+      if (k <= 0) continue;
+      _ds.set(k, k, k);
+      _dm.compose(_dp.set(p.x, p.y, p.z), _dq, _ds);
+      im.setMatrixAt(shown++, _dm);
+    }
+    im.count = shown;
+    im.visible = shown > 0;
+    if (shown) im.instanceMatrix.needsUpdate = true;
+  });
+  return <instancedMesh ref={mesh} args={[geo, mat, BIKE_DUST_MAX]} frustumCulled={false} visible={false} />;
+}
+
 export function BigDaddyBike() {
   const root = useRef<THREE.Group>(null);
   const frontSpin = useRef<THREE.Group>(null);
@@ -76,6 +146,7 @@ export function BigDaddyBike() {
   const wheelie = useRef(0);
   const terrainPitch = useRef(0);
   const spinA = useRef(0);
+  const wheelieWas = useRef(0);
 
   const mats = useMemo(() => {
     const body = phong("#ffffff", { vertexColors: true, shininess: 52 });
@@ -173,6 +244,9 @@ export function BigDaddyBike() {
     const wTarget = live.mounted && live.rideKind === "bike" && live.bikeWheelie > 0 ? 0.52 * Math.min(1, live.bikeWheelie / 0.3, (1.5 - live.bikeWheelie) / 0.25 + 0.01) : 0;
     wheelie.current += (wTarget - wheelie.current) * (1 - Math.exp(-dt * 10));
     if (!(live.mounted && live.rideKind === "bike")) live.bikeWheelie = 0;
+    // Run 364 BIKE_REV: a throttle blip and tyre scrub the moment a wheelie pops.
+    if (live.bikeWheelie > wheelieWas.current + 0.5) sfx.bikeRev();
+    wheelieWas.current = live.bikeWheelie;
     const pitch = combineBikePitch(terrainPitch.current, wheelie.current);
     live.bikePitch = pitch;
     root.current.rotation.order = "YXZ";
@@ -220,6 +294,8 @@ export function BigDaddyBike() {
   const wheelMats = { tire: mats.tire, gold: mats.gold, chrome: mats.chrome, steel: mats.steel };
 
   return (
+    <>
+    <BikeDust bike={root} />
     <group ref={root}>
       <mesh geometry={G.fairing} material={mats.body} castShadow />
       <mesh geometry={G.belly} material={mats.body} castShadow />
@@ -291,6 +367,7 @@ export function BigDaddyBike() {
         mats={wheelMats}
       />
     </group>
+    </>
   );
 }
 
