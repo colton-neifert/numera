@@ -25,7 +25,7 @@ import { DevPanel } from "../components/DevPanel";
 import { CharViewer } from "./CharViewer";
 import { testGearPatch, TEST_ALL_GEAR, completeGamePatch, COMPLETE_SAVE, kitExtrasPatch } from "../kit";
 import { entryKit } from "../saveRules";
-import { sfx, playCue, playTheme, setMusicDuck, setMusicMix, setSfxMix, getMusicMix, getSfxMix, setMuted, setScene, setTalkMix, getTalkMix } from "../audio";
+import { sfx, playCue, playTheme, setMusicDuck, setSfxMix, getSfxMix, setMuted, setScene, setTalkMix, getTalkMix } from "../audio";
 import { npcById, type TalkLine, type TalkPick } from "../dialogue";
 import { applyTalkAct, sealMemory } from "../chronicle";
 import { extraTalk } from "../mysteryTalk";
@@ -265,7 +265,6 @@ export function OverworldScreen() {
   const [pack, setPack] = useState(false);
   const packOpen = useRef(false);
   const [coach, setCoach] = useState(false);
-  const [musicVol, setMusicVol] = useState(getMusicMix);
   const [sfxVol, setSfxVol] = useState(getSfxMix);
   const [talkVol, setTalkVol] = useState(getTalkMix);
   const [saved, setSaved] = useState(false);

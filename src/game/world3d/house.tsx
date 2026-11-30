@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { StyleExtras } from "./interiorExtras";
 import { MAIL_UI } from "../features";
 import { payOnce } from "./discovery";
 import { shieldDue } from "../townKit";
@@ -3100,6 +3101,7 @@ function HouseInteriorInner({ id }) {
 				id === "yours" ? null : _jsx(Shelf, {}),
 				id === "yours" ? null : _jsx(Basin, {}),
 				id === "yours" ? null : _jsx(CottageBits, { noStove: townPlanOf(id) === "divided" }),
+				id === "yours" ? null : _jsx(StyleExtrasHere, {}),
 				id === "yours" ? null : id === "home" || id === "oak1" || id === "oak4" ? _jsx(WallClock, {
 					x: 0,
 					y: 2.7,
@@ -5135,6 +5137,10 @@ function Basin() {
 			})
 		]
 	});
+}
+function StyleExtrasHere() {
+	const st = useContext(RoomStyleCtx);
+	return st ? _jsx(StyleExtras, { style: st.id }) : null;
 }
 function CottageBits({ noStove = false }) {
 	return _jsxs("group", { children: [
