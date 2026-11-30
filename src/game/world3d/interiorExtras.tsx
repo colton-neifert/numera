@@ -10,7 +10,7 @@ function Bit({ p, s, c, r = 0, round }: P) {
     </mesh>
   );
 }
-const LAYOUTS: Record<InteriorStyleId, P[]> = {
+const RAW: Record<InteriorStyleId, P[]> = {
   // brick: wide hearth with a log stack and a settle bench
   brick: [
     { p: [-1.2, 0.5, -4.55], s: [1.8, 1, 0.6], c: "#6a3a2a" }, { p: [-1.2, 0.35, -4.24], s: [0.9, 0.55, 0.06], c: "#1a1210" },
@@ -19,7 +19,7 @@ const LAYOUTS: Record<InteriorStyleId, P[]> = {
   // drywall: sofa, side lamp and low table
   drywall: [
     { p: [-1.5, 0.3, -4.2], s: [2.0, 0.6, 0.8], c: "#5a6a8a" }, { p: [-1.5, 0.75, -4.55], s: [2.0, 0.6, 0.18], c: "#4a5a7a" },
-    { p: [-0.1, 0.4, -4.4], s: [0.45, 0.8, 0.45], c: "#8a6a48" }, { p: [-0.1, 0.95, -4.4], s: [0.34, 0.3, 0.34], c: "#f4e6b0", round: true },
+    { p: [-0.1, 0.4, -4.4], s: [0.45, 0.8, 0.45], c: "#8a6a48" }, { p: [-0.1, 0.95, -4.4], s: [0.16, 0.3, 0.16], c: "#f4e6b0", round: true },
     { p: [-1.5, 0.18, -2.9], s: [1.1, 0.36, 0.6], c: "#a88a62" },
   ],
   // wood: barrels, a crate stack and a spinning wheel
@@ -36,13 +36,13 @@ const LAYOUTS: Record<InteriorStyleId, P[]> = {
   // whitewash: window seat with cushions and a plant stand
   whitewash: [
     { p: [-1.5, 0.28, -4.4], s: [2.2, 0.56, 0.7], c: "#c9b48a" }, { p: [-1.9, 0.62, -4.4], s: [0.6, 0.14, 0.5], c: "#4a7a98" }, { p: [-1.0, 0.62, -4.4], s: [0.6, 0.14, 0.5], c: "#c25a4a" },
-    { p: [-3.2, 0.45, -4.3], s: [0.3, 0.9, 0.3], c: "#8a6a48" }, { p: [-3.2, 1.05, -4.3], s: [0.45, 0.4, 0.45], c: "#4a8a50", round: true },
+    { p: [-3.2, 0.45, -4.3], s: [0.3, 0.9, 0.3], c: "#8a6a48" }, { p: [-3.2, 1.1, -4.3], s: [0.28, 0.4, 0.28], c: "#4a8a50", round: true },
   ],
   // timber: loom and a weaver's stool
   timber: [
     { p: [-1.6, 0.9, -4.4], s: [0.1, 1.8, 0.1], c: "#4a3018" }, { p: [-0.6, 0.9, -4.4], s: [0.1, 1.8, 0.1], c: "#4a3018" },
     { p: [-1.1, 1.75, -4.4], s: [1.2, 0.1, 0.12], c: "#4a3018" }, { p: [-1.1, 1.0, -4.42], s: [0.9, 1.2, 0.04], c: "#c8a24a" },
-    { p: [-1.1, 0.25, -3.6], s: [0.4, 0.5, 0], c: "#6a4a2a", round: true },
+    { p: [-1.1, 0.25, -3.6], s: [0.25, 0.5, 0], c: "#6a4a2a", round: true },
   ],
   // panel: writing desk, globe and armchair
   panel: [
@@ -53,10 +53,23 @@ const LAYOUTS: Record<InteriorStyleId, P[]> = {
   // clay: pottery shelf, jars and a low cushion seat
   clay: [
     { p: [-1.5, 0.3, -4.4], s: [1.9, 0.12, 0.5], c: "#7a4426" }, { p: [-1.5, 0.9, -4.4], s: [1.9, 0.12, 0.5], c: "#7a4426" },
-    { p: [-2.1, 0.62, -4.4], s: [0.2, 0.55, 0], c: "#b8683a", round: true }, { p: [-1.5, 0.62, -4.4], s: [0.26, 0.4, 0], c: "#d8a878", round: true }, { p: [-0.9, 0.62, -4.4], s: [0.18, 0.5, 0], c: "#8a4a2a", round: true },
+    { p: [-2.1, 0.62, -4.4], s: [0.2, 0.55, 0], c: "#b8683a", round: true }, { p: [-1.5, 0.56, -4.4], s: [0.26, 0.4, 0], c: "#d8a878", round: true }, { p: [-0.9, 0.62, -4.4], s: [0.18, 0.5, 0], c: "#8a4a2a", round: true },
     { p: [-3.0, 0.15, -3.6], s: [0.9, 0.3, 0.9], c: "#3a6a6a" },
   ],
 };
+// Run 361: footprint half-depth in z (round bits use their radius).
+const halfZ = (b: P) => (b.round ? b.s[0] : b.s[2] / 2);
+// North wall inner face is z = -5.1 in room space; shift each style so its backmost bit sits flush (no floating gap).
+export const NORTH_WALL_Z = -5.08;
+const LAYOUTS = Object.fromEntries(
+  (Object.keys(RAW) as InteriorStyleId[]).map((id) => {
+    const dz = NORTH_WALL_Z - Math.min(...RAW[id].map((b) => b.p[2] - halfZ(b)));
+    return [id, RAW[id].map((b) => ({ ...b, p: [b.p[0], b.p[1], b.p[2] + dz] as [number, number, number] }))];
+  }),
+) as Record<InteriorStyleId, P[]>;
+// Room-space footprints (x offset 2.8 included) for overlap checks: [minX, maxX, minZ, maxZ].
+export const layoutFootprints = (style: InteriorStyleId) =>
+  LAYOUTS[style].map((b) => { const hx = b.round ? b.s[0] : b.s[0] / 2; return [b.p[0] + 2.8 - hx, b.p[0] + 2.8 + hx, b.p[2] - halfZ(b), b.p[2] + halfZ(b)] as const; });
 export function StyleExtras({ style }: { style: InteriorStyleId }) {
   return <group position={[2.8, 0, 0]}>{LAYOUTS[style].map((b, i) => <Bit key={i} {...b} />)}</group>;
 }

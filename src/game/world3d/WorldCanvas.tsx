@@ -2980,6 +2980,7 @@ function Player({
             live.z = standZ;
             live.y = plat + 0.04;
             live.doorUse = null;
+            sfx.thud(); // Run 361: leaving the tree house shuts its door too
           }
         } else {
           live.x += (out.x - live.x) * dt * 3.2;
