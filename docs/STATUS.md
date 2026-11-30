@@ -2,7 +2,7 @@
 
 - Audit (no music): `onyxCineAudio` / `darkWoodsAudio` are creature roars, mumbles (low pitched grunts), fire and footstep effects, not scores; kept. Title, TitleRide, ForgeCinema, DadBattle and the OverworldScreen story cues only call `playTheme(...)`, which `music.ts` already gates behind `NO_MUSIC` (silent). DadBattle's `playTheme("battle")` call and the unused OverworldScreen `musicVol` state / `setMusicMix` / `getMusicMix` imports are removed.
 - New `world3d/interiorExtras.tsx`: every interior style adds its own furniture (brick hearth + bench, drywall sofa + lamp, wood barrels + crates, stone weapon rack + bench, whitewash window seat + plant, timber loom + stool, panelled desk + globe + armchair, clay pottery shelf + cushion). Rendered for non-"yours" houses via the style context, so only town-kit styled houses get them.
-- Tests: `scripts/house-layouts-360.test.mjs` (2). tsc clean, npm 892 pass. Shots `screenshots/run360/layout-*.jpg` (SwiftShader Low).
+- Tests: `scripts/house-layouts-360.test.mjs` (2). tsc clean, npm 890 pass. Shots `screenshots/run360/layout-*.jpg` (SwiftShader Low).
 - Honest gaps: extras are simple boxes/cylinders; in the shots I could only confirm them partly (camera orients to the door side; they sit on the north wall beside the bunk, shifted +2.8 x so they clear it) and they are mirrored by roomFlip like the other furniture; did not do SFX coverage slice (doors/chests/pots/grass/UI); no audio listen-check. Not pushed.
 
 ## Run 359 (night block, Sun Nov 29 ~8:25 PM CT) — HOUSE_STYLES_358: every Ringhold house is enterable, each with its own interior style
