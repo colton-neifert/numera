@@ -1,3 +1,8 @@
+## Run 360b (night block, Mon Nov 30 ~1:05 AM CT) — DOOR_SFX_360: doors creak open and thud shut
+
+- Entering or leaving any house played no sound. Now `sfx.creak()` on the press (in and out) and `sfx.thud()` when the door shuts behind you (enter, and leave for non-treehouse exits). Test added to `scripts/house-layouts-360.test.mjs`. tsc clean, npm 891 pass. Not pushed.
+- Honest gaps: no listen-check; the audit found chests, pots (smash), grass/bushes (rustle), UI (select/ok) and splash already have sounds, so I did not add more there; the treehouse exit (`yours`) is silent.
+
 ## Run 360 (night block, Mon Nov 30 ~12:40 AM CT) — HOUSE_LAYOUTS_360 + no-music audit
 
 - Audit (no music): `onyxCineAudio` / `darkWoodsAudio` are creature roars, mumbles (low pitched grunts), fire and footstep effects, not scores; kept. Title, TitleRide, ForgeCinema, DadBattle and the OverworldScreen story cues only call `playTheme(...)`, which `music.ts` already gates behind `NO_MUSIC` (silent). DadBattle's `playTheme("battle")` call and the unused OverworldScreen `musicVol` state / `setMusicMix` / `getMusicMix` imports are removed.

@@ -11,3 +11,8 @@ test("every interior style has its own extra furniture", () => {
 test("unused music slider state is gone from OverworldScreen", () => {
   assert.doesNotMatch(readFileSync("src/game/screens/OverworldScreen.tsx", "utf8"), /musicVol/);
 });
+test("doors creak open and thud shut", () => {
+  const w = readFileSync("src/game/world3d/WorldCanvas.tsx", "utf8");
+  assert.ok((w.match(/sfx\.creak\(\)/g) ?? []).length >= 2);
+  assert.match(w, /the door shuts behind you/);
+});

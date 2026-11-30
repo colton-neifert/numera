@@ -2958,6 +2958,7 @@ function Player({
               live.innInRoom = false;
             }
             live.doorUse = null;
+            sfx.thud(); // Run 360: the door shuts behind you
             clearShots();
           }
         } else if (hut.id === "yours") {
@@ -2998,6 +2999,7 @@ function Player({
             vy.current = 0;
             live.grounded = true;
             live.doorUse = null;
+            sfx.thud();
           }
         }
       } else {
@@ -4950,9 +4952,11 @@ function Player({
           // Run 143: solved once (saved), a free door, or foes near: the door just opens.
           live.doorUse = { id: live.nearHouse, t: 0, dir: "in", opened: false };
           live.doorReach = true;
+          sfx.creak(); // Run 360: the door swings open
         }
       } else if (live.nearExit && live.house) {
         live.doorUse = { id: live.house, t: 0, dir: "out", opened: true };
+        sfx.creak();
       } else if (live.nearChest && live.nearChestLocked) {
         live.hint =
           live.nearChest === "flk"
