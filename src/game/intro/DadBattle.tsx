@@ -57,7 +57,8 @@ export function DadBattle({ onDone }: { onDone: () => void }) {
       return;
     }
     playTheme("none");
-    playClip("war-fanfare", 0.95);
+    // Run 359: no music at all; the war-fanfare and battle-bed music clips are not played (roars, hisses and punches stay).
+
     return () => stopClips();
   }, [fighting]);
   return (
@@ -353,7 +354,7 @@ function Battle({ onFlash, onBlack, onEnd }: { onFlash: (v: number) => void; onB
     tRef.current = t - CHARGE;
     swing.current = t > CHARGE + 3 ? t * 7 : 0;
     // Run 154 (Payton): the melee bed (dense clashing + far hisses/growls) runs under everything until the POV.
-    if (t > CHARGE + 2.2 && !bed.current && t < 11 + SH) bed.current = loopClip("battle-bed", 0.5);
+    // battle-bed music loop removed (no music)
     if (bed.current && t > 11 + SH + 1.1) {
       bed.current.stop(0.6);
       bed.current = null;
