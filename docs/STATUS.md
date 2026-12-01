@@ -1,3 +1,10 @@
+## Run 372 (day block, Tue Dec 1 ~12:45 PM CT) — OAKSTEAD_WALLS_372: remove the keep-you-in palisade around Oakstead
+
+- Payton: remove the old visible walls around Oakstead that look like a fence to keep you in. If a safety bound is still needed so you can't fall off the world, it must not look like walls. Don't break paths, saves, math, or play. Don't touch Far Tower.
+- Removed the two visible stake rings (`palisade.tsx`: oak r=12 and field r=27.5) and their collision (`collidePalisade` is now a no-op). You can walk freely through where the rings stood. The quiet "this path goes out to the field" hint on the north dirt path is unchanged. Sheep-pen and farmyard rails (`MeadowFences`) stay, as do house-pad retaining walls, the castle-field canyon ring, and the heartland ridge. The ridge (`collideRidge`) is still the world-edge bound — it looks like rock, not a wall. No invisible palisade was kept.
+- tsc clean, npm 929/929. Official before/after shots (SwiftShader Low, HUD and Cheats hidden, cameras within 40 m of the hero): `screenshots/run372/oakstead/before/{overview,square-elev,square}.png` and `after/` of the same names. Script `scripts/_shot372-oakstead-official.mjs`. Deployed with lock. Never pushed.
+- Honest gaps: early before attempts at a high aerial and far cardinal views were more than 40 m from the hero, so those extra frames are not official; no iPad device test; the rest of Payton's morning list is still queued.
+
 ## Run 371e (day block, Tue Dec 1 ~12:27 PM CT) — LEDGES_371e: iPad LOD / cull for field terrace cliffs
 
 - Run 371d close-up look is kept (Payton was shown face/on-top/second). The one always-drawn low-quality cliff mesh was ~1.88 M triangles for all ~30 pads, which is not iPad-safe.
