@@ -4,7 +4,7 @@
  */
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { rockDetailMaterial, rockGeo } from "./rockMat";
-import { curtainGeo, rivuletGeo, runStripGeo, lipShelfGeo, creekGeo, creekBedMaterial, creekWaterMaterial, spillGeo } from "./fallsMesh";
+import { curtainGeo, rivuletGeo, runStripGeo, lipShelfGeo, spillGeo, oakCreekPath, blobGeo, creekRibbonGeo, creekBedMaterial, creekWaterMaterial, creekFoamMaterial, POND_WATER, POND_BANK, FOAM } from "./fallsMesh";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { fieldHeight, pondDrainAmt, POND_DRAIN_MAX, OAK_FALL_CLIFF } from "./field";
@@ -544,23 +544,29 @@ export function MeadowFalls() {
   const C = OAK_FALL_CLIFF;
   const lipY = fieldHeight(o.faceX - 1.0, o.zc);
   const footY = fieldHeight(81, o.zc) + 0.05;
-  // Creek level: a hair over the high grass all the way from the pool to the rock lip.
-  const bedY = lipY + 0.1;
-  const waterY = bedY + 0.1;
-  const NOTCH = 1.5; // half-width of the channel cut into the rock top
+  const bedY = lipY + 0.04; // the creek surface on the rock lip
+  const NOTCH = 2.6; // half-width of the shallow worn dip in the rock top where the creek goes over
   const frontX = C.x + C.rx * 1.12;
+  const poolY = 11.54;
+  const yAt = (x: number, z: number) => {
+    if (x >= 76.0) return bedY - 0.02;
+    const g = fieldHeight(x, z) + 0.05;
+    if (x > 74.0) return g + (bedY - 0.02 - g) * ((x - 74.0) / 2.0);
+    return g;
+  };
   const cliff = useDisposable(() => {
     const gy = fieldHeight(C.x, C.z);
     const L: FieldLedge = { id: "oak-fall-cliff", x: C.x, z: C.z, rx: C.rx, rz: C.rz, h: Math.max(6, lipY - gy + 0.35), yaw: 0, rampLen: 0, variant: 3 };
     const g = cliffMesh([L], false, "hi");
-    // A worn channel through the rock top where the creek goes over: rock banks stay on both sides.
+    // A shallow dish worn through the rock top where the creek goes over (soft slopes, rock on both sides).
     const p = g.getAttribute("position")!;
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
       const dz = Math.abs(z - o.zc);
-      if (x < o.faceX - 0.4 || dz > NOTCH + 0.6) continue;
-      const floor = bedY - 0.12 + Math.max(0, dz - NOTCH) * 0.9;
-      if (y > floor) p.setY(i, floor - (hash1(x * 3.1 + z * 1.7) - 0.5) * 0.06);
+      if (x < o.faceX - 0.4 || dz > NOTCH) continue;
+      const u = dz / NOTCH;
+      const cut = bedY - 0.12 + u * u * (0.5 + 0.5 * u) * 1.1 + (hash1(x * 3.1 + z * 1.7) - 0.5) * 0.08;
+      if (y > cut) p.setY(i, cut);
     }
     p.needsUpdate = true;
     g.computeBoundingSphere();
@@ -590,34 +596,42 @@ export function MeadowFalls() {
     }
     return mergeFlanks(out);
   }, []);
+  const path = useMemo(() => oakCreekPath(), []);
   const creek = useMemo(() => {
-    const pts: [number, number, number][] = [
-      [o.poolX + 1.6, bedY, o.poolZ + 0.05],
-      [o.poolX + 4.0, bedY, o.poolZ + 0.25],
-      [64.0, bedY, -24.6],
-      [68.0, bedY, -25.3],
-      [72.0, bedY, -24.8],
-      [o.faceX, bedY, o.zc],
-      [frontX - 0.1, bedY, o.zc],
-    ];
-    const g = creekGeo(pts, 1.05, 1.45, 0.1);
-    const pos = g.water.getAttribute("position")!;
-    const idx = new Uint32Array(pos.count);
-    for (let i = 0; i < pos.count; i++) idx[i] = i;
+    const bank = creekRibbonGeo(path, yAt, "bank");
+    const water = creekRibbonGeo(path, yAt, "water");
+    const pos = water.getAttribute("position")!;
+    const idx = new Uint32Array(water.index!.array);
     registerWaterRibbon("oakHillRun", pos.array, idx);
-    return g;
-  }, [bedY, frontX]);
-  useLayoutEffect(() => () => { creek.bed.dispose(); creek.water.dispose(); }, [creek]);
-  const poolBed = useDisposable(() => paintDisc(pondDisc(3.0, 2.5, (a) => 1 + 0.1 * Math.sin(a * 3 + 1), 24), "#3a3526", "#4d4630"), []);
-  const pool = useDisposable(() => paintDisc(pondDisc(2.6, 2.15, (a) => 1 + 0.1 * Math.sin(a * 3 + 1), 24), "#2f5f86", "#7fb2d2"), []);
-  // The water curls over the lip and joins the top of the curtain.
+    return { bank, water };
+  }, [path, bedY]);
+  useLayoutEffect(() => () => { creek.bank.dispose(); creek.water.dispose(); }, [creek]);
+  // A little natural pond with a muddy rim, not a disc: irregular shoreline, sand and wet dirt fading into grass.
+  const pondBank = useDisposable(() => blobGeo(4.2, 3.5, 2.1, POND_BANK), []);
+  const pond = useDisposable(() => blobGeo(2.75, 2.2, 1.3, POND_WATER), []);
+  // Foam where the water breaks over the lip, and a few flecks upstream of it.
+  const foam = useDisposable(() => {
+    const parts = [
+      blobGeo(0.75, 1.55, 0.7, (t) => FOAM(t), 20).translate(frontX - 0.35, 0, o.zc),
+      blobGeo(0.5, 0.9, 2.2, (t) => FOAM(t), 16).translate(frontX - 1.4, 0, o.zc + 0.5),
+      blobGeo(0.45, 0.75, 4.1, (t) => FOAM(t), 16).translate(frontX - 1.1, 0, o.zc - 0.7),
+    ];
+    return mergeFlanks(parts, true);
+  }, [frontX]);
   const spill = useDisposable(
-    () => spillGeo([[frontX - 0.4, waterY, o.zc], [frontX + 0.15, waterY - 0.08, o.zc], [frontX + 0.5, waterY - 0.55, o.zc], [frontX + 0.62, waterY - 1.4, o.zc]], 1.2),
-    [frontX, waterY],
+    () => spillGeo([[frontX - 0.4, bedY + 0.05, o.zc], [frontX + 0.15, bedY - 0.03, o.zc], [frontX + 0.5, bedY - 0.5, o.zc], [frontX + 0.62, bedY - 1.4, o.zc]], 1.25),
+    [frontX, bedY],
   );
   const fallX = frontX + 0.55;
-  const fallH = Math.max(6, waterY - 0.25 - footY);
+  const fallH = Math.max(6, bedY + 0.05 - 0.25 - footY);
   const terrace = { strataY: 1.55, warp: 0.48, warpAmp: 2.6, gateXZ: 0.42, gateLo: 0.55, gateHi: 0.82, cell: [0.45, 0.95, 0.45] as [number, number, number] };
+  // Small stones: a few at the pond and along the creek, irregular sizes, none in a ring.
+  const stones = useMemo(() => {
+    const out: { x: number; z: number; s: number; v: number }[] = [];
+    const spots: [number, number, number][] = [[55.6, -26.4, 0.34], [56.4, -22.4, 0.22], [57.4, -27.3, 0.26], [61.2, -27.0, 0.18], [63.4, -23.0, 0.2], [66.0, -27.1, 0.24], [68.2, -23.9, 0.17], [70.8, -27.0, 0.21], [73.0, -26.2, 0.19], [74.8, -23.0, 0.26], [60.0, -22.6, 0.15], [64.8, -27.3, 0.14]];
+    spots.forEach(([x, z, s], i) => out.push({ x, z, s, v: i }));
+    return out;
+  }, []);
   return (
     <group>
       <mesh geometry={cliff} receiveShadow castShadow>
@@ -626,57 +640,53 @@ export function MeadowFalls() {
       <mesh geometry={flanks} receiveShadow castShadow>
         <primitive object={rockDetailMaterial(0.07, 1.25, terrace)} attach="material" />
       </mesh>
-      <mesh geometry={poolBed} position={[o.poolX, bedY, o.poolZ]}>
+      <mesh geometry={pondBank} position={[o.poolX, poolY - 0.03, o.poolZ]} renderOrder={1}>
         <primitive object={creekBedMaterial()} attach="material" />
       </mesh>
-      <mesh geometry={pool} position={[o.poolX, waterY + 0.02, o.poolZ]}>
-        <primitive object={creekWaterMaterial()} attach="material" />
-      </mesh>
-      <mesh geometry={creek.bed} receiveShadow>
+      <mesh geometry={creek.bank} renderOrder={1}>
         <primitive object={creekBedMaterial()} attach="material" />
       </mesh>
-      <mesh geometry={creek.water}>
+      <mesh geometry={pond} position={[o.poolX, poolY, o.poolZ]} renderOrder={2}>
         <primitive object={creekWaterMaterial()} attach="material" />
+      </mesh>
+      <mesh geometry={creek.water} renderOrder={2}>
+        <primitive object={creekWaterMaterial()} attach="material" />
+      </mesh>
+      <mesh geometry={foam} position={[0, bedY + 0.1, 0]} renderOrder={3}>
+        <primitive object={creekFoamMaterial()} attach="material" />
       </mesh>
       <mesh geometry={spill}>
         <primitive object={fallMaterial()} attach="material" />
       </mesh>
+      {stones.map((st) => (
+        <mesh key={st.v} geometry={ROCK} position={[st.x, fieldHeight(st.x, st.z) + st.s * 0.15, st.z]} scale={[st.s * 1.5, st.s * 0.9, st.s * 1.2]} rotation={[0, st.v * 1.9, 0]} receiveShadow>
+          {lamb(st.v % 3 === 0 ? "#8a8478" : st.v % 3 === 1 ? "#a8875c" : "#7a6c58", { kind: "stone", flat: true })}
+        </mesh>
+      ))}
       <VolumeFall x={fallX} y={footY} z={o.zc} yaw={Math.PI / 2} h={fallH} fallW={5.8} pool={0} poolZ={3.4} source={false} lipFoam={false} />
     </group>
   );
 }
 
-/** Vertex colours for a pond disc (deep middle, lighter rim) so it works with the creek materials. */
-function paintDisc(g: THREE.BufferGeometry, mid: string, rim: string) {
-  const e = g.getAttribute("aEdge");
-  const n = g.getAttribute("position")!.count;
-  const a = new THREE.Color(mid), b = new THREE.Color(rim), c = new THREE.Color();
-  const col = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) {
-    c.copy(a).lerp(b, Math.min(1, (e ? e.getX(i) : 0) * 0.8 + hash1(i * 1.3) * 0.15));
-    col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
-  }
-  g.setAttribute("color", new THREE.BufferAttribute(col, 3));
-  return g;
-}
-
-function mergeFlanks(gs: THREE.BufferGeometry[]) {
-  const n = gs.reduce((a, g) => a + g.getAttribute("position")!.count, 0);
-  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
+function mergeFlanks(gs: THREE.BufferGeometry[], blob = false) {
+  const n = gs.reduce((a, g) => a + (g.index ? g.index.count : g.getAttribute("position")!.count), 0);
+  const cw = blob ? 4 : 3;
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * cw);
   let o = 0;
   for (const g of gs) {
     const ng = g.index ? g.toNonIndexed() : g;
+    const c = ng.getAttribute("position")!.count;
     pos.set(ng.getAttribute("position")!.array as Float32Array, o * 3);
     nor.set(ng.getAttribute("normal")!.array as Float32Array, o * 3);
-    col.set(ng.getAttribute("color")!.array as Float32Array, o * 3);
-    o += ng.getAttribute("position")!.count;
+    col.set(ng.getAttribute("color")!.array as Float32Array, o * cw);
+    o += c;
     if (ng !== g) ng.dispose();
     g.dispose();
   }
   const m = new THREE.BufferGeometry();
   m.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   m.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
-  m.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  m.setAttribute("color", new THREE.BufferAttribute(col, cw));
   m.computeBoundingSphere();
   return m;
 }

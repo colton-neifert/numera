@@ -85,12 +85,19 @@ const shots = [
   // Far cliff from a little back
   { id: "far-cliff-back", hx: 60, hz: -230, cx: 94, cyAdd: 9, cz: -216, lx: 72, lz: -256, lyAdd: 12 },
   // Lip / source on the canyon crest, looking over the pool into the fall
-  { id: "far-cliff-source", hx: 80, hz: -268, hy: 48.6, cx: 80.5, cy: 53.0, cz: -268.5, lx: 72, lz: -261.2, ly: 45.6 },
+  { id: "far-cliff-source", hx: 64.2, hz: -266.6, hyCliff: 0.9, cx: 63.0, cy: 53.2, cz: -268.4, lx: 71.0, lz: -261.6, ly: 44.2 },
+  { id: "far-cliff-source-e", hx: 84.5, hz: -267.5, hyCliff: 0.9, cx: 84, cy: 53.5, cz: -267, lx: 72, lz: -261.5, ly: 45.0 },
+  { id: "far-cliff-source-w", hx: 61.5, hz: -266.5, hyCliff: 0.9, cx: 61, cy: 53.5, cz: -266, lx: 72, lz: -261.5, ly: 45.0 },
+  { id: "far-cliff-crest-eye", hx: 66.6, hz: -265.9, hyCliff: 0.9, cx: 65.3, cy: 50.2, cz: -267.4, lx: 72, lz: -260.2, ly: 43.4 },
   // Village-pond fall check after the shared shader change
   { id: "pond-check", hx: -104, hz: -168, cx: -100, cyAdd: 3.2, cz: -164, lx: -111.4, lz: -183.3, lyAdd: 4.2 },
 ];
 
 for (const s of shots) {
+  if (process.env.ONLY && !process.env.ONLY.split(",").includes(s.id)) continue;
+  const cliffAt = (px, pz) => page.evaluate(([a, b]) => window.__cliffSurfaceY?.(a, b) ?? null, [px, pz]);
+  if (s.hyCliff != null) s.hy = ((await cliffAt(s.hx, s.hz)) ?? 48) + s.hyCliff;
+  if (s.cyCliff != null) s.cy = ((await cliffAt(s.cx, s.cz)) ?? 48) + s.cyCliff;
   const gy = s.hy ?? (await hAt(s.hx, s.hz)) + 0.9;
   const lyBase = await hAt(s.lx, s.lz);
   const cyBase = await hAt(s.cx, s.cz);
@@ -109,7 +116,6 @@ for (const s of shots) {
   const path = `${out}/${s.id}.png`;
   await page.screenshot({ path, type: "png" });
   console.log("wrote", path);
-  if (s.id === "far-cliff-source") console.log("farSrc", JSON.stringify(await page.evaluate(() => { const f = window.__farSrc; return f ? { c: f.c, top: f.top, prof: f.prof } : null; })));
 }
 
 await page.evaluate(() => { window.__pinCam = false; window.__gameTest.live().shotCam = null; });

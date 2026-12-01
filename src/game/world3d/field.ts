@@ -991,7 +991,7 @@ function terrainY(x: number, z: number): number {
 
 const HF_N = HF_SEGS + 1;
 /** Island Plan Phase 1: the island prototype (flag, off by default) bakes its own chunks, so it never mixes caches. */
-export const TERRAIN_REV = 72 + (ISLAND_ON ? 1009 : 0);
+export const TERRAIN_REV = 73 + (ISLAND_ON ? 1009 : 0);
 let hfGrid: Float32Array | null = null;
 let hfRev = -1;
 
@@ -1347,6 +1347,23 @@ export function oakHillFallCliffLift(x: number, z: number): number {
 }
 
 function oakHillFallShelf(x: number, z: number, y: number) {
+  return oakPoolBasin(x, z, oakHillFallCut(x, z, y));
+}
+
+/** A small natural basin on the hill top for the source pond: a shallow dip in a level shoulder, blended out into the hill. */
+function oakPoolBasin(x: number, z: number, y: number) {
+  const d = Math.hypot((x - 58.4) / 4.6, (z + 24.8) / 3.8);
+  if (d >= 1.45) return y;
+  const sm = (a: number, b: number, v: number) => {
+    const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
+  const target = 11.5 - 0.5 * (1 - sm(0.35, 0.62, d));
+  const w = 1 - sm(0.95, 1.45, d);
+  return y + (target - y) * w;
+}
+
+function oakHillFallCut(x: number, z: number, y: number) {
   // A grassy spur off the hill. The core (|dz| < 4.5) ends in a near-vertical lip at
   // x=76.5 (CELL=1.5 grid line) that the 371d rock covers. Along the spur, grass
   // shoulders slope down to the natural hill (no flat vertical side wall); the

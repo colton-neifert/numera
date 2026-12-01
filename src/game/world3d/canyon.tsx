@@ -14,7 +14,7 @@ import { rockWallGeo, type FacetPaint, type WallRow } from "./rockWall";
 import { CLEFT_X, DECK, NOTCH_X, N_WALL, RIVER_Z, S_WALL, WALL_HALF, canyonLift } from "./canyonData";
 import { useDisposable } from "./useDisposable";
 import { VolumeFall, FAR_CLIFF_FALL, fallMaterial } from "./waterArt";
-import { creekBedMaterial, creekWaterMaterial, spillGeo } from "./fallsMesh";
+import { creekBedMaterial, creekWaterMaterial, creekFoamMaterial, spillGeo, blobGeo, FOAM } from "./fallsMesh";
 import { waterMaterial } from "./lush/water";
 import { StaticMerge } from "./staticMerge";
 
@@ -36,9 +36,7 @@ const C_BAND = new THREE.Color("#b08a64");
 /** Gorge walls: steep faceted cliffs with a grassy lip and banded strata, instead of stacked boxes. */
 /** The built canyon wall, so the far-cliff source can sit on its real (subdivided, jittered) surface. */
 let cliffGeoNow: THREE.BufferGeometry | null = null;
-function cliffSurfaceY(x: number, z: number): number | null {
-  const g = cliffGeoNow;
-  if (!g) return null;
+function surfAt(g: THREE.BufferGeometry, x: number, z: number): number | null {
   const p = g.getAttribute("position")!;
   let best: number | null = null;
   for (let i = 0; i + 2 < p.count; i += 3) {
@@ -55,6 +53,149 @@ function cliffSurfaceY(x: number, z: number): number | null {
     if (best == null || y > best) best = y;
   }
   return best;
+}
+function cliffSurfaceY(x: number, z: number): number | null {
+  return cliffGeoNow ? surfAt(cliffGeoNow, x, z) : null;
+}
+// QA shots stand the hero on the real crest rock.
+if (typeof window !== "undefined") (window as unknown as { __cliffSurfaceY?: typeof cliffSurfaceY }).__cliffSurfaceY = cliffSurfaceY;
+
+/**
+ * Run 376: the far fall's source is a little mountain creek CARVED into the canyon crest itself (same mesh, same
+ * paint and crack shader): a seep high on the tilted crest, a shallow winding channel down the slope, and a
+ * worn notch at the real edge where it pours into the curtain. Only this patch of the wall is refined, and the carve
+ * fades to zero well inside it so the seam to the coarse wall stays exact.
+ */
+type FarCreek = { pts: { x: number; z: number; hw: number }[]; floor: number[]; lip: { x: number; z: number } };
+let farCreek: FarCreek | null = null;
+const sstep = (a: number, b: number, v: number) => {
+  const k = Math.min(1, Math.max(0, (v - a) / (b - a)));
+  return k * k * (3 - 2 * k);
+};
+function farCreekPath(lipZ: number) {
+  const fx = FAR_CLIFF_FALL.x;
+  const ctl: [number, number, number][] = [
+    [fx - 5.6, lipZ - 5.5, 0.62],
+    [fx - 4.5, lipZ - 4.75, 0.78],
+    [fx - 3.3, lipZ - 4.1, 0.66],
+    [fx - 2.4, lipZ - 3.2, 0.9],
+    [fx - 1.2, lipZ - 2.3, 0.76],
+    [fx - 0.6, lipZ - 1.3, 1.0],
+    [fx - 0.05, lipZ - 0.6, 1.8],
+    [fx + 0.1, lipZ + 0.05, 2.7],
+  ];
+
+  const curve = new THREE.CatmullRomCurve3(ctl.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, "centripetal");
+  const len = curve.getLength();
+  const n = Math.ceil(len / 0.25);
+  const pts: { x: number; z: number; hw: number }[] = [];
+  for (let i = 0; i <= n; i++) {
+    const u = i / n;
+    const p = curve.getPointAt(u);
+    const f = u * (ctl.length - 1), k = Math.min(ctl.length - 2, Math.floor(f));
+    const hw = ctl[k]![2] + (ctl[k + 1]![2] - ctl[k]![2]) * (f - k);
+    pts.push({ x: p.x, z: p.z, hw });
+  }
+  return pts;
+}
+function nearestOnPath(pts: FarCreek["pts"], x: number, z: number) {
+  let best = 0, bd = Infinity;
+  for (let i = 0; i < pts.length; i++) {
+    const d = (pts[i]!.x - x) ** 2 + (pts[i]!.z - z) ** 2;
+    if (d < bd) { bd = d; best = i; }
+  }
+  return { i: best, d: Math.sqrt(bd) };
+}
+function carveFarCreek(geo: THREE.BufferGeometry) {
+  const fx = FAR_CLIFF_FALL.x;
+  // The crest edge just behind the curtain on the uncarved rock: walk toward the fall while the top stays level.
+  const ref = surfAt(geo, fx, -262.2) ?? 44.5;
+  let lipZ = -260;
+  for (let z = -262.2; z < FAR_CLIFF_FALL.z; z += 0.1) {
+    const a = surfAt(geo, fx, z);
+    if (a == null || a < ref - 0.35) break;
+    lipZ = z;
+  }
+  const pts = farCreekPath(lipZ);
+  // A bed that only ever runs downhill: the crest under the centre line less a little, as a running minimum.
+  const floor: number[] = [];
+  let run = Infinity;
+  for (const p of pts) {
+    const o = surfAt(geo, p.x, p.z) ?? ref;
+    run = Math.min(run, o - 0.4);
+    floor.push(run);
+  }
+  for (let k = 0; k < 3; k++) for (let i = 1; i < floor.length - 1; i++) floor[i] = Math.min(floor[i - 1]!, (floor[i - 1]! + floor[i]! + floor[i + 1]!) / 3);
+  // Never cut below the shelf the curtain hangs from, so the bed pours onto the curtain top instead of exposing it.
+  let shelf = -Infinity;
+  {
+    let prev: number | null = null;
+    for (let z = N_WALL - 1; z <= FAR_CLIFF_FALL.z; z += 0.25) {
+      const y = surfAt(geo, fx, z);
+      if (y == null) continue;
+      if (prev != null && prev - y > 1.5) { shelf = prev; break; }
+      prev = y;
+    }
+  }
+  for (let i = 0; i < floor.length; i++) floor[i] = Math.max(floor[i]!, shelf - 0.12);
+  const head = pts[0]!;
+  const C0 = { x: (head.x + fx) / 2, z: (head.z + lipZ) / 2 };
+  farCreek = { pts, floor, lip: { x: fx, z: lipZ } };
+  const P = Array.from(geo.getAttribute("position").array as Float32Array);
+  const C = Array.from(geo.getAttribute("color").array as Float32Array);
+  const oP: number[] = [], oC: number[] = [];
+  const near = (t0: number) => {
+    let top = -Infinity, close = false;
+    for (let k = 0; k < 3; k++) {
+      top = Math.max(top, P[t0 + k * 3 + 1]!);
+      if (Math.hypot(P[t0 + k * 3]! - C0.x, P[t0 + k * 3 + 2]! - C0.z) < 12) close = true;
+    }
+    return close && top > ref - 6;
+  };
+  const split = (p: number[], c: number[], lv: number) => {
+    if (lv === 0) { oP.push(...p); oC.push(...c); return; }
+    const m = (A: number[], i: number, j: number) => [0, 1, 2].map((k) => (A[i * 3 + k]! + A[j * 3 + k]!) / 2);
+    const v = (A: number[], i: number) => A.slice(i * 3, i * 3 + 3);
+    const sub = (A: number[]) => {
+      const a = v(A, 0), b = v(A, 1), cc = v(A, 2), ab = m(A, 0, 1), bc = m(A, 1, 2), ca = m(A, 2, 0);
+      return [[a, ab, ca], [ab, b, bc], [ca, bc, cc], [ab, bc, ca]].map((q) => q.flat());
+    };
+    const ps = sub(p), cs = sub(c);
+    for (let q = 0; q < 4; q++) split(ps[q]!, cs[q]!, lv - 1);
+  };
+  for (let t0 = 0; t0 < P.length; t0 += 9) {
+    const p = P.slice(t0, t0 + 9), c = C.slice(t0, t0 + 9);
+    if (near(t0)) split(p, c, 4);
+    else { oP.push(...p); oC.push(...c); }
+  }
+  for (let i = 0; i < oP.length; i += 3) {
+    const x = oP[i]!, y = oP[i + 1]!, z = oP[i + 2]!;
+    if (Math.hypot(x - C0.x, z - C0.z) > 8.5 || y < ref - 4) continue;
+    const q = nearestOnPath(pts, x, z);
+    const w = pts[q.i]!;
+    const nn = q.d / (w.hw * (1 + 0.12 * Math.sin(q.i * 0.9 + x)));
+    let cut = 0;
+    if (nn < 1.6) {
+      const target = floor[q.i]! + 0.34 * nn * nn;
+      if (target < y) cut = (y - target) * sstep(1.6, 1.2, nn);
+    }
+    cut = Math.min(1.7, Math.max(0, cut));
+    if (cut > 0.005) oP[i + 1] = y - cut;
+    // Wet, darker rock in and along the channel, painted into the same mesh; ragged edge so it is not a stripe.
+    const nw = nn * (1 + 0.24 * Math.sin(z * 2.3 + x * 1.1) + 0.14 * Math.sin(x * 3.7 + 0.6) + 0.1 * Math.sin(z * 5.1));
+    const wetK = sstep(1.7, 0.45, nw) * (0.55 + 0.45 * sstep(0.2, 1.0, 1 - nw * 0.5));
+    if (wetK > 0.01) {
+      const k = Math.min(0.72, wetK * 0.74);
+      oC[i] = oC[i]! + (0.2 - oC[i]!) * k;
+      oC[i + 1] = oC[i + 1]! + (0.15 - oC[i + 1]!) * k;
+      oC[i + 2] = oC[i + 2]! + (0.115 - oC[i + 2]!) * k;
+    }
+  }
+  geo.dispose();
+  const out = new THREE.BufferGeometry();
+  out.setAttribute("position", new THREE.Float32BufferAttribute(oP, 3));
+  out.setAttribute("color", new THREE.Float32BufferAttribute(oC, 3));
+  return out;
 }
 
 function Cliffs() {
@@ -93,7 +234,7 @@ function Cliffs() {
     );
     const merged = mergeGeometries(parts)!;
     parts.forEach((p) => p.dispose());
-    const out = smoothByPosition(subdivideRock(merged, { amp: 2.8, freq: 0.045, ground: heightAt }), 38); // Run 177 CLIFF_SOLID
+    const out = smoothByPosition(carveFarCreek(subdivideRock(merged, { amp: 2.8, freq: 0.045, ground: heightAt })), 38); // Run 177 CLIFF_SOLID; run 376 crest creek
     cliffGeoNow = out;
     return out;
   }, []);
@@ -248,104 +389,122 @@ function Falls() {
   );
 }
 
-function FarCliffSource({ x, lipY, top }: { x: number; lipY: number; lipZ: number; top: [number, number] }) {
-  // Sit a rock-rimmed basin INTO the real crest surface just behind the curtain top, and
-  // spill from its near edge down the rock into the top of the strands. No floating disc.
-  const site = useMemo(() => {
-    const prof: { z: number; y: number }[] = [];
-    for (let z = N_WALL - 3; z <= top[1] + 0.01; z += 0.25) {
-      const y = cliffSurfaceY(x, z);
-      if (y != null) prof.push({ z, y });
+function FarCliffSource({ top }: { x: number; lipY: number; lipZ: number; top: [number, number] }) {
+  // The creek bed is carved into the crest rock by Cliffs(); this only adds the water in them,
+  // white water down the steep bits, and the pour over the worn edge into the curtain.
+  const F = farCreek;
+  const creek = useDisposable(() => {
+    if (!F) return { bed: new THREE.BufferGeometry(), water: new THREE.BufferGeometry(), foam: new THREE.BufferGeometry() };
+    const S = F.pts;
+    const blue = new THREE.Color("#3a7ba3"), pale = new THREE.Color("#8cc3d2"), deepC = new THREE.Color("#2a5c7e"), tmp = new THREE.Color();
+    const OFF = [-1, -0.85, -0.7, -0.55, -0.4, -0.2, 0, 0.2, 0.4, 0.55, 0.7, 0.85, 1];
+    const wp: number[] = [], wc: number[] = [], fp: number[] = [], fc: number[] = [], wi: number[] = [], fi: number[] = [];
+    const rows: { x: number; z: number; nx: number; nz: number; hw: number; wl: number; slope: number }[] = [];
+    for (let i = 0; i < S.length; i++) {
+      const a = S[Math.max(0, i - 1)]!, b = S[Math.min(S.length - 1, i + 1)]!;
+      const tx = b.x - a.x, tz = b.z - a.z, tl = Math.hypot(tx, tz) || 1;
+      const p = S[i]!;
+      rows.push({ x: p.x, z: p.z, nx: -tz / tl, nz: tx / tl, hw: p.hw, wl: F.floor[i]! + 0.25, slope: 0 });
     }
-    // Basin centre: the highest surface within ~4 m behind the curtain top.
-    // Basin centre ~2.4 m behind the curtain top, on the real surface (above the lip, so water runs downhill).
-    let c: { z: number; y: number } | null = null;
-    for (const q of prof) if (!c || Math.abs(q.z - (top[1] - 2.4)) < Math.abs(c.z - (top[1] - 2.4))) c = q;
-    if (!c) c = { z: top[1] - 2.4, y: Math.max(top[0] + 0.4, lipY - 1) };
-    const along = (z: number) => {
-      let best = c.y;
-      let dz = Infinity;
-      for (const q of prof) if (Math.abs(q.z - z) < dz) { dz = Math.abs(q.z - z); best = q.y; }
-      return best;
+    for (let i = 0; i < rows.length; i++) {
+      const a = rows[Math.max(0, i - 2)]!, b = rows[Math.min(rows.length - 1, i + 2)]!;
+      rows[i]!.slope = (a.wl - b.wl) / (Math.hypot(b.x - a.x, b.z - a.z) || 1);
+    }
+    const NR = rows.length;
+    const bp: number[] = [], bcol: number[] = [];
+    const wetA = new THREE.Color("#2c2118"), wetB = new THREE.Color("#52402b");
+    rows.forEach((r, i) => {
+      // Rounded head (a little hollow, not a fade), full width after ~1.5 m; the edge wanders row to row.
+      const head = Math.sqrt(Math.min(1, (i + 1.5) / 7));
+      const wob = (side: number) => 1 + 0.16 * Math.sin(i * 0.55 + side * 2.1) + 0.1 * Math.sin(i * 1.37 + side * 5.3) + (hashN(i * 3 + (side > 0 ? 1 : 2)) - 0.5) * 0.14;
+      for (const o of OFF) {
+        const e = Math.abs(o);
+        const half = r.hw * 1.02 * head * wob(o);
+        const vx = r.x + r.nx * half * o, vz = r.z + r.nz * half * o;
+        // Drape on the carved rock so the water follows the bed instead of lying flat across triangles.
+        const g = cliffSurfaceY(vx, vz) ?? r.wl;
+        const wy = g + 0.05 + 0.1 * (1 - e * e);
+        wp.push(vx, wy, vz);
+        const depth = Math.min(1, (1 - e * e) * 1.1);
+        tmp.copy(pale).lerp(blue, depth * 0.85).lerp(deepC, Math.max(0, depth - 0.55) * 0.9);
+        const edge = e > 0.8 ? Math.max(0, (1 - e) / 0.2) : 1;
+        wc.push(tmp.r, tmp.g, tmp.b, 0.96 * edge);
+        const streak = hashN(i * 7 + Math.round(o * 4) * 31) * 0.65 + 0.35 * (0.5 + 0.5 * Math.sin(i * 0.7 + o * 5));
+        const slopeF = Math.min(0.8, Math.max(0, r.slope - 0.1) * 1.6) * Math.max(0, streak - 0.2) * (1 - e * 0.6);
+        // a thin white wet edge along both banks, and a heavy white band across the last ~1.3 m before the lip
+        const rim = e > 0.72 ? Math.min(1, (e - 0.72) / 0.15) * Math.min(1, (1 - e) / 0.08 + 0.25) * 0.55 * (0.5 + streak) : 0;
+        const lipBand = i >= NR - 7 ? Math.min(1, (i - (NR - 7)) / 4) * (0.55 + 0.45 * streak) : 0;
+        const fa = Math.min(0.95, Math.max(slopeF, rim, lipBand));
+        {
+          // darker wet rock under and just beside the water, soft ragged edge, draped on the same surface
+          const bh = r.hw * (1.5 + 0.2 * Math.sin(i * 0.43 + o * 3)) * Math.max(0.55, head) * (1 + 0.12 * Math.sin(i * 0.9 + o * 7));
+          const bx = r.x + r.nx * bh * o, bz = r.z + r.nz * bh * o;
+          bp.push(bx, (cliffSurfaceY(bx, bz) ?? r.wl) + 0.03, bz);
+          tmp.copy(wetA).lerp(wetB, Math.min(1, e * e * 1.2));
+          bcol.push(tmp.r, tmp.g, tmp.b, 0.86 * sstep(0, 6, i) * (e > 0.6 ? Math.max(0, (1 - e) / 0.4) ** 0.8 : 1));
+        }
+        fp.push(vx, wy + 0.025, vz);
+        fc.push(1, 1, 1, fa * (e > 0.95 ? (1 - e) / 0.05 : 1));
+      }
+    });
+    const W = OFF.length;
+    for (let i = 0; i < rows.length - 1; i++)
+      for (let k = 0; k < W - 1; k++) {
+        const q = i * W + k;
+        wi.push(q, q + W, q + 1, q + 1, q + W, q + W + 1);
+        fi.push(q, q + W, q + 1, q + 1, q + W, q + W + 1);
+      }
+    const mk = (p: number[], c: number[], idx: number[]) => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3));
+      g.setAttribute("color", new THREE.Float32BufferAttribute(c, 4));
+      g.setIndex(idx);
+      g.computeVertexNormals();
+      return g;
     };
-    if (typeof window !== "undefined") (window as any).__farSrc = { c, top, prof: prof.filter((q) => q.z > top[1] - 6).map((q) => [q.z, +q.y.toFixed(2)]) };
-    return { c, along };
-  }, [x, lipY, top[0], top[1]]);
-  const R = 1.45;
-  const waterY = site.c.y + 0.06;
-  const bed = useDisposable(() => basinDisc(R * 1.05, "#3a3526", "#4d4630"), []);
-  const pool = useDisposable(() => basinDisc(R * 0.92, "#2f5f86", "#7fb2d2"), []);
-  const spill = useDisposable(() => {
-    const z0 = site.c.z + R * 0.75;
-    const pts: [number, number, number][] = [[x, waterY, z0]];
-    const n = 6;
+    return { bed: mk(bp, bcol, wi), water: mk(wp, wc, wi), foam: mk(fp, fc, fi), lipWl: wp[((rows.length - 1) * OFF.length + (OFF.length >> 1)) * 3 + 1]! };
+  }, [F]);
+  const pour = useDisposable(() => {
+    if (!F) return { spill: new THREE.BufferGeometry(), foam: new THREE.BufferGeometry() };
+    const wl = (creek as { lipWl?: number }).lipWl ?? top[0] + 0.3;
+    const lx = F.lip.x, lz = F.lip.z;
+    const pts: [number, number, number][] = [[lx, wl, lz - 0.35]];
+    const n = 5;
     for (let i = 1; i <= n; i++) {
-      const t = i / n;
-      const z = z0 + (top[1] - z0) * t;
-      const surf = site.along(z);
-      const y = Math.min(waterY - t * 0.05, Math.max(surf + 0.18, waterY + (top[0] - waterY) * t * t));
-      pts.push([x, y, z]);
+      const z = lz - 0.35 + ((top[1] + 0.15 - (lz - 0.35)) * i) / n;
+      let hi = -Infinity;
+      for (let dx = -2.6; dx <= 2.6; dx += 0.4) hi = Math.max(hi, cliffSurfaceY(lx + dx, z) ?? -Infinity);
+      pts.push([lx, Math.min(pts[pts.length - 1]![1], Math.max(hi + 0.08, top[0] + 0.04)), z]);
     }
-    pts.push([x, top[0] - 1.2, top[1] + 0.3]);
-    return spillGeo(pts, 1.25);
-  }, [site, waterY, top[0], top[1]]);
-  const rim = useMemo(() => {
-    const out: { p: [number, number, number]; s: [number, number, number]; r: number }[] = [];
-    const N = 11;
-    for (let i = 0; i < N; i++) {
-      const a = (i / N) * Math.PI * 2 + 0.2;
-      // Leave a narrow notch on the north (toward the fall) side for the spill.
-      if (Math.abs(Math.atan2(Math.sin(a - Math.PI / 2), Math.cos(a - Math.PI / 2))) < 0.38) continue;
-      const rr = R * (1.12 + 0.1 * Math.sin(i * 2.3));
-      const px = x + Math.cos(a) * rr, pz = site.c.z + Math.sin(a) * rr;
-      const sy = cliffSurfaceY(px, pz) ?? site.c.y;
-      const need = Math.max(0.45, waterY + 0.28 - sy);
-      const sc = 0.5 + 0.22 * Math.abs(Math.sin(i * 1.7));
-      out.push({ p: [px, sy + need * 0.42, pz], s: [sc * 1.25, Math.max(sc * 0.7, need * 0.62), sc], r: a });
-    }
-    return out;
-  }, [site, x]);
+    const foam = mergeGeometries([
+      blobGeo(2.7, 0.5, 1.5, (t) => FOAM(t), 22).translate(lx + 0.1, wl + 0.03, lz - 0.1),
+    ].map((g) => g.toNonIndexed()))!;
+    return { spill: spillGeo(pts, 2.6), foam };
+  }, [F, creek, top[0], top[1]]);
+  if (!F) return null;
   return (
     <group>
-      <mesh geometry={bed} position={[x, site.c.y + 0.03, site.c.z]}>
+      <mesh geometry={creek.bed} renderOrder={1}>
         <primitive object={creekBedMaterial()} attach="material" />
       </mesh>
-      <mesh geometry={pool} position={[x, waterY, site.c.z]}>
+      <mesh geometry={creek.water} renderOrder={2}>
         <primitive object={creekWaterMaterial()} attach="material" />
       </mesh>
-      {rim.map((r, i) => (
-        <mesh key={i} geometry={rockGeo(1, i % 4)} position={r.p} scale={r.s} rotation={[0, r.r, 0]} castShadow receiveShadow>
-          {lamb(i % 2 ? "#a8875c" : "#8f6f48", { kind: "stone" })}
-        </mesh>
-      ))}
-      <mesh geometry={spill}>
+      <mesh geometry={creek.foam} renderOrder={3}>
+        <primitive object={creekFoamMaterial()} attach="material" />
+      </mesh>
+      <mesh geometry={pour.spill}>
         <primitive object={fallMaterial()} attach="material" />
+      </mesh>
+      <mesh geometry={pour.foam} renderOrder={3}>
+        <primitive object={creekFoamMaterial()} attach="material" />
       </mesh>
     </group>
   );
 }
-
-/** A flat, slightly ragged disc with vertex colours (deep middle, lighter rim). */
-function basinDisc(r: number, mid: string, rim: string) {
-  const N = 24;
-  const pos: number[] = [0, 0, 0];
-  const col: number[] = [];
-  const a = new THREE.Color(mid), b = new THREE.Color(rim);
-  col.push(a.r, a.g, a.b);
-  for (let i = 0; i < N; i++) {
-    const t = (i / N) * Math.PI * 2;
-    const rr = r * (1 + 0.08 * Math.sin(t * 3 + 0.4));
-    pos.push(Math.cos(t) * rr, 0, Math.sin(t) * rr);
-    col.push(b.r, b.g, b.b);
-  }
-  const idx: number[] = [];
-  for (let i = 0; i < N; i++) idx.push(0, 1 + ((i + 1) % N), 1 + i);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  return g;
+function hashN(n: number) {
+  const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+  return s - Math.floor(s);
 }
 
 function Shelf() {
