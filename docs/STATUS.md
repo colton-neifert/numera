@@ -773,3 +773,7 @@
 - Night block found idle since 2:12 PM. Malverak boss NOT started (needs Colton's own approval). Grapple (366) and ledges (367b) already done, so I took the open ledge gap from run 368.
 - `fieldLedgeArt.tsx`: stones packed 0.46 m (was 0.58), smaller yaw/lean jitter, deeper seating (inset), taller bottom course reaching 0.95 m below the rim so the face reaches down over sloped ground. Fewer gaps and shards; a few sharp tips still poke at the base on the lowest side.
 - Shots `screenshots/run369/ledges/{vista,on-top,face}.png` (script `_shot367b-ledges.mjs`, now writes to run369). tsc clean, npm 929/929. Not pushed.
+## Run 370 (night block, Mon Nov 30 ~8:30 PM CT) — audit only, no code
+- Malverak boss NOT built: no record anywhere (STATUS, docs, plan) of Colton's own approval; the plan (`docs/malverak-boss-plan.md`) stays as the prep. Also still needs the castle-location pick (recommend Field castle).
+- tsc clean at 36d8ed38. All Nov 26 Payton asks (mist/ripples, fireflies, deer, grand castles, outfits, menus, sunset, hero on horse title) already shipped per STATUS line ~284; grapple aim (366) and ledges (367b/369) done.
+- App Store audit (docs/appstore-ready.md) blockers 1-7 done; open: #8 end-to-end real-input playthrough of the 8-temple story, #9 glider mismatch and #10 tool placement (Payton's calls). Nothing started this block to save usage. Not pushed.
