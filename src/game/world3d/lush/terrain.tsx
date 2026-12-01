@@ -574,40 +574,30 @@ function groundMaterial(level: number, shared: Shared) {
             diffuseColor.rgb *= 1.0 - roots * 0.2 * lawn;
             diffuseColor.rgb = mix(diffuseColor.rgb, dryC, dry * 0.3 * lawn);
           }
-          // Run 331 GROUND_VARIETY: pebbles and flecks on stony and dirt ground, leaf flecks on the forest floor.
+          // Run 373 ROCKY_FLAT (Payton: rocky places should mostly be rock color, with a few pebbles sometimes,
+          // not a bunch of lumps). Stony ground keeps its flat grey-brown tint; only sparse pebbles are painted on.
+          // Cliff/ridge faces (stS / cr below) are unchanged. Dirt clods and forest leaves stay as they were.
           vec3 gk = vLushGround;
           if (gk.x > 0.04 || gk.y > 0.04 || gk.z > 0.04) {
-            float pebAmt = max(gk.x, gk.y * 0.45);
-            if (pebAmt > 0.04) {
-              // two sizes of stones, rotated grid, some elongated; grey-brown with a dark rim so they read as lumps, not dots
-              float pk = 0.0; vec3 pcol = vec3(0.0); float rim = 0.0;
-              for (int L = 0; L < 2; L++) {
-                float sc = L == 0 ? 1.9 : 4.4;
-                vec2 q = vec2(wp.x * 0.9 - wp.y * 0.44, wp.x * 0.44 + wp.y * 0.9) * sc + float(L) * 13.0;
-                vec2 id = floor(q);
-                vec2 fq = fract(q) - 0.5;
-                float hh = lushHash(id + 3.7);
-                vec2 off = (vec2(lushHash(id + 7.1), lushHash(id + 1.3)) - 0.5) * 0.5;
-                vec2 dv = (fq - off) * vec2(1.0, 0.7 + 0.9 * lushHash(id + 4.4));
-                float dd = length(dv);
-                float rr = (L == 0 ? 0.16 : 0.12) + 0.2 * hh * hh;
-                float on = step(L == 0 ? 0.42 : 0.5, hh * 0.5 + pebAmt * 0.62);
-                float k = smoothstep(rr, rr - 0.06, dd) * on;
-                if (k > pk) {
-                  pk = k;
-                  float tone = lushHash(id + 9.2);
-                  pcol = mix(vec3(0.50, 0.46, 0.42), vec3(0.27, 0.24, 0.21), tone);
-                  pcol = mix(pcol, vec3(0.50, 0.38, 0.27), step(0.78, hh) * 0.7);
-                  pcol *= 0.8 + 0.4 * (1.0 - smoothstep(0.0, rr, dd)) * (0.6 + 0.4 * fq.y + 0.4);
-                  rim = smoothstep(rr * 0.62, rr, dd);
-                }
-              }
-              pcol *= 1.0 - rim * 0.35;
-              diffuseColor.rgb = mix(diffuseColor.rgb, mix(diffuseColor.rgb * 0.6, pcol, 0.94), pk);
-              // second, finer layer of grit
-              vec2 q2 = wp * 9.3; vec2 id2 = floor(q2); vec2 f2 = fract(q2) - 0.5;
-              float g2 = smoothstep(0.17, 0.08, length(f2 - (vec2(lushHash(id2 + 2.2), lushHash(id2 + 5.5)) - 0.5) * 0.5)) * step(0.55, lushHash(id2 + 8.8));
-              diffuseColor.rgb *= 1.0 - g2 * 0.22 * pebAmt;
+            float pebAmt = gk.x;
+            if (pebAmt > 0.08) {
+              // one sparse layer, ~1 in 10 cells, no dark-rim lump carpet
+              vec2 q = vec2(wp.x * 0.9 - wp.y * 0.44, wp.x * 0.44 + wp.y * 0.9) * 1.25 + 3.0;
+              vec2 id = floor(q);
+              vec2 fq = fract(q) - 0.5;
+              float hh = lushHash(id + 3.7);
+              float on = step(0.90, hh) * smoothstep(0.15, 0.55, pebAmt);
+              vec2 off = (vec2(lushHash(id + 7.1), lushHash(id + 1.3)) - 0.5) * 0.45;
+              float dd = length((fq - off) * vec2(1.0, 0.75 + 0.45 * lushHash(id + 4.4)));
+              float rr = 0.09 + 0.07 * lushHash(id + 2.2);
+              float k = smoothstep(rr, rr - 0.05, dd) * on;
+              vec3 pcol = mix(vec3(0.54, 0.50, 0.45), vec3(0.40, 0.37, 0.33), lushHash(id + 9.2));
+              pcol *= 0.94 + 0.10 * (1.0 - smoothstep(0.0, rr, dd));
+              diffuseColor.rgb = mix(diffuseColor.rgb, pcol, k * 0.8);
+              // very fine grit, not a second stone layer
+              vec2 q2 = wp * 7.0; vec2 id2 = floor(q2); vec2 f2 = fract(q2) - 0.5;
+              float g2 = smoothstep(0.12, 0.05, length(f2 - (vec2(lushHash(id2 + 2.2), lushHash(id2 + 5.5)) - 0.5) * 0.5)) * step(0.84, lushHash(id2 + 8.8));
+              diffuseColor.rgb *= 1.0 - g2 * 0.07 * pebAmt;
             }
             if (gk.y > 0.04) {
               // dirt: darker clods and a few rain-packed streaks

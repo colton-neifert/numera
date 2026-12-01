@@ -1,3 +1,10 @@
+## Run 373 (day block, Tue Dec 1 ~12:55 PM CT) — ROCKY_FLAT_373: rocky ground is mostly rock color, a few pebbles sometimes
+
+- Payton: when there are rocky places, it shouldn't be a bunch of lumps; it should mostly be rock color with a few pebbles on it sometimes. Paths, ledge tops, cliff bases, and rocky field patches — not the accepted 371d ridge/cliff faces, and not grass meadows. Keep walk collision and ramps. Don't touch Far Tower.
+- The stony-ground shader no longer paints a dense two-layer lump carpet (almost every cell used to get a dark-rimmed stone). It now leaves the flat grey-brown rock tint and adds only sparse pebbles (~1 in 10 cells) plus very fine grit. GroundScatter on rock dropped from up to ~11 pebbles plus a clustered stone per 5 m cell to at most one small pebble sometimes, and rarely one flat stone with no nest. Dirt piles, forest litter, heightAt / groundRelief, field ledge faces, and grass meadows are unchanged.
+- tsc clean, npm 929/929. Official before/after (SwiftShader Low, HUD and Cheats hidden, exploration-height cameras within 40 m): `screenshots/run373/rocky/before/{village-south,east-meadow,south-east}.png` and `after/` of the same names. Script `scripts/_shot373-rocky.mjs`. Deployed with lock. Never pushed.
+- Honest gaps: the rock patches still have soft blotchy tint from the vertex colour noise, so they are not a perfectly even slab; a few 3D field rocks (authored props, not the scatter lumps) still sit in the grass beside some patches; these three frames show almost no 3D pebbles, which matches "sometimes"; no iPad device test.
+
 ## Run 372 (day block, Tue Dec 1 ~12:45 PM CT) — OAKSTEAD_WALLS_372: remove the keep-you-in palisade around Oakstead
 
 - Payton: remove the old visible walls around Oakstead that look like a fence to keep you in. If a safety bound is still needed so you can't fall off the world, it must not look like walls. Don't break paths, saves, math, or play. Don't touch Far Tower.

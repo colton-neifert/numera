@@ -8,9 +8,9 @@ import { gfxLevel } from "./atmo";
 import { NIGHT_DESAT, NIGHT_DESAT_GLSL } from "./palette";
 
 /**
- * Run 331 GROUND_SCATTER (Payton: "rock coloured ground that's all bumpy and little pebbles... brown dirt and little
- * piles"): small things lying on the ground around the camera, picked by groundPatch:
- *   stony ground  -> pebbles and flat stones
+ * Run 331 GROUND_SCATTER, Run 373 ROCKY_FLAT (Payton: rocky places should mostly be rock color, with a few
+ * pebbles sometimes, not a bunch of lumps): small things lying on the ground around the camera, picked by groundPatch:
+ *   stony ground  -> a few scattered pebbles sometimes, rarely one flat stone
  *   brown earth   -> little dirt piles with a pebble or two
  *   forest floor  -> ferns, leaf drifts and low arching roots
  * Camera-centred 5 m cells, all instanced (one draw call per kind), rebuilt when the camera has moved 6 m. No shadows.
@@ -159,20 +159,18 @@ export function GroundScatter() {
             fn(x, z, k);
           }
         };
+        // Run 373 ROCKY_FLAT: stony ground gets a few scattered pebbles sometimes, not a pile of lumps.
         if (P.rock > 0.12) {
-          const n = Math.round((2 + P.rock * 9 * hash(i, j, 1)) * dens);
+          const n = hash(i, j, 1) < 0.22 * P.rock * dens ? 1 : 0;
           place(n, (x, z, k) => {
-            const s = 0.045 + hash(i, j, 70 + k) ** 2 * 0.15;
+            const s = 0.04 + hash(i, j, 70 + k) ** 2 * 0.09;
             const sd = i * 977 + j * 131 + k * 17;
-            put("pebble", x, z, s * (1 + hash(sd, 1, 1) * 0.6), s * (0.6 + hash(sd, 2, 1) * 0.5), s, hash(sd, 7, 7) * 6.28, 0.5, 0.15, sd, fade);
+            put("pebble", x, z, s * (1 + hash(sd, 1, 1) * 0.5), s * (0.45 + hash(sd, 2, 1) * 0.35), s, hash(sd, 7, 7) * 6.28, 0.35, 0.2, sd, fade);
           });
-          if (hash(i, j, 2) < P.rock * 0.5 * dens) {
+          if (hash(i, j, 2) < 0.08 * P.rock * dens) {
             place(1, (x, z) => {
-              const s = 0.2 + hash(i, j, 90) * 0.32;
-              put("stone", x, z, s * 1.2, s * 0.55, s, hash(i, j, 91) * 6.28, 0.35, 0.18, i * 31 + j, fade);
-              // a couple of pebbles nestled against it
-              put("pebble", x + s * 1.1, z + s * 0.4, 0.09, 0.06, 0.08, 1, 0.4, 0.15, i * 7 + j, fade);
-              put("pebble", x - s * 0.8, z - s * 0.9, 0.07, 0.05, 0.07, 2, 0.4, 0.15, i * 9 + j, fade);
+              const s = 0.14 + hash(i, j, 90) * 0.16;
+              put("stone", x, z, s * 1.15, s * 0.4, s, hash(i, j, 91) * 6.28, 0.2, 0.22, i * 31 + j, fade);
             });
           }
         }
