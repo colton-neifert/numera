@@ -1,3 +1,11 @@
+## Run 371e (day block, Tue Dec 1 ~12:27 PM CT) — LEDGES_371e: iPad LOD / cull for field terrace cliffs
+
+- Run 371d close-up look is kept (Payton was shown face/on-top/second). The one always-drawn low-quality cliff mesh was ~1.88 M triangles for all ~30 pads, which is not iPad-safe.
+- Each pad now has a hi mesh (same 371d density) and a cheap lo stand-in. useFrame picks hi inside ~42 m, lo out to ~200 m, and hides the rest. Three.js also frustum-culls. Caps, ramps, talus, and tufts are unchanged and cheap.
+- Draw tris on quality=low (measured in the official cameras): face 132 k (2 hi + 5 lo), official vista 72 k, far vista 12 k (0 hi). Was 1.88 M every frame.
+- After-LOD official face (`screenshots/run371e/ledges/face.png`) matches run371d up close. Also vista/on-top/second and `far-vista.png`. tsc clean, npm 929/929. Deployed with lock. Never pushed.
+- Honest gaps: all hi geometries are still built at load (~1.88 M stored, just not all drawn); no iPad device test.
+
 ## Run 371d (day block, Tue Dec 1 ~12:15 PM CT) — LEDGES_371d: field terrace sides in the ridge-rock family
 
 - Payton (t898s4888): ledge sides should look like rough natural cliffs. Earlier 367 / 367b / 369 / 371 / 371c tries read as lily pads, masonry walls, hollow shells, or cake-layer mesas with large close-up triangles.

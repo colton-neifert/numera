@@ -14,6 +14,9 @@ describe("Run 371 field ledge look", () => {
     assert.match(art, /rockDetailMaterial/);
     assert.match(art, /Re-paint after subdiv/);
     assert.match(art, /gateXZ/);
+    assert.match(art, /CliffLod/);
+    assert.match(art, /HI_DIST/);
+    assert.match(art, /useFrame/);
     assert.match(art, /InstancedMesh/);
     assert.match(art, /fieldRockMaterial/);
     assert.match(art, /grassClumpGeo/);

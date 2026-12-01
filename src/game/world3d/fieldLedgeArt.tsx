@@ -1,12 +1,13 @@
 /**
  * Run 371 LEDGES: field terraces as layered, eroded rock cliffs in the same language
  * as the heartland ring (ridges.tsx): stepped strata, chipped silhouette, rough grain.
- * Placement, collision and ramps stay in fieldLedges.ts. iPad-safe: one merged cliff
- * mesh, instanced talus, one merged cap, instanced grass. No box or sphere primitives.
+ * Placement, collision and ramps stay in fieldLedges.ts. iPad-safe: per-ledge hi/lo
+ * cliff meshes, distance + frustum cull, instanced talus, merged cap, instanced grass.
+ * Close-up hi LOD keeps the run371d look. No box or sphere primitives.
  */
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import * as THREE from "three";
-import { useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { fieldRockMaterial, rockDetailMaterial, rockGeo, smoothByPosition, subdivideRock } from "./rockMat";
 import { grassClumpGeo } from "./grassClump";
 import { turfColor, turfTint, groundShade, GROUND, NIGHT_DESAT, NIGHT_DESAT_GLSL } from "./lush/palette";
@@ -71,8 +72,14 @@ const C_DARK = new THREE.Color("#6a5238");
 const C_RUST = new THREE.Color("#a0583a");
 const C_GREY = new THREE.Color("#8a8478");
 
-function ledgeSides(L: FieldLedge, lite: boolean) {
+type CliffLod = "hi" | "lo";
+
+function ledgeSides(L: FieldLedge, lite: boolean, lod: CliffLod = "hi") {
   const peri = Math.PI * (L.rx + L.rz);
+  if (lod === "lo") {
+    // Far stand-in only. Coarse on purpose; hi LOD keeps the close-up look.
+    return Math.max(16, Math.min(28, Math.round(peri / 1.15)));
+  }
   // Close-up official face is ~8 m away; 0.25–0.4 m colour facets read as huge
   // triangles. Target ~0.20 m columns on low, tighter on high, then 2x subdiv.
   const spacing = lite ? 0.2 : 0.13;
@@ -143,7 +150,7 @@ function wallY(L: FieldLedge, gy: number, h: number, t: number, ang: number) {
  * dense ring of wall/shelf pairs, ridge vertex colours, subdivideRock,
  * smoothByPosition, rockDetailMaterial(0.07, 1.25). Filled top and bottom.
  */
-export function cliffMesh(ledges: FieldLedge[], lite: boolean) {
+export function cliffMesh(ledges: FieldLedge[], lite: boolean, lod: CliffLod = "hi") {
   const pos: number[] = [];
   const col: number[] = [];
   const tmp = new THREE.Color();
@@ -180,8 +187,8 @@ export function cliffMesh(ledges: FieldLedge[], lite: boolean) {
 
   for (const L of ledges) {
     const gy = heightAt(L.x, L.z);
-    const sides = ledgeSides(L, lite);
-    const rowsN = lite ? 14 : 18;
+    const sides = ledgeSides(L, lite, lod);
+    const rowsN = lod === "lo" ? (lite ? 6 : 7) : lite ? 14 : 18;
     const rings: THREE.Vector3[][] = [];
     for (let r = 0; r < rowsN; r++) {
       const ring: THREE.Vector3[] = [];
@@ -229,10 +236,10 @@ export function cliffMesh(ledges: FieldLedge[], lite: boolean) {
   g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
   // Same subdiv call as ridgeGeo, with amp/freq scaled to a 2–3 m terrace so
   // close-up facets break up the way the heartland cliffs do.
-  const levels = 2;
+  const levels = lod === "lo" ? 1 : 2;
   const fine = subdivideRock(g, {
     levels,
-    amp: lite ? 0.38 : 0.48,
+    amp: lod === "lo" ? (lite ? 0.28 : 0.34) : lite ? 0.38 : 0.48,
     freq: 0.45,
     ground: (x, z) => heightAt(x, z) - 6,
   });
@@ -487,10 +494,17 @@ function tuftList(ledges: FieldLedge[], low: boolean): Tuft[] {
   return out;
 }
 
+/** Close pad uses the full 371d mesh; neighbours drop to a cheap stand-in; very far ones hide. */
+const HI_DIST = 42;
+const LO_DIST = 200;
+
 export function FieldLedges() {
   const gl = useThree((s) => s.gl);
   const low = gfxLevel(gl) !== "high";
-  const cliffs = useDisposable(() => cliffMesh(FIELD_LEDGES, low), [low]);
+  const cliffGeos = useDisposable(
+    () => FIELD_LEDGES.map((L) => ({ hi: cliffMesh([L], low, "hi"), lo: cliffMesh([L], low, "lo") })),
+    [low],
+  );
   const cliffMat = useMemo(
     () =>
       rockDetailMaterial(0.07, 1.25, {
@@ -567,9 +581,86 @@ export function FieldLedges() {
     });
   }, [talusGeos, talusMat, byVar]);
 
+  // Meshes hold shared material + already-disposed-with-cliffGeos buffers; do not Mesh.dispose().
+  const hiMeshes = useMemo(() => {
+    return cliffGeos.map((g, i) => {
+      const m = new THREE.Mesh(g.hi, cliffMat);
+      m.name = `fieldLedgeCliffHi${i}`;
+      m.castShadow = true;
+      m.receiveShadow = true;
+      m.frustumCulled = true;
+      m.visible = false;
+      m.userData.grapple = "stone";
+      m.userData.ledgeLod = "hi";
+      return m;
+    });
+  }, [cliffGeos, cliffMat]);
+  const loMeshes = useMemo(() => {
+    return cliffGeos.map((g, i) => {
+      const m = new THREE.Mesh(g.lo, cliffMat);
+      m.name = `fieldLedgeCliffLo${i}`;
+      m.castShadow = false;
+      m.receiveShadow = true;
+      m.frustumCulled = true;
+      m.visible = false;
+      m.userData.grapple = "stone";
+      m.userData.ledgeLod = "lo";
+      return m;
+    });
+  }, [cliffGeos, cliffMat]);
+
+  const sticky = useRef<Int8Array>(new Int8Array(FIELD_LEDGES.length).fill(2)); // 0 hi, 1 lo, 2 hide
+  const _frustum = useMemo(() => new THREE.Frustum(), []);
+  const _proj = useMemo(() => new THREE.Matrix4(), []);
+
+  useFrame(({ camera }) => {
+    const cx = camera.position.x, cz = camera.position.z;
+    const st = sticky.current;
+    camera.updateMatrixWorld();
+    _frustum.setFromProjectionMatrix(_proj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    let drawn = 0, hiTris = 0, loTris = 0, nHi = 0, nLo = 0, nHide = 0, nCull = 0;
+    const countIfDrawn = (mesh: THREE.Mesh) => {
+      if (!mesh.visible) return 0;
+      if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
+      const sph = mesh.geometry.boundingSphere;
+      // Geometry is authored in world space; meshes sit at the origin.
+      if (!sph || !_frustum.intersectsSphere(sph)) {
+        nCull++;
+        return 0;
+      }
+      return mesh.geometry.getAttribute("position").count / 3;
+    };
+    for (let i = 0; i < FIELD_LEDGES.length; i++) {
+      const L = FIELD_LEDGES[i]!;
+      const d = Math.hypot(cx - L.x, cz - L.z);
+      let lod = st[i] ?? 2;
+      if (lod === 0) {
+        if (d > HI_DIST + 6) lod = 1;
+      } else if (lod === 1) {
+        if (d < HI_DIST) lod = 0;
+        else if (d > LO_DIST + 24) lod = 2;
+      } else {
+        if (d < HI_DIST) lod = 0;
+        else if (d < LO_DIST) lod = 1;
+      }
+      st[i] = lod;
+      const hi = hiMeshes[i]!, lo = loMeshes[i]!;
+      hi.visible = lod === 0;
+      lo.visible = lod === 1;
+      if (lod === 2) nHide++;
+      const tHi = countIfDrawn(hi);
+      const tLo = countIfDrawn(lo);
+      if (tHi) { drawn += tHi; hiTris += tHi; nHi++; }
+      if (tLo) { drawn += tLo; loTris += tLo; nLo++; }
+    }
+    const api = typeof window !== "undefined" ? (window as any).__fieldLedges : null;
+    if (api) api.lod = { drawnTris: drawn, hiTris, loTris, nHi, nLo, nHide, nCull, hiDist: HI_DIST, loDist: LO_DIST };
+  });
+
   return (
     <group name="fieldLedges">
-      <mesh geometry={cliffs} material={cliffMat} receiveShadow castShadow userData={{ grapple: "stone" }} name="fieldLedgeCliffs" />
+      {hiMeshes.map((m, i) => <primitive key={`hi${i}`} object={m} />)}
+      {loMeshes.map((m, i) => <primitive key={`lo${i}`} object={m} />)}
       {talusInst.map((m, i) => (m.count > 0 ? <primitive key={i} object={m} /> : null))}
       <mesh geometry={caps} material={capMat} receiveShadow name="fieldLedgeCaps" />
       <mesh geometry={ramps} material={capMat} receiveShadow name="fieldLedgeRamps" />
