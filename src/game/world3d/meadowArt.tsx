@@ -19,7 +19,12 @@ import { FarDoor } from "./farDoorArt";
 import { LightBudget } from "./lightBudget";
 import { ShaderWarm } from "./shaderWarm";
 import { heightAt, fieldHeight, pondU, POND, WILD_POND, wildPondY, VX, VZ, VR, pathU, HF_SIZE, HF_SEGS, HF_OZ, TERRAIN_REV, vWorld, KEEP_Z, JAIL_Z, treeSolids, standingInWater, moatRing, onStreamBridge } from "./field";
-import { sampleH, setBareBoxes } from "./lush/grid";
+import { sampleH, setBareBoxes, addBareDisc } from "./lush/grid";
+
+// FALLS_376: keep grass off the Oakstead hill-fall pool and run so the source path is visible.
+addBareDisc(58.4, -24.8, 3.4);
+for (let x = 60; x <= 77; x += 1.25) addBareDisc(x, -25 + 0.3 * Math.sin((x - 60) * 0.45), 1.9);
+
 import { COTTAGES as TERRACE_COTTAGES } from "./terraces";
 import { pushAabb, HOUSES, houseSize, collideHouses, houseLive } from "./house";
 import { live } from "./live";
@@ -1712,6 +1717,8 @@ export function BroadTrees() {
       const i = slot++;
       // Never in the water: blocked() only knew the ponds, so trunks stood in the east stream, creeks and the moat.
       if (treeWet(x, z)) return;
+      // FALLS_376: keep trees off the Oakstead hill-fall pool-to-lip path and the south rim of the cut.
+      if (x > 56 && x < 80 && z > -32 && z < -17) return;
       // Run 148 REGION_TREES (Payton: trees that differ by region): the woods by the hush/forgotten groves are dark
       // pines and tall spires, the castle approach has tidy round oaks and birches, Oakstead's edge fruit-tree
       // rounds, and the open plains wide, wind-bent shapes. Same instanced variants, so no extra draws.

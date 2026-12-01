@@ -2,11 +2,14 @@
  * Water dressing that makes runs read as connected: a rocky spring where a river starts, a stony sink
  * where a drain ends, so no ribbon of water begins or stops in open grass.
  */
-import { useMemo, useRef } from "react";
-import { rockGeo } from "./rockMat";
+import { useLayoutEffect, useMemo, useRef } from "react";
+import { rockDetailMaterial, rockGeo } from "./rockMat";
+import { curtainGeo, rivuletGeo, runStripGeo, lipShelfGeo, creekGeo, creekBedMaterial, creekWaterMaterial, spillGeo } from "./fallsMesh";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { fieldHeight, pondDrainAmt, POND_DRAIN_MAX } from "./field";
+import { fieldHeight, pondDrainAmt, POND_DRAIN_MAX, OAK_FALL_CLIFF } from "./field";
+import { cliffMesh } from "./fieldLedgeArt";
+import type { FieldLedge } from "./fieldLedges";
 import { pondFallFlow } from "./lakeLever";
 import { registerWaterRibbon, waterCarve } from "./lush/waterRuns";
 import { pondDisc, waterMaterial, waterTime } from "./lush/water";
@@ -120,7 +123,7 @@ const CHUNKS = [0, 1, 2, 3, 4].map(chunkGeo);
 
 let FALL_MAT: THREE.ShaderMaterial | null = null;
 /** Streaky falling water: thick pale threads with white at the lip and foot, gaps so it reads as volume. */
-function fallMaterial() {
+export function fallMaterial() {
   if (FALL_MAT) return FALL_MAT;
   FALL_MAT = new THREE.ShaderMaterial({
     transparent: true,
@@ -148,21 +151,25 @@ function fallMaterial() {
         return mix(mix(hash(i), hash(i+vec2(1,0)), u.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), u.x), u.y);
       }
       void main() {
-        float n = noise(vec2(vUv.x * 14.0, vUv.y * 2.2 + uTime * 2.4)) * 0.55
-                + noise(vec2(vUv.x * 28.0, vUv.y * 5.2 + uTime * 3.6)) * 0.30
-                + noise(vec2(vUv.x * 52.0, vUv.y * 9.0 + uTime * 5.1)) * 0.15;
+        float n = noise(vec2(vUv.x * 14.0, vUv.y * 2.2 + uTime * 2.4)) * 0.5
+                + noise(vec2(vUv.x * 28.0, vUv.y * 5.2 + uTime * 3.6)) * 0.3
+                + noise(vec2(vUv.x * 52.0, vUv.y * 9.0 + uTime * 5.1)) * 0.2;
         vec3 deep = vec3(0.36, 0.66, 0.84);
         vec3 mid  = vec3(0.70, 0.90, 0.98);
         vec3 foam = vec3(0.95, 0.98, 1.0);
         vec3 col = mix(deep, mid, smoothstep(0.28, 0.62, n));
         col = mix(col, foam, smoothstep(0.62, 0.88, n));
-        float foot = 1.0 - smoothstep(0.0, 0.18, vUv.y);
-        float lip = smoothstep(0.88, 1.0, vUv.y);
-        col = mix(col, foam, max(foot, lip) * 0.85);
-        float side = smoothstep(0.0, 0.10, vUv.x) * smoothstep(1.0, 0.90, vUv.x);
+        float foot = 1.0 - smoothstep(0.0, 0.2, vUv.y);
+        float lip = smoothstep(0.86, 1.0, vUv.y);
+        col = mix(col, foam, max(foot, lip) * 0.9);
+        // ragged sides, not a 10% fade that reads as a soft rectangle
+        float edge = min(vUv.x, 1.0 - vUv.x);
+        float jag = 0.03 + 0.16 * noise(vec2(vUv.x * 2.5, vUv.y * 6.0 + uTime * 0.45));
+        float side = smoothstep(0.0, jag, edge);
+        float holes = noise(vec2(vUv.x * 6.5, vUv.y * 3.2 + uTime * 1.5));
+        float gap = smoothstep(0.16, 0.4, holes);
         float veins = smoothstep(0.55, 0.85, n);
-        // gaps between threads so it reads as a volume of water, not a painted wall
-        float alpha = (0.50 + n * 0.34 + foot * 0.28 + lip * 0.20 + veins * 0.12) * side;
+        float alpha = (0.4 + n * 0.42 + foot * 0.38 + lip * 0.28 + veins * 0.1) * side * gap;
         gl_FragColor = vec4(col, alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -177,39 +184,20 @@ let mistTexCache: THREE.CanvasTexture | null = null;
 function mistTex() {
   if (mistTexCache) return mistTexCache;
   const c = document.createElement("canvas");
-  c.width = c.height = 64;
+  c.width = c.height = 128;
   const g = c.getContext("2d")!;
-  const gr = g.createRadialGradient(32, 32, 2, 32, 32, 31);
+  const gr = g.createRadialGradient(64, 64, 4, 64, 64, 62);
   gr.addColorStop(0, "rgba(255,255,255,0.9)");
   gr.addColorStop(0.5, "rgba(255,255,255,0.35)");
   gr.addColorStop(1, "rgba(255,255,255,0)");
   g.fillStyle = gr;
-  g.fillRect(0, 0, 64, 64);
+  g.fillRect(0, 0, 128, 128);
   mistTexCache = new THREE.CanvasTexture(c);
   return mistTexCache;
 }
 
 
-/** Bowed, foot-flared curtain — a volume of falling water, not a poster on a wall. */
-export function curtainGeo(w: number, h: number, seed = 1) {
-  const gw = Math.min(10, Math.max(4, Math.round(6 + w * 0.35)));
-  const gh = Math.min(22, Math.max(8, Math.round(8 + h * 0.28)));
-  const g = new THREE.PlaneGeometry(w, h, gw, gh);
-  const p = g.attributes.position;
-  const bowScale = Math.max(0.7, w * 0.18);
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i);
-    const y = p.getY(i);
-    const u = w > 0.001 ? x / w + 0.5 : 0.5;
-    const v = h > 0.001 ? y / h + 0.5 : 0.5;
-    const bow = Math.sin(Math.max(0, Math.min(1, u)) * Math.PI) * (0.26 + v * 0.28) * bowScale;
-    const flare = 0.80 + 0.32 * (1 - v);
-    const n = Math.sin(x * 6.9 + seed * 4.1) * 0.045 + Math.sin(y * 2.8 + seed * 2.2) * 0.04;
-    p.setXYZ(i, x * flare, y, bow + n);
-  }
-  g.computeVertexNormals();
-  return g;
-}
+export { curtainGeo } from "./fallsMesh";
 
 const STONE = ["#7a7468", "#6e685c", "#857c6c", "#686256"];
 const MOSS = "#5a7a3e";
@@ -413,6 +401,9 @@ export function VolumeFall({
   poolZ,
   source = true,
   sourceD = 1.6,
+  lipRock = false,
+  lipFoam = true,
+  lean = 0.03,
 }: {
   x: number;
   y: number;
@@ -425,59 +416,79 @@ export function VolumeFall({
   source?: boolean;
   /** How far behind the lip (local −z) the source pool sits. */
   sourceD?: number;
+  /** Tiny grassy shelf at the lip so the source sits on land (far cliffs). */
+  lipRock?: boolean;
+  lipFoam?: boolean;
+  /** Pitch so the top of the curtain sits on a sloped lip (radians). */
+  lean?: number;
 }) {
   const mist = useRef<THREE.Group>(null);
   const plume = useRef<THREE.Group>(null);
   const rings = useRef<THREE.Group>(null);
   const lipY = h - 0.2;
   const curtainA = useDisposable(() => curtainGeo(fallW, Math.max(0.8, lipY), 3), [fallW, lipY]);
-  const curtainB = useDisposable(() => curtainGeo(fallW * 0.74, Math.max(0.6, lipY - 0.4), 4), [fallW, lipY]);
+  const curtainB = useDisposable(() => rivuletGeo(fallW, Math.max(0.6, lipY), 4, 3), [fallW, lipY]);
+  const shelf = useDisposable(() => (lipRock ? lipShelfGeo(Math.max(6, fallW * 1.35), 2.6, 0.9) : null), [lipRock, fallW]);
   const poolGeo = useDisposable(() => (pool > 0 ? pondDisc(pool * 1.15, pool, (a) => 1 + 0.1 * Math.sin(a * 3 + 1), 24) : null), [pool]);
   const srcGeo = useDisposable(() => (source ? pondDisc(fallW * 0.7, sourceD * 0.7, (a) => 1 + 0.08 * Math.sin(a * 2), 18) : null), [source, fallW, sourceD]);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
     if (plume.current) {
       plume.current.children.forEach((c, i) => {
-        const u = (t * 0.22 + i * 0.113) % 1;
-        c.position.y = 0.25 + u * (1.8 + Math.min(2.4, h * 0.04));
-        c.scale.setScalar((1.8 + u * 3.4) * Math.max(1.0, fallW / 2.6));
-        ((c as THREE.Sprite).material as THREE.SpriteMaterial).opacity = 0.55 * Math.sin(u * Math.PI);
+        const u = (t * 0.18 + i * 0.113) % 1;
+        c.position.y = 0.2 + u * (2.4 + Math.min(3.2, h * 0.05));
+        c.scale.setScalar((2.4 + u * 4.2) * Math.max(1.15, fallW / 2.4));
+        ((c as THREE.Sprite).material as THREE.SpriteMaterial).opacity = 0.72 * Math.sin(u * Math.PI);
       });
     }
     if (rings.current) {
       rings.current.children.forEach((c, i) => {
-        const u = (t * 0.55 + i * 0.33) % 1;
-        const sc = (0.5 + u * 2.6) * Math.max(0.8, fallW / 3);
+        const u = (t * 0.42 + i * 0.25) % 1;
+        const sc = (0.7 + u * 3.1) * Math.max(1.0, fallW / 2.8);
         c.scale.set(sc, sc, 1);
         const mat = (c as THREE.Mesh).material as THREE.MeshBasicMaterial;
-        if (mat) mat.opacity = 0.4 * (1 - u) * (1 - u);
+        if (mat) mat.opacity = 0.7 * (1 - u) * (1 - u * 0.5);
       });
     }
     if (!mist.current) return;
     mist.current.children.forEach((c, i) => {
-      const u = (t * 0.65 + i * 0.27) % 1;
-      c.position.y = 0.2 + u * 1.4;
-      c.scale.setScalar(0.55 + u * 1.0);
-      ((c as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 0.3 * (1 - u);
+      const u = (t * 0.4 + i * 0.2) % 1;
+      c.position.y = 0.15 + u * 1.8;
+      const spr = c as THREE.Sprite;
+      spr.scale.setScalar((2.2 + u * 2.8) * Math.max(1, fallW / 3.2));
+      (spr.material as THREE.SpriteMaterial).opacity = 0.5 * (1 - u);
     });
   });
   const splashZ = poolZ ?? Math.max(1.1, fallW * 0.45);
   return (
     <group position={[x, y, z]} rotation={[0, yaw, 0]}>
+      {shelf ? (
+        <mesh geometry={shelf} position={[0, h + 0.04, 0]} receiveShadow castShadow>
+          <primitive object={rockDetailMaterial(0.07, 1.25)} attach="material" />
+        </mesh>
+      ) : null}
       {srcGeo ? (
-        <mesh geometry={srcGeo} position={[0, h + 0.2, -sourceD * 0.45]}>
+        <mesh geometry={srcGeo} position={[0, h + 0.14, -sourceD * 0.45]}>
           <primitive object={waterMaterial()} attach="material" />
         </mesh>
       ) : null}
-      {/* White lip where it goes over. */}
-      <mesh position={[0, h - 0.02, 0.05]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[fallW * 1.05, 0.7]} />
-        <meshBasicMaterial color="#f4fbff" transparent opacity={0.7} depthWrite={false} />
-      </mesh>
-      <mesh geometry={curtainA} position={[0, lipY / 2, 0.35]} rotation={[-0.04, 0, 0]}>
+      {lipFoam ? (
+        <group>
+          <mesh position={[-fallW * 0.18, h - 0.02, 0.12]} rotation={[-Math.PI / 2, 0, 0]}>
+            <circleGeometry args={[fallW * 0.22, 12]} />
+            <meshBasicMaterial color="#f4fbff" transparent opacity={0.62} depthWrite={false} />
+          </mesh>
+          <mesh position={[fallW * 0.2, h - 0.02, 0.16]} rotation={[-Math.PI / 2, 0, 0]}>
+            <circleGeometry args={[fallW * 0.18, 12]} />
+            <meshBasicMaterial color="#f4fbff" transparent opacity={0.55} depthWrite={false} />
+          </mesh>
+        </group>
+      ) : null}
+      <mesh geometry={curtainA} position={[0, lipY / 2, 0.28]} rotation={[-lean, 0, 0]}>
         <primitive object={fallMaterial()} attach="material" />
       </mesh>
-      <mesh geometry={curtainB} position={[0.08, lipY / 2 - 0.12, 0.62]} rotation={[-0.07, 0, 0]}>
+      {/* Thinner strands closer to the rock. */}
+      <mesh geometry={curtainB} position={[0.05, lipY * 0.42, 0.08]} rotation={[-lean * 0.7, 0, 0]}>
         <primitive object={fallMaterial()} attach="material" />
       </mesh>
       {poolGeo ? (
@@ -485,49 +496,194 @@ export function VolumeFall({
           <primitive object={waterMaterial()} attach="material" />
         </mesh>
       ) : null}
-      <mesh position={[0, 0.08, splashZ * 0.45]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[fallW * 0.7, 14]} />
-        <meshBasicMaterial color="#eef7f8" transparent opacity={0.55} depthWrite={false} />
+      <mesh position={[0, 0.09, splashZ * 0.4]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[fallW * 0.85, 16]} />
+        <meshBasicMaterial color="#eef7f8" transparent opacity={0.62} depthWrite={false} />
       </mesh>
-      <group ref={rings} position={[0, 0.1, splashZ * 0.45]} rotation={[-Math.PI / 2, 0, 0]}>
-        {[0, 1, 2].map((i) => (
+      <group ref={rings} position={[0, 0.11, splashZ * 0.4]} rotation={[-Math.PI / 2, 0, 0]}>
+        {[0, 1, 2, 3].map((i) => (
           <mesh key={`ri${i}`}>
-            <ringGeometry args={[0.4, 0.55, 18]} />
-            <meshBasicMaterial color="#f2fbff" transparent opacity={0} depthWrite={false} />
+            <ringGeometry args={[0.35, 0.62, 20]} />
+            <meshBasicMaterial color="#e8f6fa" transparent opacity={0} depthWrite={false} />
           </mesh>
         ))}
       </group>
-      <group ref={plume} position={[0, 0.15, splashZ * 0.5]}>
-        {Array.from({ length: 8 }, (_, i) => (
-          <sprite key={`pl${i}`} position={[(i / 7 - 0.5) * fallW * 1.35, 0.25, (i % 3) * 0.4]}>
-            <spriteMaterial map={mistTex()} transparent opacity={0.28} depthWrite={false} color="#f4fbff" />
+      <group ref={plume} position={[0, 0.2, splashZ * 0.45]}>
+        {Array.from({ length: 9 }, (_, i) => (
+          <sprite key={`pl${i}`} position={[(i / 8 - 0.5) * fallW * 1.5, 0.3, (i % 3) * 0.45 - 0.3]}>
+            <spriteMaterial map={mistTex()} transparent opacity={0.4} depthWrite={false} color="#f4fbff" />
           </sprite>
         ))}
       </group>
-      <group ref={mist} position={[0, 0, splashZ * 0.4]}>
-        {[-0.55, 0, 0.55, -0.25, 0.3].map((o, i) => (
-          <mesh key={i} position={[o * fallW, 0.35, (i % 2) * 0.28]}>
-            <icosahedronGeometry args={[0.5, 0]} />
-            <meshBasicMaterial color="#f2f8fa" transparent opacity={0.28} depthWrite={false} />
-          </mesh>
+      <group ref={mist} position={[0, 0.1, splashZ * 0.35]}>
+        {[-0.6, -0.25, 0.1, 0.4, 0.7].map((o, i) => (
+          <sprite key={i} position={[o * fallW, 0.4, (i % 2) * 0.4]}>
+            <spriteMaterial map={mistTex()} transparent opacity={0.4} depthWrite={false} color="#f2f8fa" />
+          </sprite>
         ))}
       </group>
     </group>
   );
 }
 
-/** Tall hill just east of Oakstead: water sits on the shoulder and falls into the east stream. */
-export const OAK_HILL_FALL = { x: 79.4, z: -25.4, yaw: Math.PI / 2, h: 8.7, w: 7.2, fallW: 2.7, d: 6.8, pool: 2.15, sink: 2.4, poolZ: 2.25 };
+/** East face of the tall hill NE of Oakstead; water sits on the high ground and falls into the east stream. */
+export const OAK_HILL_FALL = {
+  faceX: 76.5, // grid lip; 371d rock stands east of this
+  backX: 55.2,
+  zc: -25.0,
+  halfZ: 4.5,
+  poolX: 58.4,
+  poolZ: -24.8,
+};
 
 /** North face of the far canyon wall, pouring into the vale river at its foot. */
-export const FAR_CLIFF_FALL = { x: 72, z: -255.8, yaw: 0, fallW: 8.8 };
+export const FAR_CLIFF_FALL = { x: 72, z: -255.8, yaw: 0, fallW: 9.2 };
 
 export function MeadowFalls() {
   const o = OAK_HILL_FALL;
-  const y = fieldHeight(81, o.z) + 0.06;
-  return (
-    <RockFall x={o.x} y={y} z={o.z} yaw={o.yaw} w={o.w} h={o.h} d={o.d} fallW={o.fallW} pool={o.pool} sink={o.sink} poolZ={o.poolZ} />
+  const C = OAK_FALL_CLIFF;
+  const lipY = fieldHeight(o.faceX - 1.0, o.zc);
+  const footY = fieldHeight(81, o.zc) + 0.05;
+  // Creek level: a hair over the high grass all the way from the pool to the rock lip.
+  const bedY = lipY + 0.1;
+  const waterY = bedY + 0.1;
+  const NOTCH = 1.5; // half-width of the channel cut into the rock top
+  const frontX = C.x + C.rx * 1.12;
+  const cliff = useDisposable(() => {
+    const gy = fieldHeight(C.x, C.z);
+    const L: FieldLedge = { id: "oak-fall-cliff", x: C.x, z: C.z, rx: C.rx, rz: C.rz, h: Math.max(6, lipY - gy + 0.35), yaw: 0, rampLen: 0, variant: 3 };
+    const g = cliffMesh([L], false, "hi");
+    // A worn channel through the rock top where the creek goes over: rock banks stay on both sides.
+    const p = g.getAttribute("position")!;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const dz = Math.abs(z - o.zc);
+      if (x < o.faceX - 0.4 || dz > NOTCH + 0.6) continue;
+      const floor = bedY - 0.12 + Math.max(0, dz - NOTCH) * 0.9;
+      if (y > floor) p.setY(i, floor - (hash1(x * 3.1 + z * 1.7) - 0.5) * 0.06);
+    }
+    p.needsUpdate = true;
+    g.computeBoundingSphere();
+    return g;
+  }, [lipY, bedY]);
+  // The spur's two grassy flanks get the same 371d rock, so the side reads as cracked ridge rock,
+  // not a smooth shaded slab. Feet drape onto the real slope so nothing floats.
+  const flanks = useDisposable(() => {
+    const out: THREE.BufferGeometry[] = [];
+    for (const sgn of [-1, 1]) {
+      const fz = o.zc + sgn * 5.6;
+      const fx = 71.2;
+      const gy = fieldHeight(fx, fz);
+      const top = fieldHeight(fx, o.zc + sgn * 4.4) - 0.05;
+      const L: FieldLedge = { id: "oak-fall-flank" + sgn, x: fx, z: fz, rx: 5.2, rz: 1.5, h: Math.max(0.8, top - gy), yaw: 0, rampLen: 0, variant: sgn < 0 ? 1 : 4 };
+      const g = cliffMesh([L], false, "hi");
+      const p = g.getAttribute("position")!;
+      for (let i = 0; i < p.count; i++) {
+        const y = p.getY(i);
+        if (y > gy + 0.35) continue;
+        const ground = fieldHeight(p.getX(i), p.getZ(i)) - 0.35;
+        if (ground < y) p.setY(i, ground);
+      }
+      p.needsUpdate = true;
+      g.computeBoundingSphere();
+      out.push(g);
+    }
+    return mergeFlanks(out);
+  }, []);
+  const creek = useMemo(() => {
+    const pts: [number, number, number][] = [
+      [o.poolX + 1.6, bedY, o.poolZ + 0.05],
+      [o.poolX + 4.0, bedY, o.poolZ + 0.25],
+      [64.0, bedY, -24.6],
+      [68.0, bedY, -25.3],
+      [72.0, bedY, -24.8],
+      [o.faceX, bedY, o.zc],
+      [frontX - 0.1, bedY, o.zc],
+    ];
+    const g = creekGeo(pts, 1.05, 1.45, 0.1);
+    const pos = g.water.getAttribute("position")!;
+    const idx = new Uint32Array(pos.count);
+    for (let i = 0; i < pos.count; i++) idx[i] = i;
+    registerWaterRibbon("oakHillRun", pos.array, idx);
+    return g;
+  }, [bedY, frontX]);
+  useLayoutEffect(() => () => { creek.bed.dispose(); creek.water.dispose(); }, [creek]);
+  const poolBed = useDisposable(() => paintDisc(pondDisc(3.0, 2.5, (a) => 1 + 0.1 * Math.sin(a * 3 + 1), 24), "#3a3526", "#4d4630"), []);
+  const pool = useDisposable(() => paintDisc(pondDisc(2.6, 2.15, (a) => 1 + 0.1 * Math.sin(a * 3 + 1), 24), "#2f5f86", "#7fb2d2"), []);
+  // The water curls over the lip and joins the top of the curtain.
+  const spill = useDisposable(
+    () => spillGeo([[frontX - 0.4, waterY, o.zc], [frontX + 0.15, waterY - 0.08, o.zc], [frontX + 0.5, waterY - 0.55, o.zc], [frontX + 0.62, waterY - 1.4, o.zc]], 1.2),
+    [frontX, waterY],
   );
+  const fallX = frontX + 0.55;
+  const fallH = Math.max(6, waterY - 0.25 - footY);
+  const terrace = { strataY: 1.55, warp: 0.48, warpAmp: 2.6, gateXZ: 0.42, gateLo: 0.55, gateHi: 0.82, cell: [0.45, 0.95, 0.45] as [number, number, number] };
+  return (
+    <group>
+      <mesh geometry={cliff} receiveShadow castShadow>
+        <primitive object={rockDetailMaterial(0.07, 1.25, terrace)} attach="material" />
+      </mesh>
+      <mesh geometry={flanks} receiveShadow castShadow>
+        <primitive object={rockDetailMaterial(0.07, 1.25, terrace)} attach="material" />
+      </mesh>
+      <mesh geometry={poolBed} position={[o.poolX, bedY, o.poolZ]}>
+        <primitive object={creekBedMaterial()} attach="material" />
+      </mesh>
+      <mesh geometry={pool} position={[o.poolX, waterY + 0.02, o.poolZ]}>
+        <primitive object={creekWaterMaterial()} attach="material" />
+      </mesh>
+      <mesh geometry={creek.bed} receiveShadow>
+        <primitive object={creekBedMaterial()} attach="material" />
+      </mesh>
+      <mesh geometry={creek.water}>
+        <primitive object={creekWaterMaterial()} attach="material" />
+      </mesh>
+      <mesh geometry={spill}>
+        <primitive object={fallMaterial()} attach="material" />
+      </mesh>
+      <VolumeFall x={fallX} y={footY} z={o.zc} yaw={Math.PI / 2} h={fallH} fallW={5.8} pool={0} poolZ={3.4} source={false} lipFoam={false} />
+    </group>
+  );
+}
+
+/** Vertex colours for a pond disc (deep middle, lighter rim) so it works with the creek materials. */
+function paintDisc(g: THREE.BufferGeometry, mid: string, rim: string) {
+  const e = g.getAttribute("aEdge");
+  const n = g.getAttribute("position")!.count;
+  const a = new THREE.Color(mid), b = new THREE.Color(rim), c = new THREE.Color();
+  const col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    c.copy(a).lerp(b, Math.min(1, (e ? e.getX(i) : 0) * 0.8 + hash1(i * 1.3) * 0.15));
+    col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+  }
+  g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  return g;
+}
+
+function mergeFlanks(gs: THREE.BufferGeometry[]) {
+  const n = gs.reduce((a, g) => a + g.getAttribute("position")!.count, 0);
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  let o = 0;
+  for (const g of gs) {
+    const ng = g.index ? g.toNonIndexed() : g;
+    pos.set(ng.getAttribute("position")!.array as Float32Array, o * 3);
+    nor.set(ng.getAttribute("normal")!.array as Float32Array, o * 3);
+    col.set(ng.getAttribute("color")!.array as Float32Array, o * 3);
+    o += ng.getAttribute("position")!.count;
+    if (ng !== g) ng.dispose();
+    g.dispose();
+  }
+  const m = new THREE.BufferGeometry();
+  m.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  m.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+  m.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  m.computeBoundingSphere();
+  return m;
+}
+
+function hash1(v: number) {
+  const s = Math.sin(v * 127.1) * 43758.5453;
+  return s - Math.floor(s);
 }
 
 /** Where a polyline first crosses `off` metres from the heartland ridge line (negative = inside the valley). */

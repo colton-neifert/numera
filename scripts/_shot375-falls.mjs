@@ -1,8 +1,8 @@
-// Run 375 official waterfall before/after. Cameras within ~40 m. No Cheats.
+// Run 376 official waterfall after. Cameras stay near the hero when we can. No Cheats.
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
 const tag = process.env.SHOT_TAG || "before";
-const out = process.env.OUT || `screenshots/run375/falls/${tag}`;
+const out = process.env.OUT || `screenshots/run376/falls/${tag}`;
 mkdirSync(out, { recursive: true });
 const q = process.env.Q || "low";
 const browser = await chromium.launch({
@@ -74,28 +74,42 @@ const hAt = (x, z) => page.evaluate(({ x, z }) => window.__fieldLedges?.heightAt
 
 // Look-from cameras: pos looks at target. Hero stands near the view, not in the water/curtain.
 const shots = [
-  // Oakstead hill fall, close from the east stream looking at the curtain
-  { id: "oak-hill-close", hx: 89, hz: -30, cx: 94, cyAdd: 2.8, cz: -33, lx: 79.4, lz: -25.4, lyAdd: 3.6 },
-  // Same fall from a little back, three-quarter
-  { id: "oak-hill-back", hx: 96, hz: -16, cx: 105, cyAdd: 5.4, cz: -10, lx: 79.4, lz: -25.4, lyAdd: 3.8 },
-  // Far canyon-wall fall, close enough to see the foot in the river and the curtain
-  { id: "far-cliff-close", hx: 80, hz: -246, cx: 88, cyAdd: 5.2, cz: -238, lx: 72, lz: -256, lyAdd: 10 },
-  // Same far fall from a little back in the vale, whole height if we can
-  { id: "far-cliff-back", hx: 58, hz: -228, cx: 98, cyAdd: 12, cz: -210, lx: 72, lz: -256, lyAdd: 14 },
+  // Close from the east stream, looking at the hill face and the drop
+  { id: "oak-hill-close", hx: 91, hz: -32, cx: 98, cy: 7.6, cz: -36, lx: 74, lz: -25, ly: 8.6 },
+  // Back three-quarter: stream, tall lip, AND the source pool on the high ground
+  { id: "oak-hill-back", hx: 100, hz: -6, cx: 114, cy: 20.5, cz: 8, lx: 70, lz: -25, ly: 11.0 },
+  // On the high ground, looking along the pool and run to the lip
+  { id: "oak-hill-source", hx: 94, hz: -16, cx: 93, cy: 18.0, cz: -14, lx: 62, lz: -25, ly: 11.3 },
+  // Far cliff close: foot in the river, mist, ripples, uneven curtain
+  { id: "far-cliff-close", hx: 82, hz: -246, cx: 92, cyAdd: 4.2, cz: -238, lx: 72, lz: -256, lyAdd: 5.5 },
+  // Far cliff from a little back
+  { id: "far-cliff-back", hx: 60, hz: -230, cx: 94, cyAdd: 9, cz: -216, lx: 72, lz: -256, lyAdd: 12 },
+  // Lip / source on the canyon crest, looking over the pool into the fall
+  { id: "far-cliff-source", hx: 80, hz: -268, hy: 48.6, cx: 80.5, cy: 53.0, cz: -268.5, lx: 72, lz: -261.2, ly: 45.6 },
+  // Village-pond fall check after the shared shader change
+  { id: "pond-check", hx: -104, hz: -168, cx: -100, cyAdd: 3.2, cz: -164, lx: -111.4, lz: -183.3, lyAdd: 4.2 },
 ];
 
 for (const s of shots) {
-  const gy = await hAt(s.hx, s.hz);
+  const gy = s.hy ?? (await hAt(s.hx, s.hz)) + 0.9;
   const lyBase = await hAt(s.lx, s.lz);
   const cyBase = await hAt(s.cx, s.cz);
-  const hero = { x: s.hx, z: s.hz, y: gy + 0.9, yaw: Math.atan2(s.lx - s.hx, s.lz - s.hz) };
-  const cam = { x: s.cx, y: cyBase + s.cyAdd, z: s.cz, lx: s.lx, ly: lyBase + s.lyAdd, lz: s.lz };
+  const hero = { x: s.hx, z: s.hz, y: typeof s.hy === "number" ? s.hy : gy, yaw: Math.atan2(s.lx - s.hx, s.lz - s.hz) };
+  const cam = {
+    x: s.cx,
+    y: typeof s.cy === "number" ? s.cy : cyBase + s.cyAdd,
+    z: s.cz,
+    lx: s.lx,
+    ly: typeof s.ly === "number" ? s.ly : lyBase + s.lyAdd,
+    lz: s.lz,
+  };
   const d = Math.hypot(cam.x - hero.x, cam.y - hero.y, cam.z - hero.z);
   console.log(s.id, "heroY", gy.toFixed(2), "camY", cam.y.toFixed(2), "lookY", cam.ly.toFixed(2), "distHero", d.toFixed(1));
   await pin(cam, hero);
   const path = `${out}/${s.id}.png`;
   await page.screenshot({ path, type: "png" });
   console.log("wrote", path);
+  if (s.id === "far-cliff-source") console.log("farSrc", JSON.stringify(await page.evaluate(() => { const f = window.__farSrc; return f ? { c: f.c, top: f.top, prof: f.prof } : null; })));
 }
 
 await page.evaluate(() => { window.__pinCam = false; window.__gameTest.live().shotCam = null; });

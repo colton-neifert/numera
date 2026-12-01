@@ -991,7 +991,7 @@ function terrainY(x: number, z: number): number {
 
 const HF_N = HF_SEGS + 1;
 /** Island Plan Phase 1: the island prototype (flag, off by default) bakes its own chunks, so it never mixes caches. */
-export const TERRAIN_REV = 68 + (ISLAND_ON ? 1009 : 0);
+export const TERRAIN_REV = 72 + (ISLAND_ON ? 1009 : 0);
 let hfGrid: Float32Array | null = null;
 let hfRev = -1;
 
@@ -1309,9 +1309,69 @@ export function fieldHeight(x: number, z: number): number {
   // Run 290: keep the far cave interior on a flat floor when the island sea would otherwise swallow it.
   if (ISLAND_ON && Math.abs(x - CAVE_AT.x) < 16 && Math.abs(z - CAVE_AT.z) < 20) return CAVE_FLOOR;
   if (!ISLAND_ON && inWayZone(x, z)) return WAY_FLOOR; // the open shaft is in heightAt (this one is cached on a grid)
-  const y = eastBankEase(x, z, northRoadEase(x, z, settleHousePads(x, z, fieldHeightRaw(x, z)))) + fieldShape(x, z);
+  // Run 376: oakHillFallShelf steepens the Oakstead hill-fall lip (no-op elsewhere).
+  const y = oakHillFallShelf(x, z, eastBankEase(x, z, northRoadEase(x, z, settleHousePads(x, z, fieldHeightRaw(x, z)))) + fieldShape(x, z));
   // Run 329 ROUND_CITY: Ringhold and its apron sit on one flat floor.
   return cityFlatten(x, z, y);
+}
+
+/**
+ * Run 376: a narrow, nearly vertical lip on the hill NE of Oakstead, only as
+ * wide as the fall plus a little rock on each side. No soft z-fade and no 16 m
+ * cut, so the grassy hill keeps its normal slope around both sides (not a
+ * U-bite). Does not fill the stream. Visual rock (371d cliffMesh) stands in
+ * front of the 76.5→78 grass cell; collision is oakHillFallCliffLift.
+ */
+export const OAK_FALL_CLIFF = { x: 77.4, z: -25, rx: 1.7, rz: 5.5, lipX: 76.5 };
+
+/** Raise low ground to the visible rock top inside the cliff footprint so the player cannot walk through the face. */
+export function oakHillFallCliffLift(x: number, z: number): number {
+  const C = OAK_FALL_CLIFF;
+  // 371d flank rock on both sides of the spur (waterArt MeadowFalls): stand on its top, don't walk through it.
+  for (const sgn of [-1, 1]) {
+    const fz = C.z + sgn * 5.6;
+    const uf = Math.hypot((x - 71.2) / 5.2, (z - fz) / 1.5);
+    if (uf < 1.12) {
+      const top = fieldHeight(71.2, C.z + sgn * 4.4) - 0.05;
+      const g = fieldHeight(x, z);
+      if (g < top - 0.15) return top - g;
+    }
+  }
+  const u = Math.hypot((x - C.x) / C.rx, (z - C.z) / C.rz);
+  // cliffMesh rim wobble + batter extend past the base ellipse.
+  if (u > 1.22) return 0;
+  const ground = fieldHeight(x, z);
+  const top = fieldHeight(C.lipX - 1, z);
+  if (ground >= top - 0.15) return 0;
+  return Math.max(0, top - ground);
+}
+
+function oakHillFallShelf(x: number, z: number, y: number) {
+  // A grassy spur off the hill. The core (|dz| < 4.5) ends in a near-vertical lip at
+  // x=76.5 (CELL=1.5 grid line) that the 371d rock covers. Along the spur, grass
+  // shoulders slope down to the natural hill (no flat vertical side wall); the
+  // shoulders pinch in to nothing just before the lip, inside the rock's footprint,
+  // so nothing spills east into the stream.
+  const cz = -25;
+  const startX = 56;
+  const lipX = 76.5;
+  const footX = 76.95;
+  const core = 4.5;
+  const pinch = Math.max(0, Math.min(1, (lipX - 1.2 - x) / 6));
+  const side = 5.5 * pinch * pinch * (3 - 2 * pinch);
+  const az = Math.abs(z - cz);
+  if (x < startX || x >= footX || az >= core + side) return y;
+  const ac = Math.min(az, core);
+  const crest = 11.55 - 0.028 * ac * ac;
+  const zt = az <= core ? 1 : 1 - (az - core) / Math.max(1e-3, side);
+  const zFade = zt * zt * (3 - 2 * zt);
+  const t = Math.max(0, Math.min(1, (x - startX) / 6));
+  let w = t * t * (3 - 2 * t) * zFade;
+  if (x > lipX) {
+    const u = (x - lipX) / (footX - lipX);
+    w *= 1 - u * u * (3 - 2 * u);
+  }
+  return y + Math.max(0, crest - y) * w;
 }
 
 /**
