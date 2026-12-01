@@ -769,3 +769,7 @@
 - Added `docs/malverak-boss-plan.md`: how to build the King Malverak castle fight (reuse FoeBody/Onyx pattern, spire puzzle, 2 phases, happy finish). Needs Colton's approval (schedule change) and the castle-location pick before code.
 - No game code changed, so no deploy. Not pushed.
 - Honest gaps: ledge base shards not fixed; hero/NPC, castle grandness and waterfall mist items not touched this block (short block, ended 3 PM CT).
+## Run 369 (night block, Mon Nov 30 ~8:15 PM CT) — LEDGE_BASE_369: denser, flatter ledge rock faces
+- Night block found idle since 2:12 PM. Malverak boss NOT started (needs Colton's own approval). Grapple (366) and ledges (367b) already done, so I took the open ledge gap from run 368.
+- `fieldLedgeArt.tsx`: stones packed 0.46 m (was 0.58), smaller yaw/lean jitter, deeper seating (inset), taller bottom course reaching 0.95 m below the rim so the face reaches down over sloped ground. Fewer gaps and shards; a few sharp tips still poke at the base on the lowest side.
+- Shots `screenshots/run369/ledges/{vista,on-top,face}.png` (script `_shot367b-ledges.mjs`, now writes to run369). tsc clean, npm 929/929. Not pushed.

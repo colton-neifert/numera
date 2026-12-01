@@ -1,7 +1,7 @@
 // Run 367b LEDGES official shots: exploration-height vista, close rock face, hero on a grassy top.
 import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
-const out = "screenshots/run367b/ledges";
+const out = "screenshots/run369/ledges";
 mkdirSync(out, { recursive: true });
 const q = process.env.Q || "low";
 const browser = await chromium.launch({

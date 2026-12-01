@@ -135,7 +135,7 @@ function placeBlocks(ledges: FieldLedge[]): BlockInst[] {
     const gy = heightAt(L.x, L.z);
     // Ramanujan ellipse circumference, packed ~0.58 m apart so stones form a solid face, not pillars.
     const circ = Math.PI * (3 * (L.rx + L.rz) - Math.sqrt((3 * L.rx + L.rz) * (L.rx + 3 * L.rz)));
-    const perim = Math.max(22, Math.round(circ / 0.58));
+    const perim = Math.max(22, Math.round(circ / 0.46));
     const courseH = 0.42 + hash(L.variant, 1) * 0.08;
     const courses = Math.max(2, Math.ceil(L.h / courseH));
     for (let i = 0; i < perim; i++) {
@@ -163,20 +163,20 @@ function placeBlocks(ledges: FieldLedge[]): BlockInst[] {
         const rim2 = rimLocal(L, a2);
         if (isRampSide(L, rim2.lx, rim2.lz) && Math.abs(rim2.lx) < L.rx * 0.28 && rim2.lz > L.rz * 0.5) continue;
         const world = toWorld(L, rim2.lx * 0.97, rim2.lz * 0.97);
-        const y0 = -0.14 + course * courseH + (hash(i, course + 21) - 0.5) * 0.05;
+        const y0 = (course === 0 ? -0.95 : -0.3 + course * courseH) + (hash(i, course + 21) - 0.5) * 0.05;
         if (y0 > maxH - 0.12) break;
-        const sy = Math.min(maxH - y0, courseH * (0.92 + hash(i, course + 4) * 0.22));
+        const sy = Math.min(maxH - y0, courseH * (0.92 + hash(i, course + 4) * 0.22) + (course === 0 ? 0.65 : 0));
         if (sy < 0.2) break;
         const sx = 0.72 + hash(i + 2, course) * 0.5;
-        const sz = 0.38 + hash(i, course + 8) * 0.28;
-        const lean = (0.02 + hash(i, 11) * 0.05) * (hash(i, 12) > 0.55 ? 1 : -0.3);
-        const yaw = a2 + L.yaw + (hash(i, course) - 0.5) * 0.12;
+        const sz = 0.5 + hash(i, course + 8) * 0.14;
+        const lean = (0.01 + hash(i, 11) * 0.02) * (hash(i, 12) > 0.55 ? 1 : -0.3);
+        const yaw = a2 + L.yaw + (hash(i, course) - 0.5) * 0.03;
         const tone = hash(i * 3, course + L.variant);
         const cr = 0.9 + tone * 0.18;
         const cg = 0.88 + (1 - tone) * 0.1;
         const cb = 0.84 + hash(course, i) * 0.08;
         // Seat the slab so most of its depth sits in the core; only a little face sticks out.
-        const inset = sz * 0.28 - 0.04;
+        const inset = sz * 0.4 - 0.04;
         out.push({
           x: world.x - nx * inset,
           y: gy + y0,
