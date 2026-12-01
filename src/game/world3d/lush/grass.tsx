@@ -10,7 +10,7 @@ import { grassBlock, landMul, rockOcc, sampleGrass, sampleH, seeded, vnoise } fr
 import { hideoutFootprint } from "../pipHideout";
 import { wildflowerPlantGeo } from "../wildflowers";
 import { GroundScatter } from "./scatter";
-import { GROUND, NIGHT_DESAT, NIGHT_DESAT_GLSL, groundShade, turfColor, turfTint, turfWarm } from "./palette";
+import { GROUND, NIGHT_DESAT, NIGHT_DESAT_GLSL, groundShade, turfColor, turfTint, turfWarm, turfDry } from "./palette";
 
 /**
  * Key-art grass: real blades, everywhere you look.
@@ -130,7 +130,7 @@ const MAX_CUTS = 12;
 function grassMaterial(t: Tier, u: Uniforms) {
   const m = new THREE.MeshLambertMaterial({ color: "#ffffff", side: THREE.DoubleSide });
   m.defines = { ...(m.defines ?? {}), LUSH_FLOWER: t.flower ? 1 : 0 };
-  m.customProgramCacheKey = () => `lush-grass-${t.flower ? 1 : 0}`;
+  m.customProgramCacheKey = () => `lush-grass-374-${t.flower ? 1 : 0}`;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u, {
       uBurns: { value: grassBurns }, // Run 330 GRASS_FIRE: charred patches (x, z, r, black)
@@ -206,15 +206,15 @@ function grassMaterial(t: Tier, u: Uniforms) {
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
-        vec3 lushTipCol = mix(uTip, uDry, smoothstep(0.58, 1.0, vLushRnd) * 0.72);
-        lushTipCol = mix(vLushRoot * 1.55, lushTipCol, 0.55);
-        // The patch tint reaches the tips: straw-gold / yellow tips in warm patches, leafy green in cool ones (not teal).
-        lushTipCol = mix(lushTipCol, vec3(0.82, 0.78, 0.32), smoothstep(0.5, 0.85, vLushWarm) * 0.55);
-        lushTipCol = mix(lushTipCol, vec3(0.46, 0.64, 0.28), (1.0 - smoothstep(0.15, 0.48, vLushWarm)) * 0.4);
+        // Run 374: tips follow the same dry/lush field as the turf (vLushWarm now holds dryness).
+        vec3 lushTipCol = mix(uTip, uDry, smoothstep(0.25, 0.9, vLushWarm) * 0.55);
+        lushTipCol = mix(vLushRoot * 1.35, lushTipCol, 0.5);
+        lushTipCol = mix(lushTipCol, vec3(0.34, 0.52, 0.28), (1.0 - smoothstep(0.08, 0.42, vLushWarm)) * 0.4);
+        lushTipCol = mix(lushTipCol, vec3(0.78, 0.70, 0.42), smoothstep(0.45, 0.9, vLushWarm) * 0.28);
         // Look pass 2: dark, shaded roots rising to lit tips (blades come out of the ground, not sit on it).
         vec3 lushCol = mix(vLushRoot * 0.55, lushTipCol, smoothstep(0.0, 0.85, vLushH));
-        // Blade-to-blade value jitter so a lawn never reads as one flat sheet.
-        lushCol *= 0.86 + vLushRnd * 0.3;
+        // Soft value jitter only, so a lawn is not one flat sheet and not a random-colour patchwork.
+        lushCol *= 0.9 + vLushRnd * 0.18;
         #if LUSH_FLOWER == 1
           vec3 stem = mix(vec3(0.30, 0.52, 0.16), vec3(0.42, 0.64, 0.20), clamp(vLushH, 0.0, 1.0));
           vec3 leaf = mix(vec3(0.28, 0.48, 0.14), vec3(0.46, 0.62, 0.18), clamp(vLushH, 0.0, 1.0));
@@ -311,19 +311,16 @@ function buildTile(t: Tier, base: THREE.BufferGeometry, tx: number, tz: number) 
     par[n * 4] = r2 * Math.PI * 2;
     // Short at a patch's rim, tall in its heart.
     par[n * 4 + 1] = (t.flower ? 0.62 + r3 * 0.3 : (0.5 + patch * 0.45 + r3 * 0.35) * (0.6 + inPatch * 0.7)) * (0.55 + Math.min(1, m) * 0.45);
-    // aParams.z carries the warm/cool patch value to the shader (tips pick it up).
-    par[n * 4 + 2] = warm;
+    // aParams.z carries dryness (0 lush … 1 dry) so tips stay in the same field as the turf.
+    par[n * 4 + 2] = turfDry(x, z, y);
     par[n * 4 + 3] = rnd();
-    turfTint(x, z, turfColor(groundShade(x, z), _col));
+    turfTint(x, z, turfColor(groundShade(x, z), _col), y);
     landMul(x, z, _mul);
-    // Payton: clump color variation — dark olive, bright yellow-green, mossy teal hints (not one flat green).
-    const varN = vnoise(x * 1.7 + 11, z * 1.7 - 5);
-    const tintR = varN < 0.33 ? 0.82 : varN < 0.66 ? 1.05 : 0.7;
-    const tintG = varN < 0.33 ? 0.9 : varN < 0.66 ? 1.12 : 1.0;
-    const tintB = varN < 0.33 ? 0.7 : varN < 0.66 ? 0.65 : 0.95;
-    root[n * 3] = Math.min(1, _col.r * _mul[0] * tintR);
-    root[n * 3 + 1] = Math.min(1, _col.g * _mul[1] * tintG);
-    root[n * 3 + 2] = Math.min(1, _col.b * _mul[2] * tintB);
+    // Soft value only — colour variation lives in turfTint (place, not each clump at random).
+    const dim = 0.96 + vnoise(x * 0.18 + 11, z * 0.18 - 5) * 0.08;
+    root[n * 3] = Math.min(1, _col.r * _mul[0] * dim);
+    root[n * 3 + 1] = Math.min(1, _col.g * _mul[1] * dim);
+    root[n * 3 + 2] = Math.min(1, _col.b * _mul[2] * dim);
     if (y < minY) minY = y;
     if (y > maxY) maxY = y;
     n++;

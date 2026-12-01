@@ -125,7 +125,7 @@ function patchTint(x: number, z: number, slope: number, out: THREE.Color) {
 }
 
 function groundColor(x: number, z: number, y: number, slope: number, out: THREE.Color) {
-  turfTint(x, z, turfColor(groundShade(x, z), out));
+  turfTint(x, z, turfColor(groundShade(x, z), out), y);
   // Hill tops catch the low sun.
   const top = Math.max(0, Math.min(1, (y - 6) / 18));
   out.lerp(GROUND.sun, top * 0.32); // Run 177 MEADOW_GREEN: less washed hilltop

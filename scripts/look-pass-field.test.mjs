@@ -27,7 +27,7 @@ test("grass keeps night desat and lifts blades so night turf is readable, not mu
   assert.match(s, /NIGHT_DESAT_GLSL/);
   assert.match(s, /moonGrass/);
   assert.match(s, /uNightDesat/);
-  assert.match(s, /vec3\(0\.82, 0\.78, 0\.32\)/, "yellow tips");
+  assert.match(s, /vec3\(0\.78, 0\.70, 0\.42\)/, "yellow tips");
 });
 
 test("field butterflies have shaped upper and lower wings, not two paper triangles", () => {

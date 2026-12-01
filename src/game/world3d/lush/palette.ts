@@ -1,16 +1,20 @@
 import * as THREE from "three";
 import { vnoise } from "./grid";
+import { fieldHeight, pondU } from "../field";
+import { waterU, creekU } from "./waterRuns";
+import { riverU } from "../lands";
+import { groundPatch, type Patch } from "../groundPatch";
 
 /** Key-art meadow palette. Ground and grass blades share it so blades melt into the turf. */
 export const GROUND = {
   dark: new THREE.Color("#46692e"),
   base: new THREE.Color("#6c8a3c"),
   light: new THREE.Color("#94a84a"),
-  // Run 177 MEADOW_GREEN: slightly less yellow hilltop wash (was #a4bb48).
-  sun: new THREE.Color("#8fb43a"),
-  tip: new THREE.Color("#9fc544"),
-  // Path-fringe straw: olive, not washed lemon.
-  dry: new THREE.Color("#b8b24e"),
+  // Run 374 GRASS_COLOR: hilltop wash and blade tips stay natural, not neon lime.
+  sun: new THREE.Color("#a8b050"),
+  tip: new THREE.Color("#b3be62"),
+  // Path-fringe / dry-edge straw: muted tan, not washed lemon.
+  dry: new THREE.Color("#c4b06a"),
   dirt: new THREE.Color("#b08a55"),
   dirtDark: new THREE.Color("#8a6a40"),
   sand: new THREE.Color("#cbb07a"),
@@ -26,8 +30,19 @@ export function groundShade(x: number, z: number) {
   return n1 * 0.55 + n2 * 0.3 + n3 * 0.15;
 }
 
-const WARM = new THREE.Color("#8fa838"); // Run 177 MEADOW_GREEN: warm patches stay green, not straw-yellow
-const COOL = new THREE.Color("#2f6a4c");
+// Run 374 GRASS_COLOR (Payton: mix natural greens, yellows, and some dry tan; lusher in low/damp
+// spots, a bit yellower or drier on high/sunny/rocky edges; soft blends, not a rainbow or per-blade random).
+const WARM = new THREE.Color("#8fa838");
+const COOL = new THREE.Color("#2a5e3c");
+const LUSH = new THREE.Color("#245a32");
+const PALE_YEL = new THREE.Color("#c2c46a");
+const TAN = new THREE.Color("#c4ae78");
+const _patch: Patch = { rock: 0, dirt: 0, litter: 0, moss: 0, grass: 1 };
+
+function sat(a: number, b: number, v: number) {
+  const u = Math.max(0, Math.min(1, (v - a) / (b - a)));
+  return u * u * (3 - 2 * u);
+}
 
 /**
  * Wide-shot variety, baked into vertex colours (ground) and blade roots (grass), so it costs nothing per pixel:
@@ -38,12 +53,36 @@ export function turfWarm(x: number, z: number) {
   return vnoise(x * 0.022 + 41, z * 0.022 - 13) * 0.75 + vnoise(x * 0.006 - 5, z * 0.006 + 3) * 0.25;
 }
 
-export function turfTint(x: number, z: number, out: THREE.Color) {
+/** 0..1 how damp this turf is (pond, creek, river, and stream banks). */
+export function turfDamp(x: number, z: number) {
+  const u = Math.max(pondU(x, z), waterU(x, z, 7.5), creekU(x, z), riverU(x, z));
+  return Math.min(1, u * 1.15);
+}
+
+/** 0..1 how dry/high/sunny/rocky-edged this turf is (damp wins). */
+export function turfDry(x: number, z: number, y?: number) {
+  const yy = y ?? fieldHeight(x, z);
+  const high = sat(6.2, 13.5, yy);
+  const warm = sat(0.55, 0.88, turfWarm(x, z));
+  groundPatch(x, z, 0.1, _patch);
+  const rockEdge = sat(0.06, 0.4, _patch.rock);
+  const dry = Math.min(1, high * 0.58 + warm * 0.32 + rockEdge * 0.42);
+  return Math.max(0, dry - turfDamp(x, z) * 0.85);
+}
+
+export function turfTint(x: number, z: number, out: THREE.Color, y?: number) {
   const w = turfWarm(x, z);
-  if (w > 0.5) out.lerp(WARM, Math.min(1, (w - 0.5) * 3) * 0.5);
-  else out.lerp(COOL, Math.min(1, (0.5 - w) * 3) * 0.42);
+  if (w > 0.5) out.lerp(WARM, Math.min(1, (w - 0.5) * 3) * 0.38);
+  else out.lerp(COOL, Math.min(1, (0.5 - w) * 3) * 0.4);
+  const damp = turfDamp(x, z);
+  if (damp > 0.02) out.lerp(LUSH, Math.min(1, damp) * 0.52);
+  const dry = turfDry(x, z, y);
+  if (dry > 0.02) {
+    out.lerp(PALE_YEL, Math.min(1, dry * 1.05) * 0.36);
+    if (dry > 0.38) out.lerp(TAN, Math.min(1, (dry - 0.38) / 0.62) * 0.4);
+  }
   const c = vnoise(x * 0.05 - 29, z * 0.05 + 7);
-  if (c > 0.58) out.multiplyScalar(1 - Math.min(1, (c - 0.58) * 3.5) * 0.26);
+  if (c > 0.58) out.multiplyScalar(1 - Math.min(1, (c - 0.58) * 3.5) * 0.2);
   return out;
 }
 
