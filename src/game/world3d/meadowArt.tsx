@@ -50,7 +50,7 @@ import { GrottoRoom } from "./bombRocks";
 import { LushTerrain } from "./lush/terrain";
 import { LushRiver } from "./lush/water";
 import { RIVER, STREAM } from "./lush/waterRuns";
-import { RidgeTunnel, SpringHead } from "./waterArt";
+import { RidgeTunnel, SpringHead, MeadowFalls } from "./waterArt";
 import { LushGrass } from "./lush/grass";
 import { MossPatches } from "./mossPatches";
 import { LushForest, LushTreeClock, trunkRadius, type TreeSpec } from "./lush/trees";
@@ -823,6 +823,7 @@ export function MeadowRiver() {
       {/* The river leaves the heartland through the ridge: a tunnel in, a tunnel out. */}
       <RidgeTunnel pts={RIVER} half={3.5} bank={0.45} off={-12.6} />
       <RidgeTunnel pts={RIVER} half={3.5} bank={0.45} off={12.2} out />
+      <MeadowFalls />
     </group>
   );
 }

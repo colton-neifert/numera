@@ -119,7 +119,7 @@ function chunkGeo(seed: number) {
 const CHUNKS = [0, 1, 2, 3, 4].map(chunkGeo);
 
 let FALL_MAT: THREE.ShaderMaterial | null = null;
-/** Streaky falling water: bright threads sliding down a pale-blue sheet, foamy at the foot. */
+/** Streaky falling water: thick pale threads with white at the lip and foot, gaps so it reads as volume. */
 function fallMaterial() {
   if (FALL_MAT) return FALL_MAT;
   FALL_MAT = new THREE.ShaderMaterial({
@@ -148,13 +148,21 @@ function fallMaterial() {
         return mix(mix(hash(i), hash(i+vec2(1,0)), u.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), u.x), u.y);
       }
       void main() {
-        float n = noise(vec2(vUv.x * 16.0, vUv.y * 2.5 + uTime * 2.6)) * 0.65 + noise(vec2(vUv.x * 34.0, vUv.y * 5.0 + uTime * 3.4)) * 0.35;
-        vec3 col = mix(vec3(0.42, 0.72, 0.86), vec3(0.93, 0.98, 1.0), smoothstep(0.42, 0.78, n));
-        float foot = 1.0 - smoothstep(0.0, 0.16, vUv.y);
-        float lip = smoothstep(0.9, 1.0, vUv.y);
-        col = mix(col, vec3(0.95, 0.98, 1.0), max(foot, lip) * 0.75);
-        float side = smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.88, vUv.x);
-        float alpha = (0.62 + n * 0.3 + foot * 0.2) * side;
+        float n = noise(vec2(vUv.x * 14.0, vUv.y * 2.2 + uTime * 2.4)) * 0.55
+                + noise(vec2(vUv.x * 28.0, vUv.y * 5.2 + uTime * 3.6)) * 0.30
+                + noise(vec2(vUv.x * 52.0, vUv.y * 9.0 + uTime * 5.1)) * 0.15;
+        vec3 deep = vec3(0.36, 0.66, 0.84);
+        vec3 mid  = vec3(0.70, 0.90, 0.98);
+        vec3 foam = vec3(0.95, 0.98, 1.0);
+        vec3 col = mix(deep, mid, smoothstep(0.28, 0.62, n));
+        col = mix(col, foam, smoothstep(0.62, 0.88, n));
+        float foot = 1.0 - smoothstep(0.0, 0.18, vUv.y);
+        float lip = smoothstep(0.88, 1.0, vUv.y);
+        col = mix(col, foam, max(foot, lip) * 0.85);
+        float side = smoothstep(0.0, 0.10, vUv.x) * smoothstep(1.0, 0.90, vUv.x);
+        float veins = smoothstep(0.55, 0.85, n);
+        // gaps between threads so it reads as a volume of water, not a painted wall
+        float alpha = (0.50 + n * 0.34 + foot * 0.28 + lip * 0.20 + veins * 0.12) * side;
         gl_FragColor = vec4(col, alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -179,6 +187,28 @@ function mistTex() {
   g.fillRect(0, 0, 64, 64);
   mistTexCache = new THREE.CanvasTexture(c);
   return mistTexCache;
+}
+
+
+/** Bowed, foot-flared curtain — a volume of falling water, not a poster on a wall. */
+export function curtainGeo(w: number, h: number, seed = 1) {
+  const gw = Math.min(10, Math.max(4, Math.round(6 + w * 0.35)));
+  const gh = Math.min(22, Math.max(8, Math.round(8 + h * 0.28)));
+  const g = new THREE.PlaneGeometry(w, h, gw, gh);
+  const p = g.attributes.position;
+  const bowScale = Math.max(0.7, w * 0.18);
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i);
+    const y = p.getY(i);
+    const u = w > 0.001 ? x / w + 0.5 : 0.5;
+    const v = h > 0.001 ? y / h + 0.5 : 0.5;
+    const bow = Math.sin(Math.max(0, Math.min(1, u)) * Math.PI) * (0.26 + v * 0.28) * bowScale;
+    const flare = 0.80 + 0.32 * (1 - v);
+    const n = Math.sin(x * 6.9 + seed * 4.1) * 0.045 + Math.sin(y * 2.8 + seed * 2.2) * 0.04;
+    p.setXYZ(i, x * flare, y, bow + n);
+  }
+  g.computeVertexNormals();
+  return g;
 }
 
 const STONE = ["#7a7468", "#6e685c", "#857c6c", "#686256"];
@@ -222,6 +252,10 @@ export function RockFall({
   const plume = useRef<THREE.Group>(null);
   const water = useRef<THREE.Group>(null);
   const drips = useRef<THREE.Group>(null);
+  const rings = useRef<THREE.Group>(null);
+  const lipY = h - 0.15;
+  const curtainA = useDisposable(() => curtainGeo(fallW, Math.max(0.6, lipY), 1), [fallW, lipY]);
+  const curtainB = useDisposable(() => curtainGeo(fallW * 0.72, Math.max(0.5, lipY - 0.22), 2), [fallW, lipY]);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
     const flow = drainWithPond ? pondFallFlow(pondDrainAmt(), POND_DRAIN_MAX) : 1;
@@ -245,6 +279,16 @@ export function RockFall({
         ((c as THREE.Sprite).material as THREE.SpriteMaterial).opacity = 0.55 * Math.sin(u * Math.PI) * flow;
       });
     }
+    if (rings.current) {
+      rings.current.visible = flow > 0.06;
+      rings.current.children.forEach((c, i) => {
+        const u = (t * 0.55 + i * 0.33) % 1;
+        const sc = (0.35 + u * 2.2) * Math.max(0.7, fallW / 2.1);
+        c.scale.set(sc, sc, 1);
+        const mat = (c as THREE.Mesh).material as THREE.MeshBasicMaterial;
+        if (mat) mat.opacity = 0.42 * (1 - u) * (1 - u) * flow;
+      });
+    }
     if (!mist.current) return;
     mist.current.children.forEach((c, i) => {
       const u = (t * 0.7 + i * 0.27) % 1;
@@ -254,7 +298,6 @@ export function RockFall({
     });
   });
   const poolGeo = useDisposable(() => (pool > 0 ? pondDisc(pool * 1.2, pool, (a) => 1 + 0.1 * Math.sin(a * 3 + 1), 28) : null), [pool]);
-  const lipY = h - 0.15;
   const rock = (k: number, px: number, py: number, pz: number, sx: number, sy: number, sz: number, ry = 0, c = STONE[k % 4]!) => (
     <mesh key={`k${k}`} geometry={CHUNKS[k % CHUNKS.length]} position={[px, py, pz]} rotation={[0, ry, 0]} scale={[sx, sy, sz]} castShadow receiveShadow>
       {lamb(c, { kind: "stone", flat: true })}
@@ -287,13 +330,11 @@ export function RockFall({
         <planeGeometry args={[fallW * 0.95, d * 0.95]} />
         <primitive object={waterMaterial()} attach="material" />
       </mesh>
-      {/* Curtain: a slight bow outward, two layers for depth. */}
-      <mesh position={[0, lipY / 2, 0.22]} rotation={[-0.04, 0, 0]}>
-        <planeGeometry args={[fallW, lipY, 1, 1]} />
+      {/* Curtain: bowed, flared layers — volume, not a flat sheet. */}
+      <mesh geometry={curtainA} position={[0, lipY / 2, 0.28]} rotation={[-0.05, 0, 0]}>
         <primitive object={fallMaterial()} attach="material" />
       </mesh>
-      <mesh position={[0.05, lipY / 2 - 0.1, 0.4]} rotation={[-0.07, 0, 0]}>
-        <planeGeometry args={[fallW * 0.7, lipY - 0.2, 1, 1]} />
+      <mesh geometry={curtainB} position={[0.06, lipY / 2 - 0.08, 0.52]} rotation={[-0.08, 0, 0]}>
         <primitive object={fallMaterial()} attach="material" />
       </mesh>
       {poolGeo ? (
@@ -305,6 +346,15 @@ export function RockFall({
         <circleGeometry args={[fallW * 0.65, 14]} />
         <meshBasicMaterial color="#eef7f8" transparent opacity={0.55} depthWrite={false} />
       </mesh>
+      {/* Shimmering ripple rings at the plunge (3 expanding rings, one material style, cheap). */}
+      <group ref={rings} position={[0, 0.09, poolZ ?? pool * 0.75]} rotation={[-Math.PI / 2, 0, 0]}>
+        {[0, 1, 2].map((i) => (
+          <mesh key={`ri${i}`}>
+            <ringGeometry args={[0.32, 0.46, 18]} />
+            <meshBasicMaterial color="#f2fbff" transparent opacity={0} depthWrite={false} />
+          </mesh>
+        ))}
+      </group>
       {/* Run 318 FALL_MIST (Payton): a soft rolling mist plume at the foot (radial-gradient sprites, rises and widens). */}
       <group ref={plume} position={[0, 0.2, 0.9]}>
         {Array.from({ length: 9 }, (_, i) => (
@@ -343,6 +393,140 @@ export function RockFall({
         </mesh>
       ))}
     </group>
+  );
+}
+
+
+/**
+ * Run 375: falling water only — for an existing cliff or hillside where we must not restyle the rock.
+ * Local +z is the direction the curtain faces (toward the plunge). `y` is the foot.
+ * iPad-safe: two bowed meshes, a handful of mist sprites, three ripple rings. No particle storm.
+ */
+export function VolumeFall({
+  x,
+  y,
+  z,
+  yaw = 0,
+  h,
+  fallW = 3.4,
+  pool = 0,
+  poolZ,
+  source = true,
+  sourceD = 1.6,
+}: {
+  x: number;
+  y: number;
+  z: number;
+  yaw?: number;
+  h: number;
+  fallW?: number;
+  pool?: number;
+  poolZ?: number;
+  source?: boolean;
+  /** How far behind the lip (local −z) the source pool sits. */
+  sourceD?: number;
+}) {
+  const mist = useRef<THREE.Group>(null);
+  const plume = useRef<THREE.Group>(null);
+  const rings = useRef<THREE.Group>(null);
+  const lipY = h - 0.2;
+  const curtainA = useDisposable(() => curtainGeo(fallW, Math.max(0.8, lipY), 3), [fallW, lipY]);
+  const curtainB = useDisposable(() => curtainGeo(fallW * 0.74, Math.max(0.6, lipY - 0.4), 4), [fallW, lipY]);
+  const poolGeo = useDisposable(() => (pool > 0 ? pondDisc(pool * 1.15, pool, (a) => 1 + 0.1 * Math.sin(a * 3 + 1), 24) : null), [pool]);
+  const srcGeo = useDisposable(() => (source ? pondDisc(fallW * 0.7, sourceD * 0.7, (a) => 1 + 0.08 * Math.sin(a * 2), 18) : null), [source, fallW, sourceD]);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    if (plume.current) {
+      plume.current.children.forEach((c, i) => {
+        const u = (t * 0.22 + i * 0.113) % 1;
+        c.position.y = 0.25 + u * (1.8 + Math.min(2.4, h * 0.04));
+        c.scale.setScalar((1.8 + u * 3.4) * Math.max(1.0, fallW / 2.6));
+        ((c as THREE.Sprite).material as THREE.SpriteMaterial).opacity = 0.55 * Math.sin(u * Math.PI);
+      });
+    }
+    if (rings.current) {
+      rings.current.children.forEach((c, i) => {
+        const u = (t * 0.55 + i * 0.33) % 1;
+        const sc = (0.5 + u * 2.6) * Math.max(0.8, fallW / 3);
+        c.scale.set(sc, sc, 1);
+        const mat = (c as THREE.Mesh).material as THREE.MeshBasicMaterial;
+        if (mat) mat.opacity = 0.4 * (1 - u) * (1 - u);
+      });
+    }
+    if (!mist.current) return;
+    mist.current.children.forEach((c, i) => {
+      const u = (t * 0.65 + i * 0.27) % 1;
+      c.position.y = 0.2 + u * 1.4;
+      c.scale.setScalar(0.55 + u * 1.0);
+      ((c as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = 0.3 * (1 - u);
+    });
+  });
+  const splashZ = poolZ ?? Math.max(1.1, fallW * 0.45);
+  return (
+    <group position={[x, y, z]} rotation={[0, yaw, 0]}>
+      {srcGeo ? (
+        <mesh geometry={srcGeo} position={[0, h + 0.2, -sourceD * 0.45]}>
+          <primitive object={waterMaterial()} attach="material" />
+        </mesh>
+      ) : null}
+      {/* White lip where it goes over. */}
+      <mesh position={[0, h - 0.02, 0.05]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[fallW * 1.05, 0.7]} />
+        <meshBasicMaterial color="#f4fbff" transparent opacity={0.7} depthWrite={false} />
+      </mesh>
+      <mesh geometry={curtainA} position={[0, lipY / 2, 0.35]} rotation={[-0.04, 0, 0]}>
+        <primitive object={fallMaterial()} attach="material" />
+      </mesh>
+      <mesh geometry={curtainB} position={[0.08, lipY / 2 - 0.12, 0.62]} rotation={[-0.07, 0, 0]}>
+        <primitive object={fallMaterial()} attach="material" />
+      </mesh>
+      {poolGeo ? (
+        <mesh geometry={poolGeo} position={[0, 0.03, splashZ]}>
+          <primitive object={waterMaterial()} attach="material" />
+        </mesh>
+      ) : null}
+      <mesh position={[0, 0.08, splashZ * 0.45]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[fallW * 0.7, 14]} />
+        <meshBasicMaterial color="#eef7f8" transparent opacity={0.55} depthWrite={false} />
+      </mesh>
+      <group ref={rings} position={[0, 0.1, splashZ * 0.45]} rotation={[-Math.PI / 2, 0, 0]}>
+        {[0, 1, 2].map((i) => (
+          <mesh key={`ri${i}`}>
+            <ringGeometry args={[0.4, 0.55, 18]} />
+            <meshBasicMaterial color="#f2fbff" transparent opacity={0} depthWrite={false} />
+          </mesh>
+        ))}
+      </group>
+      <group ref={plume} position={[0, 0.15, splashZ * 0.5]}>
+        {Array.from({ length: 8 }, (_, i) => (
+          <sprite key={`pl${i}`} position={[(i / 7 - 0.5) * fallW * 1.35, 0.25, (i % 3) * 0.4]}>
+            <spriteMaterial map={mistTex()} transparent opacity={0.28} depthWrite={false} color="#f4fbff" />
+          </sprite>
+        ))}
+      </group>
+      <group ref={mist} position={[0, 0, splashZ * 0.4]}>
+        {[-0.55, 0, 0.55, -0.25, 0.3].map((o, i) => (
+          <mesh key={i} position={[o * fallW, 0.35, (i % 2) * 0.28]}>
+            <icosahedronGeometry args={[0.5, 0]} />
+            <meshBasicMaterial color="#f2f8fa" transparent opacity={0.28} depthWrite={false} />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  );
+}
+
+/** Tall hill just east of Oakstead: water sits on the shoulder and falls into the east stream. */
+export const OAK_HILL_FALL = { x: 79.4, z: -25.4, yaw: Math.PI / 2, h: 8.7, w: 7.2, fallW: 2.7, d: 6.8, pool: 2.15, sink: 2.4, poolZ: 2.25 };
+
+/** North face of the far canyon wall, pouring into the vale river at its foot. */
+export const FAR_CLIFF_FALL = { x: 72, z: -255.8, yaw: 0, fallW: 8.8 };
+
+export function MeadowFalls() {
+  const o = OAK_HILL_FALL;
+  const y = fieldHeight(81, o.z) + 0.06;
+  return (
+    <RockFall x={o.x} y={y} z={o.z} yaw={o.yaw} w={o.w} h={o.h} d={o.d} fallW={o.fallW} pool={o.pool} sink={o.sink} poolZ={o.poolZ} />
   );
 }
 

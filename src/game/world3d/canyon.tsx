@@ -14,6 +14,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { rockWallGeo, type FacetPaint, type WallRow } from "./rockWall";
 import { CLEFT_X, DECK, NOTCH_X, N_WALL, RIVER_Z, S_WALL, WALL_HALF, canyonLift } from "./canyonData";
 import { useDisposable } from "./useDisposable";
+import { VolumeFall, FAR_CLIFF_FALL } from "./waterArt";
 import { StaticMerge } from "./staticMerge";
 
 function openAt(x: number, north: boolean) {
@@ -180,33 +181,30 @@ function River() {
   );
 }
 
+function cliffCrestY(x: number) {
+  // Same crest the Cliffs() mesh uses, so the source sits on the grassy lip.
+  return fieldHeight(x, N_WALL) + 36 + (Math.sin(x * 0.11) * 0.5 + 0.5) * 12;
+}
+
 function Falls() {
   const x = -240;
-  const z = N_WALL - WALL_HALF - 1;
-  const y = heightAt(x, z);
-  const geo = useDisposable(() => {
-    const g = new THREE.PlaneGeometry(5, 12, 1, 6);
-    const edge = new Float32Array(g.attributes.position.count);
-    edge.fill(0.15);
-    g.setAttribute("aEdge", new THREE.BufferAttribute(edge, 1));
-    return g;
-  }, []);
+  const z = N_WALL - WALL_HALF - 1.6;
+  const yFoot = riverY(x);
+  const innerH = Math.max(18, cliffCrestY(x) - yFoot - 2);
+  const outer = FAR_CLIFF_FALL;
+  const outerY = fieldHeight(outer.x, -257) + 0.06;
+  const outerH = Math.max(18, cliffCrestY(outer.x) - outerY - 1.4);
   return (
     <group>
-      <mesh geometry={geo} position={[x, y + 6, z]} material={waterMaterial()} />
-      {/* Plunge pool on the river (it took the cliff foot's height and floated ~1 m). */}
-      <mesh position={[x, riverY(x) + 0.03, RIVER_Z]} rotation={[-Math.PI / 2, 0, 0]}>
-        <circleGeometry args={[4.2, 14]} />
-        {lamb("#2a7090")}
-      </mesh>
-      <mesh position={[x, y + 1.6, N_WALL - WALL_HALF + 0.6]}>
-        <boxGeometry args={[3.6, 3.2, 2.2]} />
-        {lamb("#141210")}
-      </mesh>
-      <mesh position={[x, y + 0.45, N_WALL - WALL_HALF + 0.2]}>
+      {/* Improved inner-gorge fall (was a flat 12 m water plane). */}
+      <VolumeFall x={x} y={yFoot} z={z} yaw={Math.PI} h={innerH} fallW={4.2} pool={3.4} poolZ={Math.abs(RIVER_Z - z)} sourceD={2.2} />
+      {/* Keep the little glint at the old hollow so anything that hunted it still finds it. */}
+      <mesh position={[x, yFoot + 0.45, N_WALL - WALL_HALF + 0.2]}>
         <octahedronGeometry args={[0.4, 0]} />
         {lamb("#7ec8e8", { emissive: "#9ad8f0", emit: 0.5 })}
       </mesh>
+      {/* Big outer-face fall, visible from the vale, pouring into the river at the foot. */}
+      <VolumeFall x={outer.x} y={outerY} z={outer.z} yaw={outer.yaw} h={outerH} fallW={outer.fallW} pool={0} poolZ={1.4} sourceD={2.4} />
     </group>
   );
 }
