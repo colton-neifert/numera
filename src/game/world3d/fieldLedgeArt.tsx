@@ -1,16 +1,18 @@
 /**
- * Run 367b LEDGES: chunky chiseled rock faces and irregular grassy caps for the field terraces.
- * Placement, collision and ramps stay in fieldLedges.ts. iPad-safe: 6 instanced block shapes, one merged
- * core, one merged cap, instanced grass (thinner on low). No box or sphere primitives.
+ * Run 371 LEDGES: field terraces as layered, eroded rock cliffs in the same language
+ * as the heartland ring (ridges.tsx): stepped strata, chipped silhouette, rough grain.
+ * Placement, collision and ramps stay in fieldLedges.ts. iPad-safe: one merged cliff
+ * mesh, instanced talus, one merged cap, instanced grass. No box or sphere primitives.
  */
 import { useMemo } from "react";
 import * as THREE from "three";
 import { useThree } from "@react-three/fiber";
-import { fieldRockMaterial } from "./rockMat";
+import { fieldRockMaterial, rockDetailMaterial, rockGeo, smoothByPosition, subdivideRock } from "./rockMat";
 import { grassClumpGeo } from "./grassClump";
 import { turfColor, turfTint, groundShade, GROUND, NIGHT_DESAT, NIGHT_DESAT_GLSL } from "./lush/palette";
 import { gfxLevel } from "./lush/atmo";
 import { heightAt } from "./field";
+import { live } from "./live";
 import { useDisposable } from "./useDisposable";
 import { FIELD_LEDGES, fieldLedgeLift, shotLedge, type FieldLedge } from "./fieldLedges";
 
@@ -21,18 +23,32 @@ function hash(i: number, j: number) {
   return v - Math.floor(v);
 }
 
-function seeded(n: number) {
-  let s = (Math.floor(n * 9973 + 11) % 2147483646) + 1;
-  return () => {
-    s = (s * 16807) % 2147483647;
-    return (s - 1) / 2147483646;
-  };
+function angDiff(a: number, b: number) {
+  let d = a - b;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return d;
 }
 
-/** Ragged rim in local XZ (ellipse + lobes). Stays close to the collision pad. */
+/** Ragged, chipped rim in local XZ. Jogs in and out like ridge rock, not a clean ellipse. */
 export function rimLocal(L: FieldLedge, a: number) {
   const n = hash(L.variant * 13 + Math.cos(a) * 8, L.variant * 7 + Math.sin(a) * 5);
-  const wobble = 0.88 + 0.10 * Math.sin(a * 3 + L.variant * 1.3) + 0.07 * Math.sin(a * 5 - L.variant * 0.8) + 0.06 * (n - 0.5);
+  const lobes =
+    0.11 * Math.sin(a * 2 + L.variant * 0.9) +
+    0.08 * Math.sin(a * 3 + L.variant * 1.7) +
+    0.05 * Math.sin(a * 5 - L.variant * 0.8) +
+    0.045 * Math.sin(a * 7 + L.variant * 2.3) +
+    0.07 * (n - 0.5);
+  const spurA = L.variant * 1.37 + 0.4;
+  const spur = Math.exp(-((angDiff(a, spurA) / 0.24) ** 2)) * 0.16;
+  const spurB = Math.exp(-((angDiff(a, spurA + 2.3) / 0.2) ** 2)) * 0.11;
+  const bayA = L.variant * 2.11 + 2.2;
+  const bay = Math.exp(-((angDiff(a, bayA) / 0.28) ** 2)) * -0.12;
+  const chipA = L.variant * 0.73 + 3.1;
+  const chip = Math.exp(-((angDiff(a, chipA) / 0.16) ** 2)) * -0.14;
+  const chip2 = Math.exp(-((angDiff(a, chipA + 1.7) / 0.14) ** 2)) * -0.1;
+  const chip3 = Math.exp(-((angDiff(a, chipA + 3.4) / 0.12) ** 2)) * -0.08;
+  const wobble = Math.min(1.18, Math.max(0.84, 1.0 + lobes + spur + spurB + bay + chip + chip2 + chip3));
   return { lx: Math.cos(a) * L.rx * wobble, lz: Math.sin(a) * L.rz * wobble, u: wobble };
 }
 
@@ -42,217 +58,226 @@ function toWorld(L: FieldLedge, lx: number, lz: number) {
   return { x: L.x + c * lx + s * lz, z: L.z - s * lx + c * lz };
 }
 
-/**
- * One chiseled unit block (about 1×1×1, y from 0 to 1). Hard per-face normals, vertex colours
- * (warm grey / tan, darker crevices, lighter top edges). 6 unique shapes.
- */
-export function ledgeBlockGeo(variant: number) {
-  const rnd = seeded(variant * 19 + 4);
-  const sides = 5 + (variant % 2);
-  const pos: number[] = [];
-  const nrm: number[] = [];
-  const col: number[] = [];
-  const bot: THREE.Vector3[] = [];
-  const top: THREE.Vector3[] = [];
-  const lean = (variant % 3 === 1 ? 0.08 : 0.03) * (variant % 2 ? 1 : -1);
-  for (let i = 0; i < sides; i++) {
-    const a = (i / sides) * Math.PI * 2 + rnd() * 0.28;
-    const r0 = 0.46 + rnd() * 0.2;
-    const r1 = r0 * (0.82 + rnd() * 0.2);
-    const y1 = 0.92 + rnd() * 0.14;
-    // Slight vertical crack: pull one side inward on even variants.
-    const crack = variant % 2 === 0 && i === 1 ? 0.14 : 0;
-    bot.push(new THREE.Vector3(Math.cos(a) * (r0 - crack), -0.04 - rnd() * 0.04, Math.sin(a) * (r0 - crack)));
-    top.push(new THREE.Vector3(Math.cos(a) * (r1 - crack) + lean * y1, y1, Math.sin(a) * (r1 - crack)));
-  }
-  const pushFace = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, cr: number, cg: number, cb: number) => {
-    const n = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a));
-    if (n.lengthSq() < 1e-10) return;
-    n.normalize();
-    for (const p of [a, b, c]) {
-      pos.push(p.x, p.y, p.z);
-      nrm.push(n.x, n.y, n.z);
-      const up = Math.max(0, Math.min(1, p.y));
-      const shade = 0.78 + up * 0.34;
-      col.push(cr * shade, cg * shade, cb * shade);
-    }
-  };
-  const tones = [
-    [0.62, 0.58, 0.50],
-    [0.72, 0.66, 0.55],
-    [0.55, 0.53, 0.48],
-    [0.68, 0.62, 0.52],
-    [0.58, 0.54, 0.47],
-    [0.74, 0.70, 0.60],
-  ];
-  const [tr, tg, tb] = tones[variant % tones.length]!;
-  for (let i = 0; i < sides; i++) {
-    const j = (i + 1) % sides;
-    // Mid crease on some faces so a block reads as two stacked chips.
-    if (variant >= 3 && hash(i, variant) > 0.45) {
-      const midA = bot[i]!.clone().lerp(top[i]!, 0.48 + hash(i, 2) * 0.12);
-      const midB = bot[j]!.clone().lerp(top[j]!, 0.48 + hash(j, 2) * 0.12);
-      midA.multiplyScalar(0.97);
-      midA.x *= 0.97; midA.z *= 0.97;
-      midB.x *= 0.97; midB.z *= 0.97;
-      const dark = 0.72;
-      pushFace(bot[i]!, bot[j]!, midB, tr * dark, tg * dark, tb * dark);
-      pushFace(bot[i]!, midB, midA, tr * dark, tg * dark, tb * dark);
-      pushFace(midA, midB, top[j]!, tr, tg, tb);
-      pushFace(midA, top[j]!, top[i]!, tr, tg, tb);
-    } else {
-      pushFace(bot[i]!, bot[j]!, top[j]!, tr, tg, tb);
-      pushFace(bot[i]!, top[j]!, top[i]!, tr, tg, tb);
-    }
-  }
-  const midTop = new THREE.Vector3(lean * 0.9, 0.98 + hash(variant, 9) * 0.04, 0);
-  const midBot = new THREE.Vector3(0, -0.06, 0);
-  for (let i = 0; i < sides; i++) {
-    const j = (i + 1) % sides;
-    // Lighter top edges.
-    pushFace(midTop, top[j]!, top[i]!, Math.min(1, tr * 1.18), Math.min(1, tg * 1.14), Math.min(1, tb * 1.08));
-    pushFace(midBot, bot[i]!, bot[j]!, tr * 0.7, tg * 0.7, tb * 0.68);
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute("normal", new THREE.Float32BufferAttribute(nrm, 3));
-  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-  g.computeBoundingBox();
-  g.computeBoundingSphere();
-  return g;
-}
-
-type BlockInst = { x: number; y: number; z: number; sx: number; sy: number; sz: number; rx: number; ry: number; rz: number; v: number; cr: number; cg: number; cb: number };
-
 function isRampSide(L: FieldLedge, lx: number, lz: number) {
   const hw = L.rx * 0.5;
   return lx > -hw && lx < hw && lz > L.rz * 0.35;
 }
 
-function placeBlocks(ledges: FieldLedge[]): BlockInst[] {
-  const out: BlockInst[] = [];
-  for (const L of ledges) {
-    const gy = heightAt(L.x, L.z);
-    // Ramanujan ellipse circumference, packed ~0.58 m apart so stones form a solid face, not pillars.
-    const circ = Math.PI * (3 * (L.rx + L.rz) - Math.sqrt((3 * L.rx + L.rz) * (L.rx + 3 * L.rz)));
-    const perim = Math.max(22, Math.round(circ / 0.46));
-    const courseH = 0.42 + hash(L.variant, 1) * 0.08;
-    const courses = Math.max(2, Math.ceil(L.h / courseH));
-    for (let i = 0; i < perim; i++) {
-      const a = (i / perim) * Math.PI * 2;
-      const rim = rimLocal(L, a);
-      if (isRampSide(L, rim.lx, rim.lz) && Math.abs(rim.lx) < L.rx * 0.42) {
-        // Leave the walking ramp open; only a low step of stone along its edges.
-        if (Math.abs(rim.lx) < L.rx * 0.28 && rim.lz > L.rz * 0.5) continue;
-      }
-      const nx = Math.cos(L.yaw) * Math.cos(a) + Math.sin(L.yaw) * Math.sin(a);
-      const nz = -Math.sin(L.yaw) * Math.cos(a) + Math.cos(L.yaw) * Math.sin(a);
-      let maxH = L.h;
-      if (isRampSide(L, rim.lx, rim.lz)) {
-        const o = toWorld(L, rim.lx * 1.04, rim.lz * 1.04);
-        const rampY = fieldLedgeLift(o.x, o.z);
-        if (rampY > 0.05) maxH = Math.min(L.h, rampY + 0.08);
-      }
-      // Varied column height so the lip is ragged, not a flat shelf. Keep tops at or just under the turf.
-      maxH = Math.min(L.h + 0.02, maxH * (0.92 + hash(i, L.variant + 3) * 0.1));
-      if (maxH < 0.22) continue;
-      const nCourses = Math.max(1, Math.round((maxH + 0.16) / courseH));
-      for (let course = 0; course < nCourses; course++) {
-        const stagger = (course % 2 ? 0.5 : 0) / perim * Math.PI * 2;
-        const a2 = a + stagger + (hash(i, course) - 0.5) * 0.04;
-        const rim2 = rimLocal(L, a2);
-        if (isRampSide(L, rim2.lx, rim2.lz) && Math.abs(rim2.lx) < L.rx * 0.28 && rim2.lz > L.rz * 0.5) continue;
-        const world = toWorld(L, rim2.lx * 0.97, rim2.lz * 0.97);
-        const y0 = (course === 0 ? -0.95 : -0.3 + course * courseH) + (hash(i, course + 21) - 0.5) * 0.05;
-        if (y0 > maxH - 0.12) break;
-        const sy = Math.min(maxH - y0, courseH * (0.92 + hash(i, course + 4) * 0.22) + (course === 0 ? 0.65 : 0));
-        if (sy < 0.2) break;
-        const sx = 0.72 + hash(i + 2, course) * 0.5;
-        const sz = 0.5 + hash(i, course + 8) * 0.14;
-        const lean = (0.01 + hash(i, 11) * 0.02) * (hash(i, 12) > 0.55 ? 1 : -0.3);
-        const yaw = a2 + L.yaw + (hash(i, course) - 0.5) * 0.03;
-        const tone = hash(i * 3, course + L.variant);
-        const cr = 0.9 + tone * 0.18;
-        const cg = 0.88 + (1 - tone) * 0.1;
-        const cb = 0.84 + hash(course, i) * 0.08;
-        // Seat the slab so most of its depth sits in the core; only a little face sticks out.
-        const inset = sz * 0.4 - 0.04;
-        out.push({
-          x: world.x - nx * inset,
-          y: gy + y0,
-          z: world.z - nz * inset,
-          sx,
-          sy,
-          sz,
-          rx: lean * nz * 0.5,
-          ry: yaw,
-          rz: -lean * nx * 0.5,
-          v: (L.variant + i + course) % 6,
-          cr,
-          cg,
-          cb,
-        });
-      }
-    }
-  }
-  return out;
+const C_TAN = new THREE.Color("#c4a678");
+const C_ROCK = new THREE.Color("#a8875c");
+const C_ROCK2 = new THREE.Color("#8f6f48");
+const C_EARTH = new THREE.Color("#a67a4e");
+const C_DARK = new THREE.Color("#6a5238");
+const C_RUST = new THREE.Color("#a0583a");
+const C_GREY = new THREE.Color("#8a8478");
+
+function ledgeSides(L: FieldLedge, lite: boolean) {
+  const peri = Math.PI * (L.rx + L.rz);
+  // Close-up official face is ~8 m away; 0.25–0.4 m colour facets read as huge
+  // triangles. Target ~0.20 m columns on low, tighter on high, then 2x subdiv.
+  const spacing = lite ? 0.2 : 0.13;
+  const cap = lite ? 140 : 180;
+  const floor = lite ? 96 : 120;
+  return Math.max(floor, Math.min(cap, Math.round(peri / spacing)));
 }
 
-/** Inset irregular rock core so cracks don't open to the sky. World-space, one merged mesh. */
-function coreMesh(ledges: FieldLedge[]) {
-  const pos: number[] = [];
-  const nrm: number[] = [];
-  const sides = 16;
-  const push = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3) => {
-    const n = new THREE.Vector3().subVectors(b, a).cross(new THREE.Vector3().subVectors(c, a));
-    if (n.lengthSq() < 1e-10) return;
-    n.normalize();
-    for (const p of [a, b, c]) {
-      pos.push(p.x, p.y, p.z);
-      nrm.push(n.x, n.y, n.z);
+function smooth01(x: number) {
+  const u = Math.min(1, Math.max(0, x));
+  return u * u * (3 - 2 * u);
+}
+
+/**
+ * Smooth batter + per-column jitter + local chips. Jitter is constant in t
+ * (ridge-style), never quantized by height — that wrap-around crease was the
+ * cake-layer groove. Shelves are blobs in (angle, height), not a global band.
+ */
+function radAt(L: FieldLedge, i: number, sides: number, t: number) {
+  const a = (i / sides) * Math.PI * 2;
+  const v = L.variant;
+  const span = Math.max(L.rx, L.rz);
+  const m2d = (m: number) => m / span;
+  const jr = m2d((hash(i, v * 3) - 0.5) * 0.9) * smooth01(t / 0.15);
+  const crevice = hash(i, v + 50) > 0.86 ? m2d(-0.32) * smooth01((t + 0.05) / 0.25) : 0;
+  let d = 1.14 - 0.16 * Math.max(0, t) + jr + crevice;
+  const lipChip = hash(i, v + 8) > 0.5 ? 0.1 + hash(i, v + 9) * 0.22 : hash(i, v + 8) * 0.05;
+  d -= m2d(0.2) * lipChip * smooth01((t - 0.76) / 0.24);
+  for (let k = 0; k < 4; k++) {
+    const t0 = 0.2 + hash(v + k * 17, 80) * 0.55;
+    const a0 = (hash(v, 90 + k) + k * 0.37) * Math.PI * 2;
+    const tw = 0.09 + hash(v, 100 + k) * 0.07;
+    const aw = 0.2 + hash(v, 110 + k) * 0.16;
+    const da = Math.abs(angDiff(a, a0));
+    const dt = Math.abs(t - t0);
+    if (da >= aw || dt >= tw) continue;
+    const ba = Math.cos((da / aw) * Math.PI * 0.5) ** 2;
+    const bt = Math.cos((dt / tw) * Math.PI * 0.5) ** 2;
+    d -= m2d(0.18 + hash(v, 120 + k) * 0.14) * ba * bt;
+    if (hash(v, 130 + k) > 0.45 && t > t0 && t < t0 + tw * 1.4) {
+      d += m2d(0.1) * ba * (1 - smooth01((t - t0) / (tw * 1.4)));
     }
+  }
+  return Math.min(1.26, Math.max(0.88, d));
+}
+
+/** Lip drop from angle so the grass cap can sit on the same chipped rim. */
+function lipFrac(L: FieldLedge, a: number) {
+  const k = Math.round((((a % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) * 40);
+  const lipChip = hash(k, L.variant + 8) > 0.5 ? 0.08 + hash(k, L.variant + 9) * 0.14 : hash(k, L.variant + 8) * 0.04;
+  return Math.max(0.9, 1 - lipChip);
+}
+
+function wallY(L: FieldLedge, gy: number, h: number, t: number, ang: number) {
+  const und =
+    t > 0
+      ? h *
+        (0.07 * Math.sin(ang * 2 + L.variant * 1.1) +
+          0.045 * Math.sin(ang * 5 + L.variant * 0.6) +
+          0.03 * (hash(Math.round(ang * 40), L.variant + 31) - 0.5)) *
+        Math.min(1, t)
+      : 0;
+  return gy + h * t + und;
+}
+
+/**
+ * Field terraces as SOLID ridge-rock mesas. Same pipeline as ridgeGeo():
+ * dense ring of wall/shelf pairs, ridge vertex colours, subdivideRock,
+ * smoothByPosition, rockDetailMaterial(0.07, 1.25). Filled top and bottom.
+ */
+export function cliffMesh(ledges: FieldLedge[], lite: boolean) {
+  const pos: number[] = [];
+  const col: number[] = [];
+  const tmp = new THREE.Color();
+  const e1 = new THREE.Vector3();
+  const e2 = new THREE.Vector3();
+
+  // Same paint language as ridgeGeo(), with rel thresholds scaled to a 2–3 m face.
+  const paint = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, gy: number) => {
+    e1.subVectors(b, a);
+    e2.subVectors(c, a);
+    const n = e1.cross(e2);
+    const ny = Math.abs(n.y) / (n.length() || 1);
+    const cy = (a.y + b.y + c.y) / 3;
+    const rel = cy - gy;
+    const rnd = hash(Math.round(a.x * 2.1 + c.z), Math.round(b.z * 1.7 - c.x));
+    if (rel < 0.4) tmp.copy(C_EARTH).lerp(C_ROCK2, rnd);
+    else tmp.copy(C_ROCK).lerp(rnd > 0.55 ? C_DARK : C_ROCK2, rnd * 0.55);
+    if (rel >= 0.35) {
+      const by = rel + Math.sin(a.x * 0.04 + a.z * 0.03) * 0.15;
+      const u = Math.min(1, Math.max(0, by / 2.8));
+      tmp.lerp(C_TAN, 0.12 + u * 0.18);
+      if (rnd > 0.72) tmp.lerp(C_RUST, 0.12);
+      if (rnd < 0.18) tmp.lerp(C_DARK, 0.15);
+    }
+    if (n.y < -0.35 && rel > 0.3) tmp.lerp(C_DARK, 0.45);
+    if (ny > 0.7 && rel > 0.8) tmp.lerp(C_TAN, 0.08);
+    for (let k = 0; k < 3; k++) col.push(tmp.r, tmp.g, tmp.b);
   };
+
+  const tri = (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, gy: number) => {
+    pos.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z);
+    paint(a, b, c, gy);
+  };
+
   for (const L of ledges) {
     const gy = heightAt(L.x, L.z);
+    const sides = ledgeSides(L, lite);
+    const rowsN = lite ? 14 : 18;
     const rings: THREE.Vector3[][] = [];
-    const belts = 3;
-    for (let k = 0; k <= belts; k++) {
-      const t = k / belts;
+    for (let r = 0; r < rowsN; r++) {
       const ring: THREE.Vector3[] = [];
+      const tRow = -0.12 + (1.12 * r) / (rowsN - 1);
       for (let i = 0; i < sides; i++) {
-        const a = (i / sides) * Math.PI * 2;
-        const rim = rimLocal(L, a);
-        const batter = 0.9 - 0.08 * t + (hash(i, k + L.variant) - 0.5) * 0.04;
-        const w = toWorld(L, rim.lx * batter, rim.lz * batter);
-        const y = k === 0 ? gy - 0.2 : gy + L.h * (t * (0.92 + hash(i, L.variant) * 0.05)) - (k === belts ? 0.05 : 0);
+        const ang = (i / sides) * Math.PI * 2;
+        const t = tRow < 0.97 ? tRow : lipFrac(L, ang);
+        const rim = rimLocal(L, ang);
+        const kRad = radAt(L, i, sides, t);
+        let h = L.h;
+        if (isRampSide(L, rim.lx, rim.lz)) {
+          const o = toWorld(L, rim.lx * 1.04, rim.lz * 1.04);
+          const lift = fieldLedgeLift(o.x, o.z);
+          if (lift > 0.04) h = Math.max(0.18, Math.min(L.h, lift + 0.06));
+        }
+        const y = wallY(L, gy, h, t, ang);
+        const w = toWorld(L, rim.lx * kRad, rim.lz * kRad);
         ring.push(new THREE.Vector3(w.x, y, w.z));
       }
       rings.push(ring);
     }
-    const midTop = new THREE.Vector3(L.x, gy + L.h - 0.06, L.z);
-    const midBot = new THREE.Vector3(L.x, gy - 0.22, L.z);
-    for (let k = 0; k < belts; k++) {
-      const a = rings[k]!;
-      const b = rings[k + 1]!;
+    for (let r = 0; r < rowsN - 1; r++) {
+      const lo = rings[r]!;
+      const hi = rings[r + 1]!;
       for (let i = 0; i < sides; i++) {
         const j = (i + 1) % sides;
-        push(a[i]!, a[j]!, b[j]!);
-        push(a[i]!, b[j]!, b[i]!);
+        const A = lo[i]!, B = lo[j]!, C = hi[j]!, D = hi[i]!;
+        tri(A, D, B, gy);
+        tri(B, D, C, gy);
       }
     }
-    const top = rings[belts]!;
+    const top = rings[rowsN - 1]!;
     const bot = rings[0]!;
+    const midTop = new THREE.Vector3(L.x, gy + L.h - 0.04, L.z);
+    const midBot = new THREE.Vector3(L.x, gy - 0.36, L.z);
     for (let i = 0; i < sides; i++) {
       const j = (i + 1) % sides;
-      push(midTop, top[j]!, top[i]!);
-      push(midBot, bot[i]!, bot[j]!);
+      tri(midTop, top[i]!, top[j]!, gy);
+      tri(midBot, bot[j]!, bot[i]!, gy);
     }
   }
+
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute("normal", new THREE.Float32BufferAttribute(nrm, 3));
-  g.computeBoundingSphere();
-  return g;
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  // Same subdiv call as ridgeGeo, with amp/freq scaled to a 2–3 m terrace so
+  // close-up facets break up the way the heartland cliffs do.
+  const levels = 2;
+  const fine = subdivideRock(g, {
+    levels,
+    amp: lite ? 0.38 : 0.48,
+    freq: 0.45,
+    ground: (x, z) => heightAt(x, z) - 6,
+  });
+  // Re-paint after subdiv so coarse base-triangle colours don't show as big facets.
+  const fp = fine.getAttribute("position")!;
+  col.length = 0;
+  const pa = new THREE.Vector3(), pb = new THREE.Vector3(), pc = new THREE.Vector3();
+  for (let i = 0; i < fp.count; i += 3) {
+    pa.fromBufferAttribute(fp, i);
+    pb.fromBufferAttribute(fp, i + 1);
+    pc.fromBufferAttribute(fp, i + 2);
+    const gy = heightAt((pa.x + pc.x) * 0.5, (pa.z + pc.z) * 0.5);
+    paint(pa, pb, pc, gy);
+  }
+  fine.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  smoothByPosition(fine, 34);
+  fine.computeBoundingSphere();
+  fine.computeBoundingBox();
+  return fine;
+}
+
+type Talus = { x: number; y: number; z: number; s: number; ry: number; v: number };
+
+function talusList(ledges: FieldLedge[], low: boolean): Talus[] {
+  const out: Talus[] = [];
+  for (const L of ledges) {
+    const gy = heightAt(L.x, L.z);
+    const n = Math.max(low ? 7 : 11, Math.round((L.rx + L.rz) * (low ? 0.7 : 1.05)));
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + hash(i, L.variant + 21) * 0.45;
+      const rim = rimLocal(L, a);
+      if (isRampSide(L, rim.lx, rim.lz) && Math.abs(rim.lx) < L.rx * 0.42) continue;
+      const u = 1.04 + hash(i, 22) * 0.28;
+      const w = toWorld(L, rim.lx * u, rim.lz * u);
+      out.push({
+        x: w.x,
+        y: gy - 0.06 + hash(i, 23) * 0.12,
+        z: w.z,
+        s: 0.26 + hash(i, 24) * 0.48,
+        ry: hash(i, 25) * Math.PI * 2,
+        v: (L.variant + i) % 6,
+      });
+    }
+  }
+  return out;
 }
 
 function capMesh(ledges: FieldLedge[]) {
@@ -260,12 +285,11 @@ function capMesh(ledges: FieldLedge[]) {
   const nrm: number[] = [];
   const col: number[] = [];
   const tmp = new THREE.Color();
-  const sides = 22;
-  const TH = 0.035;
+  const sides = 36;
+  const TH = 0.04;
   const paint = (x: number, z: number, mul = 1) => {
     turfColor(groundShade(x, z), tmp);
     turfTint(x, z, tmp);
-    // Lift a touch toward the field's sun/light wash so the cap isn't a darker disc.
     tmp.lerp(GROUND.light, 0.12);
     tmp.r *= mul; tmp.g *= mul; tmp.b *= mul;
     return tmp;
@@ -278,40 +302,33 @@ function capMesh(ledges: FieldLedge[]) {
   };
   for (const L of ledges) {
     const gy = heightAt(L.x, L.z);
-    // Flush with the stand height, no raised dark lip or overhanging rim.
-    const yTop = gy + L.h - 0.01;
-    const yBot = yTop - TH;
-    const pts: { x: number; z: number }[] = [];
+    const yMid = gy + L.h - 0.01;
+    const pts: { x: number; z: number; y: number }[] = [];
     for (let i = 0; i < sides; i++) {
       const a = (i / sides) * Math.PI * 2;
       const rim = rimLocal(L, a);
-      const w = toWorld(L, rim.lx * 0.95, rim.lz * 0.95);
-      pts.push(w);
+      const w = toWorld(L, rim.lx * 0.9, rim.lz * 0.9);
+      // Sit the turf on the chipped rock lip so a bay does not leave a dark cave under a floating lid.
+      pts.push({ x: w.x, z: w.z, y: wallY(L, gy, L.h, lipFrac(L, a), a) + 0.02 });
     }
     const cx = L.x, cz = L.z;
     for (let i = 0; i < sides; i++) {
       const j = (i + 1) % sides;
       const a = pts[i]!, b = pts[j]!;
-      const hyA = (hash(i, L.variant) - 0.5) * 0.03;
-      const hyB = (hash(j, L.variant) - 0.5) * 0.03;
-      // Slightly bumpy turf, upward normals.
-      push(cx, yTop, cz, 0, 1, 0, 1);
-      push(b.x, yTop + hyB, b.z, 0, 1, 0, 1);
-      push(a.x, yTop + hyA, a.z, 0, 1, 0, 1);
-      // Dirt underside, no dark overhung lip — thin and inset with the rock.
-      push(cx, yBot, cz, 0, -1, 0, 0.7);
-      push(a.x, yBot + hyA, a.z, 0, -1, 0, 0.7);
-      push(b.x, yBot + hyB, b.z, 0, -1, 0, 0.7);
-      // Thin grassy edge, same turf colour (not a dark band).
+      const yBotA = a.y - TH, yBotB = b.y - TH;
+      push(cx, yMid, cz, 0, 1, 0, 1);
+      push(b.x, b.y, b.z, 0, 1, 0, 1);
+      push(a.x, a.y, a.z, 0, 1, 0, 1);
+      // Thin rock-colored lip only; no darkened underside (that read as a lily-pad disc).
       const ex = b.x - a.x, ez = b.z - a.z;
       const nx = ez, nz = -ex;
       const nl = Math.hypot(nx, nz) || 1;
-      push(a.x, yTop + hyA, a.z, nx / nl, 0.35, nz / nl, 1);
-      push(b.x, yTop + hyB, b.z, nx / nl, 0.35, nz / nl, 1);
-      push(b.x, yBot + hyB, b.z, nx / nl, 0.35, nz / nl, 0.95);
-      push(a.x, yTop + hyA, a.z, nx / nl, 0.35, nz / nl, 1);
-      push(b.x, yBot + hyB, b.z, nx / nl, 0.35, nz / nl, 0.95);
-      push(a.x, yBot + hyA, a.z, nx / nl, 0.35, nz / nl, 0.95);
+      push(a.x, a.y, a.z, nx / nl, 0.35, nz / nl, 1);
+      push(b.x, b.y, b.z, nx / nl, 0.35, nz / nl, 1);
+      push(b.x, yBotB, b.z, nx / nl, 0.35, nz / nl, 0.95);
+      push(a.x, a.y, a.z, nx / nl, 0.35, nz / nl, 1);
+      push(b.x, yBotB, b.z, nx / nl, 0.35, nz / nl, 0.95);
+      push(a.x, yBotA, a.z, nx / nl, 0.35, nz / nl, 0.95);
     }
   }
   const g = new THREE.BufferGeometry();
@@ -322,7 +339,6 @@ function capMesh(ledges: FieldLedge[]) {
   return g;
 }
 
-/** Grassy ramp strip on each ledge's +local-Z side: y = field + fieldLedgeLift, same turf colours as the cap. */
 function rampMesh(ledges: FieldLedge[]) {
   const pos: number[] = [];
   const col: number[] = [];
@@ -355,10 +371,9 @@ function rampMesh(ledges: FieldLedge[]) {
       for (let i = 0; i < NX; i++) {
         const a = grid[j]![i]!, b = grid[j]![i + 1]!, c = grid[j + 1]![i + 1]!, d = grid[j + 1]![i]!;
         if (Math.max(a.y, b.y, c.y, d.y) < 0.03) continue;
-        // Winding chosen so the top faces up for any yaw (checked below via the normal).
         const tri = (p: typeof a, q: typeof a, r: typeof a) => {
           const ux = q.x - p.x, uz = q.z - p.z, vx = r.x - p.x, vz = r.z - p.z;
-          const up = uz * vx - ux * vz; // y of (q-p) x (r-p)
+          const up = uz * vx - ux * vz;
           const s = up >= 0 ? [p, q, r] : [p, r, q];
           for (const v of s) vert(v.x, v.z, v.y);
         };
@@ -375,8 +390,8 @@ function rampMesh(ledges: FieldLedge[]) {
 }
 
 function capMaterial() {
-  const m = new THREE.MeshLambertMaterial({ vertexColors: true });
-  m.customProgramCacheKey = () => "ledge-cap-turf-367b";
+  const m = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  m.customProgramCacheKey = () => "ledge-cap-turf-371";
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uNightDesat = NIGHT_DESAT;
     sh.fragmentShader = sh.fragmentShader
@@ -418,86 +433,81 @@ function tuftList(ledges: FieldLedge[], low: boolean): Tuft[] {
     const gy = heightAt(L.x, L.z);
     const top = gy + L.h;
     const area = Math.PI * L.rx * L.rz;
-    const innerN = Math.max(low ? 6 : 14, Math.round(area / (low ? 3.2 : 1.5)));
+    // Grass sits on the pad, not hanging off the rim in a floating row.
+    const innerN = Math.max(low ? 5 : 10, Math.round(area / (low ? 3.6 : 1.8)));
     for (let i = 0; i < innerN; i++) {
       const a = hash(i, L.variant) * Math.PI * 2;
-      const r = Math.sqrt(hash(i + 1, L.variant + 2)) * 0.84;
+      const r = Math.sqrt(hash(i + 1, L.variant + 2)) * 0.78;
       const rim = rimLocal(L, a);
       const w = toWorld(L, rim.lx * r, rim.lz * r);
       out.push({
         x: w.x,
-        y: top + (hash(i, 4) - 0.5) * 0.03,
+        y: top + 0.01,
         z: w.z,
-        s: (low ? 0.95 : 0.8) + hash(i, 5) * 0.55,
+        s: (low ? 0.85 : 0.7) + hash(i, 5) * 0.45,
         ry: a + hash(i, 6),
         rx: 0,
       });
     }
-    // Moss / grass creeping over the lip.
-    const lipN = Math.max(low ? 14 : 22, Math.round((L.rx + L.rz) * (low ? 1.8 : 2.4)));
+    const lipN = Math.max(low ? 6 : 10, Math.round((L.rx + L.rz) * (low ? 0.7 : 1.0)));
     for (let i = 0; i < lipN; i++) {
-      const a = (i / lipN) * Math.PI * 2 + hash(i, L.variant + 9) * 0.2;
+      const a = (i / lipN) * Math.PI * 2 + hash(i, L.variant + 9) * 0.35;
       const rim = rimLocal(L, a);
-      const u = 0.92 + hash(i, 8) * 0.1;
+      if (isRampSide(L, rim.lx, rim.lz) && Math.abs(rim.lx) < L.rx * 0.4) continue;
+      const u = 0.78 + hash(i, 8) * 0.12;
       const w = toWorld(L, rim.lx * u, rim.lz * u);
       out.push({
         x: w.x,
-        y: top - 0.02,
+        y: top + 0.01,
         z: w.z,
-        s: 0.7 + hash(i, 10) * 0.5,
+        s: 0.55 + hash(i, 10) * 0.35,
         ry: a,
-        rx: 0.35 + hash(i, 11) * 0.35, // droop over the rock
+        rx: 0,
+      });
+    }
+    // A few small tufts in face crevices, sitting on the rock, not a ring around it.
+    const crackN = low ? 2 : 3;
+    for (let i = 0; i < crackN; i++) {
+      if (hash(i + 40, L.variant) < 0.35) continue;
+      const a = hash(i + 40, L.variant) * Math.PI * 2;
+      const rim = rimLocal(L, a);
+      if (isRampSide(L, rim.lx, rim.lz)) continue;
+      const w = toWorld(L, rim.lx * 1.01, rim.lz * 1.01);
+      const y = gy + L.h * (0.35 + hash(i, 41) * 0.35);
+      out.push({
+        x: w.x,
+        y,
+        z: w.z,
+        s: 0.32 + hash(i, 42) * 0.22,
+        ry: a,
+        rx: 0.25,
       });
     }
   }
   return out;
 }
 
-function rockMaterial() {
-  // Shared field rock shader (grain, cracks, lichen, moss). Instance tint is a mild warmth shift only.
-  const m = fieldRockMaterial("#8a8478").clone();
-  m.customProgramCacheKey = () => "field-rock-ledge-367b";
-  return m;
-}
-
 export function FieldLedges() {
   const gl = useThree((s) => s.gl);
   const low = gfxLevel(gl) !== "high";
-  const blocks = useMemo(() => placeBlocks(FIELD_LEDGES), []);
-  const byVar = useMemo(() => {
-    const m = Array.from({ length: 6 }, () => [] as BlockInst[]);
-    for (const b of blocks) m[b.v]!.push(b);
-    return m;
-  }, [blocks]);
-  const geos = useDisposable(() => [0, 1, 2, 3, 4, 5].map((v) => ledgeBlockGeo(v)), []);
-  const rockMat = useMemo(() => rockMaterial(), []);
-  const insts = useDisposable(() => {
-    return byVar.map((list, v) => {
-      const mesh = new THREE.InstancedMesh(geos[v]!, rockMat, Math.max(1, list.length));
-      const o = new THREE.Object3D();
-      const c = new THREE.Color();
-      list.forEach((b, i) => {
-        o.position.set(b.x, b.y, b.z);
-        o.rotation.set(b.rx, b.ry, b.rz);
-        o.scale.set(b.sx, b.sy, b.sz);
-        o.updateMatrix();
-        mesh.setMatrixAt(i, o.matrix);
-        c.setRGB(b.cr, b.cg, b.cb);
-        mesh.setColorAt(i, c);
-      });
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-      mesh.computeBoundingSphere();
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      mesh.userData.grapple = "stone";
-      mesh.count = list.length;
-      return mesh;
-    });
-  }, [geos, rockMat, byVar]);
-
-  const core = useDisposable(() => coreMesh(FIELD_LEDGES), []);
-  const coreMat = useMemo(() => fieldRockMaterial("#8a8478"), []);
+  const cliffs = useDisposable(() => cliffMesh(FIELD_LEDGES, low), [low]);
+  const cliffMat = useMemo(
+    () =>
+      rockDetailMaterial(0.07, 1.25, {
+        // Same shader family as the ridge, scaled to a 2–3 m face so strata
+        // break into several local shelves instead of one wrapping 2.8 m band.
+        // Same shader family as the ridge. Higher gate thresholds so only short
+        // shelves open; faster xz warp so bands jog and stop instead of wrapping.
+        strataY: 1.55,
+        warp: 0.48,
+        warpAmp: 2.6,
+        gateXZ: 0.42,
+        gateLo: 0.55,
+        gateHi: 0.82,
+        cell: [0.45, 0.95, 0.45],
+      }),
+    [],
+  );
   const caps = useDisposable(() => capMesh(FIELD_LEDGES), []);
   const ramps = useDisposable(() => rampMesh(FIELD_LEDGES), []);
   const capMat = useMemo(() => capMaterial(), []);
@@ -528,10 +538,39 @@ export function FieldLedges() {
     tuftMesh.receiveShadow = true;
   }, [tuftMesh, tufts]);
 
+  const talus = useMemo(() => talusList(FIELD_LEDGES, low), [low]);
+  const byVar = useMemo(() => {
+    const m = Array.from({ length: 6 }, () => [] as Talus[]);
+    for (const t of talus) m[t.v]!.push(t);
+    return m;
+  }, [talus]);
+  const talusGeos = useDisposable(() => [0, 1, 2, 3, 4, 5].map((v) => rockGeo(1, v)), []);
+  const talusMat = useMemo(() => fieldRockMaterial("#8a8478"), []);
+  const talusInst = useDisposable(() => {
+    return byVar.map((list, v) => {
+      const mesh = new THREE.InstancedMesh(talusGeos[v]!, talusMat, Math.max(1, list.length));
+      const o = new THREE.Object3D();
+      list.forEach((t, i) => {
+        o.position.set(t.x, t.y, t.z);
+        o.rotation.set(0, t.ry, 0);
+        o.scale.setScalar(t.s);
+        o.updateMatrix();
+        mesh.setMatrixAt(i, o.matrix);
+      });
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.computeBoundingSphere();
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.userData.grapple = "stone";
+      mesh.count = list.length;
+      return mesh;
+    });
+  }, [talusGeos, talusMat, byVar]);
+
   return (
     <group name="fieldLedges">
-      <mesh geometry={core} material={coreMat} receiveShadow castShadow userData={{ grapple: "stone" }} name="fieldLedgeCores" />
-      {insts.map((m, i) => (m.count > 0 ? <primitive key={i} object={m} /> : null))}
+      <mesh geometry={cliffs} material={cliffMat} receiveShadow castShadow userData={{ grapple: "stone" }} name="fieldLedgeCliffs" />
+      {talusInst.map((m, i) => (m.count > 0 ? <primitive key={i} object={m} /> : null))}
       <mesh geometry={caps} material={capMat} receiveShadow name="fieldLedgeCaps" />
       <mesh geometry={ramps} material={capMat} receiveShadow name="fieldLedgeRamps" />
       {tufts.length > 0 ? <primitive object={tuftMesh} /> : null}

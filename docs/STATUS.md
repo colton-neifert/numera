@@ -1,3 +1,11 @@
+## Run 371d (day block, Tue Dec 1 ~12:15 PM CT) — LEDGES_371d: field terrace sides in the ridge-rock family
+
+- Payton (t898s4888): ledge sides should look like rough natural cliffs. Earlier 367 / 367b / 369 / 371 / 371c tries read as lily pads, masonry walls, hollow shells, or cake-layer mesas with large close-up triangles.
+- Faces are a solid merged volume through the same pipeline as Ridges() / ridgeGeo(): dense columns, subdivideRock (2 levels), smoothByPosition(34), rockDetailMaterial(0.07, 1.25). Close-up density is higher than 371c (on low, ~0.25 m columns then ÷4; vertex colours are re-painted after subdiv so the old ~0.4 m colour facets are gone). Collision, ramps, and fieldLedges.ts are unchanged. Grass stays on top, talus at the foot. iPad: one merged cliff mesh; density drops only on gfxLevel low, still tight enough for the official face camera.
+- rockMat.ts adds optional terrace-scale strata / cell / gate uniforms. Ridge and rockSolidMaterial keep the old defaults, so the heartland ridge look is unchanged (checked against the ridge crop in run371c face.png).
+- Tests: `scripts/ledges-367b.test.mjs`. tsc clean, npm 929/929. Official shots (inspected, SwiftShader Low, HUD hidden, exploration-height cameras): `screenshots/run371d/ledges/vista.png`, `face.png` (background ridge in the same frame), `on-top.png`, `second.png`. Script `scripts/_shot371-ledges.mjs`. Deployed with `/tmp/numera-deploy.lock`. Never pushed.
+- Honest gaps: the official face is in the same family as the heartland ridge (cracked local shelves, dark recesses that start and stop, triangles no longer dominate), but a 2.5 m terrace has less chunky stacked relief than the 20 m ridge; a very tight vista still shows some leftover facets on large planes; the low-quality merged cliff mesh is ~1.9 M triangles and may be heavy on older iPads; no iPad device test; the rest of Payton's morning list is still queued.
+
 ## Run 367b (day block, Mon Nov 30 ~1:25 PM CT) — LEDGES_367b: rebuild the field-ledge look (chunky rock, grassy tops)
 
 - Review of Run 367: the official vista read as flat dark-green discs with thin grey rims (lily pads), and the face was a smooth stretched grey-tan band with an overhanging dark lip — cardboard, not rock. Placement, collision and ramps were kept.

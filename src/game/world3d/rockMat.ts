@@ -161,7 +161,7 @@ const ROCK_BODY = /* glsl */ `
   float greenX = clamp((diffuseColor.g - max(diffuseColor.r * 0.97, diffuseColor.b)) * 16.0, 0.0, 1.0);
   diffuseColor.rgb = mix(diffuseColor.rgb, vec3(lumC * 1.12, lumC * 1.0, lumC * 0.88), greenX);
   // blocks: 3-D cells, wider than tall, warped a little so rows are not ruled
-  vec3 q = vRockW * vec3(0.11, 0.24, 0.11) + vec3(rkN(vRockW.xz * 0.04) * 0.7, rkN(vRockW.zy * 0.05) * 0.3, 0.0);
+  vec3 q = vRockW * uRockCell + vec3(rkN(vRockW.xz * 0.04) * 0.7, rkN(vRockW.zy * 0.05) * 0.3, 0.0);
   vec3 c = rkCell(q);
   float edge = c.y - c.x;
   // only some block edges are open cracks (the rest are tight joints shown by the facet change alone)
@@ -175,11 +175,11 @@ const ROCK_BODY = /* glsl */ `
   float cv2 = rkN(vRockW.xz * 0.06 + vRockW.y * 0.05 + 11.0);
   stone *= mix(vec3(0.9, 0.94, 1.0), vec3(1.07, 0.97, 0.86), cv) * mix(vec3(1.0), vec3(1.06, 0.92, 0.82), smoothstep(0.62, 0.9, cv2) * 0.7);
   // ledges: warped strata bands (only some bands open), each with a lit lip on top and a shadowed overhang below
-  float sy = vRockW.y * 0.36 + rkN(vRockW.xz * 0.05) * 1.7 + rkN(vRockW.xz * 0.21) * 0.25;
+  float sy = vRockW.y * uRockStrataY + rkN(vRockW.xz * uRockWarp) * uRockWarpAmp + rkN(vRockW.xz * uRockWarp * 4.2) * (uRockWarpAmp * 0.147);
   float sf = fract(sy);
   // pass 5: far off, ruled bands and joint lines alias into cardboard stripes; fade them to the broad colour drift
   float rkFar = smoothstep(90.0, 320.0, distance(vRockW, cameraPosition));
-  float gateS = smoothstep(0.22, 0.45, rkN(vec2(floor(sy) * 3.7, floor(sy) * 1.3) + vRockW.xz * 0.03)) * steep * (1.0 - rkFar * 0.9);
+  float gateS = smoothstep(uRockGateLo, uRockGateHi, rkN(vec2(floor(sy) * 3.7, floor(sy) * 1.3) + vRockW.xz * uRockGateXZ)) * steep * (1.0 - rkFar * 0.9);
   float sw = fwidth(sy);
   float seam = (1.0 - smoothstep(0.0, 0.05 + sw * 1.5, sf)) * gateS;
   float under = smoothstep(0.7, 1.0, sf) * gateS;
@@ -242,9 +242,29 @@ const ROCK_NORMAL = /* glsl */ `
 
 const cache = new Map<string, THREE.MeshLambertMaterial>();
 /** scale: texture repeats per metre (small = big blotches). */
-export function rockDetailMaterial(scale = 0.09, strength = 1) {
+export function rockDetailMaterial(
+  scale = 0.09,
+  strength = 1,
+  land?: {
+    strataY?: number;
+    warp?: number;
+    warpAmp?: number;
+    gateXZ?: number;
+    gateLo?: number;
+    gateHi?: number;
+    cell?: [number, number, number];
+  },
+) {
   // Run 177 CLIFF_SOLID: cracked ledge rock (no smear-stripe bands that read as mud paper).
-  const k = `${scale}:${strength}:cells5a:${live.quality}`;
+  // land: optional terrace-scale strata/cells. Defaults keep the heartland ridge look.
+  const strataY = land?.strataY ?? 0.36;
+  const warp = land?.warp ?? 0.05;
+  const warpAmp = land?.warpAmp ?? 1.7;
+  const gateXZ = land?.gateXZ ?? 0.03;
+  const gateLo = land?.gateLo ?? 0.22;
+  const gateHi = land?.gateHi ?? 0.45;
+  const cell = land?.cell ?? ([0.11, 0.24, 0.11] as [number, number, number]);
+  const k = `${scale}:${strength}:cells5a:${live.quality}:${strataY}:${warp}:${warpAmp}:${gateXZ}:${gateLo}:${gateHi}:${cell.join(",")}`;
   const hit = cache.get(k);
   if (hit) return hit;
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -257,12 +277,19 @@ export function rockDetailMaterial(scale = 0.09, strength = 1) {
     sh.uniforms.uRockTex = { value: tex };
     sh.uniforms.uRockScale = { value: scale };
     sh.uniforms.uRockK = { value: strength };
+    sh.uniforms.uRockStrataY = { value: strataY };
+    sh.uniforms.uRockWarp = { value: warp };
+    sh.uniforms.uRockWarpAmp = { value: warpAmp };
+    sh.uniforms.uRockGateXZ = { value: gateXZ };
+    sh.uniforms.uRockGateLo = { value: gateLo };
+    sh.uniforms.uRockGateHi = { value: gateHi };
+    sh.uniforms.uRockCell = { value: new THREE.Vector3(cell[0], cell[1], cell[2]) };
     Object.assign(sh.uniforms, footU);
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vRockW; varying vec3 vRockN;")
       .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvRockW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvRockN = normalize(mat3(modelMatrix) * objectNormal);");
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform sampler2D uRockTex; uniform float uRockScale; uniform float uRockK; varying vec3 vRockW; varying vec3 vRockN;\n" + FOOT_HEAD + ROCK_HEAD)
+      .replace("#include <common>", "#include <common>\nuniform sampler2D uRockTex; uniform float uRockScale; uniform float uRockK; uniform float uRockStrataY; uniform float uRockWarp; uniform float uRockWarpAmp; uniform float uRockGateXZ; uniform float uRockGateLo; uniform float uRockGateHi; uniform vec3 uRockCell; varying vec3 vRockW; varying vec3 vRockN;\n" + FOOT_HEAD + ROCK_HEAD)
       .replace("#include <color_fragment>", "#include <color_fragment>\n" + ROCK_BODY)
       .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + ROCK_NORMAL);
   };
@@ -347,12 +374,19 @@ export function rockSolidMaterial(color = "#8a7252", scale = 0.08, strength = 1.
     sh.uniforms.uRockTex = { value: tex };
     sh.uniforms.uRockScale = { value: scale };
     sh.uniforms.uRockK = { value: strength };
+    sh.uniforms.uRockStrataY = { value: 0.36 };
+    sh.uniforms.uRockWarp = { value: 0.05 };
+    sh.uniforms.uRockWarpAmp = { value: 1.7 };
+    sh.uniforms.uRockGateXZ = { value: 0.03 };
+    sh.uniforms.uRockGateLo = { value: 0.22 };
+    sh.uniforms.uRockGateHi = { value: 0.45 };
+    sh.uniforms.uRockCell = { value: new THREE.Vector3(0.11, 0.24, 0.11) };
     Object.assign(sh.uniforms, footU);
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vRockW; varying vec3 vRockN;")
       .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvRockW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvRockN = normalize(mat3(modelMatrix) * objectNormal);");
     sh.fragmentShader = sh.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform sampler2D uRockTex; uniform float uRockScale; uniform float uRockK; varying vec3 vRockW; varying vec3 vRockN;\n" + FOOT_HEAD + ROCK_HEAD)
+      .replace("#include <common>", "#include <common>\nuniform sampler2D uRockTex; uniform float uRockScale; uniform float uRockK; uniform float uRockStrataY; uniform float uRockWarp; uniform float uRockWarpAmp; uniform float uRockGateXZ; uniform float uRockGateLo; uniform float uRockGateHi; uniform vec3 uRockCell; varying vec3 vRockW; varying vec3 vRockN;\n" + FOOT_HEAD + ROCK_HEAD)
       .replace("#include <color_fragment>", "#include <color_fragment>\n" + ROCK_BODY)
       .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + ROCK_NORMAL);
   };
