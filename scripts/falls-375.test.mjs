@@ -41,7 +41,7 @@ describe("FALLS_376", () => {
     `;
     const raw = execFileSync(process.execPath, ["--import", "./scripts/_tsregister.mjs", "--input-type=module", "-e", probe], { cwd: new URL("..", import.meta.url).pathname, encoding: "utf8" });
     const r = JSON.parse(raw.trim().split("\n").pop());
-    assert.equal(r.rev, 74);
+    assert.equal(r.rev, 75);
     assert.ok(r.lip > 10.5, "lip should be high ground, got " + r.lip);
     assert.ok(r.pool > 10.5, "source pool should sit on high ground, got " + r.pool);
     assert.ok(r.stream < 3.2, "east stream must stay low, got " + r.stream);

@@ -14,6 +14,7 @@ import { regionGround } from "../island/regionGround";
 import { groundPatch, type Patch } from "../groundPatch";
 import { isleSledCover } from "../sledShape";
 import { isleDeepCover } from "../deepShape";
+import { dashGapCover } from "../dashRules";
 
 /**
  * Chunked terrain that actually follows `heightAt`.
@@ -106,6 +107,8 @@ const PATCH_COL = {
 };
 const _patch: Patch = { rock: 0, dirt: 0, litter: 0, moss: 0, grass: 1 };
 const _pc = new THREE.Color();
+const _pitRock = new THREE.Color("#3a3832");
+const _pitWet = new THREE.Color("#1c2830");
 function patchTint(x: number, z: number, slope: number, out: THREE.Color) {
   groundPatch(x, z, slope, _patch);
   const n = vnoise(x * 0.23 + 4.4, z * 0.23 - 9.1);
@@ -126,6 +129,12 @@ function patchTint(x: number, z: number, slope: number, out: THREE.Color) {
 
 function groundColor(x: number, z: number, y: number, slope: number, out: THREE.Color) {
   turfTint(x, z, turfColor(groundShade(x, z), out), y);
+  // Run 391e: the Dash ravine is wet stone, not a green turf patch in the hole.
+  const pit = dashGapCover(x, z);
+  if (pit > 0.02) {
+    out.lerp(_pitRock, Math.min(1, pit) * 0.96);
+    if (pit > 0.5) out.lerp(_pitWet, ((pit - 0.5) / 0.5) * 0.75);
+  }
   // Hill tops catch the low sun.
   const top = Math.max(0, Math.min(1, (y - 6) / 18));
   out.lerp(GROUND.sun, top * 0.32); // Run 177 MEADOW_GREEN: less washed hilltop

@@ -142,12 +142,12 @@ async function shot(name) {
 await flags({ clearDash: true });
 const floorY = await warp(STAND);
 
-// Before and after share one elevated 3/4 view that looks down into the cut.
-const front = { hy: floorY, yaw: FACE, px: GAP.x, py: floorY, pz: GAP.z, back: 8.2, up: 3.35, ahead: 0.15, lookDy: 0.08, side: -2.4, wait: 1200 };
-// Mid-dash: stronger side / three-quarter, looking at the hole so he is over the gap, not at the door.
+// Before and after share one elevated 3/4 view that looks down onto the dark water.
+const front = { hy: floorY, yaw: FACE, px: GAP.x, py: floorY, pz: GAP.z, back: 7.8, up: 4.15, ahead: 0.1, lookDy: -1.05, side: -2.7, wait: 1200 };
+// Mid-dash: flatter side / three-quarter at hop height, water under him, streak readable.
 const midT = DASH_S * 0.5;
 const mid = dashAt(midT);
-const side = { hy: floorY, yaw: FACE, px: GAP.x, py: floorY, pz: GAP.z, back: 5.6, up: 2.55, ahead: 0, lookDy: 0.28, side: -5.4, wait: 1100 };
+const side = { hy: floorY, yaw: FACE, px: mid.x, py: floorY, pz: mid.z, back: 2.6, up: 1.8, ahead: 0.05, lookDy: mid.hop + 0.55, side: -6.6, wait: 1100 };
 const dashHold = { id: "lake-gap", fromX: NEAR.x, fromZ: NEAR.z, toX: FAR.x, toZ: FAR.z, yaw: FACE, y: floorY, t: midT };
 
 await pin({ ...front, hx: STAND.x, hz: STAND.z, dash: null, keepClosed: true });
