@@ -103,6 +103,11 @@ function Ravine() {
         <planeGeometry args={[width + 0.4, length + 0.4]} />
         <meshLambertMaterial color="#2a1c12" />
       </mesh>
+      {/* Opaque pit lid at grass height so the hole reads from the Field (the terrain grass would otherwise fill it). */}
+      <mesh position={[GAP_CENTER.x, y + 0.04, GAP_CENTER.z]} rotation={[-Math.PI / 2, 0, yaw]}>
+        <planeGeometry args={[width - 0.15, length - 0.2]} />
+        <meshBasicMaterial color="#0c0a08" />
+      </mesh>
       {/* Inner walls. */}
       {[-1, 1].map((s) => {
         const p = alongPoint(GAP_ALONG + s * GAP_HALF, 0);

@@ -42,7 +42,7 @@ const GAP_ALONG = 5, GAP_HALF = 3.2, PAD = 0.55, DASH_S = 0.55, DASH_HOP = 1.15;
 const NEAR = alongPoint(GAP_ALONG + GAP_HALF + PAD);
 const FAR = alongPoint(GAP_ALONG - GAP_HALF - PAD);
 const GAP = alongPoint(GAP_ALONG);
-const FACE = yawArch + Math.PI; // look toward the arch
+const FACE = yawArch; // from the Field, face the arch (game forward is -sin/-cos)
 const STAND = { x: NEAR.x, z: NEAR.z, yaw: FACE };
 
 function dashAt(t) {
@@ -134,10 +134,10 @@ async function shot(name) {
 await flags({ clearDash: true });
 const floorY = await warp(STAND);
 
-const front = { hy: floorY, yaw: FACE, px: GAP.x, py: floorY, pz: GAP.z, back: 7.2, up: 1.85, ahead: 0.4, lookDy: 1.15, wait: 1200 };
+const front = { hy: floorY, yaw: FACE, px: GAP.x, py: floorY, pz: GAP.z, back: 8.4, up: 2.35, ahead: 0.3, lookDy: 0.7, wait: 1200 };
 const midT = DASH_S * 0.45;
 const mid = dashAt(midT);
-const side = { hy: floorY, yaw: FACE, px: mid.x, py: floorY, pz: mid.z, back: 3.4, up: 1.55, ahead: 0.2, lookDy: 1.05, side: -2.6, wait: 1100 };
+const side = { hy: floorY, yaw: FACE, px: mid.x, py: floorY, pz: mid.z, back: 4.4, up: 1.8, ahead: 0.15, lookDy: 0.95, side: -2.8, wait: 1100 };
 const dashHold = { id: "lake-gap", fromX: NEAR.x, fromZ: NEAR.z, toX: FAR.x, toZ: FAR.z, yaw: FACE, y: floorY, t: midT };
 
 await pin({ ...front, hx: STAND.x, hz: STAND.z, dash: null });
