@@ -38,6 +38,10 @@ function PondKid() {
   const g = useRef<THREE.Group>(null);
   useFrame((_, dt) => {
     if (live.house) return;
+    if (live.shotCam) {
+      if (g.current) g.current.visible = false;
+      return;
+    }
     const o = p.current;
     if (o.shore) {
       if (g.current) g.current.position.set(o.x, heightAt(o.x, o.z), o.z);

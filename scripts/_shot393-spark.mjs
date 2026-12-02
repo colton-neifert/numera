@@ -32,8 +32,8 @@ await page.evaluate(() => {
   }
 });
 
-const FOOT = { x: -99, z: -163.2 };
-const SHELF = { x: -99, z: -167.2 };
+const FOOT = { x: -99, z: -159.6 };
+const SHELF = { x: -99, z: -164.2 };
 const SHELF_H = 3.3;
 const SPARK_S = 0.78;
 const SPARK_EXTRA = 3.7;
@@ -111,8 +111,9 @@ async function pin(s) {
         const p = window.__pinState;
         if (!p) return;
         L.x = p.hx; L.y = p.hy; L.z = p.hz; L.yaw = p.yaw;
-        L.speed = 0; L.cine = null; L.house = null; L.paused = false;
+        L.speed = 0; L.vy = 0; L.cine = null; L.house = null; L.paused = false;
         L.grounded = !p.spark; L.gliding = false; L.mounted = false; L.swim = false;
+        L.swinging = false; L.grabT = 0; L.crouch = false; L.landSquash = 0;
         L.banner = ""; L.hint = ""; L.listen = "";
         L.sparkCast = p.spark ? { ...p.spark } : null;
         L.shotCam = p.cam; L.day = p.day;
@@ -141,13 +142,13 @@ async function shot(name) {
 await flags({ clearSpark: true });
 const floorY = await warp(STAND);
 
-// Before and after share one elevated 3/4 that shows the shelf and the pond.
-const look = { x: SHELF.x, z: (FOOT.z + SHELF.z) * 0.5 - 1.2 };
-const front = { hy: floorY, yaw: FACE, px: look.x, py: floorY, pz: look.z, back: 9.2, up: 3.9, ahead: 1.4, lookDy: 1.15, side: 3.4, wait: 1200 };
+// Before and after share one east 3/4 that shows the shelf, the pond, and room for the swirl.
+const look = { x: SHELF.x - 1.4, z: SHELF.z - 4.6 };
+const front = { hy: floorY, yaw: FACE, px: look.x, py: floorY, pz: look.z, back: 5.4, up: 3.6, ahead: 2.6, lookDy: 2.0, side: 8.8, wait: 1200 };
 const midT = SPARK_S * 0.5;
 const mid = sparkAt(midT, floorY);
 // Flatter true side view at hop height, so air and water read under him.
-const side = { hy: floorY, yaw: FACE, px: mid.x, py: floorY, pz: mid.z, back: 2.2, up: mid.hop, ahead: 0, lookDy: mid.hop, side: 7.2, wait: 1100 };
+const side = { hy: floorY, yaw: FACE, px: mid.x, py: floorY, pz: mid.z, back: 2.8, up: mid.hop, ahead: 0, lookDy: mid.hop, side: 7.6, wait: 1100 };
 const sparkHold = { id: "pond-shelf", fromX: FOOT.x, fromZ: FOOT.z, toX: SHELF.x, toZ: SHELF.z, fromY: floorY, toY: floorY + SHELF_H, yaw: FACE, t: midT };
 
 await pin({ ...front, hx: STAND.x, hz: STAND.z, spark: null, keepClosed: true });

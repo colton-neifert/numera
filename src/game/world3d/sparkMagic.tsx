@@ -60,14 +60,14 @@ function Trails() {
     const fade = 1 - Math.max(0, (p.u - 0.78) / 0.22);
     mats.current.forEach((m, i) => {
       if (!m) return;
-      m.opacity = (0.7 - i * 0.07) * fade;
+      m.opacity = (0.85 - i * 0.07) * fade;
     });
   });
   return (
     <group ref={group} visible={false}>
       {Array.from({ length: 7 }, (_, i) => (
-        <mesh key={i} position={[(i % 2 ? 0.12 : -0.12) * (1 + i * 0.08), -0.15 - i * 0.28, 0.05]} rotation={[0.35, 0, 0.25 * (i - 3)]}>
-          <planeGeometry args={[0.16 + i * 0.03, 0.7 + i * 0.1]} />
+        <mesh key={i} position={[(i % 2 ? 0.14 : -0.14) * (1 + i * 0.08), -0.2 - i * 0.36, 0.05]} rotation={[0.35, 0, 0.25 * (i - 3)]}>
+          <planeGeometry args={[0.2 + i * 0.04, 0.95 + i * 0.14]} />
           <meshBasicMaterial
             ref={(m) => { mats.current[i] = m; }}
             color={i % 2 ? "#ffe27a" : "#9ae8ff"}
@@ -95,31 +95,62 @@ function Shelf() {
     if (next !== open) setOpen(next);
   });
   const bits = useMemo(() => {
-    const stone = ["#6a655c", "#5a564e", "#7a7468", "#4e4b44"];
+    const stone = ["#5c574e", "#6a6358", "#4e4a42", "#736c60", "#58544c"];
+    const moss = ["#3d4f2e", "#45562f", "#2f4224"];
     const vein = "#c8e8a8";
-    return { stone, vein, bankY, topY };
+    return { stone, moss, vein, bankY, topY };
   }, [bankY, topY]);
   return (
     <group>
-      {/* Pillar body and a flat top pad. */}
-      <mesh position={[SHELF.x, bankY + SHELF_H * 0.48, SHELF.z]} rotation={[0.02, 0.15, -0.03]} castShadow>
-        <boxGeometry args={[SHELF_HALF * 1.55, SHELF_H * 0.95, SHELF_HALF * 1.55]} />
-        <meshLambertMaterial color={bits.stone[1]} flatShading />
-      </mesh>
-      <mesh position={[SHELF.x, topY + 0.08, SHELF.z]} rotation={[0, 0.2, 0]} receiveShadow>
-        <boxGeometry args={[SHELF_HALF * 2.05, 0.22, SHELF_HALF * 2.05]} />
-        <meshLambertMaterial color={bits.stone[0]} flatShading />
-      </mesh>
-      {/* A few chunky lip stones, not a long slab. */}
-      {[[-1.1, -0.9], [1.05, -0.85], [-0.95, 0.95], [1.15, 0.8], [0.1, 1.2]].map(([dx, dz], i) => (
-        <mesh key={`lip${i}`} position={[SHELF.x + dx, topY + 0.22, SHELF.z + dz]} rotation={[0.1 * (i - 2), 0.4 * i, 0.08 * (i % 2 ? 1 : -1)]}>
-          <boxGeometry args={[0.55 + (i % 3) * 0.15, 0.28 + (i % 2) * 0.1, 0.48 + (i % 3) * 0.1]} />
+      {/* Stacked, irregular grey-brown boulders — a rock outcrop on the bank, not one crate. */}
+      {[
+        { y: 0.42, dx: 0.06, dz: -0.1, sx: 2.55, sy: 1.05, sz: 2.7, rx: 0.04, ry: 0.22, rz: -0.03, c: 3 },
+        { y: 1.15, dx: -0.14, dz: 0.12, sx: 2.7, sy: 1.1, sz: 2.45, rx: -0.05, ry: -0.28, rz: 0.04, c: 2 },
+        { y: 1.95, dx: 0.1, dz: -0.06, sx: 2.4, sy: 1.0, sz: 2.65, rx: 0.03, ry: 0.35, rz: -0.02, c: 1 },
+        { y: 2.62, dx: -0.05, dz: 0.1, sx: 2.55, sy: 0.88, sz: 2.35, rx: 0.02, ry: -0.16, rz: 0.03, c: 0 },
+        { y: 3.22, dx: 0.02, dz: 0.0, sx: 3.05, sy: 0.38, sz: 3.1, rx: 0.0, ry: 0.2, rz: 0.0, c: 0 },
+      ].map((r, i) => (
+        <mesh key={`core${i}`} position={[SHELF.x + r.dx, bankY + r.y, SHELF.z + r.dz]} rotation={[r.rx, r.ry, r.rz]} castShadow receiveShadow>
+          <boxGeometry args={[r.sx, r.sy, r.sz]} />
+          <meshLambertMaterial color={bits.stone[r.c]} flatShading />
+        </mesh>
+      ))}
+      {/* Shoulder stones so the sides are chunky, not a flat wall. */}
+      {[
+        { dx: -1.45, y: 0.7, dz: 0.35, sx: 0.95, sy: 0.85, sz: 1.15, rx: 0.15, ry: 0.7, rz: -0.1, c: 4 },
+        { dx: 1.5, y: 0.85, dz: -0.4, sx: 1.05, sy: 0.95, sz: 0.9, rx: -0.1, ry: -0.5, rz: 0.12, c: 2 },
+        { dx: -0.2, y: 1.35, dz: 1.5, sx: 1.2, sy: 0.8, sz: 0.85, rx: 0.08, ry: 0.4, rz: 0.06, c: 0 },
+        { dx: 0.35, y: 1.1, dz: -1.45, sx: 1.1, sy: 0.75, sz: 0.95, rx: -0.12, ry: -0.3, rz: -0.08, c: 3 },
+        { dx: 1.35, y: 1.85, dz: 0.7, sx: 0.85, sy: 0.7, sz: 1.0, rx: 0.2, ry: 0.9, rz: 0.05, c: 1 },
+        { dx: -1.3, y: 2.05, dz: -0.65, sx: 0.9, sy: 0.65, sz: 0.8, rx: -0.08, ry: 0.55, rz: -0.1, c: 4 },
+      ].map((r, i) => (
+        <mesh key={`sh${i}`} position={[SHELF.x + r.dx, bankY + r.y, SHELF.z + r.dz]} rotation={[r.rx, r.ry, r.rz]} castShadow>
+          <boxGeometry args={[r.sx, r.sy, r.sz]} />
+          <meshLambertMaterial color={bits.stone[r.c]} flatShading />
+        </mesh>
+      ))}
+      {/* Lip stones on the pad, not a long slab. */}
+      {[[-1.15, -0.95], [1.1, -0.8], [-1.0, 1.0], [1.2, 0.85], [0.05, 1.25], [-0.15, -1.2]].map(([dx, dz], i) => (
+        <mesh key={`lip${i}`} position={[SHELF.x + dx, topY + 0.22, SHELF.z + dz]} rotation={[0.1 * (i - 2), 0.45 * i, 0.08 * (i % 2 ? 1 : -1)]}>
+          <boxGeometry args={[0.58 + (i % 3) * 0.16, 0.3 + (i % 2) * 0.1, 0.5 + (i % 3) * 0.1]} />
           <meshLambertMaterial color={bits.stone[i % stoneLen(bits.stone)]} flatShading />
+        </mesh>
+      ))}
+      {/* A little moss on the faces. */}
+      {[
+        { dx: -1.15, y: 1.7, dz: 0.2, w: 0.55, h: 1.15, ry: Math.PI / 2, rz: 0.12 },
+        { dx: 1.2, y: 1.4, dz: -0.15, w: 0.48, h: 1.0, ry: -Math.PI / 2, rz: -0.08 },
+        { dx: 0.2, y: 2.1, dz: 1.2, w: 0.6, h: 0.9, ry: 0, rz: 0.05 },
+        { dx: -0.35, y: 0.95, dz: -1.25, w: 0.7, h: 0.85, ry: Math.PI, rz: -0.1 },
+      ].map((v, i) => (
+        <mesh key={`moss${i}`} position={[SHELF.x + v.dx, bankY + v.y, SHELF.z + v.dz]} rotation={[0.08, v.ry, v.rz]}>
+          <planeGeometry args={[v.w, v.h]} />
+          <meshLambertMaterial color={bits.moss[i % bits.moss.length]} side={THREE.DoubleSide} transparent opacity={0.88} depthWrite={false} />
         </mesh>
       ))}
       {/* Quiet gold-teal veins on the faces (no point lights). */}
       {[-1, 1].map((s) => (
-        <mesh key={`v${s}`} position={[SHELF.x + s * SHELF_HALF * 0.78, bankY + SHELF_H * 0.55, SHELF.z]} rotation={[0, s * 0.05, s * 0.04]}>
+        <mesh key={`v${s}`} position={[SHELF.x + s * 1.25, bankY + SHELF_H * 0.55, SHELF.z + s * 0.15]} rotation={[0, s * 1.45, s * 0.04]}>
           <planeGeometry args={[0.18, SHELF_H * 0.7]} />
           <meshBasicMaterial color={bits.vein} transparent opacity={open ? 0.7 : 0.28} depthWrite={false} blending={THREE.AdditiveBlending} />
         </mesh>

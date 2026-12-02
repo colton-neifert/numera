@@ -11,8 +11,8 @@ export const SPARK_SITE_ID = "pond-shelf";
 export const SPARK_RANGE = 2.4;
 
 /** South bank of the woods pond, a little east so the water stays in frame. Facing is yaw 0 (north, toward the pond). */
-export const SHELF = { x: -99, z: -167.2 };
-export const FOOT = { x: -99, z: -163.2 };
+export const SHELF = { x: -99, z: -164.2 };
+export const FOOT = { x: -99, z: -159.6 };
 export const SHELF_H = 3.3;
 export const SHELF_HALF = 1.7;
 export const FACE_YAW = 0;
