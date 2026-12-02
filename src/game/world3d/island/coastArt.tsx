@@ -62,38 +62,45 @@ function palmGeo(variant: number) {
       idx.push(a, b, d, b, e, d);
     }
   }
-  // crown: fronds that arch out and droop, serrated like feathers, folded along the midrib
+  // crown: a full skirt of long drooping fronds, plus a few shorter ones that fill the top. Still one mesh per variant.
   const top = trunkAt(1);
-  const FR = variant === 0 ? 9 : 8;
-  for (let f = 0; f < FR; f++) {
-    const az = (f / FR) * Math.PI * 2 + variant * 0.4 + (hash2(f, variant) - 0.5) * 0.35;
-    const len = 3.3 + hash2(f * 3, variant) * 0.9;
-    const elev0 = 0.55 - 0.65 * hash2(f * 7 + 1, variant); // radians up (+) / down (-) at the root
+  const makeFrond = (az: number, len: number, elev0: number, wMul: number, droop: number) => {
     const dx = Math.cos(az), dz = Math.sin(az);
-    const sx = -dz, sz = dx; // sideways
-    const ROWS = 9;
+    const sx = -dz, sz = dx;
+    const ROWS = 8;
     const rowsL: number[] = [];
     const rowsM: number[] = [];
     const rowsR: number[] = [];
     for (let r = 0; r <= ROWS; r++) {
       const s = r / ROWS;
       const out = len * s;
-      // arc: rises with elev0, then gravity bends the tip down
-      const y = Math.sin(elev0) * out - 1.5 * s * s * len * 0.42 + 0.25;
-      const horiz = Math.cos(elev0) * out;
-      const w = 0.62 * Math.sin(Math.PI * Math.pow(s, 0.75)) * (r % 2 === 1 ? 0.62 : 1) + 0.03;
+      // Rise from the crown, then hang: tips droop well below the stem.
+      const y = Math.sin(elev0) * out - droop * s * s * len + 0.18;
+      const horiz = Math.cos(elev0) * out * (1 - 0.1 * s * s);
+      const w = (0.5 + 0.62 * Math.sin(Math.PI * Math.pow(s, 0.68))) * wMul * (r % 2 === 1 ? 0.68 : 1);
       const px = top.x + dx * horiz, pz = top.z + dz * horiz, py = top.y + y;
-      const shade = 0.78 + 0.3 * s;
-      const hexMid = s < 0.5 ? "#2f6e33" : "#4f9a3a";
-      const hexEdge = s < 0.5 ? "#3a7d37" : "#74b445";
-      rowsM.push(push(px, py - 0.04, pz, hexMid, shade * 0.9));
-      rowsL.push(push(px + sx * w, py + w * 0.22 - 0.1 * s, pz + sz * w, hexEdge, shade));
-      rowsR.push(push(px - sx * w, py + w * 0.22 - 0.1 * s, pz - sz * w, hexEdge, shade));
+      const shade = 0.7 + 0.34 * s;
+      // Two-tone: dark olive midrib, brighter yellow-green along the edge and toward the tip.
+      const hexMid = s < 0.45 ? "#2a5c2c" : "#3d7a32";
+      const hexEdge = s < 0.4 ? "#3f7e35" : "#7eb84a";
+      rowsM.push(push(px, py - 0.05, pz, hexMid, shade * 0.85));
+      rowsL.push(push(px + sx * w, py + w * 0.2 - 0.12 * s, pz + sz * w, hexEdge, shade));
+      rowsR.push(push(px - sx * w, py + w * 0.2 - 0.12 * s, pz - sz * w, hexEdge, shade));
     }
     for (let r = 0; r < ROWS; r++) {
       idx.push(rowsM[r]!, rowsL[r]!, rowsM[r + 1]!, rowsL[r]!, rowsL[r + 1]!, rowsM[r + 1]!);
       idx.push(rowsM[r]!, rowsM[r + 1]!, rowsR[r]!, rowsR[r]!, rowsM[r + 1]!, rowsR[r + 1]!);
     }
+  };
+  const longN = variant === 0 ? 13 : 12;
+  for (let f = 0; f < longN; f++) {
+    const az = (f / longN) * Math.PI * 2 + variant * 0.31 + (hash2(f, variant) - 0.5) * 0.28;
+    makeFrond(az, 3.6 + hash2(f * 3, variant) * 1.0, 0.48 + hash2(f * 7 + 1, variant) * 0.36, 0.78 + hash2(f * 11, variant + 2) * 0.55, 0.72 + hash2(f * 5, variant) * 0.28);
+  }
+  const shortN = variant === 0 ? 7 : 6;
+  for (let f = 0; f < shortN; f++) {
+    const az = (f / shortN) * Math.PI * 2 + 0.4 + variant * 0.2 + (hash2(f + 20, variant) - 0.5) * 0.4;
+    makeFrond(az, 1.7 + hash2(f * 4, variant + 1) * 0.7, 0.88 + hash2(f, variant + 3) * 0.32, 0.65 + hash2(f * 9, variant) * 0.35, 0.55 + hash2(f * 2, variant) * 0.2);
   }
   // coconuts: three little dark lumps under the crown
   for (let n = 0; n < 3; n++) {

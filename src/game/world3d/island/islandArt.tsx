@@ -94,9 +94,9 @@ void main() {
   float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
   float d = mix(uMaxD, texture2D(uDepth, clamp(uv, 0.0, 1.0)).r * uMaxD, inside);
   float t = uTime;
-  // Water colour: pale sandy turquoise in the shallows, blue-green, then deep blue.
-  vec3 col = mix(uShallow, uMid, smoothstep(0.05, 1.4, d));
-  col = mix(col, uDeep, smoothstep(2.6, 14.0, d));
+  // Water colour: pale teal in the shallows, then a deeper green-teal, then a dark teal out to sea.
+  vec3 col = mix(uShallow, uMid, smoothstep(0.08, 1.7, d));
+  col = mix(col, uDeep, smoothstep(2.1, 6.5, d));
   // Gentle ripples (colour only, the surface stays flat and cheap).
   float rip = oNoise(vW.xz * 0.35 + vec2(t * 0.25, t * 0.18)) * 0.6 + oNoise(vW.xz * 0.9 - vec2(t * 0.3, -t * 0.22)) * 0.4;
   col *= 0.93 + rip * 0.12;
@@ -165,9 +165,9 @@ function IslandOcean() {
           uDepth: { value: null },
           uRect: { value: new THREE.Vector3(DEPTH_RECT.x0, DEPTH_RECT.z0, DEPTH_RECT.size) },
           uMaxD: { value: DEPTH_MAX },
-          uDeep: { value: new THREE.Color("#1a5878") },
-          uMid: { value: new THREE.Color("#2b9494") },
-          uShallow: { value: new THREE.Color("#63c9b0") },
+          uDeep: { value: new THREE.Color("#08343a") },
+          uMid: { value: new THREE.Color("#15665f") },
+          uShallow: { value: new THREE.Color("#6ecfb8") },
           uFoam: { value: new THREE.Color("#f6fbf8") },
           uSky: { value: new THREE.Color("#b9cde0") },
           uDusk: { value: 0 },
