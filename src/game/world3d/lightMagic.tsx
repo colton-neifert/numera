@@ -49,17 +49,17 @@ function VeilAndOrb() {
     const casting = Boolean(live.lightCast && live.lightCast.id === LIGHT_SITE_ID);
     if (group.current) group.current.visible = true;
     const fade = 1 - u;
-    const split = 0.15 + u * 1.35;
+    const split = u * 1.55;
     if (left.current) {
-      left.current.position.x = -0.75 - split;
+      left.current.position.x = -0.7 - split;
       left.current.visible = fade > 0.04;
     }
     if (right.current) {
-      right.current.position.x = 0.75 + split;
+      right.current.position.x = 0.7 + split;
       right.current.visible = fade > 0.04;
     }
-    if (veilMat.current) veilMat.current.opacity = 0.82 * fade;
-    if (veilMatR.current) veilMatR.current.opacity = 0.82 * fade;
+    if (veilMat.current) veilMat.current.opacity = 0.92 * fade;
+    if (veilMatR.current) veilMatR.current.opacity = 0.92 * fade;
     if (orb.current && orbMat.current) {
       orb.current.visible = casting || (u > 0.05 && u < 0.98);
       const pulse = 0.55 + Math.sin(clock.elapsedTime * 6) * 0.08;
@@ -80,12 +80,12 @@ function VeilAndOrb() {
   });
   return (
     <group ref={group} position={[ROOT_ARCH.x, y, ROOT_ARCH.z]} rotation={[0, ROOT_ARCH.a, 0]}>
-      <mesh ref={left} position={[-0.9, 2.05, 0.28]}>
-        <planeGeometry args={[1.7, 3.6]} />
+      <mesh ref={left} position={[-0.7, 2.05, 0.22]}>
+        <planeGeometry args={[2.2, 3.7]} />
         <meshBasicMaterial ref={veilMat} color="#120c22" transparent depthWrite={false} side={THREE.DoubleSide} />
       </mesh>
-      <mesh ref={right} position={[0.9, 2.05, 0.28]}>
-        <planeGeometry args={[1.7, 3.6]} />
+      <mesh ref={right} position={[0.7, 2.05, 0.22]}>
+        <planeGeometry args={[2.2, 3.7]} />
         <meshBasicMaterial ref={veilMatR} color="#120c22" transparent depthWrite={false} side={THREE.DoubleSide} />
       </mesh>
       <mesh ref={orb} position={[0, 1.7, 0.45]} visible={false}>
