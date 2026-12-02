@@ -360,7 +360,7 @@ const OFFS: [number, number][] = [
 ];
 
 /** Greedy label placement in 0–100 map space so names never overlap or clip the edges. */
-export function placeMapLabels(items: { id: string; x: number; y: number; text: string }[], pad = 3.4): MapLabel[] {
+export function placeMapLabels(items: { id: string; x: number; y: number; text: string }[], pad = 3.4, padTop = 7.2): MapLabel[] {
   const h = 3.6;
   const placed: MapLabel[] = [];
   const boxOf = (l: MapLabel) => {
@@ -373,7 +373,7 @@ export function placeMapLabels(items: { id: string; x: number; y: number; text: 
     const b = boxOf(l);
     if (b.l < pad) l.ox += pad - b.l;
     if (b.r > 100 - pad) l.ox -= b.r - (100 - pad);
-    if (b.t < pad) l.oy += pad - b.t;
+    if (b.t < padTop) l.oy += padTop - b.t;
     if (b.b > 100 - pad) l.oy -= b.b - (100 - pad);
   };
   for (const it of items) {

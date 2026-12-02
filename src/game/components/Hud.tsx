@@ -543,16 +543,24 @@ export function ValeMap({ you, onTravel, fill = false }: { you?: { x: number; z:
   };
   const artRef = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
-    centerHero();
-    const c = artRef.current;
     const box = boxRef.current;
-    if (!c || !box) return;
-    const w = Math.max(320, Math.min(1400, Math.round(box.clientWidth * 2) || 800));
-    const h = Math.max(240, Math.min(1400, Math.round(box.clientHeight * 2) || 600));
-    if (c.width !== w) c.width = w;
-    if (c.height !== h) c.height = h;
-    const ctx = c.getContext("2d");
-    if (ctx) paintValeMap(ctx, w, h, { x0, x1, z0, z1 });
+    const paint = () => {
+      centerHero();
+      const c = artRef.current;
+      const b = boxRef.current;
+      if (!c || !b) return;
+      const w = Math.max(320, Math.min(1400, Math.round(b.clientWidth * 2) || 800));
+      const h = Math.max(240, Math.min(1400, Math.round(b.clientHeight * 2) || 600));
+      if (c.width !== w) c.width = w;
+      if (c.height !== h) c.height = h;
+      const ctx = c.getContext("2d");
+      if (ctx) paintValeMap(ctx, w, h, { x0, x1, z0, z1 });
+    };
+    paint();
+    if (!box || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => paint());
+    ro.observe(box);
+    return () => ro.disconnect();
   }, [x0, x1, z0, z1, you?.x, you?.z]);
   useEffect(() => {
     const set = (z: number) => {
@@ -686,7 +694,7 @@ export function ValeMap({ you, onTravel, fill = false }: { you?: { x: number; z:
   return (
     <div
       ref={boxRef}
-      className={fill ? "vale-map relative h-full w-full overflow-hidden" : "vale-map relative h-full min-h-[16rem] w-full overflow-hidden rounded-lg border-2 border-[#c9a227]/70"}
+      className={fill ? "vale-map absolute inset-0 overflow-hidden" : "vale-map relative h-full min-h-[16rem] w-full overflow-hidden rounded-lg border-2 border-[#c9a227]/70"}
       style={{ touchAction: "none", cursor: "grab" }}
       data-testid="vale-map"
     >

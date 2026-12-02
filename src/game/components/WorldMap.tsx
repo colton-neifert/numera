@@ -11,7 +11,7 @@ export function WorldMap({ onClose }: { onClose: () => void }) {
       aria-label="Map"
       style={{ touchAction: "none" }}
     >
-      <div className="absolute inset-0">
+      <div className="absolute inset-0 h-full w-full">
         <ValeMap you={{ x: live.x, z: live.z }} onTravel={onClose} fill />
       </div>
       <p
