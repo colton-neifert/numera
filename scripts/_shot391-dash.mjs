@@ -115,8 +115,16 @@ async function pin(s) {
         L.speed = 0; L.cine = null; L.house = null; L.paused = false;
         L.grounded = !p.dash; L.gliding = false; L.mounted = false; L.swim = false;
         L.banner = ""; L.hint = ""; L.listen = "";
-        L.dashCast = p.dash;
+        L.dashCast = p.dash ? { ...p.dash } : null;
         L.shotCam = p.cam; L.day = p.day;
+        if (p.keepClosed) {
+          L.dashPlank = false;
+          const q = { ...(window.__gameTest.get().quests || {}) };
+          if (q.dashed_lake_gap) {
+            delete q.dashed_lake_gap;
+            window.__gameTest.set({ quests: q });
+          }
+        }
         requestAnimationFrame(hold);
       };
       requestAnimationFrame(hold);
@@ -142,9 +150,9 @@ const mid = dashAt(midT);
 const side = { hy: floorY, yaw: FACE, px: GAP.x, py: floorY, pz: GAP.z, back: 5.6, up: 2.55, ahead: 0, lookDy: 0.28, side: -5.4, wait: 1100 };
 const dashHold = { id: "lake-gap", fromX: NEAR.x, fromZ: NEAR.z, toX: FAR.x, toZ: FAR.z, yaw: FACE, y: floorY, t: midT };
 
-await pin({ ...front, hx: STAND.x, hz: STAND.z, dash: null });
+await pin({ ...front, hx: STAND.x, hz: STAND.z, dash: null, keepClosed: true });
 await shot("gap-before");
-await pin({ ...side, hx: mid.x, hz: mid.z, hop: mid.hop, dash: dashHold, wait: 900 });
+await pin({ ...side, hx: mid.x, hz: mid.z, hop: mid.hop, dash: dashHold, keepClosed: true, wait: 900 });
 await shot("dash-mid");
 await flags({ dashed_lake_gap: 1 });
 await pin({ ...front, hx: FAR.x, hz: FAR.z, dash: null, wait: 1100 });

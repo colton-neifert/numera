@@ -43,6 +43,8 @@ export function stepMagic(dt: number) {
     live.fireRing.t += dt;
     if (live.fireRing.t > FIRE_RING.dur + 0.35) live.fireRing = null;
   }
+  // Shot pins hold a mid-cast pose; don't let the burst finish under the camera.
+  if (live.shotCam) return;
   if (live.growCast) {
     live.growCast.t += dt;
     const c = live.growCast;
