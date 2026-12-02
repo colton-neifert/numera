@@ -152,6 +152,7 @@ export function kitExtrasPatch(g: {
   atLeast("skill_grow", 1);
   atLeast("skill_light", 1);
   atLeast("skill_dash", 1);
+  atLeast("skill_spark", 1);
   for (const m of MAP_PINS) atLeast(m, 1);
   const uniq = (a: string[] | undefined, b: string[]) => Array.from(new Set([...(a ?? []), ...b]));
   return {

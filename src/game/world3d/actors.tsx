@@ -28,6 +28,7 @@ import { GRAB_POSE, grabBend } from "./grabPose";
 import { GROW_POSE, growCastPose } from "./growRules";
 import { LIGHT_POSE, lightCastPose } from "./lightRules";
 import { DASH_POSE, dashCastPose } from "./dashRules";
+import { SPARK_POSE, sparkCastPose } from "./sparkRules";
 import { lineExpr } from "./expression";
 import { heroGaze } from "./heroFace";
 import { npcErrand } from "./npcLife";
@@ -2349,6 +2350,21 @@ export function Humanoid({
       root.current.rotation.x = -0.2;
       root.current.position.y = 0.035;
       return;
+    }
+
+    // Run 393 SPARK: a high leap, arms reaching up and forward, in the air. Same -z facing rule:
+    // NEGATIVE torso/root pitch leans him FORWARD; POSITIVE arm pitch reaches in front and up.
+    if (hero && live.sparkCast && !live.mounted && !act) {
+      const f = sparkCastPose(live.sparkCast.t);
+      if (f > 0) {
+        setArms(SPARK_POSE.arm * f, 0.1 * f, 0.22 * f, SPARK_POSE.arm * f, -0.1 * f, -0.22 * f);
+        if (lFore.current) lFore.current.rotation.set(SPARK_POSE.fore * f, 0, 0.08 * f);
+        if (rFore.current) rFore.current.rotation.set(SPARK_POSE.fore * f, 0, -0.08 * f);
+        if (torso.current) torso.current.rotation.set(SPARK_POSE.torso * f, 0, 0);
+        if (head.current) head.current.rotation.set(SPARK_POSE.head * f, 0, 0);
+        root.current.rotation.x = SPARK_POSE.root * f;
+        return;
+      }
     }
 
     // Run 391 DASH: a forward lean with trailing arms, in the air or on the pads. Same -z facing rule as Grow/Light:

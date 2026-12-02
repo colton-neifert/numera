@@ -24,6 +24,7 @@ import * as SELF from "./field";
 import { keepBrookCarve, keepBrookU, keepBrookZ, KEEP_BROOK, KEEP_BRIDGE, onKeepBridge } from "./keepBrook";
 import { featOfCell, reliefFeat, reliefRoll, ramp as reliefRamp } from "./groundRelief";
 import { dashGapCut, dashPlankDeckY, onDashPlank } from "./dashRules";
+import { FOOT, SHELF_H, onSparkShelf, onSparkStairs, sparkStairY } from "./sparkRules";
 
 /** Oakstead sits on a flat green in the middle. Castle hill is a short walk north. */
 export const VX = 0;
@@ -1051,6 +1052,12 @@ export function heightAt(x: number, z: number): number {
   // Run 391c: after the first Dash, the stone plank is solid ground over the cut.
   if (live.dashPlank && onDashPlank(x, z)) {
     const deck = dashPlankDeckY(fieldHeight);
+    if (!live.swim || live.y > deck - 0.35) return Math.max(ground, deck);
+  }
+  // Run 393: after the first Spark jump, the shelf top and the vine stair are solid ground.
+  if (live.sparkClimb && (onSparkShelf(x, z) || onSparkStairs(x, z))) {
+    const bank = fieldHeight(FOOT.x, FOOT.z);
+    const deck = onSparkShelf(x, z) ? bank + SHELF_H + 0.08 : sparkStairY(bank, z);
     if (!live.swim || live.y > deck - 0.35) return Math.max(ground, deck);
   }
   const deck = live.deck;

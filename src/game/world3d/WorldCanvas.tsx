@@ -32,6 +32,8 @@ import { groveWayOpen } from "./growRules";
 import { LightMagic } from "./lightMagic";
 import { DashMagic } from "./dashMagic";
 import { collideDashGap, dashPath, dashWayOpen } from "./dashRules";
+import { SparkMagic } from "./sparkMagic";
+import { collideSparkShelf, sparkPath, sparkWayOpen } from "./sparkRules";
 import { softDot } from "./softDot";
 import { SledGate, SledHill, collideSled, collideSledGate, onSledHill, stepSled, trySledJump, watchIsleSled } from "./sledHill";
 import { sledFlipPose } from "./sledShape";
@@ -1137,6 +1139,12 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
       if (colTrace.on) colTrace.tags.push("dashGap");
       x = gap.x;
       z = gap.z;
+    }
+    const shelf = collideSparkShelf(x, z, sparkWayOpen(st.quests, st.worldsCleared, live.sparkCast), Boolean(live.sparkCast));
+    if (shelf) {
+      if (colTrace.on) colTrace.tags.push("sparkShelf");
+      x = shelf.x;
+      z = shelf.z;
     }
   }
   const ring = worldId === "meadow" ? collideCastleField(x, z) : null; // Run 153 OAKSTEAD_FIELD
@@ -3632,6 +3640,12 @@ function Player({
         live.speed = 0;
         nx = p.x;
         nz = p.z;
+      } else if (live.sparkCast) {
+        const p = sparkPath(live.sparkCast, live.sparkCast.t);
+        live.yaw = live.sparkCast.yaw;
+        live.speed = 0;
+        nx = p.x;
+        nz = p.z;
       } else if (live.hop) {
         live.hop.t += dt;
         // Run 177 BACKFLIP_REAL: the backflip crouches on the spot first, then pushes off.
@@ -4393,6 +4407,11 @@ function Player({
           vy.current = 0;
           live.y = live.dashCast.y + p.hop;
           live.grounded = p.u >= 1;
+        } else if (live.sparkCast) {
+          const p = sparkPath(live.sparkCast, live.sparkCast.t);
+          vy.current = 0;
+          live.y = p.y;
+          live.grounded = p.u >= 1;
         } else {
           live.y += vy.current * dt;
         }
@@ -4418,7 +4437,7 @@ function Player({
             : Math.max(ground, live.dungeon && worldId === "marsh" ? POOL_SURF - 0.62 : swimBase)
           : ground;
         const floor = Number.isFinite(floor0) ? floor0 : Number.isFinite(heightAt(live.x, live.z)) ? heightAt(live.x, live.z) : lastGood.current.y;
-        if (live.y <= floor && !live.dashCast) {
+        if (live.y <= floor && !live.dashCast && !live.sparkCast) {
           if (!live.grounded) {
             // Run 340 FALL_DAMAGE (Payton): the higher the fall, the more it hurts. None for small drops, in water, or
             // while gliding. Bloodless: a flash, a flinch, a stumble and a short shove back. Never the last heart.
@@ -7805,6 +7824,7 @@ function WorldScene({
       {worldId === "meadow" && !inside ? <GrowMagic /> : null}
       {worldId === "meadow" && !inside ? <LightMagic /> : null}
       {worldId === "meadow" && !inside ? <DashMagic /> : null}
+      {worldId === "meadow" && !inside ? <SparkMagic /> : null}
       {worldId === "meadow" && !inside ? <HorseCourse /> : null}
       {worldId === "meadow" && !inside ? <MapleRace /> : null}
       {worldId === "meadow" && !inside ? <DarkWoods /> : null}

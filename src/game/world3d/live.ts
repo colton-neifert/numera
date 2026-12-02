@@ -472,6 +472,9 @@ export const live = {
   dashCast: null as null | { id: string; fromX: number; fromZ: number; toX: number; toZ: number; yaw: number; y: number; t: number },
   /** True once the Dash plank is down, so heightAt can stand on it. */
   dashPlank: false,
+  sparkCast: null as null | { id: string; fromX: number; fromZ: number; toX: number; toZ: number; fromY: number; toY: number; yaw: number; t: number },
+  /** True once the Spark shelf stair is down, so heightAt can stand on it. */
+  sparkClimb: false,
   nearJailMan: false,
   nearDeepChest: false,
   /** Run 157 PANTRY: a banana plant / flower clump in reach, the cook fire index in reach (-1), the Cook panel. */

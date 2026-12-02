@@ -9,6 +9,7 @@ import * as THREE from "three";
 import { sfx } from "../audio";
 import { marshRevealed } from "../order";
 import { useGame } from "../store";
+import { sparkWayOpen } from "./sparkRules";
 import { POND, pondSurfaceY, mainPondDrained } from "./field";
 import { live } from "./live";
 import { beamGeo } from "./waystone";
@@ -20,7 +21,9 @@ const PULL_R = 1.45;
 /** Is the swirl there now (told about water, Water Jewel not yet taken)? */
 export function swirlOn() {
   const g = useGame.getState();
-  return marshRevealed(g.worldsCleared, g.quests) && !g.gems.sapphire && !g.worldsCleared.includes("marsh");
+  if (!marshRevealed(g.worldsCleared, g.quests) || g.gems.sapphire || g.worldsCleared.includes("marsh")) return false;
+  // Run 393: the swirl stays asleep until a Spark jump lands on the bank shelf.
+  return sparkWayOpen(g.quests, g.worldsCleared, null);
 }
 
 function swirlGeo() {

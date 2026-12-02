@@ -7,14 +7,16 @@ import { sfx } from "./audio";
 import { GROW_CAST_S, GROW_COST, canCastGrow, growQuestKey, siteGrown } from "./world3d/growRules";
 import { LIGHT_CAST_S, LIGHT_COST, LIGHT_SITE_ID, canCastLight, lightQuestKey, siteLit } from "./world3d/lightRules";
 import { DASH_COST, DASH_S, DASH_SITE_ID, canCastDash, dashQuestKey, siteDashed } from "./world3d/dashRules";
+import { SHELF_H, SPARK_COST, SPARK_S, SPARK_SITE_ID, canCastSpark, sparkQuestKey, siteSparked } from "./world3d/sparkRules";
 import { ROOT_ARCH } from "./world3d/rootArch";
 
-export type SkillId = "fire" | "grow" | "light" | "dash";
+export type SkillId = "fire" | "grow" | "light" | "dash" | "spark";
 export const SKILLS: Record<SkillId, { name: string; icon: string; cost: number; cast: () => void }> = {
   fire: { name: "Fire Ring", icon: "🔥", cost: 1, cast: () => castFireRing() },
   grow: { name: "Grow", icon: "🌱", cost: GROW_COST, cast: () => castGrow() },
   light: { name: "Light", icon: "✨", cost: LIGHT_COST, cast: () => castLight() },
   dash: { name: "Dash", icon: "💨", cost: DASH_COST, cast: () => castDash() },
+  spark: { name: "Spark jump", icon: "⚡", cost: SPARK_COST, cast: () => castSpark() },
 };
 /** Seconds for an empty meter to fill. */
 export const MAGIC_REFILL_S = 40;
@@ -77,6 +79,16 @@ export function stepMagic(dt: number) {
     }
     if (c.t > DASH_S + 0.3) live.dashCast = null;
   }
+  if (live.sparkCast) {
+    live.sparkCast.t += dt;
+    const c = live.sparkCast;
+    if (c.t >= SPARK_S && !siteSparked(useGame.getState().quests, c.id)) {
+      useGame.getState().setQuest(sparkQuestKey(c.id), 1);
+      sfx.ok();
+      live.hint = "The swirl is awake. Swim into the middle.";
+    }
+    if (c.t > SPARK_S + 0.28) live.sparkCast = null;
+  }
 }
 
 export function castSkill(id: SkillId) {
@@ -132,6 +144,21 @@ export function castSkill(id: SkillId) {
     if (!check.ok) {
       sfx.locked();
       live.hint = check.reason === "empty" ? "Not enough magic yet. The meter fills slowly." : "Dash from the edge of a gap.";
+      return;
+    }
+  }
+  if (id === "spark") {
+    const check = canCastSpark({
+      hasMagic: true,
+      knows: true,
+      mp: live.mp ?? 0,
+      x: live.x,
+      z: live.z,
+      casting: Boolean(live.sparkCast),
+    });
+    if (!check.ok) {
+      sfx.locked();
+      live.hint = check.reason === "empty" ? "Not enough magic yet. The meter fills slowly." : "Spark jump from the foot of a high shelf.";
       return;
     }
   }
@@ -214,3 +241,31 @@ function castDash() {
   sfx.spin();
 }
 
+function castSpark() {
+  const check = canCastSpark({
+    hasMagic: true,
+    knows: true,
+    mp: 1,
+    x: live.x,
+    z: live.z,
+    casting: Boolean(live.sparkCast),
+  });
+  if (!check.ok) return;
+  const d = check.dest;
+  const fromY = live.y;
+  live.sparkCast = {
+    id: SPARK_SITE_ID,
+    fromX: d.from.x,
+    fromZ: d.from.z,
+    toX: d.to.x,
+    toZ: d.to.z,
+    fromY,
+    toY: fromY + SHELF_H,
+    yaw: d.yaw,
+    t: 0,
+  };
+  live.yaw = d.yaw;
+  live.speed = 0;
+  sfx.cast();
+  sfx.flare();
+}

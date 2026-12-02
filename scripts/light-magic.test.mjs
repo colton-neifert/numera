@@ -30,7 +30,7 @@ test("Run 390: Light is appended to C items so old save slot codes stay put", ()
   assert.equal(items.indexOf("freeze"), 10, "freeze stays the 11th item (code 11)");
   assert.equal(items.indexOf("grow"), 11, "grow stays the 12th item (code 12)");
   assert.equal(items.indexOf("light"), 12, "light stays the 13th item (code 13)");
-  assert.equal(items.at(-1), "dash");
+  assert.equal(items.at(-1), "spark");
 });
 
 test("Run 390: the island root mouth stays dark until Light parts the veil", () => {
