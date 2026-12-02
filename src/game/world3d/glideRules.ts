@@ -3,8 +3,9 @@
  * sink. Pure numbers only (no DOM, no three) so node tests can load it; WorldCanvas / volcanoArt feed it each frame.
  *
  *  - Opens from low heights (a hop off a small rise, or running down a hill with jump held), not only from a cliff.
- *  - Glides much faster than before, and slowly drains the green magic bar (the same bar the aerial bow slow-mo uses).
- *    Empty bar = the kite closes and you fall. Hot updrafts feed the kite: no drain while one is lifting you.
+ *  - Glides much faster than before, and slowly drains its own small kite energy (not the green magic bar, which the
+ *    aerial bow slow-mo still uses on its own). Empty bar = the kite closes and you fall. The energy refills smoothly
+ *    once you are back on the ground (or swimming). Hot updrafts feed the kite: no drain while one is lifting you.
  *  - Fall damage grows with the drop. Small falls are free, landing in water or while gliding is free, and a fall
  *    never takes the last heart (it just hurts and slows you for a beat). Hearts are quarters: 4 hp = 1 heart.
  *  - Shallow lava burns a little every second. Deep lava (the crater lake, the big pools' cores) sinks the hero.
@@ -22,12 +23,14 @@ export const GLIDE_HILL_HEIGHT = 0.55;
 export const GLIDE_HILL_DROP = 1.1;
 /** Over a hot updraft the kite may open from a hop. */
 export const GLIDE_VENT_HEIGHT = 0.8;
-/** Seconds of gliding a full magic bar lasts if nothing refills it. */
+/** Seconds of gliding a full kite-energy bar lasts if nothing refills it. */
 export const GLIDE_SECONDS = 12;
 /** Per second drain of the bar while the kite is open (0..1 scale). */
 export const GLIDE_DRAIN = 1 / GLIDE_SECONDS;
-/** Magic (0..1) needed to open the kite. */
-export const GLIDE_MIN_MP = 0.05;
+/** Kite energy (0..1) needed to open the kite. */
+export const GLIDE_MIN_ENERGY = 0.05;
+/** Real seconds a completely empty kite bar takes to refill on the ground. */
+export const KITE_REFILL_S = 8;
 
 export type KiteIn = {
   hasGlider: boolean;
@@ -40,24 +43,30 @@ export type KiteIn = {
   dropAhead: number;
   /** Over a hot vent (live.updraft > 0). */
   updraft: boolean;
-  /** Magic bar 0..1. */
-  mp: number;
+  /** Kite energy 0..1 (not magic). */
+  energy: number;
   /** The bar ran dry on this air trip: no re-open until the hero is down again. */
   spent: boolean;
 };
 
 /** May the kite open (or stay open) right now? Height and bar only; the caller checks the hero's state. */
 export function kiteCanOpen(i: KiteIn): boolean {
-  if (!i.hasGlider || i.spent || !(i.mp >= GLIDE_MIN_MP) && !i.updraft) return false;
+  if (!i.hasGlider || i.spent || !(i.energy >= GLIDE_MIN_ENERGY) && !i.updraft) return false;
   if (i.updraft) return i.height > GLIDE_VENT_HEIGHT;
   if (i.height >= GLIDE_OPEN_HEIGHT) return true;
   return i.jumpHeld && i.vy < -0.2 && i.height >= GLIDE_HILL_HEIGHT && i.dropAhead >= GLIDE_HILL_DROP;
 }
 
-/** New magic value after `dt` seconds with the kite open. Hot updrafts feed the kite, so no drain over one. */
-export function kiteDrain(mp: number, dt: number, updraft: boolean): number {
-  if (updraft || !(dt > 0)) return mp;
-  return Math.max(0, mp - dt * GLIDE_DRAIN);
+/** New kite energy after `dt` seconds with the kite open. Hot updrafts feed the kite, so no drain over one. */
+export function kiteDrain(energy: number, dt: number, updraft: boolean): number {
+  if (updraft || !(dt > 0)) return energy;
+  return Math.max(0, energy - dt * GLIDE_DRAIN);
+}
+
+/** New kite energy after `dt` seconds on the ground (or swimming). Airborne, it holds still. */
+export function kiteRefill(energy: number, dt: number, onGround: boolean): number {
+  if (!onGround || !(dt > 0)) return energy;
+  return Math.min(1, energy + dt / KITE_REFILL_S);
 }
 
 /* ---------------- fall damage ---------------- */

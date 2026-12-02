@@ -19,7 +19,7 @@ const V = I.VOLCANO;
 const canvas = readFileSync("src/game/world3d/WorldCanvas.tsx", "utf8");
 const volc = readFileSync("src/game/world3d/island/volcanoArt.tsx", "utf8");
 
-const base = { hasGlider: true, height: 0, vy: -3, jumpHeld: false, dropAhead: 0, updraft: false, mp: 1, spent: false };
+const base = { hasGlider: true, height: 0, vy: -3, jumpHeld: false, dropAhead: 0, updraft: false, energy: 1, spent: false };
 
 test("kite: opens from low heights (not only a cliff), but a plain hop does not open it", () => {
   assert.ok(G.GLIDE_OPEN_HEIGHT < 2.4, "lower than the old 2.4 m minimum");
@@ -39,34 +39,62 @@ test("kite: much faster than before, and sinks slowly", () => {
   assert.doesNotMatch(canvas, /live\.gliding \? 0\.55 : 1/);
 });
 
-test("kite: slowly drains the green bar, closes when empty, and cannot reopen until landing", () => {
-  let mp = 1;
+test("kite: slowly drains its own energy, closes when empty, and cannot reopen until landing", () => {
+  let energy = 1;
   let t = 0;
-  while (mp > 0 && t < 120) {
-    mp = G.kiteDrain(mp, 1 / 60, false);
+  while (energy > 0 && t < 120) {
+    energy = G.kiteDrain(energy, 1 / 60, false);
     t += 1 / 60;
   }
   assert.ok(t > 8 && t < 20, `a full bar lasts ${t.toFixed(1)} s: slow`);
-  assert.equal(G.kiteCanOpen({ ...base, height: 30, mp: 0 }), false, "empty bar: no kite");
-  assert.equal(G.kiteCanOpen({ ...base, height: 30, mp: 1, spent: true }), false, "spent this trip");
+  assert.equal(G.kiteCanOpen({ ...base, height: 30, energy: 0 }), false, "empty bar: no kite");
+  assert.equal(G.kiteCanOpen({ ...base, height: 30, energy: 1, spent: true }), false, "spent this trip");
   assert.equal(G.kiteDrain(0.5, 1, true), 0.5, "no drain while a hot updraft lifts it");
   assert.equal(G.kiteDrain(0.5, 0, false), 0.5);
   assert.match(canvas, /kiteSpent\.current = true/);
-  assert.match(canvas, /live\.mp = kiteDrain\(/);
+  assert.match(canvas, /live\.kite = kiteDrain\(/);
+  assert.doesNotMatch(canvas, /live\.mp = kiteDrain\(/);
+  assert.doesNotMatch(canvas, /The first kite flight switches the green bar on/);
 });
 
-test("kite: shares the one magic bar with the aerial bow slow-mo", async () => {
+test("kite: energy is separate from magic, and refills smoothly on the ground", async () => {
   const T = await load("timeScale", "src/game/timeScale.ts");
-  // Slow-mo drains the same live.mp: glide drain + slow-mo drain simply add; an empty bar ends the slow-mo.
+  // Slow-mo still drains only magic; gliding drains only kite energy. They must not share a bar.
   const s = T.freshSlowmo();
-  let mp = 0.3;
-  for (let i = 0; i < 600; i++) {
+  let mp = 1;
+  let kite = 1;
+  for (let i = 0; i < 120; i++) {
     mp = T.stepSlowmo(s, 1 / 60, { bow: true, aiming: true, airborne: true, gliding: true, height: 20, blocked: false, paused: false, mp });
-    mp = G.kiteDrain(mp, 1 / 60, false);
+    kite = G.kiteDrain(kite, 1 / 60, false);
   }
-  assert.equal(mp, 0);
-  assert.equal(s.active, false, "slow-mo ended on the empty bar");
-  assert.match(readFileSync("src/game/world3d/timeScaleLoop.ts", "utf8"), /live\.mp/);
+  assert.ok(mp < 1 && mp > 0.4, `slow-mo spent some magic (${mp.toFixed(2)}), not all of it`);
+  assert.ok(kite < 0.9 && kite > 0.7, `kite spent a little of its own bar (${kite.toFixed(2)})`);
+  assert.ok(Math.abs((1 - kite) - (1 - mp)) > 0.05, "the two bars did not fall by the same amount");
+  // A long glide empties the kite and leaves magic alone.
+  let magic = 0.8;
+  let k = 0.2;
+  for (let i = 0; i < 800; i++) k = G.kiteDrain(k, 1 / 60, false);
+  assert.equal(k, 0);
+  assert.equal(magic, 0.8);
+  // Refill: only on the ground, full bar in about KITE_REFILL_S seconds, never above 1.
+  assert.equal(G.kiteRefill(0.2, 1, false), 0.2, "no refill in the air");
+  assert.equal(G.kiteRefill(0.2, 0, true), 0.2);
+  const step = G.kiteRefill(0, 1, true);
+  assert.ok(step > 0.08 && step < 0.2, `one second on the ground refills a noticeable slice (${step.toFixed(3)})`);
+  let e = 0, t = 0;
+  while (e < 1 && t < 30) {
+    e = G.kiteRefill(e, 1 / 60, true);
+    t += 1 / 60;
+  }
+  assert.ok(t > 6 && t < 12, `a full refill takes ${t.toFixed(1)} s`);
+  assert.equal(G.kiteRefill(1, 2, true), 1, "never overfills");
+  assert.ok(G.kiteCanOpen({ ...base, height: 30, energy: G.GLIDE_MIN_ENERGY }), "just enough to open");
+  assert.equal(G.kiteCanOpen({ ...base, height: 30, energy: G.GLIDE_MIN_ENERGY - 0.001 }), false);
+  assert.match(canvas, /kiteRefill\(/);
+  assert.match(readFileSync("src/game/screens/OverworldScreen.tsx", "utf8"), /data-testid="kite-meter"/);
+  assert.match(readFileSync("src/styles.css", "utf8"), /\.oot-kite /);
+  assert.match(readFileSync("src/game/world3d/live.ts", "utf8"), /kite: 1/);
+  assert.match(readFileSync("src/game/world3d/timeScaleLoop.ts", "utf8"), /live\.mp/, "bow slow-mo still uses magic");
 });
 
 test("fall damage: none for small falls, more hearts the higher you fall, capped, never the last heart", () => {

@@ -327,6 +327,10 @@ export function OverworldScreen() {
   const [cookOpen, setCookOpen] = useState(false);
   const [mp, setMp] = useState(0);
   const [slowMeter, setSlowMeter] = useState(false);
+  const [kite, setKite] = useState(1);
+  const [kiteOpen, setKiteOpen] = useState(false);
+  const hasGlider = useGame((st) => st.hasGlider);
+  const showKite = hasGlider && (kiteOpen || kite < 0.98);
   const hasMagicMeter = useGame((st) => (st.quests?.magic ?? 0) >= 1) || slowMeter;
   const [magicPulse, setMagicPulse] = useState(false);
   const lastMp = useRef(1);
@@ -645,6 +649,8 @@ export function OverworldScreen() {
       setCookOpen(live.cookOpen);
       setMp(Math.round((live.mp ?? 0) * 50) / 50);
       setSlowMeter(live.slowmoMeter);
+      setKite(Math.round((live.kite ?? 1) * 50) / 50);
+      setKiteOpen(Boolean(live.gliding));
       setMini((prev) => {
         const m = activeMini();
         if (!m) return null;
@@ -1658,6 +1664,20 @@ export function OverworldScreen() {
             <div
               className={`oot-magic-fill ${mp >= 1 ? "oot-magic-full" : ""}`}
               style={{ width: `${Math.round(Math.max(0, Math.min(1, mp)) * 100)}%` }}
+            />
+          </div>
+          ) : null}
+          {/* Run 385: compact gold kite energy, only while gliding or refilling, under the hearts (and under magic if that is up). */}
+          {showKite ? (
+          <div
+            className={`oot-kite ${hudOpen ? "oot-kite-lg" : smUi ? "oot-kite-sm" : ""}`}
+            title="Kite energy"
+            data-testid="kite-meter"
+            aria-label={`Kite energy ${Math.round(kite * 100)} percent`}
+          >
+            <div
+              className={`oot-kite-fill ${kite <= 0.22 ? "oot-kite-low" : ""}`}
+              style={{ width: `${Math.round(Math.max(0, Math.min(1, kite)) * 100)}%` }}
             />
           </div>
           ) : null}

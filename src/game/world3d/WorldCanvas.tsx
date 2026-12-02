@@ -23,8 +23,8 @@ import { collideCrystal, CRYSTAL_AT } from "./pipCrystal";
 import { GemDive, dive, startDive } from "./gemDive";
 import { PantryWorld, stepPantry } from "./pantryPlay";
 import { stepShirtReact } from "./shirtReact";
-import { fireRingR, stepMagic, hasMagic } from "../skills";
-import { GLIDE_SINK, GLIDE_SPEED_MUL, kiteCanOpen, kiteDrain, fallTop, landingDamage, ventTargetVy } from "./glideRules";
+import { fireRingR, stepMagic } from "../skills";
+import { GLIDE_SINK, GLIDE_SPEED_MUL, kiteCanOpen, kiteDrain, kiteRefill, fallTop, landingDamage, ventTargetVy } from "./glideRules";
 import { JailInside, JailOutside, collideJail, collideJailGate, stepJail } from "./jailQuest";
 import { FireRing } from "./fireRing";
 import { softDot } from "./softDot";
@@ -4307,8 +4307,8 @@ function Player({
           !live.zipping &&
           !live.cine && // Brief 20 phase 5: no gliding out of the Waystone fall
           live.ledgeDropT <= 0;
-        // Run 340 KITE_PLAY: opens from low heights (a small rise, or running down a hill with jump held), drains the
-        // magic bar slowly, and closes when it is empty (the fall then hurts by height; see landingDamage below).
+        // Run 340 KITE_PLAY / 385 KITE_ENERGY: opens from low heights, drains its own kite energy (not magic), and
+        // closes when that energy is empty (the fall then hurts by height; see landingDamage below).
         const gHeight = live.y - ground;
         if (live.grounded) kiteSpent.current = false;
         if (live.playT - fallStamp.current > 0.25 || live.grounded) fallTopRef.current = live.y;
@@ -4319,19 +4319,14 @@ function Player({
           const ga = heightAt(live.x - Math.sin(live.yaw) * 4, live.z - Math.cos(live.yaw) * 4);
           if (Number.isFinite(ga) && Number.isFinite(ground)) dropAhead = ground - ga;
         }
-        const metered = hasMagic() || live.slowmoMeter;
-        const mpNow = metered ? live.mp ?? 0 : 1;
-        const stayOpen = live.gliding && !kiteSpent.current && (mpNow > 1e-6 || live.updraft > 0) && gHeight > 0.05;
+        if (!live.gliding && (live.grounded || live.swim)) live.kite = kiteRefill(live.kite ?? 1, dt, true);
+        const energy = live.kite ?? 1;
+        const stayOpen = live.gliding && !kiteSpent.current && (energy > 1e-6 || live.updraft > 0) && gHeight > 0.05;
         const canGlide =
           canGlideBase &&
           (stayOpen ||
-            kiteCanOpen({ hasGlider: true, height: gHeight, vy: vy.current, jumpHeld: isJumpHeld(), dropAhead, updraft: live.updraft > 0, mp: mpNow, spent: kiteSpent.current }));
+            kiteCanOpen({ hasGlider: true, height: gHeight, vy: vy.current, jumpHeld: isJumpHeld(), dropAhead, updraft: live.updraft > 0, energy, spent: kiteSpent.current }));
         if (canGlide && (!live.grounded || vy.current < -0.2)) {
-          if (!live.gliding && !metered) {
-            // The first kite flight switches the green bar on (the same bar the bow slow-mo uses), full.
-            live.slowmoMeter = true;
-            live.mp = 1;
-          }
           live.gliding = true;
           // Up-thrust only if the player is actively holding jump (an intentional hop into the glide).
           if (isJumpHeld() && throttle > 0.15) vy.current = Math.min(3.2, vy.current + 10 * dt);
@@ -4344,13 +4339,11 @@ function Player({
           // Run 340 HOT_UPDRAFT: a hot vent shoots the kite up fast, then it HOVERS at the top of the column for as
           // long as the heat lasts (the target climb fades to a tiny sink at the cap). Hot air also feeds the kite.
           if (live.updraft > 0) vy.current += (ventTargetVy(live.updraft) - vy.current) * Math.min(1, dt * 4);
-          if (metered || live.slowmoMeter) {
-            live.mp = kiteDrain(live.mp ?? 0, dt, live.updraft > 0);
-            if ((live.mp ?? 0) <= 1e-6 && !(live.updraft > 0)) {
-              kiteSpent.current = true;
-              live.hint = "The kite is out of energy!";
-              sfx.locked();
-            }
+          live.kite = kiteDrain(live.kite ?? 1, dt, live.updraft > 0);
+          if ((live.kite ?? 0) <= 1e-6 && !(live.updraft > 0)) {
+            kiteSpent.current = true;
+            live.hint = "The kite is out of energy!";
+            sfx.locked();
           }
         } else {
           live.gliding = false;

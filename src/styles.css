@@ -361,6 +361,46 @@ button:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .oot-magic-fill.oot-magic-full { animation: none; }
 }
+
+/* Run 385 KITE_ENERGY: compact gold kite meter (under the hearts, distinct from the pointed green magic bar). */
+.oot-kite {
+  position: relative;
+  display: block;
+  width: 6.4rem;
+  height: 0.52rem;
+  margin-top: 3px;
+  overflow: visible;
+  border-radius: 999px;
+  background: rgb(28 18 6 / 0.72);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.45);
+  pointer-events: none;
+}
+.oot-kite::before {
+  content: "";
+  position: absolute;
+  left: -0.62rem;
+  top: 50%;
+  width: 0.42rem;
+  height: 0.42rem;
+  transform: translateY(-50%) rotate(45deg);
+  background: linear-gradient(180deg, #ffe58a, #e8a020);
+  box-shadow: 0 0 5px rgb(255 200 80 / 0.7);
+  border-radius: 1px;
+}
+.oot-kite-sm { width: 5.1rem; height: 0.46rem; }
+.oot-kite-lg { width: 8rem; height: 0.62rem; }
+.oot-kite-fill {
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: linear-gradient(180deg, #ffe38a 0%, #f0b424 52%, #c98410 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35);
+  transition: width 0.12s linear;
+}
+.oot-kite-fill.oot-kite-low {
+  background: linear-gradient(180deg, #ffd0a0 0%, #ef7a28 55%, #b03a10 100%);
+}
+
 .rupee-count.rupee-pop {
   animation: rupee-pop 0.42s ease-out;
 }
