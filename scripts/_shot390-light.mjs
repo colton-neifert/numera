@@ -32,7 +32,7 @@ await page.evaluate(() => {
 });
 
 const MOUTH = { x: 59.8, z: -225, yaw: -Math.PI / 2 };
-const STAND = { x: 56.2, z: -225, yaw: MOUTH.yaw };
+const STAND = { x: 57.5, z: -225, yaw: MOUTH.yaw };
 
 async function flags(extra = {}) {
   await page.evaluate((extra) => {
@@ -60,9 +60,16 @@ async function warp(at) {
   }, at, { timeout: 20000 }).catch(() => console.log("warp slow", at));
   await page.waitForTimeout(800);
   await page.evaluate(() => window.__miniBakeNow?.());
-  const y = await page.evaluate(() => window.__gameTest.live().y);
-  console.log("floorY", y, "at", at);
-  return y;
+  const info = await page.evaluate((at) => {
+    const L = window.__gameTest.live();
+    const h = window.__fieldLedges?.heightAt;
+    const disc = h ? h(45, -225) : L.y;
+    const stand = h ? h(at.x, at.z) : L.y;
+    const visual = Math.max(L.y, disc, stand);
+    return { live: L.y, disc, stand, visual };
+  }, at);
+  console.log("floorY", info, "at", at);
+  return info.visual;
 }
 
 async function pin(s) {
@@ -116,8 +123,8 @@ async function shot(name) {
 await flags({ clearLit: true });
 const floorY = await warp(STAND);
 
-const front = { hx: STAND.x, hy: floorY, hz: STAND.z, yaw: STAND.yaw, px: MOUTH.x, py: floorY, pz: MOUTH.z, back: 5.8, up: 2.05, ahead: 0.2, lookDy: 1.7, wait: 1200 };
-const side = { hx: STAND.x, hy: floorY, hz: STAND.z, yaw: STAND.yaw, px: MOUTH.x, py: floorY, pz: MOUTH.z, back: 4.2, up: 1.85, ahead: 0.1, lookDy: 1.55, side: -2.7, wait: 1100 };
+const front = { hx: STAND.x, hy: floorY, hz: STAND.z, yaw: STAND.yaw, px: MOUTH.x, py: floorY, pz: MOUTH.z, back: 3.8, up: 2.35, ahead: 0.15, lookDy: 1.85, wait: 1200 };
+const side = { hx: STAND.x, hy: floorY, hz: STAND.z, yaw: STAND.yaw, px: MOUTH.x, py: floorY, pz: MOUTH.z, back: 3.0, up: 2.15, ahead: 0.1, lookDy: 1.7, side: -2.15, wait: 1100 };
 
 await pin({ ...front, lightT: null, lightId: null });
 await shot("dark-roots");

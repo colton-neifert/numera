@@ -386,6 +386,8 @@ function Ferns() {
         const a = hash(i * 2.3 + gi * 50) * Math.PI * 2;
         const rr = g.r - 1.5 - hash(i * 4.1 + gi) * 5;
         if (gapAt(gi, a, 0.3)) continue;
+        // Keep the east root-mouth approach clear so the dark veil (and the walk-in) can be seen.
+        if (gi === 0 && angDist(a, Math.PI / 2) < 0.5 && rr > 7) continue;
         out.push({ x: g.x + Math.sin(a) * rr, z: g.z + Math.cos(a) * rr, s: 0.6 + hash(i) * 0.6, a });
       }
     });

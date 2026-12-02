@@ -175,8 +175,13 @@ export function RootArch() {
   const curtain = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
-    if (beamM.current) beamM.current.opacity = on && !useGame.getState().gems.emerald ? 0.5 + Math.sin(t * 2) * 0.06 : 0;
-    if (glowM.current) glowM.current.opacity = on && !useGame.getState().gems.emerald ? 0.22 + Math.sin(t * 2) * 0.04 : 0;
+    const st = useGame.getState();
+    // The gold-green shaft used to draw on top of everything (renderOrder 5), so the dark
+    // veil never read. Keep it off until Light has opened the way.
+    const lit = lightWayOpen(st.quests, st.worldsCleared, live.lightCast);
+    const jewelOut = !st.gems.emerald;
+    if (beamM.current) beamM.current.opacity = on && lit && jewelOut ? 0.5 + Math.sin(t * 2) * 0.06 : 0;
+    if (glowM.current) glowM.current.opacity = on && lit && jewelOut ? 0.22 + Math.sin(t * 2) * 0.04 : 0;
     if (curtain.current) {
       const open = (useGame.getState().quests?.rootsOpen ?? 0) >= 1 ? 1 : rootsFx.open;
       // Curtain of roots lifts / peels to the sides.
