@@ -819,46 +819,50 @@ export function Backpack({ onClose }: { onClose: () => void }) {
           </div>
         ) : null}
 
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
-          <button
-            type="button"
-            disabled={cur?.action !== "equip"}
-            className="min-h-14 min-w-32 rounded-xl px-6 text-lg font-semibold disabled:opacity-40"
-            style={{ background: "#c9a227", color: "#1a1410" }}
-            onPointerDown={() => {
-              if (cur?.action === "equip") doEquip();
-            }}
-          >
-            Equip
-          </button>
-          <button
-            type="button"
-            disabled={cur?.action !== "use" || Boolean(cur?.useWhy)}
-            className="min-h-14 min-w-32 rounded-xl border-2 border-[#c9a227] px-6 text-lg font-semibold text-[#e8d48a] disabled:opacity-40"
-            style={{ background: "#2a1e14" }}
-            onPointerDown={() => {
-              if (cur?.action === "use" && !cur.useWhy) doUse();
-            }}
-          >
-            Use
-          </button>
-          <button
-            type="button"
-            className="min-h-14 min-w-28 rounded-xl border-2 border-[#8a6a38] px-6 text-lg font-semibold text-[#d8c8a8]"
-            style={{ background: "#1a1410" }}
-            onPointerDown={onClose}
-            data-pad-back="1"
-          >
-            Back
-          </button>
-        </div>
-        {cur?.action !== "equip" ? (
-          <p className="mt-2 text-center text-sm text-[#a89878]">
-            {cur?.action === "use" && cur.useWhy ? cur.useWhy : cur?.action === "use" ? "Use never happens just by tapping the picture." : "This stays in the pack. It cannot be equipped."}
-          </p>
-        ) : (
-          <p className="mt-2 text-center text-sm text-[#a89878]">Tapping a picture only selects it. Press Equip to hold it.</p>
-        )}
+        {page !== "map" ? (
+          <>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                disabled={cur?.action !== "equip"}
+                className="min-h-14 min-w-32 rounded-xl px-6 text-lg font-semibold disabled:opacity-40"
+                style={{ background: "#c9a227", color: "#1a1410" }}
+                onPointerDown={() => {
+                  if (cur?.action === "equip") doEquip();
+                }}
+              >
+                Equip
+              </button>
+              <button
+                type="button"
+                disabled={cur?.action !== "use" || Boolean(cur?.useWhy)}
+                className="min-h-14 min-w-32 rounded-xl border-2 border-[#c9a227] px-6 text-lg font-semibold text-[#e8d48a] disabled:opacity-40"
+                style={{ background: "#2a1e14" }}
+                onPointerDown={() => {
+                  if (cur?.action === "use" && !cur.useWhy) doUse();
+                }}
+              >
+                Use
+              </button>
+              <button
+                type="button"
+                className="min-h-14 min-w-28 rounded-xl border-2 border-[#8a6a38] px-6 text-lg font-semibold text-[#d8c8a8]"
+                style={{ background: "#1a1410" }}
+                onPointerDown={onClose}
+                data-pad-back="1"
+              >
+                Back
+              </button>
+            </div>
+            {cur?.action !== "equip" ? (
+              <p className="mt-2 text-center text-sm text-[#a89878]">
+                {cur?.action === "use" && cur.useWhy ? cur.useWhy : cur?.action === "use" ? "Use never happens just by tapping the picture." : "This stays in the pack. It cannot be equipped."}
+              </p>
+            ) : (
+              <p className="mt-2 text-center text-sm text-[#a89878]">Tapping a picture only selects it. Press Equip to hold it.</p>
+            )}
+          </>
+        ) : null}
 
         {/* Run 57: on a short screen (1024×700) the panel scrolled with no sign of it; the carousel and sound rows tighten so it fits. */}
         <div className="mt-3 rounded-lg bg-black/25 p-3 [@media(max-height:760px)]:mt-2! [@media(max-height:760px)]:py-2!">

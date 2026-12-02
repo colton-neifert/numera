@@ -24,9 +24,10 @@ for (let i = 0; i < 6; i++) {
 }
 await page.evaluate(() => {
   for (const el of document.querySelectorAll("button, p, label, span")) {
-    if ((el.textContent || "").trim() === "Cheats") {
+    const txt = (el.textContent || "").trim();
+    if (txt === "Cheats" || txt === "Big Daddy") {
       el.style.display = "none";
-      if (el.parentElement) el.parentElement.style.display = "none";
+      if (txt === "Cheats" && el.parentElement) el.parentElement.style.display = "none";
     }
   }
   const q = { ...(window.__gameTest.get().quests || {}), magic: 1, "way:oakstead": 1, "way:ember": 1, "way:ringhold": 1 };
