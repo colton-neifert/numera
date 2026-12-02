@@ -3083,19 +3083,23 @@ export function Humanoid({
 
     if (hero && live.gliding && !act) {
       const bank = Math.sin(phase.current * 0.8) * 0.06;
-      // Run 332b: both arms raised to the wooden handle bar under the overhead canopy.
-      setArms(1.72, 0.08, 0.28, 1.72, -0.08, -0.28);
-      if (lFore.current) lFore.current.rotation.set(0.5, 0.04, 0.1);
-      if (rFore.current) rFore.current.rotation.set(0.5, -0.04, -0.1);
+      // Run 378: both arms raised nearly straight up (this rig's arm hangs along -Y; +rx
+      // swings it toward -Z, the facing direction — so rx ≈ π is vertical, a little under
+      // π tips the hands slightly forward onto the bar). Past bug: 1.72 put the arms
+      // almost horizontal in front, so the kite looked held out ahead and the hands missed the bar.
+      setArms(2.88, 0.02, 0.16, 2.88, -0.02, -0.16);
+      if (lFore.current) lFore.current.rotation.set(0.18, 0.02, 0.04);
+      if (rFore.current) rFore.current.rotation.set(0.18, -0.02, -0.04);
       if (lLeg.current) lLeg.current.rotation.set(0.42, 0.04, 0.06);
       if (rLeg.current) rLeg.current.rotation.set(0.28, -0.04, -0.06);
       if (lShin.current) lShin.current.rotation.x = -0.18;
       if (rShin.current) rShin.current.rotation.x = -0.32;
       if (torso.current) {
         torso.current.position.y = 0.58;
-        torso.current.rotation.set(-0.06, 0, bank);
+        torso.current.rotation.set(-0.04, 0, bank);
       }
-      root.current.rotation.x = 0.32;
+      // Mild back-lean so the body hangs under the kite, not a big recline that throws the kite forward.
+      root.current.rotation.x = 0.1;
       root.current.rotation.z = bank;
       root.current.position.y = hopY.current;
       return;

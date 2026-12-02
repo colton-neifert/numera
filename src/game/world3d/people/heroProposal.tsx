@@ -1475,8 +1475,9 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
       }
     }
     const holdBow = Boolean(mBow.current?.children.some((c) => c.visible));
-    const holdR = holdBow || Boolean(mHand.current?.children.some((c) => c.visible));
-    const holdL = holdBow || (heavy ? gw > 0.5 && Boolean(blade?.visible) : Boolean(gear?.shieldUp.current?.visible));
+    const gripKite = Boolean(live.gliding);
+    const holdR = holdBow || gripKite || Boolean(mHand.current?.children.some((c) => c.visible));
+    const holdL = holdBow || gripKite || (heavy ? gw > 0.5 && Boolean(blade?.visible) : Boolean(gear?.shieldUp.current?.visible));
     for (const [k, on] of [[0, holdL], [1, holdR]] as const) {
       const o = J.open[k]!.current;
       const f = J.fist[k]!.current;

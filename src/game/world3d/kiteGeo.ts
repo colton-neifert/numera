@@ -22,18 +22,18 @@ export const LEATHER_LT = "#7a5232";
 export const KITE_OPEN_T = 0.22;
 /** Seconds for the fold-away. */
 export const KITE_FOLD_T = 0.28;
-/** Run 340: the whole open kite is this much of its old size (noticeably smaller). */
-export const KITE_SCALE = 0.66;
+/** Run 378 (Payton): noticeably bigger — wingspan about 2–2.5× the shoulders. Was 0.66 in Run 340. */
+export const KITE_SCALE = 1.0;
 /** Open canopy tilt (rad): mostly flat like a hang-glider, nose slightly up. */
 export const KITE_OPEN_TILT = -Math.PI / 2 + 0.28;
 /** Closed / packed tilt: nearly upright, tucked to the back. */
 export const KITE_PACK_TILT = 0.55;
-/** Torso-space position of the open canopy (overhead, slightly forward of the back). */
-export const KITE_OPEN_POS: [number, number, number] = [0, 1.5, -0.06];
+/** Torso-space position of the open canopy (directly overhead, just above the head). */
+export const KITE_OPEN_POS: [number, number, number] = [0, 1.62, 0.04];
 /** Torso-space position of the packed kite (between the shoulder blades). */
 export const KITE_PACK_POS: [number, number, number] = [0, 0.32, 0.22];
-/** Torso-space position of the wooden handle bar, under the open canopy. */
-export const KITE_HANDLE_POS: [number, number, number] = [0, 1.12, -0.2];
+/** Torso-space position of the wooden handle bar, just above the head where both hands grip it. */
+export const KITE_HANDLE_POS: [number, number, number] = [0, 1.00, -0.08];
 
 /**
  * Snap-open ease: a quick pop with a tiny overshoot, then settle to 1.
@@ -180,9 +180,9 @@ export function lineGeo(side: -1 | 1, which: 0 | 1): THREE.TubeGeometry {
   return tube(
     [
       [s * 0.3, 0, 0],
-      [s * 0.4, 0.2, 0.05],
-      [s * 0.58, 0.36, 0.1],
-      [s * 0.72, 0.48, 0.14],
+      [s * 0.48, 0.22, 0.05],
+      [s * 0.72, 0.4, 0.1],
+      [s * 0.92, 0.54, 0.14],
     ],
     0.004,
     10,

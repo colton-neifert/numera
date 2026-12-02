@@ -60,10 +60,11 @@ test("the kite pops open with a snap ease, folds away on landing, and rustles a 
 test("the kite is mounted on the hero's back and he holds the wooden bar while gliding", () => {
   assert.match(hero, /import \{ KiteGlider \} from "\.\/kiteGlider"/);
   assert.match(hero, /<KiteGlider \/>/);
-  const pose = actors.slice(actors.indexOf("if (hero && live.gliding && !act)"), actors.indexOf("if (hero && live.gliding && !act)") + 700);
-  // Arms hold the bar in front, not the old airplane T-pose (lz ±1.2).
-  assert.match(pose, /Run 332b/);
-  assert.match(pose, /setArms\(1\.72, 0\.08, 0\.28, 1\.72, -0\.08, -0\.28\)/);
+  const pose = actors.slice(actors.indexOf("if (hero && live.gliding && !act)"), actors.indexOf("if (hero && live.gliding && !act)") + 1200);
+  // Run 378: arms nearly straight up on the bar, not the old forward reach (1.72) or airplane T-pose (lz ±1.2).
+  assert.match(pose, /Run 378/);
+  assert.match(pose, /setArms\(2\.88, 0\.02, 0\.16, 2\.88, -0\.02, -0\.16\)/);
+  assert.doesNotMatch(pose, /setArms\(1\.72,/);
   assert.doesNotMatch(pose, /setArms\(-0\.28, 0\.18, 1\.2/);
 });
 
@@ -116,9 +117,9 @@ test("snap ease pops past 1 then settles; fold eases down to 0", () => {
   assert.ok(KITE_FOLD_T <= 0.4 && KITE_FOLD_T >= 0.2);
 });
 
-test("Run 340: the kite is noticeably smaller and wears the gold Oakstead mark on its cloth", () => {
+test("Run 378: the kite is noticeably bigger and still wears the gold Oakstead mark on its cloth", () => {
   const sc = Number(geo.match(/export const KITE_SCALE = ([0-9.]+)/)?.[1]);
-  assert.ok(sc > 0.4 && sc <= 0.75, `scale ${sc}`);
+  assert.ok(sc >= 0.9 && sc <= 1.15, `scale ${sc}`);
   assert.match(art, /KITE_SCALE/);
   assert.match(art, /emblemTex/);
   assert.match(art, /emblemPlaneGeo\(true\)/);

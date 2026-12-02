@@ -355,7 +355,7 @@ describe("wiring", () => {
     assert.match(h, /bowHand: refs\.lHand/);
     assert.match(hp, /name="nhBowMount"/);
     assert.match(hp, /const holdBow = Boolean\(mBow\.current\?\.children\.some/);
-    assert.match(hp, /const holdR = holdBow \|\| Boolean\(mHand/);
+    assert.match(hp, /const holdR = holdBow \|\| gripKite \|\| Boolean\(mHand/);
     assert.match(hp, /const aimingBow = live\.holding === "bow" && !live\.itemsAway/);
     assert.match(hp, /!heavy && !live\.bigDaddy && !aimingBow/);
   });

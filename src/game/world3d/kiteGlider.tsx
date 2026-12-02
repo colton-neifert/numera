@@ -346,7 +346,7 @@ export function KiteGlider() {
 
       {/* Wooden handle bar under the canopy — not parented to the sail, so it stays
           holdable and visible below the cloth after the canopy tilts flat. */}
-      <group ref={handle} position={KITE_HANDLE_POS} visible={false}>
+      <group ref={handle} name="kiteHandle" position={KITE_HANDLE_POS} visible={false}>
         <mesh geometry={geos.handle} scale={[1, 1, 0.75]} castShadow>
           {lamb(WOOD, { kind: "wood", map: grain, rim: true })}
         </mesh>
