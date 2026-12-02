@@ -13,6 +13,7 @@ import { ISLAND_ON } from "./island/islandShape";
 import { live } from "./live";
 import { onSurface } from "./realms";
 import { beamGeo } from "./waystone";
+import { lightWayOpen } from "./lightRules";
 
 const G0 = GLADES[0]!;
 /** East wall of Mossy Hollow (away from the south home log and the north owl log). */
@@ -57,7 +58,18 @@ export function collideRootArch(nx: number, nz: number): { x: number; z: number 
   const lx = x - ROOT_ARCH.x, lz = z - ROOT_ARCH.z;
   const along = lx * dir.x + lz * dir.z; // + = into the wall / toward the temple
   const side = lx * dir.z - lz * dir.x;
-  const open = rootsOpenNow() && (useGame.getState().quests?.rootsOpen ?? 0) >= 1;
+  const st = useGame.getState();
+  const open = rootsOpenNow() && (st.quests?.rootsOpen ?? 0) >= 1;
+  const lit = lightWayOpen(st.quests, st.worldsCleared, live.lightCast);
+  if (open && !lit) {
+    // Run 390 LIGHT: roots are open, but a dark veil still shuts the mouth until Light parts it.
+    if (along > -0.6 && along < 1.8 && Math.abs(side) < OPEN_HALF + 0.25) {
+      const push = -0.6;
+      x = ROOT_ARCH.x + dir.x * push + dir.z * side;
+      z = ROOT_ARCH.z + dir.z * push - dir.x * side;
+      return { x, z };
+    }
+  }
   if (open) {
     // Side pillars keep you in the mouth lane.
     if (along > -1.2 && along < 2.4 && Math.abs(side) > OPEN_HALF && Math.abs(side) < OPEN_HALF + 1.8) {
@@ -104,11 +116,15 @@ export function stepRootArch(dt: number) {
     return;
   }
 
-  // Walk into the open mouth → fade into Sun Hollow.
+  // Walk into the open mouth → fade into Sun Hollow (only once Light has parted the veil).
   const lx = live.x - ROOT_ARCH.x, lz = live.z - ROOT_ARCH.z;
   const along = lx * dir.x + lz * dir.z;
   const side = lx * dir.z - lz * dir.x;
   if (along > 0.15 && along < 2.2 && Math.abs(side) < OPEN_HALF - 0.15 && !live.mounted) {
+    if (!lightWayOpen(g.quests, g.worldsCleared, live.lightCast)) {
+      live.hint = live.hint || "The way is dark. Use Light when the green meter is full.";
+      return;
+    }
     sfx.creak();
     live.speed = 0;
     live.banner = "Sun Hollow";
@@ -138,7 +154,7 @@ export function stepRootsCine(dt: number) {
     useGame.getState().setQuest("rootsOpen", 1);
     live.cine = null;
     rootsFx.open = 1;
-    live.hint = "The root stair goes down into the dark. Walk in.";
+    live.hint = "The root stair goes down into the dark.";
     live.objective = "Walk into the open roots in Mossy Hollow.";
     sfx.ok();
   }

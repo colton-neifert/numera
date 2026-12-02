@@ -5,11 +5,14 @@ import { useGame } from "./store";
 import { live } from "./world3d/live";
 import { sfx } from "./audio";
 import { GROW_CAST_S, GROW_COST, canCastGrow, growQuestKey, siteGrown } from "./world3d/growRules";
+import { LIGHT_CAST_S, LIGHT_COST, LIGHT_SITE_ID, canCastLight, lightQuestKey, siteLit } from "./world3d/lightRules";
+import { ROOT_ARCH } from "./world3d/rootArch";
 
-export type SkillId = "fire" | "grow";
+export type SkillId = "fire" | "grow" | "light";
 export const SKILLS: Record<SkillId, { name: string; icon: string; cost: number; cast: () => void }> = {
   fire: { name: "Fire Ring", icon: "🔥", cost: 1, cast: () => castFireRing() },
   grow: { name: "Grow", icon: "🌱", cost: GROW_COST, cast: () => castGrow() },
+  light: { name: "Light", icon: "✨", cost: LIGHT_COST, cast: () => castLight() },
 };
 /** Seconds for an empty meter to fill. */
 export const MAGIC_REFILL_S = 40;
@@ -49,6 +52,17 @@ export function stepMagic(dt: number) {
     }
     if (c.t > GROW_CAST_S + 0.45) live.growCast = null;
   }
+  if (live.lightCast) {
+    live.lightCast.t += dt;
+    const c = live.lightCast;
+    if (c.t >= LIGHT_CAST_S && !siteLit(useGame.getState().quests, c.id)) {
+      useGame.getState().setQuest(lightQuestKey(c.id), 1);
+      sfx.ok();
+      sfx.cast();
+      live.hint = "The way is lit. Walk in.";
+    }
+    if (c.t > LIGHT_CAST_S + 0.45) live.lightCast = null;
+  }
 }
 
 export function castSkill(id: SkillId) {
@@ -71,6 +85,24 @@ export function castSkill(id: SkillId) {
     if (!check.ok) {
       sfx.locked();
       live.hint = check.reason === "grown" ? "This plant is already awake." : "Nothing here wants to grow.";
+      return;
+    }
+  }
+  if (id === "light") {
+    const st = useGame.getState();
+    const check = canCastLight({
+      hasMagic: true,
+      knows: true,
+      mp: live.mp ?? 0,
+      x: live.x,
+      z: live.z,
+      site: ROOT_ARCH,
+      quests: st.quests,
+      cleared: st.worldsCleared,
+    });
+    if (!check.ok) {
+      sfx.locked();
+      live.hint = check.reason === "lit" ? "This place is already lit." : "Nothing here needs Light.";
       return;
     }
   }
@@ -107,4 +139,21 @@ export function fireRingR() {
   if (!f || f.t > FIRE_RING.dur) return 0;
   const u = f.t / FIRE_RING.dur;
   return 0.8 + (1 - (1 - u) * (1 - u)) * FIRE_RING.r;
+}
+
+function castLight() {
+  const st = useGame.getState();
+  const check = canCastLight({
+    hasMagic: true,
+    knows: true,
+    mp: 1,
+    x: live.x,
+    z: live.z,
+    site: ROOT_ARCH,
+    quests: st.quests,
+    cleared: st.worldsCleared,
+  });
+  if (!check.ok) return;
+  live.lightCast = { id: LIGHT_SITE_ID, x: ROOT_ARCH.x, z: ROOT_ARCH.z, y: live.y, t: 0 };
+  sfx.cast();
 }

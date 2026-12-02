@@ -12,7 +12,7 @@ import { queueSwing } from "./input";
 import { castSkill } from "./skills";
 import { freezeUntil, TF_COOLDOWN, TF_SECONDS, windUpLeft } from "./timeFreeze";
 
-export const C_ITEMS = ["axe", "bow", "sling", "boom", "bomb", "pole", "bottle", "ocarina", "hook", "fire", "freeze", "grow"] as const; // Run 254/389: always append (saved codes are indexes)
+export const C_ITEMS = ["axe", "bow", "sling", "boom", "bomb", "pole", "bottle", "ocarina", "hook", "fire", "freeze", "grow", "light"] as const; // Run 254/389/390: always append (saved codes are indexes)
 export type CItem = (typeof C_ITEMS)[number];
 export const C_DIRS = ["up", "right", "down", "left"] as const;
 
@@ -31,6 +31,7 @@ export function ownsC(g: G, it: CItem): boolean {
     case "fire": return (g.quests?.magic ?? 0) >= 1 && (g.quests?.skill_fire ?? 0) >= 1;
     case "freeze": return (g.quests?.timeFreezer ?? 0) >= 1;
     case "grow": return (g.quests?.magic ?? 0) >= 1 && (g.quests?.skill_grow ?? 0) >= 1;
+    case "light": return (g.quests?.magic ?? 0) >= 1 && (g.quests?.skill_light ?? 0) >= 1;
   }
 }
 export function cSlots(g: G): (CItem | null)[] {
@@ -69,6 +70,10 @@ export function pressC(i: number) {
   }
   if (it === "grow") {
     castSkill("grow");
+    return;
+  }
+  if (it === "light") {
+    castSkill("light");
     return;
   }
   if (it === "freeze") {

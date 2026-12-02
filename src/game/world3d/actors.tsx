@@ -26,6 +26,7 @@ import { applesLeft, treeKey } from "./n64";
 import { live } from "./live";
 import { GRAB_POSE, grabBend } from "./grabPose";
 import { GROW_POSE, growCastPose } from "./growRules";
+import { LIGHT_POSE, lightCastPose } from "./lightRules";
 import { lineExpr } from "./expression";
 import { heroGaze } from "./heroFace";
 import { npcErrand } from "./npcLife";
@@ -2347,6 +2348,20 @@ export function Humanoid({
       root.current.rotation.x = -0.2;
       root.current.position.y = 0.035;
       return;
+    }
+
+    // Run 390 LIGHT: a short forward reach, hands lifted toward the dark mouth. Same -z facing rule as Grow.
+    if (hero && live.lightCast && live.grounded && !live.mounted && !act) {
+      const f = lightCastPose(live.lightCast.t);
+      if (f > 0) {
+        setArms(LIGHT_POSE.arm * f, 0.08 * f, 0.18 * f, LIGHT_POSE.arm * f, -0.08 * f, -0.18 * f);
+        if (lFore.current) lFore.current.rotation.set(LIGHT_POSE.fore * f, 0, 0.06 * f);
+        if (rFore.current) rFore.current.rotation.set(LIGHT_POSE.fore * f, 0, -0.06 * f);
+        if (torso.current) torso.current.rotation.set(LIGHT_POSE.torso * f, 0, 0);
+        if (head.current) head.current.rotation.set(LIGHT_POSE.head * f, 0, 0);
+        root.current.rotation.x = LIGHT_POSE.root * f;
+        return;
+      }
     }
 
     // Run 389 GROW: a short forward reach toward the sleeping plant. Hero faces -z, so negative torso/root

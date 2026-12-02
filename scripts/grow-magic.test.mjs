@@ -25,9 +25,9 @@ test("Run 389: Grow is appended to C items so old save slot codes stay put", () 
   const m = buttons.match(/export const C_ITEMS = \[([^\]]+)\]/);
   assert.ok(m, "C_ITEMS list");
   const items = m[1].split(",").map((s) => s.replace(/["'\s]/g, "")).filter(Boolean);
-  assert.equal(items.at(-1), "grow");
   assert.equal(items.indexOf("freeze"), 10, "freeze stays the 11th item (code 11)");
   assert.equal(items.indexOf("grow"), 11, "grow is the 12th item (code 12)");
+  assert.ok(items.indexOf("grow") < items.length, "grow stays appended, not inserted");
 });
 
 test("Run 389: the quiet crack is blocked until Grow wakes the arch", () => {

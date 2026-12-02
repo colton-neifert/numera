@@ -29,6 +29,7 @@ import { JailInside, JailOutside, collideJail, collideJailGate, stepJail } from 
 import { FireRing } from "./fireRing";
 import { GrowMagic } from "./growMagic";
 import { groveWayOpen } from "./growRules";
+import { LightMagic } from "./lightMagic";
 import { softDot } from "./softDot";
 import { SledGate, SledHill, collideSled, collideSledGate, onSledHill, stepSled, trySledJump, watchIsleSled } from "./sledHill";
 import { sledFlipPose } from "./sledShape";
@@ -7776,6 +7777,7 @@ function WorldScene({
       {worldId === "meadow" && !inside ? <RoundCity /> : null}
       <FireRing />
       {worldId === "meadow" && !inside ? <GrowMagic /> : null}
+      {worldId === "meadow" && !inside ? <LightMagic /> : null}
       {worldId === "meadow" && !inside ? <HorseCourse /> : null}
       {worldId === "meadow" && !inside ? <MapleRace /> : null}
       {worldId === "meadow" && !inside ? <DarkWoods /> : null}
