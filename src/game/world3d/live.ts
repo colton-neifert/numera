@@ -641,6 +641,7 @@ export const live = {
   area: "field" as "field" | "village",
   paused: false,
   openPack: false,
+  openMap: false,
   cookT: 0,
   story: null as string | null,
   storyCue: null as string | null,

@@ -11,13 +11,13 @@ import { live } from "../world3d/live";
 import { secretToast } from "../world3d/discovery";
 import { ARC_MOUTHS, SECRET_MOUTHS, TEMPLE_GATES, VX, VZ } from "../world3d/village";
 import { POND, vWorld, WILD_POND, KEEP_Z, CASTLE_FIELD, FIELD_EAST, ECHO_GLADE, LOOK_AT, RIDE_AT, TREE_HOME, WATCH_SPIRE, ELDER_OAK, HORN_PEAK } from "../world3d/field";
-import { HUSH, seenHush } from "../world3d/hidden";
 import { ISLAND_ON } from "../world3d/island/islandShape";
 import { ISLE_MOUTH } from "../world3d/oldrootShape";
 import { askClue, type HintSnap } from "../askHint";
 import { useGame } from "../store";
 import { sfx } from "../audio";
-import { WAYSTONES, arriveAt, mapDestinations } from "../world3d/island/waystoneRules";
+import { arriveAt, mapDestinations } from "../world3d/island/waystoneRules";
+import { paintValeMap, placeMapLabels } from "./valeMapArt";
 
 export const HP_PER_HEART = 4;
 
@@ -439,7 +439,7 @@ const MAP_MARKS: { id: string; label: string; x: number; z: number; kind: "town"
 export const MAP_ZOOM_MIN = 1;
 export const MAP_ZOOM_MAX = 4;
 
-export function ValeMap({ you, onTravel }: { you?: { x: number; z: number }; onTravel?: () => void }) {
+export function ValeMap({ you, onTravel, fill = false }: { you?: { x: number; z: number }; onTravel?: () => void; fill?: boolean }) {
   const quests = useGame((s) => s.quests);
   // Brief 20 phase 2: the map marks the NEXT jewel temple only (once its entrance is open), not every temple mouth.
   const cleared = useGame((s) => s.worldsCleared);
@@ -461,14 +461,6 @@ export function ValeMap({ you, onTravel }: { you?: { x: number; z: number }; onT
           ? [{ world: "cavern" as const, x: DEEP_IN.x, z: DEEP_IN.z, color: "#e07a28", label: "Mossy Hollow" }]
           : mouths.filter((g) => g.world === next).map((g) => ({ world: g.world, x: g.x, z: g.z, color: g.color, label: "" }));
   const youRef = useRef<HTMLSpanElement>(null);
-  const [stain, setStain] = useState(false);
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      const on = seenHush();
-      setStain((s) => (s === on ? s : on));
-    }, 1200);
-    return () => window.clearInterval(id);
-  }, []);
   const shown = MAP_MARKS.filter((m) => !m.need || (quests?.[m.need] ?? 0) >= 1);
   const stones = mapDestinations(quests);
   const pts = [
@@ -500,7 +492,6 @@ export function ValeMap({ you, onTravel }: { you?: { x: number; z: number }; onT
   }
   const px = (x: number) => ((x - x0) / (x1 - x0)) * 100;
   const pz = (z: number) => ((z - z0) / (z1 - z0)) * 100;
-  const pr = (r: number) => (r / (x1 - x0)) * 100;
   const proj = useRef({ px, pz });
   proj.current = { px, pz };
   useEffect(() => {
@@ -520,39 +511,6 @@ export function ValeMap({ you, onTravel }: { you?: { x: number; z: number }; onT
     id = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(id);
   }, []);
-  const road = (a: { x: number; z: number }, b: { x: number; z: number }) => {
-    const x1p = px(a.x);
-    const y1p = pz(a.z);
-    const x2p = px(b.x);
-    const y2p = pz(b.z);
-    const len = Math.hypot(x2p - x1p, y2p - y1p);
-    const ang = (Math.atan2(y2p - y1p, x2p - x1p) * 180) / Math.PI;
-    return { left: x1p, top: y1p, len, ang };
-  };
-  const roads = [
-    road({ ...vPull(VX, VZ) }, { x: 0, z: KEEP_Z }),
-    road({ ...vPull(VX, VZ) }, { x: POND.x, z: POND.z }),
-    road({ x: PELL.x, z: PELL.z }, { x: LOFT.x, z: LOFT.z }),
-    road({ ...vPull(VX, VZ) }, { x: MILL.x, z: MILL.z }),
-    road({ x: MILL.x, z: MILL.z }, { x: PELL.x, z: PELL.z }),
-    // The wild pond and Echo Glade lie outside the Heartland ring (collideRidge); only chart them once visited.
-    ...((quests?.map_wild ?? 0) >= 1 ? [road({ ...vPull(VX, VZ) }, { x: WILD_POND.x, z: WILD_POND.z })] : []),
-  ];
-  const blobs: { x: number; z: number; r: number; rz?: number; color: string }[] = [
-    { ...vPull(VX, VZ), r: 42, color: "rgba(90,130,56,0.42)" },
-    { x: CASTLE_FIELD.x, z: CASTLE_FIELD.z, r: CASTLE_FIELD.rx, rz: CASTLE_FIELD.rz, color: "rgba(120,160,70,0.3)" }, // Run 153 Oakstead Field
-    { x: CASTLE_FIELD.x + CASTLE_FIELD.rx + FIELD_EAST.add * 0.3, z: CASTLE_FIELD.z, r: FIELD_EAST.add * 0.9, rz: 30, color: "rgba(120,160,70,0.3)" }, // Run 158 b26: its bigger east end
-    { x: 0, z: KEEP_Z, r: 22, color: "rgba(90,86,78,0.5)" },
-    { x: POND.x, z: POND.z, r: 14, color: "rgba(48,110,140,0.48)" },
-    { x: LOFT.x, z: LOFT.z, r: 10, color: "rgba(140,90,50,0.35)" },
-  ];
-  if ((quests?.map_wild ?? 0) >= 1) blobs.push({ x: WILD_POND.x, z: WILD_POND.z, r: 16, color: "rgba(48,110,140,0.38)" });
-  if ((quests?.map_echo ?? 0) >= 1) blobs.push({ x: ECHO_GLADE.x, z: ECHO_GLADE.z, r: 18, color: "rgba(80,140,90,0.32)" });
-  for (const g of found) blobs.push({ x: g.x, z: g.z, r: 16, color: `${g.color}55` });
-  if (stain && HUSH.x >= x0 && HUSH.x <= x1 && HUSH.z >= z0 && HUSH.z <= z1) {
-    blobs.push({ x: HUSH.x, z: HUSH.z, r: 20, color: "rgba(78,96,58,0.18)" });
-  }
-  const glyph = (kind: string) => (kind === "water" ? "○" : kind === "keep" ? "▲" : kind === "shrine" ? "✦" : kind === "cave" ? "▽" : "●");
   // Run 394: one-finger / mouse drag to pan, two-finger pinch or wheel to zoom (1x–4x), starting on the hero.
   // A drag must not count as a travel tap.
   const boxRef = useRef<HTMLDivElement>(null);
@@ -583,7 +541,30 @@ export function ValeMap({ you, onTravel }: { you?: { x: number; z: number }; onT
     clampView(w, h);
     applyView();
   };
-  useLayoutEffect(() => { centerHero(); }, [x0, x1, z0, z1, you?.x, you?.z]);
+  const artRef = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => {
+    centerHero();
+    const c = artRef.current;
+    const box = boxRef.current;
+    if (!c || !box) return;
+    const w = Math.max(320, Math.min(1400, Math.round(box.clientWidth * 2) || 800));
+    const h = Math.max(240, Math.min(1400, Math.round(box.clientHeight * 2) || 600));
+    if (c.width !== w) c.width = w;
+    if (c.height !== h) c.height = h;
+    const ctx = c.getContext("2d");
+    if (ctx) paintValeMap(ctx, w, h, { x0, x1, z0, z1 });
+  }, [x0, x1, z0, z1, you?.x, you?.z]);
+  useEffect(() => {
+    const set = (z: number) => {
+      view.current.z = z;
+      centerHero();
+    };
+    (window as unknown as { __valeMapSetZoom?: (z: number) => void }).__valeMapSetZoom = set;
+    return () => {
+      const w = window as unknown as { __valeMapSetZoom?: (z: number) => void };
+      if (w.__valeMapSetZoom === set) delete w.__valeMapSetZoom;
+    };
+  }, [x0, x1, z0, z1, you?.x, you?.z]);
   useEffect(() => {
     const box = boxRef.current;
     if (!box) return;
@@ -675,116 +656,146 @@ export function ValeMap({ you, onTravel }: { you?: { x: number; z: number }; onT
     };
   }, []);
 
+  const youX = you?.x ?? live.x;
+  const youZ = you?.z ?? live.z;
+  const labelItems = [
+    ...shown.map((m) => ({ id: `m:${m.id}`, x: px(m.x), y: pz(m.z), text: m.label })),
+    ...found.map((g) => ({ id: `f:${g.world}`, x: Math.max(4, Math.min(96, px(g.x))), y: Math.max(6, Math.min(94, pz(g.z))), text: g.label || (WORLD_META[g.world]?.name ?? "temple") })),
+    ...stones.map((w) => ({ id: `w:${w.id}`, x: px(w.x), y: pz(w.z), text: w.name })),
+  ];
+  const labels = placeMapLabels(labelItems);
+  const ink: { fontFamily: string; fontWeight: number; fontSize: number; color: string; textShadow: string; letterSpacing: string; whiteSpace: "nowrap"; pointerEvents: "none" } = {
+    fontFamily: 'Palatino, "Palatino Linotype", "Book Antiqua", Georgia, serif',
+    fontWeight: 700,
+    fontSize: 11,
+    color: "#2c2012",
+    textShadow: "0 0 3px #f4ead0, 0 1px 0 #f4ead0, 1px 0 0 #f4ead0, -1px 0 0 #f4ead0, 0 -1px 0 #f4ead0",
+    letterSpacing: "0.01em",
+    whiteSpace: "nowrap",
+    pointerEvents: "none",
+  };
+  const markIcon = (kind: string) => {
+    if (kind === "keep") return "♜";
+    if (kind === "shrine") return "✦";
+    if (kind === "cave") return "⌒";
+    if (kind === "water") return "≈";
+    if (kind === "gate") return "⊓";
+    return "⌂";
+  };
+
   return (
     <div
       ref={boxRef}
-      className="vale-map relative h-full min-h-[16rem] w-full overflow-hidden rounded-lg border-2 border-[#c9a227]/70"
+      className={fill ? "vale-map relative h-full w-full overflow-hidden" : "vale-map relative h-full min-h-[16rem] w-full overflow-hidden rounded-lg border-2 border-[#c9a227]/70"}
       style={{ touchAction: "none", cursor: "grab" }}
       data-testid="vale-map"
     >
-      <div ref={layerRef} className="absolute inset-0 origin-top-left will-change-transform">
-      <div className="absolute inset-0 bg-[#cbb892]" />
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_70%,#6a8a48_0%,transparent_42%),radial-gradient(ellipse_at_52%_38%,#8a9a68_0%,transparent_28%),linear-gradient(180deg,#8aa868_0%,#5a7a40_55%,#3a5a2c_100%)] opacity-90" />
-      <div className="absolute inset-0 opacity-25 [background-image:repeating-linear-gradient(90deg,transparent_0,transparent_11px,#5a4a32_12px),repeating-linear-gradient(0deg,transparent_0,transparent_11px,#5a4a32_12px)]" />
-      {blobs.map((b, i) => (
-        <span
-          key={`b${i}`}
-          className="absolute rounded-full"
-          style={{
-            left: `${px(b.x)}%`,
-            top: `${pz(b.z)}%`,
-            width: `${pr(b.r) * 2}%`,
-            height: `${((b.rz ?? b.r) / (z1 - z0)) * 200}%`,
-            transform: "translate(-50%, -50%)",
-            background: `radial-gradient(circle, ${b.color} 0%, transparent 70%)`,
-          }}
-        />
-      ))}
-      {roads.map((r, i) => (
-        <span
-          key={i}
-          className="absolute h-[2px] origin-left bg-[#6a5a40]/80"
-          style={{ left: `${r.left}%`, top: `${r.top}%`, width: `${r.len}%`, transform: `rotate(${r.ang}deg)` }}
-        />
-      ))}
-      <span className="absolute top-1 left-1/2 -translate-x-1/2 text-[10px] font-bold tracking-[0.28em] text-[#e8d48a]">WHERE YOU HAVE BEEN</span>
-      {shown.map((m) => (
-        <span
-          key={m.id}
-          className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[10px] font-semibold leading-none text-[#f6f1e6] drop-shadow"
-          style={{ left: `${px(m.x)}%`, top: `${pz(m.z)}%` }}
-        >
-          {glyph(m.kind)} {m.label}
-        </span>
-      ))}
-      {found.map((g) => {
-        const left = Math.max(4, Math.min(96, px(g.x)));
-        const top = Math.max(6, Math.min(94, pz(g.z)));
-        return (
+      <style>{`@keyframes wayGlow { 0%,100% { filter: drop-shadow(0 0 2px #7ff0e0) } 50% { filter: drop-shadow(0 0 7px #7ff0e0) } }`}</style>
+      <div ref={layerRef} className="absolute inset-0 origin-top-left will-change-transform" data-testid="vale-map-layer">
+        <canvas ref={artRef} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true" />
+        {shown.map((m) => (
           <span
-            key={g.world}
-            className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[9px] font-semibold leading-none drop-shadow"
-            style={{ left: `${left}%`, top: `${top}%`, color: g.color }}
+            key={`i${m.id}`}
+            className="pointer-events-none absolute z-[4] -translate-x-1/2 -translate-y-1/2 text-[12px] leading-none text-[#3a2a14]"
+            style={{ left: `${px(m.x)}%`, top: `${pz(m.z)}%`, textShadow: "0 0 3px #f4ead0" }}
+            aria-hidden
           >
-            ▽ {g.label || (WORLD_META[g.world]?.name ?? "temple")}
+            {markIcon(m.kind)}
           </span>
-        );
-      })}
-      {stones.map((w) => {
-        const here = Math.hypot((you?.x ?? live.x) - w.x, (you?.z ?? live.z) - w.z) < 8;
-        return (
-          <button
-            key={`way:${w.id}`}
-            type="button"
-            title={here ? `You are at ${w.name}` : `Travel to ${w.name}`}
-            className="absolute z-[8] -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded px-1 py-0.5 text-[10px] font-semibold leading-none text-[#e8fff9] drop-shadow"
-            style={{
-              left: `${Math.max(14, Math.min(86, px(w.x)))}%`,
-              top: `${Math.max(6, Math.min(94, pz(w.z)))}%`,
-              minWidth: 44,
-              minHeight: 28,
-              background: here ? "rgba(40,70,64,0.55)" : "rgba(23,64,58,0.82)",
-              border: "1px solid #7ff0e0",
-            }}
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              if (mapDrag.current.moved) return;
-              if (Math.hypot(live.x - w.x, live.z - w.z) < 8) {
-                live.hint = `You are already at ${w.name}.`;
-                return;
-              }
-              const a = arriveAt(w);
-              live.warpTo = { x: a.x, z: a.z };
-              live.yaw = a.yaw;
-              live.camYaw = a.yaw;
-              live.hint = `Arrived at ${w.name}.`;
-              sfx.warp();
-              onTravel?.();
-            }}
+        ))}
+        {found.map((g) => (
+          <span
+            key={`fi${g.world}`}
+            className="pointer-events-none absolute z-[4] -translate-x-1/2 -translate-y-1/2 text-[12px] leading-none"
+            style={{ left: `${Math.max(4, Math.min(96, px(g.x)))}%`, top: `${Math.max(6, Math.min(94, pz(g.z)))}%`, color: g.color, textShadow: "0 0 3px #f4ead0" }}
+            aria-hidden
           >
-            ▴ {w.name}
-          </button>
-        );
-      })}
-      <span
-        ref={youRef}
-        className="absolute z-10"
-        style={{ left: "50%", top: "50%" }}
-        title="You"
-      >
-        <span className="block h-0 w-0 border-l-[5px] border-r-[5px] border-b-[11px] border-l-transparent border-r-transparent border-b-[#e8c040] drop-shadow" />
-      </span>
+            ▽
+          </span>
+        ))}
+        {labels.map((l) => {
+          const leader = Math.hypot(l.ox, l.oy) > 5.2;
+          return (
+            <span key={l.id}>
+              {leader ? (
+                <svg className="pointer-events-none absolute inset-0 z-[5] h-full w-full" aria-hidden>
+                  <line
+                    x1={`${l.x}%`}
+                    y1={`${l.y}%`}
+                    x2={`${l.x + l.ox}%`}
+                    y2={`${l.y + l.oy}%`}
+                    stroke="#5a4030"
+                    strokeWidth="0.8"
+                    strokeOpacity="0.55"
+                  />
+                </svg>
+              ) : null}
+              <span
+                className="absolute z-[6] -translate-x-1/2 -translate-y-1/2"
+                style={{ left: `${l.x + l.ox}%`, top: `${l.y + l.oy}%`, ...ink }}
+              >
+                {l.text}
+              </span>
+            </span>
+          );
+        })}
+        {stones.map((w) => {
+          const here = Math.hypot(youX - w.x, youZ - w.z) < 8;
+          return (
+            <button
+              key={`way:${w.id}`}
+              type="button"
+              title={here ? `You are at ${w.name}` : `Travel to ${w.name}`}
+              className="absolute z-[8] -translate-x-1/2 -translate-y-1/2 bg-transparent p-0"
+              style={{ left: `${px(w.x)}%`, top: `${pz(w.z)}%`, minWidth: 44, minHeight: 44 }}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (mapDrag.current.moved) return;
+                if (Math.hypot(live.x - w.x, live.z - w.z) < 8) {
+                  live.hint = `You are already at ${w.name}.`;
+                  return;
+                }
+                const a = arriveAt(w);
+                live.warpTo = { x: a.x, z: a.z };
+                live.yaw = a.yaw;
+                live.camYaw = a.yaw;
+                live.hint = `Arrived at ${w.name}.`;
+                sfx.warp();
+                onTravel?.();
+              }}
+            >
+              <svg width="18" height="24" viewBox="0 0 18 24" className="mx-auto block" style={{ animation: "wayGlow 2.2s ease-in-out infinite" }} aria-hidden>
+                <polygon points="4,7 14,7 15,22 3,22" fill="#8a8070" stroke="#4a4438" strokeWidth="0.8" />
+                <polygon points="6,9 12,9 12.5,20 5.5,20" fill="#6e6658" />
+                <path d="M9 10 v8" stroke="#7ff0e0" strokeWidth="1.1" strokeLinecap="round" opacity="0.95" />
+                <circle cx="9" cy="5" r="3.1" fill="#4ad8c8" stroke="#e8fff9" strokeWidth="0.7" />
+              </svg>
+            </button>
+          );
+        })}
+        <span
+          ref={youRef}
+          className="absolute z-10"
+          style={{ left: "50%", top: "50%" }}
+          title="You"
+        >
+          <span className="block h-0 w-0 border-l-[5px] border-r-[5px] border-b-[11px] border-l-transparent border-r-transparent border-b-[#e8c040] drop-shadow" />
+        </span>
       </div>
-      <span className="pointer-events-none absolute left-1 bottom-1 z-20 rounded bg-[#1a1410]/55 px-1 py-0.5 text-[9px] tracking-wide text-[#bff4ea]">
+      <span className="pointer-events-none absolute left-1 bottom-1 z-20 rounded bg-[#1a1410]/55 px-1 py-0.5 text-[9px] tracking-wide text-[#f4ead0]"
+        style={{ marginLeft: "max(0px, env(safe-area-inset-left))", marginBottom: "max(0px, env(safe-area-inset-bottom))" }}>
         drag or pinch · tap a stone to travel
       </span>
-      <span className="pointer-events-none absolute right-1 bottom-1 z-20 rounded bg-[#1a1410]/55 px-1 py-0.5 text-[10px] tracking-wide text-[#e8d48a]">
+      <span className="pointer-events-none absolute right-1 bottom-1 z-20 rounded bg-[#1a1410]/55 px-1 py-0.5 text-[10px] tracking-wide text-[#e8d48a]"
+        style={{ marginRight: "max(0px, env(safe-area-inset-right))", marginBottom: "max(0px, env(safe-area-inset-bottom))" }}>
         you · gold
       </span>
     </div>
   );
 }
+
+
 
 /**
  * Run 152 (Payton): no vague "Secret found!" text. A secret still chimes and sparkles; if it paid rupees,

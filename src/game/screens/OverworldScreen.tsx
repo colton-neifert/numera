@@ -59,9 +59,10 @@ import { ItemCluster } from "../components/ItemCluster";
 import { WorldCanvas, type WorldHooks } from "../world3d/WorldCanvas";
 import { FightOverlay } from "./FightOverlay";
 import { StoryShot, shotFromVid } from "../intro/StoryShot";
-import { Backpack, rememberPackPage } from "../components/Backpack";
+import { Backpack } from "../components/Backpack";
 import { WaystoneTravel } from "../components/WaystoneTravel";
 import { Minimap } from "../components/Minimap";
+import { WorldMap } from "../components/WorldMap";
 import { CookPanel } from "../components/CookPanel";
 import { companion, companionLine, listenLine, HELP_GAP_MS, HELP_REPEAT_MS } from "../companion";
 
@@ -264,7 +265,9 @@ export function OverworldScreen() {
   const combat = useGame((s) => s.combat);
   const doorQuiz = useGame((s) => s.doorQuiz);
   const [pack, setPack] = useState(false);
+  const [worldMap, setWorldMap] = useState(false);
   const packOpen = useRef(false);
+  const mapOpen = useRef(false);
   const [coach, setCoach] = useState(false);
   const [sfxVol, setSfxVol] = useState(getSfxMix);
   const [talkVol, setTalkVol] = useState(getTalkMix);
@@ -406,6 +409,9 @@ export function OverworldScreen() {
   useEffect(() => {
     packOpen.current = pack;
   }, [pack]);
+  useEffect(() => {
+    mapOpen.current = worldMap;
+  }, [worldMap]);
 
   useEffect(() => {
     setPadUi(isPad());
@@ -754,6 +760,10 @@ export function OverworldScreen() {
         live.wantPause = false;
         if (useGame.getState().doorQuiz || live.talking || live.doorMath) {
           /* quiz or talk owns the screen */
+        } else if (mapOpen.current) {
+          live.paused = false;
+          clearQueuedInput();
+          setWorldMap(false);
         } else if (packOpen.current) {
           live.paused = false;
           clearQueuedInput();
@@ -767,6 +777,13 @@ export function OverworldScreen() {
         live.openPack = false;
         live.paused = true;
         setPack(true);
+        clearQueuedInput();
+      }
+      if (live.openMap) {
+        live.openMap = false;
+        live.paused = true;
+        setPack(false);
+        setWorldMap(true);
         clearQueuedInput();
       }
       // Run 53: puzzle focus, the score eases to half while a math door or quiz sheet is open.
@@ -1639,7 +1656,7 @@ export function OverworldScreen() {
       ) : null}
       {/* Run 158 OOT_HUD (Payton, OoT reference; original art): hearts in rows top-left with the green magic bar right
           under them, B / A / C buttons top-right; minimap bottom-right. Run 274: no always-on coins or Find Pip chip. */}
-      <div className={`pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between ${smUi ? "gap-2 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]" : "gap-3 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))]"} ${pack ? "hidden" : ""}`}>
+      <div className={`pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between ${smUi ? "gap-2 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]" : "gap-3 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))]"} ${pack || worldMap ? "hidden" : ""}`}>
         <div className={`flex flex-col items-start gap-1 ${smUi ? "max-w-[calc(100%-15rem)]" : "max-w-[46%]"}`}>
           <div
             className="oot-hearts pointer-events-auto cursor-pointer"
@@ -1763,23 +1780,14 @@ export function OverworldScreen() {
         </div>
       </div>
       {/* Run 274 Phase A: no always-on coin pile. Compass stays when you have it. */}
-      <div className={`pointer-events-none absolute left-4 z-30 flex items-center gap-3 drop-shadow-[0_2px_3px_rgba(0,0,0,0.85)] ${pack ? "hidden" : ""} ${smUi ? "bottom-[9.25rem] left-3" : padUi ? "bottom-[12.5rem]" : "bottom-14"}`}>
+      <div className={`pointer-events-none absolute left-4 z-30 flex items-center gap-3 drop-shadow-[0_2px_3px_rgba(0,0,0,0.85)] ${pack || worldMap ? "hidden" : ""} ${smUi ? "bottom-[9.25rem] left-3" : padUi ? "bottom-[12.5rem]" : "bottom-14"}`}>
         {hasCompass ? <span className="pointer-events-auto"><CompassRose /></span> : null}
       </div>
       {/* Run 380 HUD_MAP (Payton): the map sits in the true bottom-right corner like the picture (inside the safe area:
           home bar / rounded corners). The touch button stack, the flute Song button and the desktop whisper tip are lifted
           above it (TouchPad takes mapLift), so nothing is covered. Hidden in houses, dungeons and underground realms. */}
-      <div className={`pointer-events-none absolute z-30 bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-[max(0.75rem,env(safe-area-inset-right))] ${pack ? "hidden" : ""}`}>
-        <Minimap
-          show={mapOn}
-          size={mapSize}
-          onOpen={() => {
-            if (pack || doorQuiz || live.talking || live.doorMath) return;
-            rememberPackPage("map");
-            try { sfx.map(); } catch { /* ignore */ }
-            startPackQuiz();
-          }}
-        />
+      <div className={`pointer-events-none absolute z-30 bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-[max(0.75rem,env(safe-area-inset-right))] ${pack || worldMap ? "hidden" : ""}`}>
+        <Minimap show={mapOn} size={mapSize} />
       </div>
       <CollectPopup hidden={pack} />
       <AirMeter />
@@ -1826,6 +1834,22 @@ export function OverworldScreen() {
             live.paused = false;
             clearQueuedInput();
             setPack(false);
+          }}
+          onOpenMap={() => {
+            live.paused = true;
+            clearQueuedInput();
+            setPack(false);
+            setWorldMap(true);
+          }}
+        />
+      ) : null}
+      {worldMap ? (
+        <WorldMap
+          onClose={() => {
+            try { sfx.select(); } catch { /* ignore */ }
+            live.paused = false;
+            clearQueuedInput();
+            setWorldMap(false);
           }}
         />
       ) : null}

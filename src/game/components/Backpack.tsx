@@ -8,7 +8,7 @@ import { live } from "../world3d/live";
 import { toggleBigDaddy } from "../world3d/bigDaddy";
 import { writeActive } from "../saves";
 import { SONGS, completeSong } from "../songs";
-import { ValeMap, HeartGain } from "./Hud";
+import { HeartGain } from "./Hud";
 import { MixBox } from "./MixBox";
 import { spawnOnField } from "../world3d/field";
 import { isPad, moveAxes } from "../input";
@@ -20,20 +20,18 @@ import { hasSecretMap } from "../world3d/lakeTreasure";
 import { FRIEND_NAME, RESCUE_STEPS, foundSteps, rescueDone } from "../rescue";
 import { FISH_MAX, PANTRY_MAX } from "../collectPopup";
 
-/** Run 156 BACKPACK: pages on a see-through box (Payton: food, weapons, clothes). Run 394: a Map tab too. */
-type PageId = "food" | "gear" | "clothes" | "map";
+/** Run 156 BACKPACK: pages on a see-through box (Payton: food, weapons, clothes). */
+type PageId = "food" | "gear" | "clothes";
 const PAGES: { id: PageId; name: string }[] = [
   { id: "food", name: "Food" },
   { id: "gear", name: "Weapons & tools" },
   { id: "clothes", name: "Clothes" },
-  { id: "map", name: "🗺️ Map" },
 ];
-const ITEM_PAGES = PAGES.filter((p) => p.id !== "map");
 const FOOD = new Set<string>(["apple", "mushroom", "fish", "cooked", "bottle", ...PANTRY_IDS]);
 const EMPTY_CLEARED: string[] = [];
 const EMPTY_QUESTS: Record<string, number> = {};
 const CLOTHES = new Set<string>(["waterSuit", "heatSuit", "tunic", "crown", ...HERO_OUTFITS.map((o) => `outfit-${o.id}`)]);
-const pageOf = (id: string): Exclude<PageId, "map"> => (FOOD.has(id) ? "food" : CLOTHES.has(id) ? "clothes" : "gear");
+const pageOf = (id: string): PageId => (FOOD.has(id) ? "food" : CLOTHES.has(id) ? "clothes" : "gear");
 /** Hearts each food fills (shown on its tile). */
 const HEARTS: Record<string, string> = {
   apple: "+1",
@@ -104,10 +102,6 @@ type PackEntry = {
 let remembered: PackId = "sword";
 let rememberedPage: PageId = "gear";
 
-/** Open the pack on this page next time (the corner map uses this so it lands on the 🗺️ Map tab). */
-export function rememberPackPage(id: PageId) {
-  rememberedPage = id;
-}
 
 function useOwned(): PackEntry[] {
   const g = useGame();
@@ -458,7 +452,7 @@ function PipTrail() {
   );
 }
 
-export function Backpack({ onClose }: { onClose: () => void }) {
+export function Backpack({ onClose, onOpenMap }: { onClose: () => void; onOpenMap?: () => void }) {
   const items = useOwned();
   const holdTool = useGame((s) => s.holdTool);
   const eatApple = useGame((s) => s.eatApple);
@@ -695,7 +689,19 @@ export function Backpack({ onClose }: { onClose: () => void }) {
             <p className="font-display text-2xl tracking-wide text-[#e8d48a] sm:text-3xl">Backpack</p>
             <PipTrail />
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
+            <button
+              type="button"
+              data-testid="pack-open-map"
+              aria-label="Open the map"
+              className="min-h-12 min-w-24 rounded-lg border-2 border-[#c9a227] bg-[#c9a227] px-3 text-sm font-semibold text-[#1a1410]"
+              onPointerDown={() => {
+                try { sfx.map(); } catch { /* ignore */ }
+                onOpenMap?.();
+              }}
+            >
+              🗺️ Map
+            </button>
             <button
               type="button"
               data-testid="pack-big-daddy"
@@ -758,15 +764,10 @@ export function Backpack({ onClose }: { onClose: () => void }) {
               })}
             </div>
           </div>
-          <PackBox items={items} sel={sel} startPage={rememberedPage} onPage={setPage} onTravel={onClose} onPick={(i) => { try { sfx.select(); } catch { /* ignore */ } setSel(i); }} />
+          <PackBox items={items} sel={sel} startPage={rememberedPage} onPage={setPage} onPick={(i) => { try { sfx.select(); } catch { /* ignore */ } setSel(i); }} />
         </div>
 
-        {page === "map" ? (
-          <div className="mt-4 text-center">
-            <p className="font-display text-2xl text-[#f6f1e6] sm:text-3xl">🗺️ Map</p>
-            <p className="mt-1 text-sm leading-relaxed text-[#d8c8a8] sm:text-base">The gold arrow is you. Tap a woken stone to travel.</p>
-          </div>
-        ) : cur ? (
+        {cur ? (
           <div className="mt-4 text-center">
             <p className="font-display text-2xl text-[#f6f1e6] sm:text-3xl">{cur.name}</p>
             <p className="mt-1 text-sm leading-relaxed text-[#d8c8a8] sm:text-base">{cur.blurb}</p>
@@ -819,9 +820,7 @@ export function Backpack({ onClose }: { onClose: () => void }) {
           </div>
         ) : null}
 
-        {page !== "map" ? (
-          <>
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
                 disabled={cur?.action !== "equip"}
@@ -861,8 +860,6 @@ export function Backpack({ onClose }: { onClose: () => void }) {
             ) : (
               <p className="mt-2 text-center text-sm text-[#a89878]">Tapping a picture only selects it. Press Equip to hold it.</p>
             )}
-          </>
-        ) : null}
 
         {/* Run 57: on a short screen (1024×700) the panel scrolled with no sign of it; the carousel and sound rows tighten so it fits. */}
         <div className="mt-3 rounded-lg bg-black/25 p-3 [@media(max-height:760px)]:mt-2! [@media(max-height:760px)]:py-2!">
@@ -962,13 +959,12 @@ export function Backpack({ onClose }: { onClose: () => void }) {
  * Run 156 BACKPACK (Payton: an OoT-style see-through box you swipe to turn): three glass faces on a turning prism,
  * one page each. Swipe sideways on it (or tap a tab) and it rotates to the next page; tap a tile to pick it.
  */
-function PackBox({ items, sel, onPick, startPage, onPage, onTravel }: {
+function PackBox({ items, sel, onPick, startPage, onPage }: {
   items: PackEntry[];
   sel: number;
   onPick: (i: number) => void;
   startPage?: PageId;
   onPage?: (p: PageId) => void;
-  onTravel?: () => void;
 }) {
   const [sheet, setSheet] = useState<PageId>(startPage ?? pageOf(items[sel]?.id ?? "sword"));
   const show = (p: PageId) => {
@@ -976,10 +972,9 @@ function PackBox({ items, sel, onPick, startPage, onPage, onTravel }: {
     rememberedPage = p;
     onPage?.(p);
   };
-  const curPage = ITEM_PAGES.findIndex((p) => p.id === (sheet === "map" ? "gear" : pageOf(items[sel]?.id ?? "sword")));
+  const curPage = PAGES.findIndex((p) => p.id === pageOf(items[sel]?.id ?? "sword"));
   const [turn, setTurn] = useState(Math.max(0, curPage));
   useEffect(() => {
-    if (sheet === "map") return;
     if (curPage < 0) return;
     // Follow the picked item (arrow keys) to its page, turning the short way round.
     setTurn((t) => {
@@ -988,13 +983,13 @@ function PackBox({ items, sel, onPick, startPage, onPage, onTravel }: {
       const d = (curPage - at + 3) % 3 === 1 ? 1 : -1;
       return t + d;
     });
-  }, [curPage, sheet]);
+  }, [curPage]);
   const sw = useRef({ x: 0, on: false });
   const page = ((turn % 3) + 3) % 3;
   const go = (d: number) => {
     try { sfx.select(); } catch { /* ignore */ }
     setTurn((t) => t + d);
-    const target = ITEM_PAGES[(((turn + d) % 3) + 3) % 3]!.id;
+    const target = PAGES[(((turn + d) % 3) + 3) % 3]!.id;
     show(target);
     const first = items.findIndex((it) => pageOf(it.id) === target);
     if (first >= 0) onPick(first);
@@ -1007,25 +1002,10 @@ function PackBox({ items, sel, onPick, startPage, onPage, onTravel }: {
           <button
             key={p.id}
             type="button"
-            data-testid={p.id === "map" ? "pack-tab-map" : undefined}
             className="min-h-10 rounded-t-lg px-2 text-xs font-semibold sm:px-3 sm:text-sm"
             style={{ background: sheet === p.id ? "#c9a227" : "#2a1e14", color: sheet === p.id ? "#1a1410" : "#e8d48a", border: "2px solid #c9a227", borderBottom: "none" }}
             onPointerDown={(e) => {
               e.stopPropagation();
-              if (p.id === "map") {
-                try { sfx.select(); } catch { /* ignore */ }
-                show("map");
-                return;
-              }
-              if (sheet === "map") {
-                try { sfx.select(); } catch { /* ignore */ }
-                show(p.id);
-                const first = items.findIndex((it) => pageOf(it.id) === p.id);
-                if (first >= 0) onPick(first);
-                const idx = ITEM_PAGES.findIndex((x) => x.id === p.id);
-                if (idx >= 0) setTurn(idx);
-                return;
-              }
               const d = (i - page + 3) % 3;
               if (d) go(d === 1 ? 1 : -1);
             }}
@@ -1034,11 +1014,6 @@ function PackBox({ items, sel, onPick, startPage, onPage, onTravel }: {
           </button>
         ))}
       </div>
-      {sheet === "map" ? (
-        <div className="relative h-64 overflow-hidden rounded-xl sm:h-80 [@media(max-height:760px)]:h-56!" style={{ background: "#120c08", border: "2px solid #6a5030" }} data-testid="pack-map">
-          <ValeMap you={{ x: live.x, z: live.z }} onTravel={onTravel} />
-        </div>
-      ) : (
       <div
         className="relative h-56 touch-pan-y overflow-hidden rounded-xl sm:h-64 [@media(max-height:760px)]:h-48!"
         style={{ perspective: "900px", background: "radial-gradient(ellipse at 50% 40%, #2a2016, #120c08)", border: "2px solid #6a5030" }}
@@ -1102,7 +1077,6 @@ function PackBox({ items, sel, onPick, startPage, onPage, onTravel }: {
           })}
         </div>
       </div>
-      )}
     </div>
   );
 }

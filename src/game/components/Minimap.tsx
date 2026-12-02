@@ -447,7 +447,7 @@ function drawMap(g: CanvasRenderingContext2D, s: number) {
   g.restore();
 }
 
-export const Minimap = memo(function Minimap({ show, size = 112, onOpen }: { show: boolean; size?: number; onOpen?: () => void }) {
+export const Minimap = memo(function Minimap({ show, size = 112 }: { show: boolean; size?: number }) {
   const cv = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (!show) return;
@@ -496,17 +496,12 @@ export const Minimap = memo(function Minimap({ show, size = 112, onOpen }: { sho
   }, [show]);
   if (!show) return null;
   return (
-    <button
-      type="button"
-      className="pointer-events-auto relative block overflow-hidden rounded-full p-0"
-      style={{ width: size, height: size, boxShadow: "0 0 0 1px rgba(30,20,6,0.75), 0 0 14px 2px rgba(255,214,120,0.38), 0 3px 8px rgba(0,0,0,0.55)", touchAction: "manipulation", cursor: "pointer", background: "transparent", border: 0 }}
-      aria-label="Open the map"
-      data-testid="minimap-open"
-      onPointerDown={(e) => { e.preventDefault(); e.stopPropagation(); }}
-      onPointerUp={(e) => { e.preventDefault(); e.stopPropagation(); }}
-      onClick={(e) => { e.preventDefault(); e.stopPropagation(); onOpen?.(); }}
+    <div
+      className="relative overflow-hidden rounded-full"
+      style={{ width: size, height: size, boxShadow: "0 0 0 1px rgba(30,20,6,0.75), 0 0 14px 2px rgba(255,214,120,0.38), 0 3px 8px rgba(0,0,0,0.55)" }}
+      data-testid="minimap-wrap"
     >
       <canvas ref={cv} width={size * 2} height={size * 2} style={{ width: size, height: size }} className="pointer-events-none block rounded-full" data-testid="minimap" aria-hidden="true" />
-    </button>
+    </div>
   );
 });
