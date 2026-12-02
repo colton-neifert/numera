@@ -27,6 +27,8 @@ import { fireRingR, stepMagic } from "../skills";
 import { GLIDE_SINK, GLIDE_SPEED_MUL, kiteCanOpen, kiteDrain, kiteRefill, fallTop, landingDamage, ventTargetVy } from "./glideRules";
 import { JailInside, JailOutside, collideJail, collideJailGate, stepJail } from "./jailQuest";
 import { FireRing } from "./fireRing";
+import { GrowMagic } from "./growMagic";
+import { groveWayOpen } from "./growRules";
 import { softDot } from "./softDot";
 import { SledGate, SledHill, collideSled, collideSledGate, onSledHill, stepSled, trySledJump, watchIsleSled } from "./sledHill";
 import { sledFlipPose } from "./sledShape";
@@ -3098,6 +3100,8 @@ function Player({
           const dm = Math.hypot(live.x - m.x, live.z - m.z);
           if (dm >= 2.2) continue;
           if (!worldGateOpen(m.world, st.worldsCleared, st.gems)) continue; // brief 20: a shut mouth isn't drawn, so no hint
+          // Run 389 GROW: the quiet crack stays shut until the living arch opens.
+          if (m.world === "grove" && !groveWayOpen(st.quests, live.growCast)) continue;
           live.nearGate = m.world;
           break;
         }
@@ -7771,6 +7775,7 @@ function WorldScene({
       {worldId === "meadow" && !inside ? <TravelingTraders /> : null}
       {worldId === "meadow" && !inside ? <RoundCity /> : null}
       <FireRing />
+      {worldId === "meadow" && !inside ? <GrowMagic /> : null}
       {worldId === "meadow" && !inside ? <HorseCourse /> : null}
       {worldId === "meadow" && !inside ? <MapleRace /> : null}
       {worldId === "meadow" && !inside ? <DarkWoods /> : null}

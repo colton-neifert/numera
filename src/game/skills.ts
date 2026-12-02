@@ -4,10 +4,12 @@
 import { useGame } from "./store";
 import { live } from "./world3d/live";
 import { sfx } from "./audio";
+import { GROW_CAST_S, GROW_COST, canCastGrow, growQuestKey, siteGrown } from "./world3d/growRules";
 
-export type SkillId = "fire";
+export type SkillId = "fire" | "grow";
 export const SKILLS: Record<SkillId, { name: string; icon: string; cost: number; cast: () => void }> = {
   fire: { name: "Fire Ring", icon: "🔥", cost: 1, cast: () => castFireRing() },
+  grow: { name: "Grow", icon: "🌱", cost: GROW_COST, cast: () => castGrow() },
 };
 /** Seconds for an empty meter to fill. */
 export const MAGIC_REFILL_S = 40;
@@ -36,6 +38,17 @@ export function stepMagic(dt: number) {
     live.fireRing.t += dt;
     if (live.fireRing.t > FIRE_RING.dur + 0.35) live.fireRing = null;
   }
+  if (live.growCast) {
+    live.growCast.t += dt;
+    const c = live.growCast;
+    if (c.t >= GROW_CAST_S && !siteGrown(useGame.getState().quests, c.id)) {
+      useGame.getState().setQuest(growQuestKey(c.id), 1);
+      sfx.ok();
+      sfx.rustle();
+      live.hint = c.id === "grove-arch" ? "The way is open." : "The plant woke up.";
+    }
+    if (c.t > GROW_CAST_S + 0.45) live.growCast = null;
+  }
 }
 
 export function castSkill(id: SkillId) {
@@ -46,7 +59,22 @@ export function castSkill(id: SkillId) {
     live.hint = "Not enough magic yet. The meter fills slowly.";
     return;
   }
-  live.mp = 0;
+  if (id === "grow") {
+    const check = canCastGrow({
+      hasMagic: true,
+      knows: true,
+      mp: live.mp ?? 0,
+      x: live.x,
+      z: live.z,
+      quests: useGame.getState().quests,
+    });
+    if (!check.ok) {
+      sfx.locked();
+      live.hint = check.reason === "grown" ? "This plant is already awake." : "Nothing here wants to grow.";
+      return;
+    }
+  }
+  live.mp = Math.max(0, (live.mp ?? 0) - s.cost);
   s.cast();
 }
 
@@ -55,6 +83,22 @@ function castFireRing() {
   sfx.fire();
   sfx.flare();
   live.trauma = Math.min(1, live.trauma + 0.35);
+}
+
+function castGrow() {
+  const check = canCastGrow({
+    hasMagic: true,
+    knows: true,
+    mp: 1,
+    x: live.x,
+    z: live.z,
+    quests: useGame.getState().quests,
+  });
+  if (!check.ok) return;
+  const site = check.site;
+  live.growCast = { id: site.id, x: site.x, z: site.z, y: live.y, t: 0 };
+  sfx.cast();
+  sfx.rustle();
 }
 
 /** Current ring radius (0 when none): what foes and grass feel as a slash. */

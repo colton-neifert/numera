@@ -465,6 +465,8 @@ export const live = {
   /** 0..1 how much bow slow-mo is showing (blur / vignette). */
   slowmoU: 0,
   fireRing: null as null | { x: number; z: number; y: number; t: number },
+  /** Run 389 GROW: the plant currently waking (progress t). */
+  growCast: null as null | { id: string; x: number; z: number; y: number; t: number },
   nearJailMan: false,
   nearDeepChest: false,
   /** Run 157 PANTRY: a banana plant / flower clump in reach, the cook fire index in reach (-1), the Cook panel. */
