@@ -3588,10 +3588,60 @@ export function Humanoid({
       }
     }
   };
+  // Run 379: while airborne (glide, jump, fall) the contact shadow is projected onto the ground
+  // below and shrinks/fades with height, instead of sitting under the boots.
+  const placeHeroShadow = () => {
+    if (!hero || !blob.current) return;
+    if (hang?.current) {
+      blob.current.visible = false;
+      blob.current.scale.set(1, 1, 1);
+      return;
+    }
+    const lift = standLift.current?.position.y ?? 0;
+    const rootY = root.current?.position.y ?? 0;
+    const bob = -(rootY + lift) / 1.1;
+    const gy = heightAt(live.x, live.z);
+    const airH = live.y - gy;
+    const airborne = !live.grounded && !live.mounted && !live.swim && !live.climbing && !live.house && airH > 0.12;
+    const setOp = (op: number) => {
+      blob.current!.traverse((o) => {
+        const mat = (o as THREE.Mesh).material;
+        if (mat && !Array.isArray(mat) && "opacity" in mat) (mat as THREE.MeshBasicMaterial).opacity = op;
+      });
+    };
+    if (airborne) {
+      const fade = Math.max(0, 1 - airH / 12);
+      const shrink = 1 / (1 + airH * 0.45);
+      blob.current.position.y = bob - airH / 1.1 + 0.02;
+      blob.current.rotation.set(-(root.current?.rotation.x ?? 0), 0, -(root.current?.rotation.z ?? 0));
+      blob.current.scale.setScalar(Math.max(0.12, shrink));
+      setOp(0.32 * fade * fade);
+      blob.current.visible = fade > 0.06;
+      return;
+    }
+    blob.current.scale.set(1, 1, 1);
+    setOp(0.32);
+    blob.current.visible = true;
+    const onTerrain = Boolean(
+      live.grounded && !live.mounted && !live.swim && !live.climbing && !live.house && !live.dungeon && Math.abs(airH) < 0.06 && root.current,
+    );
+    if (onTerrain && root.current) {
+      const gradX = (heightAt(live.x + 0.25, live.z) - heightAt(live.x - 0.25, live.z)) / 0.5;
+      const gradZ = (heightAt(live.x, live.z + 0.25) - heightAt(live.x, live.z - 0.25)) / 0.5;
+      const sx = gradX * Math.cos(live.yaw) - gradZ * Math.sin(live.yaw);
+      const sz = gradX * Math.sin(live.yaw) + gradZ * Math.cos(live.yaw);
+      blob.current.position.y = bob + 0.02 + Math.min(0.12, Math.hypot(sx, sz) * 0.04);
+      blob.current.rotation.set(-root.current.rotation.x - Math.atan(sz), 0, -root.current.rotation.z + Math.atan(sx));
+    } else {
+      blob.current.position.y = -lift / 1.1;
+      blob.current.rotation.set(0, 0, 0);
+    }
+  };
   useFrame((st, dt) => {
     if (hero) riderSync.now = st.clock.elapsedTime;
     poseFrame(dt);
     if (hero && root.current) blendPose(dt);
+    placeHeroShadow();
   });
   // Secondary motion (hero): the skirt and hair lag behind accelerations, swing out on turns and bounce on
   // landings, then settle on under-damped springs. Pure numbers on refs; no allocation.

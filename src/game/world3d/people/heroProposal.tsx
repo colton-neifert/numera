@@ -705,9 +705,10 @@ function hairGeos() {
   return { shell, locks, hiLocks };
 }
 
-/** Hip height (proposal units). Run 320 (Payton): legs a little shorter than 1.11 (~1.05); torso still shorter than the original. */
+/** Hip height (proposal units). Run 379 (Payton): torso a little longer (~8%), legs a tiny bit shorter (~3.5%);
+ *  TORSO_K keeps the neck top at ≈1.29 so overall height (head, camera, collision) stays the same. Was LEG_K 1.05. */
 const HIP_Y = 0.84;
-const LEG_K = 1.05;
+const LEG_K = 1.013;
 /** Torso + arms height share so the neck top (≈1.29) stays put: (1.29 − 0.84·LEG_K) / (1.29 − 0.84). */
 const TORSO_K = (1.29 - HIP_Y * LEG_K) / (1.29 - HIP_Y);
 
