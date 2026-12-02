@@ -1,3 +1,4 @@
+import { PlaceReveal } from "../components/PlaceReveal";
 import { enemiesOn } from "../foesSwitch";
 import { SlowmoFx } from "../components/SlowmoFx";
 import { BowCrosshair } from "../components/BowCrosshair";
@@ -1769,6 +1770,7 @@ export function OverworldScreen() {
           </p>
         </div>
       ) : null}
+      <PlaceReveal />
       {bossTitle ? (
         <div className="pointer-events-none absolute inset-x-0 top-[4.6rem] z-40 flex flex-col items-center">
           <p

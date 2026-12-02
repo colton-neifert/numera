@@ -145,7 +145,7 @@ function runeFacesGeo() {
   const parts: THREE.BufferGeometry[] = [];
   for (let k = 0; k < 6; k++) {
     const phi = (Math.PI / 6) + (k * Math.PI) / 3;
-    const g = new THREE.PlaneGeometry(0.52, 1.3);
+    const g = new THREE.PlaneGeometry(0.6, 1.45);
     g.rotateX(-taper);
     g.translate(0, faceY, apothem + 0.03);
     g.rotateY(Math.PI / 2 - phi);
@@ -173,52 +173,43 @@ function runeFaceTex() {
   g.clearRect(0, 0, W, H);
   g.strokeStyle = TEAL;
   g.fillStyle = TEAL;
-  g.lineWidth = 5;
+  g.lineWidth = 8;
   g.lineCap = "round";
   g.lineJoin = "round";
   g.shadowColor = TEAL;
-  g.shadowBlur = 10;
-  // top glyph: circle with a dot and four ticks
+  g.shadowBlur = 12;
+  // top glyph: circle with a dot and four ticks (about 1.5x the first version, and bolder)
   g.beginPath();
-  g.arc(64, 46, 17, 0, Math.PI * 2);
+  g.arc(64, 52, 25, 0, Math.PI * 2);
   g.stroke();
   g.beginPath();
-  g.arc(64, 46, 4, 0, Math.PI * 2);
+  g.arc(64, 52, 6.5, 0, Math.PI * 2);
   g.fill();
   for (let k = 0; k < 4; k++) {
     const a = (k * Math.PI) / 2 + Math.PI / 4;
     g.beginPath();
-    g.moveTo(64 + Math.cos(a) * 24, 46 + Math.sin(a) * 24);
-    g.lineTo(64 + Math.cos(a) * 31, 46 + Math.sin(a) * 31);
+    g.moveTo(64 + Math.cos(a) * 35, 52 + Math.sin(a) * 35);
+    g.lineTo(64 + Math.cos(a) * 46, 52 + Math.sin(a) * 46);
     g.stroke();
   }
   // middle: two nested chevrons (hills)
   g.beginPath();
-  g.moveTo(34, 128);
-  g.lineTo(64, 100);
-  g.lineTo(94, 128);
-  g.moveTo(44, 144);
-  g.lineTo(64, 124);
-  g.lineTo(84, 144);
+  g.moveTo(14, 146);
+  g.lineTo(64, 104);
+  g.lineTo(114, 146);
+  g.moveTo(32, 168);
+  g.lineTo(64, 138);
+  g.lineTo(96, 168);
   g.stroke();
   // bottom: three waves
   for (let k = 0; k < 3; k++) {
-    const y = 186 + k * 18;
+    const y = 198 + k * 22;
     g.beginPath();
-    g.moveTo(30, y);
-    g.quadraticCurveTo(47, y - 12, 64, y);
-    g.quadraticCurveTo(81, y + 12, 98, y);
+    g.moveTo(14, y);
+    g.quadraticCurveTo(39, y - 16, 64, y);
+    g.quadraticCurveTo(89, y + 16, 114, y);
     g.stroke();
   }
-  // centre line tying the glyphs together
-  g.lineWidth = 3;
-  g.globalAlpha = 0.7;
-  g.beginPath();
-  g.moveTo(64, 82);
-  g.lineTo(64, 98);
-  g.moveTo(64, 148);
-  g.lineTo(64, 168);
-  g.stroke();
   faceTex = new THREE.CanvasTexture(c);
   faceTex.colorSpace = THREE.SRGBColorSpace;
   return faceTex;
@@ -244,9 +235,9 @@ function runeDiscTex() {
   g.fillStyle = TEAL;
   g.shadowColor = TEAL;
   g.shadowBlur = 8;
-  g.lineWidth = 3;
+  g.lineWidth = 4.5;
   g.lineCap = "round";
-  for (const r of [92, 116]) {
+  for (const r of [86, 121]) {
     g.beginPath();
     g.arc(S / 2, S / 2, r, 0, Math.PI * 2);
     g.globalAlpha = 0.55;
@@ -263,17 +254,17 @@ function runeDiscTex() {
     g.beginPath();
     const kind = k % 3;
     if (kind === 0) {
-      g.moveTo(0, -8);
-      g.lineTo(0, 8);
-      g.moveTo(-5, 0);
-      g.lineTo(5, 0);
+      g.moveTo(0, -12);
+      g.lineTo(0, 12);
+      g.moveTo(-8, 0);
+      g.lineTo(8, 0);
     } else if (kind === 1) {
-      g.moveTo(-6, 6);
-      g.lineTo(0, -7);
-      g.lineTo(6, 6);
+      g.moveTo(-9, 9);
+      g.lineTo(0, -10);
+      g.lineTo(9, 9);
       g.closePath();
     } else {
-      g.arc(0, 0, 5, 0, Math.PI * 2);
+      g.arc(0, 0, 7.5, 0, Math.PI * 2);
     }
     g.stroke();
     g.restore();

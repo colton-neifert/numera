@@ -1220,6 +1220,15 @@ export const sfx = {
     tone(310, 0.07, "triangle", 0.02);
     window.setTimeout(() => tone(210, 0.11, "sine", 0.016), 70);
   },
+  /** Run 384 PLACE_NAMES: a soft, airy bell that blooms as a place name sharpens (original, built from the same tones). */
+  placeReveal: () => {
+    count("placeReveal");
+    tone(523, 1.5, "sine", 0.01);
+    window.setTimeout(() => tone(784, 1.3, "sine", 0.011), 260);
+    window.setTimeout(() => tone(1175, 1.2, "sine", 0.01), 620);
+    window.setTimeout(() => tone(1568, 1.6, "sine", 0.008), 1020);
+    window.setTimeout(() => tone(2349, 1.0, "sine", 0.004), 1180);
+  },
   chime: () => {
     tone(1046, 0.18, "sine", 0.016);
     window.setTimeout(() => tone(1318, 0.22, "sine", 0.012), 80);
