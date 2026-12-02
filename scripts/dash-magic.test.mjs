@@ -21,6 +21,7 @@ const buttons = readFileSync("src/game/cButtons.ts", "utf8");
 const skills = readFileSync("src/game/skills.ts", "utf8");
 const canvas = readFileSync("src/game/world3d/WorldCanvas.tsx", "utf8");
 const actors = readFileSync("src/game/world3d/actors.tsx", "utf8");
+const art = readFileSync("src/game/world3d/dashMagic.tsx", "utf8");
 
 test("Run 391: Dash is appended to C items so old save slot codes stay put", () => {
   const m = buttons.match(/export const C_ITEMS = \[([^\]]+)\]/);
@@ -98,4 +99,21 @@ test("Run 391: Dash pose leans FORWARD on a -z facing hero, arms trailing", () =
   assert.equal(D.dashCastPose(D.DASH_S + 0.4), 0);
   assert.match(actors, /DASH_POSE/);
   assert.match(actors, /dashCastPose/);
+});
+
+test("Run 391c: the pit is a real cut and the pads stay on the bank", () => {
+  assert.equal(D.dashGapCover(D.GAP_CENTER.x, D.GAP_CENTER.z), 1);
+  assert.ok(D.dashGapCover(D.NEAR_PAD.x, D.NEAR_PAD.z) < 0.05, "near pad is not in the cut");
+  assert.ok(D.dashGapCover(D.FAR_PAD.x, D.FAR_PAD.z) < 0.05, "far pad is not in the cut");
+  assert.ok(D.inDashPit(D.GAP_CENTER.x, D.GAP_CENTER.z));
+  assert.ok(!D.inDashPit(D.NEAR_PAD.x, D.NEAR_PAD.z));
+  const y0 = 4;
+  assert.equal(D.dashGapCut(D.GAP_CENTER.x, D.GAP_CENTER.z, y0), y0 - D.PIT_DEPTH);
+  assert.equal(D.dashGapCut(D.NEAR_PAD.x, D.NEAR_PAD.z, y0), y0);
+  assert.ok(D.onDashPlank(D.GAP_CENTER.x, D.GAP_CENTER.z));
+  const bank = D.alongPoint(D.GAP_ALONG, D.GAP_LEN * 0.5);
+  assert.ok(!D.onDashPlank(bank.x, bank.z));
+  assert.match(art, /PIT_DEPTH/);
+  assert.doesNotMatch(art, /Opaque pit lid/);
+  assert.match(art, /open \? \(/);
 });

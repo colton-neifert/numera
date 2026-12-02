@@ -1,5 +1,5 @@
 // Run 391 DASH: a dry ravine in front of the blue-lit arch, a short motion-streak burst, and the teach/hint hook.
-// Low-poly on purpose (one trench, two lips, a plank, a handful of streak cards, no point lights) so it stays iPad-safe.
+// Low-poly on purpose (rocky walls, a deep cut, a plank after the first burst, a handful of streak cards, no point lights) so it stays iPad-safe.
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -16,6 +16,8 @@ import {
   GAP_HALF,
   GAP_LEN,
   LAKE_ARCH_YAW,
+  NEAR_PAD,
+  PIT_DEPTH,
   PLANK_HALF,
   alongPoint,
   dashPath,
@@ -81,65 +83,112 @@ function Streaks() {
 }
 
 function Ravine() {
-  const y = heightAt(GAP_CENTER.x, GAP_CENTER.z);
+  const rimY = heightAt(NEAR_PAD.x, NEAR_PAD.z);
   const yaw = LAKE_ARCH_YAW;
   const width = GAP_HALF * 2;
   const length = GAP_LEN * 2;
+  const floorY = rimY - PIT_DEPTH;
   const [open, setOpen] = useState(false);
   useFrame(() => {
     const st = useGame.getState();
     const next = dashWayOpen(st.quests, st.worldsCleared, live.dashCast);
+    live.dashPlank = next;
     if (next !== open) setOpen(next);
   });
-  const lip = useMemo(() => {
-    const near = alongPoint(GAP_ALONG + GAP_HALF + 0.18);
-    const far = alongPoint(GAP_ALONG - GAP_HALF - 0.18);
-    return { near, far };
-  }, []);
+  const bits = useMemo(() => {
+    const lips = ([-1, 1] as const).map((bank) => alongPoint(GAP_ALONG + bank * (GAP_HALF + 0.12), 0));
+    const crumbs: { x: number; y: number; z: number; rx: number; ry: number; rz: number; sx: number; sy: number; sz: number }[] = [];
+    for (const bank of [-1, 1] as const) {
+      for (let i = 0; i < 7; i++) {
+        const tSide = (i - 3) / 3.2;
+        const jitter = ((i * 17 + bank * 9 + 5) % 7) / 7;
+        const p = alongPoint(GAP_ALONG + bank * (GAP_HALF + 0.08 + jitter * 0.18), tSide * GAP_LEN * 0.88);
+        crumbs.push({
+          x: p.x,
+          y: rimY + 0.1 + jitter * 0.08,
+          z: p.z,
+          rx: 0.12 * (jitter - 0.4),
+          ry: yaw + (jitter - 0.5) * 0.7,
+          rz: 0.1 * (i % 3 - 1),
+          sx: 0.55 + jitter * 0.4,
+          sy: 0.18 + (i % 3) * 0.08,
+          sz: 0.4 + ((i + 2) % 3) * 0.12,
+        });
+      }
+    }
+    return { lips, crumbs };
+  }, [rimY, yaw]);
   return (
     <group>
-      {/* Trench floor, slightly below the Field. */}
-      <mesh position={[GAP_CENTER.x, y - 1.35, GAP_CENTER.z]} rotation={[-Math.PI / 2, 0, yaw]} receiveShadow>
-        <planeGeometry args={[width + 0.4, length + 0.4]} />
-        <meshLambertMaterial color="#2a1c12" />
+      {/* Deep floor and a dark pool so the cut reads as a real drop. */}
+      <mesh position={[GAP_CENTER.x, floorY + 0.04, GAP_CENTER.z]} rotation={[-Math.PI / 2, 0, yaw]} receiveShadow>
+        <planeGeometry args={[width + 0.8, length + 0.8]} />
+        <meshLambertMaterial color="#1a120c" />
       </mesh>
-      {/* Opaque pit lid at grass height so the hole reads from the Field (the terrain grass would otherwise fill it). */}
-      <mesh position={[GAP_CENTER.x, y + 0.04, GAP_CENTER.z]} rotation={[-Math.PI / 2, 0, yaw]}>
-        <planeGeometry args={[width - 0.15, length - 0.2]} />
-        <meshBasicMaterial color="#0c0a08" />
+      <mesh position={[GAP_CENTER.x, floorY + 0.3, GAP_CENTER.z]} rotation={[-Math.PI / 2, 0, yaw]}>
+        <planeGeometry args={[width + 0.5, length + 0.5]} />
+        <meshBasicMaterial color="#102018" transparent opacity={0.84} />
       </mesh>
-      {/* Inner walls. */}
-      {[-1, 1].map((s) => {
+      <mesh position={[GAP_CENTER.x, floorY + 0.75, GAP_CENTER.z]} rotation={[-Math.PI / 2, 0, yaw]}>
+        <planeGeometry args={[width + 0.2, length + 0.2]} />
+        <meshBasicMaterial color="#1c1814" transparent opacity={0.4} depthWrite={false} />
+      </mesh>
+      {/* Near and far rock walls. After yaw, local +X runs along the gully, local +Z across the jump. */}
+      {([-1, 1] as const).map((s) => {
         const p = alongPoint(GAP_ALONG + s * GAP_HALF, 0);
         return (
-          <mesh key={s} position={[p.x, y - 0.55, p.z]} rotation={[s * 0.12, yaw, 0]}>
-            <boxGeometry args={[0.45, 1.3, length]} />
-            <meshLambertMaterial color="#4a3a28" flatShading />
-          </mesh>
+          <group key={`w${s}`} position={[p.x, rimY, p.z]} rotation={[0, yaw, 0]}>
+            <mesh position={[0, -1.15, s * -0.14]} rotation={[s * 0.22, 0, 0]}>
+              <boxGeometry args={[length + 0.2, 2.5, 0.58]} />
+              <meshLambertMaterial color="#5a4634" flatShading />
+            </mesh>
+            <mesh position={[0, -2.15, s * -0.3]} rotation={[s * 0.1, 0, 0]}>
+              <boxGeometry args={[length * 0.96, 1.1, 0.72]} />
+              <meshLambertMaterial color="#3d2c1e" flatShading />
+            </mesh>
+          </group>
         );
       })}
-      {/* Stone lips on both banks. */}
-      {[lip.near, lip.far].map((p, i) => (
-        <mesh key={i} position={[p.x, y + 0.08, p.z]} rotation={[0, yaw, 0]}>
-          <boxGeometry args={[0.9, 0.22, length * 0.92]} />
-          <meshLambertMaterial color="#6a5a44" flatShading />
+      {/* Long-side walls at the ends of the gully. */}
+      {([-1, 1] as const).map((s) => {
+        const p = alongPoint(GAP_ALONG, s * GAP_LEN);
+        return (
+          <group key={`s${s}`} position={[p.x, rimY, p.z]} rotation={[0, yaw, 0]}>
+            <mesh position={[s * -0.12, -1.2, 0]} rotation={[0, 0, -s * 0.22]}>
+              <boxGeometry args={[0.58, 2.6, width + 0.3]} />
+              <meshLambertMaterial color="#4e3c2c" flatShading />
+            </mesh>
+          </group>
+        );
+      })}
+      {/* Thin crumbly lip along each bank — long in local X, short in local Z, so it is not a path across. */}
+      {bits.lips.map((p, i) => (
+        <mesh key={`lip${i}`} position={[p.x, rimY + 0.1, p.z]} rotation={[0, yaw, 0]}>
+          <boxGeometry args={[length * 0.94, 0.22, 0.62]} />
+          <meshLambertMaterial color="#6c5a44" flatShading />
+        </mesh>
+      ))}
+      {bits.crumbs.map((c, i) => (
+        <mesh key={`c${i}`} position={[c.x, c.y, c.z]} rotation={[c.rx, c.ry, c.rz]}>
+          <boxGeometry args={[c.sx, c.sy, c.sz]} />
+          <meshLambertMaterial color={i % 2 ? "#5e4c3a" : "#6a5642"} flatShading />
         </mesh>
       ))}
       {/* End rocks so the gully reads as a cut, not a floating slot. */}
-      {[-1, 1].map((s) => {
-        const p = alongPoint(GAP_ALONG, s * (GAP_LEN + 0.4));
+      {([-1, 1] as const).map((s) => {
+        const p = alongPoint(GAP_ALONG, s * (GAP_LEN + 0.35));
         return (
-          <mesh key={`e${s}`} position={[p.x, y + 0.45, p.z]} rotation={[0.15, yaw + s * 0.4, 0.1]} castShadow>
-            <boxGeometry args={[2.4, 1.3, 1.6]} />
+          <mesh key={`e${s}`} position={[p.x, rimY + 0.5, p.z]} rotation={[0.15, yaw + s * 0.4, 0.1]} castShadow>
+            <boxGeometry args={[2.2, 1.4, 1.5]} />
             <meshLambertMaterial color="#5a4a38" flatShading />
           </mesh>
         );
       })}
-      {/* Stone plank once Dash has opened the way. */}
+      {/* Stone plank only after Dash has opened the way. Long in local Z (across the pit). */}
       {open ? (
-        <mesh position={[GAP_CENTER.x, y + 0.06, GAP_CENTER.z]} rotation={[0, yaw, 0]}>
-          <boxGeometry args={[width + 0.3, 0.16, PLANK_HALF * 2]} />
-          <meshLambertMaterial color="#8a7a62" flatShading />
+        <mesh position={[GAP_CENTER.x, rimY + 0.08, GAP_CENTER.z]} rotation={[0, yaw, 0]}>
+          <boxGeometry args={[PLANK_HALF * 2, 0.16, width + 0.9]} />
+          <meshLambertMaterial color="#9a8460" flatShading />
         </mesh>
       ) : null}
     </group>

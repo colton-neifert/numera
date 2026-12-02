@@ -23,6 +23,7 @@ import { enemiesOn } from "../foesSwitch";
 import * as SELF from "./field";
 import { keepBrookCarve, keepBrookU, keepBrookZ, KEEP_BROOK, KEEP_BRIDGE, onKeepBridge } from "./keepBrook";
 import { featOfCell, reliefFeat, reliefRoll, ramp as reliefRamp } from "./groundRelief";
+import { dashGapCut, dashPlankDeckY, onDashPlank } from "./dashRules";
 
 /** Oakstead sits on a flat green in the middle. Castle hill is a short walk north. */
 export const VX = 0;
@@ -991,7 +992,7 @@ function terrainY(x: number, z: number): number {
 
 const HF_N = HF_SEGS + 1;
 /** Island Plan Phase 1: the island prototype (flag, off by default) bakes its own chunks, so it never mixes caches. */
-export const TERRAIN_REV = 73 + (ISLAND_ON ? 1010 : 0);
+export const TERRAIN_REV = 74 + (ISLAND_ON ? 1010 : 0);
 let hfGrid: Float32Array | null = null;
 let hfRev = -1;
 
@@ -1045,6 +1046,11 @@ export function heightAt(x: number, z: number): number {
   }
   if (onKeepBridge(x, z)) {
     const deck = keepBridgeDeck(z);
+    if (!live.swim || live.y > deck - 0.35) return Math.max(ground, deck);
+  }
+  // Run 391c: after the first Dash, the stone plank is solid ground over the cut.
+  if (live.dashPlank && onDashPlank(x, z)) {
+    const deck = dashPlankDeckY(fieldHeight);
     if (!live.swim || live.y > deck - 0.35) return Math.max(ground, deck);
   }
   const deck = live.deck;
@@ -1315,8 +1321,9 @@ export function fieldHeight(x: number, z: number): number {
   const flat = cityFlatten(x, z, y);
   // Run 390d LIGHT: stand on the moss disc in the island glades so the hero, the
   // root arch, and the Light veil all share one floor.
-  if (ISLAND_ON) return isleGladeLift(x, z, flat, fieldHeightNatural);
-  return flat;
+  const lifted = ISLAND_ON ? isleGladeLift(x, z, flat, fieldHeightNatural) : flat;
+  // Run 391c DASH: cut a real ravine in front of the blue arch.
+  return dashGapCut(x, z, lifted);
 }
 
 function fieldHeightNatural(x: number, z: number): number {

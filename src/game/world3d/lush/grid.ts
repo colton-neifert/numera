@@ -7,6 +7,7 @@ import { cityGroundCut } from "../cityShape";
 import { waterU, creekU, waterSurfaceAt } from "./waterRuns";
 import { groundPatch } from "../groundPatch";
 import { hideoutFootprint } from "../pipHideout";
+import { inDashPit } from "../dashRules";
 
 /** World metres per height-grid cell. Terrain, grass and flowers all sample this one grid so they agree. */
 export const CELL = 1.5;
@@ -130,6 +131,8 @@ export function grassAt(x: number, z: number) {
   if (ISLAND_ON) m *= 1 - isleSledCover(x, z);
   // Run 329 ROUND_CITY: Ringhold is paved wall to wall: no blades or flowers inside.
   if (cityGroundCut(x, z)) return 0;
+  // Run 391c: no grass in the Dash ravine.
+  if (inDashPit(x, z)) return 0;
   if (m <= 0.02) return 0;
   // Run 331 GROUND_VARIETY: bare earth, stony ground and the forest floor keep their blades thin or off entirely.
   m *= groundPatch(x, z, 0).grass;
@@ -243,6 +246,7 @@ export function grassBlock(x: number, z: number) {
   if (rockOcc.size && rockOcc.has(`${Math.floor(x)},${Math.floor(z)}`)) return 0;
   // Run 222: fully exclude grass/flowers from Pip's hideout footprint.
   if (hideoutFootprint(x, z)) return 0;
+  if (inDashPit(x, z)) return 0;
   const B = rocksNear(x, z);
   const ix = Math.floor(x / 8);
   const iz = Math.floor(z / 8);

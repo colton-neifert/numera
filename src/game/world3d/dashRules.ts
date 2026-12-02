@@ -179,3 +179,47 @@ export function collideDashGap(
   const p = alongPoint(lip, side);
   return p;
 }
+
+/** How deep the terrain drops in the ravine, in metres. */
+export const PIT_DEPTH = 2.85;
+/** Soft rim outside the hard cut, so the bank stays walkable. */
+export const PIT_FEATHER = 0.4;
+
+/** 0..1: 1 is the open pit, 0 is the bank. */
+export function dashGapCover(x: number, z: number) {
+  const { along, side } = alongSide(x, z);
+  const dAlong = Math.abs(along - GAP_ALONG) - GAP_HALF;
+  const dSide = Math.abs(side) - GAP_LEN;
+  const d = Math.max(dAlong, dSide);
+  if (d >= PIT_FEATHER) return 0;
+  if (d <= 0) return 1;
+  const u = 1 - d / PIT_FEATHER;
+  return u * u * (3 - 2 * u);
+}
+
+/** Drop the height field into a real ravine. Pads just outside stay at natural height. */
+export function dashGapCut(x: number, z: number, y: number) {
+  const u = dashGapCover(x, z);
+  if (u <= 0) return y;
+  return y - PIT_DEPTH * u;
+}
+
+/** Grass, blades and clutter keep out of the hole and its crumbly lip. */
+export function inDashPit(x: number, z: number, pad = 0.45) {
+  const { along, side } = alongSide(x, z);
+  return Math.abs(side) < GAP_LEN + pad && Math.abs(along - GAP_ALONG) < GAP_HALF + pad;
+}
+
+/** Narrow walkway down the middle, only used after the first Dash (caller checks open). */
+export function onDashPlank(x: number, z: number) {
+  const { along, side } = alongSide(x, z);
+  return (
+    Math.abs(side) <= PLANK_HALF + 0.08 &&
+    along > GAP_ALONG - GAP_HALF - 0.2 &&
+    along < GAP_ALONG + GAP_HALF + 0.2
+  );
+}
+
+export function dashPlankDeckY(heightFn: (x: number, z: number) => number) {
+  return (heightFn(NEAR_PAD.x, NEAR_PAD.z) + heightFn(FAR_PAD.x, FAR_PAD.z)) * 0.5 + 0.08;
+}

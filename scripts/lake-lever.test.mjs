@@ -43,7 +43,7 @@ test("positions stay on the woods lake and behind the existing waterfall", () =>
   assert.match(field, /POND_FULL_Y/);
   assert.match(field, /POND_DRAIN_MAX = 3\.72/);
   assert.match(field, /POND_BED_DEPTH = 3\.6/);
-  assert.match(field, /TERRAIN_REV = 73/);
+  assert.match(field, /TERRAIN_REV = 74/);
   assert.match(field, /const S = POND_FULL_Y/);
   assert.match(field, /function pondWetU/);
   assert.match(field, /pondWetU\(x, z\) > 0\.48/);

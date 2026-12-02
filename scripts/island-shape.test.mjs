@@ -37,7 +37,7 @@ test("flag is off by default (no window: node, tests, SSR)", () => {
 
 test("field.ts only bumps the terrain revision when the flag is on", () => {
   const src = readFileSync("src/game/world3d/field.ts", "utf8");
-  assert.match(src, /export const TERRAIN_REV = 73 \+ \(ISLAND_ON \? 1010 : 0\);/);
+  assert.match(src, /export const TERRAIN_REV = 74 \+ \(ISLAND_ON \? 1010 : 0\);/);
   assert.match(src, /if \(ISLAND_ON\) y = islandHeight\(/);
 });
 
