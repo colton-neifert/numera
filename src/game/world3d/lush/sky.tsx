@@ -220,11 +220,13 @@ const FRAG_LOW = /* glsl */ `
       vec2 dh = normalize(d.xz + vec2(0.0001));
       vec2 sh = normalize(uSunDir.xz + vec2(0.0001));
       float az = max(dot(dh, sh), 0.0);
-      float low = exp(-up * 6.5);
-      vec3 burn = mix(vec3(0.9, 0.24, 0.07), vec3(1.0, 0.48, 0.12), az * az);
-      sky = mix(sky, burn, uGlow * low * (0.55 + 0.45 * az));
-      float pinkB = exp(-pow((up - 0.2) / 0.13, 2.0));
-      sky = mix(sky, vec3(0.66, 0.2, 0.34), uGlow * pinkB * (0.42 + 0.2 * az));
+      float low = exp(-up * 2.7);
+      vec3 burn = mix(vec3(0.86, 0.22, 0.07), vec3(1.0, 0.5, 0.13), az * az);
+      sky = mix(sky, burn, uGlow * low * (0.72 + 0.28 * az));
+      // Run 377 SUNSET_EVENING: a wide warm halo around the low sun so the evening sky glows, not just a stripe.
+      sky += vec3(1.0, 0.46, 0.14) * pow(az, 6.0) * exp(-up * 3.0) * 0.4 * uGlow;
+      float pinkB = exp(-pow((up - 0.34) / 0.14, 2.0));
+      sky = mix(sky, vec3(0.74, 0.28, 0.3), uGlow * pinkB * (0.22 + 0.14 * az));
     }
     float day = 1.0 - uDusk;
     vec3 sunC = mix(uSunColor, vec3(1.0, 0.42, 0.1), uGlow * 0.8);
@@ -253,11 +255,13 @@ const FRAG_HIGH = /* glsl */ `
       vec2 dh = normalize(d.xz + vec2(0.0001));
       vec2 sh = normalize(uSunDir.xz + vec2(0.0001));
       float az = max(dot(dh, sh), 0.0);
-      float low = exp(-up * 6.5);
-      vec3 burn = mix(vec3(0.9, 0.24, 0.07), vec3(1.0, 0.48, 0.12), az * az);
-      sky = mix(sky, burn, uGlow * low * (0.55 + 0.45 * az));
-      float pinkB = exp(-pow((up - 0.2) / 0.13, 2.0));
-      sky = mix(sky, vec3(0.66, 0.2, 0.34), uGlow * pinkB * (0.42 + 0.2 * az));
+      float low = exp(-up * 2.7);
+      vec3 burn = mix(vec3(0.86, 0.22, 0.07), vec3(1.0, 0.5, 0.13), az * az);
+      sky = mix(sky, burn, uGlow * low * (0.72 + 0.28 * az));
+      // Run 377 SUNSET_EVENING: a wide warm halo around the low sun so the evening sky glows, not just a stripe.
+      sky += vec3(1.0, 0.46, 0.14) * pow(az, 6.0) * exp(-up * 3.0) * 0.4 * uGlow;
+      float pinkB = exp(-pow((up - 0.34) / 0.14, 2.0));
+      sky = mix(sky, vec3(0.74, 0.28, 0.3), uGlow * pinkB * (0.22 + 0.14 * az));
     }
     float day = 1.0 - uDusk;
     vec3 sunC = mix(uSunColor, vec3(1.0, 0.42, 0.1), uGlow * 0.8);

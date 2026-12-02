@@ -1569,7 +1569,10 @@ function DayNight({ worldId }: { worldId: WorldId }) {
         return u * u * (3 - 2 * u);
       };
       const g = sm(0.04, 0.26, dusk) * (1 - sm(0.46, 0.64, dusk));
-      atmo.glow = live.house || live.dungeon || isDungeon(worldId) ? 0 : g;
+      // Run 377 SUNSET_EVENING (Payton: dramatic sunsets only in the evening): the full burn is the evening's;
+      // dawn keeps a soft, paler glow so morning is not a second copy of the sunset.
+      const dawnSoft = hr < 12 && !studio ? 0.32 : 1;
+      atmo.glow = live.house || live.dungeon || isDungeon(worldId) ? 0 : g * dawnSoft;
     }
     live.night = dusk > 0.62;
 
@@ -1623,16 +1626,19 @@ function DayNight({ worldId }: { worldId: WorldId }) {
     }
 
     // Sunset: golden-hour key light and a honey haze rather than a brick-red murk.
-    const gSun = 1.8;
-    const gHemi = 0.4;
-    const gAmb = 0.2;
-    const gSunC = "#ff9a2e";
-    const gSky = "#ffcc7a";
-    const gGnd = "#8a6038";
-    const gFog = "#f4a45c";
-    const gBg = "#f29a50";
-    const gNear = 70;
-    const gFar = 430;
+    // Run 377 SUNSET_EVENING: the evening band is the dramatic one (deep amber key, warm dusty haze, longer air);
+    // dawn uses a soft peach version of the same band instead of the full burn.
+    const dawn = hr < 12 && !studio;
+    const gSun = dawn ? 1.5 : 1.95;
+    const gHemi = dawn ? 0.46 : 0.38;
+    const gAmb = dawn ? 0.22 : 0.18;
+    const gSunC = dawn ? "#ffc89a" : "#ff8a26";
+    const gSky = dawn ? "#f2d8c4" : "#ffbe6e";
+    const gGnd = dawn ? "#6e6448" : "#8a5a32";
+    const gFog = dawn ? "#e6cbb8" : "#ee9650";
+    const gBg = dawn ? "#e4c2b0" : "#ec8c48";
+    const gNear = dawn ? 70 : 80;
+    const gFar = dawn ? 430 : 470;
 
     // Night reads as night: a cool moon key over deep-blue fill. Kept bright enough that paths, foes and
     // edges stay readable on an iPad; warm windows, lanterns and torches carry the colour (NightGlow).
@@ -2033,12 +2039,13 @@ function DayNight({ worldId }: { worldId: WorldId }) {
     {
       // Run 76: a blue-hour step (dusk 0.4-0.8) between the sunset and night skies.
       const blue = dusk >= 0.4 && dusk < 0.8;
-      const zen = dusk <= 0 ? "#3380e2" : dusk < 0.4 ? "#5a74b8" : blue ? "#26246a" : "#0a0a2a";
+      const eve = gameClock().t >= 12 && !studio;
+      const zen = dusk <= 0 ? "#3380e2" : dusk < 0.4 ? (eve ? "#3e4f9c" : "#6a84c0") : blue ? "#26246a" : "#0a0a2a";
       tmpA.current.set(zen);
       atmo.zenith.lerp(tmpA.current, 0.08);
-      tmpA.current.set(dusk <= 0.05 ? "#fff0d8" : dusk < 0.4 ? "#ffb860" : blue ? "#c8a0c0" : "#46507a");
+      tmpA.current.set(dusk <= 0.05 ? "#fff0d8" : dusk < 0.4 ? (eve ? "#ffa64a" : "#ffd8b8") : blue ? "#c8a0c0" : "#46507a");
       atmo.cloud.lerp(tmpA.current, 0.08);
-      tmpA.current.set(dusk <= 0.05 ? "#c3a491" : dusk < 0.4 ? "#d8805a" : blue ? "#4a4478" : "#1c2440");
+      tmpA.current.set(dusk <= 0.05 ? "#c3a491" : dusk < 0.4 ? (eve ? "#a8566a" : "#c8a0a0") : blue ? "#4a4478" : "#1c2440");
       atmo.cloudShade.lerp(tmpA.current, 0.08);
     }
     if (fill.current) {

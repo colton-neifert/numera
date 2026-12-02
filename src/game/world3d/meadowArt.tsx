@@ -54,6 +54,7 @@ import { GreatRegions } from "./greatRegions";
 import { PlainsLandmarks } from "./plainsArt";
 import { GrottoRoom } from "./bombRocks";
 import { LushTerrain } from "./lush/terrain";
+import { LowHaze } from "./lush/lowHaze";
 import { LushRiver } from "./lush/water";
 import { RIVER, STREAM } from "./lush/waterRuns";
 import { RidgeTunnel, SpringHead, MeadowFalls } from "./waterArt";
@@ -2290,6 +2291,8 @@ export function MeadowArt() {
     <>
       <group ref={ref}>
         <LushTerrain />
+        {/* Run 377 LOW_HAZE: soft haze banks in the Field's low places. */}
+        <LowHaze />
         <LushTreeClock fade />
         {/* Patchy, governor-thinned grass on every tier; the low tier is one short layer near the hero. */}
         <LushGrass />
