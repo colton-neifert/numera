@@ -86,3 +86,28 @@ test("Run 389: Grow progress eases out and finishes in a short cast", () => {
   assert.ok(mid > 0.7 && mid < 1, `ease-out mid ${mid}`);
   assert.ok(G.growProgress(G.GROW_CAST_S * 0.25) < mid);
 });
+
+test("Run 389: a grown arch keeps leaves and flowers out of the doorway", () => {
+  const awake = G.archLeafSpots(1);
+  assert.ok(awake.some((s) => s.kind === "leaf"), "has leaves");
+  assert.ok(awake.some((s) => s.kind === "flower"), "has flowers");
+  for (const s of awake) {
+    assert.equal(G.inArchDoorway(s.x, s.y), false, `${s.kind} at ${s.x.toFixed(2)},${s.y.toFixed(2)} sits in the door`);
+  }
+  assert.equal(G.archCrossBars(1).length, 0, "no crossing sticks once open");
+  assert.ok(G.archCrossBars(0).length >= 1, "asleep thicket drapes sticks across the way");
+});
+
+test("Run 389: Grow casting pose bows and reaches FORWARD on a -z facing hero", () => {
+  assert.ok(G.GROW_POSE.torso < 0, "torso pitch is forward");
+  assert.ok(G.GROW_POSE.root < 0, "root pitch is forward");
+  assert.ok(G.GROW_POSE.arm > 0, "arms reach in front");
+  assert.equal(G.growCastPose(0), 0);
+  assert.equal(G.growCastPose(G.GROW_CAST_S + 0.4), 0);
+  const mid = G.growCastPose(G.GROW_CAST_S * 0.5);
+  assert.ok(mid > 0.98 && mid <= 1, `hold ${mid}`);
+  const actors = readFileSync("src/game/world3d/actors.tsx", "utf8");
+  assert.match(actors, /growCastPose\(live\.growCast\.t\)/);
+  assert.match(actors, /GROW_POSE\.torso/);
+  assert.match(actors, /GROW_POSE\.arm/);
+});

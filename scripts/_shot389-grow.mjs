@@ -21,7 +21,15 @@ for (let i = 0; i < 6; i++) {
   await page.evaluate(() => { window.__gameTest.live().cine = null; });
   await page.waitForTimeout(80);
 }
-await page.addStyleTag({ content: `[data-act], .talk-prompt, [data-testid=place-reveal], [data-testid=minimap], .oot-hearts, .oot-magic, .oot-kite, .oot-banner, [class*="banner"] { opacity: 0 !important; } .pointer-events-none.absolute.inset-x-0.top-20 { opacity: 0 !important; }` });
+await page.addStyleTag({ content: `.pointer-events-none, .pointer-events-auto, button, [data-act], .talk-prompt, [data-testid=place-reveal], [data-testid=minimap], .oot-hearts, .oot-magic, .oot-kite, .oot-banner { opacity: 0 !important; visibility: hidden !important; } .pointer-events-none.absolute.inset-x-0.top-20 { opacity: 0 !important; }` });
+await page.evaluate(() => {
+  for (const el of document.querySelectorAll("button, p, label, span")) {
+    if ((el.textContent || "").trim() === "Cheats") {
+      el.style.display = "none";
+      if (el.parentElement) el.parentElement.style.display = "none";
+    }
+  }
+});
 
 const BLOOM = { x: -64, z: -88, yaw: 0 };
 const CRACK = { x: -158.259, z: -69.238, yaw: 1.1583858851975093 };
@@ -97,22 +105,23 @@ function standInFront(plant, dist) {
 }
 
 // --- sleeping shrub west of Oakstead ---
-const bloomStand = standInFront(BLOOM, 2.15);
-await warp({ x: bloomStand.x, z: bloomStand.z, yaw: BLOOM.yaw });
+const bloomStand = { x: BLOOM.x + 1.35, z: BLOOM.z + 1.7, yaw: 0.55 };
+await warp({ x: bloomStand.x, z: bloomStand.z, yaw: bloomStand.yaw });
 await page.evaluate(() => {
   const q = { ...(window.__gameTest.get().quests || {}) };
   delete q["grown_field-bloom"];
   window.__gameTest.set({ quests: { ...q, magic: 1, skill_grow: 1 } });
 });
-await pin({ hx: bloomStand.x, hz: bloomStand.z, yaw: BLOOM.yaw, px: BLOOM.x, pz: BLOOM.z, back: 3.4, up: 1.45, ahead: 0.2, lookDy: 0.55, growT: null, growId: null });
+const bloomCam = { hx: bloomStand.x, hz: bloomStand.z, yaw: bloomStand.yaw, px: BLOOM.x, pz: BLOOM.z, back: 2.2, up: 1.35, ahead: 0.15, lookDy: 0.7, side: 2.8, wait: 1000 };
+await pin({ ...bloomCam, growT: null, growId: null });
 await shot("bloom-sleeping");
-await pin({ hx: bloomStand.x, hz: bloomStand.z, yaw: BLOOM.yaw, px: BLOOM.x, pz: BLOOM.z, back: 3.4, up: 1.45, ahead: 0.2, lookDy: 0.55, growT: 0.7, growId: "field-bloom", wait: 700 });
+await pin({ ...bloomCam, growT: 0.7, growId: "field-bloom", wait: 800 });
 await shot("bloom-cast");
 await page.evaluate(() => {
-  const q = { ...(window.__gameTest.get().quests || {}), magic: 1, skill_grow: 1, grown_field-bloom: 1 };
+  const q = { ...(window.__gameTest.get().quests || {}), magic: 1, skill_grow: 1, "grown_field-bloom": 1 };
   window.__gameTest.set({ quests: q });
 });
-await pin({ hx: bloomStand.x, hz: bloomStand.z, yaw: BLOOM.yaw, px: BLOOM.x, pz: BLOOM.z, back: 3.4, up: 1.45, ahead: 0.2, lookDy: 0.55, growT: null, growId: null });
+await pin({ ...bloomCam, growT: null, growId: null, wait: 1000 });
 await shot("bloom-awake");
 
 // --- quiet crack thicket ---

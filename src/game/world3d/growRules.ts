@@ -127,3 +127,116 @@ export function canCastGrow(args: {
 export function refillMp(mp: number, dt: number, refillS = GROW_REFILL_S) {
   return Math.min(1, Math.max(0, mp + dt / refillS));
 }
+
+/** Clear doorway of the grown arch, in the plant's local space. */
+export const ARCH_DOOR = { half: 0.92, top: 2.22 };
+
+export function inArchDoorway(x: number, y: number) {
+  return Math.abs(x) < ARCH_DOOR.half && y > 0.15 && y < ARCH_DOOR.top;
+}
+
+export type ArchPoint = { x: number; y: number; z: number };
+
+/** Points along the living arch (0 = left foot, 0.5 = crown, 1 = right foot). */
+export function archVinePoints(u: number, n = 9): ArchPoint[] {
+  const out: ArchPoint[] = [];
+  for (let i = 0; i < n; i++) {
+    const t = n <= 1 ? 0.5 : i / (n - 1);
+    const ang = Math.PI * (1 - t);
+    const half = 1.1 + u * 0.16;
+    const tall = 2.2 - (1 - u) * 0.8;
+    const mid = Math.sin(ang);
+    const x = Math.cos(ang) * half;
+    const y = 0.28 + Math.sin(ang) * tall - (1 - u) * 0.65 * mid * mid;
+    out.push({ x, y, z: 0 });
+  }
+  return out;
+}
+
+export function archTrunks(u: number) {
+  const x = 1.05 + u * 0.1;
+  const h = 1.65 + u * 0.2;
+  const lean = 0.1 + (1 - u) * 0.16;
+  return [
+    { x: -x, y: h * 0.48, z: 0, rz: -lean, h, r: 0.1 },
+    { x: x, y: h * 0.48, z: 0, rz: lean, h, r: 0.1 },
+  ];
+}
+
+/** Wilted sticks that drape across the door and lift away as the arch wakes. Gone once the way is open. */
+export function archCrossBars(u: number) {
+  if (u >= 0.72) return [];
+  const lift = u / 0.72;
+  return [
+    { x: 0, y: 1.05 + lift * 0.95, z: 0.04, rz: 0.72 - lift * 0.58, h: 2.05 - lift * 0.25, r: 0.07 },
+    { x: 0, y: 1.28 + lift * 0.7, z: -0.04, rz: -0.68 + lift * 0.52, h: 1.95 - lift * 0.2, r: 0.065 },
+  ];
+}
+
+export type ArchSpot = ArchPoint & { s: number; kind: "leaf" | "flower" };
+
+/**
+ * Foliage for the arch. Once the plant is mostly awake, every leaf and flower stays out of the doorway
+ * so the way reads as open from the front.
+ */
+export function archLeafSpots(u: number): ArchSpot[] {
+  if (u < 0.18) return [];
+  const spots: ArchSpot[] = [];
+  const vines = archVinePoints(u, 11);
+  for (let i = 0; i < vines.length; i++) {
+    const p = vines[i]!;
+    const side = Math.sign(p.x || (i < vines.length / 2 ? -1 : 1));
+    const leaf: ArchSpot = {
+      x: p.x + side * 0.2,
+      y: p.y - 0.04,
+      z: ((i % 2) * 2 - 1) * 0.15,
+      s: 0.15,
+      kind: "leaf",
+    };
+    if (!(u >= 0.7 && inArchDoorway(leaf.x, leaf.y))) spots.push(leaf);
+    if (Math.abs(p.x) > 0.55) {
+      const leaf2: ArchSpot = {
+        x: p.x + side * 0.34,
+        y: p.y - 0.18,
+        z: -leaf.z,
+        s: 0.11,
+        kind: "leaf",
+      };
+      if (!(u >= 0.7 && inArchDoorway(leaf2.x, leaf2.y))) spots.push(leaf2);
+    }
+  }
+  if (u > 0.5) {
+    for (const x of [-0.42, 0, 0.42]) {
+      const f: ArchSpot = { x, y: 2.48 - (1 - u) * 0.18, z: 0.1, s: 0.1, kind: "flower" };
+      if (!inArchDoorway(f.x, f.y)) spots.push(f);
+    }
+  }
+  return spots;
+}
+
+/**
+ * 0..1 strength of the Grow casting pose. `t` is seconds since the cast started.
+ * Eases in, holds while the plant wakes, then eases out.
+ */
+export function growCastPose(t: number) {
+  const end = GROW_CAST_S + 0.4;
+  if (t <= 0 || t >= end) return 0;
+  const u = t / end;
+  const smooth = (x: number) => x * x * (3 - 2 * x);
+  if (u < 0.15) return smooth(u / 0.15);
+  if (u < 0.75) return 1;
+  return 1 - smooth((u - 0.75) / 0.25);
+}
+
+/**
+ * Peak joint pitches for the Grow reach. Same facing rule as the flower stoop: the hero mesh faces -z, so
+ * NEGATIVE torso/root pitch bows him FORWARD; POSITIVE arm pitch reaches out in front of him.
+ */
+export const GROW_POSE = {
+  torso: -0.22,
+  root: -0.08,
+  arm: 0.9,
+  fore: 0.32,
+  head: -0.14,
+} as const;
+

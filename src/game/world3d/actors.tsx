@@ -25,6 +25,7 @@ import { heightAt, SNOW_AT, vWorld, VX, VZ, ORCHARD_TREE, ORCHARD_LADDER, ORCHAR
 import { applesLeft, treeKey } from "./n64";
 import { live } from "./live";
 import { GRAB_POSE, grabBend } from "./grabPose";
+import { GROW_POSE, growCastPose } from "./growRules";
 import { lineExpr } from "./expression";
 import { heroGaze } from "./heroFace";
 import { npcErrand } from "./npcLife";
@@ -2346,6 +2347,21 @@ export function Humanoid({
       root.current.rotation.x = -0.2;
       root.current.position.y = 0.035;
       return;
+    }
+
+    // Run 389 GROW: a short forward reach toward the sleeping plant. Hero faces -z, so negative torso/root
+    // pitch bows him FORWARD; positive arm pitch reaches out in front (same sign rule as the 388 flower stoop).
+    if (hero && live.growCast && live.grounded && !live.mounted && !act) {
+      const f = growCastPose(live.growCast.t);
+      if (f > 0) {
+        setArms(GROW_POSE.arm * f, 0.1 * f, 0.22 * f, GROW_POSE.arm * f, -0.1 * f, -0.22 * f);
+        if (lFore.current) lFore.current.rotation.set(GROW_POSE.fore * f, 0, 0.08 * f);
+        if (rFore.current) rFore.current.rotation.set(GROW_POSE.fore * f, 0, -0.08 * f);
+        if (torso.current) torso.current.rotation.set(GROW_POSE.torso * f, 0, 0);
+        if (head.current) head.current.rotation.set(GROW_POSE.head * f, 0, 0);
+        root.current.rotation.x = GROW_POSE.root * f;
+        return;
+      }
     }
 
     // Crouch-grab for deliberate pickups (sweet flowers, fruit, fallen apples, the tally board). Never locks input.

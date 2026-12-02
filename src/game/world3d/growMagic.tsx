@@ -1,7 +1,7 @@
 // Run 389 GROW: sleeping plants, the living arch at the quiet crack, and the short grow burst.
 // Low-poly on purpose (a handful of tubes and leaves, no point lights) so it stays iPad-safe.
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { live } from "./live";
 import { heightAt, treeSolids } from "./field";
@@ -11,6 +11,10 @@ import { grantMagic, hasMagic, knowsSkill, teachSkill } from "../skills";
 import { sfx } from "../audio";
 import {
   GROW_SITES,
+  archCrossBars,
+  archLeafSpots,
+  archTrunks,
+  archVinePoints,
   groveWayOpen,
   growProgress,
   nearestGrowSite,
@@ -28,60 +32,68 @@ function lerpHex(a: number, b: number, u: number) {
   return (r << 16) | (g << 8) | bl;
 }
 
+function VineSeg({
+  a,
+  b,
+  r,
+  color,
+}: {
+  a: { x: number; y: number; z: number };
+  b: { x: number; y: number; z: number };
+  r: number;
+  color: string;
+}) {
+  const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+  const h = Math.hypot(dx, dy, dz) || 0.01;
+  const quat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx, dy, dz).normalize());
+  return (
+    <mesh position={[(a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2]} quaternion={quat} castShadow>
+      <cylinderGeometry args={[r * 0.75, r, h, 6]} />
+      <meshLambertMaterial color={color} />
+    </mesh>
+  );
+}
+
 function StemArch({ u }: { u: number }) {
   const color = "#" + lerpHex(0x6a4a28, 0x2a6a32, u).toString(16).padStart(6, "0");
   const leaf = "#" + lerpHex(0x5a4030, 0x3a8a38, u).toString(16).padStart(6, "0");
   const flower = "#" + lerpHex(0x5a4030, 0xe8c8d8, Math.max(0, u - 0.45) / 0.55).toString(16).padStart(6, "0");
-  // Wilted: the top sags; as it wakes the arch lifts and the middle opens.
-  const sag = (1 - u) * 1.15;
-  const open = 0.7 + u * 0.95;
-  const stems = useMemo(() => {
-    const out: { x: number; y: number; z: number; rx: number; ry: number; rz: number; h: number; r: number }[] = [];
-    for (const side of [-1, 1]) {
-      out.push({ x: side * 0.15, y: 1.05, z: 0, rx: 0.08 * side, ry: 0, rz: -0.55 * side, h: 2.3, r: 0.11 });
-      out.push({ x: side * open, y: 2.15 - sag * 0.3, z: 0.04 * side, rx: 0.15, ry: 0.2 * side, rz: -1.05 * side, h: 2.05, r: 0.09 });
-    }
-    out.push({ x: 0, y: 3.05 - sag, z: 0, rx: 0, ry: 0, rz: Math.PI / 2, h: open * 2.15, r: 0.09 });
-    return out;
-  }, [open, sag]);
-  const leaves = u > 0.2
-    ? Array.from({ length: 8 }, (_, i) => {
-        const a = (i / 8) * Math.PI * 2;
-        const side = i % 2 ? 1 : -1;
-        return {
-          x: Math.cos(a) * (0.55 + open * 0.35) * (i < 6 ? 1 : 0.4),
-          y: 0.9 + (i % 4) * 0.55 + u * 0.15,
-          z: Math.sin(a) * 0.28 + side * 0.08,
-          s: 0.18 + (i % 3) * 0.05,
-        };
-      })
-    : [];
+  const pts = archVinePoints(u, 9);
+  const trunks = archTrunks(u);
+  const bars = archCrossBars(u);
+  const spots = archLeafSpots(u);
   return (
     <group>
       <mesh position={[0, 0.1, 0]} castShadow>
-        <cylinderGeometry args={[0.42, 0.55, 0.22, 7]} />
+        <cylinderGeometry args={[0.48, 0.62, 0.2, 7]} />
         <meshLambertMaterial color={u > 0.4 ? "#3a6a32" : "#6a4a28"} />
       </mesh>
-      {stems.map((s, i) => (
-        <mesh key={i} position={[s.x, s.y, s.z]} rotation={[s.rx, s.ry, s.rz]} castShadow>
-          <cylinderGeometry args={[s.r * 0.75, s.r, s.h, 6]} />
+      {trunks.map((s, i) => (
+        <mesh key={`t${i}`} position={[s.x, s.y, s.z]} rotation={[0, 0, s.rz]} castShadow>
+          <cylinderGeometry args={[s.r * 0.72, s.r, s.h, 6]} />
           <meshLambertMaterial color={color} />
         </mesh>
       ))}
-      {leaves.map((L, i) => (
-        <mesh key={i} position={[L.x, L.y, L.z]} scale={L.s * (0.35 + u)}>
-          <sphereGeometry args={[1, 6, 5]} />
-          <meshLambertMaterial color={leaf} />
+      {pts.slice(0, -1).map((a, i) => (
+        <VineSeg key={`v${i}`} a={a} b={pts[i + 1]!} r={0.075} color={color} />
+      ))}
+      {bars.map((s, i) => (
+        <mesh key={`c${i}`} position={[s.x, s.y, s.z]} rotation={[0, 0, s.rz]} castShadow>
+          <cylinderGeometry args={[s.r * 0.8, s.r, s.h, 6]} />
+          <meshLambertMaterial color={color} />
         </mesh>
       ))}
-      {u > 0.55
-        ? [0, 1, 2].map((i) => (
-            <mesh key={`f${i}`} position={[(i - 1) * 0.55, 2.85 - sag * 0.4, 0.2]}>
-              <sphereGeometry args={[0.12 + i * 0.02, 6, 5]} />
-              <meshLambertMaterial color={flower} />
-            </mesh>
-          ))
-        : null}
+      {spots.map((L, i) => (
+        <mesh
+          key={`s${i}`}
+          position={[L.x, L.y, L.z]}
+          rotation={L.kind === "leaf" ? [0.4, i * 0.7, 0.25] : [0, 0, 0]}
+          scale={L.kind === "leaf" ? [L.s * 1.35, L.s * 0.45, L.s] : [L.s, L.s, L.s]}
+        >
+          <sphereGeometry args={[1, 6, 5]} />
+          <meshLambertMaterial color={L.kind === "leaf" ? leaf : flower} />
+        </mesh>
+      ))}
     </group>
   );
 }
@@ -90,31 +102,42 @@ function StemBloom({ u }: { u: number }) {
   const stem = u > 0.15 ? "#2a6a32" : "#6a4a28";
   const leaf = u > 0.25 ? "#3a8a38" : "#5a4030";
   const bud = u > 0.45 ? "#e8a0c0" : "#6a4a28";
-  const h = 0.35 + u * 1.25;
+  const h = 0.55 + u * 1.45;
   return (
     <group>
-      <mesh position={[0, 0.08, 0]} castShadow>
-        <cylinderGeometry args={[0.22, 0.28, 0.16, 7]} />
+      <mesh position={[0, 0.16, 0]} castShadow>
+        <sphereGeometry args={[0.28 + u * 0.06, 7, 6]} />
         <meshLambertMaterial color={stem} />
       </mesh>
-      <mesh position={[0, h * 0.5, 0]} castShadow>
-        <cylinderGeometry args={[0.045, 0.07, h, 6]} />
-        <meshLambertMaterial color={stem} />
-      </mesh>
-      {[0, 1, 2, 3].map((i) => (
+      {[0, 1, 2].map((i) => (
+        <mesh key={`st${i}`} position={[Math.sin(i * 2.1) * 0.08, h * (0.42 + i * 0.04), Math.cos(i * 2.1) * 0.08]} rotation={[0.12 * (i - 1), 0, 0.16 * (i - 1)]} castShadow>
+          <cylinderGeometry args={[0.035, 0.07, h * (0.85 - i * 0.08), 6]} />
+          <meshLambertMaterial color={stem} />
+        </mesh>
+      ))}
+      {[0, 1, 2, 3, 4, 5].map((i) => (
         <mesh
-          key={i}
-          position={[Math.sin(i * 1.7) * (0.18 + u * 0.22), 0.35 + u * 0.45 + (i % 2) * 0.15, Math.cos(i * 1.7) * (0.18 + u * 0.22)]}
-          scale={0.12 + u * 0.16}
+          key={`lf${i}`}
+          position={[Math.sin(i * 1.15) * (0.22 + u * 0.28), 0.45 + u * 0.7 + (i % 3) * 0.16, Math.cos(i * 1.15) * (0.22 + u * 0.28)]}
+          rotation={[0.5, i, 0.2]}
+          scale={[0.16 + u * 0.12, 0.07 + u * 0.05, 0.12 + u * 0.1]}
         >
           <sphereGeometry args={[1, 6, 5]} />
           <meshLambertMaterial color={leaf} />
         </mesh>
       ))}
-      <mesh position={[0, h + 0.12, 0]} scale={0.1 + u * 0.22}>
+      <mesh position={[0, h + 0.08, 0]} scale={0.14 + u * 0.2}>
         <sphereGeometry args={[1, 6, 5]} />
         <meshLambertMaterial color={bud} />
       </mesh>
+      {u > 0.5
+        ? [-0.12, 0.12].map((x, i) => (
+            <mesh key={`b${i}`} position={[x, h + 0.02, 0.08]} scale={0.1 + u * 0.1}>
+              <sphereGeometry args={[1, 6, 5]} />
+              <meshLambertMaterial color={bud} />
+            </mesh>
+          ))
+        : null}
     </group>
   );
 }
@@ -171,7 +194,7 @@ function teachGrowOnce() {
 export function GrowMagic() {
   const quests = useGame((s) => s.quests);
   const [, bump] = useState(0);
-  const ys = useMemo(() => GROW_SITES.map((s) => heightAt(s.x, s.z)), []);
+  const ys = GROW_SITES.map((s) => heightAt(s.x, s.z));
   useEffect(() => () => {
     treeSolids.delete("grow-grove");
   }, []);
