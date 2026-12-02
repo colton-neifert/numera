@@ -1485,7 +1485,8 @@ export function Humanoid({
     const braced = Boolean(hero && !riding && (live.pushBrace || live.pushing || live.pulling || live.gripStow || live.sit || live.lesson || live.climbing || live.itemsAway || live.bigDaddy)); // Run 148 CLIMB_STOW: both hands on the rungs, sword on the back
     // Run 113: gripStow covers the grab pause between pull steps (pulling is false there; the blade flashed).
     if (blade.current) {
-      blade.current.visible = Boolean(hero) && !riding && !tumbling && !braced && !live.ocarina && !live.getItem && !chestPosing() && !(live.doorUse && live.doorUse.dir === "in" && live.doorUse.t < 0.9) && hold === "sword";
+      // Run 378b: both hands are on the kite bar, so the sword stays in the back sheath while gliding.
+      blade.current.visible = Boolean(hero) && !riding && !tumbling && !braced && !live.gliding && !live.ocarina && !live.getItem && !chestPosing() && !(live.doorUse && live.doorUse.dir === "in" && live.doorUse.t < 0.9) && hold === "sword";
       if (hero) {
         // Run 158 DRAW_STOW: a real switch to / from the sword (not a brace, sit or door hiding it) plays the reach.
         // drawn = holding the sword with items out (itemStow.ts); a brace, sit, climb or lesson hides it without a reach
@@ -1572,7 +1573,8 @@ export function Humanoid({
     }
     // Run 158 SHIELD_ARM: also on the forearm (not the back) while the sword is out; armCarry > 0.5 so the swap
     // happens once the arm has come round.
-    const onArm = Boolean(hero && !riding && !tumbling && live.hasShield && !live.shieldUp && armCarry.current > 0.5);
+    // Run 378b: while gliding the shield stays on his back (both hands are on the bar), never on the forearm.
+    const onArm = Boolean(hero && !riding && !tumbling && !live.gliding && live.hasShield && !live.shieldUp && armCarry.current > 0.5);
     if (shieldUpG.current) shieldUpG.current.visible = Boolean(hero && !riding && !tumbling && live.hasShield && (live.shieldUp || onArm));
     if (hero && shieldUpG.current) {
       // Run 50: block deflect feedback. Each shield clang knocks the raised shield back and up for ~0.2 s, then it settles.
@@ -1595,7 +1597,7 @@ export function Humanoid({
         shieldUpG.current.position.set(-0.0, -0.13, 0.0);
       }
     }
-    if (shield.current) shield.current.visible = Boolean(hero && !tumbling && live.hasShield && ((!live.shieldUp && !onArm) || riding));
+    if (shield.current) shield.current.visible = Boolean(hero && !tumbling && live.hasShield && ((!live.shieldUp && !onArm) || riding || live.gliding));
     // Run 148 SONG_LESSON: the teacher plays while teaching (and when a wrong note makes him play it again).
     const teaching = Boolean(!hero && moodId && live.lesson && live.lesson.teacher === moodId && (live.lesson.phase === "teach" || live.lesson.phase === "wrong"));
     // Run 148 SONG_PROPS: some teachers play an ocarina instead of the flute, and anything they carry is put down.
@@ -3391,7 +3393,7 @@ export function Humanoid({
     // back onto the left forearm (outer side) and, standing, he turns a little side-on behind it, left foot forward,
     // like a guard at the ready. Eased in and out; the walk keeps its gait with a steadier shield arm.
     {
-      const want = hero && live.hasShield && blade.current?.visible && !live.shieldUp && !act && !live.heldRock && !riding && !live.swim && !live.climbing && !tumbling ? 1 : 0;
+      const want = hero && live.hasShield && blade.current?.visible && !live.shieldUp && !act && !live.heldRock && !riding && !live.gliding && !live.swim && !live.climbing && !tumbling ? 1 : 0;
       armCarry.current += (want - armCarry.current) * Math.min(1, dt * 9);
       const c = armCarry.current;
       if (hero && c > 0.01 && !live.shieldUp && lArm.current && lFore.current) {

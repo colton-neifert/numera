@@ -1,24 +1,15 @@
-// Run 378 kite QA: bigger overhead kite, both hands on the bar.
-// Views: behind (like Payton's reference), side, 3/4 front. Daytime and evening, in flight over land.
+// Run 378 / 378b kite QA: bigger overhead kite, both hands on the bar, AIRBORNE over land.
+// Views: behind (like Payton's reference), side, 3/4 front. Daytime and evening.
+// Output is 1100x640 (page.screenshot of the viewport, not the low-res GL buffer).
 import { chromium } from "playwright";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 
-const out = process.env.OUT || "screenshots/run378/kite";
+const out = process.env.OUT || "screenshots/run378/kite2";
 mkdirSync(out, { recursive: true });
-
-// Open east meadow, looking over land toward the hills.
-const AT = { x: 80, z: 70 };
 
 const TIMES = { day: 12.5, evening: 18.4 };
 const pickT = (process.env.TIMES || "day,evening").split(",");
 const pickV = (process.env.ONLY || "behind,side,front").split(",");
-
-// yaw = 0 faces -Z. Camera offsets are in world space around the hero.
-const views = {
-  behind: { ox: 0.1, oy: 1.15, oz: 4.0, lx: 0, ly: 1.5, lz: 0.05 },
-  side: { ox: 3.7, oy: 1.4, oz: 1.2, lx: 0, ly: 1.45, lz: 0.05 },
-  front: { ox: -2.7, oy: 1.4, oz: -2.7, lx: 0, ly: 1.4, lz: 0.08 },
-};
 
 const browser = await chromium.launch({
   executablePath: process.env.CHROME_PATH || "/usr/bin/google-chrome",
@@ -44,65 +35,114 @@ await page.waitForFunction(
   () => window.__gameTest?.get?.()?.screen === "overworld" && document.querySelector("canvas"),
   { timeout: 60000 },
 );
-await page.waitForTimeout(4000);
+await page.waitForTimeout(3000);
+for (let i = 0; i < 8; i++) {
+  const sk = page.getByRole("button", { name: /skip/i }).first();
+  if ((await sk.count()) > 0) await sk.click({ force: true }).catch(() => {});
+  await page.evaluate(() => { const L = window.__gameTest.live(); L.cine = null; });
+  await page.waitForTimeout(120);
+}
 await page.addStyleTag({
   content: `.pointer-events-none, .pointer-events-auto, [data-act], .oot-hearts, .oot-magic { opacity: 0 !important; }`,
 });
 
+// Grant glider, shield, and sword through the store (live.hasShield is overwritten from the store each frame).
+await page.evaluate(() => {
+  window.__gameTest.store().grantGlider();
+  window.__gameTest.set({ hasShield: true, hasSword: true });
+  const L = window.__gameTest.live();
+  L.hasShield = true;
+  L.hasSword = true;
+  L.shieldUp = false;
+  L.holding = "sword";
+  L.cine = null;
+  L.house = null;
+});
+
+// Just past the high west-vale cliff lip, over the valley, facing the open land ahead.
+const AT = { x: 30, z: -236 };
 await page.evaluate(({ x, z }) => {
   const L = window.__gameTest.live();
-  const S = window.__gameTest.store();
   L.house = null; L.paused = false; L.cine = null; L.roomWarp = null; L.realmWarp = null;
   L.sit = false; L.bigDaddy = false; L.mounted = false; L.swim = false; L.climbing = null;
-  L.speed = 0; L.strafe = 0; L.yaw = 0; L.shieldUp = false;
-  S.grantGlider();
-  L.hasShield = true;
+  L.speed = 0; L.strafe = 0; L.shieldUp = false;
   L.warpTo = { x, z };
 }, AT);
-await page.evaluate(() => {
-  const api = window.__gameTest.store;
-  const s = typeof api === "function" ? api : api;
-  try { s.setState?.({ hasShield: true, coins: Math.max(200, s.getState?.().coins ?? 0) }); } catch {}
-  try {
-    const st = typeof api === "function" ? api() : api;
-    if (st && !st.hasShield && st.buyShield) {
-      if (st.coins < 80 && s.setState) s.setState({ coins: 200 });
-      st.buyShield();
-    }
-  } catch {}
-});
 await page.waitForFunction(({ x, z }) => {
   const L = window.__gameTest.live();
-  return Math.hypot(L.x - x, L.z - z) < 4 && !L.warpTo;
+  return Math.hypot(L.x - x, L.z - z) < 6 && !L.warpTo;
 }, AT, { timeout: 20000 }).catch(() => {});
-await page.waitForTimeout(1800);
+await page.waitForTimeout(1200);
 await page.waitForFunction(() => window.__gameTest.store().hasGlider && window.__kiteDebug, null, { timeout: 15000 }).catch(() => {});
-const hy = await page.evaluate(() => window.__gameTest.live().y);
-console.log("ground", AT, hy, "hasGlider", await page.evaluate(() => window.__gameTest.store().hasGlider));
 
-async function grab(path) {
-  const dataUrl = await page.evaluate(() => new Promise((resolve) => {
-    const state = window.__three;
-    if (!state?.gl) return resolve("NOGL");
-    const gl = state.gl;
-    const render = gl.render.bind(gl);
-    let done = false;
-    gl.render = (scene, camera) => {
-      render(scene, camera);
-      if (done) return;
-      done = true;
-      gl.render = render;
-      try { resolve(gl.domElement.toDataURL("image/png")); }
-      catch (e) { resolve("ERR:" + (e && e.message)); }
+const ground = await page.evaluate(({ x, z }) => {
+  const cliff = window.__cliffSurfaceY?.(x, z);
+  const h = window.__fieldLedges?.heightAt?.(x, z) ?? window.__gameTest.live().y;
+  return { cliff, h, y: window.__gameTest.live().y, hasShield: window.__gameTest.get()?.hasShield, liveShield: window.__gameTest.live().hasShield };
+}, AT);
+console.log("ground", JSON.stringify(ground));
+
+// Gliding ~40 m above the vale floor, just under the ~49 m cliff he stepped off.
+const airY = 43;
+const LOOK = { x: -60, z: -190 };
+const yaw = Math.atan2(-(LOOK.x - AT.x), -(LOOK.z - AT.z));
+
+function cams(airY) {
+  const fx = -Math.sin(yaw);
+  const fz = -Math.cos(yaw);
+  const rx = Math.cos(yaw);
+  const rz = -Math.sin(yaw);
+  const hx = AT.x, hz = AT.z;
+  return {
+    // Behind, slightly above: look out at the horizon so the vale falls away below, like the reference.
+    behind: {
+      cx: hx - fx * 6.0 - rx * 3.2, cy: airY + 3.0, cz: hz - fz * 6.0 - rz * 3.2,
+      lx: hx + fx * 18, ly: airY - 5.0, lz: hz + fz * 18,
+    },
+    // Side, slight 3/4 back; a little downward so the vale sits under his boots.
+    side: {
+      cx: hx + rx * 6.2 - fx * 2.2, cy: airY + 1.1, cz: hz + rz * 6.2 - fz * 2.2,
+      lx: hx, ly: airY + 0.5, lz: hz,
+    },
+    // 3/4 front, a little above, looking slightly down: canopy as a roof, land far below.
+    front: {
+      cx: hx + fx * 5.8 + rx * 4.2, cy: airY + 1.6, cz: hz + fz * 5.8 + rz * 4.2,
+      lx: hx, ly: airY + 0.2, lz: hz,
+    },
+  };
+}
+
+async function pin(cam, airY, day) {
+  await page.evaluate(({ cam, hero, day }) => {
+    window.__pinCam = true;
+    const L = window.__gameTest.live();
+    const hold = () => {
+      const L = window.__gameTest.live();
+      if (!window.__pinCam || !window.__pinState) return;
+      const { cam, hero, day } = window.__pinState;
+      L.x = hero.x; L.y = hero.y; L.z = hero.z;
+      L.yaw = hero.yaw;
+      L.speed = 0; L.strafe = 0;
+      L.airVy = 0;
+      L.grounded = false;
+      L.gliding = true;
+      L.hop = null;
+      L.house = null; L.cine = null; L.hook = null;
+      L.mounted = false; L.swim = false; L.climbing = null; L.sit = false;
+      L.shieldUp = false;
+      L.shotCam = cam;
+      if (day != null) { L.day = day; window.__pinDay = day; }
+      if (window.__kiteDebug) window.__kiteDebug.forceOpen = 1;
     };
-    state.invalidate?.();
-    setTimeout(() => { if (!done) { gl.render = render; resolve("TIMEOUT"); } }, 5000);
-  }));
-  if (!dataUrl || !dataUrl.startsWith("data:image") || dataUrl.length < 2000) {
-    throw new Error("empty gl shot for " + path + " got " + String(dataUrl).slice(0, 80));
-  }
-  writeFileSync(path, Buffer.from(dataUrl.split(",")[1], "base64"));
-  console.log("wrote", path);
+    if (!window.__pinTick) {
+      window.__pinTick = true;
+      const tick = () => { hold(); requestAnimationFrame(tick); };
+      tick();
+    }
+    window.__pinState = { cam, hero, day };
+    hold();
+  }, { cam, hero: { x: AT.x, y: airY, z: AT.z, yaw }, day });
+  await page.waitForTimeout(900);
 }
 
 function hourToDay(hr) {
@@ -110,65 +150,62 @@ function hourToDay(hr) {
 }
 
 for (const tn of pickT) {
-  const hr = TIMES[tn];
-  const day = hourToDay(hr);
-  const airY = hy + 6.2;
+  const day = hourToDay(TIMES[tn]);
+  const views = cams(airY);
   for (const vn of pickV) {
     const spec = views[vn];
     if (!spec) throw new Error("unknown view " + vn);
-    const cam = {
-      x: AT.x + spec.ox, y: airY + spec.oy, z: AT.z + spec.oz,
-      lx: AT.x + spec.lx, ly: airY + spec.ly, lz: AT.z + spec.lz,
-    };
-    await page.evaluate(({ cam, x, z, airY, day }) => {
-      const L = window.__gameTest.live();
-      L.x = x; L.z = z; L.y = airY; L.yaw = 0; L.speed = 0; L.strafe = 0;
-      L.house = null; L.paused = false; L.cine = null; L.sit = false;
-      L.mounted = false; L.bigDaddy = false; L.swim = false; L.climbing = null;
-      L.grounded = false; L.gliding = true; L.hop = null; L.shieldUp = false;
-      L.day = day;
-      window.__pinDay = day;
-      if (window.__kiteDebug) window.__kiteDebug.forceOpen = 1;
-      L.shotCam = cam;
-      window.__controlsTest?.setShot?.(cam);
-    }, { cam, x: AT.x, z: AT.z, airY, day });
-    await page.waitForTimeout(1100);
-    await page.evaluate(({ cam, x, z, airY, day }) => {
-      const L = window.__gameTest.live();
-      L.x = x; L.z = z; L.y = airY; L.gliding = true; L.grounded = false;
-      L.day = day;
-      window.__pinDay = day;
-      if (window.__kiteDebug) window.__kiteDebug.forceOpen = 1;
-      L.shotCam = cam;
-      window.__controlsTest?.setShot?.(cam);
-    }, { cam, x: AT.x, z: AT.z, airY, day });
+    const cam = { x: spec.cx, y: spec.cy, z: spec.cz, lx: spec.lx, ly: spec.ly, lz: spec.lz };
+    await pin(cam, airY, day);
     const probe = await page.evaluate(() => {
       const l = window.__gameTest.live();
+      const st = window.__gameTest.get?.() || {};
       const scene = window.__three?.scene;
-      const dump = {};
+      let shieldVis = null, sheathVis = null;
+      if (scene) {
+        scene.traverse((o) => {
+          const n = o.name || "";
+          if (n === "heroTorso" || n === "kiteHandle") {
+            /* skip */
+          }
+          // back shield group is the legacy.shield ref, often unnamed; look for HeroShield parent visibility later
+        });
+      }
+      // Walk up from any mesh using the shield material / a named group if present
+      const named = {};
       if (scene) {
         scene.traverse((o) => {
           const n = o.name || "";
           if (!n) return;
-          if (n === "kiteHandle" || n === "heroArmL" || n === "heroArmR" || n === "nhHand0" || n === "nhHand1" || n === "heroTorso" || n === "heroHead" || n === "heroHandL" || n === "heroHandR") {
-            const e = o.matrixWorld?.elements;
-            if (e) dump[n] = [+e[12].toFixed(3), +e[13].toFixed(3), +e[14].toFixed(3)];
+          if (/shield|sheath|kiteHandle|heroTorso/i.test(n)) {
+            named[n] = { vis: o.visible, pos: o.matrixWorld?.elements ? [+o.matrixWorld.elements[12].toFixed(2), +o.matrixWorld.elements[13].toFixed(2), +o.matrixWorld.elements[14].toFixed(2)] : null };
           }
         });
       }
       return {
-        y: +l.y.toFixed?.(2), gliding: l.gliding, day: l.day, dusk: l.dusk,
-        open: window.__kiteDebug?.forceOpen, dump,
+        y: +l.y.toFixed?.(2),
+        grounded: l.grounded,
+        gliding: l.gliding,
+        hasShield: st.hasShield,
+        liveShield: l.hasShield,
+        hasSword: st.hasSword,
+        shieldUp: l.shieldUp,
+        dusk: l.dusk,
+        named,
       };
     });
-    console.log(tn, vn, JSON.stringify(probe));
-    await grab(`${out}/${tn}-${vn}.png`);
+    console.log(tn, vn, "airY", airY, JSON.stringify(probe));
+    const path = `${out}/${tn}-${vn}.png`;
+    await page.screenshot({ path, type: "png" });
+    console.log("wrote", path);
   }
 }
 
 await page.evaluate(() => {
-  if (window.__kiteDebug) window.__kiteDebug.forceOpen = null;
+  window.__pinCam = false;
   window.__pinDay = null;
+  if (window.__kiteDebug) window.__kiteDebug.forceOpen = null;
   window.__gameTest.live().shotCam = null;
+  window.__gameTest.live().gliding = false;
 }).catch(() => {});
 await Promise.race([browser.close(), new Promise((r) => setTimeout(r, 3000))]);

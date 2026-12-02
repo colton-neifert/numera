@@ -79,7 +79,7 @@ test("this pass does not rewrite glide physics or the updraft hook", () => {
 });
 
 test("the open canopy is a flat hang-glider overhead, nose slightly up, with a handle under it", () => {
-  assert.match(geo, /export const KITE_OPEN_TILT = -Math\.PI \/ 2 \+ 0\.28/);
+  assert.match(geo, /export const KITE_OPEN_TILT = -Math\.PI \/ 2 \+ 0\.14/);
   assert.match(geo, /export const KITE_OPEN_POS/);
   assert.match(geo, /export const KITE_HANDLE_POS/);
   assert.match(art, /KITE_OPEN_TILT/);

@@ -25,7 +25,7 @@ export const KITE_FOLD_T = 0.28;
 /** Run 378 (Payton): noticeably bigger — wingspan about 2–2.5× the shoulders. Was 0.66 in Run 340. */
 export const KITE_SCALE = 1.0;
 /** Open canopy tilt (rad): mostly flat like a hang-glider, nose slightly up. */
-export const KITE_OPEN_TILT = -Math.PI / 2 + 0.28;
+export const KITE_OPEN_TILT = -Math.PI / 2 + 0.14;
 /** Closed / packed tilt: nearly upright, tucked to the back. */
 export const KITE_PACK_TILT = 0.55;
 /** Torso-space position of the open canopy (directly overhead, just above the head). */
