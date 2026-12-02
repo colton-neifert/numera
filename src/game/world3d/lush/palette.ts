@@ -7,14 +7,14 @@ import { groundPatch, type Patch } from "../groundPatch";
 
 /** Key-art meadow palette. Ground and grass blades share it so blades melt into the turf. */
 export const GROUND = {
-  dark: new THREE.Color("#46692e"),
-  base: new THREE.Color("#6c8a3c"),
-  light: new THREE.Color("#94a84a"),
-  // Run 374 GRASS_COLOR: hilltop wash and blade tips stay natural, not neon lime.
-  sun: new THREE.Color("#a8b050"),
-  tip: new THREE.Color("#b3be62"),
-  // Path-fringe / dry-edge straw: muted tan, not washed lemon.
-  dry: new THREE.Color("#c4b06a"),
+  dark: new THREE.Color("#3b6428"),
+  base: new THREE.Color("#5f8a34"),
+  light: new THREE.Color("#9aaf42"),
+  // Run 392 GRASS_MIX: a stronger spread of greens and yellow-greens, still not neon lime.
+  sun: new THREE.Color("#b3b84a"),
+  tip: new THREE.Color("#c4c85a"),
+  // Path-fringe / dry-edge straw: a warmer patch, not washed lemon.
+  dry: new THREE.Color("#c9ae62"),
   dirt: new THREE.Color("#b08a55"),
   dirtDark: new THREE.Color("#8a6a40"),
   sand: new THREE.Color("#cbb07a"),
@@ -30,13 +30,14 @@ export function groundShade(x: number, z: number) {
   return n1 * 0.55 + n2 * 0.3 + n3 * 0.15;
 }
 
-// Run 374 GRASS_COLOR (Payton: mix natural greens, yellows, and some dry tan; lusher in low/damp
-// spots, a bit yellower or drier on high/sunny/rocky edges; soft blends, not a rainbow or per-blade random).
-const WARM = new THREE.Color("#8fa838");
-const COOL = new THREE.Color("#2a5e3c");
-const LUSH = new THREE.Color("#245a32");
-const PALE_YEL = new THREE.Color("#c2c46a");
-const TAN = new THREE.Color("#c4ae78");
+// Run 392 GRASS_MIX (Payton: stronger mix of greens, yellow-greens, and a few warmer patches
+// across the fields; lusher in low/damp spots; soft place blends, not a rainbow or per-blade random).
+const WARM = new THREE.Color("#9bb034");
+const COOL = new THREE.Color("#1c6a38");
+const LUSH = new THREE.Color("#16562c");
+const PALE_YEL = new THREE.Color("#c8c84e");
+const TAN = new THREE.Color("#c9a45c");
+const MID_GREEN = new THREE.Color("#3f8a32");
 const _patch: Patch = { rock: 0, dirt: 0, litter: 0, moss: 0, grass: 1 };
 
 function sat(a: number, b: number, v: number) {
@@ -72,17 +73,22 @@ export function turfDry(x: number, z: number, y?: number) {
 
 export function turfTint(x: number, z: number, out: THREE.Color, y?: number) {
   const w = turfWarm(x, z);
-  if (w > 0.5) out.lerp(WARM, Math.min(1, (w - 0.5) * 3) * 0.38);
-  else out.lerp(COOL, Math.min(1, (0.5 - w) * 3) * 0.4);
+  if (w > 0.5) out.lerp(WARM, Math.min(1, (w - 0.5) * 3) * 0.66);
+  else out.lerp(COOL, Math.min(1, (0.5 - w) * 3) * 0.68);
+  // Mid-scale blotches (~20 m) so a single field shows yellow-green next to deeper green.
+  const mid = vnoise(x * 0.05 + 17, z * 0.05 - 23);
+  if (mid > 0.55) out.lerp(PALE_YEL, Math.min(1, (mid - 0.55) * 2.5) * 0.4);
+  else if (mid < 0.4) out.lerp(MID_GREEN, Math.min(1, (0.4 - mid) * 2.6) * 0.4);
   const damp = turfDamp(x, z);
-  if (damp > 0.02) out.lerp(LUSH, Math.min(1, damp) * 0.52);
+  if (damp > 0.02) out.lerp(LUSH, Math.min(1, damp) * 0.62);
   const dry = turfDry(x, z, y);
   if (dry > 0.02) {
-    out.lerp(PALE_YEL, Math.min(1, dry * 1.05) * 0.36);
-    if (dry > 0.38) out.lerp(TAN, Math.min(1, (dry - 0.38) / 0.62) * 0.4);
+    out.lerp(PALE_YEL, Math.min(1, dry * 1.1) * 0.52);
+    // Only the driest pockets pick up a warmer gold-tan, so they stay a few patches, not the whole hill.
+    if (dry > 0.52) out.lerp(TAN, Math.min(1, (dry - 0.52) / 0.48) * 0.5);
   }
   const c = vnoise(x * 0.05 - 29, z * 0.05 + 7);
-  if (c > 0.58) out.multiplyScalar(1 - Math.min(1, (c - 0.58) * 3.5) * 0.2);
+  if (c > 0.58) out.multiplyScalar(1 - Math.min(1, (c - 0.58) * 3.5) * 0.16);
   return out;
 }
 
