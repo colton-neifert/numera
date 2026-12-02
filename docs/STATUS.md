@@ -821,3 +821,10 @@
 - Malverak boss NOT built: no record anywhere (STATUS, docs, plan) of Colton's own approval; the plan (`docs/malverak-boss-plan.md`) stays as the prep. Also still needs the castle-location pick (recommend Field castle).
 - tsc clean at 36d8ed38. All Nov 26 Payton asks (mist/ripples, fireflies, deer, grand castles, outfits, menus, sunset, hero on horse title) already shipped per STATUS line ~284; grapple aim (366) and ledges (367b/369) done.
 - App Store audit (docs/appstore-ready.md) blockers 1-7 done; open: #8 end-to-end real-input playthrough of the 8-temple story, #9 glider mismatch and #10 tool placement (Payton's calls). Nothing started this block to save usage. Not pushed.
+## Run 388 (day block, Wed Dec 2 ~8:50 AM CT) — FLOWER_POSE_388: crouch-grab bows forward
+- Cause: the hero mesh faces -z, so a positive x pitch tips the torso/root BACK. Run 387 used +0.55 torso / +0.12 root and a negative right-arm pitch, so in side view he leaned back with his arm behind him.
+- Fix: new `GRAB_POSE` table in `grabPose.ts` (torso -0.7, root -0.16, arms forward +1.25/+0.55, thighs forward, shins fold back) used by the crouch-grab branch in `actors.tsx`; hips drop 0.2 m. Timing (387 ease in/hold/out, 0.9 s, never locks input) unchanged.
+- Test: `scripts/grab-pose.test.mjs` new check (forward signs + actors uses GRAB_POSE). tsc clean, npm 943/943.
+- Official shots (SwiftShader Low, HUD + Cheats hidden, mid-stoop): `screenshots/run388/flower/official-side.png`, `official-front.png`, `official-behind.png`. Script `scripts/_shot388-flower.mjs`.
+- Commit e648b503, deployed with `scripts/deploy-hp.sh` under `/tmp/numera-deploy.lock` (smoke OK). Not pushed. Uncommitted house.tsx / qa-playthrough8.mjs edits from an earlier worker left untouched.
+- Honest gaps: hands reach about shin/ankle height, not all the way to the ground; the pose is the same for every pickup (flowers, fruit, apples).
