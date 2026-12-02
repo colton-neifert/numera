@@ -15,3 +15,19 @@ export function grabBend(tLeft: number): number {
   if (u < 0.7) return 1;
   return 1 - smooth((u - 0.7) / 0.3);
 }
+
+/**
+ * Run 388 FLOWER_POSE fix: peak joint pitches (radians) at full stoop. The hero mesh faces -z, so for the torso and
+ * root a NEGATIVE pitch bows him FORWARD (toward the flower); arms and thighs hang down, so POSITIVE swings them
+ * forward. Run 387 had the torso/root signs flipped and he leaned back in side view.
+ */
+export const GRAB_POSE = {
+  torso: -0.7,
+  root: -0.16,
+  rArm: 1.25,
+  lArm: 0.55,
+  lThigh: 0.85,
+  rThigh: 0.4,
+  lShin: -1.1,
+  rShin: -0.6,
+} as const;

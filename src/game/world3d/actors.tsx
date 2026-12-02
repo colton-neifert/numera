@@ -24,7 +24,7 @@ import { HookModel } from "./hookshot";
 import { heightAt, SNOW_AT, vWorld, VX, VZ, ORCHARD_TREE, ORCHARD_LADDER, ORCHARD_LADDER_YAW, ORCHARD_STAND, pondU, BELL_AT, TREE_TRUNK, footKind, standingInWater } from "./field";
 import { applesLeft, treeKey } from "./n64";
 import { live } from "./live";
-import { grabBend } from "./grabPose";
+import { GRAB_POSE, grabBend } from "./grabPose";
 import { lineExpr } from "./expression";
 import { heroGaze } from "./heroFace";
 import { npcErrand } from "./npcLife";
@@ -2351,20 +2351,25 @@ export function Humanoid({
     // Crouch-grab for deliberate pickups (sweet flowers, fruit, fallen apples, the tally board). Never locks input.
     // Run 387: slower, eased in/out with a short hold in the stoop (see grabPose.ts).
     if (hero && live.grabT > 0 && live.grounded && !live.mounted && Math.abs(live.speed) < 3 && !act) {
+      // Run 388 FLOWER_POSE fix: the hero faces -z, so a NEGATIVE x pitch tips the torso/root FORWARD (the 387 values
+      // were positive and he leaned back). Arms hang from the torso, so they pitch POSITIVE (forward) to reach down in
+      // front of his toes; thighs come forward and shins fold back so he stoops instead of sitting back.
       const f = grabBend(live.grabT);
-      setArms(-0.3, 0.05, 0.15, -1.1 * f - 0.2, -0.05, -0.15);
-      if (rFore.current) rFore.current.rotation.set(-0.3, 0, 0);
+      setArms(GRAB_POSE.lArm * f, 0.05, 0.15, GRAB_POSE.rArm * f, -0.05, -0.12);
+      if (rFore.current) rFore.current.rotation.set(0.3 * f, 0, 0);
       if (lLeg.current) {
-        lLeg.current.position.set(-0.14, 0.52 - 0.1 * f, 0.02);
-        lLeg.current.rotation.set(0.9 * f, 0, 0.05);
+        lLeg.current.position.set(-0.14, 0.52 - 0.06 * f, 0.02);
+        lLeg.current.rotation.set(GRAB_POSE.lThigh * f, 0, 0.05);
       }
       if (rLeg.current) {
-        rLeg.current.position.set(0.14, 0.52 - 0.1 * f, -0.04);
-        rLeg.current.rotation.set(0.5 * f, 0, -0.05);
+        rLeg.current.position.set(0.14, 0.52 - 0.06 * f, -0.04);
+        rLeg.current.rotation.set(GRAB_POSE.rThigh * f, 0, -0.05);
       }
-      if (torso.current) torso.current.rotation.set(0.55 * f, 0, 0);
-      root.current.rotation.x = 0.12 * f;
-      root.current.position.y = -0.22 * f;
+      if (lShin.current) lShin.current.rotation.x = GRAB_POSE.lShin * f;
+      if (rShin.current) rShin.current.rotation.x = GRAB_POSE.rShin * f;
+      if (torso.current) torso.current.rotation.set(GRAB_POSE.torso * f, 0, 0);
+      root.current.rotation.x = GRAB_POSE.root * f;
+      root.current.position.y = -0.2 * f;
       return;
     }
 

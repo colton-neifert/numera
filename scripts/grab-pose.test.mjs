@@ -38,3 +38,15 @@ test("Run 387: pose and all grabT setters share GRAB_T, none still hard-code 0.5
     assert.doesNotMatch(s, /live\.grabT = 0\.5/);
   }
 });
+
+test("Run 388: stoop bows FORWARD (hero faces -z: torso/root pitch negative, arms/thighs forward, shins fold back)", () => {
+  const P = G.GRAB_POSE;
+  assert.ok(P.torso < -0.4 && P.root < 0, `torso=${P.torso} root=${P.root}`);
+  assert.ok(P.rArm > 0.8 && P.lArm > 0, "arms reach forward/down in front");
+  assert.ok(P.lThigh > 0 && P.rThigh > 0 && P.lShin < 0 && P.rShin < 0, "knees bend like a stoop");
+  const src = readFileSync("src/game/world3d/actors.tsx", "utf8");
+  const i = src.indexOf("const f = grabBend(live.grabT);");
+  const seg = src.slice(i, i + 1400);
+  assert.ok(seg.includes("GRAB_POSE.torso * f") && seg.includes("GRAB_POSE.root * f"), "actors uses GRAB_POSE");
+  assert.ok(!/torso\.current\.rotation\.set\(0\.\d+ \* f/.test(seg), "no positive (lean-back) torso pitch");
+});
