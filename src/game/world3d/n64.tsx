@@ -7,6 +7,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt, ROCKS, TREES, vWorld, rockGone, blownRocks, type TreeSpot, treeSolids } from "./field";
 import { live } from "./live";
+import { GRAB_T } from "./grabPose";
 import { sfx } from "../audio";
 import { useGame } from "../store";
 import { revealItem } from "../items";
@@ -1668,7 +1669,7 @@ export function FallingApples() {
         g.addApple();
         if (had === 0) revealItem("apple");
         sfx.pick();
-        live.grabT = 0.5;
+        live.grabT = GRAB_T;
       }
     }
     const m = mesh.current;

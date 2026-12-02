@@ -12,6 +12,7 @@ import { henStrike } from "./animalCalm";
 import { ChickenModel, henLookFor, HEN_R, HEN_REACH, type HenPose } from "./chickenModel";
 import { spawnFeathers } from "./henFeathers";
 import { live } from "./live";
+import { GRAB_T } from "./grabPose";
 import { sfx } from "../audio";
 import { useGame } from "../store";
 import { revealItem } from "../items";
@@ -60,7 +61,7 @@ function TallyBoard() {
       useGame.getState().setQuest("finn-tally", 1);
       live.listen = "Finn's tally board. The marks are in threes.";
       sfx.pick();
-      live.grabT = 0.5;
+      live.grabT = GRAB_T;
     }
   });
   const y = heightAt(TALLY.x, TALLY.z);
@@ -99,7 +100,7 @@ function LostBasket() {
       useGame.getState().setQuest("nora-basket", 1);
       live.listen = "A bread basket. Nora’s. Still warm in the middle.";
       sfx.pick();
-      live.grabT = 0.5;
+      live.grabT = GRAB_T;
     }
   });
   const x = -22;

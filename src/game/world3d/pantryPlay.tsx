@@ -8,6 +8,7 @@ import { sfx } from "../audio";
 import { useGame } from "../store";
 import { heightAt } from "./field";
 import { live } from "./live";
+import { GRAB_T } from "./grabPose";
 import { Near } from "./nearMount";
 import { Flame } from "./actors";
 import { sparkAt, sparkSpots } from "./fx";
@@ -125,7 +126,7 @@ export function stepPantry(dt: number, talk: boolean) {
     const b = BANANAS[pi]!;
     sparkAt(b.x, heightAt(b.x, b.z) + 2.2, b.z, 6);
     sfx.pick();
-    live.grabT = 0.5;
+    live.grabT = GRAB_T;
     say(`${n} bananas! Cook them for more.`);
   } else if (pick === "flower") {
     useGame.getState().addPantry("flower", 1);
@@ -134,7 +135,7 @@ export function stepPantry(dt: number, talk: boolean) {
     const f = FLOWERS[pi]!;
     sparkAt(f.x, heightAt(f.x, f.z) + 0.4, f.z, 5);
     sfx.pick();
-    live.grabT = 0.5;
+    live.grabT = GRAB_T;
     say("A sweet flower! Brew it into tea on a fire.");
   } else if (pick === "heartfruit") {
     useGame.getState().addPantry("heartfruit", 1);
@@ -143,7 +144,7 @@ export function stepPantry(dt: number, talk: boolean) {
     const f = HEARTFRUITS[pi]!;
     sparkAt(f.x, heightAt(f.x, f.z) + 0.9, f.z, 10);
     sfx.pick();
-    live.grabT = 0.5;
+    live.grabT = GRAB_T;
     say("A Heartfruit! So rare. It's in your backpack.", 2800);
   } else if (cook >= 0) {
     live.cookOpen = true;

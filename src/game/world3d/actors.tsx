@@ -24,6 +24,7 @@ import { HookModel } from "./hookshot";
 import { heightAt, SNOW_AT, vWorld, VX, VZ, ORCHARD_TREE, ORCHARD_LADDER, ORCHARD_LADDER_YAW, ORCHARD_STAND, pondU, BELL_AT, TREE_TRUNK, footKind, standingInWater } from "./field";
 import { applesLeft, treeKey } from "./n64";
 import { live } from "./live";
+import { grabBend } from "./grabPose";
 import { lineExpr } from "./expression";
 import { heroGaze } from "./heroFace";
 import { npcErrand } from "./npcLife";
@@ -2347,9 +2348,10 @@ export function Humanoid({
       return;
     }
 
-    // Crouch-grab for deliberate pickups (fallen apples, the tally board, the bread basket). Short, never locks input.
+    // Crouch-grab for deliberate pickups (sweet flowers, fruit, fallen apples, the tally board). Never locks input.
+    // Run 387: slower, eased in/out with a short hold in the stoop (see grabPose.ts).
     if (hero && live.grabT > 0 && live.grounded && !live.mounted && Math.abs(live.speed) < 3 && !act) {
-      const f = Math.sin(Math.min(1, 1 - live.grabT / 0.5) * Math.PI);
+      const f = grabBend(live.grabT);
       setArms(-0.3, 0.05, 0.15, -1.1 * f - 0.2, -0.05, -0.15);
       if (rFore.current) rFore.current.rotation.set(-0.3, 0, 0);
       if (lLeg.current) {

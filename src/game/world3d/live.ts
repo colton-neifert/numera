@@ -595,7 +595,7 @@ export const live = {
   chestLocked: false,
   strike: null as { id: string; dmg: number } | null,
   heroFlash: 0,
-  /** Crouch-grab pose timer for deliberate pickups (seconds left). */
+  /** Crouch-grab pose timer for deliberate pickups (seconds left). Duration is GRAB_T in grabPose.ts. */
   grabT: 0,
   /** Hurt-flinch pose timer (s), set on every hit that lands. */
   hurtT: 0,
