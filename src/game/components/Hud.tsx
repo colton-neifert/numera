@@ -515,7 +515,7 @@ export function ValeMap({ you, onTravel, fill = false }: { you?: { x: number; z:
   // A drag must not count as a travel tap.
   const boxRef = useRef<HTMLDivElement>(null);
   const layerRef = useRef<HTMLDivElement>(null);
-  const view = useRef({ x: 0, y: 0, z: 1.4 });
+  const view = useRef({ x: 0, y: 0, z: 0 });
   const mapDrag = useRef({ moved: false });
   const applyView = () => {
     const el = layerRef.current;
@@ -533,6 +533,12 @@ export function ValeMap({ you, onTravel, fill = false }: { you?: { x: number; z:
     if (!box) return;
     const w = box.clientWidth, h = box.clientHeight;
     if (w < 8 || h < 8) return;
+    if (view.current.z < MAP_ZOOM_MIN) {
+      // Fit the vale (ridge + a little margin) so it fills most of the screen.
+      const want = 560;
+      const zFit = Math.min((x1 - x0) / want, (z1 - z0) / want);
+      view.current.z = Math.min(MAP_ZOOM_MAX, Math.max(MAP_ZOOM_MIN, zFit));
+    }
     const z = view.current.z;
     const hx = (px(you?.x ?? live.x) / 100) * w;
     const hy = (pz(you?.z ?? live.z) / 100) * h;
@@ -791,6 +797,27 @@ export function ValeMap({ you, onTravel, fill = false }: { you?: { x: number; z:
           <span className="block h-0 w-0 border-l-[5px] border-r-[5px] border-b-[11px] border-l-transparent border-r-transparent border-b-[#e8c040] drop-shadow" />
         </span>
       </div>
+      <svg
+        className="pointer-events-none absolute z-20"
+        viewBox="0 0 56 56"
+        aria-hidden
+        data-testid="map-compass"
+        style={{
+          left: "max(0.55rem, env(safe-area-inset-left))",
+          bottom: "max(1.85rem, calc(env(safe-area-inset-bottom) + 1.4rem))",
+          width: 54,
+          height: 54,
+          opacity: 0.82,
+          filter: "drop-shadow(0 0 3px #f4ead0)",
+        }}
+      >
+        <circle cx="28" cy="28" r="16.5" fill="rgba(236,220,180,0.45)" stroke="#5a4030" strokeWidth="1.1" />
+        <path d="M28 8 L31.4 28 L28 25.5 L24.6 28 Z" fill="#8a2018" stroke="#3a1810" strokeWidth="0.5" />
+        <path d="M28 48 L31.4 28 L28 30.5 L24.6 28 Z" fill="#efe6d0" stroke="#3a2a18" strokeWidth="0.5" />
+        <path d="M48 28 L28 24.6 L30.5 28 L28 31.4 Z" fill="#efe6d0" stroke="#3a2a18" strokeWidth="0.5" />
+        <path d="M8 28 L28 24.6 L25.5 28 L28 31.4 Z" fill="#efe6d0" stroke="#3a2a18" strokeWidth="0.5" />
+        <text x="28" y="7.2" textAnchor="middle" fill="#3a2a18" fontSize="7.5" fontFamily="Palatino, Georgia, serif" fontWeight="700">N</text>
+      </svg>
       <span className="pointer-events-none absolute left-1 bottom-1 z-20 rounded bg-[#1a1410]/55 px-1 py-0.5 text-[9px] tracking-wide text-[#f4ead0]"
         style={{ marginLeft: "max(0px, env(safe-area-inset-left))", marginBottom: "max(0px, env(safe-area-inset-bottom))" }}>
         drag or pinch · tap a stone to travel

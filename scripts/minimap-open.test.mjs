@@ -43,6 +43,12 @@ test("Run 394c: ValeMap is painted parchment with pan, pinch-zoom, and tap-to-tr
   assert.match(art, /RIVER_RUN/);
   assert.match(art, /POND/);
   assert.match(art, /vignette|Vignette/);
+  assert.match(art, /drawDeciduous/);
+  assert.match(art, /drawConifer/);
+  assert.match(art, /meander/);
+  assert.match(art, /drawCliffRing/);
+  assert.match(art, /paperGrain/);
+  assert.match(art, /drawHillRange/);
   assert.doesNotMatch(hud, /repeating-linear-gradient\(90deg/);
   assert.match(hud, /export const MAP_ZOOM_MIN = 1/);
   assert.match(hud, /export const MAP_ZOOM_MAX = 4/);
@@ -55,5 +61,7 @@ test("Run 394c: ValeMap is painted parchment with pan, pinch-zoom, and tap-to-tr
   assert.match(hud, /wayGlow/);
   assert.match(hud, /placeMapLabels/);
   assert.match(hud, /vale-map-fill/);
+  assert.match(hud, /map-compass/);
+  assert.match(hud, /VALE_VIEW_M|const want = 560/);
   assert.doesNotMatch(readFileSync("src/styles.css", "utf8"), /\.vale-map \{\s*height: 17\.5rem/);
 });
