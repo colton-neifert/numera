@@ -1,210 +1,432 @@
 /**
- * Run 158 OOT_HUD (Payton, OoT reference): a small minimap in the bottom-right corner, north up. The walkable ground of
- * the overworld is drawn once (lazily, a few rows per idle slice) as a teal shape with a darker outline, roads a
- * shade lighter, water blue; the player is a yellow arrow that turns with him. Original art, no textures from any game.
+ * Run 380 HUD_MAP (Payton): a clean round map in the bottom-right corner, north up. The island is ~8 km across, so it is
+ * baked in small 256 m tiles (128 x 128 px at 2 m per pixel) the first time you get near them, a few rows per timer slice
+ * (6 ms), and kept. Each tile is one little canvas: green land shaded by height and slope, rock/cliff where it is steep
+ * (ledge rims too), sand along the shore, sea shaded by depth, rivers and lakes blue with a light edge, roads faint, the
+ * village warm. Drawing a frame is a handful of drawImage calls (the 3D world is never re-rendered for the map); it only
+ * redraws when you move or turn. Over it: a soft rim light and vignette, a view cone, and a yellow arrow that turns with
+ * him. Original art, no textures from any game.
  */
 import { memo, useEffect, useRef } from "react";
 import { live } from "../world3d/live";
-import { pathU, standingInWater, VX, VZ, VR } from "../world3d/field";
-import { RIDGE_C, RIDGE_RX, RIDGE_RZ, RIDGE_THICK, ellipseR } from "../world3d/ridgeData";
+import { fieldHeight, pathU, standingInWater, VX, VZ, VR } from "../world3d/field";
 import { HUB_EXITS, hubSignSpot } from "../world3d/fieldHub";
-import { CASTLE_FIELD, castleFieldD } from "../world3d/field";
 import { CITY, CITY_R, CITY_NAME, GATES, PLAZA_R } from "../world3d/cityShape";
+import { SEA_Y, coastQ } from "../world3d/island/islandShape";
 
-const X0 = -280;
-const Z0 = -240;
-const W = 560;
-const H = 480;
 const MPP = 2; // metres per map pixel
-const PW = W / MPP;
-const PH = H / MPP;
+const T = 128; // tile size in pixels (256 m)
+const TM = T * MPP;
+const HALO = 4; // height samples around a tile (the 12 m shading reaches 3 px past the 1 px overlap border) so shading and rock match across tile seams
+const GW = T + HALO * 2;
+const SPAN = 180; // metres shown across the round map
+const MAX_TILES = 36;
 
-type Kind = 0 | 1 | 2 | 3 | 4; // 0 out, 1 ground, 2 road, 3 water, 4 town
-let raster: Uint8Array | null = null;
-let rasterRows = 0;
-let image: HTMLCanvasElement | null = null;
+type Kind = 0 | 1 | 2 | 3 | 4; // 0 land, 1 road, 2 river/lake, 3 sea, 4 town
 
-function kindAt(x: number, z: number): Kind {
-  const a = Math.atan2(z - RIDGE_C.z, x - RIDGE_C.x);
-  const rr = ellipseR(a, RIDGE_RX, RIDGE_RZ) - RIDGE_THICK;
-  if (Math.hypot(x - RIDGE_C.x, z - RIDGE_C.z) > rr) return 0;
-  const d = castleFieldD(x, z);
-  if (d > CASTLE_FIELD.r + 1.9 && d < CASTLE_FIELD.r + 12.4) return 0;
-  if (standingInWater(x, z)) return 3;
-  if (pathU(x, z) > 0.35) return 2;
-  if (Math.hypot(x - VX, z - VZ) < VR) return 4;
-  return 1;
+interface Tile {
+  tx: number;
+  tz: number;
+  row: number;
+  h: Float32Array | null;
+  k: Uint8Array | null;
+  img: HTMLCanvasElement | null;
+  used: number;
 }
+const tiles = new Map<string, Tile>();
+let version = 0;
 
-function step(deadline: () => number) {
-  if (!raster) raster = new Uint8Array(PW * PH);
-  while (rasterRows < PH && deadline() > 2) {
-    const z = Z0 + rasterRows * MPP + MPP / 2;
-    for (let i = 0; i < PW; i++) raster[rasterRows * PW + i] = kindAt(X0 + i * MPP + MPP / 2, z);
-    rasterRows++;
+const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const sstep = (a: number, b: number, v: number) => {
+  const t = clamp01((v - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+
+function tileFor(tx: number, tz: number, create: boolean): Tile | null {
+  const key = tx + "," + tz;
+  let t = tiles.get(key);
+  if (!t && create) {
+    t = { tx, tz, row: 0, h: null, k: null, img: null, used: 0 };
+    tiles.set(key, t);
   }
-  if (rasterRows >= PH && !image) paint();
+  return t ?? null;
 }
 
-function paint() {
+function sampleKind(x: number, z: number, h: number): Kind {
+  if (h < SEA_Y + 0.05) return 3;
+  if (h < 70 && standingInWater(x, z)) return 2;
+  if (pathU(x, z) > 0.35) return 1;
+  if ((x - VX) * (x - VX) + (z - VZ) * (z - VZ) < VR * VR) return 4;
+  return 0;
+}
+
+/** Height and kind for one row of the tile (grid rows run -HALO .. T+HALO-1). */
+function bakeRow(t: Tile) {
+  if (!t.h) {
+    t.h = new Float32Array(GW * GW);
+    t.k = new Uint8Array(GW * GW);
+  }
+  const j = t.row;
+  const z = t.tz * TM + (j - HALO + 0.5) * MPP;
+  for (let i = 0; i < GW; i++) {
+    const x = t.tx * TM + (i - HALO + 0.5) * MPP;
+    let h: number;
+    if (coastQ(x, z) > 1.3) h = SEA_Y - 9;
+    else h = fieldHeight(x, z);
+    t.h[j * GW + i] = h;
+    t.k![j * GW + i] = h <= SEA_Y - 8 ? 3 : sampleKind(x, z, h);
+  }
+  t.row++;
+}
+
+const mix = (a: number, b: number, f: number) => a + (b - a) * f;
+
+function paintTile(t: Tile) {
+  const S = T + 2;
   const c = document.createElement("canvas");
-  c.width = PW;
-  c.height = PH;
+  c.width = S;
+  c.height = S;
   const g = c.getContext("2d")!;
-  const img = g.createImageData(PW, PH);
-  const col: Record<number, [number, number, number, number]> = {
-    0: [0, 0, 0, 0],
-    1: [38, 150, 140, 200],
-    2: [120, 210, 190, 220],
-    3: [60, 120, 220, 220],
-    4: [70, 175, 160, 215],
-  };
-  for (let j = 0; j < PH; j++) {
-    for (let i = 0; i < PW; i++) {
-      const k = raster![j * PW + i]!;
-      let c4 = col[k]!;
-      if (k !== 0) {
-        // Edge pixels (next to "out") get the dark outline.
-        const out = (di: number, dj: number) => {
-          const ii = i + di;
-          const jj = j + dj;
-          return ii < 0 || jj < 0 || ii >= PW || jj >= PH || raster![jj * PW + ii] === 0;
-        };
-        if (out(1, 0) || out(-1, 0) || out(0, 1) || out(0, -1)) c4 = [14, 60, 64, 255];
+  const img = g.createImageData(S, S);
+  const d = img.data;
+  const H = t.h!;
+  const K = t.k!;
+  const at = (i: number, j: number) => H[(j + HALO) * GW + (i + HALO)]!;
+  const kd = (i: number, j: number) => K[(j + HALO) * GW + (i + HALO)]!;
+  for (let j = -1; j <= T; j++) {
+    for (let i = -1; i <= T; i++) {
+      const h = at(i, j);
+      const k = kd(i, j);
+      let r: number, gg: number, b: number;
+      // Land next to water (for shore light) and slope.
+      const wN = kd(i, j - 1) >= 2 && kd(i, j - 1) <= 3, wS = kd(i, j + 1) >= 2 && kd(i, j + 1) <= 3;
+      const wE = kd(i + 1, j) >= 2 && kd(i + 1, j) <= 3, wW = kd(i - 1, j) >= 2 && kd(i - 1, j) <= 3;
+      if (k === 3 || k === 2) {
+        const landNear = !(wN && wS && wE && wW);
+        if (k === 3) {
+          const depth = clamp01((SEA_Y - h) / 9);
+          r = mix(104, 28, depth);
+          gg = mix(190, 86, depth);
+          b = mix(208, 150, depth);
+        } else {
+          r = 70;
+          gg = 158;
+          b = 218;
+        }
+        if (landNear) {
+          r = mix(r, 214, 0.55);
+          gg = mix(gg, 240, 0.55);
+          b = mix(b, 246, 0.55);
+        }
+        // faint highlight toward the light so water is not a flat fill
+        const hl = 0.04 * Math.sin((i + t.tx * T) * 0.45) * Math.sin((j + t.tz * T) * 0.37);
+        r *= 1 + hl;
+        gg *= 1 + hl;
+        b *= 1 + hl;
+      } else {
+        // slopes: 12 m baseline for shade and cliffs, 4 m for ledge rims
+        const dx12 = (at(i + 3, j) - at(i - 3, j)) / (6 * MPP);
+        const dz12 = (at(i, j + 3) - at(i, j - 3)) / (6 * MPP);
+        const dx4 = (at(i + 1, j) - at(i - 1, j)) / (2 * MPP);
+        const dz4 = (at(i, j + 1) - at(i, j - 1)) / (2 * MPP);
+        const s12 = Math.hypot(dx12, dz12);
+        const s4 = Math.hypot(dx4, dz4);
+        const rockF = Math.max(sstep(0.5, 1.0, s12), 0.85 * sstep(0.9, 1.6, s4));
+        // base ground colour by height: meadow green, drier olive, highland stone
+        let br: number, bg: number, bb: number;
+        if (h < 30) {
+          const f = clamp01(h / 30);
+          br = mix(94, 106, f);
+          bg = mix(162, 158, f);
+          bb = mix(78, 76, f);
+        } else if (h < 90) {
+          const f = clamp01((h - 30) / 60);
+          br = mix(106, 148, f);
+          bg = mix(158, 148, f);
+          bb = mix(76, 92, f);
+        } else {
+          const f = clamp01((h - 90) / 70);
+          br = mix(148, 214, f);
+          bg = mix(148, 214, f);
+          bb = mix(92, 218, f);
+        }
+        // sand along the shore
+        const sand = 1 - sstep(SEA_Y + 1.0, SEA_Y + 2.6, h);
+        br = mix(br, 224, sand);
+        bg = mix(bg, 206, sand);
+        bb = mix(bb, 152, sand);
+        if (k === 1) {
+          br = mix(br, 226, 0.4);
+          bg = mix(bg, 200, 0.4);
+          bb = mix(bb, 144, 0.4);
+        } else if (k === 4) {
+          br = mix(br, 206, 0.2);
+          bg = mix(bg, 184, 0.2);
+          bb = mix(bb, 150, 0.2);
+        }
+        br = mix(br, 150, rockF * (1 - sand));
+        bg = mix(bg, 144, rockF * (1 - sand));
+        bb = mix(bb, 136, rockF * (1 - sand));
+        // hillshade, light from the north-west
+        const nl = Math.hypot(dx12, 1, dz12);
+        const lam = (dx12 * 0.5 + 0.75 + dz12 * 0.45) / nl / 1.007;
+        const f = Math.min(1.4, Math.max(0.55, 1 + 1.6 * (lam - 0.745)));
+        r = br * f;
+        gg = bg * f;
+        b = bb * f;
       }
-      const o = (j * PW + i) * 4;
-      img.data[o] = c4[0];
-      img.data[o + 1] = c4[1];
-      img.data[o + 2] = c4[2];
-      img.data[o + 3] = c4[3];
+      const o = ((j + 1) * S + (i + 1)) * 4;
+      d[o] = r > 255 ? 255 : r;
+      d[o + 1] = gg > 255 ? 255 : gg;
+      d[o + 2] = b > 255 ? 255 : b;
+      d[o + 3] = 255;
     }
   }
   g.putImageData(img, 0, 0);
-  image = c;
+  t.img = c;
+  t.h = null;
+  t.k = null;
+  version++;
+}
+
+/** True while any tile under the current map window is not baked yet. */
+function visibleMissing() {
+  const half = SPAN / 2 + MPP;
+  for (let tz = Math.floor((live.z - half) / TM); tz <= Math.floor((live.z + half) / TM); tz++) {
+    for (let tx = Math.floor((live.x - half) / TM); tx <= Math.floor((live.x + half) / TM); tx++) {
+      if (!tileFor(tx, tz, false)?.img) return true;
+    }
+  }
+  return false;
+}
+
+/** Bake queue: nearest unbaked tile first (3 x 3 around the player), rows until the slice runs out. */
+function build(px: number, pz: number, budgetMs: number) {
+  const ctx = Math.floor(px / TM);
+  const ctz = Math.floor(pz / TM);
+  const t0 = performance.now();
+  while (performance.now() - t0 < budgetMs) {
+    let best: Tile | null = null;
+    let bd = 1e9;
+    for (let dz = -1; dz <= 1; dz++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const t = tileFor(ctx + dx, ctz + dz, true)!;
+        if (t.img) continue;
+        // in-progress tile first, otherwise nearest to the player
+        const dd = t.row > 0 ? -1 : Math.abs(dx) + Math.abs(dz);
+        if (dd < bd) {
+          bd = dd;
+          best = t;
+        }
+      }
+    }
+    if (!best) break;
+    bakeRow(best);
+    if (best.row >= GW) paintTile(best);
+  }
+  // keep the cache small: drop tiles far from the player
+  if (tiles.size > MAX_TILES) {
+    const far = [...tiles.values()].filter((t) => Math.abs(t.tx - ctx) > 2 || Math.abs(t.tz - ctz) > 2).sort((a, b) => Math.hypot(b.tx - ctx, b.tz - ctz) - Math.hypot(a.tx - ctx, a.tz - ctz));
+    for (const t of far) {
+      if (tiles.size <= MAX_TILES) break;
+      tiles.delete(t.tx + "," + t.tz);
+    }
+  }
 }
 
 /** Screen degrees clockwise from north (yaw 0 faces −Z, north). */
 const yawDeg = (yaw: number) => (-yaw * 180) / Math.PI;
+
+function drawMap(g: CanvasRenderingContext2D, s: number) {
+  const px = live.x;
+  const pz = live.z;
+  const sc = s / SPAN;
+  g.clearRect(0, 0, s, s);
+  g.save();
+  g.beginPath();
+  g.arc(s / 2, s / 2, s / 2 - 1, 0, Math.PI * 2);
+  g.clip();
+  g.fillStyle = "#1c3a44";
+  g.fillRect(0, 0, s, s);
+  g.imageSmoothingEnabled = true;
+  g.imageSmoothingQuality = "medium";
+  const half = SPAN / 2 + MPP;
+  for (let tz = Math.floor((pz - half) / TM); tz <= Math.floor((pz + half) / TM); tz++) {
+    for (let tx = Math.floor((px - half) / TM); tx <= Math.floor((px + half) / TM); tx++) {
+      const t = tileFor(tx, tz, false);
+      if (!t?.img) continue;
+      t.used = performance.now();
+      g.drawImage(t.img, s / 2 + (tx * TM - MPP - px) * sc, s / 2 + (tz * TM - MPP - pz) * sc, (TM + 2 * MPP) * sc, (TM + 2 * MPP) * sc);
+    }
+  }
+  const surface = (!live.realm || live.realm === "surface") && !live.house;
+  // Run 329 ROUND_CITY: Ringhold's round wall, gates and plaza.
+  let cityLabel: { x: number; y: number } | null = null;
+  if (surface) {
+    const cx = s / 2 + (CITY.x - px) * sc;
+    const cz = s / 2 + (CITY.z - pz) * sc;
+    const rr = CITY_R * sc;
+    if (Math.hypot(cx - s / 2, cz - s / 2) < s / 2 + rr) {
+      g.fillStyle = "rgba(204, 192, 168, 0.6)";
+      g.beginPath();
+      g.arc(cx, cz, rr, 0, Math.PI * 2);
+      g.fill();
+      g.lineWidth = Math.max(2, s * 0.02);
+      g.strokeStyle = "rgba(244, 236, 218, 0.95)";
+      g.stroke();
+      g.fillStyle = "rgba(120, 190, 220, 0.9)";
+      g.beginPath();
+      g.arc(cx, cz, Math.max(1.5, PLAZA_R * sc * 0.5), 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = "rgba(70, 50, 30, 0.95)";
+      for (const gt of GATES) {
+        g.beginPath();
+        g.arc(cx + Math.sin(gt.a) * rr, cz + Math.cos(gt.a) * rr, Math.max(2, s * 0.02), 0, Math.PI * 2);
+        g.fill();
+      }
+      cityLabel = { x: cx, y: Math.max(s * 0.2, Math.min(s * 0.85, cz - rr - s * 0.05)) };
+    }
+  }
+  // Rim light, soft vignette and a highlight from the top-left (the "little light" of the picture).
+  const vg = g.createRadialGradient(s / 2, s / 2, s * 0.3, s / 2, s / 2, s / 2);
+  vg.addColorStop(0, "rgba(0,0,0,0)");
+  vg.addColorStop(1, "rgba(6,10,18,0.38)");
+  g.fillStyle = vg;
+  g.fillRect(0, 0, s, s);
+  const hg = g.createRadialGradient(s * 0.34, s * 0.3, 0, s * 0.34, s * 0.3, s * 0.62);
+  hg.addColorStop(0, "rgba(255,246,214,0.2)");
+  hg.addColorStop(1, "rgba(255,246,214,0)");
+  g.fillStyle = hg;
+  g.fillRect(0, 0, s, s);
+  g.restore();
+  g.lineWidth = Math.max(2, s * 0.014);
+  g.strokeStyle = "rgba(255, 232, 160, 0.92)";
+  g.beginPath();
+  g.arc(s / 2, s / 2, s / 2 - g.lineWidth / 2 - 1, 0, Math.PI * 2);
+  g.stroke();
+  g.lineWidth = 1;
+  g.strokeStyle = "rgba(40, 26, 6, 0.8)";
+  g.beginPath();
+  g.arc(s / 2, s / 2, s / 2 - 1, 0, Math.PI * 2);
+  g.stroke();
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  // Run 177 FIELD_HUB: ridge-exit pins (short labels) when they sit inside the current map window.
+  if (surface) {
+    g.font = `bold ${Math.max(9, Math.round(s * 0.06))}px sans-serif`;
+    for (const e of HUB_EXITS) {
+      const p = hubSignSpot(e.id);
+      const mx = s / 2 + (p.x - px) * sc;
+      const mz = s / 2 + (p.z - pz) * sc;
+      const dx = mx - s / 2, dz = mz - s / 2;
+      if (dx * dx + dz * dz > (s / 2 - 8) * (s / 2 - 8)) continue;
+      g.fillStyle = "rgba(255, 230, 140, 0.98)";
+      g.strokeStyle = "rgba(40, 26, 6, 0.85)";
+      g.lineWidth = 1.5;
+      g.beginPath();
+      g.arc(mx, mz, Math.max(2.4, s * 0.02), 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+      const label = e.name.replace(/^The\s+/, "").split(" ")[0]!.slice(0, 6);
+      g.lineWidth = 3;
+      g.strokeStyle = "rgba(20, 14, 4, 0.7)";
+      g.strokeText(label, mx, mz - s * 0.06);
+      g.fillStyle = "rgba(255, 245, 200, 0.95)";
+      g.fillText(label, mx, mz - s * 0.06);
+    }
+  }
+  if (cityLabel && Math.hypot(cityLabel.x - s / 2, cityLabel.y - s / 2) < s / 2 - 10) {
+    g.font = `bold ${Math.max(9, Math.round(s * 0.075))}px sans-serif`;
+    g.lineWidth = 3;
+    g.strokeStyle = "rgba(20, 14, 4, 0.7)";
+    g.strokeText(CITY_NAME, cityLabel.x, cityLabel.y);
+    g.fillStyle = "rgba(255, 245, 200, 0.97)";
+    g.fillText(CITY_NAME, cityLabel.x, cityLabel.y);
+  }
+  // North badge on the rim.
+  g.fillStyle = "rgba(24, 18, 8, 0.72)";
+  g.beginPath();
+  g.arc(s / 2, s * 0.085, s * 0.062, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = "#f6e6a0";
+  g.font = `bold ${Math.round(s * 0.085)}px sans-serif`;
+  g.fillText("N", s / 2, s * 0.088);
+  // View cone and player arrow, turned with his facing.
+  g.save();
+  g.translate(s / 2, s / 2);
+  g.rotate((yawDeg(live.yaw) * Math.PI) / 180);
+  const cr = s * 0.36;
+  const cg = g.createRadialGradient(0, 0, 0, 0, 0, cr);
+  cg.addColorStop(0, "rgba(255, 244, 170, 0.5)");
+  cg.addColorStop(1, "rgba(255, 244, 170, 0)");
+  g.fillStyle = cg;
+  g.beginPath();
+  g.moveTo(0, 0);
+  g.arc(0, 0, cr, (-90 - 30) * (Math.PI / 180), (-90 + 30) * (Math.PI / 180));
+  g.closePath();
+  g.fill();
+  g.shadowColor = "rgba(255, 226, 90, 0.95)";
+  g.shadowBlur = s * 0.05;
+  g.fillStyle = "#ffe23a";
+  g.strokeStyle = "rgba(60, 36, 0, 0.95)";
+  g.lineWidth = Math.max(1.5, s * 0.014);
+  g.lineJoin = "round";
+  g.beginPath();
+  g.moveTo(0, -s * 0.1);
+  g.lineTo(s * 0.065, s * 0.07);
+  g.lineTo(0, s * 0.032);
+  g.lineTo(-s * 0.065, s * 0.07);
+  g.closePath();
+  g.fill();
+  g.shadowBlur = 0;
+  g.stroke();
+  g.restore();
+}
 
 export const Minimap = memo(function Minimap({ show, size = 112 }: { show: boolean; size?: number }) {
   const cv = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (!show) return;
     let id = 0;
-    let idle = 0;
+    let bakeId = 0;
+    let last = "";
     // Small fixed time slices on a timer (idle callbacks can starve while the 3D view keeps the main thread busy).
-    const build = () => {
-      if (image) return;
-      const t0 = performance.now();
-      step(() => 6 - (performance.now() - t0));
-      idle = window.setTimeout(build, 40);
+    const bake = () => {
+      // A little longer slice while a tile you can see is still missing, the usual 6 ms once the map is complete.
+      if (!live.house && (!live.realm || live.realm === "surface")) build(live.x, live.z, visibleMissing() ? 10 : 6);
+      bakeId = window.setTimeout(bake, 40);
     };
-    build();
-    const span = 150; // metres shown across
+    bake();
+    // QA hook (shots): finish every tile around the player now.
+    (window as unknown as { __miniBakeNow?: () => void }).__miniBakeNow = () => build(live.x, live.z, 1e5);
     const tick = () => {
       const c = cv.current;
       const g = c?.getContext("2d");
       if (c && g) {
-        const s = c.width;
-        g.clearRect(0, 0, s, s);
-        g.save();
-        g.beginPath();
-        g.arc(s / 2, s / 2, s / 2 - 2, 0, Math.PI * 2);
-        g.clip();
-        g.fillStyle = "rgba(8,20,22,0.55)";
-        g.fillRect(0, 0, s, s);
-        if (image) {
-          const ix = (live.x - X0) / MPP;
-          const iz = (live.z - Z0) / MPP;
-          g.imageSmoothingEnabled = false;
-          const w = span / MPP;
-          g.drawImage(image, ix - w / 2, iz - w / 2, w, w, 0, 0, s, s);
+        const vis = !live.house && !live.dungeon && (!live.realm || live.realm === "surface");
+        c.style.visibility = vis ? "visible" : "hidden";
+        // Redraw only when something on the map changed: he moved half a metre, turned, or a tile finished.
+        const key = `${Math.round(live.x * 2)},${Math.round(live.z * 2)},${Math.round(live.yaw * 60)},${version},${c.width},${vis ? 1 : 0}`;
+        if (vis && key !== last) {
+          last = key;
+          drawMap(g, c.width);
         }
-        g.restore();
-        // Run 275: no gold ring around the minimap.
-        // North tick.
-        g.fillStyle = "#f6e6a0";
-        g.font = `bold ${Math.round(s * 0.11)}px sans-serif`;
-        g.textAlign = "center";
-        g.fillText("N", s / 2, s * 0.13);
-        // Run 177 FIELD_HUB: ridge-exit ticks (short labels) when they sit inside the current map window.
-        if ((!live.realm || live.realm === "surface") && !live.house) {
-          g.font = `bold ${Math.max(8, Math.round(s * 0.07))}px sans-serif`;
-          g.textAlign = "center";
-          g.textBaseline = "middle";
-          for (const e of HUB_EXITS) {
-            const p = hubSignSpot(e.id);
-            const mx = s / 2 + ((p.x - live.x) / span) * s;
-            const mz = s / 2 + ((p.z - live.z) / span) * s;
-            const dx = mx - s / 2, dz = mz - s / 2;
-            if (dx * dx + dz * dz > (s / 2 - 6) * (s / 2 - 6)) continue;
-            g.fillStyle = "rgba(255, 230, 140, 0.95)";
-            g.beginPath();
-            g.arc(mx, mz, Math.max(2.2, s * 0.018), 0, Math.PI * 2);
-            g.fill();
-            const label = e.name.replace(/^The\s+/, "").split(" ")[0]!.slice(0, 6);
-            g.fillStyle = "rgba(255, 245, 200, 0.9)";
-            g.fillText(label, mx, mz - s * 0.055);
-          }
-        }
-        // Run 329 ROUND_CITY: Ringhold's round wall, gates and plaza (the city sits past the ridge, off the raster).
-        if ((!live.realm || live.realm === "surface") && !live.house) {
-          const cx = s / 2 + ((CITY.x - live.x) / span) * s;
-          const cz = s / 2 + ((CITY.z - live.z) / span) * s;
-          const rr = (CITY_R / span) * s;
-          if (Math.hypot(cx - s / 2, cz - s / 2) < s / 2 + rr) {
-            g.save();
-            g.beginPath();
-            g.arc(s / 2, s / 2, s / 2 - 2, 0, Math.PI * 2);
-            g.clip();
-            g.fillStyle = "rgba(196, 186, 164, 0.55)";
-            g.beginPath();
-            g.arc(cx, cz, rr, 0, Math.PI * 2);
-            g.fill();
-            g.lineWidth = Math.max(2, s * 0.022);
-            g.strokeStyle = "rgba(240, 232, 214, 0.95)";
-            g.stroke();
-            g.fillStyle = "rgba(120, 190, 220, 0.9)";
-            g.beginPath();
-            g.arc(cx, cz, Math.max(1.5, (PLAZA_R / span) * s * 0.5), 0, Math.PI * 2);
-            g.fill();
-            g.fillStyle = "rgba(70, 50, 30, 0.95)";
-            for (const gt of GATES) {
-              g.beginPath();
-              g.arc(cx + Math.sin(gt.a) * rr, cz + Math.cos(gt.a) * rr, Math.max(2, s * 0.02), 0, Math.PI * 2);
-              g.fill();
-            }
-            g.restore();
-            g.font = `bold ${Math.max(8, Math.round(s * 0.075))}px sans-serif`;
-            g.textAlign = "center";
-            g.textBaseline = "middle";
-            g.fillStyle = "rgba(255, 245, 200, 0.95)";
-            const ly = Math.max(s * 0.2, Math.min(s * 0.85, cz - rr - s * 0.05));
-            if (Math.hypot(cx - s / 2, ly - s / 2) < s / 2 - 8) g.fillText(CITY_NAME, cx, ly);
-          }
-        }
-        // Player arrow.
-        g.save();
-        g.translate(s / 2, s / 2);
-        g.rotate((yawDeg(live.yaw) * Math.PI) / 180);
-        g.fillStyle = "#ffe23a";
-        g.beginPath();
-        g.moveTo(0, -s * 0.085);
-        g.lineTo(s * 0.06, s * 0.065);
-        g.lineTo(0, s * 0.03);
-        g.lineTo(-s * 0.06, s * 0.065);
-        g.closePath();
-        g.fill();
-        g.restore();
       }
-      id = window.setTimeout(tick, 100);
+      id = window.setTimeout(tick, 70);
     };
     tick();
     return () => {
       window.clearTimeout(id);
-      window.clearTimeout(idle);
+      window.clearTimeout(bakeId);
     };
   }, [show]);
   if (!show) return null;
-  return <canvas ref={cv} width={size * 2} height={size * 2} style={{ width: size, height: size }} className="drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]" data-testid="minimap" aria-label="Map of the area. The yellow arrow is you." />;
+  return (
+    <div
+      className="relative rounded-full"
+      style={{ width: size, height: size, boxShadow: "0 0 0 1px rgba(30,20,6,0.75), 0 0 14px 2px rgba(255,214,120,0.38), 0 3px 8px rgba(0,0,0,0.55)" }}
+    >
+      <canvas ref={cv} width={size * 2} height={size * 2} style={{ width: size, height: size }} className="block rounded-full" data-testid="minimap" aria-label="Map of the area. The yellow arrow is you." />
+    </div>
+  );
 });

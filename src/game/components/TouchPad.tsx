@@ -5,7 +5,8 @@ import { useGame } from "../store";
 import { live } from "../world3d/live";
 import { sfx, stopOcarina, setMusicDuck } from "../audio";
 
-export function TouchPad({ hidden }: { hidden?: boolean }) {
+/** mapLift (px): how far the right-hand buttons sit above the bottom-right minimap (0 when there is no map). */
+export function TouchPad({ hidden, mapLift = 0 }: { hidden?: boolean; mapLift?: number }) {
   const doorQuiz = useGame((s) => s.doorQuiz);
   const combat = useGame((s) => s.combat);
   const hasShield = useGame((s) => s.hasShield);
@@ -74,7 +75,7 @@ export function TouchPad({ hidden }: { hidden?: boolean }) {
         </div>
       ) : null}
       {flute ? (
-        <div className="pointer-events-none absolute right-3 bottom-[max(1rem,env(safe-area-inset-bottom))] z-10">
+        <div className="pointer-events-none absolute right-[max(0.75rem,env(safe-area-inset-right))] z-10" style={{ bottom: `calc(max(1rem, env(safe-area-inset-bottom)) + ${mapLift}px)` }}>
           <Act sm={sm} label="Song" gold onDown={() => { live.ocarina = false; live.songBuf = ""; live.songOk = null; live.songLock = false; stopOcarina(); setMusicDuck(false); sfx.select(); }} onUp={() => {}} />
         </div>
       ) : null}
@@ -82,7 +83,7 @@ export function TouchPad({ hidden }: { hidden?: boolean }) {
           Jump. B and A are the real buttons up in the top-right OoT cluster; A takes every context action (and Look,
           Throw, Listen, Roll, Put away); Bomb and Song live on the C buttons; Call is in the ☰ menu; Cam is Z with
           nothing to lock. Next and Brake still appear only while they mean something. */}
-      <div className={`pointer-events-none absolute right-3 bottom-[max(1rem,env(safe-area-inset-bottom))] z-10 flex flex-col items-end ${sm ? "gap-1.5" : "gap-2"} ${flute ? "hidden" : ""}`}>
+      <div className={`pointer-events-none absolute right-[max(0.75rem,env(safe-area-inset-right))] z-10 flex flex-col items-end ${sm ? "gap-1.5" : "gap-2"} ${flute ? "hidden" : ""}`} style={{ bottom: `calc(max(1rem, env(safe-area-inset-bottom)) + ${mapLift}px)` }}>
         {locked || mounted ? (
           <div className="flex items-end gap-2">
             {locked ? <Act sm={sm} label="Next ▸" onDown={() => queueTargetNext()} onUp={() => {}} /> : null}
@@ -202,7 +203,7 @@ function MoveStick({ sm }: { sm?: boolean }) {
   return (
     <div
       ref={base}
-      className={`pointer-events-auto absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] ${sm ? "left-3 size-[7.5rem]" : "left-4 size-40"} flex items-center justify-center rounded-full border-0 bg-[#1a1410]/50 shadow-[0_2px_8px_rgba(0,0,0,0.4)] touch-none select-none`}
+      className={`pointer-events-auto absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] ${sm ? "left-[max(0.75rem,env(safe-area-inset-left))] size-[7.5rem]" : "left-[max(1rem,env(safe-area-inset-left))] size-40"} flex items-center justify-center rounded-full border-0 bg-[#1a1410]/50 shadow-[0_2px_8px_rgba(0,0,0,0.4)] touch-none select-none`}
       onPointerDown={(e) => {
         e.preventDefault();
         e.currentTarget.setPointerCapture(e.pointerId);

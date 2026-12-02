@@ -291,6 +291,9 @@ export function OverworldScreen() {
   const [buddy, setBuddy] = useState(false);
   const [padUi, setPadUi] = useState(false);
   const smUi = useSmallScreen() && padUi; // Run 158 MOBILE_HUD: phone-size touch HUD
+  // Run 380 HUD_MAP: round map size (px) and whether it is up (field only: not in a house, dungeon or underground realm).
+  const mapSize = smUi ? 100 : padUi ? 148 : 168;
+  const mapOn = worldId === "meadow" && !live.house && !live.dungeon && (!live.realm || live.realm === "surface");
   const [padMenu, setPadMenu] = useState(false);
   const [door, setDoor] = useState(false);
   const [chest, setChest] = useState(false);
@@ -1629,18 +1632,18 @@ export function OverworldScreen() {
       ) : null}
       {/* Run 158 OOT_HUD (Payton, OoT reference; original art): hearts in rows top-left with the green magic bar right
           under them, B / A / C buttons top-right; minimap bottom-right. Run 274: no always-on coins or Find Pip chip. */}
-      <div className={`pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between ${smUi ? "gap-2 p-2 pt-[max(0.5rem,env(safe-area-inset-top))]" : "gap-3 p-3 pt-[max(0.75rem,env(safe-area-inset-top))]"} ${pack ? "hidden" : ""}`}>
+      <div className={`pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between ${smUi ? "gap-2 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]" : "gap-3 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))]"} ${pack ? "hidden" : ""}`}>
         <div className={`flex flex-col items-start gap-1 ${smUi ? "max-w-[calc(100%-15rem)]" : "max-w-[46%]"}`}>
           <div
             className="oot-hearts pointer-events-auto cursor-pointer"
-            style={{ ["--heart" as string]: `${hudOpen ? 20 : smUi ? 13 : 16}px` }}
+            style={{ ["--heart" as string]: `${hudOpen ? 20 : smUi ? 13 : padUi ? 19 : 16}px` }}
             onClick={() => {
               sfx.select();
               setHudOpen((o) => !o);
             }}
             title="Tap to size the hearts"
           >
-            <Hearts hp={hp} max={maxHp} extra={heartsExtra} size={hudOpen ? 20 : smUi ? 13 : 16} />
+            <Hearts hp={hp} max={maxHp} extra={heartsExtra} size={hudOpen ? 20 : smUi ? 13 : padUi ? 19 : 16} />
           </div>
           {/* Run 274 Phase A: show the magic bar only once magic exists, and only when it is not full
               or was just used, so a full bar does not sit on the screen all the time. */}
@@ -1742,10 +1745,11 @@ export function OverworldScreen() {
       <div className={`pointer-events-none absolute left-4 z-30 flex items-center gap-3 drop-shadow-[0_2px_3px_rgba(0,0,0,0.85)] ${pack ? "hidden" : ""} ${smUi ? "bottom-[9.25rem] left-3" : padUi ? "bottom-[12.5rem]" : "bottom-14"}`}>
         {hasCompass ? <span className="pointer-events-auto"><CompassRose /></span> : null}
       </div>
-      {/* Run 158 PAD_MAP_FIT: on touch the map sits left of the button stack (above it, it covered the top button whenever
-          the stack grew a row for the shield or flute). */}
-      <div className={`pointer-events-none absolute z-30 ${pack ? "hidden" : ""} ${smUi ? "right-[7.6rem] bottom-3" : padUi ? "right-[8.4rem] bottom-3" : "right-4 bottom-4"}`}>
-        <Minimap show={worldId === "meadow" && !live.house} size={smUi ? 84 : padUi ? 100 : 120} />
+      {/* Run 380 HUD_MAP (Payton): the map sits in the true bottom-right corner like the picture (inside the safe area:
+          home bar / rounded corners). The touch button stack, the flute Song button and the desktop whisper tip are lifted
+          above it (TouchPad takes mapLift), so nothing is covered. Hidden in houses, dungeons and underground realms. */}
+      <div className={`pointer-events-none absolute z-30 bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-[max(0.75rem,env(safe-area-inset-right))] ${pack ? "hidden" : ""}`}>
+        <Minimap show={mapOn} size={mapSize} />
       </div>
       <CollectPopup hidden={pack} />
       <AirMeter />
@@ -1754,7 +1758,7 @@ export function OverworldScreen() {
       <TimeFreezeTint />
       {/* On touch the bottom-right is the button cluster: the whisper sat on top of Sword. Top-centre there.
           Run 256: while a boss name + health bar is up (top 4.6rem, ~4.5rem tall when big) the tip drops below it. */}
-      <div className={`pointer-events-none absolute z-30 ${padUi ? (bossTitle ? "top-[10.6rem] left-1/2 -translate-x-1/2 [@media(max-height:500px)]:top-[8.6rem]" : "top-24 left-1/2 -translate-x-1/2 [@media(max-height:500px)]:top-16") : "right-4 bottom-40"}`} data-testid="whisper-slot">
+      <div className={`pointer-events-none absolute z-30 ${padUi ? (bossTitle ? "top-[10.6rem] left-1/2 -translate-x-1/2 [@media(max-height:500px)]:top-[8.6rem]" : "top-24 left-1/2 -translate-x-1/2 [@media(max-height:500px)]:top-16") : mapOn ? "right-4 bottom-[13.25rem]" : "right-4 bottom-40"}`} data-testid="whisper-slot">
         <QuestWhisper text={padHint(whisper)} />
       </div>
 
@@ -3066,7 +3070,7 @@ export function OverworldScreen() {
         </div>
       ) : null}
       <FightOverlay />
-      <TouchPad hidden={Boolean(coach || pack || talkId || dinePhase || mailSend || got || nameHorse || skip)} />
+      <TouchPad hidden={Boolean(coach || pack || talkId || dinePhase || mailSend || got || nameHorse || skip)} mapLift={mapOn ? mapSize + 12 : 0} />
       <DevPanel />
       {/* Run 158 NO_CHEATS (Payton: "no cheats at bottom"): the cheat button and panel only exist in dev builds or
           with ?dev=1 in the address; the live game shows nothing there. */}
