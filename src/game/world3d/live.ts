@@ -469,6 +469,7 @@ export const live = {
   growCast: null as null | { id: string; x: number; z: number; y: number; t: number },
   /** Run 390 LIGHT: the dark mouth currently lighting (progress t). */
   lightCast: null as null | { id: string; x: number; z: number; y: number; t: number },
+  dashCast: null as null | { id: string; fromX: number; fromZ: number; toX: number; toZ: number; yaw: number; y: number; t: number },
   nearJailMan: false,
   nearDeepChest: false,
   /** Run 157 PANTRY: a banana plant / flower clump in reach, the cook fire index in reach (-1), the Cook panel. */

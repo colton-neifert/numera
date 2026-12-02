@@ -19,6 +19,7 @@ const ICON: Record<CItem, string> = {
   freeze: "⏱️",
   grow: "🌱",
   light: "✨",
+  dash: "💨",
 };
 const NAME: Record<CItem, string> = {
   axe: "Axe",
@@ -34,6 +35,7 @@ const NAME: Record<CItem, string> = {
   freeze: "Time Freezer",
   grow: "Grow",
   light: "Light",
+  dash: "Dash",
 };
 export function WeaponWheel() {
   const g = useGame();

@@ -45,7 +45,7 @@ test("Clock Tower big chest, C button (code appended so old C slots keep their i
   assert.match(p, /id: "spt", x: 18\.2, z: roomZ\(2\) \+ 4, need: "none", coins: 0, item: "freeze"/);
   assert.match(p, /"goggles", "freeze"\]\)/);
   const c = read("src/game/cButtons.ts");
-  assert.match(c, /\["axe", "bow", "sling", "boom", "bomb", "pole", "bottle", "ocarina", "hook", "fire", "freeze", "grow", "light"\] as const/);
+  assert.match(c, /\["axe", "bow", "sling", "boom", "bomb", "pole", "bottle", "ocarina", "hook", "fire", "freeze", "grow", "light", "dash"\] as const/);
   assert.match(c, /case "freeze": return \(g\.quests\?\.timeFreezer \?\? 0\) >= 1;/);
   const w = read("src/game/world3d/WorldCanvas.tsx");
   assert.match(w, /g\.setQuest\(TF_QUEST, 1\);\s*autoAssignC\("freeze"\);/);

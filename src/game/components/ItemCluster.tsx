@@ -14,8 +14,8 @@ import { useSmallScreen } from "../useSmallScreen";
 import { isGamepadActive, selectedCIndex, subscribePad } from "../padState";
 import { XboxGlyph } from "./XboxGlyph";
 
-const C_ICON: Record<CItem, string> = { axe: "🪓", bow: "🏹", sling: "🌰", boom: "🪃", bomb: "💣", pole: "🎣", bottle: "🫙", ocarina: "🎵", hook: "🪝", fire: "🔥", freeze: "⏱️", grow: "🌱", light: "✨" };
-const C_NAME: Record<CItem, string> = { axe: "Axe", bow: "Bow", sling: "Sling", boom: "Boomerang", bomb: "Bombs", pole: "Rod", bottle: "Bottle", ocarina: "Flute", hook: "Grapple Hook", fire: "Fire Ring", freeze: "Time Freezer", grow: "Grow", light: "Light" };
+const C_ICON: Record<CItem, string> = { axe: "🪓", bow: "🏹", sling: "🌰", boom: "🪃", bomb: "💣", pole: "🎣", bottle: "🫙", ocarina: "🎵", hook: "🪝", fire: "🔥", freeze: "⏱️", grow: "🌱", light: "✨", dash: "💨" };
+const C_NAME: Record<CItem, string> = { axe: "Axe", bow: "Bow", sling: "Sling", boom: "Boomerang", bomb: "Bombs", pole: "Rod", bottle: "Bottle", ocarina: "Flute", hook: "Grapple Hook", fire: "Fire Ring", freeze: "Time Freezer", grow: "Grow", light: "Light", dash: "Dash" };
 function usePadOn() {
   const [on, setOn] = useState(isGamepadActive);
   useEffect(() => subscribePad(() => setOn(isGamepadActive())), []);

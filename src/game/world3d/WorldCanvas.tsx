@@ -30,6 +30,8 @@ import { FireRing } from "./fireRing";
 import { GrowMagic } from "./growMagic";
 import { groveWayOpen } from "./growRules";
 import { LightMagic } from "./lightMagic";
+import { DashMagic } from "./dashMagic";
+import { collideDashGap, dashPath, dashWayOpen } from "./dashRules";
 import { softDot } from "./softDot";
 import { SledGate, SledHill, collideSled, collideSledGate, onSledHill, stepSled, trySledJump, watchIsleSled } from "./sledHill";
 import { sledFlipPose } from "./sledShape";
@@ -1127,6 +1129,15 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
     if (colTrace.on) colTrace.tags.push("mouth");
     x = mouth.x;
     z = mouth.z;
+  }
+  if (worldId === "meadow" && !live.house) {
+    const st = useGame.getState();
+    const gap = collideDashGap(x, z, dashWayOpen(st.quests, st.worldsCleared, live.dashCast), Boolean(live.dashCast));
+    if (gap) {
+      if (colTrace.on) colTrace.tags.push("dashGap");
+      x = gap.x;
+      z = gap.z;
+    }
   }
   const ring = worldId === "meadow" ? collideCastleField(x, z) : null; // Run 153 OAKSTEAD_FIELD
   if (ring) {
@@ -3103,6 +3114,8 @@ function Player({
           if (!worldGateOpen(m.world, st.worldsCleared, st.gems)) continue; // brief 20: a shut mouth isn't drawn, so no hint
           // Run 389 GROW: the quiet crack stays shut until the living arch opens.
           if (m.world === "grove" && !groveWayOpen(st.quests, live.growCast)) continue;
+          // Run 391 DASH: the blue arch stays out of reach until the ravine is crossed.
+          if (m.world === "lake" && !dashWayOpen(st.quests, st.worldsCleared, live.dashCast)) continue;
           live.nearGate = m.world;
           break;
         }
@@ -3613,7 +3626,13 @@ function Player({
       let nx: number;
       let nz: number;
       if (!live.lock || live.hop) live.strafe = 0;
-      if (live.hop) {
+      if (live.dashCast) {
+        const p = dashPath(live.dashCast, live.dashCast.t);
+        live.yaw = live.dashCast.yaw;
+        live.speed = 0;
+        nx = p.x;
+        nz = p.z;
+      } else if (live.hop) {
         live.hop.t += dt;
         // Run 177 BACKFLIP_REAL: the backflip crouches on the spot first, then pushes off.
         const crouching = Boolean(live.hop.pre && !live.hop.up);
@@ -4369,7 +4388,14 @@ function Player({
         wasGlide.current = live.gliding;
         // Brief 20 phase 9e: the hookshot carries him level (hookshot.tsx tickHook sets y); no falling mid-pull.
         if (live.hook?.phase === "pull") vy.current = 0;
-        live.y += vy.current * dt;
+        if (live.dashCast) {
+          const p = dashPath(live.dashCast, live.dashCast.t);
+          vy.current = 0;
+          live.y = live.dashCast.y + p.hop;
+          live.grounded = p.u >= 1;
+        } else {
+          live.y += vy.current * dt;
+        }
         // A NaN ground (a lift or trap helper returning NaN) made "y <= floor" never true: the hero fell forever
         // with a finite y, which the position guard can't see. Fall back to bare terrain, then the last good y.
         // Run 249 SWIM_FLIPPERS: with the Blue Lake flippers, holding dive sinks him toward the bed (smooth, both ways).
@@ -4392,7 +4418,7 @@ function Player({
             : Math.max(ground, live.dungeon && worldId === "marsh" ? POOL_SURF - 0.62 : swimBase)
           : ground;
         const floor = Number.isFinite(floor0) ? floor0 : Number.isFinite(heightAt(live.x, live.z)) ? heightAt(live.x, live.z) : lastGood.current.y;
-        if (live.y <= floor) {
+        if (live.y <= floor && !live.dashCast) {
           if (!live.grounded) {
             // Run 340 FALL_DAMAGE (Payton): the higher the fall, the more it hurts. None for small drops, in water, or
             // while gliding. Bloodless: a flash, a flinch, a stumble and a short shove back. Never the last heart.
@@ -7778,6 +7804,7 @@ function WorldScene({
       <FireRing />
       {worldId === "meadow" && !inside ? <GrowMagic /> : null}
       {worldId === "meadow" && !inside ? <LightMagic /> : null}
+      {worldId === "meadow" && !inside ? <DashMagic /> : null}
       {worldId === "meadow" && !inside ? <HorseCourse /> : null}
       {worldId === "meadow" && !inside ? <MapleRace /> : null}
       {worldId === "meadow" && !inside ? <DarkWoods /> : null}

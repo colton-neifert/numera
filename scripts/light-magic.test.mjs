@@ -27,10 +27,10 @@ test("Run 390: Light is appended to C items so old save slot codes stay put", ()
   const m = buttons.match(/export const C_ITEMS = \[([^\]]+)\]/);
   assert.ok(m, "C_ITEMS list");
   const items = m[1].split(",").map((s) => s.replace(/["'\s]/g, "")).filter(Boolean);
-  assert.equal(items.at(-1), "light");
   assert.equal(items.indexOf("freeze"), 10, "freeze stays the 11th item (code 11)");
   assert.equal(items.indexOf("grow"), 11, "grow stays the 12th item (code 12)");
-  assert.equal(items.indexOf("light"), 12, "light is the 13th item (code 13)");
+  assert.equal(items.indexOf("light"), 12, "light stays the 13th item (code 13)");
+  assert.equal(items.at(-1), "dash");
 });
 
 test("Run 390: the island root mouth stays dark until Light parts the veil", () => {
