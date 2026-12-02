@@ -45,6 +45,7 @@ await page.waitForFunction(({ x, z }) => {
   return Math.hypot(L.x - x, L.z - z) < 6 && !L.warpTo;
 }, AT, { timeout: 20000 }).catch(() => console.log("warp slow"));
 await page.waitForTimeout(1500);
+await page.evaluate(() => window.__miniBakeNow?.());
 
 const hourToDay = (hr) => (((hr - 6) / 24) % 1 + 1) % 1;
 const yaw = process.env.AT === 'oak' ? -Math.PI/2 : Math.atan2(60, -46);

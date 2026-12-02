@@ -243,12 +243,15 @@ function visibleMissing() {
   return false;
 }
 
-/** Bake queue: nearest unbaked tile first (3 x 3 around the player), rows until the slice runs out. */
-function build(px: number, pz: number, budgetMs: number) {
+/** Bake queue: nearest unbaked tile first (3 x 3 around the player), rows until the slice runs out.
+ *  `minRows` guarantees progress even when one fieldHeight row is slower than the time budget (otherwise a busy
+ *  frame did one row every 40 ms and a 136-row tile took several seconds, leaving a blank disc after a warp). */
+function build(px: number, pz: number, budgetMs: number, minRows = 0) {
   const ctx = Math.floor(px / TM);
   const ctz = Math.floor(pz / TM);
   const t0 = performance.now();
-  while (performance.now() - t0 < budgetMs) {
+  let rows = 0;
+  while (rows < minRows || performance.now() - t0 < budgetMs) {
     let best: Tile | null = null;
     let bd = 1e9;
     for (let dz = -1; dz <= 1; dz++) {
@@ -265,7 +268,9 @@ function build(px: number, pz: number, budgetMs: number) {
     }
     if (!best) break;
     bakeRow(best);
+    rows++;
     if (best.row >= GW) paintTile(best);
+    if (rows >= 48) break;
   }
   // keep the cache small: drop tiles far from the player
   if (tiles.size > MAX_TILES) {
@@ -311,7 +316,9 @@ function drawMap(g: CanvasRenderingContext2D, s: number) {
   g.beginPath();
   g.arc(s / 2, s / 2, s / 2 - 1, 0, Math.PI * 2);
   g.clip();
-  g.fillStyle = "#1c3a44";
+  // Unbaked tiles used to show this fill as a navy disc (it read as ocean in Oakstead while the first tiles cooked).
+  // A muted meadow green is honest: land is coming, not water.
+  g.fillStyle = "#4d6b3c";
   g.fillRect(0, 0, s, s);
   g.imageSmoothingEnabled = true;
   g.imageSmoothingQuality = "medium";
@@ -448,10 +455,20 @@ export const Minimap = memo(function Minimap({ show, size = 112 }: { show: boole
     let bakeId = 0;
     let last = "";
     // Small fixed time slices on a timer (idle callbacks can starve while the 3D view keeps the main thread busy).
+    let lastX = live.x, lastZ = live.z;
     const bake = () => {
-      // A little longer slice while a tile you can see is still missing, the usual 6 ms once the map is complete.
-      if (!live.house && (!live.realm || live.realm === "surface")) build(live.x, live.z, visibleMissing() ? 10 : 6);
-      bakeId = window.setTimeout(bake, 40);
+      const onSurface = !live.house && (!live.realm || live.realm === "surface");
+      const missing = onSurface && visibleMissing();
+      const jumped = Math.hypot(live.x - lastX, live.z - lastZ) > 80;
+      lastX = live.x;
+      lastZ = live.z;
+      if (onSurface) {
+        // After a warp, or while a visible tile is still blank: a slightly longer slice and a minimum row count
+        // so Oakstead (and any other land) fills in well under a second, without a long hitch.
+        const catchUp = missing || jumped;
+        build(live.x, live.z, catchUp ? 12 : 6, catchUp ? 10 : 0);
+      }
+      bakeId = window.setTimeout(bake, missing || jumped ? 0 : 40);
     };
     bake();
     // QA hook (shots): finish every tile around the player now.
