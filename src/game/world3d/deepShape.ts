@@ -54,3 +54,29 @@ export function isleDeepCover(x: number, z: number) {
   if (best <= 0) return 0;
   return best * best * (3 - 2 * best);
 }
+
+/**
+ * Walk on the visual moss disc: full flatten inside each island glade, feathered
+ * across a short rim so the slope under the disc cannot bury the hero (or the
+ * root-mouth arch, veil and orb).
+ */
+export function isleGladeLift(
+  x: number,
+  z: number,
+  naturalY: number,
+  discAt: (gx: number, gz: number) => number,
+) {
+  let y = naturalY;
+  for (const g of ISLE_GLADES) {
+    const d = Math.hypot(x - g.x, z - g.z);
+    const inner = g.r;
+    const outer = g.r + 8;
+    if (d >= outer) continue;
+    const discY = discAt(g.x, g.z);
+    const u = d <= inner ? 1 : 1 - (d - inner) / (outer - inner);
+    const s = u * u * (3 - 2 * u);
+    y = y + (discY - y) * s;
+  }
+  return y;
+}
+

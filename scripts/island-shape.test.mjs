@@ -37,7 +37,7 @@ test("flag is off by default (no window: node, tests, SSR)", () => {
 
 test("field.ts only bumps the terrain revision when the flag is on", () => {
   const src = readFileSync("src/game/world3d/field.ts", "utf8");
-  assert.match(src, /export const TERRAIN_REV = 73 \+ \(ISLAND_ON \? 1009 : 0\);/);
+  assert.match(src, /export const TERRAIN_REV = 73 \+ \(ISLAND_ON \? 1010 : 0\);/);
   assert.match(src, /if \(ISLAND_ON\) y = islandHeight\(/);
 });
 
@@ -329,6 +329,20 @@ test("Phase 3 Mossy Hollow: island glades sit just south of The Hollow cut, west
   assert.match(terrain, /isleDeepCover\(x, z\)/);
   const ridge = readFileSync("src/game/world3d/ridgeData.ts", "utf8");
   assert.match(ridge, /The Hollow mouth sits on Oakstead's r=88 bowl cut/);
+});
+
+test("Run 390d: island glade floor lifts to the moss disc so the mouth is not a pit", () => {
+  const disc = 2.92;
+  const natural = 1.5;
+  const at = (x, z) => Deep.isleGladeLift(x, z, natural, () => disc);
+  assert.equal(at(45, -225), disc, "center is the disc");
+  assert.equal(at(59.8, -225), disc, "root mouth is inside the glade, full lift");
+  assert.equal(at(56, -225), disc, "stand in front of the mouth is inside too");
+  const rim = at(45, -225 - 17 - 4);
+  assert.ok(rim < disc && rim > natural, "rim feathers toward natural ground");
+  assert.equal(at(0, 0), natural, "far field unchanged");
+  const field = readFileSync("src/game/world3d/field.ts", "utf8");
+  assert.match(field, /isleGladeLift\(/);
 });
 
 test("Run 286: deepwood fireflies are soft and round; Owl Glade props sit in the clearing", () => {

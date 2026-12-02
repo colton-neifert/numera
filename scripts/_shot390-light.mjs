@@ -32,7 +32,7 @@ await page.evaluate(() => {
 });
 
 const MOUTH = { x: 59.8, z: -225, yaw: -Math.PI / 2 };
-const STAND = { x: 57.5, z: -225, yaw: MOUTH.yaw };
+const STAND = { x: 56.0, z: -225, yaw: MOUTH.yaw };
 
 async function flags(extra = {}) {
   await page.evaluate((extra) => {
@@ -123,8 +123,11 @@ async function shot(name) {
 await flags({ clearLit: true });
 const floorY = await warp(STAND);
 
-const front = { hx: STAND.x, hy: floorY, hz: STAND.z, yaw: STAND.yaw, px: MOUTH.x, py: floorY, pz: MOUTH.z, back: 3.8, up: 2.35, ahead: 0.15, lookDy: 1.85, wait: 1200 };
-const side = { hx: STAND.x, hy: floorY, hz: STAND.z, yaw: STAND.yaw, px: MOUTH.x, py: floorY, pz: MOUTH.z, back: 3.0, up: 2.15, ahead: 0.1, lookDy: 1.7, side: -2.15, wait: 1100 };
+// Before and after share this exact front pin so the hero stands in the same spot.
+const front = { hx: STAND.x, hy: floorY, hz: STAND.z, yaw: STAND.yaw, px: MOUTH.x, py: floorY, pz: MOUTH.z, back: 6.2, up: 1.75, ahead: 0.2, lookDy: 1.45, wait: 1200 };
+// Mid-cast looks at a point between the hero and the mouth so the forward reach and the orb stay in frame.
+const midX = (STAND.x + MOUTH.x) / 2;
+const side = { hx: STAND.x, hy: floorY, hz: STAND.z, yaw: STAND.yaw, px: midX, py: floorY, pz: STAND.z, back: 3.0, up: 1.5, ahead: 0.1, lookDy: 1.15, side: -2.15, wait: 1100 };
 
 await pin({ ...front, lightT: null, lightId: null });
 await shot("dark-roots");

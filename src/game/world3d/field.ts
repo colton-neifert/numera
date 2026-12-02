@@ -2,7 +2,7 @@ import { ISLE_SLED_PATH, ISLE_SLED_PATH_HALF, inSledZone, sledHeight } from "./s
 import { WAYSTONES } from "./island/waystoneRules";
 import { ISLAND_ON, islandHeight, vnoise, coastQ, coreKeep, islandBiome, LOOKOUTS, WIND_CLIFF, VOLCANO } from "./island/islandShape";
 import { inJailZone, JAIL_FLOOR } from "./jailShape";
-import { DEEP_FLOOR, ISLE_DEEP_PATH, ISLE_DEEP_PATH_HALF, inDeepZone } from "./deepShape";
+import { DEEP_FLOOR, ISLE_DEEP_PATH, ISLE_DEEP_PATH_HALF, inDeepZone, isleGladeLift } from "./deepShape";
 import { inMarketZone, MARKET_FLOOR } from "./marketShape";
 import { cityFlatten, CITY, CITY_R, WALL_OUT, GATE_DEPTH } from "./cityShape";
 import { ISLE_WAY_PATH, ISLE_WAY_PATH_HALF, inWayZone, wayHeight, WAY_FLOOR, WAY } from "./waystoneShape";
@@ -991,7 +991,7 @@ function terrainY(x: number, z: number): number {
 
 const HF_N = HF_SEGS + 1;
 /** Island Plan Phase 1: the island prototype (flag, off by default) bakes its own chunks, so it never mixes caches. */
-export const TERRAIN_REV = 73 + (ISLAND_ON ? 1009 : 0);
+export const TERRAIN_REV = 73 + (ISLAND_ON ? 1010 : 0);
 let hfGrid: Float32Array | null = null;
 let hfRev = -1;
 
@@ -1312,6 +1312,21 @@ export function fieldHeight(x: number, z: number): number {
   // Run 376: oakHillFallShelf steepens the Oakstead hill-fall lip (no-op elsewhere).
   const y = oakHillFallShelf(x, z, eastBankEase(x, z, northRoadEase(x, z, settleHousePads(x, z, fieldHeightRaw(x, z)))) + fieldShape(x, z));
   // Run 329 ROUND_CITY: Ringhold and its apron sit on one flat floor.
+  const flat = cityFlatten(x, z, y);
+  // Run 390d LIGHT: stand on the moss disc in the island glades so the hero, the
+  // root arch, and the Light veil all share one floor.
+  if (ISLAND_ON) return isleGladeLift(x, z, flat, fieldHeightNatural);
+  return flat;
+}
+
+function fieldHeightNatural(x: number, z: number): number {
+  if (inSledZone(x, z)) return sledHeight(x, z);
+  if (inJailZone(x, z)) return JAIL_FLOOR;
+  if (!ISLAND_ON && inDeepZone(x, z)) return DEEP_FLOOR;
+  if (inMarketZone(x, z)) return MARKET_FLOOR;
+  if (ISLAND_ON && Math.abs(x - CAVE_AT.x) < 16 && Math.abs(z - CAVE_AT.z) < 20) return CAVE_FLOOR;
+  if (!ISLAND_ON && inWayZone(x, z)) return WAY_FLOOR;
+  const y = oakHillFallShelf(x, z, eastBankEase(x, z, northRoadEase(x, z, settleHousePads(x, z, fieldHeightRaw(x, z)))) + fieldShape(x, z));
   return cityFlatten(x, z, y);
 }
 

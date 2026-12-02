@@ -56,6 +56,8 @@ function ringTrees(gi: number): Tree[] {
     for (let i = 0; i < n; i++) {
       const a = ((i + row * 0.5) / n) * Math.PI * 2;
       if (row === 0 && gapAt(gi, a, 0.2)) continue;
+      // Leave a tree-gap on Mossy Hollow's east wall so the root mouth stays visible.
+      if (gi === 0 && angDist(a, Math.PI / 2) < 0.32) continue;
       const rr = g.r + 1.4 + row * 2.3 + (hash(i + row * 91 + gi * 7) - 0.5) * 1.1;
       out.push({ x: g.x + Math.sin(a) * rr, z: g.z + Math.cos(a) * rr, h: 16 + hash(i * 3 + row + gi) * 8, r: 1.5 + hash(i * 7 + row) * 0.7, tone: hash(i * 11 + row) });
     }
@@ -71,6 +73,7 @@ function innerTrees(gi: number, n: number, avoid: { x: number; z: number; r: num
     const x = g.x + Math.sin(a) * rr;
     const z = g.z + Math.cos(a) * rr;
     if (gapAt(gi, a, 0.45)) continue;
+    if (gi === 0 && angDist(a, Math.PI / 2) < 0.6 && rr > 5) continue;
     if (avoid.some((p) => Math.hypot(x - p.x, z - p.z) < p.r)) continue;
     if (out.some((t) => Math.hypot(t.x - x, t.z - z) < 4.5)) continue;
     out.push({ x, z, h: 10 + hash(i) * 5, r: 1.1 + hash(i * 2) * 0.5, tone: hash(i * 3) });
@@ -387,7 +390,7 @@ function Ferns() {
         const rr = g.r - 1.5 - hash(i * 4.1 + gi) * 5;
         if (gapAt(gi, a, 0.3)) continue;
         // Keep the east root-mouth approach clear so the dark veil (and the walk-in) can be seen.
-        if (gi === 0 && angDist(a, Math.PI / 2) < 0.5 && rr > 7) continue;
+        if (gi === 0 && angDist(a, Math.PI / 2) < 0.7 && rr > 4) continue;
         out.push({ x: g.x + Math.sin(a) * rr, z: g.z + Math.cos(a) * rr, s: 0.6 + hash(i) * 0.6, a });
       }
     });
