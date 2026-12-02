@@ -138,12 +138,12 @@ function strokeWidthRiver(
   g.beginPath();
   g.moveTo(toX(pts[0]![0]), toY(pts[0]![1]));
   for (let i = 1; i < pts.length; i++) g.lineTo(toX(pts[i]![0]), toY(pts[i]![1]));
-  g.strokeStyle = "rgba(46, 108, 166, 0.95)";
+  g.strokeStyle = "rgba(54, 100, 122, 0.88)";
   g.lineWidth = midW * 0.95;
   g.lineJoin = "round";
   g.lineCap = "round";
   g.stroke();
-  g.strokeStyle = "rgba(168, 210, 228, 0.45)";
+  g.strokeStyle = "rgba(150, 184, 186, 0.32)";
   g.lineWidth = midW * 0.28;
   g.stroke();
   // bank line
@@ -162,26 +162,33 @@ function strokeWidthRiver(
 /** Deciduous crown: lobed stamp with a lit NW side, a shadowed SE side, and a dark outline. */
 function drawDeciduous(g: CanvasRenderingContext2D, x: number, y: number, s: number, seed: number) {
   if (s < 2.2) return;
-  const lobes = 5 + Math.floor(seed * 3);
-  const wob = (k: number) => 0.72 + 0.28 * hash(seed * 20 + k, seed * 9);
+  const lobes = 7 + Math.floor(seed * 5);
+  const squash = 0.78 + seed * 0.2;
+  const tilt = (seed - 0.5) * 0.35;
+  const pts: [number, number][] = [];
+  for (let i = 0; i < lobes; i++) {
+    const a = (i / lobes) * Math.PI * 2 + seed * 1.3 + tilt;
+    const r = s * (0.52 + 0.55 * hash(seed * 20 + i, seed * 9) + 0.12 * Math.sin(i * 1.7 + seed * 4));
+    pts.push([x + Math.cos(a) * r, y + Math.sin(a) * r * squash]);
+  }
   g.beginPath();
-  for (let i = 0; i <= lobes; i++) {
-    const a = (i / lobes) * Math.PI * 2 - 0.4;
-    const r = s * wob(i);
-    const px = x + Math.cos(a) * r;
-    const py = y + Math.sin(a) * r * 0.86;
-    if (i === 0) g.moveTo(px, py);
-    else g.lineTo(px, py);
+  const last = pts[pts.length - 1]!;
+  const first = pts[0]!;
+  g.moveTo((last[0] + first[0]) / 2, (last[1] + first[1]) / 2);
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i]!;
+    const n = pts[(i + 1) % pts.length]!;
+    g.quadraticCurveTo(p[0], p[1], (p[0] + n[0]) / 2, (p[1] + n[1]) / 2);
   }
   g.closePath();
-  const lit = g.createRadialGradient(x - s * 0.35, y - s * 0.4, s * 0.1, x, y, s);
+  const lit = g.createRadialGradient(x - s * 0.35, y - s * 0.4, s * 0.08, x, y, s * 1.05);
   lit.addColorStop(0, `rgb(${86 + Math.round(seed * 30)},${130 + Math.round(seed * 24)},${58 + Math.round(seed * 16)})`);
   lit.addColorStop(0.55, `rgb(${52 + Math.round(seed * 22)},${96 + Math.round(seed * 20)},${40})`);
   lit.addColorStop(1, `rgb(${32 + Math.round(seed * 14)},${64 + Math.round(seed * 14)},${28})`);
   g.fillStyle = lit;
   g.fill();
-  g.strokeStyle = "rgba(28, 44, 22, 0.85)";
-  g.lineWidth = Math.max(0.7, s * 0.08);
+  g.strokeStyle = "rgba(28, 44, 22, 0.62)";
+  g.lineWidth = Math.max(0.55, s * 0.055);
   g.stroke();
 }
 
@@ -206,8 +213,8 @@ function drawConifer(g: CanvasRenderingContext2D, x: number, y: number, s: numbe
     grd.addColorStop(1, shade);
     g.fillStyle = grd;
     g.fill();
-    g.strokeStyle = "rgba(28, 40, 24, 0.85)";
-    g.lineWidth = Math.max(0.6, s * 0.07);
+    g.strokeStyle = "rgba(28, 40, 24, 0.62)";
+    g.lineWidth = Math.max(0.5, s * 0.05);
     g.stroke();
   }
   g.strokeStyle = "rgba(70, 52, 32, 0.7)";
@@ -496,6 +503,9 @@ export function paintValeMap(g: CanvasRenderingContext2D, w: number, h: number, 
     { x: ELDER_OAK.x, z: ELDER_OAK.z, r: 46, n: 9 },
     { x: POND.x - 36, z: POND.z + 10, r: 54, n: 18 },
     { x: TREE_HOME.x - 10, z: TREE_HOME.z - 8, r: 28, n: 8 },
+    // Green Forest (the quiet crack / grove mouth): dense crowns mixed with conifers
+    { x: -160, z: -70, r: 58, n: 42, deep: true, pine: true },
+    { x: -148, z: -52, r: 34, n: 16, pine: true },
     { x: -560, z: 760, r: 200, n: 22, deep: true, pine: true },
     { x: -1060, z: -120, r: 300, n: 32, deep: true, pine: true },
     // faint scatter outside the vale so the parchment is not empty
@@ -515,8 +525,8 @@ export function paintValeMap(g: CanvasRenderingContext2D, w: number, h: number, 
       const rad = Math.sqrt(v) * W.r * 0.92;
       const cx = X(W.x + Math.cos(ang) * rad);
       const cy = Z(W.z + Math.sin(ang) * rad);
-      const s = Math.max(3.2, Math.min(16, (W.faint ? 6.5 : 8.5 + u * 6) * (W.deep ? 1.1 : 1) * sp));
-      const conifer = Boolean(W.pine) && u > 0.62;
+      const s = Math.max(2.8, Math.min(18, (W.faint ? 5.5 + v * 5 : 6.2 + u * 9 + v * 2) * (W.deep ? 1.08 : 1) * sp));
+      const conifer = Boolean(W.pine) && u > 0.4;
       if (conifer) drawConifer(g, cx, cy, s * 0.85, v);
       else drawDeciduous(g, cx, cy, s, u);
     }
@@ -582,9 +592,9 @@ export function paintValeMap(g: CanvasRenderingContext2D, w: number, h: number, 
     }
     g.closePath();
     const grd = g.createRadialGradient(cx - W.rx * sx * 0.2, cy - W.rz * sz * 0.2, 0, cx, cy, Math.max(W.rx * sx, W.rz * sz));
-    grd.addColorStop(0, "rgba(96, 168, 210, 0.92)");
-    grd.addColorStop(0.7, "rgba(52, 118, 172, 0.9)");
-    grd.addColorStop(1, "rgba(40, 90, 140, 0.85)");
+    grd.addColorStop(0, "rgba(92, 150, 168, 0.9)");
+    grd.addColorStop(0.7, "rgba(52, 108, 128, 0.88)");
+    grd.addColorStop(1, "rgba(42, 86, 108, 0.85)");
     g.fillStyle = grd;
     g.fill();
     // shoreline

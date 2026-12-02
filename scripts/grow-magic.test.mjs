@@ -111,3 +111,38 @@ test("Run 389: Grow casting pose bows and reaches FORWARD on a -z facing hero", 
   assert.match(actors, /GROW_POSE\.torso/);
   assert.match(actors, /GROW_POSE\.arm/);
 });
+
+test("Run 394g: a tall Grow wall sits on the walk to the crack and a vine can be climbed when it is grown", () => {
+  const wall = G.GROW_SITES.find((s) => s.id === "grove-wall");
+  const arch = G.GROW_SITES.find((s) => s.id === "grove-arch");
+  assert.ok(wall && wall.kind === "wall", "grove-wall site");
+  assert.ok(wall.h >= 6 && wall.h <= 9, `tall wall ${wall.h}`);
+  assert.ok(G.GROW_CAST_S >= 1 && G.GROW_CAST_S <= 1.5, "vine grows in 1–1.5 s");
+  assert.ok(Math.hypot(wall.x - arch.x, wall.z - arch.z) > G.GROW_RANGE, "wall and arch are not the same Grow target");
+  assert.equal(G.wallVineH(0), 0);
+  assert.equal(G.wallVineH(1, wall.h), wall.h);
+  assert.ok(Math.abs(G.wallVineH(0.5, wall.h) - wall.h * 0.5) < 1e-9, "vine height follows wake");
+  assert.equal(G.growWallClimbable({}), false);
+  assert.equal(G.growWallClimbable({ [G.growQuestKey("grove-wall")]: 1 }), true);
+  const mid = { id: "grove-wall", x: wall.x, z: wall.z, y: 0, t: G.GROW_CAST_S * 0.4 };
+  assert.equal(G.growWallClimbable({}, mid), false);
+  assert.equal(G.growWallClimbable({}, { ...mid, t: G.GROW_CAST_S }), true);
+  const L = G.growWallLadders();
+  assert.equal(L.length, 2, "front and back ladders");
+  assert.ok(L.every((l) => l.deck && l.h >= wall.h), "ladders hook to the wall top");
+  assert.ok(L.some((l) => l.id === "grow-wall") && L.some((l) => l.id === "grow-wall-back"));
+  const blocked = G.collideGrowWall(wall.x, wall.z, 0.2, 0, null);
+  assert.ok(blocked, "the wall blocks the walk at ground");
+  assert.equal(G.collideGrowWall(wall.x, wall.z, 0.2, 0, "grow-wall"), null, "no push while climbing the vine");
+  assert.equal(G.collideGrowWall(wall.x, wall.z, wall.h + 0.2, 0, null), null, "the top is a walkable deck");
+  assert.equal(G.onGrowWallDeck(wall.x, wall.z), true);
+  const near = G.nearestGrowSite(wall.x, wall.z);
+  assert.equal(near?.id, "grove-wall");
+  const magic = readFileSync("src/game/world3d/growMagic.tsx", "utf8");
+  const climb = readFileSync("src/game/world3d/climb.ts", "utf8");
+  const canvas = readFileSync("src/game/world3d/WorldCanvas.tsx", "utf8");
+  assert.match(magic, /setExtraLadders\("grow-wall"/);
+  assert.match(magic, /<GrowWall /);
+  assert.match(climb, /onGrowWallDeck/);
+  assert.match(canvas, /collideGrowWall/);
+});

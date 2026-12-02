@@ -14,7 +14,7 @@ export const GROVE_MOUTH_YAW = Math.atan2(-GROVE_MOUTH.x, -GROVE_MOUTH.z);
 /** How far in front of the crack the thicket sits (toward the Field). */
 export const GROVE_THICKET_D = 1.9;
 
-export type GrowKind = "arch" | "bloom";
+export type GrowKind = "arch" | "bloom" | "wall";
 export type GrowSite = {
   id: string;
   x: number;
@@ -34,6 +34,16 @@ export function mouthFront(x: number, z: number, yaw: number, d: number, side = 
 
 const groveThicket = mouthFront(GROVE_MOUTH.x, GROVE_MOUTH.z, GROVE_MOUTH_YAW, GROVE_THICKET_D, 0);
 
+/** Meters in front of the crack (toward the Field) the climb wall stands. Far enough that Grow cannot hit both sites. */
+export const GROW_WALL_D = 13.5;
+/** Wall height: tall enough to need Grow, short enough that the vine reads as one climb. */
+export const GROW_WALL_H = 7.2;
+export const GROW_WALL_THICK = 0.58;
+/** How grown the vine must be before it can be climbed. */
+export const GROW_WALL_CLIMB_U = 0.85;
+
+const groveWall = mouthFront(GROVE_MOUTH.x, GROVE_MOUTH.z, GROVE_MOUTH_YAW, GROW_WALL_D, 0);
+
 export const GROW_SITES: GrowSite[] = [
   {
     id: "grove-arch",
@@ -44,9 +54,106 @@ export const GROW_SITES: GrowSite[] = [
     half: 1.9,
     h: 3.5,
   },
+  // Tall wall on the walk to the quiet crack. Grow is needed to climb it and keep going.
+  {
+    id: "grove-wall",
+    x: groveWall.x,
+    z: groveWall.z,
+    kind: "wall",
+    yaw: GROVE_MOUTH_YAW,
+    half: 4.0,
+    h: GROW_WALL_H,
+  },
   // A quieter sleeping shrub west of Oakstead, on the walk toward the crack. Optional, for practice and pictures.
   { id: "field-bloom", x: -64, z: -88, kind: "bloom", yaw: 0.4, half: 1.15, h: 1.7 },
 ];
+
+export function growWallSite() {
+  return GROW_SITES.find((s) => s.id === "grove-wall")!;
+}
+
+/** Local wall space: `along` is along the face, `perp` is out toward the Field. */
+export function growWallLocal(x: number, z: number, site = growWallSite()) {
+  const s = Math.sin(site.yaw);
+  const c = Math.cos(site.yaw);
+  const dx = x - site.x;
+  const dz = z - site.z;
+  return { along: c * dx - s * dz, perp: s * dx + c * dz };
+}
+
+export function growWallWorld(along: number, perp: number, site = growWallSite()) {
+  const s = Math.sin(site.yaw);
+  const c = Math.cos(site.yaw);
+  return { x: site.x + c * along + s * perp, z: site.z - s * along + c * perp };
+}
+
+/** Vine height in meters as the plant wakes (0 at the dirt, site.h at the top). */
+export function wallVineH(u: number, h = GROW_WALL_H) {
+  if (u <= 0) return 0;
+  if (u >= 1) return h;
+  return u * h;
+}
+
+export function growWallClimbable(quests: Record<string, number> | null | undefined, growCast?: GrowCast | null) {
+  return siteWakeU(growWallSite(), quests, growCast) >= GROW_WALL_CLIMB_U;
+}
+
+/** Front and back ladders, used once the vine is tall enough. Matches field ladder shape. */
+export function growWallLadders(site = growWallSite()) {
+  const front = growWallWorld(0, 0.58, site);
+  const back = growWallWorld(0, -0.58, site);
+  return [
+    { id: "grow-wall", x: front.x, z: front.z, yaw: site.yaw, h: site.h + 0.15, half: 0.9, deck: true as const },
+    { id: "grow-wall-back", x: back.x, z: back.z, yaw: site.yaw + Math.PI, h: site.h + 0.15, half: 0.9, deck: true as const },
+  ];
+}
+
+export function onGrowWallDeck(x: number, z: number, site = growWallSite()) {
+  const loc = growWallLocal(x, z, site);
+  return Math.abs(loc.along) <= site.half * 0.92 && Math.abs(loc.perp) <= 1.05;
+}
+
+type WallBox = { along: number; perp: number; ha: number; hp: number };
+
+export function growWallBoxes(site = growWallSite()): WallBox[] {
+  return [
+    { along: 0, perp: 0, ha: site.half, hp: GROW_WALL_THICK },
+    { along: -(site.half + 1.85), perp: 1.7, ha: 2.05, hp: 3.5 },
+    { along: site.half + 1.85, perp: 1.7, ha: 2.05, hp: 3.5 },
+  ];
+}
+
+/**
+ * Push the walker out of the stone wall and its shoulder rocks.
+ * `baseY` is the dirt at the wall; skip once the hero is clearly on top or climbing the vine.
+ */
+export function collideGrowWall(
+  nx: number,
+  nz: number,
+  y: number,
+  baseY: number,
+  climbing: string | null | undefined,
+): { x: number; z: number } | null {
+  if (climbing === "grow-wall" || climbing === "grow-wall-back") return null;
+  if (y > baseY + 1.35) return null;
+  const site = growWallSite();
+  let along = growWallLocal(nx, nz, site).along;
+  let perp = growWallLocal(nx, nz, site).perp;
+  let hit = false;
+  const pad = 0.38;
+  for (const b of growWallBoxes(site)) {
+    const da = along - b.along;
+    const dp = perp - b.perp;
+    const ha = b.ha + pad;
+    const hp = b.hp + pad;
+    if (Math.abs(da) >= ha || Math.abs(dp) >= hp) continue;
+    hit = true;
+    if (ha - Math.abs(da) < hp - Math.abs(dp)) along = b.along + Math.sign(da || 1) * ha;
+    else perp = b.perp + Math.sign(dp || 1) * hp;
+  }
+  if (!hit) return null;
+  return growWallWorld(along, perp, site);
+}
 
 export function growQuestKey(id: string) {
   return `grown_${id}`;

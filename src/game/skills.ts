@@ -54,7 +54,7 @@ export function stepMagic(dt: number) {
       useGame.getState().setQuest(growQuestKey(c.id), 1);
       sfx.ok();
       sfx.rustle();
-      live.hint = c.id === "grove-arch" ? "The way is open." : "The plant woke up.";
+      live.hint = c.id === "grove-arch" ? "The way is open." : c.id === "grove-wall" ? "The vine is thick enough to climb." : "The plant woke up.";
     }
     if (c.t > GROW_CAST_S + 0.45) live.growCast = null;
   }

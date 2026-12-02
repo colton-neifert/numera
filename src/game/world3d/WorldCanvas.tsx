@@ -28,7 +28,7 @@ import { GLIDE_SINK, GLIDE_SPEED_MUL, kiteCanOpen, kiteDrain, kiteRefill, fallTo
 import { JailInside, JailOutside, collideJail, collideJailGate, stepJail } from "./jailQuest";
 import { FireRing } from "./fireRing";
 import { GrowMagic } from "./growMagic";
-import { groveWayOpen } from "./growRules";
+import { collideGrowWall, groveWayOpen, growWallSite } from "./growRules";
 import { LightMagic } from "./lightMagic";
 import { DashMagic } from "./dashMagic";
 import { collideDashGap, dashPath, dashWayOpen } from "./dashRules";
@@ -1249,6 +1249,15 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
     if (colTrace.on) colTrace.tags.push("face");
     x = face.x;
     z = face.z;
+  }
+  if (ow) {
+    const wallSite = growWallSite();
+    const growFace = collideGrowWall(x, z, live.y, heightAt(wallSite.x, wallSite.z), live.climbing);
+    if (growFace) {
+      if (colTrace.on) colTrace.tags.push("growWall");
+      x = growFace.x;
+      z = growFace.z;
+    }
   }
   const pal = worldId === "meadow" ? collidePalisade(x, z) : null;
   if (pal) {

@@ -9,18 +9,25 @@ import { useGame } from "../store";
 import { autoAssignC } from "../cButtons";
 import { grantMagic, hasMagic, knowsSkill, teachSkill } from "../skills";
 import { sfx } from "../audio";
+import { setExtraLadders } from "./climb";
+import { lamb } from "./mats";
 import {
   GROW_SITES,
+  GROW_WALL_THICK,
   archCrossBars,
   archLeafSpots,
   archTrunks,
   archVinePoints,
   groveWayOpen,
   growProgress,
+  growWallBoxes,
+  growWallClimbable,
+  growWallLadders,
   nearestGrowSite,
   siteGrown,
   siteWakeU,
   thicketSolids,
+  wallVineH,
 } from "./growRules";
 
 function lerpHex(a: number, b: number, u: number) {
@@ -180,6 +187,88 @@ function CastMotes() {
   );
 }
 
+
+/** Wilted stubs at the foot, then a long vine that races up the wall as Grow wakes it. */
+function GrowWallVine({ u, h }: { u: number; h: number }) {
+  const reach = wallVineH(u, h);
+  const stem = u > 0.1 ? "#2d6e34" : "#6a4a28";
+  const leaf = u > 0.16 ? "#3d9240" : "#5a4030";
+  const leaf2 = u > 0.16 ? "#2a6a30" : "#4a3828";
+  const lanes = [-1.15, -0.62, -0.08, 0.48, 1.05];
+  const stubs = [-1.2, -0.6, 0, 0.55, 1.15];
+  return (
+    <group position={[0, 0, GROW_WALL_THICK + 0.14]}>
+      {stubs.map((x, i) => (
+        <mesh key={`st${i}`} position={[x * 0.9, 0.28, 0.02]} rotation={[0.18, 0, (i - 2) * 0.14]} castShadow>
+          <cylinderGeometry args={[0.04, 0.06, 0.58 + (i % 2) * 0.18, 5]} />
+          <meshLambertMaterial color={u > 0.12 ? stem : "#6a4a28"} />
+        </mesh>
+      ))}
+      {u > 0.03
+        ? lanes.map((x, i) => {
+            const hh = Math.max(0.25, reach * (0.88 + (i % 3) * 0.06));
+            const lean = (i - 2) * 0.05;
+            return (
+              <group key={`vn${i}`}>
+                <mesh position={[x, hh * 0.5, 0.05 + (i % 2) * 0.03]} rotation={[0.06, 0, lean]} castShadow>
+                  <cylinderGeometry args={[0.055, 0.1, hh, 6]} />
+                  <meshLambertMaterial color={stem} />
+                </mesh>
+                {u > 0.1
+                  ? [0.12, 0.24, 0.36, 0.48, 0.6, 0.72, 0.84, 0.94].filter((t) => t * hh < reach - 0.1).map((t, k) => (
+                      <mesh
+                        key={`lf${i}-${k}`}
+                        position={[x + Math.sin(i * 1.7 + k) * 0.22, t * hh, 0.1 + (k % 2) * 0.06]}
+                        rotation={[0.55, i * 1.1 + k * 0.7, 0.3]}
+                        scale={[0.32 + (k % 3) * 0.08, 0.11, 0.22 + (k % 2) * 0.06]}
+                      >
+                        <sphereGeometry args={[1, 6, 5]} />
+                        <meshLambertMaterial color={k % 2 ? leaf : leaf2} />
+                      </mesh>
+                    ))
+                  : null}
+              </group>
+            );
+          })
+        : null}
+    </group>
+  );
+}
+
+function GrowWall({ u, half, h }: { u: number; half: number; h: number }) {
+  const boxes = growWallBoxes();
+  return (
+    <group>
+      <mesh position={[0, 0.22, 0]} castShadow receiveShadow>
+        <boxGeometry args={[half * 2.12, 0.55, 0.95]} />
+        {lamb("#8a8070", { kind: "stone" })}
+      </mesh>
+      <mesh position={[0, h * 0.48, 0]} castShadow receiveShadow>
+        <boxGeometry args={[half * 2.02, h * 0.92, 0.78]} />
+        {lamb("#a89880", { kind: "stone" })}
+      </mesh>
+      <mesh position={[0, h - 0.22, 0]} castShadow receiveShadow>
+        <boxGeometry args={[half * 2.14, 0.48, 1.2]} />
+        {lamb("#b4a890", { kind: "stone" })}
+      </mesh>
+      {[-1, 1].map((s) => (
+        <mesh key={`p${s}`} position={[s * (half - 0.16), h * 0.5, 0]} castShadow>
+          <boxGeometry args={[0.38, h + 0.12, 1.02]} />
+          {lamb("#7a7064", { kind: "stone" })}
+        </mesh>
+      ))}
+      {/* End rocks, not a second wall: keep them short and close to the posts so the face stays readable. */}
+      {boxes.slice(1).map((b, i) => (
+        <mesh key={`sh${i}`} position={[b.along * 0.96, 1.15, 0.15]} castShadow receiveShadow rotation={[0.08, i * 0.4, 0.05]}>
+          <boxGeometry args={[1.6, 2.3, 1.4]} />
+          {lamb(i ? "#8a8074" : "#7e766c", { kind: "stone" })}
+        </mesh>
+      ))}
+      <GrowWallVine u={u} h={h} />
+    </group>
+  );
+}
+
 function teachGrowOnce() {
   if (knowsSkill("grow")) return;
   if (!hasMagic()) grantMagic();
@@ -194,14 +283,21 @@ function teachGrowOnce() {
 export function GrowMagic() {
   const quests = useGame((s) => s.quests);
   const [, bump] = useState(0);
+  const wallOn = useRef(false);
   const ys = GROW_SITES.map((s) => heightAt(s.x, s.z));
   useEffect(() => () => {
     treeSolids.delete("grow-grove");
+    setExtraLadders("grow-wall", []);
   }, []);
   useFrame(() => {
     const q = useGame.getState().quests;
     const u = siteWakeU(GROW_SITES[0]!, q, live.growCast);
     treeSolids.set("grow-grove", thicketSolids(u));
+    const climbOn = growWallClimbable(q, live.growCast);
+    if (climbOn !== wallOn.current) {
+      wallOn.current = climbOn;
+      setExtraLadders("grow-wall", climbOn ? growWallLadders() : []);
+    }
     if (live.growCast) bump((n) => n + 1);
     if (live.house || live.talking || live.cine || live.paused) return;
     const near = nearestGrowSite(live.x, live.z, 5.2);
@@ -214,10 +310,13 @@ export function GrowMagic() {
     if (woke) {
       if (near.id === "grove-arch" && groveWayOpen(q, live.growCast)) {
         live.hint = live.hint || "The way is open.";
+      } else if (near.kind === "wall") {
+        live.hint = live.hint || "The vine is thick enough to climb.";
       }
       return;
     }
     if ((live.mp ?? 0) < 1 - 1e-6) live.hint = live.hint || "The green meter is still filling.";
+    else if (near.kind === "wall") live.hint = live.hint || "A tall wall. Use Grow when the green meter is full.";
     else live.hint = live.hint || "A sleeping plant. Use Grow when the green meter is full.";
   });
   return (
@@ -229,7 +328,7 @@ export function GrowMagic() {
         const showU = wilted ? 0 : u;
         return (
           <group key={site.id} position={[site.x, ys[i] ?? 0, site.z]} rotation={[0, site.yaw, 0]}>
-            {site.kind === "arch" ? <StemArch u={showU} /> : <StemBloom u={showU} />}
+            {site.kind === "arch" ? <StemArch u={showU} /> : site.kind === "wall" ? <GrowWall u={showU} half={site.half} h={site.h} /> : <StemBloom u={showU} />}
           </group>
         );
       })}

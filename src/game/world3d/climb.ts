@@ -1,4 +1,5 @@
 import { LOOK_AT, ORCHARD_LADDER, ORCHARD_LADDER_YAW, LOOK_LADDER, LOOK_LADDER_YAW, SPIRE_LADDER, SPIRE_LADDER_YAW, TREE_LADDER, TREE_LADDER_YAW, TREE_HOUSE_H, TREE_HOME, TREE_HD, TREE_DECK_D, heightAt } from "./field";
+import { growWallSite, onGrowWallDeck } from "./growRules";
 import { HUSH_LADDER, HUSH_TOWER } from "./hidden";
 import { live } from "./live";
 
@@ -194,6 +195,11 @@ export function ladderDeckFloor(x: number, z: number, y: number): number {
   if (Math.abs(x - LOOK_AT.x) < 1.35 && Math.abs(z - LOOK_AT.z) < 1.35) {
     const top = lookoutDeckY();
     if (y > top - 0.6) return top;
+  }
+  if (onGrowWallDeck(x, z)) {
+    const site = growWallSite();
+    const top = heightAt(site.x, site.z) + site.h;
+    if (y > top - 0.7) return top;
   }
   return 0;
 }
