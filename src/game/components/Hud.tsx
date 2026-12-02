@@ -1,5 +1,5 @@
 import { vPull } from "../world3d/field";
-import { useEffect, useRef, useId, useState, memo } from "react";
+import { useEffect, useLayoutEffect, useRef, useId, useState, memo } from "react";
 import type { GemId } from "../content";
 import { GEM_META, GEM_ORDER, WORLD_META } from "../content";
 import { FIRE_NEEDS_WAYSTONE, FOREST_BY_ROOTS, MARSH_BY_POND } from "../order";
@@ -436,6 +436,9 @@ const MAP_MARKS: { id: string; label: string; x: number; z: number; kind: "town"
   { id: "root", label: "Oldroot Cave", x: ISLAND_ON ? ISLE_MOUTH.x : -86, z: ISLAND_ON ? ISLE_MOUTH.z : -16, kind: "cave", need: "map_oldroot" },
 ];
 
+export const MAP_ZOOM_MIN = 1;
+export const MAP_ZOOM_MAX = 4;
+
 export function ValeMap({ you, onTravel }: { you?: { x: number; z: number }; onTravel?: () => void }) {
   const quests = useGame((s) => s.quests);
   // Brief 20 phase 2: the map marks the NEXT jewel temple only (once its entrance is open), not every temple mouth.
@@ -550,8 +553,136 @@ export function ValeMap({ you, onTravel }: { you?: { x: number; z: number }; onT
     blobs.push({ x: HUSH.x, z: HUSH.z, r: 20, color: "rgba(78,96,58,0.18)" });
   }
   const glyph = (kind: string) => (kind === "water" ? "○" : kind === "keep" ? "▲" : kind === "shrine" ? "✦" : kind === "cave" ? "▽" : "●");
+  // Run 394: one-finger / mouse drag to pan, two-finger pinch or wheel to zoom (1x–4x), starting on the hero.
+  // A drag must not count as a travel tap.
+  const boxRef = useRef<HTMLDivElement>(null);
+  const layerRef = useRef<HTMLDivElement>(null);
+  const view = useRef({ x: 0, y: 0, z: 1.4 });
+  const mapDrag = useRef({ moved: false });
+  const applyView = () => {
+    const el = layerRef.current;
+    const v = view.current;
+    if (el) el.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.z})`;
+  };
+  const clampView = (w: number, h: number) => {
+    const v = view.current;
+    v.z = Math.min(MAP_ZOOM_MAX, Math.max(MAP_ZOOM_MIN, v.z));
+    v.x = Math.min(0, Math.max(w - w * v.z, v.x));
+    v.y = Math.min(0, Math.max(h - h * v.z, v.y));
+  };
+  const centerHero = () => {
+    const box = boxRef.current;
+    if (!box) return;
+    const w = box.clientWidth, h = box.clientHeight;
+    if (w < 8 || h < 8) return;
+    const z = view.current.z;
+    const hx = (px(you?.x ?? live.x) / 100) * w;
+    const hy = (pz(you?.z ?? live.z) / 100) * h;
+    view.current.x = w / 2 - hx * z;
+    view.current.y = h / 2 - hy * z;
+    clampView(w, h);
+    applyView();
+  };
+  useLayoutEffect(() => { centerHero(); }, [x0, x1, z0, z1, you?.x, you?.z]);
+  useEffect(() => {
+    const box = boxRef.current;
+    if (!box) return;
+    const pts = new Map<number, { x: number; y: number }>();
+    const start = { x: 0, y: 0, vx: 0, vy: 0, vz: 1, dist: 0, midX: 0, midY: 0 };
+    const values = () => [...pts.values()];
+    const distOf = () => {
+      const a = values();
+      return a.length < 2 ? 0 : Math.hypot(a[0]!.x - a[1]!.x, a[0]!.y - a[1]!.y);
+    };
+    const down = (e: PointerEvent) => {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      try { box.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size === 1) {
+        mapDrag.current.moved = false;
+        start.x = e.clientX; start.y = e.clientY;
+        start.vx = view.current.x; start.vy = view.current.y; start.vz = view.current.z;
+      } else if (pts.size === 2) {
+        start.dist = distOf() || 1;
+        start.vz = view.current.z;
+        const a = values();
+        start.midX = (a[0]!.x + a[1]!.x) / 2;
+        start.midY = (a[0]!.y + a[1]!.y) / 2;
+        start.vx = view.current.x; start.vy = view.current.y;
+      }
+    };
+    const move = (e: PointerEvent) => {
+      if (!pts.has(e.pointerId)) return;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      const r = box.getBoundingClientRect();
+      const w = r.width, h = r.height;
+      if (pts.size >= 2) {
+        mapDrag.current.moved = true;
+        const d = distOf() || start.dist;
+        const z = Math.min(MAP_ZOOM_MAX, Math.max(MAP_ZOOM_MIN, start.vz * (d / (start.dist || 1))));
+        const cx = start.midX - r.left, cy = start.midY - r.top;
+        const contentX = (cx - start.vx) / (start.vz || 1);
+        const contentY = (cy - start.vy) / (start.vz || 1);
+        view.current.z = z;
+        view.current.x = cx - contentX * z;
+        view.current.y = cy - contentY * z;
+        clampView(w, h);
+        applyView();
+        return;
+      }
+      const dx = e.clientX - start.x, dy = e.clientY - start.y;
+      if (Math.hypot(dx, dy) > 10) mapDrag.current.moved = true;
+      if (mapDrag.current.moved) {
+        view.current.x = start.vx + dx;
+        view.current.y = start.vy + dy;
+        clampView(w, h);
+        applyView();
+      }
+    };
+    const up = (e: PointerEvent) => {
+      pts.delete(e.pointerId);
+      if (pts.size === 1) {
+        const p = values()[0]!;
+        start.x = p.x; start.y = p.y;
+        start.vx = view.current.x; start.vy = view.current.y; start.vz = view.current.z;
+      }
+    };
+    const wheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const r = box.getBoundingClientRect();
+      const cx = e.clientX - r.left, cy = e.clientY - r.top;
+      const z0 = view.current.z;
+      const z = Math.min(MAP_ZOOM_MAX, Math.max(MAP_ZOOM_MIN, z0 * (e.deltaY < 0 ? 1.12 : 1 / 1.12)));
+      const contentX = (cx - view.current.x) / (z0 || 1);
+      const contentY = (cy - view.current.y) / (z0 || 1);
+      view.current.z = z;
+      view.current.x = cx - contentX * z;
+      view.current.y = cy - contentY * z;
+      clampView(r.width, r.height);
+      applyView();
+    };
+    box.addEventListener("pointerdown", down);
+    box.addEventListener("pointermove", move);
+    box.addEventListener("pointerup", up);
+    box.addEventListener("pointercancel", up);
+    box.addEventListener("wheel", wheel, { passive: false });
+    return () => {
+      box.removeEventListener("pointerdown", down);
+      box.removeEventListener("pointermove", move);
+      box.removeEventListener("pointerup", up);
+      box.removeEventListener("pointercancel", up);
+      box.removeEventListener("wheel", wheel);
+    };
+  }, []);
+
   return (
-    <div className="vale-map relative overflow-hidden rounded-lg border-2 border-[#c9a227]/70">
+    <div
+      ref={boxRef}
+      className="vale-map relative h-full min-h-[16rem] w-full overflow-hidden rounded-lg border-2 border-[#c9a227]/70"
+      style={{ touchAction: "none", cursor: "grab" }}
+      data-testid="vale-map"
+    >
+      <div ref={layerRef} className="absolute inset-0 origin-top-left will-change-transform">
       <div className="absolute inset-0 bg-[#cbb892]" />
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_70%,#6a8a48_0%,transparent_42%),radial-gradient(ellipse_at_52%_38%,#8a9a68_0%,transparent_28%),linear-gradient(180deg,#8aa868_0%,#5a7a40_55%,#3a5a2c_100%)] opacity-90" />
       <div className="absolute inset-0 opacity-25 [background-image:repeating-linear-gradient(90deg,transparent_0,transparent_11px,#5a4a32_12px),repeating-linear-gradient(0deg,transparent_0,transparent_11px,#5a4a32_12px)]" />
@@ -615,9 +746,10 @@ export function ValeMap({ you, onTravel }: { you?: { x: number; z: number }; onT
               background: here ? "rgba(40,70,64,0.55)" : "rgba(23,64,58,0.82)",
               border: "1px solid #7ff0e0",
             }}
-            onPointerDown={(e) => {
+            onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
+              if (mapDrag.current.moved) return;
               if (Math.hypot(live.x - w.x, live.z - w.z) < 8) {
                 live.hint = `You are already at ${w.name}.`;
                 return;
@@ -635,11 +767,6 @@ export function ValeMap({ you, onTravel }: { you?: { x: number; z: number }; onT
           </button>
         );
       })}
-      {stones.length > 0 && (
-        <span className="absolute left-1 bottom-1 rounded bg-[#1a1410]/55 px-1 py-0.5 text-[9px] tracking-wide text-[#bff4ea]">
-          tap a stone to travel
-        </span>
-      )}
       <span
         ref={youRef}
         className="absolute z-10"
@@ -648,7 +775,11 @@ export function ValeMap({ you, onTravel }: { you?: { x: number; z: number }; onT
       >
         <span className="block h-0 w-0 border-l-[5px] border-r-[5px] border-b-[11px] border-l-transparent border-r-transparent border-b-[#e8c040] drop-shadow" />
       </span>
-      <span className="absolute right-1 bottom-1 rounded bg-[#1a1410]/55 px-1 py-0.5 text-[10px] tracking-wide text-[#e8d48a]">
+      </div>
+      <span className="pointer-events-none absolute left-1 bottom-1 z-20 rounded bg-[#1a1410]/55 px-1 py-0.5 text-[9px] tracking-wide text-[#bff4ea]">
+        drag or pinch · tap a stone to travel
+      </span>
+      <span className="pointer-events-none absolute right-1 bottom-1 z-20 rounded bg-[#1a1410]/55 px-1 py-0.5 text-[10px] tracking-wide text-[#e8d48a]">
         you · gold
       </span>
     </div>

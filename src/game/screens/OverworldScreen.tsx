@@ -59,7 +59,7 @@ import { ItemCluster } from "../components/ItemCluster";
 import { WorldCanvas, type WorldHooks } from "../world3d/WorldCanvas";
 import { FightOverlay } from "./FightOverlay";
 import { StoryShot, shotFromVid } from "../intro/StoryShot";
-import { Backpack } from "../components/Backpack";
+import { Backpack, rememberPackPage } from "../components/Backpack";
 import { WaystoneTravel } from "../components/WaystoneTravel";
 import { Minimap } from "../components/Minimap";
 import { CookPanel } from "../components/CookPanel";
@@ -1770,7 +1770,16 @@ export function OverworldScreen() {
           home bar / rounded corners). The touch button stack, the flute Song button and the desktop whisper tip are lifted
           above it (TouchPad takes mapLift), so nothing is covered. Hidden in houses, dungeons and underground realms. */}
       <div className={`pointer-events-none absolute z-30 bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-[max(0.75rem,env(safe-area-inset-right))] ${pack ? "hidden" : ""}`}>
-        <Minimap show={mapOn} size={mapSize} />
+        <Minimap
+          show={mapOn}
+          size={mapSize}
+          onOpen={() => {
+            if (pack || doorQuiz || live.talking || live.doorMath) return;
+            rememberPackPage("map");
+            try { sfx.map(); } catch { /* ignore */ }
+            startPackQuiz();
+          }}
+        />
       </div>
       <CollectPopup hidden={pack} />
       <AirMeter />

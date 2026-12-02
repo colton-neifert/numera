@@ -1,0 +1,48 @@
+// Run 394: iPad-sized shot of the backpack Map tab, opened from the corner minimap.
+import { chromium } from "playwright";
+import { mkdirSync } from "node:fs";
+const out = process.env.OUT || "screenshots/run394/maptab";
+mkdirSync(out, { recursive: true });
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH || "/usr/bin/google-chrome",
+  args: ["--no-sandbox", "--disable-dev-shm-usage", "--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"],
+});
+// iPad landscape (10th gen / typical)
+const page = await browser.newPage({ viewport: { width: 1180, height: 820 }, hasTouch: true, isMobile: true });
+page.on("pageerror", (e) => console.log("PAGEERR", e.message));
+const base = process.env.NUMERA_URL || "http://127.0.0.1:8080";
+await page.goto(base + "/?quality=low&island=1&t=" + Date.now(), { waitUntil: "domcontentloaded", timeout: 60000 });
+await page.waitForFunction(() => Boolean(window.__gameTest), null, { timeout: 60000 });
+await page.evaluate(() => window.__gameTest.boot());
+await page.waitForFunction(() => window.__gameTest?.get?.()?.screen === "overworld" && document.querySelector("canvas"), { timeout: 60000 });
+await page.waitForTimeout(2000);
+for (let i = 0; i < 6; i++) {
+  const sk = page.getByRole("button", { name: /skip/i }).first();
+  if ((await sk.count()) > 0) await sk.click({ force: true }).catch(() => {});
+  await page.evaluate(() => { window.__gameTest.live().cine = null; });
+  await page.waitForTimeout(80);
+}
+await page.evaluate(() => {
+  for (const el of document.querySelectorAll("button, p, label, span")) {
+    if ((el.textContent || "").trim() === "Cheats") {
+      el.style.display = "none";
+      if (el.parentElement) el.parentElement.style.display = "none";
+    }
+  }
+  const q = { ...(window.__gameTest.get().quests || {}), magic: 1, "way:oakstead": 1, "way:ember": 1, "way:ringhold": 1 };
+  window.__gameTest.set({ hasShield: true, hasSword: true, quests: q });
+  const L = window.__gameTest.live();
+  L.house = null; L.paused = false; L.cine = null; L.banner = ""; L.hint = "";
+  L.warpTo = { x: 12, z: -90 };
+  L.yaw = -Math.PI / 2;
+});
+await page.waitForTimeout(1500);
+const mini = page.getByTestId("minimap-open");
+await mini.waitFor({ state: "visible", timeout: 20000 });
+await mini.click({ force: true });
+await page.waitForSelector('[data-testid="vale-map"]', { timeout: 15000 });
+await page.waitForTimeout(900);
+const path = `${out}/map-tab.png`;
+await page.screenshot({ path, type: "png", timeout: 90000 });
+console.log("SHOT", path);
+await browser.close();
