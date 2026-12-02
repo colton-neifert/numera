@@ -4,6 +4,7 @@ import { sfx } from "../audio";
 import { live } from "../world3d/live";
 import { WAYSTONES, arriveAt, destinations } from "../world3d/island/waystoneRules";
 import { wayState } from "../world3d/island/waystones";
+import { startTeleportCine } from "../world3d/shortCine";
 
 /** Run 330 WAYSTONES: the Travel button (shown only while standing at a woken waystone) and its list of woken stones. */
 export function WaystoneTravel() {
@@ -33,11 +34,7 @@ export function WaystoneTravel() {
               style={{ background: "#173430" }}
               onPointerDown={() => {
                 const a = arriveAt(w);
-                live.warpTo = { x: a.x, z: a.z };
-                live.yaw = a.yaw;
-                live.camYaw = a.yaw;
-                live.hint = `Arrived at ${w.name}.`;
-                sfx.warp();
+                startTeleportCine(a.x, a.z, a.yaw, w.name);
                 setOpen(false);
               }}
             >

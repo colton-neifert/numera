@@ -56,6 +56,7 @@ function WeatherOnly() {
   useFrame((_, dt) => {
     const { h } = clock();
     if (hasMystery("stormNights") && live.night && !live.house && live.rainT < 2) live.rainT = 8;
+    if (live.rainT > 0) live.rainT = Math.max(0, live.rainT - dt);
     if (hasMystery("fogMornings") && h >= 6 && h < 10 && !live.night && !live.house) live.fogT = Math.min(1, (live.fogT ?? 0) + dt * 0.15);
     else live.fogT = Math.max(0, (live.fogT ?? 0) - dt * 0.12);
     if (hasMystery("windDays") && !live.night && !live.house) live.windT = 1;

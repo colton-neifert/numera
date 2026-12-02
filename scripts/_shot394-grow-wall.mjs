@@ -66,9 +66,10 @@ for (let i = 0; i < 8; i++) {
 // canvas (talk/story) becomes a black frame.
 await page.addStyleTag({
   content: `
-    .oot-hearts, .oot-magic, .oot-kite, .oot-banner,
+    .oot-hearts, .oot-magic, .oot-kite, .oot-banner, .oot-action, .oot-a,
     [data-testid=place-reveal], [data-testid=minimap], [data-testid=whisper-slot],
     [data-testid=storybook], [data-testid=pad-menu], [data-testid=item-cluster],
+    [data-testid=save-indicator],
     .item-cluster, [data-cbtn], .talk-prompt, .prompt-lift, [data-act] {
       opacity: 0 !important; visibility: hidden !important;
     }
@@ -91,6 +92,9 @@ await page.evaluate(() => {
   if (cluster) {
     cluster.style.display = "none";
     if (cluster.parentElement) cluster.parentElement.style.display = "none";
+  }
+  for (const sel of ["[data-testid=save-indicator]", ".oot-action", ".oot-a", "[data-act]"]) {
+    for (const el of document.querySelectorAll(sel)) el.style.display = "none";
   }
 });
 
@@ -176,6 +180,18 @@ async function pin(s) {
 }
 
 async function shot(name) {
+  const info = await page.evaluate(() => {
+    const g = window.__gameTest?.get?.();
+    return {
+      screen: g?.screen ?? "none",
+      hasCanvas: Boolean(document.querySelector("canvas")),
+      cine: window.__gameTest?.live?.()?.cine?.kind ?? null,
+    };
+  });
+  console.log("PRESHOT", name, info);
+  if (info.screen !== "overworld" || !info.hasCanvas) {
+    throw new Error(`refusing to shot ${name} on screen=${info.screen} canvas=${info.hasCanvas}`);
+  }
   const path = `${out}/${name}.png`;
   await page.screenshot({ path, type: "png", timeout: 90000 });
   console.log("SHOT", path);

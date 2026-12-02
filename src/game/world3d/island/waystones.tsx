@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { useGame } from "../../store";
 import { sfx } from "../../audio";
 import { live } from "../live";
+import { startWakeCine } from "../shortCine";
 import { puffAt } from "../fx";
 import { fieldHeight } from "../field";
 import { hazeTex } from "../lush/lowHaze";
@@ -375,6 +376,7 @@ export function Waystones() {
     sfx.chime();
     puffAt(touch.x, touch.z, undefined, true);
     live.hint = `Waystone woken: ${touch.name}! Stand by any woken waystone and tap Travel.`;
+    startWakeCine(touch.x, touch.z);
   });
   return (
     <>

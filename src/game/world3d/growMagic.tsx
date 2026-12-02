@@ -1,7 +1,7 @@
 // Run 389 GROW: sleeping plants, the living arch at the quiet crack, and the short grow burst.
 // Low-poly on purpose (a handful of tubes and leaves, no point lights) so it stays iPad-safe.
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { live } from "./live";
 import { heightAt, treeSolids } from "./field";
@@ -188,82 +188,412 @@ function CastMotes() {
 }
 
 
-/** Wilted stubs at the foot, then a long vine that races up the wall as Grow wakes it. */
-function GrowWallVine({ u, h }: { u: number; h: number }) {
-  const reach = wallVineH(u, h);
-  const stem = u > 0.1 ? "#2d6e34" : "#6a4a28";
-  const leaf = u > 0.16 ? "#3d9240" : "#5a4030";
-  const leaf2 = u > 0.16 ? "#2a6a30" : "#4a3828";
-  const lanes = [-1.15, -0.62, -0.08, 0.48, 1.05];
-  const stubs = [-1.2, -0.6, 0, 0.55, 1.15];
+
+function h2(a: number, b: number) {
+  const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+  return s - Math.floor(s);
+}
+
+const STONE_TANS = ["#b59a76", "#a88868", "#c4a888", "#9a7d5a", "#b8a07c", "#8e7350", "#c0aa86", "#a08462"];
+
+type Stone = { x: number; y: number; z: number; sx: number; sy: number; sz: number; ry: number; c: string };
+
+function courseStones(half: number, h: number): Stone[] {
+  const out: Stone[] = [];
+  const rowH = 0.46;
+  const rows = Math.max(8, Math.ceil((h - 0.35) / rowH));
+  for (let r = 0; r < rows; r++) {
+    const y = 0.32 + r * rowH;
+    const stagger = (r % 2) * 0.38;
+    let x = -half + 0.08 + stagger * 0.2;
+    let k = 0;
+    while (x < half - 0.1) {
+      const u = h2(r * 13.7 + k, half + r);
+      const v = h2(k * 8.1, r * 3.9);
+      const w = Math.min(1.15, 0.58 + u * 0.62);
+      const right = Math.min(x + w, half - 0.06);
+      const sx = Math.max(0.34, right - x - 0.055);
+      const sy = rowH - 0.055 - v * 0.05;
+      const sz = 0.68 + u * 0.2;
+      const cx = (x + right) / 2;
+      if (cx + sx / 2 <= half - 0.02) {
+        out.push({
+          x: cx,
+          y: y + (v - 0.5) * 0.03,
+          z: (u - 0.5) * 0.07,
+          sx,
+          sy,
+          sz,
+          ry: (u - 0.5) * 0.04,
+          c: STONE_TANS[(r * 5 + k) % STONE_TANS.length]!,
+        });
+      }
+      x = right + 0.05;
+      k++;
+    }
+  }
+  // cap stones, slightly jutting
+  let x = -half + 0.1;
+  let k = 0;
+  while (x < half - 0.08) {
+    const u = h2(90 + k, half);
+    const w = 0.62 + u * 0.5;
+    const right = Math.min(x + w, half - 0.04);
+    out.push({
+      x: (x + right) / 2,
+      y: h - 0.16,
+      z: 0.08,
+      sx: Math.max(0.4, right - x - 0.04),
+      sy: 0.28 + u * 0.08,
+      sz: 0.95 + u * 0.12,
+      ry: (u - 0.5) * 0.05,
+      c: STONE_TANS[(k + 2) % STONE_TANS.length]!,
+    });
+    x = right + 0.04;
+    k++;
+  }
+  // plinth / footing
+  x = -half + 0.06;
+  k = 0;
+  while (x < half - 0.05) {
+    const u = h2(4 + k, 2);
+    const w = 0.9 + u * 0.5;
+    const right = Math.min(x + w, half - 0.03);
+    out.push({
+      x: (x + right) / 2,
+      y: 0.16,
+      z: 0.06,
+      sx: Math.max(0.5, right - x - 0.04),
+      sy: 0.34,
+      sz: 0.98,
+      ry: 0,
+      c: STONE_TANS[(k + 4) % STONE_TANS.length]!,
+    });
+    x = right + 0.04;
+    k++;
+  }
+  return out;
+}
+
+function StoneCourses({ half, h }: { half: number; h: number }) {
+  const stones = useMemo(() => courseStones(half, h), [half, h]);
+  const ref = useRef<THREE.InstancedMesh>(null);
+  useEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const dummy = new THREE.Object3D();
+    const col = new THREE.Color();
+    stones.forEach((b, i) => {
+      dummy.position.set(b.x, b.y, b.z);
+      dummy.rotation.set(0, b.ry, 0);
+      dummy.scale.set(b.sx, b.sy, b.sz);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+      mesh.setColorAt(i, col.set(b.c));
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }, [stones]);
   return (
-    <group position={[0, 0, GROW_WALL_THICK + 0.14]}>
-      {stubs.map((x, i) => (
-        <mesh key={`st${i}`} position={[x * 0.9, 0.28, 0.02]} rotation={[0.18, 0, (i - 2) * 0.14]} castShadow>
-          <cylinderGeometry args={[0.04, 0.06, 0.58 + (i % 2) * 0.18, 5]} />
-          <meshLambertMaterial color={u > 0.12 ? stem : "#6a4a28"} />
+    <instancedMesh ref={ref} args={[undefined, undefined, stones.length]} castShadow receiveShadow>
+      <boxGeometry args={[1, 1, 1]} />
+      <meshLambertMaterial />
+    </instancedMesh>
+  );
+}
+
+function WallCracks({ half, h }: { half: number; h: number }) {
+  const cracks = useMemo(() => {
+    const out: { x: number; y: number; z: number; sx: number; sy: number; rz: number }[] = [];
+    for (let i = 0; i < 6; i++) {
+      const u = h2(i + 2, half);
+      out.push({
+        x: (u - 0.5) * half * 1.5,
+        y: 1.1 + h2(i, 9) * (h - 2.2),
+        z: 0.4,
+        sx: 0.03 + u * 0.02,
+        sy: 0.55 + h2(i, 3) * 0.9,
+        rz: (u - 0.5) * 0.4,
+      });
+    }
+    return out;
+  }, [half, h]);
+  return (
+    <group>
+      {cracks.map((c, i) => (
+        <mesh key={i} position={[c.x, c.y, c.z]} rotation={[0, 0, c.rz]}>
+          <boxGeometry args={[c.sx, c.sy, 0.08]} />
+          <meshLambertMaterial color="#5a4636" />
         </mesh>
       ))}
-      {u > 0.03
-        ? lanes.map((x, i) => {
-            const hh = Math.max(0.25, reach * (0.88 + (i % 3) * 0.06));
-            const lean = (i - 2) * 0.05;
-            return (
-              <group key={`vn${i}`}>
-                <mesh position={[x, hh * 0.5, 0.05 + (i % 2) * 0.03]} rotation={[0.06, 0, lean]} castShadow>
-                  <cylinderGeometry args={[0.055, 0.1, hh, 6]} />
-                  <meshLambertMaterial color={stem} />
-                </mesh>
-                {u > 0.1
-                  ? [0.12, 0.24, 0.36, 0.48, 0.6, 0.72, 0.84, 0.94].filter((t) => t * hh < reach - 0.1).map((t, k) => (
-                      <mesh
-                        key={`lf${i}-${k}`}
-                        position={[x + Math.sin(i * 1.7 + k) * 0.22, t * hh, 0.1 + (k % 2) * 0.06]}
-                        rotation={[0.55, i * 1.1 + k * 0.7, 0.3]}
-                        scale={[0.32 + (k % 3) * 0.08, 0.11, 0.22 + (k % 2) * 0.06]}
-                      >
-                        <sphereGeometry args={[1, 6, 5]} />
-                        <meshLambertMaterial color={k % 2 ? leaf : leaf2} />
-                      </mesh>
-                    ))
-                  : null}
-              </group>
-            );
-          })
-        : null}
     </group>
   );
 }
 
-function GrowWall({ u, half, h }: { u: number; half: number; h: number }) {
-  const boxes = growWallBoxes();
+function WallMoss({ half, h }: { half: number; h: number }) {
+  const bits = useMemo(() => {
+    const out: { x: number; y: number; z: number; sx: number; sy: number; sz: number; c: string }[] = [];
+    for (let i = 0; i < 14; i++) {
+      const u = h2(i, 1.7);
+      out.push({
+        x: (u - 0.5) * half * 1.85,
+        y: 0.18 + h2(i, 4) * 0.28,
+        z: 0.5,
+        sx: 0.22 + u * 0.28,
+        sy: 0.08 + h2(i, 8) * 0.08,
+        sz: 0.16,
+        c: i % 2 ? "#3a6a38" : "#2d5430",
+      });
+    }
+    for (let i = 0; i < 12; i++) {
+      const u = h2(i + 20, 2.2);
+      out.push({
+        x: (u - 0.5) * half * 1.8,
+        y: h - 0.08 + h2(i, 5) * 0.1,
+        z: 0.42,
+        sx: 0.18 + u * 0.22,
+        sy: 0.1 + h2(i, 6) * 0.1,
+        sz: 0.14,
+        c: i % 3 ? "#4a7a3c" : "#2f5a32",
+      });
+    }
+    return out;
+  }, [half, h]);
   return (
     <group>
-      <mesh position={[0, 0.22, 0]} castShadow receiveShadow>
-        <boxGeometry args={[half * 2.12, 0.55, 0.95]} />
-        {lamb("#8a8070", { kind: "stone" })}
-      </mesh>
-      <mesh position={[0, h * 0.48, 0]} castShadow receiveShadow>
-        <boxGeometry args={[half * 2.02, h * 0.92, 0.78]} />
-        {lamb("#a89880", { kind: "stone" })}
-      </mesh>
-      <mesh position={[0, h - 0.22, 0]} castShadow receiveShadow>
-        <boxGeometry args={[half * 2.14, 0.48, 1.2]} />
-        {lamb("#b4a890", { kind: "stone" })}
-      </mesh>
-      {[-1, 1].map((s) => (
-        <mesh key={`p${s}`} position={[s * (half - 0.16), h * 0.5, 0]} castShadow>
-          <boxGeometry args={[0.38, h + 0.12, 1.02]} />
-          {lamb("#7a7064", { kind: "stone" })}
+      {bits.map((b, i) => (
+        <mesh key={i} position={[b.x, b.y, b.z]} rotation={[0.2, i, 0.1]}>
+          <boxGeometry args={[b.sx, b.sy, b.sz]} />
+          <meshLambertMaterial color={b.c} />
         </mesh>
       ))}
-      {/* End rocks, not a second wall: keep them short and close to the posts so the face stays readable. */}
-      {boxes.slice(1).map((b, i) => (
-        <mesh key={`sh${i}`} position={[b.along * 0.96, 1.15, 0.15]} castShadow receiveShadow rotation={[0.08, i * 0.4, 0.05]}>
-          <boxGeometry args={[1.6, 2.3, 1.4]} />
-          {lamb(i ? "#8a8074" : "#7e766c", { kind: "stone" })}
+      {/* Short grass tufts on the cap */}
+      {[-0.8, -0.2, 0.35, 0.9, 1.5, -1.4].map((x, i) => (
+        <mesh key={`g${i}`} position={[x * (half / 2.2), h + 0.08, 0.1]} rotation={[0.15, 0, (i - 2) * 0.12]}>
+          <boxGeometry args={[0.05, 0.22 + (i % 3) * 0.06, 0.04]} />
+          <meshLambertMaterial color={i % 2 ? "#4a8a3c" : "#2e6a32"} />
         </mesh>
       ))}
+    </group>
+  );
+}
+
+function IvyPatches({ half, h }: { half: number; h: number }) {
+  const patches = useMemo(() => {
+    const out: { x: number; y: number; leaves: { dx: number; dy: number; dz: number; s: number; c: string }[] }[] = [];
+    const roots = [
+      { x: -half * 0.72, y: 1.1 },
+      { x: half * 0.55, y: 0.7 },
+      { x: -half * 0.2, y: 2.4 },
+      { x: half * 0.15, y: 4.6 },
+    ];
+    for (const r of roots) {
+      const leaves = [];
+      for (let i = 0; i < 8; i++) {
+        const u = h2(r.x + i, r.y);
+        leaves.push({
+          dx: Math.sin(i * 1.3) * 0.22,
+          dy: i * 0.16 + u * 0.06,
+          dz: 0.08,
+          s: 0.1 + u * 0.08,
+          c: i % 2 ? "#3a7a3c" : "#2a5a30",
+        });
+      }
+      out.push({ x: r.x, y: r.y, leaves });
+    }
+    return out;
+  }, [half, h]);
+  return (
+    <group>
+      {patches.map((p, i) => (
+        <group key={i} position={[p.x, p.y, 0.46]}>
+          <mesh position={[0, p.leaves.length * 0.08, 0]} rotation={[0.1, 0, (i - 1) * 0.08]}>
+            <cylinderGeometry args={[0.02, 0.035, p.leaves.length * 0.18, 5]} />
+            <meshLambertMaterial color="#2a5a2c" />
+          </mesh>
+          {p.leaves.map((L, k) => (
+            <mesh key={k} position={[L.dx, L.dy, L.dz]} rotation={[0.5, i + k, 0.25]} scale={[L.s * 1.4, L.s * 0.45, L.s]}>
+              <sphereGeometry args={[1, 5, 4]} />
+              <meshLambertMaterial color={L.c} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/** Wilted stubs at the foot, then a long vine that races up the wall as Grow wakes it. */
+function GrowWallVine({ u, h }: { u: number; h: number }) {
+  const reach = wallVineH(u, h);
+  const stem = u > 0.1 ? "#2a5e30" : "#6a4a28";
+  const leafA = u > 0.12 ? "#3c8a42" : "#5a4030";
+  const leafB = u > 0.12 ? "#2a6230" : "#4a3828";
+  const lanes = [-1.05, -0.52, 0.02, 0.58, 1.08];
+  const stubs = useMemo(() => {
+    return [-1.15, -0.55, 0.05, 0.6, 1.15].map((x, i) => {
+      const a = { x: x * 0.9, y: 0.08, z: 0.02 };
+      const b = { x: x * 0.9 + (i - 2) * 0.08, y: 0.38 + (i % 2) * 0.12, z: 0.05 };
+      const c = { x: b.x + (i - 2) * 0.06, y: b.y + 0.22, z: 0.04 };
+      return [a, b, c] as const;
+    });
+  }, []);
+  const stems = useMemo(() => {
+    if (reach < 0.2) return [] as { x: number; y: number; z: number }[][];
+    return lanes.map((lane, i) => {
+      const n = 11;
+      const pts: { x: number; y: number; z: number }[] = [];
+      for (let k = 0; k <= n; k++) {
+        const t = k / n;
+        const y = t * reach;
+        const wrap = Math.sin(y * 1.05 + i * 1.6) * (0.16 + t * 0.14);
+        const twist = Math.sin(y * 2.4 + i * 0.9) * 0.07;
+        // Stems lean slightly toward the middle as they climb, so they read as wrapping.
+        const mid = lane * (1 - t * 0.22);
+        pts.push({
+          x: mid + wrap + twist,
+          y,
+          z: 0.03 + Math.sin(y * 0.85 + i) * 0.07 + t * 0.03,
+        });
+      }
+      return pts;
+    });
+  }, [reach]);
+  const tendrils = useMemo(() => {
+    if (u < 0.22 || reach < 1.2) return [] as { a: { x: number; y: number; z: number }; b: { x: number; y: number; z: number } }[];
+    const out: { a: { x: number; y: number; z: number }; b: { x: number; y: number; z: number } }[] = [];
+    stems.forEach((pts, i) => {
+      for (const t of [0.35, 0.62, 0.82]) {
+        const idx = Math.min(pts.length - 2, Math.floor(t * (pts.length - 1)));
+        const p = pts[idx];
+        if (!p || p.y > reach - 0.2) continue;
+        const side = i % 2 ? 1 : -1;
+        out.push({
+          a: p,
+          b: { x: p.x + side * (0.28 + (i % 3) * 0.08), y: p.y + 0.18, z: p.z + 0.06 },
+        });
+      }
+    });
+    return out;
+  }, [stems, u, reach]);
+  return (
+    <group position={[0, 0, GROW_WALL_THICK + 0.14]}>
+      {stubs.map((pts, i) => (
+        <group key={`st${i}`}>
+          <VineSeg a={pts[0]} b={pts[1]} r={0.045} color={u > 0.12 ? stem : "#6a4a28"} />
+          <VineSeg a={pts[1]} b={pts[2]} r={0.03} color={u > 0.12 ? stem : "#6a4a28"} />
+        </group>
+      ))}
+      {stems.map((pts, i) => (
+        <group key={`vn${i}`}>
+          {pts.slice(0, -1).map((a, k) => {
+            const t = k / Math.max(1, pts.length - 1);
+            const r = 0.13 * (1 - t * 0.62) + 0.04;
+            return <VineSeg key={k} a={a} b={pts[k + 1]!} r={r} color={stem} />;
+          })}
+          {u > 0.08
+            ? pts.filter((p, k) => k > 0 && p.y < reach - 0.12).flatMap((p, k) => {
+                const leaves = [];
+                const n = 2 + (k % 2);
+                for (let j = 0; j < n; j++) {
+                  const ang = k * 1.7 + j * 2.1 + i;
+                  leaves.push(
+                    <mesh
+                      key={`lf${i}-${k}-${j}`}
+                      position={[p.x + Math.sin(ang) * 0.16, p.y + 0.02, p.z + 0.06 + Math.cos(ang) * 0.04]}
+                      rotation={[0.7, ang, 0.35]}
+                      scale={[0.13 + (j % 2) * 0.05, 0.05, 0.09 + (k % 3) * 0.03]}
+                    >
+                      <sphereGeometry args={[1, 5, 4]} />
+                      <meshLambertMaterial color={(k + j) % 2 ? leafA : leafB} />
+                    </mesh>,
+                  );
+                }
+                return leaves;
+              })
+            : null}
+        </group>
+      ))}
+      {tendrils.map((t, i) => (
+        <VineSeg key={`td${i}`} a={t.a} b={t.b} r={0.028} color={stem} />
+      ))}
+    </group>
+  );
+}
+
+
+function postStones(side: number, half: number, h: number): Stone[] {
+  const out: Stone[] = [];
+  const x0 = side * (half - 0.12);
+  const rowH = 0.46;
+  const rows = Math.max(8, Math.ceil((h - 0.2) / rowH));
+  for (let r = 0; r < rows; r++) {
+    const u = h2(r + 3, side + half);
+    const v = h2(r * 5, side);
+    out.push({
+      x: x0 + (u - 0.5) * 0.04,
+      y: 0.28 + r * rowH,
+      z: (v - 0.5) * 0.06,
+      sx: 0.42 + u * 0.08,
+      sy: rowH - 0.05 - v * 0.03,
+      sz: 1.05 + u * 0.1,
+      ry: (u - 0.5) * 0.05,
+      c: STONE_TANS[(r + (side > 0 ? 3 : 0)) % STONE_TANS.length]!,
+    });
+  }
+  // cap
+  out.push({
+    x: x0,
+    y: h - 0.12,
+    z: 0.06,
+    sx: 0.5,
+    sy: 0.26,
+    sz: 1.12,
+    ry: 0,
+    c: STONE_TANS[side > 0 ? 2 : 5]!,
+  });
+  return out;
+}
+
+function StonePosts({ half, h }: { half: number; h: number }) {
+  const stones = useMemo(() => [...postStones(-1, half, h), ...postStones(1, half, h)], [half, h]);
+  const ref = useRef<THREE.InstancedMesh>(null);
+  useEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const dummy = new THREE.Object3D();
+    const col = new THREE.Color();
+    stones.forEach((b, i) => {
+      dummy.position.set(b.x, b.y, b.z);
+      dummy.rotation.set(0, b.ry, 0);
+      dummy.scale.set(b.sx, b.sy, b.sz);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+      mesh.setColorAt(i, col.set(b.c));
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }, [stones]);
+  return (
+    <instancedMesh ref={ref} args={[undefined, undefined, stones.length]} castShadow receiveShadow>
+      <boxGeometry args={[1, 1, 1]} />
+      <meshLambertMaterial />
+    </instancedMesh>
+  );
+}
+
+function GrowWall({ u, half, h }: { u: number; half: number; h: number }) {
+  return (
+    <group>
+      <mesh position={[0, h * 0.48, -0.12]} receiveShadow>
+        <boxGeometry args={[half * 2.02, h * 0.98, 0.45]} />
+        {lamb("#7a6550", { kind: "stone" })}
+      </mesh>
+      <StoneCourses half={half} h={h} />
+      <WallCracks half={half} h={h} />
+      <StonePosts half={half} h={h} />
+      <WallMoss half={half} h={h} />
+      <IvyPatches half={half} h={h} />
       <GrowWallVine u={u} h={h} />
     </group>
   );

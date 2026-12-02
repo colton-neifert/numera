@@ -17,6 +17,7 @@ import { askClue, type HintSnap } from "../askHint";
 import { useGame } from "../store";
 import { sfx } from "../audio";
 import { arriveAt, mapDestinations } from "../world3d/island/waystoneRules";
+import { startTeleportCine } from "../world3d/shortCine";
 import { paintValeMap, placeMapLabels } from "./valeMapArt";
 
 export const HP_PER_HEART = 4;
@@ -771,11 +772,7 @@ export function ValeMap({ you, onTravel, fill = false }: { you?: { x: number; z:
                   return;
                 }
                 const a = arriveAt(w);
-                live.warpTo = { x: a.x, z: a.z };
-                live.yaw = a.yaw;
-                live.camYaw = a.yaw;
-                live.hint = `Arrived at ${w.name}.`;
-                sfx.warp();
+                startTeleportCine(a.x, a.z, a.yaw, w.name);
                 onTravel?.();
               }}
             >

@@ -9,6 +9,7 @@ import { LIGHT_CAST_S, LIGHT_COST, LIGHT_SITE_ID, canCastLight, lightQuestKey, s
 import { DASH_COST, DASH_S, DASH_SITE_ID, canCastDash, dashQuestKey, siteDashed } from "./world3d/dashRules";
 import { SHELF_H, SPARK_COST, SPARK_S, SPARK_SITE_ID, canCastSpark, sparkQuestKey, siteSparked } from "./world3d/sparkRules";
 import { ROOT_ARCH } from "./world3d/rootArch";
+import { startMagicCine } from "./world3d/shortCine";
 
 export type SkillId = "fire" | "grow" | "light" | "dash" | "spark";
 export const SKILLS: Record<SkillId, { name: string; icon: string; cost: number; cast: () => void }> = {
@@ -26,8 +27,10 @@ export const hasMagic = () => (useGame.getState().quests?.magic ?? 0) >= 1;
 export const knowsSkill = (id: SkillId) => (useGame.getState().quests?.[`skill_${id}`] ?? 0) >= 1;
 
 export function teachSkill(id: SkillId) {
+  if (knowsSkill(id)) return;
   const g = useGame.getState();
   g.setQuest(`skill_${id}`, 1);
+  startMagicCine(SKILLS[id]!.name);
 }
 
 export function grantMagic() {

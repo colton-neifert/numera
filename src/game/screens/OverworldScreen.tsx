@@ -362,6 +362,9 @@ export function OverworldScreen() {
   // Brief 20 phase 5: letterbox bars (and a Skip on replays) while the Waystone Hollow cutscene runs.
   const [cineOn, setCineOn] = useState(false);
   const [cineSkip, setCineSkip] = useState(false);
+  const [cineFade, setCineFade] = useState(0);
+  const [cineName, setCineName] = useState("");
+  const [cineKind, setCineKind] = useState("");
   const [banner, setBanner] = useState<string | null>(null);
   const [bossTitle, setBossTitle] = useState<string | null>(null);
   const [bossBig, setBossBig] = useState(false);
@@ -697,6 +700,9 @@ export function OverworldScreen() {
       );
       setCineOn(Boolean(live.cine));
       setCineSkip(wayCanSkip());
+      setCineFade(live.cine?.fade ?? 0);
+      setCineName(live.cine?.name ?? "");
+      setCineKind(live.cine?.kind ?? "");
       setBossTitle(live.bossTitle);
       setBossBig(live.bossTitleT > 0.05 || live.rookFight);
       setBossHp(live.bossHp);
@@ -1631,6 +1637,30 @@ export function OverworldScreen() {
         <>
           <div className="pointer-events-none absolute inset-x-0 top-0 z-40 h-[6%] bg-black" />
           <div className="pointer-events-none absolute inset-x-0 bottom-0 z-40 h-[6%] bg-black" />
+          {cineKind === "teleport" && cineFade > 0.02 ? (
+            <div
+              className="pointer-events-none absolute inset-0 z-[35]"
+              style={{ background: `rgba(10, 28, 32, ${Math.min(1, cineFade)})` }}
+            />
+          ) : null}
+          {cineKind === "magic" && cineName ? (
+            <div className="pointer-events-none absolute inset-x-0 top-[14%] z-40 text-center">
+              <div className="inline-block rounded-2xl bg-black/60 px-8 py-4">
+                <p className="text-[11px] tracking-[0.28em] text-[#c9a227] uppercase">New magic</p>
+                <p className="font-display mt-1 text-3xl text-[#f6f1e6]">{cineName}</p>
+              </div>
+            </div>
+          ) : null}
+          {cineKind === "wake" || cineKind === "teleport" || cineKind === "magic" ? (
+            <button
+              type="button"
+              className="absolute inset-0 z-[39] cursor-pointer bg-transparent"
+              aria-label="Skip"
+              onClick={() => {
+                if (live.cine) live.cine.skip = true;
+              }}
+            />
+          ) : null}
           {cineSkip ? (
             <button
               type="button"

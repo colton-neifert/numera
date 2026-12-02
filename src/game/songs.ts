@@ -172,6 +172,7 @@ function applySong(id: SongId) {
     live.hint = "Nana’s Lullaby. The lizards sleep.";
   } else if (id === "storm") {
     live.rainT = 22;
+    if (!live.house && !live.dungeon) live.raining = true;
     sfx.ok();
     // Brief 20 phase 2: the sealed crag is gone (Fire is the first temple now), so the rain no longer breaks it.
     live.hint = "Raincall. The sky listens.";

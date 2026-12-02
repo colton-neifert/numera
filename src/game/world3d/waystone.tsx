@@ -859,6 +859,7 @@ export function wayCanSkip() {
   if (c?.kind === "drain") return c.t > 0.4;
   if (c?.kind === "lakedoor") return c.t > 0.4;
   if (c?.kind === "fardoor") return c.t > 0.4; // run 235: Far Tower high door
+  if (c?.kind === "wake" || c?.kind === "teleport" || c?.kind === "magic") return c.t > 0.15;
   if (c?.kind === "rise") return Boolean(c.t > 1 && c.phase !== "open" && (c.phase !== "rise" || seenBefore()) && riseSeenBefore());
   return Boolean(c && c.t > 1 && c.phase !== "fall" && c.phase !== "rumble" && seenBefore());
 }
@@ -1134,6 +1135,7 @@ export function stepWaystone(dt: number) {
     if (live.cine.kind === "drain") return;
     if (live.cine.kind === "lakedoor") return;
     if (live.cine.kind === "fardoor") return; // run 235: Far Tower high door (farDoorArt.tsx)
+    if (live.cine.kind === "wake" || live.cine.kind === "teleport" || live.cine.kind === "magic") return;
     if (live.realm !== "waystone" && !onWaystone()) {
       live.cine = null;
       return;

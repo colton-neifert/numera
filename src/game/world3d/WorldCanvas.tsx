@@ -15,6 +15,7 @@ import { MapleRace } from "./mapleRace";
 import { DarkWoods } from "./darkWoods";
 import { OnyxCine } from "./onyxFieldCine";
 import { MossCine } from "./mossMeetCine";
+import { ShortCine } from "./shortCine";
 import { HideCine } from "./pipHideoutCine";
 import { SapphireCine } from "./pipCrystalCine";
 import { LakeLever } from "./lakeLeverArt";
@@ -1903,14 +1904,14 @@ function DayNight({ worldId }: { worldId: WorldId }) {
       Math.floor(live.day * 2) % 4 === 1 &&
       clock.t > 13.2 &&
       clock.t < 16.4;
-    live.raining = storm;
-    if (storm) {
+    live.raining = storm || (live.rainT > 0 && !live.house && !live.dungeon);
+    if (live.raining) {
       fogNear = Math.min(fogNear, 22);
       fogFar = Math.min(fogFar, 110);
       tmpA.current.set("#8aa0b0");
       fogCol.current.lerp(tmpA.current, 0.42);
       sunI *= 0.62;
-      if (!live.smashed.rainonce) {
+      if (storm && !live.smashed.rainonce) {
         live.smashed.rainonce = true;
         live.hint = "Rain on the hill. The path is still the path.";
       }
@@ -7837,6 +7838,7 @@ function WorldScene({
       {worldId === "meadow" && !inside ? <HorseCourse /> : null}
       {worldId === "meadow" && !inside ? <MapleRace /> : null}
       {worldId === "meadow" && !inside ? <DarkWoods /> : null}
+      <ShortCine />
       {worldId === "meadow" && !inside ? <OnyxCine /> : null}
       {worldId === "meadow" && !inside ? <MossCine /> : null}
       {worldId === "meadow" && !inside ? <HideCine /> : null}
