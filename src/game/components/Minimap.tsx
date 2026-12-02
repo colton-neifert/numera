@@ -81,6 +81,27 @@ function bakeRow(t: Tile) {
 
 const mix = (a: number, b: number, f: number) => a + (b - a) * f;
 
+/** Water mask (1 = water) blurred twice with a 3 x 3 binomial kernel, so the shoreline is a soft edge, not stair steps. */
+function blurredWater(K: Uint8Array): Float32Array {
+  let a = new Float32Array(GW * GW);
+  let b = new Float32Array(GW * GW);
+  for (let n = 0; n < a.length; n++) a[n] = K[n]! === 2 || K[n]! === 3 ? 1 : 0;
+  for (let pass = 0; pass < 2; pass++) {
+    for (let j = 0; j < GW; j++) {
+      const j0 = j > 0 ? j - 1 : 0, j1 = j < GW - 1 ? j + 1 : GW - 1;
+      for (let i = 0; i < GW; i++) {
+        const i0 = i > 0 ? i - 1 : 0, i1 = i < GW - 1 ? i + 1 : GW - 1;
+        b[j * GW + i] =
+          (a[j0 * GW + i0]! + 2 * a[j0 * GW + i]! + a[j0 * GW + i1]! + 2 * a[j * GW + i0]! + 4 * a[j * GW + i]! + 2 * a[j * GW + i1]! + a[j1 * GW + i0]! + 2 * a[j1 * GW + i]! + a[j1 * GW + i1]!) / 16;
+      }
+    }
+    const tmp = a;
+    a = b;
+    b = tmp;
+  }
+  return a;
+}
+
 function paintTile(t: Tile) {
   const S = T + 2;
   const c = document.createElement("canvas");
@@ -91,89 +112,111 @@ function paintTile(t: Tile) {
   const d = img.data;
   const H = t.h!;
   const K = t.k!;
+  const WB = blurredWater(K);
   const at = (i: number, j: number) => H[(j + HALO) * GW + (i + HALO)]!;
   const kd = (i: number, j: number) => K[(j + HALO) * GW + (i + HALO)]!;
+  const land = [0, 0, 0];
+  const water = [0, 0, 0];
+  /** Ground colour at a pixel (green / rock / sand / road / town, hillshaded). */
+  const landRGB = (i: number, j: number, h: number, k: number) => {
+    // slopes: 12 m baseline for shade and cliffs, 4 m for ledge rims
+    const dx12 = (at(i + 3, j) - at(i - 3, j)) / (6 * MPP);
+    const dz12 = (at(i, j + 3) - at(i, j - 3)) / (6 * MPP);
+    const dx4 = (at(i + 1, j) - at(i - 1, j)) / (2 * MPP);
+    const dz4 = (at(i, j + 1) - at(i, j - 1)) / (2 * MPP);
+    const s12 = Math.hypot(dx12, dz12);
+    const s4 = Math.hypot(dx4, dz4);
+    const rockF = Math.max(sstep(0.5, 1.0, s12), 0.85 * sstep(0.9, 1.6, s4));
+    // base ground colour by height: meadow green, drier olive, highland stone
+    let br: number, bg: number, bb: number;
+    if (h < 30) {
+      const f = clamp01(h / 30);
+      br = mix(94, 106, f);
+      bg = mix(162, 158, f);
+      bb = mix(78, 76, f);
+    } else if (h < 90) {
+      const f = clamp01((h - 30) / 60);
+      br = mix(106, 148, f);
+      bg = mix(158, 148, f);
+      bb = mix(76, 92, f);
+    } else {
+      const f = clamp01((h - 90) / 70);
+      br = mix(148, 214, f);
+      bg = mix(148, 214, f);
+      bb = mix(92, 218, f);
+    }
+    // sand along the shore
+    const sand = 1 - sstep(SEA_Y + 1.0, SEA_Y + 2.6, h);
+    br = mix(br, 224, sand);
+    bg = mix(bg, 206, sand);
+    bb = mix(bb, 152, sand);
+    if (k === 1) {
+      br = mix(br, 226, 0.4);
+      bg = mix(bg, 200, 0.4);
+      bb = mix(bb, 144, 0.4);
+    } else if (k === 4) {
+      br = mix(br, 206, 0.2);
+      bg = mix(bg, 184, 0.2);
+      bb = mix(bb, 150, 0.2);
+    }
+    br = mix(br, 150, rockF * (1 - sand));
+    bg = mix(bg, 144, rockF * (1 - sand));
+    bb = mix(bb, 136, rockF * (1 - sand));
+    // hillshade, light from the north-west
+    const nl = Math.hypot(dx12, 1, dz12);
+    const lam = (dx12 * 0.5 + 0.75 + dz12 * 0.45) / nl / 1.007;
+    const f = Math.min(1.4, Math.max(0.55, 1 + 1.6 * (lam - 0.745)));
+    land[0] = br * f;
+    land[1] = bg * f;
+    land[2] = bb * f;
+  };
+  /** Water colour: sea by depth, rivers / lakes a mid blue, lighter and foamier toward the shore (wm < 1). */
+  const waterRGB = (i: number, j: number, h: number, k: number, wm: number) => {
+    let r: number, gg: number, b: number;
+    if (k === 2) {
+      r = 70;
+      gg = 158;
+      b = 218;
+    } else {
+      const depth = clamp01((SEA_Y - h) / 9);
+      r = mix(104, 28, depth);
+      gg = mix(190, 86, depth);
+      b = mix(208, 150, depth);
+    }
+    const edge = 0.6 * (1 - sstep(0.55, 0.97, wm));
+    r = mix(r, 214, edge);
+    gg = mix(gg, 240, edge);
+    b = mix(b, 246, edge);
+    const hl = 0.04 * Math.sin((i + t.tx * T) * 0.45) * Math.sin((j + t.tz * T) * 0.37);
+    water[0] = r * (1 + hl);
+    water[1] = gg * (1 + hl);
+    water[2] = b * (1 + hl);
+  };
   for (let j = -1; j <= T; j++) {
     for (let i = -1; i <= T; i++) {
       const h = at(i, j);
       const k = kd(i, j);
+      const wm = WB[(j + HALO) * GW + (i + HALO)]!;
       let r: number, gg: number, b: number;
-      // Land next to water (for shore light) and slope.
-      const wN = kd(i, j - 1) >= 2 && kd(i, j - 1) <= 3, wS = kd(i, j + 1) >= 2 && kd(i, j + 1) <= 3;
-      const wE = kd(i + 1, j) >= 2 && kd(i + 1, j) <= 3, wW = kd(i - 1, j) >= 2 && kd(i - 1, j) <= 3;
-      if (k === 3 || k === 2) {
-        const landNear = !(wN && wS && wE && wW);
-        if (k === 3) {
-          const depth = clamp01((SEA_Y - h) / 9);
-          r = mix(104, 28, depth);
-          gg = mix(190, 86, depth);
-          b = mix(208, 150, depth);
-        } else {
-          r = 70;
-          gg = 158;
-          b = 218;
-        }
-        if (landNear) {
-          r = mix(r, 214, 0.55);
-          gg = mix(gg, 240, 0.55);
-          b = mix(b, 246, 0.55);
-        }
-        // faint highlight toward the light so water is not a flat fill
-        const hl = 0.04 * Math.sin((i + t.tx * T) * 0.45) * Math.sin((j + t.tz * T) * 0.37);
-        r *= 1 + hl;
-        gg *= 1 + hl;
-        b *= 1 + hl;
+      if (wm > 0.985) {
+        waterRGB(i, j, h, k === 2 ? 2 : 3, wm);
+        r = water[0]!;
+        gg = water[1]!;
+        b = water[2]!;
+      } else if (wm < 0.015) {
+        landRGB(i, j, h, k);
+        r = land[0]!;
+        gg = land[1]!;
+        b = land[2]!;
       } else {
-        // slopes: 12 m baseline for shade and cliffs, 4 m for ledge rims
-        const dx12 = (at(i + 3, j) - at(i - 3, j)) / (6 * MPP);
-        const dz12 = (at(i, j + 3) - at(i, j - 3)) / (6 * MPP);
-        const dx4 = (at(i + 1, j) - at(i - 1, j)) / (2 * MPP);
-        const dz4 = (at(i, j + 1) - at(i, j - 1)) / (2 * MPP);
-        const s12 = Math.hypot(dx12, dz12);
-        const s4 = Math.hypot(dx4, dz4);
-        const rockF = Math.max(sstep(0.5, 1.0, s12), 0.85 * sstep(0.9, 1.6, s4));
-        // base ground colour by height: meadow green, drier olive, highland stone
-        let br: number, bg: number, bb: number;
-        if (h < 30) {
-          const f = clamp01(h / 30);
-          br = mix(94, 106, f);
-          bg = mix(162, 158, f);
-          bb = mix(78, 76, f);
-        } else if (h < 90) {
-          const f = clamp01((h - 30) / 60);
-          br = mix(106, 148, f);
-          bg = mix(158, 148, f);
-          bb = mix(76, 92, f);
-        } else {
-          const f = clamp01((h - 90) / 70);
-          br = mix(148, 214, f);
-          bg = mix(148, 214, f);
-          bb = mix(92, 218, f);
-        }
-        // sand along the shore
-        const sand = 1 - sstep(SEA_Y + 1.0, SEA_Y + 2.6, h);
-        br = mix(br, 224, sand);
-        bg = mix(bg, 206, sand);
-        bb = mix(bb, 152, sand);
-        if (k === 1) {
-          br = mix(br, 226, 0.4);
-          bg = mix(bg, 200, 0.4);
-          bb = mix(bb, 144, 0.4);
-        } else if (k === 4) {
-          br = mix(br, 206, 0.2);
-          bg = mix(bg, 184, 0.2);
-          bb = mix(bb, 150, 0.2);
-        }
-        br = mix(br, 150, rockF * (1 - sand));
-        bg = mix(bg, 144, rockF * (1 - sand));
-        bb = mix(bb, 136, rockF * (1 - sand));
-        // hillshade, light from the north-west
-        const nl = Math.hypot(dx12, 1, dz12);
-        const lam = (dx12 * 0.5 + 0.75 + dz12 * 0.45) / nl / 1.007;
-        const f = Math.min(1.4, Math.max(0.55, 1 + 1.6 * (lam - 0.745)));
-        r = br * f;
-        gg = bg * f;
-        b = bb * f;
+        // Shoreline: blend the ground and water colours by the blurred mask. The kind of water comes from a nearby wet pixel.
+        const wk = k === 2 || k === 3 ? k : kd(i - 1, j) === 2 || kd(i + 1, j) === 2 || kd(i, j - 1) === 2 || kd(i, j + 1) === 2 ? 2 : 3;
+        waterRGB(i, j, h, wk, wm);
+        landRGB(i, j, h, k === 2 || k === 3 ? 0 : k);
+        const f = sstep(0.28, 0.72, wm);
+        r = mix(land[0]!, water[0]!, f);
+        gg = mix(land[1]!, water[1]!, f);
+        b = mix(land[2]!, water[2]!, f);
       }
       const o = ((j + 1) * S + (i + 1)) * 4;
       d[o] = r > 255 ? 255 : r;
@@ -236,6 +279,28 @@ function build(px: number, pz: number, budgetMs: number) {
 
 /** Screen degrees clockwise from north (yaw 0 faces −Z, north). */
 const yawDeg = (yaw: number) => (-yaw * 180) / Math.PI;
+
+/**
+ * A map label that is never cut off by the rim: it is slid sideways until the whole word fits inside the circle, and
+ * left out (the pin stays) when it cannot fit or would sit under the N badge.
+ */
+function drawLabel(g: CanvasRenderingContext2D, s: number, text: string, cx: number, cy: number, alpha: number) {
+  const half = g.measureText(text).width / 2 + 2;
+  const fh = parseInt(g.font.replace(/^\D*/, ""), 10) || 10;
+  const R = s / 2 - 6;
+  const dy = cy - s / 2;
+  // the circle's half-width at the label's top and bottom edges (the narrower one decides)
+  const lim = Math.min(...[dy - fh * 0.55, dy + fh * 0.55].map((yy) => (Math.abs(yy) >= R ? 0 : Math.sqrt(R * R - yy * yy))));
+  if (lim < half) return;
+  const lx = Math.max(s / 2 - lim + half, Math.min(s / 2 + lim - half, cx));
+  // keep clear of the N badge at the top
+  if (Math.abs(lx - s / 2) < half + s * 0.065 && cy - fh * 0.6 < s * 0.085 + s * 0.065) return;
+  g.lineWidth = 3;
+  g.strokeStyle = "rgba(20, 14, 4, 0.7)";
+  g.strokeText(text, lx, cy);
+  g.fillStyle = `rgba(255, 245, 200, ${alpha})`;
+  g.fillText(text, lx, cy);
+}
 
 function drawMap(g: CanvasRenderingContext2D, s: number) {
   const px = live.x;
@@ -328,20 +393,12 @@ function drawMap(g: CanvasRenderingContext2D, s: number) {
       g.fill();
       g.stroke();
       const label = e.name.replace(/^The\s+/, "").split(" ")[0]!.slice(0, 6);
-      g.lineWidth = 3;
-      g.strokeStyle = "rgba(20, 14, 4, 0.7)";
-      g.strokeText(label, mx, mz - s * 0.06);
-      g.fillStyle = "rgba(255, 245, 200, 0.95)";
-      g.fillText(label, mx, mz - s * 0.06);
+      drawLabel(g, s, label, mx, mz - s * 0.06, 0.95);
     }
   }
-  if (cityLabel && Math.hypot(cityLabel.x - s / 2, cityLabel.y - s / 2) < s / 2 - 10) {
+  if (cityLabel) {
     g.font = `bold ${Math.max(9, Math.round(s * 0.075))}px sans-serif`;
-    g.lineWidth = 3;
-    g.strokeStyle = "rgba(20, 14, 4, 0.7)";
-    g.strokeText(CITY_NAME, cityLabel.x, cityLabel.y);
-    g.fillStyle = "rgba(255, 245, 200, 0.97)";
-    g.fillText(CITY_NAME, cityLabel.x, cityLabel.y);
+    drawLabel(g, s, CITY_NAME, cityLabel.x, cityLabel.y, 0.97);
   }
   // North badge on the rim.
   g.fillStyle = "rgba(24, 18, 8, 0.72)";

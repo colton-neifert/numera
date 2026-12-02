@@ -20,7 +20,7 @@ const WHITE = new THREE.Color("#ffffff");
 const GOLD = new THREE.Color("#f0b45a");
 
 /** Soft puff whose alpha is 0 well inside all four borders — never a hard quad edge. */
-function hazeTex() {
+export function hazeTex() {
   if (tex) return tex;
   const S = 64;
   const c = document.createElement("canvas");

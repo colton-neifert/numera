@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { fieldHeight } from "../field";
 import { live } from "../live";
+import { atmo } from "../lush/atmo";
 import { LushForest, type TreeSpec } from "../lush/trees";
 import { sampleH } from "../lush/grid";
 import { useDisposable } from "../useDisposable";
@@ -11,6 +12,7 @@ import { VolcanoArt } from "./volcanoArt";
 import { Waystones } from "./waystones";
 import { RegionFoes } from "./regionFoes";
 import { WeatherFx } from "./weatherFx";
+import { CoastArt } from "./coastArt";
 import { MarshPuddles } from "./marshPuddles";
 import { CORE, ISLE_SPOTS, LAKES, SEA_Y, WIND_CLIFF, coastQ, coreKeep, islandMacro, islandPines, islandTallU, vnoise } from "./islandShape";
 
@@ -78,6 +80,9 @@ uniform vec3 uShallow;
 uniform vec3 uFoam;
 uniform vec3 uSky;
 uniform float uDusk;
+uniform vec3 uSunDir;
+uniform vec3 uSunColor;
+uniform float uGlow;
 varying vec3 vW;
 float oHash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float oNoise(vec2 p){
@@ -90,22 +95,38 @@ void main() {
   float d = mix(uMaxD, texture2D(uDepth, clamp(uv, 0.0, 1.0)).r * uMaxD, inside);
   float t = uTime;
   // Water colour: pale sandy turquoise in the shallows, blue-green, then deep blue.
-  vec3 col = mix(uShallow, uMid, smoothstep(0.1, 2.2, d));
-  col = mix(col, uDeep, smoothstep(3.5, 18.0, d));
+  vec3 col = mix(uShallow, uMid, smoothstep(0.05, 1.4, d));
+  col = mix(col, uDeep, smoothstep(2.6, 14.0, d));
   // Gentle ripples (colour only, the surface stays flat and cheap).
   float rip = oNoise(vW.xz * 0.35 + vec2(t * 0.25, t * 0.18)) * 0.6 + oNoise(vW.xz * 0.9 - vec2(t * 0.3, -t * 0.22)) * 0.4;
   col *= 0.93 + rip * 0.12;
   // Sky sheen toward the horizon (fresnel-ish), warm at sunset.
   vec3 V = normalize(cameraPosition - vW);
   float fres = pow(1.0 - clamp(V.y, 0.0, 1.0), 4.0);
-  col = mix(col, uSky, fres * 0.4);
+  col = mix(col, mix(uSky, uSunColor, 0.35 * uGlow), fres * 0.26);
+  // Run 381 COAST: a golden glitter path toward the sun. The ripple noise tilts a tiny normal, and where the mirror
+  // direction meets the sun it flashes, so the water sparkles in the sun and glows in a broad warm road at sunset.
+  float e = 0.35;
+  vec2 gp = vW.xz * 0.55 + vec2(t * 0.32, -t * 0.21);
+  float gx = oNoise(gp + vec2(e, 0.0)) - oNoise(gp - vec2(e, 0.0));
+  float gz = oNoise(gp + vec2(0.0, e)) - oNoise(gp - vec2(0.0, e));
+  vec3 nrm = normalize(vec3(gx * 0.9, 1.0, gz * 0.9));
+  vec3 R = reflect(-V, nrm);
+  float sun = max(dot(R, uSunDir), 0.0);
+  float glint = pow(sun, 40.0) * 1.7 + pow(sun, 7.0) * 0.32;
+  float sunUp = smoothstep(-0.02, 0.12, uSunDir.y);
+  col += uSunColor * glint * sunUp * (0.35 + 0.9 * uGlow) * (1.0 - uDusk * 0.9);
   // Small calm waves: thin white lines that roll in toward the beach and fade out a few metres from shore.
   float brk = oNoise(vW.xz * 0.045 + 3.1) * 0.8 + oNoise(vW.xz * 0.16) * 0.2;
   float ph = d * 0.9 - t * 0.32 + brk * 1.4;
   float fp = fract(ph);
   float line = smoothstep(0.9, 0.965, fp) * (1.0 - smoothstep(0.965, 1.0, fp));
   float near = 1.0 - smoothstep(0.25, 1.6, d);
-  float foam = line * near * smoothstep(0.35, 0.65, brk + 0.15);
+  float lace = 0.7 + 0.3 * oNoise(vW.xz * 2.6 + t * 0.15);
+  float far = 1.0 - smoothstep(0.6, 3.4, d);
+  float ph2 = d * 0.55 - t * 0.2 + brk * 2.0 + 0.5;
+  float line2 = smoothstep(0.93, 0.975, fract(ph2)) * (1.0 - smoothstep(0.975, 1.0, fract(ph2))) * far * 0.55;
+  float foam = (line * near + line2) * lace * smoothstep(0.35, 0.65, brk + 0.15);
   // The wet lip where water meets sand: a thin white wash that breathes in and out.
   float lap = 0.1 + 0.06 * sin(t * 0.8 + brk * 5.0);
   foam = max(foam, (1.0 - smoothstep(lap * 0.3, lap, d)) * 0.85);
@@ -144,12 +165,15 @@ function IslandOcean() {
           uDepth: { value: null },
           uRect: { value: new THREE.Vector3(DEPTH_RECT.x0, DEPTH_RECT.z0, DEPTH_RECT.size) },
           uMaxD: { value: DEPTH_MAX },
-          uDeep: { value: new THREE.Color("#1f5a86") },
-          uMid: { value: new THREE.Color("#2f8fa0") },
-          uShallow: { value: new THREE.Color("#7fd0c2") },
+          uDeep: { value: new THREE.Color("#1a5878") },
+          uMid: { value: new THREE.Color("#2b9494") },
+          uShallow: { value: new THREE.Color("#63c9b0") },
           uFoam: { value: new THREE.Color("#f6fbf8") },
           uSky: { value: new THREE.Color("#b9cde0") },
           uDusk: { value: 0 },
+          uSunDir: { value: atmo.sunDir },
+          uSunColor: { value: atmo.sunColor },
+          uGlow: { value: 0 },
         },
       ]),
     });
@@ -162,6 +186,7 @@ function IslandOcean() {
     const fog = scene.fog as THREE.Fog | null;
     if (fog) (mat.uniforms.uSky!.value as THREE.Color).copy(fog.color);
     mat.uniforms.uDusk!.value = live.night ? 1 : 0;
+    mat.uniforms.uGlow!.value = atmo.glow;
   });
   return <mesh geometry={geo} material={mat} position={[0, SEA_Y, 0]} frustumCulled={false} renderOrder={-1} userData={{ noCull: true }} />;
 }
@@ -394,6 +419,7 @@ export function IslandArt() {
   return (
     <>
       <IslandOcean />
+      <CoastArt />
       <IslandPines />
       <IslandTallGrass />
       <WindCliffPennant />
