@@ -455,8 +455,13 @@ button:focus-visible {
 }
 
 .vale-map {
-  height: 17.5rem;
   box-shadow: inset 0 0 28px rgb(12 10 6 / 0.4);
+}
+.vale-map.vale-map-fill {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
 }
 
 .quest-whisper p {

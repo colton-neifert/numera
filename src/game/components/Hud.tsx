@@ -694,7 +694,7 @@ export function ValeMap({ you, onTravel, fill = false }: { you?: { x: number; z:
   return (
     <div
       ref={boxRef}
-      className={fill ? "vale-map absolute inset-0 overflow-hidden" : "vale-map relative h-full min-h-[16rem] w-full overflow-hidden rounded-lg border-2 border-[#c9a227]/70"}
+      className={fill ? "vale-map vale-map-fill overflow-hidden" : "vale-map relative h-full min-h-[16rem] w-full overflow-hidden rounded-lg border-2 border-[#c9a227]/70"}
       style={{ touchAction: "none", cursor: "grab" }}
       data-testid="vale-map"
     >

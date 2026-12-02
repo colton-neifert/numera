@@ -54,4 +54,6 @@ test("Run 394c: ValeMap is painted parchment with pan, pinch-zoom, and tap-to-tr
   assert.match(hud, /__valeMapSetZoom/);
   assert.match(hud, /wayGlow/);
   assert.match(hud, /placeMapLabels/);
+  assert.match(hud, /vale-map-fill/);
+  assert.doesNotMatch(readFileSync("src/styles.css", "utf8"), /\.vale-map \{\s*height: 17\.5rem/);
 });
