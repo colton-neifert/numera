@@ -2040,12 +2040,12 @@ function DayNight({ worldId }: { worldId: WorldId }) {
       // Run 76: a blue-hour step (dusk 0.4-0.8) between the sunset and night skies.
       const blue = dusk >= 0.4 && dusk < 0.8;
       const eve = gameClock().t >= 12 && !studio;
-      const zen = dusk <= 0 ? "#3380e2" : dusk < 0.4 ? (eve ? "#3e4f9c" : "#6a84c0") : blue ? "#26246a" : "#0a0a2a";
+      const zen = dusk <= 0 ? "#3380e2" : dusk < 0.4 ? (eve ? "#365888" : "#6a84c0") : blue ? "#26246a" : "#0a0a2a";
       tmpA.current.set(zen);
       atmo.zenith.lerp(tmpA.current, 0.08);
       tmpA.current.set(dusk <= 0.05 ? "#fff0d8" : dusk < 0.4 ? (eve ? "#ffa64a" : "#ffd8b8") : blue ? "#c8a0c0" : "#46507a");
       atmo.cloud.lerp(tmpA.current, 0.08);
-      tmpA.current.set(dusk <= 0.05 ? "#c3a491" : dusk < 0.4 ? (eve ? "#a8566a" : "#c8a0a0") : blue ? "#4a4478" : "#1c2440");
+      tmpA.current.set(dusk <= 0.05 ? "#c3a491" : dusk < 0.4 ? (eve ? "#a85a32" : "#c8a0a0") : blue ? "#4a4478" : "#1c2440");
       atmo.cloudShade.lerp(tmpA.current, 0.08);
     }
     if (fill.current) {

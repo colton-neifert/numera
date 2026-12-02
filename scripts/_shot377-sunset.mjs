@@ -75,13 +75,19 @@ const hAt = (x, z) => page.evaluate(({ x, z }) => window.__fieldLedges?.heightAt
 
 
 console.log("haze", JSON.stringify(await page.evaluate(() => (window.__lowHaze || []).map((b) => [Math.round(b.x), Math.round(b.z), Math.round(b.y)]))));
-const TIMES = { dawn: 6.3, sunrise: 6.9, aft: 15.5, noon: 12.5, afternoon: 16.2, evening: 18.4, late: 19.4, night: 23.0 };
-const pickT = (process.env.TIMES || "dawn,noon,evening,night").split(",");
+// evening 18.4 is peak glow; eve2 18.8 is still in the burn. 19.2 is already past the glow band
+// (dusk ~0.61, glow ~0.06, into blue hour) — shot as "late" so we do not mistake the edge for the peak.
+const TIMES = { dawn: 6.3, sunrise: 6.9, aft: 15.5, noon: 12.5, afternoon: 16.2, evening: 18.4, eve2: 18.8, late: 19.2, night: 23.0 };
+const pickT = (process.env.TIMES || "dawn,sunrise,noon,aft,evening,eve2,late,night").split(",");
 // Sun on the Field sits toward -x/+z (WorldCanvas DayNight), so these views face that way.
 const views = [
   { id: "oak-vista", hx: 108, hz: -44, cx: 112, cyAdd: 15, cz: -50, lx: 50, lz: 12, lyAdd: 6 },
   { id: "valley", hx: -14, hz: -238, cx: -8, cyAdd: 7, cz: -236, lx: -200, lz: -240, lyAdd: 4 },
   { id: "vista", hx: 64.2, hz: -266.6, hyCliff: 0.9, cx: 63, cy: 54.5, cz: -268.4, lx: -60, lz: -190, ly: 22 },
+  // Looks INTO the gorge floor along the river, from the north rim — not from the grassy hill that hid the floor.
+  // Hero stays within STALE_SHOT_FAR (40 m) of the camera, just behind it, so the game does not
+  // drop shotCam after 0.5 s and snap back to the chase cam (that was the flaky plant/cliff close-ups).
+  { id: "floor", hx: 136, hz: -289, hy: 40, cx: 130, cy: 42, cz: -289, lx: -40, lz: -289, ly: 8 },
 ];
 for (const tn of pickT) {
   const hr = TIMES[tn];

@@ -212,26 +212,30 @@ const FRAG_LOW = /* glsl */ `
   void main() {
     vec3 d = skyDir();
     float up = max(d.y, 0.0);
-    vec3 sky = mix(uHorizon, uZenith, pow(smoothstep(0.0, mix(0.4, 0.62, uGlow), up), mix(0.6, 0.7, uGlow))); // Run 148 SKY_BLUE: blue sooner above the horizon (was 0.62 / 0.7: a pale cream sky in the usual view); golden hour (uGlow) keeps the old wide band so the sunset pink is not squeezed
+    vec3 sky = mix(uHorizon, uZenith, pow(smoothstep(0.0, mix(0.4, 0.82, uGlow), up), mix(0.6, 0.85, uGlow))); // Run 148 SKY_BLUE + 377b: by day, blue sooner above the horizon; at golden hour the gold holds higher so mid-sky does not flip lilac
     float sd = max(dot(d, uSunDir), 0.0);
     {
-      // Golden hour: an orange horizon that burns hottest under the sun, a pink band above it fading
-      // into the violet-blue zenith. Off by day and at night (uGlow = 0).
+      // Run 377b SUNSET_EVENING: gold/amber burn around and below the low sun, hottest on the sun's
+      // side. The old pink band at up~0.34 was winning and left oak-vista peach-lilac; mid-sky stays gold.
+      // Off by day and at night (uGlow = 0).
       vec2 dh = normalize(d.xz + vec2(0.0001));
       vec2 sh = normalize(uSunDir.xz + vec2(0.0001));
       float az = max(dot(dh, sh), 0.0);
-      float low = exp(-up * 2.7);
-      vec3 burn = mix(vec3(0.86, 0.22, 0.07), vec3(1.0, 0.5, 0.13), az * az);
-      sky = mix(sky, burn, uGlow * low * (0.72 + 0.28 * az));
-      // Run 377 SUNSET_EVENING: a wide warm halo around the low sun so the evening sky glows, not just a stripe.
-      sky += vec3(1.0, 0.46, 0.14) * pow(az, 6.0) * exp(-up * 3.0) * 0.4 * uGlow;
-      float pinkB = exp(-pow((up - 0.34) / 0.14, 2.0));
-      sky = mix(sky, vec3(0.74, 0.28, 0.3), uGlow * pinkB * (0.22 + 0.14 * az));
+      float low = exp(-up * 1.7);
+      vec3 burn = mix(vec3(0.96, 0.34, 0.06), vec3(1.0, 0.74, 0.22), az * az);
+      sky = mix(sky, burn, uGlow * low * (0.84 + 0.16 * az));
+      // Wide gold halo around the low sun (the disc itself is added below).
+      sky += vec3(1.0, 0.64, 0.18) * pow(az, 3.2) * exp(-up * 1.9) * 0.72 * uGlow;
+      // Amber shoulder instead of the lilac/pink band.
+      float goldB = exp(-pow((up - 0.26) / 0.22, 2.0));
+      sky = mix(sky, vec3(1.0, 0.6, 0.16), uGlow * goldB * (0.2 + 0.22 * az));
     }
     float day = 1.0 - uDusk;
-    vec3 sunC = mix(uSunColor, vec3(1.0, 0.42, 0.1), uGlow * 0.8);
-    sky += sunC * (pow(sd, 6.0) * 0.38 + pow(sd, 48.0) * 0.55) * (0.35 + day * 0.65);
-    sky += mix(uSunColor, vec3(1.0, 0.5, 0.16), uGlow) * smoothstep(0.9994 - uGlow * 0.0012, 0.9998 - uGlow * 0.0009, sd) * (3.0 * day * (1.0 - uGlow * 0.75) + uGlow * 0.6);
+    // Evening core stays yellow-white; the corona goes gold, not deep orange.
+    vec3 sunC = mix(uSunColor, vec3(1.0, 0.82, 0.4), uGlow * 0.45);
+    sky += sunC * (pow(sd, 5.0) * 0.6 + pow(sd, 24.0) * 1.05) * (0.35 + day * 0.65);
+    // Brighter disc at glow — tight, not a huge bloom that blows out the frame.
+    sky += mix(uSunColor, vec3(1.0, 0.96, 0.82), uGlow * 0.85) * smoothstep(0.99955 - uGlow * 0.0004, 0.9999, sd) * (3.0 * day * (1.0 - uGlow * 0.35) + uGlow * 2.4);
     sky = cloudDeck(sky, d, sd);
     sky = mix(sky, uHorizon, smoothstep(0.0, -0.08, d.y));
     ${FRAG_NIGHT}
@@ -247,26 +251,30 @@ const FRAG_HIGH = /* glsl */ `
   void main() {
     vec3 d = skyDir();
     float up = max(d.y, 0.0);
-    vec3 sky = mix(uHorizon, uZenith, pow(smoothstep(0.0, mix(0.4, 0.62, uGlow), up), mix(0.6, 0.7, uGlow))); // Run 148 SKY_BLUE: blue sooner above the horizon (was 0.62 / 0.7: a pale cream sky in the usual view); golden hour (uGlow) keeps the old wide band so the sunset pink is not squeezed
+    vec3 sky = mix(uHorizon, uZenith, pow(smoothstep(0.0, mix(0.4, 0.82, uGlow), up), mix(0.6, 0.85, uGlow))); // Run 148 SKY_BLUE + 377b: by day, blue sooner above the horizon; at golden hour the gold holds higher so mid-sky does not flip lilac
     float sd = max(dot(d, uSunDir), 0.0);
     {
-      // Golden hour: an orange horizon that burns hottest under the sun, a pink band above it fading
-      // into the violet-blue zenith. Off by day and at night (uGlow = 0).
+      // Run 377b SUNSET_EVENING: gold/amber burn around and below the low sun, hottest on the sun's
+      // side. The old pink band at up~0.34 was winning and left oak-vista peach-lilac; mid-sky stays gold.
+      // Off by day and at night (uGlow = 0).
       vec2 dh = normalize(d.xz + vec2(0.0001));
       vec2 sh = normalize(uSunDir.xz + vec2(0.0001));
       float az = max(dot(dh, sh), 0.0);
-      float low = exp(-up * 2.7);
-      vec3 burn = mix(vec3(0.86, 0.22, 0.07), vec3(1.0, 0.5, 0.13), az * az);
-      sky = mix(sky, burn, uGlow * low * (0.72 + 0.28 * az));
-      // Run 377 SUNSET_EVENING: a wide warm halo around the low sun so the evening sky glows, not just a stripe.
-      sky += vec3(1.0, 0.46, 0.14) * pow(az, 6.0) * exp(-up * 3.0) * 0.4 * uGlow;
-      float pinkB = exp(-pow((up - 0.34) / 0.14, 2.0));
-      sky = mix(sky, vec3(0.74, 0.28, 0.3), uGlow * pinkB * (0.22 + 0.14 * az));
+      float low = exp(-up * 1.7);
+      vec3 burn = mix(vec3(0.96, 0.34, 0.06), vec3(1.0, 0.74, 0.22), az * az);
+      sky = mix(sky, burn, uGlow * low * (0.84 + 0.16 * az));
+      // Wide gold halo around the low sun (the disc itself is added below).
+      sky += vec3(1.0, 0.64, 0.18) * pow(az, 3.2) * exp(-up * 1.9) * 0.72 * uGlow;
+      // Amber shoulder instead of the lilac/pink band.
+      float goldB = exp(-pow((up - 0.26) / 0.22, 2.0));
+      sky = mix(sky, vec3(1.0, 0.6, 0.16), uGlow * goldB * (0.2 + 0.22 * az));
     }
     float day = 1.0 - uDusk;
-    vec3 sunC = mix(uSunColor, vec3(1.0, 0.42, 0.1), uGlow * 0.8);
-    sky += sunC * (pow(sd, 6.0) * 0.38 + pow(sd, 48.0) * 0.55) * (0.35 + day * 0.65);
-    sky += mix(uSunColor, vec3(1.0, 0.5, 0.16), uGlow) * smoothstep(0.9994 - uGlow * 0.0012, 0.9998 - uGlow * 0.0009, sd) * (3.0 * day * (1.0 - uGlow * 0.75) + uGlow * 0.6);
+    // Evening core stays yellow-white; the corona goes gold, not deep orange.
+    vec3 sunC = mix(uSunColor, vec3(1.0, 0.82, 0.4), uGlow * 0.45);
+    sky += sunC * (pow(sd, 5.0) * 0.6 + pow(sd, 24.0) * 1.05) * (0.35 + day * 0.65);
+    // Brighter disc at glow — tight, not a huge bloom that blows out the frame.
+    sky += mix(uSunColor, vec3(1.0, 0.96, 0.82), uGlow * 0.85) * smoothstep(0.99955 - uGlow * 0.0004, 0.9999, sd) * (3.0 * day * (1.0 - uGlow * 0.35) + uGlow * 2.4);
     sky = cloudDeck(sky, d, sd);
     sky = mix(sky, uHorizon, smoothstep(0.0, -0.08, d.y));
     ${FRAG_NIGHT}
