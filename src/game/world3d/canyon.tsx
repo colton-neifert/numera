@@ -13,8 +13,8 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { rockWallGeo, type FacetPaint, type WallRow } from "./rockWall";
 import { CLEFT_X, DECK, NOTCH_X, N_WALL, RIVER_Z, S_WALL, WALL_HALF, canyonLift } from "./canyonData";
 import { useDisposable } from "./useDisposable";
-import { VolumeFall, FAR_CLIFF_FALL, fallMaterial } from "./waterArt";
-import { creekBedMaterial, creekWaterMaterial, creekFoamMaterial, spillGeo, blobGeo, FOAM } from "./fallsMesh";
+import { VolumeFall, FAR_CLIFF_FALL } from "./waterArt";
+import { creekBedMaterial, creekWaterMaterial, creekFoamMaterial } from "./fallsMesh";
 import { waterMaterial } from "./lush/water";
 import { StaticMerge } from "./staticMerge";
 
@@ -373,6 +373,11 @@ function Falls() {
     return null;
   }, [outer.x, outer.z]);
   const outerH = lip ? (lip.y + 0.05 - outerY) / (0.5 + 0.5 * Math.cos(0.175)) + 0.2 : Math.max(18, lipY - outerY - 0.8);
+  // Curtain top, with the current lean, sits this far in z from VolumeFall's origin.
+  const curtainTopZ = outer.z + 0.28 - (outerH / 2) * Math.sin(0.175);
+  const wornLipZ = farCreek?.lip.z ?? lip?.z ?? outer.z;
+  // Shift the whole curtain so that top starts at the worn lip, under the pouring creek.
+  const fallZ = outer.z + (wornLipZ + 0.2 - curtainTopZ);
   return (
     <group>
       {/* Improved inner-gorge fall (was a flat 12 m water plane). */}
@@ -382,14 +387,13 @@ function Falls() {
         <octahedronGeometry args={[0.4, 0]} />
         {lamb("#7ec8e8", { emissive: "#9ad8f0", emit: 0.5 })}
       </mesh>
-      {/* Source sits on the grassy crest, then a short run to the lip — no floating disc. */}
-      <FarCliffSource x={outer.x} lipY={lipY} lipZ={outer.z} top={[outerY + outerH * (0.5 + 0.5 * Math.cos(0.175)), outer.z + 0.28 - (outerH / 2) * Math.sin(0.175)]} />
-      <VolumeFall x={outer.x} y={outerY} z={outer.z} yaw={outer.yaw} h={outerH} fallW={outer.fallW} pool={0} poolZ={1.4} source={false} lipFoam={false} lean={0.175} />
+      <FarCliffSource x={outer.x} lipY={lipY} lipZ={outer.z} />
+      <VolumeFall x={outer.x} y={outerY} z={fallZ} yaw={outer.yaw} h={outerH} fallW={outer.fallW} pool={0} poolZ={1.4} source={false} lipFoam={false} lean={0.175} />
     </group>
   );
 }
 
-function FarCliffSource({ top }: { x: number; lipY: number; lipZ: number; top: [number, number] }) {
+function FarCliffSource(_p: { x: number; lipY: number; lipZ: number }) {
   // The creek bed is carved into the crest rock by Cliffs(); this only adds the water in them,
   // white water down the steep bits, and the pour over the worn edge into the curtain.
   const F = farCreek;
@@ -410,31 +414,51 @@ function FarCliffSource({ top }: { x: number; lipY: number; lipZ: number; top: [
       const a = rows[Math.max(0, i - 2)]!, b = rows[Math.min(rows.length - 1, i + 2)]!;
       rows[i]!.slope = (a.wl - b.wl) / (Math.hypot(b.x - a.x, b.z - a.z) || 1);
     }
+    // A short drape over the worn edge so the water itself goes over, into the curtain just below.
+    {
+      const last = rows[rows.length - 1]!;
+      for (let k = 1; k <= 2; k++) {
+        const z = last.z + 0.16 * k;
+        const x = last.x + 0.02 * k;
+        const g = cliffSurfaceY(x, z);
+        const wl = Math.min(last.wl - 0.05 * k, (g ?? last.wl) + 0.03);
+        rows.push({ x, z, nx: last.nx, nz: last.nz, hw: Math.min(last.hw, 1.2), wl, slope: 0.4 });
+      }
+    }
     const NR = rows.length;
+    const alongDist: number[] = [0];
+    for (let i = 1; i < NR; i++) {
+      const a = rows[i - 1]!, b = rows[i]!;
+      alongDist.push(alongDist[i - 1]! + Math.hypot(b.x - a.x, b.z - a.z));
+    }
+    const alongTotal = alongDist[NR - 1] ?? 1;
     const bp: number[] = [], bcol: number[] = [];
     const wetA = new THREE.Color("#2c2118"), wetB = new THREE.Color("#52402b");
     rows.forEach((r, i) => {
-      // Rounded head (a little hollow, not a fade), full width after ~1.5 m; the edge wanders row to row.
-      const head = Math.sqrt(Math.min(1, (i + 1.5) / 7));
+      // Narrow seep at the head, sitting in the channel; full width after a few metres. Edge wanders row to row.
+      const head = 0.28 + 0.72 * sstep(1, 12, i);
       const wob = (side: number) => 1 + 0.16 * Math.sin(i * 0.55 + side * 2.1) + 0.1 * Math.sin(i * 1.37 + side * 5.3) + (hashN(i * 3 + (side > 0 ? 1 : 2)) - 0.5) * 0.14;
+      const along = alongDist[i]!;
+      const toEnd = alongTotal - along;
       for (const o of OFF) {
         const e = Math.abs(o);
-        const half = r.hw * 1.02 * head * wob(o);
+        const half = Math.min(r.hw, 1.22) * 1.02 * head * wob(o);
         const vx = r.x + r.nx * half * o, vz = r.z + r.nz * half * o;
         // Drape on the carved rock so the water follows the bed instead of lying flat across triangles.
         const g = cliffSurfaceY(vx, vz) ?? r.wl;
-        const wy = g + 0.05 + 0.1 * (1 - e * e);
+        // Keep a level surface in the channel so hollows in the carved bed don't punch dark holes.
+        const wy = Math.max(r.wl, g + 0.02) + 0.03 * (1 - e * e);
         wp.push(vx, wy, vz);
         const depth = Math.min(1, (1 - e * e) * 1.1);
-        tmp.copy(pale).lerp(blue, depth * 0.85).lerp(deepC, Math.max(0, depth - 0.55) * 0.9);
+        tmp.copy(blue).lerp(pale, depth * 0.45).lerp(deepC, Math.max(0, depth - 0.4) * 0.8);
         const edge = e > 0.8 ? Math.max(0, (1 - e) / 0.2) : 1;
         wc.push(tmp.r, tmp.g, tmp.b, 0.96 * edge);
         const streak = hashN(i * 7 + Math.round(o * 4) * 31) * 0.65 + 0.35 * (0.5 + 0.5 * Math.sin(i * 0.7 + o * 5));
-        const slopeF = Math.min(0.8, Math.max(0, r.slope - 0.1) * 1.6) * Math.max(0, streak - 0.2) * (1 - e * 0.6);
-        // a thin white wet edge along both banks, and a heavy white band across the last ~1.3 m before the lip
-        const rim = e > 0.72 ? Math.min(1, (e - 0.72) / 0.15) * Math.min(1, (1 - e) / 0.08 + 0.25) * 0.55 * (0.5 + streak) : 0;
-        const lipBand = i >= NR - 7 ? Math.min(1, (i - (NR - 7)) / 4) * (0.55 + 0.45 * streak) : 0;
-        const fa = Math.min(0.95, Math.max(slopeF, rim, lipBand));
+        // Foam only where the water is actually rough: a little patchy white at the seep, and broken
+        // whitewater in the last metre before and over the lip. No rim around the banks.
+        const headFoam = along < 0.85 ? (1 - e * e) * 0.32 * Math.max(0, streak - 0.4) * (1 - along / 0.85) : 0;
+        const lipFoam = toEnd < 1.1 ? Math.min(1, (1.1 - toEnd) / 0.45) * (0.35 + 0.55 * Math.max(0, streak - 0.12)) * (1 - e * e * 0.55) : 0;
+        const fa = Math.min(0.85, Math.max(headFoam, lipFoam));
         {
           // darker wet rock under and just beside the water, soft ragged edge, draped on the same surface
           const bh = r.hw * (1.5 + 0.2 * Math.sin(i * 0.43 + o * 3)) * Math.max(0.55, head) * (1 + 0.12 * Math.sin(i * 0.9 + o * 7));
@@ -464,23 +488,6 @@ function FarCliffSource({ top }: { x: number; lipY: number; lipZ: number; top: [
     };
     return { bed: mk(bp, bcol, wi), water: mk(wp, wc, wi), foam: mk(fp, fc, fi), lipWl: wp[((rows.length - 1) * OFF.length + (OFF.length >> 1)) * 3 + 1]! };
   }, [F]);
-  const pour = useDisposable(() => {
-    if (!F) return { spill: new THREE.BufferGeometry(), foam: new THREE.BufferGeometry() };
-    const wl = (creek as { lipWl?: number }).lipWl ?? top[0] + 0.3;
-    const lx = F.lip.x, lz = F.lip.z;
-    const pts: [number, number, number][] = [[lx, wl, lz - 0.35]];
-    const n = 5;
-    for (let i = 1; i <= n; i++) {
-      const z = lz - 0.35 + ((top[1] + 0.15 - (lz - 0.35)) * i) / n;
-      let hi = -Infinity;
-      for (let dx = -2.6; dx <= 2.6; dx += 0.4) hi = Math.max(hi, cliffSurfaceY(lx + dx, z) ?? -Infinity);
-      pts.push([lx, Math.min(pts[pts.length - 1]![1], Math.max(hi + 0.08, top[0] + 0.04)), z]);
-    }
-    const foam = mergeGeometries([
-      blobGeo(2.7, 0.5, 1.5, (t) => FOAM(t), 22).translate(lx + 0.1, wl + 0.03, lz - 0.1),
-    ].map((g) => g.toNonIndexed()))!;
-    return { spill: spillGeo(pts, 2.6), foam };
-  }, [F, creek, top[0], top[1]]);
   if (!F) return null;
   return (
     <group>
@@ -491,12 +498,6 @@ function FarCliffSource({ top }: { x: number; lipY: number; lipZ: number; top: [
         <primitive object={creekWaterMaterial()} attach="material" />
       </mesh>
       <mesh geometry={creek.foam} renderOrder={3}>
-        <primitive object={creekFoamMaterial()} attach="material" />
-      </mesh>
-      <mesh geometry={pour.spill}>
-        <primitive object={fallMaterial()} attach="material" />
-      </mesh>
-      <mesh geometry={pour.foam} renderOrder={3}>
         <primitive object={creekFoamMaterial()} attach="material" />
       </mesh>
     </group>
