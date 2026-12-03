@@ -1720,14 +1720,14 @@ function Hut({ id, x, z, warm, chimney, brick, logs, w = HOUSE_W, d = HOUSE_D })
 			_jsx(CottageTrim, { w: W, d: D }),
 			_jsx(RoleDress, { id, w: W, d: D }),
 			// Run 325 HOUSE_LOOK: side-wall timber, window mullions, and a hanging porch lantern.
-			[-1, 1].map((sx) => _jsxs("group", { key: `sideTimber${sx}`, children: [
+			[-1, 1].map((sx) => _jsxs("group", { children: [
 				_jsxs("mesh", { position: [sx * (W * .5 + .03), 1.7, 0], children: [_jsx("boxGeometry", { args: [.1, .14, D - .3] }), _jsx("meshStandardMaterial", { color: "#5a3d24" })] }),
 				_jsxs("mesh", { position: [sx * (W * .5 + .03), 2.35, 0], children: [_jsx("boxGeometry", { args: [.1, .12, D - .3] }), _jsx("meshStandardMaterial", { color: "#5a3d24" })] }),
-			] })),
-			[-W * .28, W * .28].map((wx) => _jsxs("group", { key: `mull${wx}`, children: [
+			] }, `sideTimber${sx}`)),
+			[-W * .28, W * .28].map((wx) => _jsxs("group", { children: [
 				_jsxs("mesh", { position: [wx, 1.85, D * .5 + .07], children: [_jsx("boxGeometry", { args: [.04, .62, .03] }), _jsx("meshStandardMaterial", { color: "#3a2818" })] }),
 				_jsxs("mesh", { position: [wx, 1.85, D * .5 + .07], children: [_jsx("boxGeometry", { args: [.62, .04, .03] }), _jsx("meshStandardMaterial", { color: "#3a2818" })] }),
-			] })),
+			] }, `mull${wx}`)),
 			_jsxs("group", { position: [.95, 2.22, D * .5 + .22], children: [
 				_jsxs("mesh", { position: [-.16, .08, 0], rotation: [0, 0, .5], children: [_jsx("boxGeometry", { args: [.36, .05, .05] }), _jsx("meshStandardMaterial", { color: "#2a2018" })] }),
 				_jsxs("mesh", { position: [0, -.12, 0], children: [_jsx("sphereGeometry", { args: [.09, 8, 6] }), _jsx("meshStandardMaterial", { color: "#f4d090", emissive: "#ffb060", emissiveIntensity: .55 })] }),
