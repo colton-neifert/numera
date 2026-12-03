@@ -159,6 +159,7 @@ import {
   GATE_PASS_HALF,
   KEEP_ALTAR,
   KEEP_INNER,
+  clampHouseCam,
 } from "./house";
 import { camPitchCap, camWall } from "./camTerrain";
 import {
@@ -5927,6 +5928,7 @@ function Player({
     }
     }
     if (worldId === "marsh" && live.dungeon) brineCamFinal(camera.position); // Run 177 BRINE_CAM
+    if (live.house && !live.shotCam) clampHouseCam(camera); // Run 395 HOUSE_CAM
     // Run 148 CAM_MIN: running at the camera he could outrun its lag and stop 1.2 m from it; the lens itself keeps
     // 1.8 m (xz) on foot outdoors, carried along with him so it never pops.
     if (!live.house && !live.mounted && !live.zipping && !live.swim && !lockOn && !live.dungeon) {

@@ -828,3 +828,7 @@
 - Official shots (SwiftShader Low, HUD + Cheats hidden, mid-stoop): `screenshots/run388/flower/official-side.png`, `official-front.png`, `official-behind.png`. Script `scripts/_shot388-flower.mjs`.
 - Commit e648b503, deployed with `scripts/deploy-hp.sh` under `/tmp/numera-deploy.lock` (smoke OK). Not pushed. Uncommitted house.tsx / qa-playthrough8.mjs edits from an earlier worker left untouched.
 - Honest gaps: hands reach about shin/ankle height, not all the way to the ground; the pose is the same for every pickup (flowers, fruit, apples).
+## Run 395 (night block, Wed Dec 2 ~10:30 PM CT) — HOUSE_395: tall roofs, camera stays inside, varied furniture, bunk ladder
+- Payton's house asks: cottage rooms now 4.5 m tall (was 3.4) with rafter beams and a double-sided ceiling; `clampHouseCam` keeps the camera inside the walls and under the ceiling (before, the camera sat outside the near wall and showed sky over the top). Chairs/tables vary by interior style (round, slab, trestle, plank tables; stool, cushion, spindle, slat chairs; aprons, stretchers, cloths, bowls); bunk quilts take the room's colours; the bunk ladder now leans on the bed end with rungs facing out.
+- Shots `screenshots/run395/` (script `scripts/_shot395-house.mjs`). Test `scripts/house-395.test.mjs`. tsc clean, npm 977/977. Not pushed.
+- Honest gaps: only brick/drywall (stone/clay if present in folder) photographed; tower plan, inn, shops, big rooms untouched; furniture collision boxes unchanged (round table uses the old box); bunk ladder is decor, not climbable.
