@@ -1,0 +1,42 @@
+/**
+ * Run 396 WHISTLE: Mossbeard's firefly whistle. One short call (use it from the backpack) does two things:
+ * the fireflies gather round you and light the dark (as a lantern would in a dark dungeon, so the dark halls near
+ * the end of the game can be finished with the whistle alone), and Bramble the horse hears it and comes.
+ */
+import { useGame } from "./store";
+import { live } from "./world3d/live";
+import { sfx } from "./audio";
+
+export const WHISTLE_QUEST = "whistle";
+export const WHISTLE_GLOW_S = 90;
+
+export function hasWhistle(): boolean {
+  return (useGame.getState().quests ?? {})[WHISTLE_QUEST] === 1;
+}
+
+/** True while the called fireflies are still with the hero. */
+export function firefliesCalled(): boolean {
+  return live.playT < live.fireflyUntil;
+}
+
+export function useWhistle(): string {
+  const g = useGame.getState();
+  if (!hasWhistle()) return "You have no whistle yet.";
+  sfx.ok();
+  live.fireflyUntil = live.playT + WHISTLE_GLOW_S;
+  let msg = "Fireflies came.";
+  if (g.hasHorse && !live.mounted && !live.house && !live.cave && !live.dungeon && g.currentWorld === "meadow") {
+    const dx = live.horseX == null ? 99 : live.x - live.horseX;
+    const dz = live.horseZ == null ? 99 : live.z - live.horseZ;
+    if (Math.hypot(dx, dz) < 16) {
+      live.horseX = live.x - Math.sin(live.yaw) * 28;
+      live.horseZ = live.z - Math.cos(live.yaw) * 28;
+    }
+    live.horseCall = true;
+    live.horseYaw = Math.atan2(-(live.x - (live.horseX ?? live.x)), -(live.z - (live.horseZ ?? live.z)));
+    sfx.neigh();
+    msg = "Fireflies came. Bramble heard you.";
+  }
+  live.hint = msg;
+  return msg;
+}

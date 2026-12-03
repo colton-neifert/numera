@@ -17,6 +17,7 @@ import { lamb } from "./mats";
 import { seeded } from "./hushWood";
 import { LushPines, type PineSpot } from "./lush/trees";
 import { payOnce, secretFound } from "./discovery";
+import { firefliesCalled } from "../whistle";
 import { useGame } from "../store";
 import { stepWoodsAudio } from "./darkWoodsAudio";
 import {
@@ -872,9 +873,10 @@ function FireflyJar() {
     useGame.getState().setQuest(FIREFLY_QUEST, 1);
     secretFound(FIREFLY_QUEST);
     taught.current = true;
-    live.banner = "You learned to call the fireflies!";
+    useGame.getState().setQuest("whistle", 1);
+    live.banner = "Mossbeard gave you a Firefly Whistle!";
     live.bannerMs = 2000;
-    live.listen = "Mossbeard's lesson settles in. When the woods grow dark, the fireflies will come if you ask.";
+    live.listen = "A little whistle. Blow it from your backpack: the fireflies come, they light the dark, and Bramble hears it too.";
   });
   return (
     <group position={[JAR_AT.x, y + 0.55, JAR_AT.z]}>
@@ -900,7 +902,7 @@ function PlayerFireflies() {
     const on = (useGame.getState().quests ?? {})[FIREFLY_QUEST] === 1;
     const night = live.day > 0.55 || live.day < 0.08;
     const woods = inWoods(live.x, live.z, 8);
-    m.visible = on && (night || woods);
+    m.visible = firefliesCalled() || (on && (night || woods));
     if (!m.visible) return;
     const t = clock.elapsedTime;
     for (let i = 0; i < n; i++) {

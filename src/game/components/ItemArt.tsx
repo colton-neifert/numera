@@ -114,6 +114,17 @@ const ITEMS: Record<string, { bg: string; draw: string }> = {
       <polygon points="40,34 56,34 54,46 42,46" fill="#5a3a22"/>
     `,
   },
+  whistle: {
+    bg: "#1c2418",
+    draw: `
+      <ellipse cx="44" cy="54" rx="26" ry="16" fill="#8a6a40"/>
+      <ellipse cx="44" cy="52" rx="23" ry="13" fill="#d8c48a"/>
+      <polygon points="60,46 86,40 88,52 62,60" fill="#c9a227"/>
+      <ellipse cx="40" cy="52" rx="5" ry="3" fill="#2a2018"/>
+      <circle cx="20" cy="22" r="3" fill="#ffe56a"/><circle cx="72" cy="20" r="2.5" fill="#ffe56a"/>
+      <circle cx="82" cy="72" r="3" fill="#ffe56a"/><circle cx="16" cy="76" r="2.5" fill="#ffe56a"/>
+    `,
+  },
   flute: {
     bg: "#2a2218",
     draw: `

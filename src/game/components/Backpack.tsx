@@ -13,6 +13,7 @@ import { MixBox } from "./MixBox";
 import { spawnOnField } from "../world3d/field";
 import { isPad, moveAxes } from "../input";
 import { SettingsPanel } from "./SettingsPanel";
+import { useWhistle } from "../whistle";
 import { ItemArt } from "./ItemArt";
 import { PackHero } from "./PackHero";
 import { playerMaxHp } from "../content";
@@ -62,6 +63,7 @@ export type PackId =
   | "bomb"
   | "pole"
   | "flute"
+  | "whistle"
   | "compass"
   | "map"
   | "key"
@@ -259,6 +261,13 @@ function useOwned(): PackEntry[] {
       action: "equip",
       hold: "pole",
       equipped: holding === "pole",
+    });
+  if ((g.quests?.whistle ?? 0) === 1)
+    list.push({
+      id: "whistle",
+      name: "Firefly Whistle",
+      blurb: "One short call. Fireflies gather and light the dark, and Bramble comes running.",
+      action: "use",
     });
   if (g.hasOcarina)
     list.push({
@@ -610,6 +619,11 @@ export function Backpack({ onClose, onOpenMap }: { onClose: () => void; onOpenMa
       useGame.setState({ wood: useGame.getState().wood - 1 });
       live.pendingFire = true;
       sfx.fire();
+      onClose();
+      return;
+    }
+    if (cur.id === "whistle") {
+      useWhistle();
       onClose();
       return;
     }

@@ -11,6 +11,7 @@ import { isDungeon, isDeepDungeon, WORLD_TINT, heightAt } from "./field";
 import { useGame } from "../store";
 import { lanternWorld, LavaHeat } from "./relicPlay";
 import { live } from "./live";
+import { firefliesCalled } from "../whistle";
 import { sfx } from "../audio";
 import { DOOR_W, WALL_T, DUNGEON_ROOM, HALL_HALF, dungeonRoomCount, dungeonSpan, lastRoomZ, roomCenters, roomZ, splitZ, cavernWalls, craterWalls, marshWalls } from "./dungeonLayout";
 import { CavernRooms } from "./cavernDungeon";
@@ -362,7 +363,18 @@ function DungeonFill({ color, strong, worldId }: { color: string; strong?: boole
       const sn = Math.sin(live.yaw);
       ref.current.position.set(live.x - c * 0.3, live.y + 1.05, live.z + sn * 0.3);
       ref.current.intensity = 8.5 + Math.sin(clock.elapsedTime * 11) * 0.18;
-    } else ref.current.position.set(live.x, live.y + 2.15, live.z);
+    } else if (firefliesCalled() && lanternWorld(worldId)) {
+      // Run 396: whistle-called fireflies are a lantern for the dark halls: a golden pool around the hero.
+      ref.current.position.set(live.x, live.y + 1.6, live.z);
+      ref.current.color.set("#ffe56a");
+      ref.current.intensity = 6 + Math.sin(clock.elapsedTime * 7) * 0.4;
+      ref.current.distance = 11;
+    } else {
+      ref.current.position.set(live.x, live.y + 2.15, live.z);
+      ref.current.color.set(color);
+      ref.current.intensity = strong ? 3.4 : 2.4;
+      ref.current.distance = strong ? 22 : 16;
+    }
   });
   // Dark dungeons get a wider personal light so the nave around you reads on a small screen.
   return (
