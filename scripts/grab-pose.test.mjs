@@ -50,3 +50,9 @@ test("Run 388: stoop bows FORWARD (hero faces -z: torso/root pitch negative, arm
   assert.ok(seg.includes("GRAB_POSE.torso * f") && seg.includes("GRAB_POSE.root * f"), "actors uses GRAB_POSE");
   assert.ok(!/torso\.current\.rotation\.set\(0\.\d+ \* f/.test(seg), "no positive (lean-back) torso pitch");
 });
+
+test("Run 398: the stoop is deeper (hips sink, knees bend more) and actors uses GRAB_DROP", () => {
+  assert.ok(G.GRAB_DROP >= 0.3 && G.GRAB_DROP <= 0.4);
+  assert.ok(G.GRAB_POSE.lShin <= -1.3 && G.GRAB_POSE.torso < 0 && G.GRAB_POSE.rArm > 1.25);
+  assert.match(readFileSync("src/game/world3d/actors.tsx", "utf8"), /-GRAB_DROP \* f/);
+});

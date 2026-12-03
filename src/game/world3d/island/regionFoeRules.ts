@@ -18,18 +18,21 @@ export const REGION_FOES_ON = true;
 
 /** Homes, a short walk from each region's waystone (not on it: the stones stay a safe spot). */
 export const REGION_FOES: readonly FoeSpot[] = [
-  // Run 335 HOPPER_LOOK (Payton: "few and spread out"): two per place, about 120 m apart, not a cluster of three.
+  // Run 398 PACKS (Payton, Dec 1: "small packs of the same kind, not crowded"): one pack of two per place, standing
+  // about 7 m apart at one home, instead of two lone hoppers 120 m apart. Same total (10), same kind in each place.
   { kind: "ember", x: -700, z: 700 },
-  { kind: "ember", x: -760, z: 610 },
+  { kind: "ember", x: -694, z: 704 },
   { kind: "frost", x: -140, z: 925 },
-  { kind: "frost", x: -20, z: 900 },
+  { kind: "frost", x: -134, z: 929 },
   { kind: "marsh", x: -790, z: -840 },
-  { kind: "marsh", x: -920, z: -720 },
+  { kind: "marsh", x: -784, z: -836 },
   { kind: "dunes", x: 925, z: -440 },
-  { kind: "dunes", x: 1040, z: -480 },
+  { kind: "dunes", x: 931, z: -436 },
   { kind: "pine", x: -975, z: -120 },
-  { kind: "pine", x: -1120, z: -20 },
+  { kind: "pine", x: -969, z: -116 },
 ];
+/** A pack: foes of the same kind within this many metres of each other. */
+export const FOE_PACK_R = 12;
 
 export const FOE_WANDER_R = 8;
 export const FOE_SEE_R = 13;

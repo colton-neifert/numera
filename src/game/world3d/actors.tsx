@@ -25,7 +25,7 @@ import { callSpeed, deepForHorse, horseGround } from "./horseCall";
 import { heightAt, SNOW_AT, vWorld, VX, VZ, ORCHARD_TREE, ORCHARD_LADDER, ORCHARD_LADDER_YAW, ORCHARD_STAND, pondU, BELL_AT, TREE_TRUNK, footKind, standingInWater } from "./field";
 import { applesLeft, treeKey } from "./n64";
 import { live } from "./live";
-import { GRAB_POSE, grabBend } from "./grabPose";
+import { GRAB_DROP, GRAB_POSE, grabBend } from "./grabPose";
 import { GROW_POSE, growCastPose } from "./growRules";
 import { LIGHT_POSE, lightCastPose } from "./lightRules";
 import { DASH_POSE, dashCastPose } from "./dashRules";
@@ -2433,7 +2433,7 @@ export function Humanoid({
       if (rShin.current) rShin.current.rotation.x = GRAB_POSE.rShin * f;
       if (torso.current) torso.current.rotation.set(GRAB_POSE.torso * f, 0, 0);
       root.current.rotation.x = GRAB_POSE.root * f;
-      root.current.position.y = -0.2 * f;
+      root.current.position.y = -GRAB_DROP * f;
       return;
     }
 

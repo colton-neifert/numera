@@ -102,7 +102,7 @@ test("Run 335 HOPPER_LOOK: Cinder Hoppers live on the volcano's ash, clear of la
   for (const k of ["ember", "frost", "marsh", "dunes", "pine"]) {
     const list = R.REGION_FOES.filter((f) => f.kind === k);
     assert.equal(list.length, 2, k);
-    assert.ok(Math.hypot(list[0].x - list[1].x, list[0].z - list[1].z) > 80, `${k} spread out`);
+    assert.ok(Math.hypot(list[0].x - list[1].x, list[0].z - list[1].z) <= R.FOE_PACK_R, `${k} one small pack`);
   }
 });
 

@@ -22,12 +22,16 @@ export function grabBend(tLeft: number): number {
  * forward. Run 387 had the torso/root signs flipped and he leaned back in side view.
  */
 export const GRAB_POSE = {
-  torso: -0.7,
-  root: -0.16,
-  rArm: 1.25,
-  lArm: 0.55,
-  lThigh: 0.85,
-  rThigh: 0.4,
-  lShin: -1.1,
-  rShin: -0.6,
+  // Run 398: a deeper stoop so the hand reaches near the ground (388 stopped at about shin height): knees bend more,
+  // the hips drop (`GRAB_DROP`), the torso bows a bit further and the reaching arm swings lower.
+  torso: -0.8,
+  root: -0.18,
+  rArm: 1.5,
+  lArm: 0.7,
+  lThigh: 1.05,
+  rThigh: 0.55,
+  lShin: -1.4,
+  rShin: -0.9,
 } as const;
+/** How far the hips sink (m) at full stoop. */
+export const GRAB_DROP = 0.32;
