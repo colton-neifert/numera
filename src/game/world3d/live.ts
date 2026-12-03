@@ -467,6 +467,8 @@ export const live = {
   /** 0..1 how much bow slow-mo is showing (blur / vignette). */
   slowmoU: 0,
   fireRing: null as null | { x: number; z: number; y: number; t: number },
+  /** Run 398: the Fire Ring's lingering wall of flame (cosmetic; the burst above does the damage). */
+  fireWall: null as null | { x: number; z: number; y: number; t: number },
   /** Run 389 GROW: the plant currently waking (progress t). */
   growCast: null as null | { id: string; x: number; z: number; y: number; t: number },
   /** Run 390 LIGHT: the dark mouth currently lighting (progress t). */

@@ -21,7 +21,7 @@ export const SKILLS: Record<SkillId, { name: string; icon: string; cost: number;
 };
 /** Seconds for an empty meter to fill. */
 export const MAGIC_REFILL_S = 40;
-export const FIRE_RING = { dur: 0.7, r: 6.5 };
+export const FIRE_RING = { dur: 0.7, r: 6.5, burn: 9 };
 
 export const hasMagic = () => (useGame.getState().quests?.magic ?? 0) >= 1;
 export const knowsSkill = (id: SkillId) => (useGame.getState().quests?.[`skill_${id}`] ?? 0) >= 1;
@@ -47,6 +47,11 @@ export function stepMagic(dt: number) {
   if (live.fireRing) {
     live.fireRing.t += dt;
     if (live.fireRing.t > FIRE_RING.dur + 0.35) live.fireRing = null;
+  }
+  // Run 398: the wall of flame keeps burning until it burns itself out; rain puts it out about 3x faster.
+  if (live.fireWall) {
+    live.fireWall.t += dt * (live.raining && live.fireWall.t > FIRE_RING.dur ? 3 : 1);
+    if (live.fireWall.t > FIRE_RING.burn) live.fireWall = null;
   }
   // Shot pins hold a mid-cast pose; don't let the burst finish under the camera.
   if (live.shotCam) return;
@@ -171,6 +176,7 @@ export function castSkill(id: SkillId) {
 
 function castFireRing() {
   live.fireRing = { x: live.x, z: live.z, y: live.y, t: 0 };
+  live.fireWall = { x: live.x, z: live.z, y: live.y, t: 0 };
   sfx.fire();
   sfx.flare();
   live.trauma = Math.min(1, live.trauma + 0.35);

@@ -12,7 +12,7 @@ import { waterU } from "./lush/waterRuns";
 import { useDisposable } from "./useDisposable";
 import { grassBurns } from "./grassBurnUniform";
 import { ISLAND_ON, VOLCANO } from "./island/islandShape";
-import { MAX_BURNS, addBurn, burnHeat, burnRing, charAmt, charR, igniteRadius, fireState } from "./grassFireRules";
+import { SPREAD_S, MAX_BURNS, addBurn, burnHeat, burnRing, charAmt, charR, igniteRadius, fireState } from "./grassFireRules";
 
 /**
  * Run 330 GRASS_FIRE: fire arrows. A shot arrow is a fire arrow when the Fire Sword is your blade, near the volcano's
@@ -112,7 +112,8 @@ function Flames() {
 
     // Burns: age them, update the grass shader payload, place the flame ring.
     const burns = fireState.burns;
-    for (const b of burns) b.t += dt;
+    // Run 398: rain puts a fire out about 3x faster.
+    for (const b of burns) b.t += dt * (live.raining && b.t < SPREAD_S + 1.2 ? 3 : 1);
     for (let i = burns.length - 1; i >= 0; i--) if (charAmt(burns[i]!) <= 0) burns.splice(i, 1);
     for (let i = 0; i < MAX_BURNS; i++) {
       const b = burns[i];
