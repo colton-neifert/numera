@@ -11,7 +11,7 @@ test("Run 398: the wall is one unbroken strip all the way round, bright at the b
   assert.match(ring, /const SEG = \d+/);
   assert.match(ring, /% SEG\)/, "strip wraps around the full circle");
   assert.match(ring, /instancedMesh/);
-  assert.match(ring, /live\.quality === "low" \? 24 : 44/);
+  assert.match(ring, /ROW_N = \{ low: 40, high: 64 \}/);
   assert.match(ring, /fireArrowLanded/, "lights the grass");
 });
 

@@ -10,6 +10,7 @@ import { inMarketZone } from "./marketShape";
 import { grassBlock, sampleGrass, sampleH } from "./lush/grid";
 import { waterU } from "./lush/waterRuns";
 import { useDisposable } from "./useDisposable";
+import { flameCardGeo, makeFlameMaterial } from "./flameCards";
 import { grassBurns } from "./grassBurnUniform";
 import { ISLAND_ON, VOLCANO } from "./island/islandShape";
 import { SPREAD_S, MAX_BURNS, addBurn, burnHeat, burnRing, charAmt, charR, igniteRadius, fireState } from "./grassFireRules";
@@ -48,27 +49,17 @@ export function fireArrowLanded(x: number, z: number) {
   return true;
 }
 
-function flameGeo() {
-  // A teardrop flame: wide round foot, pinched waist, licking tip (not a cone or a ball).
-  const prof = [0.0, 0.22, 0.3, 0.28, 0.22, 0.14, 0.07, 0.0];
-  const pts = prof.map((r, i) => new THREE.Vector2(Math.max(0.001, r), (i / (prof.length - 1)) * 1));
-  const g = new THREE.LatheGeometry(pts, 7);
-  const p = g.getAttribute("position") as THREE.BufferAttribute;
-  for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) + Math.sin(p.getY(i) * 3) * 0.06 * p.getY(i));
-  return g;
-}
-
 const MAX_FLAMES = MAX_BURNS * 12;
 
 function Flames() {
-  const geo = useDisposable(() => flameGeo(), []);
+  const geo = useDisposable(() => flameCardGeo(), []);
   // The group is tagged noCull: fogCull measures instanced bounds and took the flames off layer 0 while their count was 0.
-  const flameMat = useDisposable(() => new THREE.MeshBasicMaterial({ color: "#ffb040", transparent: true, opacity: 0.88, depthWrite: false }), []);
-  const arrowMat = useDisposable(() => new THREE.MeshBasicMaterial({ color: "#ffa030", transparent: true, opacity: 0.9, depthWrite: false }), []);
+  // Run 399: soft shader flame cards (same look as the Fire Ring), not solid teardrops.
+  const flameMat = useDisposable(() => makeFlameMaterial(), []);
+  const arrowMat = flameMat;
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const arrowRef = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
-  const col = useMemo(() => new THREE.Color(), []);
   const seen = useRef(new Map<object, { x: number; y: number; z: number; fire: boolean }>());
   const smokeT = useRef(0);
   useFrame(({ clock }, raw) => {
@@ -77,6 +68,7 @@ function Flames() {
     if (!mesh || !arrowFx) return;
     const dt = Math.min(0.05, raw);
     const t = clock.elapsedTime;
+    flameMat.uniforms.uTime!.value = t;
     const lite = live.quality === "low";
     // Arrows: mark fresh ones as fire arrows, and catch where a fire arrow vanished (it hit something).
     const now = new Set<object>();
@@ -97,7 +89,7 @@ function Flames() {
         dummy.position.set(a.x, a.y - 0.05, a.z);
         dummy.rotation.set(0, 0, 0);
         const f = 0.85 + Math.sin(t * 40 + an) * 0.15;
-        dummy.scale.set(0.35 * f, 0.6 * f, 0.35 * f);
+        dummy.scale.set(0.5 * f, 0.9 * f, 1);
         dummy.updateMatrix();
         arrowFx.setMatrixAt(an++, dummy.matrix);
       }
@@ -136,12 +128,10 @@ function Flames() {
         const fl = 0.75 + 0.25 * Math.sin(t * 13 + k * 1.7) + 0.12 * Math.sin(t * 29 + k);
         const h = (0.7 + 0.5 * ((k * 7) % 3) / 2) * heat * fl;
         dummy.position.set(x, sampleH(x, z) - 0.05, z);
-        dummy.rotation.set(Math.sin(t * 5 + k) * 0.12, a, Math.cos(t * 6 + k) * 0.12);
-        dummy.scale.set(0.9 * heat, Math.max(0.01, h * 1.4), 0.9 * heat);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1.5 * heat, Math.max(0.01, h * 1.5), 1);
         dummy.updateMatrix();
         mesh.setMatrixAt(n, dummy.matrix);
-        col.setHSL(0.07 + 0.04 * Math.sin(t * 7 + k), 1, 0.55 + 0.1 * fl);
-        mesh.setColorAt(n, col);
         n++;
       }
       if (smokeT.current <= 0) {
@@ -152,7 +142,6 @@ function Flames() {
     if (smokeT.current <= 0) smokeT.current = lite ? 0.35 : 0.18;
     mesh.count = n;
     mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   });
   return (
     <group userData={{ noCull: true }}>
