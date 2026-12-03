@@ -10,8 +10,15 @@ import { sfx } from "./audio";
 export const WHISTLE_QUEST = "whistle";
 export const WHISTLE_GLOW_S = 90;
 
+/** Run 397: saves from before Run 396 learned Mossbeard's firefly lesson (mossFireflies) without the whistle key, so
+ * the lesson counts as owning the whistle too (old saves and slot loads need no migration). */
+export function ownsWhistle(quests: Record<string, number> | null | undefined): boolean {
+  const q = quests ?? {};
+  return q[WHISTLE_QUEST] === 1 || q.mossFireflies === 1;
+}
+
 export function hasWhistle(): boolean {
-  return (useGame.getState().quests ?? {})[WHISTLE_QUEST] === 1;
+  return ownsWhistle(useGame.getState().quests);
 }
 
 /** True while the called fireflies are still with the hero. */

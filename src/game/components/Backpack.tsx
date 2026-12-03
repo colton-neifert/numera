@@ -13,7 +13,7 @@ import { MixBox } from "./MixBox";
 import { spawnOnField } from "../world3d/field";
 import { isPad, moveAxes } from "../input";
 import { SettingsPanel } from "./SettingsPanel";
-import { blowWhistle } from "../whistle";
+import { blowWhistle, ownsWhistle } from "../whistle";
 import { ItemArt } from "./ItemArt";
 import { PackHero } from "./PackHero";
 import { playerMaxHp } from "../content";
@@ -262,7 +262,7 @@ function useOwned(): PackEntry[] {
       hold: "pole",
       equipped: holding === "pole",
     });
-  if ((g.quests?.whistle ?? 0) === 1)
+  if (ownsWhistle(g.quests))
     list.push({
       id: "whistle",
       name: "Firefly Whistle",

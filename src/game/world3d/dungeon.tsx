@@ -12,6 +12,7 @@ import { useGame } from "../store";
 import { lanternWorld, LavaHeat } from "./relicPlay";
 import { live } from "./live";
 import { firefliesCalled } from "../whistle";
+import { WhistleFireflies } from "./whistleFireflies";
 import { sfx } from "../audio";
 import { DOOR_W, WALL_T, DUNGEON_ROOM, HALL_HALF, dungeonRoomCount, dungeonSpan, lastRoomZ, roomCenters, roomZ, splitZ, cavernWalls, craterWalls, marshWalls } from "./dungeonLayout";
 import { CavernRooms } from "./cavernDungeon";
@@ -304,6 +305,7 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
       <JewelGraphArt worldId={worldId} />
       {worldId === "crater" ? <EmberDrift span={depth} z0={floorZ} /> : null}
       <DungeonFill color={torch} strong={darkWorld(worldId)} worldId={worldId} />
+      <WhistleFireflies />
       <LavaHeat worldId={worldId} />
       <ambientLight
         intensity={
@@ -369,11 +371,13 @@ function DungeonFill({ color, strong, worldId }: { color: string; strong?: boole
       ref.current.color.set("#ffe56a");
       ref.current.intensity = 6 + Math.sin(clock.elapsedTime * 7) * 0.4;
       ref.current.distance = 11;
+      ref.current.decay = 1;
     } else {
       ref.current.position.set(live.x, live.y + 2.15, live.z);
       ref.current.color.set(color);
       ref.current.intensity = strong ? 3.4 : 2.4;
       ref.current.distance = strong ? 22 : 16;
+      ref.current.decay = 2;
     }
   });
   // Dark dungeons get a wider personal light so the nave around you reads on a small screen.

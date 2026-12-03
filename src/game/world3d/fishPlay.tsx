@@ -7,7 +7,7 @@ import { live } from "./live";
 import { sfx } from "../audio";
 import { useGame } from "../store";
 import { revealItem } from "../items";
-import { consumeTalk as consumeTalkRaw } from "../input";
+import { consumeTalk as consumeTalkRaw, consumeTalkOrSpare } from "../input";
 
 function pay(n: number, key: string) {
   if (live.smashed[key]) return;
@@ -130,7 +130,8 @@ function SwimFish() {
       f.back = Math.max(0, f.back - dt);
       f.x = POND.x + Math.cos(f.a) * POND.r * 1.0 * f.r * 1.4;
       f.z = POND.z + Math.sin(f.a) * POND.r * 0.7 * f.r * 1.4;
-      f.y = wy - 0.45 - (i % 3) * 0.2 + Math.sin(f.a * 3) * 0.05;
+      // Run 397: backs breaking the surface (0.45-0.85 m down they were lost under the dark pond water, even from above).
+      f.y = wy - 0.06 - (i % 3) * 0.03 + Math.sin(f.a * 3) * 0.03;
       const m = grp.current?.children[i];
       const here = !live.house && !mainPondDrained() && f.back <= 0;
       if (m) {
@@ -141,7 +142,9 @@ function SwimFish() {
       if (!here || !live.swim) return;
       if (Math.hypot(live.x - f.x, live.z - f.z) < 1.5 && Math.abs(live.y + 0.5 - f.y) < 1.8) {
         near = true;
-        if (consumeTalkRaw()) {
+        // Run 397: the hero controller runs first and eats every A press (stamping it as a spare when nothing of its
+        // own used it), so the raw press never reached the fish. Take the spare like the other world talk spots.
+        if (consumeTalkOrSpare()) {
           f.back = 45;
           useGame.getState().addFish();
           revealItem("fish");
@@ -159,12 +162,12 @@ function SwimFish() {
     <group ref={grp}>
       {fish.current.map((_, i) => (
         <group key={i}>
-          <mesh scale={[1, 0.6, 0.45]}>
+          <mesh scale={[1.3, 0.75, 0.6]}>
             <sphereGeometry args={[0.22, 8, 6]} />
             <meshLambertMaterial color={i % 2 ? "#e8923a" : "#6aa0b8"} />
           </mesh>
-          <mesh position={[-0.24, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
-            <coneGeometry args={[0.1, 0.18, 4]} />
+          <mesh position={[-0.32, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+            <coneGeometry args={[0.13, 0.22, 4]} />
             <meshLambertMaterial color="#d8782a" />
           </mesh>
         </group>

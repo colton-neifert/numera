@@ -864,12 +864,17 @@ function PotionStump() {
   );
 }
 
+/** Run 397: how close to the jar counts (see FireflyJar). */
+const JAR_REACH = 2.5;
+
 function FireflyJar() {
   const y = heightAt(JAR_AT.x, JAR_AT.z);
   const taught = useRef((useGame.getState().quests ?? {})[FIREFLY_QUEST] === 1);
   useFrame(() => {
     if (taught.current || live.house) return;
-    if (Math.hypot(live.x - JAR_AT.x, live.z - JAR_AT.z) > 1.6) return;
+    // Run 397: the jar sits 2.3 m from the middle of Mossbeard's house, whose solid ring is 3.6 m (plus the hero's own
+    // radius), so the old 1.6 m reach could never be met: walking in slid him round the wall and the whistle never came.
+    if (Math.hypot(live.x - JAR_AT.x, live.z - JAR_AT.z) > JAR_REACH) return;
     useGame.getState().setQuest(FIREFLY_QUEST, 1);
     secretFound(FIREFLY_QUEST);
     taught.current = true;
@@ -916,7 +921,7 @@ function PlayerFireflies() {
     m.instanceMatrix.needsUpdate = true;
   });
   return (
-    <instancedMesh ref={mesh} args={[undefined, undefined, n]}>
+    <instancedMesh ref={mesh} args={[undefined, undefined, n]} frustumCulled={false}>
       <icosahedronGeometry args={[1, 0]} />
       <meshBasicMaterial color="#ffe56a" toneMapped={false} />
     </instancedMesh>
