@@ -23,9 +23,11 @@ uniform float uSway;
 uniform float uSize;
 uniform float uScale;
 uniform float uStreak;
+uniform float uTwinkle;
 attribute vec4 aSeed;
 varying float vA;
 varying float vE;
+varying float vT;
 void main() {
   vec3 p = position;
   float t = uTime;
@@ -39,6 +41,8 @@ void main() {
   vec3 wp = uCam + rel;
   vA = 1.0 - smoothstep(${BOX * 0.32}, ${BOX / 2}.0, length(rel));
   vE = step(0.93, aSeed.y);
+  // Glint kind: each speck blinks on its own beat (sharp, mostly dark) like sun on fresh snow.
+  vT = uTwinkle > 0.5 ? pow(max(0.0, sin(t * (1.5 + aSeed.x * 2.5) + aSeed.z * 60.0)), 8.0) : 1.0;
   vec4 mvPosition = viewMatrix * vec4(wp, 1.0);
   gl_Position = projectionMatrix * mvPosition;
   gl_PointSize = uSize * uScale / max(1.0, -mvPosition.z);
@@ -54,10 +58,11 @@ uniform float uAlpha;
 uniform float uPoints;
 varying float vA;
 varying float vE;
+varying float vT;
 void main() {
   float m = uPoints > 0.5 ? texture2D(uMap, gl_PointCoord).a : 1.0;
   vec3 col = mix(uColor, uEmber, vE);
-  float a = m * vA * uAlpha;
+  float a = m * vA * uAlpha * vT;
   if (a < 0.01) discard;
   gl_FragColor = vec4(col, a);
   #include <tonemapping_fragment>
@@ -65,8 +70,9 @@ void main() {
   #include <fog_fragment>
 }`;
 
-type Kind = { fall: number; sway: number; size: number; color: string; ember: string; alpha: number; streak: number; points: boolean; n: number };
-const KINDS: Record<"snow" | "rain" | "ash", Kind> = {
+type Kind = { twinkle?: boolean; fall: number; sway: number; size: number; color: string; ember: string; alpha: number; streak: number; points: boolean; n: number };
+const KINDS: Record<"snow" | "rain" | "ash" | "glint", Kind> = {
+  glint: { twinkle: true, fall: 0.06, sway: 0.15, size: 0.34, color: "#8fd3ff", ember: "#ffe9a0", alpha: 1, streak: 0, points: true, n: 500 },
   snow: { fall: 2.2, sway: 0.9, size: 0.32, color: "#ffffff", ember: "#ffffff", alpha: 0.9, streak: 0, points: true, n: 1400 },
   rain: { fall: 19, sway: 0.1, size: 0, color: "#b8c8d8", ember: "#b8c8d8", alpha: 0.42, streak: 0.9, points: false, n: 1600 },
   ash: { fall: 0.8, sway: 1.4, size: 0.22, color: "#5a504a", ember: "#ff8a30", alpha: 0.85, streak: 0, points: true, n: 900 },
@@ -99,7 +105,7 @@ function makeGeo(k: Kind, lite: boolean) {
   return g;
 }
 
-function Fall({ kind }: { kind: "snow" | "rain" | "ash" }) {
+function Fall({ kind }: { kind: "snow" | "rain" | "ash" | "glint" }) {
   const k = KINDS[kind];
   const lite = live.quality === "low";
   const geo = useDisposable(() => makeGeo(k, lite), [lite]);
@@ -116,6 +122,7 @@ function Fall({ kind }: { kind: "snow" | "rain" | "ash" }) {
             uSize: { value: k.size },
             uScale: { value: 600 },
             uStreak: { value: k.streak },
+            uTwinkle: { value: k.twinkle ? 1 : 0 },
             uMap: { value: null },
             uColor: { value: new THREE.Color(k.color) },
             uEmber: { value: new THREE.Color(k.ember) },
@@ -134,7 +141,7 @@ function Fall({ kind }: { kind: "snow" | "rain" | "ash" }) {
   mat.uniforms.uMap!.value = softDot();
   const ref = useRef<THREE.Object3D>(null);
   useFrame(({ clock, camera, size }) => {
-    const w = live.realm === "surface" && !live.house && !live.dungeon ? climateNow[kind === "ash" ? "volcano" : kind] : 0;
+    const w = live.realm === "surface" && !live.house && !live.dungeon ? climateNow[kind === "ash" ? "volcano" : kind === "glint" ? "snow" : kind] : 0;
     if (ref.current) ref.current.visible = w > 0.04;
     if (w <= 0.04) return;
     mat.uniforms.uTime!.value = clock.elapsedTime;
@@ -155,6 +162,7 @@ export function WeatherFx() {
       <Fall kind="snow" />
       <Fall kind="rain" />
       <Fall kind="ash" />
+      <Fall kind="glint" />
     </>
   );
 }

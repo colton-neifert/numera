@@ -862,3 +862,10 @@
 - Tests: `scripts/fire-look-399.test.mjs` (3), `fire-field-398.test.mjs` updated. tsc clean, npm 1001/1001. Not pushed.
 - Shots (SwiftShader Low, HUD/Cheats hidden, no Far Tower, spoiler-free; `scripts/_shot399-fire.mjs`, env WT/RAIN/Q): `screenshots/run399/fire3/a.png` (same framing as run 398 fire/a), `fire3/d.png`, `rain/a.png` (WT=6.2 with rain: flames dying, pale steam).
 - Honest gaps: Low-tier shots show no warm hero light (the light is high tier only; not photographed on SwiftShader High, which times out). Smoke is very thin by design. Frostlands snow-sparkle touch not done (not checked/cheap enough). Ember dots are small at distance. Rain shot uses a forced wall age, not a real 6 s wait.
+
+## Run 400 — SNOW_GLINT (Thu Dec 3, 2026, ~1:45 PM CT)
+- Box restarted ~12:25 PM CT and wiped `node_modules`; ran `npm ci` (lockfile) before tests. Resumed from run 399 (acfea967).
+- Frostlands snow-sparkle touch (the run 399 gap): new `glint` kind in `weatherFx.tsx`: 500 (250 on Low) icy-blue/gold specks that hang almost still and blink on their own beat in the vertex/fragment shader (`uTwinkle`), driven by the snow weight, one extra draw call, no CPU loops.
+- Test `scripts/snow-glint-400.test.mjs`. tsc clean, npm test 1002/1002. Not pushed.
+- Shots (SwiftShader Low, HUD hidden, Frostreach waystone, no story content): `screenshots/run400/glint2/a.png`, `b.png` (first pass `glint/` was too faint).
+- Honest gaps: specks are subtle on white snow at Low tier (a few soft blue dots in the air); not photographed on High. Single frame can't show the blinking.
