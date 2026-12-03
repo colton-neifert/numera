@@ -21,4 +21,6 @@ export function applyDustTint(mat: THREE.MeshLambertMaterial, x: number, z: numb
   const { snow, ash } = dustWeights(x, z);
   mat.color.copy(TAN).lerp(SNOW, snow).lerp(ASH, ash);
   mat.emissive.copy(TAN_E).lerp(SNOW_E, snow).lerp(ASH_E, ash);
+  // Run 402: white on white snow vanished, so snow spray is denser and ash a touch heavier.
+  mat.opacity = 0.36 + 0.2 * snow + 0.08 * ash;
 }

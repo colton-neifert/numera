@@ -874,3 +874,9 @@
 - Run 400 gap "dust is one tan colour everywhere": new `dustTint.ts` (`applyDustTint`) blends horse and Big Daddy dust to white-blue spray on snow (`snowW`) and grey ash near the volcano (`volcanoW`), tan elsewhere. Same single instanced draw, only a colour/emissive write per frame (no allocations).
 - Test `scripts/dust-tint-401.test.mjs` (source check; node can't import the extensionless islandShape). tsc clean, npm test 1003/1003. Not pushed.
 - Honest gaps: not photographed (dust is a moving effect; no shot taken). Desert/sand still tan. Mud/wet not tinted.
+
+## Run 402 — DUST_SNOW_DENSE (Thu Dec 3, 2026, ~2:30 PM CT)
+- Photographed the run 401 dust tint (ridden horse, Frostreach): tint works (blue-white puffs) but was faint on snow. `applyDustTint` now also sets opacity 0.36 + 0.2·snow + 0.08·ash (snow spray denser, ash heavier). Same one draw.
+- Test added to `scripts/dust-tint-401.test.mjs`. tsc clean, npm test 1004/1004. Not pushed.
+- Shots (SwiftShader Low, HUD hidden, no story content): before `screenshots/run402/dust2/d5.png`, after `screenshots/run402/dust3/d4.png`; meadow tan control `screenshots/run402/dust/d4.png`. Script `scripts/_shot402-dust.mjs`.
+- Honest gaps: bike dust not photographed; ash dust (volcano) not photographed.
