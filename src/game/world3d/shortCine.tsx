@@ -9,7 +9,7 @@ import { useGame } from "../store";
 import { sfx } from "../audio";
 import { live } from "./live";
 import { heightAt } from "./field";
-import { HORSE_CINE_S, trotInCam } from "./horseCall";
+import { HORSE_CINE_S, trotInCam, turnToward } from "./horseCall";
 
 const WAKE_S = 2.6;
 const TP_OUT_S = 0.7;
@@ -182,6 +182,8 @@ function stepShortCine(dt: number) {
   if (c.kind === "horse") {
     const hx = live.horseX ?? live.x;
     const hz = live.horseZ ?? live.z;
+    // Run 398: he turns to watch her come in (and faces her when she stops).
+    live.yaw = turnToward(live.yaw, hx - live.x, hz - live.z, dt);
     const py = heroFloor();
     const cam = trotInCam(live.x, py, live.z, hx, heightAt(hx, hz), hz, Math.min(1, c.t / HORSE_CINE_S));
     setCam(cam.x, cam.y, cam.z, cam.lx, cam.ly, cam.lz);

@@ -46,3 +46,19 @@ export function trotInStart(
   }
   return null;
 }
+
+/**
+ * Run 398: the hero turns to face the horse while she trots in. The game's forward is (-sin yaw, -cos yaw), so facing a
+ * point at offset (dx, dz) means yaw = atan2(-dx, -dz). Eases the shortest way round at `rate` rad/s; no turn when she
+ * is right on top of him (the angle is meaningless) or far off (she is not in view yet).
+ */
+export function turnToward(yaw: number, dx: number, dz: number, dt: number, rate = 5, minD = 1.2, maxD = 70): number {
+  const d = Math.hypot(dx, dz);
+  if (d < minD || d > maxD) return yaw;
+  const want = Math.atan2(-dx, -dz);
+  let diff = want - yaw;
+  while (diff > Math.PI) diff -= Math.PI * 2;
+  while (diff < -Math.PI) diff += Math.PI * 2;
+  const step = Math.min(Math.abs(diff), rate * dt);
+  return yaw + Math.sign(diff) * step;
+}

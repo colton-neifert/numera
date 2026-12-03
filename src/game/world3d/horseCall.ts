@@ -8,7 +8,7 @@
 import { heightAt, pondWetU, moatRing, onDrawbridge, footKind, standingInWater, mainPondSwimY } from "./field";
 import { trotInStart as trotInStartWith, type HoofGround } from "./horseCallMath";
 
-export { HORSE_CINE_S, HORSE_CINE_FROM, callSpeed, horseDustRate, type HoofGround } from "./horseCallMath";
+export { HORSE_CINE_S, HORSE_CINE_FROM, callSpeed, horseDustRate, turnToward, type HoofGround } from "./horseCallMath";
 
 /** Deep water a called horse will not walk into (shallow puddles, fords and streams are fine). */
 export function deepForHorse(x: number, z: number): boolean {

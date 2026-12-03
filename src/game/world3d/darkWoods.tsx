@@ -18,6 +18,7 @@ import { seeded } from "./hushWood";
 import { LushPines, type PineSpot } from "./lush/trees";
 import { payOnce, secretFound } from "./discovery";
 import { firefliesCalled } from "../whistle";
+import { FIREFLY_N, fireflyOffset } from "./fireflySpread";
 import { useGame } from "../store";
 import { stepWoodsAudio } from "./darkWoodsAudio";
 import {
@@ -899,7 +900,7 @@ function FireflyJar() {
 
 function PlayerFireflies() {
   const mesh = useRef<THREE.InstancedMesh>(null);
-  const n = 16;
+  const n = FIREFLY_N;
   const dummy = useMemo(() => new THREE.Object3D(), []);
   useFrame(({ clock }) => {
     const m = mesh.current;
@@ -911,10 +912,9 @@ function PlayerFireflies() {
     if (!m.visible) return;
     const t = clock.elapsedTime;
     for (let i = 0; i < n; i++) {
-      const a = t * 0.8 + i * 0.4;
-      const r = 0.7 + (i % 5) * 0.18;
-      dummy.position.set(live.x + Math.cos(a) * r, live.y + 1.1 + Math.sin(t * 2 + i) * 0.25, live.z + Math.sin(a * 1.1) * r);
-      dummy.scale.setScalar(0.045 + (i % 3) * 0.01);
+      const o = fireflyOffset(i, t);
+      dummy.position.set(live.x + o.x, live.y + o.y, live.z + o.z);
+      dummy.scale.setScalar(0.06 + (i % 3) * 0.012);
       dummy.updateMatrix();
       m.setMatrixAt(i, dummy.matrix);
     }
