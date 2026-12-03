@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { secretFound, toyCoins } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { heightAt, TREE_TRUNK, DOCK, POND, pondU, pondWetU, pondSurfaceY, mainPondDrained } from "./field";
+import { heightAt, TREE_TRUNK, DOCK, POND, pondWetU, pondSurfaceY, mainPondDrained } from "./field";
 import { live } from "./live";
 import { sfx } from "../audio";
 import { useGame } from "../store";

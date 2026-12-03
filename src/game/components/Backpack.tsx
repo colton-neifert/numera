@@ -13,7 +13,7 @@ import { MixBox } from "./MixBox";
 import { spawnOnField } from "../world3d/field";
 import { isPad, moveAxes } from "../input";
 import { SettingsPanel } from "./SettingsPanel";
-import { useWhistle } from "../whistle";
+import { blowWhistle } from "../whistle";
 import { ItemArt } from "./ItemArt";
 import { PackHero } from "./PackHero";
 import { playerMaxHp } from "../content";
@@ -623,7 +623,7 @@ export function Backpack({ onClose, onOpenMap }: { onClose: () => void; onOpenMa
       return;
     }
     if (cur.id === "whistle") {
-      useWhistle();
+      blowWhistle();
       onClose();
       return;
     }

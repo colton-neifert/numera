@@ -19,7 +19,7 @@ export function firefliesCalled(): boolean {
   return live.playT < live.fireflyUntil;
 }
 
-export function useWhistle(): string {
+export function blowWhistle(): string {
   const g = useGame.getState();
   if (!hasWhistle()) return "You have no whistle yet.";
   sfx.ok();
