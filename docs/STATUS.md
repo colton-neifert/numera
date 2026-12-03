@@ -869,3 +869,8 @@
 - Test `scripts/snow-glint-400.test.mjs`. tsc clean, npm test 1002/1002. Not pushed.
 - Shots (SwiftShader Low, HUD hidden, Frostreach waystone, no story content): `screenshots/run400/glint2/a.png`, `b.png` (first pass `glint/` was too faint).
 - Honest gaps: specks are subtle on white snow at Low tier (a few soft blue dots in the air); not photographed on High. Single frame can't show the blinking.
+
+## Run 401 — DUST_TINT (Thu Dec 3, 2026, ~1:40 PM CT)
+- Run 400 gap "dust is one tan colour everywhere": new `dustTint.ts` (`applyDustTint`) blends horse and Big Daddy dust to white-blue spray on snow (`snowW`) and grey ash near the volcano (`volcanoW`), tan elsewhere. Same single instanced draw, only a colour/emissive write per frame (no allocations).
+- Test `scripts/dust-tint-401.test.mjs` (source check; node can't import the extensionless islandShape). tsc clean, npm test 1003/1003. Not pushed.
+- Honest gaps: not photographed (dust is a moving effect; no shot taken). Desert/sand still tan. Mud/wet not tinted.

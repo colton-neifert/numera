@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { live } from "./live";
 import { heightAt } from "./field";
 import { horseDustRate, horseGround } from "./horseCall";
+import { applyDustTint } from "./dustTint";
 
 /**
  * Run 397 HORSE_TROT_IN: dust kicked up by Bramble's hooves on dry ground (called or ridden). One instanced draw,
@@ -46,6 +47,7 @@ export function HorseDust() {
     const dz = prev.current ? hz - prev.current.z : 0;
     prev.current = { x: hx, z: hz };
     const ground = horseGround(hx, hz);
+    applyDustTint(mat, hx, hz);
     acc.current += horseDustRate(spd.current, ground) * dt;
     const dl = Math.hypot(dx, dz) || 1;
     const bx = -dx / dl; // backwards, away from where she is going

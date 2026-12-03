@@ -6,6 +6,7 @@ import { sfx } from "../audio";
 import { duskAmt, live } from "./live";
 import { heightAt } from "./field";
 import { onBike } from "./bigDaddy";
+import { applyDustTint } from "./dustTint";
 import { bikeGroundPose, combineBikePitch, bikeDustRate, bikeDustScale, BIKE_DUST_MAX } from "./bikeRide";
 import { BIKE_RUN } from "./bigDaddy";
 import {
@@ -86,6 +87,7 @@ function BikeDust({ bike }: { bike: RefObject<THREE.Group | null> }) {
     const riding = live.mounted && live.rideKind === "bike" && !live.house && !live.paused;
     const rate = riding ? bikeDustRate(live.bikeWheelie, Math.abs(live.speed), live.grounded !== false, BIKE_RUN) : 0;
     acc.current += rate * dt;
+    if (rate > 0) applyDustTint(mat, live.x, live.z);
     if (acc.current > 0) {
       // Rear contact patch in the parent's space (the bike root sits in the same parent).
       _dp.set(0, 0.05, BIKE_REAR_Z + 0.18);
