@@ -968,6 +968,7 @@ export const sfx = {
   /** One hoof landing; surface + accent from the gait pattern. */
   hoofOn: (kind: Surface, accent = 1) => {
     count("hoof");
+    count(`hoof_${kind}`); // Run 397: probes check which ground the hooves rang on
     onBus((a, out, t) => V.hoof(a, out, t, kind, accent));
   },
   hoof: (heavy = false) => {

@@ -1651,7 +1651,7 @@ export function OverworldScreen() {
               </div>
             </div>
           ) : null}
-          {cineKind === "wake" || cineKind === "teleport" || cineKind === "magic" ? (
+          {cineKind === "wake" || cineKind === "teleport" || cineKind === "magic" || cineKind === "horse" ? (
             <button
               type="button"
               className="absolute inset-0 z-[39] cursor-pointer bg-transparent"

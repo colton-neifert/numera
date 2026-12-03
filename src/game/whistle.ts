@@ -6,6 +6,8 @@
 import { useGame } from "./store";
 import { live } from "./world3d/live";
 import { sfx } from "./audio";
+import { deepForHorse, trotInStart } from "./world3d/horseCall";
+import { startHorseCine } from "./world3d/shortCine";
 
 export const WHISTLE_QUEST = "whistle";
 export const WHISTLE_GLOW_S = 90;
@@ -35,13 +37,27 @@ export function blowWhistle(): string {
   if (g.hasHorse && !live.mounted && !live.house && !live.cave && !live.dungeon && g.currentWorld === "meadow") {
     const dx = live.horseX == null ? 99 : live.x - live.horseX;
     const dz = live.horseZ == null ? 99 : live.z - live.horseZ;
-    if (Math.hypot(dx, dz) < 16) {
-      live.horseX = live.x - Math.sin(live.yaw) * 28;
-      live.horseZ = live.z - Math.cos(live.yaw) * 28;
+    const d = Math.hypot(dx, dz);
+    if (d < 16) {
+      // Close by: she trots in from out ahead of you (Run 396), on ground she can stand on (Run 397).
+      const ax = live.x - Math.sin(live.yaw) * 28;
+      const az = live.z - Math.cos(live.yaw) * 28;
+      const at = deepForHorse(ax, az) ? trotInStart(ax, az, live.x, live.z) ?? { x: ax, z: az } : { x: ax, z: az };
+      live.horseX = at.x;
+      live.horseZ = at.z;
+    } else if (live.horseX != null && live.horseZ != null) {
+      // Run 397 HORSE_TROT_IN: far away she covers the distance off-screen and the trot-in starts ~30 m out.
+      const at = trotInStart(live.horseX, live.horseZ, live.x, live.z);
+      if (at) {
+        live.horseX = at.x;
+        live.horseZ = at.z;
+        live.horseLeft = null;
+      }
     }
     live.horseCall = true;
     live.horseYaw = Math.atan2(-(live.x - (live.horseX ?? live.x)), -(live.z - (live.horseZ ?? live.z)));
     sfx.neigh();
+    startHorseCine();
     msg = "Fireflies came. Bramble heard you.";
   }
   live.hint = msg;

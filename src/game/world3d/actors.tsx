@@ -21,6 +21,7 @@ import { legwearFor } from "./people/legwear";
 import { NEW_FACES } from "./people/peopleSwitch";
 import { useGame } from "../store";
 import { HookModel } from "./hookshot";
+import { callSpeed, deepForHorse, horseGround } from "./horseCall";
 import { heightAt, SNOW_AT, vWorld, VX, VZ, ORCHARD_TREE, ORCHARD_LADDER, ORCHARD_LADDER_YAW, ORCHARD_STAND, pondU, BELL_AT, TREE_TRUNK, footKind, standingInWater } from "./field";
 import { applesLeft, treeKey } from "./n64";
 import { live } from "./live";
@@ -5723,9 +5724,24 @@ export function N64Horse({ x, z, ground }: { x: number; z: number; ground?: (x: 
           sfx.neigh();
           live.hint = "Bramble. She's here.";
         } else {
-          const sp = (d > 10 ? 16 : d > 5 ? 9 : 4) * dt;
-          live.horseX = (live.horseX ?? x) + (dx / d) * sp;
-          live.horseZ = (live.horseZ ?? z) + (dz / d) * sp;
+          // Run 397 HORSE_TROT_IN: gallop, canter in, trot the last metres.
+          const sp = callSpeed(d) * dt;
+          const cx = live.horseX ?? x;
+          const cz = live.horseZ ?? z;
+          const ux = dx / d;
+          const uz = dz / d;
+          // Puddles, fords and streams are fine; deep water (pond, moat) she will not swim: she stops on the bank.
+          const look = Math.max(sp, 1.3);
+          if (deepForHorse(cx + ux * look, cz + uz * look) && !deepForHorse(cx, cz)) {
+            live.horseCall = false;
+            live.horseLeft = { x: cx, z: cz };
+            live.horseRear = 1;
+            sfx.neigh();
+            live.hint = "Bramble won't swim. She waits on the bank.";
+          } else {
+            live.horseX = cx + ux * sp;
+            live.horseZ = cz + uz * sp;
+          }
         }
       }
     }
@@ -5753,7 +5769,13 @@ export function N64Horse({ x, z, ground }: { x: number; z: number; ground?: (x: 
     // Run 58: ridden, she stands where the rider's ground is (bridge decks, terraces, mid-jump), not on bare terrain
     // under it: the rider used to float up to 4 m over her after a crest or a jump while her hooves stayed on the grass.
     const hy = live.mounted ? live.y : H(hx, hz);
-    const spd = live.mounted ? Math.abs(live.speed) : live.horseCall || live.horseFlee > 0.05 ? 8 : 0;
+    const spd = live.mounted
+      ? Math.abs(live.speed)
+      : live.horseCall
+        ? callSpeed(Math.hypot(live.x - hx, live.z - hz)) // Run 397: her legs match the gallop -> canter -> trot
+        : live.horseFlee > 0.05
+          ? 8
+          : 0;
     const moving = spd > 0.45 && live.horseRear < 0.2 && !live.talking;
     if (live.mounted && wasFast.current && spd < 0.35 && Math.random() < 0.22) {
       live.horseRear = 1;
@@ -6006,7 +6028,7 @@ export function N64Horse({ x, z, ground }: { x: number; z: number; ground?: (x: 
           splashAt(hx, hz, hy + 0.05, spd > 10);
           sfx.hoofOn("water", hits[0].accent);
         } else {
-          const ground = live.dungeon ? "dungeon" : footKind(hx, hz);
+          const ground = live.dungeon ? "dungeon" : horseGround(hx, hz); // Run 397: rocky slopes ring as stone
           for (const h of hits) sfx.hoofOn(ground, h.accent * (spd > 12 ? 1.15 : 1));
         }
       }

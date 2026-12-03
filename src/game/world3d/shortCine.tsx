@@ -9,6 +9,7 @@ import { useGame } from "../store";
 import { sfx } from "../audio";
 import { live } from "./live";
 import { heightAt } from "./field";
+import { HORSE_CINE_S, trotInCam } from "./horseCall";
 
 const WAKE_S = 2.6;
 const TP_OUT_S = 0.7;
@@ -18,7 +19,7 @@ const MAGIC_S = 2.8;
 
 export function isShortCine() {
   const k = live.cine?.kind;
-  return k === "wake" || k === "teleport" || k === "magic";
+  return k === "wake" || k === "teleport" || k === "magic" || k === "horse";
 }
 
 function endShortCine() {
@@ -67,6 +68,13 @@ export function startMagicCine(name: string) {
   live.cine = { kind: "magic", phase: "pose", t: 0, short: true, name };
   live.cheerT = 0.9;
   sfx.secretFound();
+}
+
+/** Run 397 HORSE_TROT_IN: the whistle called Bramble; watch her come in (tap to skip, she keeps coming either way). */
+export function startHorseCine() {
+  if (live.cine) return false;
+  live.cine = { kind: "horse", phase: "orbit", t: 0, short: true };
+  return true;
 }
 
 function setCam(x: number, y: number, z: number, lx: number, ly: number, lz: number) {
@@ -169,6 +177,21 @@ function stepShortCine(dt: number) {
       live.z,
     );
     if (c.t >= TP_ARRIVE_S) endShortCine();
+    return;
+  }
+  if (c.kind === "horse") {
+    const hx = live.horseX ?? live.x;
+    const hz = live.horseZ ?? live.z;
+    const py = heroFloor();
+    const cam = trotInCam(live.x, py, live.z, hx, heightAt(hx, hz), hz, Math.min(1, c.t / HORSE_CINE_S));
+    setCam(cam.x, cam.y, cam.z, cam.lx, cam.ly, cam.lz);
+    // Hand the camera back once she has arrived (a beat to see her stop) or the time is up, or if she was spooked.
+    const arrived = !live.horseCall;
+    if (arrived && c.phase !== "arrive") {
+      c.phase = "arrive";
+      c.tx = c.t;
+    }
+    if (c.t >= HORSE_CINE_S + 1.2 || (arrived && c.t - (c.tx ?? c.t) > 0.9) || live.mounted || live.house || live.dungeon) endShortCine();
     return;
   }
   if (c.kind === "magic") {

@@ -16,6 +16,7 @@ import { DarkWoods } from "./darkWoods";
 import { OnyxCine } from "./onyxFieldCine";
 import { MossCine } from "./mossMeetCine";
 import { ShortCine } from "./shortCine";
+import { HorseDust } from "./horseDust";
 import { HideCine } from "./pipHideoutCine";
 import { SapphireCine } from "./pipCrystalCine";
 import { LakeLever } from "./lakeLeverArt";
@@ -8096,7 +8097,12 @@ function HorseNear() {
     const v = near(on ? 14 : 0);
     if (v !== on) setOn(v);
   });
-  return on ? <N64Horse x={PADDOCK.x} z={PADDOCK.z} /> : null;
+  return on ? (
+    <>
+      <N64Horse x={PADDOCK.x} z={PADDOCK.z} />
+      <HorseDust />
+    </>
+  ) : null;
 }
 
 /**
