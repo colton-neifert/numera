@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { secretFound, toyCoins } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { heightAt, TREE_TRUNK, DOCK, pondU, pondWetU, pondSurfaceY, mainPondDrained } from "./field";
+import { heightAt, TREE_TRUNK, DOCK, POND, pondU, pondWetU, pondSurfaceY, mainPondDrained } from "./field";
 import { live } from "./live";
 import { sfx } from "../audio";
 import { useGame } from "../store";
@@ -22,6 +22,7 @@ export function FishPlay() {
   return (
     <group>
       <DockFish />
+      <SwimFish />
       <GoldSkull />
     </group>
   );
@@ -113,3 +114,61 @@ function GoldSkull() {
   );
 }
 
+
+/** Run 396 SWIM_FISH: little fish circle in the main pond. Swim up close and the A button says Collect. */
+const SWIM_FISH_N = 5;
+function SwimFish() {
+  const grp = useRef<THREE.Group>(null);
+  const fish = useRef(
+    Array.from({ length: SWIM_FISH_N }, (_, i) => ({ a: (i / SWIM_FISH_N) * Math.PI * 2, r: 0.28 + (i % 3) * 0.12, w: 0.35 + (i % 2) * 0.15, back: 0, x: 0, z: 0, y: 0 })),
+  );
+  useFrame((_, dt) => {
+    let near = false;
+    const wy = pondSurfaceY();
+    fish.current.forEach((f, i) => {
+      f.a += dt * f.w * (i % 2 ? 1 : -1);
+      f.back = Math.max(0, f.back - dt);
+      f.x = POND.x + Math.cos(f.a) * POND.r * 1.0 * f.r * 1.4;
+      f.z = POND.z + Math.sin(f.a) * POND.r * 0.7 * f.r * 1.4;
+      f.y = wy - 0.45 - (i % 3) * 0.2 + Math.sin(f.a * 3) * 0.05;
+      const m = grp.current?.children[i];
+      const here = !live.house && !mainPondDrained() && f.back <= 0;
+      if (m) {
+        m.visible = here;
+        m.position.set(f.x, f.y, f.z);
+        m.rotation.y = -f.a * (i % 2 ? 1 : -1) + (i % 2 ? Math.PI / 2 : -Math.PI / 2);
+      }
+      if (!here || !live.swim) return;
+      if (Math.hypot(live.x - f.x, live.z - f.z) < 1.5 && Math.abs(live.y + 0.5 - f.y) < 1.8) {
+        near = true;
+        if (consumeTalkRaw()) {
+          f.back = 45;
+          useGame.getState().addFish();
+          revealItem("fish");
+          sfx.splash();
+          sfx.ok();
+          live.banner = "You caught a Fish!";
+          live.bannerMs = 1600;
+          near = false;
+        }
+      }
+    });
+    live.nearFish = near;
+  });
+  return (
+    <group ref={grp}>
+      {fish.current.map((_, i) => (
+        <group key={i}>
+          <mesh scale={[1, 0.6, 0.45]}>
+            <sphereGeometry args={[0.22, 8, 6]} />
+            <meshLambertMaterial color={i % 2 ? "#e8923a" : "#6aa0b8"} />
+          </mesh>
+          <mesh position={[-0.24, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+            <coneGeometry args={[0.1, 0.18, 4]} />
+            <meshLambertMaterial color="#d8782a" />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}

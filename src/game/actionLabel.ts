@@ -13,6 +13,7 @@ import { heightAt } from "./world3d/field";
 export function actionLabel(): string {
   if (live.talking || live.paused) return "";
   if (live.potHeld) return "Throw";
+  if (live.nearFish && live.swim) return "Collect";
   if (live.nearPot && !live.carry) return "Lift";
   if (live.carry === "cucco") return "Drop";
   if (live.nearPet === "cucco") return "Pick up";
