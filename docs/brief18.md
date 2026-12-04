@@ -131,3 +131,8 @@
 - Dev only: clampForestCam is skipped while a QA shotCam is set (QA cameras inside the home wood were being pulled back).
 - QA: screenshots/_r157pantry.mjs RESULT ok (bananas 2, flower 1, cook panel, all 5 cooks, skewer +12 hp, banana +4, tea +6, full-hearts mushroom into the pack, 0 console errors). _r156pack.mjs still passes (apple 20→24). Sheet: run157/pantry-sheet.png. Payton pictures: run157/payton/.
 - Next: taking the shirt off from the Clothes page with NPCs reacting.
+
+## Run 404 (night block, Thu Dec 3 ~8:30 PM CT) — STATUS: queue check, no code
+- brief18's "Next: taking the shirt off from the Clothes page with NPCs reacting" is stale: it shipped in Run 161 (90ca694f SHIRT_OFF, QA screenshots/_r161shirt.mjs). Real latest work is Run 403 (docs/STATUS.md tail).
+- Queue empty of safe items: Run 403 said the backlog needs a fresh brief. All Nov 26 Payton asks shipped; App Store audit blockers 1-7 done. Open: #8 full real-input 8-temple playthrough (qa-playthrough8.mjs has uncommitted edits from another worker, left alone), #9/#10 are Payton's calls. Malverak boss/ending NOT built (needs Colton's own approval).
+- No features built, no deploy, no Payton screenshots this block (nothing to photograph). Not pushed.
