@@ -880,3 +880,9 @@
 - Test added to `scripts/dust-tint-401.test.mjs`. tsc clean, npm test 1004/1004. Not pushed.
 - Shots (SwiftShader Low, HUD hidden, no story content): before `screenshots/run402/dust2/d5.png`, after `screenshots/run402/dust3/d4.png`; meadow tan control `screenshots/run402/dust/d4.png`. Script `scripts/_shot402-dust.mjs`.
 - Honest gaps: bike dust not photographed; ash dust (volcano) not photographed.
+
+## Run 403 — ASH_DUST_CHECK + POOLS_CHECK (Thu Dec 3, 2026, ~8:30 PM CT, night block)
+- Photographed the run 401/402 ash dust (ridden horse, volcano waystone area, -640,700): grey-pale puffs read on the dark ash ground; tint/opacity fine, no change needed. Shot `screenshots/run403/ash/d4.png` (also d0-d5). Script `scripts/_shot402-dust.mjs` with X/Z/OUT env.
+- Backlog14 "small pools" OPEN item re-read: the run 140 sweep already judged them visibly fine (edge verts mostly buried); closed as CHECKED, no code change.
+- No code changed, so no deploy this run. Not pushed. Unrelated uncommitted edits (`scripts/_shot393-spark.mjs`, `scripts/qa-playthrough8.mjs`) left alone.
+- Honest gaps: bike dust still not photographed; the backlog14 list is mostly FIXED/old, so next real work needs a fresh brief.
