@@ -2369,6 +2369,11 @@ function Player({
       live.houseY = 0;
       live.doorUse = null;
       live.mounted = false;
+      // Run 405 CLIMB_RESET: a ladder climb carried over from the last world kept snapping the hero back onto that
+      // world's ladder spot (an invisible ladder in the temple, chest and boss out of reach). A new world starts on foot.
+      live.climbing = null;
+      live.climbH = 0;
+      live.climbV = 0;
       live.dungeon = isDungeon(worldId);
       // Run 157 (Payton): the Castle hall sits at y 0; it used to ride the meadow heightfield (hero ~14 m up, over a void).
       live.flat = worldId === "keep";
@@ -2430,6 +2435,9 @@ function Player({
     live.houseY = 0;
     live.doorUse = null;
     live.mounted = false;
+    live.climbing = null; // Run 405 CLIMB_RESET (see the spawn above)
+    live.climbH = 0;
+    live.climbV = 0;
     live.dungeon = isDungeon(worldId);
     // Run 157 (Payton): the Castle hall sits at y 0; it used to ride the meadow heightfield (hero ~14 m up, over a void).
     live.flat = worldId === "keep";
@@ -2887,6 +2895,8 @@ function Player({
       live.house = null;
       live.doorUse = null;
       live.mounted = false;
+      // Run 405 CLIMB_RESET: a warp lands on foot; a ladder climb left on would snap the hero straight back to the ladder.
+      if (live.climbing) { live.climbing = null; live.climbH = 0; live.climbV = 0; }
       vy.current = 0;
       live.grounded = true;
       live.warpTo = null;
