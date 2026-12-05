@@ -3801,7 +3801,18 @@ function Player({
       const towards = push ? mvx * (push.x - live.x) + mvz * (push.z - live.z) > 0 : false;
       const grab = Boolean(push) && isTalkHeld() && !live.mounted;
       const st = pushStep.current;
-      if (st && (!push || st.id !== push.id)) pushStep.current = null;
+      if (st && (!push || st.id !== push.id)) {
+        // Run 408: lost the stone mid-step (knocked back, warped): settle it on this step's grid point instead of
+        // leaving it off-grid where it stopped.
+        const b = rt.blocks.find((q) => q.id === st.id);
+        if (b) {
+          const k = st.done > 0.25 ? 0.5 : 0;
+          b.x = st.sx + st.ux * k;
+          b.z = st.sz + st.uz * k;
+        }
+        pushStep.current = null;
+        live.pushU = 0;
+      }
       let face: { ux: number; uz: number } | null = null;
       if (push) {
         const bx = push.x - live.x, bz = push.z - live.z;
