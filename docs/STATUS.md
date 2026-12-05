@@ -915,3 +915,7 @@
 - Green Forest room 0 (same keys) pushes fine: stones z 20 -> 14.2 in ~25 s, door opens. Difference to check first: the Crossing stone sits 1.7-2.1 m from the hero while pushing (hero z -28.4 vs stone -30.5) and `nearestBlock(rt, x, z, 1.85)` (WorldCanvas ~3780) or the "Released mid-step" branch (`push && cur && !grab`, ~3835: settles on grid point 0 when `done <= 0.25`) may be dropping the push mid-step; the pause 0.35 s and `pushPauseUntil` may also loop. Suggested next step: log `pushStep.current`, `grab`, `towards`, `palmsOn` and the `blocked` branch from the WorldCanvas push block (3830-3900) in a dev-only trace for this stone, then compare with grove stone 1 (start 20, hero 22.2).
 - Not a confirmed game bug yet, and not fixed; nothing deployed after 8e18fa27 (1:01 AM CT). tsc clean, npm test 1016/1016.
 
+
+## Run 408 (day block, Sat Dec 5 ~9:00-10:00 AM CT) — CROSSING_PEEK: Stone Crossing push no longer snaps back
+- Cause of the Run 407 "OPEN" finding: `RelicHazards` (relicPlay.tsx) called `resumeRuntime("crater")` every frame for the lava check; resumeRuntime resets unsolved stones to their start, so a pushed stone snapped back each frame. Fix: new `peekRuntime(world)` in puzzles.ts (read-only, no reset), used by the lava check.
+- Verified: tsc clean, eslint 0 errors, npm test 1018/1018, `node scripts/qa-playthrough8-gaps.mjs --seg=puzzle --cross` RESULT ok (both stones reach plates, hero walks across the filled crossing, 0 errors).
