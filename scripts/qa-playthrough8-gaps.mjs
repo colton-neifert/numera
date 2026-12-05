@@ -699,7 +699,7 @@ async function segRooms() {
       helped("weave: warped to the south end of the Root Weave room");
       await warpNear({ x: 0, z: J.wz + 18 }, 0);
       const hp0 = (await S()).hp;
-      const p = await walkPath([...J.marks.map((m) => ({ x: m.x, z: m.z })), { x: 0, z: J.wz - 16 }], 60, 0.9);
+      const p = await walkPath([{ x: J.marks[0].x, z: J.marks[0].z }, { x: 5.2, z: J.wz + 5.8 }, { x: -5.2, z: J.wz + 5.8 }, { x: J.marks[1].x, z: J.marks[1].z }, { x: J.marks[2].x, z: J.marks[2].z }, { x: 0, z: J.wz - 16 }], 60, 0.9);
       if (!p) fail(`weave: stuck on the moss zigzag ${await where()}`); else note("ok", `weave: walked the root zigzag to z ${p.z.toFixed(1)} (hp ${hp0}->${(await S()).hp})`);
     }
     if (ROOMS.includes("vine")) {

@@ -69,7 +69,8 @@ export const WEAVE_Z = roomZ(WEAVE_ROOM);
 export const WEAVE_MARKS: { x: number; z: number; r: number }[] = [
   { x: 5.2, z: WEAVE_Z + 10.5, r: 1.15 },
   { x: -5.2, z: WEAVE_Z, r: 1.15 },
-  { x: 5.2, z: WEAVE_Z - 10.5, r: 1.15 },
+  // Run 409: was x 5.2, which sits inside the east root wall at z-10.2 (x 0..18.4); the way past that wall is west.
+  { x: -5.2, z: WEAVE_Z - 10.5, r: 1.15 },
 ];
 
 /**

@@ -74,6 +74,7 @@ test("Magma chicane + reed channel + root weave partitions exist", () => {
   assert.ok(j.jewelPartWalls("cavern").length >= 12, "root weave + vine buttress + canopy trunks");
   assert.equal(j.WEAVE_MARKS.length, 3);
   assert.equal(j.WEAVE_ROOM, 3);
+  for (const m of j.WEAVE_MARKS) for (const w of j.weavePartWalls()) assert.ok(Math.abs(m.x - w.x) > w.w / 2 || Math.abs(m.z - w.z) > w.d / 2, `weave mark (${m.x},${m.z}) is inside a root wall`);
   assert.equal(j.VINE_HI.rise, 3.25);
   assert.ok(j.VINE_CHEST.y >= 3);
   assert.equal(j.CANOPY_ROOM, 8);
