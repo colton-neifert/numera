@@ -931,6 +931,15 @@ export function resumeRuntime(world: WorldId): PuzzleRuntime {
   return rt;
 }
 
+/**
+ * Run 408 CROSSING_PEEK: read this session's puzzle state WITHOUT the "come back resets unsolved stones" side effect
+ * of resumeRuntime. Per-frame readers (the Cinder Pit lava check) must use this: calling resumeRuntime every frame put
+ * the Stone Crossing stones back to their start each frame, so a push moved a stone 0.5 m and it snapped back.
+ */
+export function peekRuntime(world: WorldId): PuzzleRuntime | null {
+  return kept.get(world) ?? null;
+}
+
 export function forgetRuntimes() {
   kept.clear();
 }

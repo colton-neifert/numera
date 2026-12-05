@@ -8,7 +8,7 @@ import { breathMax } from "./gemDive";
 import { BREATH, HEAT, gentleHurt, inHeat, lavaPools, stepBreath } from "../relics";
 import { dungeonRoomCount, roomZ } from "./dungeonLayout";
 import { jewelLavaPools, onBridgeStrip, onCrossingFill, onMagmaPad } from "./jewelGraph";
-import { resumeRuntime } from "./puzzles";
+import { peekRuntime } from "./puzzles";
 import { darkWorld } from "./darkProps";
 import { useDisposable } from "./useDisposable";
 import type { WorldId } from "../types";
@@ -91,7 +91,7 @@ export function RelicHazards({ worldId }: { worldId: WorldId }) {
         if (d < p.r + 0.9) nearLava = true;
       }
       const crossSafe =
-        worldId === "crater" && onCrossingFill(live.x, live.z, resumeRuntime("crater").blocks);
+        worldId === "crater" && onCrossingFill(live.x, live.z, peekRuntime("crater")?.blocks ?? []);
       const craterSafe =
         worldId === "crater" && (onMagmaPad(live.x, live.z) || onBridgeStrip(live.x, live.z) || crossSafe);
       if (inLava && live.y < 0.35 && !craterSafe) {
