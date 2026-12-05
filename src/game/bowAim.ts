@@ -139,14 +139,14 @@ export function aimStickCurve(v: number): number {
 export function turnAim(
   yaw: number,
   pitch: number,
-  i: { steer: number; throttle: number; lookX: number; lookY: number; dt: number },
+  i: { steer: number; throttle: number; lookX: number; lookY: number; dt: number; maxPitch?: number },
 ): { yaw: number; pitch: number } {
   const dt = Math.min(0.1, Math.max(0, Number.isFinite(i.dt) ? i.dt : 0));
   const lx = Number.isFinite(i.lookX) ? i.lookX : 0;
   const ly = Number.isFinite(i.lookY) ? i.lookY : 0;
   const ny = yaw + aimStickCurve(i.steer) * AIM_YAW_RATE * dt + lx * 0.7;
   const np = pitch + aimStickCurve(i.throttle) * AIM_PITCH_RATE * dt - ly * 0.7;
-  return { yaw: ny, pitch: Math.min(AIM_PITCH_MAX, Math.max(AIM_PITCH_MIN, np)) };
+  return { yaw: ny, pitch: Math.min(Math.max(AIM_PITCH_MAX, i.maxPitch ?? AIM_PITCH_MAX), Math.max(AIM_PITCH_MIN, np)) };
 }
 
 /** Unit view direction for the aim: yaw 0 looks down -z, positive yaw turns left; positive pitch looks up. */

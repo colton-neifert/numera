@@ -5,7 +5,7 @@ import { live } from "./live";
 import { sfx } from "../audio";
 import { heightAt, ROCKS, treeSolids } from "./field";
 import { INNER_TREES, WALL_TREES } from "./forestPocket";
-import { aimDirection } from "../bowAim";
+import { aimDirection, AIM_PITCH_MAX } from "../bowAim";
 import { roofAt, collideHouses, HOUSES, houseSize, houseLive, roofLift, roofStandY } from "./house";
 import { FIELD_LEDGES } from "./fieldLedges";
 import { roofDims } from "./roofGeo";
@@ -17,6 +17,7 @@ import {
   GRAPPLE_GREEN,
   GRAPPLE_GRAY,
   hookRayHit,
+  fieldRingAimAssist,
   hookFireDist,
   hookPullFrame,
   hookLineColor,
@@ -64,6 +65,19 @@ const fieldRingSets = new Map<string, FieldRing>();
 export function setFieldRing(ring: FieldRing | null, id?: string) {
   if (ring) fieldRingSets.set(ring.id, ring);
   else if (id) fieldRingSets.delete(id);
+}
+/** Run 407 FAR_RING_REACH: the aim nudge onto a field ring (see grappleAim.fieldRingAimAssist). */
+export function assistFieldRingAim(yaw: number, pitch: number, dt: number): { yaw: number; pitch: number } {
+  // turnAim lets a drawn hook tilt past the usual cap (up to 1.5) so the assist can reach a high ring; with no ring in reach it stays at the cap.
+  const capped = Math.min(pitch, AIM_PITCH_MAX);
+  if (!fieldRingSets.size || live.dungeon) return { yaw, pitch: capped };
+  const a = fieldRingAimAssist([...fieldRingSets.values()], { x: live.x, y: live.y + AIM_Y, z: live.z }, yaw, pitch);
+  if (a.ring < 0) return { yaw, pitch: capped };
+  const k = Math.min(1, dt * 7);
+  const dyaw = Math.atan2(Math.sin(a.yaw - yaw), Math.cos(a.yaw - yaw));
+  // close to the ring's pitch: lock on it, so a held W (which adds a little each frame) cannot overshoot the 1.5 m ring
+  const near = Math.abs(a.pitch - pitch) < 0.12;
+  return { yaw: yaw + dyaw * k, pitch: near ? a.pitch : pitch + (a.pitch - pitch) * k };
 }
 export function fieldRings(): FieldRing[] {
   return [...fieldRingSets.values()];

@@ -49,7 +49,7 @@ import { climateGrade } from "./island/climate";
 import { stepWallPath, wallCamSnap, wallPathCam, watchWallPath } from "./wallPath";
 import { collideLakeRocks, lakeWadeAt } from "./lakePool";
 import { bottleUse, ReviveHeart } from "./bottles";
-import { fireHook, tickHook, HookFx, HookPosts } from "./hookshot";
+import { fireHook, tickHook, HookFx, HookPosts, assistFieldRingAim } from "./hookshot";
 import { flightAt, landBalloon, tickBalloonHome } from "./balloonFlight";
 import { BIKE_RUN, BIKE_BURST } from "./bigDaddy";
 import { bikeHillBlocked } from "./bikeRide";
@@ -3338,9 +3338,15 @@ function Player({
     const bowRoot = !freeze && aiming() && !live.climbing && !live.balloonRide && !live.zipping && !live.cine && !live.shotCam;
     if (bowRoot) {
       const adt = Math.min(0.05, live.realDt > 0 ? live.realDt : dt); // turning the aim stays at real speed in slow-mo
-      const t = turnAim(live.yaw, live.aimPitch, { steer: axes.steer, throttle: axes.throttle, lookX: lookDrag.x + lookAxes() * adt * 1.6, lookY: lookDrag.y, dt: adt });
+      const t = turnAim(live.yaw, live.aimPitch, { steer: axes.steer, throttle: axes.throttle, lookX: lookDrag.x + lookAxes() * adt * 1.6, lookY: lookDrag.y, dt: adt, maxPitch: live.holding === "hook" ? 1.5 : undefined });
       live.yaw = t.yaw;
       live.aimPitch = t.pitch;
+      // Run 407 FAR_RING_REACH: a drawn hook near a gold field ring (the Far Tower door) is pulled onto it.
+      if (live.holding === "hook" && !live.cine) {
+        const as = assistFieldRingAim(live.yaw, live.aimPitch, adt);
+        live.yaw = as.yaw;
+        live.aimPitch = as.pitch;
+      }
       lookDrag.x = 0;
       lookDrag.y = 0;
       axes = live.gliding ? { steer: 0, throttle: 1 } : { steer: 0, throttle: 0 };

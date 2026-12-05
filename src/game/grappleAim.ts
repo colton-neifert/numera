@@ -16,6 +16,46 @@ export const HOOK_LAND_STOP = 0.35;
 export const GRAPPLE_GREEN = "#3dcc4a";
 export const GRAPPLE_GRAY = "#a8aeb6";
 
+/**
+ * Run 407 FAR_RING_REACH: the Far Tower's gold ring hangs ~21.6 m above the grass but the hook aims up only 0.9 rad
+ * (51 deg) with 22 m range, so from the ground no aim could ever reach it (the tower's door was unreachable by hand).
+ * With the hook drawn, a field ring within hook reach pulls the aim (yaw and a steeper pitch) onto itself when the
+ * aim is already roughly on it. Pure numbers; returns the new yaw/pitch (unchanged when no ring qualifies).
+ */
+export const RING_ASSIST_YAW = 0.32;
+export const RING_ASSIST_PITCH = 0.4;
+export const RING_ASSIST_MAX_PITCH = 1.5;
+export function fieldRingAimAssist(
+  rings: { x: number; y: number; z: number; r: number }[],
+  eye: { x: number; y: number; z: number },
+  yaw: number,
+  pitch: number,
+): { yaw: number; pitch: number; ring: number } {
+  let best = -1;
+  let bestScore = Infinity;
+  let out = { yaw, pitch };
+  rings.forEach((p, i) => {
+    const hd = Math.hypot(p.x - eye.x, p.z - eye.z);
+    const dy = p.y - eye.y;
+    // sphere hit distance must fit in the hook's range
+    if (Math.hypot(hd, dy) - p.r * 0.9 > HOOK_RANGE || hd < 0.5) return;
+    const wantYaw = Math.atan2(-(p.x - eye.x), -(p.z - eye.z));
+    const wantPitch = Math.min(RING_ASSIST_MAX_PITCH, Math.atan2(dy, hd));
+    const dyaw = Math.abs(Math.atan2(Math.sin(wantYaw - yaw), Math.cos(wantYaw - yaw)));
+    const dpit = Math.abs(wantPitch - pitch);
+    // aiming as high as the controls go (>= 0.75) and the ring is higher still: that is "aim up at it" too
+    const pushingUp = pitch >= 0.75 && wantPitch > pitch;
+    if (dyaw > RING_ASSIST_YAW || (dpit > RING_ASSIST_PITCH && !pushingUp)) return;
+    const score = dyaw + dpit;
+    if (score < bestScore) {
+      bestScore = score;
+      best = i;
+      out = { yaw: wantYaw, pitch: wantPitch };
+    }
+  });
+  return { ...out, ring: best };
+}
+
 export type GrappleKind = "wood" | "vine" | "roof" | "ring" | "mover" | "foe" | "stone" | "none";
 
 export function hookSticks(kind: GrappleKind): boolean {
