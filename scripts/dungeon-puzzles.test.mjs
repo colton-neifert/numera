@@ -99,3 +99,9 @@ test("ice keeps speed longer than grass", () => {
   ice *= Math.max(0, 1 - dt * 0.38);
   assert.ok(ice > grass * 1.05, "ice should slide");
 });
+
+test("Run 409: clock pads ignore re-touching the pad just stepped (source check)", async () => {
+  const fs = await import("node:fs");
+  const src = fs.readFileSync(new URL("../src/game/world3d/puzzles.ts", import.meta.url), "utf8");
+  assert.match(src, /const again = rt\.padSeq\.length > 0 && rt\.padSeq\[rt\.padSeq\.length - 1\] === stepped\.n/);
+});

@@ -759,7 +759,7 @@ async function segRooms() {
       const sw = await ev(async () => { const p = await import("/src/game/world3d/puzzles.ts"); return p.PUZZLES.spire.switches[0]; });
       helped("spire0: switch hit by warping next to it and swinging V");
       await warpNear({ x: sw.x, z: sw.z + 1.6 }, 0);
-      for (let k = 0; k < 6 && !(await rtState()).switchOn; k++) { await tap("KeyV"); await W(1500); }
+      for (let k = 0; k < 6 && !(await rtState()).switchOn; k++) { if ((await ev(() => window.__gameTest.live().holding)) !== "sword") { await page.keyboard.press("Digit1"); await W(300); } await tap("KeyV"); await W(1500); }
       if ((await rtState()).switchOn) note("ok", "spire0: switch hit with the sword"); else note("note", "spire0: switch not on after 6 swings");
       const st0 = await rtState(); L8("  rt " + JSON.stringify(st0));
       for (const [id, px] of [["spb1", 12.4], ["spb2", 17.6]]) {
@@ -798,7 +798,7 @@ async function segRooms() {
       await warpNear({ x: 0, z: rz + 14 }, 0);
       for (const n of [1, 2, 3, 4]) {
         const p = pads.find((q) => q.n === n);
-        await walkTo({ x: p.x, z: p.z }, 40, 0.5);
+        await walkTo({ x: p.x, z: p.z }, 40, 0.5, DIAG ? async (q) => { L8(`    pos ${q.x.toFixed(2)},${q.z.toFixed(2)} seq ${JSON.stringify((await rtState()).padSeq)}`); return false; } : null);
         await W(800);
         L8(`  pad ${n}: ${JSON.stringify((await rtState()).padSeq)} hint="${await ev(() => window.__gameTest.live().hint || "")}"`);
       }

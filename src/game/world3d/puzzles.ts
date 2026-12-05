@@ -1286,9 +1286,14 @@ export function stepPuzzle(
     } else if (stepped.id !== rt.lastPadId && now - rt.lastPadT > 280) {
       rt.lastPadId = stepped.id;
       rt.lastPadT = now;
-      const res = pushSeq(rt.padSeq, stepped.n, spec.padOrder);
+      // Run 409 PAD_RESTEP: stepping off and back onto the pad you just got right (the clock's 3 sits against the
+      // door wall, so it is easy to wobble off it) used to wipe the whole walk. Re-touching the last pad is ignored.
+      const again = rt.padSeq.length > 0 && rt.padSeq[rt.padSeq.length - 1] === stepped.n;
+      const res = again ? { seq: rt.padSeq, ok: true, done: false } : pushSeq(rt.padSeq, stepped.n, spec.padOrder);
       rt.padSeq = res.seq;
-      if (res.done) {
+      if (again) {
+        // same pad again: nothing changes
+      } else if (res.done) {
         rt.padOn = true;
         if (world !== "cavern") rt.switch2On = true;
         say("seq", "Done! The door is open.", "chime");
