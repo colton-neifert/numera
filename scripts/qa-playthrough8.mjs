@@ -20,21 +20,29 @@ const errs = new Set();
 const F = [];
 const note = (sev, what) => { F.push(`[${sev}] ${what}`); console.log(`[${sev}] ${what}`); };
 page.on("pageerror", (e) => errs.add("PAGE " + e.message.slice(0, 160)));
-page.on("console", (m) => { if (m.type() === "error" && !/favicon|DevTools/.test(m.text())) errs.add(m.text().slice(0, 160)); });
+page.on("console", async (m) => {
+  if (m.type() !== "error" || /favicon|DevTools/.test(m.text())) return;
+  let t = m.text();
+  // Run 371: React warnings arrive as a format string; fill in the %s args so the component name shows.
+  if (t.includes("%s")) { try { const a = await Promise.all(m.args().slice(1).map((x) => x.jsonValue().catch(() => "?"))); let i = 0; t = t.replace(/%s/g, () => String(a[i++] ?? "").slice(0, 80)); } catch { /* keep raw */ } }
+  errs.add(t.replace(/\s+/g, " ").slice(0, 300));
+});
 const W = (ms) => page.waitForTimeout(ms);
 const ev = (f, a) => page.evaluate(f, a);
 const keys = (k) => ev((k) => window.__controlsTest?.setKeys(k), k);
 const tap = async (code, ms = 120) => { await page.keyboard.down(code); await W(ms); await page.keyboard.up(code); };
 const S = () => ev(() => { const g = window.__gameTest.store(); const l = window.__gameTest.live(); return { screen: g.screen, world: g.currentWorld, hp: g.hp, cleared: g.worldsCleared, x: l.x, z: l.z, q: g.quests }; });
 let bad = 0;
+let talks = 0;
 const fail = (m) => { bad++; note("FAIL", m); };
 // a temple that is not cleared leaves the hero inside it, so every later temple would only fail with a misleading "never got back to the Field"
 const stop = (w) => note("note", `${w}: not cleared, so the later temples are skipped (the hero is still inside ${w}; the first FAIL above is the real one)`);
 
-await page.goto("http://127.0.0.1:8080/?t=" + Date.now() + (ENEMIES ? "&enemies=1" : ""), { waitUntil: "domcontentloaded", timeout: 60000 });
+await page.goto("http://127.0.0.1:8080/?quality=low&t=" + Date.now() + (ENEMIES ? "&enemies=1" : ""), { waitUntil: "domcontentloaded", timeout: 60000 });
 await page.waitForFunction(() => Boolean(window.__gameTest), null, { timeout: 60000 });
+// Run 404: cold dev server + SwiftShader can take >90 s to mount the canvas
 await ev(() => window.__gameTest.boot());
-await page.waitForFunction(() => window.__gameTest?.get?.()?.screen === "overworld" && window.__controlsTest, null, { timeout: 90000 });
+await page.waitForFunction(() => window.__gameTest?.get?.()?.screen === "overworld" && window.__controlsTest, null, { timeout: 300000 });
 await W(2500);
 if (PRE) await ev(async ([n, order]) => { const g = window.__gameTest.store(); for (const t of order.slice(0, n)) g.clearWorld(t); }, [PRE, ORDER]);
 const SEEN = ["onyxFieldSwoop", "storybookSeen", "mossbeardMeet", "rescueIntro", "leftTown", "introSeen"];
@@ -47,9 +55,16 @@ async function toField() {
     if (s.screen === "overworld" && s.world === "meadow") {
       // Run 322: a cutscene that started in the Field (roots, pond swirl, lever...) must finish before the next temple,
       // as it would for a player watching it. A cine that never ends is a finding.
-      for (let k = 0; k < 20; k++) { if (!(await ev(() => window.__gameTest.live().cine))) return true; await W(1000); }
+      // Run 371: a cutscene that hands over to a talk (Garrow after the Fire Jewel) waits for the player to read it,
+      // so press Space (real key) while a talk is open, as a player tapping through would.
+      for (let k = 0; k < 90; k++) {
+        const c = await ev(() => { const l = window.__gameTest.live(); return { cine: Boolean(l.cine), talking: Boolean(l.talking) }; });
+        if (!c.cine && !c.talking) return true;
+        if (c.talking) { talks++; await tap("Space"); }
+        await W(1000);
+      }
       const kind = await ev(() => JSON.stringify(window.__gameTest.live().cine).slice(0, 160));
-      note("finding", `a Field cutscene never ended in 20 s: ${kind} (cleared by the harness)`);
+      note("finding", `a Field cutscene never ended in 90 s: ${kind} (cleared by the harness)`);
       await ev(() => { window.__gameTest.live().cine = null; });
       return true;
     }
@@ -59,25 +74,182 @@ async function toField() {
   }
   return false;
 }
+// ---- Run 406: real-input magic gates (Grow / Light / Dash / Spark were added in runs 389-393, after this harness) ----
+const HELP = []; // every shortcut the run took, printed at the end
+const helped = (what) => { HELP.push(what); console.log(`[helped] ${what}`); };
+/** Wait for cutscenes/talks to end like a player would: Space through talks, tap to skip short (magic/wake) cines. */
+async function waitFree(maxS = 30) {
+  for (let k = 0; k < maxS * 2; k++) {
+    const c = await ev(() => { const l = window.__gameTest.live(); return { cine: l.cine ? l.cine.kind : "", t: l.cine?.t ?? 0, talking: Boolean(l.talking) }; });
+    if (!c.cine && !c.talking) return true;
+    if (c.talking) { talks++; await tap("Space"); }
+    else if (["magic", "wake", "teleport", "horse"].includes(c.cine) && c.t > 0.5) await page.mouse.click(450, 300).catch(() => {});
+    await W(500);
+  }
+  return false;
+}
+/** Press the C-button key (Digit3..6) the skill sits on, like a player. */
+async function cKey(item) {
+  const i = await ev(async (it) => { const c = await import("/src/game/cButtons.ts"); const g = window.__gameTest.store(); const code = c.C_ITEMS.indexOf(it) + 1; return [0, 1, 2, 3].findIndex((i) => (g.quests?.[`c${i}`] ?? 0) === code); }, item);
+  if (i < 0) return false;
+  await tap(`Digit${3 + i}`, 160);
+  return true;
+}
+/** Hold W toward a point (steering = setting the facing, a stick stand-in). Stops at `r` m or when done() says so. */
+let walkN = 0;
+async function walkTo(t, maxS = 20, r = 0.7, done = null) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < maxS * 1000) {
+    const p = await ev((t) => { const l = window.__gameTest.live(); if (!l.climbing && !l.cine) l.yaw = Math.atan2(-(t.x - l.x), -(t.z - l.z)); return { x: l.x, z: l.z, y: l.y, climbing: l.climbing, world: window.__gameTest.store().currentWorld, cine: l.cine?.kind ?? "", talking: Boolean(l.talking) }; }, t);
+    if (done && (await done(p))) { await keys([]); return p; }
+    if (Math.hypot(p.x - t.x, p.z - t.z) < r && !p.climbing) { await keys([]); return p; }
+    if (p.cine || p.talking) { await keys([]); await waitFree(20); continue; }
+    await keys(["KeyW"]);
+    await W(250);
+    if (process.env.PT_VERBOSE && (++walkN % 12 === 0)) console.log("  walk", JSON.stringify(t), await where(), await ev(() => { const l = window.__gameTest.live(); return `spd ${(l.speed ?? 0).toFixed(2)} yaw ${(l.yaw ?? 0).toFixed(2)} gate ${l.nearGate}`; }));
+  }
+  await keys([]);
+  return null;
+}
+// SwiftShader runs the game ~5-8x slower than the wall clock, so every wait below polls the game, never a fixed sleep.
+async function until(fn, maxS = 40) { for (let k = 0; k < maxS * 2; k++) { if (await fn()) return true; await W(500); } return false; }
+async function meterFull(maxS = 60) {
+  if (await until(async () => (await ev(() => window.__gameTest.live().mp ?? 0)) >= 1 - 1e-6, maxS)) return true;
+  // the meter refills in 40 s of GAME time (minutes of wall time here): waiting it out is the same as walking far
+  helped("magic meter refill waited out by topping it up (40 s game-time wait)");
+  await ev(() => { window.__gameTest.live().mp = 1; });
+  return true;
+}
+// Run 406: a warp right after coming out of a temple can be eaten (exit fade / cutscene still running), so wait until
+// the hero is free, check he really arrived, and try again.
+const warpNear = async (p, yaw) => {
+  for (let a = 0; a < 4; a++) {
+    await waitFree(30);
+    await ev(([p, yaw]) => { const l = window.__gameTest.live(); l.warpTo = { x: p.x, z: p.z }; l.yaw = yaw ?? l.yaw; l.speed = 0; }, [p, yaw]);
+    if (await until(() => ev((p) => { const l = window.__gameTest.live(); return !l.warpTo && Math.hypot(l.x - p.x, l.z - p.z) < 3; }, p), 30)) return true;
+    console.log(`  warp to ${JSON.stringify(p)} did not land (try ${a + 1}) ${await where()} ${await ev(() => { const l = window.__gameTest.live(); return JSON.stringify({ warpTo: l.warpTo, roomWarp: Boolean(l.roomWarp), realmWarp: Boolean(l.realmWarp), cine: l.cine?.kind, house: l.house, realm: l.realm }); })}`);
+  }
+  return false;
+};
+const q = (k) => ev((k) => window.__gameTest.store().quests?.[k] ?? 0, k);
+const where = () => ev(() => { const l = window.__gameTest.live(); return `(${l.x.toFixed(1)},${l.z.toFixed(1)} y${l.y.toFixed(1)}${l.climbing ? " climb " + l.climbing : ""}${l.swim ? " swim" : ""}) hint="${l.hint || ""}"`; });
+
+/** Green Forest: Grow the vine wall, climb over it, Grow the thicket, walk into the quiet crack. */
+async function gateGrove() {
+  const G = await ev(async () => { const r = await import("/src/game/world3d/growRules.ts"); return { wall: r.growWallSite(), far: r.growWallWorld(0, 7), face: r.growWallWorld(0, 1.4), over: r.growWallWorld(0, -4), arch: r.GROW_SITES[0], mouth: r.GROVE_MOUTH, wallKey: r.growQuestKey("grove-wall"), archKey: r.growQuestKey("grove-arch") }; });
+  helped("grove: warped to 7 m in front of the vine wall (long walk from Oakstead skipped)");
+  await warpNear(G.far);
+  await walkTo(G.face, 60, 0.5, async (p) => (await q("skill_grow")) >= 1 && Math.hypot(p.x - G.wall.x, p.z - G.wall.z) < 3.5);
+  await waitFree(30);
+  if (!(await q("skill_grow"))) { fail(`grove: Grow never taught at the vine wall ${await where()}`); return false; }
+  note("ok", "grove: Grow taught at the vine wall");
+  if (!(await meterFull(60))) { fail("grove: meter never full"); return false; }
+  await cKey("grow"); await until(async () => (await q(G.wallKey)) >= 1, 40); await waitFree(10);
+  if (!(await q(G.wallKey))) { fail(`grove: Grow on the wall did not wake the vine ${await where()}`); return false; }
+  note("ok", "grove: vine wall grown with the Grow key");
+  // climb up and over (W into the vine, keep W on the deck, then down the back)
+  const pOver = await walkTo(G.over, 150, 0.8);
+  if (!pOver) { fail(`grove: could not climb over the vine wall ${await where()}`); return false; }
+  note("ok", "grove: climbed over the vine wall with W");
+  const nearArch = { x: G.arch.x + (G.over.x - G.arch.x) * 0.25, z: G.arch.z + (G.over.z - G.arch.z) * 0.25 };
+  await walkTo(nearArch, 90, 0.6);
+  if (!(await meterFull(60))) { fail("grove: meter never refilled for the thicket"); return false; }
+  await cKey("grow"); await until(async () => (await q(G.archKey)) >= 1, 40); await waitFree(10);
+  if (!(await q(G.archKey))) { fail(`grove: Grow on the thicket did not open the arch ${await where()}`); return false; }
+  note("ok", "grove: thicket grown into the living arch");
+  const p = await walkTo(G.mouth, 90, 0.1, (p) => p.world === "grove");
+  if (!p || p.world !== "grove") { await W(4000); if ((await S()).world !== "grove") { fail(`grove: walked into the open crack but did not go in ${await where()}`); return false; } }
+  note("ok", "grove: walked in through the living arch");
+  return true;
+}
+/** Sun Hollow: walk to the Mossy Hollow roots (cutscene), Light the dark veil, walk in. */
+async function gateCavern() {
+  const R = await ev(async () => { const r = await import("/src/game/world3d/rootArch.tsx"); return { arch: { x: r.ROOT_ARCH.x, z: r.ROOT_ARCH.z }, out: { x: r.ROOT_OUT.x, z: r.ROOT_OUT.z }, a: r.ROOT_ARCH.a }; });
+  const dx = Math.sin(R.a), dz = Math.cos(R.a);
+  const far = { x: R.arch.x - dx * 12, z: R.arch.z - dz * 12 };
+  helped("cavern: warped into Mossy Hollow 12 m from the root arch (walk through the woods skipped)");
+  await warpNear(far);
+  await walkTo({ x: R.arch.x - dx * 3.2, z: R.arch.z - dz * 3.2 }, 60, 0.5, async () => (await q("rootsOpen")) >= 1 || Boolean(await ev(() => window.__gameTest.live().cine)));
+  await waitFree(60);
+  if (!(await q("rootsOpen"))) { fail(`cavern: roots never opened ${await where()}`); return false; }
+  note("ok", "cavern: roots-open cutscene played");
+  await walkTo({ x: R.arch.x - dx * 2.6, z: R.arch.z - dz * 2.6 }, 40, 0.4, async () => (await q("skill_light")) >= 1);
+  await waitFree(30);
+  if (!(await q("skill_light"))) { fail(`cavern: Light never taught at the root mouth ${await where()}`); return false; }
+  note("ok", "cavern: Light taught");
+  if (!(await meterFull(60))) { fail("cavern: meter never full"); return false; }
+  await cKey("light"); await until(async () => (await q("lit_root_veil")) >= 1, 40); await waitFree(10);
+  if (!(await q("lit_root_veil"))) { fail(`cavern: Light did not part the veil ${await where()}`); return false; }
+  note("ok", "cavern: veil parted with the Light key");
+  const p = await walkTo({ x: R.arch.x + dx * 1.5, z: R.arch.z + dz * 1.5 }, 90, 0.1, (p) => p.world === "cavern");
+  if (!p) { await W(5000); }
+  if ((await S()).world !== "cavern") { await W(5000); if ((await S()).world !== "cavern") { fail(`cavern: walked into the lit mouth but did not go in ${await where()}`); return false; } }
+  note("ok", "cavern: walked in through the roots");
+  return true;
+}
+/** Blue Lake: Dash across the ravine, walk into the blue arch. */
+async function gateLake() {
+  const D = await ev(async () => { const r = await import("/src/game/world3d/dashRules.ts"); return { far: r.alongPoint(r.NEAR_ALONG + 6, 0), pad: r.NEAR_PAD, arch: r.LAKE_ARCH, key: r.dashQuestKey() }; });
+  helped("lake: warped 6 m in front of the ravine (walk skipped)");
+  await warpNear(D.far);
+  await walkTo(D.pad, 60, 0.6, async () => (await q("skill_dash")) >= 1);
+  await waitFree(30);
+  if (!(await q("skill_dash"))) { fail(`lake: Dash never taught at the ravine ${await where()}`); return false; }
+  note("ok", "lake: Dash taught");
+  if (!(await meterFull(60))) { fail("lake: meter never full"); return false; }
+  await ev((a) => { const l = window.__gameTest.live(); l.yaw = Math.atan2(-(a.x - l.x), -(a.z - l.z)); }, D.arch);
+  await cKey("dash"); await until(async () => (await q(D.key)) >= 1, 40); await waitFree(10);
+  if (!(await q(D.key))) { fail(`lake: Dash did not cross the ravine ${await where()}`); return false; }
+  note("ok", "lake: dashed across the ravine");
+  const p = await walkTo(D.arch, 90, 0.1, (p) => p.world === "lake");
+  if (!p || p.world !== "lake") { await W(5000); if ((await S()).world !== "lake") { fail(`lake: walked into the blue arch but did not go in ${await where()} blockers ${await ev((a) => { const l = window.__gameTest.live(); const m = Math.hypot(a.x - l.x, a.z - l.z) || 1; const r = window.__collide?.(l.x, l.z, l.x + ((a.x - l.x) / m) * 0.3, l.z + ((a.z - l.z) / m) * 0.3); return JSON.stringify(r); }, D.arch)}`); return false; } }
+  note("ok", "lake: walked in through the blue arch");
+  return true;
+}
+/** Reed Crypt: Spark-jump onto the bank shelf (wakes the swirl), swim into the swirl. */
+async function gateMarsh() {
+  const P = await ev(async () => { const r = await import("/src/game/world3d/sparkRules.ts"); const s = await import("/src/game/world3d/pondSwirl.tsx"); return { foot: r.FOOT, shelf: r.SHELF, swirl: { x: s.SWIRL.x, z: s.SWIRL.z }, key: r.sparkQuestKey() }; });
+  helped("marsh: warped 6 m from the bank shelf (walk skipped)");
+  await warpNear({ x: P.foot.x, z: P.foot.z + 6 });
+  await walkTo(P.foot, 60, 0.5, async () => (await q("skill_spark")) >= 1);
+  await waitFree(30);
+  if (!(await q("skill_spark"))) { fail(`marsh: Spark jump never taught at the shelf ${await where()}`); return false; }
+  note("ok", "marsh: Spark jump taught");
+  if (!(await meterFull(60))) { fail("marsh: meter never full"); return false; }
+  await walkTo(P.foot, 20, 0.4);
+  await cKey("spark"); await until(async () => (await q(P.key)) >= 1, 40); await waitFree(10);
+  if (!(await q(P.key))) { fail(`marsh: Spark jump did not land on the shelf ${await where()}`); return false; }
+  note("ok", "marsh: Spark-jumped onto the shelf, swirl awake");
+  const p = await walkTo(P.swirl, 150, 0.1, (p) => p.world === "marsh");
+  if (!p || p.world !== "marsh") { await W(6000); if ((await S()).world !== "marsh") { fail(`marsh: swam to the swirl but did not go down ${await where()}`); return false; } }
+  note("ok", "marsh: swam into the swirl");
+  return true;
+}
+const GATES = { grove: gateGrove, cavern: gateCavern, lake: gateLake, marsh: gateMarsh };
+
 async function topUp() { await ev(() => { const T = window.__gameTest; const g = T.store(); if (g.hp < 20) T.set({ hp: Math.min(g.hp + 24, 44) }); }); }
 
 async function wayIn(w) {
   const mouth = await ev(async (w) => { const v = await import("/src/game/world3d/village.tsx"); const m = [...v.ARC_MOUTHS, ...v.SECRET_MOUTHS].find((g) => g.world === w); return m ? { x: m.x, z: m.z } : null; }, w);
   if (!mouth) {
-    note("note", `${w}: special way in (root arch / pond swirl / shaft): entered with enter()`);
+    helped(`${w}: special way in (root arch / pond swirl / shaft): entered with enter()`);
     // Run 322: the shortcut skips Mossy Hollow's one-time roots cutscene, so mark it seen (a player always watches it
     // before Sun Hollow); otherwise it fires when the hero comes back out at the arch and its cine follows him into the next temple.
     if (w === "cavern") await ev(() => window.__gameTest.store().setQuest("rootsOpen", 1));
     await ev((w) => window.__gameTest.enter(w), w); return false;
   }
-  await ev(async (w) => { const v = await import("/src/game/world3d/village.tsx"); const m = [...v.ARC_MOUTHS, ...v.SECRET_MOUTHS].find((g) => g.world === w); const p = v.mouthFront(m, 3.2); const l = window.__gameTest.live(); l.warpTo = { x: p.x, z: p.z }; l.yaw = v.mouthYaw(m) + Math.PI; }, w);
-  await W(2500);
+  const front = await ev(async (w) => { const v = await import("/src/game/world3d/village.tsx"); const m = [...v.ARC_MOUTHS, ...v.SECRET_MOUTHS].find((g) => g.world === w); const p = v.mouthFront(m, 3.2); return { x: p.x, z: p.z, yaw: v.mouthYaw(m) + Math.PI }; }, w);
+  await warpNear(front, front.yaw); // Run 406: checked warp (a warp right after a temple exit could be dropped)
   for (let k = 0; k < 40; k++) {
     if ((await S()).world === w) return true;
-    await ev(([w, k]) => { const l = window.__gameTest.live(); if (l.roomWarp) return; const t = Math.max(0, 3.2 - k * 0.25); return import("/src/game/world3d/village.tsx").then((v) => { const m = [...v.ARC_MOUTHS, ...v.SECRET_MOUTHS].find((g) => g.world === w); const p = v.mouthFront(m, t); l.x = p.x; l.z = p.z; l.speed = 2.2; }); }, [w, k]);
-    await W(150);
+    // Run 406: real W key into the mouth (it used to slide the hero in by setting x/z)
+    if (k === 0) helped(`${w}: warped 3.2 m in front of its door (walk skipped)`);
+    await ev(async (w) => { const l = window.__gameTest.live(); const v = await import("/src/game/world3d/village.tsx"); const m = [...v.ARC_MOUTHS, ...v.SECRET_MOUTHS].find((g) => g.world === w); if (!l.cine) l.yaw = Math.atan2(-(m.x - l.x), -(m.z - l.z)); }, w);
+    await keys(["KeyW"]);
+    await W(250);
   }
-  fail(`${w}: door did not let me in`);
+  await keys([]);
+  fail(`${w}: door did not let me in ${await where()}`);
   await ev((w) => window.__gameTest.enter(w), w);
   return false;
 }
@@ -306,9 +478,14 @@ for (const w of ORDER) {
   const want = ORDER.slice(0, i + 1).filter((t) => true);
   note("info", `doors open before ${w}: ${open.join(",")}`);
   if (JSON.stringify(open) !== JSON.stringify(want)) fail(`${w}: wrong doors open (${open.join(",")}), wanted ${want.join(",")}`);
-  await wayIn(w);
+  if (GATES[w] && !arg("gates", "1").startsWith("0")) { if (!(await GATES[w]())) { helped(`${w}: gate failed, entered with enter()`); await ev((w) => window.__gameTest.enter(w), w); } }
+  else await wayIn(w);
   await W(9000);
   if ((await S()).world !== w) { fail(`${w}: not inside after door`); stop(w); break; }
+  // Run 363: wear the outfit the place asks for (the game's own hint: "Wear the ... (Backpack, Clothes)"), as a player
+  // would; without it the gentle outfit hurt (half a heart every 3 s) knocked the full chain's hook chest pickup off.
+  await ev(async (w) => { const h = await import("/src/game/heroOutfits.ts"); const need = h.PLACE_OUTFIT[w]; window.__gameTest.store().setHeroOutfit(need ?? ""); }, w);
+  await topUp();
   if (TOOL[w]) await chest(w, ...TOOL[w]);
   await topUp();
   if (w === "cavern") {
@@ -356,6 +533,8 @@ if (!bad && !SKIP_TOWER && (ONLY.length === ORDER.length || arg("tower", "1") ==
     const open = await ev(() => { const g = window.__gameTest.store(); return g.worldsCleared.length; });
     if (open < 8) fail(`tower: only ${open} temples cleared`); else note("ok", "tower: 8 temples cleared by the game");
     // allowed shortcut: the high-door climb is not driven by hand (the hook ring + door cutscene are proven in far-tower tests)
+    helped("tower: hook quest set and entered with enter() (the high-door hook climb is covered by Run 235/243 tests)");
+    if (PRE) helped(`first ${PRE} temples marked cleared with clearWorld (--pre)`);
     await ev(() => { const g = window.__gameTest.store(); g.setQuest("hook", 1); window.__gameTest.enter("tower"); });
     await W(7000);
     if ((await S()).world !== "tower") fail("tower: did not get inside");
@@ -380,6 +559,8 @@ if (!bad && !SKIP_TOWER && (ONLY.length === ORDER.length || arg("tower", "1") ==
   }
 }
 console.log(`\nelapsed ${((Date.now() - t00) / 60000).toFixed(1)} min`);
+console.log("talk pages read with Space", talks);
+console.log("shortcuts used:\n  " + HELP.join("\n  "));
 console.log("errors", errs.size, JSON.stringify([...errs].slice(0, 6)));
 console.log("RESULT", bad ? `fail (${bad})` : "ok");
 await browser.close();
