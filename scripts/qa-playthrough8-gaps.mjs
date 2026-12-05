@@ -564,7 +564,7 @@ async function segTower() {
 const DIAG = process.argv.includes("--diag");
 async function pushStone(x, startZ, endZ, label) {
   await warpNear({ x, z: startZ + 2.2 }, 0);
-  const t0 = Date.now(); let last = null, stuck = 0;
+  const t0 = Date.now(); let last = null, stuck = 0, held = false;
   while (Date.now() - t0 < 120000) {
     const p = await ev(() => { const l = window.__gameTest.live(); return { x: l.x, z: l.z, hp: window.__gameTest.store().hp }; });
     if (DIAG) console.log('  push tick', JSON.stringify(await ev(() => { const l = window.__gameTest.live(); return { x: +l.x.toFixed(2), z: +l.z.toFixed(2), brace: l.pushBrace, steps: l.pushSteps, pushing: l.pushing, hint: l.hint, hp: window.__gameTest.store().hp, yaw: +l.yaw.toFixed(2) }; })));
@@ -573,7 +573,7 @@ async function pushStone(x, startZ, endZ, label) {
     if (last !== null && Math.abs(p.z - last) < 0.02) stuck++; else stuck = 0;
     if (stuck > 80) { await keys([]); L(`${label}: stuck at ${p.x.toFixed(1)},${p.z.toFixed(1)}`); return null; }
     last = p.z;
-    await keys(["KeyF", "KeyW"]); await W(250);
+    if (!held) { await keys(["KeyF", "KeyW"]); held = true; } await W(250);
   }
   await keys([]); return null;
 }
