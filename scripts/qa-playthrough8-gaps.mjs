@@ -666,7 +666,7 @@ async function walkPath(pts, maxS = 60, r = 0.8) {
 /** Grab-pull: hold F + W walking away from the stone (hero faces away). */
 async function pullStone(id, dir, dist, label) {
   const t0 = Date.now(); let held = false; let b0 = null;
-  while (Date.now() - t0 < 150000) {
+  while (Date.now() - t0 < 330000) { // 25 m at ~3 s a step on the software renderer
     const st = await rtState(); const b = st.blocks.find((q) => q[0] === id);
     if (!b0) b0 = b;
     const moved = dir.x ? (b[1] - b0[1]) * dir.x : (b[2] - b0[2]) * dir.z;
@@ -742,7 +742,7 @@ async function segRooms() {
       // swim the west lane (its current pulls north), then climb onto the middle deck and walk off its north end
       await warpNear({ x: -11.5, z: R.z + 14 }, 0);
       const hp0 = (await S()).hp;
-      const sw = await walkTo({ x: -11.5, z: R.z - 4 }, 90, 1.0);
+      const sw = await walkTo({ x: -11.5, z: R.z - 4 }, 90, 1.0, async (q) => q.z <= R.z - 3); // the current carries the hero past the point
       const swim = await ev(() => Boolean(window.__gameTest.live().swim));
       L8(`  reed lane: ${sw ? "reached" : "stuck"} ${await where()} swim ${swim}`);
       const deck = await walkTo({ x: -1.5, z: R.z - 4 }, 60, 0.9);
@@ -762,13 +762,13 @@ async function segRooms() {
       for (let k = 0; k < 6 && !(await rtState()).switchOn; k++) { if ((await ev(() => window.__gameTest.live().holding)) !== "sword") { await page.keyboard.press("Digit1"); await W(300); } await tap("KeyV"); await W(1500); }
       if ((await rtState()).switchOn) note("ok", "spire0: switch hit with the sword"); else note("note", "spire0: switch not on after 6 swings");
       const st0 = await rtState(); L8("  rt " + JSON.stringify(st0));
-      for (const [id, px] of [["spb1", 12.4], ["spb2", 17.6]]) {
+      for (const [id, px] of [["spb2", 17.6], ["spb1", 12.4]]) {
         const b = st0.blocks.find((q) => q[0] === id);
         // push east: stand west of it, facing +x (yaw -pi/2)
         helped(`spire0: warped west of ${id}`);
         await warpNear({ x: b[1] - 2.2, z: b[2] }, -Math.PI / 2);
         const t0 = Date.now(); let held = false;
-        while (Date.now() - t0 < 150000) {
+        while (Date.now() - t0 < 330000) { // 25 m at ~3 s a step on the software renderer
           const c = (await rtState()).blocks.find((q) => q[0] === id);
           if (c[1] >= px - 0.05) break;
           await ev(([z]) => { const l = window.__gameTest.live(); l.yaw = -Math.PI / 2 + Math.max(-0.3, Math.min(0.3, (l.z - z) * 0.5)); }, [c[2]]);
