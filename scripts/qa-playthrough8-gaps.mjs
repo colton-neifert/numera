@@ -582,6 +582,7 @@ async function walkZ(x, fromZ, toZ, maxS = 60) {
   const t0 = Date.now(); let p;
   while (Date.now() - t0 < maxS * 1000) {
     p = await ev(() => { const l = window.__gameTest.live(); return { x: l.x, z: l.z, hp: window.__gameTest.store().hp }; });
+    if (DIAG) console.log("  walkZ", JSON.stringify({ x: +p.x.toFixed(2), z: +p.z.toFixed(2), hp: p.hp, t: Date.now() - t0, rt: await ev(() => { const r = window.__puzzleRt; return r ? { plates: r.platesOn, b: r.blocks.slice(0, 2).map((b) => [b.id, +b.x.toFixed(1), +b.z.toFixed(1)]) } : null; }) }));
     if (p.z <= toZ) break;
     await ev((x) => { const l = window.__gameTest.live(); l.yaw = Math.atan2(-(x - l.x), 6); }, x);
     await keys(["KeyW"]); await W(250);
@@ -613,6 +614,12 @@ async function segPuzzle() {
   await ev(async () => { const h = await import("/src/game/heroOutfits.ts"); window.__gameTest.store().setHeroOutfit(h.PLACE_OUTFIT.crater ?? ""); });
   await topUp();
   const C = await ev(async () => { const j = await import("/src/game/world3d/jewelGraph.ts"); return { z: j.CROSS_Z, gaps: j.CROSS_GAPS.map((g) => ({ x: g.x, z: g.z })) }; });
+  // Run 408: the tutorial lava stream (moved to roomZ(1)+26) is crossed on its bridge from the room's door, unhurt.
+  const hpB = await ev(() => window.__gameTest.store().hp);
+  const br = await walkZ(0, C.z + 52, C.z + 20, 40);
+  const SZ = await ev(() => window.__lavaBridge?.STREAM?.z);
+  if (br.z <= C.z + 21 && br.hp >= hpB) note("ok", `puzzle: walked over the lava-stream bridge (stream z ${SZ}) to z ${br.z.toFixed(1)}, hp ${hpB}->${br.hp}`); else fail(`puzzle: lava-stream bridge walk stopped at z ${br.z.toFixed(1)} hp ${hpB}->${br.hp}`);
+  await topUp();
   const hp0 = await ev(() => window.__gameTest.store().hp);
   const lava = await walkZ(-5.2, C.z + 12, C.z + 2, 30);
   if (lava.hp < hp0 || lava.z > C.z + 4) note("ok", `puzzle: Stone Crossing south gap is lava before the stone (hero held/hurt at z ${lava.z.toFixed(1)}, hp ${hp0}->${lava.hp})`); else fail(`puzzle: hero crossed the open lava gap unhurt (z ${lava.z.toFixed(1)} hp ${lava.hp})`);
@@ -638,6 +645,198 @@ async function segCollide() {
   console.log("  doors", JSON.stringify(more.doors)); for (const r of more.r) console.log("  stone-probe", JSON.stringify(r));
   return true;
 }
+
+/** Run 408: the other temple puzzle rooms with real keys. --room=cavern0,weave,vine,marsh0,reed,spire0,clock (default all). */
+const L8 = (m) => console.log(m);
+async function enterTemple(w) {
+  helped(`rooms: entered ${w} with enter() (walk-in covered by the chain)`);
+  await ev((w) => window.__gameTest.enter(w), w); await W(9000);
+  await ev(async (w) => { const h = await import("/src/game/heroOutfits.ts"); window.__gameTest.store().setHeroOutfit(h.PLACE_OUTFIT[w] ?? ""); }, w);
+  await until(() => ev((w) => window.__gameTest.store().currentWorld === w && !window.__gameTest.live().roomWarp, w), 60);
+  await topUp();
+}
+const rtState = () => ev(() => { const r = window.__puzzleRt; return r ? { platesOn: r.platesOn, switchOn: r.switchOn, switch2On: r.switch2On, padOn: r.padOn, padSeq: r.padSeq, blocks: r.blocks.map((b) => [b.id, +b.x.toFixed(2), +b.z.toFixed(2)]) } : null; });
+const DZ = () => ev(async () => { const d = await import("/src/game/world3d/dungeonLayout.ts"); return { r: [0, 1, 2, 3, 4, 5].map(d.roomZ), s: [0, 1, 2, 3, 4, 5].map(d.splitZ) }; });
+/** Walk a list of waypoints with W; returns the last position or null where it got stuck. */
+async function walkPath(pts, maxS = 60, r = 0.8) {
+  let p = null;
+  for (const t of pts) { p = await walkTo(t, maxS, r); if (!p) return null; }
+  return p;
+}
+/** Grab-pull: hold F + W walking away from the stone (hero faces away). */
+async function pullStone(id, dir, dist, label) {
+  const t0 = Date.now(); let held = false; let b0 = null;
+  while (Date.now() - t0 < 150000) {
+    const st = await rtState(); const b = st.blocks.find((q) => q[0] === id);
+    if (!b0) b0 = b;
+    const moved = dir.x ? (b[1] - b0[1]) * dir.x : (b[2] - b0[2]) * dir.z;
+    if (moved >= dist - 0.3) { await keys([]); L8(`${label}: pulled ${moved.toFixed(1)} m`); return b; }
+    await ev(([d]) => { const l = window.__gameTest.live(); l.yaw = Math.atan2(-d.x, -d.z); }, [dir]);
+    if (!held) { await keys(["KeyF", "KeyW"]); held = true; }
+    await W(250);
+  }
+  await keys([]); return null;
+}
+async function segRooms() {
+  if (!(await toField())) return fail("rooms: never got to the Field");
+  const ROOMS = arg("room", "cavern0,weave,vine,marsh0,reed,spire0,clock").split(",");
+  const Z = await DZ();
+  if (ROOMS.includes("cavern0") || ROOMS.includes("weave") || ROOMS.includes("vine")) {
+    await enterTemple("cavern");
+    if (ROOMS.includes("cavern0")) {
+      const shut = await walkZ(0, Z.r[0] - 1, Z.s[0] - 6, 25);
+      if (shut.z < Z.s[0] - 1) fail(`cavern0: door let the hero through with empty plates (z ${shut.z.toFixed(1)})`); else note("ok", `cavern0: door shut with plates empty (z ${shut.z.toFixed(1)})`);
+      const a = await pushStone(10.2, 20, 12 + 2.3, "cavern stone 1 (gold)");
+      const b = await pushStone(4.8, 20, 12 + 2.3, "cavern stone 2 (orange)");
+      L8("  rt " + JSON.stringify(await rtState()));
+      if (!a || !b) fail(`cavern0: stones not pushed ${JSON.stringify({ a, b })}`); else note("ok", "cavern0: both stones pushed onto their plates with F+W");
+      await W(1500);
+      const thru = await walkZ(0, Z.r[0] - 1, Z.s[0] - 8, 40);
+      if (thru.z > Z.s[0] - 2) fail(`cavern0: door stayed shut with stones on plates (z ${thru.z.toFixed(1)})`); else note("ok", `cavern0: door opened, walked through to z ${thru.z.toFixed(1)}`);
+    }
+    const J = await ev(async () => { const j = await import("/src/game/world3d/jewelGraph.ts"); return { wz: j.WEAVE_Z, marks: j.WEAVE_MARKS, lad: j.VINE_LAD, chest: j.VINE_CHEST, hi: j.VINE_HI }; });
+    if (ROOMS.includes("weave")) {
+      helped("weave: warped to the south end of the Root Weave room");
+      await warpNear({ x: 0, z: J.wz + 18 }, 0);
+      const hp0 = (await S()).hp;
+      const p = await walkPath([...J.marks.map((m) => ({ x: m.x, z: m.z })), { x: 0, z: J.wz - 16 }], 60, 0.9);
+      if (!p) fail(`weave: stuck on the moss zigzag ${await where()}`); else note("ok", `weave: walked the root zigzag to z ${p.z.toFixed(1)} (hp ${hp0}->${(await S()).hp})`);
+    }
+    if (ROOMS.includes("vine")) {
+      helped("vine: warped next to the Vine Climb ledge");
+      await warpNear({ x: J.lad.x - 4, z: J.wz + J.lad.zOff }, 0);
+      const top = await walkTo({ x: J.chest.x - 1.4, z: J.wz + J.chest.zOff }, 120, 0.8);
+      const y = await ev(() => window.__gameTest.live().y);
+      if (!top || y < 2.5) fail(`vine: could not climb onto the heart ledge ${await where()}`); else {
+        note("ok", `vine: climbed onto the heart ledge with W (y ${y.toFixed(2)})`);
+        const has0 = await ev(() => window.__puzzleRt?.opened?.has?.("cheart"));
+        await ev(() => { window.__gameTest.live().yaw = -Math.PI / 2; });
+        await walkTo({ x: J.chest.x - 1.2, z: J.wz + J.chest.zOff }, 10, 0.3);
+        await ev(() => { window.__gameTest.live().yaw = -Math.PI / 2; });
+        await keys(["KeyF"]); await W(400); await keys([]);
+        for (let k = 0; k < 12; k++) { await W(700); if (await ev(() => window.__gameTest.live().getItem)) break; }
+        for (let k = 0; k < 6; k++) { await page.mouse.click(450, 520); await W(500); if (!(await ev(() => window.__gameTest.live().getItem))) break; }
+        const has1 = await ev(() => window.__puzzleRt?.opened?.has?.("cheart"));
+        if (!has0 && has1) note("ok", "vine: heart chest on the ledge opened with F"); else note("note", `vine: ledge chest not confirmed open (before ${has0} after ${has1}) ${await where()}`);
+      }
+    }
+  }
+  if (ROOMS.includes("marsh0") || ROOMS.includes("reed")) {
+    await ev(() => window.__gameTest.store().setQuest("flippers", 1));
+    helped("rooms: Swim Flippers granted (Blue Lake chest is earlier in the chain)");
+    await toField(); await enterTemple("marsh");
+    if (ROOMS.includes("marsh0")) {
+      const shut = await walkZ(0, Z.r[0] - 1, Z.s[0] - 6, 25);
+      if (shut.z < Z.s[0] - 1) fail(`marsh0: door let the hero through with empty plates (z ${shut.z.toFixed(1)})`); else note("ok", `marsh0: door shut with plates empty (z ${shut.z.toFixed(1)})`);
+      const a = await pushStone(10.2, Z.r[0] + 4, Z.r[0] - 4 + 2.3, "marsh stone 1");
+      const b = await pushStone(15.4, Z.r[0] + 4, Z.r[0] - 4 + 2.3, "marsh stone 2");
+      L8("  rt " + JSON.stringify(await rtState()));
+      if (!a || !b) fail(`marsh0: stones not pushed ${JSON.stringify({ a, b })}`); else note("ok", "marsh0: both stones pushed onto their plates with F+W");
+      await W(1500);
+      const thru = await walkZ(0, Z.r[0] - 1, Z.s[0] - 8, 40);
+      if (thru.z > Z.s[0] - 2) fail(`marsh0: door stayed shut with stones on plates (z ${thru.z.toFixed(1)})`); else note("ok", `marsh0: door opened, walked through to z ${thru.z.toFixed(1)}`);
+    }
+    if (ROOMS.includes("reed")) {
+      const R = await ev(async () => { const j = await import("/src/game/world3d/jewelGraph.ts"); return { z: j.REED_Z, deck: j.REED_DECK, lanes: j.REED_LANES }; });
+      helped("reed: warped to the south end of the Reed Channel");
+      // swim the west lane (its current pulls north), then climb onto the middle deck and walk off its north end
+      await warpNear({ x: -11.5, z: R.z + 14 }, 0);
+      const hp0 = (await S()).hp;
+      const sw = await walkTo({ x: -11.5, z: R.z - 4 }, 90, 1.0);
+      const swim = await ev(() => Boolean(window.__gameTest.live().swim));
+      L8(`  reed lane: ${sw ? "reached" : "stuck"} ${await where()} swim ${swim}`);
+      const deck = await walkTo({ x: -1.5, z: R.z - 4 }, 60, 0.9);
+      const y = await ev(() => window.__gameTest.live().y);
+      const off = deck ? await walkTo({ x: 0, z: R.z - 14 }, 60, 1.0) : null;
+      if (!sw || !deck || !off) fail(`reed: lane/deck/far side not reached (lane ${!!sw} deck ${!!deck} off ${!!off}) ${await where()}`);
+      else note("ok", `reed: swam the west lane, climbed onto the deck (y ${y.toFixed(2)}), walked off north to z ${off.z.toFixed(1)}, hp ${hp0}->${(await S()).hp}`);
+    }
+  }
+  if (ROOMS.includes("spire0") || ROOMS.includes("clock")) {
+    await toField(); await enterTemple("spire");
+    if (ROOMS.includes("spire0")) {
+      // switch first (east), then the grey stones go 24.8 m east and 10 m south onto the plates
+      const sw = await ev(async () => { const p = await import("/src/game/world3d/puzzles.ts"); return p.PUZZLES.spire.switches[0]; });
+      helped("spire0: switch hit by warping next to it and swinging V");
+      await warpNear({ x: sw.x, z: sw.z + 1.6 }, 0);
+      for (let k = 0; k < 6 && !(await rtState()).switchOn; k++) { await tap("KeyV"); await W(1500); }
+      if ((await rtState()).switchOn) note("ok", "spire0: switch hit with the sword"); else note("note", "spire0: switch not on after 6 swings");
+      const st0 = await rtState(); L8("  rt " + JSON.stringify(st0));
+      for (const [id, px] of [["spb1", 12.4], ["spb2", 17.6]]) {
+        const b = st0.blocks.find((q) => q[0] === id);
+        // push east: stand west of it, facing +x (yaw -pi/2)
+        helped(`spire0: warped west of ${id}`);
+        await warpNear({ x: b[1] - 2.2, z: b[2] }, -Math.PI / 2);
+        const t0 = Date.now(); let held = false;
+        while (Date.now() - t0 < 150000) {
+          const c = (await rtState()).blocks.find((q) => q[0] === id);
+          if (c[1] >= px - 0.05) break;
+          await ev(([z]) => { const l = window.__gameTest.live(); l.yaw = -Math.PI / 2 + Math.max(-0.3, Math.min(0.3, (l.z - z) * 0.5)); }, [c[2]]);
+          if (!held) { await keys(["KeyF", "KeyW"]); held = true; }
+          await W(250);
+        }
+        await keys([]);
+        const e = (await rtState()).blocks.find((q) => q[0] === id);
+        L8(`  ${id} after east push: ${JSON.stringify(e)}`);
+        if (e[1] < px - 0.05) { fail(`spire0: ${id} would not go east to x ${px} (at ${e[1]}) ${await where()}`); continue; }
+        // pull south: stand south of it (z+1.7), F + W walking south
+        helped(`spire0: warped south of ${id} to pull it`);
+        await warpNear({ x: e[1], z: e[2] + 1.9 }, Math.PI);
+        const pl = await pullStone(id, { x: 0, z: 1 }, 10, `spire ${id}`);
+        L8(`  ${id} after pull: ${JSON.stringify(pl)} ${await where()}`);
+      }
+      const st1 = await rtState(); L8("  rt " + JSON.stringify(st1));
+      if (st1.platesOn) note("ok", "spire0: both stones on their plates (pushed east, pulled south with F)"); else fail(`spire0: plates not on ${JSON.stringify(st1.blocks)}`);
+    }
+    if (ROOMS.includes("clock")) {
+      const pads = await ev(async () => (await import("/src/game/world3d/puzzles.ts")).PUZZLES.spire.pads.map((p) => ({ n: p.n, x: p.x, z: p.z })));
+      helped("clock: warped to the south end of the clock room");
+      const rz = Z.r[3];
+      await warpNear({ x: 0, z: rz + 16 }, 0);
+      const shut = await walkZ(0, rz + 2, Z.s[3] - 4, 20);
+      if (shut.z < Z.s[3] - 1) fail(`clock: north door let the hero through before the clock walk (z ${shut.z.toFixed(1)})`); else note("ok", `clock: north door shut before the clock walk (z ${shut.z.toFixed(1)})`);
+      await warpNear({ x: 0, z: rz + 14 }, 0);
+      for (const n of [1, 2, 3, 4]) {
+        const p = pads.find((q) => q.n === n);
+        await walkTo({ x: p.x, z: p.z }, 40, 0.5);
+        await W(800);
+        L8(`  pad ${n}: ${JSON.stringify((await rtState()).padSeq)} hint="${await ev(() => window.__gameTest.live().hint || "")}"`);
+      }
+      const st = await rtState();
+      if (!st.padOn) fail(`clock: clock walk 1-2-3-4 not accepted (seq ${JSON.stringify(st.padSeq)})`);
+      else {
+        note("ok", "clock: walked the clock 1-2-3-4, door chime");
+        await W(1500);
+        const thru = await walkZ(0, rz - 3, Z.s[3] - 6, 30);
+        if (thru.z > Z.s[3] - 2) fail(`clock: north door stayed shut after the clock walk (z ${thru.z.toFixed(1)})`); else note("ok", `clock: walked through the north door to z ${thru.z.toFixed(1)}`);
+      }
+    }
+  }
+  return true;
+}
+if (SEG === "rooms") await segRooms();
+
+/** Run 408 probe: what hurts the hero walking up the middle of Cinder Pit room 1? */
+async function segProbe8() {
+  if (!(await toField())) return fail("probe8: no field");
+  await ev(() => window.__gameTest.enter("crater")); await W(9000);
+  await ev(async () => { const h = await import("/src/game/heroOutfits.ts"); window.__gameTest.store().setHeroOutfit(h.PLACE_OUTFIT.crater ?? ""); });
+  const X = Number(arg("px", "0"));
+  await ev(async () => { const m = await import("/src/game/store.ts"); const u = m.useGame; const o = u.setState; window.__hpStacks = []; u.setState = (a, ...r) => { const before = u.getState().hp; o(a, ...r); const after = u.getState().hp; if (after < before && window.__hpStacks.length < 4) window.__hpStacks.push(before + "->" + after + " " + (new Error().stack || "").split("\n").slice(1, 7).join(" | ")); }; });
+  await warpNear({ x: X, z: Number(arg("pz", "-8")) }, 0);
+  let shot = 0;
+  for (let k = 0; k < 60; k++) {
+    const d = await ev(() => { const l = window.__gameTest.live(); const g = window.__gameTest.store(); return { x: +l.x.toFixed(2), z: +l.z.toFixed(2), y: +l.y.toFixed(2), hp: g.hp, hint: l.hint, screen: g.screen, combat: g.combat, flash: l.heroFlash, swim: l.swim, grounded: l.grounded }; });
+    console.log("  p8", JSON.stringify(d));
+    if (d.hp < 44 && shot < 2) { shot++; await page.screenshot({ path: `qa-logs-408/probe8-${shot}.png` }); }
+    if (d.z < Number(arg("tz", "-26")) || d.hp < 30) break;
+    await ev((x) => { const l = window.__gameTest.live(); l.yaw = Math.atan2(-(x - l.x), 6); }, X);
+    await keys(["KeyW"]); await W(300);
+  }
+  await keys([]);
+  console.log("  stacks", JSON.stringify(await ev(() => window.__hpStacks), null, 1));
+}
+if (SEG === "probe8") await segProbe8();
 if (SEG === "collide") await segCollide();
 if (SEG === "shaft") await segShaft();
 if (SEG === "tower") await segTower();
