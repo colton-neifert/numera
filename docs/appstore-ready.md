@@ -34,8 +34,8 @@ Status column is updated as runs finish.
 6. **"Sign in" on the title screen.** If the store build keeps accounts, Apple requires in-app account deletion (guideline 5.1.1(v)); none found. Colton: drop sign-in from the store build, or add delete-account.
 7. **React "two children with the same key" console error** while in the Far Tower (4x per load). Not a crash, but noisy and can make items flicker.
 8. **No end-to-end real-input playthrough** of the new 8-temple story. `scripts/qa-playthrough.mjs` / `docs/qa-playthrough.md` are from 26 Oct (old 14-temple order). Per-temple tests exist; the whole chain has only been stitched with test shortcuts.
-9. **Glider story mismatch:** High Ridge's secret already gives a "wind cloth" glider, but the ending says the leaf glider is Onyx's reward. Payton's call (move the ridge secret to something else, or keep both).
-10. **Tool placement vs Payton's list:** hook in Reed Crypt, boomerang in Blue Lake (temple-plan.md wants boomerang at Reed Crypt and hook at High Ridge). Works today; moving it is a big rebuild of the Reed Crypt hook room. Payton's call.
+9. **DONE (Payton's decision, 2026-12-04): keep both gliders.** ~~**Glider story mismatch:** High Ridge's secret already gives a "wind cloth" glider, but the ending says the leaf glider is Onyx's reward. Payton's call (move the ridge secret to something else, or keep both).~~ The ending text ("Onyx gave you a big leaf glider") does not claim it is your first glider, so no text change was needed.
+10. **DONE (Payton's decision, 2026-12-04): keep the hook in Reed Crypt and the boomerang in Blue Lake.** ~~**Tool placement vs Payton's list:** hook in Reed Crypt, boomerang in Blue Lake (temple-plan.md wants boomerang at Reed Crypt and hook at High Ridge). Works today; moving it is a big rebuild of the Reed Crypt hook room. Payton's call.~~
 11. Lower: secondary tools not built (Sun Mirror, Fishing Rod/Water Boots as temple items, Fire Shield, Big Hammer); ending party is storybook pages, not a 3D scene; boss bodies are simple primitives. Not store blockers.
 
 ## Checked and OK (no action)
@@ -52,3 +52,4 @@ Status column is updated as runs finish.
 - Run 257: blocker 4 (hidden dev wand) and the stale description DONE for the store build — `VITE_STORE_BUILD=1` removes wand, F2 panel, ?dev=1 cheats and the sign-in link (blocker 6 then needs no account deletion). The web build keeps them.
 - Run 258: blocker 7 (duplicate-key console error in the Far Tower) DONE — duplicate pot ids in room 6.
 - Run 259: blocker 5 (placeholder icon) DONE — new crystal-over-Far-Tower sunset icon (192/180/512/maskable in public/__grok, square no-alpha 1024 master in docs/appstore-icon-1024.png). Page description was fixed in Run 257.
+- Run 406 (Dec 4 2026 night): blockers 9 and 10 DONE by Payton's decision (keep both gliders; keep hook in Reed Crypt and boomerang in Blue Lake). Blocker 8 in progress: see docs/qa-playthrough8.md.
