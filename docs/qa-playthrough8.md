@@ -45,7 +45,21 @@ Bosses in the chain run with enemies off (the game's default since Run 291: walk
 - FIXED CLIMB_RESET_405 (ac6bf7f4): a ladder climb no longer follows the hero into a new world.
 - Harness only: a warp issued the moment the hero is back on the Field (after `enter("meadow")`) is dropped by the spawn; the script now checks and retries. Not a player path.
 
+## Run 407 (night block, Dec 5 2026 ~00:00-01:50 AM CT): the gaps from Run 406, real input
+
+Scripts: `scripts/qa-playthrough8-gaps.mjs --seg=shaft|tower|puzzle` and `scripts/qa-touch-407.mjs` (iPad 1180x820, touch events through CDP).
+
+| Gap | Result | Notes |
+|---|---|---|
+| Cinder Pit shaft: walk in, Garrow's talk, rumble, fall, jewel | pass | real keys; `scripts/qa-playthrough8-gaps.mjs --seg=shaft` |
+| Real fights with enemies on | pass | Night Grave (206 s), Blue Lake (173 s); Onyx earlier (130 s); `--only=N --pre=N-1 --enemies=1` |
+| Far Tower hook climb, hook quest 0 (chest from the Reed Crypt, drawn with its C key, V to fire) | **bug found, fixed, verified** | the ring is ~21.6 m over the eye; the aim stops at pitch 0.9 and the hook reaches 22 m, so from the ground it could not be hooked. **FAR_RING_REACH_407 (8e18fa27)**: a drawn hook tilts up to 1.5 near a gold field ring and locks onto it. Verified twice with real keys: W held until the reticle names `ring:farDoor`, V fires, door cutscene, hero ends in world `tower` (RESULT ok) |
+| iPad touch pass | pass | no control overlaps (11 controls); stick walked 3.8 m; Jump button; B sword; look drag; A opened the chest (Slingshot); C diamond draws the sling, stick turns the aim, second C tap fires. Two harness fixes: the hero had to hold the sword (`grantSword`), and the jump/swing checks poll (the game runs 5-8x slower than the wall clock in SwiftShader) |
+| Puzzle room: Green Forest room 0 | pass | door shut with empty plates; stones pushed with F + W (hold F to brace, as the game's hint says) onto both plates; door opened and the hero walked through |
+| Puzzle room: Cinder Pit Stone Crossing | **OPEN, not yet explained** | the open lava gap hurts (hp 44 -> 1 walking straight in). With F + W held behind the orange stone the hero's z only wobbles between -28.3 and -28.9 while `pushSteps` climbs past 28 (14 m of steps), so the stone does not travel to its plate (3 runs). Green Forest's stones moved fine with the same keys, so either the harness (the F key being re-sent every 250 ms may release the brace mid-step) or the Crossing (a partition or wall in front of the stone, `blocked` revert) is the cause. Not a confirmed game bug yet; needs the stone's position read out (rt.blocks is not exposed to the page) |
+
+Shortcuts in Run 407: Reed Crypt entered with `enter()` for the hook chest; hero warped 6 m from the ring; hero warped behind each stone.
+
 ## Not covered (honest gaps)
-- Puzzle rooms inside temples (warped past), the Cinder Pit shaft walk-in and Garrow's talk, the Far Tower hook climb, long walks between places.
-- Temple bosses fought with enemies on in this chain (only Onyx was fought for real tonight; earlier runs 261-263 drove the temple bosses).
-- Real iPad touch input (keyboard only, SwiftShader at Low quality).
+- Other temple puzzle rooms (Sun Hollow roots/vines, Reed Crypt lanes, Clock Tower), long walks between places.
+- Real fights for the other temple bosses; touch input for the hook and bomb draws; real iPad hardware (SwiftShader at Low quality only).
