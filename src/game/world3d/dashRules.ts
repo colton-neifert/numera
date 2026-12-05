@@ -32,6 +32,8 @@ export type DashCast = {
   yaw: number;
   y: number;
   t: number;
+  /** Run 406 DASH_LAND: set once the hero has been placed on the far pad. */
+  landed?: boolean;
 };
 
 export function dashQuestKey(id = DASH_SITE_ID) {

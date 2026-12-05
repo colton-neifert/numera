@@ -80,6 +80,13 @@ export function stepMagic(dt: number) {
   if (live.dashCast) {
     live.dashCast.t += dt;
     const c = live.dashCast;
+    // Run 406 DASH_LAND: the burst always ends on the far pad. On a slow frame rate the hero stopped ~0.7 m short,
+    // dropped into the ravine at the far lip and could not climb out to the arch (found by the real-input playthrough).
+    if (c.t >= DASH_S && !c.landed) {
+      c.landed = true;
+      live.x = c.toX;
+      live.z = c.toZ;
+    }
     if (c.t >= DASH_S && !siteDashed(useGame.getState().quests, c.id)) {
       useGame.getState().setQuest(dashQuestKey(c.id), 1);
       sfx.ok();
