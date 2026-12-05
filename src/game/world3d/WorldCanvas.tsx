@@ -2924,6 +2924,7 @@ function Player({
     // Run 156 WALL_AUDIT (dev only): probe the hero's collision from any point, for the invisible-wall sweep.
     if (import.meta.env.DEV) {
       (window as unknown as { __fenceRuns?: unknown }).__fenceRuns = allFenceRuns;
+      (window as unknown as { __puzzleRt?: unknown }).__puzzleRt = rt; // Run 407 (dev only): QA reads the push stones' positions
       (window as unknown as { __collide?: unknown }).__collide = (x: number, z: number, nx: number, nz: number) => {
         const ox = live.x;
         const oz = live.z;

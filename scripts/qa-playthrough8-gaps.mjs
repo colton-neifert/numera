@@ -567,7 +567,7 @@ async function pushStone(x, startZ, endZ, label) {
   const t0 = Date.now(); let last = null, stuck = 0, held = false;
   while (Date.now() - t0 < 120000) {
     const p = await ev(() => { const l = window.__gameTest.live(); return { x: l.x, z: l.z, hp: window.__gameTest.store().hp }; });
-    if (DIAG) console.log('  push tick', JSON.stringify(await ev(() => { const l = window.__gameTest.live(); return { x: +l.x.toFixed(2), z: +l.z.toFixed(2), brace: l.pushBrace, steps: l.pushSteps, pushing: l.pushing, hint: l.hint, hp: window.__gameTest.store().hp, yaw: +l.yaw.toFixed(2) }; })));
+    if (DIAG) console.log('  push tick', JSON.stringify(await ev(() => { const l = window.__gameTest.live(); return { x: +l.x.toFixed(2), z: +l.z.toFixed(2), brace: l.pushBrace, steps: l.pushSteps, pushing: l.pushing, hint: l.hint, hp: window.__gameTest.store().hp, yaw: +l.yaw.toFixed(2), blocks: (window.__puzzleRt?.blocks || []).map((b) => [b.id, +b.x.toFixed(2), +b.z.toFixed(2)]), pulling: l.pulling, speed: +(l.speed || 0).toFixed(2), grip: l.gripStow }; })));
     if (p.z <= endZ) { await keys([]); L(`${label}: hero at z ${p.z.toFixed(1)} x ${p.x.toFixed(1)} after ${((Date.now() - t0) / 1000).toFixed(0)} s`); return p; }
     if (Math.abs(p.x - x) > 0.45) await ev((x) => { const l = window.__gameTest.live(); l.yaw = Math.atan2(-(x - l.x), 6); }, x); else await ev(() => { window.__gameTest.live().yaw = 0; });
     if (last !== null && Math.abs(p.z - last) < 0.02) stuck++; else stuck = 0;
@@ -627,6 +627,18 @@ async function segPuzzle() {
   return true;
 }
 if (SEG === "puzzle") await segPuzzle();
+
+/** Where does the Stone Crossing stone stop? Probe the solids ahead of fb1 with the dev __collide hook. */
+async function segCollide() {
+  if (!(await toField())) return fail("collide: never got to the Field");
+  await ev(() => window.__gameTest.enter("crater")); await W(9000);
+  const out = await ev(() => { const r = []; for (let z = -30; z >= -44; z -= 0.5) { const q = window.__collide(-5.2, z, -5.2, z - 1.02); r.push([z, +q.x.toFixed(2), +q.z.toFixed(2), (q.tags || []).join("|")]); } return r; });
+  for (const r of out) console.log("  probe", JSON.stringify(r));
+  const more = await ev(async () => { const P = await import("/src/game/world3d/puzzles.ts"); const D = await import("/src/game/world3d/dungeon.tsx"); const rt = window.__puzzleRt; const r = []; for (let z = -29.5; z >= -34; z -= 0.25) { const c = D.clampDungeon(-5.2, z, "crater"); r.push([z, P.collideDoors(rt, P.PUZZLES.crater, -5.2, z), +c.x.toFixed(2), +c.z.toFixed(2)]); } return { r, doors: P.PUZZLES.crater.doors.map((d) => [d.id, d.x, d.z, d.w, d.need]) }; });
+  console.log("  doors", JSON.stringify(more.doors)); for (const r of more.r) console.log("  stone-probe", JSON.stringify(r));
+  return true;
+}
+if (SEG === "collide") await segCollide();
 if (SEG === "shaft") await segShaft();
 if (SEG === "tower") await segTower();
 console.log("shortcuts used:\n  " + HELP.join("\n  "));
