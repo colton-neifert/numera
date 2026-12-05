@@ -28,6 +28,7 @@ import {
   siteWakeU,
   thicketSolids,
   wallVineH,
+  canTeachGrowAt,
 } from "./growRules";
 
 function lerpHex(a: number, b: number, u: number) {
@@ -634,7 +635,9 @@ export function GrowMagic() {
     if (!near) return;
     const woke = siteGrown(q, near.id) || (live.growCast?.id === near.id && growProgress(live.growCast.t) >= 1);
     if (!knowsSkill("grow") && !woke) {
-      teachGrowOnce();
+      // Run 406 TEACH_REACH: teach only within cast reach, so the first press right after learning works.
+      if (canTeachGrowAt(live.x, live.z)) teachGrowOnce();
+      else live.hint = live.hint || "Something sleeps here. Walk up close.";
       return;
     }
     if (woke) {

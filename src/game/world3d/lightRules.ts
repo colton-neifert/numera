@@ -60,6 +60,11 @@ export function isNearLightSite(x: number, z: number, site: { x: number; z: numb
   return Math.hypot(x - site.x, z - site.z) <= maxR;
 }
 
+/** Run 406 TEACH_REACH: Light is only taught where it can be cast right away (teach radius = cast radius). */
+export function canTeachLightAt(x: number, z: number, site: { x: number; z: number }) {
+  return isNearLightSite(x, z, site, LIGHT_RANGE);
+}
+
 export function canCastLight(args: {
   hasMagic: boolean;
   knows: boolean;

@@ -17,6 +17,7 @@ import {
   lightWayOpen,
   siteLit,
   siteLightU,
+  canTeachLightAt,
 } from "./lightRules";
 
 function teachLightOnce() {
@@ -125,7 +126,9 @@ export function LightMagic() {
     // Only teach / hint at the mouth once the roots themselves have opened.
     if ((q?.rootsOpen ?? 0) < 1) return;
     if (!knowsSkill("light")) {
-      teachLightOnce();
+      // Run 406 TEACH_REACH: teach only within cast reach.
+      if (canTeachLightAt(live.x, live.z, site)) teachLightOnce();
+      else live.hint = live.hint || "The way is dark. Walk up close.";
       return;
     }
     if ((live.mp ?? 0) < 1 - 1e-6) live.hint = live.hint || "The green meter is still filling.";

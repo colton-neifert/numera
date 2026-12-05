@@ -21,6 +21,7 @@ import {
   isNearSparkSite,
   sparkPath,
   sparkWayOpen,
+  canTeachSparkAt,
 } from "./sparkRules";
 
 let bareOnce = false;
@@ -206,7 +207,9 @@ export function SparkMagic() {
       return;
     }
     if (!knowsSkill("spark")) {
-      teachSparkOnce();
+      // Run 406 TEACH_REACH: teach at the shelf foot, where Spark jump can be cast right away.
+      if (canTeachSparkAt(live.x, live.z)) teachSparkOnce();
+      else live.hint = live.hint || "A high shelf. Walk up to the foot of it.";
       return;
     }
     if ((live.mp ?? 0) < 1 - 1e-6) live.hint = live.hint || "The green meter is still filling.";

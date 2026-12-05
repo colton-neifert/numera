@@ -23,6 +23,7 @@ import {
   dashPath,
   dashWayOpen,
   isNearDashSite,
+  canTeachDashAt,
 } from "./dashRules";
 
 function teachDashOnce() {
@@ -271,7 +272,9 @@ export function DashMagic() {
       return;
     }
     if (!knowsSkill("dash")) {
-      teachDashOnce();
+      // Run 406 TEACH_REACH: teach at the edge, where Dash can be cast right away.
+      if (canTeachDashAt(live.x, live.z)) teachDashOnce();
+      else live.hint = live.hint || "A wide gap. Walk up to the edge.";
       return;
     }
     if ((live.mp ?? 0) < 1 - 1e-6) live.hint = live.hint || "The green meter is still filling.";

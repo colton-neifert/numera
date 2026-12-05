@@ -109,6 +109,11 @@ export function sparkDest(x: number, z: number): { from: { x: number; z: number 
   return null;
 }
 
+/** Run 406 TEACH_REACH: Spark jump is only taught at the shelf foot where it can be cast right away. */
+export function canTeachSparkAt(x: number, z: number) {
+  return sparkDest(x, z) !== null;
+}
+
 export function canCastSpark(args: {
   hasMagic: boolean;
   knows: boolean;

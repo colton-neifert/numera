@@ -163,6 +163,11 @@ export function siteGrown(quests: Record<string, number> | null | undefined, id:
   return (quests?.[growQuestKey(id)] ?? 0) >= 1;
 }
 
+/** Run 406 TEACH_REACH: Grow is only taught where it can be cast right away (teach radius = cast radius). */
+export function canTeachGrowAt(x: number, z: number) {
+  return nearestGrowSite(x, z, GROW_RANGE) !== null;
+}
+
 export function nearestGrowSite(x: number, z: number, maxR = GROW_RANGE): GrowSite | null {
   let best: GrowSite | null = null;
   let bestD = maxR;

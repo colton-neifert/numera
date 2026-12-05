@@ -112,6 +112,11 @@ export function dashDest(x: number, z: number): { from: { x: number; z: number }
   return null;
 }
 
+/** Run 406 TEACH_REACH: Dash is only taught at a ravine edge where it can be cast right away. */
+export function canTeachDashAt(x: number, z: number) {
+  return dashDest(x, z) !== null;
+}
+
 export function canCastDash(args: {
   hasMagic: boolean;
   knows: boolean;
