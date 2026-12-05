@@ -14,7 +14,11 @@ import { roomZ } from "./dungeonLayout";
  * spans it. Every few seconds a rock tumbles off the ledge into the stream and pops with a hiss, so you can SEE
  * lava burns before you ever touch it. Stepping in costs a heart (never the last) and puts you back where you stood.
  */
-export const STREAM = { z: roomZ(1) + 14, halfW: 1.15, xMax: 45 };
+// Run 408 STREAM_MOVE: was roomZ(1) + 14 (z -34), right across both Stone Crossing push lanes (stones start at
+// roomZ(1) + 18, plates at + 6 / - 4), so the hero pushing a stone north had to step into the stream behind it, got
+// burned and popped back, and the stones could never reach their plates. Now 12 m further south, near the room's
+// door: you still meet the bridge first, and the push lanes are clear of lava.
+export const STREAM = { z: roomZ(1) + 26, halfW: 1.15, xMax: 45 };
 export const BRIDGE = { x: 0, half: 1.7 };
 export const ROCK_PERIOD = 4.6;
 export const bridgeStats = { burns: 0, rockPops: 0 };
