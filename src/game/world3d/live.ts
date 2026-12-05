@@ -473,7 +473,7 @@ export const live = {
   growCast: null as null | { id: string; x: number; z: number; y: number; t: number },
   /** Run 390 LIGHT: the dark mouth currently lighting (progress t). */
   lightCast: null as null | { id: string; x: number; z: number; y: number; t: number },
-  dashCast: null as null | { id: string; fromX: number; fromZ: number; toX: number; toZ: number; yaw: number; y: number; t: number },
+  dashCast: null as null | { id: string; fromX: number; fromZ: number; toX: number; toZ: number; yaw: number; y: number; t: number; landed?: boolean },
   /** True once the Dash plank is down, so heightAt can stand on it. */
   dashPlank: false,
   sparkCast: null as null | { id: string; fromX: number; fromZ: number; toX: number; toZ: number; fromY: number; toY: number; yaw: number; t: number },
