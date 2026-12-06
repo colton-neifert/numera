@@ -930,5 +930,5 @@
 - tsc clean, npm test 1022/1022. Deployed f89af7b5 at 9:32 AM CT (release 20261206T153215Z-f89af7b, smoke OK). Not pushed.
 
 ## Run 414 (day block, Sun Dec 6 ~2:10-3:00 PM CT) — real fights crater/ridge/spire; POT_ONCE_414
-- `qa-playthrough8.mjs --only=<temple> --pre=N --enemies=1`: crater RESULT ok (3.5 min), ridge ok (5.1 min). Logs `qa-logs-414/`. Spire: see log.
+- `qa-playthrough8.mjs --only=<temple> --pre=N --enemies=1`: crater RESULT ok (3.5 min), ridge ok (5.1 min). Logs `qa-logs-414/`. Spire ok too (0 errors).
 - Ridge log showed a React duplicate-key warning `pot-ridge-pot-12-1-<t>`: a clay pot hit twice before its `setGone` render dropped two loot items with the same id. Fix: ClayPot returns early if `live.smashed[pot-id]` is set (dungeonTraps.tsx). tsc clean, npm test 1022/1022. Not pushed.
