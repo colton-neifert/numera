@@ -665,8 +665,8 @@ async function walkPath(pts, maxS = 60, r = 0.8) {
 }
 /** Grab-pull: hold F + W walking away from the stone (hero faces away). */
 async function pullStone(id, dir, dist, label) {
-  const t0 = Date.now(); let held = false; let b0 = null;
-  while (Date.now() - t0 < 330000) { // 25 m at ~3 s a step on the software renderer
+  const t0 = Date.now(); let held = false; let b0 = null; let tick = 0;
+  while (Date.now() - t0 < 540000) { // 25 m at ~3 s a step on the software renderer
     const st = await rtState(); const b = st.blocks.find((q) => q[0] === id);
     if (!b0) b0 = b;
     const moved = dir.x ? (b[1] - b0[1]) * dir.x : (b[2] - b0[2]) * dir.z;
@@ -674,6 +674,7 @@ async function pullStone(id, dir, dist, label) {
     await ev(([d]) => { const l = window.__gameTest.live(); l.yaw = Math.atan2(-d.x, -d.z); }, [dir]);
     if (!held) { await keys(["KeyF", "KeyW"]); held = true; }
     await W(250);
+    if (DIAG && ++tick % 8 === 0) L8(`    pull ${id}: stone ${b[1]},${b[2]} ${await where()} ${JSON.stringify(await ev(() => { const l = window.__gameTest.live(); return { grip: l.grip, brace: l.pushBrace, steps: l.pushSteps, pulling: l.pulling, hint: l.hint }; }))}`);
   }
   await keys([]); return null;
 }
@@ -768,7 +769,7 @@ async function segRooms() {
         helped(`spire0: warped west of ${id}`);
         await warpNear({ x: b[1] - 2.2, z: b[2] }, -Math.PI / 2);
         const t0 = Date.now(); let held = false;
-        while (Date.now() - t0 < 330000) { // 25 m at ~3 s a step on the software renderer
+        while (Date.now() - t0 < 540000) { // 25 m at ~3 s a step on the software renderer
           const c = (await rtState()).blocks.find((q) => q[0] === id);
           if (c[1] >= px - 0.05) break;
           await ev(([z]) => { const l = window.__gameTest.live(); l.yaw = -Math.PI / 2 + Math.max(-0.3, Math.min(0.3, (l.z - z) * 0.5)); }, [c[2]]);
@@ -781,7 +782,7 @@ async function segRooms() {
         if (e[1] < px - 0.05) { fail(`spire0: ${id} would not go east to x ${px} (at ${e[1]}) ${await where()}`); continue; }
         // pull south: stand south of it (z+1.7), F + W walking south
         helped(`spire0: warped south of ${id} to pull it`);
-        await warpNear({ x: e[1], z: e[2] + 1.9 }, Math.PI);
+        await warpNear({ x: e[1], z: e[2] + 1.65 }, Math.PI); // run 410: 1.9 was outside the 1.85 m grab range
         const pl = await pullStone(id, { x: 0, z: 1 }, 10, `spire ${id}`);
         L8(`  ${id} after pull: ${JSON.stringify(pl)} ${await where()}`);
       }

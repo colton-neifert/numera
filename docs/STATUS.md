@@ -919,3 +919,6 @@
 ## Run 408 (day block, Sat Dec 5 ~9:00-10:00 AM CT) — CROSSING_PEEK: Stone Crossing push no longer snaps back
 - Cause of the Run 407 "OPEN" finding: `RelicHazards` (relicPlay.tsx) called `resumeRuntime("crater")` every frame for the lava check; resumeRuntime resets unsolved stones to their start, so a pushed stone snapped back each frame. Fix: new `peekRuntime(world)` in puzzles.ts (read-only, no reset), used by the lava check.
 - Verified: tsc clean, eslint 0 errors, npm test 1018/1018, `node scripts/qa-playthrough8-gaps.mjs --seg=puzzle --cross` RESULT ok (both stones reach plates, hero walks across the filled crossing, 0 errors).
+
+## Run 411 (night block, Sun Dec 6 ~12:15-12:45 AM CT) — spire0 stones gap closed (harness only)
+- `qa-playthrough8-gaps.mjs --seg=rooms --room=spire0` now RESULT ok: both Clock Tower stones pushed east with F+W and pulled south with F onto their plates. The Run 409/410 fail was the harness, not the game: it warped the hero 1.9 m from the stone for the pull, outside the 1.85 m grab range, so he walked off without gripping; now 1.65 m. Push/pull budgets raised to 540 s (SwiftShader ~3 s/step). Added `--diag` pull trace. No game code changed, no deploy. Not pushed.
