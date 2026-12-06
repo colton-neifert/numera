@@ -722,7 +722,7 @@ function ClayPot({ id, x, z }: { id: string; x: number; z: number }) {
   const [gone, setGone] = useState(() => Boolean(live.smashed[`pot-${id}`]));
   const g = useRef<THREE.Group>(null);
   useFrame(() => {
-    if (gone || live.paused) return;
+    if (gone || live.paused || live.smashed[`pot-${id}`]) return; // POT_ONCE_414: setGone lands next render; a second frame in between dropped a duplicate-key loot
     const d = Math.hypot(live.x - x, live.z - z);
     const slash = live.slash && Math.hypot(live.slash.x - x, live.slash.z - z) < 1.2;
     const boom = live.lastBoom && Math.hypot(live.lastBoom.x - x, live.lastBoom.z - z) < 1.7;
