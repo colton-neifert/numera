@@ -922,3 +922,9 @@
 
 ## Run 411 (night block, Sun Dec 6 ~12:15-12:45 AM CT) — spire0 stones gap closed (harness only)
 - `qa-playthrough8-gaps.mjs --seg=rooms --room=spire0` now RESULT ok: both Clock Tower stones pushed east with F+W and pulled south with F onto their plates. The Run 409/410 fail was the harness, not the game: it warped the hero 1.9 m from the stone for the pull, outside the 1.85 m grab range, so he walked off without gripping; now 1.65 m. Push/pull budgets raised to 540 s (SwiftShader ~3 s/step). Added `--diag` pull trace. No game code changed, no deploy. Not pushed.
+
+## Run 412 (day block, Sun Dec 6 ~8:50 AM CT on) — puzzle rooms with real keys; LADDER_WORLD_412
+- `qa-playthrough8-gaps.mjs --seg=rooms`: cavern0, weave, vine, marsh0, reed, clock all RESULT ok (spire0 ok in Run 411). Logs `qa-logs-412/`.
+- REAL BUG: the Field's built-in ladders (`climb.ts` baseLadders: orchard, lookout, giant fork, tree house, hush tower) were live in every world. Temples reuse the same x/z, so on the Sun Hollow Root Weave moss path (x 5, z -168) the hero grabbed the giant fork's invisible 46 m ladder and climbed into the dark (log `cavern1.log`: "climb spire" y 45.9). LADDER_WORLD_412 (11587adf): `fieldLadders(world)` / `nearLadder(world, …)` give only room ladders inside temples; WorldCanvas also skips `grabWall()` (Field vine/rock faces) in temples, as `collideWalls` already did. Test `scripts/ladder-world-412.test.mjs`. Verified with real keys: weave zigzag walks through (weave4.log).
+- Harness fixes (f89af7b5): reed walks the deck midline and enters/leaves the west lane from its open outer side (the lane's deck-side lip blocked the old route); weave goes through the room's split-wall opening (|x|<4.4); vine walks until the game offers the chest and answers its quiz (helped); new `--seg=collideAt` probe.
+- tsc clean, npm test 1022/1022. Deployed f89af7b5 at 9:32 AM CT (release 20261206T153215Z-f89af7b, smoke OK). Not pushed.

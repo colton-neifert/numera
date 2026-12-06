@@ -60,6 +60,21 @@ Scripts: `scripts/qa-playthrough8-gaps.mjs --seg=shaft|tower|puzzle` and `script
 
 Shortcuts in Run 407: Reed Crypt entered with `enter()` for the hook chest; hero warped 6 m from the ring; hero warped behind each stone.
 
+## Run 412 (day block, Sun Dec 6 2026 ~8:50 AM CT on): temple puzzle rooms with real keys
+
+Script: `scripts/qa-playthrough8-gaps.mjs --seg=rooms --room=<list>` (logs in `qa-logs-412/`).
+
+| Room | Result | Notes |
+|---|---|---|
+| Sun Hollow room 0 (cavern0): two stones on plates | pass | door shut with plates empty; both stones pushed with F+W; door opened, walked through |
+| Sun Hollow Root Weave (weave) | **bug found, fixed, verified** | walking the moss path the hero grabbed an invisible ladder at (5, -168) and climbed 46 m into the dark: the Field's giant-fork ladder was live inside every temple (same x/z numbers). **LADDER_WORLD_412 (11587adf)**: the Field's ladders and climb faces only work outside temples. After the fix the zigzag walks through to z -192 (harness also fixed: the room's north split wall is only open for \|x\| < 4.4) |
+| Sun Hollow Vine Climb (vine) | pass | climbed onto the heart ledge with W (y 3.25); walked up to the chest until the game offered it, F, quiz (answered by hook, helped), heart chest opened |
+| Reed Crypt room 0 (marsh0) | pass | door shut, stones pushed, door opened |
+| Reed Crypt Reed Channel (reed) | pass | the way through is the midline over the deck (walked); the west lane entered from its open outer side, the current carried the hero 2.5 m north, he swam out onto the floor. Earlier fails were the harness walking into the lane's south lip. Note (not a stuck): the hint says "climb the middle deck to leave" but the deck's lane sides are solid; lanes are left from their outer sides |
+| Clock Tower spire0 stones | pass | Run 411 |
+| Clock Tower clock walk (clock) | pass | north door shut before; pads 1-2-3-4 walked; door chime; walked through |
+| Cinder Pit Stone Crossing / Green Forest room 0 | pass | Runs 407-409 |
+
 ## Not covered (honest gaps)
-- Other temple puzzle rooms (Sun Hollow roots/vines, Reed Crypt lanes, Clock Tower), long walks between places.
+- Long walks between places (puzzle rooms: all listed rooms pass as of Run 412).
 - Real fights for the other temple bosses; touch input for the hook and bomb draws; real iPad hardware (SwiftShader at Low quality only).
