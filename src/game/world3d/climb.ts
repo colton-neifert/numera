@@ -1,4 +1,5 @@
-import { LOOK_AT, ORCHARD_LADDER, ORCHARD_LADDER_YAW, LOOK_LADDER, LOOK_LADDER_YAW, SPIRE_LADDER, SPIRE_LADDER_YAW, TREE_LADDER, TREE_LADDER_YAW, TREE_HOUSE_H, TREE_HOME, TREE_HD, TREE_DECK_D, heightAt } from "./field";
+import type { WorldId } from "../types";
+import { isDungeon, LOOK_AT, ORCHARD_LADDER, ORCHARD_LADDER_YAW, LOOK_LADDER, LOOK_LADDER_YAW, SPIRE_LADDER, SPIRE_LADDER_YAW, TREE_LADDER, TREE_LADDER_YAW, TREE_HOUSE_H, TREE_HOME, TREE_HD, TREE_DECK_D, heightAt } from "./field";
 import { growWallSite, onGrowWallDeck } from "./growRules";
 import { HUSH_LADDER, HUSH_TOWER } from "./hidden";
 import { live } from "./live";
@@ -24,9 +25,12 @@ export function setExtraLadders(prefix: string, list: Ladder[]) {
   extraLadders.push(...list);
 }
 
-/** Real ladders only — not walls, not the sky. */
-export function fieldLadders(): Ladder[] {
-  return baseLadders().concat(extraLadders);
+/** Real ladders only — not walls, not the sky.
+ * LADDER_WORLD_412: the built-in ladders (orchard, lookout, the giant fork, tree house, hush tower) stand in the Field
+ * (and the other open-air maps, never inside a temple / the Far Tower). Temples share the same x/z numbers, so without this the fork's invisible 46 m ladder grabbed the hero on the
+ * Sun Hollow Root Weave moss path (x 5, z -168) and carried him up into the dark. Room ladders (extraLadders) stay. */
+export function fieldLadders(world: string): Ladder[] {
+  return !isDungeon(world as WorldId) ? baseLadders().concat(extraLadders) : extraLadders.slice();
 }
 function baseLadders(): Ladder[] {
   return [
@@ -73,8 +77,8 @@ function baseLadders(): Ladder[] {
   ];
 }
 
-export function nearLadder(x: number, z: number, extra?: Ladder[]): Ladder | null {
-  const list = extra ? fieldLadders().concat(extra) : fieldLadders();
+export function nearLadder(world: string, x: number, z: number, extra?: Ladder[]): Ladder | null {
+  const list = extra ? fieldLadders(world).concat(extra) : fieldLadders(world);
   let best: Ladder | null = null;
   let bestD = 99;
   for (const L of list) {
@@ -176,8 +180,8 @@ export function startClimb(L: Ladder, h = 0.12) {
   live.vx = 0;
 }
 
-export function ladderById(id: string, extra?: Ladder[]): Ladder | null {
-  const list = extra ? fieldLadders().concat(extra) : fieldLadders();
+export function ladderById(world: string, id: string, extra?: Ladder[]): Ladder | null {
+  const list = extra ? fieldLadders(world).concat(extra) : fieldLadders(world);
   return list.find((L) => L.id === id) ?? null;
 }
 

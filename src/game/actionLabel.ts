@@ -44,7 +44,7 @@ export function actionLabel(): string {
   // ladder's foot: walking into it starts the climb, so this names it a step before the grab box at L.half).
   if (live.nearPushFace && !live.mounted) return "Push";
   if (!live.climbing && !live.house && !live.mounted && !live.swim) {
-    for (const L of fieldLadders()) {
+    for (const L of fieldLadders(useGame.getState().currentWorld ?? "")) {
       if (Math.hypot(live.x - L.x, live.z - L.z) < L.half + 1.2 && Math.abs(live.y - heightAt(L.x, L.z)) < 0.8) return "Climb";
     }
   }

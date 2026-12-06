@@ -3404,10 +3404,10 @@ function Player({
       } else if (live.nearZip && consumeJump()) {
         beginZip();
       } else if (!live.climbing && !live.house && live.climbCool <= 0 && !live.mounted && !live.swim) {
-        const held = grabWall();
+        const held = isDungeon(worldId) ? null : grabWall(); // LADDER_WORLD_412: Field vine/rock faces are not in temples
         if (held && (Math.abs(throttle) > 0.2 || consumeJump())) startWall(held);
         else {
-        const L = nearLadder(live.x, live.z);
+        const L = nearLadder(worldId, live.x, live.z);
         if (L) {
           const along = live.y - heightAt(L.x, L.z);
           if (along > 0.35 && along < L.h + 0.55) startClimb(L, along);
@@ -3420,7 +3420,7 @@ function Player({
         stepWall(dt, throttle, steer);
         if (was && !live.climbing) vy.current = 0;
       } else if (live.climbing && !live.zipping) {
-        const Lad = fieldLadders().find((l) => l.id === live.climbing) ?? nearLadder(live.x, live.z);
+        const Lad = fieldLadders(worldId).find((l) => l.id === live.climbing) ?? nearLadder(worldId, live.x, live.z);
         if (Lad) {
           snapToLadder(Lad);
           live.climbV = throttle * 3.55;
@@ -4163,7 +4163,7 @@ function Player({
         vy.current = 3.2;
         live.grounded = false;
       } else if (!freeze && live.climbing && consumeJump()) {
-        const Lad = fieldLadders().find((l) => l.id === live.climbing);
+        const Lad = fieldLadders(worldId).find((l) => l.id === live.climbing);
         if (Lad) hopOffLadder(Lad, live.climbH > Lad.h * 0.5 ? -1.4 : 1.15);
       } else if (!freeze && live.pigRide > 0 && consumeJump()) {
         live.pigRide = 0;
