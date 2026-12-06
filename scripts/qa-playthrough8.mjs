@@ -426,7 +426,9 @@ async function jewelBoss(w, maxS = 600) {
         await page.keyboard.press(`Digit${slot + 3}`); await W(350);
       }
       const r = s.rings[0];
-      await ev((r) => { const l = window.__gameTest.live(); l.lock = null; l.yaw = Math.atan2(-(r.x - l.x), -(r.z - l.z)); }, r);
+      // Run 413: the rings hang high on the reared neck; the aim pitch decays to 0 when no look input is held, so tilt it up to the ring
+      // (what a player's look drag does) right before V. Yaw alone sent the chain under the ring.
+      await ev((r) => { const l = window.__gameTest.live(); l.lock = null; l.yaw = Math.atan2(-(r.x - l.x), -(r.z - l.z)); l.aimPitch = Math.min(1.5, Math.max(0, Math.atan2(r.y - (l.y + 1.25), Math.hypot(r.x - l.x, r.z - l.z)))); }, r);
       await tap("KeyV", 90); await W(700);
       continue;
     }
