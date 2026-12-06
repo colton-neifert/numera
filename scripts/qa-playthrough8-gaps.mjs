@@ -700,7 +700,7 @@ async function segRooms() {
       helped("weave: warped to the south end of the Root Weave room");
       await warpNear({ x: 0, z: J.wz + 18 }, 0);
       const hp0 = (await S()).hp;
-      const p = await walkPath([{ x: J.marks[0].x, z: J.marks[0].z }, { x: 5.2, z: J.wz + 5.8 }, { x: -5.2, z: J.wz + 5.8 }, { x: J.marks[1].x, z: J.marks[1].z }, { x: J.marks[2].x, z: J.marks[2].z }, { x: 0, z: J.wz - 16 }], 60, 0.9);
+      const p = await walkPath([{ x: J.marks[0].x, z: J.marks[0].z }, { x: 5.2, z: J.wz + 5.8 }, { x: -5.2, z: J.wz + 5.8 }, { x: J.marks[1].x, z: J.marks[1].z }, { x: -2.4, z: J.wz - 4 }, { x: -2.4, z: J.wz - 10.5 }, { x: J.marks[2].x, z: J.marks[2].z }, { x: 0, z: J.wz - 16 }], 60, 0.9); // run 412: the room-3 split wall (z wz-7.6) is open only |x|<4.4, so go through west of centre
       if (!p) fail(`weave: stuck on the moss zigzag ${await where()}`); else note("ok", `weave: walked the root zigzag to z ${p.z.toFixed(1)} (hp ${hp0}->${(await S()).hp})`);
     }
     if (ROOMS.includes("vine")) {
@@ -712,9 +712,12 @@ async function segRooms() {
         note("ok", `vine: climbed onto the heart ledge with W (y ${y.toFixed(2)})`);
         const has0 = await ev(() => window.__puzzleRt?.opened?.has?.("cheart"));
         await ev(() => { window.__gameTest.live().yaw = -Math.PI / 2; });
-        await walkTo({ x: J.chest.x - 1.2, z: J.wz + J.chest.zOff }, 10, 0.3);
+        await walkTo({ x: J.chest.x - 0.9, z: J.wz + J.chest.zOff }, 40, 0.25, async () => Boolean(await ev(() => window.__gameTest.live().nearChest))); // run 412: walk until the game offers the chest (1.35 m)
         await ev(() => { window.__gameTest.live().yaw = -Math.PI / 2; });
-        await keys(["KeyF"]); await W(400); await keys([]);
+        // Run 412: F starts the chest's math quiz (as for every chest); answered with the quiz hook like qa-playthrough8 chest()
+        L8(`  vine chest: nearChest=${await ev(() => window.__gameTest.live().nearChest)} ${await where()}`);
+        for (let k = 0; k < 3 && !(await ev(() => window.__gameTest.get().quiz)); k++) { await keys(["KeyF"]); await W(400); await keys([]); await W(1500); }
+        if (await ev(() => window.__gameTest.get().quiz)) { helped("vine: chest quiz answered with the quiz hook"); await ev(() => window.__gameTest.quiz(true)); }
         for (let k = 0; k < 12; k++) { await W(700); if (await ev(() => window.__gameTest.live().getItem)) break; }
         for (let k = 0; k < 6; k++) { await page.mouse.click(450, 520); await W(500); if (!(await ev(() => window.__gameTest.live().getItem))) break; }
         const has1 = await ev(() => window.__puzzleRt?.opened?.has?.("cheart"));
@@ -740,17 +743,27 @@ async function segRooms() {
     if (ROOMS.includes("reed")) {
       const R = await ev(async () => { const j = await import("/src/game/world3d/jewelGraph.ts"); return { z: j.REED_Z, deck: j.REED_DECK, lanes: j.REED_LANES }; });
       helped("reed: warped to the south end of the Reed Channel");
-      // swim the west lane (its current pulls north), then climb onto the middle deck and walk off its north end
-      await warpNear({ x: -11.5, z: R.z + 14 }, 0);
+      // Run 412: the lanes have lips across their deck-side ends (x -13.5..-3.5 / 3.5..13.5) and the deck has solid side
+      // faces, so the way through is the midline over the deck; the lanes are entered/left from their open outer sides.
+      await warpNear({ x: 0, z: R.z + 14 }, 0);
       const hp0 = (await S()).hp;
-      const sw = await walkTo({ x: -11.5, z: R.z - 4 }, 90, 1.0, async (q) => q.z <= R.z - 3); // the current carries the hero past the point
-      const swim = await ev(() => Boolean(window.__gameTest.live().swim));
-      L8(`  reed lane: ${sw ? "reached" : "stuck"} ${await where()} swim ${swim}`);
-      const deck = await walkTo({ x: -1.5, z: R.z - 4 }, 60, 0.9);
-      const y = await ev(() => window.__gameTest.live().y);
-      const off = deck ? await walkTo({ x: 0, z: R.z - 14 }, 60, 1.0) : null;
-      if (!sw || !deck || !off) fail(`reed: lane/deck/far side not reached (lane ${!!sw} deck ${!!deck} off ${!!off}) ${await where()}`);
-      else note("ok", `reed: swam the west lane, climbed onto the deck (y ${y.toFixed(2)}), walked off north to z ${off.z.toFixed(1)}, hp ${hp0}->${(await S()).hp}`);
+      const mid = await walkPath([{ x: 0, z: R.z + 4 }, { x: 0, z: R.z - 14 }], 60, 1.0);
+      const yDeck = await ev(() => window.__gameTest.live().y);
+      if (!mid) fail(`reed: could not walk the midline over the deck ${await where()}`); else note("ok", `reed: walked the midline over the deck to z ${mid.z.toFixed(1)} (deck y ${yDeck.toFixed(2)})`);
+      helped("reed: warped west of the west lane");
+      await warpNear({ x: -24, z: R.z + 2 }, -Math.PI / 2);
+      const inL = await walkTo({ x: -14, z: R.z + 2 }, 60, 0.8, async () => Boolean(await ev(() => window.__gameTest.live().swim)));
+      const sw = await ev(() => { const l = window.__gameTest.live(); return { swim: Boolean(l.swim), z: l.z }; });
+      if (!inL || !sw.swim) { fail(`reed: did not get into the west lane from its open side ${await where()}`); }
+      else {
+        await keys([]);
+        let z1 = sw.z; const tw = Date.now();
+        while (Date.now() - tw < 60000 && z1 > sw.z - 2) { await W(500); z1 = await ev(() => window.__gameTest.live().z); }
+        if (z1 <= sw.z - 2) note("ok", `reed: swimming in the west lane, the current carried the hero north ${(sw.z - z1).toFixed(1)} m`); else fail(`reed: no current in the west lane (z ${sw.z.toFixed(1)} -> ${z1.toFixed(1)})`);
+        const out = await walkTo({ x: -24, z: z1 }, 90, 1.0);
+        const o = await ev(() => { const l = window.__gameTest.live(); return { swim: Boolean(l.swim), y: l.y }; });
+        if (!out || o.swim) fail(`reed: could not swim out of the west lane's open side ${await where()}`); else note("ok", `reed: swam out of the west lane onto the floor (y ${o.y.toFixed(2)}), hp ${hp0}->${(await S()).hp}`);
+      }
     }
   }
   if (ROOMS.includes("spire0") || ROOMS.includes("clock")) {
@@ -837,6 +850,17 @@ async function segProbe8() {
   await keys([]);
   console.log("  stacks", JSON.stringify(await ev(() => window.__hpStacks), null, 1));
 }
+/** Run 412: what stops the hero walking north from (--px,--pz) in --w? Probes __collide in 0.5 m steps. */
+async function segCollideAt() {
+  if (!(await toField())) return fail("collideAt: no field");
+  const w = arg("w", "cavern"); const X = Number(arg("px", "0")); const Z0 = Number(arg("pz", "0")); const Z1 = Number(arg("tz", String(Z0 - 8)));
+  await enterTemple(w);
+  const out = await ev(([X, Z0, Z1]) => { const r = []; for (let z = Z0; z >= Z1; z -= 0.5) { const q = window.__collide(X, z, X, z - 0.5); r.push([z, +q.x.toFixed(2), +q.z.toFixed(2), (q.tags || []).join("|")]); } return r; }, [X, Z0, Z1]);
+  for (const r of out) console.log("  probe", JSON.stringify(r));
+  const blk = await ev(() => (window.__puzzleRt?.blocks ?? []).map((b) => [b.id, +b.x.toFixed(2), +b.z.toFixed(2)]));
+  console.log("  blocks", JSON.stringify(blk));
+}
+if (SEG === "collideAt") await segCollideAt();
 if (SEG === "probe8") await segProbe8();
 if (SEG === "collide") await segCollide();
 if (SEG === "shaft") await segShaft();
