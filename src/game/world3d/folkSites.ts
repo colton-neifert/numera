@@ -40,12 +40,12 @@ export const FOLK_SITES: FolkSite[] = [
     look: { tunic: "#3a5a7a", shirt: "#d8c8a8", pants: "#3a3028", hair: "#3a2a1a", skin: "#c88a62", kit: "vest", hairStyle: "curly" },
   },
   {
-    id: "folk-south", name: "Wilma", x: -48, z: -182, yaw: 2.4,
+    id: "folk-south", name: "Wilma", x: -55, z: -179, yaw: 2.4,
     chores: ["tend", "squat", "dig", "sitGround"],
     thoughts: ["We should have had more crops this season.", "I hope the rain comes soon.", "These weeds grow faster than my beans!", "My knees are not as young as they used to be."],
     doing: { tend: ["These weeds grow faster than my beans!"], squat: ["My knees are not as young as they used to be."], dig: ["Come on, potatoes, where are you?"], sitGround: ["I hope the rain comes soon."] },
     gift: "meal",
-    foes: [{ kind: "plusling", dx: 10, dz: -6 }, { kind: "plusling", dx: -8, dz: -9 }],
+    foes: [{ kind: "plusling", dx: 8, dz: -8 }, { kind: "plusling", dx: -8, dz: -8 }],
     look: { tunic: "#6a3a5a", shirt: "#efe6d4", pants: "#4a3a2a", hair: "#c8c0b0", skin: "#e8b898", kit: "dress", longHair: true },
   },
 ];

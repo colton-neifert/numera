@@ -20,7 +20,7 @@ await page.waitForFunction(() => window.__gameTest?.get?.()?.screen === "overwor
 await page.waitForTimeout(3000);
 await page.waitForFunction(() => window.__gameTest.live().playT > 1.5, null, { timeout: 600000, polling: 1000 });
 log("playing");
-const SITES = { "folk-farm": { x: -58, z: -46 }, "folk-wood": { x: 67, z: -148 }, "folk-south": { x: -48, z: -182 } };
+const SITES = { "folk-farm": { x: -58, z: -46 }, "folk-wood": { x: 67, z: -148 }, "folk-south": { x: -55, z: -179 } };
 const S = SITES[SITE];
 await page.evaluate((s) => {
   const q = { ...(window.__gameTest.get().quests ?? {}) };
@@ -57,7 +57,7 @@ if (process.argv[4] === "calm") {
     const q = { ...(window.__gameTest.get().quests ?? {}), [`folk-${id}`]: 1 };
     window.__gameTest.set({ defeated: { ...d, meadow: [...(d.meadow ?? []), `${id}-f0`, `${id}-f1`] }, quests: q });
   }, SITE);
-  await page.evaluate((s) => { const l = window.__gameTest.live(); l.x = s.x + 9; l.z = s.z + 10; }, S);
+  await page.evaluate((s) => { const l = window.__gameTest.live(); l.x = s.x + 5; l.z = s.z + 6; }, S);
   await page.waitForTimeout(20000);
   log("calm", JSON.stringify(await st()));
   const views = [[7, 2.0, 0.5], [-5, 1.7, -3], [1, 1.8, -6]];
