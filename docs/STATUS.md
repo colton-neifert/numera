@@ -988,3 +988,11 @@ Payton's direction (Dec 7): villagers sit/squat/dig/do chores; enemies hunt them
 - GRASS_CRITTERS (Payton, 12/7 at 4:03 PM CT; part of the NUM-39 world-alive work): nothing hides in the grass except, sometimes near water, a frog or a cricket hidden under the grass. Walking up reveals it, and you have to catch it before it hops away. It goes in the inventory. Cooking it restores 1 heart and shows a gross/yucky message.
 
 - RESCUE_GIFT_BACKPACK (Payton, 12/7 at 4:03 PM CT; quick fix, do it with the next NUM-39 pass): rescue prizes (the meal and Tobin's roast) must NEVER be eaten automatically. They go into the backpack/inventory as items. Eating one later from the backpack gives the full hearts and the 5-minute speed boost.
+
+- GEAR_BOTW_420 addendum (Payton, 12/7 at 4:06 PM CT): use docs/ref/payton-weapons-chart.png as the weapon roster, with 5 rarity tiers.
+  - Common: Short Sword, Wooden Stick, Forest Bow, Leaf Boomerang, Slingshot, Club.
+  - Uncommon: Iron Sword, Hunter's Bow, Spear, Throwing Knife, Magic Wand, War Hammer.
+  - Rare: Silver Sword, Knight's Bow, Crystal Staff, Boomerang+, Twin Daggers, Battle Axe.
+  - Legendary: Royal Blade, Dragon Bow, Sun Staff, Phoenix Boomerang, Wind Daggers, Divine Axe.
+  - Mythical: Star Sword, Time Bow, Oakstead Staff (was "Triforce Staff"), Shadow Blade, Dream Daggers, Sky Hammer.
+  RULE: anything with a triangle/Triforce symbol uses an original Oakstead oak-tree emblem instead. No Nintendo marks anywhere. All models are original (the chart is a style reference only).
