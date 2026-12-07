@@ -20,7 +20,7 @@ export type FolkSite = {
 
 export const FOLK_SITES: FolkSite[] = [
   {
-    id: "folk-farm", name: "Hanna", x: -60, z: -40, yaw: 0.6,
+    id: "folk-farm", name: "Hanna", x: -58, z: -46, yaw: 0.6,
     chores: ["dig", "tend", "squat", "dig", "sitGround"],
     thoughts: ["We should have had more crops this season.", "These carrots are so tiny this year.", "Grow, little beans, grow!", "One more row, then lunch."],
     gift: "meal",

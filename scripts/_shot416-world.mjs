@@ -20,7 +20,7 @@ await page.waitForFunction(() => window.__gameTest?.get?.()?.screen === "overwor
 await page.waitForTimeout(3000);
 await page.waitForFunction(() => window.__gameTest.live().playT > 1.5, null, { timeout: 600000, polling: 1000 });
 log("playing");
-const SITES = { "folk-farm": { x: -60, z: -40 }, "folk-wood": { x: 75, z: -150 }, "folk-south": { x: -40, z: -190 } };
+const SITES = { "folk-farm": { x: -58, z: -46 }, "folk-wood": { x: 75, z: -150 }, "folk-south": { x: -40, z: -190 } };
 const S = SITES[SITE];
 await page.evaluate((s) => {
   const q = { ...(window.__gameTest.get().quests ?? {}) };
@@ -54,12 +54,13 @@ const st = () => page.evaluate((id) => ({ ph: window.__folk?.phase?.[id], down: 
 if (process.argv[4] === "calm") {
   await page.evaluate((id) => {
     const d = window.__gameTest.get().defeated ?? {};
-    window.__gameTest.set({ defeated: { ...d, meadow: [...(d.meadow ?? []), `${id}-f0`, `${id}-f1`] } });
+    const q = { ...(window.__gameTest.get().quests ?? {}), [`folk-${id}`]: 1 };
+    window.__gameTest.set({ defeated: { ...d, meadow: [...(d.meadow ?? []), `${id}-f0`, `${id}-f1`] }, quests: q });
   }, SITE);
-  await page.evaluate((s) => { const l = window.__gameTest.live(); l.x = s.x - 10; l.z = s.z - 9; }, S);
+  await page.evaluate((s) => { const l = window.__gameTest.live(); l.x = s.x + 9; l.z = s.z + 10; }, S);
   await page.waitForTimeout(20000);
   log("calm", JSON.stringify(await st()));
-  const views = [[-5.5, 1.7, -2.5], [-4, 1.9, 4], [5, 1.6, -4]];
+  const views = [[7, 2.0, 0.5], [-5, 1.7, -3], [1, 1.8, -6]];
   for (let i = 0; i < views.length; i++) {
     await page.evaluate((id) => { window.__folk.nudge[id] = 1; }, SITE);
     await page.waitForTimeout(1500);
