@@ -1034,3 +1034,22 @@ Payton's direction (Dec 7): villagers sit/squat/dig/do chores; enemies hunt them
 
 - CUTSCENES (Payton, 12/7 at 4:20 PM CT): "TONS of LONG cutscenes". Add many longer in-engine cinematic cutscenes at the big story beats: the intro, each temple/boss intro and defeat, entering each new region, gaining each Spark power, Malverak confrontation, the Hollow finale, and the epilogue. Use camera moves, character acting, and dialogue. Skippable. NO spoilers to Payton in messages or screenshots.
   - Arrow headshots (Payton, 12/7 at 4:24 PM CT): an arrow hit on an enemy's head does 2× damage and knocks the enemy down (stagger/knockdown, then it gets back up). It needs a head hitbox per enemy type.
+
+- Payton 12/7 at 4:27 PM CT batch:
+  - HIT_SPARKS (COMBAT_FEEL_419): replace the red blink on sword hits with bright yellow metal-like spark bursts plus a hit flash. Hits must feel impactful.
+  - SHIELD_SURF: smoother, easier-to-steer shield sliding.
+  - DECLUTTER_HUD (high priority; he "hates" clutter):
+    - minimal screen
+    - remove the big mount banner/words when getting on the Big Daddy (and other mounts)
+    - remove the controller button-hint bar shown under the hero; move the controls reference into the pause menu (Controls page)
+    - audit every popup/label and keep only the essentials
+  - ONLINE_MULTI_421 additions:
+    - real players show their username above their head; others' actions are visible
+    - a Message button opens a typed chat; sent text shows above the sender's head (where the name is) for ~10 s
+    - proximity voice chat when both mics are on
+    - SAFETY: friends-only (invite/private rooms), no strangers; mute controls
+- PRIORITY ORDER (Payton 4:27 PM CT: "just work on jumping and climbing... sitting, movements, cut scenes"). After REAL_ICONS_418 ships, the next work is:
+  1. Movement: jump feel, CLIMB_ANYTHING, slopes and ledges, HERO_IDLES, sitting (hero can sit down)
+  2. CUTSCENES
+  3. DECLUTTER_HUD
+  Then the rest of the queue.
