@@ -7430,6 +7430,22 @@ function FoeBody({
       }
     }
     setFlash(live.playT - (live.foeHitT[spot.id] ?? -9) < 0.11);
+    // Run 417: a raider never stands on top of the villager it knocked down. The old 1.7 m push only ran in the
+    // prey branch (skipped once the hero was close), and 1.7 m was shorter than the big wolf's body anyway.
+    if (spot.prey && (folkDown[spot.prey] ?? 0) > 0) {
+      const vp = live.npcPos[spot.prey];
+      if (vp) {
+        const sx = pos.current.x - vp.x, sz = pos.current.z - vp.z;
+        const sd = Math.hypot(sx, sz);
+        const OFF = 3.4;
+        if (sd < OFF) {
+          const ux = sd > 0.01 ? sx / sd : 1, uz = sd > 0.01 ? sz / sd : 0;
+          const push = Math.min(OFF - sd, 4 * dt);
+          pos.current.x += ux * push;
+          pos.current.z += uz * push;
+        }
+      }
+    }
     live.foeTrack[spot.id] = { x: pos.current.x, z: pos.current.z };
     live.foeKind[spot.id] = spot.kind;
     live.foePose[spot.id] = poseRef.current;

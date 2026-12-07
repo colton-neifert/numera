@@ -36,6 +36,11 @@ await page.evaluate((s) => { const l = window.__gameTest.live(); if (Math.hypot(
 log("at site", JSON.stringify(await page.evaluate(() => { const l = window.__gameTest.live(); return { x: l.x, z: l.z }; })));
 const hide = () => page.addStyleTag({ content: `body *:not(canvas):not(:has(canvas)) { opacity: 0 !important; } [data-testid="minimap"], div:has(> canvas[data-testid="minimap"]), div:has(> div > canvas[data-testid="minimap"]) { display: none !important; }` }).catch(() => {});
 const frame = async (name, back = 6.5, up = 2.0, side = 2.2, hud = false) => {
+  // Run 417: Tobin's spot sits in a pocket with a cliff ~10 m east and ~14 m north. When he runs/flees south (to
+  // z ~ -154) an east-side camera (offset +7,-3) lands on top of the east cliff (height 8) and fills the frame with
+  // green cliff (Run 417 folk-wood help/down/thanks/hud-check). A south-west camera (-7,+7) is on flat ground in
+  // both places, and the cliff behind him is ~17-23 m away.
+  if (SITE === "folk-wood") { side = -7; back = 7; }
   await page.evaluate(([id, back, up, side]) => {
     const l = window.__gameTest.live();
     const p = l.npcPos[id];
@@ -49,7 +54,19 @@ const frame = async (name, back = 6.5, up = 2.0, side = 2.2, hud = false) => {
   await page.evaluate(() => { window.__gameTest.live().shotCam = null; });
   log("shot", name);
 };
-const st = () => page.evaluate((id) => ({ ph: window.__folk?.phase?.[id], down: window.__folk?.down?.[id], pos: window.__gameTest.live().npcPos[id], fast: window.__gameTest.live().mealFastLeft, talking: window.__gameTest.live().talking }), SITE);
+const st = () => page.evaluate((id) => ({ ph: window.__folk?.phase?.[id], down: window.__folk?.down?.[id], pos: window.__gameTest.live().npcPos[id], roast: window.__gameTest.store().pantry?.roastMeat ?? 0, fast: window.__gameTest.live().mealFastLeft, talking: window.__gameTest.live().talking }), SITE);
+// shot mode: down mode - wait for the knock-down and shoot it from 3 open angles, then stop.
+if (process.argv[4] === "down") {
+  try { await page.waitForFunction((id) => (window.__folk?.down?.[id] ?? 0) > 0.4, SITE, { timeout: 400000, polling: 150 }); } catch { log("no knock seen"); }
+  const views = [[7, 2.6, 3], [-7, 2.6, 4], [2, 3.2, -8]];
+  for (let i = 0; i < views.length; i++) {
+    try { await page.waitForFunction((id) => (window.__folk?.down?.[id] ?? 0) > 0.3, SITE, { timeout: 120000, polling: 150 }); } catch {}
+    await frame(`${SITE}-down-${i}`, ...views[i]);
+  }
+  log("RESULT down done", "errors", errs.length);
+  await browser.close();
+  process.exit(0);
+}
 // calm mode: no raid (foes already beaten), just chores + thoughts out loud.
 if (process.argv[4] === "calm") {
   await page.evaluate((id) => {
@@ -109,5 +126,8 @@ await page.waitForTimeout(40000);
 await frame(`${SITE}-chore-a`, 5.5, 1.8, 2.5);
 await page.waitForTimeout(30000);
 await frame(`${SITE}-chore-b`, 5.5, 1.8, -2.5);
-log("RESULT", after.ph === "thanked" && after.fast > 200 ? "ok" : "FAIL", "errors", errs.length);
+const GIFT = { "folk-farm": "meal", "folk-wood": "roast", "folk-south": "meal" }[SITE];
+// Run 417: Tobin (folk-wood) gives 2 Roast Meats, not the speed meal, so check the gift that fits the site.
+const prize = GIFT === "roast" ? after.roast >= 2 : after.fast > 200;
+log("RESULT", after.ph === "thanked" && prize ? "ok" : "FAIL", "gift", GIFT, "errors", errs.length);
 await browser.close();
