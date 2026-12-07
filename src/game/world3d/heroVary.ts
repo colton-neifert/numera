@@ -13,9 +13,14 @@
  * Pure state + numbers; actors.tsx reads it. `rand` is injectable for tests.
  */
 
-export type IdleKind = "glance" | "shift" | "shoulders" | "scuff" | "breath";
-export const IDLE_KINDS: IdleKind[] = ["glance", "shift", "shoulders", "scuff", "breath"];
-const IDLE_LEN: Record<IdleKind, number> = { glance: 2.4, shift: 3.2, shoulders: 1.6, scuff: 2.2, breath: 2.0 };
+export type IdleKind = "glance" | "shift" | "shoulders" | "scuff" | "breath" | "sneeze" | "kick" | "tug" | "lookabout";
+export const IDLE_KINDS: IdleKind[] = ["glance", "shift", "shoulders", "scuff", "breath", "sneeze", "kick", "tug", "lookabout"];
+/** Run 419 HERO_IDLES (Payton 12/7: "sometimes he might sneeze, or kick the dust... move around in his clothes and
+ * look around"): the four he asked for come up about twice as often as the quieter ones. */
+export const PAYTON_IDLES: IdleKind[] = ["sneeze", "kick", "tug", "lookabout"];
+export const IDLE_LEN: Record<IdleKind, number> = { glance: 2.4, shift: 3.2, shoulders: 1.6, scuff: 2.2, breath: 2.0, sneeze: 2.3, kick: 1.9, tug: 2.6, lookabout: 3.6 };
+/** Kick idle: the moment the boot hits the dirt (s), when the dust puff goes up. */
+export const KICK_DUST_AT = 0.62;
 
 export type HeroVary = {
   // gait multipliers (≈1) and lean offset (rad)
@@ -36,6 +41,8 @@ export type HeroVary = {
   idleT: number;
   idleSide: 1 | -1;
   lastIdle: IdleKind | null;
+  /** Run 419: set the frame the kick idle's boot hits the dirt (actors.tsx raises the dust and clears it). */
+  kickDust: boolean;
   // jumps / landings
   wasAir: boolean;
   jumpPose: 0 | 1 | 2;
@@ -49,7 +56,7 @@ export function freshVary(rand: () => number = Math.random): HeroVary {
     stride: 1, arm: 1, bob: 1, lean: 0,
     tStride: 1, tArm: 1, tBob: 1, tLean: 0,
     lastStep: 0, drift: rand() * 100,
-    still: 0, nextIdle: 3 + rand() * 4, idle: null, idleT: 0, idleSide: 1, lastIdle: null,
+    still: 0, nextIdle: 3 + rand() * 4, idle: null, idleT: 0, idleSide: 1, lastIdle: null, kickDust: false,
     wasAir: false, jumpPose: 0, jumpSide: 1, landK: 1, lastLand: 0,
   };
 }
@@ -81,14 +88,16 @@ export function stepVary(v: HeroVary, dt: number, phase: number, walking: boolea
   if (standing) {
     v.still += dt;
     if (v.idle) {
+      const was = v.idleT;
       v.idleT += dt;
+      if (v.idle === "kick" && was < KICK_DUST_AT && v.idleT >= KICK_DUST_AT) v.kickDust = true;
       if (v.idleT >= IDLE_LEN[v.idle]) {
         v.lastIdle = v.idle;
         v.idle = null;
         v.nextIdle = v.still + 3.5 + rand() * 6;
       }
     } else if (v.still >= v.nextIdle) {
-      const pool = IDLE_KINDS.filter((x) => x !== v.lastIdle);
+      const pool = IDLE_KINDS.concat(PAYTON_IDLES).filter((x) => x !== v.lastIdle);
       v.idle = pool[Math.floor(rand() * pool.length) % pool.length]!;
       v.idleT = 0;
       v.idleSide = rand() < 0.5 ? -1 : 1;

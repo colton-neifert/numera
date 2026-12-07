@@ -78,6 +78,7 @@ import {
   bindGameKeys,
   consumeBomb,
   consumeJump,
+  jumpPressT,
   consumeWheelie,
   peekJump,
   consumeSwing,
@@ -353,6 +354,9 @@ import { HiddenLands, tryHiddenRead } from "./hiddenLands";
 import { collideHidden, hiddenMood } from "./hidden";
 import { useDisposable } from "./useDisposable";
 import { StaminaWheel, SweatDrops, tickHeroStamina } from "./staminaPlay";
+import { maybeStartCliff, tickCliff } from "./cliffPlay";
+import { RestLedges } from "./restLedges";
+import { restLedgeFloor } from "./restLedgeRules";
 import { HEAVY_RATE } from "./heavySword";
 /** Run 294: the two-handed heavy combo is for the sword (not the throwing knife). */
 const heavySword = () => live.holding === "sword" && live.blade !== "knife";
@@ -862,6 +866,8 @@ const WALK = 14.2;
 const RUN = 21;
 const GRAV = 48;
 const JUMP = 8.8;
+/** Run 419 JUMP_FEEL: how long (game s) a jump press waits for the ground. */
+const JUMP_BUFFER = 0.16;
 const HORSE_WALK = 12;
 const HORSE_RUN = 22;
 const BOMB_WIND = 0.34;
@@ -3418,7 +3424,11 @@ function Player({
         }
         }
       }
-      if (live.climbing?.startsWith("wall:")) {
+      if (live.climbing === "cliff") {
+        // Run 419 CLIMB_ANYTHING: any steep Field face (cliffPlay.ts).
+        const r = tickCliff(dt, freeze ? 0 : throttle, freeze ? 0 : steer, !freeze && consumeJump());
+        if (r !== "climb") vy.current = 0;
+      } else if (live.climbing?.startsWith("wall:")) {
         const was = live.climbing;
         stepWall(dt, throttle, steer);
         if (was && !live.climbing) vy.current = 0;
@@ -3621,7 +3631,9 @@ function Player({
       }
       const want = (drive < 0 ? -0.62 : 1) * speedMag * (live.balloonRide ? 0 : 1) * (wading ? wadeDrag(lakeWade, live.footPhase) : ice ? 0.82 : 1) * (live.swim && !live.mounted ? 0.42 * swimSpeedMul(hasFlippers(useGame.getState().quests)) : 1) * guard; // swimming ran at full sprint speed
       // smoother on foot (was 62 stop / 82 go: near-instant); exp(-dt*k) keeps it frame-rate independent
-      const accel = ice ? 8 : wading ? 18 : Math.abs(drive) < 0.04 ? 30 : 22;
+      // Run 419 JUMP_FEEL: in the air he keeps his momentum (no dead stop on stick release) and steers a bit softer.
+      const airborne = !live.grounded && !live.mounted && !live.swim && !live.climbing;
+      const accel = ice ? 8 : wading ? 18 : airborne ? 15 : Math.abs(drive) < 0.04 ? 30 : 22;
       if (live.mounted && live.rideKind === "bike") {
         live.speed = bikeSpeedStep(live.speed, drive * (wading ? 0.7 : 1), dt, !freeze && (consumeSlide() || (isSlideHeld() && !slideWasHeld)), !freeze && isBrakeHeld(), !freeze && consumeWheelie());
         slideWasHeld = isSlideHeld();
@@ -3662,7 +3674,7 @@ function Player({
         }
       } else live.speed += (want - live.speed) * (1 - Math.exp(-dt * accel));
       if (Math.abs(drive) < 0.04 && !live.mounted) {
-        live.speed *= Math.max(0, 1 - dt * (ice ? 0.7 : 28));
+        live.speed *= Math.max(0, 1 - dt * (ice ? 0.7 : airborne ? 3.5 : 28));
         if (Math.abs(live.speed) < 0.12) live.speed = 0;
       }
       live.sprinting = Math.abs(live.speed) > 9;
@@ -3976,6 +3988,9 @@ function Player({
       const steepGrade = live.mounted && live.rideKind === "bike" ? 1.45 : 1.2;
       const steep =
         worldId === "meadow" && onSurface() && !live.climbing && !live.house && rise > 0.45 && step > 0.001 && rise / step > steepGrade;
+      // Run 419 CLIMB_ANYTHING: keep pushing into a face too steep to walk and he grabs on and climbs it.
+      if (steep && !live.mounted && !freeze && live.grounded && !live.swim && !live.hop && !live.sled && maybeStartCliff(dt, steep, stickPush)) vy.current = 0;
+      else if (!steep) maybeStartCliff(dt, false, 0);
       const preX = live.x;
       const preZ = live.z;
       // Run 73: a bank collider that snaps to a fixed line (the vale creek) threw the horse 1.5 m back each time her
@@ -4155,6 +4170,9 @@ function Player({
       }
       // No air spam: a jump pressed mid-hop or in the landing recovery is dropped, not buffered to fire on landing.
       if (live.hop || live.hopRecover > 0) consumeJump();
+      // Run 419 JUMP_FEEL: a press counts for JUMP_BUFFER s (so one pressed just before landing still jumps), but a
+      // stale press from mid-air no longer fires a surprise jump long after landing.
+      if (!freeze && peekJump() && live.playT - jumpPressT() > JUMP_BUFFER && !live.grounded && coyote.current <= 0 && !live.climbing && !live.zipping && !live.leap && !live.mounted && !live.swim && !live.balloonRide && live.pigRide <= 0) consumeJump();
       if (live.hop && (live.hop.t > 1.6 || live.climbing || live.swim || live.mounted || live.house !== null && live.hop.t > 1.2)) live.hop = null;
       if (live.grounded) coyote.current = 0.14;
       else coyote.current = Math.max(0, coyote.current - dt);
@@ -4254,6 +4272,8 @@ function Player({
           // Run 331 KEEP_BROOK: the plank bridge over the keep-road brook (same rule: a floor only from its own level).
           worldId === "meadow" && !live.house && onKeepBridge(live.x, live.z) && live.y > keepBridgeDeck(live.z) - 0.42 ? keepBridgeDeck(live.z) : lo,
           worldId === "meadow" && !live.house ? ladderDeckFloor(live.x, live.z, live.y) : lo,
+          // Run 419 REST_LEDGES: rock shelves part-way up the tall cliffs (a floor only from their own level).
+          worldId === "meadow" && !live.house ? restLedgeFloor(live.x, live.z, live.y) || lo : lo,
         ) + sink;
       // Run 158 NO_LAUNCH (Payton: "random spots near the woods fling me up"): walking into a floor that is suddenly
       // much higher (a big rock's top, a roof edge, a ledge or log lift overlapping the slope) used to snap the hero
@@ -4523,8 +4543,9 @@ function Player({
             live.landSquash = 1;
             // Hard landing (a real fall): a beat of recovery, momentum mostly spent, no instant re-jump.
             if (vy.current < -15 && !live.hop) {
-              live.hopRecover = Math.max(live.hopRecover, 0.28);
-              live.speed *= 0.35;
+              // Run 419 JUMP_FEEL: a shorter, lighter recovery (0.28 s and 65% speed loss read as sticky).
+              live.hopRecover = Math.max(live.hopRecover, vy.current < -21 ? 0.2 : 0.1);
+              live.speed *= vy.current < -21 ? 0.45 : 0.7;
             }
           }
           live.y = floor;
@@ -8000,6 +8021,7 @@ function WorldScene({
                   <Clues />
                   <Curious />
                   <ClimbWalls />
+                  {worldId === "meadow" ? <RestLedges /> : null}
                   <Palisade />
                   <Finds />
                   <WowPlay />

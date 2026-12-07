@@ -2090,6 +2090,32 @@ export function Humanoid({
       }
       root.current.rotation.x = 0.18;
       root.current.position.y = hopY.current + (moving ? Math.sin(live.climbPhase) * 0.05 : 0);
+      if (live.climbing === "cliff") {
+        // Run 419 CLIMB_ANYTHING: bare rock is hard work. Lean into a sloped face, a shaky effortful pull with the
+        // chin up toward the next hold, and on a leap both arms fling up for the grab.
+        const t = live.playT;
+        const shake = Math.sin(t * 27) * 0.5 + Math.sin(t * 41 + 1.3) * 0.5;
+        root.current.rotation.x = 0.18 - live.cliffLean * 0.85;
+        if (torso.current) {
+          torso.current.rotation.z += shake * 0.035;
+          torso.current.rotation.x += 0.08 + (moving ? Math.abs(e) * 0.08 : 0);
+        }
+        if (head.current) head.current.rotation.set(0.32 + shake * 0.03, reach * 0.18, shake * 0.02);
+        if (lArm.current) lArm.current.rotation.z += shake * 0.04;
+        if (rArm.current) rArm.current.rotation.z -= shake * 0.04;
+        const lp = live.cliffLeap;
+        if (lp > 0 && lp < 1) {
+          const k = Math.sin(lp * Math.PI);
+          setArms(-2.95, 0.12, 0.2, -2.95, -0.12, -0.2);
+          if (lFore.current) lFore.current.rotation.set(-0.15, 0.05, 0.1);
+          if (rFore.current) rFore.current.rotation.set(-0.15, -0.05, -0.1);
+          if (lLeg.current) lLeg.current.rotation.x = 0.1 + 0.3 * (1 - k);
+          if (rLeg.current) rLeg.current.rotation.x = 0.05;
+          if (lShin.current) lShin.current.rotation.x = -0.3;
+          if (rShin.current) rShin.current.rotation.x = -0.2;
+          root.current.position.y += k * 0.18;
+        }
+      }
       return;
     }
 
@@ -3663,6 +3689,17 @@ export function Humanoid({
       // Run 294 ALIVE_MOTION: the walk's lean drifts a touch step to step; standing, the idle gestures.
       if (walk && ok) root.current.rotation.x -= vary.current.lean;
       const ie = ok && !walk ? idleEnv(vary.current) : 0;
+      if (vary.current.kickDust) {
+        // Run 419 HERO_IDLES: the kick's dust cloud, out in front of the kicking boot.
+        vary.current.kickDust = false;
+        if (ie > 0.05) {
+          const fx = -Math.sin(live.yaw), fz = -Math.cos(live.yaw);
+          const rx = Math.cos(live.yaw), rz = -Math.sin(live.yaw);
+          const sx = -vary.current.idleSide * 0.12;
+          puffAt(live.x + fx * 0.5 + rx * sx, live.z + fz * 0.5 + rz * sx, live.y + 0.05, true);
+          live.idleKicks = (live.idleKicks ?? 0) + 1;
+        }
+      }
       if (ie > 0.001 && vary.current.idle) {
         const sd = vary.current.idleSide;
         const it = vary.current.idleT;
@@ -3692,6 +3729,64 @@ export function Humanoid({
           if (torso.current) torso.current.rotation.x -= 0.06 * ie;
           if (leg) leg.rotation.x += (0.12 + Math.sin(it * 7) * 0.18) * ie;
           if (shin) shin.rotation.x -= 0.18 * ie;
+        } else if (kind === "sneeze") {
+          // Run 419 HERO_IDLES: ah... ah... (head back, chest up, a hand to the nose) CHOO (snaps forward), then a
+          // little shake of the head.
+          const up = Math.min(1, it / 1.0);
+          const snap = it > 1.0 && it < 1.4 ? Math.sin(((it - 1.0) / 0.4) * Math.PI) : 0;
+          const after = it >= 1.4 ? Math.sin((it - 1.4) * 14) * Math.max(0, 1 - (it - 1.4) / 0.8) : 0;
+          const back = it < 1.0 ? up * up : Math.max(0, 1 - (it - 1.0) / 0.15);
+          if (head.current) {
+            head.current.rotation.x += (0.38 * back - 0.55 * snap) * ie;
+            head.current.rotation.y += after * 0.22 * ie;
+          }
+          if (torso.current) torso.current.rotation.x += (0.1 * back - 0.3 * snap) * ie;
+          root.current.rotation.x -= 0.1 * snap * ie;
+          if (rArm.current) rArm.current.rotation.set(rArm.current.rotation.x + (1.25 - rArm.current.rotation.x) * ie, rArm.current.rotation.y, rArm.current.rotation.z + (-0.35 - rArm.current.rotation.z) * ie);
+          if (rFore.current) rFore.current.rotation.x += (1.75 - rFore.current.rotation.x) * ie;
+          if (lArm.current) lArm.current.rotation.z -= 0.1 * snap * ie;
+          root.current.position.y += 0.015 * back * ie;
+        } else if (kind === "kick") {
+          // Run 419 HERO_IDLES: a bored kick at the dirt: boot swings back, then scuffs forward through the ground
+          // and a little dust cloud goes up (raised once, below).
+          const leg = sd > 0 ? lLeg.current : rLeg.current;
+          const shin = sd > 0 ? lShin.current : rShin.current;
+          const wind = it < 0.5 ? Math.sin((it / 0.5) * Math.PI * 0.5) : Math.max(0, 1 - (it - 0.5) / 0.12);
+          const swing = it >= 0.5 && it < 1.0 ? Math.sin(((it - 0.5) / 0.5) * Math.PI) : 0;
+          if (leg) leg.rotation.x += (-0.45 * wind + 0.75 * swing) * ie;
+          if (shin) shin.rotation.x -= (0.75 * wind + 0.1 * swing) * ie;
+          if (head.current) head.current.rotation.x -= 0.3 * ie;
+          if (torso.current) torso.current.rotation.x += (0.05 * wind - 0.06 * swing) * ie;
+          (sd > 0 ? rArm.current : lArm.current)?.rotation.set(
+            (sd > 0 ? rArm.current : lArm.current)!.rotation.x - 0.25 * swing * ie,
+            (sd > 0 ? rArm.current : lArm.current)!.rotation.y,
+            (sd > 0 ? rArm.current : lArm.current)!.rotation.z,
+          );
+          root.current.position.y += 0.02 * swing * ie;
+        } else if (kind === "tug") {
+          // Run 419 HERO_IDLES: shifts about in his clothes: both hands tug the tunic hem down and straight, a
+          // wriggle of the shoulders, then a little pat.
+          const w = Math.sin(it * 9) * Math.min(1, it / 0.6);
+          if (lArm.current) lArm.current.rotation.set(lArm.current.rotation.x + (0.45 - lArm.current.rotation.x) * ie, lArm.current.rotation.y, lArm.current.rotation.z + (0.28 - lArm.current.rotation.z) * ie);
+          if (rArm.current) rArm.current.rotation.set(rArm.current.rotation.x + (0.45 - rArm.current.rotation.x) * ie, rArm.current.rotation.y, rArm.current.rotation.z + (-0.28 - rArm.current.rotation.z) * ie);
+          if (lFore.current) lFore.current.rotation.x += (0.75 + w * 0.12 - lFore.current.rotation.x) * ie;
+          if (rFore.current) rFore.current.rotation.x += (0.75 - w * 0.12 - rFore.current.rotation.x) * ie;
+          if (torso.current) {
+            torso.current.rotation.z += w * 0.07 * ie;
+            torso.current.rotation.x += 0.08 * ie;
+          }
+          if (head.current) head.current.rotation.x -= 0.32 * ie;
+          root.current.position.y += Math.abs(w) * 0.012 * ie;
+        } else if (kind === "lookabout") {
+          // Run 419 HERO_IDLES: a proper look around: one way, then the other, then back to the front.
+          const u = it / 3.6;
+          const turn = u < 0.4 ? Math.sin((u / 0.4) * Math.PI * 0.5) : u < 0.75 ? Math.cos(((u - 0.4) / 0.35) * Math.PI) : -Math.cos(((u - 0.75) / 0.25) * Math.PI * 0.5);
+          if (head.current) {
+            head.current.rotation.y += sd * 0.85 * turn * ie;
+            head.current.rotation.x += 0.08 * ie;
+          }
+          if (torso.current) torso.current.rotation.y += sd * 0.32 * turn * ie;
+          root.current.rotation.y += sd * 0.12 * turn * ie;
         } else {
           // breath: a big slow breath in and out (chest lifts, shoulders open, chin up a little)
           const b = Math.sin(Math.min(1, it / 2) * Math.PI);

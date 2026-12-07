@@ -212,6 +212,15 @@ export const live = {
   climbU: 0,
   climbTick: 0,
   climbCool: 0,
+  /** Run 419 CLIMB_ANYTHING: lean into a sloped face (rad), leap progress 0..1, and QA counters. */
+  cliffLean: 0,
+  cliffLeap: 0,
+  cliffClimbs: 0,
+  cliffLeaps: 0,
+  cliffFalls: 0,
+  restLedges: 0,
+  /** Run 419 HERO_IDLES QA: dust kicks raised. */
+  idleKicks: 0,
   onStairs: false,
   nearDungeonExit: false,
   dungeonDoors: [] as { x: number; z: number; w: number; axis?: "x" | "z" }[],

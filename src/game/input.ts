@@ -141,6 +141,13 @@ export function noteSpaceUp(t?: number) {
 
 export function queueJump() {
   touchState.jumpQueued = true;
+  jumpPressAt = live.playT;
+}
+
+let jumpPressAt = -9;
+/** Run 419 JUMP_FEEL: game time of the last jump press (for the jump buffer). */
+export function jumpPressT(): number {
+  return jumpPressAt;
 }
 
 export function queueRoll() {
