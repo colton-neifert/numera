@@ -92,3 +92,8 @@ test("416: thoughts fit the chore most of the time, else the place's words", asy
   assert.match(src, /We should have had more crops this season\./);
   assert.ok((src.match(/doing: \{/g) ?? []).length >= 3);
 });
+
+test("416: raiders stand off a knocked-down villager (no clipping)", () => {
+  const wc = readFileSync("src/game/world3d/WorldCanvas.tsx", "utf8");
+  assert.match(wc, /\(folkDown\[spot\.prey!\] \?\? 0\) > 0 && pd < 1\.7/);
+});

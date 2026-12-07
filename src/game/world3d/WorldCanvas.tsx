@@ -6982,6 +6982,11 @@ function FoeBody({
           folkDown[spot.prey!] = DOWN_S;
           sfx.claw();
         } else poseRef.current = "hiss";
+        // Run 416: while she is down, the raider stands ~1.7 m off instead of clipping through her.
+        if ((folkDown[spot.prey!] ?? 0) > 0 && pd < 1.7) {
+          pos.current.x -= (px / pd) * Math.min(1.7 - pd, 3 * dt);
+          pos.current.z -= (pz / pd) * Math.min(1.7 - pd, 3 * dt);
+        }
         const wall = keepFoeOutOfTown(collideFoe(pos.current.x, pos.current.z, worldId), worldId);
         pos.current.x = wall.x;
         pos.current.z = wall.z;

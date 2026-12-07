@@ -936,3 +936,21 @@
 ## Run 415 (night block, Sun Dec 6 ~8:10-9:00 PM CT) — verify POT_ONCE_414, deploy
 - Queue check: all 8 temple bosses now have real-key fights with enemies on (grove, cavern, lake, marsh, crater, grave, ridge, spire) plus Onyx; puzzle rooms all pass. Malverak boss still needs Colton's own approval + castle pick (docs/malverak-boss-plan.md); nothing else safe in the queue.
 - Ridge fight re-run on HEAD: RESULT ok, 0 errors, no duplicate-key warning (`qa-logs-415/fight-ridge.log`). tsc clean, npm test 1022/1022. Not pushed.
+
+## Run 416 (day block, Mon Dec 7 ~11:20 AM-2:50 PM CT) — ALIVE_FOLK_416: villagers who live, get scared, and thank you
+Payton's direction (Dec 7): villagers sit/squat/dig/do chores; enemies hunt them, they run with "Help me!" floating over their heads; beat the enemies and talk to them for a prize (home-cooked meal = hearts + 5-min speed); villagers think out loud now and then as plain floating words (NOT bubbles), matched to what they're doing and where.
+- New files: `folkRules.ts` (pure: chore schedule, flee, rescue phase, gift text, meal timer, pickThought), `folkSites.ts` (Hanna's garden NW of Oakstead -58,-46; Tobin's woodpile 67,-148; Wilma's garden -48,-182 — all >76 m from the village centre, on flat ground), `folkClaim.ts` (once-only prize, saved as quests["folk-<id>"]), `folkLife.tsx` (FolkPerson AI + FloatWords canvas-text sprites + hoe/broom/basket + garden/woodpile patch).
+- Humanoid (`actors.tsx`): `activity` + `handTool` props; poses sitGround/down/squat/tend/cower/dig/sweep/carry; standing reset when the activity ends (folkWas).
+- Danger: each site has 2 raider foes (`folkFoeSpots`, `prey`) that chase the villager and knock her down (never hurt/die). **Decision:** these raiders spawn even with the monster switch off (FolkFoes) so the rescue can happen in a normal game; the rest of the Field stays monster-free. Defeats persist (no farming).
+- Rescue: talk after the raiders are beaten -> meal (heal all + `live.mealFastLeft` 300 s at x1.35 speed, HUD chip "🍲 Speedy m:ss") or 2 Roast Meats (Tobin). Once per villager.
+- Talk fix: passers-by talks (no `who`) could never advance — advanceTalk now allows `passerBy(talkId)` and ends without "talk again?".
+- Tests: `scripts/folk-416.test.mjs` (9). npm test 1031/1031, tsc clean.
+- Shots (HUD hidden, spoiler-free): /workspace/numera-shots-416/folk-farm-help.png, folk-farm-down.png, folk-farm-thanks.png, folk-farm-calm-0.png, folk-farm-calm-1.png, lab/poses-front.png, lab/poses-side.png (+ folk-farm-hud-check.png shows the meal chip with HUD on).
+- Scripts: `_shot416-world.mjs <out> <site> [calm]` (rescue flow or calm chores/thoughts; dev `__folk.nudge[id]=1` forces a thought), `_shot416-lab.mjs`, `_probe416.mjs`.
+- Not pushed.
+### Where to resume (Run 417+)
+1. Screenshot-check Tobin + Wilma at their new spots in a full rescue run (`node scripts/_shot416-world.mjs /workspace/numera-shots-416 folk-wood`), and a real sword fight vs the raiders (only dev-marked defeats tested).
+2. Oakstead townsfolk (inside the village) could use the same chores (sitGround/sweep/carry) without danger — wire `activity` into the market/house NPCs.
+3. iPad device check: FolkLife sims only within 90 m, words only within 20 m; verify FPS on device.
+4. More gift variety (e.g. a fishing lure, coins) and more sites in other regions once they're designed.
+5. Malverak boss still waits on Colton's own yes (iPhone / other MacBook Pro).
