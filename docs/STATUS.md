@@ -996,3 +996,10 @@ Payton's direction (Dec 7): villagers sit/squat/dig/do chores; enemies hunt them
   - Legendary: Royal Blade, Dragon Bow, Sun Staff, Phoenix Boomerang, Wind Daggers, Divine Axe.
   - Mythical: Star Sword, Time Bow, Oakstead Staff (was "Triforce Staff"), Shadow Blade, Dream Daggers, Sky Hammer.
   RULE: anything with a triangle/Triforce symbol uses an original Oakstead oak-tree emblem instead. No Nintendo marks anywhere. All models are original (the chart is a style reference only).
+
+## Run 418 (Mon Dec 7 ~3:25 PM CT on) — REAL_ICONS_418: drawn pictures instead of emoji on the touch buttons
+- New `HudIcon` in `src/game/components/ItemArt.tsx` (transparent background, bold shapes with a dark outline, crisp at 22-40 px): sword, axe, shield, spark (lightning), dash (wind), grow (sprout), light (sparkles), fire, hook, ocarina, horse, menu (gold bars), stew. Other C items reuse the existing faceted ItemArt drawings (bow, bomb, boom, sling, pole, bottle, freeze, heart).
+- Wired: B/V sword + desktop R shield (ItemCluster), C diamond + C picker (ItemCluster), gamepad weapon wheel, touch R Guard button (shield picture + small "R"), ☰ menu button (OverworldScreen), A button's riding/low-health fallback pictures, 🍲 Speedy badge (stew picture).
+- Tests: scripts/hud-icons-418.test.mjs (2). npm test 1034 expected; tsc clean.
+- Icon sheet: /workspace/numera-shots-418/icon-sheet.png. In-game iPad touch HUD shot: scripts/_shot418-hud.mjs -> /workspace/numera-shots-418/touch-hud*.png.
+- Not pushed.

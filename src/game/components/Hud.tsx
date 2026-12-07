@@ -1,3 +1,4 @@
+import { HudIcon } from "./ItemArt";
 import { vPull } from "../world3d/field";
 import { useEffect, useLayoutEffect, useRef, useId, useState, memo } from "react";
 import type { GemId } from "../content";
@@ -893,7 +894,7 @@ export function MealBuff() {
       title="Home-cooked meal: quick feet"
       style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 4, padding: "2px 10px 2px 6px", borderRadius: 999, background: "rgba(40,26,12,0.72)", border: "1px solid #d8b048", color: "#ffe9a8", font: "700 13px/1.4 'Trebuchet MS', sans-serif", pointerEvents: "none" }}
     >
-      <span aria-hidden style={{ fontSize: 15 }}>🍲</span>
+      <HudIcon id="stew" className="size-5" />
       <span>Speedy</span>
       <span style={{ fontVariantNumeric: "tabular-nums" }}>{label}</span>
     </div>

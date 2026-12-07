@@ -1,27 +1,12 @@
 /** Hold RB (LB is sprint since run 294) to open a C-item wheel; release or press A to use the highlighted item. */
 import { useEffect, useState } from "react";
-import { bottleIcon, cSlots, pressC, type CItem } from "../cButtons";
+import { cSlots, pressC, type CItem } from "../cButtons";
 import { useGame } from "../store";
 import { getWheelHover, isWheelOpen, setWheelHover, setWheelOpen, subscribePad } from "../padState";
+import { HudIcon } from "./ItemArt";
 import { XboxGlyph } from "./XboxGlyph";
 
-const ICON: Record<CItem, string> = {
-  axe: "🪓",
-  bow: "🏹",
-  sling: "🌰",
-  boom: "🪃",
-  bomb: "💣",
-  pole: "🎣",
-  bottle: "🫙",
-  ocarina: "🎵",
-  hook: "🪝",
-  fire: "🔥",
-  freeze: "⏱️",
-  grow: "🌱",
-  light: "✨",
-  dash: "💨",
-  spark: "⚡",
-};
+
 const NAME: Record<CItem, string> = {
   axe: "Axe",
   bow: "Bow",
@@ -79,7 +64,7 @@ export function WeaponWheel() {
                 onPointerEnter={() => setWheelHover(n)}
                 aria-label={NAME[row.it]}
               >
-                {row.it === "bottle" ? bottleIcon(g) : ICON[row.it]}
+                <HudIcon id={row.it} className="size-[70%]" />
               </button>
             );
           })

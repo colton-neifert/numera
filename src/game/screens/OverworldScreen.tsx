@@ -66,6 +66,7 @@ import { Minimap } from "../components/Minimap";
 import { WorldMap } from "../components/WorldMap";
 import { CookPanel } from "../components/CookPanel";
 import { companion, companionLine, listenLine, HELP_GAP_MS, HELP_REPEAT_MS } from "../companion";
+import { HudIcon } from "../components/ItemArt";
 
 /** Stable empty list for store selectors: zustand 5 re-renders forever ("Maximum update depth exceeded") when a
  * selector returns a fresh [] on every call (a world with nothing defeated/collected yet). */
@@ -1784,7 +1785,8 @@ export function OverworldScreen() {
                   setPadMenu((o) => !o);
                 }}
               >
-                ☰
+                {/* Run 418 REAL_ICONS_418: drawn gold menu bars (was the ☰ glyph). */}
+                <HudIcon id="menu" className={smUi ? "size-6" : "size-7"} />
               </button>
               {padMenu ? (
                 <div className="pointer-events-auto absolute top-full right-0 z-40 mt-1.5 flex w-44 flex-col gap-1.5 rounded-lg border border-[#c9a227]/60 bg-[#120e0a]/95 p-1.5 shadow-lg" data-testid="pad-menu">

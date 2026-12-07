@@ -1,3 +1,4 @@
+import { HudIcon } from "./ItemArt";
 import { useEffect, useRef, useState } from "react";
 import { queueJump, queueTarget, queueTargetNext, touchState, lookDrag, noteDown, noteUp } from "../input";
 import { useSmallScreen } from "../useSmallScreen";
@@ -102,7 +103,7 @@ export function TouchPad({ hidden, mapLift = 0 }: { hidden?: boolean; mapLift?: 
           </div>
         ) : null}
         {hasShield && !mounted ? (
-          <Act sm={sm} label="R · Guard" tone="r" onDown={() => { touchState.shieldHeld = true; }} onUp={() => { touchState.shieldHeld = false; }} />
+          <Act sm={sm} label="R · Guard" icon="shield" tone="r" onDown={() => { touchState.shieldHeld = true; }} onUp={() => { touchState.shieldHeld = false; }} />
         ) : null}
         <div className="flex items-end gap-2">
           {/* Run 294 SPRINT: a toggle on iPad (tap once, then run with the stick); lets go when winded or stopped. */}
@@ -238,6 +239,7 @@ function Act({
   pop,
   tone,
   sm,
+  icon,
 }: {
   label: string;
   onDown: (t: number) => void;
@@ -251,6 +253,8 @@ function Act({
   tone?: "a" | "b" | "r";
   /** Run 158 MOBILE_HUD: phone size, 44 px (still a comfortable tap). */
   sm?: boolean;
+  /** Run 418 REAL_ICONS_418: drawn picture (HudIcon id) shown with a small key tag. */
+  icon?: string;
 }) {
   // Run 113: a held button that unmounts never got its pointerup: holding the context button to talk hid the
   // pad (the talk opens) and touchState.talkHeld stayed true through the talk and after it (a stuck F: the next
@@ -307,7 +311,14 @@ function Act({
       onLostPointerCapture={(e) => release(e.timeStamp)}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {label}
+      {icon ? (
+        <span className="flex flex-col items-center leading-none">
+          <HudIcon id={icon} className={sm ? "size-6" : "size-7"} />
+          <span className="mt-0.5 text-[10px] font-bold text-[#ffe9a0] [text-shadow:0_1px_1px_#000]">{label.split(" · ")[0]}</span>
+        </span>
+      ) : (
+        label
+      )}
     </button>
   );
 }

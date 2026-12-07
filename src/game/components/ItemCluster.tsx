@@ -7,14 +7,14 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { actionLabel } from "../actionLabel";
 import { useGame } from "../store";
 import { live } from "../world3d/live";
-import { C_DIRS, C_ITEMS, assignC, bottleIcon, cSlots, ownsC, pressC, type CItem } from "../cButtons";
+import { C_DIRS, C_ITEMS, assignC, cSlots, ownsC, pressC, type CItem } from "../cButtons";
 import { aLabel, pressA, releaseA } from "../aButton";
 import { queueSwing, touchState } from "../input";
 import { useSmallScreen } from "../useSmallScreen";
 import { isGamepadActive, selectedCIndex, subscribePad } from "../padState";
 import { XboxGlyph } from "./XboxGlyph";
+import { HudIcon } from "./ItemArt";
 
-const C_ICON: Record<CItem, string> = { axe: "🪓", bow: "🏹", sling: "🌰", boom: "🪃", bomb: "💣", pole: "🎣", bottle: "🫙", ocarina: "🎵", hook: "🪝", fire: "🔥", freeze: "⏱️", grow: "🌱", light: "✨", dash: "💨", spark: "⚡" };
 const C_NAME: Record<CItem, string> = { axe: "Axe", bow: "Bow", sling: "Sling", boom: "Boomerang", bomb: "Bombs", pole: "Rod", bottle: "Bottle", ocarina: "Flute", hook: "Grapple Hook", fire: "Fire Ring", freeze: "Time Freezer", grow: "Grow", light: "Light", dash: "Dash", spark: "Spark jump" };
 function usePadOn() {
   const [on, setOn] = useState(isGamepadActive);
@@ -61,7 +61,6 @@ function CDiamond({ pad, sm }: { pad: boolean; count: { n: number; max: number }
     <div className={`pointer-events-auto relative ${sm ? "h-[6.4rem] w-[7.1rem]" : "h-[6.2rem] w-[7.6rem]"}`} data-testid="c-diamond">
       {C_DIRS.map((d, i) => {
         const it = slots[i];
-        const icon = it === "bottle" ? bottleIcon(g) : it ? C_ICON[it] : "";
         // Run 274 Phase A: ammo counts live on the collect popup and in the backpack, not on the C buttons.
         const small = d === "up" && !pad;
         return (
@@ -98,7 +97,7 @@ function CDiamond({ pad, sm }: { pad: boolean; count: { n: number; max: number }
               hold.current = 0;
             }}
           >
-            {it ? <span className="drop-shadow-[0_1px_1px_rgba(0,0,0,0.6)]">{icon}</span> : <span className={`block size-0 ${TRI[d]}`} />}
+            {it ? <HudIcon id={it} className="size-[70%]" /> : <span className={`block size-0 ${TRI[d]}`} />}
             {padOn ? <span className="absolute -top-1 -left-1"><XboxGlyph name={i === 0 ? "D-pad" : i === 1 ? "RB" : "Y"} /></span> : !pad ? <span className="absolute -top-1 -left-1 rounded bg-[#120e0a]/85 px-0.5 text-[9px] leading-tight font-semibold text-[#e8d48a]">{i + 3}</span> : null}
           </button>
         );
@@ -111,7 +110,7 @@ function CDiamond({ pad, sm }: { pad: boolean; count: { n: number; max: number }
           <div className="grid grid-cols-4 gap-1">
             {owned.map((it) => (
               <button key={it} type="button" data-cpick={it} title={C_NAME[it]} className="flex size-11 items-center justify-center rounded-full border-0 bg-[#e0b62a] text-lg shadow-[0_2px_6px_rgba(0,0,0,0.45)]" onClick={() => { assignC(pick, it); setPick(null); }}>
-                {it === "bottle" ? bottleIcon(g) : C_ICON[it]}
+                <HudIcon id={it} className="size-[70%]" />
               </button>
             ))}
           </div>
@@ -153,21 +152,9 @@ type Props = {
   ammo?: Partial<Record<CItem, number>>;
 };
 
-const ICON: Record<string, string> = {
-  sword: "🗡️",
-  axe: "🪓",
-  axes: "🪓",
-  bow: "🏹",
-  sling: "🌰",
-  boom: "🪃",
-  bomb: "💣",
-  shield: "🛡️",
-  pole: "🎣",
-  none: "",
-};
 const NAME: Record<string, string> = { sword: "Sword", axe: "Axe", axes: "Axe", bow: "Bow", sling: "Sling", boom: "Boomerang", bomb: "Bombs", shield: "Shield", pole: "Rod", none: "Empty" };
 
-function Btn({ color, icon, label, sub, keyName, dim, size = "md" }: { color: "green" | "blue" | "yellow" | "steel"; icon: string; label: string; sub?: string; keyName?: string; dim?: boolean; size?: "sm" | "md" | "lg" }) {
+function Btn({ color, icon, label, sub, keyName, dim, size = "md" }: { color: "green" | "blue" | "yellow" | "steel"; icon: ReactNode; label: string; sub?: string; keyName?: string; dim?: boolean; size?: "sm" | "md" | "lg" }) {
   const ring =
     color === "green"
       ? "bg-[radial-gradient(circle_at_35%_30%,#6ad86a,#2f9a3a_65%,#1e6a26)] border-[#c8f0c0]"
@@ -260,7 +247,7 @@ export function ItemCluster(p: Props) {
           touchState.swingHeld = false;
         }}
       >
-        <Btn color="green" size={sm ? "sm" : "lg"} icon={p.hasSword || blade === "axe" ? ICON[blade]! : ""} label={`${padOn ? "X" : "B"} · ${p.hasSword || blade === "axe" ? NAME[blade] : "No blade"}`} keyName={p.pad ? undefined : padOn ? "X" : "V"} dim={!p.hasSword && blade !== "axe"} />
+        <Btn color="green" size={sm ? "sm" : "lg"} icon={p.hasSword || blade === "axe" ? <HudIcon id={blade} className="size-[68%]" /> : null} label={`${padOn ? "X" : "B"} · ${p.hasSword || blade === "axe" ? NAME[blade] : "No blade"}`} keyName={p.pad ? undefined : padOn ? "X" : "V"} dim={!p.hasSword && blade !== "axe"} />
       </Press>
       <Press on={p.pad} label={act ? `A · ${act}` : "A"} onDown={pressA} onUp={releaseA}>
       <div className="relative flex flex-col items-center">
@@ -272,7 +259,7 @@ export function ItemCluster(p: Props) {
           data-cbtn={act ? `A · ${act}` : "A · Action"}
         >
           <span key={act} data-testid={act ? "a-action" : undefined} className={`a-pop font-display ${sm ? "text-[12px]" : "text-[15px]"} leading-none font-bold whitespace-nowrap text-white [text-shadow:0_1px_2px_#000]`}>
-            {act || (p.riding ? "🐎" : low ? "❤️" : "A")}
+            {act || (p.riding ? <HudIcon id="horse" className="size-8" /> : low ? <HudIcon id="heart" className="size-8" /> : "A")}
           </span>
         </div>
         {low && !act ? <span className="absolute -bottom-1.5 rounded bg-[#120e0a]/90 px-1 text-[11px] font-semibold tabular text-[#f6f1e6]">{`${Math.ceil(p.hp)}/${p.maxHp}`}</span> : null}
@@ -282,7 +269,7 @@ export function ItemCluster(p: Props) {
       </Press>
       {/* on touch the shield is the R button down by the thumb, so it doesn't repeat up here */}
       {/* Run 177 HUD_OOT: shield is R (steel), not a fourth yellow C — keeps the three yellow item buttons readable. */}
-      {p.hasShield && !p.pad ? <Btn color="steel" icon={ICON.shield!} label={padOn ? "RT · Shield" : "R · Shield"} keyName={padOn ? "RT" : "R"} /> : null}
+      {p.hasShield && !p.pad ? <Btn color="steel" icon={<HudIcon id="shield" className="size-[68%]" />} label={padOn ? "RT · Shield" : "R · Shield"} keyName={padOn ? "RT" : "R"} /> : null}
       <CDiamond pad={p.pad} count={p.count} ammo={p.ammo} sm={sm} />
       {p.riding ? (
         <div className="flex flex-col items-center" aria-label={`Carrots ${p.carrots} of 6`} data-cbtn="carrots">

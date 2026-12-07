@@ -738,6 +738,110 @@ export const WARE_ART: Record<string, string> = {
   oats: "oats",
 };
 
+// Run 418 REAL_ICONS_418 (Payton: "Don't make these be emojis, make it the real picture"): original drawn pictures for
+// the touch HUD buttons (sword, shield, the C-button magics, menu) in the wood-and-gold look. Bold shapes + dark outline so
+// they stay crisp and readable at 24-40 px on iPad. No emoji glyphs.
+const HUD: Record<string, string> = {
+  sword: `
+    <g transform="rotate(35 48 48)" stroke="#2a1a08" stroke-width="3" stroke-linejoin="round">
+      <polygon points="48,4 56,16 55,58 41,58 40,16" fill="#dfe6ee"/>
+      <polygon points="48,8 52,16 51,56 45,56" fill="#ffffff"/>
+      <polygon points="22,56 74,56 72,66 24,66" fill="#e0b62a"/>
+      <rect x="42" y="66" width="12" height="18" rx="2" fill="#7a4a24"/>
+      <circle cx="48" cy="88" r="6" fill="#e0b62a"/>
+    </g>`,
+  axe: `
+    <g stroke="#2a1a08" stroke-width="3" stroke-linejoin="round">
+      <rect x="40" y="8" width="12" height="82" rx="4" fill="#8a5a2c" transform="rotate(-18 46 48)"/>
+      <path d="M50 14 Q84 14 86 40 Q70 36 52 46 Z" fill="#c8d0da"/>
+      <path d="M50 14 Q70 16 74 24 Q60 24 52 30 Z" fill="#eef3f8"/>
+    </g>`,
+  shield: `
+    <g stroke="#2a1a08" stroke-width="3" stroke-linejoin="round">
+      <path d="M48 6 L84 16 V44 Q84 74 48 90 Q12 74 12 44 V16 Z" fill="#c9a227"/>
+      <path d="M48 14 L76 22 V44 Q76 68 48 81 Q20 68 20 44 V22 Z" fill="#8a5a2c"/>
+      <path d="M48 14 L48 81 Q20 68 20 44 V22 Z" fill="#a06a36" stroke="none"/>
+      <polygon points="48,28 53,42 68,42 56,51 60,66 48,57 36,66 40,51 28,42 43,42" fill="#f4dc7a"/>
+    </g>`,
+  spark: `
+    <polygon points="56,4 18,54 44,54 38,92 80,40 52,40" fill="#ffe14a" stroke="#3a2408" stroke-width="4" stroke-linejoin="round"/>
+    <polygon points="54,14 30,48 46,48 44,72 70,42 54,42" fill="#fff8c0"/>`,
+  dash: `
+    <g fill="none" stroke-linecap="round">
+      <path d="M10 30 H58 Q76 30 76 18 Q76 8 66 10" stroke="#2a3a4a" stroke-width="13"/>
+      <path d="M10 30 H58 Q76 30 76 18 Q76 8 66 10" stroke="#eaf6ff" stroke-width="7"/>
+      <path d="M8 52 H70 Q88 52 88 66 Q88 78 76 76" stroke="#2a3a4a" stroke-width="13"/>
+      <path d="M8 52 H70 Q88 52 88 66 Q88 78 76 76" stroke="#cfeaff" stroke-width="7"/>
+      <path d="M22 74 H44" stroke="#2a3a4a" stroke-width="12"/>
+      <path d="M22 74 H44" stroke="#eaf6ff" stroke-width="6"/>
+    </g>`,
+  grow: `
+    <g stroke="#1e3a10" stroke-width="3" stroke-linejoin="round">
+      <path d="M48 90 V44" stroke="#4a8a2a" stroke-width="8" stroke-linecap="round"/>
+      <path d="M48 52 Q14 52 12 22 Q44 18 48 52 Z" fill="#5cc04a"/>
+      <path d="M48 44 Q82 44 86 12 Q52 10 48 44 Z" fill="#7ad85e"/>
+      <path d="M20 30 Q34 36 44 48" fill="none" stroke="#2f7a24" stroke-width="2.5"/>
+      <path d="M78 20 Q64 28 52 40" fill="none" stroke="#3f8a2c" stroke-width="2.5"/>
+    </g>`,
+  light: `
+    <g stroke="#3a2408" stroke-width="3" stroke-linejoin="round">
+      <path d="M48 6 Q54 38 88 48 Q54 58 48 90 Q42 58 8 48 Q42 38 48 6 Z" fill="#fff2a8"/>
+      <path d="M78 10 Q80 22 92 24 Q80 26 78 38 Q76 26 64 24 Q76 22 78 10 Z" fill="#ffe070"/>
+      <path d="M18 62 Q20 72 30 74 Q20 76 18 86 Q16 76 6 74 Q16 72 18 62 Z" fill="#ffe070"/>
+    </g>`,
+  fire: `
+    <path d="M50 6 Q58 26 72 36 Q86 50 80 68 Q74 88 48 90 Q20 88 16 66 Q14 50 28 38 Q30 52 38 54 Q34 30 50 6 Z" fill="#f0701c" stroke="#3a1408" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M48 40 Q60 54 62 66 Q62 80 48 82 Q36 80 36 66 Q38 54 48 40 Z" fill="#ffd24a"/>`,
+  hook: `
+    <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+      <circle cx="26" cy="22" r="12" stroke="#3a2408" stroke-width="12"/>
+      <circle cx="26" cy="22" r="12" stroke="#c9a227" stroke-width="6"/>
+      <path d="M34 32 L62 62 Q74 76 62 86 Q50 94 42 80" stroke="#3a2408" stroke-width="14"/>
+      <path d="M34 32 L62 62 Q74 76 62 86 Q50 94 42 80" stroke="#b8c2cc" stroke-width="7"/>
+    </g>`,
+  ocarina: `
+    <g stroke="#2a1a08" stroke-width="3" stroke-linejoin="round">
+      <ellipse cx="44" cy="54" rx="36" ry="26" fill="#4a78c8" transform="rotate(-15 44 54)"/>
+      <ellipse cx="36" cy="44" rx="16" ry="9" fill="#7aa0e0" stroke="none" transform="rotate(-15 36 44)"/>
+      <rect x="72" y="40" width="20" height="12" rx="4" fill="#c9a227"/>
+      <circle cx="34" cy="56" r="4" fill="#1a2a4a" stroke="none"/>
+      <circle cx="48" cy="60" r="4" fill="#1a2a4a" stroke="none"/>
+      <circle cx="60" cy="56" r="4" fill="#1a2a4a" stroke="none"/>
+    </g>`,
+  horse: `
+    <g stroke="#2a1a08" stroke-width="3" stroke-linejoin="round">
+      <path d="M22 88 Q18 60 34 52 L52 48 Q50 34 58 22 L56 8 L66 18 L74 8 L74 22 Q86 28 84 40 L72 44 Q70 56 76 70 L78 88 L66 88 L64 70 L46 72 L44 88 L32 88 Z" fill="#a86a36"/>
+      <path d="M58 22 Q46 30 44 46 Q40 36 48 22 Z" fill="#3a2414"/>
+      <circle cx="70" cy="30" r="3" fill="#1a1008" stroke="none"/>
+    </g>`,
+  menu: `
+    <g stroke="#2a1a08" stroke-width="3">
+      <rect x="12" y="16" width="72" height="14" rx="7" fill="#f0d27a"/>
+      <rect x="12" y="41" width="72" height="14" rx="7" fill="#e0b62a"/>
+      <rect x="12" y="66" width="72" height="14" rx="7" fill="#c9a227"/>
+    </g>`,
+  stew: `
+    <g stroke="#2a1a08" stroke-width="3" stroke-linejoin="round">
+      <path d="M36 22 Q30 14 38 8 M52 22 Q46 14 54 8 M68 22 Q62 14 70 8" fill="none" stroke="#f6f1e6" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M10 40 H86 Q84 80 48 84 Q12 80 10 40 Z" fill="#8a5a2c"/>
+      <ellipse cx="48" cy="40" rx="40" ry="10" fill="#e0a040"/>
+      <ellipse cx="48" cy="40" rx="32" ry="6.5" fill="#c8682a"/>
+      <circle cx="38" cy="40" r="3.5" fill="#7cc04a" stroke="none"/>
+      <circle cx="58" cy="41" r="3" fill="#f0d27a" stroke="none"/>
+    </g>`,
+};
+
+/** Transparent HUD icon (no tile background), for buttons. */
+export function HudIcon({ id, className = "" }: { id: string; className?: string }) {
+  const draw = HUD[id] ?? ITEMS[id]?.draw ?? ITEMS.rock!.draw;
+  return (
+    <svg viewBox="0 0 96 96" className={className} aria-hidden data-hudicon={id} style={{ filter: "drop-shadow(0 1px 1px rgba(0,0,0,0.55))" }}>
+      <g dangerouslySetInnerHTML={{ __html: draw }} />
+    </svg>
+  );
+}
+export const HUD_ICON_IDS = () => Object.keys(HUD);
+
 export const ITEM_ART_IDS = () => Object.keys(ITEMS);
 
 // Run 158 b36: outfit icons, the tunic silhouette in each outfit's colours.
