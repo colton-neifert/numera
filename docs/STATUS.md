@@ -1009,3 +1009,4 @@ Payton's direction (Dec 7): villagers sit/squat/dig/do chores; enemies hunt them
   - COMBAT_FEEL_419 addendum, SPIN ATTACK (Payton, 12/7 at 4:13 PM CT): spin attack usable anytime, played for laughs.
     - The hero spins several times, hitting all around.
     - Afterward the hero is DIZZY: circling stars over the head, a wobbly sway and stumble animation, and no control for ~2 s.
+    - During the spin, the player can steer FAST with the stick/move keys (about walk-to-run speed; Payton 4:14 PM CT, changed from slow). The dizzy phase after it still locks control.
