@@ -6704,6 +6704,19 @@ function Foes({
   );
 }
 
+/** Run 416 ALIVE_FOLK: with the monster switch off (Run 291), only the foes that come for the field folk spawn
+ *  (Payton 12/7 asked for enemies that go after villagers). Same FoeBody, same sword and kill code. */
+function FolkFoes({ defeated, hooks, paused }: { defeated: string[]; hooks: WorldHooks; paused: boolean }) {
+  const spots = useMemo(() => folkFoeSpots().filter((e) => !(defeated.includes(e.id) && live.playT - (justKilled.get(e.id) ?? -99) > 3)), [defeated]);
+  return (
+    <group>
+      {spots.map((e, i) => (
+        <FoeBody key={e.id} spot={e} worldId="meadow" hooks={hooks} paused={paused} seed={i + 3} />
+      ))}
+    </group>
+  );
+}
+
 function FoeBody({
   spot,
   worldId,
@@ -8002,7 +8015,7 @@ function WorldScene({
           {isDungeon(worldId) ? <DungeonGem worldId={worldId} /> : null}
           {isDungeon(worldId) || worldId === "keep" ? <StoryPickup key={worldId} worldId={worldId} /> : null}
           <DungeonTraps worldId={worldId} />
-          {enemiesOn() ? <Foes worldId={worldId} defeated={defeated} hooks={hooks} paused={paused} /> : null}
+          {enemiesOn() ? <Foes worldId={worldId} defeated={defeated} hooks={hooks} paused={paused} /> : worldId === "meadow" ? <FolkFoes defeated={defeated} hooks={hooks} paused={paused} /> : null}
           {worldId === "meadow" ? <FolkLife /> : null}
           {enemiesOn() ? <FoeShots paused={paused} worldId={worldId} /> : null}
           <ThrownAxes />

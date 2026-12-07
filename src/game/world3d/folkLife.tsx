@@ -8,7 +8,6 @@ import { Humanoid, HERO_LOOK, type HumanLook } from "./actors";
 import { live } from "./live";
 import { heightAt } from "./field";
 import { useGame } from "../store";
-import { enemiesOn } from "../foesSwitch";
 import { FOLK_SITES, folkDown, folkFoeId, folkPhase, type FolkSite, type FolkTool } from "./folkSites";
 import { choreAt, fleeDir, nearestThreat, rescuePhase, SCARE_R, type FolkAct } from "./folkRules";
 import { folkClaimed } from "./folkClaim";
@@ -171,10 +170,10 @@ function FolkPerson({ site, seed }: { site: FolkSite; seed: number }) {
       if ((live.foeHp[fid] ?? 1) <= 0 || dead.includes(fid)) continue;
       foes.push(live.foeTrack[fid]!);
     }
-    const threat = enemiesOn() ? nearestThreat(pos.current.x, pos.current.z, foes, SCARE_R) : null;
+    const threat = nearestThreat(pos.current.x, pos.current.z, foes, SCARE_R);
     const claimed = folkClaimed(id);
     const prev = folkPhase[id] ?? "calm";
-    folkPhase[id] = !enemiesOn() || !site.gift ? (claimed ? "thanked" : "calm") : rescuePhase(prev, alive, Boolean(threat), claimed);
+    folkPhase[id] = !site.gift ? (claimed ? "thanked" : "calm") : rescuePhase(prev, alive, Boolean(threat), claimed);
     const ph = folkPhase[id]!;
     folkDown[id] = Math.max(0, (folkDown[id] ?? 0) - dt);
     let act: FolkAct = "idle";
@@ -272,6 +271,7 @@ function FolkPerson({ site, seed }: { site: FolkSite; seed: number }) {
 }
 
 export function FolkLife() {
+  if (import.meta.env.DEV && typeof window !== "undefined") (window as unknown as { __folk?: unknown }).__folk = { phase: folkPhase, down: folkDown };
   return (
     <group>
       {FOLK_SITES.map((s, i) => (
