@@ -1022,3 +1022,5 @@ Payton's direction (Dec 7): villagers sit/squat/dig/do chores; enemies hunt them
   - While climbing, pressing Jump (X/Jump button) does a climb-leap in the stick direction (up, left, right, up-diagonal). It spends a big stamina chunk at once, slightly MORE than slow-climbing the same distance.
   - When out of stamina, the hero slides or falls off.
   - Also rework the general jump feel so it isn't annoying (tight, responsive).
+  - Slopes (Payton, 4:17 PM CT): surfaces not too steep (walkable-slope test: "could he stand on that?", roughly ≤45-50°) are WALKED on, not climbed. Only steeper surfaces trigger climbing.
+  - Tall cliffs/walls get a few rest ledges spaced up the face. They're natural, slightly slanted/uneven but standable, so the player can stop and regain stamina.
