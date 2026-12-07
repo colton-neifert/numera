@@ -221,6 +221,8 @@ export const live = {
   restLedges: 0,
   /** Run 419 HERO_IDLES QA: dust kicks raised. */
   idleKicks: 0,
+  /** Run 419 SITTING: seated on the ground (sit key C / D-pad down, or after standing still a while). */
+  groundSit: false,
   onStairs: false,
   nearDungeonExit: false,
   dungeonDoors: [] as { x: number; z: number; w: number; axis?: "x" | "z" }[],

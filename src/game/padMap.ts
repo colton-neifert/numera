@@ -48,7 +48,8 @@ export type PadAction =
   | { type: "confirm" }
   | { type: "shield"; held: boolean }
   | { type: "sprint"; held: boolean }
-  | { type: "camAlign" };
+  | { type: "camAlign" }
+  | { type: "sit" };
 
 export type PadButtons = { pressed: boolean[] };
 export type PadSample = {
@@ -177,6 +178,8 @@ export function mapPadFrame(
   // LB moved to sprint, so the D-pad cycles items too (left = back, right = on).
   if (edge(prev, curr, PAD.LEFT)) actions.push({ type: "cycleItem", dir: -1 });
   if (edge(prev, curr, PAD.RIGHT)) actions.push({ type: "cycleItem", dir: 1 });
+  // Run 419 SITTING: D-pad down sits / stands (in the field; menus keep it for navigation).
+  if (edge(prev, curr, PAD.DOWN)) actions.push({ type: "sit" });
   holds.lb = -1;
 
   // RB: hold opens the wheel, tap cycles.

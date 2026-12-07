@@ -79,6 +79,7 @@ import {
   consumeBomb,
   consumeJump,
   jumpPressT,
+  consumeSit,
   consumeWheelie,
   peekJump,
   consumeSwing,
@@ -355,6 +356,7 @@ import { collideHidden, hiddenMood } from "./hidden";
 import { useDisposable } from "./useDisposable";
 import { StaminaWheel, SweatDrops, tickHeroStamina } from "./staminaPlay";
 import { maybeStartCliff, tickCliff } from "./cliffPlay";
+import { freshSit, stepSit } from "./groundSit";
 import { RestLedges } from "./restLedges";
 import { restLedgeFloor } from "./restLedgeRules";
 import { HEAVY_RATE } from "./heavySword";
@@ -2311,6 +2313,7 @@ function Player({
   const stepAcc = useRef(0);
   const moveT = useRef(0);
   const coyote = useRef(0);
+  const sitState = useRef(freshSit());
   const lockLos = useRef(0);
   const pullHintAt = useRef(-99);
   const pushStep = useRef<{ id: string; ux: number; uz: number; sx: number; sz: number; done: number } | null>(null);
@@ -4975,6 +4978,37 @@ function Player({
       }
 
       if (!isSwingHeld() && !wantThrow) throwLatch.current = false;
+    }
+
+    {
+      // Run 419 SITTING (Payton): C / D-pad down sits or stands; standing still ~25 s sits him down by himself.
+      // Outside `if (!freeze)` on purpose: live.sit is in the freeze list, so a seated hero's stand-up has to be
+      // read here.
+      const sitToggle = consumeSit();
+      const blocked = paused || live.paused || Boolean(live.cine) || Boolean(live.talking) || live.doorMath;
+      const canSit =
+        !blocked && live.grounded && !live.mounted && !live.bigDaddy && !live.climbing && !live.swim && !live.house &&
+        !live.zipping && !live.sled && !live.balloonRide && !live.hop && !live.bedLie && live.sleepPhase === "" && !live.swinging &&
+        (live.groundSit || !live.sit);
+      const r = stepSit(sitState.current, dt, {
+        toggle: sitToggle,
+        stick: Math.max(Math.abs(axes.throttle), Math.abs(axes.steer)),
+        jump: peekJump(),
+        canSit,
+        seatSit: live.sit && !live.groundSit,
+      });
+      if (r === "sit") {
+        live.groundSit = true;
+        live.sit = true;
+        live.speed = 0;
+      } else if (r === "stand") {
+        live.groundSit = false;
+        live.sit = false;
+        if (peekJump()) consumeJump();
+      } else if (live.groundSit && (!canSit || blocked)) {
+        live.groundSit = false;
+        live.sit = false;
+      }
     }
 
     const talk = consumeTalk() || (isTalkHeld() && !talkLatch.current);

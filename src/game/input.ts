@@ -139,6 +139,17 @@ export function noteSpaceUp(t?: number) {
   void held; // Run 152 JUMP: the jump now fires on key DOWN (noteSpaceDown); release does nothing.
 }
 
+let sitQueued = false;
+/** Run 419 SITTING: C on foot / D-pad down. */
+export function queueSit() {
+  sitQueued = true;
+}
+export function consumeSit(): boolean {
+  const q = sitQueued;
+  sitQueued = false;
+  return q;
+}
+
 export function queueJump() {
   touchState.jumpQueued = true;
   jumpPressAt = live.playT;
@@ -288,6 +299,7 @@ export function applyFieldPad(tick: { actions: PadAction[]; look: { lookX: numbe
     else if (a.type === "menu") live.wantPause = true;
     else if (a.type === "shield") touchState.shieldHeld = a.held;
     else if (a.type === "sprint") touchState.sprintHeld = a.held;
+    else if (a.type === "sit") queueSit();
     else if (a.type === "camAlign") {
       touchState.camAlignQueued = true;
       sfx.select();
@@ -574,6 +586,7 @@ export function bindGameKeys(): () => void {
         touchState.swingHeld = true;
       }
       if (e.code === "KeyC" && !e.repeat && live.mounted && live.rideKind === "bike") queueWheelie();
+      else if (e.code === "KeyC" && !e.repeat && !live.mounted && !live.ocarina) queueSit();
       if (e.code === "KeyB") {
         touchState.bombQueued = true;
         touchState.bombHeld = true;
