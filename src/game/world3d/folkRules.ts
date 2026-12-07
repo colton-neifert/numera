@@ -91,3 +91,12 @@ export function fastLabel(left: number): string {
   const s = Math.ceil(Math.max(0, left));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
+
+/** Run 416: what a villager thinks out loud. Words that fit the chore they are doing win most of the time
+ *  (r1 < 0.7); otherwise any of their place's words. r1, r2 are 0..1 randoms. */
+export function pickThought(general: string[], doing: Partial<Record<FolkAct, string[]>> | undefined, act: FolkAct, r1: number, r2: number): string {
+  const fit = doing?.[act];
+  const pool = fit && fit.length && (r1 < 0.7 || !general.length) ? fit : general;
+  if (!pool.length) return "";
+  return pool[Math.min(pool.length - 1, Math.floor(r2 * pool.length))]!;
+}

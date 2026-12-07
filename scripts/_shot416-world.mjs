@@ -20,7 +20,7 @@ await page.waitForFunction(() => window.__gameTest?.get?.()?.screen === "overwor
 await page.waitForTimeout(3000);
 await page.waitForFunction(() => window.__gameTest.live().playT > 1.5, null, { timeout: 600000, polling: 1000 });
 log("playing");
-const SITES = { "folk-farm": { x: -58, z: -46 }, "folk-wood": { x: 75, z: -150 }, "folk-south": { x: -40, z: -190 } };
+const SITES = { "folk-farm": { x: -58, z: -46 }, "folk-wood": { x: 67, z: -148 }, "folk-south": { x: -48, z: -182 } };
 const S = SITES[SITE];
 await page.evaluate((s) => {
   const q = { ...(window.__gameTest.get().quests ?? {}) };

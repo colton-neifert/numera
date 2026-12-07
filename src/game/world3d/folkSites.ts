@@ -13,6 +13,8 @@ export type FolkSite = {
   chores: FolkAct[];
   /** Garden / work words they think now and then. */
   thoughts: string[];
+  /** Run 416: words that fit what they are doing right now (picked first, most of the time). */
+  doing?: Partial<Record<FolkAct, string[]>>;
   gift: GiftKind | null;
   foes: { kind: string; dx: number; dz: number }[];
   look: { tunic: string; shirt: string; pants: string; hair: string; skin: string; kit?: string; longHair?: boolean; hairStyle?: string };
@@ -23,22 +25,25 @@ export const FOLK_SITES: FolkSite[] = [
     id: "folk-farm", name: "Hanna", x: -58, z: -46, yaw: 0.6,
     chores: ["dig", "tend", "squat", "dig", "sitGround"],
     thoughts: ["We should have had more crops this season.", "These carrots are so tiny this year.", "Grow, little beans, grow!", "One more row, then lunch."],
+    doing: { dig: ["This dirt is as hard as a rock.", "Dig, dig, dig..."], tend: ["There you go, little sprout."], squat: ["Is that a weed or a carrot?"], sitGround: ["Ahh. A little rest feels nice."] },
     gift: "meal",
     foes: [{ kind: "plusling", dx: 11, dz: 5 }, { kind: "plusling", dx: -9, dz: 8 }],
     look: { tunic: "#7a5a2a", shirt: "#e8dcc4", pants: "#5a3a22", hair: "#8a4a22", skin: "#e2b08a", kit: "pinafore", longHair: true },
   },
   {
-    id: "folk-wood", name: "Tobin", x: 75, z: -150, yaw: -1.2,
+    id: "folk-wood", name: "Tobin", x: 67, z: -148, yaw: 1.9,
     chores: ["sweep", "carry", "sitGround", "sweep"],
     thoughts: ["Where does all this sawdust come from?", "This basket gets heavier every trip.", "That cloud looks like a horse.", "Nice and tidy. For now."],
+    doing: { sweep: ["Where does all this sawdust come from?", "Nice and tidy. For now."], carry: ["This basket gets heavier every trip.", "Almost there... almost there..."], sitGround: ["That cloud looks like a horse."] },
     gift: "roast",
-    foes: [{ kind: "plusling", dx: -10, dz: -6 }, { kind: "timesprout", dx: 9, dz: -7 }],
+    foes: [{ kind: "plusling", dx: -10, dz: -6 }, { kind: "timesprout", dx: -3, dz: 9 }],
     look: { tunic: "#3a5a7a", shirt: "#d8c8a8", pants: "#3a3028", hair: "#3a2a1a", skin: "#c88a62", kit: "vest", hairStyle: "curly" },
   },
   {
-    id: "folk-south", name: "Wilma", x: -40, z: -190, yaw: 2.4,
+    id: "folk-south", name: "Wilma", x: -48, z: -182, yaw: 2.4,
     chores: ["tend", "squat", "dig", "sitGround"],
     thoughts: ["We should have had more crops this season.", "I hope the rain comes soon.", "These weeds grow faster than my beans!", "My knees are not as young as they used to be."],
+    doing: { tend: ["These weeds grow faster than my beans!"], squat: ["My knees are not as young as they used to be."], dig: ["Come on, potatoes, where are you?"], sitGround: ["I hope the rain comes soon."] },
     gift: "meal",
     foes: [{ kind: "plusling", dx: 10, dz: -6 }, { kind: "plusling", dx: -8, dz: -9 }],
     look: { tunic: "#6a3a5a", shirt: "#efe6d4", pants: "#4a3a2a", hair: "#c8c0b0", skin: "#e8b898", kit: "dress", longHair: true },

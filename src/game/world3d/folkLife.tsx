@@ -9,7 +9,7 @@ import { live } from "./live";
 import { heightAt } from "./field";
 import { useGame } from "../store";
 import { FOLK_SITES, folkDown, folkFoeId, folkPhase, type FolkSite, type FolkTool } from "./folkSites";
-import { choreAt, fleeDir, nearestThreat, rescuePhase, SCARE_R, type FolkAct } from "./folkRules";
+import { choreAt, fleeDir, nearestThreat, pickThought, rescuePhase, SCARE_R, type FolkAct } from "./folkRules";
 import { folkClaimed } from "./folkClaim";
 
 /** Plain words drawn once to a canvas (cached per text+style), shown on a sprite that always faces the camera. */
@@ -237,7 +237,7 @@ function FolkPerson({ site, seed }: { site: FolkSite; seed: number }) {
       if (folkNudge[site.id]) { delete folkNudge[site.id]; th.left = 0; th.next = 0; } // dev/test hook: think now
       if (th.left > 0) th.left -= dt;
       else if ((th.next -= dt) <= 0 && far < 20) {
-        th.line = site.thoughts[Math.floor(Math.random() * site.thoughts.length)]!;
+        th.line = pickThought(site.thoughts, site.doing, act, Math.random(), Math.random());
         th.left = 4.5;
         th.next = 14 + Math.random() * 12;
       }

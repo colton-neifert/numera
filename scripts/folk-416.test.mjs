@@ -79,3 +79,16 @@ test("416: passers-by and rescued folk talks advance page by page and end (so th
   assert.match(adv, /\(!who && !passerBy\(talkId\) && talkId !== "__letter__"\)\) return;/);
   assert.match(adv, /if \(!who && passerBy\(talkId\)\) \{ endTalk\(\); return; \}\s*setAskAgain\(true\);/);
 });
+
+test("416: thoughts fit the chore most of the time, else the place's words", async () => {
+  const { pickThought } = await import("../src/game/world3d/folkRules.ts");
+  const gen = ["We should have had more crops this season."];
+  const doing = { dig: ["Dig, dig, dig..."] };
+  assert.equal(pickThought(gen, doing, "dig", 0.1, 0.5), "Dig, dig, dig...");
+  assert.equal(pickThought(gen, doing, "dig", 0.9, 0.5), gen[0]);
+  assert.equal(pickThought(gen, doing, "sweep", 0.1, 0.99), gen[0]);
+  assert.equal(pickThought([], undefined, "idle", 0.1, 0.1), "");
+  const src = readFileSync("src/game/world3d/folkSites.ts", "utf8");
+  assert.match(src, /We should have had more crops this season\./);
+  assert.ok((src.match(/doing: \{/g) ?? []).length >= 3);
+});
