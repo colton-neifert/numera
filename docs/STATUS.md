@@ -1015,3 +1015,10 @@ Payton's direction (Dec 7): villagers sit/squat/dig/do chores; enemies hunt them
 - HERO_IDLES (Payton, 12/7 at 4:15 PM CT; NUM-14 lifelike animations): random idle moves when standing still. He sometimes sneezes, scuffs/kicks the ground (dust puff rises), adjusts/shifts in his clothes, and looks around. Keep them occasional and varied.
 
 - SUITS_REDO (Payton, 12/7 at 4:15 PM CT): redo ALL hero suits/outfits to be better and cooler and to fit the current hero body (open issue since 11/27). More detail, better materials, and capes, armor plates and trims where they fit. Queued after the villager restyle.
+
+- CLIMB_ANYTHING (Payton, 12/7 at 4:16 PM CT; with NUM-14 stamina/movement; he finds the current jump/climb movement annoying):
+  - The hero can climb ANY wall/cliff, slowly, with a visible struggle animation, draining stamina.
+  - Ladders and vines are designed to be climbed: normal speed, NO stamina.
+  - While climbing, pressing Jump (X/Jump button) does a climb-leap in the stick direction (up, left, right, up-diagonal). It spends a big stamina chunk at once, slightly MORE than slow-climbing the same distance.
+  - When out of stamina, the hero slides or falls off.
+  - Also rework the general jump feel so it isn't annoying (tight, responsive).
