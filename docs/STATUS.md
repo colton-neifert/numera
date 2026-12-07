@@ -969,3 +969,13 @@ Payton's direction (Dec 7): villagers sit/squat/dig/do chores; enemies hunt them
 - Then continue the Run 417 resume list (folk-farm-down-2 overlap, Tobin shots, Oakstead townsfolk chores, more gifts).
 - Check weekly usage is under 80% before starting (Colton's limit).
 - ALSO (Payton 3:21 PM CT) CAMERA_BEHIND_418: when running straight forward, the camera stays off to the side so the hero runs toward screen-left. It should auto-settle directly behind the hero and slightly above while moving forward (smooth follow/recentre), so straight input = straight up the screen. Don't fight manual camera input; keep iPad touch + keyboard both right. Do right after REAL_ICONS_418.
+- ALSO (Payton 3:23 PM CT) COMBAT_FEEL_419 (after the two above):
+  - Lock-on: if a wall/obstacle is between hero and target, raise camera high/farther, then ease down/closer as you approach. Slight depth-of-field blur on everything behind the locked target (iPad-safe; cheap fallback on low tier).
+  - Wolves attack standing up: right swipe, then left swipe, each lunging a little forward with ~1 s claw-scratch marks in the air; then back off, circle the hero a while, repeat.
+  - Hero sword: small forward lunge on every swing so it feels hard-hitting (don't push through walls/off ledges).
+- ALSO GEAR_BOTW_420 (bigger; after COMBAT_FEEL_419):
+  - BotW-style durability: weapons AND shields wear out and break with use; many weapon types and many shield types (wooden, metal, etc.). Original names/art.
+  - Enemy archers shoot arrows. Arrows hitting a wooden shield stick in it; press A repeatedly to pull/collect them one by one (small sound each). Metal shields: arrows bounce off, no collecting.
+  - Missed enemy arrows that hit soft ground stay stuck and can be picked up as ammo; arrows hitting rocky ground don't stick/show.
+  - Special arrows: fire, ice, bomb arrows (and similar).
+  - (Asked Payton to confirm "sound effect each time you clap something" = collecting an arrow.)
