@@ -949,9 +949,13 @@ Payton's direction (Dec 7): villagers sit/squat/dig/do chores; enemies hunt them
 - Scripts: `_shot416-world.mjs <out> <site> [calm]` (rescue flow or calm chores/thoughts; dev `__folk.nudge[id]=1` forces a thought), `_shot416-lab.mjs`, `_probe416.mjs`.
 - Not pushed.
 - Later in Run 416/417 (14:25 CT): Hanna moved to (-58,-46), Tobin (67,-148), Wilma (-55,-179) onto flat ground (heightAt-checked); raiders stand ~1.7 m off a knocked-down villager (no clipping); thoughts fit the chore (`doing`). Deployed release 20261207T195201Z-93b2315 (npm test 1032/1032, tsc clean). Real fight check (`scripts/_fight416.mjs`, hero needs hasSword): V-key sword killed both farm raiders in 82 swings (162 s, SwiftShader), phase -> saved, 0 page errors. Full rescue (danger -> knocked -> saved -> talk -> thanked) ran OK for Hanna (meal, speed 299 s) and Tobin (roast); Wilma shown calm only.
-### Where to resume (Run 417+)
-1. Rescue run for Wilma (`_shot416-world.mjs ... folk-south`) and a HUD-hidden "help/down" shot for Tobin/Wilma with a camera that isn't blocked by rocks (Tobin's help shot hid her behind a boulder).
-2. Oakstead townsfolk (inside the village) could use the same chores (sitGround/sweep/carry) without danger; wire `activity` into the market/house NPCs.
-4. iPad device check: FolkLife sims only within 90 m, words only within 20 m; verify FPS on device.
-5. More gift variety (e.g. fishing lure, coins) and more sites in other regions once designed.
-6. Malverak boss still waits on Colton's own yes (iPhone / other MacBook Pro).
+
+## Run 417 (day block, Mon Dec 7 ~2:25-2:50 PM CT) — ALIVE_FOLK_417
+- Wilma (folk-south) full rescue: RESULT ok (thanked, meal speed 299.7 s, 0 errors). Hanna full rescue re-run: RESULT ok. Shot script RESULT now checks the site's own gift (Tobin = 2 Roast Meats), so Tobin's earlier "FAIL" was a script check bug.
+- Raider overlap: the 1.7 m stand-off (93b23157) only ran inside the prey branch, which is skipped once the hero is close, and 1.7 m is shorter than the big wolf. New: every frame, before drawing, a raider whose villager is down is pushed out to 3.4 m (73dd2060). Shots: folk-farm-down-0/1 are clearly better (wolves beside her, not through her); folk-farm-down-2 still shows one wolf overlapping her (maybe mid-push at 4 m/s, or the down timer had just expired) — check next.
+- tsc clean, npm test 1032/1032. Deployed release 20261207T203933Z-73dd206 (smoke OK). Not pushed.
+### Where to resume (Run 418, night block)
+1. folk-farm-down-2 overlap: log foe-to-villager distance while down (is the push running, or did folkDown expire?). If needed make the push instant or raise OFF to ~4 m.
+2. Tobin help/down/thanks retake from the east side (shot script already turns his cameras), and a real sword fight at Wilma/Tobin.
+3. Step 4 items: Oakstead townsfolk chores (sitGround/sweep/carry) without danger; iPad perf check; more gift variety; more sites in other regions.
+4. Malverak boss still waits on Colton's own yes (iPhone / other MacBook Pro).
