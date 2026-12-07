@@ -1024,3 +1024,10 @@ Payton's direction (Dec 7): villagers sit/squat/dig/do chores; enemies hunt them
   - Also rework the general jump feel so it isn't annoying (tight, responsive).
   - Slopes (Payton, 4:17 PM CT): surfaces not too steep (walkable-slope test: "could he stand on that?", roughly ≤45-50°) are WALKED on, not climbed. Only steeper surfaces trigger climbing.
   - Tall cliffs/walls get a few rest ledges spaced up the face. They're natural, slightly slanted/uneven but standable, so the player can stop and regain stamina.
+
+- OPEN_SEA (Payton, 12/7 at 4:18 PM CT; NUM-8 island):
+  - Remove walk-on-water and the invisible wall at the island edge. The sea is swimmable like normal water.
+  - Swimming drains stamina. At 0 the hero drowns (normal death/respawn at the shore).
+  - Gliding with the kite/glider from a high point drains stamina much more slowly, so jumping off a cliff and gliding gets you much farther out.
+  - Add ONE secret offshore island, reachable only by gliding from high ground plus swimming. On it is a hidden trapdoor leading to a buried big chest holding a very cool weapon (e.g., a Mythical-tier item from the weapon chart).
+  - Keep a hard world limit far beyond the island (soft fog/currents), not a visible wall.
