@@ -1053,3 +1053,16 @@ Payton's direction (Dec 7): villagers sit/squat/dig/do chores; enemies hunt them
   2. CUTSCENES
   3. DECLUTTER_HUD
   Then the rest of the queue.
+
+- Payton 12/7 at 4:29 PM CT combat/stealth batch (COMBAT_FEEL_419 / GEAR_BOTW_420):
+  - Weapon breaks on a hit: blue shattering shard burst plus ~1 s slow-mo on hero and enemy (and the existing 2× break-hit damage).
+  - Critical/hard hits (e.g., arrow headshot): metallic PING sound, ~1 s slow-mo, then the enemy drops to the ground.
+  - Fall damage: enemies knocked/fought off cliffs or ledges lose health on landing (scaled by fall height).
+  - Enemy health bars appear above an enemy once you've damaged/engaged it. They stay visible from far away until you're far enough that the enemy gives up the fight (de-aggro), then they hide.
+  - STEALTH AWARENESS:
+    - Enemies don't notice you until you get fairly close.
+    - Then a "?" appears above them; while they keep sensing you it fills RED from the bottom up like a loading bar.
+    - When full, it turns into an ORANGE "!" and they're alerted and engage.
+    - If you back off before it fills, it drains.
+  - LOOKOUT HORN: enemy camps/hideouts with groups have one archer lookout. If he spots you (his meter fills), he blows a loud horn and the whole camp is alerted.
+  - SNEAK/CROUCH: clicking the left (move) stick on the Xbox controller toggles crouch (plus a keyboard key and a touch button). Crouch-walking is slow and makes the hero silent/unheard, so the awareness meter fills much more slowly or not at all, unless you're in their view cone in front of them.
