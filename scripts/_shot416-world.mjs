@@ -50,6 +50,26 @@ const frame = async (name, back = 6.5, up = 2.0, side = 2.2, hud = false) => {
   log("shot", name);
 };
 const st = () => page.evaluate((id) => ({ ph: window.__folk?.phase?.[id], down: window.__folk?.down?.[id], pos: window.__gameTest.live().npcPos[id], fast: window.__gameTest.live().mealFastLeft, talking: window.__gameTest.live().talking }), SITE);
+// calm mode: no raid (foes already beaten), just chores + thoughts out loud.
+if (process.argv[4] === "calm") {
+  await page.evaluate((id) => {
+    const d = window.__gameTest.get().defeated ?? {};
+    window.__gameTest.set({ defeated: { ...d, meadow: [...(d.meadow ?? []), `${id}-f0`, `${id}-f1`] } });
+  }, SITE);
+  await page.evaluate((s) => { const l = window.__gameTest.live(); l.x = s.x - 10; l.z = s.z - 9; }, S);
+  await page.waitForTimeout(20000);
+  log("calm", JSON.stringify(await st()));
+  const views = [[-5.5, 1.7, -2.5], [-4, 1.9, 4], [5, 1.6, -4]];
+  for (let i = 0; i < views.length; i++) {
+    await page.evaluate((id) => { window.__folk.nudge[id] = 1; }, SITE);
+    await page.waitForTimeout(1500);
+    await frame(`${SITE}-calm-${i}`, ...views[i]);
+    await page.waitForTimeout(25000);
+  }
+  log("RESULT calm done", "errors", errs.length);
+  await browser.close();
+  process.exit(0);
+}
 // 1) danger
 await page.waitForFunction((id) => window.__folk?.phase?.[id] === "danger", SITE, { timeout: 600000, polling: 1000 });
 log("danger", JSON.stringify(await st()));

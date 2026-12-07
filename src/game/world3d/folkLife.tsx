@@ -122,6 +122,9 @@ function lookOf(s: FolkSite): HumanLook {
   return { ...HERO_LOOK, ...s.look, eyeShape: "round", nose: "button", mouth: "smile", hairStyle: s.look.hairStyle ?? (s.look.longHair ? "bun" : "short") } as HumanLook;
 }
 
+/** Run 416: a test/dev nudge that makes a villager think out loud on the next frame. */
+const folkNudge: Record<string, 1> = {};
+
 function FolkPerson({ site, seed }: { site: FolkSite; seed: number }) {
   const root = useRef<THREE.Group>(null);
   const sprite = useRef<THREE.Sprite>(null);
@@ -231,6 +234,7 @@ function FolkPerson({ site, seed }: { site: FolkSite; seed: number }) {
       }
       // Now and then they think out loud (plain words over the head), only when the hero is near.
       const th = think.current;
+      if (folkNudge[site.id]) { delete folkNudge[site.id]; th.left = 0; th.next = 0; } // dev/test hook: think now
       if (th.left > 0) th.left -= dt;
       else if ((th.next -= dt) <= 0 && far < 20) {
         th.line = site.thoughts[Math.floor(Math.random() * site.thoughts.length)]!;
@@ -312,7 +316,7 @@ function FolkPatch({ site }: { site: FolkSite }) {
 }
 
 export function FolkLife() {
-  if (import.meta.env.DEV && typeof window !== "undefined") (window as unknown as { __folk?: unknown }).__folk = { phase: folkPhase, down: folkDown };
+  if (import.meta.env.DEV && typeof window !== "undefined") (window as unknown as { __folk?: unknown }).__folk = { phase: folkPhase, down: folkDown, nudge: folkNudge };
   return (
     <group>
       {FOLK_SITES.map((s, i) => (

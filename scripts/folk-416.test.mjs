@@ -72,3 +72,10 @@ test("416: folk sites sit outside Oakstead (foes never hunt inside the village r
   assert.ok(pts.length >= 3);
   for (const [x, z] of pts) assert.ok(Math.hypot(x - 0, z + 108) > 64 + 12, `${x},${z} too close to the village`);
 });
+
+test("416: passers-by and rescued folk talks advance page by page and end (so the prize can fire)", () => {
+  const ow = readFileSync("src/game/screens/OverworldScreen.tsx", "utf8");
+  const adv = ow.slice(ow.indexOf("function advanceTalk()"), ow.indexOf("function advanceTalk()") + 6000);
+  assert.match(adv, /\(!who && !passerBy\(talkId\) && talkId !== "__letter__"\)\) return;/);
+  assert.match(adv, /if \(!who && passerBy\(talkId\)\) \{ endTalk\(\); return; \}\s*setAskAgain\(true\);/);
+});
