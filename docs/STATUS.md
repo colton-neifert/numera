@@ -1003,3 +1003,4 @@ Payton's direction (Dec 7): villagers sit/squat/dig/do chores; enemies hunt them
 - Tests: scripts/hud-icons-418.test.mjs (2). npm test 1034 expected; tsc clean.
 - Icon sheet: /workspace/numera-shots-418/icon-sheet.png. In-game iPad touch HUD shot: scripts/_shot418-hud.mjs -> /workspace/numera-shots-418/touch-hud*.png.
 - Not pushed.
+  - Magic Wand (Payton, 12/7 at 4:12 PM CT): it fires a glowing electric orb that moves slowly (not fast) and crackles with lightning. More details are pending; his message was cut off.
