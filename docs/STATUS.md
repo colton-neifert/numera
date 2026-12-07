@@ -986,3 +986,5 @@ Payton's direction (Dec 7): villagers sit/squat/dig/do chores; enemies hunt them
 - MALVERAK_BOSS_422 (now approved: on 12/7 at 3:36 PM CT Colton said direction can come from Payton, and Payton chose this): build Payton's Legend of Numeria ending. Confront Malverak at his castle, then the final battle against the Hollow in the First Ones' greatest city, then the hidden door epilogue. Queued after ONLINE_MULTI_421 unless Payton reorders.
 
 - GRASS_CRITTERS (Payton, 12/7 at 4:03 PM CT; part of the NUM-39 world-alive work): nothing hides in the grass except, sometimes near water, a frog or a cricket hidden under the grass. Walking up reveals it, and you have to catch it before it hops away. It goes in the inventory. Cooking it restores 1 heart and shows a gross/yucky message.
+
+- RESCUE_GIFT_BACKPACK (Payton, 12/7 at 4:03 PM CT; quick fix, do it with the next NUM-39 pass): rescue prizes (the meal and Tobin's roast) must NEVER be eaten automatically. They go into the backpack/inventory as items. Eating one later from the backpack gives the full hearts and the 5-minute speed boost.
