@@ -1011,3 +1011,5 @@ Payton's direction (Dec 7): villagers sit/squat/dig/do chores; enemies hunt them
     - Afterward the hero is DIZZY: circling stars over the head, a wobbly sway and stumble animation, and no control for ~2 s.
     - During the spin, the player can steer FAST with the stick/move keys (about walk-to-run speed; Payton 4:14 PM CT, changed from slow). The dizzy phase after it still locks control.
     - The sword glows during the spin with a light trail/streak following the blade. During the dizzy phase the hero's eyes squint (dizzy face).
+
+- HERO_IDLES (Payton, 12/7 at 4:15 PM CT; NUM-14 lifelike animations): random idle moves when standing still. He sometimes sneezes, scuffs/kicks the ground (dust puff rises), adjusts/shifts in his clothes, and looks around. Keep them occasional and varied.
