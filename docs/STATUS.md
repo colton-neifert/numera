@@ -1005,3 +1005,4 @@ Payton's direction (Dec 7): villagers sit/squat/dig/do chores; enemies hunt them
 - Not pushed.
   - Magic Wand (Payton, 12/7 at 4:12 PM CT): it fires a glowing electric orb that moves slowly (not fast) and crackles with lightning. More details are pending; his message was cut off.
   - Crystal Staff (Payton, 12/7 at 4:12 PM CT): icy crystal spikes erupt from the ground under ALL enemies within about 10 ft (~3 m) of the hero. It hits multiple targets and does very high damage.
+  - Weapon weight (Payton, 12/7 at 4:13 PM CT): the hero reacts to weapon weight. Heavy weapons (e.g., Shadow Blade, and the axes and hammers) are held with two hands. When running, they're held two-handed low on the right side, tip almost dragging. Heavy swings are slower and stronger. Light blades stay one-handed and quick.
