@@ -44,7 +44,7 @@ const frame = async (name, back = 6.5, up = 2.0, side = 2.2, hud = false) => {
   }, [SITE, back, up, side]);
   await page.waitForTimeout(2500);
   const tag = hud ? null : await page.addStyleTag({ content: `body *:not(canvas):not(:has(canvas)) { opacity: 0 !important; } [data-testid="minimap"], div:has(> canvas[data-testid="minimap"]), div:has(> div > canvas[data-testid="minimap"]) { display: none !important; }` });
-  await page.screenshot({ path: `${out}/${name}.png` });
+  await page.screenshot({ path: `${out}/${name}.png`, timeout: 150000 });
   if (tag) await tag.evaluate((n) => n.remove());
   await page.evaluate(() => { window.__gameTest.live().shotCam = null; });
   log("shot", name);
