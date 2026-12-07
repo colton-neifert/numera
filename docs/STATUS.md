@@ -1013,3 +1013,5 @@ Payton's direction (Dec 7): villagers sit/squat/dig/do chores; enemies hunt them
     - The sword glows during the spin with a light trail/streak following the blade. During the dizzy phase the hero's eyes squint (dizzy face).
 
 - HERO_IDLES (Payton, 12/7 at 4:15 PM CT; NUM-14 lifelike animations): random idle moves when standing still. He sometimes sneezes, scuffs/kicks the ground (dust puff rises), adjusts/shifts in his clothes, and looks around. Keep them occasional and varied.
+
+- SUITS_REDO (Payton, 12/7 at 4:15 PM CT): redo ALL hero suits/outfits to be better and cooler and to fit the current hero body (open issue since 11/27). More detail, better materials, and capes, armor plates and trims where they fit. Queued after the villager restyle.
