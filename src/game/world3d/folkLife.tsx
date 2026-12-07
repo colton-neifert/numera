@@ -1,0 +1,282 @@
+// Run 416 ALIVE_FOLK (Payton 12/7): field folk who sit on the ground, squat, dig, sweep and tend crops; think out
+// loud now and then (plain floating words, no bubble); get scared, run and shout "Help me!" when foes come; get
+// knocked down (never hurt) and cower; and thank the hero with a prize after he beats their foes (folkClaim.ts).
+import { useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import * as THREE from "three";
+import { Humanoid, HERO_LOOK, type HumanLook } from "./actors";
+import { live } from "./live";
+import { heightAt } from "./field";
+import { useGame } from "../store";
+import { enemiesOn } from "../foesSwitch";
+import { FOLK_SITES, folkDown, folkFoeId, folkPhase, type FolkSite, type FolkTool } from "./folkSites";
+import { choreAt, fleeDir, nearestThreat, rescuePhase, SCARE_R, type FolkAct } from "./folkRules";
+import { folkClaimed } from "./folkClaim";
+
+/** Plain words drawn once to a canvas (cached per text+style), shown on a sprite that always faces the camera. */
+const wordTex = new Map<string, { tex: THREE.CanvasTexture; aspect: number }>();
+function wordsTexture(text: string, kind: "help" | "think" | "thanks") {
+  const key = kind + "|" + text;
+  const hit = wordTex.get(key);
+  if (hit) return hit;
+  const c = document.createElement("canvas");
+  const ctx = c.getContext("2d")!;
+  const px = kind === "think" ? 40 : 56;
+  const font = `${kind === "think" ? "italic 600" : "900"} ${px}px "Trebuchet MS", "Segoe UI", sans-serif`;
+  ctx.font = font;
+  const w = Math.ceil(ctx.measureText(text).width) + 28;
+  const h = Math.ceil(px * 1.5);
+  c.width = w;
+  c.height = h;
+  ctx.font = font;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.lineJoin = "round";
+  ctx.lineWidth = kind === "think" ? 7 : 10;
+  ctx.strokeStyle = kind === "help" ? "#4a0e08" : "#2a2016";
+  ctx.strokeText(text, w / 2, h / 2);
+  ctx.fillStyle = kind === "help" ? "#ffd84a" : kind === "thanks" ? "#c8f0a0" : "#fff8ea";
+  ctx.fillText(text, w / 2, h / 2);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.minFilter = THREE.LinearFilter;
+  const out = { tex, aspect: w / h };
+  wordTex.set(key, out);
+  return out;
+}
+
+function FloatWords({ sprite }: { sprite: React.RefObject<THREE.Sprite | null> }) {
+  const mat = useMemo(() => new THREE.SpriteMaterial({ transparent: true, depthWrite: false, depthTest: false, fog: false }), []);
+  return <sprite ref={sprite} material={mat} visible={false} renderOrder={20} />;
+}
+
+function setWords(sp: THREE.Sprite | null, text: string, kind: "help" | "think" | "thanks", alpha: number, y: number, bob: number) {
+  if (!sp) return;
+  if (!text || alpha <= 0.01) {
+    sp.visible = false;
+    return;
+  }
+  const t = wordsTexture(text, kind);
+  const m = sp.material as THREE.SpriteMaterial;
+  if (m.map !== t.tex) {
+    m.map = t.tex;
+    m.needsUpdate = true;
+  }
+  m.opacity = alpha;
+  const hgt = kind === "think" ? 0.3 : 0.44;
+  sp.scale.set(hgt * t.aspect, hgt, 1);
+  sp.position.set(0, y + bob, 0);
+  sp.visible = true;
+}
+
+export function FolkTool({ tool }: { tool: FolkTool }) {
+  if (tool === "hoe") {
+    return (
+      <group rotation={[-0.25, 0, 0]}>
+        <mesh position={[0, -0.25, 0]} castShadow>
+          <cylinderGeometry args={[0.022, 0.026, 1.25, 7]} />
+          <meshStandardMaterial color="#8a6238" roughness={0.9} />
+        </mesh>
+        <mesh position={[0, -0.86, -0.07]} rotation={[0.2, 0, 0]} castShadow>
+          <boxGeometry args={[0.2, 0.03, 0.16]} />
+          <meshStandardMaterial color="#6e7378" metalness={0.4} roughness={0.5} />
+        </mesh>
+      </group>
+    );
+  }
+  if (tool === "broom") {
+    return (
+      <group rotation={[-0.75, 0, 0]}>
+        <mesh position={[0, -0.32, 0]} castShadow>
+          <cylinderGeometry args={[0.02, 0.024, 1.3, 7]} />
+          <meshStandardMaterial color="#9a7444" roughness={0.9} />
+        </mesh>
+        <mesh position={[0, -1.02, 0]} castShadow>
+          <coneGeometry args={[0.15, 0.34, 9, 1, true]} />
+          <meshStandardMaterial color="#d8b860" roughness={1} side={THREE.DoubleSide} />
+        </mesh>
+      </group>
+    );
+  }
+  if (tool === "basket") {
+    return (
+      <group position={[0.16, -0.06, -0.12]}>
+        <mesh castShadow>
+          <cylinderGeometry args={[0.2, 0.15, 0.2, 10, 1, true]} />
+          <meshStandardMaterial color="#b08648" roughness={1} side={THREE.DoubleSide} />
+        </mesh>
+        <mesh position={[0, 0.06, 0]}>
+          <sphereGeometry args={[0.14, 8, 6]} />
+          <meshStandardMaterial color="#d04a30" roughness={0.8} />
+        </mesh>
+      </group>
+    );
+  }
+  return null;
+}
+
+export function toolFor(a: FolkAct): FolkTool {
+  return a === "dig" ? "hoe" : a === "sweep" ? "broom" : a === "carry" ? "basket" : null;
+}
+
+function lookOf(s: FolkSite): HumanLook {
+  return { ...HERO_LOOK, ...s.look, eyeShape: "round", nose: "button", mouth: "smile", hairStyle: s.look.hairStyle ?? (s.look.longHair ? "bun" : "short") } as HumanLook;
+}
+
+function FolkPerson({ site, seed }: { site: FolkSite; seed: number }) {
+  const root = useRef<THREE.Group>(null);
+  const sprite = useRef<THREE.Sprite>(null);
+  const pos = useRef({ x: site.x, z: site.z });
+  const yaw = useRef(site.yaw);
+  const shown = useRef(site.yaw);
+  const gait = useRef(false);
+  const scare = useRef(false);
+  const wave = useRef(false);
+  const activity = useRef<string | null>("idle");
+  const toolRef = useRef<FolkTool>(null);
+  const toolG = useRef<THREE.Group>(null);
+  const toolKids = useRef<Record<string, THREE.Group | null>>({});
+  const think = useRef({ next: 6 + seed * 5, left: 0, line: "" });
+  const cower = useRef(0);
+  const look = useMemo(() => lookOf(site), [site]);
+  const handTool = useMemo(
+    () => (
+      <group ref={toolG}>
+        {(["hoe", "broom", "basket"] as const).map((t) => (
+          <group key={t} ref={(el) => void (toolKids.current[t] = el)} visible={false}>
+            <FolkTool tool={t} />
+          </group>
+        ))}
+      </group>
+    ),
+    [],
+  );
+  useFrame((_, dt0) => {
+    if (!root.current) return;
+    const dt = Math.min(dt0, 0.1);
+    const far = Math.hypot(live.x - pos.current.x, live.z - pos.current.z);
+    root.current.visible = far < 90 && !live.house;
+    if (far > 90 || live.house) return;
+    const id = site.id;
+    const talking = live.talking && live.talkNpc === id;
+    // Threats: this site's foes (by id) plus any live Field foe that wanders close.
+    const foes: { x: number; z: number }[] = [];
+    let alive = 0;
+    const dead = useGame.getState().defeated.meadow ?? [];
+    site.foes.forEach((_, i) => {
+      const fid = folkFoeId(site, i);
+      if (!dead.includes(fid)) alive += 1;
+    });
+    for (const fid in live.foeTrack) {
+      if ((live.foeHp[fid] ?? 1) <= 0 || dead.includes(fid)) continue;
+      foes.push(live.foeTrack[fid]!);
+    }
+    const threat = enemiesOn() ? nearestThreat(pos.current.x, pos.current.z, foes, SCARE_R) : null;
+    const claimed = folkClaimed(id);
+    const prev = folkPhase[id] ?? "calm";
+    folkPhase[id] = !enemiesOn() || !site.gift ? (claimed ? "thanked" : "calm") : rescuePhase(prev, alive, Boolean(threat), claimed);
+    const ph = folkPhase[id]!;
+    folkDown[id] = Math.max(0, (folkDown[id] ?? 0) - dt);
+    let act: FolkAct = "idle";
+    gait.current = false;
+    scare.current = false;
+    wave.current = false;
+    let words = "";
+    let kind: "help" | "think" | "thanks" = "think";
+    if (talking) {
+      yaw.current = Math.atan2(-(live.x - pos.current.x), -(live.z - pos.current.z));
+    } else if (folkDown[id]! > 0) {
+      act = "down";
+      cower.current = 1.1;
+      words = "Help me!";
+      kind = "help";
+      live.npcMood[id] = "scared";
+    } else if (threat) {
+      words = "Help me!";
+      kind = "help";
+      live.npcMood[id] = "scared";
+      if (cower.current > 0) {
+        cower.current -= dt;
+        act = "cower";
+      } else {
+        const dir = fleeDir(pos.current.x, pos.current.z, threat, site);
+        const sp = 3.7;
+        pos.current.x += dir.x * sp * dt;
+        pos.current.z += dir.z * sp * dt;
+        yaw.current = Math.atan2(-dir.x, -dir.z);
+        gait.current = true;
+        scare.current = true;
+      }
+    } else if (ph === "saved") {
+      live.npcMood[id] = "happy";
+      yaw.current = Math.atan2(-(live.x - pos.current.x), -(live.z - pos.current.z));
+      wave.current = far < 14;
+      words = far < 16 ? "Thank you!" : "";
+      kind = "thanks";
+    } else {
+      cower.current = 0;
+      if (live.npcMood[id] === "scared") live.npcMood[id] = "happy";
+      // Calm: walk back to the work spot, then do the chore of the moment.
+      const hx = site.x - pos.current.x;
+      const hz = site.z - pos.current.z;
+      const hd = Math.hypot(hx, hz);
+      if (hd > 0.6) {
+        const sp = 1.6;
+        pos.current.x += (hx / hd) * Math.min(hd, sp * dt);
+        pos.current.z += (hz / hd) * Math.min(hd, sp * dt);
+        yaw.current = Math.atan2(-hx, -hz);
+        gait.current = true;
+      } else {
+        act = choreAt(site.chores, live.playT, seed);
+        yaw.current = site.yaw;
+      }
+      // Now and then they think out loud (plain words over the head), only when the hero is near.
+      const th = think.current;
+      if (th.left > 0) th.left -= dt;
+      else if ((th.next -= dt) <= 0 && far < 20) {
+        th.line = site.thoughts[Math.floor(Math.random() * site.thoughts.length)]!;
+        th.left = 4.5;
+        th.next = 14 + Math.random() * 12;
+      }
+      if (th.left > 0 && !gait.current) {
+        words = th.line;
+        kind = "think";
+      }
+    }
+    activity.current = act;
+    const tool = toolFor(act);
+    if (tool !== toolRef.current) {
+      toolRef.current = tool;
+      for (const k in toolKids.current) if (toolKids.current[k]) toolKids.current[k]!.visible = k === tool;
+    }
+    let dy = yaw.current - shown.current;
+    dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+    const rate = (gait.current ? 9 : 4) * dt;
+    shown.current += Math.max(-rate, Math.min(rate, dy));
+    root.current.position.set(pos.current.x, heightAt(pos.current.x, pos.current.z), pos.current.z);
+    root.current.rotation.y = shown.current;
+    live.npcPos[id] = { x: pos.current.x, z: pos.current.z, yaw: shown.current };
+    // Words: fade with distance, think lines fade in/out; "Help me!" bobs.
+    const th = think.current;
+    const fade = kind === "think" ? Math.min(1, th.left / 0.5, (4.5 - th.left) / 0.4) : 1;
+    const dist = Math.max(0, Math.min(1, (34 - far) / 8));
+    const bob = kind === "help" ? Math.abs(Math.sin(live.playT * 7)) * 0.08 : 0;
+    setWords(sprite.current, words, kind, fade * dist, act === "down" || act === "cower" || act === "sitGround" ? 1.5 : 2.15, bob);
+  });
+  return (
+    <group ref={root} name={`folk-${site.id}`}>
+      <Humanoid look={look} moodId={site.id} gait={gait} scare={scare} wave={wave} activity={activity} handTool={handTool} />
+      <FloatWords sprite={sprite} />
+    </group>
+  );
+}
+
+export function FolkLife() {
+  return (
+    <group>
+      {FOLK_SITES.map((s, i) => (
+        <FolkPerson key={s.id} site={s} seed={i} />
+      ))}
+    </group>
+  );
+}

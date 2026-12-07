@@ -43,6 +43,8 @@ export const live = {
   cheatFast: false,
   /** Run 214: Mossbeard's blue (speed) and green (jump) potions. Session timers, not saved. */
   potionFastUntil: 0,
+  /** Run 416 ALIVE_FOLK: seconds of play left on the home-cooked meal's quick feet. */
+  mealFastLeft: 0,
   potionJumpUntil: 0,
   cheatFly: false,
   /** Run 308 leftover: no longer set by the Big Daddy button (old float). Session only. */

@@ -877,3 +877,25 @@ export function SecretToast() {
     </div>
   );
 }
+
+/** Run 416 ALIVE_FOLK: the home-cooked meal's quick-feet chip under the hearts (shown only while it lasts). */
+export function MealBuff() {
+  const [left, setLeft] = useState(0);
+  useEffect(() => {
+    const t = window.setInterval(() => setLeft(Math.ceil(live.mealFastLeft ?? 0)), 500);
+    return () => window.clearInterval(t);
+  }, []);
+  if (left <= 0) return null;
+  const label = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+  return (
+    <div
+      data-testid="meal-buff"
+      title="Home-cooked meal: quick feet"
+      style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 4, padding: "2px 10px 2px 6px", borderRadius: 999, background: "rgba(40,26,12,0.72)", border: "1px solid #d8b048", color: "#ffe9a8", font: "700 13px/1.4 'Trebuchet MS', sans-serif", pointerEvents: "none" }}
+    >
+      <span aria-hidden style={{ fontSize: 15 }}>🍲</span>
+      <span>Speedy</span>
+      <span style={{ fontVariantNumeric: "tabular-nums" }}>{label}</span>
+    </div>
+  );
+}

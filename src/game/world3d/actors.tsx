@@ -1211,9 +1211,15 @@ export function Humanoid({
   hang,
   sleep,
   crouch,
+  activity,
+  handTool,
 }: {
   look: HumanLook;
   hero?: boolean;
+  /** Run 416 ALIVE_FOLK: a whole-body chore or fright pose (folkRules FolkAct); "idle"/null = the normal layers. */
+  activity?: { current: string | null };
+  /** Run 416: something held in the right fist (hoe, broom, basket). */
+  handTool?: ReactNode;
   /** Run 158 LEAP_CROUCH: a real jointed crouch (leapfrog kid), no squash scaling. */
   crouch?: { current: boolean };
   act?: FighterAct;
@@ -2435,6 +2441,91 @@ export function Humanoid({
       root.current.rotation.x = GRAB_POSE.root * f;
       root.current.position.y = -GRAB_DROP * f;
       return;
+    }
+
+    // Run 416 ALIVE_FOLK (Payton): villagers sit on the ground, squat, dig, sweep, tend crops, cower and get knocked
+    // down. Every joint is set here (front is -z: + pitch swings a limb forward, - shin bends the knee).
+    const folkAct = !hero && activity?.current && activity.current !== "idle" && !act && !(live.talking && live.talkNpc === moodId) ? activity.current : null;
+    if (folkAct) {
+      const ft = performance.now() / 1000 + seed.phase * 3.1;
+      const legs = (lx: number, rx: number, ls: number, rs: number, y: number, spread: number, z = 0) => {
+        if (lLeg.current) { lLeg.current.position.set(-0.14, y, z); lLeg.current.rotation.set(lx, 0.06, spread); }
+        if (rLeg.current) { rLeg.current.position.set(0.14, y, z); rLeg.current.rotation.set(rx, -0.06, -spread); }
+        if (lShin.current) lShin.current.rotation.x = ls;
+        if (rShin.current) rShin.current.rotation.x = rs;
+      };
+      const fores = (l: number, r: number) => {
+        if (lFore.current) lFore.current.rotation.set(l, 0, 0.04);
+        if (rFore.current) rFore.current.rotation.set(r, 0, -0.04);
+      };
+      const torsoAt = (y: number, x: number, ty = 0, tz = 0) => {
+        if (torso.current) { torso.current.position.y = y; torso.current.rotation.set(x, ty, tz); }
+      };
+      if (lHand.current) lHand.current.rotation.set(0, 0, 0);
+      if (rHand.current) rHand.current.rotation.set(0, 0, 0);
+      if (head.current) head.current.rotation.set(0, 0, 0);
+      root.current.rotation.set(look.stoop ?? 0, 0, 0);
+      if (folkAct === "sitGround" || folkAct === "down") {
+        const down = folkAct === "down";
+        const b = Math.sin(ft * 1.3) * 0.03;
+        legs(1.5, 1.42, -0.12, -0.32, 0.42, 0.12, 0.04);
+        torsoAt(0.36, down ? 0.36 : 0.1 + b);
+        setArms(-0.55, 0.0, 0.32, -0.55, 0.0, -0.32);
+        fores(0.25, 0.25);
+        if (head.current) head.current.rotation.set(down ? -0.25 : -0.06, down ? Math.sin(ft * 9) * 0.12 : Math.sin(ft * 0.4) * 0.25, 0);
+        root.current.rotation.x = down ? 0.3 : 0;
+        root.current.position.y = -0.5;
+        return;
+      }
+      if (folkAct === "squat" || folkAct === "tend" || folkAct === "cower") {
+        const cower = folkAct === "cower";
+        const tr = cower ? Math.sin(ft * 31) * 0.035 : 0;
+        legs(1.95, 1.9, -2.25, -2.2, 0.48, 0.26, 0.02);
+        torsoAt(0.5, cower ? -0.6 : -0.45, 0, tr);
+        if (cower) {
+          setArms(-2.35, 0.1, 0.42, -2.35, -0.1, -0.42);
+          fores(-1.5, -1.5);
+          if (head.current) head.current.rotation.set(-0.45, 0, 0);
+        } else {
+          const pat = folkAct === "tend" ? Math.max(0, Math.sin(ft * 3.4)) * 0.35 : Math.sin(ft * 1.1) * 0.08;
+          setArms(0.95, 0.05, 0.12, 1.05 + pat, -0.05, -0.12);
+          fores(0.55, 0.45 - pat * 0.5);
+          if (head.current) head.current.rotation.set(-0.3, 0, 0);
+        }
+        root.current.position.y = -0.64;
+        return;
+      }
+      if (folkAct === "dig") {
+        // A chop with the hoe every ~1.4 s: lift over the shoulder, strike down, a small tug back.
+        const p = (ft / 1.4) % 1;
+        const up = p < 0.55 ? p / 0.55 : p < 0.7 ? 1 - (p - 0.55) / 0.15 : 0;
+        const e = up * up * (3 - 2 * up);
+        legs(0.32, -0.22, -0.42, -0.12, 0.52, 0.1);
+        torsoAt(0.56, -0.38 + e * 0.3);
+        setArms(0.55 + e * 1.35, 0.25, 0.1, 0.65 + e * 1.35, -0.3, -0.05);
+        fores(0.7 - e * 0.3, 0.6 - e * 0.3);
+        if (head.current) head.current.rotation.set(-0.3 + e * 0.2, 0, 0);
+        root.current.position.y = -0.04;
+        return;
+      }
+      if (folkAct === "sweep") {
+        const sw = Math.sin(ft * 2.6);
+        legs(0.18, -0.12, -0.25, -0.1, 0.52, 0.08);
+        torsoAt(0.57, -0.24, sw * 0.28, 0);
+        setArms(0.55, 0.3, 0.12 + sw * 0.1, 0.85, -0.25, -0.05 + sw * 0.1);
+        fores(0.6, 0.35);
+        if (head.current) head.current.rotation.set(-0.3, -sw * 0.15, 0);
+        root.current.position.y = -0.02;
+        return;
+      }
+      if (folkAct === "carry") {
+        legs(0.04, 0.02, -0.06, -0.08, 0.52, 0.05);
+        torsoAt(0.58, 0.06 + Math.sin(ft * 1.5) * 0.02);
+        setArms(0.95, 0.35, 0.22, 0.95, -0.35, -0.22);
+        fores(0.95, 0.95);
+        root.current.position.y = 0;
+        return;
+      }
     }
 
     // Run 87: sit is read live each frame. It was read at render, so the hero who sat down on a seat kept standing
@@ -4537,6 +4628,7 @@ export function Humanoid({
             ) : null}
             <group ref={rHand} name={hero ? "heroHandR" : undefined} position={[-0.006, -0.262, 0.035]} scale={hero ? 1.12 : 0.94} /* Run 147z37: bigger fists (ref) */>
               {hero ? <OutfitGear slot="hand" sd={1} /> : null}
+              {handTool ?? null}
               <group ref={rHandIn}>
                 {hero ? <HandFingers skin={look.skin} round={false} /* Run 177 HERO_FID2: faceted fists, no lumpy spheres */ /> : <SoftHand skin={look.skin} side={1} /* Run 292: real villager hands */ />}
                 {hero ? <FluteFingers seed={1.81} skin={look.skin} /> : null}

@@ -1,4 +1,5 @@
 import { PlaceReveal } from "../components/PlaceReveal";
+import { claimFolk } from "../world3d/folkClaim";
 import { enemiesOn } from "../foesSwitch";
 import { SlowmoFx } from "../components/SlowmoFx";
 import { BowCrosshair } from "../components/BowCrosshair";
@@ -20,14 +21,14 @@ import { Button } from "@/components/ui/button";
 import { TouchPad } from "../components/TouchPad";
 import { WORLD_META, cleanName, gemForWorld, playerMaxHp, talk } from "../content";
 import { FRIEND_NAME, OPENING_GOAL, RESCUE_STEPS, entranceLine, foundLine, foundSteps, gateTease, rescueDone } from "../rescue";
-import { CompassRose, GemRow, HeartGain, Hearts, QuestWhisper } from "../components/Hud";
+import { CompassRose, GemRow, HeartGain, Hearts, MealBuff, QuestWhisper } from "../components/Hud";
 import { CollectPopup } from "../components/CollectPopup";
 import { DevPanel } from "../components/DevPanel";
 import { CharViewer } from "./CharViewer";
 import { testGearPatch, TEST_ALL_GEAR, completeGamePatch, COMPLETE_SAVE, kitExtrasPatch } from "../kit";
 import { entryKit } from "../saveRules";
 import { sfx, playCue, playTheme, setMusicDuck, setSfxMix, getSfxMix, setMuted, setScene, setTalkMix, getTalkMix } from "../audio";
-import { npcById, type TalkLine, type TalkPick } from "../dialogue";
+import { npcById, passerBy, type TalkLine, type TalkPick } from "../dialogue";
 import { applyTalkAct, sealMemory } from "../chronicle";
 import { extraTalk } from "../mysteryTalk";
 import { activeMini, cancelMini, type MiniHud } from "../world3d/minigame";
@@ -945,11 +946,18 @@ export function OverworldScreen() {
             gems: useGame.getState().gems,
             hour: gameClock().h,
           }).concat(extraTalk(who.id, cleanName(heroName)))
-        : []);
+        : talkId ? passerBy(talkId)?.lines(cleanName(heroName)) ?? [] : []); // Run 416: passers-by and field folk talk too
 
   function endTalk() {
     const whoId = talkId;
     if (whoId && whoId !== "__letter__") sealMemory(whoId);
+    if (whoId) {
+      const gift = claimFolk(whoId); // Run 416 ALIVE_FOLK: the rescue prize
+      if (gift) {
+        sfx.chime();
+        setWhisper(gift);
+      }
+    }
     if (whoId === "mira") {
       addApple();
       revealItem("apple");
@@ -1699,6 +1707,7 @@ export function OverworldScreen() {
           >
             <Hearts hp={hp} max={maxHp} extra={heartsExtra} size={hudOpen ? 20 : smUi ? 13 : padUi ? 19 : 16} />
           </div>
+          <MealBuff />
           {/* Run 274 Phase A: show the magic bar only once magic exists, and only when it is not full
               or was just used, so a full bar does not sit on the screen all the time. */}
           {showMagic ? (

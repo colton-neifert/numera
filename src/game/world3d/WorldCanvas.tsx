@@ -1,4 +1,7 @@
 import { FLIPPERS_QUEST, hasFlippers, stepDiveDepth, swimSpeedMul } from "../flippers";
+import { FolkLife } from "./folkLife";
+import { tickFast, MEAL, KNOCK_R, DOWN_S } from "./folkRules";
+import { folkFoeSpots, folkDown, folkPhase } from "./folkSites";
 import { CORE as ISLE_CORE, ISLAND_ON, collideVolcanoCrags, islandStep } from "./island/islandShape";
 import { remapIsleSave } from "./isleSave";
 import { GOGGLES_QUEST, goggleView, hasGoggles } from "../goggles";
@@ -3600,6 +3603,11 @@ function Player({
       }
       if (chargeCrawl) speedMag = Math.min(speedMag, 1.4);
       if ((live.potionFastUntil ?? 0) > performance.now()) speedMag *= 1.45;
+      // Run 416 ALIVE_FOLK: the home-cooked meal's quick feet (counts play seconds, so a pause keeps it).
+      if ((live.mealFastLeft ?? 0) > 0) {
+        live.mealFastLeft = tickFast(live.mealFastLeft, dt);
+        speedMag *= MEAL.mul;
+      }
       // Run 294 STAMINA + SPRINT (Payton): hold LB / Shift (or the iPad Sprint toggle) to sprint; it drains the
       // stamina wheel. Empty = winded: a slow plod until the wheel has filled back up.
       {
@@ -6684,7 +6692,8 @@ function Foes({
       { id: "snow-w2", kind: "icefang", x: SNOW_AT.x - 9, z: SNOW_AT.z + 2 },
       { id: "snow-w3", kind: "icefang", x: SNOW_AT.x + 2, z: SNOW_AT.z - 10 },
     ];
-    return base.concat(pack.filter((e) => !gone(e.id)));
+    // Run 416 ALIVE_FOLK: foes that go after the outskirts field folk (each carries `prey`).
+    return (base as { id: string; kind: string; x: number; z: number; prey?: string }[]).concat(pack.filter((e) => !gone(e.id)), folkFoeSpots().filter((e) => !gone(e.id)));
   }, [worldId, defeated]);
   return (
     <group>
@@ -6701,7 +6710,7 @@ function FoeBody({
   paused,
   seed,
 }: {
-  spot: { id: string; kind: string; x: number; z: number };
+  spot: { id: string; kind: string; x: number; z: number; prey?: string };
   worldId: WorldId;
   hooks: WorldHooks;
   paused: boolean;
@@ -6940,7 +6949,30 @@ function FoeBody({
             }
           }
       };
-      if (town) {
+      // Run 416 ALIVE_FOLK (Payton: "the enemy should be trying to hurt them"): a foe with prey goes after that
+      // villager while the hero is more than 4.5 m off; its swipe knocks them down (no damage, no harm shown). Once the
+      // hero comes close it turns on him with the normal fight code below.
+      const preyP = spot.prey && folkPhase[spot.prey] !== "thanked" ? live.npcPos[spot.prey] : undefined;
+      if (preyP && !town && !stunned && kb.current.t <= 0 && d > 4.5 && !(aggroNow && hitAgo < 3)) {
+        const px = preyP.x - pos.current.x;
+        const pz = preyP.z - pos.current.z;
+        const pd = Math.hypot(px, pz) || 1;
+        yaw.current = Math.atan2(-px, -pz);
+        if (pd > KNOCK_R) {
+          const sp = 2.3 * vary.speed;
+          pos.current.x += (px / pd) * sp * dt;
+          pos.current.z += (pz / pd) * sp * dt;
+          poseRef.current = pd < 4 ? "chase" : "walk";
+        } else if (live.playT - swipeAt.current > 1.7 && (folkDown[spot.prey!] ?? 0) <= 0) {
+          swipeAt.current = live.playT;
+          poseRef.current = "swipe";
+          folkDown[spot.prey!] = DOWN_S;
+          sfx.claw();
+        } else poseRef.current = "hiss";
+        const wall = keepFoeOutOfTown(collideFoe(pos.current.x, pos.current.z, worldId), worldId);
+        pos.current.x = wall.x;
+        pos.current.z = wall.z;
+      } else if (town) {
         poseRef.current = "idle";
         if (!boss && !stunned && kb.current.t <= 0 && spot.kind !== "glyphite") patrol();
       } else if (!stunned && aggroNow && alertT.current > 0) {
@@ -7971,6 +8003,7 @@ function WorldScene({
           {isDungeon(worldId) || worldId === "keep" ? <StoryPickup key={worldId} worldId={worldId} /> : null}
           <DungeonTraps worldId={worldId} />
           {enemiesOn() ? <Foes worldId={worldId} defeated={defeated} hooks={hooks} paused={paused} /> : null}
+          {worldId === "meadow" ? <FolkLife /> : null}
           {enemiesOn() ? <FoeShots paused={paused} worldId={worldId} /> : null}
           <ThrownAxes />
           <GetItemAloft />

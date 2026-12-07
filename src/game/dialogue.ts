@@ -1,4 +1,5 @@
 import { enemiesOn } from "./foesSwitch";
+import { folkById, folkLines } from "./world3d/folkSites";
 import type { WorldId } from "./types";
 import type { HumanLook } from "./world3d/actors";
 import { live, gameClock } from "./world3d/live";
@@ -2276,6 +2277,8 @@ const PASSER: Record<string, { name: string; say: string }> = {
 };
 
 export function passerBy(id: string): { id: string; name: string; lines: (hero: string) => TalkLine[] } | undefined {
+  const folk = folkById(id); // Run 416 ALIVE_FOLK
+  if (folk) return { id, name: folk.name, lines: (hero: string) => folkLines(id, hero) as TalkLine[] };
   const p = PASSER[id];
   if (!p) return undefined;
   return {

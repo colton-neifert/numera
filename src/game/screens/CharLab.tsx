@@ -21,6 +21,8 @@ import { heroLab } from "../world3d/hairLocks";
 import { browLab } from "../world3d/lush/face";
 import { HeroProposal } from "../world3d/people/heroProposal";
 import { useGame } from "../store";
+import { FolkTool, toolFor } from "../world3d/folkLife";
+import type { FolkAct } from "../world3d/folkRules";
 // Run 147z17: ?brow=mad|sad|... forces the hero brow expression (QA of each brow shape).
 if (typeof window !== "undefined") browLab.kind = new URLSearchParams(window.location.search).get("brow") ?? "";
 
@@ -282,7 +284,12 @@ export function CharLab() {
       </div>
     );
   }
-  const shown = who === "all" ? cast.filter((c) => c.key !== "heroreal" && c.key !== "heropro") : who === "duel" ? cast.filter((c) => c.key === "hero" || c.key === "foe") : who === "heroduo" ? cast.filter((c) => c.key === "hero" || c.key === "heroreal") : who === "heroproduo" ? cast.filter((c) => c.key === "hero" || c.key === "heropro") : who === "village" ? [] : cast.filter((c) => c.key === who);
+  // Run 416 ALIVE_FOLK: ?who=folk lines up every field-folk pose (sit, squat, tend, dig, sweep, carry, cower, down).
+  if (who === "folk") {
+    const acts = (q.get("acts") ?? "sitGround,squat,tend,dig,sweep,carry,cower,down").split(",");
+    for (const a of acts) cast.push({ key: `folk-${a}`, node: <Humanoid look={FARMER} moodId="smile" activity={{ current: a }} handTool={<FolkTool tool={toolFor(a as FolkAct)} />} /> });
+  }
+  const shown = who === "folk" ? cast.filter((c) => c.key.startsWith("folk-")) : who === "all" ? cast.filter((c) => c.key !== "heroreal" && c.key !== "heropro") : who === "duel" ? cast.filter((c) => c.key === "hero" || c.key === "foe") : who === "heroduo" ? cast.filter((c) => c.key === "hero" || c.key === "heroreal") : who === "heroproduo" ? cast.filter((c) => c.key === "hero" || c.key === "heropro") : who === "village" ? [] : cast.filter((c) => c.key === who);
   const villageMood = q.get("mood") ?? "happy";
   return (
     <div style={{ position: "fixed", inset: 0, background: "#f1d3a2" }}>
