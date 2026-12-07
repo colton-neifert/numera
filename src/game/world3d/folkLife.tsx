@@ -270,12 +270,56 @@ function FolkPerson({ site, seed }: { site: FolkSite; seed: number }) {
   );
 }
 
+/** Run 416: a small worked patch at each folk spot (tilled rows with sprouts, or a woodpile), merged-cheap meshes. */
+function FolkPatch({ site }: { site: FolkSite }) {
+  const garden = site.chores.includes("dig") || site.chores.includes("tend");
+  const fx = -Math.sin(site.yaw), fz = -Math.cos(site.yaw);
+  const cx = site.x + fx * 1.6, cz = site.z + fz * 1.6;
+  if (!garden) {
+    return (
+      <group position={[cx, heightAt(cx, cz), cz]} rotation={[0, site.yaw, 0]}>
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <mesh key={i} position={[(i % 3) * 0.34 - 0.34, 0.16 + Math.floor(i / 3) * 0.3, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
+            <cylinderGeometry args={[0.15, 0.15, 1.3, 8]} />
+            <meshStandardMaterial color={i % 2 ? "#8a6034" : "#9a6e3e"} roughness={0.95} />
+          </mesh>
+        ))}
+      </group>
+    );
+  }
+  return (
+    <group position={[cx, heightAt(cx, cz) + 0.02, cz]} rotation={[0, site.yaw, 0]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[3.2, 2.4]} />
+        <meshStandardMaterial color="#6a4a2c" roughness={1} />
+      </mesh>
+      {[-0.8, 0, 0.8].map((rz) => (
+        <group key={rz}>
+          <mesh position={[0, 0.05, rz]} receiveShadow>
+            <boxGeometry args={[2.9, 0.1, 0.34]} />
+            <meshStandardMaterial color="#5a3c22" roughness={1} />
+          </mesh>
+          {[-1.1, -0.55, 0, 0.55, 1.1].map((rx, k) => (
+            <mesh key={rx} position={[rx, 0.2, rz]} scale={0.7 + ((k * 7 + rz * 5) % 3) * 0.2} castShadow>
+              <coneGeometry args={[0.13, 0.32, 5]} />
+              <meshStandardMaterial color={k % 2 ? "#5c9a34" : "#6aaa3a"} roughness={0.9} />
+            </mesh>
+          ))}
+        </group>
+      ))}
+    </group>
+  );
+}
+
 export function FolkLife() {
   if (import.meta.env.DEV && typeof window !== "undefined") (window as unknown as { __folk?: unknown }).__folk = { phase: folkPhase, down: folkDown };
   return (
     <group>
       {FOLK_SITES.map((s, i) => (
-        <FolkPerson key={s.id} site={s} seed={i} />
+        <group key={s.id}>
+          <FolkPerson site={s} seed={i} />
+          <FolkPatch site={s} />
+        </group>
       ))}
     </group>
   );

@@ -18,6 +18,8 @@ await page.waitForFunction(() => Boolean(window.__gameTest), null, { timeout: 60
 await page.evaluate(() => window.__gameTest.boot());
 await page.waitForFunction(() => window.__gameTest?.get?.()?.screen === "overworld" && document.querySelector("canvas"), null, { timeout: 120000 });
 await page.waitForTimeout(3000);
+await page.waitForFunction(() => window.__gameTest.live().playT > 1.5, null, { timeout: 600000, polling: 1000 });
+log("playing");
 const SITES = { "folk-farm": { x: -60, z: -40 }, "folk-wood": { x: 75, z: -150 }, "folk-south": { x: -40, z: -190 } };
 const S = SITES[SITE];
 await page.evaluate((s) => {
@@ -29,7 +31,10 @@ await page.evaluate((s) => {
   l.day = ((10.5 - 6) / 24 + 1) % 1;
   l.x = s.x; l.z = s.z + 14; l.speed = 0; l.grounded = true;
 }, S);
-const hide = () => page.addStyleTag({ content: `body *:not(canvas):not(:has(canvas)) { opacity: 0 !important; }` }).catch(() => {});
+await page.waitForTimeout(8000);
+await page.evaluate((s) => { const l = window.__gameTest.live(); if (Math.hypot(l.x - s.x, l.z - s.z - 14) > 3) { l.x = s.x; l.z = s.z + 14; } }, S);
+log("at site", JSON.stringify(await page.evaluate(() => { const l = window.__gameTest.live(); return { x: l.x, z: l.z }; })));
+const hide = () => page.addStyleTag({ content: `body *:not(canvas):not(:has(canvas)) { opacity: 0 !important; } [data-testid="minimap"], div:has(> canvas[data-testid="minimap"]), div:has(> div > canvas[data-testid="minimap"]) { display: none !important; }` }).catch(() => {});
 const frame = async (name, back = 6.5, up = 2.0, side = 2.2, hud = false) => {
   await page.evaluate(([id, back, up, side]) => {
     const l = window.__gameTest.live();
@@ -38,7 +43,7 @@ const frame = async (name, back = 6.5, up = 2.0, side = 2.2, hud = false) => {
     l.shotCam = { x: p.x + side, y: gy + up, z: p.z + back, lx: p.x, ly: gy + 1.0, lz: p.z };
   }, [SITE, back, up, side]);
   await page.waitForTimeout(2500);
-  const tag = hud ? null : await page.addStyleTag({ content: `body *:not(canvas):not(:has(canvas)) { opacity: 0 !important; }` });
+  const tag = hud ? null : await page.addStyleTag({ content: `body *:not(canvas):not(:has(canvas)) { opacity: 0 !important; } [data-testid="minimap"], div:has(> canvas[data-testid="minimap"]), div:has(> div > canvas[data-testid="minimap"]) { display: none !important; }` });
   await page.screenshot({ path: `${out}/${name}.png` });
   if (tag) await tag.evaluate((n) => n.remove());
   await page.evaluate(() => { window.__gameTest.live().shotCam = null; });
@@ -67,9 +72,11 @@ await frame(`${SITE}-thanks`, 7, 2.2, -2.5);
 // 4) talk -> prize
 await page.evaluate((id) => { const l = window.__gameTest.live(); const p = l.npcPos[id]; l.x = p.x; l.z = p.z + 2; l.pendingTalk = id; }, SITE);
 await page.waitForFunction(() => window.__gameTest.live().talking, null, { timeout: 120000 });
-for (let i = 0; i < 40 && (await st()).talking; i++) {
-  await page.keyboard.press("Enter");
-  await page.waitForTimeout(1500);
+for (let i = 0; i < 14 && (await st()).talking; i++) {
+  const box = await page.evaluate(() => { const l = window.__gameTest.live(); return { line: l.talkLine, npc: l.talkNpc, txt: (document.body.innerText || "").slice(-160).replace(/\s+/g, " ") }; });
+  log("talk", i, JSON.stringify(box));
+  await page.keyboard.down("Space"); await page.waitForTimeout(400); await page.keyboard.up("Space");
+  await page.waitForTimeout(2500);
 }
 await page.waitForTimeout(3000);
 const after = await st();

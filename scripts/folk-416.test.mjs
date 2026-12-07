@@ -48,3 +48,27 @@ test("416: meal timer counts play seconds and labels m:ss", async () => {
   assert.equal(fastLabel(59.2), "1:00");
   assert.equal(fastLabel(9), "0:09");
 });
+
+test("416: wiring: folk foes spawn even with monsters off, talk lines, prize once, meal speed", () => {
+  const wc = readFileSync("src/game/world3d/WorldCanvas.tsx", "utf8");
+  const ow = readFileSync("src/game/screens/OverworldScreen.tsx", "utf8");
+  const dlg = readFileSync("src/game/dialogue.ts", "utf8");
+  const claim = readFileSync("src/game/world3d/folkClaim.ts", "utf8");
+  assert.match(wc, /enemiesOn\(\) \? <Foes [^\n]*: worldId === "meadow" \? <FolkFoes /);
+  assert.match(wc, /<FolkLife \/>/);
+  assert.match(wc, /if \(\(live\.mealFastLeft \?\? 0\) > 0\) \{\s*live\.mealFastLeft = tickFast\(live\.mealFastLeft, dt\);\s*speedMag \*= MEAL\.mul;/);
+  assert.match(wc, /folkDown\[spot\.prey!\] = DOWN_S;/);
+  assert.match(dlg, /const folk = folkById\(id\);/);
+  assert.match(ow, /const gift = claimFolk\(whoId\);/);
+  assert.match(ow, /<MealBuff \/>/);
+  // once only: the claim checks the saved quest and the "saved" phase before giving anything
+  assert.match(claim, /folkPhase\[id\] !== "saved" \|\| folkClaimed\(id\)\) return "";/);
+  assert.match(claim, /g\.setQuest\(`folk-\$\{id\}`, 1\);/);
+});
+
+test("416: folk sites sit outside Oakstead (foes never hunt inside the village ring)", async () => {
+  const src = readFileSync("src/game/world3d/folkSites.ts", "utf8");
+  const pts = [...src.matchAll(/x: (-?\d+), z: (-?\d+), yaw/g)].map((m) => [Number(m[1]), Number(m[2])]);
+  assert.ok(pts.length >= 3);
+  for (const [x, z] of pts) assert.ok(Math.hypot(x - 0, z + 108) > 64 + 12, `${x},${z} too close to the village`);
+});

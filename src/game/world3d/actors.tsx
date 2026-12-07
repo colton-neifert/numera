@@ -1313,6 +1313,7 @@ export function Humanoid({
   const trumpetG = useRef<THREE.Group>(null); // Run 176
   const talkG = useRef<{ line: string; t: number; kind: GestureKind; yes: boolean }>({ line: "", t: 0, kind: "explain", yes: false });
   const hopY = useRef(0);
+  const folkWas = useRef(false); // Run 416 ALIVE_FOLK
   const armLerp = useRef(0);
   /** Run 103: the faint's shin fold as shown (eased like the joints), which sets how far the body may drop. */
   const faintSink = useRef(0);
@@ -2446,7 +2447,17 @@ export function Humanoid({
     // Run 416 ALIVE_FOLK (Payton): villagers sit on the ground, squat, dig, sweep, tend crops, cower and get knocked
     // down. Every joint is set here (front is -z: + pitch swings a limb forward, - shin bends the knee).
     const folkAct = !hero && activity?.current && activity.current !== "idle" && !act && !(live.talking && live.talkNpc === moodId) ? activity.current : null;
+    if (!folkAct && folkWas.current) {
+      // Leaving a chore pose: put every joint the pose wrote back to standing, so no sit/lean is left behind.
+      folkWas.current = false;
+      for (const [g, x] of [[lLeg, -0.15], [rLeg, 0.15]] as const) if (g.current) { g.current.position.set(x, 0.52, 0); g.current.rotation.set(0, 0, 0); }
+      for (const g of [lShin, rShin, lFore, rFore, lHand, rHand, head]) g.current?.rotation.set(0, 0, 0);
+      if (torso.current) { torso.current.position.y = 0.58; torso.current.rotation.set(0, 0, 0); }
+      root.current.position.y = 0;
+      root.current.rotation.set(look.stoop ?? 0, 0, 0);
+    }
     if (folkAct) {
+      folkWas.current = true;
       const ft = performance.now() / 1000 + seed.phase * 3.1;
       const legs = (lx: number, rx: number, ls: number, rs: number, y: number, spread: number, z = 0) => {
         if (lLeg.current) { lLeg.current.position.set(-0.14, y, z); lLeg.current.rotation.set(lx, 0.06, spread); }

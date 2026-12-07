@@ -1055,7 +1055,7 @@ export function OverworldScreen() {
   }, [talkId, lines, page]);
 
   function advanceTalk() {
-    if (!talkId || (!who && talkId !== "__letter__")) return;
+    if (!talkId || (!who && !passerBy(talkId) && talkId !== "__letter__")) return;
     if (signBlur) {
       askSign();
       return;
@@ -1141,6 +1141,8 @@ export function OverworldScreen() {
       endTalk();
       return;
     }
+    // Run 416: passers-by and field folk have one short say; no "talk again?" loop.
+    if (!who && passerBy(talkId)) { endTalk(); return; }
     setAskAgain(true);
     setAgainYes(true);
   }
