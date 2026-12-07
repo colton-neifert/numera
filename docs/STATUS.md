@@ -948,9 +948,10 @@ Payton's direction (Dec 7): villagers sit/squat/dig/do chores; enemies hunt them
 - Shots (HUD hidden, spoiler-free): /workspace/numera-shots-416/folk-farm-help.png, folk-farm-down.png, folk-farm-thanks.png, folk-farm-calm-0.png, folk-farm-calm-1.png, lab/poses-front.png, lab/poses-side.png (+ folk-farm-hud-check.png shows the meal chip with HUD on).
 - Scripts: `_shot416-world.mjs <out> <site> [calm]` (rescue flow or calm chores/thoughts; dev `__folk.nudge[id]=1` forces a thought), `_shot416-lab.mjs`, `_probe416.mjs`.
 - Not pushed.
+- Later in Run 416/417 (14:25 CT): Hanna moved to (-58,-46), Tobin (67,-148), Wilma (-55,-179) onto flat ground (heightAt-checked); raiders stand ~1.7 m off a knocked-down villager (no clipping); thoughts fit the chore (`doing`). Deployed release 20261207T195201Z-93b2315 (npm test 1032/1032, tsc clean). Real fight check (`scripts/_fight416.mjs`, hero needs hasSword): V-key sword killed both farm raiders in 82 swings (162 s, SwiftShader), phase -> saved, 0 page errors. Full rescue (danger -> knocked -> saved -> talk -> thanked) ran OK for Hanna (meal, speed 299 s) and Tobin (roast); Wilma shown calm only.
 ### Where to resume (Run 417+)
-1. Screenshot-check Tobin + Wilma at their new spots in a full rescue run (`node scripts/_shot416-world.mjs /workspace/numera-shots-416 folk-wood`), and a real sword fight vs the raiders (only dev-marked defeats tested).
-2. Oakstead townsfolk (inside the village) could use the same chores (sitGround/sweep/carry) without danger — wire `activity` into the market/house NPCs.
-3. iPad device check: FolkLife sims only within 90 m, words only within 20 m; verify FPS on device.
-4. More gift variety (e.g. a fishing lure, coins) and more sites in other regions once they're designed.
-5. Malverak boss still waits on Colton's own yes (iPhone / other MacBook Pro).
+1. Rescue run for Wilma (`_shot416-world.mjs ... folk-south`) and a HUD-hidden "help/down" shot for Tobin/Wilma with a camera that isn't blocked by rocks (Tobin's help shot hid her behind a boulder).
+2. Oakstead townsfolk (inside the village) could use the same chores (sitGround/sweep/carry) without danger; wire `activity` into the market/house NPCs.
+4. iPad device check: FolkLife sims only within 90 m, words only within 20 m; verify FPS on device.
+5. More gift variety (e.g. fishing lure, coins) and more sites in other regions once designed.
+6. Malverak boss still waits on Colton's own yes (iPhone / other MacBook Pro).
