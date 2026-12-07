@@ -1033,3 +1033,4 @@ Payton's direction (Dec 7): villagers sit/squat/dig/do chores; enemies hunt them
   - Keep a hard world limit far beyond the island (soft fog/currents), not a visible wall.
 
 - CUTSCENES (Payton, 12/7 at 4:20 PM CT): "TONS of LONG cutscenes". Add many longer in-engine cinematic cutscenes at the big story beats: the intro, each temple/boss intro and defeat, entering each new region, gaining each Spark power, Malverak confrontation, the Hollow finale, and the epilogue. Use camera moves, character acting, and dialogue. Skippable. NO spoilers to Payton in messages or screenshots.
+  - Arrow headshots (Payton, 12/7 at 4:24 PM CT): an arrow hit on an enemy's head does 2× damage and knocks the enemy down (stagger/knockdown, then it gets back up). It needs a head hitbox per enemy type.
