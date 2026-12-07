@@ -1031,3 +1031,5 @@ Payton's direction (Dec 7): villagers sit/squat/dig/do chores; enemies hunt them
   - Gliding with the kite/glider from a high point drains stamina much more slowly, so jumping off a cliff and gliding gets you much farther out.
   - Add ONE secret offshore island, reachable only by gliding from high ground plus swimming. On it is a hidden trapdoor leading to a buried big chest holding a very cool weapon (e.g., a Mythical-tier item from the weapon chart).
   - Keep a hard world limit far beyond the island (soft fog/currents), not a visible wall.
+
+- CUTSCENES (Payton, 12/7 at 4:20 PM CT): "TONS of LONG cutscenes". Add many longer in-engine cinematic cutscenes at the big story beats: the intro, each temple/boss intro and defeat, entering each new region, gaining each Spark power, Malverak confrontation, the Hollow finale, and the epilogue. Use camera moves, character acting, and dialogue. Skippable. NO spoilers to Payton in messages or screenshots.
