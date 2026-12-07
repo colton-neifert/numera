@@ -982,3 +982,5 @@ Payton's direction (Dec 7): villagers sit/squat/dig/do chores; enemies hunt them
   - (Payton 3:24 PM CT) The final hit that breaks a weapon deals double damage to the enemy.
 
 - ONLINE_MULTI_421 (queued after GEAR_BOTW_420; Colton approved 12/7 3:34 PM CT from his iPhone): online multiplayer, so friends can play together in the same world. Host the realtime server on hp next to numera.hppth.com. Must be iPad-safe.
+
+- MALVERAK_BOSS_422 (now approved: on 12/7 at 3:36 PM CT Colton said direction can come from Payton, and Payton chose this): build Payton's Legend of Numeria ending. Confront Malverak at his castle, then the final battle against the Hollow in the First Ones' greatest city, then the hidden door epilogue. Queued after ONLINE_MULTI_421 unless Payton reorders.
