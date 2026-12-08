@@ -2091,28 +2091,44 @@ export function Humanoid({
       root.current.rotation.x = 0.18;
       root.current.position.y = hopY.current + (moving ? Math.sin(live.climbPhase) * 0.05 : 0);
       if (live.climbing === "cliff") {
-        // Run 419 CLIMB_ANYTHING: bare rock is hard work. Lean into a sloped face, a shaky effortful pull with the
-        // chin up toward the next hold, and on a leap both arms fling up for the grab.
+        // Run 419 CLIMB_ANYTHING pose: chest INTO the rock. Checked on shots: a NEGATIVE root pitch jackknifed him
+        // (torso horizontal, away from the face), so the root tips POSITIVE, a modest amount. Arms reach up and grip,
+        // knees bent forward with the shins folded back (shin bend is negative on this rig) so the boots push on holds.
         const t = live.playT;
         const shake = Math.sin(t * 27) * 0.5 + Math.sin(t * 41 + 1.3) * 0.5;
-        root.current.rotation.x = 0.18 - live.cliffLean * 0.85;
+        const into = 0.2 + live.cliffLean * 0.5;
+        root.current.rotation.x = into;
         if (torso.current) {
-          torso.current.rotation.z += shake * 0.035;
-          torso.current.rotation.x += 0.08 + (moving ? Math.abs(e) * 0.08 : 0);
+          torso.current.rotation.x = 0.1;
+          torso.current.rotation.z = reach * 0.06 + shake * 0.03;
         }
-        if (head.current) head.current.rotation.set(0.32 + shake * 0.03, reach * 0.18, shake * 0.02);
-        if (lArm.current) lArm.current.rotation.z += shake * 0.04;
-        if (rArm.current) rArm.current.rotation.z -= shake * 0.04;
+        if (head.current) head.current.rotation.set(-0.5 + shake * 0.03, reach * 0.12, 0);
+        // Arms up: shoulders swung forward-up, elbows a little bent, hands on the rock.
+        setArms(-2.75 + reach * 0.35, 0.1, 0.22, -2.75 - reach * 0.35, -0.1, -0.22);
+        if (lFore.current) lFore.current.rotation.set(-0.45 - reach * 0.25, 0.05, 0.12);
+        if (rFore.current) rFore.current.rotation.set(-0.45 + reach * 0.25, -0.05, -0.12);
+        // Legs: knees bent and out, one foot higher pushing, the other lower.
+        if (lLeg.current) {
+          lLeg.current.position.set(-0.15, 0.5, 0.02);
+          lLeg.current.rotation.set(0.7 + reach * 0.45, 0.05, 0.28);
+        }
+        if (rLeg.current) {
+          rLeg.current.position.set(0.15, 0.5, 0.02);
+          rLeg.current.rotation.set(0.7 - reach * 0.45, -0.05, -0.28);
+        }
+        if (lShin.current) lShin.current.rotation.x = -(1.0 - reach * 0.35);
+        if (rShin.current) rShin.current.rotation.x = -(1.0 + reach * 0.35);
+        root.current.position.y = hopY.current + (moving ? Math.abs(e) * 0.03 : 0);
         const lp = live.cliffLeap;
         if (lp > 0 && lp < 1) {
           const k = Math.sin(lp * Math.PI);
-          setArms(-2.95, 0.12, 0.2, -2.95, -0.12, -0.2);
-          if (lFore.current) lFore.current.rotation.set(-0.15, 0.05, 0.1);
-          if (rFore.current) rFore.current.rotation.set(-0.15, -0.05, -0.1);
-          if (lLeg.current) lLeg.current.rotation.x = 0.1 + 0.3 * (1 - k);
-          if (rLeg.current) rLeg.current.rotation.x = 0.05;
-          if (lShin.current) lShin.current.rotation.x = -0.3;
-          if (rShin.current) rShin.current.rotation.x = -0.2;
+          setArms(-3.0, 0.08, 0.16, -3.0, -0.08, -0.16);
+          if (lFore.current) lFore.current.rotation.set(-0.1, 0.05, 0.1);
+          if (rFore.current) rFore.current.rotation.set(-0.1, -0.05, -0.1);
+          if (lLeg.current) lLeg.current.rotation.x = -0.2;
+          if (rLeg.current) rLeg.current.rotation.x = -0.9 * k - 0.2;
+          if (lShin.current) lShin.current.rotation.x = 0.4;
+          if (rShin.current) rShin.current.rotation.x = 1.3 * k;
           root.current.position.y += k * 0.18;
         }
       }

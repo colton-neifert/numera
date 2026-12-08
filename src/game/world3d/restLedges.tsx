@@ -5,27 +5,79 @@ import { LEDGE_D, LEDGE_W, LEDGE_SLANT } from "./restLedgeRules";
 import { lamb } from "./mats";
 
 /** Run 419 REST_LEDGES: one instanced lumpy rock shelf per ledge (a single draw call; iPad-safe). */
+/**
+ * Run 419 REST_LEDGES natural rock: several lumpy stones merged into one geometry (still one instanced draw call).
+ * Local axes: x = along the cliff, +z = out of the rock (toward the hero), y up; the unit box spans -0.5..0.5.
+ * - a standable slab on top (slightly uneven, chipped front edge),
+ * - lumpy boulders along the front lip and underneath,
+ * - stones tucked back into the cliff face at both ends so the shelf blends into the rock.
+ */
 function shelfGeo() {
-  const g = new THREE.BoxGeometry(1, 1, 1, 5, 2, 3);
-  const p = g.attributes.position as THREE.BufferAttribute;
-  let s = 7;
-  const r = () => ((s = (s * 16807) % 2147483647) / 2147483647) - 0.5;
-  for (let i = 0; i < p.count; i++) {
-    let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    const top = y > 0.4;
-    // Rounded, chipped front corners; the underside tapers back into the rock.
-    x += r() * 0.06;
-    z += r() * (top ? 0.05 : 0.1);
-    if (!top) {
-      x *= 0.86;
-      z = z * 0.7 - 0.12;
-      y += r() * 0.12;
-    } else y += r() * 0.035;
-    if (z > 0.35 && Math.abs(x) > 0.38) x *= 0.9;
-    p.setXYZ(i, x, y, z);
+  let s = 11;
+  const r = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const parts: THREE.BufferGeometry[] = [];
+  const stone = (cx: number, cy: number, cz: number, sx: number, sy: number, sz: number, detail = 1, lump = 0.16) => {
+    const g = new THREE.IcosahedronGeometry(0.5, detail).toNonIndexed();
+    const p = g.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const n = 1 + (Math.sin(x * 9.1 + y * 4.3 + z * 6.7 + cx * 13) * 0.5 + Math.sin(x * 3.7 - z * 8.9 + y * 5.1) * 0.5) * lump + (r() - 0.5) * lump * 0.5;
+      p.setXYZ(i, x * n * sx + cx, y * n * sy + cy, z * n * sz + cz);
+    }
+    parts.push(g);
+  };
+  // Top slab: a flattened, uneven rock the hero stands on. Its top sits at y = +0.5.
+  {
+    const g = new THREE.BoxGeometry(0.96, 0.34, 0.92, 6, 1, 5).toNonIndexed();
+    const p = g.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < p.count; i++) {
+      let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+      const top = y > 0;
+      x += (r() - 0.5) * 0.05;
+      z += (r() - 0.5) * 0.05;
+      if (top) y = 0.17 + (r() - 0.5) * 0.025 - Math.max(0, z - 0.3) * 0.12;
+      else {
+        y -= (r() - 0.2) * 0.06;
+        if (z > 0.3) z -= 0.08;
+      }
+      // round off the front corners
+      if (z > 0.3 && Math.abs(x) > 0.36) { x *= 0.9; z *= 0.94; }
+      p.setXYZ(i, x, y + 0.33, z);
+    }
+    parts.push(g);
   }
-  g.computeVertexNormals();
-  return g;
+  // Front-lip boulders.
+  stone(-0.3, 0.12, 0.34, 0.42, 0.42, 0.4);
+  stone(0.05, 0.08, 0.38, 0.46, 0.38, 0.42);
+  stone(0.34, 0.14, 0.32, 0.36, 0.44, 0.36);
+  // Underneath: bigger rocks tapering back into the cliff.
+  stone(-0.18, -0.18, 0.05, 0.62, 0.55, 0.7, 1, 0.2);
+  stone(0.22, -0.22, -0.05, 0.58, 0.5, 0.66, 1, 0.2);
+  stone(0.0, -0.4, -0.18, 0.5, 0.36, 0.5, 1, 0.22);
+  // Side stones blending into the cliff at both ends.
+  stone(-0.5, 0.05, -0.2, 0.3, 0.7, 0.5, 1, 0.22);
+  stone(0.52, 0.0, -0.22, 0.28, 0.66, 0.52, 1, 0.22);
+  const merged = mergeGeos(parts);
+  merged.computeVertexNormals();
+  return merged;
+}
+
+function mergeGeos(list: THREE.BufferGeometry[]) {
+  let total = 0;
+  for (const g of list) total += (g.attributes.position as THREE.BufferAttribute).count;
+  const pos = new Float32Array(total * 3);
+  let o = 0;
+  for (const g of list) {
+    const p = g.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < p.count; i++) {
+      pos[o++] = p.getX(i);
+      pos[o++] = p.getY(i);
+      pos[o++] = p.getZ(i);
+    }
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  return out;
 }
 
 export function RestLedges() {
@@ -53,7 +105,7 @@ export function RestLedges() {
   }, []);
   return (
     <instancedMesh ref={ref} args={[geo, undefined, REST_LEDGES.length]} castShadow receiveShadow>
-      {lamb("#857a6b", { kind: "stone" })}
+      {lamb("#8d8272", { kind: "stone", flat: true })}
     </instancedMesh>
   );
 }

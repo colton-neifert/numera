@@ -87,6 +87,11 @@ export function stepVary(v: HeroVary, dt: number, phase: number, walking: boolea
   // Idle gestures.
   if (standing) {
     v.still += dt;
+    const forced = (globalThis as unknown as { __forceIdle?: IdleKind | null }).__forceIdle;
+    if (forced && v.idle !== forced) {
+      v.idle = forced;
+      v.idleT = 0;
+    }
     if (v.idle) {
       const was = v.idleT;
       v.idleT += dt;
