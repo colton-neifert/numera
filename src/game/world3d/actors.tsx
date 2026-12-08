@@ -1354,7 +1354,7 @@ export function Humanoid({
   const bodyWide = (build === "stocky" ? 1.16 : build === "heavy" ? 1.2 : build === "slim" || look.elder ? 0.82 : 1) * (look.wide ?? 1);
   const fig = useMemo(() => npcBody(hero || kid ? undefined : moodId, look), [hero, kid, moodId, look]);
   // Run 422 FOLK_RIG: villagers are built from the hero's own sculpted parts (people/folkRig.tsx). Mossbeard (long beard, stars) keeps his old wizard body for now.
-  const folk = useMemo(() => (FOLK_ON && !hero && !look.beardLong && !look.stars ? folkSpec(look, moodId, Boolean(kid), role, styled.hairStyle, styled.hat) : null), [hero, kid, look, moodId, role, styled]);
+  const folk = useMemo(() => (FOLK_ON && !hero ? folkSpec(look, moodId, Boolean(kid), role, styled.hairStyle, styled.hat) : null), [hero, kid, look, moodId, role, styled]);
   const folkLink = useRef<FolkLink>({ followers: [] });
   // After every commit (StaticMerge rebuilds its baked copies in its own layout effect, which runs before this one), the old body stays hidden.
   useLayoutEffect(() => {

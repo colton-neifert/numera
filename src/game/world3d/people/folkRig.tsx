@@ -510,13 +510,13 @@ function buildFolk(s: FolkSpec): Built {
   if (s.apron) {
     // A proper front apron: a bib panel on the chest, a curved skirt panel that hugs the hips (hangs with the legs, not the
     // torso), a waist band with ties knotted in a bow at the back, and a neck loop.
-    add(T(sweep([V(0, 1.2, -0.122), V(0, 1.1, -0.128), V(0, 0.99, -0.126), V(0, 0.92, -0.124)], (t) => 0.008 + 0.002 * t, { segs: 10, n: 14, flat: 6.2 - 1.6 * 0, capStart: true, capEnd: true, up: V(1, 0, 0) })), J.torso, "cloth", s.apron);
-    add(T(sweep([V(-0.05, 1.19, -0.12), V(-0.03, 1.27, -0.04), V(0, 1.285, 0.0), V(0.03, 1.27, -0.04), V(0.05, 1.19, -0.12)], () => 0.0045, { segs: 20, n: 6, capEnd: true, capStart: true, up: V(0, 1, 0) })), J.torso, "cloth", shade(s.apron, -0.12));
+    add(T(sweep([V(0, 1.2, -0.146), V(0, 1.1, -0.152), V(0, 0.99, -0.15), V(0, 0.92, -0.146)], (t) => 0.008 + 0.002 * t, { segs: 10, n: 14, flat: 6.2 - 1.6 * 0, capStart: true, capEnd: true, up: V(1, 0, 0) })), J.torso, "cloth", s.apron);
+    add(T(sweep([V(-0.05, 1.19, -0.144), V(-0.03, 1.27, -0.05), V(0, 1.285, 0.0), V(0.03, 1.27, -0.05), V(0.05, 1.19, -0.144)], () => 0.0045, { segs: 20, n: 6, capEnd: true, capStart: true, up: V(0, 1, 0) })), J.torso, "cloth", shade(s.apron, -0.12));
     const lp: [number, number][] = long
       ? [[0.15, 0.92], [0.158, 0.9], [0.188, 0.78], [0.222, 0.62], [0.25, 0.46], [0.256, 0.42]]
       : [[0.158, 0.92], [0.17, 0.86], [0.18, 0.76], [0.186, 0.64], [0.188, 0.54], [0.188, 0.5]];
-    add(shell(lp, 24, Math.PI - 0.95, 1.9, { sz: long ? 0.84 : 0.66, ripple: (th, y) => 0.004 * Math.sin(th * 9 + y * 6) * sm(0.9, 0.5, y) }), J.skirt, "cloth", s.apron);
-    add(shell([[lp[lp.length - 1]![0] + 0.003, 0.52], [lp[lp.length - 1]![0] + 0.004, lp[lp.length - 1]![1]]], 24, Math.PI - 0.95, 1.9, { sz: long ? 0.84 : 0.66 }), J.skirt, "cloth", shade(s.apron, -0.22));
+    add(shell(lp, 24, Math.PI - 0.74, 1.48, { sz: long ? 0.84 : 0.66, ripple: (th, y) => 0.004 * Math.sin(th * 9 + y * 6) * sm(0.9, 0.5, y) }), J.skirt, "cloth", s.apron);
+    add(shell([[lp[lp.length - 1]![0] + 0.003, 0.52], [lp[lp.length - 1]![0] + 0.004, lp[lp.length - 1]![1]]], 24, Math.PI - 0.74, 1.48, { sz: long ? 0.84 : 0.66 }), J.skirt, "cloth", shade(s.apron, -0.22));
     add(T(sweep(Array.from({ length: 18 }, (_, i) => { const a = (i / 18) * Math.PI * 2; return V(Math.sin(a) * 0.148, 0.915, Math.cos(a) * 0.098); }), () => 0.0085, { closed: true, segs: 36, n: 6, flat: 0.45, up: V(0, 1, 0) })), J.torso, "cloth", shade(s.apron, -0.12));
     for (const sd of [-1, 1]) {
       add(T(lath([[0.001, 0.016], [0.011, 0.012], [0.015, 0], [0.011, -0.012], [0.001, -0.016]], 10, { sx: 1.2, sz: 0.7 }).rotateZ(sd * 1.15).translate(sd * 0.022, 0.915, 0.112)), J.torso, "cloth", shade(s.apron, -0.12));
@@ -566,7 +566,10 @@ function buildFolk(s: FolkSpec): Built {
     }
     if (top === "guard") {
       const sh = torsoPt(a.sh);
-      add(lath([[0.001, 0.05], [0.04, 0.042], [0.056, 0.014], [0.058, -0.02], [0.052, -0.04]], 18).translate(sh.x, sh.y + 0.005, sh.z), J.armL + i, "solid", "#8a9098");
+      // Flat, layered pauldron lames that follow the shoulder slope (not a ball).
+      const sd = i === 0 ? 1 : -1;
+      add(lath([[0.001, 0.018], [0.05, 0.014], [0.074, -0.004], [0.082, -0.022], [0.078, -0.03]], 18, { sx: 1.08, sz: 0.9 }).rotateZ(sd * 0.32).translate(sh.x + sd * 0.012, sh.y + 0.012, sh.z), J.armL + i, "solid", "#8a9098");
+      add(lath([[0.001, 0.0], [0.06, -0.004], [0.088, -0.026], [0.09, -0.044], [0.084, -0.05]], 18, { sx: 1.08, sz: 0.9 }).rotateZ(sd * 0.42).translate(sh.x + sd * 0.02, sh.y + 0.006, sh.z), J.armL + i, "solid", "#767c84");
     }
     const w = torsoPt(a.wr);
     const hm = M4().makeTranslation(w.x, w.y + 0.03, w.z);
@@ -972,9 +975,9 @@ export function FolkRig({ spec, refs, link, lift, talking, sleep, hideRoot }: { 
       cp(J.footL + i, bt);
       // Arms hang in toward the hips (the live villager angles were set for the old, wider body); palms turn in.
       const sw = Math.sin(st.clock.elapsedTime * 0.9 + spec.swayPh + i * 1.7) * 0.025 * spec.swayAmp;
-      b[J.armL + i]!.quaternion.premultiply(_qc.setFromAxisAngle(ZA, (i === 0 ? 1 : -1) * (spec.armIn[i]! + 0.04 + sw)));
+      b[J.armL + i]!.quaternion.premultiply(_qc.setFromAxisAngle(ZA, (i === 0 ? 1 : -1) * (Math.min(0.46, spec.armIn[i]!) * Math.max(0, Math.min(1, 1 - Math.max(0, Math.abs(a.current?.rotation.x ?? 0) - 0.1) * 2.2)) + 0.04 + sw)));
       b[J.foreL + i]!.quaternion.multiply(_qc.setFromAxisAngle(XA, spec.elbow[i]! + sw * 1.5));
-      b[J.handL + i]!.quaternion.multiply(_qc.setFromAxisAngle(YA, (i === 0 ? 1 : -1) * HAND_TWIST * 0.8));
+      b[J.handL + i]!.quaternion.multiply(_qc.setFromAxisAngle(YA, (i === 0 ? 1 : -1) * HAND_TWIST * 0.8)).multiply(_qc.setFromAxisAngle(XA, 0.32 + sw * 2));
     }
     // The skirt follows the thighs a little (front swing), never as far as the legs.
     const lx = refs.lLeg.current?.rotation.x ?? 0, rx = refs.rLeg.current?.rotation.x ?? 0;

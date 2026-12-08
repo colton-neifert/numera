@@ -148,7 +148,9 @@ export function folkSpec(look: FolkSpecIn, id: string | undefined, kid: boolean,
   };
   let top: FolkTop = topMap[kit] ?? (fem ? "dress" : pick(["shirt", "vest", "tunic", "suspenders", "shirt"] as const, h("top")));
   if (kid && top === "robe") top = "tunic";
-  const shirt = look.shirt && look.shirt !== look.tunic ? look.shirt : top === "dress" || top === "pinafore" || top === "robe" ? look.tunic : pick(["#e8dcc4", "#d8ccb0", "#e4e0d4", "#c8b898"], h("shirt"));
+  let shirt = look.shirt && look.shirt !== look.tunic ? look.shirt : top === "dress" || top === "pinafore" || top === "robe" ? look.tunic : pick(["#e8dcc4", "#d8ccb0", "#e4e0d4", "#c8b898"], h("shirt"));
+  // A pale apron over a pale shirt reads as one white slab: give aproned villagers a coloured shirt.
+  if (top === "apron" || top === "pinafore" || look.apron) { const lum = (c: string) => { const n = parseInt(c.slice(1, 7), 16); return (((n >> 16) & 255) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) / 255; }; if (lum(shirt) > 0.72) shirt = top !== "pinafore" ? pick(["#7a8aa4", "#a07a58", "#6f8a6a", "#a8707a"], h("ashirt")) : shirt; }
   const outer = look.tunic;
   const pants = look.pants && look.pants !== "#3a5a88" ? look.pants : pick(["#4a3a2c", "#3a3a40", "#5a4a32", "#2e3450", "#4a4a2e"], h("pants"));
   const shoes = fem ? h("shoes") % 2 === 0 : h("shoes") % 4 === 0;
@@ -168,7 +170,11 @@ export function folkSpec(look: FolkSpecIn, id: string | undefined, kid: boolean,
   depthK *= look.wide ?? 1;
   scale *= look.size ?? 1;
   // Nobody towers over the hero: whole-body height (scale plus the longer legs) stays within ~1.1x of him (kids excluded).
-  if (!kid) scale = Math.min(scale, 1.1 / (1 + 0.5 * Math.max(0, legK - 1)));
+  const big = (look.size ?? 1) >= 1.2;
+  if (big) { widthK = Math.min(widthK, 1.16); depthK = Math.min(depthK, 1.12); belly = Math.min(belly, 0.03); limbK = Math.min(limbK, 1.08); } // Mossbeard-style giants keep their authored size
+  if (!kid && !big) scale = Math.min(scale, 1.1 / (1 + 0.5 * Math.max(0, legK - 1)));
+  // Guards: helm adds ~4%, so keep the body at ~1.03x and the legs short, total ~1.08x the hero.
+  if (top === "guard") { legK = Math.min(legK, 0.98); scale = Math.min(scale, 1.03); }
   let headK = 1 + j("hk", 0.05), headW = 1 + j("hw", 0.07);
   if (look.face === "broad" || look.face === "square") headW += 0.06;
   if (look.face === "long" || look.face === "fine") headW -= 0.05;
@@ -186,8 +192,8 @@ export function folkSpec(look: FolkSpecIn, id: string | undefined, kid: boolean,
     apron: look.apron ?? (top === "apron" || top === "pinafore" ? "#ece6d6" : null), shawl: look.shawl ?? null, scarf,
     beard, mustache: Boolean(look.mustache) || (beard !== "none" && beard !== "long"), glasses: Boolean(look.glasses), satchel, pouch, ribbon,
     stars: Boolean(look.stars), widthK, depthK, belly, legK, limbK, headK, headW, scale,
-    armIn: [0.02 + (h("ai0") % 100) / 100 * 0.2 + Math.max(0, widthK - 1) * 1.1 + belly * 2.5, 0.02 + (h("ai1") % 100) / 100 * 0.2 + Math.max(0, widthK - 1) * 1.1 + belly * 2.5],
-    elbow: [-0.04 + (h("eb0") % 100) / 100 * 0.34, -0.04 + (h("eb1") % 100) / 100 * 0.34],
+    armIn: [0.2 + (h("ai0") % 100) / 100 * 0.1 + Math.max(0, widthK - 1) * 1.1 + belly * 2.5, 0.2 + (h("ai1") % 100) / 100 * 0.1 + Math.max(0, widthK - 1) * 1.1 + belly * 2.5],
+    elbow: [0.08 + (h("eb0") % 100) / 100 * 0.18, 0.08 + (h("eb1") % 100) / 100 * 0.18],
     shift: j("sh", 0.08), tilt: j("tl", 0.16), yawOff: j("yw", 0.16), swayPh: (h("ph") % 628) / 100, swayAmp: 0.6 + (h("sa") % 100) / 100 * 0.8,
   };
   return { ...spec, key: JSON.stringify(spec) };
