@@ -1,5 +1,6 @@
 // @ts-nocheck
 import { StyleExtras } from "./interiorExtras";
+import { CandleClock, CandleHolder, IronLantern, WallSconce } from "./candleProps";
 import { MAIL_UI } from "../features";
 import { payOnce } from "./discovery";
 import { shieldDue } from "../townKit";
@@ -2560,11 +2561,10 @@ function RoomTrim326({ H, S = 1, sty = null }) {
 			_jsxs("mesh", { position: [0, .36, 0], children: [_jsx("boxGeometry", { args: [.03, .12, .03] }), _jsx("meshStandardMaterial", { color: "#3e2816" })] }),
 		] }, x)),
 		_jsxs("mesh", { position: [2.6 * S, 1.9, -zIn + .16], children: [_jsx("cylinderGeometry", { args: [.2, .17, .22, 10] }), _jsx("meshStandardMaterial", { color: "#2a2a2e" })] }),
-		_jsxs("group", { position: [S === 1 ? 0 : 0, H - .55, 0], children: [
-			_jsxs("mesh", { position: [0, .35, 0], children: [_jsx("boxGeometry", { args: [.02, .5, .02] }), _jsx("meshStandardMaterial", { color: "#2a2a2e" })] }),
-			_jsxs("mesh", { children: [_jsx("boxGeometry", { args: [.24, .3, .24] }), _jsx("meshStandardMaterial", { color: "#ffd890", emissive: "#ffb850", emissiveIntensity: .9 })] }),
-			_jsxs("mesh", { position: [0, .19, 0], children: [_jsx("coneGeometry", { args: [.2, .12, 4] }), _jsx("meshStandardMaterial", { color: "#2a2a2e" })] }),
-		] }),
+		// Run 424 OLD_DAYS_LIGHT (Payton: candles, not lights): the glowing hanging box is now an iron lantern with a candle inside.
+		_jsx(CandleClock, {}),
+		_jsx(IronLantern, { position: [0, H - 1.55, 0], chain: 1.2 }),
+		...[-1.3, 1.3].map((sx) => _jsx(WallSconce, { position: [sx * S, 2.1, -zIn + .12] }, `sc${sx}`)),
 		S === 1 ? _jsxs("mesh", { position: [0, .095, 0], rotation: [-Math.PI / 2, 0, 0], receiveShadow: true, children: [_jsx("circleGeometry", { args: [1.7, 28] }), _jsx("meshStandardMaterial", { color: rugCol })] }) : null,
 		S === 1 ? _jsxs("mesh", { position: [0, .1, 0], rotation: [-Math.PI / 2, 0, 0], children: [_jsx("ringGeometry", { args: [1.15, 1.35, 28] }), _jsx("meshStandardMaterial", { color: "#d8b060" })] }) : null,
 	] });
@@ -5249,31 +5249,8 @@ function CottageBits({ noStove = false }) {
 				.78
 			] }), _jsx("meshStandardMaterial", { color: "#4a6a88" })]
 		}),
-		_jsxs("mesh", {
-			position: [
-				2.35,
-				.86,
-				1.15
-			],
-			children: [_jsx("cylinderGeometry", { args: [
-				.04,
-				.04,
-				.16,
-				6
-			] }), _jsx("meshStandardMaterial", { color: "#efe6d4" })]
-		}),
-		_jsxs("mesh", {
-			position: [
-				2.35,
-				.98,
-				1.15
-			],
-			children: [_jsx("sphereGeometry", { args: [
-				.04,
-				6,
-				5
-			] }), _jsx("meshBasicMaterial", { color: "#f4d060" })]
-		})
+				// Run 424 OLD_DAYS_LIGHT: the plain table candle is a chamberstick with a flickering flame now.
+		_jsx(CandleHolder, { position: [2.35, .78, 1.15] }),
 	] });
 }
 var LOFT_PAINTS = {};

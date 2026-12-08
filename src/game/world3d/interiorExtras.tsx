@@ -1,5 +1,6 @@
 // Run 360 HOUSE_LAYOUTS: each interior style adds its own furniture to the shared cottage set (north wall / NW corner, clear of the door).
 import type { InteriorStyleId } from "./interiorStyle";
+import { CandleHolder } from "./candleProps";
 
 type P = { p: [number, number, number]; s: [number, number, number]; c: string; r?: number; round?: boolean };
 function Bit({ p, s, c, r = 0, round }: P) {
@@ -16,10 +17,12 @@ const RAW: Record<InteriorStyleId, P[]> = {
     { p: [-1.2, 0.5, -4.55], s: [1.8, 1, 0.6], c: "#6a3a2a" }, { p: [-1.2, 0.35, -4.24], s: [0.9, 0.55, 0.06], c: "#1a1210" },
     { p: [-3.2, 0.25, -4.5], s: [0.9, 0.5, 0.5], c: "#5a3d24" }, { p: [-3.2, 0.62, -4.5], s: [0.8, 0.24, 0.4], c: "#7a5632" },
   ],
-  // drywall: sofa, side lamp and low table
+  // drywall: Run 424 OLD_DAYS_LIGHT (Payton: olden-day feel): the modern sofa and side lamp are now a wooden settle
+  // (plank seat, tall plank back, two side panels) with a candle on a small wooden side stand, and the low table.
   drywall: [
-    { p: [-1.5, 0.3, -4.2], s: [2.0, 0.6, 0.8], c: "#5a6a8a" }, { p: [-1.5, 0.75, -4.55], s: [2.0, 0.6, 0.18], c: "#4a5a7a" },
-    { p: [-0.1, 0.4, -4.4], s: [0.45, 0.8, 0.45], c: "#8a6a48" }, { p: [-0.1, 0.95, -4.4], s: [0.16, 0.3, 0.16], c: "#f4e6b0", round: true },
+    { p: [-1.5, 0.39, -4.2], s: [2.0, 0.12, 0.8], c: "#7a5430" }, { p: [-1.5, 0.95, -4.55], s: [1.84, 1.1, 0.08], c: "#6a4828" },
+    { p: [-2.46, 0.55, -4.2], s: [0.08, 1.1, 0.8], c: "#5a3a20" }, { p: [-0.54, 0.55, -4.2], s: [0.08, 1.1, 0.8], c: "#5a3a20" },
+    { p: [-0.1, 0.36, -4.4], s: [0.42, 0.72, 0.42], c: "#6a4a28" },
     { p: [-1.5, 0.18, -2.9], s: [1.1, 0.36, 0.6], c: "#a88a62" },
   ],
   // wood: barrels, a crate stack and a spinning wheel
@@ -71,6 +74,12 @@ const LAYOUTS = Object.fromEntries(
 export const layoutFootprints = (style: InteriorStyleId) =>
   LAYOUTS[style].map((b) => { const hx = b.round ? b.s[0] : b.s[0] / 2; return [b.p[0] + 2.8 - hx, b.p[0] + 2.8 + hx, b.p[2] - halfZ(b), b.p[2] + halfZ(b)] as const; });
 export function StyleExtras({ style }: { style: InteriorStyleId }) {
-  return <group position={[2.8, 0, 0]}>{LAYOUTS[style].map((b, i) => <Bit key={i} {...b} />)}</group>;
+  const stand = LAYOUTS.drywall[4]!;
+  return (
+    <group position={[2.8, 0, 0]}>
+      {LAYOUTS[style].map((b, i) => <Bit key={i} {...b} />)}
+      {style === "drywall" ? <CandleHolder position={[stand.p[0], stand.p[1] + stand.s[1] / 2, stand.p[2]]} tall={false} /> : null}
+    </group>
+  );
 }
 export const layoutBits = (style: InteriorStyleId) => LAYOUTS[style].length;
