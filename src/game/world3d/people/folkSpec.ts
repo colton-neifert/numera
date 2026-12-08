@@ -57,6 +57,14 @@ export type FolkSpec = {
   headK: number;
   headW: number;
   scale: number;
+  /** Relaxed idle: inward arm hang per side (rad), extra elbow bend per side, weight shift (hip roll), head tilt, sway phase and size. */
+  armIn: [number, number];
+  elbow: [number, number];
+  shift: number;
+  tilt: number;
+  yawOff: number;
+  swayPh: number;
+  swayAmp: number;
 };
 
 const HASH = (id: string, salt: string) => idHash(`${id}:${salt}`);
@@ -150,7 +158,7 @@ export function folkSpec(look: FolkSpecIn, id: string | undefined, kid: boolean,
   const j = (s: string, a: number) => ((h(s) % 1000) / 1000 - 0.5) * a;
   let widthK = 1 + j("w", 0.08), depthK = 1 + j("d", 0.06), belly = 0, legK = 1.04 + j("l", 0.08), limbK = 1 + j("lm", 0.08);
   let scale = 1.02 + j("s", 0.06);
-  if (b === "tall") { legK = 1.07 + j("l2", 0.05); scale += 0.015; limbK *= 0.96; }
+  if (b === "tall") { legK = 1.04 + j("l2", 0.04); scale += 0.0; limbK *= 0.96; }
   else if (b === "slim") { widthK *= 0.9; depthK *= 0.9; limbK *= 0.86; legK += 0.02; }
   else if (b === "stocky") { widthK *= 1.12; depthK *= 1.08; limbK *= 1.12; legK = 0.96 + j("l3", 0.04); scale -= 0.02; }
   else if (b === "heavy") { widthK *= 1.14; depthK *= 1.18; belly = 0.05 + (h("belly") % 3) * 0.012; limbK *= 1.14; legK = 0.98; }
@@ -159,6 +167,8 @@ export function folkSpec(look: FolkSpecIn, id: string | undefined, kid: boolean,
   widthK *= look.wide ?? 1;
   depthK *= look.wide ?? 1;
   scale *= look.size ?? 1;
+  // Nobody towers over the hero: whole-body height (scale plus the longer legs) stays within ~1.1x of him (kids excluded).
+  if (!kid) scale = Math.min(scale, 1.1 / (1 + 0.5 * Math.max(0, legK - 1)));
   let headK = 1 + j("hk", 0.05), headW = 1 + j("hw", 0.07);
   if (look.face === "broad" || look.face === "square") headW += 0.06;
   if (look.face === "long" || look.face === "fine") headW -= 0.05;
@@ -176,6 +186,9 @@ export function folkSpec(look: FolkSpecIn, id: string | undefined, kid: boolean,
     apron: look.apron ?? (top === "apron" || top === "pinafore" ? "#ece6d6" : null), shawl: look.shawl ?? null, scarf,
     beard, mustache: Boolean(look.mustache) || (beard !== "none" && beard !== "long"), glasses: Boolean(look.glasses), satchel, pouch, ribbon,
     stars: Boolean(look.stars), widthK, depthK, belly, legK, limbK, headK, headW, scale,
+    armIn: [0.02 + (h("ai0") % 100) / 100 * 0.2 + Math.max(0, widthK - 1) * 1.1 + belly * 2.5, 0.02 + (h("ai1") % 100) / 100 * 0.2 + Math.max(0, widthK - 1) * 1.1 + belly * 2.5],
+    elbow: [-0.04 + (h("eb0") % 100) / 100 * 0.34, -0.04 + (h("eb1") % 100) / 100 * 0.34],
+    shift: j("sh", 0.08), tilt: j("tl", 0.16), yawOff: j("yw", 0.16), swayPh: (h("ph") % 628) / 100, swayAmp: 0.6 + (h("sa") % 100) / 100 * 0.8,
   };
   return { ...spec, key: JSON.stringify(spec) };
 }

@@ -82,7 +82,7 @@ import { chestKindOf, chestPose, chestPosing } from "./chestFeel";
 import { stepTurnStop, turnStopInit } from "./turnStop";
 import { FLIP_AIR, FLIP_PRE, FLIP_RFOOT, backflipPose } from "./heroFlip";
 import { AuthoredHeroPart } from "./AuthoredHero";
-import { FOLK_ON, FolkKeep, FolkRig, folkAdopt, type FolkLink } from "./people/folkRig";
+import { FOLK_ON, FolkKeep, FolkRig, folkAdopt, hideOld, type FolkLink } from "./people/folkRig";
 import { folkSpec } from "./people/folkSpec";
 import { DADDY_POSE } from "./bigDaddyPose";
 import { horseBodyGeo, horseHeadGeo, horseLowerLegGeo, horseManeGeo, horseNeckGeo, horseTailGeo, horseUpperLegGeo } from "./horseGeo";
@@ -1356,6 +1356,10 @@ export function Humanoid({
   // Run 422 FOLK_RIG: villagers are built from the hero's own sculpted parts (people/folkRig.tsx). Mossbeard (long beard, stars) keeps his old wizard body for now.
   const folk = useMemo(() => (FOLK_ON && !hero && !look.beardLong && !look.stars ? folkSpec(look, moodId, Boolean(kid), role, styled.hairStyle, styled.hat) : null), [hero, kid, look, moodId, role, styled]);
   const folkLink = useRef<FolkLink>({ followers: [] });
+  // After every commit (StaticMerge rebuilds its baked copies in its own layout effect, which runs before this one), the old body stays hidden.
+  useLayoutEffect(() => {
+    if (folk && root.current) hideOld(root.current);
+  });
   useLayoutEffect(() => {
     if (!folk) return;
     return folkAdopt(folkLink.current, [[flute.current, "head"], [ocarinaG.current, "head"], [harpG.current, "head"], [trumpetG.current, "head"], [npcPropG.current, "rFore"]]);
