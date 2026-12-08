@@ -2092,18 +2092,20 @@ export function Humanoid({
       root.current.rotation.x = 0.18;
       root.current.position.y = hopY.current + (moving ? Math.sin(live.climbPhase) * 0.05 : 0);
       if (live.climbing === "cliff") {
-        // Run 419 CLIMB_ANYTHING pose: chest INTO the rock. Checked on shots: a NEGATIVE root pitch jackknifed him
-        // (torso horizontal, away from the face), so the root tips POSITIVE, a modest amount. Arms reach up and grip,
-        // knees bent forward with the shins folded back (shin bend is negative on this rig) so the boots push on holds.
+        // Run 419 CLIMB_ANYTHING pose: chest INTO the rock. On this rig a NEGATIVE root pitch tips the shoulders
+        // FORWARD (toward what he faces: the wall) and positive tips them BACK (Run 177 RUN_LEAN); the Run 419
+        // side-view shot showed +0.4 leaning him away from the face with his hands in the air. Pitch forward by
+        // about the wall's own tilt, arms up on the holds, thighs forward and shins folded back (shin bend is
+        // negative) so the boots press on the face.
         const t = live.playT;
         const shake = Math.sin(t * 27) * 0.5 + Math.sin(t * 41 + 1.3) * 0.5;
-        const into = 0.2 + live.cliffLean * 0.5;
-        root.current.rotation.x = into;
+        const into = 0.2 + live.cliffLean * 0.7;
+        root.current.rotation.x = -into;
         if (torso.current) {
-          torso.current.rotation.x = 0.1;
+          torso.current.rotation.x = -0.06;
           torso.current.rotation.z = reach * 0.06 + shake * 0.03;
         }
-        if (head.current) head.current.rotation.set(-0.5 + shake * 0.03, reach * 0.12, 0);
+        if (head.current) head.current.rotation.set(0.3 + shake * 0.03, reach * 0.12, 0);
         // Arms up: shoulders swung forward-up, elbows a little bent, hands on the rock.
         setArms(-2.75 + reach * 0.35, 0.1, 0.22, -2.75 - reach * 0.35, -0.1, -0.22);
         if (lFore.current) lFore.current.rotation.set(-0.45 - reach * 0.25, 0.05, 0.12);
@@ -3772,10 +3774,14 @@ export function Humanoid({
           const shin = sd > 0 ? lShin.current : rShin.current;
           const wind = it < 0.5 ? Math.sin((it / 0.5) * Math.PI * 0.5) : Math.max(0, 1 - (it - 0.5) / 0.12);
           const swing = it >= 0.5 && it < 1.0 ? Math.sin(((it - 0.5) / 0.5) * Math.PI) : 0;
-          if (leg) leg.rotation.x += (-0.45 * wind + 0.75 * swing) * ie;
-          if (shin) shin.rotation.x -= (0.75 * wind + 0.1 * swing) * ie;
+          // Run 419 bigger kick: the boot cocks well back (knee bent), then the whole leg swings up and forward
+          // (about 55 degrees of thigh, shin straightening) so it reads from across the screen.
+          if (leg) leg.rotation.x += (-0.75 * wind + 1.25 * swing) * ie;
+          if (shin) shin.rotation.x -= (1.3 * wind + 0.05 * swing) * ie;
+          const stand = sd > 0 ? rShin.current : lShin.current;
+          if (stand) stand.rotation.x -= (0.18 * wind + 0.22 * swing) * ie;
           if (head.current) head.current.rotation.x -= 0.3 * ie;
-          if (torso.current) torso.current.rotation.x += (0.05 * wind - 0.06 * swing) * ie;
+          if (torso.current) torso.current.rotation.x += (0.08 * wind - 0.12 * swing) * ie;
           (sd > 0 ? rArm.current : lArm.current)?.rotation.set(
             (sd > 0 ? rArm.current : lArm.current)!.rotation.x - 0.25 * swing * ie,
             (sd > 0 ? rArm.current : lArm.current)!.rotation.y,
@@ -3879,7 +3885,8 @@ export function Humanoid({
   // below and shrinks/fades with height, instead of sitting under the boots.
   const placeHeroShadow = () => {
     if (!hero || !blob.current) return;
-    if (hang?.current) {
+    if (hang?.current || (hero && live.climbing === "cliff")) {
+      // Run 419: a flat disc on a steep rock face reads as a floor under a hanging hero; no contact shadow while climbing.
       blob.current.visible = false;
       blob.current.scale.set(1, 1, 1);
       return;
