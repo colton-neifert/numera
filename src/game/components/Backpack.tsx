@@ -13,6 +13,7 @@ import { MixBox } from "./MixBox";
 import { spawnOnField } from "../world3d/field";
 import { isPad, moveAxes } from "../input";
 import { SettingsPanel } from "./SettingsPanel";
+import { ControlsPage } from "./ControlsPage";
 import { blowWhistle, ownsWhistle } from "../whistle";
 import { ItemArt } from "./ItemArt";
 import { PackHero } from "./PackHero";
@@ -471,6 +472,8 @@ export function Backpack({ onClose, onOpenMap }: { onClose: () => void; onOpenMa
   const songs = useGame((s) => s.songs) ?? [];
   const muted = useGame((s) => s.muted);
   const [mixOpen, setMixOpen] = useState(false);
+  // Run 421 DECLUTTER_HUD: Controls page opened from the header.
+  const [controlsOpen, setControlsOpen] = useState(false);
   const [page, setPage] = useState<PageId>(rememberedPage);
   const [sel, setSel] = useState(() => {
     const i = items.findIndex((x) => x.id === remembered);
@@ -689,7 +692,7 @@ export function Backpack({ onClose, onOpenMap }: { onClose: () => void; onOpenMa
     <div className="pointer-events-auto absolute inset-0 z-40 flex items-center justify-center bg-black/55 p-3 sm:p-6">
       <style>{`@keyframes packGlow { 0%,100% { opacity: .45 } 50% { opacity: 1 } } @keyframes packEat { 0% { transform: translateY(10px) scale(.6); opacity: 0 } 15% { transform: none; opacity: 1 } 70% { transform: translate(-14px, 6px) scale(.8); opacity: 1 } 100% { transform: translate(-22px, 8px) scale(.2); opacity: 0 } } @keyframes packGain { 0% { transform: translateY(8px); opacity: 0 } 20% { opacity: 1 } 100% { transform: translateY(-18px); opacity: 0 } }`}</style>
       <div
-        className="pack-panel flex max-h-full w-full max-w-3xl flex-col overflow-y-auto rounded-2xl border-4 px-4 py-4 sm:px-6 sm:py-5"
+        className="pack-panel relative flex max-h-full w-full max-w-3xl flex-col overflow-y-auto rounded-2xl border-4 px-4 py-4 sm:px-6 sm:py-5"
         style={{
           // Same plank boards as the shop WareBoard (courses every 32 px over warm wood).
           background:
@@ -715,6 +718,17 @@ export function Backpack({ onClose, onOpenMap }: { onClose: () => void; onOpenMa
               }}
             >
               🗺️ Map
+            </button>
+            <button
+              type="button"
+              data-testid="pack-controls"
+              className="min-h-12 min-w-24 rounded-lg border-2 border-[#c9a227] bg-[#2a1e14] px-3 text-sm font-semibold text-[#e8d48a]"
+              onPointerDown={() => {
+                sfx.select();
+                setControlsOpen(true);
+              }}
+            >
+              Controls
             </button>
             <button
               type="button"
@@ -965,6 +979,7 @@ export function Backpack({ onClose, onOpenMap }: { onClose: () => void; onOpenMa
           </div>
         </div>
       </div>
+      {controlsOpen ? <ControlsPage onBack={() => setControlsOpen(false)} /> : null}
     </div>
   );
 }

@@ -1366,8 +1366,8 @@ body.cine .z-20 *, body.cine .z-30 * { pointer-events: none !important; }
   width: 2.9rem;
   height: 2.9rem;
   border-radius: 9999px;
-  border: 2px solid rgb(201 162 39 / 0.75);
-  background: rgb(26 20 16 / 0.55);
+  border: 2px solid #f0cc55;
+  background: radial-gradient(circle at 35% 30%, #6a4a26, #3a2814 75%);
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.4);
 }
 .ride-icon-btn:active {
@@ -1385,4 +1385,16 @@ body.cine .z-20 *, body.cine .z-30 * { pointer-events: none !important; }
   .item-cluster button:active {
     opacity: 1;
   }
+}
+
+/* Run 421 DECLUTTER_HUD piece 3: bottom-centre contextual chips are smaller, lighter and rounder (BotW-style). */
+.talk-prompt.prompt-lift {
+  padding: 0.2rem 0.7rem !important;
+  font-size: 0.7rem !important;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  border-width: 1.5px;
+  border-radius: 9999px;
+  background: rgb(18 14 10 / 0.62);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
 }

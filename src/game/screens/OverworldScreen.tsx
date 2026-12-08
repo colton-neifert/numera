@@ -1909,7 +1909,7 @@ export function OverworldScreen() {
           className="talk-prompt prompt-lift pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 rounded-md px-4 py-2"
           onClick={() => queueTalk()}
         >
-          Place gem{padUi ? "" : " · F"}
+          Place gem
         </button>
       ) : chair && !talkId && !bed ? (
         <button
@@ -1917,7 +1917,7 @@ export function OverworldScreen() {
           className="talk-prompt prompt-lift pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 rounded-md px-4 py-2"
           onClick={() => queueTalk()}
         >
-          {live.sit ? (padUi ? "Get up" : "Get up · F") : padUi ? "Sit" : "Sit · F"}
+          {live.sit ? (padUi ? "Get up" : "Get up") : padUi ? "Sit" : "Sit"}
         </button>
       ) : bed && !talkId && !live.sleepPhase ? (
         <button
@@ -1925,7 +1925,7 @@ export function OverworldScreen() {
           className="talk-prompt prompt-lift pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 rounded-md px-4 py-2"
           onClick={() => queueTalk()}
         >
-          {padUi ? (live.bed ? "Get up" : live.nearBed === "top" ? "Climb up" : "Sleep") : live.bed ? "Get up · F" : live.nearBed === "top" ? "Climb up · F" : "Sleep · F"}
+          {padUi ? (live.bed ? "Get up" : live.nearBed === "top" ? "Climb up" : "Sleep") : live.bed ? "Get up" : live.nearBed === "top" ? "Climb up" : "Sleep"}
         </button>
       ) : nearRuby && !talkId ? (
         <button
@@ -1933,7 +1933,7 @@ export function OverworldScreen() {
           className="talk-prompt prompt-lift pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 rounded-md bg-[#1a1410]/90 px-6 py-3 text-lg font-semibold text-[#efe6d4] shadow-lg"
           onClick={() => queueTalk()}
         >
-          Take the jewel{padUi ? "" : " · F"}
+          Take the jewel
         </button>
       ) : dungeonExit && !talkId ? (
         <button
@@ -1941,7 +1941,7 @@ export function OverworldScreen() {
           className="talk-prompt prompt-lift pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 rounded-md bg-[#1a1410]/90 px-6 py-3 text-lg font-semibold text-[#efe6d4] shadow-lg"
           onClick={() => queueTalk()}
         >
-          Leave{padUi ? "" : " · F"}
+          Leave
         </button>
       ) : pitExit && !talkId ? (
         <button
@@ -1949,7 +1949,7 @@ export function OverworldScreen() {
           className="talk-prompt prompt-lift pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 rounded-md bg-[#1a1410]/90 px-6 py-3 text-lg font-semibold text-[#efe6d4] shadow-lg"
           onClick={() => queueTalk()}
         >
-          {padUi ? "Climb" : "Hit F to climb — then math"}
+          {padUi ? "Climb" : "Climb"}
         </button>
       ) : pickShroom && !talkId ? (
         <button
@@ -1957,7 +1957,7 @@ export function OverworldScreen() {
           className="talk-prompt prompt-lift pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 rounded-md bg-[#1a1410]/90 px-6 py-3 text-lg font-semibold text-[#efe6d4] shadow-lg"
           onClick={() => queueTalk()}
         >
-          {padUi ? "Pick" : "Hit F to pick"}
+          {padUi ? "Pick" : "Pick"}
         </button>
       ) : mailBox && !talkId && !mailSend ? (
         <button
@@ -1965,7 +1965,7 @@ export function OverworldScreen() {
           className="talk-prompt prompt-lift pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 rounded-md px-4 py-2"
           onClick={() => queueTalk()}
         >
-          {mailReady ? (padUi ? "Send a letter" : "Send a letter · F") : padUi ? "Prove the mailbox" : "Prove the mailbox · F"}
+          {mailReady ? (padUi ? "Send a letter" : "Send a letter") : padUi ? "Prove the mailbox" : "Prove the mailbox"}
         </button>
       ) : near && !talkId && !doorQuiz && !trader ? (
         <button
@@ -1974,16 +1974,16 @@ export function OverworldScreen() {
           onClick={() => queueTalk()}
         >
           {npcById(near)?.kind === "stone"
-            ? padUi ? "Listen" : "Listen · F"
+            ? padUi ? "Listen" : "Listen"
             : npcById(near)?.kind === "note"
-              ? padUi ? "Read" : "Read · F"
+              ? padUi ? "Read" : "Read"
             : npcById(near)?.kind === "sign"
-              ? padUi ? "Read" : "Read · F"
+              ? padUi ? "Read" : "Read"
               : npcById(near)?.kind === "well"
-                ? padUi ? "Ask" : "Ask · F"
+                ? padUi ? "Ask" : "Ask"
             : padUi
                 ? "Talk"
-                : "Talk · F"}
+                : "Talk"}
         </button>
       ) : nearPick && !talkId ? (
         <button
@@ -1991,7 +1991,7 @@ export function OverworldScreen() {
           className="talk-prompt prompt-lift pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 rounded-md px-4 py-2"
           onClick={() => queueTalk()}
         >
-          {nearPick === "heartfruit" ? (padUi ? "Pick fruit" : "Pick fruit · F") : nearPick === "banana" ? (padUi ? "Pick bananas" : "Pick bananas · F") : padUi ? "Pick flower" : "Pick flower · F"}
+          {nearPick === "heartfruit" ? (padUi ? "Pick fruit" : "Pick fruit") : nearPick === "banana" ? (padUi ? "Pick bananas" : "Pick bananas") : padUi ? "Pick flower" : "Pick flower"}
         </button>
       ) : nearCook >= 0 && !cookOpen && !talkId ? (
         <button
@@ -1999,7 +1999,7 @@ export function OverworldScreen() {
           className="talk-prompt prompt-lift pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 rounded-md px-4 py-2"
           onClick={() => queueTalk()}
         >
-          {padUi ? "Cook" : "Cook · F"}
+          {padUi ? "Cook" : "Cook"}
         </button>
       ) : nearDeepChest && !talkId ? (
         <button
@@ -2007,7 +2007,7 @@ export function OverworldScreen() {
           className="talk-prompt prompt-lift pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 rounded-md px-4 py-2"
           onClick={() => queueTalk()}
         >
-          {padUi ? "Open" : "Open · F"}
+          {padUi ? "Open" : "Open"}
         </button>
       ) : nearJailMan && !talkId ? (
         <button
@@ -2015,7 +2015,7 @@ export function OverworldScreen() {
           className="talk-prompt prompt-lift pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 rounded-md px-4 py-2"
           onClick={() => queueTalk()}
         >
-          {padUi ? "Talk" : "Talk · F"}
+          {padUi ? "Talk" : "Talk"}
         </button>
       ) : nearSledder && !talkId ? (
         <button
@@ -2023,7 +2023,7 @@ export function OverworldScreen() {
           className="talk-prompt prompt-lift pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 rounded-md px-4 py-2"
           onClick={() => queueTalk()}
         >
-          {(useGame.getState().quests ?? {}).sledPaid ? (padUi ? "Set up pins" : "Set up pins · F") : padUi ? "Pin hill · 10 coins" : "Pin hill · 10 coins · F"}
+          {(useGame.getState().quests ?? {}).sledPaid ? (padUi ? "Set up pins" : "Set up pins") : padUi ? "Pin hill · 10 coins" : "Pin hill · 10 coins"}
         </button>
       ) : nearDiver && !talkId ? (
         <button
@@ -2031,7 +2031,7 @@ export function OverworldScreen() {
           className="talk-prompt prompt-lift pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 rounded-md px-4 py-2"
           onClick={() => queueTalk()}
         >
-          {padUi ? "Gem dive · 10 coins" : "Gem dive · 10 coins · F"}
+          {padUi ? "Gem dive · 10 coins" : "Gem dive · 10 coins"}
         </button>
       ) : nearLeap && !talkId ? (
         <button
@@ -2039,7 +2039,7 @@ export function OverworldScreen() {
           className="talk-prompt prompt-lift pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 rounded-md px-4 py-2"
           onClick={() => queueTalk()}
         >
-          {padUi ? "Play leapfrog" : "Play leapfrog · F"}
+          {padUi ? "Play leapfrog" : "Play leapfrog"}
         </button>
       ) : shake && !talkId ? (
         <button
@@ -2047,7 +2047,7 @@ export function OverworldScreen() {
           className="talk-prompt prompt-lift pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 rounded-md bg-[#1a1410]/90 px-6 py-3 text-lg font-semibold text-[#efe6d4] shadow-lg"
           onClick={() => queueTalk()}
         >
-          {padUi ? "Shake" : "Hit F to shake"}
+          {padUi ? "Shake" : "Shake"}
         </button>
       ) : door && !talkId ? (
         <button
@@ -2057,20 +2057,20 @@ export function OverworldScreen() {
         >
           {live.nearCave || live.nearGate
             ? <>
-                {padUi ? "Go in" : "Go in · F"}
+                {padUi ? "Go in" : "Go in"}
                 {gateTease(live.nearGate ?? "cavern", cleared, rescueQuests) ? <span className="block text-[11px] font-normal text-amber-200" data-testid="gate-tease">{gateTease(live.nearGate ?? "cavern", cleared, rescueQuests)}</span> : null}
               </>
             : live.nearHouse === "sum-shrine" || live.house === "sum-shrine"
               ? live.house
-                ? padUi ? "Leave the shrine" : "Leave the shrine · F"
-                : padUi ? "Enter the Sun Shrine" : "Enter the Sun Shrine · F"
+                ? padUi ? "Leave the shrine" : "Leave the shrine"
+                : padUi ? "Enter the Sun Shrine" : "Enter the Sun Shrine"
               : live.nearHouse === "keep-hall"
-                ? padUi ? "Enter the Castle" : "Enter the Castle · F"
+                ? padUi ? "Enter the Castle" : "Enter the Castle"
                 : HOUSES.find((h) => h.id === live.nearHouse)?.locked
-                  ? padUi ? "Knock" : "Knock · F"
+                  ? padUi ? "Knock" : "Knock"
                 : live.house
-                  ? padUi ? "Leave" : "Leave · F"
-                  : padUi ? "Open" : "Prove the door · F"}
+                  ? padUi ? "Leave" : "Leave"
+                  : padUi ? "Open" : "Prove the door"}
         </button>
       ) : chest && !talkId ? (
         <button
@@ -2078,7 +2078,7 @@ export function OverworldScreen() {
           className="talk-prompt prompt-lift pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 rounded-md px-4 py-2"
           onClick={() => queueTalk()}
         >
-          {chestLocked ? "You can't open this right now" : padUi ? "Open" : "Prove the chest · F"}
+          {chestLocked ? "You can't open this right now" : padUi ? "Open" : "Prove the chest"}
         </button>
       ) : songGate && !talkId && !song ? (
         <button
@@ -2098,7 +2098,7 @@ export function OverworldScreen() {
           type="button"
           className="talk-prompt prompt-lift pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 rounded-md px-5 py-3 text-base font-semibold"
         >
-          {under ? (padUi ? "Let go of Talk to come up" : "Let go of F to come up") : padUi ? "Hold Talk to go under" : "Hold F to go under"}
+          {under ? (padUi ? "Let go to come up" : "Let go to come up") : padUi ? "Hold to go under" : "Hold to go under"}
         </button>
       ) : zip && !talkId ? (
         <button
@@ -2106,7 +2106,7 @@ export function OverworldScreen() {
           className="talk-prompt prompt-lift pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 rounded-md px-4 py-2"
           onClick={() => queueTalk()}
         >
-          {live.zipping ? (padUi ? "Let go" : "Jump to let go") : padUi ? "Grab on" : "Grab on · F"}
+          {live.zipping ? (padUi ? "Let go" : "Jump to let go") : padUi ? "Grab on" : "Grab on"}
         </button>
       ) : bike && !talkId ? (
         // Run 421 DECLUTTER_HUD (Payton): no riding word panel ("Slide to rev · C wheelie · X brake") and no "Wheelie boost"
@@ -2122,7 +2122,7 @@ export function OverworldScreen() {
           </div>
         ) : (
           <button type="button" className="talk-prompt prompt-lift pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 rounded-md px-4 py-2" onClick={() => queueTalk()}>
-            {padUi ? "Ride" : "Ride · F"}
+            Ride
           </button>
         )
       ) : horse && !talkId ? (
@@ -2142,7 +2142,7 @@ export function OverworldScreen() {
           </div>
         ) : (
           <button type="button" className="talk-prompt prompt-lift pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 rounded-md px-4 py-2" onClick={() => queueTalk()}>
-            {!horseName ? (padUi ? "Name her" : "Name her · F") : padUi ? "Ride" : "Ride · F"}
+            {!horseName ? "Name her" : "Ride"}
           </button>
         )
       ) : null}
