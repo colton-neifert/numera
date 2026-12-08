@@ -79,3 +79,16 @@ describe("story cutscene library", () => {
     assert.match(rd("src/game/world3d/StoryCine.tsx"), /setQuest\(storyKey\(c\.id\), 1\)/);
   });
 });
+
+describe("story cutscene polish", () => {
+  it("glow is a small sprite core + soft halo, not a sphere disc", () => {
+    const s = readFileSync("src/game/world3d/StoryCine.tsx", "utf8");
+    assert.ok(!/sphereGeometry/.test(s));
+    assert.match(s, /ref=\{core\}/);
+    assert.match(s, /ref=\{halo\}/);
+  });
+  it("camera is clamped by a raycast; dev Cheats hidden with ?noshot", () => {
+    assert.match(readFileSync("src/game/world3d/StoryCine.tsx", "utf8"), /function clampCam/);
+    assert.match(readFileSync("src/game/screens/OverworldScreen.tsx", "utf8"), /noshot\\b/);
+  });
+});

@@ -170,7 +170,8 @@ class WorldBoundary extends Component<{ children: ReactNode }, { err: string }> 
 
 /** Run 158 NO_CHEATS: dev builds, or the live game opened with ?dev=1. */
 const DEV_UI =
-  import.meta.env.DEV || (!STORE_BUILD && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("dev") === "1");
+  !(typeof window !== "undefined" && /[?&]noshot\b/.test(window.location.search)) && // Run 420: QA shots hide the dev Cheats button
+  (import.meta.env.DEV || (!STORE_BUILD && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("dev") === "1"));
 
 function CoordsHud() {
   const [txt, setTxt] = useState("");

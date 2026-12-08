@@ -8,7 +8,7 @@
  * The words, letterbox, fades and Skip are DOM (StoryOverlay.tsx).
  */
 import { useMemo, useRef } from "react";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { useGame } from "../store";
 import { sfx } from "../audio";
@@ -170,9 +170,10 @@ function rot(x: number, z: number, a: number) {
   return _f;
 }
 function floorY() {
-  if (!onSurface() || live.dungeon) return Number.isFinite(live.y) ? live.y : 0;
-  const gy = heightAt(live.x, live.z);
-  return Math.max(gy, Number.isFinite(live.y) ? live.y : gy);
+  // Run 420 polish: live.y is where his feet are (in Oakstead it is ~1.2 m below heightAt, which floated the camera
+  // and look point above his head and pushed him out of frame).
+  if (Number.isFinite(live.y)) return live.y;
+  return heightAt(live.x, live.z);
 }
 
 /** Where the camera goes for this shot at u (0..1). */
@@ -182,8 +183,9 @@ function shotCam(s: Shot, u: number) {
   let focus = s.focus ?? "hero";
   const hy = floorY();
   if (!surf && focus !== "hero" && focus !== "npc") focus = "hero";
-  // Look a little BELOW him so he sits in the middle of the frame, above the dialogue box.
-  let cx = 0, cz = 0, cy = hy + k.h, lx = live.x, ly = hy + (k.ly ?? 1.2) - (focus === "hero" ? 0.55 : 0), lz = live.z;
+  // Run 420 polish: aim a little ABOVE him so his head (and anyone behind him) has room under the top letterbox.
+  // The dialogue box covers the bottom, so he still reads in the upper-middle.
+  let cx = 0, cz = 0, cy = hy + k.h, lx = live.x, ly = hy + (k.ly ?? 1.2) + (focus === "hero" ? 0.35 : 0.2), lz = live.z;
   if (focus === "npc") {
     const p = live.storyNpc ? live.npcPos[live.storyNpc] : undefined;
     const px = p?.x ?? live.x - Math.sin(baseYaw) * 2, pz = p?.z ?? live.z - Math.cos(baseYaw) * 2;
@@ -210,8 +212,89 @@ function shotCam(s: Shot, u: number) {
       lx = live.x - f.x * 6; lz = live.z - f.z * 6; ly = hy + (k.ly ?? 9);
     }
   }
-  if (surf) cy = Math.max(cy, heightAt(cx, cz) + 0.9);
+  if (surf) {
+    const off = heightAt(live.x, live.z) - hy; // heightAt's offset from his real feet, so the terrain clamp uses the same floor
+    cy = Math.max(cy, heightAt(cx, cz) - off + 0.7);
+  }
+  // Castle shots look far past the hero: a ray from way over there would stop at the first distant tree, so no clamp.
+  if (focus === "hero" || focus === "npc") {
+    const f = clampCam(live.x, floorY() + 1.15, live.z, cx, cy, cz);
+    cx = f.x; cy = f.y; cz = f.z;
+  }
   live.shotCam = { x: cx, y: cy, z: cz, lx, ly, lz };
+}
+
+/**
+ * Run 420 polish: temple rooms and houses have close walls. Raycast from the look point out to the wanted camera spot
+ * and pull the camera in front of the first solid thing (walls, big props). Skips the hero, villagers, see-through
+ * effects and huge terrain meshes; picks up instanced walls.
+ */
+const _rc = new THREE.Raycaster();
+const _from = new THREE.Vector3(), _dir = new THREE.Vector3(), _size = new THREE.Vector3();
+let camScene: THREE.Scene | null = null;
+let cand: { t: number; scene: THREE.Scene | null; list: THREE.Object3D[] } = { t: 0, scene: null, list: [] };
+function nearActor(px: number, pz: number) {
+  if (Math.hypot(px - live.x, pz - live.z) < 0.75) return true;
+  for (const id in live.npcPos) {
+    const q = live.npcPos[id]!;
+    if (Math.hypot(px - q.x, pz - q.z) < 0.65) return true;
+  }
+  return false;
+}
+function candidates() {
+  const now = performance.now();
+  if (!camScene) return [];
+  if (cand.scene === camScene && now - cand.t < 800) return cand.list;
+  const list: THREE.Object3D[] = [];
+  camScene.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!(m.isMesh || (o as THREE.InstancedMesh).isInstancedMesh)) return;
+    const mat = Array.isArray(m.material) ? m.material[0] : m.material;
+    if (!mat || mat.transparent || mat.depthWrite === false) return;
+    for (let p: THREE.Object3D | null = o; p; p = p.parent) if (!p.visible || p.userData.noCamHit || p.userData.hero || p.userData.npc) return;
+    if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+    m.geometry.boundingBox!.getSize(_size);
+    if (Math.max(_size.x, _size.y, _size.z) * o.matrixWorld.getMaxScaleOnAxis() > 220) return;
+    list.push(o);
+  });
+  cand = { t: now, scene: camScene, list };
+  return list;
+}
+function clearDist(fx: number, fy: number, fz: number, cx: number, cy: number, cz: number) {
+  _from.set(fx, fy, fz);
+  _dir.set(cx - fx, cy - fy, cz - fz);
+  const len = _dir.length();
+  if (len < 0.3) return len;
+  _rc.set(_from, _dir.multiplyScalar(1 / len));
+  _rc.near = 0.3;
+  _rc.far = len + 0.35;
+  for (const h of _rc.intersectObjects(candidates(), false)) {
+    if (nearActor(h.point.x, h.point.z)) continue; // the hero / a villager in the way is not a wall
+    if (h.distance > 0.35) return Math.min(len, Math.max(0.9, h.distance - 0.35));
+  }
+  return len;
+}
+/** Pull in along the line when blocked; if that leaves the camera closer than ~1.9 m, try turning it around the hero. */
+export function clampCam(fx: number, fy: number, fz: number, cx: number, cy: number, cz: number) {
+  if (!camScene) return { x: cx, y: cy, z: cz };
+  const dx = cx - fx, dz = cz - fz;
+  const r = Math.hypot(dx, dz);
+  const clear = clearDist(fx, fy, fz, cx, cy, cz);
+  const len = Math.hypot(r, cy - fy);
+  if (clear >= len - 1e-3) return { x: cx, y: cy, z: cz };
+  if (clear >= 1.9 || r < 0.3) {
+    const k = clear / len;
+    return { x: fx + dx * k, y: fy + (cy - fy) * k, z: fz + dz * k };
+  }
+  let best = { x: fx + dx * (clear / len), y: fy + (cy - fy) * (clear / len), z: fz + dz * (clear / len), d: clear, off: 0 };
+  for (const off of [0.45, -0.45, 0.9, -0.9, 1.4, -1.4, 2.0, -2.0]) {
+    const c = Math.cos(off), s = Math.sin(off);
+    const tx = fx + dx * c - dz * s, tz = fz + dx * s + dz * c;
+    const d = clearDist(fx, fy, fz, tx, cy, tz);
+    if (d > best.d + 0.3) best = { x: fx + (tx - fx) * Math.min(1, d / len), y: cy, z: fz + (tz - fz) * Math.min(1, d / len), d, off };
+    if (d >= len - 1e-3) break;
+  }
+  return { x: best.x, y: best.y, z: best.z };
 }
 
 function act(s: Shot, first: boolean, dt: number) {
@@ -237,7 +320,9 @@ const FX_COLOR: Record<Fx, string> = {
 const MOTES = 48;
 
 export function StoryCine() {
-  const glow = useRef<THREE.Mesh>(null);
+  const core = useRef<THREE.Sprite>(null);
+  const halo = useRef<THREE.Sprite>(null);
+  const glow = useRef<THREE.Group>(null);
   const beam = useRef<THREE.Mesh>(null);
   const light = useRef<THREE.PointLight>(null);
   const pts = useRef<THREE.Points>(null);
@@ -249,7 +334,9 @@ export function StoryCine() {
   }, []);
   const col = useMemo(() => new THREE.Color(), []);
 
+  const scene = useThree((st) => st.scene);
   useFrame((_, rawDt) => {
+    camScene = scene;
     const dt = Math.min(0.05, rawDt);
     const g = useGame.getState();
     // Old saves: mark beats they are already past as seen, once.
@@ -303,9 +390,9 @@ export function StoryCine() {
       glow.current.visible = on;
       if (on) {
         glow.current.position.set(live.x, hy + 1.15, live.z);
-        glow.current.scale.setScalar(0.55 + Math.sin(t * 3) * 0.08 + Math.min(1, (t - at.start) / 0.8) * 0.4);
-        const m = glow.current.material as THREE.MeshBasicMaterial;
-        m.color.set(FX_COLOR[fx!]);
+        glow.current.scale.setScalar(0.85 + Math.sin(t * 3) * 0.05);
+        if (core.current) (core.current.material as THREE.SpriteMaterial).color.set(fx === "spark" ? "#e8f6ff" : "#fff6d8");
+        if (halo.current) (halo.current.material as THREE.SpriteMaterial).color.set(FX_COLOR[fx!]);
       }
     }
     if (beam.current) {
@@ -351,10 +438,15 @@ export function StoryCine() {
 
   return (
     <group>
-      <mesh ref={glow} visible={false} frustumCulled={false}>
-        <sphereGeometry args={[0.7, 14, 10]} />
-        <meshBasicMaterial color="#ffd98a" transparent opacity={0.14} depthWrite={false} blending={THREE.AdditiveBlending} />
-      </mesh>
+      {/* Run 420 polish: a small bright core + soft additive halo (billboard sprites), never a big flat disc. */}
+      <group ref={glow} visible={false}>
+        <sprite ref={halo} scale={[0.85, 0.85, 1]}>
+          <spriteMaterial map={softDot()} color="#ffd98a" transparent opacity={0.55} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+        </sprite>
+        <sprite ref={core} scale={[0.3, 0.3, 1]}>
+          <spriteMaterial map={softDot()} color="#fff6d8" transparent opacity={1} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+        </sprite>
+      </group>
       <mesh ref={beam} visible={false} frustumCulled={false}>
         <cylinderGeometry args={[0.35, 0.9, 28, 12, 1, true]} />
         <meshBasicMaterial color="#fff0b8" transparent opacity={0.25} depthWrite={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} />
