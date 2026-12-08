@@ -588,7 +588,8 @@ function wallBetween(ax: number, az: number, bx: number, bz: number, worldId: Wo
   return false;
 }
 // Run 157 HIT_FEEL (Payton): the hit flash is red (bloodless: a flat glow on the body, no particles of any kind).
-const FLASH_MAT = new THREE.MeshBasicMaterial({ color: "#ff4636" });
+// Run 423 HIT_SPARKS (Payton): hits should be "very flashy"; the struck foe flashes bright white for ~0.07 s.
+const FLASH_MAT = new THREE.MeshBasicMaterial({ color: "#fffbe8" });
 
 function touchingHero() {
   if (live.balloonRide || live.zipping || live.cheatFly) return false;
@@ -804,7 +805,15 @@ function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: n
   live.foeHitT[id] = live.playT;
   live.foeHp[id] = hp;
   puffAt(x, z, undefined, true);
-  sparkAt(x, heightAt(x, z) + 0.85, z, dmg > 1 ? 10 : 6);
+  {
+    // Run 423 HIT_SPARKS (Payton): yellow-orange metal sparks at the contact point, between the blade and the foe
+    // (pulled toward the hero so they sit on the near side of its body), chest height, flying away from the hero.
+    const ax = x - live.x;
+    const az = z - live.z;
+    const al = Math.hypot(ax, az) || 1;
+    const pull = Math.min(0.45, al * 0.4);
+    sparkAt(x - (ax / al) * pull, heightAt(x, z) + 0.8, z - (az / al) * pull, dmg > 1 ? 16 : 12, ax, az);
+  }
   crackAt(x, z);
   const mat =
     /bat|moth|wing/i.test(kind) ? "bat" :
@@ -3526,21 +3535,18 @@ function Player({
             lockLos.current = 0;
             sfx.select();
           } else if (wantLock) {
-            const fx = -Math.sin(live.yaw);
-            const fz = -Math.cos(live.yaw);
-            live.lock = { id: "focus", kind: "focus", x: live.x + fx * 8, z: live.z + fz * 8 };
-            live.lockT = 0;
-            sfx.select();
+            // Run 423 LOCK_NONE (Payton: pressing L with nothing around to lock onto made him "moonwalk": he could only
+            // go straight or pure left/right). No valid target: no lock and no strafe. Just swing the camera back
+            // behind the hero, as a quick recentre.
+            orbit.current = 0;
           }
         }
       }
       if (live.lock) {
         live.lockT += dt;
         if (live.lock.kind === "focus") {
-          const fx = -Math.sin(live.yaw);
-          const fz = -Math.cos(live.yaw);
-          live.lock.x = live.x + fx * 8;
-          live.lock.z = live.z + fz * 8;
+          // Run 423 LOCK_NONE: no-target focus locks are never created any more; clear any leftover.
+          live.lock = null;
         } else {
           const ch = live.lock.kind === "chest" ? spec.chests.find((c) => c.id === live.lock!.id) : null;
           const p = ch ?? live.foeTrack[live.lock.id] ?? live.npcPos[live.lock.id] ?? live.lock;
@@ -3551,7 +3557,10 @@ function Player({
           const brk = TARGET_BREAK[live.lock.kind as TargetKind] ?? 22;
           const blind = !live.house && solidWallBetween(live.x, live.z, p.x, p.z, worldId);
           lockLos.current = blind ? lockLos.current + dt : 0;
-          const gone = (ch && (rt.opened.has(ch.id) || chestAlreadyLooted(worldId, ch))) || (live.lock.id.startsWith("cf-") && !live.foeTrack[live.lock.id]);
+          const isFoeLock = live.lock.kind === "foe" || live.lock.kind === "boss";
+          const defeatedNow = isFoeLock && (useGame.getState().defeated[worldId] ?? []).includes(live.lock.id);
+          // Run 423 LOCK_NONE: a defeated foe drops the lock (strikeFoe clears it too; this covers other death paths).
+          const gone = (ch && (rt.opened.has(ch.id) || chestAlreadyLooted(worldId, ch))) || (live.lock.id.startsWith("cf-") && !live.foeTrack[live.lock.id]) || defeatedNow;
           if (Math.hypot(dx, dz) > brk || lockLos.current > 1.2 || gone) live.lock = null;
           else if (!live.hop && !bowRoot) {
             // Turn to face the target smoothly (a snap read as a pop on lock-in).
@@ -7303,7 +7312,7 @@ function FoeBody({
         if (live.playT - (live.foeHitT[`g-${spot.id}`] ?? -9) > 0.42) {
           live.foeHitT[`g-${spot.id}`] = live.playT;
           sfx.block();
-          sparkAt(pos.current.x, heightAt(pos.current.x, pos.current.z) + 1, pos.current.z, 5);
+          sparkAt(pos.current.x, heightAt(pos.current.x, pos.current.z) + 1, pos.current.z, 9, pos.current.x - live.x, pos.current.z - live.z);
           if (!live.smashed[boss ? "bossguard" : "glyphguard"]) {
             live.smashed[boss ? "bossguard" : "glyphguard"] = true;
             live.hint = boss ? "It blocks. Wait for the lunge, then strike while it's winded." : "It guards the way. Strike right after it swings, or from behind.";
@@ -7347,7 +7356,7 @@ function FoeBody({
             live.hint = "Caught it. They're open.";
           }
         }
-        sparkAt(pos.current.x, heightAt(pos.current.x, pos.current.z) + 0.7, pos.current.z, perfect ? 8 : 5);
+        sparkAt((pos.current.x + live.x) / 2, heightAt(pos.current.x, pos.current.z) + 0.85, (pos.current.z + live.z) / 2, perfect ? 12 : 9, pos.current.x - live.x, pos.current.z - live.z);
         const wall = collideFoe(pos.current.x, pos.current.z, worldId);
         pos.current.x = wall.x;
         pos.current.z = wall.z;
@@ -7368,7 +7377,7 @@ function FoeBody({
             const perfect = live.shieldAge < 0.28;
             sfx.block();
             live.blockFlash = 1;
-            sparkAt(live.x - (dx / (d || 1)) * 0.45, live.y + 0.95, live.z - (dz / (d || 1)) * 0.45, perfect ? 8 : 5);
+            sparkAt(live.x - (dx / (d || 1)) * 0.45, live.y + 0.95, live.z - (dz / (d || 1)) * 0.45, perfect ? 12 : 9, -dx, -dz);
             pos.current.x -= (dx / (d || 1)) * (perfect ? 1.6 : 0.7);
             pos.current.z -= (dz / (d || 1)) * (perfect ? 1.6 : 0.7);
             if (perfect) {
@@ -7485,7 +7494,7 @@ function FoeBody({
         pos.current.z = live.z + (gz / gd) * gap;
       }
     }
-    setFlash(live.playT - (live.foeHitT[spot.id] ?? -9) < 0.11);
+    setFlash(live.playT - (live.foeHitT[spot.id] ?? -9) < 0.07);
     // Run 417: a raider never stands on top of the villager it knocked down. The old 1.7 m push only ran in the
     // prey branch (skipped once the hero was close), and 1.7 m was shorter than the big wolf's body anyway.
     if (spot.prey && (folkDown[spot.prey] ?? 0) > 0) {
@@ -7547,12 +7556,7 @@ function FoeBody({
       ) : (
         <N64Foe kind={spot.kind} seed={seed} world={worldId} pose="walk" poseRef={poseRef} act={hurt ? "hurt" : undefined} vary />
       )}
-      {hurt ? (
-        <mesh position={[0, 0.85, 0.2]}>
-          <octahedronGeometry args={[0.18, 0]} />
-          <meshBasicMaterial color="#ffe8a0" transparent opacity={0.85} depthWrite={false} />
-        </mesh>
-      ) : null}
+      {/* Run 423 HIT_SPARKS: the static pale octahedron on a hurt foe is gone; the pooled hit-spark flash replaces it. */}
     </group>
   );
 }
