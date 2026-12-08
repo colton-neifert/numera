@@ -35,7 +35,7 @@ function shelfGeo() {
       const top = y > 0;
       x += (r() - 0.5) * 0.05;
       z += (r() - 0.5) * 0.05;
-      if (top) y = 0.17 + (r() - 0.5) * 0.025 - Math.max(0, z - 0.3) * 0.12;
+      if (top) y = 0.17 + (r() - 0.5) * 0.05 - Math.max(0, z - 0.3) * 0.12;
       else {
         y -= (r() - 0.2) * 0.06;
         if (z > 0.3) z -= 0.08;
@@ -46,17 +46,24 @@ function shelfGeo() {
     }
     parts.push(g);
   }
-  // Front-lip boulders.
-  stone(-0.3, 0.12, 0.34, 0.42, 0.42, 0.4);
-  stone(0.05, 0.08, 0.38, 0.46, 0.38, 0.42);
-  stone(0.34, 0.14, 0.32, 0.36, 0.44, 0.36);
-  // Underneath: bigger rocks tapering back into the cliff.
-  stone(-0.18, -0.18, 0.05, 0.62, 0.55, 0.7, 1, 0.2);
-  stone(0.22, -0.22, -0.05, 0.58, 0.5, 0.66, 1, 0.2);
-  stone(0.0, -0.4, -0.18, 0.5, 0.36, 0.5, 1, 0.22);
+  // Front-lip boulders: small and low, so the edge is chunky but not a saucer rim.
+  stone(-0.3, 0.2, 0.3, 0.34, 0.26, 0.3);
+  stone(0.08, 0.18, 0.34, 0.38, 0.24, 0.3);
+  stone(0.34, 0.22, 0.28, 0.3, 0.28, 0.28);
+  // Lumpy top: low bumps and a raised back lip where the shelf meets the cliff (the walking surface stays level).
+  stone(-0.1, 0.5, -0.3, 0.5, 0.2, 0.34, 1, 0.24);
+  stone(0.3, 0.5, -0.12, 0.3, 0.14, 0.26, 1, 0.24);
+  stone(-0.38, 0.5, 0.05, 0.22, 0.12, 0.24, 1, 0.24);
+  // Buttress: big rocks that run DOWN and back into the cliff, so the shelf grows out of the face (no flat underside).
+  stone(-0.16, -0.12, -0.02, 0.62, 0.62, 0.62, 1, 0.22);
+  stone(0.22, -0.16, -0.08, 0.6, 0.6, 0.6, 1, 0.22);
+  stone(-0.05, -0.5, -0.3, 0.8, 0.7, 0.55, 1, 0.24);
+  stone(0.3, -0.62, -0.38, 0.55, 0.6, 0.5, 1, 0.24);
+  stone(-0.34, -0.66, -0.36, 0.5, 0.55, 0.5, 1, 0.24);
+  stone(0.0, -0.95, -0.45, 0.7, 0.6, 0.5, 1, 0.24);
   // Side stones blending into the cliff at both ends.
-  stone(-0.5, 0.05, -0.2, 0.3, 0.7, 0.5, 1, 0.22);
-  stone(0.52, 0.0, -0.22, 0.28, 0.66, 0.52, 1, 0.22);
+  stone(-0.5, 0.0, -0.2, 0.3, 0.9, 0.55, 1, 0.22);
+  stone(0.52, -0.05, -0.22, 0.28, 0.85, 0.55, 1, 0.22);
   const merged = mergeGeos(parts);
   merged.computeVertexNormals();
   return merged;
@@ -93,7 +100,7 @@ export function RestLedges() {
       // Box local +z points out of the rock (toward the hero's back). Centre half in, half out.
       const depth = LEDGE_D + 0.6;
       const c = LEDGE_D / 2 - 0.3;
-      const th = 0.85;
+      const th = 0.85; // buttress stones reach below the box, down the face
       o.position.set(L.x - ux * c, L.y - th / 2 - 0.02, L.z - uz * c);
       o.rotation.set(LEDGE_SLANT, L.yaw, (i % 2 ? 1 : -1) * 0.025, "YXZ");
       o.scale.set(LEDGE_W, th, depth);

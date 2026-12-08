@@ -525,14 +525,7 @@ function Shelf() {
             <boxGeometry args={[6.2, 0.35, 2.8]} />
             {lamb("#6a5640", { kind: "stone" })}
           </mesh>
-          <mesh position={[0, 1.6, -0.9]}>
-            <boxGeometry args={[0.35, 3.2, 0.28]} />
-            {lamb(i % 2 ? "#2a6a30" : "#3e8a42")}
-          </mesh>
-          <mesh position={[1.1, 2.2, -0.9]}>
-            <boxGeometry args={[0.4, 0.16, 0.24]} />
-            {lamb("#4aaa48")}
-          </mesh>
+          {/* Run 419: the bright green post and block that stood on every pad were placeholder art; removed. */}
         </group>
       ))}
     </group>

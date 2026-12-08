@@ -629,6 +629,7 @@ function shapedLimbFlat(len: number, pts: [number, number][], segs = 6) {
 }
 /** Run 40: everything above the hips rides up this much so the longer legs (thigh +0.02, shin +0.02) still land. */
 const BODY_LIFT = 0.04;
+const GROUND_SIT_DROP = 0.36; // Run 419: how far a ground-seated hero sinks so his seat touches the terrain
 /** Run 147x: the hero's soles sat ~23 cm under the ground (hip 0.56 - legs 0.64 - sole 0.14, x1.1), in charlab and
  * in the world. On foot the whole hero is lifted to stand on the ground; ride/zip/swim/climb/faint keep their tuned heights. */
 const NPC_LIFT = 0.214;
@@ -2615,7 +2616,9 @@ export function Humanoid({
       }
       if (torso.current) torso.current.position.y = 0.36;
       root.current.rotation.x = 0.12;
-      root.current.position.y = 0.02;
+      // Run 419 GROUND_SIT: sitting on open ground (not a chair/bench, which set their own height) drops the whole
+      // body so the seat and boots rest ON the terrain; before, he hovered ~0.4 m up with his shadow below him.
+      root.current.position.y = hero && live.groundSit ? 0.02 - GROUND_SIT_DROP : 0.02;
       // Run 148 SIT_HUG (Payton: natural sitting, knees up / hugging knees): sat still a few seconds (not warming
       // at the fire), the hero draws his knees up to his chest and wraps his arms round his shins, chin down, the
       // way a kid sits on a low stump. Eased in over ~0.8 s; standing up drops it.
