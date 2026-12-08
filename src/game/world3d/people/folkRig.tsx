@@ -30,9 +30,10 @@ export const FOLK_ON: boolean =
 const J = { root: 0, torso: 1, head: 2, armL: 3, armR: 4, foreL: 5, foreR: 6, handL: 7, handR: 8, legL: 9, legR: 10, shinL: 11, shinR: 12, footL: 13, footR: 14, eyes: 15, mouth: 16, openL: 17, openR: 18, fistL: 19, fistR: 20, skirt: 21 } as const;
 const PARENT = [-1, 0, 1, 1, 1, 3, 4, 5, 6, 0, 0, 9, 10, 11, 12, 2, 2, 7, 8, 7, 8, 0];
 const NB = PARENT.length;
+const HEAD_SHRINK = 0.12;
 
 type Mat = "cloth" | "solid" | "skin" | "hair" | "eyeL" | "eyeR" | "brow";
-type Part = { g: THREE.BufferGeometry; j: number; m: Mat; c: string };
+type Part = { g: THREE.BufferGeometry; j: number; m: Mat; c: string; blend?: boolean };
 
 /* ------------------------------------------------------------------ materials (shared by every villager) */
 const MATS = new Map<string, THREE.Material>();
@@ -449,13 +450,13 @@ function glassesGeo() {
 type Built = { geos: Partial<Record<Mat, THREE.BufferGeometry>>; rest: THREE.Vector3[]; soleY: number; mouthRel: THREE.Vector3 };
 const CACHE = new Map<string, Built>();
 
-function buildFolk(s: FolkSpec): Built {
+export function buildFolk(s: FolkSpec): Built {
   const hit = CACHE.get(s.key);
   if (hit) return hit;
   const G = heroGeos();
   const B = G.bodyRig;
   const parts: Part[] = [];
-  const add = (g: THREE.BufferGeometry | null | undefined, j: number, m: Mat, c: string) => { if (g) parts.push({ g, j, m, c }); };
+  const add = (g: THREE.BufferGeometry | null | undefined, j: number, m: Mat, c: string, blend?: boolean) => { if (g) parts.push({ g, j, m, c, blend }); };
   const top = s.top;
   const long = top === "dress" || top === "pinafore" || top === "robe";
   const sleeveCol = top === "coat" || top === "robe" || top === "sweater" || top === "guard" ? s.outer : s.shirt;
@@ -557,7 +558,9 @@ function buildFolk(s: FolkSpec): Built {
   /* arms */
   for (let i = 0; i < 2; i++) {
     const a = B.arms[i]!;
-    add(T(a.upper), J.armL + i, "cloth", sleeveCol);
+    // Upper sleeve is skinned smoothly into the torso near the shoulder (see the merge), so its rounded head no longer
+    // flips up behind the shoulder as a pointed piece when the arm swings forward or hangs in.
+    add(T(a.upper), J.armL + i, "cloth", sleeveCol, true);
     add(T(a.fore), J.foreL + i, "cloth", sleeveCol);
     if (top === "robe") {
       const w = torsoPt(a.wr), e = torsoPt(a.el);
@@ -705,9 +708,15 @@ function buildFolk(s: FolkSpec): Built {
       const S2 = S.clone();
       upper(S2);
       const hand = j === J.handL + side || j === J.openL + side || j === J.fistL + side;
+      // Run 422e: place the arm by SCALING it about the body's centre line by the shoulder's width ratio, the same way
+      // the torso is widened, instead of sliding the whole arm outward. Sliding pushed the hero sleeve's open inner rim
+      // out past the wider villager torso, so the rim's straight top corner stuck up behind the shoulder as a pointed piece.
+      const kx = S.x !== 0 ? S2.x / S.x : 1, kz = S.z !== 0 ? S2.z / S.z : 1;
       return (p) => {
         if (!hand) thick(p, S, W, s.limbK);
-        p.add(S2).sub(S);
+        p.x *= kx;
+        p.z *= kz;
+        p.y += S2.y - S.y;
       };
     }
     const lside = [J.legL, J.shinL, J.footL].includes(j as never) ? 0 : [J.legR, J.shinR, J.footR].includes(j as never) ? 1 : -1;
@@ -737,7 +746,12 @@ function buildFolk(s: FolkSpec): Built {
     const S = raw[aj]!.clone();
     const S2 = S.clone();
     upper(S2);
-    rest[hj] = raw[hj]!.clone().add(S2).sub(S);
+    const kx = S.x !== 0 ? S2.x / S.x : 1, kz = S.z !== 0 ? S2.z / S.z : 1;
+    const q = raw[hj]!.clone();
+    q.x *= kx;
+    q.z *= kz;
+    q.y += S2.y - S.y;
+    rest[hj] = q;
   }
   for (const k of [0, 1]) {
     rest[J.openL + k] = rest[J.handL + k]!.clone();
@@ -778,6 +792,22 @@ function buildFolk(s: FolkSpec): Built {
       for (let k = 0; k < P.count; k++) {
         p3.fromBufferAttribute(P, k);
         warp(p3);
+        if (pt.blend) {
+          // Run 422d: the hero's sleeve head is an open, tilted cap that only fits under HIS narrower torso. On a villager the
+          // arm pivot moves out with the wider shoulders, so the cap's inner rim stuck up beside the neck as a pointed piece.
+          // Shrink the head toward the shoulder joint (full shrink at the rim, none from ~0.28 of the way to the elbow).
+          const S = rest[pt.j]!, E = rest[pt.j + 2]!;
+          const ex = E.x - S.x, ey = E.y - S.y, ez = E.z - S.z;
+          const dx = p3.x - S.x, dy = p3.y - S.y, dz = p3.z - S.z;
+          const tt = (dx * ex + dy * ey + dz * ez) / (ex * ex + ey * ey + ez * ez);
+          const u = Math.max(0, Math.min(1, (tt + 0.3) / 0.58));
+          const kk = HEAD_SHRINK + (1 - HEAD_SHRINK) * (u * u * (3 - 2 * u));
+          p3.x = S.x + dx * kk; p3.y = S.y + dy * kk; p3.z = S.z + dz * kk;
+          // Anything of the sleeve head still above the shoulder joint is pushed down and inward, into the torso.
+          const wTop = 1 - u * u * (3 - 2 * u);
+          if (p3.y > S.y - 0.01) p3.y -= (p3.y - (S.y - 0.01)) * 0.85 * wTop;
+          p3.x -= Math.sign(S.x) * 0.035 * wTop;
+        }
         pos.set([p3.x, p3.y, p3.z], (v0 + k) * 3);
         if (pt.j === J.footL || pt.j === J.footR) soleY = Math.min(soleY, p3.y);
         n3.fromBufferAttribute(N, k);
@@ -789,6 +819,17 @@ function buildFolk(s: FolkSpec): Built {
         col.set([c.r * vr, c.g * vg, c.b * vb], (v0 + k) * 3);
         si[(v0 + k) * 4] = pt.j;
         sw[(v0 + k) * 4] = 1;
+        if (pt.blend) {
+          // Shoulder blend: weight along shoulder→elbow; at and above the pivot the sleeve rides the torso, fully the arm by ~40%.
+          const S = rest[pt.j]!, E = rest[pt.j + 2]!;
+          const ex = E.x - S.x, ey = E.y - S.y, ez = E.z - S.z;
+          const tt = ((p3.x - S.x) * ex + (p3.y - S.y) * ey + (p3.z - S.z) * ez) / (ex * ex + ey * ey + ez * ez);
+          const u = Math.max(0, Math.min(1, (tt + 0.06) / 0.46));
+          const wA = u * u * (3 - 2 * u);
+          sw[(v0 + k) * 4] = wA;
+          si[(v0 + k) * 4 + 1] = J.torso;
+          sw[(v0 + k) * 4 + 1] = 1 - wA;
+        }
       }
       if (pt.g.index) for (let k = 0; k < pt.g.index.count; k++) idx[i0 + k] = pt.g.index.getX(k) + v0;
       else for (let k = 0; k < P.count; k++) idx[i0 + k] = v0 + k;

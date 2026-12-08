@@ -3583,15 +3583,18 @@ export function Humanoid({
       const two = look.prop === "lamb" || look.prop === "bread" || look.prop === "flowers" || look.prop === "veggies" || look.prop === "herbs" || look.prop === "book" || look.prop === "basket";
       const pole = look.prop === "pitchfork" || look.prop === "spear" || look.prop === "net";
       // Hold in front of the waist: -x swings the arm toward the facing, elbows already bent by elbowBase.
+      // Run 422d FOLK_RIG: on the folk rig (hero parts) +x swings the arm forward, so the hold poses flip sign there;
+      // with the old body (?folk=old) they stay exactly as they were.
+      const hx = folk ? -1 : 1;
       if (pole) {
-        rArm.current.rotation.set(walk ? -0.35 - ce * 0.12 : -0.4, 0.06, 0.1);
+        rArm.current.rotation.set(hx * (walk ? -0.35 - ce * 0.12 : -0.4), 0.06, 0.1);
       } else if (two) {
-        rArm.current.rotation.set(-0.62, -0.05, 0.12);
-        if (lArm.current) lArm.current.rotation.set(-0.58, 0.05, -0.12);
+        rArm.current.rotation.set(hx * -0.62, -0.05, 0.12);
+        if (lArm.current) lArm.current.rotation.set(hx * -0.58, 0.05, -0.12);
         if (lFore.current) lFore.current.rotation.set(0.85, 0.04, 0.05);
         if (rFore.current) rFore.current.rotation.set(0.85, -0.04, -0.05);
       } else {
-        rArm.current.rotation.set(walk ? ce * armAmp * 0.35 - 0.45 : -0.5, 0.04, 0.1);
+        rArm.current.rotation.set(hx * (walk ? ce * armAmp * 0.35 - 0.45 : -0.5), 0.04, 0.1);
       }
     } else if (rArm.current) {
       // Run 63: walking or running with the sword drawn, the sword arm swings 0.1 further out so the blade clears the thigh.
@@ -3676,13 +3679,14 @@ export function Humanoid({
     }
     if (!hero && !walk && look.prop === "pitchfork" && rArm.current) {
       const dig = Math.max(0, Math.sin(phase.current * 1.6));
-      rArm.current.rotation.set(-0.42 - dig * 0.9, 0.1, 0.16);
+      rArm.current.rotation.set((folk ? -1 : 1) * (-0.42 - dig * 0.9), 0.1, 0.16);
       if (torso.current) torso.current.rotation.x = (look.stoop ?? 0) + 0.14 + dig * 0.22;
     }
     if (!hero && !walk && look.prop === "bread" && rArm.current && lArm.current) {
       const knead = Math.sin(phase.current * 2.3) * 0.14;
-      rArm.current.rotation.set(-1.02 + knead, -0.08, -0.14);
-      lArm.current.rotation.set(-0.96 - knead, 0.1, 0.14);
+      // Folk rig: upper arms only ~0.5 forward so, with the elbows' bend, the hands knead at the waist, not up by the face.
+      rArm.current.rotation.set(folk ? 0.5 - knead : -1.02 + knead, -0.08, -0.14);
+      lArm.current.rotation.set(folk ? 0.46 + knead : -0.96 - knead, 0.1, 0.14);
     }
     if (chest.current) chest.current.scale.set(1 + breath * 0.45, 1 + breath, 1 + breath * 0.22);
     // Run 177 RUN_LEAN (Payton: run leaned back / kicked feet up): on this rig +x on root tips the shoulders BACK

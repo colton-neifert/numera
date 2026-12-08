@@ -192,7 +192,9 @@ export function folkSpec(look: FolkSpecIn, id: string | undefined, kid: boolean,
     apron: look.apron ?? (top === "apron" || top === "pinafore" ? "#ece6d6" : null), shawl: look.shawl ?? null, scarf,
     beard, mustache: Boolean(look.mustache) || (beard !== "none" && beard !== "long"), glasses: Boolean(look.glasses), satchel, pouch, ribbon,
     stars: Boolean(look.stars), widthK, depthK, belly, legK, limbK, headK, headW, scale,
-    armIn: [0.2 + (h("ai0") % 100) / 100 * 0.1 + Math.max(0, widthK - 1) * 1.1 + belly * 2.5, 0.2 + (h("ai1") % 100) / 100 * 0.1 + Math.max(0, widthK - 1) * 1.1 + belly * 2.5],
+    // Run 422d: wide / round builds hang their arms FURTHER OUT (less inward), so the sleeves clear the belly instead of
+    // sinking into the tunic and leaving only the shoulder tops poking out like little wings.
+    armIn: [Math.max(0.02, 0.2 + (h("ai0") % 100) / 100 * 0.1 - Math.max(0, widthK - 1) * 0.6 - belly * 2), Math.max(0.02, 0.2 + (h("ai1") % 100) / 100 * 0.1 - Math.max(0, widthK - 1) * 0.6 - belly * 2)],
     elbow: [0.08 + (h("eb0") % 100) / 100 * 0.18, 0.08 + (h("eb1") % 100) / 100 * 0.18],
     shift: j("sh", 0.08), tilt: j("tl", 0.16), yawOff: j("yw", 0.16), swayPh: (h("ph") % 628) / 100, swayAmp: 0.6 + (h("sa") % 100) / 100 * 0.8,
   };
