@@ -38,7 +38,7 @@ const fail = (m) => { bad++; note("FAIL", m); };
 // a temple that is not cleared leaves the hero inside it, so every later temple would only fail with a misleading "never got back to the Field"
 const stop = (w) => note("note", `${w}: not cleared, so the later temples are skipped (the hero is still inside ${w}; the first FAIL above is the real one)`);
 
-await page.goto("http://127.0.0.1:8080/?quality=low&t=" + Date.now() + (ENEMIES ? "&enemies=1" : ""), { waitUntil: "domcontentloaded", timeout: 60000 });
+await page.goto("http://127.0.0.1:8080/?quality=low&nostory&t=" + Date.now() + (ENEMIES ? "&enemies=1" : ""), { waitUntil: "domcontentloaded", timeout: 60000 });
 await page.waitForFunction(() => Boolean(window.__gameTest), null, { timeout: 60000 });
 // Run 404: cold dev server + SwiftShader can take >90 s to mount the canvas
 await ev(() => window.__gameTest.boot());

@@ -7,6 +7,7 @@ import { STORE_BUILD } from "../storeBuild";
 import { Storybook } from "../components/Storybook";
 import { BALLOON_PRICE } from "../world3d/balloonFlight";
 import { wayCanSkip } from "../world3d/waystone";
+import { StoryOverlay } from "../components/StoryOverlay";
 import { useSmallScreen } from "../useSmallScreen";
 import { BalloonMap } from "../components/BalloonMap";
 import { canAskMath, noteMathAsked, signRead } from "../mathSpots";
@@ -1687,6 +1688,7 @@ export function OverworldScreen() {
           ) : null}
         </>
       ) : null}
+      {cineOn && cineKind === "story" ? <StoryOverlay /> : null}
       <SlowmoFx />
       <BowCrosshair />
       {wakeFade > 0.02 ? (
@@ -1697,7 +1699,7 @@ export function OverworldScreen() {
       ) : null}
       {/* Run 158 OOT_HUD (Payton, OoT reference; original art): hearts in rows top-left with the green magic bar right
           under them, B / A / C buttons top-right; minimap bottom-right. Run 274: no always-on coins or Find Pip chip. */}
-      <div className={`pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between ${smUi ? "gap-2 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]" : "gap-3 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))]"} ${pack || worldMap ? "hidden" : ""}`}>
+      <div className={`pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between ${smUi ? "gap-2 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]" : "gap-3 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))]"} ${pack || worldMap || cineKind === "story" ? "hidden" : ""}`}>
         <div className={`flex flex-col items-start gap-1 ${smUi ? "max-w-[calc(100%-15rem)]" : "max-w-[46%]"}`}>
           <div
             className="oot-hearts pointer-events-auto cursor-pointer"
@@ -1823,13 +1825,13 @@ export function OverworldScreen() {
         </div>
       </div>
       {/* Run 274 Phase A: no always-on coin pile. Compass stays when you have it. */}
-      <div className={`pointer-events-none absolute left-4 z-30 flex items-center gap-3 drop-shadow-[0_2px_3px_rgba(0,0,0,0.85)] ${pack || worldMap ? "hidden" : ""} ${smUi ? "bottom-[9.25rem] left-3" : padUi ? "bottom-[12.5rem]" : "bottom-14"}`}>
+      <div className={`pointer-events-none absolute left-4 z-30 flex items-center gap-3 drop-shadow-[0_2px_3px_rgba(0,0,0,0.85)] ${pack || worldMap || cineKind === "story" ? "hidden" : ""} ${smUi ? "bottom-[9.25rem] left-3" : padUi ? "bottom-[12.5rem]" : "bottom-14"}`}>
         {hasCompass ? <span className="pointer-events-auto"><CompassRose /></span> : null}
       </div>
       {/* Run 380 HUD_MAP (Payton): the map sits in the true bottom-right corner like the picture (inside the safe area:
           home bar / rounded corners). The touch button stack, the flute Song button and the desktop whisper tip are lifted
           above it (TouchPad takes mapLift), so nothing is covered. Hidden in houses, dungeons and underground realms. */}
-      <div className={`pointer-events-none absolute z-30 bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-[max(0.75rem,env(safe-area-inset-right))] ${pack || worldMap ? "hidden" : ""}`}>
+      <div className={`pointer-events-none absolute z-30 bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-[max(0.75rem,env(safe-area-inset-right))] ${pack || worldMap || cineKind === "story" ? "hidden" : ""}`}>
         <Minimap show={mapOn} size={mapSize} />
       </div>
       <CollectPopup hidden={pack} />

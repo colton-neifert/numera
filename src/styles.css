@@ -1287,3 +1287,73 @@ body.cine .z-20 *, body.cine .z-30 * { pointer-events: none !important; }
   box-shadow: inset 0 1px 0 rgb(255 230 160 / 0.25), 0 1px 3px rgb(0 0 0 / 0.5);
 }
 [data-testid="pad-menu"] button:hover { filter: brightness(1.15); }
+
+/* Run 420 CUTSCENES: story cutscene words (wood-and-gold, Payton's menu look). */
+.story-box {
+  display: block;
+  padding: 1.25rem 1.6rem 1.35rem;
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgba(74, 46, 24, 0.94), rgba(46, 28, 14, 0.95));
+  border: 3px solid #c9a227;
+  box-shadow: 0 0 0 2px rgba(30, 18, 8, 0.9), inset 0 0 0 1px rgba(255, 220, 140, 0.25), 0 10px 28px rgba(0, 0, 0, 0.55);
+  color: #fbf1da;
+  cursor: pointer;
+}
+.story-name {
+  position: absolute;
+  top: -0.95rem;
+  left: 1.2rem;
+  padding: 0.15rem 0.9rem;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #e8c860, #b98a1c);
+  border: 2px solid #6a4a14;
+  color: #2a1a08;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+}
+.story-line {
+  display: block;
+  font-family: Georgia, "Fraunces", serif;
+  font-size: clamp(1rem, 2.3vw, 1.3rem);
+  line-height: 1.45;
+}
+.story-narr {
+  font-style: italic;
+  color: #f3e3bd;
+}
+.story-next {
+  position: absolute;
+  right: 1rem;
+  bottom: 0.45rem;
+  color: #e8c860;
+  font-size: 0.8rem;
+  animation: story-bob 0.9s ease-in-out infinite;
+}
+.story-dots {
+  position: absolute;
+  left: 50%;
+  bottom: 0.4rem;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 5px;
+}
+.story-dots i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(232, 200, 96, 0.3);
+}
+.story-dots i.on {
+  background: #e8c860;
+}
+.story-title {
+  border-top: 2px solid rgba(232, 200, 96, 0.8);
+  border-bottom: 2px solid rgba(232, 200, 96, 0.8);
+  background: radial-gradient(ellipse at center, rgba(20, 12, 4, 0.6), rgba(20, 12, 4, 0));
+}
+@keyframes story-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(3px); }
+}

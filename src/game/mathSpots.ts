@@ -1,4 +1,5 @@
 import { tryStartMossCine } from "./world3d/mossCineStart";
+import { tryStartMeetCine } from "./world3d/StoryCine";
 /**
  * Run 143 (Payton): calm-spot math. Lots of math, but only where it isn't annoying: signs, some talks, some
  * doors, an optional backpack bonus and a free-heart offer. Never in a fight, a boss, a cutscene, on the horse,
@@ -105,6 +106,7 @@ export function beginTalk(id: string) {
     // First meet plays the cutscene; talk opens after it finishes or is skipped.
     return;
   }
+  if (tryStartMeetCine(id)) return; // Run 420: first meet with a key villager plays its cutscene, then the talk opens
   if (wantTalkMath(id)) {
     noteMathAsked(`talk:${id}`);
     useGame.getState().startDoorQuiz(id, "talk");

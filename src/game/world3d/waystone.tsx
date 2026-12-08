@@ -853,6 +853,7 @@ function seenBefore() {
 export function wayCanSkip() {
   const c = live.cine;
   if (c?.kind === "onyx") return c.t > 0.4;
+  if (c?.kind === "story") return c.t > 0.4; // run 420
   if (c?.kind === "moss") return c.t > 0.4;
   if (c?.kind === "hide") return c.t > 0.4;
   if (c?.kind === "sapp") return c.t > 0.4;
@@ -1135,6 +1136,7 @@ export function stepWaystone(dt: number) {
     if (live.cine.kind === "drain") return;
     if (live.cine.kind === "lakedoor") return;
     if (live.cine.kind === "fardoor") return; // run 235: Far Tower high door (farDoorArt.tsx)
+    if (live.cine.kind === "story") return; // run 420: story cutscenes (StoryCine.tsx)
     if (live.cine.kind === "wake" || live.cine.kind === "teleport" || live.cine.kind === "magic" || live.cine.kind === "horse") return;
     if (live.realm !== "waystone" && !onWaystone()) {
       live.cine = null;

@@ -976,7 +976,7 @@ export const live = {
   townBack: null as null | { t: number; x: number; z: number },
   /** Brief 20 phase 5: the Waystone Hollow cutscene (walk-in, Garrow's talk, the ground giving way, the drop). */
   cine: null as null | {
-    kind: "waystone" | "rise" | "roots" | "onyx" | "moss" | "hide" | "sapp" | "drain" | "lakedoor" | "fardoor" | "wake" | "teleport" | "magic" | "horse";
+    kind: "waystone" | "rise" | "roots" | "onyx" | "moss" | "hide" | "sapp" | "drain" | "lakedoor" | "fardoor" | "wake" | "teleport" | "magic" | "horse" | "story";
     phase: "walk" | "turn" | "talk" | "rumble" | "fall" | "rise" | "open" | "swoop" | "roar" | "fire" | "land" | "orbit" | "out" | "in" | "arrive" | "pose";
     t: number;
     short: boolean;
@@ -988,6 +988,10 @@ export const live = {
     fade?: number;
     hold?: boolean;
   },
+  /** Run 420 CUTSCENES: the villager in a story meet cutscene (faces the hero). Session only. */
+  storyNpc: null as string | null,
+  /** Run 420: QA / screenshot switch: no story cutscenes start on their own. Session only. */
+  storyOff: false,
   /** Run 216: freeze Onyx cine time for screenshots. Session only, not saved. */
   onyxHold: false,
   /** Run 217: side-on turntable camera for Onyx screenshots. Session only. */

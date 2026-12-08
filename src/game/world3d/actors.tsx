@@ -5493,7 +5493,7 @@ export function N64Person({
         yaw.current += Math.max(-2.4 * dt, Math.min(2.4 * dt, d));
       }
     }
-    if (talking || (id === "mossbeard" && live.cine?.kind === "moss")) yaw.current = Math.atan2(-(live.x - px), -(live.z - pz));
+    if (talking || (id === "mossbeard" && live.cine?.kind === "moss") || (live.cine?.kind === "story" && live.storyNpc === id)) yaw.current = Math.atan2(-(live.x - px), -(live.z - pz));
     if (live.bellT > 0) yaw.current = Math.atan2(-(BELL_AT.x - px), -(BELL_AT.z - pz));
     punch.current = Math.max(0, punch.current - dt);
     tag.current = Math.max(0, tag.current - dt);

@@ -65,6 +65,9 @@ export function freshVary(rand: () => number = Math.random): HeroVary {
  * One frame. `phase` is the gait phase (rad, a step every π), `walking` / `grounded` / `standing` (fully still, no
  * action going on), `land` is live.landSquash.
  */
+/** Run 420 CUTSCENES: a story cutscene can ask for one idle gesture (one-shot; cleared once it starts). */
+export const idleCue = { kind: null as IdleKind | null };
+
 export function stepVary(v: HeroVary, dt: number, phase: number, walking: boolean, grounded: boolean, standing: boolean, land: number, rand: () => number = Math.random): void {
   dt = Math.min(dt, 0.1);
   v.drift += dt;
@@ -88,7 +91,11 @@ export function stepVary(v: HeroVary, dt: number, phase: number, walking: boolea
   if (standing) {
     v.still += dt;
     const forced = (globalThis as unknown as { __forceIdle?: IdleKind | null }).__forceIdle;
-    if (forced && v.idle !== forced) {
+    if (idleCue.kind) {
+      v.idle = idleCue.kind;
+      v.idleT = 0;
+      idleCue.kind = null;
+    } else if (forced && v.idle !== forced) {
       v.idle = forced;
       v.idleT = 0;
     }

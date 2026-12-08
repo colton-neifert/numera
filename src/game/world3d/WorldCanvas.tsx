@@ -19,6 +19,7 @@ import { DarkWoods } from "./darkWoods";
 import { OnyxCine } from "./onyxFieldCine";
 import { MossCine } from "./mossMeetCine";
 import { ShortCine } from "./shortCine";
+import { StoryCine } from "./StoryCine";
 import { HorseDust } from "./horseDust";
 import { HideCine } from "./pipHideoutCine";
 import { SapphireCine } from "./pipCrystalCine";
@@ -7991,6 +7992,7 @@ function WorldScene({
       {worldId === "meadow" && !inside ? <MapleRace /> : null}
       {worldId === "meadow" && !inside ? <DarkWoods /> : null}
       <ShortCine />
+      <StoryCine />
       {worldId === "meadow" && !inside ? <OnyxCine /> : null}
       {worldId === "meadow" && !inside ? <MossCine /> : null}
       {worldId === "meadow" && !inside ? <HideCine /> : null}
