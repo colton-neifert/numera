@@ -2109,70 +2109,42 @@ export function OverworldScreen() {
           {live.zipping ? (padUi ? "Let go" : "Jump to let go") : padUi ? "Grab on" : "Grab on · F"}
         </button>
       ) : bike && !talkId ? (
-        <div className="pointer-events-auto prompt-lift absolute left-1/2 z-30 flex -translate-x-1/2 flex-col items-center gap-2">
-          {live.mounted && live.rideKind === "bike" ? (
-            <div className="panel rounded-md px-3 py-1.5">
-              <p className="text-[10px] tracking-[0.14em] text-[#e8d48a] uppercase">
-                {padUi ? "Hold to rev · Y wheelie · Brake" : "Slide to rev · C wheelie · X brake"}
-              </p>
-            </div>
-          ) : null}
-          {live.mounted && live.rideKind === "bike" ? (
-            <button type="button" className="talk-prompt rounded-md px-4 py-2" onClick={() => queueWheelie()}>
-              Wheelie boost
+        // Run 421 DECLUTTER_HUD (Payton): no riding word panel ("Slide to rev · C wheelie · X brake") and no "Wheelie boost"
+        // words. While riding: icon-only wheelie and dismount buttons side by side. Near the bike: the small Ride chip.
+        live.mounted && live.rideKind === "bike" ? (
+          <div className="pointer-events-auto prompt-lift absolute left-1/2 z-30 flex -translate-x-1/2 items-center gap-2" data-testid="ride-icons">
+            <button type="button" aria-label="Wheelie boost" title="Wheelie boost" data-testid="wheelie-icon" className="ride-icon-btn" onClick={() => queueWheelie()}>
+              <HudIcon id="wheelie" className="size-8" />
             </button>
-          ) : null}
-          <button type="button" className="talk-prompt rounded-md px-4 py-2" onClick={() => queueTalk()}>
-            {live.mounted ? (padUi ? "Dismount" : "Dismount · F") : padUi ? "Ride" : "Ride · F"}
+            <button type="button" aria-label="Dismount" title="Dismount" data-testid="dismount-icon" className="ride-icon-btn" onClick={() => queueTalk()}>
+              <HudIcon id="dismount" className="size-8" />
+            </button>
+          </div>
+        ) : (
+          <button type="button" className="talk-prompt prompt-lift pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 rounded-md px-4 py-2" onClick={() => queueTalk()}>
+            {padUi ? "Ride" : "Ride · F"}
           </button>
-        </div>
+        )
       ) : horse && !talkId ? (
-        <div className="pointer-events-auto prompt-lift absolute left-1/2 z-30 flex -translate-x-1/2 flex-col items-center gap-2">
-          {riding ? (
-            <div className="panel rounded-md px-3 py-1.5">
-              <p className="text-[10px] tracking-[0.14em] text-[#e8d48a] uppercase">
-                {horseTired
-                  ? "Spent — walk her"
-                  : live.horseRear > 0
-                    ? "Whoa"
-                    : live.horseBrake
-                      ? "Braking"
-                      : live.horseJump
-                    ? "Jump"
-                    : live.horseGallop
-                      ? "Gallop"
-                      : horseStam < 0.2
-                        ? "Winded"
-                        : padUi
-                          ? "Run · Jump · Brake"
-                          : "Slide gallop · Space jump · X brake"}
-              </p>
-              {/* Six carrots, as the brief asks (was a thin bar). Each fills from the left; spent ones go dim. */}
-              <div className="mt-1 flex justify-center gap-1" aria-label={`Stamina ${Math.round(horseStam * 6)} of 6`}>
+        // Run 421 DECLUTTER_HUD: the horse riding word line is gone; the six stamina carrots stay (only while riding).
+        live.mounted ? (
+          <div className="pointer-events-auto prompt-lift absolute left-1/2 z-30 flex -translate-x-1/2 flex-col items-center gap-1.5" data-testid="ride-icons">
+            {riding ? (
+              <div className="pointer-events-none flex justify-center gap-1 rounded-full bg-[#120e0a]/45 px-2 py-0.5" aria-label={`Stamina ${Math.round(horseStam * 6)} of 6`} data-testid="horse-carrots">
                 {Array.from({ length: 6 }, (_, i) => (
                   <Carrot key={i} fill={Math.max(0, Math.min(1, horseStam * 6 - i))} tired={horseTired} />
                 ))}
               </div>
-            </div>
-          ) : null}
-          <button
-            type="button"
-            className="talk-prompt rounded-md px-4 py-2"
-            onClick={() => queueTalk()}
-          >
-            {live.mounted
-              ? padUi
-                ? "Dismount"
-                : "Dismount · F"
-              : !horseName
-                ? padUi
-                  ? "Name her"
-                  : "Name her · F"
-                : padUi
-                  ? "Ride"
-                  : "Ride · F"}
+            ) : null}
+            <button type="button" aria-label="Dismount" title="Dismount" data-testid="dismount-icon" className="ride-icon-btn" onClick={() => queueTalk()}>
+              <HudIcon id="dismount" className="size-8" />
+            </button>
+          </div>
+        ) : (
+          <button type="button" className="talk-prompt prompt-lift pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 rounded-md px-4 py-2" onClick={() => queueTalk()}>
+            {!horseName ? (padUi ? "Name her" : "Name her · F") : padUi ? "Ride" : "Ride · F"}
           </button>
-        </div>
+        )
       ) : null}
       {nameHorse ? (
         <div className="pointer-events-auto sheet-lift absolute left-1/2 z-40 w-[min(92vw,22rem)] -translate-x-1/2">

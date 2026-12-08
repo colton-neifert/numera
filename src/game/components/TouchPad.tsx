@@ -63,7 +63,7 @@ export function TouchPad({ hidden, mapLift = 0 }: { hidden?: boolean; mapLift?: 
   if (!show || hidden || cine || doorQuiz || combat?.phase === "solve") return null;
 
   return (
-    <div className="pointer-events-none absolute inset-0 z-20">
+    <div className="touch-pad-root pointer-events-none absolute inset-0 z-20">
       <MoveStick sm={sm} />
       <LookPad />
       {flute ? (
@@ -204,7 +204,7 @@ function MoveStick({ sm }: { sm?: boolean }) {
   return (
     <div
       ref={base}
-      className={`pointer-events-auto absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] ${sm ? "left-[max(0.75rem,env(safe-area-inset-left))] size-[7.5rem]" : "left-[max(1rem,env(safe-area-inset-left))] size-40"} flex items-center justify-center rounded-full border-0 bg-[#1a1410]/50 shadow-[0_2px_8px_rgba(0,0,0,0.4)] touch-none select-none`}
+      className={`pointer-events-auto absolute bottom-[max(1.25rem,env(safe-area-inset-bottom))] ${sm ? "left-[max(0.75rem,env(safe-area-inset-left))] size-[7.5rem]" : "left-[max(1rem,env(safe-area-inset-left))] size-40"} flex items-center justify-center rounded-full border-0 bg-[#1a1410]/50 shadow-[0_2px_8px_rgba(0,0,0,0.4)] touch-none select-none touch-stick`}
       onPointerDown={(e) => {
         e.preventDefault();
         e.currentTarget.setPointerCapture(e.pointerId);

@@ -1357,3 +1357,32 @@ body.cine .z-20 *, body.cine .z-30 * { pointer-events: none !important; }
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(3px); }
 }
+
+/* Run 421 DECLUTTER_HUD: small round icon-only riding buttons (wheelie, dismount). */
+.ride-icon-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.9rem;
+  height: 2.9rem;
+  border-radius: 9999px;
+  border: 2px solid rgb(201 162 39 / 0.75);
+  background: rgb(26 20 16 / 0.55);
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.4);
+}
+.ride-icon-btn:active {
+  transform: scale(0.92);
+}
+
+/* Run 421 DECLUTTER_HUD: on touch (iPad) the on-screen touch buttons are a little more see-through. */
+@media (pointer: coarse) {
+  .touch-pad-root button,
+  .touch-pad-root .touch-stick,
+  .item-cluster {
+    opacity: 0.72;
+  }
+  .touch-pad-root button:active,
+  .item-cluster button:active {
+    opacity: 1;
+  }
+}

@@ -814,6 +814,32 @@ const HUD: Record<string, string> = {
       <path d="M58 22 Q46 30 44 46 Q40 36 48 22 Z" fill="#3a2414"/>
       <circle cx="70" cy="30" r="3" fill="#1a1008" stroke="none"/>
     </g>`,
+  // Run 421 DECLUTTER_HUD: icon-only riding buttons (wheelie boost, dismount) replace the "Wheelie boost" / "Dismount" words.
+  wheelie: `
+    <g stroke="#1a1006" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M14 44 L40 34 L62 30" fill="none" stroke="#f2c23a" stroke-width="9"/>
+      <path d="M30 36 L36 14 L66 12 L74 30 Z" fill="#f2c23a"/>
+      <path d="M22 32 Q30 22 50 22 L46 32 Z" fill="#3a2414"/>
+      <path d="M62 14 L88 6" fill="none" stroke="#f2c23a" stroke-width="6"/>
+      <circle cx="26" cy="66" r="24" fill="#2c2c34"/>
+      <circle cx="26" cy="66" r="17" fill="none" stroke="#f0cc55" stroke-width="4"/>
+      <circle cx="26" cy="66" r="6" fill="#f0cc55"/>
+      <path d="M40 58 L70 40" fill="none" stroke="#f2c23a" stroke-width="8"/>
+      <circle cx="78" cy="40" r="15" fill="#2c2c34"/>
+      <circle cx="78" cy="40" r="9" fill="none" stroke="#f0cc55" stroke-width="3.5"/>
+    </g>`,
+  dismount: `
+    <g stroke="#1a1006" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M6 40 Q6 24 24 22 L62 22 Q78 24 78 40 L72 52 H12 Z" fill="#c0803f"/>
+      <path d="M22 52 L16 84 M62 52 L68 84" fill="none" stroke="#8a5a2c" stroke-width="7"/>
+      <path d="M4 90 H92" fill="none" stroke="#e8c35a" stroke-width="6"/>
+      <g>
+        <path d="M84 6 V50" fill="none" stroke="#1a1006" stroke-width="16"/>
+        <path d="M68 42 L84 62 L100 42 Z" fill="#1a1006" stroke="#1a1006" stroke-width="8"/>
+        <path d="M84 6 V52" fill="none" stroke="#ffe58a" stroke-width="9"/>
+        <path d="M70 42 L84 58 L98 42 Z" fill="#ffe58a" stroke="#ffe58a" stroke-width="3"/>
+      </g>
+    </g>`,
   menu: `
     <g stroke="#2a1a08" stroke-width="3">
       <rect x="12" y="16" width="72" height="14" rx="7" fill="#f0d27a"/>

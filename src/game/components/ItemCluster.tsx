@@ -12,7 +12,6 @@ import { aLabel, pressA, releaseA } from "../aButton";
 import { queueSwing, touchState } from "../input";
 import { useSmallScreen } from "../useSmallScreen";
 import { isGamepadActive, selectedCIndex, subscribePad } from "../padState";
-import { XboxGlyph } from "./XboxGlyph";
 import { HudIcon } from "./ItemArt";
 
 const C_NAME: Record<CItem, string> = { axe: "Axe", bow: "Bow", sling: "Sling", boom: "Boomerang", bomb: "Bombs", pole: "Rod", bottle: "Bottle", ocarina: "Flute", hook: "Grapple Hook", fire: "Fire Ring", freeze: "Time Freezer", grow: "Grow", light: "Light", dash: "Dash", spark: "Spark jump" };
@@ -98,7 +97,7 @@ function CDiamond({ pad, sm }: { pad: boolean; count: { n: number; max: number }
             }}
           >
             {it ? <HudIcon id={it} className="size-[70%]" /> : <span className={`block size-0 ${TRI[d]}`} />}
-            {padOn ? <span className="absolute -top-1 -left-1"><XboxGlyph name={i === 0 ? "D-pad" : i === 1 ? "RB" : "Y"} /></span> : !pad ? <span className="absolute -top-1 -left-1 rounded bg-[#120e0a]/85 px-0.5 text-[9px] leading-tight font-semibold text-[#e8d48a]">{i + 3}</span> : null}
+            {/* Run 421 DECLUTTER_HUD (Payton): the 3-6 / D-pad / RB / Y key badges on the C buttons are hidden; see the Controls page. */}
           </button>
         );
       })}
@@ -247,7 +246,7 @@ export function ItemCluster(p: Props) {
           touchState.swingHeld = false;
         }}
       >
-        <Btn color="green" size={sm ? "sm" : "lg"} icon={p.hasSword || blade === "axe" ? <HudIcon id={blade} className="size-[68%]" /> : null} label={`${padOn ? "X" : "B"} · ${p.hasSword || blade === "axe" ? NAME[blade] : "No blade"}`} keyName={p.pad ? undefined : padOn ? "X" : "V"} dim={!p.hasSword && blade !== "axe"} />
+        <Btn color="green" size={sm ? "sm" : "lg"} icon={p.hasSword || blade === "axe" ? <HudIcon id={blade} className="size-[68%]" /> : null} label={`${padOn ? "X" : "B"} · ${p.hasSword || blade === "axe" ? NAME[blade] : "No blade"}`} keyName={undefined /* Run 421 DECLUTTER_HUD: V / X badge hidden */} dim={!p.hasSword && blade !== "axe"} />
       </Press>
       <Press on={p.pad} label={act ? `A · ${act}` : "A"} onDown={pressA} onUp={releaseA}>
       <div className="relative flex flex-col items-center">
@@ -263,13 +262,12 @@ export function ItemCluster(p: Props) {
           </span>
         </div>
         {low && !act ? <span className="absolute -bottom-1.5 rounded bg-[#120e0a]/90 px-1 text-[11px] font-semibold tabular text-[#f6f1e6]">{`${Math.ceil(p.hp)}/${p.maxHp}`}</span> : null}
-        {act && !p.pad && !padOn ? <span className="absolute -top-1 -left-1 rounded bg-[#120e0a]/85 px-1 text-[11px] leading-tight font-semibold text-[#e8d48a]">F</span> : null}
-        {padOn ? <span className="absolute -top-1 -left-1"><XboxGlyph name="A" /></span> : null}
+        {/* Run 421 DECLUTTER_HUD: the F / Xbox A key badge on the A button is hidden. */}
       </div>
       </Press>
       {/* on touch the shield is the R button down by the thumb, so it doesn't repeat up here */}
       {/* Run 177 HUD_OOT: shield is R (steel), not a fourth yellow C — keeps the three yellow item buttons readable. */}
-      {p.hasShield && !p.pad ? <Btn color="steel" icon={<HudIcon id="shield" className="size-[68%]" />} label={padOn ? "RT · Shield" : "R · Shield"} keyName={padOn ? "RT" : "R"} /> : null}
+      {p.hasShield && !p.pad ? <Btn color="steel" icon={<HudIcon id="shield" className="size-[68%]" />} label={padOn ? "RT · Shield" : "R · Shield"} keyName={undefined /* Run 421 DECLUTTER_HUD: R / RT badge hidden */} /> : null}
       <CDiamond pad={p.pad} count={p.count} ammo={p.ammo} sm={sm} />
       {p.riding ? (
         <div className="flex flex-col items-center" aria-label={`Carrots ${p.carrots} of 6`} data-cbtn="carrots">

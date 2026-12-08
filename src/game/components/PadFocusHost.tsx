@@ -17,12 +17,10 @@ import {
   setSelectedC,
   setWheelHover,
   setWheelOpen,
-  subscribePad,
   tickPad,
 } from "../padState";
 import { SettingsPanel } from "./SettingsPanel";
 import { WeaponWheel } from "./WeaponWheel";
-import { XboxGlyph } from "./XboxGlyph";
 
 const FOCUS_ATTR = "data-pad-focused";
 
@@ -184,16 +182,10 @@ export function applyPadActionsNow() {
 
 export function PadFocusHost() {
   const [settings, setSettings] = useState(false);
-  const [padOn, setPadOn] = useState(false);
-  const [mode, setMode] = useState<"field" | "menu">("field");
   useEffect(() => {
     let raf = 0;
     const loop = () => {
       applyPadActionsNow();
-      const on = isGamepadActive();
-      const m = currentPadMode();
-      setPadOn((prev) => (prev === on ? prev : on));
-      setMode((prev) => (prev === m ? prev : m));
       raf = window.requestAnimationFrame(loop);
     };
     raf = window.requestAnimationFrame(loop);
@@ -206,7 +198,6 @@ export function PadFocusHost() {
       window.removeEventListener("gamepaddisconnected", onList);
     };
   }, []);
-  useEffect(() => subscribePad(() => setPadOn(isGamepadActive())), []);
 
   useEffect(() => {
     (window as unknown as { __openQuality?: () => void }).__openQuality = () => setSettings(true);
@@ -228,16 +219,7 @@ export function PadFocusHost() {
           </div>
         </div>
       ) : null}
-      {padOn && mode === "field" ? (
-        <div className="pointer-events-none fixed bottom-3 left-1/2 z-30 flex -translate-x-1/2 items-center gap-3 rounded-full bg-[#120e0a]/75 px-3 py-1 text-[11px] font-semibold text-[#f6f1e6] shadow">
-          <span className="inline-flex items-center gap-1"><XboxGlyph name="A" /> Jump / Talk</span>
-          <span className="inline-flex items-center gap-1"><XboxGlyph name="X" /> Attack</span>
-          <span className="inline-flex items-center gap-1"><XboxGlyph name="B" /> Roll</span>
-          <span className="inline-flex items-center gap-1"><XboxGlyph name="Y" /> Item</span>
-          <span className="inline-flex items-center gap-1"><XboxGlyph name="LT" /> Target</span>
-          <span className="inline-flex items-center gap-1"><XboxGlyph name="Start" /> Menu</span>
-        </div>
-      ) : null}
+      {/* Run 421 DECLUTTER_HUD (Payton): the Xbox button-hint bar under the hero is gone; controls live on the pause-menu Controls page. */}
     </>
   );
 }
