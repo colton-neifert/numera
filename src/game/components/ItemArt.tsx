@@ -831,24 +831,27 @@ const HUD: Record<string, string> = {
     </g>`,
   dismount: `
     <g stroke="#140c04" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+      <g transform="translate(-4 6) scale(0.86)">
       <!-- horse in side view, facing left -->
       <path d="M22 44 Q20 32 34 30 L70 30 Q84 31 84 44 L80 58 H26 Z" fill="#d0924e"/>
       <path d="M30 34 L20 16 Q18 10 12 12 L4 18 L8 24 L16 24 L20 40 Z" fill="#d0924e"/>
       <path d="M18 12 L22 3 L25 12 Z" fill="#d0924e"/>
       <circle cx="12" cy="17" r="1.8" fill="#140c04" stroke="none"/>
       <path d="M32 58 L30 92 M74 58 L76 92" fill="none" stroke="#a86a36" stroke-width="7"/>
-      <path d="M44 30 Q54 24 64 30 Z" fill="#6a3a1c"/>
-      <!-- rider climbing down on the near side: seated on the saddle, body leaning out to the right,
-           one leg swung over and reaching for the ground, hands on the horse -->
-      <circle cx="62" cy="12" r="9.5" fill="#ffe0b0"/>
-      <path d="M56 21 L70 21 L80 40 L66 44 L56 34 Z" fill="#3f86d6"/>
-      <path d="M58 26 L46 32" fill="none" stroke="#ffe0b0" stroke-width="5.5"/>
-      <path d="M68 42 L58 56 L52 66" fill="none" stroke="#2e2450" stroke-width="7"/>
-      <path d="M78 41 L92 58 L90 90" fill="none" stroke="#2e2450" stroke-width="7"/>
+      </g>
+      <!-- a person standing beside the horse, stepping down: body upright, one leg lifted and bent
+           as it comes down, one foot on the ground, one arm out toward the horse -->
+      <circle cx="66" cy="22" r="9.5" fill="#ffe0b0"/>
+      <path d="M60 32 L73 32 L75 58 L58 58 Z" fill="#3f86d6"/>
+      <path d="M60 36 L48 44" fill="none" stroke="#ffe0b0" stroke-width="5.5"/>
+      <path d="M62 58 L60 90" fill="none" stroke="#2e2450" stroke-width="7"/>
+      <path d="M72 58 L84 68 L78 80" fill="none" stroke="#2e2450" stroke-width="7"/>
       <path d="M4 93 H94" fill="none" stroke="#ffe27a" stroke-width="4"/>
-      <!-- small down arrow by the leg reaching the ground: getting off -->
-      <path d="M92 44 V70 M84 62 L92 72 L100 62" fill="none" stroke="#140c04" stroke-width="9"/>
-      <path d="M92 44 V70 M84 62 L92 72 L100 62" fill="none" stroke="#fff1a8" stroke-width="4.5"/>
+      <!-- down arrow clearly outside the figure, top-right -->
+      <path d="M88 6 V30" fill="none" stroke="#140c04" stroke-width="11"/>
+      <path d="M79 24 L88 35 L97 24 Z" fill="#140c04" stroke="#140c04" stroke-width="6"/>
+      <path d="M88 6 V30" fill="none" stroke="#fff1a8" stroke-width="5.5"/>
+      <path d="M81 24 L88 32 L95 24 Z" fill="#fff1a8" stroke="#fff1a8" stroke-width="2"/>
     </g>`,
   menu: `
     <g stroke="#2a1a08" stroke-width="3">
