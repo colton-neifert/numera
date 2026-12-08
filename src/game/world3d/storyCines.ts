@@ -29,6 +29,8 @@ export type Shot = {
   title?: { kicker: string; name: string };
   /** 0..1 black fade at this shot (fades in/out across it). */
   fade?: "in" | "out";
+  /** Run 420 polish: hold his right hand up in front of him, glowing (First Spark, new powers). */
+  hand?: boolean;
 };
 export type StoryKind = "intro" | "spark" | "power" | "region" | "spire" | "meet" | "castle" | "ending";
 export type StoryState = {
@@ -114,7 +116,7 @@ const FIRST_SPARK: StoryCine = {
     { dur: 4.6, ...orb(PI * 0.8, PI * 0.55, 7, 3.4, 1.2, 5.5, 2.6), fade: "in", fx: "glow", say: "Deep under the old stones, something has been waiting a very, very long time." },
     { dur: 4.8, ...push(PI * 0.15, 4.4, 2.4, 1.4, 1.2, 1.1), fx: "spark", act: "look", say: "A tiny crystal, gold and blue, wakes up. It is the First Spark, the last piece of the very first Elderlight." },
     { dur: 4.6, ...orb(-PI * 0.25, PI * 0.25, 2.6, 1.5, 1.25), fx: "spark", who: LIGHT, say: "...The light has found someone new..." },
-    { dur: 4.4, ...push(PI * 0.05, 2.2, 1.6, 1.4, 1.35, 1.25), fx: "glow", act: "cheer", who: HERO, say: "Whoa! My hand is GLOWING! There's a little shape on it, like a star!" },
+    { dur: 4.4, ...push(PI * 0.05, 2.2, 1.6, 1.4, 1.35, 1.25), fx: "glow", act: "cheer", hand: true, who: HERO, say: "Whoa! My hand is GLOWING! There's a little shape on it, like a star!" },
     { dur: 5.0, ...orb(PI * 0.3, PI * 0.75, 3.8, 2.0, 1.3), fx: "glow", who: LIGHT, say: "Be kind. Be brave. Tell the truth. Use me to help, and I will grow stronger with you." },
     { dur: 4.8, focus: "castle", from: { a: 0, r: 5, h: 2.6, ly: 15 }, to: { a: -0.2, r: 3.4, h: 2.0, ly: 16 }, fx: "dark", act: "look", say: "Far away, in a cold tall castle, a greedy king looks up from his throne. He felt it too." },
     { dur: 4.4, ...orb(PI * 0.9, PI * 1.25, 4.5, 2.2, 1.2, 6, 3.2), act: "face", fx: "glow", say: "Your magic meter is ready. Fill it, then let the Spark do the rest!" },
@@ -185,7 +187,7 @@ const powerCine = (id: (typeof SKILL_IDS)[number]): StoryCine => {
     shots: [
       { dur: 4.4, ...orb(PI * 0.7, PI * 0.35, 6.2, 3.0, 1.2, 4.6, 2.2), fx: p.fx, fade: "in", say: p.lines[0] },
       { dur: 4.0, ...push(PI * 0.1, 3.2, 2.0, 1.5, 1.35, 1.25), fx: p.fx, act: "look", who: HERO, say: p.lines[1] },
-      { dur: 4.4, ...orb(-PI * 0.35, PI * 0.35, 4.4, 2.2, 1.15), fx: p.fx, act: "cheer", title: { kicker: "New Spark power", name: p.name }, say: p.lines[2] },
+      { dur: 4.4, ...orb(-PI * 0.35, PI * 0.35, 4.4, 2.2, 1.15), fx: p.fx, act: "cheer", hand: true, title: { kicker: "New Spark power", name: p.name }, say: p.lines[2] },
       { dur: 4.4, ...orb(PI * 0.9, PI * 1.2, 5.2, 2.6, 1.2, 6.5, 3.4), fx: p.fx, act: "face", say: p.lines[3] },
     ],
   };

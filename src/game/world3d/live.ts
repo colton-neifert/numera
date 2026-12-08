@@ -990,6 +990,10 @@ export const live = {
   },
   /** Run 420 CUTSCENES: the villager in a story meet cutscene (faces the hero). Session only. */
   storyNpc: null as string | null,
+  /** Run 420 polish: 0..1 held raised-hand pose in story cutscenes (Session only). */
+  storyHand: 0,
+  /** Run 420 polish: 0..1 glow on the raised hand (First Spark / new power). Session only. */
+  handGlow: 0,
   /** Run 420: QA / screenshot switch: no story cutscenes start on their own. Session only. */
   storyOff: false,
   /** Run 216: freeze Onyx cine time for screenshots. Session only, not saved. */

@@ -18,6 +18,7 @@ import { onSurface } from "./realms";
 import { FAR_TOWER_AT } from "./pipHideout";
 import { turnToward } from "./horseCall";
 import { softDot } from "./softDot";
+import { HandGlow } from "./HandGlow";
 import { idleCue } from "./heroVary";
 import {
   STORY_BY_ID, STORY_SETTLE_S, camBlend, cineLength, isSeen, nextStory, storyAt, storyKey, storyMigrate, nextShotT,
@@ -83,6 +84,7 @@ function begin(c: Cine) {
   live.cine = { kind: "story", phase: "pose", t: 0, short: false, name: c.id };
   baseYaw = live.yaw;
   lastShot = -1;
+  clampState.d = NaN;
   live.speed = 0;
   sfx.chime();
 }
@@ -107,6 +109,7 @@ export function playStoryCine(id: string) {
   if (c.npc) live.storyNpc = c.npc;
   baseYaw = live.yaw;
   lastShot = -1;
+  clampState.d = NaN;
   return true;
 }
 
@@ -115,6 +118,8 @@ function finish() {
   live.shotCam = null;
   live.storyNpc = null;
   idleCue.kind = null;
+  live.storyHand = 0;
+  live.handGlow = 0;
   if (afterTalk) {
     live.pendingTalk = afterTalk;
     live.talking = true;
@@ -218,7 +223,11 @@ function shotCam(s: Shot, u: number) {
   }
   // Castle shots look far past the hero: a ray from way over there would stop at the first distant tree, so no clamp.
   if (focus === "hero" || focus === "npc") {
-    const f = clampCam(live.x, floorY() + 1.15, live.z, cx, cy, cz);
+    const wx = live.x, wy = floorY() + 1.15, wz = live.z;
+    const f = clampCam(wx, wy, wz, cx, cy, cz, frameDt);
+    camLog.want = Math.hypot(cx - wx, cy - wy, cz - wz);
+    camLog.got = Math.hypot(f.x - wx, f.y - wy, f.z - wz);
+    camLog.cands = candidates().length;
     cx = f.x; cy = f.y; cz = f.z;
   }
   live.shotCam = { x: cx, y: cy, z: cz, lx, ly, lz };
@@ -229,6 +238,8 @@ function shotCam(s: Shot, u: number) {
  * and pull the camera in front of the first solid thing (walls, big props). Skips the hero, villagers, see-through
  * effects and huge terrain meshes; picks up instanced walls.
  */
+/** QA: wanted vs clamped camera distance for the last story shot. */
+export const camLog = { want: 0, got: 0, cands: 0 };
 const _rc = new THREE.Raycaster();
 const _from = new THREE.Vector3(), _dir = new THREE.Vector3(), _size = new THREE.Vector3();
 let camScene: THREE.Scene | null = null;
@@ -252,9 +263,12 @@ function candidates() {
     const mat = Array.isArray(m.material) ? m.material[0] : m.material;
     if (!mat || mat.transparent || mat.depthWrite === false) return;
     for (let p: THREE.Object3D | null = o; p; p = p.parent) if (!p.visible || p.userData.noCamHit || p.userData.hero || p.userData.npc) return;
-    if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
-    m.geometry.boundingBox!.getSize(_size);
-    if (Math.max(_size.x, _size.y, _size.z) * o.matrixWorld.getMaxScaleOnAxis() > 220) return;
+    // World size: instanced meshes (temple walls are instanced) span far more than their one piece's geometry.
+    if (!(o as THREE.InstancedMesh).isInstancedMesh) {
+      if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+      m.geometry.boundingBox!.getSize(_size);
+      if (Math.max(_size.x, _size.y, _size.z) * o.matrixWorld.getMaxScaleOnAxis() > 220) return;
+    }
     list.push(o);
   });
   cand = { t: now, scene: camScene, list };
@@ -274,28 +288,25 @@ function clearDist(fx: number, fy: number, fz: number, cx: number, cy: number, c
   }
   return len;
 }
-/** Pull in along the line when blocked; if that leaves the camera closer than ~1.9 m, try turning it around the hero. */
-export function clampCam(fx: number, fy: number, fz: number, cx: number, cy: number, cz: number) {
-  if (!camScene) return { x: cx, y: cy, z: cz };
-  const dx = cx - fx, dz = cz - fz;
-  const r = Math.hypot(dx, dz);
+/**
+ * Pull the camera in along its own line when a wall is between it and the hero. No sideways turning (that could pop
+ * the shot), and the pulled-in distance is eased over time so it never jumps or jitters.
+ */
+export function clampCam(fx: number, fy: number, fz: number, cx: number, cy: number, cz: number, dt = 0.05) {
+  const len = Math.hypot(cx - fx, cy - fy, cz - fz);
+  if (!camScene || len < 0.3) return { x: cx, y: cy, z: cz };
   const clear = clearDist(fx, fy, fz, cx, cy, cz);
-  const len = Math.hypot(r, cy - fy);
-  if (clear >= len - 1e-3) return { x: cx, y: cy, z: cz };
-  if (clear >= 1.9 || r < 0.3) {
-    const k = clear / len;
-    return { x: fx + dx * k, y: fy + (cy - fy) * k, z: fz + dz * k };
-  }
-  let best = { x: fx + dx * (clear / len), y: fy + (cy - fy) * (clear / len), z: fz + dz * (clear / len), d: clear, off: 0 };
-  for (const off of [0.45, -0.45, 0.9, -0.9, 1.4, -1.4, 2.0, -2.0]) {
-    const c = Math.cos(off), s = Math.sin(off);
-    const tx = fx + dx * c - dz * s, tz = fz + dx * s + dz * c;
-    const d = clearDist(fx, fy, fz, tx, cy, tz);
-    if (d > best.d + 0.3) best = { x: fx + (tx - fx) * Math.min(1, d / len), y: cy, z: fz + (tz - fz) * Math.min(1, d / len), d, off };
-    if (d >= len - 1e-3) break;
-  }
-  return { x: best.x, y: best.y, z: best.z };
+  const target = Math.min(len, clear);
+  if (!Number.isFinite(clampState.d)) clampState.d = target;
+  // Pull in quickly (don't sit inside a wall), ease back out slowly.
+  const rate = target < clampState.d ? 14 : 3;
+  clampState.d += (target - clampState.d) * (1 - Math.exp(-Math.min(0.1, dt) * rate));
+  if (Math.abs(clampState.d - len) < 0.02) clampState.d = len;
+  const k = Math.max(0.25, Math.min(1, clampState.d / len));
+  return { x: fx + (cx - fx) * k, y: fy + (cy - fy) * k, z: fz + (cz - fz) * k };
 }
+const clampState = { d: NaN };
+let frameDt = 0.016;
 
 function act(s: Shot, first: boolean, dt: number) {
   const a = s.act;
@@ -337,6 +348,7 @@ export function StoryCine() {
   const scene = useThree((st) => st.scene);
   useFrame((_, rawDt) => {
     camScene = scene;
+    frameDt = Math.min(0.05, rawDt);
     const dt = Math.min(0.05, rawDt);
     const g = useGame.getState();
     // Old saves: mark beats they are already past as seen, once.
@@ -375,7 +387,13 @@ export function StoryCine() {
       finish();
       return;
     }
+    {
+      const wantHand = at.shot.hand ? 1 : 0;
+      live.storyHand += (wantHand - live.storyHand) * (1 - Math.exp(-dt * 3.5));
+      live.handGlow += (wantHand - live.handGlow) * (1 - Math.exp(-dt * 3.5));
+    }
     const first = at.index !== lastShot;
+    if (first) clampState.d = NaN; // a new shot starts from its own camera, no leftover pull-in
     lastShot = at.index;
     shotCam(at.shot, at.u);
     act(at.shot, first, dt);
@@ -455,10 +473,11 @@ export function StoryCine() {
         <pointsMaterial map={softDot()} size={0.2} color="#ffd98a" transparent opacity={0.9} depthWrite={false} sizeAttenuation />
       </points>
       <pointLight ref={light} intensity={0} distance={9} visible={false} />
+      <HandGlow />
     </group>
   );
 }
 
 if (typeof window !== "undefined") {
-  (window as unknown as { __story?: unknown }).__story = { playStoryCine, storyView, storyTap, heroFree, isStoryCine };
+  (window as unknown as { __story?: unknown }).__story = { camLog, playStoryCine, storyView, storyTap, heroFree, isStoryCine };
 }

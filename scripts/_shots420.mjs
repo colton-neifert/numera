@@ -8,7 +8,7 @@ await page.waitForFunction(() => Boolean(window.__gameTest), null, { timeout: 60
 await page.evaluate(() => window.__gameTest.boot());
 await page.waitForFunction(() => window.__gameTest.live().playT > 1.5, null, { timeout: 600000, polling: 1000 });
 await page.waitForTimeout(8000);
-const shots = [["intro", 29.3, "intro-wide"], ["firstSpark", 12.2, "spark-close"]];
+const shots = [["firstSpark", 18.4, "spark-hand"]];
 for (const [id, t, name] of shots) {
   await page.evaluate((spot) => { const l = window.__gameTest.live(); if (l.cine) l.cine.skip = true; if (spot) { const [x, z] = spot.split(",").map(Number); l.warpTo = { x, z }; } }, process.env.SPOT ?? "");
   await page.waitForTimeout(process.env.SPOT ? 9000 : 1500);

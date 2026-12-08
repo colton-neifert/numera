@@ -4138,6 +4138,14 @@ export function Humanoid({
         }
       }
     }
+    // Run 420 CUTSCENES: story cutscenes can hold his right hand up in front of him (looking at the glowing Spark mark).
+    // Absolute pose (set, not multiplied), so holding it for seconds never compounds.
+    if (hero && live.storyHand > 0.01 && rArm.current) {
+      const k = Math.min(1, live.storyHand);
+      // Positive pitch brings the arm up IN FRONT on this rig (Run 98 note above).
+      rArm.current.rotation.set(1.15 * k - 0.4 * (1 - k), -0.35 * k, -0.2 * k);
+      if (rFore.current) rFore.current.rotation.set(0.95 * k, 0, 0);
+    }
     // Run 148: head offsets from the fidget/startle go through the head-look euler next frame (multiplying the head
     // quaternion here compounded every frame, since the eased head keeps what it was given: heads spun into the body).
     headAdd.current.set(0, 0, 0);

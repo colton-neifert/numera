@@ -253,6 +253,7 @@ export function AuthoredHeroPart({ refs, legacy }: Props) {
                   {side < 0 && <LegacyShield ref={legacy.shieldUp} side={side} />}
                   <group
                     ref={side < 0 ? refs.lHand : refs.rHand}
+                    name={side < 0 ? "heroHandL" : "heroHandR"}
                     position={[side * -0.008, -0.262, 0.025]}
                   >
                     {side < 0 ? (
