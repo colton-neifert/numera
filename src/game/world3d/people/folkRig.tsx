@@ -808,6 +808,16 @@ export function buildFolk(s: FolkSpec): Built {
           const wTop = 1 - u * u * (3 - 2 * u);
           if (p3.y > S.y - 0.01) p3.y -= (p3.y - (S.y - 0.01)) * 0.85 * wTop;
           p3.x -= Math.sign(S.x) * 0.035 * wTop;
+          // Run 424 SHOULDER_ROUND: near the shoulder the sleeve is also squeezed toward the arm's own axis, so the tilted rim
+          // can no longer flare out behind the shoulder as a point; it fades to full width by ~0.4 of the way to the elbow.
+          {
+            const e2 = ex * ex + ey * ey + ez * ez;
+            const t2 = Math.max(0, Math.min(1, ((p3.x - S.x) * ex + (p3.y - S.y) * ey + (p3.z - S.z) * ez) / e2));
+            const w2 = Math.max(0, Math.min(1, t2 / 0.4));
+            const kq = 0.55 + 0.45 * (w2 * w2 * (3 - 2 * w2));
+            const ax = S.x + ex * t2, ay = S.y + ey * t2, az = S.z + ez * t2;
+            p3.x = ax + (p3.x - ax) * kq; p3.y = ay + (p3.y - ay) * kq; p3.z = az + (p3.z - az) * kq;
+          }
         }
         pos.set([p3.x, p3.y, p3.z], (v0 + k) * 3);
         if (pt.j === J.footL || pt.j === J.footR) soleY = Math.min(soleY, p3.y);
