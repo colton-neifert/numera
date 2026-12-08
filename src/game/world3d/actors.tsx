@@ -11,7 +11,7 @@ import { idleSeed } from "./idleSeed";
 import { StaticMerge } from "./staticMerge";
 import { pleat } from "./clothFx";
 import { npcRole, roleHair, roleHat, roleKit } from "./roleStyle";
-import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { BOY_LOOK, GIRL_LOOK } from "../looks";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -82,6 +82,8 @@ import { chestKindOf, chestPose, chestPosing } from "./chestFeel";
 import { stepTurnStop, turnStopInit } from "./turnStop";
 import { FLIP_AIR, FLIP_PRE, FLIP_RFOOT, backflipPose } from "./heroFlip";
 import { AuthoredHeroPart } from "./AuthoredHero";
+import { FOLK_ON, FolkKeep, FolkRig, folkAdopt, type FolkLink } from "./people/folkRig";
+import { folkSpec } from "./people/folkSpec";
 import { DADDY_POSE } from "./bigDaddyPose";
 import { horseBodyGeo, horseHeadGeo, horseLowerLegGeo, horseManeGeo, horseNeckGeo, horseTailGeo, horseUpperLegGeo } from "./horseGeo";
 import { BIKE_REAR_Z, BIKE_WHEEL_R } from "./bikeGeo";
@@ -1351,6 +1353,13 @@ export function Humanoid({
   const sized = bodyScale * (hero ? 1 : (look.size ?? 1));
   const bodyWide = (build === "stocky" ? 1.16 : build === "heavy" ? 1.2 : build === "slim" || look.elder ? 0.82 : 1) * (look.wide ?? 1);
   const fig = useMemo(() => npcBody(hero || kid ? undefined : moodId, look), [hero, kid, moodId, look]);
+  // Run 422 FOLK_RIG: villagers are built from the hero's own sculpted parts (people/folkRig.tsx). Mossbeard (long beard, stars) keeps his old wizard body for now.
+  const folk = useMemo(() => (FOLK_ON && !hero && !look.beardLong && !look.stars ? folkSpec(look, moodId, Boolean(kid), role, styled.hairStyle, styled.hat) : null), [hero, kid, look, moodId, role, styled]);
+  const folkLink = useRef<FolkLink>({ followers: [] });
+  useLayoutEffect(() => {
+    if (!folk) return;
+    return folkAdopt(folkLink.current, [[flute.current, "head"], [ocarinaG.current, "head"], [harpG.current, "head"], [trumpetG.current, "head"], [npcPropG.current, "rFore"]]);
+  }, [folk]);
   const npcLeg = hero || kid ? 1 : fig.legK;
   const npcLimb = hero || kid ? 1 : fig.limbSlim;
   const npcLegScale: [number, number, number] = [0.98 * npcLimb, npcLeg, 0.98 * npcLimb];
@@ -4370,13 +4379,16 @@ export function Humanoid({
   if (hero) return <AuthoredHeroPart refs={{ standLift, root, bodyLift, torso, chest, blob, head, hairSwing, lArm, rArm, lFore, rFore, lHand, rHand, lLeg, rLeg, lShin, rShin, lBoot, rBoot, blade }} legacy={{ axe, bow, nocked, strA, strB, sling, boom, bomb, pole: poleG, bottle: bottleG, hook: hookG, shield, shieldUp: shieldUpG, sheath, flute, rock: rockG, bottleIn }} />;
   return (
     <group ref={standLift}>
-    <group ref={root} scale={[kid ? KID_WIDE * sized * (look.wide ?? 1) : hero ? 1.1 : sized * bodyWide, kid ? KID_TALL * sized : hero ? 1.1 : sized, kid ? KID_WIDE * sized * (look.wide ?? 1) : hero ? 1.1 : sized * (bodyWide * 0.92 + 0.08)]} rotation={[look.stoop ?? 0, 0, 0]}>
-      <group ref={blob}>
+    <group ref={root} scale={folk ? [1, 1, 1] : [kid ? KID_WIDE * sized * (look.wide ?? 1) : hero ? 1.1 : sized * bodyWide, kid ? KID_TALL * sized : hero ? 1.1 : sized, kid ? KID_WIDE * sized * (look.wide ?? 1) : hero ? 1.1 : sized * (bodyWide * 0.92 + 0.08)]} rotation={[look.stoop ?? 0, 0, 0]}>
+      <group ref={blob} userData={{ folkSkip: true }}>
         <GroundBlob radius={hero ? 0.5 : 0.4} opacity={0.32} y={0.02} />
       </group>
       {/* Kids: shorter legs (the whole body drops by what the legs lost), narrower build, a head that's only a
           little big for the body. Not a shrunken adult. */}
       <group ref={bodyLift} position={[0, BODY_LIFT - (kid ? KID_DROP : 0), 0]}>
+      {folk ? (
+        <FolkRig spec={folk} refs={{ root, torso, head, lArm, rArm, lFore, rFore, lHand, rHand, lLeg, rLeg, lShin, rShin, lBoot, rBoot }} link={folkLink} lift={bodyLift} talking={talking} sleep={sleep} hideRoot={root} />
+      ) : null}
       <group ref={torso} name={hero ? "heroTorso" : undefined} position={[0, 0.58, 0]}>
         <group ref={chest} name={hero ? "heroChest" : undefined}>
           {hero ? <OutfitGear slot="chest" /> : null /* Run 163 OUTFITS_V2 */}
@@ -4768,7 +4780,7 @@ export function Humanoid({
             ) : null}
             <group ref={rHand} name={hero ? "heroHandR" : undefined} position={[-0.006, -0.262, 0.035]} scale={hero ? 1.12 : 0.94} /* Run 147z37: bigger fists (ref) */>
               {hero ? <OutfitGear slot="hand" sd={1} /> : null}
-              {handTool ?? null}
+              {handTool ? <FolkKeep link={folk ? folkLink : null} slot="rHand">{handTool}</FolkKeep> : null}
               <group ref={rHandIn}>
                 {hero ? <HandFingers skin={look.skin} round={false} /* Run 177 HERO_FID2: faceted fists, no lumpy spheres */ /> : <SoftHand skin={look.skin} side={1} /* Run 292: real villager hands */ />}
                 {hero ? <FluteFingers seed={1.81} skin={look.skin} /> : null}

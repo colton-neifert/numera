@@ -20,7 +20,7 @@ import { KitSlot, usePal } from "./heroOutfitKit";
 // dark blue-gray eyes with a dark lash line and a catchlight, thin dark brows, a little line for a nose, a calm
 // straight mouth, round human ears, warm light skin; brown overalls (pants sheet, top-left brown) over a tucked
 // cream shirt, a belt into brown boots. (Payton, Run 304–305: no skirt, shorter body; legs a little shorter than 1.15.)
-const C = {
+export const C = {
   skin: "#f0c6a6",
   hair: "#5a3b24", // Run 297: a little lighter medium-dark warm brown (Payton); not orange/tan, was #402a1a
   hairHi: "#5a3b24",
@@ -104,7 +104,7 @@ export const plain = (c: string, shiny = false) =>
   mat(`p${c}${shiny}`, () => (shiny ? new THREE.MeshPhongMaterial({ color: c, shininess: 80, specular: "#ffffff" }) : new THREE.MeshLambertMaterial({ color: c })));
 
 /** Run 294: smooth painted hair — no strand map, no bump. Run 295: hair-tinted subtle sheen (not orange); optional polygonOffset so locks sit in front of the cap. */
-const hairPaint = (c: string, double = false, offset = false) =>
+export const hairPaint = (c: string, double = false, offset = false) =>
   mat(`hp${c}${double ? 1 : 0}${offset ? 1 : 0}`, () => {
     const m = new THREE.MeshLambertMaterial({
       color: c,
@@ -221,7 +221,7 @@ export function lath(prof: [number, number][], segs: number, o: { ripple?: (th: 
   return g;
 }
 
-function mergeGeos(gs: THREE.BufferGeometry[]) {
+export function mergeGeos(gs: THREE.BufferGeometry[]) {
   const pos: number[] = [];
   const idx: number[] = [];
   let base = 0;
@@ -241,11 +241,11 @@ function mergeGeos(gs: THREE.BufferGeometry[]) {
 }
 
 /* ---------------------------------------------------------------- head */
-const HEAD_C = V(0, 1.392, 0.004);
-const HEAD_R = V(0.08, 0.099, 0.094); // Run 293b: a shorter, softer oval (was 0.106 tall)
+export const HEAD_C = V(0, 1.392, 0.004);
+export const HEAD_R = V(0.08, 0.099, 0.094); // Run 293b: a shorter, softer oval (was 0.106 tall)
 
 /** Head surface along unit direction d (x right, y up, z back; the face looks down −Z). */
-function headPoint(d: THREE.Vector3) {
+export function headPoint(d: THREE.Vector3) {
   let x = d.x, y = d.y, z = d.z;
   const low = Math.max(0, -y);
   const front = Math.max(0, -z);
@@ -337,7 +337,7 @@ function headGeoPro() {
 }
 
 /** Point on the face under head-frame (x, y) seen from the front. */
-function faceAt(x: number, y: number) {
+export function faceAt(x: number, y: number) {
   // Search the direction whose surface point projects to (x, y) (a few Newton-ish steps).
   const d = V(x / HEAD_R.x, (y - HEAD_C.y) / HEAD_R.y, -0.6).normalize();
   for (let k = 0; k < 12; k++) {
@@ -350,8 +350,8 @@ function faceAt(x: number, y: number) {
 }
 
 /* ---------------------------------------------------------------- eyes */
-const EYE_X = 0.033; // Run 297: a little wider set, to match the reference's spacing
-const EYE_Y = 1.396;
+export const EYE_X = 0.033; // Run 297: a little wider set, to match the reference's spacing
+export const EYE_Y = 1.396;
 const EYE_R = 0.0172; // kept as a size reference for brows / placement
 
 // Run 300 (Payton: "completely match"; crisp pass): the visible eye is a high-res painted
@@ -364,7 +364,7 @@ const EYE_TEX_SRC = { x0: 40.0, y0: 48.0, x1: 52.5, y1: 57.5 };
 const EYE_TEX_W = ((EYE_TEX_SRC.x1 - EYE_TEX_SRC.x0) / REF_EYE_SPAN) * (2 * EYE_X);
 const EYE_TEX_H = ((EYE_TEX_SRC.y1 - EYE_TEX_SRC.y0) / REF_EYE_SPAN) * (2 * EYE_X);
 
-function eyeCardGeo() {
+export function eyeCardGeo() {
   const g = new THREE.PlaneGeometry(EYE_TEX_W, EYE_TEX_H, 24, 16);
   const pos = g.attributes.position;
   const R = 0.09;
@@ -390,7 +390,7 @@ const HERO_EYE_HREF = {
 const HERO_BROW_HREF = new URL("./heroBrow.png", import.meta.url).href;
 
 const eyeMaps: Partial<Record<"R" | "L", THREE.Texture>> = {};
-function heroEyeMap(side: "R" | "L") {
+export function heroEyeMap(side: "R" | "L") {
   const hit = eyeMaps[side];
   if (hit) return hit;
   if (typeof document === "undefined") return null;
@@ -426,10 +426,10 @@ function heroEyeMat(side: "R" | "L") {
 // Run 300: brows are a painted stroke on a thin card, not a 3D tube.
 const BROW_W = 0.044;
 const BROW_H = 0.011;
-const BROW_Y = EYE_Y + 0.0165;
-const BROW_X = 0.030;
+export const BROW_Y = EYE_Y + 0.0165;
+export const BROW_X = 0.030;
 
-function browCardGeo() {
+export function browCardGeo() {
   const g = new THREE.PlaneGeometry(BROW_W, BROW_H, 16, 4);
   const pos = g.attributes.position;
   const R = 0.09;
@@ -443,7 +443,7 @@ function browCardGeo() {
 }
 
 let browMap: THREE.Texture | null = null;
-function heroBrowMap() {
+export function heroBrowMap() {
   if (browMap) return browMap;
   if (typeof document === "undefined") return null;
   const tex = new THREE.TextureLoader().load(HERO_BROW_HREF);
@@ -475,7 +475,7 @@ function heroBrowMat() {
   });
 }
 
-function eyeOrient(p: THREE.Vector3) {
+export function eyeOrient(p: THREE.Vector3) {
   const out = p.clone().sub(HEAD_C).normalize();
   const z = out.clone().multiplyScalar(-1);
   const x = V(0, 1, 0).cross(z).normalize();
@@ -707,10 +707,10 @@ function hairGeos() {
 
 /** Hip height (proposal units). Run 379 (Payton): torso a little longer (~8%), legs a tiny bit shorter (~3.5%);
  *  TORSO_K keeps the neck top at ≈1.29 so overall height (head, camera, collision) stays the same. Was LEG_K 1.05. */
-const HIP_Y = 0.84;
-const LEG_K = 1.013;
+export const HIP_Y = 0.84;
+export const LEG_K = 1.013;
 /** Torso + arms height share so the neck top (≈1.29) stays put: (1.29 − 0.84·LEG_K) / (1.29 − 0.84). */
-const TORSO_K = (1.29 - HIP_Y * LEG_K) / (1.29 - HIP_Y);
+export const TORSO_K = (1.29 - HIP_Y * LEG_K) / (1.29 - HIP_Y);
 
 /* ---------------------------------------------------------------- body pieces */
 function bodyGeos(straight = false) {
@@ -935,17 +935,21 @@ function earGeo() {
 }
 
 const KIT_NONE = { arms: [], legs: [] };
+/** Run 422 FOLK_RIG: the hero's shared sculpted parts (head, ears, hands, body) for the villager builder (folkRig.tsx). */
+export function heroGeos() {
+  return (GEOS ??= build());
+}
 let GEOS: ReturnType<typeof build> | null = null;
 function build() {
   return { head: headGeoPro(), eyeCard: eyeCardGeo(), browCard: browCardGeo(), hair: hairGeos(), body: bodyGeos(), bodyRig: bodyGeos(true), ear: earGeo(), hand: [handGeo(-1, true, true), handGeo(1, true, true)] as const, nail: [handNailGeo(-1, true), handNailGeo(1, true)] as const, fist: [handGeo(-1, true, true, true), handGeo(1, true, true, true)] as const, fistNail: [handNailGeo(-1, true, true), handNailGeo(1, true, true)] as const, mudra: [handGeo(-1, true, true, false, true), handGeo(1, true, true, false, true)] as const, mudraNail: [handNailGeo(-1, true, false, true), handNailGeo(1, true, false, true)] as const, cuff: lath([[0.001, 0.09], [0.03, 0.09], [0.033, 0.084], [0.033, 0.03], [0.031, 0.012], [0.027, 0.006], [0.001, 0.006]], 20, { sz: 0.82, ripple: (th, y) => 0.0012 * Math.sin(th * 6 + y * 80) }) };
 }
 
-const HEAD_K = 1.2; // Run 293b: head a bit bigger again (was 1.12)
-const HEAD_PIVOT_Y = 1.3;
+export const HEAD_K = 1.2; // Run 293b: head a bit bigger again (was 1.12)
+export const HEAD_PIVOT_Y = 1.3;
 
 /** Proposal-space point → where it lands after the torso squash (Payton: shorter body). */
-const torsoPt = (p: THREE.Vector3) => V(p.x, HIP_Y * LEG_K + (p.y - HIP_Y) * TORSO_K, p.z);
-const legPt = (p: THREE.Vector3) => V(p.x, p.y * LEG_K, p.z);
+export const torsoPt = (p: THREE.Vector3) => V(p.x, HIP_Y * LEG_K + (p.y - HIP_Y) * TORSO_K, p.z);
+export const legPt = (p: THREE.Vector3) => V(p.x, p.y * LEG_K, p.z);
 type Geos = ReturnType<typeof build>;
 type Body = Geos["body"];
 
@@ -1235,7 +1239,7 @@ const RIG_Y = -0.04 - 0.165 / 1.1;
  *  the longbow in the left fist (Run 357), the forearm shield, and the back shield + scabbard. */
 export type HeroRigGear = { hand: G3; bowHand: G3; blade: G3; shieldUp: G3; shield: G3; sheath: G3 };
 /** Where each live anchor's origin falls on his body, as offsets from his own joint (proposal units). Tuned in CharLab. */
-const MOUNT = {
+export const MOUNT = {
   hand: V(0.004, -0.004, 0.0), // live rHand origin ≈ the wrist; the fist hangs below it like his
   bowHand: V(-0.004, -0.004, 0.0), // mirrored wrist; LegacyBow already sits a little into the fist
   fore: V(0, 0.0, 0.0),
@@ -1244,9 +1248,9 @@ const MOUNT = {
   sheath: V(0.085, 0.045, 0.012), // Run 293c: the scabbard sits out beside the back shield (live: hidden under it)
 };
 /** Idle arm-angle correction: the live idle angles the arms out for the wider GLB body; his hang closer to the hips. */
-const ARM_IN = 0.21; // ARM_IN_354: was 0.13; arms hang closer to the torso
+export const ARM_IN = 0.21; // ARM_IN_354: was 0.13; arms hang closer to the torso
 /** HAND_RELAX_353: idle hands hang with the palms turned in toward the thighs (a roll about the forearm/hand axis), not palms-forward. */
-const HAND_TWIST = -1.1;
+export const HAND_TWIST = -1.1;
 /** Heavy-cut strike window (heavySword.ts keys: wind-up peaks ~0.3, the cut lands by ~0.6): the left hand rides
  *  the hilt through it and lets go for the wind-up and follow-through. */
 const smw = (a: number, b: number, x: number) => {
