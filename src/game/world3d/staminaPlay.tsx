@@ -49,10 +49,11 @@ if (typeof window !== "undefined") {
   };
 }
 
-const C = 160;
-const R0 = 30;
-const RW = 9;
-const RGAP = 12;
+// Run 423 (Payton: "smaller and thicker, just a smaller hole"): a fat ring with a tiny hole, same on-screen pixel scale.
+const C = 176;
+const R0 = 15;
+const RW = 15;
+const RGAP = 19;
 
 function drawWheel(g: CanvasRenderingContext2D, s: Stamina, flashOn: boolean) {
   g.clearRect(0, 0, C, C);
@@ -62,7 +63,7 @@ function drawWheel(g: CanvasRenderingContext2D, s: Stamina, flashOn: boolean) {
     const rad = R0 + i * RGAP;
     g.lineCap = "round";
     // Backing (only as much of the ring as exists: a half-wheel gift is a half ring).
-    g.lineWidth = RW + 4;
+    g.lineWidth = RW + 5;
     g.strokeStyle = "rgba(18,14,10,0.62)";
     g.beginPath();
     g.arc(C / 2, C / 2, rad, top, top + Math.PI * 2 * r.cap);
@@ -78,10 +79,10 @@ function drawWheel(g: CanvasRenderingContext2D, s: Stamina, flashOn: boolean) {
       g.arc(C / 2, C / 2, rad, top, top + Math.PI * 2 * r.fill);
       g.stroke();
       // soft light edge along the inside of the fill
-      g.lineWidth = 2;
+      g.lineWidth = 2.5;
       g.strokeStyle = "rgba(255,255,240,0.45)";
       g.beginPath();
-      g.arc(C / 2, C / 2, rad - RW / 2 + 1.5, top, top + Math.PI * 2 * r.fill);
+      g.arc(C / 2, C / 2, rad - RW / 2 + 2, top, top + Math.PI * 2 * r.fill);
       g.stroke();
     }
   });
@@ -133,7 +134,7 @@ export function StaminaWheel() {
     mat.opacity = Math.min(1, show);
     right.setFromMatrixColumn(camera.matrixWorld, 0);
     sp.position.set(live.x + right.x * 0.78, live.y + 1.35, live.z + right.z * 0.78);
-    const sc = 0.15 * (0.85 + 0.15 * Math.min(1, show));
+    const sc = 0.165 * (0.85 + 0.15 * Math.min(1, show));
     sp.scale.set(sc, sc, 1);
   });
   return <sprite ref={spr} material={mat} renderOrder={999} frustumCulled={false} visible={false} />;

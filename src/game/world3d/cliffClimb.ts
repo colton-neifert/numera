@@ -6,8 +6,8 @@
  * - Walkable: grade <= WALK_GRADE (tan 50°) is walked on. Steeper is climbed (see WorldCanvas `steep`).
  * - Slow climb: CLIFF_UP m/s up, CLIFF_SIDE m/s across, with a struggle pose; costs DRAIN_PER_M wheels per metre
  *   moved, plus DRAIN_HANG per second just hanging there.
- * - Leap (Jump while climbing): a quick lunge LEAP_UP / LEAP_SIDE metres in the stick direction for LEAP_MUL × what
- *   slow-climbing the same distance would cost (Payton: "a little more").
+ * - Leap (Jump while climbing): a quick lunge LEAP_UP / LEAP_SIDE metres in the stick direction for a flat LEAP_COST
+ *   wheels, taken all at once (Run 423: much more than slow climbing, which barely drains).
  * - Empty stamina: he slides off (falls) the face.
  * - Reaching ground that is walkable again (the crest, or a rest ledge shelf) stands him up there.
  *
@@ -19,11 +19,15 @@ export type HeightFn = (x: number, z: number) => number;
 export const WALK_GRADE = 1.2; // tan(50°): "could he stand on that?"
 export const CLIFF_UP = 0.85;
 export const CLIFF_SIDE = 0.95;
-export const DRAIN_PER_M = 0.11;
-export const DRAIN_HANG = 0.03;
+// Run 423 CLIMB_SPIDER (Payton 12/8: "slow uses energy slow, but if you jump it uses a bunch all at once"): a slow climb
+// is about 0.05 wheel/s (~20 s of climbing per wheel); a leap is one big flat bite, LEAP_COST of a wheel (three empty it).
+export const DRAIN_PER_M = 0.045;
+export const DRAIN_HANG = 0.012;
 export const LEAP_UP = 1.7;
 export const LEAP_SIDE = 1.6;
 export const LEAP_MUL = 1.3;
+/** Wheels one leap costs, all at once (any direction). */
+export const LEAP_COST = 0.3;
 export const LEAP_TIME = 0.38;
 /** How far out from the rock face the hero's feet stand while climbing (m, horizontal). */
 export const CLIFF_OFF = 0.42;
@@ -170,10 +174,7 @@ export function cliffCost(moved: number, dt: number) {
   return moved * DRAIN_PER_M + DRAIN_HANG * dt;
 }
 
-/** Stamina cost of a leap (wheels): a bit more than slow-climbing the same distance. */
-export function leapCost(up: number, side: number) {
-  const mag = Math.hypot(up, side);
-  const du = mag < 0.3 ? 1 : Math.abs(up) / mag;
-  const ds = mag < 0.3 ? 0 : Math.abs(side) / mag;
-  return (du * LEAP_UP + ds * LEAP_SIDE) * DRAIN_PER_M * LEAP_MUL;
+/** Stamina cost of a leap (wheels): one big bite taken the moment he lunges. */
+export function leapCost(_up: number, _side: number) {
+  return LEAP_COST;
 }

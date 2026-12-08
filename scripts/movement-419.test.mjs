@@ -35,10 +35,10 @@ describe("run 419 CLIMB_ANYTHING", () => {
     assert.ok(into, "facing the cliff");
   });
 
-  it("a leap costs a little more than slow-climbing the same distance", () => {
-    assert.ok(leapCost(1, 0) > LEAP_UP * DRAIN_PER_M);
-    assert.ok(Math.abs(leapCost(1, 0) / (LEAP_UP * DRAIN_PER_M) - LEAP_MUL) < 1e-9);
-    assert.ok(leapCost(0.5, 0.5) > 0);
+  it("a leap is one big bite; slow climbing barely drains (Run 423)", () => {
+    assert.ok(leapCost(1, 0) > 3 * LEAP_UP * DRAIN_PER_M);
+    assert.ok(leapCost(0.5, 0.5) >= 0.25 && leapCost(0.5, 0.5) <= 0.4);
+    assert.ok(DRAIN_PER_M * 0.85 + 0.02 < 0.07, "a slow climb is under 0.07 wheel a second");
     assert.ok(cliffCost(0, 1) > 0, "hanging still drains a little");
   });
 
