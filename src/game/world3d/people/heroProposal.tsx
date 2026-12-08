@@ -708,9 +708,15 @@ function hairGeos() {
 /** Hip height (proposal units). Run 379 (Payton): torso a little longer (~8%), legs a tiny bit shorter (~3.5%);
  *  TORSO_K keeps the neck top at ≈1.29 so overall height (head, camera, collision) stays the same. Was LEG_K 1.05. */
 export const HIP_Y = 0.84;
-export const LEG_K = 1.013;
-/** Torso + arms height share so the neck top (≈1.29) stays put: (1.29 − 0.84·LEG_K) / (1.29 − 0.84). */
-export const TORSO_K = (1.29 - HIP_Y * LEG_K) / (1.29 - HIP_Y);
+/** Run 424 SHORT_LEGS (Payton 12/8: "make our characters' legs a tiny bit shorter"): ~8% shorter than 1.013, so the
+ *  look is a bit chunkier / storybook. Villagers on the folk rig import LEG_K, so they get the same ratio. */
+export const LEG_K = 0.932;
+/** Torso + arms height share. Run 424: pinned at the Run 379 value (was (1.29 − 0.84·LEG_K) / (1.29 − 0.84)) so the
+ *  shorter legs do NOT stretch the torso; torso and head keep their size, the whole body just sits a little lower. */
+export const TORSO_K = 0.9757333333333335;
+/** How far the hips (and so the whole upper body in torso space) dropped from the Run 379 legs (LEG_K 1.013).
+ *  The head, face and hair live in head space (fixed pivot 1.3), so they are lowered by this much to stay on the neck. */
+export const UPPER_DROP = HIP_Y * (LEG_K - 1.013);
 
 /* ---------------------------------------------------------------- body pieces */
 function bodyGeos(straight = false) {
@@ -1514,7 +1520,7 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
           <group ref={mStow} matrixAutoUpdate={false} matrix={STOW} />
           <group ref={mSheath} position={[MOUNT.sheath.x, MOUNT.sheath.y, MOUNT.sheath.z]} />
         </group>
-        <group ref={J.head} position={at(P.neck, P.waist)}>
+        <group ref={J.head} position={[P.neck.x - P.waist.x, P.neck.y - P.waist.y + UPPER_DROP, P.neck.z - P.waist.z]}>
           <group position={back(P.neck)}>
             <HeadPart G={G} />
           </group>

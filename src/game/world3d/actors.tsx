@@ -631,7 +631,7 @@ function shapedLimbFlat(len: number, pts: [number, number][], segs = 6) {
 }
 /** Run 40: everything above the hips rides up this much so the longer legs (thigh +0.02, shin +0.02) still land. */
 const BODY_LIFT = 0.04;
-const GROUND_SIT_DROP = 0.36; // Run 419: how far a ground-seated hero sinks so his seat touches the terrain
+const GROUND_SIT_DROP = 0.31; // Run 419: how far a ground-seated hero sinks so his seat touches the terrain (Run 424: 0.36 -> 0.31, the hips sit ~0.07 m lower on the shorter legs)
 /** Run 147x: the hero's soles sat ~23 cm under the ground (hip 0.56 - legs 0.64 - sole 0.14, x1.1), in charlab and
  * in the world. On foot the whole hero is lifted to stand on the ground; ride/zip/swim/climb/faint keep their tuned heights. */
 const NPC_LIFT = 0.214;

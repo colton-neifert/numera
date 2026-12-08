@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
 import {
-  ARM_IN, BROW_X, BROW_Y, C, EYE_X, EYE_Y, HAND_TWIST, HEAD_C, HEAD_K, HEAD_PIVOT_Y, HEAD_R, HIP_Y, LEG_K, MOUNT, TORSO_K,
+  ARM_IN, BROW_X, BROW_Y, C, EYE_X, EYE_Y, HAND_TWIST, HEAD_C, HEAD_K, HEAD_PIVOT_Y, HEAD_R, HIP_Y, LEG_K, MOUNT, TORSO_K, UPPER_DROP,
   browCardGeo, eyeCardGeo, eyeOrient, faceAt, hairPaint, headPoint, heroBrowMap, heroEyeMap, heroGeos, lath, legPt, patch, sm, sweep, torsoPt, V, weaveTex,
 } from "./heroProposal";
 import { live } from "../live";
@@ -67,7 +67,8 @@ const M4 = () => new THREE.Matrix4();
 const tf = (g: THREE.BufferGeometry, m: THREE.Matrix4) => g.clone().applyMatrix4(m);
 const TS = M4().makeTranslation(0, HIP_Y * LEG_K, 0).multiply(M4().makeScale(1, TORSO_K, 1)).multiply(M4().makeTranslation(0, -HIP_Y, 0));
 const LS = M4().makeScale(1, LEG_K, 1);
-const HS = M4().makeTranslation(0, HEAD_PIVOT_Y, 0).multiply(M4().makeScale(HEAD_K, HEAD_K, HEAD_K)).multiply(M4().makeTranslation(0, -HEAD_PIVOT_Y, 0));
+// Run 424 SHORT_LEGS: the head follows the lowered hips (UPPER_DROP) so it stays on the neck.
+const HS = M4().makeTranslation(0, UPPER_DROP, 0).multiply(M4().makeTranslation(0, HEAD_PIVOT_Y, 0)).multiply(M4().makeScale(HEAD_K, HEAD_K, HEAD_K)).multiply(M4().makeTranslation(0, -HEAD_PIVOT_Y, 0));
 const dirA = (a: number, e: number) => V(Math.sin(a * D) * Math.cos(e * D), Math.sin(e * D), -Math.cos(a * D) * Math.cos(e * D));
 const onHead = (a: number, e: number, lift: number) => {
   const p = headPoint(dirA(a, e));
@@ -655,7 +656,7 @@ export function buildFolk(s: FolkSpec): Built {
   /* rest pose (raw proposal space) */
   const raw: THREE.Vector3[] = new Array(NB).fill(null).map(() => V(0, 0, 0));
   raw[J.torso] = V(0, HIP_Y * LEG_K + 0.04, 0);
-  raw[J.head] = V(0, HEAD_PIVOT_Y, 0);
+  raw[J.head] = V(0, HEAD_PIVOT_Y + UPPER_DROP, 0);
   raw[J.skirt] = V(0, HIP_Y * LEG_K, 0);
   for (let i = 0; i < 2; i++) {
     const a = B.arms[i]!, l = B.legs[i]!;

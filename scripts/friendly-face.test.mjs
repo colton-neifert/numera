@@ -53,7 +53,9 @@ test("new hero proposal (Payton's pick): dark spiky hair, simple blue-gray eyes,
   assert.match(h, /noseLine/);
   assert.match(h, /handNailGeo/);
   const k = Number(h.match(/const LEG_K = ([\d.]+)/)[1]);
-  assert.ok(k >= 1.01 && k <= 1.02, `legs a tiny bit shorter than 1.05, torso longer, height held (${k})`);
+  // Run 424 SHORT_LEGS: legs ~8% shorter than the Run 379 1.013; TORSO_K pinned so the torso is not stretched.
+  assert.ok(k >= 0.9 && k <= 0.97, `legs a bit shorter than Run 379 (1.013), torso pinned (${k})`);
+  assert.match(h, /export const TORSO_K = 0\.97573/);
 });
 
 test("people switch: the friendly-face pass is ON by default (Run 314); ?faces=old restores the live face", () => {
