@@ -5,6 +5,7 @@ import { atmo } from "../lush/atmo";
 import { handGeo, handNailGeo } from "./softBody";
 import { solveTwoBone } from "../heavySword";
 import { live } from "../live";
+import { climbLimbs, climbState } from "../climbLimbs";
 import { KitSlot, usePal } from "./heroOutfitKit";
 
 /**
@@ -1379,7 +1380,7 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
   };
   const scabG = useMemo(() => (SCAB ??= scabbardGeos()), []);
   const scab = useRef<THREE.Group>(null);
-  useFrame(() => {
+  useFrame((_, dtFrame) => {
     const qa = live.qaSwing;
     const heavy = Boolean(live.holding === "sword" && live.blade !== "knife" && ((live.swinging && live.swingKind < 3) || qa));
     stowShield.current = heavy && !live.shieldUp;
@@ -1472,6 +1473,10 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
         la.quaternion.copy(FREE_ARM).slerp(_qa, gw);
         lf.quaternion.copy(FREE_FORE).slerp(_qf, gw);
       }
+    }
+    // Run 423 CLIMB_SPIDER: on a rock face each hand and foot is planted on a hold and solved here, on his own joints.
+    if (J.torso.current && (live.climbing === "cliff" || climbState.active)) {
+      climbLimbs({ torso: J.torso.current, root: root.current, lArm: J.arm[0]!.current, rArm: J.arm[1]!.current, lFore: J.fore[0]!.current, rFore: J.fore[1]!.current, lHand: J.hand[0]!.current, rHand: J.hand[1]!.current, lLeg: J.leg[0]!.current, rLeg: J.leg[1]!.current, lShin: J.shin[0]!.current, rShin: J.shin[1]!.current, lBoot: J.boot[0]!.current, rBoot: J.boot[1]!.current }, dtFrame);
     }
     // Fists: the right hand closes whenever it holds something; the left on the hilt or the shield strap.
     // Shoulder caps follow half of each arm's final turn (after the idle roll and the grip IK).

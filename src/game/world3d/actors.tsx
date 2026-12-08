@@ -2134,7 +2134,8 @@ export function Humanoid({
         }
         if (lShin.current) lShin.current.rotation.x = -(1.0 - reach * 0.35);
         if (rShin.current) rShin.current.rotation.x = -(1.0 + reach * 0.35);
-        root.current.position.y = hopY.current + (moving ? Math.abs(e) * 0.03 : 0);
+        root.current.position.y = hopY.current; // Run 423: no bob: the planted hands and feet must not slide
+        if (torso.current) torso.current.position.y = 0.58;
         const lp = live.cliffLeap;
         if (lp > 0 && lp < 1) {
           const k = Math.sin(lp * Math.PI);

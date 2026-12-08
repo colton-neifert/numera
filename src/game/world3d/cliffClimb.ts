@@ -30,7 +30,7 @@ export const LEAP_MUL = 1.3;
 export const LEAP_COST = 0.3;
 export const LEAP_TIME = 0.38;
 /** How far out from the rock face the hero's feet stand while climbing (m, horizontal). */
-export const CLIFF_OFF = 0.42;
+export const CLIFF_OFF = 0.32;
 
 export type Cliff = {
   /** Contact point on the face (the hero hangs CLIFF_OFF outward from it). */
