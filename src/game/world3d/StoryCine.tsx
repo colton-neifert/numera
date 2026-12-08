@@ -182,7 +182,8 @@ function shotCam(s: Shot, u: number) {
   let focus = s.focus ?? "hero";
   const hy = floorY();
   if (!surf && focus !== "hero" && focus !== "npc") focus = "hero";
-  let cx = 0, cz = 0, cy = hy + k.h, lx = live.x, ly = hy + (k.ly ?? 1.2), lz = live.z;
+  // Look a little BELOW him so he sits in the middle of the frame, above the dialogue box.
+  let cx = 0, cz = 0, cy = hy + k.h, lx = live.x, ly = hy + (k.ly ?? 1.2) - (focus === "hero" ? 0.55 : 0), lz = live.z;
   if (focus === "npc") {
     const p = live.storyNpc ? live.npcPos[live.storyNpc] : undefined;
     const px = p?.x ?? live.x - Math.sin(baseYaw) * 2, pz = p?.z ?? live.z - Math.cos(baseYaw) * 2;
@@ -352,7 +353,7 @@ export function StoryCine() {
     <group>
       <mesh ref={glow} visible={false} frustumCulled={false}>
         <sphereGeometry args={[0.7, 14, 10]} />
-        <meshBasicMaterial color="#ffd98a" transparent opacity={0.28} depthWrite={false} blending={THREE.AdditiveBlending} />
+        <meshBasicMaterial color="#ffd98a" transparent opacity={0.14} depthWrite={false} blending={THREE.AdditiveBlending} />
       </mesh>
       <mesh ref={beam} visible={false} frustumCulled={false}>
         <cylinderGeometry args={[0.35, 0.9, 28, 12, 1, true]} />
