@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
@@ -22,10 +22,19 @@ import {
   hookPullFrame,
   hookLineColor,
   hookSticks,
+  grappleAimingNow,
+  grappleCamPose,
+  hookBonks,
+  GRAPPLE_CAM_EASE,
   type GrappleTarget,
   type HookHit,
 } from "../grappleAim";
+import { grappleSfx } from "../grappleSfx";
 export { HOOK_RANGE, GRAPPLE_GREEN, GRAPPLE_GRAY, hookSticks, hookLineColor } from "../grappleAim";
+
+/** Run 424: hook flight / reel speeds (m/s), shared by tickHook and the chain sound length. */
+const HOOK_OUT_SPEED = 34;
+const HOOK_BACK_SPEED = 40;
 
 /**
  * Run 152 GRAPPLE / Run 177 HOOK_LASER / Run 366 GRAPPLE_AIM (Payton): the grapple hook. While it's out the same
@@ -396,7 +405,12 @@ export function fireHook() {
     landZ: a.landZ,
   };
   sfx.throw();
+  // Run 424 GRAPPLE_CHAIN: rattling / whirring chain while it shoots out.
+  grappleSfx.chainOut(d / HOOK_OUT_SPEED + 0.05);
 }
+
+/** Run 424: a hook impact on something it can't stick to (sparks are drawn by HookFx). */
+export const hookBonk = { x: 0, y: 0, z: 0, t: -9, n: 0 };
 
 /** Each frame. Returns a foe id to strike once (the hook reached it). */
 export function tickHook(dt: number): string | null {
@@ -405,8 +419,9 @@ export function tickHook(dt: number): string | null {
   h.t += dt;
   let strike: string | null = null;
   if (h.phase === "out") {
-    h.tip = Math.min(h.d, h.tip + dt * 34);
+    h.tip = Math.min(h.d, h.tip + dt * HOOK_OUT_SPEED);
     if (h.tip >= h.d) {
+      grappleSfx.chainStop(); // the hook has landed: the rattle ends
       const fr = fieldRingFor(h.mover);
       if (fr) {
         // run 235: a Field ring (Far Tower high door): its owner takes over (cutscene), the chain comes back.
@@ -426,7 +441,18 @@ export function tickHook(dt: number): string | null {
         sfx.material("wood", true);
       } else {
         h.phase = "back";
-        sfx.block();
+        if (hookBonks(h.kind, false)) {
+          // Run 424 GRAPPLE_BONK (Payton, Dec 8): hit stone / a wall / the ground: sparks + a metallic clink.
+          hookBonk.x = h.x;
+          hookBonk.y = h.y ?? heightAt(h.x, h.z) + AIM_Y;
+          hookBonk.z = h.z;
+          hookBonk.t = live.playT;
+          hookBonk.n++;
+          grappleSfx.clink();
+        } else {
+          sfx.block();
+        }
+        grappleSfx.chainBack(h.d / HOOK_BACK_SPEED + 0.05);
       }
     }
   } else if (h.phase === "pull") {
@@ -446,7 +472,7 @@ export function tickHook(dt: number): string | null {
       return null;
     }
   } else {
-    h.tip = Math.max(0, h.tip - dt * 40);
+    h.tip = Math.max(0, h.tip - dt * HOOK_BACK_SPEED);
     if (h.tip <= 0) live.hook = null;
   }
   return strike;
@@ -490,121 +516,322 @@ function pickTaggedGrapple(scene: THREE.Object3D, from: THREE.Vector3, dir: { x:
   return null;
 }
 
-/** Laser + dot while the hook is out and idle; chain + hook head while it flies. */
+/** Laser while aiming; metal chain + big multi-prong hook while it flies; sparks on a bonk. */
+const MAX_LINKS = 120;
+/** Distance between link centres along the chain (links overlap so they interlock). */
+const LINK_STEP = 0.27;
+const MAX_SPARKS = 48;
+const SPARK_LIFE = 0.55;
+
 export function HookFx() {
   const laser = useRef<THREE.Mesh>(null);
   const laserMat = useRef<THREE.MeshBasicMaterial>(null);
-  const dot = useRef<THREE.Mesh>(null);
-  const dotMat = useRef<THREE.MeshBasicMaterial>(null);
-  const chain = useRef<THREE.Mesh>(null);
+  const links = useRef<THREE.InstancedMesh>(null);
   const tip = useRef<THREE.Group>(null);
-  const v = new THREE.Vector3();
-  const q = new THREE.Quaternion();
-  const up = new THREE.Vector3(0, 1, 0);
-  const { scene } = useThree();
+  const sparks = useRef<THREE.InstancedMesh>(null);
+  const flash = useRef<THREE.Mesh>(null);
+  const flashMat = useRef<THREE.MeshBasicMaterial>(null);
+  const { scene, camera } = useThree();
   const tipObj = useRef<THREE.Object3D | null>(null);
-  const from = new THREE.Vector3();
-  useFrame(() => {
+  const linkGeo = useMemo(() => new THREE.TorusGeometry(0.14, 0.06, 7, 14), []);
+  const sparkGeo = useMemo(() => new THREE.BoxGeometry(0.11, 0.11, 1), []);
+  const pool = useMemo(
+    () => Array.from({ length: MAX_SPARKS }, () => ({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, age: 0, life: SPARK_LIFE })),
+    [],
+  );
+  const seenBonk = useRef(0);
+  const cam = useRef({ u: 0, look: new THREE.Vector3(), hasLook: false });
+
+  const T = useMemo(
+    () => ({
+      m: new THREE.Matrix4(),
+      q: new THREE.Quaternion(),
+      q2: new THREE.Quaternion(),
+      qAlign: new THREE.Quaternion(),
+      qLink: new THREE.Quaternion(),
+      p: new THREE.Vector3(),
+      s: new THREE.Vector3(),
+      dir: new THREE.Vector3(),
+      a: new THREE.Vector3(),
+      b: new THREE.Vector3(),
+      up: new THREE.Vector3(0, 1, 0),
+      zAxis: new THREE.Vector3(0, 0, 1),
+      basePos: new THREE.Vector3(),
+      baseQ: new THREE.Quaternion(),
+      eye: new THREE.Vector3(),
+      look: new THREE.Vector3(),
+      mq: new THREE.Matrix4(),
+    }),
+    [],
+  );
+
+  const handPos = (out: THREE.Vector3) => {
+    if (!tipObj.current || !tipObj.current.parent) tipObj.current = scene.getObjectByName("heroHookTip") ?? null;
+    if (tipObj.current) tipObj.current.getWorldPosition(out);
+    else {
+      const fx = -Math.sin(live.yaw), fz = -Math.cos(live.yaw);
+      out.set(live.x + fx * 0.55, live.y + AIM_Y + 0.12, live.z + fz * 0.55);
+    }
+    return out;
+  };
+
+  const burst = (x: number, y: number, z: number) => {
+    // Sparks fly back toward the hero and upward, in a wide cone.
+    const bx = live.x - x, bz = live.z - z;
+    const bl = Math.hypot(bx, bz) || 1;
+    const nx = bx / bl, nz = bz / bl;
+    let made = 0;
+    for (const s of pool) {
+      if (s.on) continue;
+      const spread = (Math.random() - 0.5) * 2.6;
+      const c = Math.cos(spread), sn = Math.sin(spread);
+      const ox = nx * c - nz * sn, oz = nx * sn + nz * c;
+      const spd = 3.2 + Math.random() * 4.5;
+      s.on = true;
+      s.x = x + ox * 0.05;
+      s.y = y + (Math.random() - 0.3) * 0.1;
+      s.z = z + oz * 0.05;
+      s.vx = ox * spd;
+      s.vy = 2.2 + Math.random() * 4.2;
+      s.vz = oz * spd;
+      s.age = 0;
+      s.life = SPARK_LIFE * (0.75 + Math.random() * 0.5);
+      if (++made >= 18) break;
+    }
+  };
+
+  useFrame((_, rawDt) => {
     try {
-    if (!laser.current || !dot.current || !dotMat.current || !chain.current || !tip.current) return;
-    const out = live.holding === "hook" && !live.itemsAway && !live.mounted && !live.swim;
-    const h = live.hook;
-    const y0 = live.y + AIM_Y;
-    // 3D: from the hand to the target at its own ground height (slopes don't bury the laser).
-    const span = (mesh: THREE.Object3D, x1: number, z1: number, len: number) => {
-      const full = Math.hypot(x1 - live.x, z1 - live.z) || 1;
-      const u = Math.min(1, len / full);
-      const y1 = fieldRingFor(h?.mover)?.y ?? (h ? (h.y ?? heightAt(x1, z1) + AIM_Y) : heightAt(x1, z1) + AIM_Y);
-      v.set((x1 - live.x) * u, (y1 - y0) * u, (z1 - live.z) * u);
-      const l = v.length();
-      mesh.position.set(live.x + v.x * 0.5, y0 + v.y * 0.5, live.z + v.z * 0.5);
-      q.setFromUnitVectors(up, v.clone().normalize());
-      mesh.quaternion.copy(q);
-      mesh.scale.set(1, Math.max(0.01, l), 1);
-      return { x: live.x + v.x, y: y0 + v.y, z: live.z + v.z };
-    };
-    chain.current.visible = Boolean(h);
-    tip.current.visible = Boolean(h);
-    // Run 366 GRAPPLE_AIM: laser starts at the hook tip (fallback: the hand / shoulder) and goes to the 3D aim
-    // point. Green when it will stick (wood, vines, roofs, rings); gray when it will miss. Shown whenever the hook
-    // is out and idle, including open air (a short gray line).
-    let show = false;
-    if (out && !h) {
-      if (!tipObj.current || !tipObj.current.parent) tipObj.current = scene.getObjectByName("heroHookTip") ?? null;
-      if (tipObj.current) tipObj.current.getWorldPosition(from);
-      else {
-        const fx = -Math.sin(live.yaw), fz = -Math.cos(live.yaw);
-        from.set(live.x + fx * 0.55, live.y + AIM_Y + 0.12, live.z + fz * 0.55);
+      const dt = Math.min(0.1, Math.max(0, rawDt));
+      const sparkDt = (window as unknown as { __hookSparkFreeze?: boolean }).__hookSparkFreeze ? 0 : dt; // QA: hold the sparks still for a screenshot
+      const h = live.hook;
+      // ---- aim laser (only the line; no dot / reticle) ----
+      let laserEnd: { x: number; y: number; z: number } | null = null;
+      let show = false;
+      const out = live.holding === "hook" && !live.itemsAway && !live.mounted && !live.swim;
+      if (out) grappleSfx.preload();
+      if (laser.current && out && !h) {
+        handPos(T.a);
+        const dir = aimDirection(live.yaw, live.aimPitch);
+        const analytical = hookRayHit(
+          { x: live.x, y: live.y + AIM_Y, z: live.z },
+          dir,
+          hookTargets(live.x, live.z),
+          { ground: heightAt, roof: hookRoofAt, wall: hookWallAt },
+          HOOK_RANGE,
+        );
+        let a: HookHit = analytical;
+        const tagged = pickTaggedGrapple(scene, T.a, dir);
+        if (tagged && tagged.d <= a.d + 0.05) a = tagged;
+        live.hookSight = snapshotHit(snapRoofLand(a));
+        T.b.set(a.x, a.y, a.z);
+        laserEnd = { x: a.x, y: a.y, z: a.z };
+        T.dir.subVectors(T.b, T.a);
+        const l = T.dir.length();
+        if (l > 0.05) {
+          show = true;
+          laser.current.position.copy(T.a).addScaledVector(T.dir, 0.5);
+          T.q.setFromUnitVectors(T.up, T.dir.clone().normalize());
+          laser.current.quaternion.copy(T.q);
+          laser.current.scale.set(1, l, 1);
+          if (laserMat.current) laserMat.current.color.set(hookLineColor(a.kind));
+        }
+      } else {
+        live.hookSight = null;
       }
-      const dir = aimDirection(live.yaw, live.aimPitch);
-      const analytical = hookRayHit(
-        { x: live.x, y: live.y + AIM_Y, z: live.z },
-        dir,
-        hookTargets(live.x, live.z),
-        { ground: heightAt, roof: hookRoofAt, wall: hookWallAt },
-        HOOK_RANGE,
-      );
-      let a: HookHit = analytical;
-      // Prefer a tagged mesh (userData.grapple) if the scene ray hits one first.
-      const tagged = pickTaggedGrapple(scene, from, dir);
-      if (tagged && tagged.d <= a.d + 0.05) a = tagged;
-      live.hookSight = snapshotHit(snapRoofLand(a));
-      const y1 = a.y;
-      v.set(a.x - from.x, y1 - from.y, a.z - from.z);
-      const l = v.length();
-      if (l > 0.05) {
-        show = true;
-        laser.current.position.set(from.x + v.x * 0.5, from.y + v.y * 0.5, from.z + v.z * 0.5);
-        q.setFromUnitVectors(up, v.clone().normalize());
-        laser.current.quaternion.copy(q);
-        laser.current.scale.set(1, l, 1);
-        const col = hookLineColor(a.kind);
-        if (laserMat.current) laserMat.current.color.set(col);
-        dot.current.position.set(a.x, y1, a.z);
-        dot.current.scale.setScalar(a.stick ? 1.65 : 1.15);
-        dotMat.current.color.set(col);
+      if (laser.current) laser.current.visible = show;
+
+      // ---- metal chain + big hook ----
+      const chainOn = Boolean(h);
+      if (links.current) links.current.visible = chainOn;
+      if (tip.current) tip.current.visible = chainOn;
+      if (h && links.current && tip.current) {
+        handPos(T.a);
+        const ty = fieldRingFor(h.mover)?.y ?? h.y ?? heightAt(h.x, h.z) + AIM_Y;
+        T.b.set(h.x, ty, h.z);
+        T.dir.subVectors(T.b, T.a);
+        const full = T.dir.length() || 1;
+        T.dir.multiplyScalar(1 / full);
+        const u = h.phase === "pull" ? 1 : Math.min(1, h.d > 0.01 ? h.tip / h.d : 1);
+        const len = Math.max(0.05, full * u);
+        // head sits at the chain's end, pointing along the chain
+        const headLen = 0.86;
+        const chainLen = Math.max(0.02, len - headLen * 0.55);
+        T.qAlign.setFromUnitVectors(T.zAxis, T.dir); // hook head: +Z along the chain
+        T.qLink.setFromUnitVectors(T.up, T.dir); // links: long (local Y) axis along the chain
+        tip.current.position.copy(T.a).addScaledVector(T.dir, len - headLen * 0.45);
+        tip.current.quaternion.copy(T.qAlign);
+        const n = Math.min(MAX_LINKS, Math.max(0, Math.floor(chainLen / LINK_STEP)));
+        for (let i = 0; i < MAX_LINKS; i++) {
+          if (i < n) {
+            const d = (i + 0.5) * LINK_STEP;
+            T.p.copy(T.a).addScaledVector(T.dir, d);
+            T.q2.setFromAxisAngle(T.up, (i % 2) * (Math.PI / 2)); // every other link turned 90 deg about the chain
+            T.q.copy(T.qLink).multiply(T.q2);
+            T.s.set(1, 1.45, 1);
+          } else {
+            T.p.set(0, -9999, 0);
+            T.q.identity();
+            T.s.set(0.0001, 0.0001, 0.0001);
+          }
+          T.m.compose(T.p, T.q, T.s);
+          links.current.setMatrixAt(i, T.m);
+        }
+        links.current.instanceMatrix.needsUpdate = true;
       }
-    } else {
-      live.hookSight = null;
-    }
-    laser.current.visible = show;
-    dot.current.visible = show;
-    if (h) {
-      const e = span(chain.current, h.x, h.z, h.tip);
-      tip.current.position.set(e.x, e.y, e.z);
-      tip.current.rotation.set(0, Math.atan2(h.x - live.x, h.z - live.z), 0);
-    }
+
+      // ---- sparks on a bonk ----
+      if (hookBonk.n !== seenBonk.current) {
+        seenBonk.current = hookBonk.n;
+        burst(hookBonk.x, hookBonk.y, hookBonk.z);
+      }
+      if (sparks.current) {
+        let any = false;
+        for (let i = 0; i < MAX_SPARKS; i++) {
+          const s = pool[i]!;
+          if (s.on) {
+            s.age += sparkDt;
+            if (s.age >= s.life) s.on = false;
+            else {
+              s.vy -= 11 * sparkDt;
+              s.x += s.vx * sparkDt;
+              s.y += s.vy * sparkDt;
+              s.z += s.vz * sparkDt;
+            }
+          }
+          if (s.on) {
+            any = true;
+            const k = 1 - s.age / s.life;
+            T.dir.set(s.vx, s.vy, s.vz);
+            const sp = T.dir.length() || 1;
+            T.dir.multiplyScalar(1 / sp);
+            T.q.setFromUnitVectors(T.zAxis, T.dir);
+            T.p.set(s.x, s.y, s.z);
+            const len = (0.5 + sp * 0.09) * (0.5 + 0.5 * k);
+            T.s.set(0.6 + 0.4 * k, 0.6 + 0.4 * k, len);
+          } else {
+            T.p.set(0, -9999, 0);
+            T.q.identity();
+            T.s.set(0.0001, 0.0001, 0.0001);
+          }
+          T.m.compose(T.p, T.q, T.s);
+          sparks.current.setMatrixAt(i, T.m);
+        }
+        sparks.current.instanceMatrix.needsUpdate = true;
+        sparks.current.visible = any;
+      }
+      if (flash.current && flashMat.current) {
+        const age = live.playT - hookBonk.t;
+        const on = hookBonk.n > 0 && age >= 0 && age < 0.16;
+        flash.current.visible = on;
+        if (on) {
+          flash.current.position.set(hookBonk.x, hookBonk.y, hookBonk.z);
+          flash.current.quaternion.copy(camera.quaternion);
+          const k = age / 0.16;
+          flash.current.scale.setScalar(0.5 + k * 0.9);
+          flashMat.current.opacity = 0.95 * (1 - k);
+        }
+      }
+
+      // ---- high grapple aim camera (Run 424) ----
+      const c = cam.current;
+      const want = grappleAimingNow(live) && !live.shotCam && !live.cine && !live.climbing ? 1 : 0;
+      const cdt = Math.min(0.05, live.realDt > 0 ? live.realDt : dt);
+      c.u += (want - c.u) * (1 - Math.exp(-cdt * GRAPPLE_CAM_EASE));
+      if (Math.abs(want - c.u) < 0.002) c.u = want;
+      if (c.u > 0.001 && !live.shotCam) {
+        const sight = live.hookSight;
+        const end = laserEnd ?? (sight && live.playT - sight.t < 0.3 ? { x: sight.x, y: sight.y, z: sight.z } : null);
+        const ad = aimDirection(live.yaw, live.aimPitch);
+        const pose = grappleCamPose({ x: live.x, y: live.y, z: live.z }, live.yaw, end, ad);
+        T.eye.set(pose.eye.x, pose.eye.y, pose.eye.z);
+        const gy = heightAt(T.eye.x, T.eye.z) + 1.5;
+        if (T.eye.y < gy) T.eye.y = gy;
+        T.look.set(pose.look.x, pose.look.y, pose.look.z);
+        if (!c.hasLook) {
+          c.look.copy(T.look);
+          c.hasLook = true;
+        }
+        // follow the laser smoothly
+        c.look.lerp(T.look, 1 - Math.exp(-cdt * 9));
+        // ease the blend so it starts and ends gently
+        const e = c.u * c.u * (3 - 2 * c.u);
+        T.basePos.copy(camera.position);
+        T.baseQ.copy(camera.quaternion);
+        camera.position.lerpVectors(T.basePos, T.eye, e);
+        camera.lookAt(c.look);
+        T.q.copy(camera.quaternion);
+        camera.quaternion.copy(T.baseQ).slerp(T.q, e);
+        camera.updateMatrixWorld();
+      } else if (c.u <= 0.001) {
+        c.hasLook = false;
+      }
     } catch {
       /* keep the frame alive if a missing matrix or a tagged mesh is mid-unmount */
     }
-  });
+  }, 1);
+
   return (
     <>
       <mesh ref={laser} visible={false}>
-        <cylinderGeometry args={[0.02, 0.02, 1, 6]} />
+        <cylinderGeometry args={[0.045, 0.045, 1, 6]} />
         <meshBasicMaterial ref={laserMat} color={GRAPPLE_GRAY} transparent opacity={0.95} depthWrite={false} toneMapped={false} />
       </mesh>
-      <mesh ref={dot} visible={false}>
-        <sphereGeometry args={[0.07, 10, 8]} />
-        <meshBasicMaterial ref={dotMat} color={GRAPPLE_GRAY} toneMapped={false} />
-      </mesh>
-      <mesh ref={chain} visible={false}>
-        <cylinderGeometry args={[0.018, 0.018, 1, 5]} />
-        <meshStandardMaterial color="#8a8e98" metalness={0.8} roughness={0.35} />
-      </mesh>
+      <instancedMesh ref={links} args={[linkGeo, undefined, MAX_LINKS]} visible={false} frustumCulled={false} castShadow>
+        <meshStandardMaterial color="#c9ced8" metalness={0.55} roughness={0.38} />
+      </instancedMesh>
       <group ref={tip} visible={false}>
-        <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <coneGeometry args={[0.07, 0.24, 6]} />
-          <meshStandardMaterial color="#c8ccd6" metalness={0.85} roughness={0.25} />
-        </mesh>
-        {[-1, 1].map((s) => (
-          <mesh key={s} position={[s * 0.07, 0, -0.06]} rotation={[0, 0, s * 0.6]}>
-            <boxGeometry args={[0.03, 0.12, 0.03]} />
-            <meshStandardMaterial color="#c8ccd6" metalness={0.85} roughness={0.25} />
-          </mesh>
-        ))}
+        <GrappleHead />
       </group>
+      <instancedMesh ref={sparks} args={[sparkGeo, undefined, MAX_SPARKS]} visible={false} frustumCulled={false}>
+        <meshBasicMaterial color="#ffd35a" toneMapped={false} />
+      </instancedMesh>
+      <mesh ref={flash} visible={false}>
+        <circleGeometry args={[0.8, 14]} />
+        <meshBasicMaterial ref={flashMat} color="#fff4c2" transparent opacity={0.9} depthWrite={false} depthTest={false} toneMapped={false} />
+      </mesh>
     </>
+  );
+}
+
+/**
+ * Run 424 (Payton): a big, clear metal grappling hook with four curved prongs. Built along +Z (the chain runs
+ * back along -Z to the hand; the prongs reach forward and curl outward).
+ */
+function GrappleHead() {
+  const steel = <meshStandardMaterial color="#d2d6df" metalness={0.9} roughness={0.25} />;
+  const dark = <meshStandardMaterial color="#7d838e" metalness={0.85} roughness={0.35} />;
+  return (
+    <group scale={1.6}>
+      {/* eye ring where the chain attaches */}
+      <mesh position={[0, 0, -0.5]} rotation={[0, Math.PI / 2, 0]}>
+        <torusGeometry args={[0.1, 0.035, 6, 12]} />
+        {dark}
+      </mesh>
+      {/* shank */}
+      <mesh position={[0, 0, -0.12]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.06, 0.075, 0.7, 8]} />
+        {steel}
+      </mesh>
+      {/* collar */}
+      <mesh position={[0, 0, 0.2]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.11, 0.1, 0.1, 8]} />
+        {dark}
+      </mesh>
+      {/* four prongs: curve out from the collar and hook back */}
+      {[0, 1, 2, 3].map((i) => (
+        <group key={i} rotation={[0, 0, (i * Math.PI) / 2]}>
+          <mesh position={[0.2, 0, 0.2]} rotation={[0, Math.PI / 2, Math.PI * 0.55]}>
+            <torusGeometry args={[0.2, 0.045, 6, 12, Math.PI * 0.95]} />
+            {steel}
+          </mesh>
+          <mesh position={[0.36, 0, 0.02]} rotation={[Math.PI / 2, 0, -0.35]}>
+            <coneGeometry args={[0.05, 0.2, 6]} />
+            {steel}
+          </mesh>
+        </group>
+      ))}
+    </group>
   );
 }
 
@@ -660,4 +887,4 @@ export function HookModel({ scale = 1 }: { scale?: number }) {
 }
 
 // QA probe (brief 20 phase 9d): the live module's aim and temple targets (a dynamic import can load a second copy).
-if (typeof window !== "undefined") (window as unknown as { __hookshot?: unknown }).__hookshot = { hookAim, fireHook, hookMovers, hookTargets, rings: () => templeHooks.length };
+if (typeof window !== "undefined") (window as unknown as { __hookshot?: unknown }).__hookshot = { hookAim, fireHook, hookMovers, hookTargets, hookBonk, rings: () => templeHooks.length };

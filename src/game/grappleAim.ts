@@ -362,3 +362,44 @@ export function hookPullFrame(
   }
   return d - stop < 0.02;
 }
+
+/**
+ * Run 424 GRAPPLE_HIGH_CAM (Payton, Dec 8): while aiming the grapple the camera rises HIGH above and behind the
+ * hero (he looks small), and it turns / tilts to follow the laser: the look point sits between the hero and the
+ * laser's end, weighted toward the end, so both stay in view. Pure numbers for node tests.
+ */
+export const GRAPPLE_CAM_BACK = 12;
+export const GRAPPLE_CAM_UP = 10;
+/** 0 = look at the hero, 1 = look at the laser end. */
+export const GRAPPLE_CAM_LOOK_W = 0.5;
+/** Blend speed (1/s) for easing into / out of the high view. */
+export const GRAPPLE_CAM_EASE = 3.4;
+
+export function grappleAimingNow(l: { holding: string; hook: unknown; itemsAway: boolean; mounted: boolean; swim: boolean; house: unknown }): boolean {
+  return l.holding === "hook" && !l.hook && !l.itemsAway && !l.mounted && !l.swim && !l.house;
+}
+
+type V3 = { x: number; y: number; z: number };
+export function grappleCamPose(
+  hero: V3,
+  yaw: number,
+  laserEnd: V3 | null,
+  aim: V3,
+): { eye: V3; look: V3 } {
+  const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+  const eye = { x: hero.x - fx * GRAPPLE_CAM_BACK, y: hero.y + GRAPPLE_CAM_UP, z: hero.z - fz * GRAPPLE_CAM_BACK };
+  const end = laserEnd ?? { x: hero.x + aim.x * 12, y: hero.y + 1.25 + aim.y * 12, z: hero.z + aim.z * 12 };
+  const anchor = { x: hero.x, y: hero.y + 0.9, z: hero.z };
+  const w = GRAPPLE_CAM_LOOK_W;
+  const look = {
+    x: anchor.x + (end.x - anchor.x) * w,
+    y: anchor.y + (end.y - anchor.y) * w,
+    z: anchor.z + (end.z - anchor.z) * w,
+  };
+  return { eye, look };
+}
+
+/** True when a fired hook hit a surface it can't stick to (stone, walls, ground): sparks + clink. */
+export function hookBonks(kind: string | undefined, stuck: boolean): boolean {
+  return !stuck && kind === "stone";
+}

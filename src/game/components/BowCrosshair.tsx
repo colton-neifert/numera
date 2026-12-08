@@ -28,7 +28,8 @@ export function BowCrosshair() {
       raf = requestAnimationFrame(tick);
       const r = root.current;
       if (!r) return;
-      const on = aiming() && !live.shotCam && !live.cine && !live.paused && !live.talking;
+      // Run 424 (Payton): the grapple shows only its laser, no crosshair.
+      const on = aiming() && live.holding !== "hook" && !live.shotCam && !live.cine && !live.paused && !live.talking;
       if (on !== shown) {
         shown = on;
         r.style.display = on ? "block" : "none";

@@ -2422,6 +2422,45 @@ export function playClip(name: string, vol = 1, opt?: { pan?: number; rate?: num
     src.start();
   });
 }
+/** Run 424: a one-shot clip you can cut short (the grapple chain stops when the hook lands). Silent if it fails to load. */
+export function playClipHandle(name: string, vol = 1, rate = 1) {
+  const audio = ac();
+  let src: AudioBufferSourceNode | null = null;
+  let g: GainNode | null = null;
+  let stopped = false;
+  if (audio && !muted)
+    void loadClip(name).then((buf) => {
+      if (!buf || muted || stopped) return;
+      src = audio.createBufferSource();
+      g = audio.createGain();
+      g.gain.value = vol * sfxMix;
+      src.buffer = buf;
+      src.playbackRate.value = rate;
+      src.connect(g).connect(audio.destination);
+      clipLive.add(src);
+      const me = src;
+      src.onended = () => clipLive.delete(me);
+      src.start();
+    });
+  return {
+    stop(fade = 0.12) {
+      stopped = true;
+      if (!audio || !src || !g) return;
+      const s0 = src;
+      g.gain.cancelScheduledValues(audio.currentTime);
+      g.gain.setValueAtTime(g.gain.value, audio.currentTime);
+      g.gain.linearRampToValueAtTime(0, audio.currentTime + fade);
+      window.setTimeout(() => {
+        try {
+          s0.stop();
+        } catch {
+          /* ended */
+        }
+        clipLive.delete(s0);
+      }, fade * 1000 + 50);
+    },
+  };
+}
 /** Run 154: a looping clip (battle bed) with its own fade-out handle. */
 export function loopClip(name: string, vol = 1) {
   const audio = ac();

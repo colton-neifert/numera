@@ -132,12 +132,19 @@ describe("the hook shares the bow's aim camera, and the bow is unchanged", () =>
     assert.match(wc, /\(live\.holding === "bow" && g\.hasBow\) \|\| \(live\.holding === "sling" && g\.hasSling\)/);
   });
 
-  it("the four-line crosshair shows for the hook too, without an arrow count", () => {
+  it("Run 424: the grapple shows only its laser; the four-line crosshair stays for the bow and sling", () => {
     const x = read("src/game/components/BowCrosshair.tsx");
-    assert.match(x, /aiming\(\)/);
-    assert.match(x, /holding === "hook"/);
-    assert.match(x, /ammo\.current\.style\.display = hook \? "none"/);
+    assert.match(x, /aiming\(\) && live\.holding !== "hook"/);
     assert.match(x, /#ff6a4a/);
+  });
+
+  it("Run 424: the aim camera rises high behind the hero and follows the laser end", () => {
+    const g = read("src/game/grappleAim.ts");
+    assert.match(g, /GRAPPLE_CAM_BACK = 12/);
+    assert.match(g, /GRAPPLE_CAM_UP = 10/);
+    const h = read("src/game/world3d/hookshot.tsx");
+    assert.match(h, /grappleCamPose/);
+    assert.match(h, /camera\.lookAt\(c\.look\)/);
   });
 });
 
