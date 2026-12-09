@@ -627,15 +627,46 @@ export function buildFolk(s: FolkSpec): Built {
     const p = faceAt(k === 0 ? -EYE_X : EYE_X, EYE_Y);
     add(H(card.clone().applyMatrix4(M4().compose(p, eyeOrient(p), V(1, 1, 1)).multiply(M4().makeTranslation(0, 0, -0.0036)))), J.eyes, k === 0 ? "eyeL" : "eyeR", "#ffffff");
     const b = faceAt(k === 0 ? -BROW_X : BROW_X, BROW_Y + (s.elder ? 0.002 : 0));
-    add(H(bcard.clone().applyMatrix4(M4().compose(b, eyeOrient(b), V(1.3 * (k === 0 ? -1 : 1), (s.elder ? 1.25 : 1) * 1.3, 1)).multiply(M4().makeTranslation(0, 0, -0.0038)))), J.browL + k, "brow", s.brow);
+    add(H(bcard.clone().applyMatrix4(M4().compose(b, eyeOrient(b), V(1.5 * (k === 0 ? -1 : 1), (s.elder ? 1.25 : 1) * 2.1, 1)).multiply(M4().makeTranslation(0, 0, -0.0038)))), J.browL + k, "brow", new THREE.Color(s.brow).multiplyScalar(0.55).getStyle());
   }
   const mouthY = HEAD_C.y - 0.6 * HEAD_R.y;
   // Run 430 FACES: expression mouths (hidden until a mood shows them). Wider and bolder than the resting line so a
   // smile or a frown reads from the game camera.
-  const lip = (pts: THREE.Vector3[], w = 0.0011) => sweep(pts, (t) => w * (0.55 + 0.45 * Math.sin(Math.PI * t)), { segs: 14, n: 6, flat: 0.5, capEnd: true, capStart: true });
-  add(H(lip(Array.from({ length: 9 }, (_, i) => { const u = i / 8 - 0.5; return faceAt(u * 0.052, mouthY + 0.003 + u * u * 0.075 - 0.007).add(V(0, 0, -0.001)); }), 0.0019)), J.mSmile, "skin", "#6a2a26");
-  add(H(lip(Array.from({ length: 9 }, (_, i) => { const u = i / 8 - 0.5; return faceAt(u * 0.046, mouthY - 0.002 - u * u * 0.07 + 0.007).add(V(0, 0, -0.001)); }), 0.0019)), J.mFrown, "skin", "#6a2a26");
-  add(H(lip(Array.from({ length: 13 }, (_, i) => { const a = (i / 12) * Math.PI * 2; return faceAt(Math.sin(a) * 0.01, mouthY - 0.003 + Math.cos(a) * 0.013).add(V(0, 0, -0.001)); }), 0.0019)), J.mO, "skin", "#4a1c1a");
+  // Run 440 BIG_FACES (Payton: expressions too small to read): filled, dark, cartoon-big mouths about 2-3x the
+  // old thin lines. Each shape is drawn in face (x, y) then laid on the skull with faceAt.
+  const patch = (shape: THREE.Shape) => {
+    const g = new THREE.ShapeGeometry(shape, 14);
+    const pos = g.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const p = faceAt(pos.getX(i), pos.getY(i) + mouthY);
+      pos.setXYZ(i, p.x, p.y, p.z - 0.0018);
+    }
+    // ShapeGeometry faces +z; the face looks down -z, so flip the winding to face out.
+    const idx = g.getIndex();
+    if (idx) for (let i = 0; i < idx.count; i += 3) { const b = idx.getX(i + 1); idx.setX(i + 1, idx.getX(i + 2)); idx.setX(i + 2, b); }
+    g.computeVertexNormals();
+    return g;
+  };
+  // smile: a wide upturned crescent, thick in the middle
+  const smile = new THREE.Shape();
+  smile.moveTo(-0.034, 0.009);
+  smile.quadraticCurveTo(-0.014, -0.004, 0, -0.006);
+  smile.quadraticCurveTo(0.014, -0.004, 0.034, 0.009);
+  smile.quadraticCurveTo(0.02, -0.03, 0, -0.033);
+  smile.quadraticCurveTo(-0.02, -0.03, -0.034, 0.009);
+  add(H(patch(smile)), J.mSmile, "skin", "#3a1412");
+  // frown: the same crescent turned over
+  const frown = new THREE.Shape();
+  frown.moveTo(-0.032, -0.012);
+  frown.quadraticCurveTo(-0.014, 0.004, 0, 0.006);
+  frown.quadraticCurveTo(0.014, 0.004, 0.032, -0.012);
+  frown.quadraticCurveTo(0.02, 0.028, 0, 0.031);
+  frown.quadraticCurveTo(-0.02, 0.028, -0.032, -0.012);
+  add(H(patch(frown)), J.mFrown, "skin", "#3a1412");
+  // scared / surprised: a big round dark "O"
+  const oMouth = new THREE.Shape();
+  oMouth.absellipse(0, -0.004, 0.021, 0.027, 0, Math.PI * 2, false, 0);
+  add(H(patch(oMouth)), J.mO, "skin", "#2a0e0c");
   add(H(sweep(Array.from({ length: 7 }, (_, i) => { const u = i / 6 - 0.5; return faceAt(u * 0.024, mouthY - u * u * 0.002 + (s.fem ? 0 : 0)).add(V(0, 0, -0.0009)); }), (t) => 0.0005 + 0.0008 * Math.sin(Math.PI * t), { segs: 12, n: 6, flat: 0.5, capEnd: true, capStart: true })), J.mouth, "skin", "#8a4a42");
   add(H(sweep(Array.from({ length: 5 }, (_, i) => { const u = i / 4; return faceAt(0.003 + u * 0.0015, HEAD_C.y - 0.33 * HEAD_R.y - u * 0.006).add(V(0, 0, -0.0012)); }), (t) => 0.0004 + 0.0006 * Math.sin(Math.PI * t), { segs: 8, n: 6, flat: 0.5, capEnd: true, capStart: true })), J.head, "skin", "#d09a84");
   const capped = Boolean(s.hat && s.hat !== "beret");
@@ -970,8 +1001,8 @@ export function faceFor(mood: string | undefined): FaceK {
     case "laugh": return { raise: 0.004, tilt: 0.1, eye: 0.42, mouth: "smile" };
     case "mad": case "angry": case "determined": return { raise: -0.004, tilt: -0.5, eye: 0.68, mouth: "frown" };
     case "grumble": return { raise: -0.003, tilt: -0.32, eye: 0.72, mouth: "frown" };
-    case "scared": case "worried": return { raise: 0.005, tilt: 0.45, eye: 1.3, mouth: "o" };
-    case "surprised": case "confused": return { raise: 0.008, tilt: 0.12, eye: 1.38, mouth: "o" };
+    case "scared": case "worried": return { raise: 0.007, tilt: 0.55, eye: 1.55, mouth: "o" };
+    case "surprised": case "confused": return { raise: 0.01, tilt: 0.12, eye: 1.6, mouth: "o" };
     case "sleepy": case "sleep": return { raise: -0.002, tilt: 0.12, eye: 0.3, mouth: "line" };
     case "sad": case "embarrassed": return { raise: 0.002, tilt: 0.5, eye: 0.8, mouth: "frown" };
     default: return { raise: 0, tilt: 0, eye: 1, mouth: "line" };
@@ -1100,10 +1131,12 @@ export function FolkRig({ spec, refs, link, lift, talking, sleep, hideRoot, mood
     fc.eye += (want.eye - fc.eye) * fk;
     for (let k = 0; k < 2; k++) {
       const bb = b[J.browL + k]!;
-      bb.position.y = built.rest[J.browL + k]!.y - built.rest[J.head]!.y + fc.raise * 1.5;
-      bb.rotation.z = (k === 0 ? 1 : -1) * fc.tilt * 1.25;
+      bb.position.y = built.rest[J.browL + k]!.y - built.rest[J.head]!.y + fc.raise * 2.4;
+      bb.rotation.z = (k === 0 ? 1 : -1) * fc.tilt * 1.6;
     }
-    b[J.eyes]!.scale.set(1, shut ? 0.12 : fc.eye, 1);
+    // Run 440 BIG_FACES: scared eyes widen both ways, not just taller.
+    const wide = shut ? 1 : 1 + Math.max(0, fc.eye - 1) * 0.6;
+    b[J.eyes]!.scale.set(wide, shut ? 0.12 : fc.eye, 1);
     const talkK = talking ? 1 + 1.6 * Math.max(0, Math.sin(st.clock.elapsedTime * 13) * Math.sin(st.clock.elapsedTime * 4.7)) : 1;
     const mk = want.mouth;
     b[J.mouth]!.scale.set(talking ? 0.92 : 1, mk === "line" ? talkK : 1e-4, 1);

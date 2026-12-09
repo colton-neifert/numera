@@ -5824,6 +5824,7 @@ export function N64Person({
     // Run 436 NIGHT_VILLAGE (Payton): as night falls, Oakstead villagers walk home one by one (staggered) and go
     // inside, so the village empties; at dawn they come back out. Not while talking to them or in a lineup.
     let bedHide = false;
+    let bedMoved = false;
     if (id && !lined && !(live.talking && live.talkNpc === id) && live.carryKid !== id && Math.hypot(x - VX0, z - VZ0) < 70) {
       const dusk = live.dusk;
       const hr = gameClock().t;
@@ -5839,11 +5840,14 @@ export function N64Person({
           const sp = Math.min(hd, 1.9 * dt * (0.4 + bedT.current));
           px += (hx / hd) * sp;
           pz += (hz / hd) * sp;
+          bedMoved = true;
           yaw.current = Math.atan2(-hx, -hz);
           gait.current = true;
         } else bedHide = bedT.current > 0.5;
       }
     }
+    // Run 440: remember where the walk home took them, or next frame's start position undid the step.
+    if (bedMoved) pos.current = { x: px, z: pz };
     root.current.position.set(px, gy + (sitPose.current && live.carryKid !== id ? 0.28 + (scenePose?.lift ?? 0) : 0) + climbY + (id ? npcHop[id] ?? 0 : 0), pz);
     // Run 148 NPC_SPACE: a villager standing between the camera and the hero (and near the camera) hides, so he never
     // fills the screen or covers the hero on iPad. Not the one being talked to. (Fog culling uses layers, so .visible is ours.)
