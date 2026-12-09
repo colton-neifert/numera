@@ -9,6 +9,7 @@ import { RoleGear } from "./roleGear";
 import { gestureFor, isYes, nextGesture, talkPose, type GestureKind } from "./talkGesture";
 import { moodOf, npcVoice, playBabble } from "../babble";
 import { SCENE_POSE } from "../sceneFolk";
+import { react } from "./reactions";
 import { idleSeed } from "./idleSeed";
 import { StaticMerge } from "./staticMerge";
 import { pleat } from "./clothFx";
@@ -4360,7 +4361,7 @@ export function Humanoid({
           little big for the body. Not a shrunken adult. */}
       <group ref={bodyLift} position={[0, BODY_LIFT - (kid ? KID_DROP : 0), 0]}>
       {folk ? (
-        <FolkRig spec={folk} refs={{ root, torso, head, lArm, rArm, lFore, rFore, lHand, rHand, lLeg, rLeg, lShin, rShin, lBoot, rBoot }} link={folkLink} lift={bodyLift} talking={talking} sleep={sleep} hideRoot={root} />
+        <FolkRig spec={folk} refs={{ root, torso, head, lArm, rArm, lFore, rFore, lHand, rHand, lLeg, rLeg, lShin, rShin, lBoot, rBoot }} link={folkLink} lift={bodyLift} talking={talking} sleep={sleep} hideRoot={root} moodId={hero ? undefined : moodId} />
       ) : null}
       <group ref={torso} name={hero ? "heroTorso" : undefined} position={[0, 0.58, 0]}>
         <group ref={chest} name={hero ? "heroChest" : undefined}>
@@ -5237,6 +5238,9 @@ export function N64Person({
   const wave = useRef(false);
   const mad = useRef(false);
   const sitPose = useRef(Boolean(sit));
+  const seenBoom = useRef<object | null>(null);
+  const flinch = useRef({ x: 0, z: 0, t: 0 });
+  const moodHold = useRef(0);
   const warm = useRef(false);
   const wait = useRef(2 + (seed % 4));
   const dest = useRef({ x, z });
@@ -5518,12 +5522,47 @@ export function N64Person({
     }
     if (id && !live.house) {
       const pd = Math.hypot(live.x - px, live.z - pz);
-      if (live.slash && Math.hypot(live.slash.x - px, live.slash.z - pz) < 1.45) {
-        live.npcMad[id] = Math.max(live.npcMad[id] ?? 0, 8);
-        live.npcTarget[id] = "hero";
-        live.npcMood[id] = "mad";
-        if (!kid) live.hint = "You started a fight.";
-        else live.hint = "The kid is scared.";
+      // Run 430 REACTIONS (Payton): a swing, bomb or arrow near a villager never hurts them and no longer starts a
+      // chase; they flinch back, make a face and say a short line over their head (reactions.ts, with a cooldown).
+      {
+        let kind: "slash" | "boom" | "arrow" | null = null;
+        let fx = live.x, fz = live.z;
+        if (live.slash && Math.hypot(live.slash.x - px, live.slash.z - pz) < (live.slash.r ?? 1.9) + 0.4) kind = "slash";
+        else if (live.blast && live.blast !== seenBoom.current && Math.hypot(live.blast.x - px, live.blast.z - pz) < 9) {
+          seenBoom.current = live.blast;
+          kind = "boom";
+          fx = live.blast.x;
+          fz = live.blast.z;
+        } else {
+          for (const a of live.arrows) {
+            if (Math.hypot(a.x - px, a.z - pz) < 1.3) {
+              kind = "arrow";
+              fx = a.x - a.vx;
+              fz = a.z - a.vz;
+              break;
+            }
+          }
+        }
+        if (kind) {
+          const r = react(id, kind, live.playT, kid);
+          if (r) {
+            live.npcMood[id] = r.mood === "mad" ? "mad" : r.mood === "scared" ? "scared" : r.mood === "happy" ? "laugh" : "surprised";
+            moodHold.current = 2.2;
+            const ax = px - fx, az = pz - fz, al = Math.hypot(ax, az) || 1;
+            flinch.current = { x: ax / al, z: az / al, t: kind === "boom" ? 0.5 : 0.32 };
+            if (!gait.current) yaw.current = Math.atan2(-(fx - px), -(fz - pz));
+          }
+        }
+        if (flinch.current.t > 0) {
+          const k = Math.min(flinch.current.t, dt);
+          flinch.current.t -= dt;
+          px += flinch.current.x * 2.2 * k;
+          pz += flinch.current.z * 2.2 * k;
+        }
+        if (moodHold.current > 0) {
+          moodHold.current -= dt;
+          if (moodHold.current <= 0 && ["surprised", "mad", "scared", "laugh"].includes(live.npcMood[id] ?? "")) delete live.npcMood[id];
+        }
       }
       if (kid && pd < 3.4 && Math.abs(live.speed) > 15 && tag.current <= 0) {
         tag.current = 12;

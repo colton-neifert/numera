@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { moodOf } from "../../babble";
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
 import {
@@ -27,8 +28,10 @@ export const FOLK_ON: boolean =
   typeof window === "undefined" || typeof window.location === "undefined" || new URLSearchParams(window.location.search).get("folk") !== "old";
 
 /* ------------------------------------------------------------------ bones */
-const J = { root: 0, torso: 1, head: 2, armL: 3, armR: 4, foreL: 5, foreR: 6, handL: 7, handR: 8, legL: 9, legR: 10, shinL: 11, shinR: 12, footL: 13, footR: 14, eyes: 15, mouth: 16, openL: 17, openR: 18, fistL: 19, fistR: 20, skirt: 21 } as const;
-const PARENT = [-1, 0, 1, 1, 1, 3, 4, 5, 6, 0, 0, 9, 10, 11, 12, 2, 2, 7, 8, 7, 8, 0];
+// Run 430 FACES: browL/browR (tilt + raise) and three extra mouth shapes (smile, frown, round "O") that swap in
+// like the open/fist hands, so villagers can look happy, mad, scared, surprised, sleepy and sad.
+const J = { root: 0, torso: 1, head: 2, armL: 3, armR: 4, foreL: 5, foreR: 6, handL: 7, handR: 8, legL: 9, legR: 10, shinL: 11, shinR: 12, footL: 13, footR: 14, eyes: 15, mouth: 16, openL: 17, openR: 18, fistL: 19, fistR: 20, skirt: 21, browL: 22, browR: 23, mSmile: 24, mFrown: 25, mO: 26 } as const;
+const PARENT = [-1, 0, 1, 1, 1, 3, 4, 5, 6, 0, 0, 9, 10, 11, 12, 2, 2, 7, 8, 7, 8, 0, 2, 2, 2, 2, 2];
 const NB = PARENT.length;
 const HEAD_SHRINK = 0.12;
 
@@ -624,9 +627,15 @@ export function buildFolk(s: FolkSpec): Built {
     const p = faceAt(k === 0 ? -EYE_X : EYE_X, EYE_Y);
     add(H(card.clone().applyMatrix4(M4().compose(p, eyeOrient(p), V(1, 1, 1)).multiply(M4().makeTranslation(0, 0, -0.0036)))), J.eyes, k === 0 ? "eyeL" : "eyeR", "#ffffff");
     const b = faceAt(k === 0 ? -BROW_X : BROW_X, BROW_Y + (s.elder ? 0.002 : 0));
-    add(H(bcard.clone().applyMatrix4(M4().compose(b, eyeOrient(b), V(k === 0 ? -1 : 1, s.elder ? 1.25 : 1, 1)).multiply(M4().makeTranslation(0, 0, -0.0038)))), J.head, "brow", s.brow);
+    add(H(bcard.clone().applyMatrix4(M4().compose(b, eyeOrient(b), V(k === 0 ? -1 : 1, s.elder ? 1.25 : 1, 1)).multiply(M4().makeTranslation(0, 0, -0.0038)))), J.browL + k, "brow", s.brow);
   }
   const mouthY = HEAD_C.y - 0.6 * HEAD_R.y;
+  // Run 430 FACES: expression mouths (hidden until a mood shows them). Wider and bolder than the resting line so a
+  // smile or a frown reads from the game camera.
+  const lip = (pts: THREE.Vector3[], w = 0.0011) => sweep(pts, (t) => w * (0.55 + 0.45 * Math.sin(Math.PI * t)), { segs: 14, n: 6, flat: 0.5, capEnd: true, capStart: true });
+  add(H(lip(Array.from({ length: 9 }, (_, i) => { const u = i / 8 - 0.5; return faceAt(u * 0.034, mouthY + 0.002 + u * u * 0.03 - 0.0035).add(V(0, 0, -0.001)); }))), J.mSmile, "skin", "#7a3a34");
+  add(H(lip(Array.from({ length: 9 }, (_, i) => { const u = i / 8 - 0.5; return faceAt(u * 0.03, mouthY - 0.001 - u * u * 0.026 + 0.003).add(V(0, 0, -0.001)); }))), J.mFrown, "skin", "#7a3a34");
+  add(H(lip(Array.from({ length: 13 }, (_, i) => { const a = (i / 12) * Math.PI * 2; return faceAt(Math.sin(a) * 0.0065, mouthY - 0.002 + Math.cos(a) * 0.0085).add(V(0, 0, -0.001)); }), 0.0012)), J.mO, "skin", "#5a2a26");
   add(H(sweep(Array.from({ length: 7 }, (_, i) => { const u = i / 6 - 0.5; return faceAt(u * 0.024, mouthY - u * u * 0.002 + (s.fem ? 0 : 0)).add(V(0, 0, -0.0009)); }), (t) => 0.0005 + 0.0008 * Math.sin(Math.PI * t), { segs: 12, n: 6, flat: 0.5, capEnd: true, capStart: true })), J.mouth, "skin", "#8a4a42");
   add(H(sweep(Array.from({ length: 5 }, (_, i) => { const u = i / 4; return faceAt(0.003 + u * 0.0015, HEAD_C.y - 0.33 * HEAD_R.y - u * 0.006).add(V(0, 0, -0.0012)); }), (t) => 0.0004 + 0.0006 * Math.sin(Math.PI * t), { segs: 8, n: 6, flat: 0.5, capEnd: true, capStart: true })), J.head, "skin", "#d09a84");
   const capped = Boolean(s.hat && s.hat !== "beret");
@@ -646,7 +655,7 @@ export function buildFolk(s: FolkSpec): Built {
     }
   }
   if (s.beard !== "none") for (const g of beardGeo(s.beard)) add(H(g), J.head, "hair", s.elder ? shade(s.hair, 0.05) : s.hair);
-  if (s.mustache) for (const g of mustacheGeo()) add(H(g), J.mouth, "hair", s.hair);
+  if (s.mustache) for (const g of mustacheGeo()) add(H(g), J.head, "hair", s.hair);
   if (s.glasses) for (const g of glassesGeo()) add(H(g), J.head, "solid", "#4a3a2a");
   if (s.stars) {
     // Little gold stars on the wizard hat and robe.
@@ -673,6 +682,10 @@ export function buildFolk(s: FolkSpec): Built {
   raw[J.eyes] = V(0, eyeC.y, eyeC.z);
   const mC = faceAt(0, mouthY).applyMatrix4(HS);
   raw[J.mouth] = V(0, mC.y, mC.z);
+  raw[J.mSmile] = raw[J.mouth]!.clone();
+  raw[J.mFrown] = raw[J.mouth]!.clone();
+  raw[J.mO] = raw[J.mouth]!.clone();
+  for (let k = 0; k < 2; k++) raw[J.browL + k] = faceAt(k === 0 ? -BROW_X : BROW_X, BROW_Y + (s.elder ? 0.002 : 0)).applyMatrix4(HS);
 
   /* per-villager figure warp */
   const ankY = legPt(B.legs[0]!.ank).y, hipY = legPt(B.legs[0]!.hip).y;
@@ -695,7 +708,7 @@ export function buildFolk(s: FolkSpec): Built {
   const neck = raw[J.head]!.clone();
   const warpOf = (j: number): ((p: THREE.Vector3) => void) => {
     if (j === J.torso) return upper;
-    if (j === J.head || j === J.eyes || j === J.mouth)
+    if (j === J.head || j === J.eyes || j === J.mouth || j === J.browL || j === J.browR || j === J.mSmile || j === J.mFrown || j === J.mO)
       return (p) => {
         p.sub(neck);
         p.multiplyScalar(s.headK);
@@ -947,6 +960,24 @@ export function FolkKeep({ link, slot, children }: { link: RefObject<FolkLink> |
   );
 }
 
+/* ------------------------------------------------------------------ faces (Run 430) */
+type FaceK = { raise: number; tilt: number; eye: number; mouth: "line" | "smile" | "frown" | "o" };
+/** Cartoon-strong face for a mood: brow raise (proposal units, + up), brow tilt (+ = inner ends up, worried),
+ *  eye open (1 = normal) and which mouth shows. */
+export function faceFor(mood: string | undefined): FaceK {
+  switch (mood) {
+    case "happy": case "smile": case "excited": case "talk": return { raise: 0.003, tilt: 0.08, eye: 1.0, mouth: "smile" };
+    case "laugh": return { raise: 0.004, tilt: 0.1, eye: 0.42, mouth: "smile" };
+    case "mad": case "angry": case "determined": return { raise: -0.004, tilt: -0.5, eye: 0.68, mouth: "frown" };
+    case "grumble": return { raise: -0.003, tilt: -0.32, eye: 0.72, mouth: "frown" };
+    case "scared": case "worried": return { raise: 0.005, tilt: 0.45, eye: 1.3, mouth: "o" };
+    case "surprised": case "confused": return { raise: 0.008, tilt: 0.12, eye: 1.38, mouth: "o" };
+    case "sleepy": case "sleep": return { raise: -0.002, tilt: 0.12, eye: 0.3, mouth: "line" };
+    case "sad": case "embarrassed": return { raise: 0.002, tilt: 0.5, eye: 0.8, mouth: "frown" };
+    default: return { raise: 0, tilt: 0, eye: 1, mouth: "line" };
+  }
+}
+
 /* ------------------------------------------------------------------ the rig */
 type G3 = RefObject<THREE.Group | null>;
 export type FolkRefs = { root: G3; torso: G3; head: G3; lArm: G3; rArm: G3; lFore: G3; rFore: G3; lHand: G3; rHand: G3; lLeg: G3; rLeg: G3; lShin: G3; rShin: G3; lBoot: G3; rBoot: G3 };
@@ -957,7 +988,7 @@ const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _v = new THREE.Vector
 const _qc = new THREE.Quaternion();
 const ZA = V(0, 0, 1), YA = V(0, 1, 0), XA = V(1, 0, 0);
 
-export function FolkRig({ spec, refs, link, lift, talking, sleep, hideRoot }: { spec: FolkSpec; refs: FolkRefs; link: RefObject<FolkLink>; lift: G3; talking?: boolean; sleep?: { current: boolean }; hideRoot: G3 }) {
+export function FolkRig({ spec, refs, link, lift, talking, sleep, hideRoot, moodId }: { spec: FolkSpec; refs: FolkRefs; link: RefObject<FolkLink>; lift: G3; talking?: boolean; sleep?: { current: boolean }; hideRoot: G3; moodId?: string }) {
   const built = useMemo(() => buildFolk(spec), [spec]);
   const rig = useMemo(() => {
     const bones = built.rest.map((_, j) => {
@@ -1004,6 +1035,7 @@ export function FolkRig({ spec, refs, link, lift, talking, sleep, hideRoot }: { 
   }, [built]);
   useLayoutEffect(() => () => rig.skel.dispose(), [rig]);
   const blink = useRef({ t: 2 + Math.random() * 3, shut: 0 });
+  const face = useRef({ raise: 0, tilt: 0, eye: 1 });
   const tick = useRef(0);
   const grip = useRef(false);
   const K = FOLK_K * spec.scale;
@@ -1059,9 +1091,25 @@ export function FolkRig({ spec, refs, link, lift, talking, sleep, hideRoot }: { 
     bl.shut = Math.max(0, bl.shut - dt);
     const asleep = Boolean(sleep?.current);
     const shut = asleep || (bl.shut > 0 && !live.noBlink);
-    b[J.eyes]!.scale.set(1, shut ? 0.12 : 1, 1);
+    // Run 430 FACES: the mood (the line being said, a reaction, or the villager's mood) sets brows, eyes and mouth.
+    const talkNow = Boolean(moodId && live.talking && live.talkNpc === moodId);
+    const want = faceFor(asleep ? "sleep" : talkNow && live.talkLine ? moodOf(live.talkLine) : moodId ? live.npcMood[moodId] : undefined);
+    const fc = face.current, fk = 1 - Math.exp(-dt * 10);
+    fc.raise += (want.raise - fc.raise) * fk;
+    fc.tilt += (want.tilt - fc.tilt) * fk;
+    fc.eye += (want.eye - fc.eye) * fk;
+    for (let k = 0; k < 2; k++) {
+      const bb = b[J.browL + k]!;
+      bb.position.y = built.rest[J.browL + k]!.y - built.rest[J.head]!.y + fc.raise;
+      bb.rotation.z = (k === 0 ? 1 : -1) * fc.tilt;
+    }
+    b[J.eyes]!.scale.set(1, shut ? 0.12 : fc.eye, 1);
     const talkK = talking ? 1 + 1.6 * Math.max(0, Math.sin(st.clock.elapsedTime * 13) * Math.sin(st.clock.elapsedTime * 4.7)) : 1;
-    b[J.mouth]!.scale.set(talking ? 0.92 : 1, talkK, 1);
+    const mk = want.mouth;
+    b[J.mouth]!.scale.set(talking ? 0.92 : 1, mk === "line" ? talkK : 1e-4, 1);
+    b[J.mSmile]!.scale.set(1, mk === "smile" ? (talking ? 0.7 + 0.5 * (talkK - 1) / 1.6 + 0.3 : 1) : 1e-4, 1);
+    b[J.mFrown]!.scale.set(1, mk === "frown" ? (talking ? 0.8 + 0.3 * (talkK - 1) / 1.6 : 1) : 1e-4, 1);
+    b[J.mO]!.scale.setScalar(mk === "o" ? (talking ? 0.85 + 0.25 * (talkK - 1) / 1.6 : 1) : 1e-4);
     // Fist while holding something; open hand otherwise.
     for (let i = 0; i < 2; i++) {
       const fist = i === 1 && grip.current;

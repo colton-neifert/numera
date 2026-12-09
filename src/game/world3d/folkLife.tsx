@@ -14,6 +14,7 @@ import { npcSolidAt } from "./npcSolid";
 import { folkClaimed } from "./folkClaim";
 import { OverheadTalk } from "./overheadTalk";
 import { setThinWords } from "./overheadWords";
+import { react } from "./reactions";
 
 /** Plain words drawn once to a canvas (cached per text+style), shown on a sprite that always faces the camera. */
 const wordTex = new Map<string, { tex: THREE.CanvasTexture; aspect: number }>();
@@ -154,6 +155,10 @@ function FolkPerson({ site, seed }: { site: FolkSite; seed: number }) {
   const vel = useRef({ x: 0, z: 0 });
   const fright = useRef(0);
   const breath = useRef(0);
+  // Run 430 REACTIONS: sword swings, bombs and arrows near a field villager (never hurts them).
+  const seenBlast = useRef<object | null>(null);
+  const flinch = useRef({ x: 0, z: 0, t: 0 });
+  const moodHold = useRef(0);
   const look = useMemo(() => lookOf(site), [site]);
   const handTool = useMemo(
     () => (
@@ -274,6 +279,48 @@ function FolkPerson({ site, seed }: { site: FolkSite; seed: number }) {
       if (th.left > 0 && !gait.current) {
         words = th.line;
         kind = "think";
+      }
+    }
+    // Run 430 REACTIONS (Payton): swings, bombs and arrows near field folk: flinch back + face + thin overhead words.
+    {
+      const px = pos.current.x, pz = pos.current.z;
+      let rk: "slash" | "boom" | "arrow" | null = null;
+      let fx = live.x, fz = live.z;
+      if (live.slash && Math.hypot(live.slash.x - px, live.slash.z - pz) < (live.slash.r ?? 1.9) + 0.4) rk = "slash";
+      else if (live.blast && live.blast !== seenBlast.current && Math.hypot(live.blast.x - px, live.blast.z - pz) < 9) {
+        seenBlast.current = live.blast;
+        rk = "boom";
+        fx = live.blast.x;
+        fz = live.blast.z;
+      } else {
+        for (const a of live.arrows) {
+          if (Math.hypot(a.x - px, a.z - pz) < 1.3) {
+            rk = "arrow";
+            fx = a.x - a.vx;
+            fz = a.z - a.vz;
+            break;
+          }
+        }
+      }
+      if (rk) {
+        const r = react(id, rk, live.playT, false);
+        if (r) {
+          live.npcMood[id] = r.mood === "mad" ? "mad" : r.mood === "scared" ? "scared" : "surprised";
+          moodHold.current = 2.2;
+          const ax = px - fx, az = pz - fz, al = Math.hypot(ax, az) || 1;
+          flinch.current = { x: ax / al, z: az / al, t: rk === "boom" ? 0.5 : 0.32 };
+          if (!gait.current) yaw.current = Math.atan2(-(fx - px), -(fz - pz));
+        }
+      }
+      if (flinch.current.t > 0) {
+        const k = Math.min(flinch.current.t, dt);
+        flinch.current.t -= dt;
+        pos.current.x += flinch.current.x * 2.2 * k;
+        pos.current.z += flinch.current.z * 2.2 * k;
+      }
+      if (moodHold.current > 0) {
+        moodHold.current -= dt;
+        if (moodHold.current <= 0 && !threat && ["surprised", "mad", "scared"].includes(live.npcMood[id] ?? "")) delete live.npcMood[id];
       }
     }
     activity.current = act;
