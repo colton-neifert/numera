@@ -109,6 +109,13 @@ export function NightWindows() {
         m.add(d.g);
         panes.push({ mesh: m, mat, off: hash(w.x, w.z), relit: 0, deco: d.g, glow: d.glow, glass: d.glass });
       });
+      // Debug aid for QA shots: where the live windows are and which way they face.
+      (window as unknown as { __nightWin?: number[][] }).__nightWin = panes.map((p) => {
+        const w = new THREE.Vector3(), d = new THREE.Vector3();
+        p.mesh.getWorldPosition(w);
+        p.mesh.getWorldDirection(d);
+        return [w.x, w.y, w.z, d.x, d.z];
+      });
       for (let i = panes.length - 1; i >= 0; i--) {
         if (!panes[i]!.mesh.parent) {
           panes[i]!.deco.removeFromParent();

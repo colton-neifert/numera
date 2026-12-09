@@ -14,6 +14,7 @@ import { useGame } from "./store";
 import { cityHouses, GATES, RADIALS } from "./world3d/cityShape";
 import { HOUSES, OAKSTEAD_ACTIVE } from "./world3d/house";
 import { FOLK_SITES } from "./world3d/folkSites";
+import { SCENE_KIDS } from "./sceneFolk";
 
 export type Errand = {
   id: string;
@@ -125,6 +126,23 @@ export const ERRANDS: Errand[] = [
     wrong: "Hmm, I don't think that's it. Go and look again?",
     reward: { coins: 8, snack: "roastMeat", text: "Bramble gave you 8 rupees and a Roast Meat!" },
     after: "My helpers are all out there. The crows are nervous.",
+  },
+  {
+    id: "wren-littles",
+    npc: "wren",
+    who: "Wren",
+    ask: ["Wipe your feet, {name}! ...Oh, you did. Good.", "The little ones keep tracking mud through the square. Can you count how many tiny people are playing around Oakstead? I need to know how many towels to hang out."],
+    took: "Thank you! Look around the square, and by the fences. They're small, they're fast, and they giggle.",
+    later: "Fine, fine. The mud can wait. Mud always waits.",
+    check: "Well, {name}? Did you count the little ones?",
+    notYet: "Look near the fences and the lamp posts. Listen for giggling.",
+    howMany: "How many little ones are playing?",
+    answer: () => SCENE_KIDS.length,
+    misses: [-2, -1, 1, 2],
+    right: "That's the number! Three towels it is. Here, for your trouble.",
+    wrong: "Hmm, that doesn't sound right. Go and listen for giggling again?",
+    reward: { coins: 6, snack: "banana", text: "Wren gave you 6 rupees and a Banana!" },
+    after: "Towels are out. The mud is nervous.",
   },
 ];
 

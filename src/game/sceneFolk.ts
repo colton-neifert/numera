@@ -11,6 +11,9 @@ import type { NpcDef, TalkLine } from "./dialogue";
 type Look = (tunic: string, sash: string, extra?: Partial<HumanLook>) => HumanLook;
 
 /** Where each scene sits (world coords, Oakstead green). Checked clear of houses and props in QA. */
+/** The little ones playing in Oakstead's scenes (the lap-sitter and the two tag players), for Wren's counting errand. */
+export const SCENE_KIDS = ["dot", "pim", "lulu"];
+
 export const SCENE_AT = {
   // Run 436: moved off the sign/lamp post that stood in front of them at (2.4, -80.5).
   lap: { x: 6.3, z: -86.4, yaw: 0.35 },
