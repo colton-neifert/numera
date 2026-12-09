@@ -667,10 +667,13 @@ export function HookFx() {
         const len = Math.max(0.05, full * u);
         // head sits at the chain's end, pointing along the chain
         const headLen = 0.86;
-        const chainLen = Math.max(0.02, len - headLen * 0.42);
+        // Run 429: latched (pulling) — sink the arrowhead a little into the wood so it reads as stuck.
+        const stuckIn = h.phase === "pull" ? 0.16 : 0;
+        // Run 429: the braid now ends at the arrowhead's eye ring (about 0.86 m back from the point) so the barbs stay visible.
+        const chainLen = Math.max(0.02, len - headLen * 0.72 + stuckIn); // 0.72: reach the eye ring (was 1.0, left a gap in flight)
         T.qAlign.setFromUnitVectors(T.zAxis, T.dir); // hook head: +Z along the chain
         T.qLink.setFromUnitVectors(T.up, T.dir); // links: long (local Y) axis along the chain
-        tip.current.position.copy(T.a).addScaledVector(T.dir, len - headLen * 0.45);
+        tip.current.position.copy(T.a).addScaledVector(T.dir, len - headLen * 0.45 + stuckIn);
         tip.current.quaternion.copy(T.qAlign);
         const perStrand = Math.max(0, Math.floor(chainLen / LINK_STEP));
         // basis across the rope
@@ -839,55 +842,49 @@ export function HookFx() {
  * Run 426 (Payton): a slim four-prong metal grappling hook. Built along +Z (the chain runs back along -Z to the
  * hand). Each prong is one continuous tube that leaves the collar, sweeps out and curls back to a point.
  */
-function prongCurve(a: number) {
-  const pts = [
-    [0.03, 0.2],
-    [0.1, 0.34],
-    [0.2, 0.38],
-    [0.27, 0.3],
-    [0.24, 0.18],
-  ].map(([r, z]) => new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, z));
-  return new THREE.CatmullRomCurve3(pts);
+/**
+ * Run 429 ARROW_TIP (Payton, Dec 9): the end of the grapple is something that sticks, like the tip of an arrow.
+ * A slim light-steel broadhead: two crossed flat blades tapering to a sharp point, with small barbs at the back,
+ * on a thin ferrule and a small eye ring where the braided chain attaches. Built along +Z (point at the front).
+ */
+function broadheadShape() {
+  const sh = new THREE.Shape();
+  // outline in (across, along) — along = +Z after rotation
+  sh.moveTo(0, 0.52); // point
+  sh.lineTo(0.1, 0.12); // right edge down to the widest part
+  sh.lineTo(0.135, -0.1); // small barb sticking out and back
+  sh.lineTo(0.04, -0.02); // barb notch
+  sh.lineTo(0.032, -0.1);
+  sh.lineTo(-0.032, -0.1);
+  sh.lineTo(-0.04, -0.02);
+  sh.lineTo(-0.135, -0.1); // left barb
+  sh.lineTo(-0.1, 0.12);
+  sh.closePath();
+  return sh;
 }
 function GrappleHead() {
-  const prongs = useMemo(() => [0, 1, 2, 3].map((i) => new THREE.TubeGeometry(prongCurve((i * Math.PI) / 2), 14, 0.026, 6, false)), []);
-  const tips = useMemo(
-    () =>
-      [0, 1, 2, 3].map((i) => {
-        const c = prongCurve((i * Math.PI) / 2);
-        return { p: c.getPoint(1), t: c.getTangent(1) };
-      }),
-    [],
-  );
-  const yAxis = useMemo(() => new THREE.Vector3(0, 1, 0), []);
+  const blade = useMemo(() => {
+    const g = new THREE.ExtrudeGeometry(broadheadShape(), { depth: 0.018, bevelEnabled: true, bevelThickness: 0.004, bevelSize: 0.004, bevelSegments: 1 });
+    g.translate(0, 0, -0.009);
+    // shape's +y -> +z
+    g.rotateX(Math.PI / 2);
+    return g;
+  }, []);
+  const steel = <meshLambertMaterial color="#e2e6ee" side={THREE.DoubleSide} />;
   return (
     <group scale={0.95}>
       {/* eye ring where the chain attaches */}
       <mesh position={[0, 0, -0.5]} rotation={[0, Math.PI / 2, 0]}>
-        <torusGeometry args={[0.07, 0.022, 6, 12]} />
-        <meshStandardMaterial color="#8a909b" metalness={0.7} roughness={0.4} />
+        <torusGeometry args={[0.055, 0.018, 6, 12]} />
+        <meshLambertMaterial color="#c9ced8" />
       </mesh>
-      {/* shank */}
-      <mesh position={[0, 0, -0.14]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.038, 0.045, 0.72, 8]} />
-        <meshStandardMaterial color="#c9ced8" metalness={0.7} roughness={0.35} />
+      {/* thin ferrule / shaft */}
+      <mesh position={[0, 0, -0.22]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.03, 0.034, 0.56, 8]} />
+        <meshLambertMaterial color="#d8dce4" />
       </mesh>
-      {/* collar */}
-      <mesh position={[0, 0, 0.21]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.06, 0.05, 0.07, 8]} />
-        <meshStandardMaterial color="#8a909b" metalness={0.7} roughness={0.4} />
-      </mesh>
-      {prongs.map((g, i) => (
-        <mesh key={i} geometry={g}>
-          <meshStandardMaterial color="#c9ced8" metalness={0.7} roughness={0.35} />
-        </mesh>
-      ))}
-      {tips.map((t, i) => (
-        <mesh key={`t${i}`} position={[t.p.x + t.t.x * 0.05, t.p.y + t.t.y * 0.05, t.p.z + t.t.z * 0.05]} quaternion={new THREE.Quaternion().setFromUnitVectors(yAxis, t.t)}>
-          <coneGeometry args={[0.026, 0.12, 6]} />
-          <meshStandardMaterial color="#d6dae2" metalness={0.7} roughness={0.3} />
-        </mesh>
-      ))}
+      <mesh geometry={blade}>{steel}</mesh>
+      <mesh geometry={blade} rotation={[0, 0, Math.PI / 2]}>{steel}</mesh>
     </group>
   );
 }
