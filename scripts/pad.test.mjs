@@ -79,26 +79,30 @@ describe("xbox pad mapping", () => {
     assert.equal(PAD.RIGHT, 15);
   });
 
-  it("field: A interacts, X attacks, B bursts on a ride, Y uses an item", () => {
+  it("run 430 remap: A interacts, Y jumps, X attacks, B bursts on a ride / uses the item", () => {
     const holds = freshHolds();
     const prev = emptySample();
     const curr = sample({ A: true, X: true, B: true, Y: true });
     const tick = mapPadFrame(prev, curr, "field", 0, holds, false);
-    assert.deepEqual(new Set(types(tick)), new Set(["interact", "attack", "mountBurst", "useItem"]));
+    assert.deepEqual(new Set(types(tick)), new Set(["interact", "jump", "attack", "mountBurst"]));
   });
 
-  it("field: LT targets and Start opens the menu", () => {
-    const tick = mapPadFrame(emptySample(), sample({ LT: true, MENU: true }), "field", 0, freshHolds(), false);
-    assert.ok(types(tick).includes("target"));
-    assert.ok(types(tick).includes("menu"));
+  it("run 430 remap: LT held locks on and let go unlocks; Start opens the menu", () => {
+    const down = mapPadFrame(emptySample(), sample({ LT: true, MENU: true }), "field", 0, freshHolds(), false);
+    assert.ok(down.actions.some((a) => a.type === "lock" && a.held));
+    assert.ok(types(down).includes("menu"));
+    const up = mapPadFrame(sample({ LT: true }), sample({}), "field", 16, freshHolds(), false);
+    assert.ok(up.actions.some((a) => a.type === "lock" && !a.held));
   });
 
-  it("field: RT edges shield and LS edges sprint", () => {
+  it("run 430 remap: RT is the bow, a right-stick click holds the shield, LS edges sprint", () => {
     const holds = freshHolds();
-    const down = mapPadFrame(emptySample(), sample({ RT: true, LS: true }), "field", 0, holds, false);
+    const down = mapPadFrame(emptySample(), sample({ RT: true, RS: true, LS: true }), "field", 0, holds, false);
+    assert.ok(down.actions.some((a) => a.type === "bow" && a.held));
     assert.ok(down.actions.some((a) => a.type === "shield" && a.held));
     assert.ok(down.actions.some((a) => a.type === "sprint" && a.held));
-    const up = mapPadFrame(sample({ RT: true, LS: true }), sample({}), "field", 16, holds, false);
+    const up = mapPadFrame(sample({ RT: true, RS: true, LS: true }), sample({}), "field", 16, holds, false);
+    assert.ok(up.actions.some((a) => a.type === "bow" && !a.held));
     assert.ok(up.actions.some((a) => a.type === "shield" && !a.held));
     assert.ok(up.actions.some((a) => a.type === "sprint" && !a.held));
   });
@@ -187,7 +191,7 @@ describe("xbox pad mapping", () => {
     assert.equal(xboxHint("Hit F to talk"), "Press A to talk");
     assert.equal(xboxHint("press V"), "press X");
     assert.match(xboxHint("W / S or up / down · A or Space to pick"), /D-pad/);
-    assert.match(xboxHint("Hold R"), /RT/);
+    assert.match(xboxHint("Hold R"), /RS/);
   });
 
   it("DEADZONE_MOVE is the documented 0.18", () => {

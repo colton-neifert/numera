@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { sfx } from "../audio";
 import { useGame } from "../store";
-import { moveAxes } from "../input";
+import { consumeJump, moveAxes, peekJump } from "../input";
 import { Humanoid } from "./actors";
 import { heightAt } from "./field";
 import { live } from "./live";
@@ -209,6 +209,13 @@ export function stepSled(dt: number, talk: boolean) {
     return took;
   }
   s.t += dt;
+  // Run 430 SURF_JUMP (Payton t1246u): jump (Y / Space) while shield surfing hops him and the shield up a little,
+  // and the surf keeps going when he lands.
+  if (s.hop < 0.05 && !s.flipV && peekJump() && consumeJump()) {
+    s.vy = 5.2;
+    s.hop = 0.01;
+    sfx.jump();
+  }
   live.shieldUp = false; // b35: he stands on it, so it is not also in his hand
   live.shieldKneel = false;
   const { steer } = moveAxes();

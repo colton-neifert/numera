@@ -72,12 +72,13 @@ import { revealItem } from "../items";
 import { chestItemAlreadyOwned, OWNED_CHEST_RUPEES } from "../relics";
 import { footContacts } from "../sfxSched";
 import { soundCue } from "./heroFace";
-import { sfx } from "../audio";
+import { sfx, playClip } from "../audio";
 import { npcsIn, npcById, passerBy } from "../dialogue";
 import {
   bindGameKeys,
   consumeBomb,
   consumeJump,
+  consumeDrop,
   jumpPressT,
   consumeSit,
   consumeWheelie,
@@ -115,6 +116,7 @@ import { SwordTrail } from "./swordTrail";
 import { ForestPocket, clampForestCam } from "./forestPocket";
 import { Deepwood, clampDeepCam, collideDeep, onDeepwood, stepDeep, watchIsleDeep } from "./deepwood";
 import { rumble } from "../rumble";
+import { nextSwordHit, playSlot } from "../sfxSlots";
 import { live, MORNING_8, gameClock, duskAmt } from "./live";
 import { actionLabel } from "../actionLabel";
 import { rankTargets, nextTarget, TARGET_BREAK, type TargetCand, type TargetKind } from "./targeting";
@@ -857,11 +859,16 @@ const justKilled = new Map<string, number>();
 /** Run 32: set when a swing lands on a foe, so the world-contact probe never doubles it. */
 let swingStruck = false;
 
-function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: number, z: number, element = live.blade, mult = 1): "hit" | "kill" | false {
+/** Run 430 JUMP_DOUBLE (Payton t1246u): a jump slash that lands right on top of an enemy hits twice; the second tick
+ *  comes this long after the first. */
+const JUMP_SECOND_GAP = 0.22;
+const jumpSecond: { id: string; kind: string; at: number }[] = [];
+
+function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: number, z: number, element = live.blade, mult = 1, secondTick = false): "hit" | "kill" | false {
   rumble("swordHit");
   const g = useGame.getState();
   if ((g.defeated[worldId] ?? []).includes(id)) return false;
-  if (live.playT - (live.foeHitT[id] ?? -9) < 0.42) return false;
+  if (!secondTick && live.playT - (live.foeHitT[id] ?? -9) < 0.42) return false;
   const bonus = elementBonus(kind, element);
   const max = fieldHits(kind);
   mult *= bladeMult(element); // Run 229: Nightfall hits twice as hard
@@ -888,6 +895,14 @@ function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: n
     "flesh";
   sfx.material(mat, dmg > 1);
   swingStruck = true;
+  // Run 430 SFX_SLOTS: silent until Payton picks clips. Jump slash from above = head; other sword hits = belly;
+  // a filled swordHitPool rotates instead of the belly slot.
+  if (live.jumpAtk) playSlot("hitHead");
+  else {
+    const pool = nextSwordHit();
+    if (pool) playClip(pool, 0.9);
+    else playSlot("hitBelly");
+  }
   if (bonus > 0) {
     if (element === "fire") sfx.ember();
     else sfx.frost();
@@ -1024,6 +1039,7 @@ function explodeAt(x: number, y: number, z: number) {
   puffAt(x, z, y, true);
   crackAt(x, z);
   sfx.smash();
+  rumble("bomb"); // Run 430 RUMBLE: every bomb / blast
   soundCue(x, z);
   live.blast = { x, z, t: 0.45 };
   live.spark = 1;
@@ -4228,6 +4244,34 @@ function Player({
       else if (!isJumpHeld()) live.crouchHold = 0;
       else live.crouchHold = Math.max(0, live.crouchHold - dt);
       live.crouch = live.crouchHold > 0.2;
+      // Run 430 A_DROP (Payton t1251u): A ALWAYS lets go. Wall / ladder / cliff climb, the ledge pull-up, the kite glide:
+      // he drops (no hop, no push), and a short cooldown keeps him from grabbing the same thing again at once.
+      if (!freeze && consumeDrop()) {
+        if (live.climbing?.startsWith("wall:")) {
+          dropWall();
+          vy.current = 0;
+        } else if (live.climbing) {
+          live.climbing = null;
+          live.climbH = 0;
+          live.climbV = 0;
+          live.climbCool = 0.5;
+          vy.current = 0;
+          live.grounded = false;
+        }
+        if (live.ledge) {
+          live.ledge = null;
+          vy.current = 0;
+          live.grounded = false;
+          live.climbCool = 0.5;
+        }
+        if (live.gliding) {
+          kiteSpent.current = true;
+          live.gliding = false;
+          vy.current = Math.min(vy.current, 0);
+        }
+        live.speed = 0;
+        sfx.select?.();
+      }
       if (!freeze && live.climbing?.startsWith("wall:") && consumeJump()) {
         dropWall();
         vy.current = 3.2;
@@ -4267,7 +4311,7 @@ function Player({
       } else if (!freeze && onSledHill() && !live.sled && live.shieldUp && !live.mounted && !live.hop && peekJump() && trySledJump(live.speed) && consumeJump()) {
         // Run 158 b35: on Sled Hill, shield out + running downhill + jump drops him onto the shield anywhere.
         live.jumpStretch = 1;
-      } else if (!freeze && !live.balloonRide && !live.zipping && !live.crouch && !live.hop && consumeJump() && (live.grounded || coyote.current > 0) && !live.mounted && !live.bigDaddy && !live.swim && live.pigRide <= 0) {
+      } else if (!freeze && !live.sled && !live.balloonRide && !live.zipping && !live.crouch && !live.hop && consumeJump() && (live.grounded || coyote.current > 0) && !live.mounted && !live.bigDaddy && !live.swim && live.pigRide <= 0) { // Run 430 SURF_JUMP: a jump while shield surfing is the sled's own hop
         vy.current = JUMP * ((live.potionJumpUntil ?? 0) > performance.now() ? 1.5 : 1);
         live.grounded = false;
         coyote.current = 0;
@@ -4995,6 +5039,7 @@ function Player({
           const airSlam = heavy && live.blade !== "knife" && live.holding === "sword" && !live.grounded && !live.swim && !live.climbing && !live.mounted && !live.hop && live.y - heightAt(live.x, live.z) > 0.15;
           live.swingKind = airSlam ? 3 : heavy ? step : spd > 1.6 ? 1 : live.combo;
           if (airSlam) {
+            playSlot("jumpSlashYell");
             slamCue.current = 0;
             slamAirT.current = 0;
           } else live.combo = (step + 1) % 3;
@@ -5006,6 +5051,14 @@ function Player({
           swingTap.current = false;
           if (live.blade !== "knife" && Math.random() < (spd > 7 ? 0.7 : 0.4)) sfx.yah(spd > 7);
         }
+      }
+      // Run 430 JUMP_DOUBLE: the queued second tick of a jump slash that landed on top of an enemy.
+      for (let i = jumpSecond.length - 1; i >= 0; i--) {
+        const q = jumpSecond[i]!;
+        if (live.playT < q.at) continue;
+        jumpSecond.splice(i, 1);
+        const fp = live.foeTrack[q.id];
+        strikeFoe(worldId, q.id, q.kind, 1, fp ? fp.x : live.x, fp ? fp.z : live.z, live.blade, 1, true);
       }
       live.jumpAtk = false;
       if (live.swinging && live.holding === "sword" && g.hasSword && !live.spinning) {
@@ -7387,9 +7440,16 @@ function FoeBody({
           }
         }
       } else if (live.slash && !(live.spinning && (live.foeHitT[spot.id] ?? -9) >= live.spinStart) && Math.hypot(live.slash.x - pos.current.x, live.slash.z - pos.current.z) < (live.slash.r ?? 1.2) + bodyR) { // Run 150: a spin hits each foe once
-        const dmg = live.jumpAtk && !live.spinning ? 2 : 1;
+        // Run 430 JUMP_DOUBLE: right on top of the enemy the jump slash is two separate 1-damage ticks (below), so the
+        // first tick is 1 there; anywhere else in the slam's area it stays one hit of 2.
+        const onTop = live.jumpAtk && !live.spinning && Math.hypot(live.x - pos.current.x, live.z - pos.current.z) < 1.5;
+        const dmg = live.jumpAtk && !live.spinning && !onTop ? 2 : 1;
         const mult = live.spinning ? 1 + Math.max(1, live.spinLvl) : 1; // spin level 1/2/3 = x2 / x3 / x4 of a normal cut
         const r = strikeFoe(worldId, spot.id, spot.kind, dmg, pos.current.x, pos.current.z, live.blade, mult);
+        // Run 430 JUMP_DOUBLE: landing right on top of the enemy (within 1.5 m of where he stands) queues one more hit.
+        if (live.jumpAtk && !live.spinning && r === "hit" && Math.hypot(live.x - pos.current.x, live.z - pos.current.z) < 1.5) {
+          jumpSecond.push({ id: spot.id, kind: spot.kind, at: live.playT + JUMP_SECOND_GAP });
+        }
         if (r === "kill") {
           dying.current = 0.001;
           live.aggroIds.delete(spot.id);

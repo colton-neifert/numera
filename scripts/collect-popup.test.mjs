@@ -292,14 +292,15 @@ test("head projection puts a world point in front of the camera onto the screen,
   assert.ok(at.y < mid.y);
 });
 
-test("hearts are shiny enamel with no outline and no emblem, and front-screen HUD chrome has no hard outlines", () => {
+test("hearts are plain solid red with a gold outline and no shiny highlight (Run 430, Payton), and front-screen HUD chrome has no hard outlines", () => {
   const hud = readFileSync("src/game/components/Hud.tsx", "utf8");
   const start = hud.indexOf("export function HeartIcon");
   const heart = hud.slice(start, hud.indexOf("export function", start + 10) === -1 ? start + 2500 : hud.indexOf("export function", start + 10) || start + 2500);
   // If HeartIcon is last export near Compass, just slice a window.
   const icon = hud.slice(start, start + 1800);
-  assert.match(icon, /linearGradient/);
-  assert.match(icon, /radialGradient/);
+  assert.doesNotMatch(icon, /linearGradient|radialGradient/, "no glossy gradient or highlight on the hearts");
+  assert.match(icon, /heart-rim/, "gold outline path");
+  assert.match(readFileSync("src/styles.css", "utf8"), /\.heart-icon \.heart-rim \{[^}]*stroke:\s*#f0c33c/);
   assert.doesNotMatch(icon, /emblem|oak-leaf|star path|HeartEmblem|symbol/i);
   assert.doesNotMatch(icon, /stroke="#1a100c"/);
   const css = readFileSync("src/styles.css", "utf8");

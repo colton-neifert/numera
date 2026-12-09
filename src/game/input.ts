@@ -5,6 +5,7 @@ import { useGame } from "./store";
 import { NOTE_FREQ, NOTE_LETTER, peekSong, completeSong, pushNote } from "./songs";
 import { lessonNote } from "./songLesson";
 import { pressPadA } from "./aButton";
+import { padBow, padBowTick } from "./cButtons";
 import { cSlots, pressC } from "./cButtons";
 import { xboxHint, type PadAction } from "./padMap";
 import {
@@ -89,6 +90,7 @@ export const touchState = {
   bombHeld: false,
   throwQueued: false,
   targetQueued: false,
+  dropQueued: false,
   targetNextQueued: false,
   camAlignQueued: false,
   sheathQueued: false,
@@ -148,6 +150,17 @@ export function consumeSit(): boolean {
   const q = sitQueued;
   sitQueued = false;
   return q;
+}
+
+/** Run 430 A_DROP (Payton t1251u): the A button let-go. Consumed once a frame in WorldCanvas (wall / ladder / cliff
+ *  climb, ledge pull-up, kite glide). */
+export function queueDrop() {
+  touchState.dropQueued = true;
+}
+export function consumeDrop(): boolean {
+  if (!touchState.dropQueued) return false;
+  touchState.dropQueued = false;
+  return true;
 }
 
 export function queueJump() {
@@ -229,6 +242,7 @@ export function clearQueuedInput() {
   touchState.bombQueued = false;
   touchState.throwQueued = false;
   touchState.targetQueued = false;
+  touchState.dropQueued = false;
   touchState.targetNextQueued = false;
   touchState.camAlignQueued = false;
 }
@@ -280,11 +294,23 @@ function useSelectedPadItem() {
 export function applyFieldPad(tick: { actions: PadAction[]; look: { lookX: number; lookY: number } }, now: number) {
   if (now === fieldPadAt) return;
   fieldPadAt = now;
+  padBowTick(now);
   lookDrag.x += tick.look.lookX * 0.045;
   lookDrag.y += tick.look.lookY * 0.028;
   for (const a of tick.actions) {
     if (a.type === "interact") pressPadA();
-    else if (a.type === "mountBurst") queueMountBurst();
+    else if (a.type === "jump") queueJump(); // Y
+    else if (a.type === "mountBurst") {
+      // B: gallop burst on a ride, otherwise use the selected item (that used to be Y).
+      if (live.mounted) {
+        if (live.rideKind === "bike") queueWheelie();
+        else queueMountBurst();
+      } else useSelectedPadItem();
+    } else if (a.type === "lock") {
+      // LT held = lock on, let go = unlock. queueTarget toggles, so only fire it when the state needs to change.
+      if (a.held && !live.lock) queueTarget();
+      else if (!a.held && live.lock) queueTarget();
+    } else if (a.type === "bow") padBow(a.held);
     else if (a.type === "attack") {
       if (a.held) {
         queueSwing();

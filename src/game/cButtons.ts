@@ -8,7 +8,7 @@ import { useGame } from "./store";
 import { live } from "./world3d/live";
 import { sfx } from "./audio";
 import { drawItem, noteHold, putAway } from "./world3d/itemStow";
-import { queueSwing } from "./input";
+import { queueSwing, touchState } from "./input";
 import { castSkill } from "./skills";
 import { freezeUntil, TF_COOLDOWN, TF_SECONDS, windUpLeft } from "./timeFreeze";
 
@@ -135,4 +135,57 @@ export function autoAssignC(it: CItem) {
   const q = { ...(g.quests ?? {}) };
   q[`c${free}`] = C_ITEMS.indexOf(it) + 1;
   useGame.setState({ quests: q });
+}
+
+/**
+ * Run 430 RT_BOW (Payton t1251u): the Xbox RT button is the bow. Pressing it pulls the bow out (if he owns one, and
+ * whatever was in his hand is remembered) and starts the draw; holding keeps drawing, letting go looses the arrow
+ * (stepBowButton's tap / hold rules). The close over-the-shoulder aim camera and the thin white crosshair come from
+ * the bow being out and drawn. Once the bow is done (nothing nocked, nothing drawn) the earlier item comes back.
+ */
+let padBowPrev: string | null = null;
+let padBowAt = 0;
+let padBowHeld = false;
+export function padBow(held: boolean) {
+  const g = useGame.getState();
+  if (held) {
+    if (live.engaged || live.passedOut || live.reviveT > 0) return;
+    if (!g.hasBow) {
+      live.noItemMsg = "No bow yet.";
+      return;
+    }
+    padBowHeld = true;
+    padBowAt = performance.now();
+    if (live.holding !== "bow") {
+      padBowPrev = live.holding ?? null;
+      g.holdTool("bow");
+      if ((live.holding as string) !== "bow") putAway(true);
+      live.holding = "bow";
+      live.shieldUp = false;
+      noteHold("bow");
+      drawItem();
+    }
+    queueSwing();
+    touchState.swingHeld = true;
+  } else if (padBowHeld) {
+    padBowHeld = false;
+    touchState.swingHeld = false;
+  }
+}
+
+/** Each pad frame: hand the earlier item back once the bow is finished. */
+export function padBowTick(nowMs: number) {
+  if (padBowPrev === null || padBowHeld) return;
+  if (nowMs - padBowAt < 450 || live.bowNock || live.slingPull > 0.001) return;
+  const prev = padBowPrev;
+  padBowPrev = null;
+  if (live.holding !== "bow") return; // he picked something else meanwhile
+  try {
+    if (prev === "bottle" || prev === "hook") useGame.setState({ holding: prev });
+    else useGame.getState().holdTool(prev as Parameters<G["holdTool"]>[0]);
+  } catch {
+    return;
+  }
+  live.holding = prev as typeof live.holding;
+  noteHold(prev);
 }

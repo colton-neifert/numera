@@ -421,7 +421,7 @@ export function setMusicFocus(on: boolean) {
 function themeVol() {
   const hide = hidden ? 0.08 : 1;
   // Fanfares nearly silence the score; dialogue/ocarina only duck it so the area mood carries on underneath.
-  const duck = typeof performance !== "undefined" && performance.now() < fanfareUntil ? 0.12 : ducked ? 0.32 : 1;
+  const duck = quickQuiet ? 0 : typeof performance !== "undefined" && performance.now() < fanfareUntil ? 0.12 : ducked ? 0.32 : 1;
   return Math.max(0.0002, masterMix * musicMix * hide * duck * (focus ? 0.5 : 1) * (muted ? 0 : 1));
 }
 
@@ -562,6 +562,15 @@ export function setMuted(value: boolean) {
 
 export function setMusicDuck(on: boolean) {
   ducked = on;
+  if (ctx) applyMix(ctx.currentTime);
+}
+
+/** Run 430 QUICK_SELECT (Payton): the music stops completely while the item quick-select wheel is open, and comes
+ *  back when it closes. Separate from the dialogue duck so the two never fight. */
+let quickQuiet = false;
+export function setQuickSelectQuiet(on: boolean) {
+  if (quickQuiet === on) return;
+  quickQuiet = on;
   if (ctx) applyMix(ctx.currentTime);
 }
 

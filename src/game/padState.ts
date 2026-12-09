@@ -3,6 +3,8 @@
  * and remembers whether a controller is in use so prompts can switch to Xbox glyphs.
  */
 import { live } from "./world3d/live";
+import { setQuickSelectQuiet } from "./music";
+import { playSlot } from "./sfxSlots";
 import {
   emptySample,
   freshHolds,
@@ -68,6 +70,8 @@ export function isWheelOpen(): boolean {
 export function setWheelOpen(open: boolean) {
   if (wheelOpen === open) return;
   wheelOpen = open;
+  setQuickSelectQuiet(open); // Run 430 QUICK_SELECT: music stops while the wheel is open
+  playSlot(open ? "quickOpen" : "quickClose");
   notify();
 }
 
@@ -77,6 +81,7 @@ export function getWheelHover(): number {
 
 export function setWheelHover(i: number) {
   if (wheelHover === i) return;
+  if (wheelOpen) playSlot("quickTick");
   wheelHover = i;
   notify();
 }

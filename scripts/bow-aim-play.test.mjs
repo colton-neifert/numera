@@ -294,9 +294,9 @@ describe("wiring", () => {
     const stow = readFileSync("src/game/world3d/itemStow.ts", "utf8");
     assert.match(stow, /hold === "bow" \|\| hold === "sling"\) return \{ wantSwing/);
   });
-  it("the crosshair is four lines (up, down, left, right) with no centre mark, shown only while aiming", () => {
+  it("the crosshair is three thin lines (up, left, right) with no centre mark, shown only while aiming", () => {
     const x = readFileSync("src/game/components/BowCrosshair.tsx", "utf8");
-    assert.match(x, /CROSSHAIR_LINES = \["up", "down", "left", "right"\]/);
+    assert.match(x, /CROSSHAIR_LINES = \["up", "left", "right"\]/);
     assert.match(x, /aiming\(\)/);
     assert.doesNotMatch(x, /borderRadius: "50%"|circleGeometry/);
     const o = readFileSync("src/game/screens/OverworldScreen.tsx", "utf8");

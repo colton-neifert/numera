@@ -1,9 +1,10 @@
 /**
- * Xbox / standard Gamepad mapping (pure). Left stick moves, right stick looks,
- * A jumps or interacts, X attacks, B backs (or bursts on a ride), Y uses an item,
- * LB (or a left-stick click) held = sprint (Run 294, Payton's pick), RB taps cycle items / held opens the item
- * wheel, D-pad left/right also cycle items in the field, LT targets, Start opens the menu,
- * D-pad navigates menus. Radial deadzone. No DOM.
+ * Xbox / standard Gamepad mapping (pure). Left stick moves, right stick looks.
+ * Run 430 REMAP (Payton t1251u): Y jumps, A interacts / confirms (and lets go of a climb, ledge or kite), X attacks,
+ * B uses the selected item (a gallop burst on a ride; backs in menus), LT HELD locks on (let go = unlock),
+ * RT = the bow (close aim, hold to draw, let go to loose), a RIGHT-STICK click holds the shield.
+ * LB (or a left-stick click) held = sprint (Run 294), RB taps cycle items / held opens the item wheel, D-pad
+ * left/right also cycle items in the field, Start opens the menu, D-pad navigates menus. Radial deadzone. No DOM.
  */
 export const PAD = {
   A: 0,
@@ -43,6 +44,8 @@ export type PadAction =
   | { type: "cycleItem"; dir: 1 | -1 }
   | { type: "wheel"; open: boolean }
   | { type: "target" }
+  | { type: "lock"; held: boolean }
+  | { type: "bow"; held: boolean }
   | { type: "menu" }
   | { type: "nav"; dir: NavDir }
   | { type: "confirm" }
@@ -160,17 +163,21 @@ export function mapPadFrame(
   }
 
   // Field.
-  if (edge(prev, curr, PAD.A)) actions.push({ type: "interact" }); // caller turns this into jump-or-interact
-  if (edge(prev, curr, PAD.B)) actions.push({ type: "mountBurst" });
+  if (edge(prev, curr, PAD.A)) actions.push({ type: "interact" }); // caller: interact, or let go of a climb / ledge / kite
+  if (edge(prev, curr, PAD.Y)) actions.push({ type: "jump" });
+  if (edge(prev, curr, PAD.B)) actions.push({ type: "mountBurst" }); // caller: gallop on a ride, else use the item
   if (edge(prev, curr, PAD.X)) actions.push({ type: "attack", held: true });
   if (released(prev, curr, PAD.X)) actions.push({ type: "attack", held: false });
-  if (edge(prev, curr, PAD.Y)) actions.push({ type: "useItem" });
-  if (edge(prev, curr, PAD.LT)) actions.push({ type: "target" });
+  // LT held = lock on, let go = unlock.
+  if (btn(curr, PAD.LT) !== btn(prev, PAD.LT)) actions.push({ type: "lock", held: btn(curr, PAD.LT) });
+  // RT = the bow (draw while held, loose on release).
+  if (btn(curr, PAD.RT) !== btn(prev, PAD.RT)) actions.push({ type: "bow", held: btn(curr, PAD.RT) });
   if (edge(prev, curr, PAD.MENU)) actions.push({ type: "menu" });
   if (edge(prev, curr, PAD.VIEW)) actions.push({ type: "camAlign" });
 
-  const shield = btn(curr, PAD.RT);
-  if (shield !== btn(prev, PAD.RT)) actions.push({ type: "shield", held: shield });
+  // The shield moved off RT (the bow took it) to a right-stick click.
+  const shield = btn(curr, PAD.RS);
+  if (shield !== btn(prev, PAD.RS)) actions.push({ type: "shield", held: shield });
 
   // Run 294 SPRINT: hold LB (Payton's pick) or click the left stick.
   const sprint = btn(curr, PAD.LB) || btn(curr, PAD.LS);
@@ -228,7 +235,7 @@ export function xboxHint(s: string): string {
     .replace(/Let go of F/g, "Let go of A")
     .replace(/O · /g, "")
     .replace(/H to /g, "")
-    .replace(/ · Space jump/g, " · A jump")
+    .replace(/ · Space jump/g, " · Y jump")
     .replace(/Hold Space/g, "Hold A")
     .replace(/Slide gallop/g, "Hold LB")
     .replace(/Hit Q to listen\.?/g, "Press A to listen.")
@@ -239,9 +246,9 @@ export function xboxHint(s: string): string {
     .replace(/\b(press|Press) B\b/g, (m) => (m[0] === "P" ? "Press X" : "press X"))
     .replace(/\bHold B\b/g, "Hold X")
     .replace(/\bB swings\b/g, "X swings")
-    .replace(/\bHold R\b/g, "Hold RT")
-    .replace(/\bR holds your shield\b/g, "RT holds your shield")
-    .replace(/A S D F G H · O away/g, "Y for the flute · B away")
+    .replace(/\bHold R\b/g, "Hold RS")
+    .replace(/\bR holds your shield\b/g, "RS (click the right stick) holds your shield")
+    .replace(/A S D F G H · O away/g, "B for the flute · B away")
     .replace(/W \/ S or up \/ down · A or Space to pick/g, "D-pad up / down · A to pick")
     .replace(/W \/ S or 1-\d+ · A or Space to pick/g, "D-pad up / down · A to pick")
     .replace(/Left \/ right or click to look\. The gold ring is the one you’re on\./g, "D-pad left / right · A to look. The gold ring is the one you’re on.")
@@ -250,21 +257,22 @@ export function xboxHint(s: string): string {
     .replace(/Tap an answer/g, "D-pad · A to pick")
     .replace(/Tap a ware to look at it\./g, "D-pad left / right · A to look.")
     .replace(/Tap Menu\. Prove it first\./g, "Press Start. Prove it first.")
-    .replace(/Tap the notes · Song away/g, "Y for the flute · B away")
+    .replace(/Tap the notes · Song away/g, "B for the flute · B away")
     .replace(/Type the answer/g, "D-pad the numbers · A to prove")
     .replace(/Tap numbers/g, "D-pad the numbers");
 }
 
 export const XBOX_LABEL: Record<string, string> = {
-  jump: "A",
+  jump: "Y",
   interact: "A",
   attack: "X",
   mountBurst: "B",
   back: "B",
-  item: "Y",
+  item: "B",
   target: "LT",
+  bow: "RT",
   menu: "Start",
-  shield: "RT",
+  shield: "RS",
   sprint: "LB",
   wheel: "RB",
 };

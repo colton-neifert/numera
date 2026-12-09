@@ -5,7 +5,7 @@
  * This replaced the separate Look, Throw, Listen, Slide and Sheath buttons.
  */
 import { actionLabel } from "./actionLabel";
-import { queueJump, queueSheathe, queueTalk, queueThrow, touchState } from "./input";
+import { queueDrop, queueJump, queueSheathe, queueTalk, queueThrow, touchState } from "./input";
 import { live } from "./world3d/live";
 import { useGame } from "./store";
 import { worldToRoom, treasureNear, TREASURE_REALM } from "./world3d/lakeTreasure";
@@ -49,8 +49,19 @@ export function releaseA() {
   touchState.talkHeld = false;
 }
 
-/** Xbox A in the field: interact when there is something to do, otherwise jump. B is the gallop burst on a ride only. */
+/**
+ * Xbox A in the field (Run 430 REMAP): interact when there is something to do. A no longer jumps (Y does). A ALWAYS lets
+ * go: on a wall / ladder / cliff climb, a ledge pull-up or the kite glide it drops him (zip line: lets go too).
+ */
 export function pressPadA() {
+  if (live.zipping) {
+    queueJump(); // the zip line lets go on the jump press
+    return;
+  }
+  if (live.climbing || live.ledge || live.gliding) {
+    queueDrop();
+    return;
+  }
   const k = aKind().kind;
   if (k === "throw") queueThrow();
   else if (k === "listen") touchState.listenQueued = true;
@@ -59,6 +70,7 @@ export function pressPadA() {
     touchState.talkHeld = true;
     queueTalk();
   } else {
-    queueJump();
+    // Nothing to do: a plain press (hidden talk spots), like the touch A button.
+    queueTalk();
   }
 }
