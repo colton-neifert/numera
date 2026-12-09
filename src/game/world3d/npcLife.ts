@@ -11,6 +11,8 @@ const SQUARE: Spot = { ...vPull(VX, VZ) };
 const EAST_PATH: Spot = { ...vPull(VX + 18, VZ + 6) };
 const WEST_PATH: Spot = { ...vPull(VX - 16, VZ + 4) };
 const DOCK: Spot = { x: POND.x + 8.4, z: POND.z + 2.2 };
+/** Run 425: Finn used to stand in the middle of the pond (by the old islet); now he fishes from the south bank. */
+const POND_BANK: Spot = { x: POND.x + 2.5, z: POND.z + POND.r + 2.2 };
 const FARM: Spot = { x: FARM_AT.x + 2.2, z: FARM_AT.z + 1.4 };
 const FORGE: Spot = { ...vPull(VX + 22, VZ + 14) };
 const NOTICE: Spot = { ...vPull(VX - 4, VZ - 6) };
@@ -100,7 +102,7 @@ function errandRaw(id: string | undefined, homeX: number, homeZ: number): Spot |
     case "cobb":
       return morning ? pick(FARM, MILL_AT) : pick(FARM, STALL, MILL_AT);
     case "finn":
-      return pick(POND, DOCK, DOCK, POND);
+      return pick(POND_BANK, DOCK, DOCK, POND_BANK);
     case "flint":
       return pick(FORGE, FORGE, STALL);
     case "fern":

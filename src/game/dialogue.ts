@@ -1537,8 +1537,9 @@ const NPCS_RAW: NpcDef[] = [
     id: "finn",
     name: "Finn",
     world: "meadow",
-    x: POND.x + 2.4,
-    z: POND.z + 1.15,
+    // Run 425: on the pond's south bank, not standing in the water by the old islet.
+    x: POND.x + 2.5,
+    z: POND.z + POND.r + 2.2,
     facing: 2.2,
     stay: true,
     look: L("#3a5a68", "#c4a060", { hair: "#c8b070", hairStyle: "messy", kit: "sweater", shirt: "#e8e4d4", pants: "#2a3a48", prop: "net", mouth: "smile", build: "stocky", size: 1.00, nose: "button", face: "round", eyes: "#4a7aaa", eyeShape: "wide", skin: "#e0b090", boots: "#3a2820" }),

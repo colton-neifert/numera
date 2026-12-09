@@ -6,9 +6,6 @@ import {
   heightAt,
   TREE_HOME,
   LOOK_AT,
-  POND,
-  pondSurfaceY,
-  mainPondDrained,
   KEEP_Z,
 } from "./field";
 import { inVillage } from "./village";
@@ -16,10 +13,8 @@ import { live } from "./live";
 import { lamb } from "./mats";
 import { Near } from "./nearMount";
 import { puffAt } from "./fx";
-import { addTrapSpot } from "./dungeonTraps";
 import { sfx } from "../audio";
 import { GroundBirds } from "./groundBirds";
-import { useGame } from "../store";
 import { revealItem } from "../items";
 
 /** Creek hollow west of home — boulders hide a nook. */
@@ -28,13 +23,10 @@ export const CREEK_HOLLOW = { x: TREE_HOME.x - 14.8, z: TREE_HOME.z + 22.4 };
 export const CLIFF_NOOK = { x: LOOK_AT.x - 16.4, z: LOOK_AT.z + 9.2 };
 /** Fern gap between home and the elder oak. */
 export const FERN_GAP = { x: TREE_HOME.x - 9.2, z: TREE_HOME.z + 30.6 };
-/** Tiny pond islet — stepping stones, no sign. */
-export const POND_ISLE = { x: POND.x + 1.4, z: POND.z - 3.2 };
 
 export const ALIVE_LOOKS: { x: number; z: number; r: number }[] = [
   { x: CREEK_HOLLOW.x, z: CREEK_HOLLOW.z, r: 16 },
   { x: CLIFF_NOOK.x, z: CLIFF_NOOK.z, r: 14 },
-  { x: POND_ISLE.x, z: POND_ISLE.z, r: 12 },
   { x: FERN_GAP.x, z: FERN_GAP.z, r: 10 },
 ];
 
@@ -88,7 +80,7 @@ export function AlivePlay() {
       <CreekHollow />
       <CliffNook />
       <FernGap />
-      <PondSteps />
+      {/* Run 425 (Payton: "pointless"): the tiny "Nobody's Isle" in the village pond and its stepping stones are gone. */}
       <BirdFlush />
       <GroundBirds />
       <PathFox />
@@ -107,7 +99,6 @@ function NoticeDirector() {
     const spots = [
       { id: "creekHollow", x: CREEK_HOLLOW.x, z: CREEK_HOLLOW.z, r: 20 },
       { id: "cliffNook", x: CLIFF_NOOK.x, z: CLIFF_NOOK.z, r: 18 },
-      { id: "pondIsle", x: POND_ISLE.x, z: POND_ISLE.z, r: 14 },
     ];
     let best: { id: string; x: number; z: number; d: number } | null = null;
     for (const s of spots) {
@@ -232,57 +223,6 @@ function FernGap() {
             ))}
           </group>
         ))}
-      </group>
-    </Near>
-  );
-}
-
-function PondSteps() {
-  const stones = useMemo(() => {
-    const sx = POND.x + 9.2;
-    const sz = POND.z + 0.4;
-    return [
-      { x: sx, z: sz },
-      { x: (sx + POND_ISLE.x) * 0.5, z: (sz + POND_ISLE.z) * 0.5 },
-      { x: (sx + POND_ISLE.x * 2) / 3, z: (sz + POND_ISLE.z * 2) / 3 },
-      { x: POND_ISLE.x, z: POND_ISLE.z },
-    ];
-  }, []);
-  const root = useRef<THREE.Group>(null);
-  const wy = pondSurfaceY();
-  useFrame(() => {
-    if (live.house) return;
-    const dry = mainPondDrained();
-    if (root.current) root.current.visible = !dry;
-    if (dry) return;
-    const wyNow = pondSurfaceY();
-    for (const s of stones) addTrapSpot(s.x, s.z, 0.72, wyNow + 0.16 - heightAt(s.x, s.z));
-    const d = Math.hypot(live.x - POND_ISLE.x, live.z - POND_ISLE.z);
-    if (d < 1.15 && live.grounded && !live.swim) {
-      pay(12, "pondIsle");
-      if (!live.smashed.placeIsle) {
-        live.smashed.placeIsle = true;
-        live.banner = "Nobody's Isle";
-      }
-    }
-  }, -2);
-  return (
-    <Near x={POND.x} z={POND.z} r={36}>
-      <group ref={root}>
-        {stones.map((s, i) => (
-          <mesh key={i} position={[s.x, wy + 0.1, s.z]} rotation={[0.08, i * 0.7, 0.04]} castShadow>
-            <cylinderGeometry args={[i === 3 ? 1.15 : 0.55, i === 3 ? 1.25 : 0.62, 0.22, 7]} />
-            {lamb(i === 3 ? "#5a7a38" : "#6a6458", { kind: i === 3 ? undefined : "stone" })}
-          </mesh>
-        ))}
-        <mesh position={[POND_ISLE.x + 0.25, wy + 0.95, POND_ISLE.z - 0.2]} castShadow>
-          <cylinderGeometry args={[0.07, 0.09, 1.4, 5]} />
-          {lamb("#5a3a22", { kind: "wood" })}
-        </mesh>
-        <mesh position={[POND_ISLE.x + 0.25, wy + 1.65, POND_ISLE.z - 0.2]}>
-          <sphereGeometry args={[0.38, 6, 5]} />
-          {lamb("#2a6a32")}
-        </mesh>
       </group>
     </Near>
   );
