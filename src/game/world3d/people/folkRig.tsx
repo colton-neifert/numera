@@ -819,6 +819,21 @@ export function buildFolk(s: FolkSpec): Built {
             p3.x = ax + (p3.x - ax) * kq; p3.y = ay + (p3.y - ay) * kq; p3.z = az + (p3.z - az) * kq;
           }
         }
+        {
+          // Run 425 SLEEVE_HUG: on wide builds the torso's shoulder slopes in toward the neck faster than the sleeve head
+          // follows, so the upper sleeve stands off the shoulder as a loose panel (Tuck) and the open sleeve-head rim can
+          // show as a point behind the shoulder (Nora). Slide the sleeve inward toward the torso: full near the shoulder
+          // joint, fading to none at the elbow so the forearm and hand stay where they were.
+          const side = pt.j === J.armL ? 0 : pt.j === J.armR ? 1 : -1;
+          const wide = Math.max(0, s.widthK - 1);
+          if (side >= 0 && m === "cloth" && wide > 0) {
+            const S = rest[pt.j]!, E = rest[pt.j + 2]!;
+            const ex = E.x - S.x, ey = E.y - S.y, ez = E.z - S.z;
+            const t = Math.max(0, Math.min(1, ((p3.x - S.x) * ex + (p3.y - S.y) * ey + (p3.z - S.z) * ez) / (ex * ex + ey * ey + ez * ez)));
+            const w = 1 - t * t * (3 - 2 * t);
+            p3.x -= Math.sign(S.x) * Math.min(0.06, wide * 0.24) * w;
+          }
+        }
         pos.set([p3.x, p3.y, p3.z], (v0 + k) * 3);
         if (pt.j === J.footL || pt.j === J.footR) soleY = Math.min(soleY, p3.y);
         n3.fromBufferAttribute(N, k);
