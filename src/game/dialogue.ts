@@ -1955,7 +1955,10 @@ function decorate(placed: NpcDef): NpcDef {
       if (extra && extra.text !== thank?.text) head.push(extra);
       if (horse) head.push(horse);
       const merged = !head.length ? lines : lines[0]?.text === head[0]?.text ? lines : [...head, ...lines];
-      return addHeart(placed, ctx, weaveLife(placed, ctx, merged));
+      const out = addHeart(placed, ctx, weaveLife(placed, ctx, merged));
+      // Run 436 ERRANDS: Oakstead villagers with a mini-quest (errands.ts) open with it.
+      const errand = errandTalk(placed.id, ctx.name);
+      return errand ? [...errand, ...out] : out;
     },
   };
 }

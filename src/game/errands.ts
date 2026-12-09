@@ -12,6 +12,8 @@ import type { TalkLine, TalkPick } from "./dialogue";
 import type { PantryId } from "./pantry";
 import { useGame } from "./store";
 import { cityHouses, GATES, RADIALS } from "./world3d/cityShape";
+import { HOUSES, OAKSTEAD_ACTIVE } from "./world3d/house";
+import { FOLK_SITES } from "./world3d/folkSites";
 
 export type Errand = {
   id: string;
@@ -89,6 +91,40 @@ export const ERRANDS: Errand[] = [
     wrong: "Hmm, I don't think so. Walk round once more?",
     reward: { coins: 5, snack: "banana", text: "Tamsin gave you 5 rupees and a Banana!" },
     after: "Lap number five today! ...Okay, lap number two.",
+  },
+  {
+    id: "cole-oakstead",
+    npc: "oak1",
+    who: "Cole",
+    ask: ["Ahh, Oakstead is small, {name}. Nice and quiet.", "Say, how many houses are there around our well, counting the shop and the farm? I always lose count after my nap. Will you count them for me?"],
+    took: "Thanks, {name}. Walk round the square and count every house. Slowly. Like a nap, but walking.",
+    later: "Mm. Later is fine. Later is my favourite time.",
+    check: "{name}? Did you count the houses?",
+    notYet: "Take your time. Start by the well and go round.",
+    howMany: "So how many houses?",
+    answer: () => HOUSES.filter((h) => (!h.world || h.world === "meadow") && OAKSTEAD_ACTIVE.has(h.id) && !["yours", "keep-hall", "jail", "sum-shrine"].includes(h.id)).length,
+    misses: [-2, -1, 1, 2],
+    right: "Ah, that's the number. Now I can go back to my nap knowing. Here, a little something for you.",
+    wrong: "Hmm, that doesn't sound right. Have another wander round?",
+    reward: { coins: 10, snack: "bakedApple", text: "Cole gave you 10 rupees and a Baked Apple!" },
+    after: "All counted. Zzz... oh, sorry. Still here.",
+  },
+  {
+    id: "bramble-scarecrows",
+    npc: "bramble",
+    who: "Bramble",
+    ask: ["My garden keeps losing to crows, {name}.", "Can you count the scarecrows and garden folk out in the fields for me? I want to know if I have enough helpers."],
+    took: "Good, good! Look for the folk digging and sweeping in the fields.",
+    later: "All right. The crows can wait. They won't, but they can.",
+    check: "Well, {name}? Did you count them?",
+    notYet: "They're out in the fields, hoeing and sweeping.",
+    howMany: "How many helpers are out there?",
+    answer: () => FOLK_SITES.length,
+    misses: [-2, -1, 1, 2],
+    right: "That's all of them! Good eyes, {name}. Take this for your trouble.",
+    wrong: "Hmm, I don't think that's it. Go and look again?",
+    reward: { coins: 8, snack: "roastMeat", text: "Bramble gave you 8 rupees and a Roast Meat!" },
+    after: "My helpers are all out there. The crows are nervous.",
   },
 ];
 

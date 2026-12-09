@@ -15,6 +15,7 @@ import { folkClaimed } from "./folkClaim";
 import { OverheadTalk } from "./overheadTalk";
 import { setThinWords } from "./overheadWords";
 import { react } from "./reactions";
+import { NightWindows } from "./nightWindows";
 
 /** Plain words drawn once to a canvas (cached per text+style), shown on a sprite that always faces the camera. */
 const wordTex = new Map<string, { tex: THREE.CanvasTexture; aspect: number }>();
@@ -406,6 +407,7 @@ export function FolkLife() {
   return (
     <group>
       <OverheadTalk />
+      <NightWindows />
       {FOLK_SITES.map((s, i) => (
         <group key={s.id}>
           <FolkPerson site={s} seed={i} />

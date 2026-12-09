@@ -27,7 +27,7 @@ import { HookModel } from "./hookshot";
 import { callSpeed, deepForHorse, horseGround } from "./horseCall";
 import { heightAt, SNOW_AT, vWorld, VX, VZ, ORCHARD_TREE, ORCHARD_LADDER, ORCHARD_LADDER_YAW, ORCHARD_STAND, pondU, BELL_AT, TREE_TRUNK, footKind, standingInWater } from "./field";
 import { applesLeft, treeKey } from "./n64";
-import { live } from "./live";
+import { gameClock, live } from "./live";
 import { GRAB_DROP, GRAB_POSE, grabBend } from "./grabPose";
 import { GROW_POSE, growCastPose } from "./growRules";
 import { LIGHT_POSE, lightCastPose } from "./lightRules";
@@ -37,7 +37,7 @@ import { lineExpr } from "./expression";
 import { heroGaze } from "./heroFace";
 import { npcErrand } from "./npcLife";
 import { npcBody, npcFace } from "./npcBody";
-import { collideHouses, collideSheep, HOUSES, interiorHalf } from "./house";
+import { collideHouses, collideSheep, doorOutSpot, HOUSES, houseLive, interiorHalf } from "./house";
 import { collideVillage } from "./village";
 import { gaitFor, hoofHits } from "../sfxSched";
 import { sfx, blockCount } from "../audio";
@@ -5178,6 +5178,37 @@ export function N64Hero({ act }: { act?: FighterAct } = {}) {
   );
 }
 
+
+/** Run 436 NIGHT_VILLAGE: Oakstead centre and each villager's home door (nearest live Oakstead house). */
+const VX0 = 0, VZ0 = -108;
+function bedHash(id: string) {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) {
+    h ^= id.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0) / 4294967295;
+}
+const bedHomes = new Map<string, { x: number; z: number }>();
+function bedHome(id: string, x: number, z: number) {
+  const hit = bedHomes.get(id);
+  if (hit) return hit;
+  let best: { x: number; z: number } | null = null, bd = Infinity;
+  for (const h of HOUSES) {
+    if (h.world && h.world !== "meadow") continue;
+    if (!houseLive(h) || h.id === "yours") continue;
+    const d = Math.hypot(h.x - x, h.z - z);
+    if (d < bd) {
+      bd = d;
+      const door = doorOutSpot(h);
+      best = { x: door.x, z: door.z };
+    }
+  }
+  const out = best ?? { x, z };
+  bedHomes.set(id, out);
+  return out;
+}
+
 export function N64Person({
   look,
   x,
@@ -5239,6 +5270,7 @@ export function N64Person({
   const mad = useRef(false);
   const sitPose = useRef(Boolean(sit));
   const seenBoom = useRef<object | null>(null);
+  const bedT = useRef(0);
   const flinch = useRef({ x: 0, z: 0, t: 0 });
   const moodHold = useRef(0);
   const warm = useRef(false);
@@ -5789,6 +5821,29 @@ export function N64Person({
       climbY *= 1 - climbDown.current;
       if (down && climbDown.current >= 1) live.climbed = true;
     }
+    // Run 436 NIGHT_VILLAGE (Payton): as night falls, Oakstead villagers walk home one by one (staggered) and go
+    // inside, so the village empties; at dawn they come back out. Not while talking to them or in a lineup.
+    let bedHide = false;
+    if (id && !lined && !(live.talking && live.talkNpc === id) && live.carryKid !== id && Math.hypot(x - VX0, z - VZ0) < 70) {
+      const dusk = live.dusk;
+      const hr = gameClock().t;
+      const morning = hr >= 3 && hr < 12;
+      const at = 0.4 + bedHash(id) * 0.5;
+      const want = morning ? dusk > at - 0.1 : dusk > at;
+      const bed = bedT.current;
+      bedT.current = Math.max(0, Math.min(1, bed + (want ? dt : -dt) * 0.25));
+      if (bedT.current > 0) {
+        const home = bedHome(id, x, z);
+        const hx = home.x - px, hz = home.z - pz, hd = Math.hypot(hx, hz);
+        if (hd > 0.9) {
+          const sp = Math.min(hd, 1.9 * dt * (0.4 + bedT.current));
+          px += (hx / hd) * sp;
+          pz += (hz / hd) * sp;
+          yaw.current = Math.atan2(-hx, -hz);
+          gait.current = true;
+        } else bedHide = bedT.current > 0.5;
+      }
+    }
     root.current.position.set(px, gy + (sitPose.current && live.carryKid !== id ? 0.28 + (scenePose?.lift ?? 0) : 0) + climbY + (id ? npcHop[id] ?? 0 : 0), pz);
     // Run 148 NPC_SPACE: a villager standing between the camera and the hero (and near the camera) hides, so he never
     // fills the screen or covers the hero on iPad. Not the one being talked to. (Fog culling uses layers, so .visible is ours.)
@@ -5808,7 +5863,7 @@ export function N64Person({
           }
         }
       }
-      root.current.visible = !hide;
+      root.current.visible = !hide && !bedHide;
     }
     // Turn toward the wanted heading at a capped rate (short way round): no snapping to face you when a
     // talk starts, or back to the errand when it ends. A carried kid rides your yaw 1:1.

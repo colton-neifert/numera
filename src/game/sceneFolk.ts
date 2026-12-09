@@ -12,7 +12,8 @@ type Look = (tunic: string, sash: string, extra?: Partial<HumanLook>) => HumanLo
 
 /** Where each scene sits (world coords, Oakstead green). Checked clear of houses and props in QA. */
 export const SCENE_AT = {
-  lap: { x: 2.4, z: -80.5, yaw: 0.35 },
+  // Run 436: moved off the sign/lamp post that stood in front of them at (2.4, -80.5).
+  lap: { x: 6.3, z: -86.4, yaw: 0.35 },
   tag: { x: -3.2, z: -79.5 },
   chat: { x: 14.2, z: -88.6 },
 } as const;
