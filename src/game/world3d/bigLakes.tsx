@@ -96,35 +96,46 @@ function mergeVerts(g: THREE.BufferGeometry) {
   return out;
 }
 
-/** A grass lip: tucked in behind the top cobbles, rolls over them and hangs toward the water in ragged blades (local -Z = lakeward). */
+/**
+ * Run 428 LAKE_TUFTS: the grass lips were one wide ribbon that read as flat bright-green slabs on the cobbles.
+ * Now each "lip" is a small tuft of short, curved grass blades (each blade narrows to a point), in the meadow grass
+ * colour, rooted just behind the top cobbles and leaning over them toward the water (local -Z = lakeward).
+ */
 function drapeGeo() {
-  const prof: [number, number][] = [[0.9, -0.08], [0.45, 0.1], [0.05, 0.14], [-0.3, 0.02], [-0.52, -0.28], [-0.62, -0.62]];
-  const W = 12;
   const pos: number[] = [];
   const col: number[] = [];
-  const top = new THREE.Color("#93e650");
-  const mid = new THREE.Color("#5fc23a");
-  const tip = new THREE.Color("#3a8f2a");
-  for (let j = 0; j < prof.length; j++) {
-    const [z, y] = prof[j]!;
-    const t = j / (prof.length - 1);
-    const c = t < 0.5 ? top.clone().lerp(mid, t * 2) : mid.clone().lerp(tip, (t - 0.5) * 2);
-    for (let i = 0; i <= W; i++) {
-      const x = (i / W - 0.5) * 2.1;
-      const last = j === prof.length - 1;
-      // ragged blade tips on the hanging edge, a little waviness elsewhere
-      const drop = last ? (i % 2 ? -0.26 - 0.1 * Math.sin(i * 2.3) : 0.12) : 0;
-      pos.push(x + (last && i % 2 ? 0.04 : 0), y + drop, z + (j > 1 ? 0.05 * Math.sin(i * 1.9 + j) : 0));
-      col.push(c.r, c.g, c.b);
+  const idx: number[] = [];
+  const root = new THREE.Color(0.26, 0.44, 0.15);
+  const tip = new THREE.Color(0.46, 0.66, 0.22);
+  const N = 11, SEG = 5;
+  for (let k = 0; k < N; k++) {
+    const h = hash(k + 3, 11);
+    const bx = (hash(k, 5) - 0.5) * 1.1;
+    const bz = 0.25 + (hash(k, 7) - 0.5) * 0.35;
+    const yaw = -0.6 + hash(k, 9) * 1.2; // mostly lakeward (-Z), fanning out a little
+    const lean = 0.55 + h * 0.45; // how far it bends over
+    const len = 0.55 + hash(k, 13) * 0.4;
+    const w = 0.075 + hash(k, 17) * 0.045;
+    const fx = Math.sin(yaw) * 0.3, fz = -Math.cos(yaw); // forward (lakeward is -Z at yaw 0)
+    const sx = Math.cos(yaw), sz = Math.sin(yaw);
+    const base = pos.length / 3;
+    for (let j = 0; j <= SEG; j++) {
+      const t = j / SEG;
+      // rise a little from the root, then bend over and down
+      const up = 0.26 * Math.sin(t * Math.PI * 0.8) * (1 - lean * 0.3) + 0.08 * t - 0.46 * t * t * t;
+      const fwd = t * len * (0.6 + lean);
+      const ww = w * (1 - t * 0.92);
+      const c = root.clone().lerp(tip, t);
+      for (const side of [-1, 1]) {
+        pos.push(bx + fx * fwd + sx * ww * side, up, bz + fz * fwd + sz * ww * side);
+        col.push(c.r, c.g, c.b);
+      }
+    }
+    for (let j = 0; j < SEG; j++) {
+      const q = base + j * 2;
+      idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2);
     }
   }
-  const idx: number[] = [];
-  for (let j = 0; j < prof.length - 1; j++)
-    for (let i = 0; i < W; i++) {
-      const a = j * (W + 1) + i;
-      const b = a + W + 1;
-      idx.push(a, b, a + 1, a + 1, b, b + 1);
-    }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
@@ -152,11 +163,14 @@ function lakeLayout(L: BigLake, S: number) {
     const n = Math.floor(circ / (1.45 * row.s));
     for (let i = 0; i < n; i++) {
       const h = hash(i + ri * 997, L.x);
-      const a = ((i + h * 0.5 + ri * 0.33) / n) * Math.PI * 2;
+      const a = ((i + h * 0.7 + ri * 0.33) / n) * Math.PI * 2;
       const p = shore(L, a, row.q + (hash(i, ri + L.z) - 0.5) * 0.02);
       const g = fieldHeight(p.x, p.z);
-      const s = row.s * (0.8 + hash(i * 3 + ri, L.r) * 0.45);
-      const y = Math.max(S + row.dy, Math.min(g - 0.05, S + row.dy + 0.25));
+      // Run 428: stone sizes vary more (about 0.6x to 1.55x), and about a third sit a bit sunk into the ground.
+      const hk = hash(i * 3 + ri, L.r);
+      const s = row.s * (0.62 + hk * hk * 0.95 + hash(i, ri + 53) * 0.12);
+      const sink = hash(i + ri * 7, L.x + 3) < 0.34 ? 0.12 + hash(i, ri + 61) * 0.16 : 0;
+      let y = Math.max(S + row.dy, Math.min(g - 0.05, S + row.dy + 0.25)) - sink;
       e.set((hash(i, 5 + ri) - 0.5) * 0.4, hash(i, 9 + ri) * Math.PI * 2, (hash(i, 13 + ri) - 0.5) * 0.4);
       qt.setFromEuler(e);
       m.compose(new THREE.Vector3(p.x, y, p.z), qt, new THREE.Vector3(s * (0.9 + hash(i, 17) * 0.35), s * (0.5 + hash(i, 19) * 0.18), s * (0.85 + hash(i, 23) * 0.3)));
@@ -166,19 +180,18 @@ function lakeLayout(L: BigLake, S: number) {
   });
   // grass lips over the top row (about two in three spots, so some cobbles still show)
   const circ = Math.PI * 2 * L.r * 1.13;
-  const n = Math.floor(circ / 0.8);
+  const n = Math.floor(circ / 0.72);
   for (let i = 0; i < n; i++) {
-    if (hash(i, L.r + 77) > 0.55) continue;
-    const a = ((i + hash(i, 41) * 0.4) / n) * Math.PI * 2;
-    const p = shore(L, a, 1.1);
+    if (hash(i, L.r + 77) > 0.7) continue;
+    const a = ((i + hash(i, 41) * 0.8) / n) * Math.PI * 2;
+    const p = shore(L, a, 1.1 + (hash(i, 45) - 0.5) * 0.04);
     const inward = Math.atan2(L.x - p.x, L.z - p.z); // yaw that turns local +Z toward the centre
     e.set(0, inward + Math.PI, 0); // local -Z faces the lake
     qt.setFromEuler(e);
-    const s = 0.5 + hash(i, 43) * 0.3;
-    // on the top-row cobbles (their centre is about S + 0.38..0.63, tops ~0.55 higher)
-    const g = fieldHeight(p.x, p.z);
-    const y = Math.max(S + 0.38, Math.min(g - 0.05, S + 0.63)) + 0.5;
-    m.compose(new THREE.Vector3(p.x, y, p.z), qt, new THREE.Vector3(s, s * (1.1 + hash(i, 47) * 0.5), s));
+    const s = 1.35 + hash(i, 43) * 0.55;
+    // rooted on the meadow right behind the top cobbles
+    const y = fieldHeight(p.x, p.z) + 0.01;
+    m.compose(new THREE.Vector3(p.x, y, p.z), qt, new THREE.Vector3(s, s * (0.9 + hash(i, 47) * 0.35), s));
     drapes.push(m.clone());
   }
   return { stones, tints, drapes };
