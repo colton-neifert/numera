@@ -22,6 +22,7 @@ import { canyonLift } from "./canyonData";
 import { enemiesOn } from "../foesSwitch";
 import * as SELF from "./field";
 import { keepBrookCarve, keepBrookU, keepBrookZ, KEEP_BROOK, KEEP_BRIDGE, onKeepBridge } from "./keepBrook";
+import { bigLakeNear, bigLakeU, lakeWob, type BigLake } from "./bigLakeData";
 import { featOfCell, reliefFeat, reliefRoll, reliefSwell, ramp as reliefRamp } from "./groundRelief";
 import { dashGapCut, dashPlankDeckY, onDashPlank } from "./dashRules";
 import { FOOT, SHELF_H, onSparkShelf, onSparkStairs, sparkStairY } from "./sparkRules";
@@ -1323,7 +1324,7 @@ export function fieldHeight(x: number, z: number): number {
   if (ISLAND_ON && Math.abs(x - CAVE_AT.x) < 16 && Math.abs(z - CAVE_AT.z) < 20) return CAVE_FLOOR;
   if (!ISLAND_ON && inWayZone(x, z)) return WAY_FLOOR; // the open shaft is in heightAt (this one is cached on a grid)
   // Run 376: oakHillFallShelf steepens the Oakstead hill-fall lip (no-op elsewhere).
-  const y = oakHillFallShelf(x, z, eastBankEase(x, z, northRoadEase(x, z, settleHousePads(x, z, fieldHeightRaw(x, z)))) + fieldShape(x, z));
+  const y = bigLakeBasin(x, z, fieldHeightPre(x, z));
   // Run 329 ROUND_CITY: Ringhold and its apron sit on one flat floor.
   const flat = cityFlatten(x, z, y);
   // Run 390d LIGHT: stand on the moss disc in the island glades so the hero, the
@@ -1331,6 +1332,71 @@ export function fieldHeight(x: number, z: number): number {
   const lifted = ISLAND_ON ? isleGladeLift(x, z, flat, fieldHeightNatural) : flat;
   // Run 391c DASH: cut a real ravine in front of the blue arch.
   return dashGapCut(x, z, lifted);
+}
+
+function fieldHeightPre(x: number, z: number) {
+  return oakHillFallShelf(x, z, eastBankEase(x, z, northRoadEase(x, z, settleHousePads(x, z, fieldHeightRaw(x, z)))) + fieldShape(x, z));
+}
+
+/**
+ * Run 426 BIG_LAKES: each big lake's still surface sits a little under the lowest point of the natural ground round
+ * its stone rim, so the bank is above water all the way round (no spill, no floating water).
+ */
+const lakeSurf = new Map<string, number>();
+let lakeSurfRev = -1;
+export function bigLakeY(L: BigLake) {
+  if (lakeSurfRev !== TERRAIN_REV) {
+    lakeSurf.clear();
+    lakeSurfRev = TERRAIN_REV;
+  }
+  const c = lakeSurf.get(L.id);
+  if (c != null) return c;
+  let lo = Infinity;
+  for (let k = 0; k < 40; k++) {
+    const a = (k / 40) * Math.PI * 2;
+    const r = L.r * lakeWob(L, a) * 1.15;
+    lo = Math.min(lo, fieldHeightPre(L.x + Math.cos(a) * r, L.z + Math.sin(a) * r));
+  }
+  const y = lo - 0.35;
+  lakeSurf.set(L.id, y);
+  return y;
+}
+const lsm = (v: number) => {
+  const k = Math.max(0, Math.min(1, v));
+  return k * k * (3 - 2 * k);
+};
+/** Big-lake ground profile: deep bed, a wading shelf, a bank under the cobbles, then back to the meadow by q 1.6. */
+export const BIG_LAKE_DEPTH = 2.5;
+function bigLakeBasin(x: number, z: number, y: number) {
+  const n = bigLakeNear(x, z, 1.6);
+  if (!n) return y;
+  const S = bigLakeY(n.L);
+  const q = n.q;
+  if (q < 1) {
+    // shore edge (S+0.12) -> wading shelf (S-0.3) by q 0.92 -> deep bed by q 0.6
+    if (q > 0.92) return S - 0.3 + 0.42 * lsm((q - 0.92) / 0.08);
+    // never under the island sea plane (SEA_Y -2.2), which would show through the bed
+    const deep = Math.min(BIG_LAKE_DEPTH, S + 1.7);
+    return S - 0.3 - (deep - 0.3) * lsm((0.92 - q) / 0.32);
+  }
+  if (q < 1.12) return S + 0.12 + 0.38 * lsm((q - 1) / 0.12);
+  return S + 0.5 + (y - S - 0.5) * lsm((q - 1.12) / 0.48);
+}
+/** Surface height when (x, z) is in big-lake water deep enough to swim (else null). */
+export function bigLakeSwimY(x: number, z: number): number | null {
+  const n = bigLakeNear(x, z, 1.02);
+  if (!n) return null;
+  const S = bigLakeY(n.L);
+  return S - fieldHeight(x, z) > MAIN_SWIM_DEPTH ? S : null;
+}
+/** Inside a big lake's water line (a hair past it). */
+export function inBigLake(x: number, z: number) {
+  return bigLakeNear(x, z, 1.03) != null;
+}
+/** Still surface of the big lake round (x, z), if any. */
+export function bigLakeSurfAt(x: number, z: number): number | null {
+  const n = bigLakeNear(x, z, 1.6);
+  return n ? bigLakeY(n.L) : null;
 }
 
 function fieldHeightNatural(x: number, z: number): number {
@@ -1625,7 +1691,7 @@ export function pondU(x: number, z: number) {
   const c = Math.max(0, 1 - d3 / (WILD_POND.r * 1.05));
   const d4 = Math.hypot(x - MIRROR_LAKE.x, z - MIRROR_LAKE.z);
   const d = Math.max(0, 1 - d4 / 11.4);
-  return Math.max(a, b, c, d, hushSwimU(x, z));
+  return Math.max(a, b, c, d, hushSwimU(x, z), bigLakeU(x, z));
 }
 
 /** Still-full water height. Pond-basin carving always uses this, never the drained surface. */

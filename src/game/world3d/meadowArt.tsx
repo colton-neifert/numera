@@ -67,6 +67,7 @@ import { Boulder } from "./n64";
 import { useDisposable } from "./useDisposable";
 import { StaticMerge } from "./staticMerge";
 import { VarietyTrees, TallGrassClumps } from "./meadowVariety";
+import { BigLakes } from "./bigLakes";
 
 /** Run 107: a tree trunk (about 0.6 m round) would stand in a stream, creek, pond or the moat. */
 function treeWet(x: number, z: number) {
@@ -2321,6 +2322,8 @@ export function MeadowArt() {
         <GreatRegions />
         <PlainsLandmarks />
         <MeadowPool />
+        {/* Run 426 BIG_LAKES: three big turquoise lakes out in the open meadow. */}
+        <BigLakes />
         <WildPondShore />
         <FogCull />
         <LightBudget />

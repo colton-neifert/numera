@@ -7,7 +7,7 @@ import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
-import { POND, POND_FULL_Y, POND_PLUNGE, pondSurfaceY, standingInWater } from "./field";
+import { POND, POND_FULL_Y, POND_PLUNGE, pondSurfaceY, standingInWater, bigLakeSurfAt } from "./field";
 
 let ambT = 0;
 
@@ -126,6 +126,8 @@ void main(){ if (vA < 0.02) discard; gl_FragColor = vec4(0.9, 0.97, 1.0, vA); }`
 /** Water level under/around the hero. Main pond is a real plane; elsewhere (creeks, small ponds) follow the hero. */
 export function waterLevelAt(x: number, z: number) {
   if (Math.hypot(x - POND.x, z - POND.z) < POND.r * 1.6) return pondSurfaceY();
+  const lake = bigLakeSurfAt(x, z);
+  if (lake != null) return lake;
   // Creeks and rivers: the carved bed sits about a shin under the running surface (measured from screenshots).
   return live.y + (live.swim ? 1.25 : 0.34);
 }

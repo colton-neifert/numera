@@ -120,7 +120,7 @@ import { rankTargets, nextTarget, TARGET_BREAK, type TargetCand, type TargetKind
 import { HeroBoom, HeroBomb, ThrowKnife } from "./heroes";
 import { GetItemAloft } from "./getItemAloft";
 import { getStoryEnv, RIM_AMOUNT } from "./mats";
-import { heightAt, pondU, pondWetU, mainPondSwimY, inMainPondBasin, MAIN_SWIM_SINK, standingInWater, footKind, footCall, spawnOnField, fieldActors, isDungeon, WORLD_TINT, treeSolids, ROCKS, rockGone, rockRadius, climbOnRocks, grottoDrop, TREE_HOME, TREE_HOUSE_H, TREE_HW, TREE_HD, VX, VZ, VR, POND, DOCK, KEEP_Z, inCastleField, castleFieldD, CASTLE_FIELD, JAIL_Z, SNOW_AT, moatRing, onDrawbridge, drawbridgeDeckY, onStreamBridge, streamBridgeDeck, onKeepBridge, keepBridgeDeck, moatGate, vPull, oakHillFallCliffLift } from "./field";
+import { heightAt, pondU, pondWetU, mainPondSwimY, bigLakeSwimY, inBigLake, inMainPondBasin, MAIN_SWIM_SINK, standingInWater, footKind, footCall, spawnOnField, fieldActors, isDungeon, WORLD_TINT, treeSolids, ROCKS, rockGone, rockRadius, climbOnRocks, grottoDrop, TREE_HOME, TREE_HOUSE_H, TREE_HW, TREE_HD, VX, VZ, VR, POND, DOCK, KEEP_Z, inCastleField, castleFieldD, CASTLE_FIELD, JAIL_Z, SNOW_AT, moatRing, onDrawbridge, drawbridgeDeckY, onStreamBridge, streamBridgeDeck, onKeepBridge, keepBridgeDeck, moatGate, vPull, oakHillFallCliffLift } from "./field";
 import { GrassTerrain } from "./painted";
 import { N64Grove, N64Foe, foeRand, FallingApples, fallenTrees, treeKey, type FangPose } from "./n64";
 import {
@@ -4101,8 +4101,10 @@ function Player({
       // (Down at the water only: a hero standing on a raft just over the surface is not swimming.)
       const poolSwim = worldId === "marsh" && live.dungeon && inMarshPool(live.x, live.z) && live.y < POOL_SURF - 0.15;
       // Run 249: in the deep woods lake he swims at the surface (mainPondSwimY), not along the bed.
-      const mainSwim = worldId === "meadow" && !live.dungeon && !live.house ? mainPondSwimY(live.x, live.z) : null;
-      const inMainLake = worldId === "meadow" && !live.dungeon && !live.house && inMainPondBasin(live.x, live.z);
+      // Run 426 BIG_LAKES: the big meadow lakes swim at their surface the same way.
+      const openMeadow = worldId === "meadow" && !live.dungeon && !live.house;
+      const mainSwim = openMeadow ? mainPondSwimY(live.x, live.z) ?? bigLakeSwimY(live.x, live.z) : null;
+      const inMainLake = openMeadow && (inMainPondBasin(live.x, live.z) || inBigLake(live.x, live.z));
       swimSurf.current = mainSwim;
       live.swim = ((inMainLake ? mainSwim != null : wet > 0.62) || inMoat || poolSwim) && !live.house && !live.mounted;
       // Wading in off the bank used to switch to swimming silently (only a fall splashed). Splash and ring once
@@ -4248,6 +4250,8 @@ function Player({
           // Run 419 REST_LEDGES: rock shelves part-way up the tall cliffs (a floor only from their own level).
           worldId === "meadow" && !live.house ? restLedgeFloor(live.x, live.z, live.y) || lo : lo,
         ) + sink;
+      // Run 426 BIG_LAKES: the big lakes' beds dip under 0 (no decks or ledges there), so the bed is the floor, not 0.
+      if (worldId === "meadow" && !live.house && !live.dungeon && inBigLake(live.x, live.z)) ground = terrain + sink;
       // Run 158 NO_LAUNCH (Payton: "random spots near the woods fling me up"): walking into a floor that is suddenly
       // much higher (a big rock's top, a roof edge, a ledge or log lift overlapping the slope) used to snap the hero
       // straight up onto it in one frame, which read as a launch and let him onto cliff tops. More than a step up
