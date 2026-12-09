@@ -667,7 +667,7 @@ export function HookFx() {
         const len = Math.max(0.05, full * u);
         // head sits at the chain's end, pointing along the chain
         const headLen = 0.86;
-        const chainLen = Math.max(0.02, len - headLen * 0.55);
+        const chainLen = Math.max(0.02, len - headLen * 0.42);
         T.qAlign.setFromUnitVectors(T.zAxis, T.dir); // hook head: +Z along the chain
         T.qLink.setFromUnitVectors(T.up, T.dir); // links: long (local Y) axis along the chain
         tip.current.position.copy(T.a).addScaledVector(T.dir, len - headLen * 0.45);
@@ -835,38 +835,58 @@ export function HookFx() {
  * Run 424 (Payton): a big, clear metal grappling hook with four curved prongs. Built along +Z (the chain runs
  * back along -Z to the hand; the prongs reach forward and curl outward).
  */
+/**
+ * Run 426 (Payton): a slim four-prong metal grappling hook. Built along +Z (the chain runs back along -Z to the
+ * hand). Each prong is one continuous tube that leaves the collar, sweeps out and curls back to a point.
+ */
+function prongCurve(a: number) {
+  const pts = [
+    [0.03, 0.2],
+    [0.1, 0.34],
+    [0.2, 0.38],
+    [0.27, 0.3],
+    [0.24, 0.18],
+  ].map(([r, z]) => new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, z));
+  return new THREE.CatmullRomCurve3(pts);
+}
 function GrappleHead() {
-  const steel = <meshStandardMaterial color="#d2d6df" metalness={0.9} roughness={0.25} />;
-  const dark = <meshStandardMaterial color="#7d838e" metalness={0.85} roughness={0.35} />;
+  const prongs = useMemo(() => [0, 1, 2, 3].map((i) => new THREE.TubeGeometry(prongCurve((i * Math.PI) / 2), 14, 0.026, 6, false)), []);
+  const tips = useMemo(
+    () =>
+      [0, 1, 2, 3].map((i) => {
+        const c = prongCurve((i * Math.PI) / 2);
+        return { p: c.getPoint(1), t: c.getTangent(1) };
+      }),
+    [],
+  );
+  const yAxis = useMemo(() => new THREE.Vector3(0, 1, 0), []);
   return (
     <group scale={0.95}>
       {/* eye ring where the chain attaches */}
       <mesh position={[0, 0, -0.5]} rotation={[0, Math.PI / 2, 0]}>
-        <torusGeometry args={[0.1, 0.035, 6, 12]} />
-        {dark}
+        <torusGeometry args={[0.07, 0.022, 6, 12]} />
+        <meshStandardMaterial color="#8a909b" metalness={0.7} roughness={0.4} />
       </mesh>
       {/* shank */}
-      <mesh position={[0, 0, -0.12]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.06, 0.075, 0.7, 8]} />
-        {steel}
+      <mesh position={[0, 0, -0.14]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.038, 0.045, 0.72, 8]} />
+        <meshStandardMaterial color="#c9ced8" metalness={0.7} roughness={0.35} />
       </mesh>
       {/* collar */}
-      <mesh position={[0, 0, 0.2]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.11, 0.1, 0.1, 8]} />
-        {dark}
+      <mesh position={[0, 0, 0.21]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.06, 0.05, 0.07, 8]} />
+        <meshStandardMaterial color="#8a909b" metalness={0.7} roughness={0.4} />
       </mesh>
-      {/* four prongs: curve out from the collar and hook back */}
-      {[0, 1, 2, 3].map((i) => (
-        <group key={i} rotation={[0, 0, (i * Math.PI) / 2]}>
-          <mesh position={[0.2, 0, 0.2]} rotation={[0, Math.PI / 2, Math.PI * 0.55]}>
-            <torusGeometry args={[0.2, 0.045, 6, 12, Math.PI * 0.95]} />
-            {steel}
-          </mesh>
-          <mesh position={[0.36, 0, 0.02]} rotation={[Math.PI / 2, 0, -0.35]}>
-            <coneGeometry args={[0.05, 0.2, 6]} />
-            {steel}
-          </mesh>
-        </group>
+      {prongs.map((g, i) => (
+        <mesh key={i} geometry={g}>
+          <meshStandardMaterial color="#c9ced8" metalness={0.7} roughness={0.35} />
+        </mesh>
+      ))}
+      {tips.map((t, i) => (
+        <mesh key={`t${i}`} position={[t.p.x + t.t.x * 0.05, t.p.y + t.t.y * 0.05, t.p.z + t.t.z * 0.05]} quaternion={new THREE.Quaternion().setFromUnitVectors(yAxis, t.t)}>
+          <coneGeometry args={[0.026, 0.12, 6]} />
+          <meshStandardMaterial color="#d6dae2" metalness={0.7} roughness={0.3} />
+        </mesh>
       ))}
     </group>
   );
