@@ -23,8 +23,8 @@ import { KitSlot, usePal } from "./heroOutfitKit";
 // cream shirt, a belt into brown boots. (Payton, Run 304–305: no skirt, shorter body; legs a little shorter than 1.15.)
 export const C = {
   skin: "#f0c6a6",
-  hair: "#5a3b24", // Run 297: a little lighter medium-dark warm brown (Payton); not orange/tan, was #402a1a
-  hairHi: "#5a3b24",
+  hair: "#6e4a2d", // Run 432 (Payton 12/9: the current hero is the younger ~8 version; "it can be a little lighter"): modestly lighter warm brown, not blond (was #5a3b24). Same short hair shape.
+  hairHi: "#6e4a2d", // Run 432: matches the lighter base
   tunic: "#3a6a32",
   tunicDark: "#2c5226",
   shirt: "#e8dcc4",

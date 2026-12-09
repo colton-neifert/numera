@@ -47,7 +47,8 @@ test("Payton's sheets are presets: nine legwear cuts and five cloaks; villagers 
 
 test("new hero proposal (Payton's pick): dark spiky hair, simple blue-gray eyes, line nose, brown trousers, nails", () => {
   const h = read("src/game/world3d/people/heroProposal.tsx");
-  assert.match(h, /hair: "#5a3b24"/);
+  // Run 432 (Payton 12/9): younger hero hair a little lighter, was #5a3b24.
+  assert.match(h, /hair: "#6e4a2d"/);
   assert.match(h, /iris: "#252e3a"/);
   assert.match(h, /trousers: "#6a4428"/);
   assert.match(h, /noseLine/);
