@@ -4632,6 +4632,18 @@ function Player({
             puffAt(live.x + fx * 0.8, live.z + fz * 0.8, live.y + 0.04, false);
           }
         }
+        // Run 427 SLASH_LUNGE (Payton): a slight step forward into the cut (about 0.7 m over the cut's first half),
+        // stopped by walls and props like any other step.
+        if (live.swingKind < 3 && live.grounded && !live.mounted && !live.swim && live.holding === "sword" && live.swingU > 0.12 && live.swingU < 0.5) {
+          const lx = -Math.sin(live.yaw);
+          const lz = -Math.cos(live.yaw);
+          const ld = 6 * dt;
+          const tx = live.x + lx * ld;
+          const tz = live.z + lz * ld;
+          const rh = collideWorld(tx, tz, worldId, rt);
+          live.x = rh.x;
+          live.z = rh.z;
+        }
         if (live.swingU >= 1) {
           live.swinging = false;
           live.swingU = 0;
@@ -4881,32 +4893,22 @@ function Player({
             });
             sfx.throw();
           }
-          // Jump attack: the running leap slash, and (Brief 8) the Z-targeted one: locked on a foe or boss and
-          // pushing toward it, B leaps in with a lunge whatever the speed.
-          const lockedLeap = Boolean(live.lock && (live.lock.kind === "foe" || live.lock.kind === "boss") && throttle > 0.5);
-          const running = (spd > 6.2 || lockedLeap) && live.grounded && !live.mounted && !live.hop;
-          if (running && lockedLeap) {
-            live.speed = Math.max(live.speed, 7.5);
-            live.jumpAttacks++;
-          }
+          // Run 427 SLASH_FORWARD (Payton): running no longer scoops the sword up and leans back (the old leap slash).
+          // A run, a walk and a stand all give the normal forward cut, with a slight lunge while it swings (see the
+          // swing update). The jump slam is its own thing (a swing pressed in the air).
           // Run 294 HEAVY_SWORD: with the sword, standing or walking, it is the 3-cut combo (cut, backhand, overhead
           // finisher); a pause of ~0.75 s starts it over at the first cut.
           const heavy = heavySword();
           const step = heavy && live.playT - live.swingEndAt > 0.75 ? 0 : live.combo;
-          live.swingKind = running ? 3 : heavy ? step : spd > 1.6 ? 1 : live.combo;
-          live.combo = ((running ? live.combo : step) + 1) % 3;
+          live.swingKind = heavy ? step : spd > 1.6 ? 1 : live.combo;
+          live.combo = (step + 1) % 3;
           live.heavySeed = Math.random() * 1000;
           live.swinging = true;
           live.swingU = 0;
-          if (running) {
-            slamCue.current = 0;
-            vy.current = 5.4;
-            live.grounded = false;
-            sfx.hyah();
-          } else cutCue.current = 0;
+          cutCue.current = 0;
           swingStruck = false;
           swingTap.current = false;
-          if (!running && live.blade !== "knife" && Math.random() < (spd > 7 ? 0.7 : 0.4)) sfx.yah(spd > 7);
+          if (live.blade !== "knife" && Math.random() < (spd > 7 ? 0.7 : 0.4)) sfx.yah(spd > 7);
         }
       }
       if (live.swinging && live.holding === "sword" && g.hasSword && !live.spinning) {
