@@ -2734,7 +2734,7 @@ export function Humanoid({
     // Run 294 HEAVY_SWORD: the two-handed 3-cut combo (heavySword.ts). The right arm, chest, hips and legs follow
     // the cut's keys; the left hand is solved onto the hilt under the right one, so both hands hold the grip.
     const qaSw = hero ? live.qaSwing : null;
-    if (hero && hold === "sword" && live.blade !== "knife" && ((swing && live.swinging && live.swingKind < 3) || qaSw)) {
+    if (hero && hold === "sword" && live.blade !== "knife" && ((swing && live.swinging && live.swingKind <= 3) || qaSw)) {
       const step = qaSw ? qaSw.step : live.swingKind;
       const p = heavyPose(step, qaSw ? qaSw.t : live.swingU, qaSw ? (qaSw.seed ?? 0) : live.heavySeed);
       if (rArm.current) rArm.current.rotation.set(p.rArm[0], p.rArm[1], p.rArm[2]);

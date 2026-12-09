@@ -11,6 +11,7 @@ import { atmo } from "./lush/atmo";
 import { WaterFxPools, HeroWaterFx } from "./waterFx";
 import { AmbientLife } from "./ambientLife";
 import { useDisposable } from "./useDisposable";
+import { SlamRings } from "./slamRing";
 
 export function WorldPolish({ worldId: _worldId }: { worldId: string }) {
   const hi = live.quality === "high";
@@ -25,6 +26,7 @@ export function WorldPolish({ worldId: _worldId }: { worldId: string }) {
       <HeroWaterFx />
       <AmbientLife />
       <HitSparks />
+      <SlamRings />
       <HopperPoof />
       <PickupSparkles />
     </group>

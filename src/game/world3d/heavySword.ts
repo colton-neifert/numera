@@ -122,7 +122,7 @@ export function seeded(seed: number, k: number): number {
  * a touch longer or shorter), reach and twist, stance width and the head.
  */
 export function heavyPose(step: number, t: number, seed = 0): HeavyPose {
-  const keys = HEAVY_CUTS[((step % 3) + 3) % 3]!;
+  const keys = HEAVY_CUTS[step === 3 ? 2 : ((step % 3) + 3) % 3]!; // step 3 = the jump slam: the overhead finisher
   // Timing variation: shift where the wind-up peaks (±0.03) by warping t.
   const wv = (seeded(seed, 1) - 0.5) * 0.06;
   const tt = Math.max(0, Math.min(1, t < 0.3 ? t * (0.3 + wv) / 0.3 : 0.3 + wv + (t - 0.3) * (0.7 - wv) / 0.7));

@@ -227,6 +227,7 @@ import { MysteryLayer } from "./mysteryLayer";
 import { AmbientBugs } from "./ambientBugs";
 import { Clues } from "./clues";
 import { WorldPolish, puffAt, splashAt, crackAt, sparkAt } from "./fx";
+import { slamRingAt } from "./slamRing";
 /** Run 50: when each bomb's next fuse crackle is due (playT seconds). */
 const fuseNext = new WeakMap<object, number>();
 import { nearLadder, startClimb, hopOffLadder, fieldLadders, snapToLadder, ladderDeckFloor, NO_TOP_EXIT } from "./climb";
@@ -2308,6 +2309,8 @@ function Player({
   const talkLatch = useRef(false);
   const bombLatch = useRef(false);
   const slamCue = useRef(0);
+  /** Run 427 JUMP_SLAM: seconds the raised jump slam has hung in the air (a safety cut-off). */
+  const slamAirT = useRef(0);
   /** Run 108: the light/combo cut's whoosh waits for the wind-up to end (see the swing update). */
   const cutCue = useRef(0);
   const swingTap = useRef(true);
@@ -4609,7 +4612,7 @@ function Player({
 
     if (!freeze && !live.zipping && !live.climbing) {
       if (live.swinging) {
-        live.swingU += dt * (live.swingKind === 3 ? 1.7 : heavySword() ? HEAVY_RATE[live.swingKind] ?? 3 : 4.1) * swingRate(live.blade); // Run 229: Nightfall swings slow // Run 294: heavy two-handed cuts
+        live.swingU += dt * (live.swingKind === 3 ? 2.8 : heavySword() ? HEAVY_RATE[live.swingKind] ?? 3 : 4.1) * swingRate(live.blade); // Run 229: Nightfall swings slow // Run 294: heavy two-handed cuts
         // Run 108: the whoosh played on the button, ~150 ms before the blade was seen crossing the front (the
         // wind-up runs to u 0.24 and the joints ease in behind the pose). It now starts as the cut does, so its
         // peak (~80 ms in) lands with the blade.
@@ -4619,17 +4622,39 @@ function Player({
           else if (live.blade === "ice") sfx.iceSwing();
           else if (live.blade !== "knife") sfx.swing(live.swingKind === 2 || live.blade === "nightfall");
         }
+        // Run 427 JUMP_SLAM (Payton): a sword press in the air lifts the blade overhead with both hands (the
+        // finisher's wind-up pose) and holds it there while he is airborne; on landing the chop comes down into the
+        // ground: dust, a shock ring and a small area hit (live.jumpAtk = double damage, ignores guards).
         if (live.swingKind === 3) {
-          if (live.swingU > 0.22 && slamCue.current < 1) {
+          const inAir = !live.grounded && !live.swim && !live.climbing && !live.mounted;
+          if (inAir) {
+            slamAirT.current += dt;
+            if (live.swingU > 0.33) live.swingU = 0.33;
+            if (vy.current < 0) vy.current -= 16 * dt; // a heavy blade drops him faster
+            if (slamAirT.current > 3 || live.swim || live.climbing || live.mounted) {
+              live.swinging = false;
+              live.swingU = 0;
+              live.swingEndAt = live.playT;
+            }
+          } else slamAirT.current = 0;
+          if (live.swingU > 0.34 && slamCue.current < 1) {
             slamCue.current = 1;
             sfx.swing(true);
           }
-          if (live.swingU > 0.52 && slamCue.current < 2) {
+          if (live.swingU > 0.55 && slamCue.current < 2) {
             slamCue.current = 2;
             sfx.bladeGround();
             const fx = -Math.sin(live.yaw);
             const fz = -Math.cos(live.yaw);
-            puffAt(live.x + fx * 0.8, live.z + fz * 0.8, live.y + 0.04, false);
+            const ix = live.x + fx * 0.9;
+            const iz = live.z + fz * 0.9;
+            const gy = heightAt(ix, iz);
+            puffAt(ix, iz, gy + 0.05, true);
+            puffAt(ix, iz, gy + 0.05, true);
+            puffAt(live.x, live.z, gy + 0.05, false);
+            slamRingAt(ix, gy + 0.07, iz);
+            live.hitStop = Math.max(live.hitStop, 0.06);
+            live.trauma = Math.min(1, live.trauma + 0.35);
           }
         }
         // Run 427 SLASH_LUNGE (Payton): a slight step forward into the cut (about 0.7 m over the cut's first half),
@@ -4900,8 +4925,13 @@ function Player({
           // finisher); a pause of ~0.75 s starts it over at the first cut.
           const heavy = heavySword();
           const step = heavy && live.playT - live.swingEndAt > 0.75 ? 0 : live.combo;
-          live.swingKind = heavy ? step : spd > 1.6 ? 1 : live.combo;
-          live.combo = (step + 1) % 3;
+          // Run 427 JUMP_SLAM: a swing pressed while airborne (a jump, then the sword button) is the two-handed slam.
+          const airSlam = heavy && live.blade !== "knife" && live.holding === "sword" && !live.grounded && !live.swim && !live.climbing && !live.mounted && !live.hop && live.y - heightAt(live.x, live.z) > 0.15;
+          live.swingKind = airSlam ? 3 : heavy ? step : spd > 1.6 ? 1 : live.combo;
+          if (airSlam) {
+            slamCue.current = 0;
+            slamAirT.current = 0;
+          } else live.combo = (step + 1) % 3;
           live.heavySeed = Math.random() * 1000;
           live.swinging = true;
           live.swingU = 0;
@@ -4911,6 +4941,7 @@ function Player({
           if (live.blade !== "knife" && Math.random() < (spd > 7 ? 0.7 : 0.4)) sfx.yah(spd > 7);
         }
       }
+      live.jumpAtk = false;
       if (live.swinging && live.holding === "sword" && g.hasSword && !live.spinning) {
         const t = live.swingU;
         // Run 108: foes were hit (impact sound, hit-stop) from u 0.14, during the wind-up, ~100 ms before the
@@ -4924,6 +4955,14 @@ function Player({
             z: live.z + fz * (spin ? 0.35 : 1.55),
             r: live.blade === "knife" ? 0.35 : spin ? 2.5 : 2.25,
           };
+          // Run 427 JUMP_SLAM: only the landing chop hits, as a small circle round the blade's point of impact.
+          if (live.swingKind === 3) {
+            if (t < 0.54) live.slash = null;
+            else {
+              live.slash = { x: live.x + fx * 0.9, z: live.z + fz * 0.9, r: 3.1 };
+              live.jumpAtk = true;
+            }
+          }
           // Run 32 contact frame: once per swing, as the blade crosses the front (u ~0.32), if no foe was struck,
           // test the tip against walls, stones and doors and play that material. Open air plays nothing.
           if (!swingTap.current && t > 0.5 && !spin) {

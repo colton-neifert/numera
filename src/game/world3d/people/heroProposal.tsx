@@ -1382,7 +1382,7 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
   const scab = useRef<THREE.Group>(null);
   useFrame((_, dtFrame) => {
     const qa = live.qaSwing;
-    const heavy = Boolean(live.holding === "sword" && live.blade !== "knife" && ((live.swinging && live.swingKind < 3) || qa));
+    const heavy = Boolean(live.holding === "sword" && live.blade !== "knife" && ((live.swinging && live.swingKind <= 3) || qa));
     stowShield.current = heavy && !live.shieldUp;
     mountGear();
     const cp = (mine: THREE.Group | null, src: THREE.Group | null | undefined) => {
