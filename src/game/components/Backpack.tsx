@@ -32,7 +32,7 @@ const PAGES: { id: PageId; name: string }[] = [
 const FOOD = new Set<string>(["apple", "mushroom", "fish", "cooked", "bottle", ...PANTRY_IDS]);
 const EMPTY_CLEARED: string[] = [];
 const EMPTY_QUESTS: Record<string, number> = {};
-const CLOTHES = new Set<string>(["waterSuit", "heatSuit", "tunic", "crown", ...HERO_OUTFITS.map((o) => `outfit-${o.id}`)]);
+const CLOTHES = new Set<string>(["waterSuit", "heatSuit", "tunic", "crown", "secretSkull", ...HERO_OUTFITS.map((o) => `outfit-${o.id}`)]);
 const pageOf = (id: string): PageId => (FOOD.has(id) ? "food" : CLOTHES.has(id) ? "clothes" : "gear");
 /** Hearts each food fills (shown on its tile). */
 const HEARTS: Record<string, string> = {
@@ -53,6 +53,7 @@ export type PackId =
   | "nightfall"
   | "staff"
   | "crown"
+  | "secretSkull"
   | "secretMap"
   | "shield"
   | "axe"
@@ -367,6 +368,11 @@ function useOwned(): PackEntry[] {
     const on = (g.quests?.crownOn ?? 0) === 1;
     list.push({ id: "crown", name: "Golden Crown", blurb: on ? "Worn. It just looks fancy. Use to take it off." : "It just looks fancy. Use to wear it.", action: "use", equipped: on });
   }
+  // Run 432 SECRET_GUEST (Payton): the Secret Skull Mask, only from the special-guest secret.
+  if ((g.quests?.secretSkull ?? 0) > 0) {
+    const on = (g.quests?.secretSkullOn ?? 0) === 1;
+    list.push({ id: "secretSkull", name: "Secret Skull Mask", blurb: on ? "Worn. A secret gift from Payton. Use to take it off." : "A secret gift from Payton. Use to wear it.", action: "use", equipped: on });
+  }
   if (live.keys > 0)
     list.push({
       id: "key",
@@ -587,6 +593,12 @@ export function Backpack({ onClose }: { onClose: () => void }) {
     if (cur.id === "crown") {
       const st = useGame.getState();
       st.setQuest("crownOn", (st.quests?.crownOn ?? 0) === 1 ? 0 : 1);
+      sfx.ok();
+      return;
+    }
+    if (cur.id === "secretSkull") {
+      const st = useGame.getState();
+      st.setQuest("secretSkullOn", (st.quests?.secretSkullOn ?? 0) === 1 ? 0 : 1);
       sfx.ok();
       return;
     }

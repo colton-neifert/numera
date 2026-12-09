@@ -64,6 +64,7 @@ import { StoryShot, shotFromVid } from "../intro/StoryShot";
 import { Backpack } from "../components/Backpack";
 import { WaystoneTravel } from "../components/WaystoneTravel";
 import { Minimap } from "../components/Minimap";
+import { SecretGuest } from "../components/SecretGuest";
 import { CookPanel } from "../components/CookPanel";
 import { companion, companionLine, listenLine, HELP_GAP_MS, HELP_REPEAT_MS } from "../companion";
 import { HudIcon } from "../components/ItemArt";
@@ -1818,6 +1819,7 @@ export function OverworldScreen() {
         <Minimap show={mapOn} size={mapSize} />
       </div>
       <CollectPopup hidden={pack} />
+      <SecretGuest />
       <AirMeter />
       <UnderTint />
       <GoggleRim />

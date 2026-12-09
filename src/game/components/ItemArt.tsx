@@ -688,6 +688,22 @@ ITEMS.staff = {
       <polygon points="43,64 53,64 53,68 43,68" fill="#c9a227"/>
     `,
 };
+ITEMS.secretSkull = {
+  bg: "#241f2e",
+  draw: `
+      <path d="M30,62 C14,70 10,80 14,86 C18,80 24,76 30,74" fill="none" stroke="#d9cdb4" stroke-width="6" stroke-linecap="round"/>
+      <path d="M66,62 C82,70 86,80 82,86 C78,80 72,76 66,74" fill="none" stroke="#d9cdb4" stroke-width="6" stroke-linecap="round"/>
+      <path d="M22,44 C22,18 74,18 74,44 C74,60 66,74 48,76 C30,74 22,60 22,44 Z" fill="#efe6d2"/>
+      <ellipse cx="37" cy="58" rx="7" ry="8" fill="#141018"/>
+      <ellipse cx="59" cy="58" rx="7" ry="8" fill="#141018"/>
+      <rect x="30" y="30" width="5" height="9" rx="2" fill="#fffaf0"/>
+      <rect x="38" y="28" width="5" height="10" rx="2" fill="#fffaf0"/>
+      <rect x="46" y="27" width="5" height="10" rx="2" fill="#fffaf0"/>
+      <rect x="54" y="28" width="5" height="10" rx="2" fill="#fffaf0"/>
+      <rect x="62" y="30" width="5" height="9" rx="2" fill="#fffaf0"/>
+    `,
+};
+
 ITEMS.crown = {
   bg: "#2a2218",
   draw: `
