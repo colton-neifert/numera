@@ -43,6 +43,7 @@ import {
 	doorOutSpot as doorOutSpotOf,
 	doorInWalk as doorInWalkOf,
 } from "./townHouseList";
+import { hookOverhangDeckAt } from "./fieldLedges";
 
 const OAKSTEAD_HOUSES = [
 	{
@@ -833,6 +834,11 @@ export function roofLift(h) {
 export const GATE_PASS_HALF = 3.7;
 export function roofAt(x, z, worldId) {
 	let best = 0;
+	if (worldId === "meadow") {
+		// Run 433 HOOK_OVERHANGS: the wooden grapple decks are floors once you are up on them.
+		const oh = hookOverhangDeckAt(x, z);
+		if (oh) best = Math.max(best, heightAt(oh.x, oh.z) + oh.deck);
+	}
 	for (const h of HOUSES) {
 		if (h.world !== worldId) continue;
 		if (!houseLive(h)) continue;

@@ -9,7 +9,7 @@ import { aimDirection, AIM_PITCH_MAX } from "../bowAim";
 import { aimBlocked, hookPressRearms, stepAimExit, trackHookForAimExit } from "../bowAim";
 import { isSwingHeld } from "../input";
 import { roofAt, collideHouses, HOUSES, houseSize, houseLive, roofLift, roofStandY } from "./house";
-import { FIELD_LEDGES } from "./fieldLedges";
+import { FIELD_LEDGES, HOOK_OVERHANGS, hookOverhangDeckAt } from "./fieldLedges";
 import { roofDims } from "./roofGeo";
 import { FACES, wallBase } from "./walls";
 import { useGame } from "../store";
@@ -138,6 +138,8 @@ function hookRoofAt(x: number, z: number): number {
   if (!w) return 0;
   try {
     let best = roofAt(x, z, w) || 0;
+    const oh = w === "meadow" ? hookOverhangDeckAt(x, z) : null;
+    if (oh) best = Math.max(best, heightAt(oh.x, oh.z) + oh.deck);
     // The standable pad is a tight 0.4 box; the visual eaves are wider, so a hook on the tiles still counts.
     for (const h of HOUSES) {
       if (h.world !== w || !houseLive(h)) continue;
@@ -209,6 +211,26 @@ export function hookTargets(x = live.x, z = live.z): GrappleTarget[] {
   for (const p of HOOK_POSTS) if (near(p)) {
     const gy = heightAt(p.x, p.z);
     out.push({ kind: "wood", x: p.x, y: gy, z: p.z, r: 0.3, top: gy + 2.5, landY: gy, landX: p.x, landZ: p.z });
+  }
+  // Run 433 HOOK_OVERHANGS: the bullseye board on the deck's front lip is a roof-type target; landing is the deck top.
+  for (const o of HOOK_OVERHANGS) if (near(o)) {
+    const gy = heightAt(o.x, o.z);
+    const top = gy + o.deck;
+    const fx = Math.sin(o.yaw), fz = Math.cos(o.yaw); // deck's local +z (front lip) in world
+    out.push({
+      kind: "roof",
+      x: o.x + fx * o.hz,
+      y: top + 0.55,
+      z: o.z + fz * o.hz,
+      r: 0.6,
+      shape: "aabb",
+      hx: 0.6,
+      hy: 0.6,
+      hz: 0.6,
+      landX: o.x,
+      landY: top + 0.05,
+      landZ: o.z,
+    });
   }
   for (const r of ROCKS) if (near(r)) {
     const gy = heightAt(r.x, r.z);
@@ -305,6 +327,8 @@ function snapRoofLand(hit: HookHit): HookHit {
   if (hit.kind !== "roof") return hit;
   const w = hookWorld();
   if (!w) return hit;
+  // Run 433 HOOK_OVERHANGS: a hit on (or a landing on) a grapple deck keeps the deck's own landing spot.
+  if (w === "meadow" && (hookOverhangDeckAt(hit.x, hit.z) || (hit.landX != null && hit.landZ != null && hookOverhangDeckAt(hit.landX, hit.landZ)))) return hit;
   let best: (typeof HOUSES)[number] | null = null;
   let bestD = 1e9;
   for (const h of HOUSES) {
@@ -899,6 +923,7 @@ function GrappleHead() {
 export function HookPosts() {
   return (
     <>
+      <HookOverhangs />
       {HOOK_POSTS.map((p) => {
         const y = heightAt(p.x, p.z);
         return (
@@ -919,6 +944,69 @@ export function HookPosts() {
                 </mesh>
               </group>
             ))}
+          </group>
+        );
+      })}
+    </>
+  );
+}
+
+/** Run 433 HOOK_OVERHANGS: wooden deck on four posts, with a wooden bullseye board standing on the front lip. */
+export function HookOverhangs() {
+  return (
+    <>
+      {HOOK_OVERHANGS.map((o) => {
+        const gy = heightAt(o.x, o.z);
+        const top = o.deck;
+        const wood = <meshLambertMaterial color="#8a5a32" />;
+        const plank = <meshLambertMaterial color="#a9703f" />;
+        const posts: [number, number][] = [
+          [-o.hx + 0.25, -o.hz + 0.25],
+          [o.hx - 0.25, -o.hz + 0.25],
+          [-o.hx + 0.25, o.hz - 0.25],
+          [o.hx - 0.25, o.hz - 0.25],
+        ];
+        return (
+          <group key={o.id} position={[o.x, gy, o.z]} rotation={[0, o.yaw, 0]}>
+            {posts.map(([px, pz], i) => (
+              <mesh key={i} position={[px, top / 2 - 0.1, pz]} castShadow>
+                <cylinderGeometry args={[0.16, 0.2, top - 0.2, 7]} />
+                {wood}
+              </mesh>
+            ))}
+            {/* deck */}
+            <mesh position={[0, top - 0.1, 0]} castShadow receiveShadow>
+              <boxGeometry args={[o.hx * 2, 0.2, o.hz * 2]} />
+              {plank}
+            </mesh>
+            {/* cross beams under the deck */}
+            <mesh position={[0, top - 0.32, o.hz - 0.25]}>
+              <boxGeometry args={[o.hx * 2, 0.18, 0.18]} />
+              {wood}
+            </mesh>
+            <mesh position={[0, top - 0.32, -o.hz + 0.25]}>
+              <boxGeometry args={[o.hx * 2, 0.18, 0.18]} />
+              {wood}
+            </mesh>
+            {/* bullseye board on the front lip (local +z) */}
+            <group position={[0, top + 0.55, o.hz - 0.08]} userData={{ grapple: "roof" }}>
+              <mesh castShadow>
+                <boxGeometry args={[1.1, 1.1, 0.12]} />
+                {wood}
+              </mesh>
+              <mesh position={[0, 0, 0.065]}>
+                <circleGeometry args={[0.46, 20]} />
+                <meshLambertMaterial color="#f4f0e4" />
+              </mesh>
+              <mesh position={[0, 0, 0.07]}>
+                <ringGeometry args={[0.28, 0.38, 20]} />
+                <meshLambertMaterial color="#c42a2a" />
+              </mesh>
+              <mesh position={[0, 0, 0.075]}>
+                <circleGeometry args={[0.13, 16]} />
+                <meshLambertMaterial color="#c42a2a" />
+              </mesh>
+            </group>
           </group>
         );
       })}

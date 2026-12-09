@@ -148,3 +148,32 @@ export function shotLedge(): FieldLedge {
     FIELD_LEDGES[0]!
   );
 }
+
+/**
+ * Run 433 HOOK_OVERHANGS (NUM-51, Payton): wooden overhangs / ledge platforms with a wooden bullseye board on the
+ * front lip. The grapple sticks to the bullseye (green aim line) and pulls the hero up onto the deck.
+ * Import-free so node tests can load this file. `deck` = deck-top height above the ground at (x, z).
+ * The deck is a rectangle hx by hz (half-sizes) in its own frame, rotated by yaw.
+ */
+export type HookOverhang = { id: string; x: number; z: number; deck: number; hx: number; hz: number; yaw: number };
+
+export const HOOK_OVERHANGS: HookOverhang[] = [
+  // Near the start: just east of the Oakstead south path / spawn. Moved from (16, -80): that spot was ~3.7 m from
+  // Ash's hall, which stood between the hero and the bullseye and took the aim.
+  { id: "oh-start", x: 4, z: -98, deck: 4.6, hx: 2.2, hz: 1.8, yaw: 0.3 },
+  // East stream posts area.
+  { id: "oh-east", x: 76, z: 12, deck: 5.0, hx: 2.2, hz: 1.8, yaw: -1.2 },
+  // By the tall field ledge north-east of Oakstead.
+  { id: "oh-ledge", x: 50, z: -22, deck: 5.4, hx: 2.4, hz: 1.8, yaw: 0.8 },
+];
+
+/** The overhang whose deck footprint contains (x, z), or null. */
+export function hookOverhangDeckAt(x: number, z: number): HookOverhang | null {
+  for (const o of HOOK_OVERHANGS) {
+    const dx = x - o.x, dz = z - o.z;
+    const c = Math.cos(-o.yaw), s = Math.sin(-o.yaw);
+    const lx = dx * c - dz * s, lz = dx * s + dz * c;
+    if (Math.abs(lx) <= o.hx && Math.abs(lz) <= o.hz) return o;
+  }
+  return null;
+}
