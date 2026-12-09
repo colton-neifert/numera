@@ -517,9 +517,15 @@ function pickTaggedGrapple(scene: THREE.Object3D, from: THREE.Vector3, dir: { x:
 }
 
 /** Laser while aiming; metal chain + big multi-prong hook while it flies; sparks on a bonk. */
-const MAX_LINKS = 120;
+/** Run 426 BRAID (Payton): three thin chains twisted together; 3 strands x up to 120 small links. */
+const MAX_LINKS = 360;
+const BRAID_STRANDS = 3;
+/** How far each strand sits from the rope's centre line (m). */
+const BRAID_RADIUS = 0.05;
+/** Distance along the rope for one full twist of a strand (m). */
+const BRAID_PITCH = 0.8;
 /** Distance between link centres along the chain (links overlap so they interlock). */
-const LINK_STEP = 0.27;
+const LINK_STEP = 0.1;
 const MAX_SPARKS = 48;
 const SPARK_LIFE = 0.55;
 
@@ -533,7 +539,7 @@ export function HookFx() {
   const flashMat = useRef<THREE.MeshBasicMaterial>(null);
   const { scene, camera } = useThree();
   const tipObj = useRef<THREE.Object3D | null>(null);
-  const linkGeo = useMemo(() => new THREE.TorusGeometry(0.14, 0.06, 7, 14), []);
+  const linkGeo = useMemo(() => new THREE.TorusGeometry(0.048, 0.016, 5, 8), []);
   const sparkGeo = useMemo(() => new THREE.BoxGeometry(0.11, 0.11, 1), []);
   const pool = useMemo(
     () => Array.from({ length: MAX_SPARKS }, () => ({ on: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, age: 0, life: SPARK_LIFE })),
@@ -556,6 +562,11 @@ export function HookFx() {
       b: new THREE.Vector3(),
       up: new THREE.Vector3(0, 1, 0),
       zAxis: new THREE.Vector3(0, 0, 1),
+      side: new THREE.Vector3(),
+      side2: new THREE.Vector3(),
+      tangent: new THREE.Vector3(),
+      radial: new THREE.Vector3(),
+      binorm: new THREE.Vector3(),
       basePos: new THREE.Vector3(),
       baseQ: new THREE.Quaternion(),
       eye: new THREE.Vector3(),
@@ -661,21 +672,47 @@ export function HookFx() {
         T.qLink.setFromUnitVectors(T.up, T.dir); // links: long (local Y) axis along the chain
         tip.current.position.copy(T.a).addScaledVector(T.dir, len - headLen * 0.45);
         tip.current.quaternion.copy(T.qAlign);
-        const n = Math.min(MAX_LINKS, Math.max(0, Math.floor(chainLen / LINK_STEP)));
-        for (let i = 0; i < MAX_LINKS; i++) {
-          if (i < n) {
-            const d = (i + 0.5) * LINK_STEP;
-            T.p.copy(T.a).addScaledVector(T.dir, d);
-            T.q2.setFromAxisAngle(T.up, (i % 2) * (Math.PI / 2)); // every other link turned 90 deg about the chain
-            T.q.copy(T.qLink).multiply(T.q2);
-            T.s.set(1, 1.45, 1);
-          } else {
-            T.p.set(0, -9999, 0);
-            T.q.identity();
-            T.s.set(0.0001, 0.0001, 0.0001);
+        const perStrand = Math.max(0, Math.floor(chainLen / LINK_STEP));
+        // basis across the rope
+        T.side.crossVectors(T.dir, Math.abs(T.dir.y) > 0.9 ? T.zAxis : T.up).normalize();
+        T.side2.crossVectors(T.dir, T.side).normalize();
+        let idx = 0;
+        for (let k = 0; k < BRAID_STRANDS; k++) {
+          const phase = (k * Math.PI * 2) / BRAID_STRANDS;
+          for (let i = 0; i < perStrand && idx < MAX_LINKS; i++, idx++) {
+            // stagger alternate strands half a link so links of neighbouring strands interlock
+            const d = (i + 0.5 + (k % 2) * 0.5) * LINK_STEP;
+            if (d > chainLen) break;
+            const a = phase + (d / BRAID_PITCH) * Math.PI * 2;
+            const ca = Math.cos(a), sa = Math.sin(a);
+            T.p.copy(T.a)
+              .addScaledVector(T.dir, d)
+              .addScaledVector(T.side, ca * BRAID_RADIUS)
+              .addScaledVector(T.side2, sa * BRAID_RADIUS);
+            // link long axis follows the strand's helix direction
+            const ha = (BRAID_RADIUS * Math.PI * 2) / BRAID_PITCH;
+            T.tangent.copy(T.dir).addScaledVector(T.side, -sa * ha).addScaledVector(T.side2, ca * ha).normalize();
+            T.qLink.setFromUnitVectors(T.up, T.tangent);
+            // face-on / edge-on alternating so each strand looks like a real chain
+            T.radial.copy(T.side).multiplyScalar(ca).addScaledVector(T.side2, sa).normalize();
+            T.q2.setFromUnitVectors(T.zAxis, T.radial);
+            // keep the link's plane through the strand tangent: build from tangent + radial
+            T.binorm.crossVectors(T.tangent, T.radial).normalize();
+            T.radial.crossVectors(T.binorm, T.tangent).normalize();
+            if (i % 2) T.mq.makeBasis(T.radial, T.tangent, T.binorm);
+            else T.mq.makeBasis(T.binorm, T.tangent, T.radial);
+            T.q.setFromRotationMatrix(T.mq);
+            T.s.set(1, 1.3, 1);
+            T.m.compose(T.p, T.q, T.s);
+            links.current.setMatrixAt(idx, T.m);
           }
+        }
+        for (; idx < MAX_LINKS; idx++) {
+          T.p.set(0, -9999, 0);
+          T.q.identity();
+          T.s.set(0.0001, 0.0001, 0.0001);
           T.m.compose(T.p, T.q, T.s);
-          links.current.setMatrixAt(i, T.m);
+          links.current.setMatrixAt(idx, T.m);
         }
         links.current.instanceMatrix.needsUpdate = true;
       }
@@ -802,7 +839,7 @@ function GrappleHead() {
   const steel = <meshStandardMaterial color="#d2d6df" metalness={0.9} roughness={0.25} />;
   const dark = <meshStandardMaterial color="#7d838e" metalness={0.85} roughness={0.35} />;
   return (
-    <group scale={1.6}>
+    <group scale={0.95}>
       {/* eye ring where the chain attaches */}
       <mesh position={[0, 0, -0.5]} rotation={[0, Math.PI / 2, 0]}>
         <torusGeometry args={[0.1, 0.035, 6, 12]} />
