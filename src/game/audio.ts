@@ -179,7 +179,33 @@ function stopLowHealth() {
   lowHealthTimer = null;
 }
 
-function rumble(ms: number, strong = 0.9, weak = 0.45) {
+/** Run 430 RUMBLE (Payton t1251u): one central gamepad rumble. Presets by kind; everything else in the game that
+ *  rumbles goes through rumble() below, which is boosted a little so pulses feel punchy. Feature-detected: a no-op
+ *  where there is no vibrationActuator / playEffect. Other features: import { rumble } from "./rumble". */
+export type RumbleKind = "swordHit" | "hurt" | "block" | "land" | "bomb" | "bigImpact" | "rockFall" | "tick";
+const RUMBLE_PRESETS: Record<RumbleKind, Array<[number, number, number, number]>> = {
+  // [delay ms, duration ms, strong, weak]
+  swordHit: [[0, 90, 1, 0.8]],
+  hurt: [[0, 160, 1, 0.9]],
+  block: [[0, 70, 0.9, 1]],
+  land: [[0, 120, 1, 0.7]],
+  bomb: [[0, 260, 1, 1], [300, 120, 0.7, 0.6]],
+  bigImpact: [[0, 520, 1, 1], [600, 260, 0.8, 0.7]],
+  rockFall: [[0, 900, 1, 0.85], [1000, 600, 0.8, 0.6], [1700, 350, 0.5, 0.4]],
+  tick: [[0, 25, 0.3, 0.5]],
+};
+export function rumbleKind(kind: RumbleKind) {
+  for (const [delay, ms, strong, weak] of RUMBLE_PRESETS[kind] ?? []) {
+    if (delay <= 0) rumble(ms, strong, weak, true);
+    else window.setTimeout(() => rumble(ms, strong, weak, true), delay);
+  }
+}
+
+function rumble(ms: number, strong = 0.9, weak = 0.45, exact = false) {
+  if (!exact) {
+    strong = Math.min(1, strong * 1.15 + 0.05);
+    weak = Math.min(1, weak * 1.15 + 0.05);
+  }
   if (muted || typeof navigator === "undefined") return;
   try {
     navigator.vibrate?.(ms);
@@ -868,6 +894,7 @@ export const sfx = {
     window.setTimeout(() => tone(110, 0.12, "triangle", 0.02), 70);
   },
   ouch: () => {
+    rumbleKind("hurt");
     rumble(90, 0.7, 0.4);
     noise(0.08, 0.03, 240);
     tone(150, 0.1, "triangle", 0.03);
@@ -1132,6 +1159,8 @@ export const sfx = {
   /** Landing; `fallSpeed` (m/s) scales it from a soft hop to a heavy drop. */
   land: (kind: Surface = "grass", fallSpeed = 6) => {
     count("land");
+    if (fallSpeed > 16) rumbleKind("bigImpact");
+    else if (fallSpeed > 9) rumbleKind("land");
     onBus((a, out, t) => V.landing(a, out, t, kind, landIntensity(fallSpeed)));
   },
   bowDraw: () => {
@@ -1403,6 +1432,7 @@ export const sfx = {
     tone(64, 0.45, "triangle", 0.028);
   },
   block: () => {
+    rumbleKind("block");
     count("block");
     blockN++;
     noise(0.09, 0.04, 220);

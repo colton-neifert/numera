@@ -22,7 +22,7 @@ import { Button } from "@/components/ui/button";
 import { TouchPad } from "../components/TouchPad";
 import { WORLD_META, cleanName, gemForWorld, playerMaxHp, talk } from "../content";
 import { FRIEND_NAME, OPENING_GOAL, RESCUE_STEPS, entranceLine, foundLine, foundSteps, gateTease, rescueDone } from "../rescue";
-import { CompassRose, GemRow, HeartGain, Hearts, MealBuff, QuestWhisper } from "../components/Hud";
+import { GemRow, HeartGain, Hearts, MealBuff, QuestWhisper } from "../components/Hud";
 import { CollectPopup } from "../components/CollectPopup";
 import { DevPanel } from "../components/DevPanel";
 import { CharViewer } from "./CharViewer";
@@ -244,7 +244,6 @@ export function OverworldScreen() {
   const seedsMax = useGame((s) => s.seedsMax);
   const coinsMax = useGame((s) => s.coinsMax);
   const hasOcarina = useGame((s) => s.hasOcarina);
-  const hasCompass = useGame((s) => s.hasCompass);
   const hasPole = useGame((s) => s.hasPole);
   const fish = useGame((s) => s.fish);
   const cooked = useGame((s) => s.cooked);
@@ -1682,18 +1681,18 @@ export function OverworldScreen() {
       ) : null}
       {/* Run 158 OOT_HUD (Payton, OoT reference; original art): hearts in rows top-left with the green magic bar right
           under them, B / A / C buttons top-right; minimap bottom-right. Run 274: no always-on coins or Find Pip chip. */}
-      <div className={`pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between ${smUi ? "gap-2 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]" : "gap-3 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))]"} ${pack || cineKind === "story" ? "hidden" : ""}`}>
+      <div className={`pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between ${smUi ? "gap-2 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]" : "gap-3 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))]"} ${pack || cineKind === "story" || cineKind === "teleport" ? "hidden" : ""}`}>
         <div className={`flex flex-col items-start gap-1 ${smUi ? "max-w-[calc(100%-15rem)]" : "max-w-[46%]"}`}>
           <div
             className="oot-hearts pointer-events-auto cursor-pointer"
-            style={{ ["--heart" as string]: `${hudOpen ? 20 : smUi ? 13 : padUi ? 19 : 16}px` }}
+            style={{ ["--heart" as string]: `${hudOpen ? 28 : smUi ? 18 : padUi ? 27 : 22}px` }}
             onClick={() => {
               sfx.select();
               setHudOpen((o) => !o);
             }}
             title="Tap to size the hearts"
           >
-            <Hearts hp={hp} max={maxHp} extra={heartsExtra} size={hudOpen ? 20 : smUi ? 13 : padUi ? 19 : 16} />
+            <Hearts hp={hp} max={maxHp} extra={heartsExtra} size={hudOpen ? 28 : smUi ? 18 : padUi ? 27 : 22} />
           </div>
           <MealBuff />
           {/* Run 274 Phase A: show the magic bar only once magic exists, and only when it is not full
@@ -1739,6 +1738,9 @@ export function OverworldScreen() {
         {/* Short (phone-landscape) screens: Backpack and Map sit beside the buttons instead of under them. */}
         <div className="flex flex-col items-end gap-2 [@media(max-height:500px)]:flex-row-reverse [@media(max-height:500px)]:items-start">
           <BalloonMap />
+          {/* Run 430 HUD_CLEAN (Payton): the top-right B / A / yellow C buttons are gone on desktop and mouse screens.
+              On touch (iPad) they are the real Sword, Action and item buttons, so they stay there for iPad players. */}
+          <div className={padUi ? "contents" : "hidden"} data-hud-cluster={padUi ? "touch" : "desktop-hidden"}>
           <ItemCluster
             holding={holding ?? "none"}
             hasSword={Boolean(hasSword)}
@@ -1755,12 +1757,15 @@ export function OverworldScreen() {
             maxHp={maxHp}
             pad={padUi}
           />
+          </div>
           {(
             // Run 158 b34 (Payton): the ☰ menu on every screen, wide desktop too (no separate Backpack / Map buttons).
             // Run 158 MOBILE_HUD (Payton): on touch one small ☰ button opens Backpack and the rarely used extras
             // (Call your horse), instead of two wide buttons always on screen. Run 425 (Payton): the old Map entry
             // (it left the world for the out-of-date hub map) is gone; travel is at waystones.
-            <div className="relative">
+            // Run 430 HUD_CLEAN (Payton t1242u): the top-right ☰ button is hidden on desktop and gamepad (the Xbox Menu
+            // button and Esc open the backpack); it stays on touch, where it is the way into the backpack.
+            <div className={padUi ? "relative" : "relative hidden"} data-hud-menu={padUi ? "touch" : "desktop-hidden"}>
               <button
                 type="button"
                 aria-label="Menu"
@@ -1805,14 +1810,11 @@ export function OverworldScreen() {
           )}
         </div>
       </div>
-      {/* Run 274 Phase A: no always-on coin pile. Compass stays when you have it. */}
-      <div className={`pointer-events-none absolute left-4 z-30 flex items-center gap-3 drop-shadow-[0_2px_3px_rgba(0,0,0,0.85)] ${pack || cineKind === "story" ? "hidden" : ""} ${smUi ? "bottom-[9.25rem] left-3" : padUi ? "bottom-[12.5rem]" : "bottom-14"}`}>
-        {hasCompass ? <span className="pointer-events-auto"><CompassRose /></span> : null}
-      </div>
+      {/* Run 430 HUD_CLEAN (Payton): the compass rose is gone from the play HUD; the corner minimap now carries N/E/S/W. */}
       {/* Run 380 HUD_MAP (Payton): the map sits in the true bottom-right corner like the picture (inside the safe area:
           home bar / rounded corners). The touch button stack, the flute Song button and the desktop whisper tip are lifted
           above it (TouchPad takes mapLift), so nothing is covered. Hidden in houses, dungeons and underground realms. */}
-      <div className={`pointer-events-none absolute z-30 bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-[max(0.75rem,env(safe-area-inset-right))] ${pack || cineKind === "story" ? "hidden" : ""}`}>
+      <div className={`pointer-events-none absolute z-30 bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-[max(0.75rem,env(safe-area-inset-right))] ${pack || cineKind === "story" || cineKind === "teleport" ? "hidden" : ""}`}>
         <Minimap show={mapOn} size={mapSize} />
       </div>
       <CollectPopup hidden={pack} />
@@ -3107,7 +3109,7 @@ export function OverworldScreen() {
         </div>
       ) : null}
       <FightOverlay />
-      <TouchPad hidden={Boolean(coach || pack || talkId || dinePhase || mailSend || got || nameHorse || skip)} mapLift={mapOn ? mapSize + 12 : 0} />
+      <TouchPad hidden={Boolean(coach || pack || talkId || dinePhase || mailSend || got || nameHorse || skip || cineKind === "teleport")} mapLift={mapOn ? mapSize + 12 : 0} />
       <DevPanel />
       {/* Run 158 NO_CHEATS (Payton: "no cheats at bottom"): the cheat button and panel only exist in dev builds or
           with ?dev=1 in the address; the live game shows nothing there. */}

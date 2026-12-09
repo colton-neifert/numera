@@ -114,6 +114,7 @@ import { SpinGlow } from "./spinGlow";
 import { SwordTrail } from "./swordTrail";
 import { ForestPocket, clampForestCam } from "./forestPocket";
 import { Deepwood, clampDeepCam, collideDeep, onDeepwood, stepDeep, watchIsleDeep } from "./deepwood";
+import { rumble } from "../rumble";
 import { live, MORNING_8, gameClock, duskAmt } from "./live";
 import { actionLabel } from "../actionLabel";
 import { rankTargets, nextTarget, TARGET_BREAK, type TargetCand, type TargetKind } from "./targeting";
@@ -762,6 +763,54 @@ function nearFade(rc: THREE.Raycaster, camera: THREE.Camera, scene: THREE.Scene,
     }
   }
 }
+/** Run 430 TELEPORT_FLOAT (Payton): fade the hero's own mesh during the teleport cutscene. Each hero mesh gets its
+ *  own cloned material (the hero materials are shared with villagers), restored when he is solid again. */
+const heroFadeOrig = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
+const heroFadeClone = new WeakMap<THREE.Material, THREE.Material>();
+const heroFadeArr = new WeakMap<THREE.Material[], THREE.Material[]>();
+function applyHeroCineFade(hero: THREE.Object3D) {
+  const a = live.cineHeroAlpha ?? 1;
+  if (a >= 0.999) {
+    if (heroFadeOrig.size) {
+      for (const [m, orig] of heroFadeOrig) m.material = orig;
+      heroFadeOrig.clear();
+    }
+    return;
+  }
+  hero.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (!m.isMesh && !(o as THREE.Sprite).isSprite) return;
+    let orig = heroFadeOrig.get(m);
+    if (!orig) {
+      orig = m.material;
+      heroFadeOrig.set(m, orig);
+    }
+    const fadeOne = (base: THREE.Material) => {
+      let c = heroFadeClone.get(base);
+      if (!c) {
+        c = base.clone();
+        c.onBeforeCompile = base.onBeforeCompile;
+        c.customProgramCacheKey = base.customProgramCacheKey;
+        heroFadeClone.set(base, c);
+      }
+      c.transparent = true;
+      c.depthWrite = a > 0.6;
+      c.opacity = Math.max(0, a) * (base.transparent ? base.opacity : 1);
+      return c;
+    };
+    // Multi-material meshes (geometry groups) fade too: each slot gets its own clone.
+    let next: THREE.Material | THREE.Material[];
+    if (Array.isArray(orig)) {
+      let arr = heroFadeArr.get(orig);
+      if (!arr) {
+        arr = orig.map(fadeOne);
+        heroFadeArr.set(orig, arr);
+      } else arr.forEach((_, i) => fadeOne((orig as THREE.Material[])[i]!));
+      next = arr;
+    } else next = fadeOne(orig);
+    if (m.material !== next) m.material = next;
+  });
+}
 const faded = new Map<THREE.Mesh, THREE.Material>();
 const fadeMats = new WeakMap<THREE.Material, THREE.Material>();
 const fadeNow = new Set<THREE.Mesh>();
@@ -809,6 +858,7 @@ const justKilled = new Map<string, number>();
 let swingStruck = false;
 
 function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: number, z: number, element = live.blade, mult = 1): "hit" | "kill" | false {
+  rumble("swordHit");
   const g = useGame.getState();
   if ((g.defeated[worldId] ?? []).includes(id)) return false;
   if (live.playT - (live.foeHitT[id] ?? -9) < 0.42) return false;
@@ -892,7 +942,8 @@ function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: n
 const WALK = 14.2;
 const RUN = 21;
 const GRAV = 48;
-const JUMP = 8.8;
+// Run 430 JUMP_HIGHER (Payton t1246u): jump about 15-20% higher (height ~ v^2, so v x1.085 ~ +18%).
+const JUMP = 9.55;
 /** Run 419 JUMP_FEEL: how long (game s) a jump press waits for the ground. */
 const JUMP_BUFFER = 0.16;
 const HORSE_WALK = 12;
@@ -6103,8 +6154,9 @@ function Player({
 
     if (group.current) {
       // Wading in Blue Lake: the mesh sinks below the water (the opaque floor hides the shins), feet stay on heightAt.
-      group.current.position.set(live.x, live.y - (worldId === "lake" ? live.wade * 0.4 : 0), live.z);
+      group.current.position.set(live.x, live.y - (worldId === "lake" ? live.wade * 0.4 : 0) + (live.cineLift || 0), live.z);
       group.current.rotation.y = live.yaw;
+      applyHeroCineFade(group.current);
       // Lean into the turn actually being made (yaw rate x ground speed). The old lean read the stick's X, which
       // with camera-relative movement is "move right", so walking a straight line sideways across the screen leaned.
       const leanGo = live.grounded && !live.rolling && !live.climbing && !live.swim && !live.mounted;

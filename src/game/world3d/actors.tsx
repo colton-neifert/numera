@@ -3295,6 +3295,9 @@ export function Humanoid({
       // Launch: the first beat off the ground is a full extension (toes pushing off) before the knees tuck,
       // so take-off reads as a push rather than a pop into the tuck. Falling: legs reach for the ground.
       const launch = live.jumpStretch > 0.72;
+      // Run 430 JUMP_TUCK (Payton t1246u): near the top of the jump (slow vertical speed, in the air) he pulls his
+      // legs up a bit more: thighs a little further forward, shins folded a little more under him.
+      const apex = !launch && !live.grounded ? Math.max(0, 1 - Math.abs(live.airVy) / 2.6) : 0;
       // Run 106 (audit): the rising tuck kicked the thighs BACK (-0.25/-0.05) with the shins folded behind, so the
       // knees trailed the hips by 7-14 cm and the toes pointed down. Now a real tuck: thighs forward (0.8/0.6),
       // shins folded under (-1.8/-1.6): boots 5-9 cm higher than standing (were 2-6 cm lower, toes down).
@@ -3306,14 +3309,14 @@ export function Humanoid({
       if (rFore.current) rFore.current.rotation.set(up ? 0.45 : 0.3, 0, -0.06);
       if (lLeg.current) {
         lLeg.current.position.set(-0.15, 0.52, 0);
-        lLeg.current.rotation.set(launch ? 0.1 : up ? 0.8 : 0.12 - reach * 0.18, 0, 0.05);
+        lLeg.current.rotation.set((launch ? 0.1 : up ? 0.8 : 0.12 - reach * 0.18) + apex * 0.12, 0, 0.05);
       }
       if (rLeg.current) {
         rLeg.current.position.set(0.15, 0.52, 0);
-        rLeg.current.rotation.set(launch ? 0.32 : up ? 0.6 : 0.48 - reach * 0.3, 0, -0.05);
+        rLeg.current.rotation.set((launch ? 0.32 : up ? 0.6 : 0.48 - reach * 0.3) + apex * 0.12, 0, -0.05);
       }
-      if (lShin.current) lShin.current.rotation.x = -(launch ? 0.12 : up ? 1.8 : 0.28 - reach * 0.12);
-      if (rShin.current) rShin.current.rotation.x = -(launch ? 0.3 : up ? 1.6 : 0.48 - reach * 0.22);
+      if (lShin.current) lShin.current.rotation.x = -(launch ? 0.12 : up ? 1.8 : 0.28 - reach * 0.12) - apex * 0.14;
+      if (rShin.current) rShin.current.rotation.x = -(launch ? 0.3 : up ? 1.6 : 0.48 - reach * 0.22) - apex * 0.14;
       if (torso.current) {
         torso.current.position.y = 0.58;
         torso.current.rotation.set(up ? -0.06 : 0.1, 0, 0);

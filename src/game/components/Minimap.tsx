@@ -407,14 +407,26 @@ function drawMap(g: CanvasRenderingContext2D, s: number) {
     g.font = `bold ${Math.max(9, Math.round(s * 0.075))}px sans-serif`;
     drawLabel(g, s, CITY_NAME, cityLabel.x, cityLabel.y, 0.97);
   }
-  // North badge on the rim.
-  g.fillStyle = "rgba(24, 18, 8, 0.72)";
-  g.beginPath();
-  g.arc(s / 2, s * 0.085, s * 0.062, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = "#f6e6a0";
-  g.font = `bold ${Math.round(s * 0.085)}px sans-serif`;
-  g.fillText("N", s / 2, s * 0.088);
+  // Run 430 HUD_CLEAN: N / E / S / W on the rim, in true world directions. The map is drawn north-up (canvas +y is
+  // world +z = south, same as the old compass rose: yaw 0 faces -Z = north), so north is straight up on screen.
+  // If the map is ever turned, MAP_TURN (radians, clockwise) turns the letters with it.
+  {
+    const MAP_TURN = 0;
+    const rr = s * 0.415;
+    const dirs: [string, number][] = [["N", 0], ["E", Math.PI / 2], ["S", Math.PI], ["W", -Math.PI / 2]];
+    g.font = `bold ${Math.round(s * 0.072)}px sans-serif`;
+    for (const [letter, a0] of dirs) {
+      const a = a0 + MAP_TURN;
+      const lx = s / 2 + Math.sin(a) * rr;
+      const ly = s / 2 - Math.cos(a) * rr;
+      g.fillStyle = "rgba(24, 18, 8, 0.72)";
+      g.beginPath();
+      g.arc(lx, ly, s * 0.055, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = letter === "N" ? "#f6e6a0" : "#e8dcc0";
+      g.fillText(letter, lx, ly + s * 0.004);
+    }
+  }
   // View cone and player arrow, turned with his facing.
   g.save();
   g.translate(s / 2, s / 2);

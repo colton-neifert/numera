@@ -273,12 +273,25 @@ button:focus-visible {
 
 .heart-icon.full,
 .heart-icon.half {
-  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.5)) drop-shadow(0 0 3px rgb(255 90 110 / 0.35));
+  /* Run 430: the red glow around the hearts is gone (Payton: no shiny look); only the plain dark shadow stays. */
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.55));
 }
 
 .heart-icon .heart-empty {
   fill: #2a1618;
   stroke: none;
+}
+
+/* Run 430 HUD_CLEAN (Payton): plain solid red with a gold outline, no shiny highlight. */
+.heart-icon .heart-fill {
+  fill: #e3122b;
+  stroke: none;
+}
+.heart-icon .heart-rim {
+  fill: none;
+  stroke: #f0c33c;
+  stroke-width: 1.7;
+  stroke-linejoin: round;
 }
 
 /* Run 158 b27 HEART_PULSE: the heart in use beats (lub-dub, then rest), ~1.0 -> 1.15. Transform only. */

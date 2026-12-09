@@ -55,7 +55,7 @@ export function HeartGain({ hp, label, size = 14, className = "" }: { hp?: numbe
 
 export function HeartIcon({ state, size, beat = false }: { state: "full" | "half" | "empty"; size: number; beat?: boolean }) {
   const gid = useId().replace(/:/g, "");
-  const fill = state !== "empty";
+  // Run 430 HUD_CLEAN (Payton): plain solid red hearts with a gold outline, no shiny highlight, no gradient.
   return (
     <svg
       width={size}
@@ -64,31 +64,19 @@ export function HeartIcon({ state, size, beat = false }: { state: "full" | "half
       className={`heart-icon ${state}${beat ? " heart-beat" : ""}`}
       aria-hidden
     >
-      <defs>
-        <linearGradient id={`${gid}g`} x1="6" y1="3" x2="17" y2="22" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#ffc4cc" />
-          <stop offset="0.28" stopColor="#ff5a72" />
-          <stop offset="0.62" stopColor="#c41c38" />
-          <stop offset="1" stopColor="#6a1020" />
-        </linearGradient>
-        <radialGradient id={`${gid}h`} cx="36%" cy="30%" r="46%">
-          <stop offset="0" stopColor="#fff6f7" stopOpacity="0.9" />
-          <stop offset="0.4" stopColor="#ff9aaa" stopOpacity="0.28" />
-          <stop offset="1" stopColor="#ff9aaa" stopOpacity="0" />
-        </radialGradient>
-        {state === "half" ? (
+      {state === "half" ? (
+        <defs>
           <clipPath id={`${gid}c`}>
             <rect x="0" y="0" width="12" height="24" />
           </clipPath>
-        ) : null}
-      </defs>
+        </defs>
+      ) : null}
+      {/* Dark base: the whole empty heart, and the right half of a half heart. */}
       <path d={HEART_PATH} className="heart-empty" />
-      {fill ? (
-        <path d={HEART_PATH} fill={`url(#${gid}g)`} clipPath={state === "half" ? `url(#${gid}c)` : undefined} />
+      {state !== "empty" ? (
+        <path d={HEART_PATH} className="heart-fill" clipPath={state === "half" ? `url(#${gid}c)` : undefined} />
       ) : null}
-      {fill ? (
-        <path d={HEART_PATH} fill={`url(#${gid}h)`} clipPath={state === "half" ? `url(#${gid}c)` : undefined} />
-      ) : null}
+      <path d={HEART_PATH} className="heart-rim" />
     </svg>
   );
 }

@@ -6,15 +6,30 @@ import { useRef, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useGame } from "../store";
-import { sfx } from "../audio";
+import { loadClip, playClip, sfx } from "../audio";
 import { live } from "./live";
 import { heightAt } from "./field";
 import { HORSE_CINE_S, trotInCam, turnToward } from "./horseCall";
 
 const WAKE_S = 2.6;
-const TP_OUT_S = 0.7;
-const TP_IN_S = 0.7;
-const TP_ARRIVE_S = 0.85;
+// Run 430 TELEPORT_FLOAT (Payton): he rises and floats slowly up and fades out where he is; cut to the destination,
+// where he floats slowly down until his feet touch the ground; then a short beat and control comes back.
+const TP_OUT_S = 3.2;
+const TP_IN_S = 3.4;
+const TP_ARRIVE_S = 0.7;
+const TP_LIFT_M = 3.4;
+/** Sound slots. Rise: placeholder until Payton picks one (null = silence). Landing: P2 (round 6), Payton's pick. */
+export const TELEPORT_SFX = { rise: null as string | null, land: "teleport-land" as string | null };
+function playTeleportSlot(slot: "rise" | "land") {
+  const name = TELEPORT_SFX[slot];
+  if (!name) return;
+  try {
+    playClip(name, 1);
+  } catch {
+    /* silence */
+  }
+}
+const easeInOut = (u: number) => (u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2);
 const MAGIC_S = 2.8;
 
 export function isShortCine() {
@@ -25,6 +40,8 @@ export function isShortCine() {
 function endShortCine() {
   live.shotCam = null;
   if (isShortCine()) live.cine = null;
+  live.cineLift = 0;
+  live.cineHeroAlpha = 1;
 }
 
 function warpToDest() {
@@ -60,7 +77,10 @@ export function startTeleportCine(x: number, z: number, yaw: number, name: strin
     return;
   }
   live.cine = { kind: "teleport", phase: "out", t: 0, short: true, tx: x, tz: z, tyaw: yaw, name, fade: 0 };
-  sfx.warp();
+  live.cineLift = 0;
+  live.cineHeroAlpha = 1;
+  if (TELEPORT_SFX.land) void loadClip(TELEPORT_SFX.land);
+  playTeleportSlot("rise");
 }
 
 export function startMagicCine(name: string) {
@@ -76,6 +96,64 @@ export function startHorseCine() {
   live.cine = { kind: "horse", phase: "orbit", t: 0, short: true };
   return true;
 }
+
+/**
+ * Run 430 TELEPORT_FLOAT: pick a camera angle round the hero with a clear line of sight (no rocks, fences, trunks or
+ * walls between the lens and him). Tries the preferred angle first, then nearby ones; the first clear one wins.
+ */
+const _tpFrom = new THREE.Vector3();
+const _tpDir = new THREE.Vector3();
+const _tpRay = new THREE.Raycaster();
+function tpCamAng(pref: number, r: number, gy: number) {
+  const scene = tpScene;
+  if (!scene) return pref;
+  const c = live.cine;
+  const key = `${c?.phase}|${Math.round(live.x)}|${Math.round(live.z)}`;
+  if (tpAngCache && tpAngCache.key === key) return tpAngCache.ang;
+  const tries = [0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.2, -2.2, Math.PI];
+  const hy = gy + 1.2 + (live.cineLift || 0);
+  for (const d of tries) {
+    const a = pref + d;
+    const cx = live.x + Math.sin(a) * r;
+    const cz = live.z + Math.cos(a) * r;
+    const cy = Math.max(gy + 2.6, heightAt(cx, cz) + 1.6);
+    _tpFrom.set(cx, cy, cz);
+    _tpDir.set(live.x - cx, hy - cy, live.z - cz);
+    const len = _tpDir.length();
+    _tpDir.normalize();
+    _tpRay.set(_tpFrom, _tpDir);
+    if (tpCamera) _tpRay.camera = tpCamera;
+    _tpRay.near = 0.1;
+    _tpRay.far = Math.max(0.2, len - 0.6);
+    let blocked = false;
+    let hits: THREE.Intersection[] = [];
+    try {
+      hits = _tpRay.intersectObjects(scene.children, true);
+    } catch {
+      hits = []; // a sprite or odd object that cannot be raycast: treat the line as clear
+    }
+    for (const h of hits) {
+      const o = h.object as THREE.Mesh;
+      if (!o.visible || !(o.isMesh || (o as unknown as THREE.InstancedMesh).isInstancedMesh)) continue;
+      let hero = false;
+      for (let p: THREE.Object3D | null = o; p; p = p.parent) if (p.userData?.hero || p.name === "hero") hero = true;
+      if (hero) continue;
+      // ground itself: terrain is big; skip very large flat meshes by bounding sphere? keep simple: skip if hit is near ground
+      if (h.point.y < gy + 0.25) continue;
+      blocked = true;
+      break;
+    }
+    if (!blocked) {
+      tpAngCache = { key, ang: a };
+      return a;
+    }
+  }
+  tpAngCache = { key, ang: pref };
+  return pref;
+}
+let tpAngCache: { key: string; ang: number } | null = null;
+let tpScene: THREE.Scene | null = null;
+let tpCamera: THREE.Camera | null = null;
 
 function setCam(x: number, y: number, z: number, lx: number, ly: number, lz: number) {
   live.shotCam = { x, y, z, lx, ly, lz };
@@ -118,7 +196,7 @@ function stepShortCine(dt: number) {
   if (!c || !isShortCine()) return;
   if (!c.hold) c.t += dt;
   if (c.skip) {
-    if (c.kind === "teleport") warpToDest();
+    if (c.kind === "teleport" && c.phase === "out") warpToDest();
     endShortCine();
     return;
   }
@@ -135,30 +213,43 @@ function stepShortCine(dt: number) {
   }
   if (c.kind === "teleport") {
     if (c.phase === "out") {
+      // Start where he is: rises and floats slowly up, fading out over the last part.
       const u = Math.min(1, c.t / TP_OUT_S);
-      c.fade = u;
+      const e = easeInOut(u);
+      live.cineLift = TP_LIFT_M * e + Math.sin(c.t * 2.2) * 0.06 * e;
+      live.cineHeroAlpha = 1 - Math.max(0, (u - 0.45) / 0.55);
+      c.fade = 0;
       const gy = heightAt(live.x, live.z);
-      const ang = live.yaw + u * Math.PI * 1.4;
-      const r = 3.4 - u * 1.1;
-      setCam(live.x + Math.sin(ang) * r, gy + 1.8 + u * 1.4, live.z + Math.cos(ang) * r, live.x, gy + 1.2, live.z);
+      const ang = tpCamAng(live.yaw + Math.PI * 0.8 + u * 0.3, 5.6, gy);
+      const r = 5.6;
+      setCam(live.x + Math.sin(ang) * r, gy + 2.6 + e * 2.2, live.z + Math.cos(ang) * r, live.x, gy + 1.2 + live.cineLift * 0.85, live.z);
       if (c.t >= TP_OUT_S) {
+        live.cineHeroAlpha = 0;
         warpToDest();
         c.phase = "in";
         c.t = 0;
+        live.cineLift = TP_LIFT_M;
       }
       return;
     }
     if (c.phase === "in") {
+      // Destination: the camera shows the place; he fades in up in the air and floats slowly down to the ground.
       const u = Math.min(1, c.t / TP_IN_S);
-      c.fade = 1 - u;
+      const e = easeInOut(u);
+      live.cineLift = TP_LIFT_M * (1 - e) + Math.sin(c.t * 2.2) * 0.06 * (1 - e);
+      live.cineHeroAlpha = Math.min(1, u / 0.22);
+      c.fade = 0;
       const gy = heightAt(live.x, live.z);
-      const ang = live.yaw + Math.PI + u * Math.PI * 0.9;
-      const r = 2.4 + u * 1.6;
-      setCam(live.x + Math.sin(ang) * r, gy + 3.0 - u * 0.5, live.z + Math.cos(ang) * r, live.x, gy + 1.3, live.z);
+      const ang = tpCamAng(live.yaw + Math.PI * 0.8 - 0.25 + u * 0.3, 7.0, gy);
+      const r = 7.0;
+      setCam(live.x + Math.sin(ang) * r, gy + 3.2 - e * 0.6, live.z + Math.cos(ang) * r, live.x, gy + 1.4 + live.cineLift * 0.6, live.z);
       if (c.t >= TP_IN_S) {
+        live.cineLift = 0;
+        live.cineHeroAlpha = 1;
         c.phase = "arrive";
         c.t = 0;
         c.fade = 0;
+        playTeleportSlot("land");
       }
       return;
     }
@@ -209,11 +300,14 @@ export function ShortCine() {
   const ring = useRef<THREE.Mesh>(null);
   const glow = useRef<THREE.Mesh>(null);
   const light = useRef<THREE.PointLight>(null);
-  useFrame((_, dt) => {
+  useFrame((state, dt) => {
+    tpScene = state.scene;
+    tpCamera = state.camera;
     stepShortCine(Math.min(0.05, dt));
     const c = live.cine;
     const on = isShortCine();
-    if (ring.current) ring.current.visible = on && c?.kind === "teleport" && c.phase !== "arrive";
+    // Run 430 TELEPORT_FLOAT: no swirl ring any more; the cutscene is just him floating up and down.
+    if (ring.current) ring.current.visible = false;
     if (glow.current) glow.current.visible = on && c?.kind === "magic";
     if (light.current) {
       const show = on && (c?.kind === "magic" || c?.kind === "wake" || c?.kind === "teleport");

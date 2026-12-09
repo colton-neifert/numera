@@ -989,6 +989,11 @@ export const live = {
   storyHand: 0,
   /** Run 420 polish: 0..1 glow on the raised hand (First Spark / new power). Session only. */
   handGlow: 0,
+  /** Run 430 TELEPORT_FLOAT (Payton): metres the hero's mesh floats above the ground during the teleport cutscene
+   *  (rise up and fade at the start, float down at the destination). Visual only. Session only. */
+  cineLift: 0,
+  /** Run 430 TELEPORT_FLOAT: 0..1 opacity of the hero's mesh during the teleport cutscene (1 = solid). Session only. */
+  cineHeroAlpha: 1,
   /** Run 420: QA / screenshot switch: no story cutscenes start on their own. Session only. */
   storyOff: false,
   /** Run 216: freeze Onyx cine time for screenshots. Session only, not saved. */
