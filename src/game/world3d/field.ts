@@ -22,7 +22,7 @@ import { canyonLift } from "./canyonData";
 import { enemiesOn } from "../foesSwitch";
 import * as SELF from "./field";
 import { keepBrookCarve, keepBrookU, keepBrookZ, KEEP_BROOK, KEEP_BRIDGE, onKeepBridge } from "./keepBrook";
-import { featOfCell, reliefFeat, reliefRoll, ramp as reliefRamp } from "./groundRelief";
+import { featOfCell, reliefFeat, reliefRoll, reliefSwell, ramp as reliefRamp } from "./groundRelief";
 import { dashGapCut, dashPlankDeckY, onDashPlank } from "./dashRules";
 import { FOOT, SHELF_H, onSparkShelf, onSparkStairs, sparkStairY } from "./sparkRules";
 
@@ -459,7 +459,7 @@ export function groundRelief(x: number, z: number): number {
   if (mr <= 0.001 && mf <= 0.001) return 0;
   // Heartland a touch calmer than the open island.
   const core = ISLAND_ON ? 0.8 + 0.2 * (1 - coreKeepR(x, z)) : 0.8;
-  return (reliefRoll(x, z) * mr + reliefFeat(x, z) * mf) * core;
+  return (reliefRoll(x, z) * mr + reliefFeat(x, z) * mf + reliefSwell(x, z) * mf * mf) * core;
 }
 function coreKeepR(x: number, z: number) {
   return ISLAND_ON ? coreKeep(x, z) : 1;

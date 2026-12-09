@@ -399,7 +399,6 @@ function busy() {
   return (
     Boolean(live.realmWarp) ||
     Boolean(live.roomWarp) ||
-    Boolean(live.wallPath) ||
     Boolean(live.gateCross) ||
     Boolean(live.tunnel) ||
     Boolean(live.house) ||

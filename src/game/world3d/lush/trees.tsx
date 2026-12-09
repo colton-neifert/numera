@@ -15,7 +15,7 @@ import { birchGeo, broadGeo, leafAtlas, pineGeo, shrubGeo } from "./treeKit";
  * still one geometry + one shared material, so forests stay instanced. High tier gets more clusters and sides.
  */
 
-export type TreeKind = "oak" | "pine" | "bush" | "tall" | "short" | "wide" | "crooked" | "young" | "birch";
+export type TreeKind = "oak" | "pine" | "bush" | "tall" | "short" | "wide" | "crooked" | "young" | "birch" | "blossom";
 const geoCache = new Map<string, THREE.BufferGeometry>();
 export function treeGeo(kind: TreeKind, variant: number, forceLite = false) {
   const lite = forceLite || live.quality !== "high";
@@ -34,7 +34,7 @@ export function treeGeo(kind: TreeKind, variant: number, forceLite = false) {
 export const OAK_VARIANTS = 5;
 /** Base trunk radius per silhouette at scale 1 (matches the trunkInto calls above). */
 export function trunkRadius(kind: TreeKind) {
-  return kind === "bush" ? 0 : kind === "birch" ? 0.24 : kind === "oak" ? 0.4 : kind === "pine" ? 0.26 : kind === "tall" ? 0.44 : kind === "young" ? 0.22 : 0.38;
+  return kind === "bush" ? 0 : kind === "birch" ? 0.24 : kind === "oak" ? 0.4 : kind === "pine" ? 0.26 : kind === "tall" ? 0.44 : kind === "young" ? 0.22 : kind === "blossom" ? 0.3 : 0.38;
 }
 export const PINE_VARIANTS = 4;
 export const BUSH_VARIANTS = 3;
@@ -262,6 +262,8 @@ export function LushForest({ spots, castShadow = true }: { spots: TreeSpec[]; ca
         im.setMatrixAt(i, dummy.matrix);
         tint.setHSL(0.25 + (rnd() - 0.5) * 0.08, 0.35 + rnd() * 0.3, 0.5);
         tint.lerp(WHITE, 0.72).multiplyScalar(0.9 + rnd() * 0.2);
+        // Run 425: blossom trees keep their pink (the green tint would turn it grey).
+        if (t.kind === "blossom") tint.setRGB(1, 1, 1).multiplyScalar(0.92 + rnd() * 0.12);
         im.setColorAt(i, tint);
         box.expandByPoint(new THREE.Vector3(t.x, y, t.z));
       });

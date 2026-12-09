@@ -65,6 +65,20 @@ export function reliefRoll(x: number, z: number) {
   return a + b + c + ridge;
 }
 
+/**
+ * Run 425 LAND_VARIETY (Payton: more highs and lows): broad, gentle hills and dips (about 60-90 m across, +-1.8 m)
+ * round the start and Oakstead. `near` weights it: full within 150 m of (0,-60), gone past 250 m. Pure math; field.ts
+ * multiplies it by the feature mask (zero on paths, pads, water and points of interest) so everything authored stays level.
+ */
+export function reliefSwell(x: number, z: number) {
+  const d = Math.hypot(x, z + 60);
+  const near = 1 - ramp(150, 250, d);
+  if (near <= 0) return 0;
+  const a = (vn(x / 78 + 41.3, z / 78 - 17.9) - 0.5) * 2.6;
+  const b = (vn(x / 46 - 5.1, z / 46 + 29.7) - 0.5) * 1.0;
+  return (a + b) * near;
+}
+
 /** Potholes, dirt mounds and rocky humps, metres. */
 export function reliefFeat(x: number, z: number) {
   const ci = Math.floor(x / FEAT_CELL);

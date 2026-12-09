@@ -70,7 +70,7 @@ export function heroFree() {
     !live.cine && !live.shotCam && !live.talking && !live.pendingTalk && !live.paused && !live.storyOpen && !live.storybook &&
     !live.doorMath && !g.doorQuiz && g.screen === "overworld" && !live.engaged && live.aggroIds.size === 0 && !(live.bossHp > 0) &&
     !live.rookFight && !live.climbing && !live.swim && !live.hook && !live.sled && !live.balloonRide && !live.liftUp &&
-    !live.passedOut && !live.realmWarp && !live.roomWarp && !live.warpTo && !live.gateCross && !live.wallPath &&
+    !live.passedOut && !live.realmWarp && !live.roomWarp && !live.warpTo && !live.gateCross &&
     !live.townBack && !live.flyover && !live.tunnel && !live.swirl && !live.wakeHome && live.sleepPhase === "" &&
     !live.chestOpen && !live.zipping && !live.leap && !live.lavaSink && live.grounded && g.hp > 0
   );

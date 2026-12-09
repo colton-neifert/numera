@@ -1,6 +1,6 @@
 // Run 425 OPEN_FIELD (Payton): no zone wall round Oakstead Field and no fading gate paths; outdoor travel never fades.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import test from "node:test";
 
 const canyon = readFileSync("src/game/world3d/canyonWall.tsx", "utf8");
@@ -20,7 +20,8 @@ test("Run 425: the canyon ring is only short outcrops round the cracked doorways
 test("Run 425: the ring is only solid at the outcrops, and the gate paths never start", () => {
   assert.match(ring, /if \(!onOutcrop\(nx, nz\) && !onOutcrop\(live\.x, live\.z\)\) return null;/);
   assert.doesNotMatch(ring, /collideWallPath/);
-  assert.doesNotMatch(wc, /watchWallPath\(/);
+  assert.doesNotMatch(wc, /watchWallPath\(|stepWallPath|live\.wallPath/);
+  assert.equal(existsSync("src/game/world3d/wallPath.ts"), false);
 });
 
 test("Run 425: every Field hub cut is a walk-out (no outdoor fades); the castle shows from outside the old wall", () => {

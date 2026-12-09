@@ -10,7 +10,6 @@ import { useEffect, useMemo, useRef } from "react";
 import { LongGrass } from "./longGrass";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { inPathBlock } from "./wallPath";
 import { WildPondShore } from "./wildPond";
 import { FogCull } from "./fogCull";
 import { FieldFlowers, FieldRabbits, FarTower, FieldCaches, AncientTrees } from "./fieldLife";
@@ -67,6 +66,7 @@ import { puffAt } from "./fx";
 import { Boulder } from "./n64";
 import { useDisposable } from "./useDisposable";
 import { StaticMerge } from "./staticMerge";
+import { VarietyTrees, TallGrassClumps } from "./meadowVariety";
 
 /** Run 107: a tree trunk (about 0.6 m round) would stand in a stream, creek, pond or the moat. */
 function treeWet(x: number, z: number) {
@@ -1715,7 +1715,6 @@ export function BroadTrees() {
       // Keep the woods-pond waterfall nook open (an oak was planted through the lever cave).
       if (Math.hypot(x - (POND.x - 8.6), z - (POND.z - 12.93)) < 6.5) return;
       if (!field && inCastleField(x, z, 6)) return; // Run 153: nothing in Oakstead Field but the castle (and b32's two groves)
-      if (inPathBlock(x, z, 2)) return;
       // Run 107: slot counts every tree that passed the old checks, so skipping a wet one doesn't reshuffle the rest.
       const i = slot++;
       // Never in the water: blocked() only knew the ponds, so trunks stood in the east stream, creeks and the moat.
@@ -2300,6 +2299,9 @@ export function MeadowArt() {
         <GrassFire />
         <MossPatches />
         <LongGrass />
+        {/* Run 425 LAND_VARIETY: blossom trees + pines mixed in, and tall grass clumps (instanced). */}
+        <VarietyTrees />
+        <TallGrassClumps />
         {/* Run 153 OAKSTEAD_FIELD: the castle stands only in Oakstead Field (drawn while you are there). */}
         <InsideCastleWall>
           <MeadowKeep />

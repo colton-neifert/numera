@@ -50,7 +50,6 @@ import { collideCastleField, watchCastleField, FIELD_NAME, fieldGateOut } from "
 import { FireNear } from "./fireNear";
 import { regionEase } from "./regionGrade";
 import { climateGrade } from "./island/climate";
-import { stepWallPath, wallCamSnap, wallPathCam } from "./wallPath";
 import { collideLakeRocks, lakeWadeAt } from "./lakePool";
 import { bottleUse, ReviveHeart } from "./bottles";
 import { fireHook, tickHook, HookFx, HookPosts, assistFieldRingAim } from "./hookshot";
@@ -2646,7 +2645,7 @@ function Player({
     // before the spawn effect, and then live.x/z still hold the previous world's (or the default 0,12) spot.
     if (placed.current && !live.roomWarp && !live.warpTo) {
       // Brief 20 phase 3: without a sword and a shield, Ash turns you back at the edge of Oakstead.
-      if (worldId === "meadow") watchTownEdge(dt, paused || live.paused || Boolean(live.realmWarp) || Boolean(live.wallPath) || Boolean(live.gateCross) || Boolean(live.tunnel) || Boolean(live.talking) || Boolean(live.doorUse) || live.sleepPhase !== "" || Boolean(live.sled) || Boolean(live.balloonRide));
+      if (worldId === "meadow") watchTownEdge(dt, paused || live.paused || Boolean(live.realmWarp) || Boolean(live.gateCross) || Boolean(live.tunnel) || Boolean(live.talking) || Boolean(live.doorUse) || live.sleepPhase !== "" || Boolean(live.sled) || Boolean(live.balloonRide));
       live.place = { world: worldId, x: live.x, z: live.z, house: live.house };
       if (live.spawnAt && (live.spawnAt.world !== worldId || live.playT - spawnedAt.current > 1.5)) live.spawnAt = null;
     }
@@ -2823,13 +2822,6 @@ function Player({
           live.realmWarp = null;
         }
       }
-    }
-
-    // Run 158 b29 WALL_PATHS: the walk through a gate's canyon path (fade out walking, black, fade in walking out).
-    if (live.wallPath) {
-      stepWallPath(dt);
-      vy.current = 0;
-      live.grounded = true;
     }
 
     if (live.gateCross) {
@@ -3322,7 +3314,6 @@ function Player({
       Boolean(live.roomWarp) ||
       Boolean(live.realmWarp) ||
       Boolean(live.gateCross) ||
-      Boolean(live.wallPath) ||
       Boolean(live.townBack) ||
       Boolean(live.cine) ||
       Boolean(live.swirl) ||
@@ -5394,8 +5385,7 @@ function Player({
     }
     if (!(live.ocarina && !live.mounted && !live.house && !live.swim) && !(live.bottleLook > 0.15 && !live.mounted && !live.house && !live.swim)) songCamOn.v = false;
 
-    // Run 158 b29 WALL_PATHS: low camera along a gate's canyon path (never up where the open top would show).
-    const wpCam = worldId === "meadow" && onSurface() && !live.house && !live.shotCam && !live.balloonRide ? wallPathCam() ?? grottoCam(live.x, live.z, live.y, live.cave) : null; // Run 228: cozy fixed grotto cam
+    const wpCam = worldId === "meadow" && onSurface() && !live.house && !live.shotCam && !live.balloonRide ? grottoCam(live.x, live.z, live.y, live.cave) : null; // Run 228: cozy fixed grotto cam
     // Run 158 BALLOON_CHART: the camera sits where his eyes are while he reads Gale's map, so his hair is hidden.
     if (group.current) group.current.visible = !(live.balloonRide && live.balloonMap);
     if (!(worldId === "meadow" && marketCamOn())) mktCam.current = false;
@@ -5531,9 +5521,7 @@ function Player({
     } else if (wpCam) {
       const desired = camDesired.current;
       desired.set(wpCam.x, wpCam.y, wpCam.z);
-      if (wallCamSnap.on) camera.position.copy(desired);
-      else camera.position.lerp(desired, 1 - Math.exp(-dt * 5));
-      wallCamSnap.on = false;
+      camera.position.lerp(desired, 1 - Math.exp(-dt * 5));
       camera.lookAt(wpCam.lx, wpCam.ly, wpCam.lz);
       mktCam.current = false;
     } else if (worldId === "meadow" && marketCamOn()) {

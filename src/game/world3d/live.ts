@@ -1019,8 +1019,6 @@ export const live = {
   fellIn: false,
   /** Brief 20 phase 5: the Waystone plug has fallen (set each frame by waystone.tsx; read by field.ts heights). */
   wayHoleOpen: false,
-  /** Run 158 b29: auto-walk through a wall path (wallPath.ts). */
-  wallPath: null as null | import("./wallPath").PathWalk,
   gateCross: null as null | {
     t: number;
     phase: "out" | "hold" | "in";

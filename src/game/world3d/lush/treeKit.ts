@@ -12,6 +12,7 @@ const C = (h: string) => new THREE.Color(h);
 export const LEAF: Pal = { top: C("#c8de5a"), lit: C("#8fc23c"), mid: C("#559a2f"), dark: C("#2f662b"), deep: C("#1a452c") };
 export const LEAF_WARM: Pal = { top: C("#c9d65a"), lit: C("#97b83c"), mid: C("#5f8f2e"), dark: C("#345f2a"), deep: C("#1d4228") };
 export const PINE: Pal = { top: C("#a6d05a"), lit: C("#6aa63e"), mid: C("#438a3a"), dark: C("#2b6a37"), deep: C("#1a4a34") };
+export const BLOSSOM: Pal = { top: C("#ffe0ea"), lit: C("#f8b0cb"), mid: C("#e884ae"), dark: C("#b9588a"), deep: C("#7c3b5e") };
 export const BIRCH_LEAF: Pal = { top: C("#dbe170"), lit: C("#afcd4e"), mid: C("#80a93b"), dark: C("#4f7a2c"), deep: C("#345a26") };
 export const BARK: Pal = { lit: C("#a07a52"), mid: C("#7a5a3a"), dark: C("#4f3926") };
 export const BARK_GREY: Pal = { lit: C("#9c907e"), mid: C("#75695a"), dark: C("#4c433a") };
@@ -417,6 +418,7 @@ export function crownMasses(rnd: () => number, c: THREE.Vector3, R: number, H: n
 
 // ---------------------------------------------------------------- species
 export const BROAD: Record<string, { h: [number, number]; r0: number; R: number; H: number; up: number; n: number; bend: number; limbs: number; side?: number; pal?: Pal; bark?: Pal }> = {
+  blossom: { h: [1.9, 0.4], r0: 0.3, R: 2.3, H: 1.75, up: 0.9, n: 5, bend: 0.6, limbs: 3, pal: BLOSSOM, bark: BARK_GREY },
   oak: { h: [2.7, 0.6], r0: 0.4, R: 2.55, H: 1.95, up: 1.1, n: 5, bend: 0.7, limbs: 4 },
   wide: { h: [2.0, 0.3], r0: 0.38, R: 3.1, H: 1.5, up: 0.8, n: 6, bend: 0.5, limbs: 4, pal: LEAF_WARM },
   tall: { h: [3.7, 0.4], r0: 0.44, R: 1.85, H: 2.6, up: 1.5, n: 5, bend: 0.4, limbs: 3, bark: BARK_GREY },

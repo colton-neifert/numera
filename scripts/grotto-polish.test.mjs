@@ -27,7 +27,7 @@ test("grotto camera only in the grotto, sits at the mouth and looks in", () => {
   assert.ok(c.y > 8 && c.y < 10);
   assert.ok(c.lz < c.z, "looks into the nook");
   const wc = readFileSync("src/game/world3d/WorldCanvas.tsx", "utf8");
-  assert.match(wc, /wallPathCam\(\) \?\? grottoCam\(live\.x, live\.z, live\.y, live\.cave\)/);
+  assert.match(wc, /grottoCam\(live\.x, live\.z, live\.y, live\.cave\)/);
 });
 
 test("Pip's hideout and crystal cave no longer swallow every talk press", () => {
