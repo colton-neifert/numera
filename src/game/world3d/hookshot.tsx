@@ -979,6 +979,55 @@ export function HookOverhangs() {
               <boxGeometry args={[o.hx * 2, 0.2, o.hz * 2]} />
               {plank}
             </mesh>
+            {/* Run 437: solid look from below and from the side: fascia boards round the deck edge, plank seams on top. */}
+            {[-1, 1].map((sz) => (
+              <mesh key={`fz${sz}`} position={[0, top - 0.43, sz * (o.hz - 0.05)]}>
+                <boxGeometry args={[o.hx * 2, 0.46, 0.1]} />
+                {wood}
+              </mesh>
+            ))}
+            {[-1, 1].map((sx) => (
+              <mesh key={`fx${sx}`} position={[sx * (o.hx - 0.05), top - 0.43, 0]}>
+                <boxGeometry args={[0.1, 0.46, o.hz * 2]} />
+                {wood}
+              </mesh>
+            ))}
+            {[-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5].map((k) => (
+              <mesh key={`pl${k}`} position={[(k * o.hx * 2) / 12, top + 0.005, 0]}>
+                <boxGeometry args={[0.04, 0.012, o.hz * 2 - 0.12]} />
+                <meshLambertMaterial color="#6f4524" />
+              </mesh>
+            ))}
+            {/* railing on the back and both sides, and a low rail either side of the bullseye on the front lip */}
+            {([
+              [-o.hx + 0.1, -o.hz + 0.1], [o.hx - 0.1, -o.hz + 0.1], [-o.hx + 0.1, o.hz - 0.1], [o.hx - 0.1, o.hz - 0.1],
+              [0, -o.hz + 0.1], [-o.hx + 0.1, 0], [o.hx - 0.1, 0],
+            ] as [number, number][]).map(([rx, rz], i) => (
+              <mesh key={`rp${i}`} position={[rx, top + 0.55, rz]} castShadow>
+                <boxGeometry args={[0.12, 1.1, 0.12]} />
+                {wood}
+              </mesh>
+            ))}
+            {[0.55, 1.0].map((ry) => (
+              <group key={`rr${ry}`}>
+                <mesh position={[0, top + ry, -o.hz + 0.1]}>
+                  <boxGeometry args={[o.hx * 2 - 0.2, 0.08, 0.08]} />
+                  {plank}
+                </mesh>
+                {[-1, 1].map((sx) => (
+                  <mesh key={sx} position={[sx * (o.hx - 0.1), top + ry, 0]}>
+                    <boxGeometry args={[0.08, 0.08, o.hz * 2 - 0.2]} />
+                    {plank}
+                  </mesh>
+                ))}
+                {ry < 0.8 && [-1, 1].map((sx) => (
+                  <mesh key={`f${sx}`} position={[sx * ((o.hx - 0.1 + 0.75) / 2), top + ry, o.hz - 0.1]}>
+                    <boxGeometry args={[o.hx - 0.1 - 0.75, 0.08, 0.08]} />
+                    {plank}
+                  </mesh>
+                ))}
+              </group>
+            ))}
             {/* cross beams under the deck */}
             <mesh position={[0, top - 0.32, o.hz - 0.25]}>
               <boxGeometry args={[o.hx * 2, 0.18, 0.18]} />

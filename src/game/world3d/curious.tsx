@@ -421,6 +421,27 @@ export function Curious() {
           {lamb("#e0b030")}
         </mesh>
       </group>
+      {/* Run 437: Wren's door is on purpose; a stone doorway round it so it never looks like a stray door in the grass. */}
+      <group position={[DOOR.x, yDoor, DOOR.z]}>
+        {[-1, 1].map((sx) => (
+          <mesh key={sx} position={[sx * 0.64, 1.1, 0]} castShadow>
+            <boxGeometry args={[0.3, 2.3, 0.42]} />
+            {lamb("#9a9384")}
+          </mesh>
+        ))}
+        <mesh position={[0, 2.3, 0]} castShadow>
+          <boxGeometry args={[1.78, 0.28, 0.46]} />
+          {lamb("#8a8374")}
+        </mesh>
+        <mesh position={[0, 2.5, 0]}>
+          <boxGeometry args={[0.34, 0.2, 0.4]} />
+          {lamb("#a8a192")}
+        </mesh>
+        <mesh position={[0, 0.06, 0.08]} receiveShadow>
+          <boxGeometry args={[1.5, 0.14, 0.7]} />
+          {lamb("#a39c8d")}
+        </mesh>
+      </group>
       <mesh ref={potM} position={[POT.x, yPot + 0.22, POT.z]} visible={!q("curious-pot")}>
         <cylinderGeometry args={[0.2, 0.24, 0.4, 7]} />
         {lamb("#a3533a")}

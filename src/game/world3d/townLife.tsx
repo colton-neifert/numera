@@ -770,12 +770,13 @@ function NoticeBoard() {
   }, []);
   return (
     <group position={[x, y, z]}>
-      <mesh position={[-0.55, 0.7, 0]} castShadow>
-        <boxGeometry args={[0.08, 1.4, 0.08]} />
+      {/* Run 437: chunky posts up past the board's top edge (they were thin and 0.4 m short, so the board looked to float). */}
+      <mesh position={[-0.55, 0.95, -0.02]} castShadow>
+        <boxGeometry args={[0.14, 1.9, 0.14]} />
         {lamb("#5a3a20", { kind: "wood" })}
       </mesh>
-      <mesh position={[0.55, 0.7, 0]} castShadow>
-        <boxGeometry args={[0.08, 1.4, 0.08]} />
+      <mesh position={[0.55, 0.95, -0.02]} castShadow>
+        <boxGeometry args={[0.14, 1.9, 0.14]} />
         {lamb("#5a3a20", { kind: "wood" })}
       </mesh>
       <mesh position={[0, 1.22, 0.02]} castShadow>
