@@ -43,7 +43,7 @@ test("short cines: wake, teleport, magic, with skip and first-time wake/magic", 
   assert.match(skills, /startMagicCine/);
   assert.match(waystones, /startWakeCine/);
   assert.match(travel, /startTeleportCine/);
-  assert.match(hud, /startTeleportCine/);
+  assert.doesNotMatch(hud, /startTeleportCine/); // Run 425: the old map screen (and its tap-to-travel) is gone
   assert.match(overworld, /cineKind === "wake" \|\| cineKind === "teleport" \|\| cineKind === "magic"/);
   assert.match(overworld, /aria-label="Skip"/);
   assert.match(overworld, /New magic/);

@@ -462,7 +462,7 @@ function PipTrail() {
   );
 }
 
-export function Backpack({ onClose, onOpenMap }: { onClose: () => void; onOpenMap?: () => void }) {
+export function Backpack({ onClose }: { onClose: () => void }) {
   const items = useOwned();
   const holdTool = useGame((s) => s.holdTool);
   const eatApple = useGame((s) => s.eatApple);
@@ -707,18 +707,6 @@ export function Backpack({ onClose, onOpenMap }: { onClose: () => void; onOpenMa
             <PipTrail />
           </div>
           <div className="flex flex-wrap justify-end gap-2">
-            <button
-              type="button"
-              data-testid="pack-open-map"
-              aria-label="Open the map"
-              className="min-h-12 min-w-24 rounded-lg border-2 border-[#c9a227] bg-[#c9a227] px-3 text-sm font-semibold text-[#1a1410]"
-              onPointerDown={() => {
-                try { sfx.map(); } catch { /* ignore */ }
-                onOpenMap?.();
-              }}
-            >
-              🗺️ Map
-            </button>
             <button
               type="button"
               data-testid="pack-controls"

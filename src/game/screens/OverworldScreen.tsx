@@ -64,7 +64,6 @@ import { StoryShot, shotFromVid } from "../intro/StoryShot";
 import { Backpack } from "../components/Backpack";
 import { WaystoneTravel } from "../components/WaystoneTravel";
 import { Minimap } from "../components/Minimap";
-import { WorldMap } from "../components/WorldMap";
 import { CookPanel } from "../components/CookPanel";
 import { companion, companionLine, listenLine, HELP_GAP_MS, HELP_REPEAT_MS } from "../companion";
 import { HudIcon } from "../components/ItemArt";
@@ -207,7 +206,6 @@ export function OverworldScreen() {
   const startEncounter = useGame((s) => s.startEncounter);
   const collectCrystal = useGame((s) => s.collectCrystal);
   const clearWorld = useGame((s) => s.clearWorld);
-  const leaveOverworld = useGame((s) => s.leaveOverworld);
   const outfit = useGame((s) => s.outfit);
   const heartsExtra = useGame((s) => s.heartsExtra ?? 0);
   const coins = useGame((s) => s.coins);
@@ -269,9 +267,7 @@ export function OverworldScreen() {
   const combat = useGame((s) => s.combat);
   const doorQuiz = useGame((s) => s.doorQuiz);
   const [pack, setPack] = useState(false);
-  const [worldMap, setWorldMap] = useState(false);
   const packOpen = useRef(false);
-  const mapOpen = useRef(false);
   const [coach, setCoach] = useState(false);
   const [sfxVol, setSfxVol] = useState(getSfxMix);
   const [talkVol, setTalkVol] = useState(getTalkMix);
@@ -416,9 +412,6 @@ export function OverworldScreen() {
   useEffect(() => {
     packOpen.current = pack;
   }, [pack]);
-  useEffect(() => {
-    mapOpen.current = worldMap;
-  }, [worldMap]);
 
   useEffect(() => {
     setPadUi(isPad());
@@ -770,10 +763,6 @@ export function OverworldScreen() {
         live.wantPause = false;
         if (useGame.getState().doorQuiz || live.talking || live.doorMath) {
           /* quiz or talk owns the screen */
-        } else if (mapOpen.current) {
-          live.paused = false;
-          clearQueuedInput();
-          setWorldMap(false);
         } else if (packOpen.current) {
           live.paused = false;
           clearQueuedInput();
@@ -787,13 +776,6 @@ export function OverworldScreen() {
         live.openPack = false;
         live.paused = true;
         setPack(true);
-        clearQueuedInput();
-      }
-      if (live.openMap) {
-        live.openMap = false;
-        live.paused = true;
-        setPack(false);
-        setWorldMap(true);
         clearQueuedInput();
       }
       // Run 53: puzzle focus, the score eases to half while a math door or quiz sheet is open.
@@ -1700,7 +1682,7 @@ export function OverworldScreen() {
       ) : null}
       {/* Run 158 OOT_HUD (Payton, OoT reference; original art): hearts in rows top-left with the green magic bar right
           under them, B / A / C buttons top-right; minimap bottom-right. Run 274: no always-on coins or Find Pip chip. */}
-      <div className={`pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between ${smUi ? "gap-2 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]" : "gap-3 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))]"} ${pack || worldMap || cineKind === "story" ? "hidden" : ""}`}>
+      <div className={`pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between ${smUi ? "gap-2 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]" : "gap-3 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))]"} ${pack || cineKind === "story" ? "hidden" : ""}`}>
         <div className={`flex flex-col items-start gap-1 ${smUi ? "max-w-[calc(100%-15rem)]" : "max-w-[46%]"}`}>
           <div
             className="oot-hearts pointer-events-auto cursor-pointer"
@@ -1775,8 +1757,9 @@ export function OverworldScreen() {
           />
           {(
             // Run 158 b34 (Payton): the ☰ menu on every screen, wide desktop too (no separate Backpack / Map buttons).
-            // Run 158 MOBILE_HUD (Payton): on touch one small ☰ button opens Backpack, Map and the rarely used extras
-            // (Call your horse), instead of two wide buttons always on screen.
+            // Run 158 MOBILE_HUD (Payton): on touch one small ☰ button opens Backpack and the rarely used extras
+            // (Call your horse), instead of two wide buttons always on screen. Run 425 (Payton): the old Map entry
+            // (it left the world for the out-of-date hub map) is gone; travel is at waystones.
             <div className="relative">
               <button
                 type="button"
@@ -1802,9 +1785,6 @@ export function OverworldScreen() {
                   <button type="button" className="min-h-11 rounded-md border border-[#c9a227]/60 bg-[#1a1410] px-3 text-left text-sm text-[#f6f1e6]" onClick={() => { setPadMenu(false); openPack(); }}>
                     🎒 Backpack
                   </button>
-                  <button type="button" className="min-h-11 rounded-md border border-[#c9a227]/60 bg-[#1a1410] px-3 text-left text-sm text-[#f6f1e6]" onClick={() => { setPadMenu(false); sfx.map(); leaveOverworld(); }}>
-                    🗺️ Map
-                  </button>
                   <button type="button" data-testid="menu-story" className="min-h-11 rounded-md border border-[#c9a227]/60 bg-[#1a1410] px-3 text-left text-sm text-[#f6f1e6]" onClick={() => { setPadMenu(false); live.storybook = "replay"; }}>
                     📖 Story
                   </button>
@@ -1826,13 +1806,13 @@ export function OverworldScreen() {
         </div>
       </div>
       {/* Run 274 Phase A: no always-on coin pile. Compass stays when you have it. */}
-      <div className={`pointer-events-none absolute left-4 z-30 flex items-center gap-3 drop-shadow-[0_2px_3px_rgba(0,0,0,0.85)] ${pack || worldMap || cineKind === "story" ? "hidden" : ""} ${smUi ? "bottom-[9.25rem] left-3" : padUi ? "bottom-[12.5rem]" : "bottom-14"}`}>
+      <div className={`pointer-events-none absolute left-4 z-30 flex items-center gap-3 drop-shadow-[0_2px_3px_rgba(0,0,0,0.85)] ${pack || cineKind === "story" ? "hidden" : ""} ${smUi ? "bottom-[9.25rem] left-3" : padUi ? "bottom-[12.5rem]" : "bottom-14"}`}>
         {hasCompass ? <span className="pointer-events-auto"><CompassRose /></span> : null}
       </div>
       {/* Run 380 HUD_MAP (Payton): the map sits in the true bottom-right corner like the picture (inside the safe area:
           home bar / rounded corners). The touch button stack, the flute Song button and the desktop whisper tip are lifted
           above it (TouchPad takes mapLift), so nothing is covered. Hidden in houses, dungeons and underground realms. */}
-      <div className={`pointer-events-none absolute z-30 bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-[max(0.75rem,env(safe-area-inset-right))] ${pack || worldMap || cineKind === "story" ? "hidden" : ""}`}>
+      <div className={`pointer-events-none absolute z-30 bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-[max(0.75rem,env(safe-area-inset-right))] ${pack || cineKind === "story" ? "hidden" : ""}`}>
         <Minimap show={mapOn} size={mapSize} />
       </div>
       <CollectPopup hidden={pack} />
@@ -1880,22 +1860,6 @@ export function OverworldScreen() {
             live.paused = false;
             clearQueuedInput();
             setPack(false);
-          }}
-          onOpenMap={() => {
-            live.paused = true;
-            clearQueuedInput();
-            setPack(false);
-            setWorldMap(true);
-          }}
-        />
-      ) : null}
-      {worldMap ? (
-        <WorldMap
-          onClose={() => {
-            try { sfx.select(); } catch { /* ignore */ }
-            live.paused = false;
-            clearQueuedInput();
-            setWorldMap(false);
           }}
         />
       ) : null}

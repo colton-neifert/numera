@@ -258,7 +258,6 @@ type GameStore = {
   collectCrystal: (world: WorldId, id: string) => void;
   markDefeated: (world: WorldId, id: string) => void;
   clearWorld: (world: WorldId) => void;
-  leaveOverworld: () => void;
   solveTry: (correct: boolean) => void;
   chooseSpell: (id: SpellId) => void;
   finishCast: () => void;
@@ -1420,8 +1419,6 @@ export const useGame = create<GameStore>()(
           resumeAt: null,
         });
       },
-      leaveOverworld: () =>
-        set({ screen: "hub", currentWorld: null, resumeAt: null }),
       solveTry: (correct) => {
         const combat = get().combat;
         if (!combat || combat.phase !== "solve") return;
