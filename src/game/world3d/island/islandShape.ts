@@ -693,13 +693,14 @@ export const CANYON_RIVER: [number, number][] = [
  * Island Plan Phase 2 (Run 279, flag only): open-sky passes cut through the heartland ridge, so you walk straight
  * out of the Field onto the island with no fade. Angles are on the ridge ellipse round (0, -8), clear of every
  * existing hub opening (those still fade into their areas). Half-widths in radians.
+ * Run 426 WIDE_PASSES (Payton): widened to roughly 60 m (the Pinewood Cut can only grow a little: a hub opening sits close).
  */
 export type IslePass = { id: string; a: number; half: number; name: string };
 export const ISLE_PASSES: IslePass[] = [
-  { id: "windroad", a: 0.63, half: 0.06, name: "The Wind Road" },
-  { id: "shore", a: -1.02, half: 0.06, name: "The Shore Gap" },
-  { id: "pinewood", a: Math.PI, half: 0.058, name: "The Pinewood Cut" },
-  { id: "highland", a: 1.92, half: 0.058, name: "The Highland Cut" },
+  { id: "windroad", a: 0.63, half: 0.13, name: "The Wind Road" },
+  { id: "shore", a: -1.02, half: 0.13, name: "The Shore Gap" },
+  { id: "pinewood", a: Math.PI, half: 0.068, name: "The Pinewood Cut" },
+  { id: "highland", a: 1.92, half: 0.14, name: "The Highland Cut" },
 ];
 /** The island pass at ridge angle `a` (flag must be on), or null. `pad` trims the edges (rad). */
 export function islePassAt(a: number, pad = 0): IslePass | null {
