@@ -376,7 +376,8 @@ export const GRAPPLE_CAM_LOOK_W = 0.5;
 export const GRAPPLE_CAM_EASE = 3.4;
 
 export function grappleAimingNow(l: { holding: string; hook: unknown; itemsAway: boolean; mounted: boolean; swim: boolean; house: unknown }): boolean {
-  return l.holding === "hook" && !l.hook && !l.itemsAway && !l.mounted && !l.swim && !l.house;
+  // Run 431 AIM_EXIT: after a shot the high aim camera stays off until a fresh press.
+  return l.holding === "hook" && !l.hook && !l.itemsAway && !l.mounted && !l.swim && !l.house && !(globalThis as { __numeraAimExit?: { blocked: boolean } }).__numeraAimExit?.blocked;
 }
 
 type V3 = { x: number; y: number; z: number };

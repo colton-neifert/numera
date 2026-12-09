@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { live } from "./live";
+import { aimExit } from "../bowAim";
 import { heightAt } from "./field";
 
 /**
@@ -11,7 +12,8 @@ export function aiming() {
   const ready = !live.mounted && !live.swim && !live.itemsAway && !live.house;
   const bow = (live.holding === "bow" || live.holding === "sling") && live.slingPull > 0.02;
   const hook = live.holding === "hook" && !live.hook;
-  return (bow || hook) && ready;
+  // Run 431 AIM_EXIT (Payton): after a bow shot, aim stays off until a fresh press.
+  return (bow || hook) && ready && !aimExit.bowOff && !(hook && aimExit.blocked);
 }
 
 /** The over-the-shoulder eye and look point for the current yaw. */

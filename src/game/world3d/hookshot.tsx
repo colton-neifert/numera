@@ -6,6 +6,8 @@ import { sfx } from "../audio";
 import { heightAt, ROCKS, treeSolids } from "./field";
 import { INNER_TREES, WALL_TREES } from "./forestPocket";
 import { aimDirection, AIM_PITCH_MAX } from "../bowAim";
+import { aimBlocked, hookPressRearms, stepAimExit, trackHookForAimExit } from "../bowAim";
+import { isSwingHeld } from "../input";
 import { roofAt, collideHouses, HOUSES, houseSize, houseLive, roofLift, roofStandY } from "./house";
 import { FIELD_LEDGES } from "./fieldLedges";
 import { roofDims } from "./roofGeo";
@@ -381,6 +383,8 @@ export function ringAssist(yaw: number, x = live.x, z = live.z, rings = templeHo
 
 export function fireHook() {
   if (live.hook) return;
+  // Run 431 AIM_EXIT: after a shot, aim is off; the first fresh press only turns aim back on.
+  if (hookPressRearms()) return;
   const a = hookAim();
   const d = hookFireDist(a.d, a.kind);
   const dir = aimDirection(live.yaw, live.aimPitch);
@@ -615,13 +619,15 @@ export function HookFx() {
     try {
       const dt = Math.min(0.1, Math.max(0, rawDt));
       const sparkDt = (window as unknown as { __hookSparkFreeze?: boolean }).__hookSparkFreeze ? 0 : dt; // QA: hold the sparks still for a screenshot
+      stepAimExit(isSwingHeld());
+      trackHookForAimExit(live.hook);
       const h = live.hook;
       // ---- aim laser (only the line; no dot / reticle) ----
       let laserEnd: { x: number; y: number; z: number } | null = null;
       let show = false;
       const out = live.holding === "hook" && !live.itemsAway && !live.mounted && !live.swim;
       if (out) grappleSfx.preload();
-      if (laser.current && out && !h) {
+      if (laser.current && out && !h && !aimBlocked()) {
         handPos(T.a);
         const dir = aimDirection(live.yaw, live.aimPitch);
         const analytical = hookRayHit(

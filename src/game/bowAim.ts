@@ -61,6 +61,15 @@ export function stepBowButton(s: BowButton, i: { held: boolean; press: boolean; 
     s.t = 0;
     return out;
   }
+  // Run 431 AIM_EXIT: after a shot, a button that is still held does nothing until it is let go.
+  if (aimExit.bowOff && s.mode === "idle") {
+    if (aimExit.bowWaitRelease) {
+      if (!i.held) aimExit.bowWaitRelease = false;
+      s.t = 0;
+      return out;
+    }
+    if (i.held || i.press) aimExit.bowOff = false; // fresh press after letting go: aim again
+  }
   switch (s.mode) {
     case "idle":
       if (i.held || i.press) {
@@ -81,6 +90,8 @@ export function stepBowButton(s: BowButton, i: { held: boolean; press: boolean; 
           out.fire = true;
           out.draw = false;
           s.mode = "idle";
+          aimExit.bowOff = true;
+          aimExit.bowWaitRelease = false;
           s.t = 0;
         }
       }
@@ -94,6 +105,8 @@ export function stepBowButton(s: BowButton, i: { held: boolean; press: boolean; 
         out.draw = false;
         out.nocked = false;
         s.mode = i.held ? "latch" : "idle";
+        aimExit.bowOff = true;
+        aimExit.bowWaitRelease = i.held;
         s.t = 0;
       } else if (s.t > BOW_NOCK_MAX_S) {
         out.slack = true;
@@ -329,3 +342,53 @@ export function crosshairGap(pull: number): number {
   const e = p * p * (3 - 2 * p);
   return CROSSHAIR_GAP_LOOSE + (CROSSHAIR_GAP_TIGHT - CROSSHAIR_GAP_LOOSE) * e;
 }
+
+const aimExit = {
+  /** Aim is off after a shot until a fresh press. */
+  blocked: false,
+  /** Waiting for the button to be let go before a new press counts. */
+  waitRelease: false,
+  prevHeld: false,
+  /** Bow: set on a bow shot; cleared once the button has been let go. */
+  bowOff: false,
+  bowWaitRelease: false,
+  prevHook: false,
+};
+
+/** Call when a shot (arrow / seed / hook) is fired. */
+export function noteAimShot(held = aimExit.prevHeld) {
+  aimExit.blocked = true;
+  aimExit.waitRelease = held;
+}
+
+/** Hook: returns true if this press only turns aim back on (caller must not fire). Keeps blocked if still waiting for release. */
+export function hookPressRearms() {
+  if (!aimExit.blocked) return false;
+  if (aimExit.waitRelease) return true; // swallow
+  aimExit.blocked = false;
+  return true;
+}
+
+/** Once per frame with the current button state. */
+export function stepAimExit(held: boolean) {
+  const press = held && !aimExit.prevHeld;
+  aimExit.prevHeld = held;
+  if (!aimExit.blocked) return;
+  if (aimExit.waitRelease && !held) aimExit.waitRelease = false;
+}
+
+export function aimBlocked() {
+  return aimExit.blocked;
+}
+
+/** Track the hook object: when it goes away (returned / pull finished) the shot is "done" -> exit aim. */
+export function trackHookForAimExit(hook: unknown) {
+  const has = Boolean(hook);
+  if (aimExit.prevHook && !has) noteAimShot();
+  aimExit.prevHook = has;
+}
+
+// Run 431: share the gate with grappleAim / hookshot / aimReticle through globalThis (no extra import, so node tests
+// that copy single source files still load).
+(globalThis as { __numeraAimExit?: typeof aimExit }).__numeraAimExit = aimExit;
+export { aimExit };
