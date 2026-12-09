@@ -1,3 +1,11 @@
+## Run 429 (Wed Dec 9 ~3:57 PM CT) — ARROW_TIP: grapple end is a slim light-steel arrowhead that sticks into wood
+
+- Payton: "the end should be somthing that sticks so i should be like the end of an arrow". The four-prong hook head is replaced by a slim light-steel broadhead (two crossed flat blades, sharp point, small barbs at the back) on a thin ferrule with an eye ring, at the end of the three-strand braided chain (braid unchanged).
+- Latched (pulling): the arrowhead sinks 0.16 m into the wood so it reads as stuck. The braid now ends at the eye ring.
+- Commit `5a9102ce`, deployed with flock to https://numera.hppth.com (live version 5a9102ce). tsc clean, npm test 1068/1068.
+- Shots (SwiftShader Low, `?nostory&noshot&enemies=1&quality=low`): `screenshots/run429b/arrowhead-flight.png`, `screenshots/run429b/arrowhead-latched.png`.
+- Honest gaps: in flight the braid slightly overlaps the ferrule/eye ring; latched there is a small gap between the eye ring and the braid.
+
 ## Run 375 (day block, Tue Dec 1 ~1:40 PM CT) — FALLS_375: waterfalls on the Oakstead hill and the far canyon cliffs
 
 - Payton: add waterfalls on tall hills near Oakstead and on the big cliffs farther out. Real volume of falling water, white at the drop and splash, mist at the base; not a thin stripe or a texture on a flat wall. Water should sit on the land and fall into something that makes sense. iPad-safe (cheap mist, not a particle storm). Don't restyle 371d ledge faces, rocky-flat, or the new grass. Don't touch Far Tower. Don't break swimming, saves, math, or collision.
