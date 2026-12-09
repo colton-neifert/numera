@@ -2,8 +2,6 @@ import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { CASTLE_FIELD, castleDent, fieldEdgePoint, fieldEdgeR, heightAt } from "./field";
-import { FIELD_GATES, GATE_HALF } from "./castleField";
-import { PATH_CUT, PATH_R0, PATH_R1, blockHeight, pathFrames, toWorld } from "./wallPath";
 import { live } from "./live";
 import { isChestOpen, markChestOpen } from "./puzzles";
 import { secretFound } from "./discovery";
@@ -11,7 +9,7 @@ import { sfx } from "../audio";
 import { useGame } from "../store";
 import { playerMaxHp } from "../content";
 import { lamb } from "./mats";
-import { rockDetailMaterial, rockGeo, rockSolidMaterial, smoothByPosition, subdivideRock } from "./rockMat";
+import { rockDetailMaterial, smoothByPosition, subdivideRock } from "./rockMat";
 
 /**
  * Run 158 CANYON_WALL (Payton, OoT reference): Oakstead Field's border was three rows of stacked pine cones and a
@@ -82,10 +80,23 @@ const angDiff = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a
 function arcM(a: number, b: number) {
   return Math.abs(angDiff(a, b)) * (fieldEdgeR(Math.cos(b), Math.sin(b)) + IN);
 }
+/**
+ * Run 425 OPEN_FIELD (Payton: no more walls or fade gates, one open world): the canyon ring is gone. Only a short
+ * rock outcrop stays round each cracked doorway (its secret still blows open with a bomb), tapering down at both ends.
+ */
+export const OUTCROP_HALF = 13;
+function outcropK(a: number) {
+  let best = Infinity;
+  for (const n of NOOKS) best = Math.min(best, arcM(a, n.a));
+  return best >= OUTCROP_HALF ? 0 : 1 - (best / OUTCROP_HALF) ** 2;
+}
 function inGate(a: number) {
-  // Run 158 b29: the ring stops where a gate's wall-path rock block (wallPathArt) takes over.
-  // Run 177 CLIFFS: the ring's cut end now sits 1.8 m inside the path block (was 0.6), so the two never leave a slit.
-  return FIELD_GATES.some((g) => arcM(a, g.a) < PATH_CUT - 1.8) || GATE_HALF < 0;
+  return outcropK(a) <= 0;
+}
+/** True on (or right at) one of the doorway outcrops: only there is the old ring still solid. */
+export function onOutcrop(x: number, z: number, pad = 1.2) {
+  const a = Math.atan2(z - CASTLE_FIELD.z, x - CASTLE_FIELD.x);
+  return NOOKS.some((n) => arcM(a, n.a) < OUTCROP_HALF - pad);
 }
 function nookOf(a: number) {
   return NOOKS.find((n) => arcM(a, n.a) < NOOK_HALF + 0.2) ?? null;
@@ -179,7 +190,9 @@ function buildRing() {
   const vert = (a: number, ci: number, ri: number, arc: number) => {
     const row = ROWS[ri]!;
     // Run 158 b19: the cliff the castle is set into stands taller (frames the keep's back).
-    const H = 15 + ringNoise((ci / N) * 64, 64, 3) * 5 + ringNoise((ci / N) * 260, 260, 9) * 1.6 + castleDent(a) * 9;
+    const H0 = 15 + ringNoise((ci / N) * 64, 64, 3) * 5 + ringNoise((ci / N) * 260, 260, 9) * 1.6 + castleDent(a) * 9;
+    // Run 425: an outcrop, not a wall: full height at the doorway, easing down to a low rocky shoulder at its ends.
+    const H = 2.2 + (H0 * 0.7 - 2.2) * outcropK(a);
     const nook = nookOf(a);
     const recess = nook && ri < NOOK_ROWS ? NOOK_DEPTH * Math.max(0, 1 - Math.max(0, arcM(a, nook.a) - NOOK_HALF + 0.6) / 0.8) : 0;
     const jit = row.abs && row.y < 0 ? 0 : 1;
@@ -483,113 +496,8 @@ function NookView({ n }: { n: Nook }) {
  * (16 m+, taller by the castle) everywhere except the bent path, whose floor is bare dusty rock just above the
  * ground. Its ends run on inside the ring's closed cut ends, so ring and block read as one wall.
  */
-function buildPaths() {
-  const pos: number[] = [];
-  const col: number[] = [];
-  const uv: number[] = [];
-  const idx: number[] = [];
-  const c = new THREE.Color();
-  const floorC = new THREE.Color("#9a8464");
-  const STEPG = 0.34;
-  for (const f of pathFrames()) {
-    const s0 = -PATH_CUT;
-    const ns = Math.ceil((PATH_CUT * 2) / STEPG);
-    const nr = Math.ceil((PATH_R1 - PATH_R0 + 0.6) / STEPG);
-    const base = pos.length / 3;
-    for (let i = 0; i <= ns; i++) {
-      for (let j = 0; j <= nr; j++) {
-        // Full height out to the block ends (they sit inside the ring's shell), dropping only in the last 0.5 m.
-        const sRaw = s0 + i * STEPG;
-        const r = PATH_R0 - 0.3 + j * STEPG;
-        const sEval = Math.sign(sRaw) * Math.min(Math.abs(sRaw), PATH_CUT - 0.55);
-        const nz = ringNoise((sRaw + 40) * 0.35, 64, 11) * 3.2 + ringNoise((r + 40) * 0.9, 64, 13) * 1.2 - 1.6;
-        let h = blockHeight(f, sEval, r, nz);
-        if (Math.abs(sRaw) > PATH_CUT - 0.5) h *= Math.max(0, (PATH_CUT - Math.abs(sRaw)) / 0.5);
-        const w = toWorld(f, sRaw, r);
-        const g = heightAt(w.x, w.z);
-        const jit = h > 1.5 ? (hash(i * 7 + 3, j * 13 + 1) - 0.5) * 0.15 : 0; // Run 177 CLIFFS: less per-vertex comb
-        const y = g + (h > 0.08 ? h + jit : 0.06);
-        const wx = w.x;
-        const wz = w.z;
-        pos.push(wx, y, wz);
-        const hh = h / f.hTop;
-        if (h < 0.3) c.copy(floorC).offsetHSL(0, 0, (hash(i * 3, j * 7) - 0.5) * 0.06);
-        else {
-          c.copy(C_FOOT).lerp(C_MID, Math.min(1, hh * 1.8));
-          if (hh > 0.55) c.lerp(C_HIGH, Math.min(1, (hh - 0.55) * 2.2));
-          const blot = (nz / 4) - 0.1;
-          if (blot > 0.25) c.lerp(C_BAND, 0.1);
-          // Run 177 CLIFFS: no per-vertex lightness hash on the rock — each wall column is one tall sliver, so it
-          // painted a vertical stripe per column. The triplanar rock material carries the grain instead.
-        }
-        col.push(c.r, c.g, c.b);
-        uv.push((sRaw + r) / 9, y / 9);
-      }
-    }
-    const row = nr + 1;
-    // Run 177 CLIFFS: the path walls are a heightfield on an (s, r) grid, so where the S-bend runs diagonal the wall
-    // stepped cell by cell into thin vertical fins (comb streaks, "paper strips" with dark slits). Two relax passes
-    // over the rock vertices (never the floor) round those steps into one continuous wall surface.
-    {
-      const n = (ns + 1) * row;
-      const isRock = new Uint8Array(n);
-      for (let k = 0; k < n; k++) {
-        const vi = base + k;
-        const wx = pos[vi * 3]!, wy = pos[vi * 3 + 1]!, wz = pos[vi * 3 + 2]!;
-        isRock[k] = wy - heightAt(wx, wz) > 0.3 ? 1 : 0;
-      }
-      const ys = new Float32Array(n);
-      for (let pass = 0; pass < 2; pass++) {
-        for (let k = 0; k < n; k++) ys[k] = pos[(base + k) * 3 + 1]!;
-        for (let i = 1; i < ns; i++)
-          for (let j = 1; j < nr; j++) {
-            const k = i * row + j;
-            if (!isRock[k]) continue;
-            const avg = (ys[k - 1]! + ys[k + 1]! + ys[k - row]! + ys[k + row]!) * 0.25;
-            pos[(base + k) * 3 + 1] = ys[k]! * 0.4 + avg * 0.6;
-          }
-      }
-    }
-    for (let i = 0; i < ns; i++) {
-      for (let j = 0; j < nr; j++) {
-        const a = base + i * row + j;
-        const b = a + row;
-        // Up-facing (s x r runs clockwise seen from above).
-        idx.push(a, b, a + 1, b, b + 1, a + 1);
-      }
-    }
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
-  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
-  geo.setIndex(idx);
-  // Run 177 CLIFFS: crisp normals at the wall/floor crease (averaged normals smeared the wall shading and its
-  // triplanar rock into the floor); gentle facets stay soft.
-  // Then the same noise push as the ring: the per-row heightfield walls read as vertical comb streaks.
-  const flat = subdivideRock(geo.toNonIndexed(), { levels: 1, amp: 0.7, freq: 0.13, ground: heightAt });
-  geo.dispose();
-  smoothByPosition(flat, 78);
-  flat.computeBoundingSphere();
-  return flat;
-}
-
 export function CanyonRing() {
   const geo = useMemo(buildRing, []);
-  const paths = useMemo(buildPaths, []);
-  const gatePlugs = useMemo(() => {
-    const out: { k: string; pos: [number, number, number]; ry: number; size: [number, number, number]; v: number }[] = [];
-    for (const f of pathFrames()) {
-      for (const sd of [-1, 1]) {
-        const rc = 7.2;
-        const w = toWorld(f, sd * 7.7, rc);
-        const g = heightAt(w.x, w.z);
-        const H = f.hTop * 0.9;
-        out.push({ k: `${f.g.id}${sd}`, pos: [w.x, g + H * 0.3, w.z], ry: Math.atan2(-f.tz, f.tx), size: [2.3, H * 0.95, 7.2], v: sd > 0 ? 2 : 4 });
-      }
-    }
-    return out;
-  }, []);
   return (
     <group userData={{ noCull: true }}>
       {/* Run 177 CLIFFS: triplanar cracked-rock material (world-position mapped). The old UV map stretched down the
@@ -597,16 +505,6 @@ export function CanyonRing() {
       <mesh geometry={geo} castShadow receiveShadow>
         <primitive object={rockDetailMaterial(0.075, 1.2)} attach="material" />
       </mesh>
-      <mesh geometry={paths} castShadow receiveShadow>
-        <primitive object={rockDetailMaterial(0.075, 1.2)} attach="material" />
-      </mesh>
-      {/* Run 191 PLACE_LOOK: seal the thin sky slit where a gate's rock block meets the ring's cut end. Hidden solid
-          plugs that overlap both (buried in the rock, never in the walking path). */}
-      {gatePlugs.map((pl) => (
-        <mesh key={pl.k} geometry={rockGeo(1, pl.v)} position={pl.pos} rotation={[0, pl.ry, 0]} scale={pl.size} castShadow receiveShadow>
-          <primitive object={rockSolidMaterial("#8a7252", 0.075, 1.2)} attach="material" />
-        </mesh>
-      ))}
       {NOOKS.map((n) => (
         <NookView key={n.id} n={n} />
       ))}

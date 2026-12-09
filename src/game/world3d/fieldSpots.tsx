@@ -95,7 +95,7 @@ function Sign() {
 export function FieldSpots() {
   const g = useRef<THREE.Group>(null);
   useFrame(() => {
-    if (g.current) g.current.visible = castleFieldD(live.x, live.z) < CASTLE_FIELD.r + 20;
+    if (g.current) g.current.visible = castleFieldD(live.x, live.z) < CASTLE_FIELD.r + 60; // Run 425: open field, seen from farther
   });
   return (
     <group ref={g}>

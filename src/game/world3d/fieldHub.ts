@@ -221,6 +221,9 @@ export const HUB_EXITS: HubExit[] = [
   {
     id: "se",
     name: "The Market",
+    // Run 425 OPEN_FIELD (Payton: outdoor travel never fades): the south-east cut is open ground now; the Market is
+    // still reached through the castle gatehouse door.
+    walkOut: true,
     halfMul: 0.88,
     triggerOut: 2.4,
     start: () => {

@@ -93,7 +93,7 @@ export function CastleBanners() {
   useFrame(({ clock }) => {
     uni.uTime.value = clock.elapsedTime;
     // Run 158 b24b: like the castle itself, only while he is inside Oakstead Field's wall (never seen from beyond it).
-    if (group.current) group.current.visible = !live.house && castleFieldD(live.x, live.z) < CASTLE_FIELD.r + 7;
+    if (group.current) group.current.visible = !live.house && castleFieldD(live.x, live.z) < CASTLE_FIELD.r + 150; // Run 425: open field
   });
   return (
     <group ref={group}>

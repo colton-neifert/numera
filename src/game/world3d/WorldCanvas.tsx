@@ -50,7 +50,7 @@ import { collideCastleField, watchCastleField, FIELD_NAME, fieldGateOut } from "
 import { FireNear } from "./fireNear";
 import { regionEase } from "./regionGrade";
 import { climateGrade } from "./island/climate";
-import { stepWallPath, wallCamSnap, wallPathCam, watchWallPath } from "./wallPath";
+import { stepWallPath, wallCamSnap, wallPathCam } from "./wallPath";
 import { collideLakeRocks, lakeWadeAt } from "./lakePool";
 import { bottleUse, ReviveHeart } from "./bottles";
 import { fireHook, tickHook, HookFx, HookPosts, assistFieldRingAim } from "./hookshot";
@@ -5208,7 +5208,6 @@ function Player({
     if (!freeze && !live.roomWarp && !live.realmWarp && !live.house && worldId === "meadow") {
       watchRealm();
       watchCastleField();
-      if (onSurface()) watchWallPath(!live.swim && !live.sled && !live.balloonRide);
       watchRidgeGate();
       watchFieldHub();
       watchRangeGate();

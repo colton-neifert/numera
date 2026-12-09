@@ -706,7 +706,8 @@ function GateMouth({ z }: { z: number }) {
 function InsideCastleWall({ children }: { children: React.ReactNode }) {
   const g = useRef<THREE.Group>(null);
   useFrame(() => {
-    if (g.current) g.current.visible = castleFieldD(live.x, live.z) < CASTLE_FIELD.r + 7;
+    // Run 425 OPEN_FIELD: no wall hides it now; it shows from as far as the castle does.
+    if (g.current) g.current.visible = castleFieldD(live.x, live.z) < CASTLE_FIELD.r + 150;
   });
   return <group ref={g}>{children}</group>;
 }

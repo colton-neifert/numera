@@ -1,8 +1,7 @@
 import { CASTLE_FIELD, castleFieldD, fieldEdgePoint, fieldEdgeR, heightAt } from "./field";
 import { live } from "./live";
 import { onSurface } from "./realms";
-import { nookReach } from "./canyonWall";
-import { collideWallPath } from "./wallPath";
+import { nookReach, onOutcrop } from "./canyonWall";
 
 /**
  * Run 153 OAKSTEAD_FIELD: the ways in and out of Oakstead Field. Each gate is a gap in the tree ring; walking into it
@@ -30,18 +29,6 @@ export function gatePoint(g: FieldGate, off = 0) {
 /** Yaw that faces along +n (the game's forward is (-sin yaw, -cos yaw)). */
 function yawToward(nx: number, nz: number) {
   return Math.atan2(-nx, -nz);
-}
-
-function gateAt(x: number, z: number) {
-  const dx = x - CASTLE_FIELD.x;
-  const dz = z - CASTLE_FIELD.z;
-  for (const g of FIELD_GATES) {
-    const along = dx * Math.cos(g.a) + dz * Math.sin(g.a);
-    if (along < fieldEdgeR(Math.cos(g.a), Math.sin(g.a)) * 0.5) continue; // the far side of the field is not this gate
-    const side = -dx * Math.sin(g.a) + dz * Math.cos(g.a);
-    if (Math.abs(side) < GATE_HALF) return g;
-  }
-  return null;
 }
 
 function flying() {
@@ -82,12 +69,8 @@ export function collideCastleField(nx: number, nz: number) {
   const d1 = castleFieldD(nx, nz);
   if (d1 < R - 3 && d0 < R - 3) return null;
   if (d1 > R + OUT_LIM + 1 && d0 > R + OUT_LIM + 1) return null;
-  // Run 158 b29 WALL_PATHS: at a gate the cliff is one solid block with a bent path through it; only the path is open.
-  const wp = collideWallPath(nx, nz);
-  if (wp === "open") return null;
-  if (wp) return wp;
-  const gate = gateAt(nx, nz);
-  if (gate) return null; // the gap is open ground; the trigger band does the rest
+  // Run 425 OPEN_FIELD: the ring wall and its gate paths are gone; only the doorway outcrops are still solid rock.
+  if (!onOutcrop(nx, nz) && !onOutcrop(live.x, live.z)) return null;
   const clampTo = (r: number) => {
     const dx = nx - CASTLE_FIELD.x;
     const dz = nz - CASTLE_FIELD.z;
@@ -112,6 +95,7 @@ export function collideCastleField(nx: number, nz: number) {
 export function safeFromRing(x: number, z: number) {
   const d = castleFieldD(x, z);
   if (d < CASTLE_FIELD.r + IN_LIM || d > CASTLE_FIELD.r + OUT_LIM) return { x, z };
+  if (!onOutcrop(x, z, 0)) return { x, z }; // Run 425: open ground now, except at the doorway outcrops
   const inside = d < CASTLE_FIELD.r + MID;
   const a = Math.atan2(z - CASTLE_FIELD.z, x - CASTLE_FIELD.x);
   let best = FIELD_GATES[0]!;
