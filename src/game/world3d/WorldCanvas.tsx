@@ -536,7 +536,22 @@ function foeBodyR(kind: string, worldId?: string) {
   return r;
 }
 
+/**
+ * Run 427 TOUGH_FOES (Payton: enemies die too fast): foes take more hits. Normal foes about x1.75, the glyphite x1.5,
+ * bosses about x1.35 (they were already long fights).
+ */
+function toughenFoe(kind: string, base: number) {
+  if (kind === "leftover" || kind === "warden" || kind === "remainder" || kind === "nag") return Math.round(base * 1.35);
+  if (kind === "glyphite") return Math.round(base * 1.5);
+  if (ENEMIES[kind]?.boss) return Math.round(base * 1.35);
+  return Math.round(base * 1.75);
+}
+
 function fieldHits(kind: string) {
+  return toughenFoe(kind, baseFieldHits(kind));
+}
+
+function baseFieldHits(kind: string) {
   if (kind === "leftover" || kind === "warden" || kind === "remainder" || kind === "nag") return 18;
   if (kind === "plusling") return 8;
   if (kind === "glyphite") return 10;

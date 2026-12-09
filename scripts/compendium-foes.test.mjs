@@ -80,10 +80,19 @@ test("Flitwing: unreachable high up, one hit when it swoops low", () => {
   const f = makeFoe("w", "flitwing", 0, 0, 1);
   f.y = 2.4;
   stepFoe(f, dt, hero(0, 0.5, { slash: { x: 0, z: 0, r: 2 } }), null);
-  assert.equal(f.hp, 1);
+  assert.equal(f.hp, SPECIES.flitwing.hp);
+  // Run 427 TOUGH_FOES: two hits now; the first low swoop hit only hurts it.
   f.y = 1.2; f.hitCool = 0;
-  const e = stepFoe(f, dt, hero(0, 0.5, { slash: { x: 0, z: 0, r: 2 } }), null);
-  assert.ok(e.some((x) => x.k === "defeated"));
+  let e = stepFoe(f, dt, hero(0, 0.5, { slash: { x: 0, z: 0, r: 2 } }), null);
+  assert.ok(e.some((x) => x.k === "struck" && !x.glance) && f.hp < SPECIES.flitwing.hp, "low hit lands");
+  let defeated = false;
+  for (let i = 0; i < 20 && !defeated; i++) {
+    f.hitCool = 0;
+    f.y = 1.2;
+    e = stepFoe(f, dt, hero(0, 0.5, { slash: { x: 0, z: 0, r: 2 } }), null);
+    defeated = e.some((x) => x.k === "defeated") || f.hp <= 0;
+  }
+  assert.ok(defeated, "a couple of low hits finish it");
 });
 
 test("Hopplegs: can't be hit in the air", () => {
@@ -97,10 +106,11 @@ test("Snapvine: guarded while winding up, double damage while stretched out", ()
   const f = makeFoe("s", "snapvine", 0, 0, 1);
   f.st = "windup"; f.t = 0.4;
   stepFoe(f, dt, hero(0, 2, { slash: { x: 0, z: 0, r: 2 } }), null);
-  assert.equal(f.hp, 2);
+  assert.equal(f.hp, SPECIES.snapvine.hp);
   f.st = "recover"; f.t = 1; f.hitCool = 0;
   const e = stepFoe(f, dt, hero(0, 2, { slash: { x: 0, z: 0, r: 2 } }), null);
-  assert.ok(e.some((x) => x.k === "defeated"));
+  assert.ok(e.some((x) => x.k === "struck" && !x.glance), "stretched-out hit lands");
+  assert.equal(f.hp, SPECIES.snapvine.hp - 2, "double damage while stretched out");
 });
 
 test("Grubgob: a shielded club swing makes it wobble (stun)", () => {

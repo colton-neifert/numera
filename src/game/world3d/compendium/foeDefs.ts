@@ -468,3 +468,10 @@ export const SPAWNS: Spawn[] = [
 
 
 
+
+/**
+ * Run 427 TOUGH_FOES (Payton: enemies die too fast): compendium foes take more hits, about x1.75. The tiniest (1 hp)
+ * go to 2 so a single swipe no longer ends them.
+ */
+export const FOE_TOUGHNESS = 1.75;
+for (const def of Object.values(SPECIES)) def.hp = Math.round(def.hp * FOE_TOUGHNESS);
