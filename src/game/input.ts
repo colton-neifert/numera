@@ -192,10 +192,21 @@ function padAHold(held: boolean) {
   if (!wasSprint) pressPadA();
 }
 let padASprintHeld = false;
+/** Left stick pushed on a connected pad (read straight from the browser so it works before moveAxes runs). */
+function padMoveNow(): boolean {
+  if (typeof navigator === "undefined" || !navigator.getGamepads) return false;
+  for (const p of navigator.getGamepads() ?? []) {
+    if (p && p.connected && Math.hypot(p.axes[0] ?? 0, p.axes[1] ?? 0) > 0.35) return true;
+  }
+  return false;
+}
+
 /** Called every pad frame: a held A becomes a sprint once it has been down A_HOLD_S. */
 export function padASprintTick(nowMs: number) {
   if (padADownAt < 0 || padASprintHeld) return;
-  if ((nowMs - padADownAt) / 1000 >= A_HOLD_S) {
+  const moving = Math.hypot(touchState.stickX, touchState.stickY) > 0.3 || touchState.forward || touchState.back || touchState.left || touchState.right || isHeld("KeyW") || isHeld("KeyS") || isHeld("KeyA") || isHeld("KeyD");
+  const stick = padMoveNow();
+  if ((nowMs - padADownAt) / 1000 >= A_HOLD_S && (moving || stick)) {
     padASprintHeld = true;
     padASprinted = true;
   }
