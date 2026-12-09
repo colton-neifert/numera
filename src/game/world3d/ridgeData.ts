@@ -136,13 +136,15 @@ export function fieldBowl(x: number, z: number, oakEase = 0) {
   // Flatten the bowl through the opening so the walk-out is a path, not a cliff. Flag-off is unchanged.
   if (ISLAND_ON && y > 0) {
     const a = Math.atan2(dz, dx);
-    for (const [mid, h0] of [[-1.35, 0.076], [0.95, 0.07]] as const) {
+    // Run 428 SHORE_LEDGE: the Shore Gap (a -1.02, now 0.13 rad wide) crosses Oakstead's r=88 bowl cut about 22-34 m
+    // inside the ring, where the bowl's ~5 m grassy step stood across the pass. Its level walk-out reaches 42 m in.
+    for (const [mid, h0, reachIn] of [[-1.35, 0.076, 22], [0.95, 0.07, 22], [-1.02, 0.108, 42]] as const) {
       const da = Math.abs(angDiff(a, mid));
       const half = h0 * OPENING_WIDEN;
       if (da < half + 0.05) {
-        const alongU = Math.max(0, 1 - Math.abs(d - rad) / 22);
+        const alongU = d < rad ? Math.max(0, 1 - (rad - d) / reachIn) : Math.max(0, 1 - (d - rad) / 22);
         const along = alongU * alongU * (3 - 2 * alongU);
-        const sideT = Math.max(0, Math.min(1, (da - half * 0.55) / 0.06));
+        const sideT = Math.max(0, Math.min(1, (da - half * (reachIn > 22 ? 0.95 : 0.55)) / 0.06));
         const side = 1 - sideT * sideT * (3 - 2 * sideT);
         y *= 1 - along * side;
       }
