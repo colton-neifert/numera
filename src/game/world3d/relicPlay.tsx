@@ -212,7 +212,10 @@ export function HipLantern({ worldId }: { worldId: WorldId }) {
   // Run 147z2: hip height follows the hero's stand lift (live.standLift; he no longer stands 25 cm into the ground).
   return (
     <group ref={hip} position={[-0.3, 0.98, 0.06]}>
-      <group ref={g} name="hipLantern">
+      {/* Run 432 (Payton: "there shouldn't be that weird lantern thing floating around next to me all the time"):
+          the visible hip lantern prop is no longer drawn. The lantern's warm light in dark places is its own point
+          light (DungeonFill "lanternLight" in dungeon.tsx), so lighting is unchanged. */}
+      <group ref={g} name="hipLantern" visible={false}>
         <mesh position={[0, -0.02, 0]}>
           <torusGeometry args={[0.035, 0.008, 4, 8]} />
           <meshLambertMaterial color="#3a3a40" />
