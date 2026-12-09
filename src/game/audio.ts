@@ -2539,3 +2539,7 @@ export function stopClips() {
   }
   clipLive.clear();
 }
+
+// Run 430 BABBLE: villager babble chunks play through the clip player (babble.ts slots stay null until picked).
+import { setBabblePlayer } from "./babble";
+setBabblePlayer((name, vol, opt) => playClip(name, vol, opt));

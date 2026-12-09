@@ -1,5 +1,8 @@
 import type { TalkLine, TalkPick } from "./dialogue";
 import { useGame } from "./store";
+import { applyErrandAct } from "./errands";
+import { live } from "./world3d/live";
+import { sfx } from "./audio";
 import { seenCave, seenHush, seenVeil } from "./world3d/hidden";
 
 /**
@@ -239,6 +242,15 @@ function enoughPick(speaker: string): TalkPick {
 
 export function applyTalkAct(act: string | undefined) {
   if (!act) return;
+  if (act.startsWith("errand:")) {
+    // Run 430 ERRANDS: villager mini-quests (errands.ts).
+    const hint = applyErrandAct(act);
+    if (hint) {
+      live.hint = hint;
+      sfx.coin();
+    }
+    return;
+  }
   const g = useGame.getState();
   if (act.startsWith("hear:")) {
     const id = act.slice("hear:".length);

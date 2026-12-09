@@ -9,8 +9,11 @@ import { live } from "./live";
 import { heightAt } from "./field";
 import { useGame } from "../store";
 import { FOLK_SITES, folkDown, folkFoeId, folkPhase, type FolkSite, type FolkTool } from "./folkSites";
-import { choreAt, fleeDir, nearestThreat, pickThought, rescuePhase, SCARE_R, type FolkAct } from "./folkRules";
+import { choreAt, easeVel, fleeDirMulti, nearestThreat, pickThought, rescuePhase, SCARE_R, type FolkAct } from "./folkRules";
+import { npcSolidAt } from "./npcSolid";
 import { folkClaimed } from "./folkClaim";
+import { OverheadTalk } from "./overheadTalk";
+import { setThinWords } from "./overheadWords";
 
 /** Plain words drawn once to a canvas (cached per text+style), shown on a sprite that always faces the camera. */
 const wordTex = new Map<string, { tex: THREE.CanvasTexture; aspect: number }>();
@@ -55,6 +58,13 @@ function setWords(sp: THREE.Sprite | null, text: string, kind: "help" | "think" 
     sp.visible = false;
     return;
   }
+  // Run 430 THIN_WORDS: thinking out loud is plain thin white words now (no thick outline); "Help me!" and
+  // "Thank you!" keep their bold look so a cry for help still stands out.
+  if (kind === "think") {
+    sp.position.set(0, y + bob, 0);
+    setThinWords(sp, text, alpha, 0.26);
+    return;
+  }
   const t = wordsTexture(text, kind);
   const m = sp.material as THREE.SpriteMaterial;
   if (m.map !== t.tex) {
@@ -62,7 +72,7 @@ function setWords(sp: THREE.Sprite | null, text: string, kind: "help" | "think" 
     m.needsUpdate = true;
   }
   m.opacity = alpha;
-  const hgt = kind === "think" ? 0.3 : 0.44;
+  const hgt = 0.44;
   sp.scale.set(hgt * t.aspect, hgt, 1);
   sp.position.set(0, y + bob, 0);
   sp.visible = true;
@@ -140,6 +150,10 @@ function FolkPerson({ site, seed }: { site: FolkSite; seed: number }) {
   const toolKids = useRef<Record<string, THREE.Group | null>>({});
   const think = useRef({ next: 6 + seed * 5, left: 0, line: "" });
   const cower = useRef(0);
+  // Run 430 SMOOTH_FLEE: eased run velocity, how long they stay scared after the foe is gone, and a short catch-breath.
+  const vel = useRef({ x: 0, z: 0 });
+  const fright = useRef(0);
+  const breath = useRef(0);
   const look = useMemo(() => lookOf(site), [site]);
   const handTool = useMemo(
     () => (
@@ -193,19 +207,27 @@ function FolkPerson({ site, seed }: { site: FolkSite; seed: number }) {
       words = "Help me!";
       kind = "help";
       live.npcMood[id] = "scared";
-    } else if (threat) {
+    } else if (threat || fright.current > 0) {
+      // Run 430 SMOOTH_FLEE: once scared they keep running ~1.2 s after the last foe is out of range (no flicker on
+      // the edge), steer away from every close foe at once, and turn/accelerate smoothly.
+      if (threat) fright.current = 1.2;
+      else fright.current -= dt;
+      if (fright.current <= 0) breath.current = 1.4;
       words = "Help me!";
       kind = "help";
       live.npcMood[id] = "scared";
       if (cower.current > 0) {
         cower.current -= dt;
         act = "cower";
+        easeVel(vel.current, 0, 0, 10, dt);
       } else {
-        const dir = fleeDir(pos.current.x, pos.current.z, threat, site);
-        const sp = 3.7;
-        pos.current.x += dir.x * sp * dt;
-        pos.current.z += dir.z * sp * dt;
-        yaw.current = Math.atan2(-dir.x, -dir.z);
+        const dir = fleeDirMulti(pos.current.x, pos.current.z, foes, site) ?? { x: vel.current.x, z: vel.current.z };
+        const dl = Math.hypot(dir.x, dir.z) || 1;
+        const sp = 4.2;
+        easeVel(vel.current, (dir.x / dl) * sp, (dir.z / dl) * sp, 5, dt);
+        pos.current.x += vel.current.x * dt;
+        pos.current.z += vel.current.z * dt;
+        if (Math.hypot(vel.current.x, vel.current.z) > 0.4) yaw.current = Math.atan2(-vel.current.x, -vel.current.z);
         gait.current = true;
         scare.current = true;
       }
@@ -215,8 +237,16 @@ function FolkPerson({ site, seed }: { site: FolkSite; seed: number }) {
       wave.current = far < 14;
       words = far < 16 ? "Thank you!" : "";
       kind = "thanks";
+    } else if (breath.current > 0) {
+      // Catch their breath for a moment (still a bit scared) before walking back to work.
+      breath.current -= dt;
+      easeVel(vel.current, 0, 0, 8, dt);
+      pos.current.x += vel.current.x * dt;
+      pos.current.z += vel.current.z * dt;
+      scare.current = breath.current > 0.7;
     } else {
       cower.current = 0;
+      vel.current.x = vel.current.z = 0;
       if (live.npcMood[id] === "scared") live.npcMood[id] = "happy";
       // Calm: walk back to the work spot, then do the chore of the moment.
       const hx = site.x - pos.current.x;
@@ -251,6 +281,15 @@ function FolkPerson({ site, seed }: { site: FolkSite; seed: number }) {
     if (tool !== toolRef.current) {
       toolRef.current = tool;
       for (const k in toolKids.current) if (toolKids.current[k]) toolKids.current[k]!.visible = k === tool;
+    }
+    // Run 430: never run into houses, trees or fences (eased push-out, no snapping).
+    const solid = npcSolidAt(pos.current.x, pos.current.z);
+    if (solid) {
+      const sx = solid.x - pos.current.x, sz = solid.z - pos.current.z;
+      const sd = Math.hypot(sx, sz), cap = Math.max(0.05, 4 * dt);
+      const k = sd > cap ? cap / sd : 1;
+      pos.current.x += sx * k;
+      pos.current.z += sz * k;
     }
     let dy = yaw.current - shown.current;
     dy = Math.atan2(Math.sin(dy), Math.cos(dy));
@@ -319,6 +358,7 @@ export function FolkLife() {
   if (import.meta.env.DEV && typeof window !== "undefined") (window as unknown as { __folk?: unknown }).__folk = { phase: folkPhase, down: folkDown, nudge: folkNudge };
   return (
     <group>
+      <OverheadTalk />
       {FOLK_SITES.map((s, i) => (
         <group key={s.id}>
           <FolkPerson site={s} seed={i} />

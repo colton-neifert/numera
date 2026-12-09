@@ -6,7 +6,9 @@ import { isSwingHeld } from "../input";
 import { aimDirection, BOW_DEPTH, BOW_DRAW_LEN, BOW_HALF } from "../bowAim";
 import { BladeGlow } from "./swordTrail";
 import { RoleGear } from "./roleGear";
-import { gestureFor, isYes, talkPose, type GestureKind } from "./talkGesture";
+import { gestureFor, isYes, nextGesture, talkPose, type GestureKind } from "./talkGesture";
+import { moodOf, npcVoice, playBabble } from "../babble";
+import { SCENE_POSE } from "../sceneFolk";
 import { idleSeed } from "./idleSeed";
 import { StaticMerge } from "./staticMerge";
 import { pleat } from "./clothFx";
@@ -2959,7 +2961,13 @@ export function Humanoid({
       // hands on a happy one, a point for directions, clasped hands when worried, one explaining hand otherwise,
       // with soft beats and nods. A new line eases in from rest.
       const line = talkNow ? live.talkLine : "";
-      if (line !== talkG.current.line) talkG.current = { line, t: 0, kind: gestureFor(line, lineExpr(line)), yes: isYes(line) };
+      if (line !== talkG.current.line) {
+        // Run 430: a new pose for every new line (never the same as the last), and one babble chunk in this
+        // person's own voice and the line's mood (silent until Payton picks the clips).
+        const prevK = talkG.current.line ? talkG.current.kind : null;
+        talkG.current = { line, t: 0, kind: line ? nextGesture(line, lineExpr(line), prevK, !talkG.current.line) : "explain", yes: isYes(line) };
+        if (line && !hero && moodId) playBabble(npcVoice(moodId, { kid: Boolean(kid), fem: Boolean(look.longHair) || look.kit === "dress" || look.kit === "pinafore" }), moodOf(line));
+      }
       talkG.current.t += dt;
       const g = talkPose(viewA === "talk" ? gestureFor(live.talkLine, lineExpr(live.talkLine)) : talkG.current.kind, viewA === "talk" ? phase.current : talkG.current.t, seed.phase, viewA !== "talk" && talkG.current.yes);
       if (lLeg.current) lLeg.current.rotation.set(0.08, 0, 0.04);
@@ -5250,7 +5258,8 @@ export function N64Person({
       dt = Math.min(0.25, farAcc.current);
       farAcc.current = 0;
     } else farAcc.current = 0;
-    sitPose.current = Boolean(sit);
+    const scenePose = id ? SCENE_POSE[id] : undefined;
+    sitPose.current = Boolean(sit) || Boolean(scenePose?.sit);
     let px = stay ? x : pos.current.x;
     let pz = stay ? z : pos.current.z;
     if (stroll && stroll.length > 1 && !talking) {
@@ -5737,7 +5746,7 @@ export function N64Person({
       climbY *= 1 - climbDown.current;
       if (down && climbDown.current >= 1) live.climbed = true;
     }
-    root.current.position.set(px, gy + (sitPose.current && live.carryKid !== id ? 0.28 : 0) + climbY + (id ? npcHop[id] ?? 0 : 0), pz);
+    root.current.position.set(px, gy + (sitPose.current && live.carryKid !== id ? 0.28 + (scenePose?.lift ?? 0) : 0) + climbY + (id ? npcHop[id] ?? 0 : 0), pz);
     // Run 148 NPC_SPACE: a villager standing between the camera and the hero (and near the camera) hides, so he never
     // fills the screen or covers the hero on iPad. Not the one being talked to. (Fog culling uses layers, so .visible is ours.)
     {

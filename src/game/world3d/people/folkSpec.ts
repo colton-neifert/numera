@@ -179,7 +179,9 @@ export function folkSpec(look: FolkSpecIn, id: string | undefined, kid: boolean,
   if (look.face === "broad" || look.face === "square") headW += 0.06;
   if (look.face === "long" || look.face === "fine") headW -= 0.05;
   if (look.face === "round") headW += 0.04;
-  if (kid) { scale = 0.74 + j("ks", 0.06); headK = 1.12; legK = 0.92; widthK *= 0.92; limbK *= 0.9; belly = 0; }
+  // Run 430 TODDLERS (Payton 12/9: "kids should look like toddlers, not ten-year-olds"): little ones are ~0.6x an
+  // adult, with a big round head, short stubby legs, a round little body and chubby arms.
+  if (kid) { scale = 0.6 + j("ks", 0.04); headK = 1.5; headW *= 1.04; legK = 0.66; widthK *= 1.06; depthK *= 1.1; limbK *= 1.28; belly = 0.045; }
   const brow = elder || look.bushyBrows ? shade(look.hair, 0.1) : shade(look.hair, -0.25);
   const satchel = role === "scholar" || (role === "villager" && h("satchel") % 6 === 0);
   const pouch = role === "shopkeeper" || role === "farmer" || h("pouch") % 4 === 0;

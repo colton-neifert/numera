@@ -17,9 +17,13 @@ import { distinctLooks } from "./outfits";
 import { GARROW_AT } from "./world3d/waystoneShape";
 import { craterTurn, marshRevealed } from "./order";
 import { nextTemple, TEMPLE_NAME, TEMPLE_WHERE } from "./templePlan";
+import { tagMood, type Mood } from "./babble";
+import { sceneNpcs } from "./sceneFolk";
+import { errandTalk } from "./errands";
 
 export type TalkPick = { label: string; say: TalkLine[]; act?: string };
-export type TalkLine = { speaker: string; text: string; picks?: TalkPick[] };
+/** Run 430: `mood` sets the babble chunk for the line (babble.ts); unset lines get a mood from their words. */
+export type TalkLine = { speaker: string; text: string; picks?: TalkPick[]; mood?: Mood };
 
 export type NpcDef = {
   id: string;
@@ -311,7 +315,7 @@ const NPCS_RAW: NpcDef[] = [
       }
       if (hasOcarina && !(songs ?? []).includes("loaf")) {
         return [
-          { speaker: "Nora", text: `${name}. A loaf has a song, if you listen while it cools.` },
+          { speaker: "Nora", text: `Oh, ${name}, dear! Come smell this. A loaf has a song, if you listen while it cools.`, mood: "happy" },
           { speaker: "Nora", text: "D, A, F, S, D, G, D, A. A little rise, then it sits. That’s Loaf’s Rest." },
           { speaker: "Nora", text: "Tallow left the morning basket by the west drain. Bring it if you see it. I will not send him." },
         ];
@@ -772,7 +776,7 @@ const NPCS_RAW: NpcDef[] = [
     facing: -0.2,
     look: L("#8a4a28", "#d4b060", { hair: "#c8b070", hairStyle: "wavy", kit: "sweater", shirt: "#f0e6d4", pants: "#4a3a28", mouth: "smile", build: "stocky", size: 1.03, nose: "line", face: "broad", eyes: "#6b6a32", eyeShape: "keen", skin: "#e0b090", boots: "#4a2a18" }),
     lines: ({ name, cleared }) => [
-      { speaker: "Cole", text: `Oakstead is small, ${name}. I like it that way.` },
+      { speaker: "Cole", text: `Ahh, ${name}. Oakstead is small. Quiet. I like it that way. Don't tell anyone.`, mood: "sleepy" },
       {
         speaker: "Cole",
         text: !cleared.includes("crater")
@@ -1227,8 +1231,8 @@ const NPCS_RAW: NpcDef[] = [
     look: L("#3a6a40", "#b8963a", { hair: "#2a1a12", hairStyle: "wavy", kit: "tunic", shirt: "#d8e8d0", pants: "#2a3a28", hat: "cap", mouth: "smile", build: "tall", size: 1.07, nose: "line", face: "long", eyes: "#b07a30", eyeShape: "keen", skin: "#c49670", boots: "#3a2820" }),
     lines: ({ quests }) =>
       (quests?.years ?? 0) >= 3
-        ? [{ speaker: "Wren", text: "That house past the south rise has a light now. It did not, before." }]
-        : [{ speaker: "Wren", text: "There's an old house past the south rise. Empty since I was small." }],
+        ? [{ speaker: "Wren", text: "Feet. Wiped? Hmph. Fine." , mood: "grumble" }, { speaker: "Wren", text: "That house past the south rise has a light now. It did not, before. I don't like it one bit." }]
+        : [{ speaker: "Wren", text: "Wipe. Your. Feet. Mud on MY step? Not today, young one.", mood: "mad" }, { speaker: "Wren", text: "...Better. There's an old house past the south rise. Empty since I was small, and good riddance." , mood: "grumble" }],
   },
   {
     id: "odd",
@@ -1244,8 +1248,8 @@ const NPCS_RAW: NpcDef[] = [
     look: L("#c4b06a", "#8a4030", { hair: "#9a9080", hairStyle: "messy", kit: "suspenders", shirt: "#c4b06a", pants: "#4a3a28", stoop: 0.16, mouth: "smile", build: "slim", size: 0.92, nose: "hook", face: "deep", eyes: "#6a7080", eyeShape: "keen", skin: "#d4a07a", boots: "#3a2820" }),
     lines: ({ quests }) =>
       (quests?.years ?? 0) >= 3
-        ? [{ speaker: "Odd", text: "People walk wide of grandfather's house. Something answers if you stand in the door." }]
-        : [{ speaker: "Odd", text: "My grandfather lived past the south rise. He left the door unlatched." }],
+        ? [{ speaker: "Odd", text: "Hmm? Oh. Hello. I was counting clouds. Forty-two." , mood: "sleepy" }, { speaker: "Odd", text: "People walk wide of grandfather's house. Something answers if you stand in the door. Polite of it, really." }]
+        : [{ speaker: "Odd", text: "Hmm? Oh. Hello. I was counting clouds. Forty-two." , mood: "sleepy" }, { speaker: "Odd", text: "My grandfather lived past the south rise. He left the door unlatched. He said doors get lonely." }],
   },
   {
     id: "nell",
@@ -1259,8 +1263,8 @@ const NPCS_RAW: NpcDef[] = [
     look: L("#6a3a58", "#d4a060", { hair: "#2a1a12", hairStyle: "long", longHair: true, kit: "dress", shirt: "#f0e4dc", pants: "#6a3a58", lashes: "long", mouth: "smile", build: "slim", size: 1.03, nose: "pointy", face: "long", eyes: "#3d6a38", eyeShape: "round", skin: "#e8b898", boots: "#4a2a20" }),
     lines: ({ quests }) =>
       (quests?.years ?? 0) >= 3
-        ? [{ speaker: "Nell", text: "I don't look at that upstairs window anymore." }]
-        : [{ speaker: "Nell", text: "I saw someone in the upstairs window. Or I thought I did." }],
+        ? [{ speaker: "Nell", text: "Eep! Oh. Oh, it's only you. Don't sneak up like that!", mood: "scared" }, { speaker: "Nell", text: "I don't look at that upstairs window anymore. Nope. Not even a tiny peek.", mood: "scared" }]
+        : [{ speaker: "Nell", text: "Eep! Oh. Oh, it's only you. Don't sneak up like that!", mood: "scared" }, { speaker: "Nell", text: "I saw someone in the upstairs window. Or I thought I did. Probably. M-maybe.", mood: "scared" }],
   },
   {
     id: "brant",
@@ -1274,8 +1278,17 @@ const NPCS_RAW: NpcDef[] = [
     look: L("#1a4a48", "#8aaa80", { hair: "#1a1410", hairStyle: "spiky", kit: "coat", shirt: "#4a6a68", pants: "#102028", mouth: "frown", build: "tall", size: 1.11, nose: "line", face: "square", eyes: "#3a2418", eyeShape: "sharp", skin: "#c49670", boots: "#2a2018" }), // Run 148 VILLAGE_COLOR (was #d8d0c4)
     lines: ({ quests }) =>
       (quests?.years ?? 0) >= 3
-        ? [{ speaker: "Brant", text: "Still a shed. If there's a lantern, it's a traveler. Don't make a ghost of it." }]
-        : [{ speaker: "Brant", text: "Don't believe them. It's a shed with a story. Nobody stands in that window." }],
+        ? [{ speaker: "Brant", text: "Bah. Still a shed. If there's a lantern, it's a traveler. Don't go making a ghost of it.", mood: "grumble" }]
+        : [{
+            speaker: "Brant",
+            text: "Hmph. Don't believe them. It's a shed with a story. Nobody stands in that window.",
+            mood: "grumble",
+            picks: [
+              { label: "Then I'll go look!", say: [{ speaker: "Brant", text: "Go on, then. Bring back a ghost and I'll eat my boots. Both of them.", mood: "grumble" }] },
+              { label: "Nell seemed pretty sure.", say: [{ speaker: "Brant", text: "Nell jumps at her own sneeze. Last week a moth scared her off a ladder.", mood: "neutral" }] },
+              { label: "You're scared too, huh?", say: [{ speaker: "Brant", text: "Me? Scared? HA. ...I just walk the long way round. For my legs.", mood: "mad" }] },
+            ],
+          }],
   },
   {
     id: "hal",
@@ -2027,14 +2040,24 @@ export function garrowLines({ name, met, gems, quests }: TalkCtx): TalkLine[] {
   ];
 }
 
-export const NPCS: NpcDef[] = distinctLooks(NPCS_RAW).map((n) => {
+/** Run 430: remember each line's mood (and its reply branches') so the speaker's babble matches the words. */
+function tagLines(lines: TalkLine[]): TalkLine[] {
+  for (const l of lines) {
+    tagMood(l.text, l.mood);
+    for (const p of l.picks ?? []) tagLines(p.say);
+  }
+  return lines;
+}
+
+export const NPCS: NpcDef[] = distinctLooks([...NPCS_RAW, ...sceneNpcs(L)]).map((n) => {
   const placed =
     n.id === "ash" || n.worldAt
       ? n
       : n.world === "meadow" && inOldVillage(n.x, n.z)
       ? { ...n, x: vWorld(n.x, n.z).x, z: vWorld(n.x, n.z).z }
       : n;
-  return decorate(placed);
+  const d = decorate(placed);
+  return { ...d, lines: (ctx: TalkCtx) => tagLines(d.lines(ctx)) };
 }).concat([
   {
     // Brief 20 phase 4: Garrow the Waykeeper keeps the Waystone in Waystone Hollow (waystone.tsx). An older traveller
@@ -2285,7 +2308,7 @@ export function passerBy(id: string): { id: string; name: string; lines: (hero: 
   return {
     id,
     name: p.name,
-    lines: (hero: string) => [{ speaker: p.name, text: p.say.replaceAll("{name}", hero) }],
+    lines: (hero: string) => errandTalk(id, hero) ?? [{ speaker: p.name, text: p.say.replaceAll("{name}", hero) }],
   };
 }
 

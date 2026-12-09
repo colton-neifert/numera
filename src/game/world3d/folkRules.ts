@@ -100,3 +100,33 @@ export function pickThought(general: string[], doing: Partial<Record<FolkAct, st
   if (!pool.length) return "";
   return pool[Math.min(pool.length - 1, Math.floor(r2 * pool.length))]!;
 }
+
+/**
+ * Run 430 SMOOTH_FLEE (Payton 12/9: villagers "shouldn't just be glitching all around, they should be running from
+ * them"): run away from ALL close foes at once (closer ones push harder), so two foes swapping "nearest" no longer
+ * flips the run direction every frame; then bend toward home like fleeDir.
+ */
+export function fleeDirMulti(x: number, z: number, foes: readonly { x: number; z: number }[], home: { x: number; z: number }, r = SCARE_R + 3, ring = FLEE_RING): { x: number; z: number } | null {
+  let ax = 0, az = 0, n = 0;
+  for (const f of foes) {
+    const dx = x - f.x, dz = z - f.z;
+    const d = Math.hypot(dx, dz);
+    if (d >= r) continue;
+    const w = 1 / Math.max(0.6, d);
+    if (d < 1e-4) { ax += w; continue; }
+    ax += (dx / d) * w;
+    az += (dz / d) * w;
+    n++;
+  }
+  if (!n && !ax) return null;
+  const l = Math.hypot(ax, az);
+  if (l < 1e-4) return fleeDir(x, z, { x: x - 1, z }, home, ring);
+  return fleeDir(x, z, { x: x - ax / l, z: z - az / l }, home, ring);
+}
+
+/** Ease a velocity toward a target velocity (rate per second); keeps turns smooth instead of snapping. */
+export function easeVel(v: { x: number; z: number }, tx: number, tz: number, rate: number, dt: number) {
+  const k = 1 - Math.exp(-rate * dt);
+  v.x += (tx - v.x) * k;
+  v.z += (tz - v.z) * k;
+}
