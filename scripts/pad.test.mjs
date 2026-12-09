@@ -84,7 +84,9 @@ describe("xbox pad mapping", () => {
     const prev = emptySample();
     const curr = sample({ A: true, X: true, B: true, Y: true });
     const tick = mapPadFrame(prev, curr, "field", 0, holds, false);
-    assert.deepEqual(new Set(types(tick)), new Set(["interact", "jump", "attack", "mountBurst"]));
+    assert.deepEqual(new Set(types(tick)), new Set(["aHold", "jump", "attack", "mountBurst"]));
+    const up = mapPadFrame(curr, sample({}), "field", 16, holds, false);
+    assert.ok(up.actions.some((a) => a.type === "aHold" && !a.held));
   });
 
   it("run 430 remap: LT held locks on and let go unlocks; Start opens the menu", () => {

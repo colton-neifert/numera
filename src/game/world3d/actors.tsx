@@ -1686,7 +1686,11 @@ export function Humanoid({
               ? 13
               : viewA === "walk"
                 ? 8.2
-                : (7.0 + mover * 0.95) * (hero ? surfCad : gCad); // Run 176 OOT_FEEL: a touch snappier stride vs ground speed
+                : hero
+                  ? // Run 434 RUN_REAL (Payton t1275u): the hero's stride rate follows ground speed, so the planted foot
+                    // stays put instead of skating (about 0.62 m of ground per step at a run).
+                    Math.max(4.2, 3.0 + mover * 1.45) * surfCad
+                  : (7.0 + mover * 0.95) * gCad; // Run 176 OOT_FEEL: a touch snappier stride vs ground speed
     phase.current += dt * cadence * (hero && live.speed < -0.2 && walk ? -1 : 1);
     if (hero) live.footPhase = phase.current;
     const ce = walk ? Math.sin(phase.current) : 0;
@@ -3521,7 +3525,7 @@ export function Humanoid({
         }
       }
     }
-    const armAmp = walk ? (hero ? (sprinting ? 0.8 : running ? 0.66 : 0.6) : sprinting ? 1.08 : running ? 0.82 : kid ? 0.7 : 0.48) * gArm : 0; // Run 197: hero pumps with bent arms (hands up by the chest), not straight reaches // Run 177 RUN_FEEL: bigger sprint arm pump
+    const armAmp = walk ? (hero ? (sprinting ? 0.92 : running ? 0.78 : 0.6) : sprinting ? 1.08 : running ? 0.82 : kid ? 0.7 : 0.48) * gArm : 0; // Run 197: hero pumps with bent arms (hands up by the chest), not straight reaches // Run 177 RUN_FEEL: bigger sprint arm pump
     // Run 148 NATURAL_ELBOW (Payton: "real movement"): + bends the elbow forward on this rig (see the hurt flinch);
     // the gait used -0.22..-0.6, which bent every walker's elbows backwards. Now a soft bend at rest, more as the
     // arm swings forward, and runners carry their forearms high.
@@ -3621,13 +3625,13 @@ export function Humanoid({
     }
     if (rockG.current) rockG.current.visible = Boolean(hero && live.heldRock);
     if (torso.current) {
-      const bob = walk ? (1 - Math.abs(ce)) * (running ? 0.045 : 0.026) * surfBob : 0;
+      const bob = walk ? (1 - Math.abs(ce)) * (running ? 0.06 : 0.026) * surfBob : 0; // Run 434: a bit more vertical bob when running
       const guard = hero && live.shieldUp;
       torso.current.position.y = (guard ? 0.54 : 0.58) + bob - land * 0.06;
       torso.current.rotation.set(
         // Run 197 RUN_LEAN: on this rig +x tips the shoulders BACK; the hero's chest now leans INTO the run (the
         // root lean is smaller so the legs stay under him instead of trailing).
-        (hero ? (sprinting ? -0.16 : running ? -0.12 : walk ? -0.03 : Math.sin(phase.current * 0.45) * 0.02) : running ? 0.16 : walk ? 0.045 : Math.sin(phase.current * 0.45) * 0.02) + (guard ? 0.08 : 0),
+        (hero ? (sprinting ? -0.2 : running ? -0.15 : walk ? -0.03 : Math.sin(phase.current * 0.45) * 0.02) : running ? 0.16 : walk ? 0.045 : Math.sin(phase.current * 0.45) * 0.02) + (guard ? 0.08 : 0),
         (walk ? -ce * (running ? 0.16 : 0.1) : Math.sin(phase.current * 0.4) * 0.03) + (guard ? -0.16 : 0),
         (walk ? -ce * 0.05 : weight * 0.02) + (guard ? -0.05 : 0),
       );
@@ -3653,7 +3657,7 @@ export function Humanoid({
     // Run 177 RUN_LEAN (Payton: run leaned back / kicked feet up): on this rig +x on root tips the shoulders BACK
     // (hop uses -0.14; sneak crouch's +0.32 reads as a fold, not a run lean). Lean FORWARD with negative pitch,
     // harder as he speeds up; shoulders still counter-twist against the hips.
-    const gaitLean = walk ? (hero ? -(sprinting ? 0.26 : running ? 0.2 : 0.08) : -(sprinting ? 0.42 : running ? 0.32 : 0.11) - (gb - 0.5) * 0.06) : 0; // Run 197: hero splits the lean root/chest (see torso pitch)
+    const gaitLean = walk ? (hero ? -(sprinting ? 0.34 : running ? 0.25 : 0.08) : -(sprinting ? 0.42 : running ? 0.32 : 0.11) - (gb - 0.5) * 0.06) : 0; // Run 197: hero splits the lean root/chest (see torso pitch)
     root.current.rotation.x = (look.stoop ?? 0) + (hurt ? 0.22 : hopping ? -0.14 : slam || land > 0.2 ? 0.12 : walk ? gaitLean : Math.sin(phase.current * 0.5) * 0.015);
     root.current.rotation.y = walk ? ce * (running ? 0.07 : 0.05) : -0.42 * sideTurn.current; // Run 158 SHIELD_ARM: side-on behind the shield
     if (!walk && sideTurn.current > 0 && torso.current) torso.current.rotation.y += 0.14 * sideTurn.current; // shoulders a touch back to the front

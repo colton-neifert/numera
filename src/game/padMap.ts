@@ -46,6 +46,7 @@ export type PadAction =
   | { type: "target" }
   | { type: "lock"; held: boolean }
   | { type: "bow"; held: boolean }
+  | { type: "aHold"; held: boolean }
   | { type: "menu" }
   | { type: "nav"; dir: NavDir }
   | { type: "confirm" }
@@ -163,7 +164,10 @@ export function mapPadFrame(
   }
 
   // Field.
-  if (edge(prev, curr, PAD.A)) actions.push({ type: "interact" }); // caller: interact, or let go of a climb / ledge / kite
+  // Run 434 A_SPRINT (Payton t1275u): A is reported as held / released; input.ts decides tap (interact, let go) vs
+  // hold (sprint) so a hold never also talks.
+  if (edge(prev, curr, PAD.A)) actions.push({ type: "aHold", held: true });
+  if (released(prev, curr, PAD.A)) actions.push({ type: "aHold", held: false });
   if (edge(prev, curr, PAD.Y)) actions.push({ type: "jump" });
   if (edge(prev, curr, PAD.B)) actions.push({ type: "mountBurst" }); // caller: gallop on a ride, else use the item
   if (edge(prev, curr, PAD.X)) actions.push({ type: "attack", held: true });

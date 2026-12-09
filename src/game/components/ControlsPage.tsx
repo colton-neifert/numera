@@ -33,7 +33,7 @@ const KEYBOARD: Row[] = [
 const XBOX: Row[] = [
   { keys: ["LS"], what: "Move" },
   { keys: ["RS"], what: "Look around · click: hold your shield" },
-  { keys: ["A"], what: "Talk / use · let go of a climb or the kite" },
+  { keys: ["A"], what: "Tap: talk / use · let go of a climb or the kite · Hold A: sprint" },
   { keys: ["X"], what: "Attack · hold to spin" },
   { keys: ["B"], what: "Use item · gallop on a horse, wheelie on Big Daddy" },
   { keys: ["Y"], what: "Jump" },

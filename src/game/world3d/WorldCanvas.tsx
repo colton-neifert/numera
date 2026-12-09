@@ -3694,7 +3694,7 @@ function Player({
       // Run 158 PACE (Payton: "always going too fast"): about 30% slower on foot, OoT-like. Was walk 6.4 / run 16.5.
       const walkCap = sneaking ? 2.6 : 4.6;
       const chargeCrawl = live.charging && !live.mounted; // Run 150: sword held back = a very slow walk
-      const runCap = (live.mounted ? (live.rideKind === "bike" ? BIKE_BURST : 20) : 11.5 * runScale(live.blade, live.holding)) * (live.cheatFast ? 3.4 : 1) * glide;
+      const runCap = (live.mounted ? (live.rideKind === "bike" ? BIKE_BURST : 20) : 10.0 * runScale(live.blade, live.holding)) * (live.cheatFast ? 3.4 : 1) * glide;
       let speedMag = 0;
       if (stickPush > 0.1) {
         if (stickPush < 0.45) speedMag = walkCap * ((stickPush - 0.1) / 0.35);

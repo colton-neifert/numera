@@ -163,6 +163,47 @@ export function consumeDrop(): boolean {
   return true;
 }
 
+/**
+ * Run 434 A_SPRINT (Payton t1275u): Xbox A. Press: remember the time. If it is still held after A_HOLD_S and he is
+ * moving, it sprints (no interact). A release before that is a tap: interact, or let go of a climb / ledge / kite.
+ * Menus are separate (pad mode "menu" keeps A = confirm).
+ */
+export const A_HOLD_S = 0.22;
+let padADownAt = -1;
+let padASprinted = false;
+function padAHold(held: boolean) {
+  const now = performance.now();
+  if (held) {
+    // On a climb / ledge / kite, A lets go at once (it is not a sprint there).
+    if (live.climbing || live.ledge || live.gliding || live.zipping) {
+      pressPadA();
+      padADownAt = -1;
+      padASprinted = true;
+      return;
+    }
+    padADownAt = now;
+    padASprinted = false;
+    return;
+  }
+  const wasSprint = padASprinted || padASprintHeld;
+  padADownAt = -1;
+  padASprinted = false;
+  padASprintHeld = false;
+  if (!wasSprint) pressPadA();
+}
+let padASprintHeld = false;
+/** Called every pad frame: a held A becomes a sprint once it has been down A_HOLD_S. */
+export function padASprintTick(nowMs: number) {
+  if (padADownAt < 0 || padASprintHeld) return;
+  if ((nowMs - padADownAt) / 1000 >= A_HOLD_S) {
+    padASprintHeld = true;
+    padASprinted = true;
+  }
+}
+export function isPadASprint(): boolean {
+  return padASprintHeld;
+}
+
 export function queueJump() {
   touchState.jumpQueued = true;
   jumpPressAt = live.playT;
@@ -197,7 +238,7 @@ export function consumeSlide(): boolean {
 }
 
 export function isSprintHeld(): boolean {
-  return touchState.sprintHeld || touchState.sprintToggle || isHeld("ShiftLeft") || isHeld("ShiftRight");
+  return touchState.sprintHeld || touchState.sprintToggle || padASprintHeld || isHeld("ShiftLeft") || isHeld("ShiftRight");
 }
 
 /**
@@ -295,10 +336,12 @@ export function applyFieldPad(tick: { actions: PadAction[]; look: { lookX: numbe
   if (now === fieldPadAt) return;
   fieldPadAt = now;
   padBowTick(now);
+  padASprintTick(now);
   lookDrag.x += tick.look.lookX * 0.045;
   lookDrag.y += tick.look.lookY * 0.028;
   for (const a of tick.actions) {
     if (a.type === "interact") pressPadA();
+    else if (a.type === "aHold") padAHold(a.held);
     else if (a.type === "jump") queueJump(); // Y
     else if (a.type === "mountBurst") {
       // B: gallop burst on a ride, otherwise use the selected item (that used to be Y).
