@@ -3873,17 +3873,12 @@ function InnInterior({ hut, y }) {
 							.42
 						] }), _jsx("meshStandardMaterial", { color: "#5a3d24" })]
 					}),
-					_jsxs("mesh", {
+					_jsx(CandleHolder, {
 						position: [
 							1.15,
-							.82,
+							.74,
 							1.15
-						],
-						children: [_jsx("sphereGeometry", { args: [
-							.08,
-							8,
-							6
-						] }), _jsx("meshBasicMaterial", { color: "#f4d060" })]
+						]
 					}),
 					_jsxs("mesh", {
 						position: [
@@ -3942,17 +3937,12 @@ function InnInterior({ hut, y }) {
 							.32
 						] }), _jsx("meshStandardMaterial", { color: "#efe6d4" })]
 					}),
-					_jsxs("mesh", {
+					_jsx(CandleHolder, {
 						position: [
 							-2.4,
-							1.72,
+							1.5,
 							-3.35
-						],
-						children: [_jsx("sphereGeometry", { args: [
-							.08,
-							8,
-							6
-						] }), _jsx("meshBasicMaterial", { color: "#f4d060" })]
+						]
 					}),
 					_jsxs("mesh", {
 						position: [
@@ -4068,6 +4058,15 @@ function InnInterior({ hut, y }) {
 					z: -5.85,
 					yaw: -Math.PI / 2
 				})] }),
+				_jsx(CandleClock, {}),
+				_jsx(IronLantern, {
+					position: [
+						0,
+						2.25,
+						.2
+					],
+					chain: .85
+				}),
 				_jsx("pointLight", {
 					position: [
 						0,
@@ -4490,6 +4489,15 @@ function EateryInterior({ hut, y }) {
 						scale: 1.45,
 						yaw: Math.PI
 					}),
+					_jsx(CandleClock, {}),
+					...[[-5.2, 1.5], [5.2, 1.5], [0, -6.5]].map(([lx, lz], i) => _jsx(IronLantern, {
+						position: [
+							lx,
+							4.5,
+							lz
+						],
+						chain: 2.4
+					}, `el${i}`)),
 					_jsx("pointLight", {
 						position: [
 							0,
@@ -4673,30 +4681,13 @@ function EateryTable({ t, food, drink }) {
 					.32
 				] }), _jsx("meshStandardMaterial", { color: "#5a3d24" })]
 			}),
-			_jsxs("mesh", {
+			_jsx(CandleHolder, {
 				position: [
 					0,
-					.86,
+					.77,
 					0
 				],
-				children: [_jsx("cylinderGeometry", { args: [
-					.03,
-					.03,
-					.22,
-					6
-				] }), _jsx("meshStandardMaterial", { color: "#efe6d4" })]
-			}),
-			_jsxs("mesh", {
-				position: [
-					0,
-					1.02,
-					0
-				],
-				children: [_jsx("sphereGeometry", { args: [
-					.045,
-					6,
-					5
-				] }), _jsx("meshBasicMaterial", { color: "#f4d060" })]
+				tall: false
 			}),
 			xs.flatMap((ox) => [.28, -.28].map((sz) => _jsxs("group", { children: [
 				_jsxs("mesh", {
