@@ -161,8 +161,9 @@ export function jumpPressT(): number {
   return jumpPressAt;
 }
 
-export function queueRoll() {
-  touchState.slideQueued = true;
+/** Gallop / boost on a horse or bike (the old on-foot roll and knee-slide are gone). Ignored on foot. */
+export function queueMountBurst() {
+  if (live.mounted) touchState.slideQueued = true;
 }
 
 /** Run 317 BIKE_WHEELIE: wheelie + speed boost on Big Daddy (C key, pad Y, touch button). */
@@ -252,7 +253,7 @@ function movingNow() {
 
 /**
  * Xbox / standard Gamepad: left stick moves, right stick looks (yaw and pitch),
- * A jumps or interacts, X attacks, B rolls, Y uses an item, LB (held) sprints, RB / D-pad cycle,
+ * A jumps or interacts, X attacks, B backs (or bursts on a ride), Y uses an item, LB (held) sprints, RB / D-pad cycle,
  * RB held opens the weapon wheel, LT targets, Start opens the menu. Polled from moveAxes and
  * from PadFocusHost (so menus still work while the canvas is paused).
  */
@@ -283,7 +284,7 @@ export function applyFieldPad(tick: { actions: PadAction[]; look: { lookX: numbe
   lookDrag.y += tick.look.lookY * 0.028;
   for (const a of tick.actions) {
     if (a.type === "interact") pressPadA();
-    else if (a.type === "roll") queueRoll();
+    else if (a.type === "mountBurst") queueMountBurst();
     else if (a.type === "attack") {
       if (a.held) {
         queueSwing();

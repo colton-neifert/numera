@@ -268,11 +268,7 @@ export function PaintedHero({ girl = false }: { girl?: boolean }) {
       }
       backM.current.needsUpdate = true;
     }
-    if (live.rolling) {
-      g.rotation.x = live.rollU * Math.PI * 2;
-      g.position.y = 0.82 + Math.sin(live.rollU * Math.PI) * 0.28;
-      g.rotation.z = 0;
-    } else if (live.mounted) {
+    if (live.mounted) {
       g.rotation.x = 0.12;
       g.rotation.z = 0;
       g.position.y = 1.18;

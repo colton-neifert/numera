@@ -28,7 +28,6 @@ export const live = {
   engaged: false,
   rolling: false,
   rollBack: false,
-  rollU: 0,
   sprinting: false,
   /** Run 294 STAMINA: really sprinting this frame (sprint held, moving, stamina left) / out of breath. */
   sprintBoost: false,
@@ -59,8 +58,6 @@ export const live = {
   god: false,
   showCol: false,
   showCoords: false,
-  sliding: false,
-  slideU: 0,
   grounded: true,
   keys: 0,
   hint: "",
@@ -934,7 +931,6 @@ export const live = {
     | "jump"
     | "fall"
     | "land"
-    | "roll"
     | "swing"
     | "block"
     | "bow"

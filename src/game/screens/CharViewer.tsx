@@ -15,7 +15,6 @@ const ANIMS = [
   "run",
   "sprint",
   "jump",
-  "roll",
   "swing",
   "block",
   "bow",
@@ -62,7 +61,6 @@ export function CharViewer() {
             live.viewerWire = false;
             live.viewerAnim = "idle";
             live.mounted = false;
-            live.rolling = false;
             live.swinging = false;
             live.getItem = null;
             live.holding = useGame.getState().holding;
@@ -247,7 +245,6 @@ function Studio() {
   const { camera, scene } = useThree();
   useFrame(() => {
     live.mounted = live.viewerAnim === "ride";
-    live.rolling = live.viewerAnim === "roll";
     live.swinging = live.viewerAnim === "swing";
     live.swordDrawn = live.viewerAnim === "swing";
     live.drawing = false;

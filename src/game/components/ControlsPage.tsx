@@ -35,7 +35,7 @@ const XBOX: Row[] = [
   { keys: ["RS"], what: "Look around" },
   { keys: ["A"], what: "Jump / talk / use" },
   { keys: ["X"], what: "Attack · hold to spin" },
-  { keys: ["B"], what: "Roll" },
+  { keys: ["B"], what: "Gallop / boost on a horse or bike" },
   { keys: ["Y"], what: "Use item · wheelie on Big Daddy" },
   { keys: ["LB"], what: "Hold to sprint" },
   { keys: ["RB"], what: "Tap: next item · hold: item wheel" },

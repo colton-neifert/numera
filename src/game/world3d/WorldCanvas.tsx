@@ -4092,37 +4092,6 @@ function Player({
         }
       }
 
-      if (consumeSlide() && live.grounded && !live.sliding && !live.rolling && !live.mounted && !live.climbing) {
-        live.sliding = true;
-        live.slideU = 0;
-        live.rolling = false;
-        sfx.slide();
-      }
-      if (live.sliding) {
-        live.slideU += dt * 1.55;
-        const dist = 8.4 * dt;
-        const steps = Math.max(1, Math.ceil(dist / 0.12));
-        for (let i = 0; i < steps; i++) {
-          const tx = live.x + fx * (dist / steps);
-          const tz = live.z + fz * (dist / steps);
-          const rh = collideWorld(tx, tz, worldId, rt);
-          const blocked = Math.hypot(rh.x - tx, rh.z - tz) > 0.05;
-          live.x = rh.x;
-          live.z = rh.z;
-          if (blocked) {
-            live.sliding = false;
-            live.slideU = 1;
-            live.speed = 0;
-            break;
-          }
-        }
-        live.speed = 8;
-        if (live.slideU >= 1) {
-          live.sliding = false;
-          live.slideU = 0;
-          live.speed = 3.2;
-        }
-      }
       }
 
       const wet = pondWetU(live.x, live.z);

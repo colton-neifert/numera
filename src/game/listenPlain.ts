@@ -20,7 +20,7 @@ export const LISTEN_PLAIN: Record<string, string> = {
   "A gold skull. Who put that in a tree.":
     "A gold skull in a tree? Weird!",
   "Something gold in the branches. A bang. Or a roll into the trunk.":
-    "Something gold is up in the branches. Try a bomb, or roll into the tree.",
+    "Something gold is up in the branches. Try a bomb, or swing your sword at the tree.",
   "The roots kept a sling, and a key that is not a key for this room.":
     "The roots hid a sling, and a key for a different room.",
   "The roots kept twenty coins, and a key that is not a key for this room.":

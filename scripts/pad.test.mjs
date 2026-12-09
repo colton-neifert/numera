@@ -79,12 +79,12 @@ describe("xbox pad mapping", () => {
     assert.equal(PAD.RIGHT, 15);
   });
 
-  it("field: A interacts, X attacks, B rolls, Y uses an item", () => {
+  it("field: A interacts, X attacks, B bursts on a ride, Y uses an item", () => {
     const holds = freshHolds();
     const prev = emptySample();
     const curr = sample({ A: true, X: true, B: true, Y: true });
     const tick = mapPadFrame(prev, curr, "field", 0, holds, false);
-    assert.deepEqual(new Set(types(tick)), new Set(["interact", "attack", "roll", "useItem"]));
+    assert.deepEqual(new Set(types(tick)), new Set(["interact", "attack", "mountBurst", "useItem"]));
   });
 
   it("field: LT targets and Start opens the menu", () => {
@@ -165,12 +165,12 @@ describe("xbox pad mapping", () => {
     assert.deepEqual(types(tooSoon), []);
   });
 
-  it("menu mode does not fire jump, attack, or roll", () => {
+  it("menu mode does not fire jump, attack, or burst", () => {
     const tick = mapPadFrame(emptySample(), sample({ A: true, X: true, B: true, Y: true }), "menu", 0, freshHolds(), false);
     const t = types(tick);
     assert.ok(!t.includes("interact"));
     assert.ok(!t.includes("attack"));
-    assert.ok(!t.includes("roll"));
+    assert.ok(!t.includes("mountBurst"));
     assert.ok(!t.includes("useItem"));
     assert.ok(t.includes("confirm"));
     assert.ok(t.includes("back"));

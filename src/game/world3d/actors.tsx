@@ -342,7 +342,7 @@ function HeroPointedCap({ color }: { color: string }) {
   const flop = useRef(0);
   const sway = useRef(0);
   useFrame((_, dt) => {
-    const walk = live.speed > 0.2 || live.sliding;
+    const walk = live.speed > 0.2;
     flop.current += ((walk ? 1 : 0) - flop.current) * Math.min(1, dt * 3.2);
     const t = performance.now() * 0.001;
     const want = Math.sin(t * 2.05) * flop.current * 0.22;
@@ -2684,57 +2684,6 @@ export function Humanoid({
       return;
     }
 
-    if (hero && live.sliding && !act) {
-      setArms(1.2, 0.12, 0.42, 1.2, -0.12, -0.42);
-      if (lFore.current) lFore.current.rotation.set(-0.85, 0, 0.08);
-      if (rFore.current) rFore.current.rotation.set(-0.85, 0, -0.08);
-      if (lLeg.current) {
-        lLeg.current.position.set(-0.14, 0.46, 0.08);
-        lLeg.current.rotation.set(-0.72, 0, 0.06);
-      }
-      if (rLeg.current) {
-        rLeg.current.position.set(0.14, 0.46, 0.08);
-        rLeg.current.rotation.set(-0.68, 0, -0.06);
-      }
-      if (lShin.current) lShin.current.rotation.x = -0.35;
-      if (rShin.current) rShin.current.rotation.x = -0.35;
-      if (torso.current) {
-        torso.current.position.y = 0.4;
-        torso.current.rotation.set(0.42, 0, 0);
-      }
-      root.current.rotation.x = -0.42;
-      root.current.rotation.y = 0;
-      root.current.rotation.z = 0;
-      root.current.position.y = 0.04;
-      return;
-    }
-
-    if ((hero && live.rolling && !act) || viewA === "roll") {
-      const e = live.sliding ? live.slideU : live.rollU;
-      const tuck = live.sliding ? 1 : Math.sin(Math.min(1, e) * Math.PI);
-      setArms(1.35, 0.15, 0.72, 1.35, -0.15, -0.72);
-      if (lFore.current) lFore.current.rotation.set(-1.35, 0, 0.1);
-      if (rFore.current) rFore.current.rotation.set(-1.35, 0, -0.1);
-      if (lLeg.current) {
-        lLeg.current.position.set(-0.12, 0.42, 0.05);
-        lLeg.current.rotation.set(1.35, 0, 0.12);
-      }
-      if (rLeg.current) {
-        rLeg.current.position.set(0.12, 0.42, 0.05);
-        rLeg.current.rotation.set(1.35, 0, -0.12);
-      }
-      if (lShin.current) lShin.current.rotation.x = -1.45;
-      if (rShin.current) rShin.current.rotation.x = -1.45;
-      if (torso.current) {
-        torso.current.position.y = 0.42;
-        torso.current.rotation.set(0.85, 0, 0);
-      }
-      root.current.rotation.x = live.sliding ? 0.28 : Math.sin(e * Math.PI) * 0.72;
-      root.current.rotation.z = 0;
-      root.current.position.y = (live.sliding ? 0.08 : 0.16) + tuck * 0.06;
-      return;
-    }
-
     // Run 34: a carried pot uses the same two-hands-overhead pose as a held bomb.
     if (hero && (hold === "bomb" || live.potHeld) && !act && !swing) {
       // bombWind runs 0..0.34 s; normalise so the wind-up reaches its full arc, then follow through.
@@ -3341,7 +3290,7 @@ export function Humanoid({
       return;
     }
 
-    if (hero && !live.grounded && !live.swim && !live.climbing && !live.rolling && !live.sliding && !act) {
+    if (hero && !live.grounded && !live.swim && !live.climbing && !live.rolling && !act) {
       const up = live.airVy > 0.45 || live.jumpStretch > 0.35;
       // Launch: the first beat off the ground is a full extension (toes pushing off) before the knees tuck,
       // so take-off reads as a push rather than a pop into the tuck. Falling: legs reach for the ground.

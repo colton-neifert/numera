@@ -82,7 +82,7 @@ export function TouchPad({ hidden, mapLift = 0 }: { hidden?: boolean; mapLift?: 
       ) : null}
       {/* Run 158 MOBILE_HUD (Payton): the thumb cluster is down to three: R (shield), Z (lock / centre the camera) and
           Jump. B and A are the real buttons up in the top-right OoT cluster; A takes every context action (and Look,
-          Throw, Listen, Roll, Put away); Bomb and Song live on the C buttons; Call is in the ☰ menu; Cam is Z with
+          Throw, Listen, Put away); Bomb and Song live on the C buttons; Call is in the ☰ menu; Cam is Z with
           nothing to lock. Next and Brake still appear only while they mean something. */}
       <div className={`pointer-events-none absolute right-[max(0.75rem,env(safe-area-inset-right))] z-10 flex flex-col items-end ${sm ? "gap-1.5" : "gap-2"} ${flute ? "hidden" : ""}`} style={{ bottom: `calc(max(1rem, env(safe-area-inset-bottom)) + ${mapLift}px)` }}>
         {locked || mounted ? (

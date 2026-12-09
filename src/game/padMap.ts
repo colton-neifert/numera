@@ -1,6 +1,6 @@
 /**
  * Xbox / standard Gamepad mapping (pure). Left stick moves, right stick looks,
- * A jumps or interacts, X attacks, B backs or rolls, Y uses an item,
+ * A jumps or interacts, X attacks, B backs (or bursts on a ride), Y uses an item,
  * LB (or a left-stick click) held = sprint (Run 294, Payton's pick), RB taps cycle items / held opens the item
  * wheel, D-pad left/right also cycle items in the field, LT targets, Start opens the menu,
  * D-pad navigates menus. Radial deadzone. No DOM.
@@ -37,7 +37,7 @@ export type PadAction =
   | { type: "jump" }
   | { type: "interact" }
   | { type: "attack"; held: boolean }
-  | { type: "roll" }
+  | { type: "mountBurst" }
   | { type: "back" }
   | { type: "useItem" }
   | { type: "cycleItem"; dir: 1 | -1 }
@@ -161,7 +161,7 @@ export function mapPadFrame(
 
   // Field.
   if (edge(prev, curr, PAD.A)) actions.push({ type: "interact" }); // caller turns this into jump-or-interact
-  if (edge(prev, curr, PAD.B)) actions.push({ type: "roll" });
+  if (edge(prev, curr, PAD.B)) actions.push({ type: "mountBurst" });
   if (edge(prev, curr, PAD.X)) actions.push({ type: "attack", held: true });
   if (released(prev, curr, PAD.X)) actions.push({ type: "attack", held: false });
   if (edge(prev, curr, PAD.Y)) actions.push({ type: "useItem" });
@@ -259,7 +259,7 @@ export const XBOX_LABEL: Record<string, string> = {
   jump: "A",
   interact: "A",
   attack: "X",
-  roll: "B",
+  mountBurst: "B",
   back: "B",
   item: "Y",
   target: "LT",
