@@ -2637,7 +2637,7 @@ export function fieldActorsAll(world: WorldId): {
   }
   if (world === "keep") {
     return {
-      enemies: [{ id: "keep-boss", kind: "remainder", x: 0, z: -9.2 }],
+      enemies: [{ id: "keep-malverak", kind: "warden", x: 0, z: -9.2 }],
       crystals: [
         { id: "keep-c0", x: -6.4, z: 8.6 },
         { id: "keep-c1", x: 6.4, z: 8.6 },

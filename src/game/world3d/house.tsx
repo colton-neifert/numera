@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { allTemplesClear } from "../templePlan";
 import { StyleExtras } from "./interiorExtras";
 import { CandleClock, CandleHolder, IronLantern, WallSconce } from "./candleProps";
 import { MAIL_UI } from "../features";
@@ -3216,6 +3217,7 @@ function MillGrain({ hut }) {
 }
 function KeepHall({ hut, y }) {
 	const placed = useGame((s) => s.gemsPlaced);
+	const cleared = useGame((s) => s.worldsCleared);
 	const bricks = keepBrickMap();
 	const floor = concreteMap();
 	return _jsxs("group", {
@@ -3461,7 +3463,7 @@ function KeepHall({ hut, y }) {
 					})]
 				}, slot.id);
 			}),
-			placed.length >= 3 ? _jsxs("mesh", {
+			(placed.length >= 3 || allTemplesClear(cleared)) ? _jsxs("mesh", {
 				position: [
 					KEEP_INNER.x - hut.x,
 					1.55,

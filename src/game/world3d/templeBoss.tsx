@@ -13,6 +13,7 @@ import { RockGiant, ROCKGIANT_NAME, ROCKGIANT_TIP } from "./rockGiant";
 import { MountainYeti, YETI_NAME, YETI_TIP } from "./yeti";
 import { GiantRobotOwl, OWL_NAME, OWL_TIP } from "./clockOwl";
 import { SillySkeletonKing, SKELETON_NAME, SKELETON_TIP } from "./skeletonKing";
+import { MalverakBoss, MALVERAK_NAME, MALVERAK_TIP } from "./malverakBoss";
 import { OnyxBoss, ONYX_BOSS_NAME, ONYX_BOSS_TIP } from "./onyxBoss";
 
 export const TEMPLE_BOSS_BODY: Record<string, { name: string; tip: string }> = {
@@ -25,6 +26,8 @@ export const TEMPLE_BOSS_BODY: Record<string, { name: string; tip: string }> = {
   spire: { name: OWL_NAME, tip: OWL_TIP },
   // Run 253: the Far Tower's floor-7 warden is Onyx (final boss).
   tower: { name: ONYX_BOSS_NAME, tip: ONYX_BOSS_TIP },
+  // The castle keep: King Malverak, the last fight of the main story.
+  keep: { name: MALVERAK_NAME, tip: MALVERAK_TIP },
 };
 
 /** True when this foe is a temple's special warden. */
@@ -51,6 +54,7 @@ export function TempleBossBody({ worldId, seed, poseRef, act }: { worldId: strin
   if (worldId === "crater") return <RockGiant seed={seed} poseRef={poseRef} act={act} />;
   if (worldId === "grave") return <SillySkeletonKing seed={seed} poseRef={poseRef} act={act} />;
   if (worldId === "ridge") return <MountainYeti seed={seed} poseRef={poseRef} act={act} />;
+  if (worldId === "keep") return <MalverakBoss seed={seed} poseRef={poseRef} act={act} />;
   if (worldId === "tower") return <OnyxBoss seed={seed} poseRef={poseRef} act={act} />;
   if (worldId === "spire") return <GiantRobotOwl seed={seed} poseRef={poseRef} act={act} />;
   return <MossyBeetle seed={seed} poseRef={poseRef} act={act} />;

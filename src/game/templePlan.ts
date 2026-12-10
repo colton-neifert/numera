@@ -14,6 +14,10 @@
 export const TEMPLE_ORDER = ["grove", "cavern", "lake", "marsh", "crater", "grave", "ridge", "spire"] as const;
 export type PlanTemple = (typeof TEMPLE_ORDER)[number];
 export const TEMPLE_COUNT = TEMPLE_ORDER.length;
+/** All 8 temples cleared: King Malverak's keep door opens (no old jewels needed). */
+export function allTemplesClear(cleared: readonly string[] | undefined | null): boolean {
+  return !!cleared && TEMPLE_ORDER.every((t) => cleared.includes(t));
+}
 
 /** Dropped from the required trail (Payton). Kept as optional old paths, never deleted. */
 export const DROPPED_TEMPLES = ["waste", "keep", "fen", "hollow", "vault", "echo"] as const;

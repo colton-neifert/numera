@@ -1,6 +1,6 @@
 import { grantedMax, normStaminaMax } from "./stamina";
 import { isJewelWorld, jewelOpen } from "./order";
-import { isPlanTemple, migrateTemplePlan8, templeOpen } from "./templePlan";
+import { allTemplesClear, isPlanTemple, migrateTemplePlan8, templeOpen } from "./templePlan";
 import { normHeroOutfit, type HeroOutfitId } from "./heroOutfits";
 import { live, parseDinnerInvite, formatHour, afterMeal, blankDine } from "./world3d/live";
 import { sfx, setMusicMix, setSfxMix, setTalkMix, setAmbMix } from "./audio";
@@ -1766,7 +1766,7 @@ export function worldUnlocked(
   }
   // Brief 20 phase 2: Fire -> Water -> Forest (crater, marsh, cavern), checked before SECOND_ARC (crater is in both).
   if (isJewelWorld(world)) return jewelOpen(world, cleared, useGame.getState().quests);
-  if (world === "keep") return Boolean(gems?.emerald && gems?.ruby && gems?.sapphire);
+  if (world === "keep") return Boolean(gems?.emerald && gems?.ruby && gems?.sapphire) || allTemplesClear(cleared);
   if ((SECOND_ARC as readonly string[]).includes(world)) {
     if (!cleared.includes("keep")) return false;
     const i = SECOND_ARC.indexOf(world as (typeof SECOND_ARC)[number]);

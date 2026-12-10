@@ -1,3 +1,5 @@
+import { allTemplesClear } from "../templePlan";
+import { MALVERAK_BEATEN } from "./storyCines";
 import { FLIPPERS_QUEST, hasFlippers, stepDiveDepth, swimSpeedMul } from "../flippers";
 import { FolkLife } from "./folkLife";
 import { tickFast, MEAL, KNOCK_R, DOWN_S } from "./folkRules";
@@ -856,6 +858,9 @@ const shotFrom: Record<string, { x: number; z: number }> = {};
 /** Run 97: foes killed this visit, so the list keeps their body mounted long enough to topple and poof
  *  (the store's defeated list updates at once and used to unmount the body: it just vanished). */
 const justKilled = new Map<string, number>();
+
+/** MALVERAK_BOSS: playT when the king fell this visit (-1 = not yet). */
+let malverakWin = -1;
 
 /** Run 32: set when a swing lands on a foe, so the world-contact probe never doubles it. */
 let swingStruck = false;
@@ -3270,7 +3275,7 @@ function Player({
           break;
         }
       }
-      if (st.gemsPlaced.length >= 3 && !live.roomWarp && !live.warp && !live.story && !live.ceremony && Math.hypot(live.x - KEEP_INNER.x, live.z - (KEEP_INNER.z + 0.5)) < 1.1) {
+      if ((st.gemsPlaced.length >= 3 || allTemplesClear(st.worldsCleared)) && !live.roomWarp && !live.warp && !live.story && !live.ceremony && Math.hypot(live.x - KEEP_INNER.x, live.z - (KEEP_INNER.z + 0.5)) < 1.1) {
         beginRoomWarp("keep", 0, 8.4, { x: KEEP_INNER.x, z: KEEP_INNER.z });
       }
     }
@@ -5408,6 +5413,23 @@ function Player({
         hooks.onGate();
       }
     }
+    // MALVERAK_BOSS: when the king in the keep falls, the story flag is set (the ending cutscene waits on it), the
+    // keep counts as cleared, and after a short beat the hero walks out into the meadow where the ending plays.
+    if (worldId === "keep") {
+      const gk = useGame.getState();
+      if ((gk.defeated.keep ?? []).includes("keep-malverak")) {
+        if (malverakWin < 0) {
+          malverakWin = live.playT;
+          gk.setQuest(MALVERAK_BEATEN, 1);
+          if (!gk.worldsCleared.includes("keep")) useGame.setState({ worldsCleared: [...gk.worldsCleared, "keep"] });
+          live.banner = "King Malverak is beaten!";
+          live.hint = "The crown stone goes dark. The stolen light flies home.";
+          sfx.chime();
+        } else if (!live.roomWarp && live.playT - malverakWin > 4.2) {
+          beginRoomWarp("meadow", 0, KEEP_Z - 14, { x: 0, z: KEEP_Z - 12 });
+        }
+      }
+    } else malverakWin = -1;
     if (!freeze && !live.roomWarp && (worldId === "grove" || worldId === "ridge")) {
       const z = lastRoomZ(worldId);
       if (Math.abs(live.x) < 3.2 && Math.abs(live.z - z) < 2.6 && !live.secretGot) {
