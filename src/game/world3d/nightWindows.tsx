@@ -66,7 +66,7 @@ function makeDeco(): { g: THREE.Group; glow: THREE.MeshStandardMaterial; glass: 
   bar(0, 0, 0.055, 0.035, 0.72, 0.05);
   bar(0, 0, 0.055, 0.72, 0.035, 0.05);
   // interior glow just behind the glass (warm, dim)
-  const glow = new THREE.MeshStandardMaterial({ color: "#3a2410", emissive: "#ffb454", emissiveIntensity: 0, roughness: 1 });
+  const glow = new THREE.MeshStandardMaterial({ color: "#3a2410", emissive: "#ffb454", emissiveIntensity: 0, roughness: 1, toneMapped: false });
   const back = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.7), glow);
   back.position.z = 0.041;
   g.add(back);
@@ -127,11 +127,16 @@ export function NightWindows() {
     if (live.blast && live.blast !== seenBlast.current) {
       seenBlast.current = live.blast;
       if (Math.hypot(live.blast.x - VX, live.blast.z - VZ) < VR + 6) {
-        const dark = panes.filter((p) => p.relit <= 0);
-        for (let k = 0; k < Math.min(3, dark.length); k++) {
-          const p = dark.splice(Math.floor(Math.random() * dark.length), 1)[0]!;
-          p.relit = 14 + Math.random() * 10;
-        }
+        // Run 441: the windows nearest the bomb, and only ones that are actually dark right now.
+        const bx = live.blast.x, bz = live.blast.z;
+        const duskNow = live.dusk;
+        const wp = new THREE.Vector3();
+        const dark = panes
+          .filter((p) => p.relit <= 0 && litFor(p, duskNow, false) < 0.5)
+          .map((p) => ({ p, d: Math.hypot(p.mesh.getWorldPosition(wp).x - bx, wp.z - bz) }))
+          .filter((e) => e.d < 30)
+          .sort((a, b) => a.d - b.d);
+        for (let k = 0; k < Math.min(3, dark.length); k++) dark[k]!.p.relit = 16 + Math.random() * 8;
       }
     }
     const dusk = live.dusk;
@@ -146,7 +151,7 @@ export function NightWindows() {
       p.mat.color.set(dusk < 0.2 ? "#9ec8e8" : "#2a3444");
       p.mat.emissive.set("#ffb347");
       p.mat.emissiveIntensity = 0.02 + k * dusk * 0.35;
-      p.glow.emissiveIntensity = k * (0.25 + dusk * 1.1);
+      p.glow.emissiveIntensity = k * (0.25 + dusk * 2.2);
       p.glass.opacity = 0.34 + 0.1 * (1 - dusk);
     }
   }, 1);

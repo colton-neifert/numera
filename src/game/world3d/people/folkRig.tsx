@@ -635,15 +635,20 @@ export function buildFolk(s: FolkSpec): Built {
   // Run 440 BIG_FACES (Payton: expressions too small to read): filled, dark, cartoon-big mouths about 2-3x the
   // old thin lines. Each shape is drawn in face (x, y) then laid on the skull with faceAt.
   const patch = (shape: THREE.Shape) => {
-    const g = new THREE.ShapeGeometry(shape, 14);
+    // Run 441: a coarse ShapeGeometry only has rim vertices, so the inside of each triangle cut into the curved
+    // skull and only a thin dark rim showed. Subdivide so there are inside vertices that follow the face.
+    const g = subdivide(new THREE.ShapeGeometry(shape, 14), 3);
     const pos = g.attributes.position;
     for (let i = 0; i < pos.count; i++) {
       const p = faceAt(pos.getX(i), pos.getY(i) + mouthY);
-      pos.setXYZ(i, p.x, p.y, p.z - 0.0018);
+      pos.setXYZ(i, p.x, p.y, p.z - 0.0035);
     }
     // ShapeGeometry faces +z; the face looks down -z, so flip the winding to face out.
-    const idx = g.getIndex();
-    if (idx) for (let i = 0; i < idx.count; i += 3) { const b = idx.getX(i + 1); idx.setX(i + 1, idx.getX(i + 2)); idx.setX(i + 2, b); }
+    for (let i = 0; i < pos.count; i += 3) {
+      const x = pos.getX(i + 1), y = pos.getY(i + 1), z = pos.getZ(i + 1);
+      pos.setXYZ(i + 1, pos.getX(i + 2), pos.getY(i + 2), pos.getZ(i + 2));
+      pos.setXYZ(i + 2, x, y, z);
+    }
     g.computeVertexNormals();
     return g;
   };
@@ -989,6 +994,34 @@ export function FolkKeep({ link, slot, children }: { link: RefObject<FolkLink> |
       {children}
     </group>
   );
+}
+
+/** Split every triangle into 4^n smaller ones (positions only; ShapeGeometry is flat in x/y). */
+function subdivide(src: THREE.BufferGeometry, n: number): THREE.BufferGeometry {
+  let tris: number[][] = [];
+  const P = src.attributes.position!, I = src.getIndex();
+  const count = I ? I.count : P.count;
+  for (let i = 0; i < count; i += 3) {
+    const t: number[] = [];
+    for (let k = 0; k < 3; k++) {
+      const v = I ? I.getX(i + k) : i + k;
+      t.push(P.getX(v), P.getY(v));
+    }
+    tris.push(t);
+  }
+  for (let pass = 0; pass < n; pass++) {
+    const next: number[][] = [];
+    for (const [ax, ay, bx, by, cx, cy] of tris as [number, number, number, number, number, number][]) {
+      const abx = (ax + bx) / 2, aby = (ay + by) / 2, bcx = (bx + cx) / 2, bcy = (by + cy) / 2, cax = (cx + ax) / 2, cay = (cy + ay) / 2;
+      next.push([ax, ay, abx, aby, cax, cay], [abx, aby, bx, by, bcx, bcy], [cax, cay, bcx, bcy, cx, cy], [abx, aby, bcx, bcy, cax, cay]);
+    }
+    tris = next;
+  }
+  const arr = new Float32Array(tris.length * 9);
+  tris.forEach((t, i) => { for (let k = 0; k < 3; k++) { arr[i * 9 + k * 3] = t[k * 2]!; arr[i * 9 + k * 3 + 1] = t[k * 2 + 1]!; } });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(arr, 3));
+  return g;
 }
 
 /* ------------------------------------------------------------------ faces (Run 430) */
