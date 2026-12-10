@@ -1,3 +1,15 @@
+## Run 452 (Thu Dec 10 ~12:35 PM CT) — TALK_INPUT + VILLAGER_SWORD + FROWN (Payton t1300u, t1304u-t1306u)
+
+- Talks: people no longer speak. The spoken TTS line is gated off (`NPC_TALK_VOICES = false`), and babble is off too (`NPC_BABBLE = false`), so it stays quiet even if babble clips get picked later.
+- Talk text types about 2.5x faster: 32 ms -> 13 ms per letter (`TALK_TYPE_MS`).
+- Xbox in a talk: A (0) or RB (5) works like Space. It finishes the line if it's still typing, otherwise it goes to the next line (or picks the highlighted answer). B (1) ends the talk right away from any line. Advance is sent as a synthetic Space so keyboard, touch and pad share one path. If the talk box has its own buttons (answers, Yes / No), the pad menu's A already clicks one, so there only RB advances. New `src/game/talkInput.ts`.
+- Sword on villagers: the sword's contact test no longer counts villagers as solids (`stepSolids(..., people = false)`), so no sparks, chips, thunk or hit-stop on them. The blade passes through. Walking still bumps into villagers.
+- Reactions: villagers still react to swings (startled words and a flinch). About 4 swings at the same villager within about 20 s make them mad (angry words), and the anger cools about 30 s later (`reactions.ts` noteSwing / isAngry). Not done: the new defensive arm poses (hands out / forearm over eyes) and wide eyes.
+- Villagers no longer get the camera near-fade: their roots are tagged noCamHit / noCamFade (actors.tsx, folkLife.tsx).
+- Overhead chatter: shown 4 s, hidden for a random 15-40 s between (was 7-15 s). The words are depth-tested now, so walls hide them.
+- Frown: villagers' frown is a thin, smaller, lighter downturned line. The filled lips that read as a dark beard on the chin are gone.
+- Tests: scripts/dialogue-452.test.mjs (9). Not pushed.
+
 ## Run 451 (Thu Dec 10 ~12:20 PM CT) — KITE_FAST + RAIN_SINK + FALL_20FT (NUM-66)
 
 - Payton (t1289u): the kite should go a lot faster, sink a bit faster in the rain, drop him with the bottom Xbox button (A), and a drop should only hurt from higher than about 20 ft.
