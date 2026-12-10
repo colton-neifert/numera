@@ -5754,11 +5754,18 @@ function Player({
       // (eased, from chest t 0.75), back and up enough to look over the open chest at his face and the find.
       const sw = Math.min(1, Math.max(0, (ch.t - (chestKindOf(ch) === "big" ? 1.55 : 0.5)) / 0.6));
       const e = sw * sw * (3 - 2 * sw);
-      const a = e * 2.2;
+      // Run 436 BIG_CHEST_SPIN (Payton): for a big chest the camera keeps circling him, fast, the whole time he opens it
+      // and tucks the find in his pocket. Small chests keep the old swing to his front-side.
+      const a = chestKindOf(ch) === "big" ? ch.t * 2.6 : e * 2.2;
       const bx = -dx / len, bz = -dz / len;
       const ox = bx * Math.cos(a) + bz * Math.sin(a), oz = -bx * Math.sin(a) + bz * Math.cos(a);
-      desired.set(live.x + ox * (3.1 + e * 1.1), live.y + 2.05 + e * 0.3, live.z + oz * (3.1 + e * 1.1));
-      camera.position.lerp(desired, 1 - Math.exp(-dt * 4.2));
+      // Run 441 BIG_CHEST_CAM: wider (6 m) and higher (4.0 m, at least 1.2 m above the open lid, which tops out ~2.7 m)
+      const bigChest = chestKindOf(ch) === "big";
+      const rad = bigChest ? 6.0 : 3.1 + e * 1.1;
+      desired.set(live.x + ox * rad, live.y + (bigChest ? 4.0 : 2.05 + e * 0.3), live.z + oz * rad);
+      // Run 436 BIG_CHEST_SPIN: at 4.2 the camera lagged ~0.7 rad behind the circling target and cut inside the circle;
+      // 18 tracks it closely so the spin really goes round him.
+      camera.position.lerp(desired, 1 - Math.exp(-dt * (chestKindOf(ch) === "big" ? 18 : 4.2)));
       camera.lookAt((live.x + ch.x) * 0.5 * (1 - e) + live.x * e, live.y + 1.05 + e * 0.35, (live.z + ch.z) * 0.5 * (1 - e) + live.z * e);
     } else if (!live.house && !live.mounted && !live.swim && (bigFind() || itemSwing.current > 0)) {
       // Run 137: a big find that is not from a chest (a gift, a reward) left the chase camera behind him: you saw his
@@ -5979,7 +5986,9 @@ function Player({
     // the camera in front of the first wall. Pull-in is quick, release slow, so walls never snap or pump the view.
     if (live.house !== "yours") {
       let free = 1;
-      if (!live.house && !live.zipping) {
+      // Run 441 BIG_CHEST_CAM: no wall-avoidance pull-in while a chest is opening (it dragged the circling camera into
+      // rocks and the open lid).
+      if (!live.house && !live.zipping && !live.chestOpen) {
         const rtc = puzzle.current;
         // Run 62: riding, the camera sits 9.2 m back, so 7 samples were 1.3 m apart and stepped clean over a fence
         // (0.84 m thick): it swung through the posts. 16 samples (~0.5 m) while mounted.
@@ -6024,7 +6033,7 @@ function Player({
           if (best > free + 0.15) orbit.current += (l >= r ? 1 : -1) * Math.min(1, (best - free) * 2) * dt * 1.2;
         }
       }
-      if (!live.house && !live.zipping) {
+      if (!live.house && !live.zipping && !live.chestOpen) {
         if (--camRayN.current <= 0) {
           camRayN.current = 4;
           camRayFree.current = sightFree(camRay.current, camera, scene, group.current, live.x, live.y + 1.35, live.z, desired, fadeNow);
@@ -6049,6 +6058,7 @@ function Player({
       }
       // Run 67: tree canopies no longer pull the camera in (Runs 62-65 did, down to ~3.5 m): leaves near the camera or
       // on its sight line to the hero dither see-through instead (lush/trees.tsx). Trunks and walls still pull.
+      if (live.chestOpen) camPull.current = 1; // Run 441 BIG_CHEST_CAM
       camPull.current += (free - camPull.current) * (1 - Math.exp(-dt * (free < camPull.current ? 12 : 2.2)));
       const pk = camPull.current;
       if (pk < 0.999) {

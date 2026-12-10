@@ -9,7 +9,8 @@ import { live } from "./live";
  */
 export type ChestKind = "big" | "small";
 export const CHEST_TIMES: Record<ChestKind, { lid0: number; lid1: number; beams: number; reveal: number; end: number }> = {
-  big: { lid0: 0.4, lid1: 1.25, beams: 1.05, reveal: 2.0, end: 4.7 },
+  // Run 436 BIG_CHEST_DIG (Payton): after the heave he digs in the chest and pulls the find up, so the reveal is later.
+  big: { lid0: 0.4, lid1: 1.25, beams: 1.05, reveal: 3.0, end: 5.6 },
   small: { lid0: 0.3, lid1: 0.42, beams: 0.34, reveal: 0.62, end: 2.7 },
 };
 
@@ -69,10 +70,16 @@ export function bigChestPose(t: number): ChestPose {
   const hop = hopOn ? Math.sin(hopU * Math.PI) * 0.42 : 0;
   const legs = hopOn ? Math.sin(hopU * Math.PI) : 0;
   const strain = heave * (1 - heave) * 4; // peaks mid-lift
+  // Run 436 BIG_CHEST_DIG (Payton): 1.9-2.45 s he leans in and digs in the open chest (arms reach down and forward,
+  // a little rummage), 2.45-3.0 s he pulls the find up in front of him with both hands held above the chest.
+  const dig = sm((t - 1.9) / 0.55);
+  const pull = sm((t - 2.45) / 0.55);
+  const rummage = dig * (1 - pull) * Math.sin(t * 11) * 0.08;
   return {
-    arm: -0.15 + down * 1.05 + heave * 1.25 + (hopOn ? legs * 0.5 : 0),
-    fore: -0.1 + heave * 0.55,
-    lean: -down * 0.36 * (1 - heave) + heave * 0.12 * (1 - legs) + strain * 0.05,
+    // (dig 1.55: measured, the arms come down from the overhead hop to hands ~0.45-0.6 m up, down in the open chest)
+    arm: -0.15 + down * 1.05 + heave * 1.25 + (hopOn ? legs * 0.5 : 0) - dig * 1.55 * (1 - pull) + pull * 0.1 + rummage,
+    fore: -0.1 + heave * 0.55 + dig * 0.35 * (1 - pull) + pull * 0.9,
+    lean: -down * 0.36 * (1 - heave) + heave * 0.12 * (1 - legs) + strain * 0.05 - dig * 0.32 * (1 - pull * 0.6),
     knee: down * 0.45 * (1 - heave * 0.7) + (hopU > -0.15 && hopU < 0 ? 0.3 : 0),
     hop,
     legL: legs * 0.55,

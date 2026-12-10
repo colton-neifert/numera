@@ -1,3 +1,11 @@
+## Run 443 (Wed Dec 9 ~7:00 PM CT) — BIG_CHEST: camera circles fast, wide and high; dig in and pull up
+
+- Payton: big chest = camera spinning fast around you, he lifts the lid, digs in, pulls the find up.
+- Big chest camera keeps circling him for the whole opening (2.6 rad/s, about one lap every 2.4 s) and tracks closely (smoothing 18 instead of 4.2). Circle is wider (6 m) and higher (4.0 m, over 1.2 m above the open lid). The wall-avoidance pull-in is off while a chest is opening, so the camera no longer ends up inside rocks or the lid. Small chests unchanged.
+- Big chest: after the heave and hop he leans in and digs in the open chest (1.9-2.45 s), then pulls the find up in front of him (2.45-3.0 s). Reveal moved 2.0 -> 3.0 s, end 4.7 -> 5.6 s.
+- Pocket animation (tuck the find in his pocket) is NOT in this commit: it did not read yet. Saved as `/workspace/numera-pocket436/pocket-wip.patch`.
+- Checked shot: `/workspace/numera-pocket436/r7-chest-8.png` (open field, side view, open big chest).
+
 ## Run 429 (Wed Dec 9 ~3:57 PM CT) — ARROW_TIP: grapple end is a slim light-steel arrowhead that sticks into wood
 
 - Payton: "the end should be somthing that sticks so i should be like the end of an arrow". The four-prong hook head is replaced by a slim light-steel broadhead (two crossed flat blades, sharp point, small barbs at the back) on a thin ferrule with an eye ring, at the end of the three-strand braided chain (braid unchanged).
