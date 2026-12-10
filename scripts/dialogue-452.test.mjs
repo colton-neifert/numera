@@ -4,7 +4,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { NPC_BABBLE, NPC_TALK_VOICES, TALK_TYPE_MS, TALK_TYPE_MS_OLD, talkPadButtons, talkPadPress } from "../src/game/talkInput.ts";
+import { NPC_TALK_VOICES, TALK_TYPE_MS, TALK_TYPE_MS_OLD, talkPadButtons, talkPadPress } from "../src/game/talkInput.ts";
+import { NPC_BABBLE } from "../src/game/babble.ts";
 import { ANGER_S, isAngry, noteSwing, react } from "../src/game/world3d/reactions.ts";
 
 const over = readFileSync("src/game/screens/OverworldScreen.tsx", "utf8");

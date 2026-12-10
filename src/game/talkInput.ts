@@ -8,8 +8,6 @@ export const TALK_TYPE_MS_OLD = 32;
 export const TALK_TYPE_MS = 13;
 /** Run 452: people no longer speak (TTS) during talks. */
 export const NPC_TALK_VOICES = false;
-/** Run 452: no babble chunks either, even if babble clips get picked later. */
-export const NPC_BABBLE = false;
 
 export const TALK_PAD_A = 0;
 export const TALK_PAD_B = 1;

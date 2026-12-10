@@ -8,7 +8,8 @@
  * The clips are not picked yet (Payton chooses from options first), so every slot is null and playBabble is a
  * no-op until a slot gets a file name under public/game/sfx/ (without .mp3).
  */
-import { NPC_BABBLE } from "./talkInput";
+/** Run 452 (Payton t1300u): no voices when people talk. */
+export const NPC_BABBLE = false;
 
 export type Mood = "happy" | "mad" | "grumble" | "scared" | "surprised" | "sleepy" | "neutral";
 export type VoiceType = "kid" | "man" | "woman";
