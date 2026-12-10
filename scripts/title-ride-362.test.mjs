@@ -1,18 +1,28 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-const ride = readFileSync("src/game/intro/RideCanvas.tsx", "utf8");
-const actors = readFileSync("src/game/world3d/actors.tsx", "utf8");
-test("title ride driver is mounted before the horse so she reads this frame's spot", () => {
-  const d = ride.indexOf("<RideDriver");
-  const h = ride.indexOf("<N64Horse");
-  assert.ok(d > 0 && h > d);
+import { existsSync, readFileSync } from "node:fs";
+// Run 451 PEAK_OPENING (Payton 12/10): the horse-ride title and the dad battle are gone. The title is one painted
+// picture of the hero on a tall mountain peak; the story text goes straight on to making the hero.
+const title = readFileSync("src/game/screens/TitleRide.tsx", "utf8");
+const screen = readFileSync("src/game/screens/TitleScreen.tsx", "utf8");
+test("Run 451: the title shows the painted peak opening, not the horse ride", () => {
+  assert.equal(existsSync("src/game/intro/RideCanvas.tsx"), false);
+  assert.doesNotMatch(title, /RideCanvas/);
+  assert.match(title, /PEAK_SRC = "\/game\/title\/peak-opening\.jpg"/);
+  assert.ok(existsSync("public/game/title/peak-opening.jpg"));
+  assert.match(title, /data-testid="peak-opening"/);
 });
-test("title horse follows the title set's own ground", () => {
-  assert.match(ride, /<N64Horse[^>]*ground=\{titleGround\}/);
-  assert.match(actors, /export function N64Horse\(\{ x, z, ground \}/);
-  assert.match(actors, /const H = ground \?\? heightAt;/);
+test("Run 451: the painted opening pushes in slowly, then the logo rises; a tap / key / pad A skips to the logo", () => {
+  assert.match(title, /setTimeout\(\(\) => setMode\("title"\), PEAK_CINE_S \* 1000\)/);
+  assert.match(title, /if \(mode === "dusk" \|\| mode === "attract"\) setMode\("title"\);/);
+  assert.match(title, /p\.buttons\[0\]\?\.pressed/);
+  const css = readFileSync("src/styles.css", "utf8");
+  assert.match(css, /@keyframes peak-push/);
 });
-test("ride pose is one pure function shared by driver and camera", () => {
-  assert.equal((ride.match(/ridePose\(/g) || []).length, 3);
+test("Run 451: no dad battle in the opening; after the story text comes making the hero", () => {
+  assert.equal(existsSync("src/game/intro/DadBattle.tsx"), false);
+  assert.equal(existsSync("src/game/intro/battleCrowd.tsx"), false);
+  assert.doesNotMatch(screen, /DadBattle|phase === "dad"/);
+  const after = screen.slice(screen.indexOf("function goAfterStory()"));
+  assert.match(after.slice(0, 300), /setPhase\("hero"\)/);
 });

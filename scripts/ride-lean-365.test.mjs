@@ -8,7 +8,6 @@ const canvas = readFileSync("src/game/world3d/WorldCanvas.tsx", "utf8");
 const audio = readFileSync("src/game/audio.ts", "utf8");
 const hero = readFileSync("src/game/world3d/AuthoredHero.tsx", "utf8");
 const rig = readFileSync("src/game/world3d/people/heroProposal.tsx", "utf8");
-const title = readFileSync("src/game/intro/RideCanvas.tsx", "utf8");
 
 test("Run 365: rider leans forward more at a gallop, a little at a walk, head up", () => {
   assert.match(actors, /const gallop = live\.horseGallop \? 1 : Math\.min\(1, Math\.max\(0, \(Math\.abs\(live\.speed\) - 6\) \/ 8\)\)/);
@@ -46,9 +45,4 @@ test("Run 365: a custom leather riding crop is in the right fist while on the ho
   assert.doesNotMatch(crop, /boxGeometry|sphereGeometry|dodecahedronGeometry/);
   assert.match(rig, /const ridingHorse = Boolean\(live\.mounted && live\.rideKind !== "bike"\)/);
   assert.match(rig, /!aimingBow && !ridingHorse/);
-});
-
-test("Run 365: the title ride still uses the same mounted hero pose (N64Hero + live.mounted)", () => {
-  assert.match(title, /live\.mounted = true/);
-  assert.match(title, /<N64Hero \/>/);
 });

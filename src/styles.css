@@ -1401,3 +1401,24 @@ body.cine .z-20 *, body.cine .z-30 * { pointer-events: none !important; }
   background: rgb(18 14 10 / 0.62);
   box-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
 }
+
+/* Run 451 PEAK_OPENING (Payton 12/10): the painted mountain-peak opening. A slow push-in toward the hero on the
+   left of the picture (transform only, iPad-safe), starting from black. */
+.peak-open { animation: peak-open-in 1.2s ease-out both; }
+.peak-open-img {
+  object-position: 30% 50%;
+  transform-origin: 30% 58%;
+  animation: peak-push 16s ease-out forwards;
+  will-change: transform;
+}
+@keyframes peak-open-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes peak-push {
+  from { transform: scale(1.02) translate3d(0.6%, 0.4%, 0); }
+  to { transform: scale(1.14) translate3d(3%, 1.5%, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .peak-open-img { animation: none; }
+}

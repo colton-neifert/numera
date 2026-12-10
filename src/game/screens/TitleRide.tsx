@@ -1,14 +1,17 @@
 import { useEffect, useRef, useState } from "react";
-import { RideCanvas } from "../intro/RideCanvas";
-import { introMood } from "../intro/mood";
 import { playTheme, unlockAudio } from "../audio";
 
 /**
- * Run 152 TITLE (Payton): the title is a dark dusk ride (the hero on his horse, cut between four camera angles).
- * - First tap: the NUMERIA logo (the I is a sword) rises in and the title music starts.
- * - Next tap: start (file select).
+ * Run 152 TITLE (Payton): the title.
+ * Run 451 PEAK_OPENING (Payton 12/10): the horse-ride title is gone. The game opens on one painted picture: the hero
+ * on a very tall mountain peak, one foot up on a rock, sword out, looking over forests and land far below at sunset
+ * (an original oil-style painting, public/game/title/peak-opening.jpg). A slow push-in runs for a few seconds, then
+ * the NUMERIA logo rises in. A tap, any key or the controller's A skips straight to the logo; the next tap starts.
  * - Left alone for 30 s, the attract video plays (real game footage); any tap goes back to the title.
  */
+/** Seconds of slow push-in before the logo rises on its own. */
+export const PEAK_CINE_S = 7;
+export const PEAK_SRC = "/game/title/peak-opening.jpg";
 const IDLE = 30;
 export const ATTRACT_SRC = "/game/attract/attract.mp4";
 const ATTRACT_ON_IDLE = false;
@@ -43,7 +46,6 @@ export function NumeriaLogo({ className = "" }: { className?: string }) {
 export function TitleRide({ onStart }: { onStart: () => void }) {
   const [mode, setMode] = useState<"dusk" | "title" | "attract">("dusk");
   const idle = useRef(0);
-  const fadeEl = useRef<HTMLDivElement>(null);
   const vid = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -67,21 +69,34 @@ export function TitleRide({ onStart }: { onStart: () => void }) {
     return () => window.clearInterval(t);
   }, [mode]);
 
-  // The ride's shot-change fade (RideCanvas writes introMood.rideFade).
+  // The painted opening: after PEAK_CINE_S the logo rises on its own.
   useEffect(() => {
-    let raf = 0;
-    const f = () => {
-      if (fadeEl.current) fadeEl.current.style.opacity = String(introMood.rideFade ?? 0);
-      raf = requestAnimationFrame(f);
-    };
-    f();
-    return () => cancelAnimationFrame(raf);
-  }, []);
+    if (mode !== "dusk") return;
+    const t = window.setTimeout(() => setMode("title"), PEAK_CINE_S * 1000);
+    return () => window.clearTimeout(t);
+  }, [mode]);
 
   useEffect(() => {
     if (mode === "title") playTheme("chamber");
     else playTheme("none");
   }, [mode]);
+
+  const tapRef = useRef<() => void>(() => {});
+  // Controller: A (button 0) acts like a tap (edge-triggered).
+  useEffect(() => {
+    let id = 0;
+    let prev = false;
+    const tick = () => {
+      const pads = typeof navigator !== "undefined" && navigator.getGamepads ? navigator.getGamepads() : [];
+      let a = false;
+      for (const p of pads) if (p) a = a || Boolean(p.buttons[0]?.pressed);
+      if (a && !prev) tapRef.current();
+      prev = a;
+      id = requestAnimationFrame(tick);
+    };
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
+  }, []);
 
   const tap = () => {
     idle.current = 0;
@@ -93,6 +108,8 @@ export function TitleRide({ onStart }: { onStart: () => void }) {
     if (mode === "dusk" || mode === "attract") setMode("title");
     else onStart();
   };
+
+  tapRef.current = tap;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -107,16 +124,20 @@ export function TitleRide({ onStart }: { onStart: () => void }) {
 
   return (
     <div className="absolute inset-0 z-20" data-testid="title-ride" data-mode={mode}>
-      {mode !== "attract" ? <RideCanvas /> : null}
-      <div ref={fadeEl} className="pointer-events-none absolute inset-0 bg-black" style={{ opacity: 0 }} />
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_35%,rgba(8,4,16,0.65))]" />
+      {mode !== "attract" ? (
+        <div className="peak-open absolute inset-0 overflow-hidden bg-[#2a1a2a]" data-testid="peak-opening">
+          <img src={PEAK_SRC} alt="" draggable={false} className="peak-open-img absolute inset-0 size-full object-cover" />
+          {/* Soft shade in the top middle so the logo reads over the bright sunset sky. */}
+          <div className={`pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_55%_45%_at_50%_45%,rgba(20,8,16,0.42)_0%,rgba(20,8,16,0)_100%)] transition-opacity duration-[1200ms] ${mode === "title" ? "opacity-100" : "opacity-0"}`} />
+        </div>
+      ) : null}
       {mode === "attract" ? (
         <video ref={vid} className="absolute inset-0 size-full object-cover" src={ATTRACT_SRC} autoPlay muted playsInline onEnded={() => setMode("title")} onError={() => setMode("title")} data-testid="attract" />
       ) : null}
       <button
         type="button"
         aria-label={mode === "title" ? "Tap to start" : "Tap"}
-        className="absolute inset-0 flex cursor-pointer flex-col items-center justify-center px-6 pb-24 text-center touch-manipulation"
+        className="absolute inset-0 flex cursor-pointer flex-col items-end justify-start px-6 pt-[11%] pr-[9%] text-center touch-manipulation" /* Run 451: logo in the sky, upper right, clear of the hero */
         onPointerDown={(e) => {
           e.preventDefault();
           e.stopPropagation();
@@ -124,7 +145,7 @@ export function TitleRide({ onStart }: { onStart: () => void }) {
         }}
       >
         {mode === "title" ? (
-          <div className="title-rise pointer-events-none flex flex-col items-center">
+          <div className="title-rise pointer-events-none flex w-[52%] flex-col items-center">
             <p className="text-[12px] tracking-[0.46em] text-white/60 uppercase">The Legend of</p>
             <NumeriaLogo className="mt-4 text-6xl sm:text-8xl" />
             <p className="mt-12 animate-pulse rounded-full border border-white/25 bg-black/35 px-6 py-3 text-base tracking-[0.28em] text-white uppercase">Tap to start</p>

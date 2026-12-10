@@ -26,7 +26,7 @@ export type FangArm = "claw" | "sword" | "spear";
 export function fangArm(kind: string, seed: number, guard = false): FangArm {
   if (guard || kind === "timesprout") return "spear";
   if (kind === "greenfang") return "claw"; // Run 152: the cage fang (green lizard, claws)
-  if (kind.startsWith("greenfangsword")) return "sword"; // Run 150: the dad-battle fangs
+  if (kind.startsWith("greenfangsword")) return "sword"; // Run 150: the sword-carrying green fangs
   if (kind === "grayfang" || kind === "plusling" || kind === "umbral" || isRegionalFang(kind)) return "claw";
   if (kind === "nag" || kind === "leftover" || kind === "remainder" || kind === "warden") return "claw";
   const u = Math.abs(Math.sin(seed * 12.9898 + 78.23));

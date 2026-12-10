@@ -11,7 +11,6 @@ import { introMood } from "../intro/mood";
 import { PROLOGUE } from "../story";
 import { ForgeCinema } from "../intro/ForgeCinema";
 import { StoryShot, shotFromVid } from "../intro/StoryShot";
-import { DadBattle } from "../intro/DadBattle";
 import { eraseSlot, enterSavedPlace, loadSlot, patchSlotHero, readSlots, startNew, type FileSlot } from "../saves";
 import { useGame } from "../store";
 import { BOY_LOOK, GIRL_LOOK, BROWS, EYE_SHAPES, HAIR_STYLES, LASHES, LOOK_OPTS, MOUTHS, NOSES } from "../looks";
@@ -261,10 +260,8 @@ export function TitleScreen() {
   const heroLook = useGame((s) => s.heroLook);
   const { isPending } = useCurrentUserState();
   const [beat, setBeat] = useState(0);
-  // Run 154 STORY_FIX: ?dad=1 on the game itself plays the dad battle once, then returns to the title (and drops the
-  // parameter so a reload doesn't replay it).
-  const dadOnly = useRef(typeof window !== "undefined" && new URLSearchParams(window.location.search).has("dad"));
-  const [phase, setPhase] = useState<"story" | "cinema" | "dad" | "nag" | "ride" | "files" | "hero" | "look" | "year" | "edit">(dadOnly.current ? "dad" : "ride");
+  // Run 451 (Payton 12/10): the dad battle is cut from the opening; the old ?dad=1 QA link just shows the title.
+  const [phase, setPhase] = useState<"story" | "cinema" | "nag" | "ride" | "files" | "hero" | "look" | "year" | "edit">("ride");
   const [fade, setFade] = useState(true);
   const [draft, setDraft] = useState(heroName);
   const [slots, setSlots] = useState<FileSlot[]>([{ empty: true }, { empty: true }, { empty: true }]);
@@ -370,7 +367,6 @@ export function TitleScreen() {
   useEffect(() => {
     if (phase === "hero" || phase === "look" || phase === "year" || phase === "edit") playTheme("files");
     else if (phase === "nag" || phase === "story") playTheme("none"); // Run 150: no music under the story text
-    else if (phase === "dad") playTheme("battle"); // the dad battle keeps its charge music
     else playTheme("chamber");
     return () => playTheme("none");
   }, [phase]);
@@ -382,12 +378,12 @@ export function TitleScreen() {
   }, [phase]);
 
   function goAfterStory() {
-    // Run 150 (Payton): the cage scene (Veyr turning people into Fangs) is cut. Story text, then the dad battle.
-    setPhase("dad");
+    // Run 451 (Payton 12/10): the battle is cut. Story text, then straight on to making the hero.
+    setPhase("hero");
   }
 
   function finishCinema() {
-    setPhase("dad"); // Run 150 DAD_BATTLE: what happened to the hero's dad, then make the hero
+    setPhase("hero");
   }
 
   function finishNag() {
@@ -436,24 +432,6 @@ export function TitleScreen() {
 
       {phase === "cinema" ? (
         <ForgeCinema onDone={finishCinema} />
-      ) : phase === "dad" ? (
-        <DadBattle
-          onDone={() => {
-            if (dadOnly.current) {
-              dadOnly.current = false;
-              try {
-                const u = new URL(window.location.href);
-                u.searchParams.delete("dad");
-                window.history.replaceState(null, "", u.toString());
-              } catch {
-                /* ignore */
-              }
-              setPhase("ride");
-              return;
-            }
-            setPhase("hero");
-          }}
-        />
       ) : phase === "story" ? (
         <div className="relative z-20 flex flex-1 flex-col items-center justify-center px-6 pb-16 text-center">
           {/* Run 154 STORY_FIX (Payton: the stills "look really weird"): they were small low-res thumbnails in a gold
