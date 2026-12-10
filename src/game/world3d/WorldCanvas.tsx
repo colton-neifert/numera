@@ -74,7 +74,7 @@ import { revealItem } from "../items";
 import { chestItemAlreadyOwned, OWNED_CHEST_RUPEES } from "../relics";
 import { footContacts } from "../sfxSched";
 import { soundCue } from "./heroFace";
-import { sfx, playClip } from "../audio";
+import { sfx, playClip, heroVoice } from "../audio";
 import { npcsIn, npcById, passerBy } from "../dialogue";
 import {
   bindGameKeys,
@@ -3907,6 +3907,7 @@ function Player({
           coyote.current = 0;
           live.jumpStretch = 1;
           sfx.jump();
+          heroVoice("jump"); // Run 454 HERO_VOICE
         }
         nx = crouching && !live.hop.up ? live.x : live.x + live.hop.vx * dt;
         nz = crouching && !live.hop.up ? live.z : live.z + live.hop.vz * dt;
@@ -4431,6 +4432,7 @@ function Player({
           live.jumpStretch = 1;
           live.sideHops++;
           sfx.jump();
+          heroVoice("jump"); // Run 454 HERO_VOICE
         }
         live.lastHop = { kind: live.hop.kind, dist: 0, landed: false };
       } else if (!freeze && onSledHill() && !live.sled && live.shieldUp && !live.mounted && !live.hop && peekJump() && trySledJump(live.speed) && consumeJump()) {
@@ -4442,6 +4444,7 @@ function Player({
         coyote.current = 0;
         live.jumpStretch = 1;
         sfx.jump();
+        heroVoice("jump"); // Run 454 HERO_VOICE
       }
       // Run 154 HORSE_JUMPS: at speed she jumps a low fence ahead by herself, high enough to clear it.
       const fenceAhead = !freeze && live.mounted && live.grounded && worldId === "meadow" ? hurdleAhead(live.x, live.z, live.yaw, Math.abs(live.speed)) : null;
@@ -4857,6 +4860,7 @@ function Player({
           if (live.blade === "fire") sfx.fireSwing();
           else if (live.blade === "ice") sfx.iceSwing();
           else if (live.blade !== "knife") sfx.swing(live.swingKind === 2 || live.blade === "nightfall");
+          heroVoice("swing"); // Run 454 HERO_VOICE: the hero's own sword swing
         }
         // Run 427 JUMP_SLAM (Payton): a sword press in the air lifts the blade overhead with both hands (the
         // finisher's wind-up pose) and holds it there while he is airborne; on landing the chop comes down into the
@@ -4876,6 +4880,7 @@ function Player({
           if (live.swingU > 0.34 && slamCue.current < 1) {
             slamCue.current = 1;
             sfx.swing(true);
+            heroVoice("swing"); // Run 454 HERO_VOICE: jump slam chop
           }
           if (live.swingU > 0.55 && slamCue.current < 2) {
             slamCue.current = 2;

@@ -2452,6 +2452,26 @@ export function playClip(name: string, vol = 1, opt?: { pan?: number; rate?: num
     src.start();
   });
 }
+/** Run 454 HERO_VOICE (Payton t1317u, t1320u): his picked hero voice clips (round 11: round 7 takes, -1 semitone, cleaned up)
+ * on the hero's own jumps and sword swings. Random pick, never the same clip twice in a row, at most one voice per 0.25 s
+ * per kind. Silent if a clip fails to load (playClip ignores load failures). */
+const heroVoiceLast: Record<"jump" | "swing", number> = { jump: 0, swing: 0 };
+const heroVoiceAt: Record<"jump" | "swing", number> = { jump: -1e9, swing: -1e9 };
+export function heroVoice(kind: "jump" | "swing", vol = 0.55) {
+  try {
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+    if (now - heroVoiceAt[kind] < 250) return;
+    heroVoiceAt[kind] = now;
+    let i = 1 + Math.floor(Math.random() * 3);
+    if (i === heroVoiceLast[kind]) i = (i % 3) + 1;
+    if (i === heroVoiceLast[kind]) i = (i % 3) + 1;
+    heroVoiceLast[kind] = i;
+    playClip(`hero-${kind}-${i}`, vol);
+  } catch {
+    /* stay silent */
+  }
+}
+
 /** Run 424: a one-shot clip you can cut short (the grapple chain stops when the hook lands). Silent if it fails to load. */
 export function playClipHandle(name: string, vol = 1, rate = 1) {
   const audio = ac();
