@@ -81,6 +81,7 @@ import { freshVary, idleEnv, stepVary } from "./heroVary";
 const HEAVY_GRIP = new THREE.Vector3();
 const HEAVY_POLE = new THREE.Vector3(-0.8, -0.5, 0.35);
 import { doorReach } from "./reachPose";
+import { shopLeftHand, shopPush } from "./shopDoorCine";
 import { chestKindOf, chestPose, chestPosing } from "./chestFeel";
 import { stepTurnStop, turnStopInit } from "./turnStop";
 import { FLIP_AIR, FLIP_PRE, FLIP_RFOOT, backflipPose } from "./heroFlip";
@@ -2343,9 +2344,36 @@ export function Humanoid({
       return;
     }
 
+    // Run 448 SHOP_DOOR_CINE: outside, his LEFT hand reaches for the knob, grips and pulls the door; inside, after he has turned
+    // to the door, his right hand pushes it shut. Between the two he walks normally (falls through).
+    if (hero && live.shopDoor && !act) {
+      const sd = live.shopDoor;
+      const lh = shopLeftHand(sd.c);
+      if (lh.reach > 0.001 || lh.pull > 0.001) {
+        // Shoulder pitch: forward to the knob (1.3), then drawn back with the elbow bent as the door comes toward him.
+        const a = -0.1 + lh.reach * 1.4 - lh.pull * 0.35;
+        const f = lh.reach * 0.25 + lh.pull * 0.75;
+        setArms(a, 0.1 * lh.reach, 0.04, -0.1 * lh.reach, -0.05, -0.1);
+        if (lFore.current) lFore.current.rotation.set(f, 0, 0);
+        if (rFore.current) rFore.current.rotation.set(0.15, 0, 0);
+        if (torso.current) torso.current.rotation.set(-0.1 * lh.reach, -0.12 * lh.reach, 0);
+        root.current.rotation.x = -0.05 * lh.reach;
+        root.current.position.y = 0.02;
+        return;
+      }
+      const pu = shopPush(sd.c);
+      if (pu > 0.001) {
+        setArms(0.05, 0, 0.1, -0.1 + pu * 1.4, 0, -0.1);
+        if (rFore.current) rFore.current.rotation.set(0.2 * pu, 0, 0);
+        if (torso.current) torso.current.rotation.set(-0.08 * pu, 0.1 * pu, 0);
+        root.current.position.y = 0.02;
+        return;
+      }
+    }
+
     // Door push: both palms forward on the door as it swings (doorUse, walking in). Run 57: they rise to it
     // over the first 0.25 s (doorReach) instead of snapping there.
-    if (hero && live.doorUse && live.doorUse.dir === "in" && live.doorUse.t < 0.9 && !act) {
+    if (hero && live.doorUse && live.doorUse.dir === "in" && live.doorUse.t < 0.9 && !act && !live.shopDoor) {
       const d = doorReach(live.doorUse.t);
       setArms(d.arm, 0.05, 0.12, d.arm, -0.05, -0.12);
       if (lFore.current) lFore.current.rotation.set(d.fore, 0, 0);

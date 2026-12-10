@@ -364,6 +364,18 @@ import { useDisposable } from "./useDisposable";
 import { StaminaWheel, SweatDrops, tickHeroStamina } from "./staminaPlay";
 import { maybeStartCliff, maybeStartSolid, tickCliff } from "./cliffPlay";
 import { freshSit, stepSit } from "./groundSit";
+import {
+  SHOP_OUT_END,
+  SHOP_END,
+  SHOP_CLOSE,
+  SHOP_IN_STEP,
+  SHOP_TURN,
+  shopWalkU,
+  shopInsideZ,
+  shopInsideYaw,
+  shopInsideX,
+} from "./shopDoorCine";
+import { beginDoorUse } from "./shopDoorStart";
 import { RestLedges } from "./restLedges";
 import { restLedgeFloor } from "./restLedgeRules";
 import { HEAVY_RATE } from "./heavySword";
@@ -2332,6 +2344,82 @@ const STALE_SHOT_WALK = 14;
 const staleShot = { on: false, t: 0, t0: 0, x: 0, z: 0 };
 const camSnapBack = { on: false };
 
+/** Run 445 SHOP_DOOR_CINE (Payton): drives the stall's door cutscene (shopDoorCine.ts): outside shot (hand to the handle,
+ *  door opens, he walks in), then the inside shot (steps in, turns, shuts the door by hand). A or a tap skips it. */
+function tickShopDoor(dt: number) {
+  const sd = live.shopDoor!;
+  const hut = HOUSES.find((h) => h.id === sd.id);
+  const abort = !hut || (sd.c < SHOP_OUT_END && !live.doorUse && !live.house);
+  if (abort) {
+    live.shopDoor = null;
+    live.shotCam = null;
+    return;
+  }
+  const h = hut!;
+  const y = heightAt(h.x, h.z);
+  const toInside = () => {
+    if (!live.doorUse) return;
+    live.house = h.id;
+    live.houseY = y;
+    live.doorUse = null;
+    clearShots();
+  };
+  sd.c += Math.min(dt, 0.05);
+  if (sd.skip) sd.c = SHOP_END;
+  const c = sd.c;
+  if (c >= SHOP_END) {
+    toInside();
+    live.x = h.x;
+    live.z = h.z + shopInsideZ(SHOP_END);
+    live.y = y;
+    live.yaw = Math.PI;
+    live.speed = 0;
+    live.shopDoor = null;
+    live.shotCam = null;
+    return;
+  }
+  const { d } = houseSize(h);
+  const doorZ = h.z + d * 0.5;
+  if (c < SHOP_OUT_END) {
+    // He stands just right of the doorway's middle, so his LEFT hand is on the handle (it hangs 0.4 m right of the middle).
+    // Knob at (h.x + 0.4, doorZ + 0.1); his left hand hangs ~0.27 left of his middle, so his middle is 0.27 right of the knob.
+    const mx = h.x + 0.67;
+    const mz = doorZ + 0.62;
+    const a = Math.min(1, c / 0.4);
+    const e = a * a * (3 - 2 * a);
+    const u = shopWalkU(c);
+    live.x = sd.sx + (mx - sd.sx) * e - u * 1.0;
+    live.z = sd.sz + (mz - sd.sz) * e - u * 2.2;
+    live.y = heightAt(live.x, live.z);
+    const dy = ((0 - live.yaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+    live.yaw += dy * (1 - Math.exp(-dt * 12));
+    live.speed = u > 0.02 && u < 0.98 ? 2.4 : 0;
+    if (live.doorUse) live.doorUse.t = c * 0.58;
+    // Shot 1: from his LEFT and a little behind, so his left hand on the knob is in view; once he lets go the camera arcs round to
+    // his right (the leaf swings out to his left and would hide him), slow push in.
+    const k = Math.min(1, c / SHOP_OUT_END);
+    const arc = Math.min(1, Math.max(0, (c - 0.9) / 0.6));
+    const ea = arc * arc * (3 - 2 * arc);
+    live.shotCam = { x: h.x - 1.3 + ea * 3.2 - k * 0.2, y: y + 1.9 - ea * 0.4, z: doorZ + 2.5 + ea * 0.3 - k * 0.3, lx: h.x + 0.45 - ea * 0.3, ly: y + 1.2, lz: doorZ + 0.3 - u * 0.9 };
+  } else {
+    toInside();
+    live.x = h.x + shopInsideX(c);
+    live.z = h.z + shopInsideZ(c);
+    live.y = y;
+    live.yaw = shopInsideYaw(c);
+    live.speed = c < SHOP_IN_STEP[1] ? 2.4 : 0;
+    // Shot 2: IN FRONT of him as he steps in (the camera is deeper in the room, looking back at him and the open door behind
+    // him), then it drifts round to his side while he turns and shuts the door, so his face and hand stay in view.
+    const k = Math.min(1, Math.max(0, (c - SHOP_TURN[0]) / (SHOP_END - SHOP_TURN[0])));
+    const e2 = k * k * (3 - 2 * k);
+    live.shotCam = { x: h.x + 1.0 + e2 * 2.0, y: y + 1.45, z: h.z + 3.8 + e2 * 1.7, lx: h.x - 0.1 + e2 * 0.2, ly: y + 1.15, lz: h.z + 7.0 - e2 * 0.4 };
+    if (!sd.shut && c >= SHOP_CLOSE[1]) {
+      sd.shut = true;
+      sfx.thud(); // the door clicks shut
+    }
+  }
+}
+
 function Player({
   worldId,
   spawn,
@@ -3088,10 +3176,12 @@ function Player({
     // Run 148 DOOR_CINE (Payton: "when you open a door the controls go away"): OoT-style, the HUD and touch
     // controls fade out for the whole door push / walk / fade and come back once he is through (styles.css .cine).
     if (typeof document !== "undefined") {
-      const cine = Boolean(live.doorUse) || Boolean(live.tunnel) || miniHidesHud();
+      const cine = Boolean(live.doorUse) || Boolean(live.shopDoor) || Boolean(live.tunnel) || miniHidesHud();
       if (document.body.classList.contains("cine") !== cine) document.body.classList.toggle("cine", cine);
     }
-    if (live.doorUse) {
+    // Run 445 SHOP_DOOR_CINE (Payton): the stall's door is a two-shot cutscene (shopDoorCine.ts), driven here.
+    if (live.shopDoor) tickShopDoor(dt);
+    if (live.doorUse && !live.shopDoor) {
       live.doorUse.t += dt * 1.05;
       const leavingOak = live.doorUse.id === "yours" && live.doorUse.dir === "out";
       if (!live.sleepPhase && !live.roomWarp && !leavingOak) {
@@ -3402,6 +3492,7 @@ function Player({
       live.reviveT > 0 ||
       live.doorMath ||
       Boolean(live.doorUse) ||
+      Boolean(live.shopDoor) ||
       Boolean(live.roomWarp) ||
       Boolean(live.realmWarp) ||
       Boolean(live.gateCross) ||
@@ -5171,6 +5262,7 @@ function Player({
     }
 
     const talk = consumeTalk() || (isTalkHeld() && !talkLatch.current);
+    if (talk && live.shopDoor) live.shopDoor.skip = true; // Run 445: A skips the door cutscene
     if (isTalkHeld()) talkLatch.current = true;
     else talkLatch.current = false;
     const talkOn = Boolean(talk) && onSurface();
@@ -5268,8 +5360,7 @@ function Player({
           useGame.getState().startDoorQuiz(live.nearHouse, "door");
         } else {
           // Run 143: solved once (saved), a free door, or foes near: the door just opens.
-          live.doorUse = { id: live.nearHouse, t: 0, dir: "in", opened: false };
-          live.doorReach = true;
+          beginDoorUse(live.nearHouse); // Run 448: same doorUse start; the stall's door adds a short cutscene (shopDoorCine.ts)
           sfx.creak(); // Run 360: the door swings open
         }
       } else if (live.nearExit && live.house) {

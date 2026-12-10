@@ -3,6 +3,7 @@ import { isJewelWorld, jewelOpen } from "./order";
 import { allTemplesClear, isPlanTemple, migrateTemplePlan8, templeOpen } from "./templePlan";
 import { normHeroOutfit, type HeroOutfitId } from "./heroOutfits";
 import { live, parseDinnerInvite, formatHour, afterMeal, blankDine } from "./world3d/live";
+import { beginDoorUse } from "./world3d/shopDoorStart";
 import { sfx, setMusicMix, setSfxMix, setTalkMix, setAmbMix } from "./audio";
 
 /** Push saved mixer levels into the audio graph (safe before the AudioContext exists). */
@@ -1359,8 +1360,7 @@ export const useGame = create<GameStore>()(
             live.chestUnlock = q.houseId;
             live.hint = "The lock yields.";
           } else {
-            live.doorUse = { id: q.houseId, t: 0, dir: "in", opened: false };
-            live.doorReach = true;
+            beginDoorUse(q.houseId); // Run 445: the stall's door is a short cutscene
             live.hint = "The door opens. It stays open now.";
             // Run 143: solved once, this door never asks again (saved).
             const ms = normMathSpots(get().mathSpots);

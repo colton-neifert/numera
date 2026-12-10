@@ -21,6 +21,7 @@ import { N64Person, type HumanLook, Humanoid, Flame } from "./actors";
 import { N64Foe } from "./n64";
 import { heightAt, vWorld, KEEP_Z, JAIL_Z, VX, VZ, TREE_HOME, TREE_TRUNK, TREE_HOUSE_H, TREE_HW, TREE_HD, TREE_DOOR, TREE_DECK_D } from "./field";
 import { live, gameClock, afterMeal } from "./live";
+import { shopLeafAngle, shopOuterAngle } from "./shopDoorCine";
 import { GEM_META, type GemId, playerMaxHp } from "../content";
 import { useGame } from "../store";
 import { sfx } from "../audio";
@@ -1630,13 +1631,25 @@ function Hut({ id, x, z, warm, chimney, brick, logs, w = HOUSE_W, d = HOUSE_D })
 		if (use) {
 			if (use.dir === "in") want = use.t > .32 && use.t < 1.9 ? 1 : 0;
 			else want = use.t > .12 && use.t < 1.45 ? 1 : 0;
-			if (use.t > .34 && !use.opened) {
+			if (use.t > .34 && !use.opened && !(live.shopDoor && live.shopDoor.id === id)) {
 				use.opened = true;
 				sfx.open();
 			}
 		}
-		open.current += (want - open.current) * (1 - Math.exp(-dt * 7));
-		if (door.current) door.current.rotation.y = -open.current * 1.55;
+		const sdoor = live.shopDoor && live.shopDoor.id === id ? live.shopDoor : null;
+		if (sdoor) {
+			// Run 448 SHOP_DOOR_CINE: the street door follows his hand (shopDoorCine.ts), not the generic timer.
+			const a = shopOuterAngle(sdoor.c);
+			open.current = a / 1.55;
+			if (a > 0.02 && !sdoor.opened) {
+				sdoor.opened = true;
+				sfx.open();
+			}
+			if (door.current) door.current.rotation.y = -a;
+		} else {
+			open.current += (want - open.current) * (1 - Math.exp(-dt * 7));
+			if (door.current) door.current.rotation.y = -open.current * 1.55;
+		}
 		const lit = live.night;
 		const glow = lit ? "#f4c878" : "#f0d090";
 		if (winA.current) {
@@ -2599,13 +2612,26 @@ function OpenDoorway({ z, h }) {
 	});
 }
 function InnerDoor({ z, scale = 1 }) {
-	return _jsxs("group", {
+	// Run 445 SHOP_DOOR_CINE: during the stall's door cutscene the leaf swings on a hinge at its right edge (open when
+	// he steps in, shut by his hand). Every other time live.shopDoor is null and the leaf stays shut, exactly as before.
+	const hinge = useRef(null);
+	useFrame(() => {
+		if (!hinge.current) return;
+		const sd = live.house === "shop" ? live.shopDoor : null;
+		hinge.current.rotation.y = sd ? -shopLeafAngle(sd.c) : 0;
+	});
+	return _jsx("group", {
 		position: [
 			0,
 			1.15 * scale,
 			z
 		],
 		scale,
+		children: _jsx("group", { position: [.61, 0, 0], ref: hinge, children: _jsx("group", { position: [-.61, 0, 0], children: _jsx(InnerDoorLeaf, {}) }) })
+	});
+}
+function InnerDoorLeaf() {
+	return _jsxs("group", {
 		children: [_jsxs("mesh", {
 			castShadow: true,
 			children: [_jsx("boxGeometry", { args: [

@@ -178,6 +178,8 @@ export const live = {
   nearHouse: null as string | null,
   nearExit: false,
   doorUse: null as { id: string; t: number; dir: "in" | "out"; opened: boolean; switched?: boolean } | null,
+  /** Run 445 SHOP_DOOR_CINE: the stall's door cutscene clock (seconds), where he started, and the skip flag. */
+  shopDoor: null as { id: string; c: number; sx: number; sz: number; skip: boolean; shut?: boolean; opened?: boolean } | null,
   roomFade: 0,
   roomFadeOut: false,
   gateUse: null as {
