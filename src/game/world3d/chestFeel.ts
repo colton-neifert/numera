@@ -11,7 +11,8 @@ export type ChestKind = "big" | "small";
 export const CHEST_TIMES: Record<ChestKind, { lid0: number; lid1: number; beams: number; reveal: number; end: number }> = {
   // Run 436 BIG_CHEST_DIG (Payton): after the heave he digs in the chest and pulls the find up, so the reveal is later.
   big: { lid0: 0.4, lid1: 1.25, beams: 1.05, reveal: 3.0, end: 5.6 },
-  small: { lid0: 0.3, lid1: 0.42, beams: 0.34, reveal: 0.62, end: 2.7 },
+  // Run 444 SMALL_KICK_SHORT (Payton): kick it open and show the find, about 1.5 s in all (was 2.7 s).
+  small: { lid0: 0.3, lid1: 0.42, beams: 0.34, reveal: 0.62, end: 1.5 },
 };
 
 export function chestKindOf(c: { kind?: ChestKind } | null | undefined): ChestKind {
