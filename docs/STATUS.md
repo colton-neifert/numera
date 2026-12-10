@@ -1,3 +1,12 @@
+## Run 451 (Thu Dec 10 ~12:20 PM CT) — KITE_FAST + RAIN_SINK + FALL_20FT (NUM-66)
+
+- Payton (t1289u): the kite should go a lot faster, sink a bit faster in the rain, drop him with the bottom Xbox button (A), and a drop should only hurt from higher than about 20 ft.
+- Kite speed: GLIDE_SPEED_MUL 1.6 -> 3.0 (about 1.9x). Full-stick kite speed about 16 -> 30 m/s.
+- Rain sink: new glideSink(live.raining), 3.0 m/s dry -> 4.2 m/s in rain (1.4x). Only the normal slow sink; the dive stick and hot updrafts are unchanged.
+- Fall damage: FALL_SAFE 5 m -> 6 m (about 20 ft). Gentle growth above that (a quarter-heart just past 6 m). An A-drop from the kite already restarts the fall count where he let go, so kite drops use the same rule. Climbing stays exempt.
+- A / B: checked in code and tests. Xbox A (button 0) lets go of the kite at once; B (button 1) uses the item / gallop and never drops.
+- Commit dbc59603. Tests: scripts/kite-451.test.mjs (new) + kite-play-340 updated.
+
 ## Run 443 (Wed Dec 9 ~7:00 PM CT) — BIG_CHEST: camera circles fast, wide and high; dig in and pull up
 
 - Payton: big chest = camera spinning fast around you, he lifts the lid, digs in, pulls the find up.
