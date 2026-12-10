@@ -211,6 +211,8 @@ export const live = {
   climbCool: 0,
   /** Run 419 CLIMB_ANYTHING: lean into a sloped face (rad), leap progress 0..1, and QA counters. */
   cliffLean: 0,
+  /** Run 437 CLIMB_SOLIDS: while climbing a house wall, rock or trunk (not terrain), the horizontal unit direction into that solid; null otherwise. */
+  solidWall: null as null | { ux: number; uz: number; fx: number; fz: number },
   cliffLeap: 0,
   cliffClimbs: 0,
   cliffLeaps: 0,

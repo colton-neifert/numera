@@ -832,6 +832,8 @@ declare global {
       resume?: (i?: number) => void;
       state?: () => Record<string, unknown>;
       hookPeek?: () => { rings: string[]; aim: unknown };
+      /** TEST ONLY: QA hook to start a solid-climb without input. */
+      startSolidClimb?: (x: number, z: number, dirX: number, dirZ: number) => Promise<string>;
     };
   }
 }

@@ -40,6 +40,23 @@ const PAIRS: [number, number][] = [
 ];
 const STEP_S = 0.2; // seconds a limb takes to reach its new hold
 const FOOT_DELAY = 0.05;
+const SOLID_PLANE_D = 0.42;
+/** Run 447 SOLID_POSE: on a house wall / trunk / rock the hands reach well above the shoulders (lead hand +0.46 m, other
+ *  +0.22 m) and re-reach once a hand has sunk to shoulder height, so he climbs arms-up instead of pushing down. */
+const SOLID_HAND_HI = 0.58;
+const SOLID_HAND_LO = 0.34;
+const SOLID_REGRAB = 0.04;
+/** QA log (dev only): every plant and step with the shoulder/hip height and the hold height. */
+type ClimbLog = { t: number; ev: string; i: number; jy: number; hy: number; d: number; bx: number; by: number; bz: number };
+const climbLog: ClimbLog[] = [];
+if (typeof window !== "undefined" && import.meta.env?.DEV) (window as unknown as { __climbLog?: ClimbLog[] }).__climbLog = climbLog;
+function logHold(ev: string, i: number, hold: THREE.Vector3) {
+  if (!import.meta.env?.DEV) return;
+  const u = live.solidWall;
+  const d = u ? (hold.x - J[i].x) * u.ux + (hold.z - J[i].z) * u.uz : 0;
+  climbLog.push({ t: +live.playT.toFixed(2), ev, i, jy: +J[i].y.toFixed(3), hy: +hold.y.toFixed(3), d: +d.toFixed(3), bx: +live.x.toFixed(3), by: +live.y.toFixed(3), bz: +live.z.toFixed(3) });
+  if (climbLog.length > 200) climbLog.splice(0, climbLog.length - 200);
+}
 const HAND_OFF = 0.1; // wrist off the rock face (the fist hangs below it, against the rock)
 const FOOT_OFF = 0.19; // ankle off the face (toe box touches)
 
@@ -99,6 +116,16 @@ function wallPoint(x: number, y: number, z: number, ux: number, uz: number, P: T
     lo = d;
   }
   let d = 0.5;
+  if (live.solidWall) {
+    // Run 437 CLIMB_SOLIDS: a house wall, rock or trunk is not in the heightfield, so the march above finds no face and the
+    // holds fell to the ground (arms hanging, standing pose). Use a vertical plane SOLID_PLANE_D ahead of him instead.
+    const sw = live.solidWall;
+    // Run 447: the real face point (fx, fz) when known; the old fixed plane otherwise.
+    d = sw.fx != null ? (sw.fx - x) * sw.ux + (sw.fz - z) * sw.uz : SOLID_PLANE_D;
+    N.set(-sw.ux, 0, -sw.uz);
+    P.set(x + sw.ux * d, y, z + sw.uz * d);
+    return;
+  }
   if (found) {
     if (hi === d0) d = d0;
     else {
@@ -128,7 +155,9 @@ function slot(i: number, high: boolean, out: THREE.Vector3) {
   const hand = isHand(i);
   const side = Math.sign(_a.copy(J[i]).sub(_body).dot(_l)) || (i % 2 ? 1 : -1);
   const lead = 0.2;
-  const dUp = hand ? (high ? 0.24 : -0.1) : high ? -0.26 : -0.5;
+  const solidOn = Boolean(live.solidWall);
+  // Run 447: on a wall the feet stand lower under the hips (-0.5 / -0.76) so the knees bend, not fold into a squat.
+  const dUp = hand ? (solidOn ? (high ? SOLID_HAND_HI : SOLID_HAND_LO) : high ? 0.24 : -0.1) : solidOn ? (high ? -0.5 : -0.76) : high ? -0.26 : -0.5;
   const latOff = hand ? side * 0.03 : side * 0.05; // hands a touch wider than the shoulders, feet near the hips
   const ahead = Math.min(1, Math.hypot(S.vUp, S.vLat) / 0.25);
   const upLead = (S.vUp / (Math.hypot(S.vUp, S.vLat) || 1)) * lead * ahead * (high ? 1 : 0.3);
@@ -272,6 +301,7 @@ export function climbLimbs(P: ClimbParts, dtIn: number): boolean {
     for (let i = 0; i < 4; i++) {
       slot(i, i === RH || i === LF, S.holds[i]);
       S.t[i] = -1;
+      logHold("plant", i, S.holds[i]);
     }
     S.planted = true;
     S.w = 0;
@@ -289,7 +319,12 @@ export function climbLimbs(P: ClimbParts, dtIn: number): boolean {
     let best = -1;
     let bestNeed = 0;
     for (let p = 0; p < 2; p++) {
-      const need = Math.max(S.stretch[PAIRS[p][0]] / 0.9, S.stretch[PAIRS[p][1]] / 0.93);
+      let need = Math.max(S.stretch[PAIRS[p][0]] / 0.9, S.stretch[PAIRS[p][1]] / 0.93);
+      // Run 447: on a solid the hand of this pair re-reaches once it has sunk to shoulder height (arms-up climbing).
+      if (live.solidWall) {
+        const h = PAIRS[p][0];
+        if (S.holds[h].y < J[h].y + SOLID_REGRAB) need = Math.max(need, 1.2 + (J[h].y - S.holds[h].y));
+      }
       if (need > 1 && need > bestNeed) {
         best = p;
         bestNeed = need;
@@ -303,6 +338,7 @@ export function climbLimbs(P: ClimbParts, dtIn: number): boolean {
         S.from[i].copy(S.holds[i]);
         slot(i, true, S.to[i]);
         S.t[i] = 0;
+        logHold("step", i, S.to[i]);
         S.wait[i] = isHand(i) ? 0 : FOOT_DELAY;
       }
       S.steps++;
@@ -336,7 +372,10 @@ export function climbLimbs(P: ClimbParts, dtIn: number): boolean {
     for (const i of [s, 2 + s]) {
       const hand = isHand(i);
       const out = Math.sign(_a.copy(J[i]).sub(_body).dot(_l)) || (s ? 1 : -1);
-      if (hand) _pole.set(0, -1, 0).addScaledVector(_l, out * 0.4).addScaledVector(_u, -0.15);
+      // Run 447: on a house wall the elbows point out to the side and a little down (a climber's reach), not straight down.
+      if (hand && live.solidWall) _pole.set(0, -0.45, 0).addScaledVector(_l, out * 1.0).addScaledVector(_u, -0.25);
+      else if (hand) _pole.set(0, -1, 0).addScaledVector(_l, out * 0.4).addScaledVector(_u, -0.15);
+      else if (live.solidWall) _pole.copy(_u).multiplyScalar(0.6).addScaledVector(_l, out * 0.75).addScaledVector(_up, 0.1);
       else _pole.copy(_u).addScaledVector(_l, out * 0.45).addScaledVector(_up, 0.15);
       solve(J[i], S.pos[i], LEN[i][0], LEN[i][1], _pole, M[i], W[i]);
       const top = hand ? arms[s] : legs[s];

@@ -362,7 +362,7 @@ import { HiddenLands, tryHiddenRead } from "./hiddenLands";
 import { collideHidden, hiddenMood } from "./hidden";
 import { useDisposable } from "./useDisposable";
 import { StaminaWheel, SweatDrops, tickHeroStamina } from "./staminaPlay";
-import { maybeStartCliff, tickCliff } from "./cliffPlay";
+import { maybeStartCliff, maybeStartSolid, tickCliff } from "./cliffPlay";
 import { freshSit, stepSit } from "./groundSit";
 import { RestLedges } from "./restLedges";
 import { restLedgeFloor } from "./restLedgeRules";
@@ -4086,6 +4086,19 @@ function Player({
       // Run 419 CLIMB_ANYTHING: keep pushing into a face too steep to walk and he grabs on and climbs it.
       if (steep && !live.mounted && !freeze && live.grounded && !live.swim && !live.hop && !live.sled && maybeStartCliff(dt, steep, stickPush)) vy.current = 0;
       else if (!steep) maybeStartCliff(dt, false, 0);
+      // Run 437 CLIMB_SOLIDS: keep pushing into any solid (house, rock, trunk, fence, prop) and he grabs on and climbs it.
+      {
+        const wx = nx - live.x;
+        const wz = nz - live.z;
+        const wl = Math.hypot(wx, wz);
+        const can = worldId === "meadow" && !steep && !live.mounted && !freeze && live.grounded && !live.swim && !live.hop && !live.sled && !live.house && !live.climbing && wl > 0.01;
+        let blocked = false;
+        if (can && step < wl * 0.3) {
+          const free = collideWorld(nx, nz, worldId, rt, null, false); // people do not count: nobody is climbed
+          blocked = Math.hypot(free.x - nx, free.z - nz) > 0.05;
+        }
+        if (maybeStartSolid(dt, blocked, stickPush, wx / (wl || 1), wz / (wl || 1))) vy.current = 0;
+      }
       const preX = live.x;
       const preZ = live.z;
       // Run 73: a bank collider that snaps to a fixed line (the vale creek) threw the horse 1.5 m back each time her

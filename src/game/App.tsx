@@ -82,6 +82,8 @@ export function GameApp() {
       grantRelic: (w: string) => useGame.getState().grantRelic(w),
       enter: (w) => useGame.getState().enterWorld(w as never),
       live: () => live,
+      // TEST ONLY: QA hook to start a solid-climb (house wall / rock / trunk) without input.
+      startSolidClimb: async (x: number, z: number, dirX: number, dirZ: number) => (await import("./world3d/cliffPlay")).testStartSolidClimb(x, z, dirX, dirZ),
       hurt: (n: number, from?: { x: number; z: number }) => useGame.getState().hurtField(n, false, from),
       boot: () => {
         startNew(0, "Tester", "g23", "boy");
