@@ -5850,6 +5850,16 @@ export function N64Person({
     }
     // Run 440: remember where the walk home took them, or next frame's start position undid the step.
     if (bedMoved) pos.current = { x: px, z: pz };
+    // QA log (temporary): one villager's bed target, position, once a second.
+    if (id === "nell" && typeof window !== "undefined") {
+      const w = window as unknown as { __bedLog?: unknown[]; __bedLast?: number };
+      const now = performance.now() / 1000;
+      if (!w.__bedLast || now - w.__bedLast > 1) {
+        w.__bedLast = now;
+        const home = bedHome(id, x, z);
+        (w.__bedLog ??= []).push({ t: +now.toFixed(0), dusk: +live.dusk.toFixed(2), bedT: +bedT.current.toFixed(2), px: +px.toFixed(2), pz: +pz.toFixed(2), hx: +home.x.toFixed(2), hz: +home.z.toFixed(2), stay: Boolean(stay), lined });
+      }
+    }
     root.current.position.set(px, gy + (sitPose.current && live.carryKid !== id ? 0.28 + (scenePose?.lift ?? 0) : 0) + climbY + (id ? npcHop[id] ?? 0 : 0), pz);
     // Run 148 NPC_SPACE: a villager standing between the camera and the hero (and near the camera) hides, so he never
     // fills the screen or covers the hero on iPad. Not the one being talked to. (Fog culling uses layers, so .visible is ours.)
