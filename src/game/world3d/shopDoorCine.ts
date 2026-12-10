@@ -64,7 +64,7 @@ export function shopWalkU(c: number) {
 
 /** Inside hero spot (hut-relative z, x = 0): from the doorway to the stand-and-close mark. */
 export function shopInsideZ(c: number) {
-  return 8.15 + (6.75 - 8.15) * span(c, SHOP_IN_STEP[0], SHOP_IN_STEP[1]);
+  return 8.15 + (7.05 - 8.15) * span(c, SHOP_IN_STEP[0], SHOP_IN_STEP[1]);
 }
 
 /** Inside hero x (hut-relative): he drifts a little left of the doorway so the swinging leaf never reaches him. */

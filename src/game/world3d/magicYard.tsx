@@ -65,6 +65,7 @@ function lanternGeo() {
   return _lantern;
 }
 
+/** Run 449: the window box sits under the left window now, not in front of the door knob (it hid the knob). */
 /** Lanterns, timber, and flower clumps so a cottage is not a bare box. */
 export function MagicYard({ w, d, seed = 1 }: { w: number; d: number; seed?: number }) {
   const glow = useRef<THREE.PointLight>(null);
@@ -84,12 +85,12 @@ export function MagicYard({ w, d, seed = 1 }: { w: number; d: number; seed?: num
         <boxGeometry args={[0.1, 1.35, 0.08]} />
         <meshLambertMaterial color="#4a301c" />
       </mesh>
-      <mesh position={[0, 0.95, z + 0.08]} castShadow>
+      <mesh position={[-w * 0.28, 1.38, z + 0.08]} castShadow>
         <boxGeometry args={[1.35, 0.1, 0.28]} />
         <meshLambertMaterial color="#5a3a22" />
       </mesh>
       {[-0.42, 0.42].map((x) => (
-        <YardFlowers key={x} position={[x, 1.0, z + 0.16]} scale={0.45} color={x < 0 ? "#e8d48a" : "#d45a68"} />
+        <YardFlowers key={x} position={[x - w * 0.28, 1.43, z + 0.16]} scale={0.45} color={x < 0 ? "#e8d48a" : "#d45a68"} />
       ))}
       <group position={[w * 0.42, 2.15, z]}>
         <mesh position={[0, 0.35, 0]}>

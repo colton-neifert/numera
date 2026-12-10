@@ -2343,6 +2343,8 @@ const STALE_SHOT_FAR = 40;
 const STALE_SHOT_WALK = 14;
 const staleShot = { on: false, t: 0, t0: 0, x: 0, z: 0 };
 const camSnapBack = { on: false };
+/** Run 449 CHEST_CARD_HOLD: how much longer a small chest's find stays held up after the kick-open ended. */
+let chestHold: { left: number; x: number; z: number } | null = null;
 
 /** Run 445 SHOP_DOOR_CINE (Payton): drives the stall's door cutscene (shopDoorCine.ts): outside shot (hand to the handle,
  *  door opens, he walks in), then the inside shot (steps in, turns, shuts the door by hand). A or a tap skips it. */
@@ -2383,8 +2385,8 @@ function tickShopDoor(dt: number) {
   if (c < SHOP_OUT_END) {
     // He stands just right of the doorway's middle, so his LEFT hand is on the handle (it hangs 0.4 m right of the middle).
     // Knob at (h.x + 0.4, doorZ + 0.1); his left hand hangs ~0.27 left of his middle, so his middle is 0.27 right of the knob.
-    const mx = h.x + 0.67;
-    const mz = doorZ + 0.62;
+    const mx = h.x + 0.53;
+    const mz = doorZ + 0.72;
     const a = Math.min(1, c / 0.4);
     const e = a * a * (3 - 2 * a);
     const u = shopWalkU(c);
@@ -2412,7 +2414,7 @@ function tickShopDoor(dt: number) {
     // him), then it drifts round to his side while he turns and shuts the door, so his face and hand stay in view.
     const k = Math.min(1, Math.max(0, (c - SHOP_TURN[0]) / (SHOP_END - SHOP_TURN[0])));
     const e2 = k * k * (3 - 2 * k);
-    live.shotCam = { x: h.x + 1.0 + e2 * 2.0, y: y + 1.45, z: h.z + 3.8 + e2 * 1.7, lx: h.x - 0.1 + e2 * 0.2, ly: y + 1.15, lz: h.z + 7.0 - e2 * 0.4 };
+    live.shotCam = { x: h.x + 1.0 + e2 * 2.0, y: y + 1.5, z: h.z + 3.8 + e2 * 1.7, lx: h.x - 0.1 + e2 * 0.2, ly: y + 0.75, lz: h.z + 7.0 - e2 * 0.4 };
     if (!sd.shut && c >= SHOP_CLOSE[1]) {
       sd.shut = true;
       sfx.thud(); // the door clicks shut
@@ -3460,7 +3462,19 @@ function Player({
       }
       if (co.t > T.end) {
         live.chestOpen = null;
-        if (!live.ceremony) live.getItem = null;
+        // Run 449 CHEST_CARD_HOLD (Payton): a small chest is free again at T.end, but the find stays held up (and the item card
+        // up with it) until reveal + 1.6 s so there is time to read it; walking away drops it.
+        const holdFor = T.reveal + 1.6 - co.t;
+        if (!live.ceremony && live.getItem && holdFor > 0) chestHold = { left: holdFor, x: live.x, z: live.z };
+        else if (!live.ceremony) live.getItem = null;
+      }
+    }
+    if (chestHold) {
+      chestHold.left -= dt;
+      if (live.ceremony || !live.getItem) chestHold = null;
+      else if (chestHold.left <= 0 || Math.hypot(live.x - chestHold.x, live.z - chestHold.z) > 0.35) {
+        live.getItem = null;
+        chestHold = null;
       }
     }
     live.nearChest = null;

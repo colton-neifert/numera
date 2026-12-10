@@ -1474,6 +1474,8 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
         lf.quaternion.copy(FREE_FORE).slerp(_qf, gw);
       }
     }
+    // Run 449 (dev only, QA): every rig registers its hand joints so a probe can measure hand-to-knob distance.
+    if (import.meta.env?.DEV && typeof window !== "undefined") { const w = window as any; (w.__hands ??= new Set()).add(J.hand[0]!.current); w.__hands.add(J.hand[1]!.current); }
     // Run 423 CLIMB_SPIDER: on a rock face each hand and foot is planted on a hold and solved here, on his own joints.
     if (J.torso.current && (live.climbing === "cliff" || climbState.active)) {
       climbLimbs({ torso: J.torso.current, root: root.current, lArm: J.arm[0]!.current, rArm: J.arm[1]!.current, lFore: J.fore[0]!.current, rFore: J.fore[1]!.current, lHand: J.hand[0]!.current, rHand: J.hand[1]!.current, lLeg: J.leg[0]!.current, rLeg: J.leg[1]!.current, lShin: J.shin[0]!.current, rShin: J.shin[1]!.current, lBoot: J.boot[0]!.current, rBoot: J.boot[1]!.current }, dtFrame);
