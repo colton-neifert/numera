@@ -32,7 +32,7 @@ import { GemDive, dive, startDive } from "./gemDive";
 import { PantryWorld, stepPantry } from "./pantryPlay";
 import { stepShirtReact } from "./shirtReact";
 import { fireRingR, stepMagic } from "../skills";
-import { GLIDE_SINK, GLIDE_SPEED_MUL, kiteCanOpen, kiteDrain, kiteRefill, fallTop, landingDamage, ventTargetVy } from "./glideRules";
+import { glideSink, GLIDE_SPEED_MUL, kiteCanOpen, kiteDrain, kiteRefill, fallTop, landingDamage, ventTargetVy } from "./glideRules";
 import { JailInside, JailOutside, collideJail, collideJailGate, stepJail } from "./jailQuest";
 import { FireRing } from "./fireRing";
 import { GrowMagic } from "./growMagic";
@@ -4653,7 +4653,8 @@ function Player({
           else if (throttle < -0.15) vy.current = Math.max(-7.5, vy.current - 14 * dt);
           else {
             vy.current -= 8 * dt;
-            if (vy.current < -GLIDE_SINK) vy.current = -GLIDE_SINK;
+            const sinkCap = glideSink(live.raining); // Run 451: a little faster sink in the rain
+            if (vy.current < -sinkCap) vy.current = -sinkCap;
             if (vy.current > 0.2) vy.current *= Math.exp(-dt * 6);
           }
           // Run 340 HOT_UPDRAFT: a hot vent shoots the kite up fast, then it HOVERS at the top of the column for as

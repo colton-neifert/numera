@@ -12,9 +12,17 @@
  */
 
 /** Horizontal run-speed multiplier while gliding (was 0.55: slower than running; now clearly faster). */
-export const GLIDE_SPEED_MUL = 1.6;
+/** Run 451 (Payton t1289u: "go a lot faster on your kite than you do right now"): 1.6 -> 3.0, about 1.9x the old kite speed
+ *  (run cap 10 m/s x 3.0 = 30 m/s). */
+export const GLIDE_SPEED_MUL = 3.0;
 /** Slowest sink rate while gliding (m/s). */
 export const GLIDE_SINK = 3.0;
+/** Run 451 (Payton t1289u: rain = "go down more faster ... but not too much"): sink multiplier while it rains. */
+export const GLIDE_RAIN_SINK_MUL = 1.4;
+/** Slowest sink rate (m/s) while gliding, faster in the rain (dive / climb stick and hot updrafts are unchanged). */
+export function glideSink(raining: boolean): number {
+  return GLIDE_SINK * (raining ? GLIDE_RAIN_SINK_MUL : 1);
+}
 /** Height above the ground (m) at which a falling hero can open the kite by itself. A normal jump peaks ~1.1 m. */
 export const GLIDE_OPEN_HEIGHT = 1.45;
 /** Lower height when jump is held while running down a hill (the ground drops away ahead). */
@@ -71,8 +79,9 @@ export function kiteRefill(energy: number, dt: number, onGround: boolean): numbe
 
 /* ---------------- fall damage ---------------- */
 
-/** Drops up to this many metres cost nothing. */
-export const FALL_SAFE = 5;
+/** Drops up to this many metres cost nothing. Run 451 (Payton t1289u): "only hurt you if you drop from ... higher than
+ *  ... 20 feet" = 6 m (was 5 m, about 16 ft). */
+export const FALL_SAFE = 6;
 /** Quarter-hearts lost per metre past the safe drop. */
 export const FALL_PER_M = 0.5;
 /** The most a single fall can cost (7 hearts' worth: it hurts a lot, never a one-hit end). */

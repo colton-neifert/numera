@@ -108,7 +108,7 @@ test("fall damage: none for small falls, more hearts the higher you fall, capped
     assert.ok(Number.isInteger(d));
     prev = d;
   }
-  assert.ok(G.fallDamage(6) >= 1 && G.fallDamage(6) <= 2, "a little over the safe drop = a little hurt");
+  assert.ok(G.fallDamage(7) >= 1 && G.fallDamage(7) <= 2, "a little over the safe drop (6 m, ~20 ft since run 451) = a little hurt");
   assert.ok(G.fallDamage(20) > G.fallDamage(10), "higher hurts more");
   assert.ok(G.fallDamage(10) >= 3, "10 m is clearly a heart or more");
   assert.equal(G.fallDamage(500), G.FALL_MAX, "capped");
