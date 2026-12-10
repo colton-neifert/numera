@@ -102,7 +102,7 @@ function DustPuffs() {
   );
 }
 
-type HitSpark = { x: number; y: number; z: number; t: number; vx: number; vy: number; vz: number; life?: number; kind?: 0 | 1 | 2; len?: number; w?: number };
+type HitSpark = { x: number; y: number; z: number; t: number; vx: number; vy: number; vz: number; life?: number; kind?: 0 | 1 | 2 | 3; len?: number; w?: number };
 
 const SPARK_POOL = 96;
 const SPARK_STREAK_LIFE = 0.34;
@@ -262,9 +262,10 @@ function HitSparks() {
           dummy.scale.set(w, len, w);
           dummy.updateMatrix();
           sm.setMatrixAt(ns, dummy.matrix);
-          // white-hot -> yellow -> orange as it cools and fades
+          // white-hot -> yellow -> orange as it cools and fades; Run 437 wood chips (kind 3) stay warm brown
           const a = Math.pow(1 - u, 1.3);
-          _sparkCol.setRGB(1.0 * a, (0.95 - 0.42 * u) * a, (0.62 - 0.5 * u) * a);
+          if (s.kind === 3) _sparkCol.setRGB(0.62 * a, 0.4 * a, 0.2 * a);
+          else _sparkCol.setRGB(1.0 * a, (0.95 - 0.42 * u) * a, (0.62 - 0.5 * u) * a);
         }
         sm.setColorAt(ns, _sparkCol);
         ns++;
@@ -688,6 +689,27 @@ export function puffAt(x: number, z: number, y?: number, heavy = false) {
       t: 0,
       s: (heavy ? 0.95 : 0.38) + Math.random() * (heavy ? 0.7 : 0.32),
     });
+  }
+}
+
+/** Run 437 WOOD_CHIPS: a small burst of short brown splinters from where the blade bit into wood (same pooled mesh as sparks). */
+export function chipAt(x: number, y: number, z: number, n = 6, dirX = 0, dirZ = 0) {
+  const al = Math.hypot(dirX, dirZ) || 1;
+  for (let i = 0; i < Math.max(1, Math.min(10, Math.round(n))); i++) {
+    const c = takeSpark();
+    const a = Math.atan2(dirZ / al, dirX / al) + (Math.random() - 0.5) * 2.0;
+    const spd = 1.4 + Math.random() * 2.2;
+    c.x = x;
+    c.y = y + (Math.random() - 0.3) * 0.18;
+    c.z = z;
+    c.t = 0;
+    c.vx = Math.cos(a) * spd;
+    c.vy = 0.9 + Math.random() * 2.0;
+    c.vz = Math.sin(a) * spd;
+    c.life = 0.42 + Math.random() * 0.12;
+    c.kind = 3;
+    c.len = 0.16 + Math.random() * 0.1;
+    c.w = 1.7 + Math.random() * 0.8;
   }
 }
 

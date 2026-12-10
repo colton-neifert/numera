@@ -11,6 +11,11 @@ import { ledgeInReach, ledgeLocal } from "./restLedgeRules";
  * walk (WorldCanvas `steep`) and tickCliff every frame while live.climbing === "cliff". Rules in cliffClimb.ts.
  */
 let cliff: Cliff | null = null;
+/** Rain: a face is too wet to hold for long. He climbs this far (min..max metres), then slips off the face. */
+const WET_MIN = 0.9;
+const WET_VAR = 0.8;
+let wetRise = 0;
+let wetLimit = WET_MIN + WET_VAR * 0.5;
 let push = 0;
 let startY = 0;
 const H = (x: number, z: number) => sampleH(x, z);
@@ -90,6 +95,23 @@ export function tickCliff(dt: number, throttle: number, steer: number, jump: boo
   const r = stepCliff(H, cliff, dt, throttle, steer, leap);
   spend(heroStam, cliffCost(r.moved, dt));
   tickHeroStamina(dt, false, false);
+  // Run 437 RAIN_SLIP: in the rain the rock is wet: a little climbing, then his hands slip off the face.
+  if (live.raining && !cliff.leap && r.kind !== "top" && r.kind !== "bottom") {
+    wetRise += Math.max(0, r.moved);
+    if (wetRise > wetLimit) {
+      wetRise = 0;
+      wetLimit = WET_MIN + WET_VAR * Math.random();
+      const ux = cliff.ux;
+      const uz = cliff.uz;
+      end();
+      live.x -= ux * 0.35;
+      live.z -= uz * 0.35;
+      live.grounded = false;
+      live.hint = "Too slippery in the rain!";
+      sfx.thud();
+      return "fall";
+    }
+  } else if (!live.raining) wetRise = 0;
   live.climbV = cliff?.leap ? 2.4 : throttle * CLIFF_UP;
   live.climbPhase = cliff.phase;
   live.cliffLeap = cliff.leap ? Math.min(1, cliff.leap.t / 0.38) : 0;

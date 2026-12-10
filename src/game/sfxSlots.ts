@@ -18,6 +18,8 @@ export const SFX_SLOTS: {
   quickOpen: string | null;
   quickTick: string | null;
   quickClose: string | null;
+  /** Run 437 TODO (Payton picks the clip): the blade bites into wood (trees, fences, wooden houses, crates). */
+  woodThunk: string | null;
 } = {
   jumpSlashYell: null,
   hitHead: null,
@@ -26,10 +28,11 @@ export const SFX_SLOTS: {
   quickOpen: null,
   quickTick: null,
   quickClose: null,
+  woodThunk: null,
 };
 
 let poolAt = 0;
-export function playSlot(slot: "jumpSlashYell" | "hitHead" | "hitBelly" | "quickOpen" | "quickTick" | "quickClose", vol = 0.9) {
+export function playSlot(slot: "jumpSlashYell" | "hitHead" | "hitBelly" | "quickOpen" | "quickTick" | "quickClose" | "woodThunk", vol = 0.9) {
   const name = SFX_SLOTS[slot];
   if (name) playClip(name, vol);
 }

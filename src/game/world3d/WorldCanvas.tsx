@@ -229,7 +229,8 @@ import { sigAtmos } from "./templeSig";
 import { MysteryLayer } from "./mysteryLayer";
 import { AmbientBugs } from "./ambientBugs";
 import { Clues } from "./clues";
-import { WorldPolish, puffAt, splashAt, crackAt, sparkAt } from "./fx";
+import { WorldPolish, puffAt, splashAt, crackAt, sparkAt, chipAt } from "./fx";
+import { swordMaterial } from "./swordFx";
 import { slamRingAt } from "./slamRing";
 /** Run 50: when each bomb's next fuse crackle is due (playT seconds). */
 const fuseNext = new WeakMap<object, number>();
@@ -5093,9 +5094,15 @@ function Player({
                 ? "metal"
                 : nearestBlock(rt, tx, tz, 1.5) || isDungeon(worldId)
                   ? "stone"
-                  : "wood";
+                  : worldId === "meadow"
+                    ? swordMaterial(tx, tz) // Run 437 SWORD_SPARKS: rocks and stone houses are stone, everything else is wood
+                    : "wood";
               sfx.material(mat, live.swingKind >= 2);
-              if (mat !== "wood") sparkAt(end.x + fx * 0.3, live.y + 1.0, end.z + fz * 0.3, mat === "metal" ? 9 : 4);
+              if (mat !== "wood") sparkAt(end.x + fx * 0.3, live.y + 1.0, end.z + fz * 0.3, mat === "metal" ? 10 : 9, -fx, -fz);
+              else {
+                chipAt(end.x + fx * 0.3, live.y + 1.0, end.z + fz * 0.3, 7, -fx, -fz);
+                playSlot("woodThunk");
+              }
               live.hitStop = Math.max(live.hitStop, 0.05);
             }
           }
