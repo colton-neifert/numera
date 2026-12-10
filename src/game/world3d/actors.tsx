@@ -5834,12 +5834,12 @@ export function N64Person({
       const at = 0.4 + bedHash(id) * 0.5;
       const want = morning ? dusk > at - 0.1 : dusk > at;
       const bed = bedT.current;
-      bedT.current = Math.max(0, Math.min(1, bed + (want ? dt : -dt) * 0.25));
+      bedT.current = Math.max(0, Math.min(1, bed + (want ? dt : -dt) * 0.5));
       if (bedT.current > 0) {
         const home = bedHome(id, x, z);
         const hx = home.x - px, hz = home.z - pz, hd = Math.hypot(hx, hz);
         if (hd > 0.9) {
-          const sp = Math.min(hd, 1.9 * dt * (0.4 + bedT.current));
+          const sp = Math.min(hd, 1.7 * dt * Math.min(1, 0.5 + bedT.current * 2)); // Run 443: a steady walk (was a slow creep)
           px += (hx / hd) * sp;
           pz += (hz / hd) * sp;
           bedMoved = true;
@@ -5850,16 +5850,6 @@ export function N64Person({
     }
     // Run 440: remember where the walk home took them, or next frame's start position undid the step.
     if (bedMoved) pos.current = { x: px, z: pz };
-    // QA log (temporary): one villager's bed target, position, once a second.
-    if (id === "nell" && typeof window !== "undefined") {
-      const w = window as unknown as { __bedLog?: unknown[]; __bedLast?: number };
-      const now = performance.now() / 1000;
-      if (!w.__bedLast || now - w.__bedLast > 1) {
-        w.__bedLast = now;
-        const home = bedHome(id, x, z);
-        (w.__bedLog ??= []).push({ t: +now.toFixed(0), dusk: +live.dusk.toFixed(2), bedT: +bedT.current.toFixed(2), px: +px.toFixed(2), pz: +pz.toFixed(2), hx: +home.x.toFixed(2), hz: +home.z.toFixed(2), stay: Boolean(stay), lined });
-      }
-    }
     root.current.position.set(px, gy + (sitPose.current && live.carryKid !== id ? 0.28 + (scenePose?.lift ?? 0) : 0) + climbY + (id ? npcHop[id] ?? 0 : 0), pz);
     // Run 148 NPC_SPACE: a villager standing between the camera and the hero (and near the camera) hides, so he never
     // fills the screen or covers the hero on iPad. Not the one being talked to. (Fog culling uses layers, so .visible is ours.)
