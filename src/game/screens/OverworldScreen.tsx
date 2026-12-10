@@ -42,6 +42,7 @@ import { SONGS, TEACH, completeSong, notePhrase } from "../songs";
 import { startLesson } from "../songLesson"; // Run 148 SONG_LESSON
 import { SongStaff } from "../components/SongStaff"; // Run 148 SONG_LESSON
 import { speakLine, stopSpeech } from "../speech";
+import { NPC_TALK_VOICES, TALK_TYPE_MS, talkPadButtons, talkPadPress, type TalkPadButtons } from "../talkInput";
 import { live, parsePartySize, ashPays, gameClock, dayFromHour } from "../world3d/live";
 import { sinkFade } from "../world3d/glideRules";
 import { toggleBigDaddy } from "../world3d/bigDaddy";
@@ -1209,6 +1210,38 @@ export function OverworldScreen() {
     // conversation stuck on the second line of an "About you?" reply.
   }, [talkId, page, lines, pickI, askAgain, againYes, writeBack, letter, typedN]);
 
+  // Run 452 TALK_PAD (Payton t1300u): Xbox A (0) or RB (5) = same as Space (finish the typing line, else next line /
+  // pick the highlighted answer); B (1) ends the talk right away from any line. Advance goes through the keyboard
+  // handler above as a synthetic Space. If the talk box has its own buttons (answers, Yes / No), the pad menu's A
+  // already clicks one, so only RB advances on A there.
+  const talkPadPrev = useRef<TalkPadButtons>({ a: false, b: false, rb: false });
+  useEffect(() => {
+    if (!talkId) return;
+    let raf = 0;
+    const held: boolean[] = [];
+    const loop = () => {
+      raf = window.requestAnimationFrame(loop);
+      if (typeof navigator === "undefined" || !navigator.getGamepads) return;
+      held.fill(false);
+      for (const gp of navigator.getGamepads()) {
+        if (!gp || !gp.connected) continue;
+        for (let i = 0; i < gp.buttons.length; i++) held[i] = Boolean(held[i]) || Boolean(gp.buttons[i]?.pressed);
+      }
+      const curr = talkPadButtons(held);
+      const prev = talkPadPrev.current;
+      talkPadPrev.current = curr;
+      if (writeBack === "compose" || useGame.getState().doorQuiz) return;
+      const box = document.querySelector<HTMLElement>(".dialog-box");
+      const aHandledByMenu = Boolean(box?.querySelector("button:not([disabled]), [data-pad-focus]"));
+      const act = talkPadPress(prev, curr, aHandledByMenu);
+      if (act === "end") endTalk();
+      else if (act === "advance") window.dispatchEvent(new KeyboardEvent("keydown", { key: " ", code: "Space", bubbles: true }));
+    };
+    raf = window.requestAnimationFrame(loop);
+    return () => window.cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [talkId, page, lines, pickI, askAgain, againYes, writeBack, letter, typedN]);
+
   useEffect(() => {
     setPickI(0);
   }, [talkId, page, talkBranch]);
@@ -1288,7 +1321,7 @@ export function OverworldScreen() {
       // Max, so a skip (typedN set to the full length) isn't undone by the next tick.
       setTypedN((prev) => Math.max(prev, n));
       if (n >= text.length) window.clearInterval(id);
-    }, 32);
+    }, TALK_TYPE_MS); // Run 452 (Payton t1300u): 32 ms -> 13 ms per letter, about 2.5x faster.
     return () => window.clearInterval(id);
   }, [talkId, page, line?.text]);
   const flewRef = useRef(false);
@@ -1304,7 +1337,7 @@ export function OverworldScreen() {
   }, [talkId, page, line?.text, askAgain]);
   useEffect(() => {
     const written = who?.kind === "sign" || who?.kind === "note";
-    if (line && !askAgain && !muted && !written) speakLine(line.speaker, line.text);
+    if (NPC_TALK_VOICES && line && !askAgain && !muted && !written) speakLine(line.speaker, line.text);
     else stopSpeech();
     return () => stopSpeech();
   }, [talkId, page, line?.text, line?.speaker, muted, askAgain, who?.kind]);

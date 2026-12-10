@@ -4380,7 +4380,7 @@ export function Humanoid({
 
   if (hero) return <AuthoredHeroPart refs={{ standLift, root, bodyLift, torso, chest, blob, head, hairSwing, lArm, rArm, lFore, rFore, lHand, rHand, lLeg, rLeg, lShin, rShin, lBoot, rBoot, blade }} legacy={{ axe, bow, nocked, strA, strB, sling, boom, bomb, pole: poleG, bottle: bottleG, hook: hookG, shield, shieldUp: shieldUpG, sheath, flute, rock: rockG, bottleIn }} />;
   return (
-    <group ref={standLift}>
+    <group ref={standLift} userData={{ noCamHit: true, noCamFade: true }}> {/* Run 452 (Payton t1304u): camera fade never fades villagers */}
     <group ref={root} scale={folk ? [1, 1, 1] : [kid ? KID_WIDE * sized * (look.wide ?? 1) : hero ? 1.1 : sized * bodyWide, kid ? KID_TALL * sized : hero ? 1.1 : sized, kid ? KID_WIDE * sized * (look.wide ?? 1) : hero ? 1.1 : sized * (bodyWide * 0.92 + 0.08)]} rotation={[look.stoop ?? 0, 0, 0]}>
       <group ref={blob} userData={{ folkSkip: true }}>
         <GroundBlob radius={hero ? 0.5 : 0.4} opacity={0.32} y={0.02} />
@@ -5914,7 +5914,7 @@ export function N64Person({
     root.current.rotation.y = lined && lineup ? (lineup.slots?.[lineup.ids.indexOf(id!) ]?.yaw ?? lineup.yaw ?? 0) : shownYaw.current;
   });
   return (
-    <group ref={root} name={id ? `npc-${id}` : undefined}>
+    <group ref={root} name={id ? `npc-${id}` : undefined} userData={{ noCamHit: true, noCamFade: true }}> {/* Run 452: no camera fade on villagers */}
       <Humanoid
         look={shownLook}
         kid={kid}

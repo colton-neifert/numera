@@ -34,7 +34,7 @@ export const MAX_SHOWN = 3;
 export const TALK_NEAR = 15;
 /** Seconds a snippet stays up, and the quiet gap range between a person's snippets. */
 export const SHOW_S = 4;
-export const GAP_S: [number, number] = [7, 15];
+export const GAP_S: [number, number] = [15, 40]; // Run 452 (Payton t1304u): chatter only sometimes (was 7-15 s)
 
 /** Next snippet for someone: cycles their list from a stable start, never the same twice in a row. */
 export function nextSnip(id: string, last: number): { i: number; snip: Snip } | null {

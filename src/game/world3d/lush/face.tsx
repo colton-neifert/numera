@@ -1223,6 +1223,19 @@ export function SoftMouth({ kind, skin, preset }: { kind: string; skin: string; 
     return [x, y + bow] as [number, number];
   });
   const loBot = line.map(([x, y], i) => [x * 0.96, y - 0.016 * mp.lips * Math.pow(Math.cos((i / (n - 1) - 0.5) * Math.PI), 1.2)] as [number, number]);
+  if (kind === "frown") {
+    // Run 452 (Payton t1306u): the frown's filled lips read as a dark beard on the chin. A thin downturned line only,
+    // a bit smaller, in a lighter warm brown.
+    const thin = Array.from({ length: n }, (_, i) => {
+      const u = i / (n - 1) - 0.5;
+      return [u * W * 0.78, MOUTH_Y - 0.008 - u * u * 0.05] as [number, number];
+    });
+    return (
+      <group>
+        <Ink geo={stroke(`smFrownThin,${mp.w}`, thin, (u) => 0.0016 + 0.0016 * Math.sin(Math.PI * u), MM * 4)} color={mixHex(skin, "#7a3a30", 0.55)} layer={4} opacity={0.85} />
+      </group>
+    );
+  }
   return (
     <group>
       <Ink geo={lens(`smU${kind},${mp.w},${mp.curve},${mp.lips},${mp.lopsided}`, upTop, line, MM * 2)} color={lipUp} layer={2} opacity={0.62} />

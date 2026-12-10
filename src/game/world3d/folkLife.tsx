@@ -354,7 +354,7 @@ function FolkPerson({ site, seed }: { site: FolkSite; seed: number }) {
     setWords(sprite.current, words, kind, fade * dist, act === "down" || act === "cower" || act === "sitGround" ? 1.5 : 2.15, bob);
   });
   return (
-    <group ref={root} name={`folk-${site.id}`}>
+    <group ref={root} name={`folk-${site.id}`} userData={{ noCamHit: true, noCamFade: true }}> {/* Run 452: no camera fade on villagers */}
       <Humanoid look={look} moodId={site.id} gait={gait} scare={scare} wave={wave} activity={activity} handTool={handTool} />
       <FloatWords sprite={sprite} />
     </group>

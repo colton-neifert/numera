@@ -8,6 +8,8 @@
  * The clips are not picked yet (Payton chooses from options first), so every slot is null and playBabble is a
  * no-op until a slot gets a file name under public/game/sfx/ (without .mp3).
  */
+import { NPC_BABBLE } from "./talkInput";
+
 export type Mood = "happy" | "mad" | "grumble" | "scared" | "surprised" | "sleepy" | "neutral";
 export type VoiceType = "kid" | "man" | "woman";
 export const MOODS: readonly Mood[] = ["happy", "mad", "grumble", "scared", "surprised", "sleepy", "neutral"];
@@ -71,6 +73,7 @@ export function setBabblePlayer(p: Player | null) {
 }
 /** One babble chunk for a line. No-op while the clip slot is null. */
 export function playBabble(voice: Voice, mood: Mood, vol = 0.7) {
+  if (!NPC_BABBLE) return; // Run 452 (Payton t1300u): no voices when people talk.
   const clip = babbleClip(voice.type, mood);
   if (!clip || !player) return;
   player(clip, vol, { rate: voice.pitch });

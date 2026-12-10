@@ -1597,6 +1597,7 @@ function stepSolids(
   worldId: WorldId,
   rt: PuzzleRuntime,
   skipBlock?: string | null,
+  people = true,
 ) {
   const dx = x1 - x0;
   const dz = z1 - z0;
@@ -5212,7 +5213,9 @@ function Player({
           if (!swingTap.current && t > 0.5 && !spin) {
             swingTap.current = true;
             const tx = live.x + fx * 1.35, tz = live.z + fz * 1.35;
-            const end = stepSolids(live.x, live.z, tx, tz, worldId, rt);
+            // Run 452 (Payton t1304u): the blade passes through villagers, so they are not a solid for the sword's
+            // contact test (no sparks / chips / thunk / hit-stop on them). Walking still bumps into them.
+            const end = stepSolids(live.x, live.z, tx, tz, worldId, rt, null, false);
             if (!swingStruck && Math.hypot(end.x - tx, end.z - tz) > 0.18) {
               const mat = collideDoors(rt, PUZZLES[worldId], tx, tz)
                 ? "metal"

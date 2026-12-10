@@ -12,7 +12,7 @@
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
-import { sfx } from "../audio";
+import { playClip, sfx } from "../audio";
 import { useGame } from "../store";
 import { emblemTex } from "./dekuShield";
 import { live } from "./live";
@@ -187,7 +187,12 @@ export function KiteGlider() {
     if (st.dir === 1) {
       st.open = Math.min(1, st.open + dt / KITE_OPEN_T);
       if (!st.played && st.open > 0.08) {
-        sfx.kiteSnap();
+        // Run 453 SFX_PICKS: Payton's glider-open pick (G2), a recorded clip; synthesized snap if it cannot play.
+        try {
+          playClip("glider-open", 0.9);
+        } catch {
+          sfx.kiteSnap();
+        }
         st.played = true;
       }
       if (st.open >= 1) st.dir = 0;

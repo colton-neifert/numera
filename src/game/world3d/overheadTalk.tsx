@@ -25,7 +25,7 @@ type St = { next: number; left: number; i: number; text: string; mood: Mood };
 
 export function OverheadTalk() {
   const sprites = useRef<(THREE.Sprite | null)[]>([]);
-  const mats = useMemo(() => Array.from({ length: MAX_SHOWN }, () => new THREE.SpriteMaterial({ transparent: true, depthWrite: false, depthTest: false, fog: false })), []);
+  const mats = useMemo(() => Array.from({ length: MAX_SHOWN }, () => new THREE.SpriteMaterial({ transparent: true, depthWrite: false, depthTest: true, fog: false }) /* Run 452 (Payton t1304u): walls hide the words */), []);
   const st = useRef<Record<string, St>>({});
   const said = useRef<Record<string, string>>({});
   useFrame((_, dt0) => {

@@ -72,11 +72,40 @@ const state: Record<string, State> = {};
 /** Live reactions (id -> words, mood, seconds left). Read by overheadTalk.tsx and the faces. */
 export const reactSay: Record<string, { text: string; mood: Mood; left: number }> = {};
 
+/** Run 452 SWORD_REACT (Payton t1305u): about 4 sword swings at the same villager within about 20 s make them mad;
+ *  the anger cools about 30 s after it starts. One swing's slash stays on for several frames, so frames closer than
+ *  SWING_GAP_S count as the same swing. */
+export const MAD_SWINGS = 4;
+export const SWING_WINDOW_S = 20;
+export const SWING_GAP_S = 0.45;
+export const ANGER_S = 30;
+const swings: Record<string, { times: number[]; last: number }> = {};
+const angryUntil: Record<string, number> = {};
+
+/** Count one sword swing at villager `id` (call every frame the slash is near them). Returns swings in the window. */
+export function noteSwing(id: string, now: number): number {
+  const w = (swings[id] ??= { times: [], last: -99 });
+  if (now - w.last >= SWING_GAP_S) {
+    w.times.push(now);
+    w.last = now;
+  }
+  w.times = w.times.filter((t) => now - t <= SWING_WINDOW_S);
+  if (w.times.length >= MAD_SWINGS) angryUntil[id] = Math.max(angryUntil[id] ?? -99, now + ANGER_S);
+  return w.times.length;
+}
+
+export function isAngry(id: string, now: number): boolean {
+  return (angryUntil[id] ?? -99) > now;
+}
+
 /** Try to react; returns the reaction or null while on cooldown. `now` is play time in seconds. */
 export function react(id: string, kind: ReactKind, now: number, kid?: boolean, r = Math.random): { text: string; mood: Mood } | null {
   const s = state[id];
+  const swung = kind === "slash" ? noteSwing(id, now) : 0;
   if (s && now - s.at < COOLDOWN_S) return null;
-  const again = Boolean(s && now - s.at < AGAIN_S && kind !== "boom");
+  // Run 452: sword swings only turn them mad after MAD_SWINGS in the window (not on the 2nd scare).
+  const again = kind === "slash" ? isAngry(id, now) : Boolean(s && now - s.at < AGAIN_S && kind !== "boom");
+  void swung;
   const t = talkerOf(id, kid);
   const pool = again ? LINES[t].again : LINES[t][kind];
   const text = pool[Math.floor(r() * pool.length) % pool.length]!;
