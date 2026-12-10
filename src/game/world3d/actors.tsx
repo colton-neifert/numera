@@ -5300,8 +5300,10 @@ export function N64Person({
     } else farAcc.current = 0;
     const scenePose = id ? SCENE_POSE[id] : undefined;
     sitPose.current = Boolean(sit) || Boolean(scenePose?.sit);
-    let px = stay ? x : pos.current.x;
-    let pz = stay ? z : pos.current.z;
+    // Run 442: a posted (stay) villager still walks home at night, so keep the walked position then.
+    const bedStay = stay && bedT.current <= 0;
+    let px = bedStay ? x : pos.current.x;
+    let pz = bedStay ? z : pos.current.z;
     if (stroll && stroll.length > 1 && !talking) {
       // Run 329 ROUND_CITY: a townsperson strolling a loop round the streets.
       const tgt = stroll[strollAt.current % stroll.length]!;
