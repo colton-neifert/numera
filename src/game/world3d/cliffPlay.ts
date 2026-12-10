@@ -450,3 +450,6 @@ export function testStartSolidClimb(x: number, z: number, dirX: number, dirZ: nu
   live.cliffLeap = 0;
   return "started " + c.kind;
 }
+// TEST ONLY (dev): __gameTest.startSolidClimb reaches the hook through window (a dynamic import of this module from App.tsx
+// split it into its own SSR chunk and broke the server build: "Export 'ssr_exports' is not defined").
+if (typeof window !== "undefined" && import.meta.env?.DEV) (window as unknown as { __solidClimbTest?: typeof testStartSolidClimb }).__solidClimbTest = testStartSolidClimb;
