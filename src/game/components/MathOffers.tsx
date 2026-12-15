@@ -24,7 +24,7 @@ export function PackOffers({ closePack }: { closePack: () => void }) {
   const showBonus = bonus && !skipped;
   if (!showBonus && !heart) return null;
   return (
-    <div data-math-offer="pack" className="pointer-events-auto absolute inset-x-0 bottom-3 z-[45] flex justify-center px-3">
+    <div data-math-offer="pack" className="pointer-events-auto absolute inset-x-0 bottom-32 z-[45] flex justify-center px-3">
       <div className="w-full max-w-xl rounded-xl border-2 border-[#c9a227] bg-[#1a1410]/95 p-3 text-[#f6f1e6] shadow-xl">
         {heart ? (
           <div className="flex flex-wrap items-center gap-3">
