@@ -14,7 +14,7 @@ const face = readFileSync("src/game/world3d/lush/face.tsx", "utf8");
 
 test("talk: no NPC voices (TTS gated off, babble off)", () => {
   assert.equal(NPC_TALK_VOICES, false);
-  assert.equal(NPC_BABBLE, false);
+  assert.equal(NPC_BABBLE, true); // Run 455: Payton turned the picked mumbles on
   assert.match(over, /if \(NPC_TALK_VOICES && line && !askAgain && !muted && !written\) speakLine/);
 });
 

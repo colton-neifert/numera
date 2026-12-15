@@ -8,16 +8,35 @@
  * The clips are not picked yet (Payton chooses from options first), so every slot is null and playBabble is a
  * no-op until a slot gets a file name under public/game/sfx/ (without .mp3).
  */
-/** Run 452 (Payton t1300u): no voices when people talk. */
-export const NPC_BABBLE = false;
+/** Run 452 (Payton t1300u): no voices when people talk. Run 455: Payton picked all 6 round 12 mumbles, so babble is on. */
+export const NPC_BABBLE = true;
 
 export type Mood = "happy" | "mad" | "grumble" | "scared" | "surprised" | "sleepy" | "neutral";
 export type VoiceType = "kid" | "man" | "woman";
 export const MOODS: readonly Mood[] = ["happy", "mad", "grumble", "scared", "surprised", "sleepy", "neutral"];
 
-const none = (): Record<Mood, string | null> => ({ happy: null, mad: null, grumble: null, scared: null, surprised: null, sleepy: null, neutral: null });
-/** voiceType + mood -> clip name in public/game/sfx (no .mp3). Null = silent for now. */
-export const BABBLE_CLIPS: Record<VoiceType, Record<Mood, string | null>> = { kid: none(), man: none(), woman: none() };
+/** Run 455: Payton's round 12 picks. Each voice type has 2 clips (K1/K2, M1/M2, W1/W2), used for every mood. */
+export const BABBLE_PAIRS: Record<VoiceType, readonly [string, string]> = {
+  kid: ["villager-mumble-kid-1", "villager-mumble-kid-2"],
+  man: ["villager-mumble-man-1", "villager-mumble-man-2"],
+  woman: ["villager-mumble-woman-1", "villager-mumble-woman-2"],
+};
+const all = (v: VoiceType): Record<Mood, string | null> => {
+  const c = BABBLE_PAIRS[v][0];
+  return { happy: c, mad: c, grumble: c, scared: c, surprised: c, sleepy: c, neutral: c };
+};
+/** voiceType + mood -> clip name in public/game/sfx (no .mp3). Null = silent. */
+export const BABBLE_CLIPS: Record<VoiceType, Record<Mood, string | null>> = { kid: all("kid"), man: all("man"), woman: all("woman") };
+
+const lastPick: Record<VoiceType, number> = { kid: -1, man: -1, woman: -1 };
+/** Random clip of this voice's pair, never the same one twice in a row for that voice type. */
+export function pickBabble(type: VoiceType, rnd: () => number = Math.random): string {
+  const pair = BABBLE_PAIRS[type];
+  let i = rnd() < 0.5 ? 0 : 1;
+  if (i === lastPick[type]) i = 1 - i;
+  lastPick[type] = i;
+  return pair[i]!;
+}
 
 export type Voice = { type: VoiceType; pitch: number; rate: number };
 
@@ -77,5 +96,6 @@ export function playBabble(voice: Voice, mood: Mood, vol = 0.7) {
   if (!NPC_BABBLE) return; // Run 452 (Payton t1300u): no voices when people talk.
   const clip = babbleClip(voice.type, mood);
   if (!clip || !player) return;
-  player(clip, vol, { rate: voice.pitch });
+  // Soft: keep it under the voices and music.
+  player(pickBabble(voice.type), Math.min(vol, 0.6) * 0.7, { rate: voice.pitch });
 }

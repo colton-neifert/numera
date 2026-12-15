@@ -2462,9 +2462,12 @@ export function heroVoice(kind: "jump" | "swing", vol = 0.55) {
     const now = typeof performance !== "undefined" ? performance.now() : Date.now();
     if (now - heroVoiceAt[kind] < 250) return;
     heroVoiceAt[kind] = now;
-    let i = 1 + Math.floor(Math.random() * 3);
-    if (i === heroVoiceLast[kind]) i = (i % 3) + 1;
-    if (i === heroVoiceLast[kind]) i = (i % 3) + 1;
+    // Run 455 (Payton): jumps always use hero-jump-3 (his pick); swings still pick at random, never the same twice.
+    let i = kind === "jump" ? 3 : 1 + Math.floor(Math.random() * 3);
+    if (kind !== "jump") {
+      if (i === heroVoiceLast[kind]) i = (i % 3) + 1;
+      if (i === heroVoiceLast[kind]) i = (i % 3) + 1;
+    }
     heroVoiceLast[kind] = i;
     playClip(`hero-${kind}-${i}`, vol);
   } catch {

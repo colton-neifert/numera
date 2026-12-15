@@ -13,6 +13,8 @@ import {
   type PadSample,
   type PadTick,
 } from "./padMap";
+import { PAD } from "./padMap";
+import { freshRun, freshUp, isMiddleOfScreen, noteTap, trackUpTap } from "./padEscape";
 
 const ACTIVE_MS = 15000;
 
@@ -47,7 +49,15 @@ export function isGamepadConnected(): boolean {
   return connected;
 }
 
+// Run 455 XBOX_ESCAPE: after an escape, pad input is ignored for control-mode purposes until a NEW pad press / stick
+// push (the release of the 5th tap, or a resting stick, must not flip straight back to Xbox mode).
+let touchForced = false;
+let escapeUp = freshUp();
+const escapeUpRun = freshRun();
+const escapeScreenRun = freshRun();
+
 export function isGamepadActive(): boolean {
+  if (touchForced) return false;
   if (!connected) return false;
   if (typeof performance === "undefined") return true;
   return performance.now() <= activeUntil;
@@ -122,13 +132,28 @@ export function tickPad(mode: PadMode = currentPadMode(), now = typeof performan
   const curr = readPadSample();
   const was = connected;
   connected = curr.connected;
+  const prevButtons = prev.buttons;
+  const prevAxes = prev.axes;
   const tick = mapPadFrame(prev, curr, mode, now, holds, wheelOpen);
   prev = { connected: curr.connected, buttons: curr.buttons.slice(), axes: curr.axes.slice() };
   lastTickAt = now;
   lastTick = tick;
   if (tick.used) activeUntil = now + ACTIVE_MS;
+  // Run 455 XBOX_ESCAPE: 5 short D-pad UP taps in the field within ~2 s leave Xbox mode.
+  const upNow = Boolean(curr.buttons[PAD.UP]);
+  const upWas = Boolean(prevButtons[PAD.UP]) && was;
+  const upTap = trackUpTap(escapeUp, upWas, upNow && curr.connected, now);
+  if (touchForced) {
+    const newPress = curr.buttons.some((b, i) => b && !prevButtons[i]);
+    const stick = Math.hypot(curr.axes[0] ?? 0, curr.axes[1] ?? 0) > 0.5 || Math.hypot(curr.axes[2] ?? 0, curr.axes[3] ?? 0) > 0.5;
+    const stickWas = Math.hypot(prevAxes[0] ?? 0, prevAxes[1] ?? 0) > 0.5 || Math.hypot(prevAxes[2] ?? 0, prevAxes[3] ?? 0) > 0.5;
+    if (curr.connected && was && (newPress || (stick && !stickWas))) touchForced = false;
+  } else if (upTap && mode === "field" && connected && isGamepadActive()) {
+    if (noteTap(escapeUpRun, now)) leaveXboxMode();
+  }
   if (!curr.connected) {
     activeUntil = 0;
+    touchForced = false;
     holds = freshHolds();
     if (wheelOpen) {
       wheelOpen = false;
@@ -142,5 +167,55 @@ export function tickPad(mode: PadMode = currentPadMode(), now = typeof performan
 }
 
 export function markPadUsed() {
+  if (touchForced) return;
   if (typeof performance !== "undefined") activeUntil = performance.now() + ACTIVE_MS;
 }
+
+function showTouchToast() {
+  if (typeof document === "undefined") return;
+  document.querySelectorAll("[data-testid='touch-controls-toast']").forEach((e) => e.remove());
+  const el = document.createElement("div");
+  el.setAttribute("data-testid", "touch-controls-toast");
+  el.setAttribute("role", "status");
+  el.textContent = "Touch controls on";
+  el.style.cssText =
+    "position:fixed;left:50%;top:16%;transform:translateX(-50%);z-index:95;pointer-events:none;padding:6px 14px;border-radius:999px;background:rgba(18,14,10,0.82);border:1.5px solid rgba(201,162,39,0.75);color:#f6f1e6;font:600 15px system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,0.4);transition:opacity .4s;opacity:1";
+  document.body.appendChild(el);
+  window.setTimeout(() => {
+    el.style.opacity = "0";
+  }, 1500);
+  window.setTimeout(() => el.remove(), 2000);
+}
+
+/** Run 455 XBOX_ESCAPE: back to touch / keyboard controls (until the controller is used again). */
+export function leaveXboxMode() {
+  touchForced = true;
+  activeUntil = 0;
+  escapeUpRun.times = [];
+  escapeScreenRun.times = [];
+  if (wheelOpen) {
+    wheelOpen = false;
+    setQuickSelectQuiet(false);
+  }
+  showTouchToast();
+  notify();
+}
+
+export function isTouchForced(): boolean {
+  return touchForced;
+}
+
+if (typeof window !== "undefined") {
+  // Middle-of-screen taps / clicks: 5 quick ones while in Xbox mode switch back. Passive listener, never blocks play.
+  window.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (!isGamepadActive()) return;
+      if (!isMiddleOfScreen(e.clientX, e.clientY, window.innerWidth, window.innerHeight)) return;
+      const now = performance.now();
+      if (noteTap(escapeScreenRun, now)) leaveXboxMode();
+    },
+    { capture: true, passive: true },
+  );
+}
+

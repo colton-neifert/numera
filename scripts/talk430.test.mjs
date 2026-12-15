@@ -31,7 +31,8 @@ test("babble voices: kids highest, women high, men mostly medium (not all deep)"
 
 test("every babble slot exists for each voice type and mood (null until picked)", () => {
   for (const v of ["kid", "man", "woman"]) for (const m of babble.MOODS) assert.ok(m in babble.BABBLE_CLIPS[v]);
-  assert.equal(babble.babbleClip("kid", "happy"), null);
+  // Run 455: Payton's round 12 mumbles fill the slots.
+  assert.equal(babble.babbleClip("kid", "happy"), "villager-mumble-kid-1");
 });
 
 test("moods: tags win, words guess the rest", () => {
