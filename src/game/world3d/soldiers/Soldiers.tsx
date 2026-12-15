@@ -15,7 +15,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { useGame, shieldFacing } from "../../store";
-import { sfx } from "../../audio";
+import { sfx, playClip } from "../../audio";
 import { live } from "../live";
 import { heightAt, standingInWater } from "../field";
 import { sparkAt, puffAt } from "../fx";
@@ -52,7 +52,7 @@ export function soldiersOn(): boolean {
 const lockId = (s: Soldier) => "cf-rb-" + s.id;
 
 type Parts = { inner?: THREE.Group; body?: THREE.Group; head?: THREE.Group; armL?: THREE.Group; armR?: THREE.Group; legL?: THREE.Group; legR?: THREE.Group; weapon?: THREE.Group; badge?: THREE.Sprite; bar?: THREE.Group; barFill?: THREE.Mesh };
-type Unit = { s: Soldier; root: THREE.Group | null; p: Parts; mat: THREE.MeshStandardMaterial; flash: number; trail: SwipeTrail; goneT: number; seed: number };
+type Unit = { s: Soldier; root: THREE.Group | null; p: Parts; mat: THREE.MeshStandardMaterial; flash: number; trail: SwipeTrail; goneT: number; seed: number; voiceT?: number; snoreT?: number };
 type CampRt = { camp: Camp; units: Unit[]; active: boolean };
 type GroundWeapon = { key: string; id: FoeWeaponId; x: number; z: number; yaw: number; t: number };
 
@@ -448,14 +448,21 @@ export function Soldiers() {
         const evs = stepCampWith(list, dt, views, hero);
         c.units.forEach((u, i) => {
           const s = u.s;
+          // a sleeper snores softly every few seconds (only heard up close)
+          if (s.st === "sleep" && live.playT - (u.snoreT ?? -9) > 3.4 + (u.seed % 1) * 1.2) {
+            u.snoreT = live.playT;
+            foeClip(soundsOf(s.kind).snore, s.x, s.z, 0.45);
+          }
           for (const e of evs[i] ?? []) {
             if (e.k === "alert" || e.k === "called") {
               soldierStats.alerts++;
+              if (e.k === "alert") sfx.warCry();
               if (!told.current) {
                 told.current = true;
                 if (!live.hint) live.hint = kindOf(s.kind).tip;
               }
-            } else if (e.k === "swing") sfx.swing();
+            } else if (e.k === "windup") foeClip(soundsOf(s.kind).windup, s.x, s.z, 0.7, s.tier === 2 ? 0.9 : 1);
+            else if (e.k === "swing") foeClip(soundsOf(s.kind).swing, s.x, s.z, 0.8, 0.92 + s.tier * 0.04);
             else if (e.k === "hurtHero") {
               soldierStats.hurt++;
               gs.hurtField(e.n, false, { x: e.fromX, z: e.fromZ });
@@ -465,12 +472,23 @@ export function Soldiers() {
               sparkAt((s.x + live.x) / 2, gy + 1.0, (s.z + live.z) / 2, 10);
             } else if (e.k === "guard") {
               soldierStats.guards++;
-              sfx.block();
+              {
+                const sh = kindOf(s.kind).shields[s.tier] ?? "wooden_shield";
+                const n = 1 + Math.floor(Math.random() * 2);
+                foeClip((isMetalShield(sh) ? "shield-metal-" : "shield-wood-") + n, s.x, s.z, 0.9);
+              }
               sparkAt(s.x + Math.sin(s.yaw) * 0.6, heightAt(s.x, s.z) + 1.0, s.z + Math.cos(s.yaw) * 0.6, 8, live.x - s.x, live.z - s.z);
             } else if (e.k === "struck") {
               soldierStats.struck++;
               u.flash = 0.12;
-              sfx.hit();
+              {
+                const snd = soundsOf(s.kind);
+                foeClip(snd.hitByTier[s.tier] ?? snd.hitByTier[0]!, s.x, s.z, 0.95, s.tier === 2 ? 0.88 : 1);
+                if (s.hp > 0 && live.playT - (u.voiceT ?? -9) > 0.6) {
+                  u.voiceT = live.playT;
+                  foeClip(snd.hurt, s.x, s.z, 0.6, 1 - s.tier * 0.05);
+                }
+              }
               live.hitStop = Math.max(live.hitStop, 0.05);
               sparkAt(s.x - Math.sin(s.yaw) * 0.1, heightAt(s.x, s.z) + 1.0, s.z, 12, s.x - live.x, s.z - live.z);
             } else if (e.k === "died") {
@@ -596,6 +614,21 @@ export function Soldiers() {
   );
 }
 
+/** Run 472 SOLDIER_SOUNDS: recorded ElevenLabs clips per kind (slightly cartoony; picked by us, Kal doesn't pick).
+ * hitByTier = the sound of a sword on that tier's armour (leather thwack, then iron clangs). Kinds without their own
+ * clips fall back to the Rustback set. Volume fades with distance from the hero. */
+type KindSounds = { hurt: string; windup: string; swing: string; snore: string; hitByTier: string[] };
+const SOUNDS: Partial<Record<string, KindSounds>> = {
+  rustback: { hurt: "rb-hurt", windup: "rb-windup", swing: "rb-swing", snore: "rb-snore", hitByTier: ["rb-hit-leather", "hit-metal", "hit-metal"] },
+};
+const soundsOf = (kind: string): KindSounds => SOUNDS[kind] ?? SOUNDS.rustback!;
+function foeClip(name: string, sx: number, sz: number, vol: number, rate = 1) {
+  const d = Math.hypot(sx - live.x, sz - live.z);
+  const k = Math.max(0, 1 - d / 34);
+  if (k <= 0.02) return;
+  playClip(name, vol * (0.35 + 0.65 * k) * k ** 0.5, { rate: rate * (0.95 + Math.random() * 0.1) });
+}
+const isMetalShield = (id: string) => id !== "wooden_shield";
 /** stepCamp with a per-soldier hero view (shield facing and arrows differ per soldier); world solids + no wading. */
 function stepCampWith(list: Soldier[], dt: number, views: Map<Soldier, SoldierHero>, base: SoldierHero) {
   return stepCamp(list, dt, base, (x, z) => npcSolidAt(x, z) ?? (standingInWater(x, z) ? { x: NaN, z: NaN } : null), views);
