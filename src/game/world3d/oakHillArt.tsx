@@ -171,6 +171,8 @@ function RockFaces() {
     const uv: number[] = [];
     const idx: number[] = [];
     const ROWS = [0, 0.4, 0.8, 1.2, 1.6, 2.0];
+    // The drawn ground is a 1.5 m grid, so on the steep skirt it sits a little off heightAt: float the skin to cover it.
+    const SKIN_LIFT = [0.06, 0.4, 0.55, 0.55, 0.4, 0.08];
     const strip = (pts: [number, number][], dir: [number, number]) => {
       // pts: points along the edge; dir: outward unit step (x, z).
       const base = pos.length / 3;
@@ -182,7 +184,7 @@ function RockFaces() {
           const d = ROWS[r]!;
           const x = px + dir[0] * d;
           const z = pz + dir[1] * d;
-          const y = heightAt(x, z) + 0.07 + (r === 0 ? 0 : 0.03);
+          const y = heightAt(x, z) + SKIN_LIFT[r]!;
           pos.push(x, y, z);
           uv.push(along * 0.45, y * 0.45);
         }
