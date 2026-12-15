@@ -601,8 +601,38 @@ function wildCell(ix: number, iz: number) {
   }
   return v;
 }
-/** The wild hills' lift (m) at a point, bilinear over the 3 m cache. */
+/**
+ * Run 472 WILD_BUMPS (Payton: "bumpy everywhere, lots of small rock bumps and outcrops"): fine detail on top of the
+ * 3 m wild grid, scaled by the cached wild mask (so it fades out near paths, houses, water, villages and camps).
+ * Small knobs (about 7 and 14 m wide, up to ~1.4 m), plus rocky outcrops (about 20 m patches, up to ~3.5 m, steep sided).
+ */
+function wildBumps(x: number, z: number) {
+  const k1 = wn(x, z, 14, 3.3, -8.1);
+  const k2 = wn(x, z, 6.5, -6.2, 4.4);
+  const ridge = 1 - Math.abs(wn(x, z, 9, 12.7, 1.9));
+  const o = vnoise(x / 21 + 7.7, z / 21 - 2.9);
+  const outcrop = Math.pow(Math.max(0, (o - 0.6) / 0.4), 1.4) * (0.55 + 0.45 * ridge) * 3.8;
+  return 0.95 * k1 + 0.5 * k2 + 0.55 * (ridge * ridge - 0.5) + outcrop;
+}
+function wildWBilinear(x: number, z: number) {
+  const fx = x / WL_CELL;
+  const fz = z / WL_CELL;
+  const ix = Math.floor(fx);
+  const iz = Math.floor(fz);
+  const ux = fx - ix;
+  const uz = fz - iz;
+  const g = (a: number, b: number) => {
+    wildCell(a, b);
+    return wlW.get((a + 32768) * 65536 + (b + 32768)) ?? 0;
+  };
+  return (g(ix, iz) * (1 - ux) + g(ix + 1, iz) * ux) * (1 - uz) + (g(ix, iz + 1) * (1 - ux) + g(ix + 1, iz + 1) * ux) * uz;
+}
+/** The wild hills' lift (m) at a point, bilinear over the 3 m cache, plus the fine bumps. */
 export function wildLift(x: number, z: number): number {
+  const w = wildWBilinear(x, z);
+  return wildLiftBase(x, z) + (w > 0.02 ? Math.min(1, w * 1.8) * 1.7 * wildBumps(x, z) : 0);
+}
+function wildLiftBase(x: number, z: number): number {
   const fx = x / WL_CELL;
   const fz = z / WL_CELL;
   const ix = Math.floor(fx);
@@ -630,7 +660,9 @@ export function wildRock(x: number, z: number, slope: number): number {
   const patch = vnoise(x / 46 + 2.2, z / 46 - 5.1);
   let r = Math.max(0, Math.min(1, (lift - 4) / 10)) * 0.9;
   r = Math.max(r, Math.max(0, Math.min(1, (slope - 0.18) / 0.22)));
-  r = Math.max(r, Math.max(0, Math.min(1, (patch - 0.42) * 3.2)) * 0.85);
+  r = Math.max(r, Math.max(0, Math.min(1, (patch - 0.3) * 3.0)) * 0.9);
+  // Run 472: bumpy ground is rocky ground (rock knobs and outcrops); grass stays in flatter spots.
+  r = Math.max(r, Math.max(0, Math.min(1, (Math.abs(wildBumps(x, z)) - 0.9) / 1.2)) * 0.8);
   return r * Math.min(1, w * 1.6);
 }
 

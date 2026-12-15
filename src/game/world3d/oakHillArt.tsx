@@ -35,8 +35,13 @@ function terraceRocks(): Rock[] {
     };
     // Front face (toward the path), leaving the stair gap; sides and back are lower rock walls.
     for (let x = t.x0 - 0.6; x <= t.x1 + 0.6; x += 1.5) {
-      if (Math.abs(x - st.x) < st.half + 1.1) continue;
-      put(x, t.z1 + 0.5, 1.5);
+      if (Math.abs(x - st.x) < st.half + 1.9) continue;
+      put(x, t.z1 + 0.6, 1.6);
+      put(x + 0.75, t.z1 + 0.1, 1.2);
+      // The face is about 3 m tall: a top row of rock that peeks over the terrace edge (kept off the stairs).
+      const s2 = 1.5 * (0.85 + h(ti * 50 + n, 5) * 0.4);
+      out.push({ p: [x + 0.3, top - s2 * 0.5, t.z1 - 0.05], s: [s2 * 1.2, s2 * 0.9, s2], r: h(ti * 50 + n, 6) * 6, v: (ti + n) % 6 });
+      n++;
     }
     for (let z = t.z0 + 1; z < t.z1; z += 1.7) {
       put(t.x0 - 0.5, z, 1.25);
@@ -44,8 +49,8 @@ function terraceRocks(): Rock[] {
     }
     for (let x = t.x0 + 1; x < t.x1; x += 2.1) put(x, t.z0 - 0.3, 1.1);
     // A couple of boulders that stand up beside the stairs.
-    put(st.x - st.half - 0.9, t.z1 + 0.4, 1.9);
-    put(st.x + st.half + 0.9, t.z1 + 0.4, 1.7);
+    put(st.x - st.half - 1.9, t.z1 + 0.4, 1.4);
+    put(st.x + st.half + 1.9, t.z1 + 0.4, 1.3);
   });
   return out;
 }
@@ -56,7 +61,7 @@ function Stairs() {
     const posts: { x: number; y: number; z: number }[] = [];
     const rails: { x: number; y0: number; z0: number; y1: number; z1: number }[] = [];
     OAK_STAIRS.forEach((s) => {
-      const n = 8;
+      const n = 12;
       for (let k = 0; k < n; k++) {
         const z = s.zPath - ((k + 0.5) / n) * (s.zPath - s.zTop);
         out.push({ x: s.x, y: heightAt(s.x, z) + 0.05, z, w: s.half * 2 - 0.1, len: (s.zPath - s.zTop) / n - 0.06 });

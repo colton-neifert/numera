@@ -18,11 +18,11 @@ export type Stair = { id: string; x: number; zPath: number; zTop: number; half: 
 /** Path half width (m). */
 export const OAK_PATH_HALF = 2.0;
 /** How far each terrace top stands above the path at its stairs (m). */
-export const OAK_RISE = 1.6;
+export const OAK_RISE = 3.0;
 /** Stair run from the path edge to the terrace front (m). */
-const STAIR_RUN = 4.0;
+const STAIR_RUN = 5.6;
 /** Rock skirt round each terrace: the face drops to the ground around it over this many metres. */
-export const OAK_SKIRT = 1.1;
+export const OAK_SKIRT = 1.5;
 
 /** Village centre (for banners, the waystone, NPC moves) and the hill's footprint. */
 export const OAK_HILL = { x: 140, z: -352, r: 112 };
