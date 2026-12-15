@@ -36,8 +36,11 @@ function terraceRocks(): Rock[] {
     // Front face (toward the path), leaving the stair gap; sides and back are lower rock walls.
     for (let x = t.x0 - 0.6; x <= t.x1 + 0.6; x += 1.5) {
       if (Math.abs(x - st.x) < st.half + 1.9) continue;
-      put(x, t.z1 + 0.6, 1.6);
-      put(x + 0.75, t.z1 + 0.1, 1.2);
+      put(x, t.z1 + 0.7, 2.2);
+      put(x + 0.75, t.z1 + 0.2, 1.7);
+      // Mid row, half way up the tall face.
+      out.push({ p: [x + 0.4, top - 1.5, t.z1 + 0.15], s: [2.3, 1.9, 1.8], r: h(ti * 50 + n, 7) * 6, v: (ti + n + 2) % 6 });
+      n++;
       // The face is about 3 m tall: a top row of rock that peeks over the terrace edge (kept off the stairs).
       const s2 = 1.5 * (0.85 + h(ti * 50 + n, 5) * 0.4);
       out.push({ p: [x + 0.3, top - s2 * 0.5, t.z1 - 0.05], s: [s2 * 1.2, s2 * 0.9, s2], r: h(ti * 50 + n, 6) * 6, v: (ti + n) % 6 });

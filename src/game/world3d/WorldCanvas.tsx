@@ -305,6 +305,7 @@ import { collideRidge, watchRidgeGate } from "./ridgeData";
 import { CASTLE } from "./openWorld";
 import { OAK_HILL } from "./oakHill";
 import { OakHillArt } from "./oakHillArt";
+import { WildRocks } from "./wildRocks";
 import { watchFieldHub } from "./fieldHub";
 import { collideFieldProps } from "./oakField";
 import { darkWorld } from "./darkProps";
@@ -8356,6 +8357,7 @@ function WorldScene({
               {worldId === "keep" ? null : <BombRocks />}
               <Houses worldId={worldId} />
               {worldId === "meadow" ? <Near x={OAK_HILL.x} z={OAK_HILL.z} r={150}><OakHillArt /></Near> : null}
+              {worldId === "meadow" ? <WildRocks /> : null}
               <Near {...vPull(VX, VZ)} r={70}>
                 <Campfires />
               </Near>

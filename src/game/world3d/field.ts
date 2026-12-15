@@ -499,6 +499,7 @@ void featOfCell;
 const WL_CELL = 3;
 const wlCache = new Map<number, number>();
 const wlW = new Map<number, number>();
+const wlB = new Map<number, number>();
 let wlRev = -1;
 function wn(x: number, z: number, s: number, ox: number, oz: number) {
   return vnoise(x / s + ox, z / s + oz) * 2 - 1;
@@ -574,10 +575,66 @@ function wildMaskAt(x: number, z: number): [number, number] {
   mw = mw * mw * reliefRamp(260, 420, cd);
   return [Math.max(0, w), Math.max(0, mw)];
 }
+/**
+ * Run 472 WILD_BUMPS pass 2: where the fine bumps and rock decor are allowed. Much tighter than the hills mask:
+ * they fade out only within a few metres of paths, house pads, water, the village, named spots and authored shapes.
+ */
+function wildBumpMask(x: number, z: number): number {
+  let w = 1;
+  const pd = distToPolylines(x, z);
+  if (pd < 10) w = Math.min(w, reliefRamp(2, 10, pd));
+  if (z > VZ + 10 && z < KEEP_Z - 8) {
+    const kr = Math.abs(x + Math.sin(z * 0.045) * 1.6);
+    if (kr < 12) w = Math.min(w, reliefRamp(4, 12, kr));
+  }
+  for (const p of housePads()) {
+    const dx = Math.abs(x - p.x) - p.hx;
+    const dz = Math.abs(z - p.z) - p.hz;
+    if (dx > 12 || dz > 12) continue;
+    w = Math.min(w, reliefRamp(3, 12, Math.hypot(Math.max(0, dx), Math.max(0, dz))));
+  }
+  const vd = Math.hypot(x - VX, z - VZ);
+  if (vd < VR + 22) w = Math.min(w, reliefRamp(VR + 2, VR + 22, vd));
+  const td = Math.hypot(x - TREE_TRUNK.x, z - TREE_TRUNK.z);
+  if (td < 30) w = Math.min(w, reliefRamp(10, 30, td));
+  const kd = Math.hypot(x, z - KEEP_Z);
+  if (kd < 75) w = Math.min(w, reliefRamp(56, 75, kd));
+  const wu = waterU(x, z, 8);
+  if (wu > 0) w = Math.min(w, 1 - wu);
+  const cu = creekU(x, z);
+  if (cu > 0.01) w = Math.min(w, 1 - Math.min(1, cu * 4));
+  const pu = pondU(x, z);
+  if (pu > 0.001) w = Math.min(w, 1 - Math.min(1, pu * 6));
+  for (const L of BIG_LAKES) w = Math.min(w, reliefRamp(L.r + 3, L.r + 14, Math.hypot(x - L.x, z - L.z)));
+  w = Math.min(w, reliefRamp(POND.r + 3, POND.r + 14, Math.hypot(x - POND.x, z - POND.z)));
+  w = Math.min(w, reliefRamp(WILD_POND.r + 3, WILD_POND.r + 14, Math.hypot(x - WILD_POND.x, z - WILD_POND.z)));
+  w = Math.min(w, reliefRamp(WALL_OUT + GATE_DEPTH + 3, WALL_OUT + GATE_DEPTH + 22, Math.hypot(x - CITY.x, z - CITY.z)));
+  const np = nearPoi(x, z, 10);
+  if (np < 10) w = Math.min(w, reliefRamp(2.5, 10, np));
+  if (x > RANGE_X0 - 30 && x < RANGE_X1 + 30) {
+    const rz = Math.abs(z - RANGE_Z);
+    if (rz < RANGE_HALF + 30) w = Math.min(w, reliefRamp(RANGE_HALF + 4, RANGE_HALF + 30, rz));
+  }
+  if (ISLAND_ON) {
+    const q = coastQ(x, z);
+    if (q > 0.55) w = Math.min(w, 1 - reliefRamp(0.55, 0.85, q));
+    const b = islandBiome(x, z);
+    w = Math.min(w, 1 - 0.75 * b.mount, 1 - b.mesa);
+    w = Math.min(w, reliefRamp(VOLCANO.r * 1.2, VOLCANO.r * 1.6, Math.hypot(x - VOLCANO.x, z - VOLCANO.z)));
+    for (const L of LOOKOUTS) w = Math.min(w, reliefRamp(L.r * 1.2, L.r * 2.5, Math.hypot(x - L.x, z - L.z)));
+    w = Math.min(w, reliefRamp(WIND_CLIFF.rOut + 2, WIND_CLIFF.rOut + 16, Math.hypot(x - WIND_CLIFF.x, z - WIND_CLIFF.z)));
+  }
+  const fd = castleFieldD(x, z);
+  if (fd < CASTLE_FIELD.r + 30) w *= 0.55 + 0.45 * reliefRamp(CASTLE_FIELD.r - 10, CASTLE_FIELD.r + 30, fd);
+  const oc = oakHillCalm(x, z);
+  if (oc > 0) w *= 1 - 0.85 * oc;
+  return Math.max(0, w);
+}
 function wildCell(ix: number, iz: number) {
   if (wlRev !== TERRAIN_REV) {
     wlCache.clear();
     wlW.clear();
+    wlB.clear();
     wlRev = TERRAIN_REV;
   }
   const k = (ix + 32768) * 65536 + (iz + 32768);
@@ -595,9 +652,11 @@ function wildCell(ix: number, iz: number) {
     if (wlCache.size > 900000) {
       wlCache.clear();
       wlW.clear();
+      wlB.clear();
     }
     wlCache.set(k, v);
     wlW.set(k, w);
+    wlB.set(k, wildBumpMask(x, z));
   }
   return v;
 }
@@ -606,13 +665,16 @@ function wildCell(ix: number, iz: number) {
  * 3 m wild grid, scaled by the cached wild mask (so it fades out near paths, houses, water, villages and camps).
  * Small knobs (about 7 and 14 m wide, up to ~1.4 m), plus rocky outcrops (about 20 m patches, up to ~3.5 m, steep sided).
  */
-function wildBumps(x: number, z: number) {
-  const k1 = wn(x, z, 14, 3.3, -8.1);
-  const k2 = wn(x, z, 6.5, -6.2, 4.4);
+export function wildBumps(x: number, z: number) {
+  // Positive knobs at several sizes (about 26, 13 and 6 m across), plus ridged cracks and 20 m rock outcrops.
+  const knob = (s: number, ox: number, oz: number, lo: number) => {
+    const n = Math.max(0, (vnoise(x / s + ox, z / s + oz) - lo) / (1 - lo));
+    return n * n * (3 - 2 * n);
+  };
   const ridge = 1 - Math.abs(wn(x, z, 9, 12.7, 1.9));
   const o = vnoise(x / 21 + 7.7, z / 21 - 2.9);
-  const outcrop = Math.pow(Math.max(0, (o - 0.6) / 0.4), 1.4) * (0.55 + 0.45 * ridge) * 3.8;
-  return 0.95 * k1 + 0.5 * k2 + 0.55 * (ridge * ridge - 0.5) + outcrop;
+  const outcrop = Math.pow(Math.max(0, (o - 0.6) / 0.4), 1.4) * (0.55 + 0.45 * ridge) * 3.0;
+  return 2.6 * knob(26, 3.3, -8.1, 0.3) + 1.9 * knob(13, -6.2, 4.4, 0.3) + 1.1 * knob(6.5, 5.1, 8.8, 0.32) + 0.6 * (ridge * ridge - 0.5) + outcrop - 1.6;
 }
 function wildWBilinear(x: number, z: number) {
   const fx = x / WL_CELL;
@@ -623,14 +685,14 @@ function wildWBilinear(x: number, z: number) {
   const uz = fz - iz;
   const g = (a: number, b: number) => {
     wildCell(a, b);
-    return wlW.get((a + 32768) * 65536 + (b + 32768)) ?? 0;
+    return wlB.get((a + 32768) * 65536 + (b + 32768)) ?? 0;
   };
   return (g(ix, iz) * (1 - ux) + g(ix + 1, iz) * ux) * (1 - uz) + (g(ix, iz + 1) * (1 - ux) + g(ix + 1, iz + 1) * ux) * uz;
 }
 /** The wild hills' lift (m) at a point, bilinear over the 3 m cache, plus the fine bumps. */
 export function wildLift(x: number, z: number): number {
   const w = wildWBilinear(x, z);
-  return wildLiftBase(x, z) + (w > 0.02 ? Math.min(1, w * 1.8) * 1.7 * wildBumps(x, z) : 0);
+  return wildLiftBase(x, z) + (w > 0.02 ? w * wildBumps(x, z) : 0);
 }
 function wildLiftBase(x: number, z: number): number {
   const fx = x / WL_CELL;
@@ -645,6 +707,10 @@ function wildLiftBase(x: number, z: number): number {
   const d = wildCell(ix + 1, iz + 1);
   return (a * (1 - ux) + b * ux) * (1 - uz) + (c * (1 - ux) + d * ux) * uz;
 }
+/** 0..1 how freely bumps and rock decor may sit here (tight mask: only near paths, houses, water, villages). */
+export function wildBumpAt(x: number, z: number): number {
+  return ISLAND_ON ? wildWBilinear(x, z) : 0;
+}
 function wildWAt(x: number, z: number): number {
   const ix = Math.round(x / WL_CELL);
   const iz = Math.round(z / WL_CELL);
@@ -654,15 +720,16 @@ function wildWAt(x: number, z: number): number {
 /** 0..1 how rocky the open land is here (for the ground paint): high wild ground, steep wild slopes, rocky patches. */
 export function wildRock(x: number, z: number, slope: number): number {
   if (!ISLAND_ON) return 0;
-  const w = wildWAt(x, z);
-  if (w < 0.05) return 0;
+  const w = Math.max(wildWAt(x, z), wlB.get((Math.round(x / WL_CELL) + 32768) * 65536 + (Math.round(z / WL_CELL) + 32768)) ?? 0);
+  const steepRock = Math.max(0, Math.min(1, (slope - 0.3) / 0.25));
+  if (w < 0.05) return steepRock;
   const lift = wildLift(x, z);
   const patch = vnoise(x / 46 + 2.2, z / 46 - 5.1);
   let r = Math.max(0, Math.min(1, (lift - 4) / 10)) * 0.9;
   r = Math.max(r, Math.max(0, Math.min(1, (slope - 0.18) / 0.22)));
   r = Math.max(r, Math.max(0, Math.min(1, (patch - 0.3) * 3.0)) * 0.9);
   // Run 472: bumpy ground is rocky ground (rock knobs and outcrops); grass stays in flatter spots.
-  r = Math.max(r, Math.max(0, Math.min(1, (Math.abs(wildBumps(x, z)) - 0.9) / 1.2)) * 0.8);
+  r = Math.max(r, Math.max(0, Math.min(1, (wildBumps(x, z) - 0.2) / 1.0)) * 0.85);
   return r * Math.min(1, w * 1.6);
 }
 
