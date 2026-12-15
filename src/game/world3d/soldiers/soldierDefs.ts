@@ -71,6 +71,29 @@ export const SOLDIER_KINDS: Partial<Record<SoldierKindId, SoldierKind>> = {
       { armor: "#3a2a26", trim: "#1c1412", cloth: "#d0a020" },
     ],
   },
+  /** Run 472 THORNKIN: small quick twig goblins of the Ancient Forest. Lighter hits than Rustbacks (3-4 hearts) but faster,
+   * with sharper eyes; bark shields. Tiers: spring green, autumn orange, crimson thorn. armor = bark, trim = moss, cloth = leaves. */
+  thornkin: {
+    id: "thornkin",
+    name: "Thornkin",
+    tip: "Thornkin! Small and quick. Back away when the branch goes up, then strike - they break easily.",
+    hp: 7,
+    dmg: 12,
+    sight: 24 * FT,
+    walk: 1.8,
+    run: 4.4,
+    reach: 2.0,
+    r: 0.48,
+    block: 0.22,
+    weapons: [["living_branch"], ["thorn_spear", "living_branch"], ["root_hammer", "leafblade"]],
+    shields: ["wooden_shield", "wooden_shield", "wooden_shield"],
+    weaponDrop: 0.45,
+    tiers: [
+      { armor: "#7a5a36", trim: "#4f7a2c", cloth: "#5ea83c" },
+      { armor: "#6a4a30", trim: "#76702a", cloth: "#d8862a" },
+      { armor: "#45302a", trim: "#3c4a2a", cloth: "#a8283a" },
+    ],
+  },
 };
 
 export function kindOf(id: SoldierKindId): SoldierKind {
@@ -108,4 +131,7 @@ export const CAMPS: Camp[] = [
   { id: "rb1", kind: "rustback", x: 96, z: -22, tiers: [0, 0, 0, 1], sleeper: 2, tentA: 2.4 },
   { id: "rb2", kind: "rustback", x: 118, z: -98, tiers: [0, 1, 0, 1], sleeper: 1, tentA: -0.7 },
   { id: "rb3", kind: "rustback", x: 150, z: -8, tiers: [1, 2, 1, 2], sleeper: 3, tentA: 0.9 },
+  // Run 472 THORNKIN: Ancient Forest camps, west of town near the old trees (kept off the hidden woods)
+  { id: "tk1", kind: "thornkin", x: -138, z: -46, tiers: [0, 0, 1, 0], sleeper: 3, tentA: 1.9 },
+  { id: "tk2", kind: "thornkin", x: -176, z: -104, tiers: [1, 2, 1, 0], sleeper: 0, tentA: -1.2 },
 ];

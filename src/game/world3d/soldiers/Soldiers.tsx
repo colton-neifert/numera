@@ -22,12 +22,13 @@ import { sparkAt, puffAt } from "../fx";
 import { npcSolidAt } from "../npcSolid";
 import { Flame } from "../actors";
 import { FOE_MAT } from "../compendium/foeMats";
-import { blob, lathe, merge, paint, surf } from "../compendium/foeGeo";
+import { blob, lathe, merge, paint, petal, surf } from "../compendium/foeGeo";
 import { CAMPS, kindOf, type Camp } from "./soldierDefs";
 import { CHAR_S, FALL_S, RISE_S, isDead, makeSoldier, rollSoldierDrop, stepCamp, type Soldier, type SoldierHero } from "./soldierBrain";
 import { FOE_WEAPONS, gearKey, type FoeWeaponId } from "./foeWeapons";
 import { rustbackRig, type SoldierRig } from "./rustbackModel";
-import { weaponModel } from "./soldierWeaponModels";
+import { thornkinRig } from "./thornkinModel";
+import { barkShield, weaponModel } from "./soldierWeaponModels";
 import { DustPool, SwipeTrail, badgeIndex, badgeTextures, samplePoints } from "./soldierFx";
 
 const ACTIVE_R = 72;
@@ -64,7 +65,7 @@ function soldierMat(): THREE.MeshStandardMaterial {
 }
 
 function rigFor(s: Soldier): SoldierRig {
-  return rustbackRig(s.tier);
+  return s.kind === "thornkin" ? thornkinRig(s.tier) : rustbackRig(s.tier);
 }
 
 const v1 = new THREE.Vector3();
@@ -193,9 +194,12 @@ function pose(u: Unit, t: number) {
 }
 
 function SoldierView({ u, scene }: { u: Unit; scene: THREE.Scene }) {
-  const rig = useMemo(() => rigFor(u.s), [u.s.tier]); // eslint-disable-line react-hooks/exhaustive-deps
+  const rig = useMemo(() => rigFor(u.s), [u.s.kind, u.s.tier]); // eslint-disable-line react-hooks/exhaustive-deps
   const wpn = useMemo(() => weaponModel(u.s.weapon), [u.s.weapon]);
-  const shield = useMemo(() => weaponModel(kindOf(u.s.kind).shields[u.s.tier] ?? "wooden_shield"), [u.s.kind, u.s.tier]);
+  const shield = useMemo(
+    () => (u.s.kind === "thornkin" ? { geo: barkShield(u.s.tier), len: 0 } : weaponModel(kindOf(u.s.kind).shields[u.s.tier] ?? "wooden_shield")),
+    [u.s.kind, u.s.tier],
+  );
   const tex = useMemo(() => badgeTextures(), []);
   useEffect(() => {
     scene.add(u.trail.mesh);
@@ -229,10 +233,10 @@ function SoldierView({ u, scene }: { u: Unit; scene: THREE.Scene }) {
           </group>
         </group>
       </group>
-      <sprite ref={ref("badge")} position={[0, 2.35, 0]} scale={[0.38, 0.57, 1]} visible={false} renderOrder={6}>
+      <sprite ref={ref("badge")} position={[0, rig.height + 0.6, 0]} scale={[0.38, 0.57, 1]} visible={false} renderOrder={6}>
         <spriteMaterial map={tex[1]} transparent depthTest={false} depthWrite={false} toneMapped={false} />
       </sprite>
-      <group ref={ref("bar")} position={[0, 2.12, 0]} visible={false} renderOrder={6}>
+      <group ref={ref("bar")} position={[0, rig.height + 0.37, 0]} visible={false} renderOrder={6}>
         <mesh renderOrder={6}>
           <planeGeometry args={[0.92, 0.12]} />
           <meshBasicMaterial color="#1a1010" transparent opacity={0.8} depthTest={false} depthWrite={false} toneMapped={false} />
@@ -256,7 +260,8 @@ function campGeo(c: Camp): THREE.BufferGeometry {
     const a = c.tentA + Math.PI + ((i - (n - 1) / 2) * (Math.PI * 1.55)) / Math.max(1, n - 1);
     const r = 2.25 + 0.12;
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
-    const log = surf(paint(new THREE.CylinderGeometry(0.17, 0.19, 1.15, 8, 1), "#6a4a2c", 0.14, 40 + i), "wood");
+    const forest = c.kind === "thornkin";
+    const log = surf(paint(new THREE.CylinderGeometry(0.17, 0.19, 1.15, 8, 1), forest ? "#4e5a2e" : "#6a4a2c", 0.14, 40 + i), "wood");
     log.rotateZ(Math.PI / 2);
     log.rotateY(-a + Math.PI / 2);
     log.translate(x, gy(x, z) + 0.14, z);
@@ -275,6 +280,47 @@ function campGeo(c: Camp): THREE.BufferGeometry {
     w.rotateY((i / 4) * Math.PI * 2);
     w.translate(0, gy(0, 0) + 0.18, 0);
     parts.push(w);
+  }
+  if (c.kind === "thornkin") {
+    // forest camp: a leafy branch teepee, glowing-cap mushrooms, seed pods and a woven basket
+    const tx = Math.cos(c.tentA) * 4.4, tz = Math.sin(c.tentA) * 4.4;
+    const f: THREE.BufferGeometry[] = [];
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const pole = surf(paint(new THREE.CylinderGeometry(0.03, 0.05, 2.3, 5, 1), "#4a3420", 0.12, 80 + i), "wood");
+      pole.translate(0, 1.15, 0);
+      pole.rotateZ(0.42);
+      pole.rotateY(a);
+      pole.translate(Math.cos(a) * 0.55, 0, -Math.sin(a) * 0.55);
+      f.push(pole);
+      const lf = surf(paint(petal(0.5, 1.1, 0.12, 4), i % 2 ? "#4f8a30" : "#6aa83c", 0.14, 90 + i), [0.8, 0, 0] as const);
+      lf.rotateX(-0.3);
+      lf.rotateY(a + 0.5);
+      lf.translate(Math.cos(a + 0.5) * 0.7, 0.35, -Math.sin(a + 0.5) * 0.7);
+      f.push(lf);
+    }
+    const mound = surf(paint(blob(0.9, 0.12, 0.9, 99, 0.1), "#3f5a28", 0.12, 99), [0.9, 0, 0] as const);
+    mound.translate(0, 0.05, 0);
+    f.push(mound);
+    for (let i = 0; i < 5; i++) {
+      const a = i * 1.7 + 0.4, d = 1.6 + (i % 3) * 0.35;
+      const stem = surf(paint(new THREE.CylinderGeometry(0.04, 0.05, 0.28, 5, 1), "#e8e0c8", 0.05, 100 + i), "cloth");
+      stem.translate(Math.cos(a) * d + 1.2, 0.14, Math.sin(a) * d);
+      const cap = surf(paint(blob(0.15, 0.08, 0.15, 104 + i, 0.05), i % 2 ? "#d86a3a" : "#e8b84a", 0.06, 104 + i), [0.7, 0, 0.5] as const);
+      cap.translate(Math.cos(a) * d + 1.2, 0.3, Math.sin(a) * d);
+      f.push(stem, cap);
+    }
+    for (let i = 0; i < 3; i++) {
+      const pod = surf(paint(blob(0.12, 0.17, 0.12, 110 + i, 0.12), "#7a5a2a", 0.1, 110 + i), "wood");
+      pod.translate(-1.3 + i * 0.28, 0.17, 1.4 + (i % 2) * 0.3);
+      f.push(pod);
+    }
+    const basket = surf(paint(lathe([[0, 0], [0.22, 0.02], [0.3, 0.2], [0.26, 0.34]], 8), "#8a6a3a", 0.12, 115), "wood");
+    basket.translate(1.1, 0, -1.2);
+    f.push(basket);
+    const mt = new THREE.Matrix4().makeRotationY(-c.tentA + Math.PI / 2).setPosition(tx, gy(tx, tz), tz);
+    for (const q of f) parts.push(q.applyMatrix4(mt));
+    return merge(parts);
   }
   // lean-to: two posts, a ridge pole and a sloped patched hide, behind the seats
   const tx = Math.cos(c.tentA) * 4.6, tz = Math.sin(c.tentA) * 4.6;
@@ -552,7 +598,7 @@ export function Soldiers() {
             }
             const pop = bang ? 1 + Math.max(0, 0.35 - s.alertAge) * 1.4 : 1;
             b.scale.set(0.38 * pop, 0.57 * pop, 1);
-            b.position.y = s.st === "sit" || s.st === "sleep" ? 2.0 : 2.35;
+            b.position.y = rigFor(s).height + (s.st === "sit" || s.st === "sleep" ? 0.25 : 0.6);
           }
         }
         // health bar once it's been hit; hides when it gives up
@@ -619,6 +665,7 @@ export function Soldiers() {
  * clips fall back to the Rustback set. Volume fades with distance from the hero. */
 type KindSounds = { hurt: string; windup: string; swing: string; snore: string; hitByTier: string[] };
 const SOUNDS: Partial<Record<string, KindSounds>> = {
+  thornkin: { hurt: "tk-hurt", windup: "tk-windup", swing: "tk-swing", snore: "rb-snore", hitByTier: ["tk-hit-bark", "tk-hit-bark", "tk-hit-bark"] },
   rustback: { hurt: "rb-hurt", windup: "rb-windup", swing: "rb-swing", snore: "rb-snore", hitByTier: ["rb-hit-leather", "hit-metal", "hit-metal"] },
 };
 const soundsOf = (kind: string): KindSounds => SOUNDS[kind] ?? SOUNDS.rustback!;
@@ -628,7 +675,7 @@ function foeClip(name: string, sx: number, sz: number, vol: number, rate = 1) {
   if (k <= 0.02) return;
   playClip(name, vol * (0.35 + 0.65 * k) * k ** 0.5, { rate: rate * (0.95 + Math.random() * 0.1) });
 }
-const isMetalShield = (id: string) => id !== "wooden_shield";
+const isMetalShield = (id: string) => id !== "wooden_shield" && id !== "bark_shield";
 /** stepCamp with a per-soldier hero view (shield facing and arrows differ per soldier); world solids + no wading. */
 function stepCampWith(list: Soldier[], dt: number, views: Map<Soldier, SoldierHero>, base: SoldierHero) {
   return stepCamp(list, dt, base, (x, z) => npcSolidAt(x, z) ?? (standingInWater(x, z) ? { x: NaN, z: NaN } : null), views);

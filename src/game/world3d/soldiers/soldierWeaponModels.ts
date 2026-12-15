@@ -13,6 +13,7 @@ const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
 const R = (g: G, x: number, y: number, z: number) => (g.rotateX(x), g.rotateY(y), g.rotateZ(z), g);
 const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d, 1, 1, 1);
 const cyl = (r0: number, r1: number, h: number, s = 8) => new THREE.CylinderGeometry(r0, r1, h, s, 1);
+const BARK = "#5a4028", LEAF_G = "#5ea83c", THORN = "#d8c89a";
 const WOOD = "#6e4a2a", WOOD_D = "#4a3018", IRON = "#6c6e72", IRON_D = "#3e4044", RUST = "#8a4a26", LEATHER = "#3a2414", BONE = "#e6dcc2", BRASS = "#b08a3a";
 
 function handle(len: number, r = 0.032, col = WOOD): G[] {
@@ -83,6 +84,36 @@ function build(id: FoeWeaponId): WeaponModel {
       const lash = surf(paint(T(cyl(0.045, 0.045, 0.1), 0, 1.16, 0), LEATHER, 0.08, 83), "leather");
       return { geo: merge([...handle(1.32, 0.03, WOOD_D), tip, ...barbs, lash]), len: 1.5 };
     }
+    // ---- Run 472 THORNKIN weapons (living wood, thorns, leaves) ----
+    case "living_branch": {
+      const shaft = surf(paint(T(cyl(0.03, 0.055, 0.95, 7), 0, 0.36, 0), BARK, 0.14, 111), "wood");
+      const twigs: G[] = [[0.45, 0.6], [0.7, -0.7], [0.82, 0.4]].map(([y, a], k) => surf(paint(T(R(cyl(0.012, 0.02, 0.2, 5), 0, 0, a!), Math.sin(a!) * -0.09, y!, 0), BARK, 0.1, 112 + k), "wood"));
+      const leaves: G[] = [[0.12, 0.74, 0.9], [-0.1, 0.56, -0.9], [0.06, 0.88, 0.4], [-0.04, 0.82, -0.3]].map(([x, y, a], k) =>
+        surf(paint(T(R(new THREE.SphereGeometry(0.06, 6, 4).scale(0.6, 1.3, 0.25), 0, 0, a!), x!, y!, 0), LEAF_G, 0.14, 116 + k), [0.8, 0, 0] as const));
+      const knob = surf(paint(T(blob(0.075, 0.08, 0.075, 7, 0.2), 0, 0.84, 0), BARK, 0.12, 120), "wood");
+      return { geo: merge([shaft, ...twigs, ...leaves, knob]), len: 0.92 };
+    }
+    case "thorn_spear": {
+      const shaft = surf(paint(T(cyl(0.024, 0.03, 1.4, 6), 0, 0.55, 0), BARK, 0.12, 121), "wood");
+      const tip = surf(paint(T(new THREE.ConeGeometry(0.05, 0.3, 5), 0, 1.38, 0), THORN, 0.06, 122), "bone");
+      const vine = surf(paint(T(new THREE.TorusGeometry(0.035, 0.012, 4, 8).rotateX(Math.PI / 2), 0, 1.2, 0), LEAF_G, 0.1, 123), "cloth");
+      const barbs: G[] = [0.4, 0.75, 1.05].map((y, k) => surf(paint(T(R(new THREE.ConeGeometry(0.014, 0.07, 4), 0, 0, (k % 2 ? 1 : -1) * 1.2), (k % 2 ? -1 : 1) * 0.04, y, 0), THORN, 0.05, 124 + k), "bone"));
+      return { geo: merge([shaft, tip, vine, ...barbs]), len: 1.52 };
+    }
+    case "root_hammer": {
+      const shaft = surf(paint(T(cyl(0.035, 0.04, 0.8, 7), 0, 0.28, 0), BARK, 0.12, 131), "wood");
+      const head = surf(paint(T(R(blob(0.24, 0.15, 0.16, 9, 0.22), 0, 0, 0.1), 0, 0.74, 0), BARK, 0.16, 132), "wood");
+      const roots: G[] = [-1, 1].flatMap((sd) => [0, 1].map((k) => surf(paint(T(R(new THREE.ConeGeometry(0.03, 0.18, 4), 0, 0, sd * (1.9 + k * 0.4)), sd * 0.22, 0.7 + k * 0.08, 0), "#3a2a1a", 0.1, 133 + k), "wood")));
+      const moss = surf(paint(T(blob(0.16, 0.05, 0.12, 11, 0.2), 0, 0.88, 0), "#4f7a2c", 0.14, 137), "cloth");
+      return { geo: merge([shaft, head, ...roots, moss]), len: 0.86 };
+    }
+    case "leafblade": {
+      const grip = surf(paint(T(cyl(0.028, 0.03, 0.22, 6), 0, 0, 0), BARK, 0.1, 141), "wood");
+      const guard = surf(paint(T(R(blob(0.11, 0.035, 0.04, 3, 0.15), 0, 0, 0), 0, 0.12, 0), "#4f7a2c", 0.1, 142), "cloth");
+      const blade = surf(paint(T(new THREE.SphereGeometry(0.1, 8, 6).scale(1, 3.6, 0.18), 0, 0.5, 0), "#4e9a3a", 0.1, 143), [0.6, 0, 0.12] as const);
+      const vein = surf(paint(T(box(0.012, 0.66, 0.03), 0, 0.5, 0), "#c8e070", 0.05, 144), [0.6, 0, 0.3] as const);
+      return { geo: merge([grip, guard, blade, vein]), len: 0.86 };
+    }
     case "iron_shield":
     case "wooden_shield":
     case "spiked_shield":
@@ -140,6 +171,21 @@ function shield(id: FoeWeaponId): G {
     parts.push(surf(paint(T(blob(0.08, 0.08, 0.05, 4, 0), 0, id === "wooden_shield" ? -0.2 : 0, 0.04), IRON, 0.06, 101), "metal"));
   }
   return merge(parts);
+}
+
+/** Run 472 THORNKIN bark shield: a slab of curved bark lashed with vine, leaf tufts by tier (spring, autumn, crimson). */
+const barkCache = new Map<number, G>();
+export function barkShield(tier: number): G {
+  let g = barkCache.get(tier);
+  if (g) return g;
+  const leaf = ["#5ea83c", "#d8862a", "#a8283a"][tier] ?? "#5ea83c";
+  const slab = surf(paint(blob(0.3, 0.36, 0.07, 151, 0.1), BARK, 0.18, 151), "wood");
+  const ridges: G[] = [-0.16, 0, 0.16].map((x, k) => surf(paint(T(box(0.035, 0.56, 0.03), x, 0, 0.06 - Math.abs(x) * 0.08), "#3a2a1a", 0.1, 152 + k), "wood"));
+  const vines: G[] = [-0.18, 0.18].map((y, k) => surf(paint(T(box(0.58, 0.035, 0.05), 0, y, 0.06), "#4f7a2c", 0.1, 156 + k), "cloth"));
+  const tufts: G[] = [[0.22, 0.26], [-0.24, -0.22], [0.0, 0.3]].map(([x, y], k) => surf(paint(T(new THREE.SphereGeometry(0.07, 6, 4).scale(1, 0.6, 0.4), x!, y!, 0.08), leaf, 0.14, 158 + k), [0.8, 0, 0] as const));
+  g = merge([slab, ...ridges, ...vines, ...tufts]);
+  barkCache.set(tier, g);
+  return g;
 }
 
 const cache = new Map<FoeWeaponId, WeaponModel>();
