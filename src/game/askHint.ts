@@ -67,7 +67,7 @@ export function askClue(raw: string, s: HintSnap): string {
 
   if (has(q, "gem", "shrine", "sum", "orange", "spiritual", "jewel")) {
     if (!s.gems.emerald || !s.gems.ruby || !s.gems.sapphire) return trailClue(s) ?? "Follow Pip's trail. The jewels come with the temples.";
-    if (s.gemsPlaced.length < 3) return "You hold all three. Walk them to the castle.";
+    if (s.gemsPlaced.length < 3) return "You hold all three. Walk them to the old stone door on the hill.";
     return "They already sit. What happens next is not a gift.";
   }
 
@@ -87,7 +87,7 @@ export function askClue(raw: string, s: HintSnap): string {
 
   if (has(q, "jail", "prison", "caught", "locker", "fang", "turn")) {
     if (live.jail.on) return live.jail.tip || "The box is a stair. The little key is not for the big door. Fire likes the wall.";
-    return "The Lizard King puts people in a coffin cage in the moon hall under the castle. They come out as fangs. If a bunch of them stand around you, they take you to a jail. Look at the box first.";
+    return "The Lizard King puts people in a coffin cage in the moon hall under the hill. They come out as fangs. If a bunch of them stand around you, they take you to a jail. Look at the box first.";
   }
 
   if (has(q, "keep", "king", "veyr", "nag", "lizard king", "castle")) {
@@ -219,7 +219,7 @@ export function askClue(raw: string, s: HintSnap): string {
 
 /** Brief 20 phase 5: the Fire Temple's only way in is the shaft in Waystone Hollow (Garrow's camp). */
 function fireWay(s: HintSnap): string {
-  if ((s.quests?.wayMet ?? 0) < 1) return "Fire first. A dark gap in the cliff beside the castle road gate, just north of Oakstead. A man called Garrow camps inside.";
+  if ((s.quests?.wayMet ?? 0) < 1) return "Fire first. A dark gap in the cliff beside the old north road, just north of the green. A man called Garrow camps inside.";
   return "Fire first. The shaft in Waystone Hollow drops straight down into the Cinder Pit.";
 }
 

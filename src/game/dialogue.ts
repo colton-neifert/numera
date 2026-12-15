@@ -5,6 +5,7 @@ import type { HumanLook } from "./world3d/actors";
 import { live, gameClock } from "./world3d/live";
 import { inVillage } from "./world3d/village";
 import { houseLive } from "./world3d/house";
+import { oakMoveNpc, OAK_HOUSE_AT } from "./world3d/oakHill";
 import { vWorld, WELL_AT, TREE_HOME, POND, RIDE_AT } from "./world3d/field";
 import { JUNIPER_AT, DRAIN_QUEST, DRAIN_CINE_QUEST } from "./world3d/lakeLever";
 import { hushLogCleared, seenCave, seenHush, seenVeil } from "./world3d/hidden";
@@ -339,7 +340,7 @@ const NPCS_RAW: NpcDef[] = [
     lines: ({ name }) => {
       const lines = [
         { speaker: "Posy", text: `${name}!! This is my house!! Nana’s is the other warm one!!` },
-        { speaker: "Posy", text: "The castle is far. Walk north until the stone gets tall." },
+        { speaker: "Posy", text: "The old stone door is far. Walk north up the hill until you find the rocks." },
       ];
       if (quietKept()) {
         lines.push({
@@ -494,7 +495,7 @@ const NPCS_RAW: NpcDef[] = [
               label: "I'll eat first.",
               say: [
                 { speaker: "Gran", text: "Good. Soup first. Heroes who skip soup get thin." },
-                { speaker: "Gran", text: "I heard hissing under the castle. Do not go in a box if a lizard asks you to. Come back for soup." },
+                { speaker: "Gran", text: "I heard hissing under the hill. Do not go in a box if a lizard asks you to. Come back for soup." },
               ],
             },
             {
@@ -507,7 +508,7 @@ const NPCS_RAW: NpcDef[] = [
             {
               label: "What hissing?",
               say: [
-                { speaker: "Gran", text: "Under the castle. It is a lizard with opinions. You have a stick and a head. Use the head first." },
+                { speaker: "Gran", text: "Under the hill. It is a lizard with opinions. You have a stick and a head. Use the head first." },
                 { speaker: "Gran", text: "Do not go in a box if it asks you to. Come back for soup." },
               ],
             },
@@ -730,7 +731,7 @@ const NPCS_RAW: NpcDef[] = [
             text:
               (quests?.ash ?? 0) >= 5
                 ? "You and Ash dropped that west brute. The rows heard the swing."
-                : "A man camps in the rock gap by the castle road gate. Old stone in there too. Fire, he says.",
+                : "A man camps in the rock gap by the old north road. Old stone in there too. Fire, he says.",
           },
         ];
       }
@@ -1733,7 +1734,7 @@ const NPCS_RAW: NpcDef[] = [
       const readBoy = (met ?? []).includes("veyr-scrap");
       const lines: TalkLine[] = [
         { speaker: "Quill", text: `${name}. Ivy thinks I am a story. I think the town is loud.` },
-        { speaker: "Quill", text: "They say the hill is empty. From here the castle is only a tooth of stone. I do not go." },
+        { speaker: "Quill", text: "They say the hill is empty. From here the stone door is only a speck of rock. I do not go." },
       ];
       if (readCup && readBoy) {
         lines.push({
@@ -2052,13 +2053,25 @@ function tagLines(lines: TalkLine[]): TalkLine[] {
   return lines;
 }
 
+// Run 471 OAK_HILL: how far each Oakstead house moved (old green spot -> its terrace). Built here, not imported from
+// house.tsx, because house.tsx and this file import each other.
+const OAK_OLD_AT: Record<string, { x: number; z: number }> = {
+  home: vWorld(-24, -66), ash: vWorld(16, -52), cabin: vWorld(24, -66), shop: vWorld(18, -42),
+  oak0: vWorld(-14, -74), oak1: vWorld(-4, -64), farm: { x: 50, z: -98 },
+};
+const OAK_MOVED: Record<string, { dx: number; dz: number }> = Object.fromEntries(
+  Object.entries(OAK_OLD_AT).map(([id, o]) => [id, { dx: OAK_HOUSE_AT[id]!.x - o.x, dz: OAK_HOUSE_AT[id]!.z - o.z }]),
+);
+let oakOrder = 0;
 export const NPCS: NpcDef[] = distinctLooks([...NPCS_RAW, ...sceneNpcs(L)]).map((n) => {
-  const placed =
+  const placed0 =
     n.id === "ash" || n.worldAt
       ? n
       : n.world === "meadow" && inOldVillage(n.x, n.z)
       ? { ...n, x: vWorld(n.x, n.z).x, z: vWorld(n.x, n.z).z }
       : n;
+  // Run 471 OAK_HILL: Oakstead moved up the village hill; its folk (and indoor folk with their houses) go with it.
+  const placed = oakMoveNpc(placed0, OAK_MOVED, oakOrder++);
   const d = decorate(placed);
   return { ...d, lines: (ctx: TalkCtx) => tagLines(d.lines(ctx)) };
 }).concat([

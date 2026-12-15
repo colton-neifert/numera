@@ -1,5 +1,6 @@
 /** Heartland mountain ring. The rock is the wall. Openings are the only ways through. */
 import { live } from "./live";
+import { RING_WALLS } from "./openWorld";
 import { ISLAND_ON, islePassAt } from "./island/islandShape";
 import { HUSH, HAMLET, FORGOT, VEIL, CRACK, DECOY_FALLS, DEER_TRAIL, CLIFF_TRAIL, SOUTH_TRAIL, caveU } from "./hidden";
 
@@ -198,6 +199,8 @@ export function hubLand(x: number, z: number) {
 }
 
 export function collideRidge(nx: number, nz: number): { x: number; z: number } | null {
+  // Run 471 OPEN_WORLD: the ring is gone, nothing stops you here.
+  if (!RING_WALLS) return null;
   const dx = nx - RIDGE_C.x;
   const dz = nz - RIDGE_C.z;
   const dist = Math.hypot(dx, dz) || 0.001;
@@ -235,6 +238,7 @@ export function collideRidge(nx: number, nz: number): { x: number; z: number } |
 
 /** Name the passage when you walk through it. The opening itself is the way. */
 export function watchRidgeGate() {
+  if (!RING_WALLS) return;
   if (live.realmWarp || live.roomWarp || live.house) return;
   const dx = live.x - RIDGE_C.x;
   const dz = live.z - RIDGE_C.z;

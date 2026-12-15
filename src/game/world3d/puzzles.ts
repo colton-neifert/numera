@@ -247,7 +247,7 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
     ],
   },
   keep: {
-    hint: "Set the three jewels in the holes in front of the castle, {name}. Then the Lizard King.",
+    hint: "Set the three jewels in the holes behind the old stone door, {name}. Then the Lizard King.",
     blocks: [],
     plates: [],
     switches: [{ id: "ks", x: 9.4, z: -5.2 }],

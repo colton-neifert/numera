@@ -276,8 +276,8 @@ export const WORLD_META: Record<
     stone: "a hidden piece of his magic",
   },
   keep: {
-    name: "The Castle",
-    region: "Home of the jewels",
+    name: "The Hall Below",
+    region: "Behind the old stone door",
     enemy: "nag",
     bg: "/game/maps/overworld-keep.jpg",
     sky: "#6a7088",

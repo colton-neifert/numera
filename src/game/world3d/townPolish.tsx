@@ -6,6 +6,7 @@ import { lamb } from "./mats";
 import { heightAt, pondSurfaceY, pondU, WELL_AT, WELL_TWO } from "./field";
 import { splashAt } from "./fx";
 import { sfx } from "../audio";
+import { OLD_GREEN_DRESS } from "./oakHill";
 
 /**
  * Brief 11 world polish (Run 34b), all cheap: no lights, no shadows, a handful of meshes.
@@ -16,8 +17,9 @@ import { sfx } from "../audio";
 export function TownPolish() {
   return (
     <group>
-      <WellRoof x={WELL_AT.x} z={WELL_AT.z} />
-      <WellRoof x={WELL_TWO.x} z={WELL_TWO.z} />
+      {/* Run 471 OAK_HILL: the old green's wells went with the town (oakHillArt has the hill's well). */}
+      {OLD_GREEN_DRESS ? <WellRoof x={WELL_AT.x} z={WELL_AT.z} /> : null}
+      {OLD_GREEN_DRESS ? <WellRoof x={WELL_TWO.x} z={WELL_TWO.z} /> : null}
       <WaterHits />
     </group>
   );

@@ -31,7 +31,7 @@ export function nextStep(s: {
     const lead = n === 0 ? `${TEMPLE_NAME[nt]} is first on Pip's trail.` : `${n} of ${TEMPLE_COUNT} temples done. ${TEMPLE_NAME[nt]} is next.`;
     if (nt === "crater") {
       return (q?.wayMet ?? 0) < 1
-        ? `${lead} Find the dark gap in the cliff beside the castle road gate, just north of Oakstead. Garrow keeps a camp in there, by an old stone.`
+        ? `${lead} Find the dark gap in the cliff beside the old north road, just north of the green. Garrow keeps a camp in there, by an old stone.`
         : `${lead} The shaft in Waystone Hollow drops into the Cinder Pit. Light the bowls the way the wall counts: one, then two, then three.`;
     }
     if (nt === "marsh") return `${lead} A swirl turns in the village pond south of Oakstead. Swim right into it. Push matching stones. Hit the eye. The wall’s colors are not left to right.`;
@@ -43,7 +43,7 @@ export function nextStep(s: {
   }
   // Optional old paths (not needed for Pip): the castle jewels and the old temples still work.
   if (s.gems.emerald && s.gems.ruby && s.gems.sapphire && s.gemsPlaced.length < 3) {
-    return "Extra: you have all three jewels. The castle altar has three holes.";
+    return "Extra: you have all three jewels. The altar behind the old stone door has three holes.";
   }
   if (!s.hasOcarina) {
     return "A reed flute sits in a chest near the shrine. Walk up to it.";
@@ -77,7 +77,7 @@ export function flavorHint(world: string | null): string | null {
     if ((q.ash ?? 0) === 2) bits.push("Ash is waiting at Pell’s at half past six.");
     if ((q.ash ?? 0) === 3) bits.push("Ash wants a real fight. Talk to him.");
     if ((q.ash ?? 0) === 4) bits.push("Ash is with you. West of Oakstead, a ring of stones.");
-    bits.push("The castle sits north of Oakstead, up the long green hill.");
+    bits.push("The old stone door sits in a rocky knoll on the hill north of the green.");
     if ((q["nana-broth"] ?? 0) < 2) bits.push("Nana wants three mushrooms for a broth. They grow at the trees.");
     if ((q["mill-wood"] ?? 0) < 2) bits.push("The miller will pay for five stacks of wood. Chop a tree three times, then chop the fallen log for more.");
     if ((q["flint-ore"] ?? 0) < 2) bits.push("Flint at the east forge buys five rocks. The crater east of the mill coughs them up.");

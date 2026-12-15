@@ -302,6 +302,9 @@ import { RoundCity } from "./cityArt";
 import { collideCity } from "./cityShape";
 import { collideRegions, stepRegions } from "./greatRegions";
 import { collideRidge, watchRidgeGate } from "./ridgeData";
+import { CASTLE } from "./openWorld";
+import { OAK_HILL } from "./oakHill";
+import { OakHillArt } from "./oakHillArt";
 import { watchFieldHub } from "./fieldHub";
 import { collideFieldProps } from "./oakField";
 import { darkWorld } from "./darkProps";
@@ -6117,7 +6120,7 @@ function Player({
       // Gatehouse passage: ease the camera onto the passage axis (no shoulder offset, a touch higher)
       // so it never hugs or clips the side walls. Weight is smoothed, so entering/leaving never snaps.
       const inGate =
-        worldId === "meadow" && !live.mounted && Math.abs(live.x) < GATE_PASS_HALF + 1.4 && Math.abs(live.z - JAIL_Z) < 10.5 && live.y < heightAt(0, JAIL_Z) + 3;
+        CASTLE && worldId === "meadow" && !live.mounted && Math.abs(live.x) < GATE_PASS_HALF + 1.4 && Math.abs(live.z - JAIL_Z) < 10.5 && live.y < heightAt(0, JAIL_Z) + 3;
       gateCam.current += ((inGate ? 1 : 0) - gateCam.current) * (1 - Math.exp(-dt * 3.2));
       const gw = gateCam.current;
       if (gw > 0.002) {
@@ -8341,6 +8344,7 @@ function WorldScene({
               )}
               {worldId === "keep" ? null : <BombRocks />}
               <Houses worldId={worldId} />
+              {worldId === "meadow" ? <Near x={OAK_HILL.x} z={OAK_HILL.z} r={150}><OakHillArt /></Near> : null}
               <Near {...vPull(VX, VZ)} r={70}>
                 <Campfires />
               </Near>

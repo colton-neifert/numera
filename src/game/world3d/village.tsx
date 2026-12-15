@@ -1,3 +1,5 @@
+import { OAK_HILL, OLD_GREEN_DRESS, OAK_HOUSE_AT, OAK_PADDOCK } from "./oakHill";
+import { collideOakHill } from "./oakHillCollide";
 import { allTemplesClear } from "../templePlan";
 import { FIRE_NEEDS_WAYSTONE, MARSH_BY_POND } from "../order";
 import { payOnce } from "./discovery";
@@ -33,9 +35,9 @@ export const VILLAGE_NAME = "Oakstead";
 export const FIRE_PIT = { ...vPull(VX, VZ + 8) };
 export { WELL_AT, WELL_TWO };
 export const FOUNTAIN = { ...vPull(VX + 2, VZ - 18) };
-export const PADDOCK = { ...vPull(VX + 28, VZ + 24) };
+export const PADDOCK = { ...OAK_PADDOCK };
 /** Bramble's farm lot (matches townLife FARM_AT). */
-export const FARM_LOT = { ...vPull(50, -98) };
+export const FARM_LOT = { ...OAK_HOUSE_AT.farm! };
 export const WAGON_AT = { ...vPull(VX + 16, VZ - 6) };
 export const HAY = { ...vPull(VX - 16, VZ + 18) };
 export const STALL = vWorld(18, -42);
@@ -54,7 +56,8 @@ export const fireChairs: { x: number; z: number; yaw: number }[] = [0.45, 2.55, 
 }));
 
 export function inVillage(x: number, z: number) {
-  return Math.hypot(x - VX, z - VZ) < VR;
+  // Run 471 OAK_HILL: Oakstead is the village hill now.
+  return Math.hypot(x - OAK_HILL.x, z - OAK_HILL.z) < OAK_HILL.r;
 }
 
 export const TEMPLE_GATES: { world: WorldId; x: number; z: number; color: string; name: string; bomb?: boolean }[] = [
@@ -214,19 +217,26 @@ export function collideVillage(nx: number, nz: number, _sprint = false): { x: nu
     z = p.z;
     hit = true;
   };
-  apply(pushRing(x, z, FIRE_PIT.x, FIRE_PIT.z, 1.05), "fire");
-  apply(pushRing(x, z, WELL_AT.x, WELL_AT.z, 0.92), "well");
-  apply(pushRing(x, z, WELL_TWO.x, WELL_TWO.z, 0.92), "well2");
-  apply(pushRing(x, z, FOUNTAIN.x, FOUNTAIN.z, 1.05), "fountain");
+  // Run 471 OAK_HILL: the old green's fire, wells, fountain, wagon and hay went with the town (oakHillArt draws and
+  // collides the new ones); only the beacons stay.
+  if (OLD_GREEN_DRESS) {
+    apply(pushRing(x, z, FIRE_PIT.x, FIRE_PIT.z, 1.05), "fire");
+    apply(pushRing(x, z, WELL_AT.x, WELL_AT.z, 0.92), "well");
+    apply(pushRing(x, z, WELL_TWO.x, WELL_TWO.z, 0.92), "well2");
+    apply(pushRing(x, z, FOUNTAIN.x, FOUNTAIN.z, 1.05), "fountain");
+  }
   for (const b of BEACONS) apply(pushRing(x, z, b.x, b.z, 0.62), "beacon");
-  apply(pushAabb(x, z, WAGON_AT.x, WAGON_AT.z, 1.15, 0.55, 0.28), "wagon");
-  apply(pushAabb(x, z, HAY.x, HAY.z, 0.7, 0.55, 0.28), "hay");
-  for (const c of fireChairs) apply(pushRing(x, z, c.x, c.z, 0.32), "chair");
+  if (OLD_GREEN_DRESS) {
+    apply(pushAabb(x, z, WAGON_AT.x, WAGON_AT.z, 1.15, 0.55, 0.28), "wagon");
+    apply(pushAabb(x, z, HAY.x, HAY.z, 0.7, 0.55, 0.28), "hay");
+    for (const c of fireChairs) apply(pushRing(x, z, c.x, c.z, 0.32), "chair");
+  }
+  apply(collideOakHill(x, z), "oakhill");
   // Run 177 OAKSTEAD outdoor polish: solid matches drawn pen + farmyard rails (FENCES_DRAWN).
   for (const s of FENCES_DRAWN ? allFenceRuns() : []) {
     apply(collideFenceSeg(x, z, s.ax, s.az, s.bx, s.bz, 0.42, s.gate), "fence");
   }
-  for (const w of padRetainWalls()) apply(pushAabb(x, z, w.x, w.z, w.alongX ? 1.05 : 0.45, w.alongX ? 0.45 : 1.05, 0.32), "retain");
+  for (const w of OLD_GREEN_DRESS ? padRetainWalls() : []) apply(pushAabb(x, z, w.x, w.z, w.alongX ? 1.05 : 0.45, w.alongX ? 0.45 : 1.05, 0.32), "retain");
   apply(pushAabb(x, z, WOOD_ARCH.x - 1.35, WOOD_ARCH.z, 0.28, 0.28, 0.32), "arch");
   apply(pushAabb(x, z, WOOD_ARCH.x + 1.35, WOOD_ARCH.z, 0.28, 0.28, 0.32), "arch");
   return hit ? { x, z } : null;
@@ -1230,6 +1240,14 @@ function ForestSkirt() {
 
 export function Village({ worldId }: { worldId: WorldId }) {
   if (worldId !== "meadow") return null;
+  if (!OLD_GREEN_DRESS)
+    return (
+      <group>
+        <ForestSkirt />
+        <WoodArch />
+        <DungeonBeacons />
+      </group>
+    );
   return (
     <group>
       <VillageFire />

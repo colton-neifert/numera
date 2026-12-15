@@ -1,3 +1,4 @@
+import { OLD_GREEN_DRESS, OAK_HOUSE_AT } from "./oakHill";
 import { payOnce } from "./discovery";
 import { useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -21,7 +22,7 @@ import { lamb } from "./mats";
 import { registerPlot, stepGardens } from "./gardenAnger";
 
 export const SMITH_AT = { ...vPull(40, -52) };
-export const FARM_AT = { ...vPull(50, -98) };
+export const FARM_AT = { ...OAK_HOUSE_AT.farm! };
 export const MANOR_AT = { ...vPull(-48, -124) };
 export const BOARD_AT = { ...vPull(VX + 3.4, VZ + 4.8) };
 export const FARM_CROW = { x: FARM_AT.x + 6.4, z: FARM_AT.z + 3.2 };
@@ -34,7 +35,7 @@ export function TownLife() {
       <Chickens />
       <FarmPig />
       <NoticeBoard />
-      <WaySigns />
+      {OLD_GREEN_DRESS ? <WaySigns /> : null /* Run 471: the old green signs pointed at the castle */}
       <LostBasket />
       <FourthSack />
     </group>

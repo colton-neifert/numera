@@ -5,7 +5,7 @@ export const PROLOGUE: StoryBeat[] = [
     kicker: "The Vale",
     vid: "/game/story/vale.mp4",
     lines: [
-      "This is a legend of a green country, and of a door that slept beneath its castle.",
+      "This is a legend of a green country, and of the hero who would cross it.",
     ],
   },
   {

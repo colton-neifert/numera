@@ -12,6 +12,9 @@ import { remapIsleSave } from "./isleSave";
 import type { WorldId } from "../types";
 import { LEVELS } from "../phaser/levels";
 import { live } from "./live";
+import { CASTLE } from "./openWorld";
+import { OAK_PATH, OAK_PATH_HALF, oakHillCalm, oakHillGround } from "./oakHill";
+import { BIG_LAKES } from "./bigLakeData";
 import { clampResumeToRooms, dungeonRoomCount, roomZ } from "./dungeonLayout";
 import { waterCarve, waterU, creekU, runNear } from "./lush/waterRuns";
 import { hushDelta, hushShallow, hushSwimU, DEER_TRAIL, CLIFF_TRAIL, SOUTH_TRAIL, caveU, HUSH, FORGOT, VEIL } from "./hidden";
@@ -32,6 +35,9 @@ export const VX = 0;
 export const VZ = -108;
 export const VR = 64; // Run 157 VILLAGE_SHRINK: was 80 (town pulled in, the tree line and grass close in behind it)
 export const VILLAGE_Y = 5.4;
+/** Run 471: declared up here (not by the pond code) so the wild-land mask never reads them before they exist. */
+export const POND = { x: -104, z: -176, r: 9.4 };
+export const WILD_POND = { x: 268, z: -448, r: 16.4 };
 const OLD_VZ = -82;
 /**
  * Run 157 VILLAGE_SHRINK (Payton: "Oakstead is too big"). The town was laid out at TOWN_SPREAD 1.62 (OLD_SPREAD).
@@ -480,6 +486,153 @@ export function groundReliefMask(x: number, z: number) {
   return { roll: m(0), feat: m(1) };
 }
 void featOfCell;
+
+/**
+ * Run 471 WILD_LAND (Payton t1383u: "land needs to be mountains, hills, always always bumpy, only not as bumpy near
+ * villages ... the world should be huge and mostly rocky"). Island only (browser), so node tests keep the old Field.
+ *  hills     : 4 octaves, 190 m down to 12 m, about -6..+15 m.
+ *  mountains : ridged peaks up to ~45 m, only in patches of open country far from anything authored.
+ * Masked (wide soft skirts, so nothing becomes a cliff) off paths, house pads, water and lakes, named spots, Ringhold,
+ * the old green and home wood, the keep hill, the coast and the island's own big shapes; calm round the new Oakstead
+ * hill and softer in Oakstead Field / Sun Meadow (horse land, foe camps). Cached on a 3 m grid, bilinear between.
+ */
+const WL_CELL = 3;
+const wlCache = new Map<number, number>();
+const wlW = new Map<number, number>();
+let wlRev = -1;
+function wn(x: number, z: number, s: number, ox: number, oz: number) {
+  return vnoise(x / s + ox, z / s + oz) * 2 - 1;
+}
+export function wildRaw(x: number, z: number) {
+  const hills = 9 * vnoise(x / 190 + 3.1, z / 190 - 7.7) - 3 + 4.6 * wn(x, z, 78, 1.7, 9.2) + 2.1 * wn(x, z, 31, -4.4, 2.6) + 0.8 * wn(x, z, 12, 8.8, -1.9);
+  const zone = vnoise(x / 640 + 11.3, z / 640 - 4.1);
+  const m = zone < 0.5 ? 0 : Math.min(1, (zone - 0.5) / 0.26);
+  let mount = 0;
+  if (m > 0) {
+    const r1 = 1 - Math.abs(wn(x, z, 230, -2.2, 6.1));
+    const r2 = 1 - Math.abs(wn(x, z, 92, 5.5, -3.3));
+    mount = m * m * (3 - 2 * m) * (34 * r1 * r1 + 10 * r2 * r2);
+  }
+  return { hills, mount };
+}
+function wildMaskAt(x: number, z: number): [number, number] {
+  let w = 1;
+  const pd = distToPolylines(x, z);
+  if (pd < 30) w = Math.min(w, reliefRamp(3, 30, pd));
+  if (z > VZ + 10 && z < KEEP_Z - 8) {
+    const kr = Math.abs(x + Math.sin(z * 0.045) * 1.6);
+    if (kr < 30) w = Math.min(w, reliefRamp(6, 30, kr));
+  }
+  for (const p of housePads()) {
+    const dx = Math.abs(x - p.x) - p.hx;
+    const dz = Math.abs(z - p.z) - p.hz;
+    if (dx > 36 || dz > 36) continue;
+    w = Math.min(w, reliefRamp(6, 36, Math.hypot(Math.max(0, dx), Math.max(0, dz))));
+  }
+  const vd = Math.hypot(x - VX, z - VZ);
+  if (vd < VR + 50) w = Math.min(w, reliefRamp(VR + 4, VR + 50, vd));
+  const td = Math.hypot(x - TREE_TRUNK.x, z - TREE_TRUNK.z);
+  if (td < 70) w = Math.min(w, reliefRamp(30, 70, td));
+  const kd = Math.hypot(x, z - KEEP_Z);
+  if (kd < 100) w = Math.min(w, reliefRamp(58, 100, kd));
+  const wu = waterU(x, z, 26);
+  if (wu > 0) w = Math.min(w, 1 - wu);
+  const cu = creekU(x, z);
+  if (cu > 0.01) w = Math.min(w, 1 - Math.min(1, cu * 2));
+  const pu = pondU(x, z);
+  if (pu > 0.001) w = Math.min(w, 1 - Math.min(1, pu * 3));
+  for (const L of BIG_LAKES) w = Math.min(w, reliefRamp(L.r + 10, L.r + 50, Math.hypot(x - L.x, z - L.z)));
+  w = Math.min(w, reliefRamp(POND.r + 8, POND.r + 40, Math.hypot(x - POND.x, z - POND.z)));
+  w = Math.min(w, reliefRamp(WILD_POND.r + 8, WILD_POND.r + 40, Math.hypot(x - WILD_POND.x, z - WILD_POND.z)));
+  w = Math.min(w, reliefRamp(WALL_OUT + GATE_DEPTH + 10, WALL_OUT + GATE_DEPTH + 70, Math.hypot(x - CITY.x, z - CITY.z)));
+  const np = nearPoi(x, z, 28);
+  if (np < 28) w = Math.min(w, reliefRamp(7, 28, np));
+  // The north range and its foothills have their own authored shape.
+  if (x > RANGE_X0 - 80 && x < RANGE_X1 + 80) {
+    const rz = Math.abs(z - RANGE_Z);
+    if (rz < RANGE_HALF + 80) w = Math.min(w, reliefRamp(RANGE_HALF + 10, RANGE_HALF + 80, rz));
+  }
+  // Oakstead Field / Sun Meadow: softer rolling land (horses, foe camps).
+  const fd = castleFieldD(x, z);
+  if (fd < CASTLE_FIELD.r + 60) w *= 0.35 + 0.65 * reliefRamp(CASTLE_FIELD.r - 10, CASTLE_FIELD.r + 60, fd);
+  // The rebuilt Oakstead hill: only a little roughness round it.
+  const oc = oakHillCalm(x, z);
+  if (oc > 0) w *= 1 - 0.9 * oc;
+  let mw = w;
+  if (ISLAND_ON) {
+    const q = coastQ(x, z);
+    if (q > 0.55) w = Math.min(w, 1 - reliefRamp(0.55, 0.85, q));
+    const b = islandBiome(x, z);
+    w = Math.min(w, 1 - 0.75 * b.mount, 1 - b.mesa);
+    w = Math.min(w, reliefRamp(VOLCANO.r * 1.3, VOLCANO.r * 1.9, Math.hypot(x - VOLCANO.x, z - VOLCANO.z)));
+    for (const L of LOOKOUTS) w = Math.min(w, reliefRamp(L.r * 1.5, L.r * 5, Math.hypot(x - L.x, z - L.z)));
+    w = Math.min(w, reliefRamp(WIND_CLIFF.rOut + 4, WIND_CLIFF.rOut + 40, Math.hypot(x - WIND_CLIFF.x, z - WIND_CLIFF.z)));
+    mw = Math.min(mw, w);
+  }
+  // Mountains only well clear of everything (the mask squared), and not in the heartland middle.
+  const cd = Math.hypot(x - RIDGE_C.x, z - RIDGE_C.z);
+  mw = mw * mw * reliefRamp(260, 420, cd);
+  return [Math.max(0, w), Math.max(0, mw)];
+}
+function wildCell(ix: number, iz: number) {
+  if (wlRev !== TERRAIN_REV) {
+    wlCache.clear();
+    wlW.clear();
+    wlRev = TERRAIN_REV;
+  }
+  const k = (ix + 32768) * 65536 + (iz + 32768);
+  let v = wlCache.get(k);
+  if (v === undefined) {
+    const x = ix * WL_CELL;
+    const z = iz * WL_CELL;
+    const [w, mw] = wildMaskAt(x, z);
+    wlW.set(k, w);
+    if (w <= 0.001 && mw <= 0.001) v = 0;
+    else {
+      const r = wildRaw(x, z);
+      v = r.hills * w + r.mount * mw;
+    }
+    if (wlCache.size > 900000) {
+      wlCache.clear();
+      wlW.clear();
+    }
+    wlCache.set(k, v);
+    wlW.set(k, w);
+  }
+  return v;
+}
+/** The wild hills' lift (m) at a point, bilinear over the 3 m cache. */
+export function wildLift(x: number, z: number): number {
+  const fx = x / WL_CELL;
+  const fz = z / WL_CELL;
+  const ix = Math.floor(fx);
+  const iz = Math.floor(fz);
+  const ux = fx - ix;
+  const uz = fz - iz;
+  const a = wildCell(ix, iz);
+  const b = wildCell(ix + 1, iz);
+  const c = wildCell(ix, iz + 1);
+  const d = wildCell(ix + 1, iz + 1);
+  return (a * (1 - ux) + b * ux) * (1 - uz) + (c * (1 - ux) + d * ux) * uz;
+}
+function wildWAt(x: number, z: number): number {
+  const ix = Math.round(x / WL_CELL);
+  const iz = Math.round(z / WL_CELL);
+  wildCell(ix, iz);
+  return wlW.get((ix + 32768) * 65536 + (iz + 32768)) ?? 0;
+}
+/** 0..1 how rocky the open land is here (for the ground paint): high wild ground, steep wild slopes, rocky patches. */
+export function wildRock(x: number, z: number, slope: number): number {
+  if (!ISLAND_ON) return 0;
+  const w = wildWAt(x, z);
+  if (w < 0.05) return 0;
+  const lift = wildLift(x, z);
+  const patch = vnoise(x / 46 + 2.2, z / 46 - 5.1);
+  let r = Math.max(0, Math.min(1, (lift - 4) / 10)) * 0.9;
+  r = Math.max(r, Math.max(0, Math.min(1, (slope - 0.18) / 0.22)));
+  r = Math.max(r, Math.max(0, Math.min(1, (patch - 0.42) * 3.2)) * 0.85);
+  return r * Math.min(1, w * 1.6);
+}
 
 /** Inside Oakstead Field, `pad` metres past the ring counts as inside too. */
 export function inCastleField(x: number, z: number, pad = 0) {
@@ -1123,6 +1276,7 @@ export const MOAT_OUT = 34;
 export const moatGate = { down: 1 };
 
 export function moatRing(x: number, z: number) {
+  if (!CASTLE) return 0; // Run 471 NO_CASTLE: no moat without the castle
   const d = Math.hypot(x, z - KEEP_Z);
   const mid = (MOAT_IN + MOAT_OUT) * 0.5;
   const half = (MOAT_OUT - MOAT_IN) * 0.5;
@@ -1188,6 +1342,7 @@ export function drawbridgeDeckY() {
 }
 
 export function onDrawbridge(x: number, z: number) {
+  if (!CASTLE) return false;
   if (moatGate.down < 0.62) return false;
   // Matches the 7.2 m span through the gate arch (BRIDGE_W in moat.tsx, plus a little grace for the rails).
   if (Math.abs(x) > 4.0) return false;
@@ -1315,6 +1470,10 @@ export function padRetainWalls() {
 }
 
 export function fieldHeight(x: number, z: number): number {
+  // Run 471 OAK_HILL: the rebuilt Oakstead's hill, path, terraces and stairs ride on the natural ground.
+  return oakHillGround(x, z, fieldHeightBase(x, z), fieldHeightBase, TERRAIN_REV);
+}
+function fieldHeightBase(x: number, z: number): number {
   if (inSledZone(x, z)) return sledHeight(x, z);
   if (inJailZone(x, z)) return JAIL_FLOOR;
   // Island Plan Phase 3: the glades sit on the natural ground; only the far realm is a flat floor.
@@ -1582,6 +1741,8 @@ function fieldHeightRaw(x: number, z: number, noWild = false): number {
   if (ISLAND_ON) y = isleWayMouth(x, z, y);
   if (ISLAND_ON) y = isleOldrootPad(x, z, y);
   if (ISLAND_ON) y += rangeFoothills(x, z);
+  // Run 471 WILD_LAND (Payton t1383u): hills and rocky mountains everywhere, calmer near towns, paths and water.
+  if (ISLAND_ON) y += wildLift(x, z);
   return y;
 }
 
@@ -1666,8 +1827,6 @@ function baseHeight(x: number, z: number): number {
 }
 
 export const WATER_Y = 0.1;
-export const POND = { x: -104, z: -176, r: 9.4 };
-export const WILD_POND = { x: 268, z: -448, r: 16.4 };
 export const DOCK = { x: POND.x + POND.r * 1.18, z: POND.z + 2.4 };
 /** Foot of the waterfall on the pond's north-west bank (valeFeel draws it; the basin scoops its plunge pool). */
 export const POND_FALL = { x: POND.x - 7.4, z: POND.z - POND.r * 0.78 };
@@ -1943,13 +2102,6 @@ function distSeg(x: number, z: number, ax: number, az: number, bx: number, bz: n
 
 /** One village spine, short door spurs, and highways that leave town instead of crossing the green. */
 export const PATH_RUNS: { pts: [number, number][]; half: number }[] = (() => {
-  const home = vWorld(-24, -66);
-  const ash = vWorld(16, -52);
-  const cabin = vWorld(24, -66);
-  const shop = vWorld(18, -42);
-  const oak0 = vWorld(-14, -74);
-  const oak5 = vWorld(-6, -92);
-  const oak4 = vWorld(8, -96);
   const fire: [number, number] = vPullT(VX, VZ + 8);
   const spawn: [number, number] = vPullT(VX + 3, VZ + 16);
   const spine: [number, number][] = [
@@ -1965,18 +2117,8 @@ export const PATH_RUNS: { pts: [number, number][]; half: number }[] = (() => {
   const door = (half: number, pts: [number, number][]) => ({ half, pts });
   return [
     { half: 2.15, pts: spine },
-    door(1.25, [vPullT(0, -48), vPullT(16, -44), [shop.x, shop.z + 5.2]]),
-    door(1.22, [vPullT(4, -68), vPullT(16, -60), [ash.x, ash.z + 5.2]]),
-    door(1.2, [vPullT(16, -58), vPullT(40, -50)]),
-    door(1.28, [vPullT(0, -100), vPullT(-20, -86), [home.x + 1.2, home.z + 4.6]]),
-    door(1.28, [vPullT(0, -100), vPullT(20, -88), [cabin.x - 1.2, cabin.z + 4.6]]),
-    door(1.2, [[spawn[0], spawn[1]], vPullT(-12, -92), [oak0.x, oak0.z + 4.2]]),
-    door(1.18, [vPullT(-2, -124), [oak5.x, oak5.z + 4.2]]),
-    // Run 100: the way out of the gate (x 2) is packed dirt that joins the main road (was a plank slab).
-    door(1.35, [vPullT(VX + 2, VZ - 9), vPullT(VX + 1.2, VZ + 2)]),
-    door(1.18, [vPullT(-2, -124), [oak4.x, oak4.z + 4.2]]),
-    door(1.3, [vPullT(0, -100), vPullT(24, -98), vPullT(48, -96)]),
-    door(1.25, [vPullT(-2, -124), vPullT(-26, -124), vPullT(-46, -120)]),
+    // Run 471 OAK_HILL: the old green's door paths are gone with the town; the village hill has its own switchbacks.
+    { half: OAK_PATH_HALF + 0.3, pts: OAK_PATH },
     door(1.35, [[TREE_LADDER.x, TREE_LADDER.z + 1.4], [-62, -166], [POND.x + 8, POND.z + 6]]),
     { half: 1.7, pts: [vPullT(0, -46), [0, -20], [0, 8]] },
     { half: 2.2, pts: [vPullT(28, -58), vPullT(VX + 70, VZ + 10), [220, -90], [DESERT_AT.x, DESERT_AT.z]] },

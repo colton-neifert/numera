@@ -31,6 +31,7 @@ import {
 import { HUB_EXIT_IDS } from "./fieldHub";
 import { HubSigns } from "./hubSigns";
 import { useDisposable } from "./useDisposable";
+import { RING_WALLS } from "./openWorld";
 
 function yawOut(a: number) {
   return Math.PI / 2 - a;
@@ -512,7 +513,7 @@ export function Ridges() {
     const d = ridgeDist(live.x, live.z);
     const a = ridgeAngle(live.x, live.z);
     const bands = [{ rx: RIDGE_RX, rz: RIDGE_RZ, thick: RIDGE_THICK, list: OPENINGS }];
-    for (const b of bands) {
+    for (const b of RING_WALLS ? bands : []) {
       const rad = ellipseR(a, b.rx, b.rz);
       if (was.current < rad && d > rad + b.thick - 1) {
         const o = b.list.find((n) => Math.abs(angDiff(a, n.a)) < n.half);
@@ -534,7 +535,7 @@ export function Ridges() {
     const bz = RIDGE_C.z + Math.sin(north.a) * northR;
     const ax = bx + lx * Math.cos(yaw) + lz * Math.sin(yaw);
     const az = bz - lx * Math.sin(yaw) + lz * Math.cos(yaw);
-    if (!got.current && !useGame.getState().quests?.passGold && Math.hypot(live.x - ax, live.z - az) < 1.6) {
+    if (RING_WALLS && !got.current && !useGame.getState().quests?.passGold && Math.hypot(live.x - ax, live.z - az) < 1.6) {
       got.current = true;
       useGame.getState().setQuest("passGold", 1);
       payOnce("ridges#1", 12);
@@ -542,6 +543,15 @@ export function Ridges() {
       sfx.chime();
     }
   });
+  // Run 471 OPEN_WORLD: no ring rock, arches, rockfalls or pass signs; the west brook and its springs stay.
+  if (!RING_WALLS)
+    return (
+      <group>
+        <LushRiver pts={WEST_BROOK} w={2.6} bank={0.35} />
+        <SpringHead pts={WEST_BROOK} half={1.3} bank={0.35} />
+        <SpringHead pts={WEST_BROOK} half={1.3} bank={0.35} sink />
+      </group>
+    );
   return (
     <group>
       <RidgeRocks />

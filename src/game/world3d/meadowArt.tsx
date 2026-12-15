@@ -1,3 +1,5 @@
+import { CASTLE } from "./openWorld";
+import { SleepDoor, collideSleepDoor } from "./sleepDoor";
 import { CastleFieldRing } from "./castleFieldArt";
 import { GrassFire } from "./grassFire";
 import { ISLAND_ON } from "./island/islandShape";
@@ -121,6 +123,7 @@ const SPRING = { cx: VX + 2, cz: VZ - 16, r: 1.7 };
 
 export function collideKeep(nx: number, nz: number): { x: number; z: number } | null {
   if (live.house || live.doorUse) return null;
+  if (!CASTLE) return collideSleepDoor(nx, nz);
   if (live.y > heightAt(KEEP_COL.cx, KEEP_COL.cz) + 5.6) return null;
   let x = nx;
   let z = nz;
@@ -2304,13 +2307,18 @@ export function MeadowArt() {
         <VarietyTrees />
         <TallGrassClumps />
         {/* Run 153 OAKSTEAD_FIELD: the castle stands only in Oakstead Field (drawn while you are there). */}
-        <InsideCastleWall>
-          <MeadowKeep />
-          <CliffWing />
-          <CastleMoat />
-          <CastleYard />
-          <MeadowJail />
-        </InsideCastleWall>
+        {/* Run 471 NO_CASTLE (Payton t1387u): the castle is gone; its altar room is behind a plain stone door. */}
+        {CASTLE ? (
+          <InsideCastleWall>
+            <MeadowKeep />
+            <CliffWing />
+            <CastleMoat />
+            <CastleYard />
+            <MeadowJail />
+          </InsideCastleWall>
+        ) : (
+          <SleepDoor />
+        )}
         <CastleFieldRing />
         <Ridges />
         <GiantTree />
@@ -2334,7 +2342,7 @@ export function MeadowArt() {
         <MeadowFences />
         <MeadowChickens />
         <BroadTrees />
-        <CastleWay /* Run 148 CASTLE_WAY */ />
+        {CASTLE ? <CastleWay /* Run 148 CASTLE_WAY */ /> : null}
         <FieldFlowers />
         <FieldRabbits />
         <FarTower />

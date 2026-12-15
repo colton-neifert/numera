@@ -109,7 +109,7 @@ export function stepRegions(talk: boolean) {
     { id: "river", ox: 5, oz: 0, go: "island", name: "The lost island" },
     { id: "island", ox: -4, oz: 0, go: "river", name: "The great river" },
     { id: "fort", ox: 4, oz: 3, go: "ancient", name: "The first road" },
-    { id: "castle", ox: -4, oz: 2, go: "below", name: "Under the castle" },
+    { id: "castle", ox: -4, oz: 2, go: "below", name: "Under the hill" },
   ];
   for (const L of links) {
     const s = site(L.id);

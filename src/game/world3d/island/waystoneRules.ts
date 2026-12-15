@@ -8,7 +8,8 @@
 export type Waystone = { id: string; name: string; x: number; z: number; yaw: number };
 
 export const WAYSTONES: readonly Waystone[] = [
-  { id: "oakstead", name: "Oakstead Green", x: 12, z: -96, yaw: -Math.PI / 2 },
+  // Run 471 OAK_HILL: the stone moved with the town (oakHill.ts OAK_WAYSTONE), at the foot of the village hill.
+  { id: "oakstead", name: "Oakstead", x: 26, z: -293.5, yaw: 0 },
   { id: "ringhold", name: "Ringhold Gate", x: 500, z: -60, yaw: Math.PI },
   { id: "windcliff", name: "Wind Cliff", x: 470, z: 520, yaw: Math.PI * 0.95 },
   { id: "frost", name: "Frost Lookout", x: -164, z: 899, yaw: 0.2 },

@@ -1,4 +1,6 @@
 // @ts-nocheck
+import { OAK_HOUSE_AT } from "./oakHill";
+import { HOUSE_LOOKS, HouseExtras } from "./houseLook";
 import { allTemplesClear } from "../templePlan";
 import { StyleExtras } from "./interiorExtras";
 import { CandleClock, CandleHolder, IronLantern, WallSconce } from "./candleProps";
@@ -47,7 +49,7 @@ import {
 } from "./townHouseList";
 import { hookOverhangDeckAt } from "./fieldLedges";
 
-const OAKSTEAD_HOUSES = [
+const OAKSTEAD_HOUSES_AT_GREEN = [
 	{
 		id: "home",
 		world: "meadow",
@@ -243,7 +245,7 @@ const OAKSTEAD_HOUSES = [
 		world: "meadow",
 		x: 0,
 		z: KEEP_Z,
-		name: "The Castle",
+		name: "The Stone Door",
 		kind: "keep",
 		w: 22.4,
 		d: 16.8
@@ -269,6 +271,18 @@ const OAKSTEAD_HOUSES = [
 		d: 42
 	}
 ];
+/**
+ * Run 471 OAK_HILL (Payton t1383u): Oakstead's houses now stand on their terraces on the village hill (oakHill.ts).
+ * Same ids, kinds and sizes, so doors, interiors, shops and saves carry over; OAK_MOVED says how far each one moved
+ * (indoor folk move with their house).
+ */
+export const OAK_MOVED: Record<string, { dx: number; dz: number }> = {};
+const OAKSTEAD_HOUSES = OAKSTEAD_HOUSES_AT_GREEN.map((h) => {
+	const to = OAK_HOUSE_AT[h.id];
+	if (!to) return h;
+	OAK_MOVED[h.id] = { dx: to.x - h.x, dz: to.z - h.z };
+	return { ...h, x: to.x, z: to.z };
+});
 export const HOUSES: {
 	id: string;
 	world?: string;
@@ -1114,6 +1128,7 @@ export function Houses({ worldId }) {
 			w: houseSize(h).w,
 			d: houseSize(h).d
 		}, h.id)),
+		worldId === "meadow" ? _jsx(HouseExtras, { spots: huts.map((h) => ({ id: h.id, x: h.x, z: h.z, w: houseSize(h).w, d: houseSize(h).d })) }) : null,
 		HOUSES.filter((h) => h.world === worldId && houseLive(h) && h.kind === "shrine" && near(h.x, h.z)).map((h) => _jsx(SumShrine, { hut: h }, h.id)),
 		worldId === "meadow" && near(TREE_HOME.x, TREE_HOME.z) ? _jsx(TreeHouse, {}) : null,
 		worldId === "meadow" && near(TREE_HOME.x, TREE_HOME.z) ? _jsx(HomeMailbox, {}) : null
@@ -1668,8 +1683,9 @@ function Hut({ id, x, z, warm, chimney, brick, logs, w = HOUSE_W, d = HOUSE_D })
 	});
 	const W = w;
 	const D = d;
-	const roofCol = ROOF_COLS[[...id].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 9973, 7) % ROOF_COLS.length];
-	const wall = brick ? "#e4dcc8" : logs ? "#ead8bc" : "#f4ead8";
+	const look = HOUSE_LOOKS[id];
+	const roofCol = look?.roof ?? ROOF_COLS[[...id].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 9973, 7) % ROOF_COLS.length];
+	const wall = look?.wall ?? (brick ? "#e4dcc8" : logs ? "#ead8bc" : "#f4ead8");
 	const map = brick ? worldTex("/game/world/stone.jpg", 3.2, 2.2) : logs ? worldTex("/game/world/wood.jpg", 2.4, 2) : worldTex("/game/world/plaster.jpg", 2.2, 1.8);
 	// Run 69 (iPad perf): the house shell, trim, roof and dressing bake into a few draws (StaticMerge); the door,
 	// the glowing windows, the chimney smoke and the magic yard stay live.

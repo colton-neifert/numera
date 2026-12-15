@@ -1,0 +1,173 @@
+import { useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import * as THREE from "three";
+import { heightAt } from "./field";
+import { fieldRockMaterial, rockGeo } from "./rockMat";
+import { StaticMerge } from "./staticMerge";
+import { lamb } from "./mats";
+import { live } from "./live";
+import { N64Sign, N64Well } from "./actors";
+import { OAK_FIRE, OAK_HILL, OAK_SIGN, OAK_STAIRS, OAK_TERRACES, OAK_WELL } from "./oakHill";
+
+/**
+ * Run 471 OAK_HILL art (Payton t1383u): the village hill's rock-faced terrace edges, wooden stairs, well, fire pit and
+ * sign. Shapes come from oakHill.ts; this file only draws. Rocks are instanced-style static merges (a few draws), the
+ * fire is the only live part.
+ */
+function h(i: number, k: number) {
+  const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
+  return v - Math.floor(v);
+}
+
+type Rock = { p: [number, number, number]; s: [number, number, number]; r: number; v: number };
+
+function terraceRocks(): Rock[] {
+  const out: Rock[] = [];
+  OAK_TERRACES.forEach((t, ti) => {
+    const st = OAK_STAIRS[ti]!;
+    const top = heightAt(t.x, (t.z0 + t.z1) / 2);
+    let n = 0;
+    const put = (x: number, z: number, big: number) => {
+      const s = big * (0.85 + h(ti * 50 + n, 1) * 0.5);
+      const g = heightAt(x, z);
+      out.push({ p: [x, Math.min(g, top) - s * 0.22, z], s: [s * 1.25, s * (0.8 + h(ti * 50 + n, 2) * 0.5), s], r: h(ti * 50 + n, 3) * 6, v: (ti + n) % 6 });
+      n++;
+    };
+    // Front face (toward the path), leaving the stair gap; sides and back are lower rock walls.
+    for (let x = t.x0 - 0.6; x <= t.x1 + 0.6; x += 1.5) {
+      if (Math.abs(x - st.x) < st.half + 1.1) continue;
+      put(x, t.z1 + 0.5, 1.5);
+    }
+    for (let z = t.z0 + 1; z < t.z1; z += 1.7) {
+      put(t.x0 - 0.5, z, 1.25);
+      put(t.x1 + 0.5, z, 1.25);
+    }
+    for (let x = t.x0 + 1; x < t.x1; x += 2.1) put(x, t.z0 - 0.3, 1.1);
+    // A couple of boulders that stand up beside the stairs.
+    put(st.x - st.half - 0.9, t.z1 + 0.4, 1.9);
+    put(st.x + st.half + 0.9, t.z1 + 0.4, 1.7);
+  });
+  return out;
+}
+
+function Stairs() {
+  const steps = useMemo(() => {
+    const out: { x: number; y: number; z: number; w: number; len: number }[] = [];
+    const posts: { x: number; y: number; z: number }[] = [];
+    const rails: { x: number; y0: number; z0: number; y1: number; z1: number }[] = [];
+    OAK_STAIRS.forEach((s) => {
+      const n = 8;
+      for (let k = 0; k < n; k++) {
+        const z = s.zPath - ((k + 0.5) / n) * (s.zPath - s.zTop);
+        out.push({ x: s.x, y: heightAt(s.x, z) + 0.05, z, w: s.half * 2 - 0.1, len: (s.zPath - s.zTop) / n - 0.06 });
+      }
+      for (const side of [-1, 1]) {
+        const x = s.x + side * (s.half + 0.12);
+        const y0 = heightAt(x, s.zPath - 0.2);
+        const y1 = heightAt(x, s.zTop + 0.2);
+        posts.push({ x, y: y0, z: s.zPath - 0.2 }, { x, y: y1, z: s.zTop + 0.2 });
+        rails.push({ x, y0: y0 + 0.95, z0: s.zPath - 0.2, y1: y1 + 0.95, z1: s.zTop + 0.2 });
+      }
+    });
+    return { out, posts, rails };
+  }, []);
+  const wood = lamb("#8a6232", { kind: "wood" });
+  const dark = lamb("#5a3d24", { kind: "wood" });
+  return (
+    <StaticMerge>
+      {steps.out.map((s, i) => (
+        <mesh key={i} position={[s.x, s.y, s.z]} castShadow receiveShadow>
+          <boxGeometry args={[s.w, 0.16, s.len]} />
+          {i % 2 ? wood : dark}
+        </mesh>
+      ))}
+      {steps.posts.map((p, i) => (
+        <mesh key={"p" + i} position={[p.x, p.y + 0.5, p.z]} castShadow>
+          <boxGeometry args={[0.14, 1.0, 0.14]} />
+          {dark}
+        </mesh>
+      ))}
+      {steps.rails.map((r, i) => {
+        const len = Math.hypot(r.z1 - r.z0, r.y1 - r.y0);
+        return (
+          <mesh key={"r" + i} position={[r.x, (r.y0 + r.y1) / 2, (r.z0 + r.z1) / 2]} rotation={[Math.atan2(r.y1 - r.y0, r.z0 - r.z1), 0, 0]} castShadow>
+            <boxGeometry args={[0.09, 0.09, len]} />
+            {wood}
+          </mesh>
+        );
+      })}
+    </StaticMerge>
+  );
+}
+
+function FirePit() {
+  const y = heightAt(OAK_FIRE.x, OAK_FIRE.z);
+  const flame = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    if (!flame.current) return;
+    const t = clock.elapsedTime;
+    flame.current.scale.set(1 + Math.sin(t * 9) * 0.08, 1 + Math.sin(t * 13 + 1) * 0.16, 1 + Math.sin(t * 11) * 0.08);
+    flame.current.visible = !live.house;
+  });
+  const stones = Array.from({ length: 11 }, (_, i) => i);
+  return (
+    <group position={[OAK_FIRE.x, y, OAK_FIRE.z]}>
+      <mesh position={[0, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <circleGeometry args={[1.25, 14]} />
+        {lamb("#2a1c14")}
+      </mesh>
+      {stones.map((i) => {
+        const a = (i / stones.length) * Math.PI * 2;
+        return (
+          <mesh key={i} position={[Math.cos(a) * 0.95, 0.16, Math.sin(a) * 0.95]} scale={[1, 0.7, 1]} castShadow>
+            <dodecahedronGeometry args={[0.24 + (i % 3) * 0.04, 0]} />
+            {lamb(i % 2 ? "#8a8478" : "#6f6a60")}
+          </mesh>
+        );
+      })}
+      {[0, 1, 2].map((i) => (
+        <mesh key={i} position={[0, 0.2, 0]} rotation={[0, i * 1.05, Math.PI / 2 - 0.25]} castShadow>
+          <cylinderGeometry args={[0.07, 0.08, 1.1, 6]} />
+          {lamb("#4a3020", { kind: "wood" })}
+        </mesh>
+      ))}
+      <group ref={flame}>
+        <mesh position={[0, 0.5, 0]}>
+          <coneGeometry args={[0.38, 0.95, 7]} />
+          <meshBasicMaterial color="#ff9a30" transparent opacity={0.92} />
+        </mesh>
+        <mesh position={[0, 0.42, 0]}>
+          <coneGeometry args={[0.22, 0.6, 6]} />
+          <meshBasicMaterial color="#ffd870" />
+        </mesh>
+      </group>
+      {/* Two log seats, the way the old green had. */}
+      {[-1, 1].map((s) => (
+        <mesh key={s} position={[s * 2.0, 0.22, 0.4]} rotation={[0, s * 0.3, Math.PI / 2]} castShadow>
+          <cylinderGeometry args={[0.24, 0.24, 1.5, 8]} />
+          {lamb("#6a4a2a", { kind: "wood" })}
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+export function OakHillArt() {
+  const rocks = useMemo(terraceRocks, []);
+  const mat = fieldRockMaterial("#8d867a");
+  const oc = OAK_HILL;
+  void oc;
+  return (
+    <group>
+      <StaticMerge>
+        {rocks.map((r, i) => (
+          <mesh key={i} geometry={rockGeo(1, r.v)} material={mat} position={r.p} scale={r.s} rotation={[0, r.r, 0]} castShadow receiveShadow />
+        ))}
+      </StaticMerge>
+      <Stairs />
+      <N64Well x={OAK_WELL.x} z={OAK_WELL.z} />
+      <N64Sign x={OAK_SIGN.x} z={OAK_SIGN.z} />
+      <FirePit />
+    </group>
+  );
+}

@@ -8,7 +8,7 @@
  *   litter : forest floor: fallen leaves, moss, roots
  *   grass  : what is left for blades, 0..1 (1 = untouched meadow)
  */
-import { groundReliefMask } from "./field";
+import { groundReliefMask, wildRock } from "./field";
 import { reliefFeatLook, reliefNoise as vn, ramp } from "./groundRelief";
 import { ISLAND_ON, coreKeep, islandBiome, regionBare } from "./island/islandShape";
 import { landW } from "./lands";
@@ -45,6 +45,8 @@ export function groundPatch(x: number, z: number, slope: number, into: Patch = O
       moss = ramp(0.5, 0.66, vn(x * 0.08 - 17.7, z * 0.08 + 2.9)) * Math.min(1, forest * 1.4);
       dirt *= 1 - litter * 0.6;
     }
+    // Run 471 WILD_LAND: open country is mostly rock (high ground, slopes, big patches); forests keep their grass.
+    rock = Math.max(rock, wildRock(x, z, slope) * (1 - Math.min(1, forest * 1.3)));
     dirt *= open;
     rock *= open;
     litter *= open;
