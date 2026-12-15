@@ -22,9 +22,16 @@ async function loadMusic() {
       .replace(/from ["']\.\/world3d\/live["']/, 'from "./live.mjs"')
       .replace(/from ["']\.\/score\/engine["']/, 'from "./engine.mjs"')
       .replace(/from ["']\.\/score\/score["']/, 'from "./score.mjs"')
-      .replace(/from ["']\.\/clipMusic["']/, 'from "./clipMusic.mjs"'),
+      .replace(/from ["']\.\/clipMusic["']/, 'from "./clipMusic.mjs"')
+      .replace(/from ["']\.\/ambience["']/, 'from "./ambience.mjs"'),
   );
   writeFileSync(join(dir, "clipMusic.mjs"), js("src/game/clipMusic.ts"));
+  writeFileSync(join(dir, "live.mjs"), js("src/game/world3d/live.ts"));
+  writeFileSync(
+    join(dir, "ambience.mjs"),
+    js("src/game/ambience.ts").replace(/from ["']\.\/audio["']/, 'from "./audioStub.mjs"').replace(/from ["']\.\/world3d\/live["']/, 'from "./live.mjs"'),
+  );
+  writeFileSync(join(dir, "audioStub.mjs"), "export function loadClip(){return Promise.resolve(null)} export function playClip(){}");
   return import(pathToFileURL(join(dir, "music.mjs")).href);
 }
 

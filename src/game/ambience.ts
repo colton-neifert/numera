@@ -1,0 +1,157 @@
+
+import { loadClip, playClip } from "./audio";
+
+/**
+ * Run 457 AMBIENCE (Payton t1404u "add all"): recorded ambience loops and animal calls from round 13, driven by the same scene
+ * amounts music.ts already computes (night, water, waterfall, fire, village, indoor) plus live.raining.
+ *   rain loop while it rains outdoors; birds by day outdoors (replaces the old synthesized birdsong); crickets at night outdoors;
+ *   campfire crackle near a fire; wind chimes near the village; river near water; waterfall near a waterfall;
+ *   rooster at sunrise; wolf howl now and then at night; chickens near chickens.
+ * Loops crossfade their own ends; everything fades down indoors. Silent if a clip fails to load. No imports beyond audio.ts.
+ */
+import { live } from "./world3d/live";
+
+type Loop = { name: string; src: AudioBufferSourceNode | null; g: GainNode; target: number; started: boolean };
+let ctxFn: (() => AudioContext | null) | null = null;
+let ambFn: () => number = () => 1;
+export function setAmbienceHost(ctx: () => AudioContext | null, amb: () => number) {
+  ctxFn = ctx;
+  ambFn = amb;
+}
+const loops = new Map<string, Loop>();
+let muted = false;
+let lastNight = -1;
+let roosterDone = false;
+let nextWolf = 0;
+let nextChick = 0;
+let nextSwim = 0;
+
+function loopOf(name: string): Loop | null {
+  const a = ctxFn?.();
+  if (!a) return null;
+  let l = loops.get(name);
+  if (!l) {
+    const g = a.createGain();
+    g.gain.value = 0;
+    g.connect(a.destination);
+    l = { name, src: null, g, target: 0, started: false };
+    loops.set(name, l);
+  }
+  return l;
+}
+function setLoop(name: string, level: number) {
+  const l = loopOf(name);
+  const a = ctxFn?.();
+  if (!l || !a) return;
+  l.target = Math.max(0, level) * Math.max(0, ambFn());
+  if (l.target > 0.001 && !l.started) {
+    l.started = true;
+    void loadClip(name).then((buf) => {
+      if (!buf || !l) return;
+      const src = a.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      // crossfade-free: the clips are generated as seamless loops
+      src.connect(l.g);
+      src.start();
+      l.src = src;
+    });
+  }
+  l.g.gain.setTargetAtTime(muted ? 0 : l.target, a.currentTime, 1.2);
+}
+function shot(name: string, vol: number) {
+  if (muted) return;
+  try {
+    playClip(name, vol * Math.max(0, ambFn()));
+  } catch {
+    /* silence */
+  }
+}
+
+export type AmbScene = { night: number; water: number; fall: number; fire: number; village: number; indoor: boolean; bed: string };
+
+export function ambienceScene(s: AmbScene) {
+  const a = ctxFn?.();
+  if (!a) return;
+  const now = performance.now() / 1000;
+  const outdoor = !s.indoor && s.bed !== "none" && s.bed !== "title" && s.bed !== "files";
+  const night = Math.max(0, Math.min(1, s.night));
+  const day = 1 - Math.min(1, night / 0.45);
+  const deep = Math.max(0, Math.min(1, (night - 0.55) / 0.25));
+  const raining = Boolean(live.raining);
+  setLoop("amb-rain", outdoor && raining ? 0.55 : 0);
+  setLoop("amb-birds", outdoor && !raining ? 0.42 * day : 0);
+  setLoop("amb-crickets", outdoor ? 0.4 * deep : 0);
+  setLoop("amb-campfire", Math.min(1, s.fire) > 0.05 ? 0.55 * Math.min(1, s.fire) : 0);
+  setLoop("amb-chimes", outdoor && !raining ? 0.32 * Math.min(1, s.village) * (1 - 0.5 * night) : 0);
+  setLoop("amb-waterfall", outdoor ? 0.6 * Math.min(1, s.fall) : 0);
+  setLoop("amb-river", outdoor ? 0.4 * Math.min(1, s.water) * (1 - Math.min(1, s.fall)) : 0);
+
+  // Rooster once at sunrise (night falling through ~0.25), wolf calls at night, chickens near chickens by day.
+  if (outdoor && lastNight >= 0) {
+    if (lastNight > 0.25 && night <= 0.25 && !roosterDone) {
+      roosterDone = true;
+      shot("rooster-sunrise", 0.7);
+    }
+    if (night > 0.6) roosterDone = false;
+  }
+  lastNight = night;
+  if (outdoor && deep > 0.5 && !raining) {
+    if (nextWolf === 0) nextWolf = now + 25 + Math.random() * 30;
+    if (now >= nextWolf) {
+      nextWolf = now + 40 + Math.random() * 50;
+      shot("wolf-howl", 0.45);
+    }
+  }
+  if (outdoor && day > 0.3) {
+    let near = false;
+    for (const id in live.chickens) {
+      const c = live.chickens[id]!;
+      if (Math.hypot(c.x - live.x, c.z - live.z) < 16) {
+        near = true;
+        break;
+      }
+    }
+    if (near) {
+      if (nextChick === 0) nextChick = now + 2;
+      if (now >= nextChick) {
+        nextChick = now + 7 + Math.random() * 9;
+        shot("chickens", 0.55);
+      }
+    }
+  }
+  // Swim strokes while swimming and moving.
+  if (live.swim && Math.abs(live.speed) > 1.2 && now >= nextSwim) {
+    nextSwim = now + 0.85;
+    shot("swim-stroke", 0.6);
+  }
+}
+
+export function setAmbienceMuted(m: boolean) {
+  muted = m;
+  const a = ctxFn?.();
+  if (m && a) for (const l of loops.values()) l.g.gain.setTargetAtTime(0, a.currentTime, 0.2);
+}
+
+// ---- Villager reactions when the hero swings at / scares a villager: 2 mumbly clips per voice type, random, with a cooldown. ----
+const REACT: Record<string, [string, string]> = {
+  kid: ["villager-react-kid-1", "villager-react-kid-2"],
+  man: ["villager-react-man-1", "villager-react-man-2"],
+  woman: ["villager-react-woman-1", "villager-react-woman-2"],
+};
+const reactLast: Record<string, number> = { kid: -1, man: -1, woman: -1 };
+let reactAt = -1e9;
+export function villagerReact(type: "kid" | "man" | "woman", vol = 0.75) {
+  const now = performance.now();
+  if (now - reactAt < 1400) return; // cooldown so it doesn't spam
+  reactAt = now;
+  const pair = REACT[type]!;
+  let i = Math.random() < 0.5 ? 0 : 1;
+  if (i === reactLast[type]) i = 1 - i;
+  reactLast[type] = i;
+  try {
+    playClip(pair[i]!, vol);
+  } catch {
+    /* silence */
+  }
+}

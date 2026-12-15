@@ -28,7 +28,7 @@ export const SFX_SLOTS: {
   quickOpen: null,
   quickTick: "quick-tick",
   quickClose: null,
-  woodThunk: null,
+  woodThunk: "tree-chop",
 };
 
 let poolAt = 0;

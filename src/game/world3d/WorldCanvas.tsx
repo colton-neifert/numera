@@ -980,7 +980,7 @@ const RUN = 21;
 const GRAV = 48;
 // Run 430 JUMP_HIGHER (Payton t1246u): jump about 15-20% higher (height ~ v^2, so v x1.085 ~ +18%).
 // Run 455 (Payton t1376u-t1378u): another ~18% higher: 9.55 x sqrt(1.18) = 10.37.
-const JUMP = 10.37;
+const JUMP = 11.3; // Run 457 (Payton t1404u): jump ~9% higher again (was 10.37)
 /** Run 455b (Payton t1381u): seconds to ramp back up to normal speed after a sword swing. */
 const SWING_RAMP_S = 1;
 /** Run 419 JUMP_FEEL: how long (game s) a jump press waits for the ground. */
@@ -2427,7 +2427,7 @@ function tickShopDoor(dt: number) {
     live.shotCam = { x: h.x + 1.0 + e2 * 2.0, y: y + 1.5, z: h.z + 3.8 + e2 * 1.7, lx: h.x - 0.1 + e2 * 0.2, ly: y + 0.75, lz: h.z + 7.0 - e2 * 0.4 };
     if (!sd.shut && c >= SHOP_CLOSE[1]) {
       sd.shut = true;
-      sfx.thud(); // the door clicks shut
+      sfx.doorClose(); // the door clicks shut (Run 457 ROUND13)
     }
   }
 }
@@ -3223,7 +3223,7 @@ function Player({
               live.innInRoom = false;
             }
             live.doorUse = null;
-            sfx.thud(); // Run 360: the door shuts behind you
+            sfx.doorClose(); // Run 360: the door shuts behind you (Run 457 ROUND13)
             clearShots();
           }
         } else if (hut.id === "yours") {
@@ -3245,7 +3245,7 @@ function Player({
             live.z = standZ;
             live.y = plat + 0.04;
             live.doorUse = null;
-            sfx.thud(); // Run 361: leaving the tree house shuts its door too
+            sfx.doorClose(); // Run 361: leaving the tree house shuts its door too (Run 457 ROUND13)
           }
         } else {
           live.x += (out.x - live.x) * dt * 3.2;
@@ -5410,11 +5410,11 @@ function Player({
         } else {
           // Run 143: solved once (saved), a free door, or foes near: the door just opens.
           beginDoorUse(live.nearHouse); // Run 448: same doorUse start; the stall's door adds a short cutscene (shopDoorCine.ts)
-          sfx.creak(); // Run 360: the door swings open
+          sfx.doorOpen(); // Run 360: the door swings open (Run 457 ROUND13)
         }
       } else if (live.nearExit && live.house) {
         live.doorUse = { id: live.house, t: 0, dir: "out", opened: true };
-        sfx.creak();
+        sfx.doorOpen(); // Run 457 ROUND13
       } else if (live.nearChest && live.nearChestLocked) {
         live.hint =
           live.nearChest === "flk"
@@ -6629,6 +6629,7 @@ function FlyingArrows({
           const next = fuseNext.get(b) ?? 0;
           if (live.playT >= next) {
             sfx.fuse(b.fuse < 0.8);
+            sfx.fuseHiss(); // Run 457 ROUND13: recorded fuse hiss, re-triggered while a bomb burns
             fuseNext.set(b, live.playT + gap);
           }
         }
@@ -6774,6 +6775,11 @@ function FlyingArrows({
           }
           if (grass || solid(a.x, a.z) || foeNow || a.age > 2.4) {
             puffAt(a.x, a.z, a.y, false);
+            // Run 457 ROUND13: arrow lands in wood / stone (foes keep their own hit sound).
+            if (!foeNow && a.age <= 2.4) {
+              const am = worldId === "meadow" ? swordMaterial(a.x, a.z) : isDungeon(worldId) || solid(a.x, a.z) ? "stone" : "wood";
+              sfx.arrowHit(am === "stone" ? "stone" : "wood");
+            }
             dead = true;
             break;
           }
@@ -7262,6 +7268,9 @@ function FoeBody({
         if (homing.current) aggroR = 0;
       }
       if (d < aggroR) {
+        // Run 457 WARCRY (round 13 WARCRY 2): the first time this enemy notices the hero it gives a war cry (cooldown so a group
+        // does not shout all at once).
+        if (!live.aggroIds.has(spot.id) && !boss) sfx.warCry();
         live.aggroIds.add(spot.id);
         // Run 89: the first time a kind of enemy notices you, the helper bubble names it and says what beats it.
         if (isTempleBoss(worldId, spot.kind)) noteFoe(`boss-${worldId}`, TEMPLE_BOSS_BODY[worldId]!.tip);

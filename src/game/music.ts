@@ -2,6 +2,7 @@ import { live } from "./world3d/live";
 import { ScorePlayer } from "./score/engine";
 import { themeForBed } from "./score/score";
 import { clipMusicScene, clipWindScene, stopClipMusic } from "./clipMusic";
+import { ambienceScene } from "./ambience";
 
 type Role = "lead" | "horn" | "pad" | "bass" | "harp" | "drum" | "chime" | "choir" | "pluck";
 type Note = { t: number; f: number; d: number; role: Role; g?: number };
@@ -1079,6 +1080,8 @@ export function setScene(s: MusicScene) {
   const fin = (v: number | undefined) => (Number.isFinite(v) ? (v as number) : 0);
   nightAmt = fin(s.night);
   waterAmt = fin(s.water);
+  // Run 457 AMBIENCE: recorded rain / birds / crickets / campfire / chimes / river / waterfall loops and animal calls.
+  ambienceScene({ night: nightAmt, water: waterAmt, fall: Math.max(0, fin(s.fall)), fire: Math.max(fireAmt, fireNear), village: fin(s.village), indoor: Boolean(s.indoor), bed: s.bed });
   fireAmt = fin(s.fire);
   sceneIndoor = Boolean(s.indoor);
   battleAmt = fin(s.combat);
@@ -1559,7 +1562,7 @@ function startAmbience() {
     }
     const outside = bed === "town" || bed === "field" || bed === "forest" || bed === "night" || bed === "shop" || bed === "ride";
     // The grove/hollow temples run the "forest" bed and village houses the "town" one: no birdsong indoors.
-    if (outside && !sceneIndoor && nightAmt < 0.45 && Math.random() < 0.6) {
+    if (outside && !sceneIndoor && nightAmt < 0.45 && Math.random() < 0) { // Run 457: off, replaced by the recorded birds loop (ambience.ts)
       // Run 358: morning birdsong. Three little species (trill, two-note whistle, chirp run) at slightly different
       // pitches and a random pan, louder in full daylight and fading as dusk comes.
       const day = 1 - nightAmt / 0.45;

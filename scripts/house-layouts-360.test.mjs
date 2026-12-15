@@ -13,7 +13,7 @@ test("unused music slider state is gone from OverworldScreen", () => {
 });
 test("doors creak open and thud shut", () => {
   const w = readFileSync("src/game/world3d/WorldCanvas.tsx", "utf8");
-  assert.ok((w.match(/sfx\.creak\(\)/g) ?? []).length >= 2);
+  assert.ok((w.match(/sfx\.doorOpen\(\)/g) ?? []).length >= 2); // Run 457: door creak clip replaced the synthesized creak
   assert.match(w, /the door shuts behind you/);
 });
 test("run 361: style extras sit flush on the north wall and clear of fixed furniture", async () => {

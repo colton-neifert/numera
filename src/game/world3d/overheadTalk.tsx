@@ -14,6 +14,7 @@ import { SCENE_POSE } from "../sceneFolk";
 import { npcVoice, playBabble, type Mood } from "../babble";
 import { setThinWords } from "./overheadWords";
 import { reactSay, tickReactions, SHOW_S as REACT_S } from "./reactions";
+import { villagerReact } from "../ambience";
 
 /** Folk in one scene talk in turns. */
 const GROUP: Record<string, string> = { dot: "lap", fen: "lap", pim: "tag", lulu: "tag", gus: "chat", hilda: "chat" };
@@ -40,7 +41,9 @@ export function OverheadTalk() {
       if (!p || quiet || out.length >= MAX_SHOWN || Math.hypot(live.x - p.x, live.z - p.z) > TALK_NEAR + 5) continue;
       const key = r.text + "|" + r.mood;
       if (said.current[id] !== key || r.left > REACT_S - 0.05) {
-        if (said.current[id] !== key) playBabble(npcVoice(id, { kid: p.kid, fem: FEM.has(id) }), r.mood, 0.6);
+        // Run 457 VILLAGER_REACT (Payton t1404u): a mumbly "hey! whoa, watch it!" reaction in this person's voice type (2 clips each,
+        // random, with a cooldown) instead of the ordinary talk mumble.
+        if (said.current[id] !== key) villagerReact(npcVoice(id, { kid: p.kid, fem: FEM.has(id) }).type);
         said.current[id] = key;
       }
       const s = st.current[id];

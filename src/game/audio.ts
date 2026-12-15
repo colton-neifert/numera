@@ -39,12 +39,15 @@ export {
 
 import * as V from "./sfxVoices";
 import { setClipMusicHost, setClipMuted } from "./clipMusic";
+import { setAmbienceHost, setAmbienceMuted } from "./ambience";
 import { landIntensity, stepVoice, type Surface } from "./sfxSched";
 
 let ctx: AudioContext | null = null;
 let muted = false;
 
 let blockN = 0;
+let fuseHissAt = -1e9;
+let warCryAt = -1e9;
 /** Run 53: which foot the last step was (-1 left, 1 right); steps alternate. */
 let stepSide = 1;
 /** Run 50: how many shield blocks have sounded so far; the hero rig watches it to kick the shield back on a deflect. */
@@ -150,6 +153,7 @@ export function setMusicDuck(on: boolean) {
 export function setMuted(value: boolean) {
   muted = value;
   setClipMuted(value);
+  setAmbienceMuted(value);
   muteScore(value);
   if (muted) {
     stopBikeEngine();
@@ -670,6 +674,25 @@ export function setBikeEngine(on: boolean, speed = 0) {
 }
 
 export const sfx = {
+  /** Run 457 ROUND13 enemy war cry when an enemy first notices the hero; at most one every 3 s. */
+  warCry: () => {
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+    if (now - warCryAt < 3000) return;
+    warCryAt = now;
+    playClip("enemy-warcry", 0.8, { rate: 0.94 + Math.random() * 0.12 });
+  },
+  /** Run 457 ROUND13 door open / close clips. */
+  doorOpen: () => playClip("door-open", 0.9),
+  doorClose: () => playClip("door-close", 0.9),
+  /** Run 457 ROUND13 bomb fuse hiss: one ~2.5 s clip, re-armed every 2.2 s while the fuse burns. */
+  fuseHiss: () => {
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+    if (now - fuseHissAt < 2200) return;
+    fuseHissAt = now;
+    playClip("bomb-fuse", 0.55);
+  },
+  /** Run 457 ROUND13 arrow hitting wood or stone. */
+  arrowHit: (kind: "wood" | "stone") => playClip(kind === "stone" ? "arrow-stone" : "arrow-wood", 0.85, { rate: 0.95 + Math.random() * 0.1 }),
   engine: setBikeEngine,
   bikeRev: () => {
     count("bikeRev");
@@ -718,27 +741,23 @@ export const sfx = {
   material: (kind: "flesh" | "wood" | "stone" | "metal" | "grass" | "bat" = "flesh", heavy = false) => {
     count(`mat-${kind}`);
     const g = heavy ? 1.4 : 1;
-    // Blade impact layer: crack + body thump + short ring, under the material colour below.
-    if (kind !== "grass") onBus((a, out, t) => V.swordImpact(a, out, t, heavy));
-    if (kind === "metal") {
-      onBus(V.shieldClang);
-      noise(0.07, 0.045 * g, 980);
-      tone(310, 0.16, "triangle", 0.028 * g);
-      tone(155, 0.22, "sine", 0.02);
-    } else if (kind === "stone") {
-      noise(0.1, 0.06 * g, 640);
-      tone(98, 0.1, "triangle", 0.03 * g);
-    } else if (kind === "wood") {
-      noise(0.1, 0.05 * g, 240);
-      tone(82, 0.12, "triangle", 0.026 * g);
-    } else if (kind === "grass") {
-      noise(0.08, 0.02, 520);
-    } else if (kind === "bat") {
-      noise(0.05, 0.04 * g, 360);
-      tone(150, 0.06, "triangle", 0.02);
+    // Run 457 ROUND13 (Payton t1401u/t1404u): recorded hits. Flesh = a soft juicy splat (round 13 SPLAT 2) mixed with the old soft
+    // body thump; wood / stone / metal = the round 13 hit clips. Grass and bat keep the old voices.
+    if (kind === "flesh" || kind === "wood" || kind === "stone" || kind === "metal") {
+      const rate = (heavy ? 0.92 : 1) * (0.96 + Math.random() * 0.08);
+      if (kind === "flesh") {
+        playClip("hit-splat", heavy ? 1 : 0.9, { rate });
+        noise(0.09, 0.03 * g, 200);
+      } else playClip(kind === "wood" ? "hit-wood" : kind === "stone" ? "hit-rock" : "hit-metal", heavy ? 1 : 0.85, { rate });
     } else {
-      noise(0.09, 0.055 * g, 200);
-      tone(120, 0.09, "triangle", 0.03 * g);
+      // Grass and bat keep the old synthesized voices (Run 457: the other materials play recorded clips above).
+      if (kind === "bat") onBus((a, out, t) => V.swordImpact(a, out, t, heavy));
+      if (kind === "grass") {
+        noise(0.08, 0.02, 520);
+      } else {
+        noise(0.05, 0.04 * g, 360);
+        tone(150, 0.06, "triangle", 0.02);
+      }
     }
   },
   doorSlam: () => {
@@ -755,6 +774,9 @@ export const sfx = {
    * Light = short bright cut; heavy (combo finisher, jump slam) = longer, lower, fuller sweep. */
   swing: (heavy = false) => {
     count("swing");
+    // Run 457 ROUND13 (Payton t1404u "add all"): the recorded sword-swing whoosh (round 13 SWING 1) replaces the synthesized swish.
+    playClip("sword-swing", heavy ? 0.95 : 0.8, { rate: heavy ? 0.86 : 0.97 + Math.random() * 0.06 });
+    return;
     if (heavy) {
       swish("heavy");
       onBus((a, out, t) => V.swingWhoosh(a, out, t + 0.04, 0.5));
@@ -856,6 +878,10 @@ export const sfx = {
   },
   /** Foe defeated: a soft airy poof with a small falling sigh. */
   foeDown: () => {
+    // Run 457 ROUND13: enemy death crumble to dust (round 13 DEATHDUST 3) plus a short hurt grunt.
+    playClip("enemy-dust", 0.9);
+    playClip("enemy-hurt", 0.55, { rate: 0.9 + Math.random() * 0.15 });
+    return;
     noise(0.28, 0.035, 900);
     tone(330, 0.22, "triangle", 0.018);
     window.setTimeout(() => tone(220, 0.26, "sine", 0.014), 70);
@@ -904,6 +930,8 @@ export const sfx = {
   },
   chop: () => {
     rumble(50, 0.4, 0.3);
+    playClip("tree-chop", 0.95, { rate: 0.95 + Math.random() * 0.1 }); // Run 457 ROUND13 tree chop thunk
+    return;
     noise(0.05, 0.08, 900); // Run 114: was -76 dB RMS
   },
   rustle: () => {
@@ -953,6 +981,8 @@ export const sfx = {
     window.setTimeout(() => tone(1175, 0.18, "sine", 0.02), 140);
   },
   coin: () => {
+    playClip("coin-pick", 0.85, { rate: 0.97 + Math.random() * 0.06 }); // Run 457 ROUND13 coin
+    return;
     tone(740, 0.05, "triangle", 0.028);
     window.setTimeout(() => tone(980, 0.07, "triangle", 0.02), 45);
   },
@@ -1155,6 +1185,12 @@ export const sfx = {
   step: (kind: Surface = "grass", heavy = false) => {
     count("step");
     stepSide = -stepSide;
+    // Run 457 ROUND13: recorded footsteps (grass / rock / wood / water); dirt, snow and dungeon floors keep the old voices.
+    const stepClip = kind === "grass" ? "step-grass" : kind === "stone" ? "step-rock" : kind === "wood" ? "step-wood" : kind === "water" ? "step-water" : null;
+    if (stepClip) {
+      playClip(stepClip, heavy ? 0.75 : 0.55, { rate: (stepSide > 0 ? 1.04 : 0.97) * (0.97 + Math.random() * 0.06) });
+      return;
+    }
     const side = stepSide;
     onBus((a, out, t) => V.footstep(a, out, t, kind, heavy ? 1.3 : 0.9, stepVoice(kind, heavy ? 1.3 : 0.9, Math.random, side)));
   },
@@ -1165,9 +1201,10 @@ export const sfx = {
     else if (fallSpeed > 9) rumbleKind("land");
     onBus((a, out, t) => V.landing(a, out, t, kind, landIntensity(fallSpeed)));
   },
+  /** Run 457 BOW_DRAW (Payton t1400u "GOOD"): the first take of the round 13 bow-draw creak, instead of the synthesized creak. */
   bowDraw: () => {
     count("bowDraw");
-    onBus(V.bowDraw);
+    playClip("bow-draw", 0.9);
   },
   /** Run 338 AIR_SLOWMO: time slows / snaps back. */
   slowIn: () => {
@@ -1180,6 +1217,8 @@ export const sfx = {
   },
   arrow: () => {
     count("arrow");
+    playClip("bow-release", 0.9, { rate: 0.96 + Math.random() * 0.08 }); // Run 457 ROUND13 bow release
+    return;
     onBus(V.arrowRelease);
   },
   /** Run 456 (Payton t1385u picked round 13 QSTICK take 3): the soft wooden tock every time a menu selector moves one step. */
@@ -1341,6 +1380,8 @@ export const sfx = {
   },
   select: () => {
     count("select");
+    playClip("quick-confirm", 0.9); // Run 457 ROUND13 quick-select / menu confirm (round 13 QSCONFIRM 1)
+    return;
     onBus(V.menuSelect);
   },
   laugh: () => {
@@ -1398,7 +1439,7 @@ export const sfx = {
     onBus((a, out, t) => V.chestLid(a, out, t));
     window.setTimeout(() => numeriaChest("common"), 380);
   },
-  climb: (wood = true) => onBus((a, out, t) => V.climbGrip(a, out, t, wood)),
+  climb: (wood = true) => playClip("climb-grab", 0.8, { rate: (wood ? 1 : 0.94) * (0.95 + Math.random() * 0.1) }), // Run 457 ROUND13
   // Run 49: rare chests creak their hinge too (they used to skip the lid sound and only play the jingle).
   chestRare: () => {
     onBus((a, out, t) => V.chestLid(a, out, t));
@@ -1413,11 +1454,13 @@ export const sfx = {
   },
   heart: () => {
     rumble(28, 0.25, 0.45);
+    playClip("heart-pick", 0.9); // Run 457 ROUND13 heart pickup
+    return;
     tone(880, 0.1, "sine", 0.034);
     window.setTimeout(() => tone(1175, 0.16, "sine", 0.03), 70);
     window.setTimeout(() => tone(1568, 0.2, "sine", 0.022), 150);
   },
-  pick: () => onBus((a, out, t) => V.pickup(a, out, t)),
+  pick: () => playClip("item-pick", 0.85), // Run 457 ROUND13 item pickup
   throw: () => {
     rumble(40, 0.45, 0.25);
     noise(0.08, 0.06, 640); // Run 114: was -72 dB RMS
@@ -1458,13 +1501,21 @@ export const sfx = {
     playClip("bomb-boom", 1);
   },
   /** Run 456 (round 6 J1 treasure jingle): a big chest's lid heaves open. */
-  chestBig: () => playClip("chest-big", 0.9),
+  chestBig: () => {
+    playClip("chest-creak", 0.7); // Run 457 ROUND13 chest creak under the jingle
+    playClip("chest-big", 0.9);
+  },
   /** Run 456 (round 6 K1): a small chest is kicked open. */
-  chestKick: () => playClip("chest-kick", 1),
+  chestKick: () => {
+    playClip("chest-creak", 0.45);
+    playClip("chest-kick", 1);
+  },
   get: () => numeriaChest("major"),
   rooster: () => playRooster(),
   splash: () => {
     rumble(70, 0.45, 0.3);
+    playClip("splash", 0.9, { rate: 0.95 + Math.random() * 0.1 }); // Run 457 ROUND13 splash
+    return;
     noise(0.16, 0.04, 420);
     tone(180, 0.12, "sine", 0.03);
     window.setTimeout(() => noise(0.1, 0.022, 700), 80);
@@ -2592,6 +2643,7 @@ setBabblePlayer((name, vol, opt) => playClip(name, vol, opt));
 
 // Run 456 CLIP_MUSIC: the recorded music beds, title song and wind (clipMusic.ts) share this file's context and clip loader.
 setClipMusicHost({ ctx: ac, load: loadClip, music: getMusicMix, amb: getAmbMix });
+setAmbienceHost(ac, getAmbMix);
 
 const SHIELD_METAL = ["shield-metal-1", "shield-metal-2"];
 const SHIELD_WOOD = ["shield-wood-1", "shield-wood-2"];
