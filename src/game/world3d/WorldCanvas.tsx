@@ -312,6 +312,7 @@ import { HipLantern, lanternWorld, RelicHazards } from "./relicPlay";
 import { EmberBats } from "./emberBat";
 import { ForestFoes } from "./forestFoes";
 import { CompendiumFoes } from "./compendium/CompendiumFoes";
+import { Soldiers, soldiersOn } from "./soldiers/Soldiers";
 import { enemiesOn } from "../foesSwitch";
 import { LavaSpouts } from "./lavaSpout";
 import { LavaBridge } from "./lavaBridge";
@@ -8301,6 +8302,7 @@ function WorldScene({
       {worldId === "tower" ? <FarTowerTop /> : null}
       {worldId === "cavern" && enemiesOn() ? <ForestFoes worldId={worldId} /> : null}
       {worldId === "meadow" && enemiesOn() ? <CompendiumFoes /> : null}
+      {worldId === "meadow" && soldiersOn() ? <Soldiers /> : null}
       {worldId === "crater" ? <LavaSpouts /> : null}
       {worldId === "crater" ? <LavaBridge /> : null}
       {worldId === "crater" ? <CrackedWalls /> : null}

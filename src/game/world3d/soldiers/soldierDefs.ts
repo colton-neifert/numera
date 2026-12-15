@@ -1,0 +1,111 @@
+/**
+ * Run 470 RUSTBACKS: data for Payton's six soldier kinds (concept sheet: Rustbacks, Thornkin, Cinderjaws, Dune Jackals,
+ * Frostmaws, Hollow Knights). Phase 1 builds the Rustbacks; the brain (soldierBrain.ts), the camp component
+ * (Soldiers.tsx), the awareness meter, the swipe trail and the crumble-to-dust death are kind-agnostic, so a new kind
+ * is one SOLDIER_KINDS entry + a model builder + its camps.
+ * Pure data, no three.js (tested in scripts/rustbacks-470.test.mjs).
+ */
+import type { FoeWeaponId, SoldierKindId } from "./foeWeapons";
+
+export type { SoldierKindId } from "./foeWeapons";
+
+/** 1 ft in metres; Payton thinks in feet ("see you from about 20 ft"). */
+export const FT = 0.3048;
+
+export type SoldierKind = {
+  id: SoldierKindId;
+  name: string;
+  /** First-meeting tip (teaches how to fight it). */
+  tip: string;
+  /** Sword hits to defeat at tier 0. */
+  hp: number;
+  /** Hero damage per landed swing, in quarter hearts, at tier 0 (Payton: about 5-6 hearts). */
+  dmg: number;
+  /** Awake sight range in metres (Payton: about 20 ft), straight ahead. */
+  sight: number;
+  walk: number;
+  run: number;
+  /** Swing reach (m). */
+  reach: number;
+  /** Body radius (m). */
+  r: number;
+  /** Chance (0..1) to catch a sword cut from the front on its shield, tier 0. */
+  block: number;
+  /** Weapons carried by tier (one is picked per soldier). */
+  weapons: FoeWeaponId[][];
+  /** Shield carried by tier (the common enemy shields). */
+  shields: FoeWeaponId[];
+  /** Chance a defeated soldier leaves its weapon behind. */
+  weaponDrop: number;
+  /** Armour tint per tier (easy -> tough). */
+  tiers: { armor: string; trim: string; cloth: string }[];
+};
+
+export type Tier = 0 | 1 | 2;
+/** Tougher tiers: more hits to defeat, a little more damage, quicker windups, better blocks. */
+export const TIER_MUL: { hp: number; dmg: number; windup: number; block: number }[] = [
+  { hp: 1, dmg: 0, windup: 1, block: 0 },
+  { hp: 1.5, dmg: 2, windup: 0.9, block: 0.12 },
+  { hp: 2.1, dmg: 4, windup: 0.8, block: 0.22 },
+];
+
+export const SOLDIER_KINDS: Partial<Record<SoldierKindId, SoldierKind>> = {
+  rustback: {
+    id: "rustback",
+    name: "Rustback",
+    tip: "Rustbacks! They hit really hard. Raise your shield when the club goes up, then strike while they wobble.",
+    hp: 10,
+    dmg: 20,
+    sight: 20 * FT,
+    walk: 1.5,
+    run: 3.9,
+    reach: 2.35,
+    r: 0.62,
+    block: 0.34,
+    weapons: [["rusty_cleaver", "scrap_hammer"], ["tusk_club", "gear_axe"], ["iron_spiked_ram", "bone_harpoon"]],
+    shields: ["wooden_shield", "iron_shield", "spiked_shield"],
+    weaponDrop: 0.45,
+    tiers: [
+      { armor: "#7a5434", trim: "#4a301c", cloth: "#a8342a" },
+      { armor: "#4c5c6c", trim: "#2c3440", cloth: "#2f5f9a" },
+      { armor: "#3a2a26", trim: "#1c1412", cloth: "#d0a020" },
+    ],
+  },
+};
+
+export function kindOf(id: SoldierKindId): SoldierKind {
+  const k = SOLDIER_KINDS[id];
+  if (!k) throw new Error("soldier kind not built yet: " + id);
+  return k;
+}
+
+export type Camp = {
+  id: string;
+  kind: SoldierKindId;
+  /** Campfire centre. */
+  x: number;
+  z: number;
+  /** One tier per soldier (4 = Payton's "groups of about 4"). */
+  tiers: Tier[];
+  /** Index of the soldier napping by the fire (much harder to wake), or -1. */
+  sleeper: number;
+  /** Lean-to / gear side (radians), kept off the seats. */
+  tentA: number;
+};
+
+/** Payton: "a moderate distance" from home before a chaser gives up and walks back. */
+export const LEASH_R = 26;
+/** Teammates within this of an alerted soldier join in. */
+export const CALL_R = 18;
+/** Seats sit this far from the fire. */
+export const SEAT_R = 2.25;
+
+/**
+ * Sun Meadow camps (the open meadow between Oakstead and the castle field), far from the spawn and the town, off the
+ * long-grass patches and landmarks. Easy camp nearest the road, toughest out east.
+ */
+export const CAMPS: Camp[] = [
+  { id: "rb1", kind: "rustback", x: 96, z: -22, tiers: [0, 0, 0, 1], sleeper: 2, tentA: 2.4 },
+  { id: "rb2", kind: "rustback", x: 118, z: -98, tiers: [0, 1, 0, 1], sleeper: 1, tentA: -0.7 },
+  { id: "rb3", kind: "rustback", x: 150, z: -8, tiers: [1, 2, 1, 2], sleeper: 3, tentA: 0.9 },
+];

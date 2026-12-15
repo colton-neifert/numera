@@ -1,0 +1,602 @@
+/**
+ * Run 470 RUSTBACKS (Payton t1378u "add enemies"): soldier camps. Phase 1 = the Rustbacks of Sun Meadow, the king's
+ * badger soldiers, in groups of four round a campfire. Everything here is kind-agnostic (the brain, the "?"/"!" meter,
+ * the health bar, the swipe trail, the crumble-to-dust defeat, weapon drops), so the other five kinds only add a rig
+ * builder + their camps.
+ *
+ * iPad: a camp is simulated and drawn only within ACTIVE_R of the hero; each soldier is 8 meshes sharing the
+ * game's foe material program (one material per soldier so it can flash and char black), plus a sprite badge and a
+ * health bar that only show when needed; the dust is one pooled Points cloud for every camp; the campfire has no
+ * real light (no shader rebuilds).
+ * Bloodless: a defeated soldier topples over, turns black keeping its shape, and blows away as dust.
+ * Sounds: placeholders from the existing set only (swing, hit, block, foeDown) until Payton picks real ones.
+ */
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import * as THREE from "three";
+import { useGame, shieldFacing } from "../../store";
+import { sfx } from "../../audio";
+import { live } from "../live";
+import { heightAt, standingInWater } from "../field";
+import { sparkAt, puffAt } from "../fx";
+import { npcSolidAt } from "../npcSolid";
+import { Flame } from "../actors";
+import { FOE_MAT } from "../compendium/foeMats";
+import { blob, lathe, merge, paint, surf } from "../compendium/foeGeo";
+import { CAMPS, kindOf, type Camp } from "./soldierDefs";
+import { CHAR_S, FALL_S, RISE_S, isDead, makeSoldier, rollSoldierDrop, stepCamp, type Soldier, type SoldierHero } from "./soldierBrain";
+import { FOE_WEAPONS, gearKey, type FoeWeaponId } from "./foeWeapons";
+import { rustbackRig, type SoldierRig } from "./rustbackModel";
+import { weaponModel } from "./soldierWeaponModels";
+import { DustPool, SwipeTrail, badgeIndex, badgeTextures, samplePoints } from "./soldierFx";
+
+const ACTIVE_R = 72;
+const RESPAWN_S = 240;
+const TRACK_R = 40;
+
+/** `?rustbacks=0` turns the soldier camps off (testing); they are on by default, unlike the old retired foes. */
+let on: boolean | null = null;
+export function soldiersOn(): boolean {
+  if (on === null) {
+    on = true;
+    try {
+      const q = new URLSearchParams(window.location.search).get("rustbacks");
+      if (q === "0" || q === "off") on = false;
+    } catch {
+      /* no window */
+    }
+  }
+  return on;
+}
+
+const lockId = (s: Soldier) => "cf-rb-" + s.id;
+
+type Parts = { inner?: THREE.Group; body?: THREE.Group; head?: THREE.Group; armL?: THREE.Group; armR?: THREE.Group; legL?: THREE.Group; legR?: THREE.Group; weapon?: THREE.Group; badge?: THREE.Sprite; bar?: THREE.Group; barFill?: THREE.Mesh };
+type Unit = { s: Soldier; root: THREE.Group | null; p: Parts; mat: THREE.MeshStandardMaterial; flash: number; trail: SwipeTrail; goneT: number; seed: number };
+type CampRt = { camp: Camp; units: Unit[]; active: boolean };
+type GroundWeapon = { key: string; id: FoeWeaponId; x: number; z: number; yaw: number; t: number };
+
+function soldierMat(): THREE.MeshStandardMaterial {
+  const m = FOE_MAT.clone();
+  m.onBeforeCompile = FOE_MAT.onBeforeCompile;
+  m.customProgramCacheKey = FOE_MAT.customProgramCacheKey;
+  return m;
+}
+
+function rigFor(s: Soldier): SoldierRig {
+  return rustbackRig(s.tier);
+}
+
+const v1 = new THREE.Vector3();
+const v2 = new THREE.Vector3();
+const BLACK = new THREE.Color("#120e0c");
+const WHITE = new THREE.Color("#ffffff");
+const smooth = (u: number) => {
+  const c = Math.min(1, Math.max(0, u));
+  return c * c * (3 - 2 * c);
+};
+
+/** Bones for this frame from the brain state. Forward is +Z; arm/leg rotation.x < 0 swings them forward / up. */
+function pose(u: Unit, t: number) {
+  const { s, p } = u;
+  if (!p.body || !p.armL || !p.armR || !p.legL || !p.legR || !p.head || !p.inner) return;
+  const heavy = FOE_WEAPONS[s.weapon]?.heavy ?? false;
+  const walk = Math.sin(s.stride * 2.6);
+  const moving = Math.min(1, s.spd / 2.5);
+  const breathe = Math.sin(t * 1.7 + u.seed) * 0.03;
+  let sitK = s.st === "sit" || s.st === "sleep" ? 1 : s.st === "rise" ? 1 - smooth(s.age / (RISE_S * 1.2)) : 0;
+  if (s.st === "home") sitK = 0;
+  // defaults: standing guard, shield half up, weapon held forward-up
+  let bodyX = 0.08 + breathe, bodyY = 0, bodyZ = 0, headX = -0.05, headY = 0;
+  let aRx = -0.55, aRy = 0, aRz = 0.12, aLx = -0.75, aLy = 0.25, aLz = -0.35;
+  let lLx = walk * 0.55 * moving, lRx = -walk * 0.55 * moving;
+  aRx += -walk * 0.25 * moving;
+  aLx += walk * 0.15 * moving;
+  let lift = Math.abs(Math.sin(s.stride * 2.6)) * 0.05 * moving;
+  switch (s.st) {
+    case "windup": {
+      const k = smooth(s.age / Math.max(0.1, s.age + s.t));
+      aRx = -0.55 - k * 2.35;
+      aRz = 0.12 + k * 0.25;
+      bodyX = 0.08 - k * 0.22;
+      bodyY = k * 0.35;
+      aLx = -0.9;
+      if (heavy) {
+        aLx = -0.55 - k * 2.2;
+        aLz = -0.1;
+      }
+      break;
+    }
+    case "swing": {
+      const k = smooth(s.age / 0.2);
+      aRx = -2.9 + k * 2.7;
+      aRz = 0.37 - k * 0.5;
+      bodyX = -0.14 + k * 0.45;
+      bodyY = 0.35 - k * 0.7;
+      if (heavy) aLx = -2.75 + k * 2.6;
+      lLx = -0.35 * k;
+      lRx = 0.3 * k;
+      break;
+    }
+    case "recover": {
+      const k = smooth(s.age / 0.6);
+      aRx = -0.2 - k * 0.35;
+      aRz = -0.13 + k * 0.25;
+      bodyX = 0.31 - k * 0.23;
+      bodyY = -0.35 * (1 - k);
+      break;
+    }
+    case "block": {
+      aLx = -1.45;
+      aLy = 0.55;
+      aLz = -0.65;
+      bodyX = 0.0;
+      bodyY = -0.25;
+      break;
+    }
+    case "stagger": {
+      const k = Math.sin(Math.min(1, s.age / 0.5) * Math.PI);
+      bodyX = -0.35 * k;
+      aRx = -0.9 - k * 0.4;
+      aLx = -0.9 - k * 0.5;
+      aRz = 0.5 * k;
+      aLz = -0.6 * k;
+      headX = -0.3 * k;
+      break;
+    }
+    case "home": {
+      aLx = -0.25;
+      aLz = -0.15;
+      aRx = -0.3 - walk * 0.3;
+      break;
+    }
+  }
+  if (sitK > 0) {
+    // on a log by the fire: legs out front, forearms on knees, weapon resting upright
+    const k = sitK;
+    lLx = lLx * (1 - k) - 1.35 * k;
+    lRx = lRx * (1 - k) - 1.35 * k;
+    bodyX = bodyX * (1 - k) + 0.22 * k;
+    aRx = aRx * (1 - k) - 0.9 * k;
+    aLx = aLx * (1 - k) - 0.7 * k;
+    aLz = aLz * (1 - k) - 0.05 * k;
+    if (s.st === "sleep") {
+      headX = 0.55;
+      bodyX = 0.38;
+      headY = Math.sin(t * 0.3 + u.seed) * 0.05;
+    } else {
+      // a sitter that heard something turns its head toward the noise
+      headY = Math.sin(t * 0.4 + u.seed) * 0.35 * (1 - s.meter) + s.meter * 0.6 * Math.sign(Math.sin(u.seed));
+      headX = -0.05 + Math.sin(t * 0.9 + u.seed) * 0.04;
+    }
+    lift = -0.3 * k;
+  }
+  p.body.rotation.set(bodyX, bodyY, bodyZ);
+  p.head.rotation.set(headX, headY, 0);
+  p.armR.rotation.set(aRx, aRy, aRz);
+  p.armL.rotation.set(aLx, aLy, aLz);
+  p.legL.rotation.set(lLx, 0, 0);
+  p.legR.rotation.set(lRx, 0, 0);
+  // defeat: topple onto its back, then char black (the colour is set by the caller)
+  let topple = 0;
+  if (s.st === "fall") topple = smooth(s.age / (FALL_S * 0.6));
+  else if (s.st === "char" || s.st === "crumble") topple = 1;
+  p.inner.rotation.x = -topple * 1.45;
+  p.inner.position.y = lift + topple * 0.22;
+  if (topple > 0) {
+    p.armR.rotation.set(-2.6 * topple, 0, 0.5);
+    p.armL.rotation.set(-2.4 * topple, 0, -0.6);
+    p.legL.rotation.set(-0.3 * topple, 0, 0.15);
+    p.legR.rotation.set(-0.1 * topple, 0, -0.15);
+    p.head.rotation.set(0.2, 0.4 * u.s.fallSide, 0);
+  }
+}
+
+function SoldierView({ u, scene }: { u: Unit; scene: THREE.Scene }) {
+  const rig = useMemo(() => rigFor(u.s), [u.s.tier]); // eslint-disable-line react-hooks/exhaustive-deps
+  const wpn = useMemo(() => weaponModel(u.s.weapon), [u.s.weapon]);
+  const shield = useMemo(() => weaponModel(kindOf(u.s.kind).shields[u.s.tier] ?? "wooden_shield"), [u.s.kind, u.s.tier]);
+  const tex = useMemo(() => badgeTextures(), []);
+  useEffect(() => {
+    scene.add(u.trail.mesh);
+    return () => {
+      scene.remove(u.trail.mesh);
+    };
+  }, [scene, u]);
+  const ref = (k: keyof Parts) => (o: THREE.Object3D | null) => {
+    if (o) (u.p as Record<string, THREE.Object3D>)[k] = o;
+  };
+  const m = u.mat;
+  return (
+    <group ref={(g) => { u.root = g; }} visible={false} name={"soldier-" + u.s.id}>
+      <group ref={ref("inner")}>
+        <group position={rig.at.legL} ref={ref("legL")}><mesh geometry={rig.legL} material={m} castShadow /></group>
+        <group position={rig.at.legR} ref={ref("legR")}><mesh geometry={rig.legR} material={m} castShadow /></group>
+        <group position={rig.at.body} ref={ref("body")}>
+          <mesh geometry={rig.body} material={m} castShadow />
+          <group position={rig.at.head} ref={ref("head")}><mesh geometry={rig.head} material={m} castShadow /></group>
+          <group position={rig.at.armR} ref={ref("armR")}>
+            <mesh geometry={rig.armR} material={m} castShadow />
+            <group position={rig.handR} rotation={[1.35, 0, 0]} ref={ref("weapon")}>
+              <mesh geometry={wpn.geo} material={m} castShadow />
+            </group>
+          </group>
+          <group position={rig.at.armL} ref={ref("armL")}>
+            <mesh geometry={rig.armL} material={m} />
+            <group position={rig.handL} rotation={[0, 1.2, 0]}>
+              <mesh geometry={shield.geo} material={m} castShadow />
+            </group>
+          </group>
+        </group>
+      </group>
+      <sprite ref={ref("badge")} position={[0, 2.35, 0]} scale={[0.38, 0.57, 1]} visible={false} renderOrder={6}>
+        <spriteMaterial map={tex[1]} transparent depthTest={false} depthWrite={false} toneMapped={false} />
+      </sprite>
+      <group ref={ref("bar")} position={[0, 2.12, 0]} visible={false} renderOrder={6}>
+        <mesh renderOrder={6}>
+          <planeGeometry args={[0.92, 0.12]} />
+          <meshBasicMaterial color="#1a1010" transparent opacity={0.8} depthTest={false} depthWrite={false} toneMapped={false} />
+        </mesh>
+        <mesh ref={ref("barFill")} position={[-0.43, 0, 0.001]} renderOrder={7}>
+          <planeGeometry args={[0.86, 0.07]} />
+          <meshBasicMaterial color="#e83a2a" depthTest={false} depthWrite={false} toneMapped={false} />
+        </mesh>
+      </group>
+    </group>
+  );
+}
+
+/** Logs to sit on, a little firewood stack and a hide lean-to, merged into one mesh per camp. */
+function campGeo(c: Camp): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const y0 = heightAt(c.x, c.z);
+  const gy = (x: number, z: number) => heightAt(c.x + x, c.z + z) - y0;
+  c.tiers.forEach((_, i) => {
+    const n = c.tiers.length;
+    const a = c.tentA + Math.PI + ((i - (n - 1) / 2) * (Math.PI * 1.55)) / Math.max(1, n - 1);
+    const r = 2.25 + 0.12;
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    const log = surf(paint(new THREE.CylinderGeometry(0.17, 0.19, 1.15, 8, 1), "#6a4a2c", 0.14, 40 + i), "wood");
+    log.rotateZ(Math.PI / 2);
+    log.rotateY(-a + Math.PI / 2);
+    log.translate(x, gy(x, z) + 0.14, z);
+    parts.push(log);
+  });
+  // fire ring of stones + firewood
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2;
+    const st = surf(paint(blob(0.16, 0.1, 0.13, 50 + i, 0.15), i % 2 ? "#7a7670" : "#8a857c", 0.1, 50 + i), "stone");
+    st.translate(Math.cos(a) * 0.62, gy(0, 0) + 0.05, Math.sin(a) * 0.62);
+    parts.push(st);
+  }
+  for (let i = 0; i < 4; i++) {
+    const w = surf(paint(new THREE.CylinderGeometry(0.06, 0.07, 0.8, 6, 1), "#4a3018", 0.1, 60 + i), "wood");
+    w.rotateZ(1.1);
+    w.rotateY((i / 4) * Math.PI * 2);
+    w.translate(0, gy(0, 0) + 0.18, 0);
+    parts.push(w);
+  }
+  // lean-to: two posts, a ridge pole and a sloped patched hide, behind the seats
+  const tx = Math.cos(c.tentA) * 4.6, tz = Math.sin(c.tentA) * 4.6;
+  const lean = new THREE.Group();
+  const g: THREE.BufferGeometry[] = [];
+  for (const s of [-1, 1]) {
+    const post = surf(paint(new THREE.CylinderGeometry(0.07, 0.08, 2.1, 6, 1), "#5a3e24", 0.1, 70), "wood");
+    post.translate(s * 1.3, 1.05, 0.7);
+    g.push(post);
+  }
+  const ridge = surf(paint(new THREE.CylinderGeometry(0.06, 0.06, 2.9, 6, 1), "#5a3e24", 0.1, 71), "wood");
+  ridge.rotateZ(Math.PI / 2);
+  ridge.translate(0, 2.05, 0.7);
+  g.push(ridge);
+  const hide = surf(paint(new THREE.BoxGeometry(2.8, 0.05, 2.5, 4, 1, 4), "#8a6440", 0.16, 72), "leather");
+  hide.rotateX(-0.72);
+  hide.translate(0, 1.15, -0.25);
+  g.push(hide);
+  const patchA = surf(paint(new THREE.BoxGeometry(0.6, 0.06, 0.5), "#6a4a30", 0.1, 73), "leather");
+  patchA.rotateX(-0.72);
+  patchA.translate(0.5, 1.3, -0.05);
+  g.push(patchA);
+  const bed = surf(paint(blob(0.9, 0.08, 0.5, 74, 0.08), "#7a2e22", 0.1, 74), "cloth");
+  bed.translate(-0.3, 0.06, -0.2);
+  g.push(bed);
+  const crate = surf(paint(new THREE.BoxGeometry(0.55, 0.45, 0.55), "#7a5634", 0.14, 75), "wood");
+  crate.translate(1.0, 0.22, 0.2);
+  g.push(crate);
+  const pot = surf(paint(lathe([[0, 0], [0.2, 0.02], [0.24, 0.16], [0.18, 0.3], [0.2, 0.34]], 8), "#3a3634", 0.08, 76), "metal");
+  pot.translate(-1.0, 0, 0.5);
+  g.push(pot);
+  const m = new THREE.Matrix4().makeRotationY(-c.tentA + Math.PI / 2).setPosition(tx, gy(tx, tz), tz);
+  for (const q of g) parts.push(q.applyMatrix4(m));
+  void lean;
+  return merge(parts);
+}
+
+function CampProps({ c }: { c: Camp }) {
+  const geo = useMemo(() => campGeo(c), [c]);
+  const y = heightAt(c.x, c.z);
+  return (
+    <group position={[c.x, y, c.z]} name={"camp-" + c.id}>
+      <mesh geometry={geo} material={FOE_MAT} receiveShadow castShadow />
+      <group position={[0, 0.08, 0]}>
+        <Flame scale={0.85} light={false} />
+      </group>
+    </group>
+  );
+}
+
+function GroundWeaponView({ w }: { w: GroundWeapon }) {
+  const g = useRef<THREE.Group>(null);
+  const geo = useMemo(() => weaponModel(w.id).geo, [w.id]);
+  useFrame(({ clock }) => {
+    if (!g.current) return;
+    g.current.position.set(w.x, heightAt(w.x, w.z) + 0.12 + Math.sin(clock.elapsedTime * 2 + w.t) * 0.03, w.z);
+  });
+  return (
+    <group ref={g}>
+      <group rotation={[Math.PI / 2, 0, w.yaw]}>
+        <mesh geometry={geo} material={FOE_MAT} castShadow />
+      </group>
+    </group>
+  );
+}
+
+export const soldierStats = { alerts: 0, hurt: 0, blockedByHero: 0, guards: 0, struck: 0, defeated: 0, gaveUp: 0, picked: 0 };
+
+export function Soldiers() {
+  const { scene } = useThree();
+  const camps = useMemo<CampRt[]>(
+    () =>
+      CAMPS.map((camp, ci) => ({
+        camp,
+        active: false,
+        units: camp.tiers.map((_, i) => {
+          const seed = ci * 10 + i + 1.37;
+          return { s: makeSoldier(camp, i, seed), root: null, p: {}, mat: soldierMat(), flash: 0, trail: new SwipeTrail("#ffc878"), goneT: 0, seed };
+        }),
+      })),
+    [],
+  );
+  const dust = useMemo(() => new DustPool(), []);
+  const [ground, setGround] = useState<GroundWeapon[]>([]);
+  const groundRef = useRef<GroundWeapon[]>([]);
+  groundRef.current = ground;
+  const told = useRef(false);
+  const last = useRef({ x: live.x, z: live.z, noise: 0 });
+  useEffect(() => {
+    scene.add(dust.points);
+    const w = window as unknown as { __soldiers?: unknown };
+    w.__soldiers = { camps, stats: soldierStats, dust };
+    return () => {
+      scene.remove(dust.points);
+      delete w.__soldiers;
+      for (const c of camps) for (const u of c.units) delete live.foeTrack[lockId(u.s)];
+    };
+  }, [camps, dust, scene]);
+
+  useFrame(({ camera, clock }, raw) => {
+    const real = Math.min(0.05, raw);
+    const dt = real * (live.timeScale ?? 1);
+    const t = clock.elapsedTime;
+    dust.step(dt);
+    const frozen = live.paused || Boolean(live.cine) || Boolean(live.house) || Boolean(live.dungeon);
+    const gs = useGame.getState();
+    const gy = heightAt(live.x, live.z);
+    // hero noise: how fast he moves (crouch-walking is quiet), sword swings are loud
+    const sp = Math.hypot(live.x - last.current.x, live.z - last.current.z) / Math.max(1e-3, real);
+    last.current.x = live.x;
+    last.current.z = live.z;
+    const want = Math.min(1, sp / 7) + (live.swinging ? 0.5 : 0);
+    last.current.noise += (Math.min(1, want) - last.current.noise) * Math.min(1, real * 6);
+    const alive = gs.hp > 0 && !live.passedOut;
+    for (const c of camps) {
+      const dc = Math.hypot(c.camp.x - live.x, c.camp.z - live.z);
+      const act = dc < ACTIVE_R && !live.house && !live.dungeon;
+      if (!act) {
+        if (c.active) {
+          // walked away: the camp settles back down round its fire
+          for (const u of c.units) {
+            delete live.foeTrack[lockId(u.s)];
+            if (!isDead(u.s)) Object.assign(u.s, makeSoldier(c.camp, c.units.indexOf(u), u.seed));
+          }
+        }
+        c.active = false;
+        for (const u of c.units) {
+          if (u.root) u.root.visible = false;
+          if (u.s.st === "gone") {
+            u.goneT += dt;
+            if (u.goneT > RESPAWN_S && dc > ACTIVE_R + 8) {
+              Object.assign(u.s, makeSoldier(c.camp, c.units.indexOf(u), u.seed + u.goneT));
+              u.goneT = 0;
+            }
+          }
+        }
+        continue;
+      }
+      c.active = true;
+      if (!frozen) {
+        const hero: SoldierHero = {
+          x: live.x,
+          z: live.z,
+          y: Math.max(0, live.y - gy),
+          noise: last.current.noise,
+          crouch: Boolean(live.crouch),
+          shieldBlocks: false,
+          slash: live.slash && !live.mounted ? { x: live.slash.x, z: live.slash.z, r: live.slash.r ?? 2 } : null,
+          shot: 0,
+          power: live.spinning ? 1 : live.swingKind >= 2 ? 0.5 : 0,
+          spin: Boolean(live.spinning),
+          alive,
+        };
+        // per-soldier inputs (shield facing, arrows) differ, so step the camp with a per-soldier hero view
+        const list = c.units.map((u) => u.s);
+        const views = new Map<Soldier, SoldierHero>();
+        for (const u of c.units) {
+          const s = u.s;
+          if (isDead(s)) continue;
+          let shot = 0;
+          for (let i = live.arrows.length - 1; i >= 0; i--) {
+            const a = live.arrows[i]!;
+            if (Math.hypot(a.x - s.x, a.z - s.z) < 0.85 && Math.abs(a.y - (heightAt(s.x, s.z) + 1.0)) < 1.0) {
+              live.arrows.splice(i, 1);
+              shot = 2;
+              break;
+            }
+          }
+          views.set(s, { ...hero, shot, shieldBlocks: Boolean(gs.hasShield) && live.shieldUp && shieldFacing(s.x, s.z) });
+        }
+        const evs = stepCampWith(list, dt, views, hero);
+        c.units.forEach((u, i) => {
+          const s = u.s;
+          for (const e of evs[i] ?? []) {
+            if (e.k === "alert" || e.k === "called") {
+              soldierStats.alerts++;
+              if (!told.current) {
+                told.current = true;
+                if (!live.hint) live.hint = kindOf(s.kind).tip;
+              }
+            } else if (e.k === "swing") sfx.swing();
+            else if (e.k === "hurtHero") {
+              soldierStats.hurt++;
+              gs.hurtField(e.n, false, { x: e.fromX, z: e.fromZ });
+            } else if (e.k === "blockedByHero") {
+              soldierStats.blockedByHero++;
+              sfx.block();
+              sparkAt((s.x + live.x) / 2, gy + 1.0, (s.z + live.z) / 2, 10);
+            } else if (e.k === "guard") {
+              soldierStats.guards++;
+              sfx.block();
+              sparkAt(s.x + Math.sin(s.yaw) * 0.6, heightAt(s.x, s.z) + 1.0, s.z + Math.cos(s.yaw) * 0.6, 8, live.x - s.x, live.z - s.z);
+            } else if (e.k === "struck") {
+              soldierStats.struck++;
+              u.flash = 0.12;
+              sfx.hit();
+              live.hitStop = Math.max(live.hitStop, 0.05);
+              sparkAt(s.x - Math.sin(s.yaw) * 0.1, heightAt(s.x, s.z) + 1.0, s.z, 12, s.x - live.x, s.z - live.z);
+            } else if (e.k === "died") {
+              soldierStats.defeated++;
+              sfx.foeDown();
+            } else if (e.k === "crumble") {
+              if (u.root) {
+                // wind blows the dust away from the hero
+                const wx = s.x - live.x, wz = s.z - live.z;
+                const wl = Math.hypot(wx, wz) || 1;
+                dust.burst(samplePoints(u.root, 260), (wx / wl) * 1.4 + 0.5, (wz / wl) * 1.4 + 0.2);
+                u.root.visible = false;
+              }
+              const y = heightAt(s.x, s.z);
+              puffAt(s.x, s.z, y + 0.3, true);
+              const drop = rollSoldierDrop(s, Math.random(), Math.random());
+              const stamp = live.playT.toFixed(2);
+              live.drops.push({ id: "rb-" + s.id + "-m-" + stamp, kind: "tooth", x: s.x + 0.4, z: s.z, y: 0.55, n: 1 });
+              if (drop.extra === "heart") live.drops.push({ id: "rb-" + s.id + "-h-" + stamp, kind: "heart", x: s.x - 0.4, z: s.z + 0.3, y: 0.55, n: 1 });
+              if (drop.extra === "coin") live.drops.push({ id: "rb-" + s.id + "-c-" + stamp, kind: "coin", x: s.x - 0.3, z: s.z - 0.4, y: 0.55, n: drop.coins });
+              if (drop.weapon) {
+                const gw: GroundWeapon = { key: s.id + stamp, id: drop.weapon, x: s.x + Math.sin(s.yaw) * 0.9, z: s.z + Math.cos(s.yaw) * 0.9, yaw: s.yaw, t: live.playT };
+                setGround((g) => [...g, gw]);
+              }
+            } else if (e.k === "gaveUp") soldierStats.gaveUp++;
+          }
+        });
+      }
+      // draw
+      for (const u of c.units) {
+        const s = u.s;
+        const g = u.root;
+        if (!g) continue;
+        const show = s.st !== "gone" && s.st !== "crumble";
+        g.visible = show;
+        if (!show) {
+          delete live.foeTrack[lockId(s)];
+          u.trail.step(dt);
+          continue;
+        }
+        g.position.set(s.x, heightAt(s.x, s.z), s.z);
+        g.rotation.y = s.yaw;
+        pose(u, t);
+        u.flash = Math.max(0, u.flash - real);
+        const charK = s.st === "char" ? smooth(s.age / (CHAR_S * 0.8)) : s.st === "fall" ? smooth((s.age - FALL_S * 0.55) / (FALL_S * 0.45)) * 0.35 : 0;
+        u.mat.color.copy(WHITE).lerp(BLACK, charK);
+        u.mat.emissive.setScalar(u.flash > 0 ? 1 : 0);
+        u.mat.emissiveIntensity = u.flash > 0 ? 0.55 : 1;
+        // awareness badge: "?" filling red, then "!" for a moment
+        const b = u.p.badge;
+        if (b) {
+          const bang = s.alerted && s.alertAge < 1.3 && !isDead(s);
+          const q = !s.alerted && s.meter > 0.02 && !isDead(s);
+          b.visible = bang || q;
+          if (b.visible) {
+            const tex = badgeTextures()[badgeIndex(s.meter, bang)]!;
+            const m = b.material as THREE.SpriteMaterial;
+            if (m.map !== tex) {
+              m.map = tex;
+              m.needsUpdate = true;
+            }
+            const pop = bang ? 1 + Math.max(0, 0.35 - s.alertAge) * 1.4 : 1;
+            b.scale.set(0.38 * pop, 0.57 * pop, 1);
+            b.position.y = s.st === "sit" || s.st === "sleep" ? 2.0 : 2.35;
+          }
+        }
+        // health bar once it's been hit; hides when it gives up
+        const bar = u.p.bar;
+        if (bar) {
+          bar.visible = s.engaged && !isDead(s);
+          if (bar.visible) {
+            bar.quaternion.copy(camera.quaternion);
+            // the bar's parent turns with the soldier: undo it
+            bar.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(THREE.Object3D.DEFAULT_UP, -s.yaw));
+            const f = Math.max(0.001, s.hp / s.maxHp);
+            if (u.p.barFill) {
+              u.p.barFill.scale.x = f;
+              u.p.barFill.position.x = -0.43 + 0.43 * f;
+            }
+          }
+        }
+        // swipe trail along the weapon during the swing
+        if (u.p.weapon && (s.st === "swing" || (s.st === "recover" && s.age < 0.06))) {
+          const len = weaponModel(s.weapon).len;
+          u.p.weapon.localToWorld(v1.set(0, len * 0.45, 0));
+          u.p.weapon.localToWorld(v2.set(0, len, 0));
+          u.trail.push(v1, v2);
+        }
+        u.trail.step(dt);
+        if (!isDead(s) && Math.hypot(s.x - live.x, s.z - live.z) < TRACK_R) {
+          live.foeTrack[lockId(s)] = { x: s.x, z: s.z };
+          live.foeHp[lockId(s)] = s.hp;
+        } else delete live.foeTrack[lockId(s)];
+      }
+    }
+    // weapon pickups: walk over a dropped weapon to take it
+    const gw = groundRef.current;
+    if (gw.length && !frozen) {
+      for (const w of gw) {
+        if (Math.hypot(w.x - live.x, w.z - live.z) < 1.2 && live.playT - w.t > 0.8) {
+          const key = gearKey(w.id);
+          const q = useGame.getState().quests ?? {};
+          useGame.getState().setQuest(key, (q[key] ?? 0) + 1);
+          live.hint = "Got: " + FOE_WEAPONS[w.id].name + "!";
+          sfx.get();
+          soldierStats.picked++;
+          setGround((g) => g.filter((x) => x !== w));
+          break;
+        }
+      }
+    }
+  });
+  return (
+    <group name="soldier-camps">
+      {CAMPS.map((c) => (
+        <CampProps key={c.id} c={c} />
+      ))}
+      {camps.flatMap((c) => c.units.map((u) => <SoldierView key={u.s.id} u={u} scene={scene} />))}
+      {ground.map((w) => (
+        <GroundWeaponView key={w.key} w={w} />
+      ))}
+    </group>
+  );
+}
+
+/** stepCamp with a per-soldier hero view (shield facing and arrows differ per soldier); world solids + no wading. */
+function stepCampWith(list: Soldier[], dt: number, views: Map<Soldier, SoldierHero>, base: SoldierHero) {
+  return stepCamp(list, dt, base, (x, z) => npcSolidAt(x, z) ?? (standingInWater(x, z) ? { x: NaN, z: NaN } : null), views);
+}

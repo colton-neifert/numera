@@ -1,0 +1,153 @@
+/**
+ * Run 470 RUSTBACKS: original low-poly models for the soldier weapons and shields (style reference: Payton's
+ * "Enemy Weapons" sheet; shapes are our own). Each weapon is ONE merged, vertex-coloured geometry with the grip at the
+ * origin and the shaft running up +Y; `len` is where the striking end is (the swipe trail runs from 45% to 100%).
+ * Shields face +Z, centred on the origin. Built once per id and shared by every copy.
+ */
+import * as THREE from "three";
+import { blob, horn, lathe, merge, paint, surf } from "../compendium/foeGeo";
+import type { FoeWeaponId } from "./foeWeapons";
+
+type G = THREE.BufferGeometry;
+const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
+const R = (g: G, x: number, y: number, z: number) => (g.rotateX(x), g.rotateY(y), g.rotateZ(z), g);
+const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d, 1, 1, 1);
+const cyl = (r0: number, r1: number, h: number, s = 8) => new THREE.CylinderGeometry(r0, r1, h, s, 1);
+const WOOD = "#6e4a2a", WOOD_D = "#4a3018", IRON = "#6c6e72", IRON_D = "#3e4044", RUST = "#8a4a26", LEATHER = "#3a2414", BONE = "#e6dcc2", BRASS = "#b08a3a";
+
+function handle(len: number, r = 0.032, col = WOOD): G[] {
+  const h = surf(paint(T(cyl(r, r * 1.1, len), 0, len / 2 - 0.12, 0), col, 0.12, 3), "wood");
+  const wrap = surf(paint(T(cyl(r * 1.25, r * 1.25, 0.2), 0, -0.02, 0), LEATHER, 0.08, 4), "leather");
+  const pommel = surf(paint(T(blob(r * 1.5, r * 1.2, r * 1.5, 2, 0), 0, -0.14, 0), IRON_D, 0.05, 5), "metal");
+  return [h, wrap, pommel];
+}
+
+function spikes(n: number, r: number, y: number, len: number, col = IRON): G[] {
+  const out: G[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    const c = surf(paint(new THREE.ConeGeometry(len * 0.32, len, 5), col, 0.06, 10 + i), "metal");
+    c.translate(0, len / 2, 0);
+    c.rotateZ(-Math.PI / 2);
+    c.rotateY(a);
+    c.translate(Math.cos(a) * r, y, -Math.sin(a) * r);
+    out.push(c);
+  }
+  return out;
+}
+
+export type WeaponModel = { geo: G; len: number };
+
+function build(id: FoeWeaponId): WeaponModel {
+  switch (id) {
+    case "rusty_cleaver": {
+      const blade = surf(paint(T(box(0.3, 0.46, 0.035), 0.12, 0.62, 0), RUST, 0.18, 21), "rust");
+      const edge = surf(paint(T(box(0.04, 0.46, 0.02), 0.28, 0.62, 0), "#b8b4aa", 0.05, 22), "metal");
+      const notch = surf(paint(T(box(0.08, 0.06, 0.04), 0.27, 0.78, 0), RUST, 0.1, 23), "rust");
+      const hole = surf(paint(T(R(cyl(0.035, 0.035, 0.045, 8), Math.PI / 2, 0, 0), 0.06, 0.8, 0), "#2a1a10", 0.02, 24), "rust");
+      return { geo: merge([...handle(0.48), blade, edge, notch, hole]), len: 0.85 };
+    }
+    case "scrap_hammer": {
+      const a = surf(paint(T(box(0.38, 0.22, 0.24), 0, 0.72, 0), IRON, 0.14, 31), "metal");
+      const b = surf(paint(T(box(0.16, 0.27, 0.27), -0.13, 0.72, 0), RUST, 0.2, 32), "rust");
+      const strap = surf(paint(T(box(0.06, 0.26, 0.26), 0.07, 0.72, 0), LEATHER, 0.08, 33), "leather");
+      const rivets: G[] = [-1, 1].flatMap((s) => [0.66, 0.78].map((y, k) => surf(paint(T(blob(0.022, 0.022, 0.022, k, 0, 5, 4), 0.14, y, s * 0.125), IRON_D, 0, 34), "metal")));
+      return { geo: merge([...handle(0.7), a, b, strap, ...rivets]), len: 0.85 };
+    }
+    case "tusk_club": {
+      const tusk = surf(paint(horn(0.1, 0.78, 0.35, 8), BONE, 0.08, 41), "bone");
+      tusk.translate(0, 0.12, 0);
+      const ring = surf(paint(T(cyl(0.09, 0.09, 0.07), 0, 0.2, 0), BRASS, 0.06, 42), "metal");
+      const studs = spikes(5, 0.07, 0.55, 0.08, "#c8bca0");
+      return { geo: merge([...handle(0.3, 0.04, LEATHER), tusk, ring, ...studs]), len: 0.9 };
+    }
+    case "iron_spiked_ram": {
+      const head = surf(paint(T(cyl(0.15, 0.17, 0.42, 10), 0, 0.82, 0), IRON_D, 0.1, 51), "metal");
+      const bands = [0.66, 0.98].map((y, k) => surf(paint(T(cyl(0.18, 0.18, 0.05, 10), 0, y, 0), RUST, 0.12, 52 + k), "rust"));
+      const cap = surf(paint(T(blob(0.15, 0.06, 0.15, 3, 0), 0, 1.03, 0), IRON, 0.06, 55), "metal");
+      return { geo: merge([...handle(0.72, 0.04), head, ...bands, cap, ...spikes(6, 0.15, 0.82, 0.16), ...spikes(6, 0.14, 0.92, 0.12)]), len: 1.05 };
+    }
+    case "gear_axe": {
+      const gear = surf(paint(T(R(cyl(0.24, 0.24, 0.04, 14), Math.PI / 2, 0, 0), 0.14, 0.7, 0), BRASS, 0.1, 61), "metal");
+      const teeth: G[] = [];
+      for (let i = 0; i < 9; i++) {
+        const a = -Math.PI / 2 + (i / 8) * Math.PI;
+        teeth.push(surf(paint(T(R(box(0.07, 0.08, 0.045), 0, 0, a), 0.14 + Math.cos(a) * 0.27, 0.7 + Math.sin(a) * 0.27, 0), BRASS, 0.08, 62 + i), "metal"));
+      }
+      const hub = surf(paint(T(R(cyl(0.06, 0.06, 0.07, 8), Math.PI / 2, 0, 0), 0, 0.7, 0), IRON_D, 0.05, 72), "metal");
+      return { geo: merge([...handle(0.78), gear, ...teeth, hub]), len: 0.98 };
+    }
+    case "bone_harpoon": {
+      const tip = surf(paint(T(new THREE.ConeGeometry(0.06, 0.32, 6), 0, 1.36, 0), BONE, 0.06, 81), "bone");
+      const barbs: G[] = [-1, 1].map((s) => surf(paint(T(R(new THREE.ConeGeometry(0.025, 0.16, 5), 0, 0, s * 2.5), s * 0.06, 1.18, 0), BONE, 0.05, 82), "bone"));
+      const lash = surf(paint(T(cyl(0.045, 0.045, 0.1), 0, 1.16, 0), LEATHER, 0.08, 83), "leather");
+      return { geo: merge([...handle(1.32, 0.03, WOOD_D), tip, ...barbs, lash]), len: 1.5 };
+    }
+    case "iron_shield":
+    case "wooden_shield":
+    case "spiked_shield":
+    case "relic_shield":
+      return { geo: shield(id), len: 0 };
+    default: {
+      // kinds not built yet borrow a plain club
+      return { geo: merge([...handle(0.7)]), len: 0.6 };
+    }
+  }
+}
+
+function shield(id: FoeWeaponId): G {
+  const r = 0.42;
+  const disc = R(cyl(r, r, 0.06, 18), Math.PI / 2, 0, 0);
+  const parts: G[] = [];
+  if (id === "wooden_shield") {
+    // planks: colour by x band
+    const p = disc.getAttribute("position");
+    const col = new Float32Array(p.count * 3);
+    const c = new THREE.Color();
+    for (let i = 0; i < p.count; i++) {
+      const band = Math.floor((p.getX(i) + r) / 0.14);
+      c.set(band % 2 ? "#7a5230" : "#8e623a").multiplyScalar(0.92 + ((band * 37) % 10) / 60);
+      col.set([c.r, c.g, c.b], i * 3);
+    }
+    disc.setAttribute("color", new THREE.BufferAttribute(col, 3));
+    parts.push(surf(disc, "wood"));
+    // a simple three-point crown in yellow paint (the king's soldiers)
+    const band = surf(paint(T(box(0.24, 0.05, 0.02), 0, -0.04, 0.035), "#d8b040", 0.05, 91), "cloth");
+    const pts = [-0.1, 0, 0.1].map((x, k) => surf(paint(T(new THREE.ConeGeometry(0.035, k === 1 ? 0.13 : 0.1, 4), x, k === 1 ? 0.045 : 0.03, 0.035), "#d8b040", 0.05, 92 + k), "cloth"));
+    parts.push(band, ...pts);
+  } else {
+    parts.push(surf(paint(disc, id === "spiked_shield" ? IRON_D : id === "relic_shield" ? "#3a4a6a" : IRON, 0.1, 95), "metal"));
+  }
+  const rim = surf(paint(new THREE.TorusGeometry(r, 0.03, 5, 20), id === "relic_shield" ? BRASS : IRON_D, 0.06, 96), "metal");
+  parts.push(rim);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    parts.push(surf(paint(T(blob(0.022, 0.022, 0.02, i, 0, 5, 4), Math.cos(a) * (r - 0.06), Math.sin(a) * (r - 0.06), 0.035), "#2a2a2c", 0, 97), "metal"));
+  }
+  if (id === "spiked_shield") {
+    const big = surf(paint(T(R(new THREE.ConeGeometry(0.07, 0.22, 6), Math.PI / 2, 0, 0), 0, 0, 0.14), IRON, 0.05, 98), "metal");
+    parts.push(big);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2 + 0.3;
+      parts.push(surf(paint(T(R(new THREE.ConeGeometry(0.03, 0.1, 5), Math.PI / 2, 0, 0), Math.cos(a) * 0.26, Math.sin(a) * 0.26, 0.08), "#9a9a9e", 0.05, 99), "metal"));
+    }
+  } else if (id === "relic_shield") {
+    // an oak leaf emblem (no triangle marks anywhere)
+    const leaf = surf(paint(T(R(new THREE.ConeGeometry(0.1, 0.32, 6), 0, 0, 0), 0, 0, 0.04), "#c8a040", 0.06, 100), "metal");
+    leaf.scale(1, 1, 0.25);
+    parts.push(leaf);
+  } else {
+    parts.push(surf(paint(T(blob(0.08, 0.08, 0.05, 4, 0), 0, id === "wooden_shield" ? -0.2 : 0, 0.04), IRON, 0.06, 101), "metal"));
+  }
+  return merge(parts);
+}
+
+const cache = new Map<FoeWeaponId, WeaponModel>();
+export function weaponModel(id: FoeWeaponId): WeaponModel {
+  let m = cache.get(id);
+  if (!m) {
+    m = build(id);
+    cache.set(id, m);
+  }
+  return m;
+}
