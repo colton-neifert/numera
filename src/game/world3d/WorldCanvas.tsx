@@ -978,6 +978,8 @@ const GRAV = 48;
 // Run 430 JUMP_HIGHER (Payton t1246u): jump about 15-20% higher (height ~ v^2, so v x1.085 ~ +18%).
 // Run 455 (Payton t1376u-t1378u): another ~18% higher: 9.55 x sqrt(1.18) = 10.37.
 const JUMP = 10.37;
+/** Run 455b (Payton t1381u): seconds to ramp back up to normal speed after a sword swing. */
+const SWING_RAMP_S = 1;
 /** Run 419 JUMP_FEEL: how long (game s) a jump press waits for the ground. */
 const JUMP_BUFFER = 0.16;
 const HORSE_WALK = 12;
@@ -2505,6 +2507,7 @@ function Player({
   const stepAcc = useRef(0);
   const moveT = useRef(0);
   const coyote = useRef(0);
+  const swingRamp = useRef(-2); // Run 455b SWING_SLOW ramp: -2 idle, -1 swinging, >=0 seconds since the swing ended
   const sitState = useRef(freshSit());
   const lockLos = useRef(0);
   const pullHintAt = useRef(-99);
@@ -3816,7 +3819,20 @@ function Player({
       if (chargeCrawl) speedMag = Math.min(speedMag, 1.4);
       // Run 455 SWING_SLOW (Payton t1379u): swinging the sword while running slows him to a standing swing (just the
       // small step into the cut); normal speed comes back once the swing ends.
-      if (live.swinging && live.holding === "sword" && !live.mounted && !live.swim) speedMag = 0;
+      const swingSlow = live.swinging && live.holding === "sword" && !live.mounted && !live.swim;
+      if (swingSlow) {
+        speedMag = 0;
+        swingRamp.current = -1; // swinging: arm the ramp for when the swing ends
+      } else if (swingRamp.current === -1) {
+        swingRamp.current = 0; // swing just ended: start the ~1 s ramp back up
+      }
+      if (!swingSlow && swingRamp.current >= 0) {
+        // Run 455b (Payton t1381u): after the swing he speeds up slowly, over about 1 s, not all at once.
+        swingRamp.current += dt;
+        const k = Math.min(1, swingRamp.current / SWING_RAMP_S);
+        speedMag *= k * k * (3 - 2 * k);
+        if (k >= 1) swingRamp.current = -2;
+      }
       if ((live.potionFastUntil ?? 0) > performance.now()) speedMag *= 1.45;
       // Run 416 ALIVE_FOLK: the home-cooked meal's quick feet (counts play seconds, so a pause keeps it).
       if ((live.mealFastLeft ?? 0) > 0) {
