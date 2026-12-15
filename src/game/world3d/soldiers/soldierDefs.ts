@@ -94,6 +94,30 @@ export const SOLDIER_KINDS: Partial<Record<SoldierKindId, SoldierKind>> = {
       { armor: "#45302a", trim: "#3c4a2a", cloth: "#a8283a" },
     ],
   },
+  /** Run 473 CINDERJAWS: red lizard warriors of the Ember Mountains with glowing hot weapons. Heavier hitters than Thornkin
+   * (4-5 hearts), sturdier, slower to spot you than Thornkin. Bow and whip (Inferno Bow, Flame Whip) wait for ranged/whip attacks.
+   * Tiers: scarlet, ember orange, obsidian. armor = scales, trim = iron plates, cloth = the glow. */
+  cinderjaw: {
+    id: "cinderjaw",
+    name: "Cinderjaw",
+    tip: "Cinderjaws! Their weapons burn hot. Step away when the axe goes up, then hit them while it cools.",
+    hp: 9,
+    dmg: 18,
+    sight: 22 * FT,
+    walk: 1.6,
+    run: 4.1,
+    reach: 2.3,
+    r: 0.55,
+    block: 0.3,
+    weapons: [["ember_blade", "fire_spear"], ["charred_axe", "fire_spear"], ["blazing_hammer", "charred_axe"]],
+    shields: ["iron_shield", "iron_shield", "spiked_shield"],
+    weaponDrop: 0.45,
+    tiers: [
+      { armor: "#b8321e", trim: "#3a2a28", cloth: "#ff9a2a" },
+      { armor: "#d8741e", trim: "#4a2a1a", cloth: "#ffd24a" },
+      { armor: "#3a2e38", trim: "#8a2a1a", cloth: "#ff4a1a" },
+    ],
+  },
 };
 
 export function kindOf(id: SoldierKindId): SoldierKind {
@@ -134,4 +158,7 @@ export const CAMPS: Camp[] = [
   // Run 472 THORNKIN: Ancient Forest camps, west of town near the old trees (kept off the hidden woods)
   { id: "tk1", kind: "thornkin", x: -138, z: -46, tiers: [0, 0, 1, 0], sleeper: 3, tentA: 1.9 },
   { id: "tk2", kind: "thornkin", x: -176, z: -104, tiers: [1, 2, 1, 0], sleeper: 0, tentA: -1.2 },
+  // Run 473 CINDERJAW: Ember Mountains (island, NW of the Ember Peak waystone), flat dry rock well off the lava pools
+  { id: "cj1", kind: "cinderjaw", x: -764, z: 760, tiers: [0, 0, 1, 0], sleeper: 2, tentA: 0.5 },
+  { id: "cj2", kind: "cinderjaw", x: -572, z: 808, tiers: [1, 2, 1, 2], sleeper: 0, tentA: 2.6 },
 ];

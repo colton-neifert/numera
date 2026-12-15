@@ -84,6 +84,35 @@ function build(id: FoeWeaponId): WeaponModel {
       const lash = surf(paint(T(cyl(0.045, 0.045, 0.1), 0, 1.16, 0), LEATHER, 0.08, 83), "leather");
       return { geo: merge([...handle(1.32, 0.03, WOOD_D), tip, ...barbs, lash]), len: 1.5 };
     }
+    // ---- Run 473 CINDERJAW weapons (charred iron with glowing hot edges) ----
+    case "ember_blade": {
+      const blade = surf(paint(T(new THREE.SphereGeometry(0.1, 8, 6).scale(0.8, 4.4, 0.16), 0.04, 0.62, 0), "#2e2a2c", 0.08, 161), "metal");
+      const edge = surf(paint(T(new THREE.SphereGeometry(0.03, 6, 5).scale(0.7, 14, 0.5), 0.12, 0.62, 0), "#ff8a2a", 0.04, 162), "ember");
+      const guard = surf(paint(T(box(0.3, 0.05, 0.06), 0, 0.14, 0), IRON_D, 0.06, 163), "metal");
+      const flame = surf(paint(T(R(new THREE.ConeGeometry(0.04, 0.16, 5), 0, 0, 0), 0, 0.14, 0.04), "#ffc23a", 0.04, 164), "ember");
+      return { geo: merge([...handle(0.3), blade, edge, guard, flame]), len: 1.0 };
+    }
+    case "fire_spear": {
+      const shaft = surf(paint(T(cyl(0.024, 0.03, 1.4, 6), 0, 0.55, 0), "#2a1e1a", 0.1, 171), "wood");
+      const tip = surf(paint(T(new THREE.ConeGeometry(0.07, 0.36, 5), 0, 1.4, 0), "#ff8a2a", 0.05, 172), "ember");
+      const collar = surf(paint(T(cyl(0.05, 0.05, 0.1), 0, 1.2, 0), IRON_D, 0.06, 173), "metal");
+      const wings: G[] = [-1, 1].map((sd) => surf(paint(T(R(new THREE.ConeGeometry(0.03, 0.18, 4), 0, 0, sd * 1.9), sd * 0.1, 1.24, 0), "#d84a1a", 0.05, 174), "ember"));
+      return { geo: merge([shaft, tip, collar, ...wings]), len: 1.56 };
+    }
+    case "charred_axe": {
+      const head = surf(paint(T(box(0.34, 0.34, 0.05), 0.2, 0.7, 0), "#2a2628", 0.1, 181), "metal");
+      const bit = surf(paint(T(box(0.05, 0.4, 0.04), 0.39, 0.7, 0), "#ff8a2a", 0.04, 182), "ember");
+      const spike = surf(paint(T(R(new THREE.ConeGeometry(0.05, 0.2, 5), 0, 0, Math.PI / 2), -0.12, 0.7, 0), IRON_D, 0.06, 183), "metal");
+      const cracks: G[] = [0.6, 0.72, 0.84].map((y, k) => surf(paint(T(box(0.2, 0.014, 0.055), 0.2, y, 0), "#ff6a1a", 0.03, 184 + k), "ember"));
+      return { geo: merge([...handle(0.8, 0.036, "#2a1e1a"), head, bit, spike, ...cracks]), len: 0.98 };
+    }
+    case "blazing_hammer": {
+      const head = surf(paint(T(box(0.4, 0.26, 0.26), 0, 0.82, 0), "#2a2628", 0.1, 191), "metal");
+      const faces: G[] = [-1, 1].map((sd) => surf(paint(T(box(0.04, 0.22, 0.22), sd * 0.22, 0.82, 0), "#ff7a1a", 0.04, 192), "ember"));
+      const band = surf(paint(T(box(0.1, 0.3, 0.3), 0, 0.82, 0), "#5a2a1a", 0.08, 193), "rust");
+      const crown = surf(paint(T(new THREE.ConeGeometry(0.1, 0.2, 5), 0, 1.05, 0), "#ffb23a", 0.05, 194), "ember");
+      return { geo: merge([...handle(0.85, 0.04, "#2a1e1a"), head, ...faces, band, crown]), len: 1.0 };
+    }
     // ---- Run 472 THORNKIN weapons (living wood, thorns, leaves) ----
     case "living_branch": {
       const shaft = surf(paint(T(cyl(0.03, 0.055, 0.95, 7), 0, 0.36, 0), BARK, 0.14, 111), "wood");

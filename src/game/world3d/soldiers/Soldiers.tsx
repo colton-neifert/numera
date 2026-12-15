@@ -28,6 +28,7 @@ import { CHAR_S, FALL_S, RISE_S, isDead, makeSoldier, rollSoldierDrop, stepCamp,
 import { FOE_WEAPONS, gearKey, type FoeWeaponId } from "./foeWeapons";
 import { rustbackRig, type SoldierRig } from "./rustbackModel";
 import { thornkinRig } from "./thornkinModel";
+import { cinderjawRig } from "./cinderjawModel";
 import { barkShield, weaponModel } from "./soldierWeaponModels";
 import { DustPool, SwipeTrail, badgeIndex, badgeTextures, samplePoints } from "./soldierFx";
 
@@ -65,7 +66,7 @@ function soldierMat(): THREE.MeshStandardMaterial {
 }
 
 function rigFor(s: Soldier): SoldierRig {
-  return s.kind === "thornkin" ? thornkinRig(s.tier) : rustbackRig(s.tier);
+  return s.kind === "thornkin" ? thornkinRig(s.tier) : s.kind === "cinderjaw" ? cinderjawRig(s.tier) : rustbackRig(s.tier);
 }
 
 const v1 = new THREE.Vector3();
@@ -261,7 +262,10 @@ function campGeo(c: Camp): THREE.BufferGeometry {
     const r = 2.25 + 0.12;
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
     const forest = c.kind === "thornkin";
-    const log = surf(paint(new THREE.CylinderGeometry(0.17, 0.19, 1.15, 8, 1), forest ? "#4e5a2e" : "#6a4a2c", 0.14, 40 + i), "wood");
+    const volc = c.kind === "cinderjaw";
+    const log = volc
+      ? surf(paint(new THREE.CylinderGeometry(0.22, 0.24, 1.05, 6, 1), "#3a3638", 0.12, 40 + i), "stone")
+      : surf(paint(new THREE.CylinderGeometry(0.17, 0.19, 1.15, 8, 1), forest ? "#4e5a2e" : "#6a4a2c", 0.14, 40 + i), "wood");
     log.rotateZ(Math.PI / 2);
     log.rotateY(-a + Math.PI / 2);
     log.translate(x, gy(x, z) + 0.14, z);
@@ -280,6 +284,51 @@ function campGeo(c: Camp): THREE.BufferGeometry {
     w.rotateY((i / 4) * Math.PI * 2);
     w.translate(0, gy(0, 0) + 0.18, 0);
     parts.push(w);
+  }
+  if (c.kind === "cinderjaw") {
+    // volcanic camp: obsidian spike arch over a charred hide, glowing ember crystals, lava-cracked stones, a bone pile
+    const tx = Math.cos(c.tentA) * 4.6, tz = Math.sin(c.tentA) * 4.6;
+    const f: THREE.BufferGeometry[] = [];
+    for (let i = 0; i < 5; i++) {
+      const a = -0.9 + i * 0.45;
+      const spike = surf(paint(new THREE.ConeGeometry(0.28 - Math.abs(i - 2) * 0.04, 2.6 - Math.abs(i - 2) * 0.4, 5), "#1c181c", 0.1, 120 + i), "stone");
+      spike.translate(0, 1.2, 0);
+      spike.rotateZ(-a * 0.35);
+      spike.translate(a * 1.4, 0, 0.3);
+      f.push(spike);
+    }
+    const hide = surf(paint(new THREE.BoxGeometry(3.0, 0.05, 2.2, 4, 1, 4), "#4a2018", 0.16, 130), "leather");
+    hide.rotateX(-0.7);
+    hide.translate(0, 1.25, -0.2);
+    f.push(hide);
+    const stripe = surf(paint(new THREE.BoxGeometry(2.9, 0.06, 0.3), "#d8481e", 0.06, 131), "ember");
+    stripe.rotateX(-0.7);
+    stripe.translate(0, 1.3, 0.2);
+    f.push(stripe);
+    for (let i = 0; i < 6; i++) {
+      const a = i * 1.9 + 0.5, d = 1.8 + (i % 3) * 0.5;
+      const h = 0.35 + (i % 3) * 0.18;
+      const cr = surf(paint(new THREE.ConeGeometry(0.09, h, 5), i % 2 ? "#ff8a2a" : "#ffb23a", 0.05, 132 + i), "ember");
+      cr.translate(Math.cos(a) * d + 1.4, h / 2, Math.sin(a) * d);
+      f.push(cr);
+    }
+    for (let i = 0; i < 3; i++) {
+      const rk = surf(paint(blob(0.26, 0.16, 0.22, 140 + i, 0.2), "#2a2628", 0.1, 140 + i), "stone");
+      rk.translate(-1.4 + i * 0.7, 0.1, 1.5 + (i % 2) * 0.4);
+      f.push(rk);
+      const gl = surf(paint(new THREE.BoxGeometry(0.2, 0.012, 0.02), "#ff6a1a", 0.03, 145 + i), "ember");
+      gl.translate(-1.4 + i * 0.7, 0.24, 1.5 + (i % 2) * 0.4);
+      f.push(gl);
+    }
+    for (let i = 0; i < 4; i++) {
+      const rib = surf(paint(new THREE.TorusGeometry(0.2, 0.025, 4, 8, Math.PI), "#d8ccb0", 0.05, 150 + i), "bone");
+      rib.rotateY(0.3);
+      rib.translate(1.2 + i * 0.14, 0.02, -1.4);
+      f.push(rib);
+    }
+    const mt = new THREE.Matrix4().makeRotationY(-c.tentA + Math.PI / 2).setPosition(tx, gy(tx, tz), tz);
+    for (const q of f) parts.push(q.applyMatrix4(mt));
+    return merge(parts);
   }
   if (c.kind === "thornkin") {
     // forest camp: a leafy branch teepee, glowing-cap mushrooms, seed pods and a woven basket
@@ -665,6 +714,7 @@ export function Soldiers() {
  * clips fall back to the Rustback set. Volume fades with distance from the hero. */
 type KindSounds = { hurt: string; windup: string; swing: string; snore: string; hitByTier: string[] };
 const SOUNDS: Partial<Record<string, KindSounds>> = {
+  cinderjaw: { hurt: "cj-hurt", windup: "cj-windup", swing: "cj-swing", snore: "rb-snore", hitByTier: ["cj-hit", "cj-hit", "hit-metal"] },
   thornkin: { hurt: "tk-hurt", windup: "tk-windup", swing: "tk-swing", snore: "rb-snore", hitByTier: ["tk-hit-bark", "tk-hit-bark", "tk-hit-bark"] },
   rustback: { hurt: "rb-hurt", windup: "rb-windup", swing: "rb-swing", snore: "rb-snore", hitByTier: ["rb-hit-leather", "hit-metal", "hit-metal"] },
 };
