@@ -26,7 +26,7 @@ export const SFX_SLOTS: {
   hitBelly: null,
   swordHitPool: [],
   quickOpen: null,
-  quickTick: null,
+  quickTick: "quick-tick",
   quickClose: null,
   woodThunk: null,
 };

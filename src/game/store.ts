@@ -829,7 +829,7 @@ export const useGame = create<GameStore>()(
         if (live.balloonRide || live.zipping || live.cheatFly) return;
         if (!raw && live.watch > 0) {
           live.watch = 0;
-          sfx.block();
+          sfx.block(false);
           live.hint = "Wren’s Watch held.";
           return;
         }

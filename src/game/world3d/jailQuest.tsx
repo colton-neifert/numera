@@ -344,7 +344,7 @@ function stepNinja(n: Ninja, i: number, dt: number) {
     if (!exposed && Math.random() < 0.75) {
       n.st = "block";
       n.t = 0;
-      sfx.block();
+      sfx.block(false);
       sfx.material("metal", true);
       sparkAt(n.x, JAIL_FLOOR + 1.2, n.z, 8);
       live.hitStop = Math.max(live.hitStop, 0.05);

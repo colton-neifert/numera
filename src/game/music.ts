@@ -1,6 +1,7 @@
 import { live } from "./world3d/live";
 import { ScorePlayer } from "./score/engine";
 import { themeForBed } from "./score/score";
+import { clipMusicScene, clipWindScene, stopClipMusic } from "./clipMusic";
 
 type Role = "lead" | "horn" | "pad" | "bass" | "harp" | "drum" | "chime" | "choir" | "pluck";
 type Note = { t: number; f: number; d: number; role: Role; g?: number };
@@ -1060,6 +1061,7 @@ function scheduleBed(name: Bed) {
 }
 
 export function playTheme(name: Bed | "none") {
+  if (name === "none") stopClipMusic();
   if (name === bed) return;
   bed = name;
   nextBed = null;
@@ -1080,6 +1082,12 @@ export function setScene(s: MusicScene) {
   fireAmt = fin(s.fire);
   sceneIndoor = Boolean(s.indoor);
   battleAmt = fin(s.combat);
+  // Run 456 CLIP_MUSIC: recorded beds. Shop = inside a shop; battle = enemies near; boss = a boss fight (Rook or a hand-built boss).
+  clipMusicScene({
+    shop: s.bed === "shop" && Boolean(s.indoor),
+    combat: battleAmt,
+    boss: s.bed === "boss" || (Boolean(live.bossTitle) && live.bossHp > 0 && !live.bossDown && !live.bossDying),
+  });
   if (s.world && s.world !== curWorld && (bed === "dungeon" || bed === "forest") && !NO_MUSIC && !muted && player?.current) {
     // Run 134: temple to temple (same "dungeon" bed) never re-picked the theme; each temple has its own now.
     curWorld = s.world;
@@ -1099,7 +1107,10 @@ export function setScene(s: MusicScene) {
     if (amb) {
       const w = s.world ?? curWorld ?? "";
       const tg = ambTargets({ world: w, indoor: s.indoor, night: nightAmt, fire: Math.max(fireAmt, fireNear), village: fin(s.village), dungeon: s.bed === "dungeon" || (w !== "" && w !== "meadow" && w !== "keep" && w !== "arena"), snow: s.bed === "snow" });
-      amb.wind.gain.setTargetAtTime(tg.wind, now, 0.8);
+      // Run 456 WIND_CLIPS (Payton: all three perfect): the synthesized wind is off; the three recorded wind loops play outdoors
+      // (clipMusic.ts), a little stronger in the snow, and glide down to silence indoors and in dungeons.
+      clipWindScene(tg.wind > 0 ? (s.bed === "snow" ? 1 : 0.6 + 0.4 * (1 - Math.min(1, Math.max(0, nightAmt)))) : 0);
+      amb.wind.gain.setTargetAtTime(0, now, 0.8);
       amb.insects.gain.setTargetAtTime(tg.insects, now, 1.2);
       amb.village.gain.setTargetAtTime(tg.village, now, 0.8);
       amb.fire.gain.setTargetAtTime(tg.fire, now, 0.4);

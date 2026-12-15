@@ -21,8 +21,10 @@ async function loadMusic() {
     js("src/game/music.ts")
       .replace(/from ["']\.\/world3d\/live["']/, 'from "./live.mjs"')
       .replace(/from ["']\.\/score\/engine["']/, 'from "./engine.mjs"')
-      .replace(/from ["']\.\/score\/score["']/, 'from "./score.mjs"'),
+      .replace(/from ["']\.\/score\/score["']/, 'from "./score.mjs"')
+      .replace(/from ["']\.\/clipMusic["']/, 'from "./clipMusic.mjs"'),
   );
+  writeFileSync(join(dir, "clipMusic.mjs"), js("src/game/clipMusic.ts"));
   return import(pathToFileURL(join(dir, "music.mjs")).href);
 }
 

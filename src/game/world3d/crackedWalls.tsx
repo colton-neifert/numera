@@ -193,7 +193,7 @@ export function CrackedWalls() {
       crackStats.shrugs++;
       const obj = scene.getObjectByName(`crackwall-${best.dots}`);
       if (obj) obj.userData.shake = 0.35;
-      sfx.block();
+      sfx.block(false);
       live.hint = best.dots === 5 ? "It shrugs the bomb off. The lock counts 3 first." : "Not this one. Count the dots: 3 first, then 5.";
     }
     void refs;

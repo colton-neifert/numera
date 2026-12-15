@@ -74,7 +74,7 @@ import { revealItem } from "../items";
 import { chestItemAlreadyOwned, OWNED_CHEST_RUPEES } from "../relics";
 import { footContacts } from "../sfxSched";
 import { soundCue } from "./heroFace";
-import { sfx, playClip, heroVoice } from "../audio";
+import { sfx, playClip, heroVoice, setShieldMetalProbe } from "../audio";
 import { npcsIn, npcById, passerBy } from "../dialogue";
 import {
   bindGameKeys,
@@ -1056,10 +1056,13 @@ function clearShots() {
   live.throws.length = 0;
 }
 
+// Run 456 SHIELD_CLIPS: which shield he carries picks the metal or the wooden hit clips.
+setShieldMetalProbe(() => Boolean(useGame.getState().quests?.metalShield));
+
 function explodeAt(x: number, y: number, z: number) {
   puffAt(x, z, y, true);
   crackAt(x, z);
-  sfx.smash();
+  sfx.bomb(); // Run 456: round 5 X1 clip
   rumble("bomb"); // Run 430 RUMBLE: every bomb / blast
   soundCue(x, z);
   live.blast = { x, z, t: 0.45 };
@@ -3458,8 +3461,8 @@ function Player({
       }
       if (!co.cued && co.t >= T.lid0) {
         co.cued = true;
-        if (chestKindOf(co) === "big") sfx.chestRare();
-        else sfx.chest();
+        if (chestKindOf(co) === "big") sfx.chestBig();
+        else sfx.chestKick();
       }
       if (!co.granted && co.t >= T.reveal) {
         co.granted = true;
@@ -4957,7 +4960,7 @@ function Player({
           if (wantSwing || wantBomb || wantThrow) {
             live.hint = "Can't use that here.";
             live.cantUseN++;
-            sfx.block();
+            sfx.block(false);
           }
           wantSwing = false;
           wantBomb = false;
@@ -5027,7 +5030,7 @@ function Player({
               // Brief 8 item feedback: an empty bag says so instead of doing nothing.
               live.hint = "Out of bombs.";
               live.itemEmptyN++;
-              sfx.block();
+              sfx.block(false);
             }
             live.bombWind = 0;
           }
@@ -5106,7 +5109,7 @@ function Player({
           } else {
             live.hint = seed ? "Out of seeds." : "Out of arrows.";
             live.itemEmptyN++;
-            sfx.block();
+            sfx.block(false);
           }
         } else if (bo.fire || bo.slack) {
           live.slingPull = 0;
@@ -5414,7 +5417,7 @@ function Player({
           live.nearChest === "flk"
             ? "Chained shut. Bomb the wall with 3 dots first, then the one with 5."
             : "Locked tight. A small key would open it.";
-        sfx.block();
+        sfx.block(false);
       } else if (live.nearChest) {
         useGame.getState().startDoorQuiz(live.nearChest, "chest");
       } else if (live.nearCave) {
@@ -7618,7 +7621,7 @@ function FoeBody({
       if (bossGuard && live.slash && Math.hypot(live.slash.x - pos.current.x, live.slash.z - pos.current.z) < (live.slash.r ?? 1.2) + bodyR) {
         if (live.playT - (live.foeHitT[`g-${spot.id}`] ?? -9) > 0.42) {
           live.foeHitT[`g-${spot.id}`] = live.playT;
-          sfx.block();
+          sfx.block(false);
           sparkAt(pos.current.x, heightAt(pos.current.x, pos.current.z) + 1, pos.current.z, 9, pos.current.x - live.x, pos.current.z - live.z);
           if (!live.smashed[boss ? "bossguard" : "glyphguard"]) {
             live.smashed[boss ? "bossguard" : "glyphguard"] = true;

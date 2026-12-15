@@ -7,6 +7,7 @@ import { useCurrentUserState } from "@/lib/auth/use-current-user";
 import { Button } from "@/components/ui/button";
 import { GRADES, cleanName } from "../content";
 import { sfx, unlockAudio, playTheme } from "../audio";
+import { startTitleSong, stopTitleSong } from "../clipMusic";
 import { introMood } from "../intro/mood";
 import { PROLOGUE } from "../story";
 import { ForgeCinema } from "../intro/ForgeCinema";
@@ -363,6 +364,14 @@ export function TitleScreen() {
       window.clearTimeout(next);
     };
   }, [beat, phase]);
+
+  // Run 456 TITLE_SONG (Payton t1390u): the start-screen song plays through the title and file screens (not under the story text),
+  // once, then ~5 s of silence and again from the start; it fades out when the game starts (this screen unmounts).
+  useEffect(() => {
+    if (phase === "story" || phase === "nag" || phase === "cinema") stopTitleSong(1.2);
+    else startTitleSong();
+  }, [phase]);
+  useEffect(() => () => stopTitleSong(2), []);
 
   useEffect(() => {
     if (phase === "hero" || phase === "look" || phase === "year" || phase === "edit") playTheme("files");

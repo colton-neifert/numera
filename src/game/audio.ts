@@ -38,6 +38,7 @@ export {
 };
 
 import * as V from "./sfxVoices";
+import { setClipMusicHost, setClipMuted } from "./clipMusic";
 import { landIntensity, stepVoice, type Surface } from "./sfxSched";
 
 let ctx: AudioContext | null = null;
@@ -148,6 +149,7 @@ export function setMusicDuck(on: boolean) {
 
 export function setMuted(value: boolean) {
   muted = value;
+  setClipMuted(value);
   muteScore(value);
   if (muted) {
     stopBikeEngine();
@@ -1180,9 +1182,10 @@ export const sfx = {
     count("arrow");
     onBus(V.arrowRelease);
   },
+  /** Run 456 (Payton t1385u picked round 13 QSTICK take 3): the soft wooden tock every time a menu selector moves one step. */
   menuMove: () => {
     count("menuMove");
-    onBus(V.menuMove);
+    playClip("quick-tick", 0.9);
   },
   giggle: () => {
     tone(784, 0.07, "sine", 0.028);
@@ -1431,13 +1434,33 @@ export const sfx = {
     noise(0.22, 0.035, 160);
     tone(64, 0.45, "triangle", 0.028);
   },
-  block: () => {
+  /**
+   * Run 456 SHIELD_CLIPS (Payton's picks): a hit on the hero's shield plays a recorded clip, random per hit.
+   * Steel shield (quests.metalShield): round 6 H1 or round 5 S3. Wooden shield: round 5 W1 or W3.
+   * block(false) is the old synthesized thunk, for "can't do that" / not-a-shield uses.
+   */
+  block: (shield = true) => {
     rumbleKind("block");
     count("block");
     blockN++;
+    if (shield) {
+      const pool = shieldMetal() ? SHIELD_METAL : SHIELD_WOOD;
+      playClip(pool[Math.floor(Math.random() * pool.length)]!, 0.95);
+      return;
+    }
     noise(0.09, 0.04, 220);
     onBus(V.shieldClang);
   },
+  /** Run 456 (Payton's pick round 5 X1): a bomb going off. */
+  bomb: () => {
+    count("smash");
+    rumble(220, 0.9, 0.7);
+    playClip("bomb-boom", 1);
+  },
+  /** Run 456 (round 6 J1 treasure jingle): a big chest's lid heaves open. */
+  chestBig: () => playClip("chest-big", 0.9),
+  /** Run 456 (round 6 K1): a small chest is kicked open. */
+  chestKick: () => playClip("chest-kick", 1),
   get: () => numeriaChest("major"),
   rooster: () => playRooster(),
   splash: () => {
@@ -2566,3 +2589,14 @@ export function stopClips() {
 // Run 430 BABBLE: villager babble chunks play through the clip player (babble.ts slots stay null until picked).
 import { setBabblePlayer } from "./babble";
 setBabblePlayer((name, vol, opt) => playClip(name, vol, opt));
+
+// Run 456 CLIP_MUSIC: the recorded music beds, title song and wind (clipMusic.ts) share this file's context and clip loader.
+setClipMusicHost({ ctx: ac, load: loadClip, music: getMusicMix, amb: getAmbMix });
+
+const SHIELD_METAL = ["shield-metal-1", "shield-metal-2"];
+const SHIELD_WOOD = ["shield-wood-1", "shield-wood-2"];
+let shieldMetal: () => boolean = () => false;
+/** The world registers how to tell which shield the hero carries (the Market's steel shield, quests.metalShield). */
+export function setShieldMetalProbe(fn: () => boolean) {
+  shieldMetal = fn;
+}
