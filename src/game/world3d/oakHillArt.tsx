@@ -160,6 +160,80 @@ function FirePit() {
   );
 }
 
+/**
+ * Run 472c ROCK_FACES (Payton: "the terrace faces should read as rock"): a thin rock-textured skin laid on the ground
+ * over every terrace's steep skirt (front, both sides, back), following the real ground a hand above it. One mesh, one
+ * draw call. The stair gap stays open.
+ */
+function RockFaces() {
+  const geo = useMemo(() => {
+    const pos: number[] = [];
+    const uv: number[] = [];
+    const idx: number[] = [];
+    const ROWS = [0, 0.4, 0.8, 1.2, 1.6, 2.0];
+    const strip = (pts: [number, number][], dir: [number, number]) => {
+      // pts: points along the edge; dir: outward unit step (x, z).
+      const base = pos.length / 3;
+      let along = 0;
+      for (let i = 0; i < pts.length; i++) {
+        const [px, pz] = pts[i]!;
+        if (i > 0) along += Math.hypot(px - pts[i - 1]![0], pz - pts[i - 1]![1]);
+        for (let r = 0; r < ROWS.length; r++) {
+          const d = ROWS[r]!;
+          const x = px + dir[0] * d;
+          const z = pz + dir[1] * d;
+          const y = heightAt(x, z) + 0.07 + (r === 0 ? 0 : 0.03);
+          pos.push(x, y, z);
+          uv.push(along * 0.45, y * 0.45);
+        }
+      }
+      const R = ROWS.length;
+      const ux = pts[pts.length - 1]![0] - pts[0]![0];
+      const uz = pts[pts.length - 1]![1] - pts[0]![1];
+      const up = uz * dir[0] - ux * dir[1] > 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        for (let r = 0; r < R - 1; r++) {
+          const a = base + i * R + r;
+          const b = base + (i + 1) * R + r;
+          if (up) idx.push(a, b, a + 1, b, b + 1, a + 1);
+          else idx.push(a, a + 1, b, b, a + 1, b + 1);
+        }
+      }
+    };
+    const line = (x0: number, z0: number, x1: number, z1: number, step: number, skip?: (x: number, z: number) => boolean) => {
+      const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / step));
+      let cur: [number, number][] = [];
+      const out: [number, number][][] = [];
+      for (let i = 0; i <= n; i++) {
+        const x = x0 + ((x1 - x0) * i) / n;
+        const z = z0 + ((z1 - z0) * i) / n;
+        if (skip && skip(x, z)) {
+          if (cur.length > 1) out.push(cur);
+          cur = [];
+        } else cur.push([x, z]);
+      }
+      if (cur.length > 1) out.push(cur);
+      return out;
+    };
+    OAK_TERRACES.forEach((t, ti) => {
+      const st = OAK_STAIRS[ti]!;
+      const gap = (x: number) => Math.abs(x - st.x) < st.half + 0.9;
+      for (const seg of line(t.x0 - 0.3, t.z1, t.x1 + 0.3, t.z1, 0.7, (x) => gap(x))) strip(seg, [0, 1]);
+      for (const seg of line(t.x0, t.z0, t.x0, t.z1, 0.7)) strip(seg, [-1, 0]);
+      for (const seg of line(t.x1, t.z0, t.x1, t.z1, 0.7)) strip(seg, [1, 0]);
+      for (const seg of line(t.x0, t.z0, t.x1, t.z0, 0.7)) strip(seg, [0, -1]);
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  }, []);
+  const mat = fieldRockMaterial("#7f796b");
+  return <mesh geometry={geo} material={mat} receiveShadow />;
+}
+
 export function OakHillArt() {
   const rocks = useMemo(terraceRocks, []);
   const mat = fieldRockMaterial("#8d867a");
@@ -172,6 +246,7 @@ export function OakHillArt() {
           <mesh key={i} geometry={rockGeo(1, r.v)} material={mat} position={r.p} scale={r.s} rotation={[0, r.r, 0]} castShadow receiveShadow />
         ))}
       </StaticMerge>
+      <RockFaces />
       <Stairs />
       <N64Well x={OAK_WELL.x} z={OAK_WELL.z} />
       <N64Sign x={OAK_SIGN.x} z={OAK_SIGN.z} />

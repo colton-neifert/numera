@@ -673,9 +673,12 @@ export function wildBumps(x: number, z: number) {
   };
   const ridge = 1 - Math.abs(wn(x, z, 9, 12.7, 1.9));
   const o = vnoise(x / 21 + 7.7, z / 21 - 2.9);
-  const outcrop = Math.pow(Math.max(0, (o - 0.6) / 0.4), 1.4) * (0.55 + 0.45 * ridge) * 3.0;
-  return 2.6 * knob(26, 3.3, -8.1, 0.3) + 1.9 * knob(13, -6.2, 4.4, 0.3) + 1.1 * knob(6.5, 5.1, 8.8, 0.32) + 0.6 * (ridge * ridge - 0.5) + outcrop - 1.6;
+  const outcrop = Math.pow(Math.max(0, (o - 0.58) / 0.42), 1.3) * (0.6 + 0.4 * ridge) * 3.6;
+  const raw = 3.4 * knob(26, 3.3, -8.1, 0.28) + 2.4 * knob(13, -6.2, 4.4, 0.28) + 1.3 * knob(6.5, 5.1, 8.8, 0.3) + 0.7 * (ridge * ridge - 0.5) + outcrop - WILD_BUMP_OFF;
+  // Soft cap: knobs average ~2 m, the tallest peak out near 4 m (and stay walkable).
+  return raw > 3.2 ? 3.2 + (raw - 3.2) * 0.35 : raw;
 }
+const WILD_BUMP_OFF = 2.4;
 function wildWBilinear(x: number, z: number) {
   const fx = x / WL_CELL;
   const fz = z / WL_CELL;
