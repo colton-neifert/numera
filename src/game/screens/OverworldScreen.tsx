@@ -1893,7 +1893,6 @@ export function OverworldScreen() {
       {pack ? (
         <Backpack
           onClose={() => {
-            sfx.select();
             live.paused = false;
             clearQueuedInput();
             setPack(false);

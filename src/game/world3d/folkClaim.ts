@@ -2,7 +2,7 @@
 import { useGame } from "../store";
 import { live } from "./live";
 import { folkById, folkPhase } from "./folkSites";
-import { giftLine, MEAL } from "./folkRules";
+import { giftLine } from "./folkRules";
 
 export function folkClaimed(id: string) {
   return (useGame.getState().quests?.[`folk-${id}`] ?? 0) > 0;
@@ -16,8 +16,8 @@ export function claimFolk(id: string): string {
   g.setQuest(`folk-${id}`, 1);
   folkPhase[id] = "thanked";
   if (s.gift === "meal") {
-    g.healAll();
-    live.mealFastLeft = MEAL.fastS;
+    // Run 450: never eaten for him. The stew goes to the Backpack (Food) and he eats it from there.
+    g.addPantry("stew");
   } else if (s.gift === "roast") {
     g.addPantry("roastMeat", 2);
   } else {

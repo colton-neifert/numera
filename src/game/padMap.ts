@@ -30,6 +30,8 @@ export const DEADZONE_LOOK = 0.22;
 export const WHEEL_HOLD_MS = 280;
 export const NAV_REPEAT_MS = 140;
 export const NAV_FIRST_MS = 280;
+/** Right stick past this (a flick) switches menu tabs. */
+export const TAB_FLICK = 0.6;
 
 export type PadMode = "field" | "menu";
 export type NavDir = "up" | "down" | "left" | "right";
@@ -50,6 +52,8 @@ export type PadAction =
   | { type: "menu" }
   | { type: "nav"; dir: NavDir }
   | { type: "confirm" }
+  | { type: "tab"; dir: 1 | -1 }
+  | { type: "alt" }
   | { type: "shield"; held: boolean }
   | { type: "sprint"; held: boolean }
   | { type: "camAlign" }
@@ -156,6 +160,14 @@ export function mapPadFrame(
     if (edge(prev, curr, PAD.A) || edge(prev, curr, PAD.X)) actions.push({ type: "confirm" });
     if (edge(prev, curr, PAD.B)) actions.push({ type: "back" });
     if (edge(prev, curr, PAD.MENU)) actions.push({ type: "menu" });
+    // Run 450 BACKPACK_PAD: LB / RB and a flick of the right stick switch tabs; Y is the "more" key.
+    if (edge(prev, curr, PAD.LB)) actions.push({ type: "tab", dir: -1 });
+    if (edge(prev, curr, PAD.RB)) actions.push({ type: "tab", dir: 1 });
+    const rxNow = curr.axes[2] ?? 0;
+    const rxWas = prev.axes[2] ?? 0;
+    if (rxNow > TAB_FLICK && rxWas <= TAB_FLICK) actions.push({ type: "tab", dir: 1 });
+    else if (rxNow < -TAB_FLICK && rxWas >= -TAB_FLICK) actions.push({ type: "tab", dir: -1 });
+    if (edge(prev, curr, PAD.Y)) actions.push({ type: "alt" });
     // Close the wheel if it was left open.
     if (wheelOpen && (released(prev, curr, PAD.LB) || released(prev, curr, PAD.RB) || edge(prev, curr, PAD.B))) {
       actions.push({ type: "wheel", open: false });

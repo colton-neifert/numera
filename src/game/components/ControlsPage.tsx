@@ -28,6 +28,10 @@ const KEYBOARD: Row[] = [
   { keys: ["1", "2"], what: "Sword · shield" },
   { keys: ["3", "4", "5", "6"], what: "C items" },
   { keys: ["Esc"], what: "Backpack (pause menu)" },
+  { keys: ["Arrows"], what: "In the Backpack: move square to square" },
+  { keys: ["Q", "E"], what: "In the Backpack: switch tabs" },
+  { keys: ["Enter"], what: "In the Backpack: open the action list (Equip, Hold, Eat, Drop)" },
+  { keys: ["R"], what: "In the Backpack: sort this tab" },
 ];
 
 const XBOX: Row[] = [
@@ -44,6 +48,11 @@ const XBOX: Row[] = [
   { keys: ["D-pad"], what: "Down: sit · left/right: next item" },
   { keys: ["View"], what: "Line the camera up behind you" },
   { keys: ["Start"], what: "Backpack (pause menu)" },
+  { keys: ["LS", "D-pad"], what: "In the Backpack: move square to square" },
+  { keys: ["LB", "RB", "RS"], what: "In the Backpack: switch tabs" },
+  { keys: ["A"], what: "In the Backpack: open the action list, then pick one" },
+  { keys: ["B"], what: "In the Backpack: back / close" },
+  { keys: ["Y"], what: "In the Backpack: sort this tab (the System tab has Controls, Save, Sound)" },
 ];
 
 const TOUCH: Row[] = [

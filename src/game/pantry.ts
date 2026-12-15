@@ -4,7 +4,7 @@
 
 import { MIX_DEFS, mixHp, type MixId } from "./mixes";
 
-export type PantryId = MixId | "banana" | "flower" | "heartfruit" | "bakedApple" | "roastBanana" | "skewer" | "flowerTea" | "meat" | "roastMeat";
+export type PantryId = MixId | "banana" | "flower" | "heartfruit" | "bakedApple" | "roastBanana" | "skewer" | "flowerTea" | "meat" | "roastMeat" | "stew";
 export type RawFood = "fish" | "apple" | "mushroom" | "banana" | "flower" | "meat";
 
 export const PANTRY: Record<PantryId, { name: string; hp: number; blurb: string }> = {
@@ -17,6 +17,8 @@ export const PANTRY: Record<PantryId, { name: string; hp: number; blurb: string 
   flowerTea: { name: "Flower Tea", hp: 6, blurb: "Hot sweet tea. One and a half hearts." },
   meat: { name: "Raw Meat", hp: 4, blurb: "A little raw meat. Eat it for one heart, or cook it at a fire for more." },
   roastMeat: { name: "Roast Meat", hp: 8, blurb: "Cooked at a fire. Two hearts." },
+  // Run 450: a rescued villager's prize. It waits in the pack; eating it (only from the Backpack) fills every heart + speedy feet.
+  stew: { name: "Home-Cooked Stew", hp: 40, blurb: "A thank-you from a villager you saved. Eat it to fill all your hearts and get speedy feet for 5 minutes." },
   ...(Object.fromEntries(
     MIX_DEFS.map((d) => [d.id, { name: d.name, hp: mixHp(d.id), blurb: d.cooked ? "A cooked mix. Fills extra hearts." : "A mix of foods. Fills a bit more than each on its own." }]),
   ) as Record<MixId, { name: string; hp: number; blurb: string }>),

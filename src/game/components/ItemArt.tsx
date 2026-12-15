@@ -915,6 +915,12 @@ for (const o of HERO_OUTFITS) {
   };
 }
 
+// Run 467 BACKPACK_BOTW: the Secret Map used to show the rock picture.
+ITEMS.secretMap = {
+  bg: "#2a2218",
+  draw: `<polygon points="14,22 36,16 60,24 82,18 82,74 60,80 36,72 14,78" fill="#d8c08a" stroke="#00000055" stroke-width="2"/><polyline points="36,16 36,72" stroke="#a88a50" stroke-width="2" fill="none"/><polyline points="60,24 60,80" stroke="#a88a50" stroke-width="2" fill="none"/><circle cx="48" cy="48" r="10" fill="none" stroke="#2a6a9a" stroke-width="4"/><circle cx="48" cy="48" r="3" fill="#2a6a9a"/>`,
+};
+
 export function ItemArt({ id, className = "" }: { id: string; className?: string }) {
   const art = ITEMS[id] ?? ITEMS.rock!;
   return (

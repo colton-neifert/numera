@@ -19,6 +19,7 @@ import {
   setWheelOpen,
   tickPad,
 } from "../padState";
+import { packPad } from "../packPad";
 import { SettingsPanel } from "./SettingsPanel";
 import { WeaponWheel } from "./WeaponWheel";
 
@@ -149,6 +150,8 @@ export function applyPadActionsNow() {
     return;
   }
   for (const a of tick.actions) {
+    // Run 450 BACKPACK_PAD: the open Backpack gets first look at every menu action.
+    if (packPad.handler && !isWheelOpen() && packPad.handler(a)) continue;
     if (a.type === "nav") {
       if (isWheelOpen()) {
         const n = useGame.getState();

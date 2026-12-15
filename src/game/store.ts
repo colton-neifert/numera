@@ -594,7 +594,9 @@ export const useGame = create<GameStore>()(
         if (!p[id]) delete p[id];
         const { hp, xp, outfit } = get();
         const max = playerMaxHp(xp, outfit, get().heartsExtra ?? 0);
-        set({ pantry: p, hp: Math.min(max, hp + PANTRY[id].hp) });
+        // Run 450: the rescue stew fills every heart and gives 5 minutes of speedy feet (MEAL.fastS in folkRules).
+        if (id === "stew") live.mealFastLeft = 300;
+        set({ pantry: p, hp: id === "stew" ? max : Math.min(max, hp + PANTRY[id].hp) });
         afterMeal();
         return true;
       },
@@ -767,7 +769,7 @@ export const useGame = create<GameStore>()(
                       : g.rocks ?? 0;
         if (n0 < 1) return 0;
         const price =
-          kind === "cooked" ? 14 : kind === "fish" ? 8 : kind === "wood" ? 5 : kind === "mushroom" ? 4 : kind === "apple" ? 3 : kind === "seeds" ? 2 : 1;
+          kind === "cooked" ? 14 : kind === "fish" ? 8 : kind === "wood" ? 8 : kind === "mushroom" ? 4 : kind === "apple" ? 3 : kind === "seeds" ? 2 : 1;
         const room = (g.coinsMax ?? 100) - (g.coins ?? 0);
         if (room < price) {
           live.hint = room <= 0 ? "Pax shrugs. Your wallet is full." : "Your wallet cannot take another rupee.";
@@ -788,7 +790,7 @@ export const useGame = create<GameStore>()(
             : kind === "fish"
               ? "fish"
               : kind === "wood"
-                ? "firewood"
+                ? "wood bundles"
                 : kind === "mushroom"
                   ? "mushrooms"
                   : kind === "apple"

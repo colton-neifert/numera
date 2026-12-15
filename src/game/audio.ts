@@ -1226,6 +1226,21 @@ export const sfx = {
     count("menuMove");
     playClip("quick-tick", 0.9);
   },
+  /** Run 467 BACKPACK_BOTW: soft open / close of the pack. Payton's menu tock (recorded), a little lower and quieter. */
+  packOpen: () => {
+    count("packOpen");
+    playClip("quick-tick", 0.7, { rate: 0.72 });
+  },
+  packClose: () => {
+    count("packClose");
+    playClip("quick-tick", 0.55, { rate: 0.88 });
+  },
+  /** Run 467: the munch (round 13 MUNCH 1, snappiest take) then the happy "ahh" (round 13 AHH 1) when you eat from the pack. */
+  munch: () => {
+    count("munch");
+    playClip("eat-munch", 0.9);
+    window.setTimeout(() => playClip("eat-ahh", 0.7), 750); // the happy "ahh" after the bites
+  },
   giggle: () => {
     tone(784, 0.07, "sine", 0.028);
     window.setTimeout(() => tone(988, 0.09, "sine", 0.024), 70);

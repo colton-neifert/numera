@@ -1,7 +1,12 @@
 import { HERO_OUTFITS, type HeroOutfitId } from "../heroOutfits";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PANTRY, PANTRY_IDS, heartsLabel, type PantryId } from "../pantry";
 import { PART_IDS, PARTS, type PartId } from "../loot";
+import { PACK_COLS, PACK_SORTS, PACK_TABS, layoutGrid, moveInGrid, nextSort, padSlots, sortPackItems, stepTab, type PackDir, type PackSort, type PackTabId } from "../packTabs";
+import { packPad } from "../packPad";
+import type { PadAction } from "../padMap";
+import { isGamepadActive } from "../padState";
+import { XboxGlyph } from "./XboxGlyph";
 import { sfx, setSfxMix, getSfxMix, setTalkMix, getTalkMix, setAmbMix, getAmbMix, setMuted } from "../audio";
 import { useGame } from "../store";
 import { live } from "../world3d/live";
@@ -18,22 +23,71 @@ import { blowWhistle, ownsWhistle } from "../whistle";
 import { ItemArt } from "./ItemArt";
 import { PackHero } from "./PackHero";
 import { playerMaxHp } from "../content";
-import { hasSecretMap } from "../world3d/lakeTreasure";
+import { NIGHTFALL_DMG, hasSecretMap } from "../world3d/lakeTreasure";
 import { FRIEND_NAME, RESCUE_STEPS, foundSteps, rescueDone } from "../rescue";
 import { FISH_MAX, PANTRY_MAX } from "../collectPopup";
 
-/** Run 156 BACKPACK: pages on a see-through box (Payton: food, weapons, clothes). */
-type PageId = "food" | "gear" | "clothes";
-const PAGES: { id: PageId; name: string }[] = [
-  { id: "food", name: "Food" },
-  { id: "gear", name: "Weapons & tools" },
-  { id: "clothes", name: "Clothes" },
-];
-const FOOD = new Set<string>(["apple", "mushroom", "fish", "cooked", "bottle", ...PANTRY_IDS]);
+/**
+ * Run 450 BACKPACK_PAD / Run 467 BACKPACK_BOTW (Payton: "fix the back pack to be JUST like BotW"). A full-screen dimmed pause menu:
+ * category tabs across the top (Weapons, Bows & Arrows, Shields, Outfits, Materials, Food, Key Items, Gear, System), a grid of
+ * square slots (5 wide, empty slots filled in dim so it looks full), the hero in the middle-left in what he has on, an info
+ * panel (name, words, stats) along the bottom, hearts and rupees in the corner. A / tap on a picked square opens a little
+ * action list (Equip, Hold, Eat, Drop...), Y sorts the tab, LB / RB / Q / E switch tabs, B / Esc closes. Our own art and words.
+ */
 const EMPTY_CLEARED: string[] = [];
 const EMPTY_QUESTS: Record<string, number> = {};
-const CLOTHES = new Set<string>(["waterSuit", "heatSuit", "tunic", "crown", "secretSkull", ...HERO_OUTFITS.map((o) => `outfit-${o.id}`)]);
-const pageOf = (id: string): PageId => (FOOD.has(id) ? "food" : CLOTHES.has(id) ? "clothes" : "gear");
+const WEAPON_IDS = new Set<string>(["sword", "fire", "ice", "shiny", "nightfall", "knife", "axe", "axes", "boom", "bomb"]);
+const BOW_IDS = new Set<string>(["bow", "sling", "arrows"]);
+const MATERIAL_IDS = new Set<string>(["wood", "rock", ...PART_IDS]);
+const KEY_IDS = new Set<string>(["key", "map", "compass", "whistle", "flute", "secretMap", "staff", "emerald", "ruby", "sapphire"]);
+const OUTFIT_IDS = new Set<string>(["tunic", "waterSuit", "heatSuit", "crown", "secretSkull"]);
+const FOOD_IDS = new Set<string>(["apple", "mushroom", "fish", "cooked", "bottle", "mixer", ...(PANTRY_IDS as string[])]);
+/** Which tab an item lives on. Rupees show in the corner instead of a square. */
+function tabOf(id: string): PackTabId | "hidden" {
+  if (id === "rupee") return "hidden";
+  if (WEAPON_IDS.has(id)) return "weapons";
+  if (id === "shield") return "shields";
+  if (BOW_IDS.has(id)) return "bows";
+  if (OUTFIT_IDS.has(id) || id.startsWith("outfit-")) return "outfits";
+  if (MATERIAL_IDS.has(id)) return "materials";
+  if (KEY_IDS.has(id)) return "key";
+  if (FOOD_IDS.has(id)) return "food";
+  return "gear";
+}
+const TAB_ICON: Record<PackTabId, string> = {
+  weapons: "sword",
+  bows: "bow",
+  shields: "shield",
+  outfits: "tunic",
+  materials: "horn",
+  food: "apple",
+  key: "key",
+  gear: "lantern",
+  system: "",
+};
+const EMPTY_TEXT: Record<PackTabId, string> = {
+  weapons: "No weapons yet. Swords, axes, knives, boomerangs and bombs go here.",
+  shields: "No shield yet. Shields go here.",
+  bows: "No bow yet. Bows, slingshots and arrows go here.",
+  outfits: "No outfits yet. Clothes, suits and masks go here.",
+  materials: "No materials yet. Fangs, horns, wood and rocks go here.",
+  food: "No food yet. Apples, bananas, flowers, fish, meat, mushrooms and cooked dishes go here.",
+  key: "No key items yet. Keys, maps, jewels and keepsakes go here.",
+  gear: "Nothing here yet. Tools go here.",
+  system: "",
+};
+/** Items you can throw away one at a time (never story things). */
+const isDroppable = (id: string) => FOOD_IDS.has(id) && id !== "mixer" && id !== "stew" && id !== "bottle" || id === "wood" || id === "rock" || (PART_IDS as readonly string[]).includes(id);
+const SPARKS = [
+  { x: 58, y: 26, s: 20, d: 0, c: "#fff2a8" },
+  { x: 74, y: 18, s: 14, d: 90, c: "#ffd1e0" },
+  { x: 84, y: 34, s: 22, d: 160, c: "#fff2a8" },
+  { x: 66, y: 44, s: 12, d: 240, c: "#cfeeff" },
+  { x: 80, y: 56, s: 18, d: 60, c: "#ffd1e0" },
+  { x: 60, y: 62, s: 14, d: 200, c: "#fff2a8" },
+  { x: 90, y: 46, s: 12, d: 320, c: "#cfeeff" },
+  { x: 70, y: 70, s: 20, d: 130, c: "#fff2a8" },
+];
 /** Hearts each food fills (shown on its tile). */
 const HEARTS: Record<string, string> = {
   apple: "+1",
@@ -42,6 +96,7 @@ const HEARTS: Record<string, string> = {
   cooked: "+2",
   bottle: "All",
   ...Object.fromEntries(PANTRY_IDS.map((id) => [id, heartsLabel(PANTRY[id].hp)])),
+  stew: "All",
 };
 
 export type PackId =
@@ -55,6 +110,7 @@ export type PackId =
   | "crown"
   | "secretSkull"
   | "secretMap"
+  | "mixer"
   | "shield"
   | "axe"
   | "axes"
@@ -103,8 +159,8 @@ type PackEntry = {
   useWhy?: string;
 };
 
-let remembered: PackId = "sword";
-let rememberedPage: PageId = "gear";
+let rememberedTab: PackTabId = "weapons";
+const rememberedByTab: Partial<Record<PackTabId, PackId>> = {};
 
 
 function useOwned(): PackEntry[] {
@@ -425,6 +481,8 @@ function useOwned(): PackEntry[] {
     const c = g.pantry?.[id] ?? 0;
     if (c > 0) list.push({ id, name: PANTRY[id].name, blurb: PANTRY[id].blurb, action: "use", count: c, max: PANTRY_MAX });
   }
+  if ((g.apples ?? 0) + (g.mushrooms ?? 0) + (g.fish ?? 0) + (g.pantry?.banana ?? 0) + (g.pantry?.flower ?? 0) + (g.pantry?.meat ?? 0) > 0)
+    list.push({ id: "mixer", name: "Mix Foods", blurb: "Put two or more foods together to make a new dish that fills more hearts.", action: "use" });
   for (const id of PART_IDS) {
     const c = g.parts?.[id] ?? 0;
     if (c > 0) list.push({ id, name: PARTS[id].name, blurb: PARTS[id].blurb, action: "info", count: c });
@@ -477,69 +535,155 @@ export function Backpack({ onClose }: { onClose: () => void }) {
   const eatCooked = useGame((s) => s.eatCooked);
   const songs = useGame((s) => s.songs) ?? [];
   const muted = useGame((s) => s.muted);
+  const coins = useGame((s) => s.coins);
+  const coinsMax = useGame((s) => s.coinsMax);
   const [mixOpen, setMixOpen] = useState(false);
-  // Run 421 DECLUTTER_HUD: Controls page opened from the header.
+  // Run 421 DECLUTTER_HUD: Controls page opened from the System tab.
   const [controlsOpen, setControlsOpen] = useState(false);
-  const [page, setPage] = useState<PageId>(rememberedPage);
-  const [sel, setSel] = useState(() => {
-    const i = items.findIndex((x) => x.id === remembered);
-    return i >= 0 ? i : 0;
-  });
-  const [shift, setShift] = useState(0);
+  // Run 450 BACKPACK_PAD: tab + selected square. The selection is remembered per tab (by item id, so eating the last
+  // apple just moves it to the next square).
+  const [tab, setTab] = useState<PackTabId>(rememberedTab);
+  const [selIds, setSelIds] = useState<Partial<Record<PackTabId, PackId>>>(() => ({ ...rememberedByTab }));
+  const [sorts, setSorts] = useState<Partial<Record<PackTabId, PackSort>>>({});
+  const [actOpen, setActOpen] = useState(false); // the little action list (A / second tap)
+  const [actIdx, setActIdx] = useState(0);
+  const [note, setNote] = useState("");
+  const [padOn, setPadOn] = useState(() => isGamepadActive());
+  const [, bump] = useState(0);
   const [eat, setEat] = useState<{ id: PackId; gain: string; k: number } | null>(null);
   const hp = useGame((s) => s.hp);
   const maxHp = useGame((s) => playerMaxHp(s.xp, s.outfit, s.heartsExtra ?? 0));
   const eatT = useRef(0);
+  const noteT = useRef(0);
+  const say = (t: string) => {
+    setNote(t);
+    window.clearTimeout(noteT.current);
+    noteT.current = window.setTimeout(() => setNote(""), 1800);
+  };
   const ate = (id: PackId) => {
+    try {
+      sfx.munch();
+    } catch {
+      /* ignore */
+    }
     setEat({ id, gain: HEARTS[id] ?? "", k: Date.now() });
     window.clearTimeout(eatT.current);
     eatT.current = window.setTimeout(() => setEat(null), 1800);
   };
-  const busy = useRef(false);
   const [saved, setSaved] = useState(false);
   const [sfxVol, setSfxVol] = useState(getSfxMix);
   const [talkVol, setTalkVol] = useState(getTalkMix);
   const [ambVol, setAmbVol] = useState(getAmbMix);
-  const n = items.length;
-  const cur = items[sel] ?? items[0];
-  const stepRef = useRef<(d: 1 | -1) => void>(() => {});
-  const primaryRef = useRef<() => void>(() => {});
+  const onSystem = tab === "system";
+  const sortMode: PackSort = sorts[tab] ?? "type";
+
+  // The squares of the current tab, in order.
+  const tabItems = useMemo(
+    () => sortPackItems(items.filter((it) => tabOf(it.id) === tab), sortMode),
+    [items, tab, sortMode],
+  );
+  const cells = useMemo(() => layoutGrid([tabItems.length], PACK_COLS), [tabItems.length]);
+  const lastIdx = useRef(0);
+  let selIdx = tabItems.findIndex((it) => it.id === selIds[tab]);
+  if (selIdx < 0) selIdx = Math.min(lastIdx.current, Math.max(0, tabItems.length - 1));
+  lastIdx.current = selIdx;
+  const cur: PackEntry | undefined = onSystem ? undefined : tabItems[selIdx];
+
+  const closePack = () => onClose();
 
   useEffect(() => {
     try {
-      sfx.open();
+      sfx.packOpen();
     } catch {
       /* ignore */
     }
     live.paused = true;
+    document.querySelectorAll("[data-pad-focused]").forEach((n) => n.removeAttribute("data-pad-focused"));
     return () => {
       live.paused = false;
+      try {
+        sfx.packClose();
+      } catch {
+        /* ignore */
+      }
     };
   }, []);
 
   useEffect(() => {
-    if (cur) remembered = cur.id;
-  }, [cur]);
+    rememberedTab = tab;
+    if (cur) rememberedByTab[tab] = cur.id;
+  }, [tab, cur]);
 
-  const step = (dir: 1 | -1) => {
-    if (busy.current || n < 2) return;
-    busy.current = true;
+  useEffect(() => {
+    // Keep a long grid scrolled to the highlighted square.
+    document.querySelector<HTMLElement>("[data-pack-sel='1']")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [tab, selIdx, tabItems.length]);
+
+  useEffect(() => {
+    const t = window.setInterval(() => setPadOn(isGamepadActive()), 600);
+    return () => window.clearInterval(t);
+  }, []);
+
+  const tick = () => {
     try {
-      sfx.select();
+      sfx.menuMove();
     } catch {
       /* ignore */
     }
-    setShift(dir);
-    window.setTimeout(() => {
-      setSel((s) => (s + dir + n) % n);
-      setShift(0);
-      busy.current = false;
-    }, 200);
   };
-  stepRef.current = step;
+  const select = (i: number) => {
+    const it = tabItems[i];
+    if (!it) return;
+    setSelIds((m) => ({ ...m, [tab]: it.id }));
+  };
+  const move = (dir: PackDir) => {
+    if (tabItems.length < 2) return;
+    const to = moveInGrid(cells, selIdx, dir);
+    if (to === selIdx) return;
+    tick();
+    select(to);
+  };
+  const setTabTo = (id: PackTabId) => {
+    setTab(id);
+    setMixOpen(false);
+    setActOpen(false);
+    lastIdx.current = 0;
+    document.querySelectorAll("[data-pad-focused]").forEach((n) => n.removeAttribute("data-pad-focused"));
+    tick();
+  };
+  const goTab = (dir: 1 | -1) => {
+    const i = PACK_TABS.findIndex((t) => t.id === tab);
+    setTabTo(PACK_TABS[stepTab(i, dir)]!.id);
+  };
+  const pickTab = (id: PackTabId) => {
+    if (id !== tab) setTabTo(id);
+  };
+  // Y: sort this tab (by type, then by name, then most first); the picked item stays picked.
+  const doSort = () => {
+    if (onSystem || tabItems.length < 2) return;
+    const nx = nextSort(sortMode);
+    setSorts((m) => ({ ...m, [tab]: nx }));
+    if (cur) setSelIds((m) => ({ ...m, [tab]: cur.id }));
+    tick();
+    say("Sorted " + (PACK_SORTS.find((s) => s.id === nx)?.label ?? ""));
+  };
 
   const doEquip = () => {
     if (!cur?.hold) return;
+    if (cur.equipped) {
+      // A again takes it off (hands empty).
+      useGame.setState({ holding: "none" });
+      live.holding = "none";
+      live.shieldUp = false;
+      try {
+        sfx.select();
+      } catch {
+        /* ignore */
+      }
+      writeActive();
+      bump((n) => n + 1);
+      return;
+    }
     if (cur.id === "fire") live.blade = "fire";
     else if (cur.id === "ice") live.blade = "ice";
     else if (cur.id === "knife") live.blade = "knife";
@@ -555,10 +699,16 @@ export function Backpack({ onClose }: { onClose: () => void }) {
       /* ignore */
     }
     writeActive();
+    bump((n) => n + 1);
   };
 
   const doUse = () => {
     if (!cur) return;
+    if (cur.id === "mixer") {
+      setMixOpen((o) => !o);
+      sfx.select();
+      return;
+    }
     if (cur.id === "apple") {
       eatApple();
       ate(cur.id);
@@ -634,12 +784,12 @@ export function Backpack({ onClose }: { onClose: () => void }) {
       useGame.setState({ wood: useGame.getState().wood - 1 });
       live.pendingFire = true;
       sfx.fire();
-      onClose();
+      closePack();
       return;
     }
     if (cur.id === "whistle") {
       blowWhistle();
-      onClose();
+      closePack();
       return;
     }
     if (cur.id === "flute") {
@@ -647,248 +797,412 @@ export function Backpack({ onClose }: { onClose: () => void }) {
       if (!first) return;
       completeSong(first.id);
       sfx.ok();
-      onClose();
+      closePack();
     }
   };
 
-  const doPrimary = () => {
-    if (cur?.action === "equip") doEquip();
-    else if (cur?.action === "use" && !cur.useWhy) doUse();
+
+  // Throw one away (food, wood, rocks, creature parts). Story things can never be dropped.
+  const dropOne = () => {
+    if (!cur || !isDroppable(cur.id)) return;
+    const st = useGame.getState();
+    const id = cur.id as string;
+    if (id === "apple") useGame.setState({ apples: Math.max(0, (st.apples ?? 0) - 1) });
+    else if (id === "mushroom") useGame.setState({ mushrooms: Math.max(0, (st.mushrooms ?? 0) - 1) });
+    else if (id === "fish") useGame.setState({ fish: Math.max(0, (st.fish ?? 0) - 1) });
+    else if (id === "cooked") useGame.setState({ cooked: Math.max(0, (st.cooked ?? 0) - 1) });
+    else if (id === "wood") useGame.setState({ wood: Math.max(0, (st.wood ?? 0) - 1) });
+    else if (id === "rock") useGame.setState({ rocks: Math.max(0, (st.rocks ?? 0) - 1) });
+    else if ((PART_IDS as readonly string[]).includes(id)) {
+      const p = { ...(st.parts ?? {}) };
+      p[id as PartId] = Math.max(0, (p[id as PartId] ?? 0) - 1);
+      useGame.setState({ parts: p });
+    } else if ((PANTRY_IDS as string[]).includes(id)) {
+      const p = { ...(st.pantry ?? {}) };
+      p[id as PantryId] = Math.max(0, (p[id as PantryId] ?? 0) - 1);
+      useGame.setState({ pantry: p });
+    }
+    sfx.throw();
+    writeActive();
+    say("Dropped " + cur.name + ".");
   };
-  primaryRef.current = doPrimary;
 
+  type PackAct = { key: string; label: string; run: () => void; off?: string };
+  const useLabel = (it: PackEntry) => {
+    if (it.id === "bottle") return "Drink";
+    if (it.id === "mixer") return "Mix foods";
+    if (it.id === "wood") return "Light a fire";
+    if (it.id === "whistle") return "Blow";
+    if (it.id === "flute") return "Play";
+    if (FOOD_IDS.has(it.id)) return "Eat";
+    if (it.equipped !== undefined) return it.equipped ? "Take off" : "Wear";
+    return "Use";
+  };
+  const acts: PackAct[] = (() => {
+    if (!cur) return [];
+    const out: PackAct[] = [];
+    if (cur.action === "equip") {
+      out.push({ key: "equip", label: cur.equipped ? "Unequip" : "Equip", run: doEquip });
+      out.push({
+        key: "hold",
+        label: "Hold",
+        run: () => {
+          if (!cur.equipped) doEquip();
+          closePack();
+        },
+      });
+    } else if (cur.action === "use") {
+      if (cur.id === "flute") {
+        const known = SONGS.filter((s) => songs.includes(s.id));
+        if (!known.length) out.push({ key: "play", label: "Play", run: () => {}, off: cur.useWhy });
+        for (const s of known)
+          out.push({
+            key: "song-" + s.id,
+            label: "Play " + s.name,
+            run: () => {
+              completeSong(s.id);
+              sfx.ok();
+              closePack();
+            },
+          });
+      } else out.push({ key: "use", label: useLabel(cur), run: doUse, off: cur.useWhy });
+    }
+    if (isDroppable(cur.id)) out.push({ key: "drop", label: "Drop", run: dropOne });
+    return out;
+  })();
+  const openActs = () => {
+    if (!cur || onSystem) return;
+    if (!acts.length) {
+      say("Nothing to do with this one. It just stays in your pack.");
+      return;
+    }
+    setActIdx(0);
+    setActOpen(true);
+    tick();
+  };
+  const runAct = (a: PackAct | undefined) => {
+    if (!a) return;
+    if (a.off) {
+      say(a.off);
+      return;
+    }
+    setActOpen(false);
+    a.run();
+    bump((n) => n + 1);
+  };
+
+  // Every input (controller, keyboard) comes through here as a pad-style action. Returns true when handled.
+  const handle = (a: PadAction): boolean => {
+    if (a.type === "menu") return false; // Start closes the pack (the host does that)
+    if (controlsOpen) {
+      if (a.type === "confirm" || a.type === "back" || a.type === "alt") setControlsOpen(false);
+      return true;
+    }
+    if (mixOpen) {
+      // The mixing box is plain buttons: the generic focus ring walks them; B shuts it.
+      if (a.type === "back" || a.type === "alt") {
+        setMixOpen(false);
+        return true;
+      }
+      return a.type === "tab";
+    }
+    if (onSystem) {
+      if (a.type === "tab") {
+        goTab(a.dir);
+        return true;
+      }
+      if (a.type === "back") {
+        closePack();
+        return true;
+      }
+      return false; // nav + confirm: the generic focus ring over Controls, Save, Sound...
+    }
+    if (actOpen) {
+      if (a.type === "nav" && (a.dir === "up" || a.dir === "down")) {
+        const n = Math.max(1, acts.length);
+        setActIdx((i) => (i + (a.dir === "down" ? 1 : n - 1)) % n);
+        tick();
+      } else if (a.type === "confirm") runAct(acts[actIdx]);
+      else if (a.type === "back") setActOpen(false);
+      return true;
+    }
+    if (a.type === "nav") {
+      move(a.dir);
+      return true;
+    }
+    if (a.type === "tab") {
+      goTab(a.dir);
+      return true;
+    }
+    if (a.type === "confirm") {
+      openActs();
+      return true;
+    }
+    if (a.type === "back") {
+      closePack();
+      return true;
+    }
+    if (a.type === "alt") {
+      doSort();
+      return true;
+    }
+    return false;
+  };
+  const handleRef = useRef(handle);
+  handleRef.current = handle;
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onClose();
-        return;
-      }
-      if (e.key === "ArrowLeft") {
-        e.preventDefault();
-        stepRef.current(-1);
-      }
-      if (e.key === "ArrowRight") {
-        e.preventDefault();
-        stepRef.current(1);
-      }
-      if (e.key === "Enter") {
-        e.preventDefault();
-        primaryRef.current();
-      }
+    packPad.handler = (a) => handleRef.current(a);
+    return () => {
+      packPad.handler = null;
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
-  useEffect(() => {
-    let acc = 0;
-    const id = window.setInterval(() => {
-      const a = moveAxes();
-      if (a.steer < -0.55) {
-        if (acc !== 1) {
-          acc = 1;
-          stepRef.current(1);
-        }
-      } else if (a.steer > 0.55) {
-        if (acc !== -1) {
-          acc = -1;
-          stepRef.current(-1);
-        }
-      } else acc = 0;
-    }, 90);
-    return () => window.clearInterval(id);
   }, []);
 
-  return (
-    <div className="pointer-events-auto absolute inset-0 z-40 flex items-center justify-center bg-black/55 p-3 sm:p-6">
-      <style>{`@keyframes packGlow { 0%,100% { opacity: .45 } 50% { opacity: 1 } } @keyframes packEat { 0% { transform: translateY(10px) scale(.6); opacity: 0 } 15% { transform: none; opacity: 1 } 70% { transform: translate(-14px, 6px) scale(.8); opacity: 1 } 100% { transform: translate(-22px, 8px) scale(.2); opacity: 0 } } @keyframes packGain { 0% { transform: translateY(8px); opacity: 0 } 20% { opacity: 1 } 100% { transform: translateY(-18px); opacity: 0 } }`}</style>
-      <div
-        className="pack-panel relative flex max-h-full w-full max-w-3xl flex-col overflow-y-auto rounded-2xl border-4 px-4 py-4 sm:px-6 sm:py-5"
+  const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  keyRef.current = (e) => {
+    if (e.key === "Escape" || e.key === "Backspace") {
+      if (e.key === "Backspace" && (e.target as HTMLElement | null)?.tagName === "INPUT") return;
+      e.preventDefault();
+      if (!handle({ type: "back" })) closePack();
+      return;
+    }
+    if (controlsOpen) return;
+    const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    const tabKey = k === "q" || k === "[" || k === "PageUp" ? -1 : k === "e" || k === "]" || k === "PageDown" ? 1 : 0;
+    if (tabKey) {
+      e.preventDefault();
+      handle({ type: "tab", dir: tabKey as 1 | -1 });
+      return;
+    }
+    if (onSystem || mixOpen) return; // plain buttons: Tab / Enter work as usual
+    const dirs: Record<string, PackDir> = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", a: "left", d: "right", w: "up", s: "down" };
+    const d = dirs[k];
+    if (d) {
+      e.preventDefault();
+      handle({ type: "nav", dir: d });
+    } else if (k === "Enter" || k === " " || k === "z") {
+      e.preventDefault();
+      handle({ type: "confirm" });
+    } else if (k === "r" || k === "y") {
+      e.preventDefault();
+      handle({ type: "alt" });
+    }
+  };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => keyRef.current(e);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  const stats: { k: string; v: ReactNode }[] = [];
+  if (cur) {
+    if (["sword", "fire", "ice", "shiny", "knife"].includes(cur.id)) stats.push({ k: "Attack", v: "1" });
+    if (cur.id === "nightfall") stats.push({ k: "Attack", v: String(NIGHTFALL_DMG) });
+    if (cur.id === "shield") stats.push({ k: "Defense", v: "Blocks hits" });
+    if (cur.id.startsWith("outfit-")) {
+      const o = HERO_OUTFITS.find((x) => "outfit-" + x.id === cur.id);
+      if (o) stats.push({ k: "Defense", v: "Protects from " + o.guards });
+    }
+    if (cur.id === "waterSuit") stats.push({ k: "Defense", v: "Never run out of air underwater" });
+    if (cur.id === "heatSuit") stats.push({ k: "Defense", v: "Protects from lava heat" });
+    if (HEARTS[cur.id]) stats.push({ k: "Hearts", v: <HeartGain label={HEARTS[cur.id]!} size={18} /> });
+    if (cur.count != null) stats.push({ k: "Have", v: "x" + cur.count + (cur.max != null ? " / " + cur.max : "") });
+  }
+  const tabName = PACK_TABS.find((t) => t.id === tab)?.name ?? "";
+  const hintBtn = "inline-flex min-h-11 items-center gap-1.5 rounded-lg border px-3 text-sm font-semibold";
+
+  const renderSquare = (it: PackEntry, i: number) => {
+    const on = i === selIdx && !actOpen;
+    const picked = i === selIdx;
+    return (
+      <button
+        key={it.id}
+        type="button"
+        aria-label={it.name}
+        data-testid={"pack-sq-" + it.id}
+        data-pack-sel={picked ? "1" : undefined}
+        data-pad-skip="1"
+        className={"relative aspect-square rounded-lg " + (on ? "pack-on" : "")}
         style={{
-          // Same plank boards as the shop WareBoard (courses every 32 px over warm wood).
-          background:
-            "repeating-linear-gradient(180deg, rgb(0 0 0 / 0) 0 30px, rgb(0 0 0 / 0.28) 30px 32px, rgb(255 230 180 / 0.05) 32px 33px), linear-gradient(100deg, #4a321e, #5e3f24 40%, #4e3420 70%, #5a3c22)",
-          borderColor: "#c9a227",
-          boxShadow: "0 18px 50px rgba(0,0,0,0.55), inset 0 0 0 2px #6a4a22",
+          background: picked ? "rgb(255 240 190 / 0.18)" : "rgb(255 255 255 / 0.07)",
+          border: picked ? "3px solid #ffe08a" : "1px solid rgb(255 255 255 / 0.2)",
+          boxShadow: on ? "0 0 14px 3px rgb(255 224 138 / 0.65)" : "none",
+          transform: on ? "scale(1.06)" : "none",
+          zIndex: picked ? 2 : 0,
+          transition: "transform 90ms ease-out",
+        }}
+        onPointerDown={(e) => {
+          e.stopPropagation();
+          if (picked) {
+            openActs();
+            return;
+          }
+          tick();
+          setActOpen(false);
+          select(i);
         }}
       >
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <p className="font-display text-2xl tracking-wide text-[#e8d48a] sm:text-3xl">Backpack</p>
-            <PipTrail />
-          </div>
-          <div className="flex flex-wrap justify-end gap-2">
-            <button
-              type="button"
-              data-testid="pack-controls"
-              className="min-h-12 min-w-24 rounded-lg border-2 border-[#c9a227] bg-[#2a1e14] px-3 text-sm font-semibold text-[#e8d48a]"
-              onPointerDown={() => {
-                sfx.select();
-                setControlsOpen(true);
-              }}
-            >
-              Controls
-            </button>
-            <button
-              type="button"
-              data-testid="pack-big-daddy"
-              className="min-h-12 min-w-24 rounded-lg border-2 border-[#e8c547] bg-[#2a1a0a] px-3 text-sm font-semibold text-[#f6e6a8]"
-              onPointerDown={() => {
-                toggleBigDaddy();
-                sfx.select();
-                onClose();
-              }}
-            >
-              Big Daddy
-            </button>
-            <button
-              type="button"
-              className="min-h-12 min-w-20 rounded-lg border-2 border-[#c9a227] bg-[#2a1e14] px-3 text-sm font-semibold text-[#e8d48a]"
-              onPointerDown={() => {
-                writeActive();
-                sfx.save();
-                setSaved(true);
-                window.setTimeout(() => setSaved(false), 1400);
-              }}
-            >
-              {saved ? "Saved" : "Save"}
-            </button>
-            <button
-              type="button"
-              className="min-h-12 min-w-20 rounded-lg border-2 border-[#c9a227] bg-[#c9a227] px-3 text-sm font-semibold text-[#1a1410]"
-              onPointerDown={onClose}
-            >
-              Close
-            </button>
-          </div>
-        </div>
+        <ItemArt id={it.id === "mixer" ? "stew" : it.id} className="absolute inset-[6%] h-[88%] w-[88%]" />
+        {it.count != null ? (
+          <span className="pack-count absolute right-1 bottom-0.5 rounded bg-black/55 px-1 text-[11px] leading-4 font-bold text-[#fff6dc] sm:text-xs">x{it.count}</span>
+        ) : null}
+        {it.equipped ? (
+          <span className="absolute top-0.5 right-0.5 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-[#ffd54a] text-[11px] leading-none font-black text-[#1a1410]" title="Equipped">E</span>
+        ) : null}
+      </button>
+    );
+  };
+  const slotCount = padSlots(tabItems.length);
 
-        <div className="mt-3 grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-3 [@media(max-height:760px)]:mt-2!">
-          {/* The hero in what he has on (swipe to spin), eating with the hearts filling under him. */}
-          <div className="relative flex flex-col overflow-hidden rounded-xl" style={{ background: "#1c140e", border: "2px solid #6a5030" }}>
-            <div className="relative h-56 sm:h-64 [@media(max-height:760px)]:h-44!">
-              <PackHero />
-              {eat ? (
-                <div key={eat.k} className="pointer-events-none absolute top-[38%] right-[22%] h-14 w-14" style={{ animation: "packEat 1.8s ease-out forwards" }}>
-                  <ItemArt id={eat.id} className="h-full w-full" />
-                </div>
-              ) : null}
-              {eat?.gain ? (
-                <p key={`g${eat.k}`} className="pointer-events-none absolute top-[18%] left-0 w-full text-center font-display text-2xl text-[#ff8a9a]" style={{ animation: "packGain 1.8s ease-out forwards", textShadow: "0 2px 4px #000" }}>
-                  {eat.gain === "All" ? "All hearts!" : <HeartGain label={eat.gain} size={26} />}
-                </p>
-              ) : null}
-            </div>
-            <div className="flex flex-wrap justify-center gap-[2px] px-2 pb-2" aria-label={`Hearts ${Math.ceil(hp / 4)} of ${Math.round(maxHp / 4)}`}>
-              {Array.from({ length: Math.round(maxHp / 4) }, (_, i) => {
-                const f = Math.max(0, Math.min(1, (hp - i * 4) / 4));
-                return (
-                  <span key={i} className="relative inline-block h-4 w-4 text-[15px] leading-4">
-                    <span className="absolute inset-0 text-[#4a2a2a]">♥</span>
-                    <span className="absolute inset-0 overflow-hidden text-[#ff4a5e]" style={{ width: `${f * 100}%`, transition: "width 600ms ease" }}>♥</span>
-                  </span>
-                );
-              })}
-            </div>
-          </div>
-          <PackBox items={items} sel={sel} startPage={rememberedPage} onPage={setPage} onPick={(i) => { try { sfx.select(); } catch { /* ignore */ } setSel(i); }} />
-        </div>
+  return (
+    <div className="pack-panel pointer-events-auto absolute inset-0 z-40 flex flex-col text-[#f3ecdc]" style={{ background: "rgb(5 9 14 / 0.86)" }} data-testid="backpack">
+      <style>{"@keyframes packGlow { 0%,100% { opacity: .45 } 50% { opacity: 1 } } @keyframes packEat { 0% { transform: translateY(10px) scale(.6); opacity: 0 } 15% { transform: none; opacity: 1 } 70% { transform: translate(-14px, 6px) scale(.8); opacity: 1 } 100% { transform: translate(-22px, 8px) scale(.2); opacity: 0 } } @keyframes packGain { 0% { transform: translateY(8px); opacity: 0 } 20% { opacity: 1 } 100% { transform: translateY(-18px); opacity: 0 } } @keyframes packSpark { 0% { transform: scale(.2) rotate(0deg); opacity: 0 } 25% { transform: scale(1.15) rotate(40deg); opacity: 1 } 100% { transform: translateY(-22px) scale(.3) rotate(120deg); opacity: 0 } } @keyframes packRing { 0%,100% { box-shadow: 0 0 10px 2px rgb(255 224 138 / .45) } 50% { box-shadow: 0 0 18px 5px rgb(255 224 138 / .85) } } .pack-on { animation: packRing 1.4s ease-in-out infinite }"}</style>
 
-        {cur ? (
-          <div className="mt-4 text-center">
-            <p className="font-display text-2xl text-[#f6f1e6] sm:text-3xl">{cur.name}</p>
-            <p className="mt-1 text-sm leading-relaxed text-[#d8c8a8] sm:text-base">{cur.blurb}</p>
-            <p className="mt-1 text-sm text-[#e8d48a]">
-              {cur.count != null ? (
-                <span className="pack-count text-xl sm:text-2xl" data-testid="pack-count">
-                  <span className="collect-have">{cur.count}</span>
-                  {cur.max != null ? (
-                    <>
-                      <span className="collect-slash"> / </span>
-                      <span className="collect-max">{cur.max}</span>
-                    </>
-                  ) : null}
+      {/* Category tabs across the top: tap one, or LB / RB / Q / E. */}
+      <div className="flex items-end justify-center gap-1 px-2 pt-2 sm:gap-2 sm:px-6 sm:pt-3" role="tablist" aria-label="Backpack tabs">
+        {padOn ? <span className="mb-2 shrink-0"><XboxGlyph name="LB" size="md" /></span> : <span className="mb-2 hidden shrink-0 text-xs font-bold text-[#e8d48a]/70 sm:inline">Q</span>}
+        <div className="flex min-w-0 items-end justify-center gap-1 sm:gap-2">
+          {PACK_TABS.map((t) => {
+            const on = t.id === tab;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                aria-label={t.name}
+                data-testid={"pack-tab-" + t.id}
+                data-pad-skip="1"
+                className="relative h-11 w-11 shrink-0 rounded-lg sm:h-14 sm:w-14"
+                style={{
+                  background: on ? "rgb(255 240 190 / 0.2)" : "rgb(255 255 255 / 0.06)",
+                  border: on ? "3px solid #ffe08a" : "1px solid rgb(255 255 255 / 0.18)",
+                  opacity: on ? 1 : 0.7,
+                  boxShadow: on ? "0 0 12px 2px rgb(255 224 138 / 0.5)" : "none",
+                  transform: on ? "translateY(-2px) scale(1.06)" : "none",
+                }}
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  pickTab(t.id);
+                }}
+              >
+                {t.id === "system" ? (
+                  <svg viewBox="0 0 48 48" className="absolute inset-[16%] h-[68%] w-[68%]" aria-hidden>
+                    <circle cx="24" cy="24" r="8" fill="none" stroke="#e8d48a" strokeWidth="4" />
+                    {Array.from({ length: 8 }, (_, i) => (
+                      <rect key={i} x="21.5" y="2" width="5" height="9" rx="1.5" fill="#e8d48a" transform={"rotate(" + i * 45 + " 24 24)"} />
+                    ))}
+                    <circle cx="24" cy="24" r="14" fill="none" stroke="#e8d48a" strokeWidth="4" />
+                  </svg>
+                ) : (
+                  <ItemArt id={TAB_ICON[t.id]} className="absolute inset-[8%] h-[84%] w-[84%]" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+        {padOn ? <span className="mb-2 shrink-0"><XboxGlyph name="RB" size="md" /></span> : <span className="mb-2 hidden shrink-0 text-xs font-bold text-[#e8d48a]/70 sm:inline">E</span>}
+      </div>
+
+      {/* Tab name on the left, hearts and rupees in the corner. */}
+      <div className="flex items-center justify-between gap-3 px-3 pt-1.5 sm:px-8">
+        <p className="font-display text-2xl tracking-wide text-[#f6e9b8] sm:text-3xl" data-testid="pack-tab-title">
+          {tabName}
+          {!onSystem && sortMode !== "type" ? <span className="ml-3 text-sm font-normal text-[#d8c8a8]">sorted {PACK_SORTS.find((s) => s.id === sortMode)?.label}</span> : null}
+        </p>
+        <div className="flex shrink-0 items-center gap-3 rounded-xl bg-black/35 px-3 py-1.5" data-testid="pack-corner">
+          <div className="flex max-w-[11rem] flex-wrap justify-end gap-[1px] sm:max-w-[16rem]" aria-label={"Hearts " + Math.ceil(hp / 4) + " of " + Math.round(maxHp / 4)}>
+            {Array.from({ length: Math.round(maxHp / 4) }, (_, i) => {
+              const f = Math.max(0, Math.min(1, (hp - i * 4) / 4));
+              return (
+                <span key={i} className="relative inline-block h-[15px] w-[15px] text-[14px] leading-[15px] sm:h-[18px] sm:w-[18px] sm:text-[17px] sm:leading-[18px]">
+                  <span className="absolute inset-0 text-[#4a2a2a]">♥</span>
+                  <span className="absolute inset-0 overflow-hidden text-[#ff4a5e]" style={{ width: f * 100 + "%", transition: "width 600ms ease" }}>♥</span>
                 </span>
-              ) : null}
-              {cur.equipped ? (cur.count != null ? "  ·  Equipped" : "Equipped") : null}
+              );
+            })}
+          </div>
+          <div className="flex items-center gap-1.5 text-lg font-bold text-[#ffe9a0] sm:text-xl" data-testid="pack-rupees">
+            <ItemArt id="rupee" className="h-6 w-6 sm:h-7 sm:w-7" />
+            {coins}
+            <span className="text-xs font-normal text-[#d8c8a8]">/ {coinsMax ?? 100}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* The hero (swipe to spin) and the grid. */}
+      <div className="relative flex min-h-0 flex-1 gap-3 px-3 pt-2 sm:px-8">
+        <div className="relative hidden w-[27%] max-w-[17rem] min-w-[8rem] shrink-0 overflow-hidden rounded-xl min-[560px]:block" style={{ background: "radial-gradient(ellipse at 50% 70%, rgb(70 60 40 / 0.55), rgb(12 14 18 / 0.7))", border: "1px solid rgb(255 255 255 / 0.15)" }}>
+          <PackHero />
+          {eat ? (
+            <div key={eat.k} className="pointer-events-none absolute top-[36%] right-[14%] h-14 w-14" style={{ animation: "packEat 1.8s ease-out forwards" }}>
+              <ItemArt id={eat.id} className="h-full w-full" />
+            </div>
+          ) : null}
+          {eat ? (
+            <div key={"sp" + eat.k} className="pointer-events-none absolute inset-0" data-testid="pack-sparkles">
+              {SPARKS.map((s, i) => (
+                <span key={i} className="absolute leading-none" style={{ left: s.x + "%", top: s.y + "%", fontSize: s.d % 3 === 0 ? s.s + 4 : s.s, color: s.c, opacity: 0, textShadow: "0 0 6px " + s.c, animation: "packSpark 1.3s ease-out " + s.d + "ms forwards" }}>✦</span>
+              ))}
+            </div>
+          ) : null}
+          {eat?.gain ? (
+            <p key={"g" + eat.k} className="pointer-events-none absolute top-[14%] left-0 w-full text-center font-display text-2xl text-[#ff8a9a]" style={{ animation: "packGain 1.8s ease-out forwards", textShadow: "0 2px 4px #000" }}>
+              {eat.gain === "All" ? "All hearts!" : <HeartGain label={eat.gain} size={26} />}
             </p>
-          </div>
-        ) : (
-          <p className="mt-6 text-center text-[#d8c8a8]">The backpack is empty.</p>
-        )}
+          ) : null}
+        </div>
 
-        {cur && pageOf(cur.id) === "food" ? (
-          <div className="mx-auto mt-2 w-full max-w-md">
-            {mixOpen ? <MixBox cooked={false} onMade={() => setMixOpen(false)} /> : (
-              <button type="button" className="min-h-11 w-full rounded-lg border border-[#c9a227] bg-[#2a1e14] px-3 text-sm text-[#e8d48a]" onPointerDown={() => setMixOpen(true)}>
-                Mix foods
-              </button>
-            )}
-          </div>
-        ) : null}
-
-        {cur?.id === "flute" && songs.length > 0 ? (
-          <div className="mt-2 flex flex-wrap justify-center gap-2">
-            {SONGS.filter((s) => songs.includes(s.id)).map((s) => (
+        {onSystem ? (
+          <div className="min-h-0 flex-1 overflow-y-auto rounded-xl bg-black/30 p-3 sm:p-4" data-testid="pack-system">
+            <PipTrail />
+            <div className="mt-2 flex flex-wrap gap-2">
               <button
-                key={s.id}
                 type="button"
-                className="min-h-11 rounded-lg border border-[#c9a227] bg-[#2a1e14] px-3 text-sm text-[#e8d48a]"
+                data-testid="pack-controls"
+                className="min-h-12 min-w-24 rounded-lg border-2 border-[#c9a227] bg-[#2a1e14] px-3 text-sm font-semibold text-[#e8d48a]"
                 onPointerDown={() => {
-                  completeSong(s.id);
-                  sfx.ok();
-                  onClose();
+                  sfx.select();
+                  setControlsOpen(true);
+                }}
+                onClick={() => {
+                  sfx.select();
+                  setControlsOpen(true);
                 }}
               >
-                {s.name}
-                <span className="ml-2 text-xs tracking-[0.16em] text-[#c9a227]/80">{s.notes.split("").join(" ")}</span>
+                Controls
               </button>
-            ))}
-          </div>
-        ) : null}
-
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
               <button
                 type="button"
-                disabled={cur?.action !== "equip"}
-                className="min-h-14 min-w-32 rounded-xl px-6 text-lg font-semibold disabled:opacity-40"
-                style={{ background: "#c9a227", color: "#1a1410" }}
+                data-testid="pack-big-daddy"
+                className="min-h-12 min-w-24 rounded-lg border-2 border-[#e8c547] bg-[#2a1a0a] px-3 text-sm font-semibold text-[#f6e6a8]"
                 onPointerDown={() => {
-                  if (cur?.action === "equip") doEquip();
+                  toggleBigDaddy();
+                  sfx.select();
+                  closePack();
                 }}
               >
-                Equip
+                Big Daddy
               </button>
               <button
                 type="button"
-                disabled={cur?.action !== "use" || Boolean(cur?.useWhy)}
-                className="min-h-14 min-w-32 rounded-xl border-2 border-[#c9a227] px-6 text-lg font-semibold text-[#e8d48a] disabled:opacity-40"
-                style={{ background: "#2a1e14" }}
+                className="min-h-12 min-w-20 rounded-lg border-2 border-[#c9a227] bg-[#2a1e14] px-3 text-sm font-semibold text-[#e8d48a]"
                 onPointerDown={() => {
-                  if (cur?.action === "use" && !cur.useWhy) doUse();
+                  writeActive();
+                  sfx.save();
+                  setSaved(true);
+                  window.setTimeout(() => setSaved(false), 1400);
                 }}
               >
-                Use
+                {saved ? "Saved" : "Save"}
               </button>
               <button
                 type="button"
-                className="min-h-14 min-w-28 rounded-xl border-2 border-[#8a6a38] px-6 text-lg font-semibold text-[#d8c8a8]"
-                style={{ background: "#1a1410" }}
-                onPointerDown={onClose}
-                data-pad-back="1"
+                className="min-h-12 min-w-20 rounded-lg border-2 border-[#c9a227] bg-[#c9a227] px-3 text-sm font-semibold text-[#1a1410]"
+                onPointerDown={closePack}
               >
-                Back
+                Back to the game
               </button>
             </div>
-            {cur?.action !== "equip" ? (
-              <p className="mt-2 text-center text-sm text-[#a89878]">
-                {cur?.action === "use" && cur.useWhy ? cur.useWhy : cur?.action === "use" ? "Use never happens just by tapping the picture." : "This stays in the pack. It cannot be equipped."}
-              </p>
-            ) : (
-              <p className="mt-2 text-center text-sm text-[#a89878]">Tapping a picture only selects it. Press Equip to hold it.</p>
-            )}
-
         {/* Run 57: on a short screen (1024×700) the panel scrolled with no sign of it; the carousel and sound rows tighten so it fits. */}
         <div className="mt-3 rounded-lg bg-black/25 p-3 [@media(max-height:760px)]:mt-2! [@media(max-height:760px)]:py-2!">
           <p className="text-xs tracking-[0.16em] text-[#e8d48a] uppercase">Sound</p>
@@ -969,7 +1283,7 @@ export function Backpack({ onClose }: { onClose: () => void }) {
               live.climbing = null;
               live.hint = "Back at a safe spot.";
               sfx.select();
-              onClose();
+              closePack();
             }}
           >
             Stuck? Return to a safe spot
@@ -978,134 +1292,145 @@ export function Backpack({ onClose }: { onClose: () => void }) {
             <SettingsPanel />
           </div>
         </div>
+          </div>
+        ) : (
+          <div className="relative flex min-h-0 flex-1 justify-center overflow-y-auto" data-testid="pack-grid">
+            <div className="grid h-fit content-start gap-1.5 pb-2 sm:gap-2" style={{ gridTemplateColumns: "repeat(" + PACK_COLS + ", minmax(0, 1fr))", width: "max(15rem, min(100%, calc((100dvh - 17.5rem) * 1.25)))" }}>
+              {Array.from({ length: slotCount }, (_, i) => {
+                const it = tabItems[i];
+                return it ? (
+                  renderSquare(it, i)
+                ) : (
+                  <div key={"empty" + i} className="aspect-square rounded-lg" style={{ background: "rgb(255 255 255 / 0.035)", border: "1px solid rgb(255 255 255 / 0.09)" }} aria-hidden />
+                );
+              })}
+            </div>
+            {actOpen && cur ? (
+              <div className="absolute inset-0 z-10 flex items-center justify-center" onPointerDown={() => setActOpen(false)}>
+                <div
+                  className="w-60 rounded-xl p-2 shadow-2xl"
+                  style={{ background: "rgb(16 22 30 / 0.96)", border: "2px solid #ffe08a" }}
+                  data-testid="pack-actions"
+                  onPointerDown={(e) => e.stopPropagation()}
+                >
+                  <p className="px-2 pb-1 text-center text-xs tracking-[0.14em] text-[#e8d48a] uppercase">{cur.name}</p>
+                  {acts.map((a, i) => (
+                    <button
+                      key={a.key}
+                      type="button"
+                      data-pad-skip="1"
+                      data-testid={"pack-act-" + a.key}
+                      className="mt-1 flex min-h-12 w-full items-center justify-between rounded-lg px-3 text-left text-base font-semibold"
+                      style={{
+                        background: i === actIdx ? "rgb(255 224 138 / 0.28)" : "rgb(255 255 255 / 0.06)",
+                        border: i === actIdx ? "2px solid #ffe08a" : "1px solid rgb(255 255 255 / 0.15)",
+                        color: a.off ? "#9a9078" : "#fff6dc",
+                      }}
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        setActIdx(i);
+                        runAct(a);
+                      }}
+                    >
+                      {a.label}
+                      {i === actIdx && padOn ? <XboxGlyph name="A" size="md" /> : null}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </div>
+        )}
+        {tab === "food" && mixOpen ? (
+          <div className="absolute inset-0 z-20 flex items-start justify-center overflow-y-auto bg-black/60 p-3" onPointerDown={() => setMixOpen(false)}>
+            <div className="w-full max-w-md" onPointerDown={(e) => e.stopPropagation()}>
+              <MixBox cooked={false} onMade={() => setMixOpen(false)} />
+              <button type="button" className="mt-2 min-h-11 w-full rounded-lg border border-[#8a6a38] bg-[#1a1410] px-4 text-sm text-[#d8c8a8]" onPointerDown={() => setMixOpen(false)}>
+                Close
+              </button>
+            </div>
+          </div>
+        ) : null}
       </div>
-      {controlsOpen ? <ControlsPage onBack={() => setControlsOpen(false)} /> : null}
-    </div>
-  );
-}
 
-/**
- * Run 156 BACKPACK (Payton: an OoT-style see-through box you swipe to turn): three glass faces on a turning prism,
- * one page each. Swipe sideways on it (or tap a tab) and it rotates to the next page; tap a tile to pick it.
- */
-function PackBox({ items, sel, onPick, startPage, onPage }: {
-  items: PackEntry[];
-  sel: number;
-  onPick: (i: number) => void;
-  startPage?: PageId;
-  onPage?: (p: PageId) => void;
-}) {
-  const [sheet, setSheet] = useState<PageId>(startPage ?? pageOf(items[sel]?.id ?? "sword"));
-  const show = (p: PageId) => {
-    setSheet(p);
-    rememberedPage = p;
-    onPage?.(p);
-  };
-  const curPage = PAGES.findIndex((p) => p.id === pageOf(items[sel]?.id ?? "sword"));
-  const [turn, setTurn] = useState(Math.max(0, curPage));
-  useEffect(() => {
-    if (curPage < 0) return;
-    // Follow the picked item (arrow keys) to its page, turning the short way round.
-    setTurn((t) => {
-      const at = ((t % 3) + 3) % 3;
-      if (at === curPage) return t;
-      const d = (curPage - at + 3) % 3 === 1 ? 1 : -1;
-      return t + d;
-    });
-  }, [curPage]);
-  const sw = useRef({ x: 0, on: false });
-  const page = ((turn % 3) + 3) % 3;
-  const go = (d: number) => {
-    try { sfx.select(); } catch { /* ignore */ }
-    setTurn((t) => t + d);
-    const target = PAGES[(((turn + d) % 3) + 3) % 3]!.id;
-    show(target);
-    const first = items.findIndex((it) => pageOf(it.id) === target);
-    if (first >= 0) onPick(first);
-  };
-  const R = 9.2; // rem: prism apothem
-  return (
-    <div className="flex min-w-0 flex-col">
-      <div className="flex flex-wrap justify-center gap-1">
-        {PAGES.map((p, i) => (
-          <button
-            key={p.id}
-            type="button"
-            className="min-h-10 rounded-t-lg px-2 text-xs font-semibold sm:px-3 sm:text-sm"
-            style={{ background: sheet === p.id ? "#c9a227" : "#2a1e14", color: sheet === p.id ? "#1a1410" : "#e8d48a", border: "2px solid #c9a227", borderBottom: "none" }}
-            onPointerDown={(e) => {
-              e.stopPropagation();
-              const d = (i - page + 3) % 3;
-              if (d) go(d === 1 ? 1 : -1);
-            }}
-          >
-            {p.name}
-          </button>
-        ))}
-      </div>
-      <div
-        className="relative h-56 touch-pan-y overflow-hidden rounded-xl sm:h-64 [@media(max-height:760px)]:h-48!"
-        style={{ perspective: "900px", background: "radial-gradient(ellipse at 50% 40%, #2a2016, #120c08)", border: "2px solid #6a5030" }}
-        onPointerDown={(e) => { sw.current = { x: e.clientX, on: true }; }}
-        onPointerUp={(e) => {
-          if (!sw.current.on) return;
-          sw.current.on = false;
-          const dx = e.clientX - sw.current.x;
-          if (dx < -40) go(1);
-          else if (dx > 40) go(-1);
-        }}
-        onPointerCancel={() => { sw.current.on = false; }}
-        aria-label="Backpack pages. Swipe to turn the box."
-      >
-        <div
-          className="absolute inset-0"
-          style={{ transformStyle: "preserve-3d", transform: `translateZ(-${R}rem) rotateY(${-turn * 120}deg)`, transition: "transform 520ms cubic-bezier(.3,1.3,.5,1)" }}
-        >
-          {PAGES.map((p, i) => {
-            const list = items.map((it, idx) => ({ it, idx })).filter(({ it }) => pageOf(it.id) === p.id);
-            return (
-              <div
-                key={p.id}
-                className="absolute inset-x-[8%] inset-y-3 overflow-y-auto rounded-xl p-2"
-                style={{
-                  transform: `rotateY(${i * 120}deg) translateZ(${R}rem)`,
-                  backfaceVisibility: "hidden",
-                  // Glass: tinted, see-through edges with a bright rim like a crystal case.
-                  background: "linear-gradient(160deg, rgb(200 230 255 / 0.16), rgb(120 160 200 / 0.06) 60%, rgb(255 255 255 / 0.1))",
-                  border: "2px solid rgb(220 240 255 / 0.45)",
-                  boxShadow: "inset 0 0 24px rgb(180 220 255 / 0.18), 0 0 18px rgb(0 0 0 / 0.5)",
+      {/* Info panel along the bottom: name, words, stats; the buttons on the right. */}
+      <div className="mx-3 mt-2 mb-3 flex items-stretch gap-3 rounded-xl p-3 sm:mx-8" style={{ background: "rgb(14 20 28 / 0.88)", border: "1px solid rgb(255 255 255 / 0.18)" }} data-testid="pack-info">
+        <div className="min-w-0 flex-1">
+          {onSystem ? (
+            <p className="text-sm text-[#d8c8a8] sm:text-base">Controls, saving and sound. Press the tabs to go back to your things.</p>
+          ) : cur ? (
+            <>
+              <p className="font-display text-xl text-[#fff6dc] sm:text-2xl" data-testid="pack-name">{cur.name}{cur.equipped ? <span className="ml-2 align-middle text-xs font-bold tracking-wide text-[#ffd54a]">EQUIPPED</span> : null}</p>
+              <p className="mt-0.5 line-clamp-3 text-sm leading-snug text-[#d8c8a8] sm:text-base">{note || cur.blurb}</p>
+              {stats.length ? (
+                <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-0.5 text-sm text-[#ffe9a0]" data-testid="pack-stats">
+                  {stats.map((s) => (
+                    <span key={s.k} className="inline-flex items-center gap-1.5">
+                      <span className="text-xs tracking-[0.12em] text-[#e8d48a]/80 uppercase">{s.k}</span>
+                      <span className="font-bold">{s.v}</span>
+                    </span>
+                  ))}
+                </p>
+              ) : null}
+            </>
+          ) : (
+            <p className="text-sm text-[#d8c8a8] sm:text-base">{note || EMPTY_TEXT[tab]}</p>
+          )}
+        </div>
+        <div className="flex shrink-0 flex-wrap content-center items-center justify-end gap-2">
+          {!onSystem ? (
+            <>
+              <button
+                type="button"
+                data-pad-skip="1"
+                data-testid="pack-open-actions"
+                disabled={!cur}
+                className={hintBtn + " disabled:opacity-40"}
+                style={{ background: "#c9a227", color: "#1a1410", borderColor: "#c9a227" }}
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  if (actOpen) runAct(acts[actIdx]);
+                  else openActs();
                 }}
               >
-                {list.length ? (
-                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-                    {list.map(({ it, idx }) => (
-                      <button
-                        key={it.id}
-                        type="button"
-                        aria-label={it.name}
-                        className="relative aspect-square rounded-lg"
-                        style={{
-                          background: "rgb(20 14 8 / 0.55)",
-                          border: idx === sel ? "3px solid #ffd54a" : "2px solid rgb(220 240 255 / 0.25)",
-                          boxShadow: idx === sel ? "0 0 12px 2px rgb(255 213 74 / 0.55)" : "none",
-                        }}
-                        onPointerDown={(e) => { e.stopPropagation(); onPick(idx); }}
-                      >
-                        <ItemArt id={it.id} className="h-full w-full" />
-                        {it.count != null ? <span className="pack-count absolute right-1 bottom-0.5 text-[11px] leading-none sm:text-xs" style={{ textShadow: "0 1px 2px #000" }}>{it.max != null ? `${it.count} / ${it.max}` : it.count}</span> : null}
-                        {HEARTS[it.id] ? <span className="absolute top-0.5 left-1 text-xs font-bold text-[#ff8a9a]" style={{ textShadow: "0 1px 2px #000" }}><HeartGain label={HEARTS[it.id]} size={11} /></span> : null}
-                        {it.equipped ? <span className="absolute top-0.5 right-1 text-xs text-[#ffd54a]">●</span> : null}
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="mt-8 text-center text-sm text-[#d8c8a8]">{p.id === "food" ? "No food yet. Apples, bananas, flowers, fish and heart mushrooms go here." : "Nothing here yet."}</p>
-                )}
-              </div>
-            );
-          })}
+                {padOn ? <XboxGlyph name="A" size="md" /> : null}
+                {actOpen ? "Choose" : "Options"}
+              </button>
+              <button
+                type="button"
+                data-pad-skip="1"
+                data-testid="pack-sort"
+                className={hintBtn + " text-[#e8d48a]"}
+                style={{ background: "#2a1e14", borderColor: "#c9a227" }}
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  doSort();
+                }}
+              >
+                {padOn ? <XboxGlyph name="Y" size="md" /> : null}
+                Sort
+              </button>
+            </>
+          ) : null}
+          <button
+            type="button"
+            data-pad-skip="1"
+            data-pad-back="1"
+            data-testid="pack-close"
+            className={hintBtn + " text-[#d8c8a8]"}
+            style={{ background: "#1a1410", borderColor: "#8a6a38" }}
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              if (actOpen) setActOpen(false);
+              else closePack();
+            }}
+          >
+            {padOn ? <XboxGlyph name="B" size="md" /> : null}
+            {actOpen ? "Cancel" : "Back"}
+          </button>
         </div>
       </div>
+      {controlsOpen ? <ControlsPage onBack={() => setControlsOpen(false)} /> : null}
     </div>
   );
 }

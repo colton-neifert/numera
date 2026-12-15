@@ -76,7 +76,7 @@ export function rescuePhase(prev: FolkPhase, alive: number, threatened: boolean,
 
 /** Prize text for a gift (kid-friendly, spoiler-free). */
 export function giftLine(kind: GiftKind, who: string): string {
-  if (kind === "meal") return `${who} gave you a warm home-cooked stew! Hearts filled up, and your feet feel speedy for 5 minutes!`;
+  if (kind === "meal") return `${who} gave you a warm home-cooked stew! It's in your Backpack under Food. Eat it to fill your hearts and get speedy feet for 5 minutes!`;
   if (kind === "roast") return `${who} gave you two Roast Meats from the cook pot! They're in your Backpack.`;
   return `${who} gave you 30 rupees from the garden jar!`;
 }
