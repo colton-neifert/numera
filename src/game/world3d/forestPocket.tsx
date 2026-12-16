@@ -8,6 +8,7 @@ import { useDisposable } from "./useDisposable";
 import { LushForest, type TreeSpec } from "./lush/trees";
 import { enterDeepwood } from "./deepEnter";
 import { GLADES } from "./deepShape";
+import { ISLAND_ON } from "./island/islandShape";
 
 /**
  * Run 148 FOREST_POCKET (Payton: "start in a small dense forest like OoT"): the great oak home now stands in an
@@ -417,7 +418,8 @@ export function stepForest() {
   if (dOut > 2.4) armed.out = true;
   // Run 156 DEEPWOOD: the south log fades to the Mossy Hollow.
   const dDeep = Math.hypot(live.x - DEEP_IN.x, live.z - DEEP_IN.z);
-  if (inside && !live.realmWarp && dDeep < 1.15) {
+  // Run 482 FADES: on the island the glades are walked to through The Hollow, so the south log no longer fades.
+  if (!ISLAND_ON && inside && !live.realmWarp && dDeep < 1.15) {
     enterDeepwood();
     return;
   }

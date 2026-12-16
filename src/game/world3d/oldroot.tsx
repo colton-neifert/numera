@@ -11,7 +11,7 @@ import { sfx, setMusicDuck } from "../audio";
 import { CAVE_AT, onSurface } from "./realms";
 import { Instanced, type Inst } from "./hushWood";
 import { ISLAND_ON } from "./island/islandShape";
-import { caveMouths, inIsleMouthZone, mouthWorld, type CaveMouth } from "./oldrootShape";
+import { caveMouths, inIsleMouthZone, mouthWorld, MOUTH_HOME, type CaveMouth } from "./oldrootShape";
 
 /**
  * Run 123: the mouth was two brown boxes under a slab. Now a crag of big rough boulders with a dark throat:
@@ -83,6 +83,16 @@ function Mouth({ mouth }: { mouth: CaveMouth }) {
           {lamb("#141210")}
         </mesh>
       </group>
+      {/* Run 482 FADES: on the island the old Field mouth is sealed with fallen rock */}
+      {ISLAND_ON && mouth === MOUTH_HOME ? (
+        <group position={[mouth.x, y0, mouth.z]} rotation={[0, mouth.yaw, 0]}>
+          {([[-0.9, 0.9, -1.2, 1.3], [0.9, 0.8, -1.6, 1.2], [0.0, 2.1, -1.5, 1.0], [-0.3, 0.6, -3.0, 1.4], [0.8, 1.9, -3.2, 0.9]] as const).map(([bx, by, bz, bs], i) => (
+            <mesh key={i} geometry={rockGeo(1, i % 5)} position={[bx, by, bz]} rotation={[i * 0.7, i * 1.3, i * 0.4]} scale={[bs * 1.1, bs, bs]} castShadow receiveShadow>
+              {lamb(i % 2 ? "#6f675c" : "#7d7468", { kind: "stone" })}
+            </mesh>
+          ))}
+        </group>
+      ) : null}
       <Instanced geo={ROCK_GEO} list={rocks} color="#ffffff" cast />
       <Instanced geo={ROCK_GEO} list={moss} color="#ffffff" />
     </group>

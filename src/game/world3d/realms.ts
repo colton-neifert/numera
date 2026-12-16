@@ -1,5 +1,6 @@
 import { live } from "./live";
 import { caveMouths, mouthLocal, mouthWorld, MOUTH_HOME, type CaveMouth } from "./oldrootShape";
+import { ISLAND_ON } from "./island/islandShape";
 
 /** Optional leave redirect (field hub round-trip). Set by fieldHub; avoids a circular import. */
 export type LeaveRedirect = (
@@ -46,6 +47,8 @@ export function watchRealm() {
   if (onSurface()) {
     for (const m of caveMouths()) {
       const loc = mouthLocal(m, live.x, live.z);
+      // Run 482 FADES: on the island the old Field mouth is a sealed leftover; the cave is entered at the island mouth.
+      if (ISLAND_ON && m === MOUTH_HOME) continue;
       const inside = Math.abs(loc.x) < 1.7 && loc.z < -9.2 && loc.z > -13;
       if (inside) {
         lastMouth = m;
@@ -69,6 +72,8 @@ export function collideMouth(nx: number, nz: number) {
   for (const m of caveMouths()) {
     const loc = mouthLocal(m, nx, nz);
     const dx = loc.x;
+    // Run 482 FADES: the sealed Field mouth is solid rock on the island.
+    if (ISLAND_ON && m === MOUTH_HOME && Math.abs(dx) < 2.0 && loc.z < 0.4 && loc.z > -12.5) return mouthWorld(m, dx, 0.5);
     const dz = loc.z;
     if (dz > 2 || dz < -12.5 || Math.abs(dx) > 6) continue;
     // Run 123: the open slot reaches the front face (0.6); a 0.4 cut left a 0.2 m band that shoved a hero walking

@@ -1157,7 +1157,7 @@ export function stepWaystone(dt: number) {
   if (live.realmWarp || live.roomWarp || live.house) return;
   if (onSurface() && !(ISLAND_ON && inWayZone(live.x, live.z))) {
     // Brief 20 phase 8: the far gap's field-side mouth (inner face of the same cliff) leads back into the Hollow.
-    if (farOpenNow && !live.mounted) {
+    if (farOpenNow && !live.mounted && !ISLAND_ON) {
       const fx = live.x - FAR_GAP.x, fz = live.z - FAR_GAP.z;
       const fo = fx * FAR_GAP.nx + fz * FAR_GAP.nz;
       const fs = fx * -FAR_GAP.nz + fz * FAR_GAP.nx;
@@ -1173,7 +1173,8 @@ export function stepWaystone(dt: number) {
     const dx = live.x - GAP.x, dz = live.z - GAP.z;
     const out = dx * GAP.nx + dz * GAP.nz; // + = away from the cliff
     const side = dx * -GAP.nz + dz * GAP.nx;
-    if (out < 0.9 && out > -3 && Math.abs(side) < WAY_GAP_HALF && !live.mounted) {
+    // Run 482 FADES: on the island the Field gaps are dead-end cracks; Waystone Hollow is walked to through the NE cut.
+    if (!ISLAND_ON && out < 0.9 && out > -3 && Math.abs(side) < WAY_GAP_HALF && !live.mounted) {
       sfx.creak();
       live.yaw = Math.atan2(GAP.nx, GAP.nz); // face into the rock and keep walking (Zelda-style walk-through)
       live.speed = 0;
