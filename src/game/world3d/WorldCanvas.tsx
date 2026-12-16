@@ -294,7 +294,8 @@ import { Palisade, collidePalisade } from "./palisade";
 import { collideMoat, collideCastleGate } from "./moat";
 import { collidePlains } from "./plainsArt";
 import { stallCamProbe, collideCastle, stepCastleShop } from "./castleYard";
-import { MarketTown, collideMarket, marketCamOn, marketLaneCam, MARKET_CAM, marketArrive } from "./market";
+import { MarketTown, collideMarket, marketCamOn, marketLaneCam, MARKET_CAM, marketArrive, pushOutMarketHouses } from "./market";
+import { MARKET } from "./marketShape";
 import { TravelingTraders } from "./traders";
 import { isTraderId } from "./traderRules";
 import { openTrader } from "./traderShop";
@@ -5350,7 +5351,7 @@ function Player({
     const regionTook = worldId === "meadow" && stepRegions(talkOn && !canyonTook);
     const shopTook = worldId === "meadow" && stepCastleShop((talkOn || (Boolean(talk) && live.realm === "market")) && !regionTook && !canyonTook);
     // Brief 20 phase 4: Garrow stands in Waystone Hollow (a realm), so talk works there too.
-    if (talk && (onSurface() || live.realm === "waystone") && !leapTook && !caveTalk && !paleTalk && !eventTalk && !canyonTook && !shopTook && !regionTook && !freeze && !live.doorMath && !live.zipping) {
+    if (talk && (onSurface() || live.realm === "waystone" || live.realm === "market") && !leapTook && !caveTalk && !paleTalk && !eventTalk && !canyonTook && !shopTook && !regionTook && !freeze && !live.doorMath && !live.zipping) {
       if (live.nearZip) {
         beginZip();
       } else if (live.balloonTicket) {
@@ -6119,6 +6120,14 @@ function Player({
       const away = camNudge(desired.x, desired.z, desired.y, worldId);
       desired.x = away.x;
       desired.z = away.z;
+      // Run 478 MARKET_DOORS: keep the camera out of the yawed Market houses (camNudge skips them).
+      if (live.realm === "market" && !live.house) {
+        const mh = pushOutMarketHouses(desired.x - MARKET.x, desired.z - MARKET.z, 0.5);
+        if (mh) {
+          desired.x = mh.x + MARKET.x;
+          desired.z = mh.z + MARKET.z;
+        }
+      }
       // Gatehouse passage: ease the camera onto the passage axis (no shoulder offset, a touch higher)
       // so it never hugs or clips the side walls. Weight is smoothed, so entering/leaving never snaps.
       const inGate =

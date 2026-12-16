@@ -131,7 +131,38 @@ export function collideMarket(nx: number, nz: number): { x: number; z: number } 
     wz = st.z;
     hit = true;
   }
+  // Run 478 MARKET_DOORS: the yawed Market houses had no walls (collideHouses skips yawed town houses), so on the
+  // terraces you could walk straight through a house and the camera could end up inside it. Solid box, no door gap.
+  const hb = pushOutMarketHouses(x, z, 0.3);
+  if (hb) {
+    x = hb.x;
+    z = hb.z;
+    hit = true;
+  }
+  wx = MARKET.x + x;
+  wz = MARKET.z + z;
   return hit ? { x: wx, z: wz } : null;
+}
+
+/** Push a local point out of any Market house footprint (oriented box + rad). Null if clear. */
+export function pushOutMarketHouses(x: number, z: number, rad: number): { x: number; z: number } | null {
+  let hit = false;
+  for (const h of marketHousePlacements(MARKET, PLAZA_R)) {
+    const fx = Math.sin(h.yaw), fz = Math.cos(h.yaw);
+    const rx = x - h.lx, rz = z - h.lz;
+    const along = rx * fx + rz * fz;
+    const side = -rx * fz + rz * fx;
+    const hd = h.d * 0.5 + rad, hw = h.w * 0.5 + rad;
+    if (Math.abs(along) >= hd || Math.abs(side) >= hw) continue;
+    const pa = hd - Math.abs(along), ps = hw - Math.abs(side);
+    let na = along, ns = side;
+    if (pa < ps) na = (along >= 0 ? 1 : -1) * hd;
+    else ns = (side >= 0 ? 1 : -1) * hw;
+    x = h.lx + na * fx + ns * -fz;
+    z = h.lz + na * fz + ns * fx;
+    hit = true;
+  }
+  return hit ? { x, z } : null;
 }
 
 const prev = { x: 0, z: 0, ok: false };
