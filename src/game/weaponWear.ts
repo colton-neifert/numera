@@ -3,6 +3,13 @@ import { useGame } from "./store";
 import {
   BLADES, type BladeId, heroSwordReturns, isBroken, isLow, nextUsableBlade, restore, usesLeft, warnText, wearOnce,
 } from "./durability";
+import {
+  type ShieldId, carriedShield, otherShield, restoreShield, shieldBroken, shieldLow, shieldOwned, shieldWarnText, wearShieldOnce,
+} from "./shieldDurability";
+import { bladeLastHitsMult } from "./lastHits";
+
+/** Run 502 SHARDS_ALL: what broke, so the shard burst can pick its material colour and break sound. */
+export type BreakKind = "glass" | "wood" | "metal";
 
 /** Run 488 DURABILITY: game-side glue for durability.ts (wear on hits, breaking, the warning bar, the Hero's Sword coming back). */
 export const wearState = {
@@ -11,7 +18,7 @@ export const wearState = {
   barUntil: 0,
   barSeq: 0,
   /** set when a sword breaks; the shard effect (next step) reads and clears it */
-  brokeAt: null as null | { blade: BladeId; t: number },
+  brokeAt: null as null | { blade: BladeId | ShieldId; kind: BreakKind; t: number },
   lastHouse: null as string | null,
 };
 if (typeof window !== "undefined") (window as unknown as { __wear?: unknown }).__wear = { wearState, api: { wearHit, showBreakBar, bladeBroken } };
@@ -57,7 +64,7 @@ export function wearHit() {
 }
 
 function breakBlade(b: BladeId) {
-  wearState.brokeAt = { blade: b, t: live.playT };
+  wearState.brokeAt = { blade: b, kind: "glass", t: live.playT }; // swords shatter like glass (Run 488)
   const next = nextUsableBlade(useGame.getState().quests, bladeOwned, b);
   if (next) {
     live.blade = next;
@@ -109,3 +116,114 @@ export function wearTick() {
 }
 
 export { usesLeft, restore };
+
+// ---- Run 502 SHIELD_WEAR (NUM-73): shields wear with blocks and break ----
+
+function game() {
+  return useGame.getState();
+}
+
+/** The shield he carries right now (steel while it lasts, else wood), or null. */
+export function heroShield(): ShieldId | null {
+  return carriedShield(game());
+}
+export const heroShieldIsMetal = () => heroShield() === "metal";
+
+let lastBlockT = -9;
+/** The hero's shield blocked a hit: one use. Hooked into sfx.block() (every real shield block plays it). */
+export function shieldBlocked() {
+  const s = heroShield();
+  if (!s) return;
+  // one block can play the sound twice in a frame; count it once
+  if (live.playT - lastBlockT < 0.15 && live.playT >= lastBlockT) return;
+  lastBlockT = live.playT;
+  const q = quests();
+  // remember the wooden shield once he carries it, so a broken steel one can fall back to it
+  if (s === "wood" && !((q.shieldWood ?? 0) > 0)) q.shieldWood = 1;
+  const r = wearShieldOnce(q, s);
+  useGame.setState({ quests: { ...q } });
+  if (r.warn) showBreakBar(shieldWarnText(s), 3200);
+  if (r.broke) breakShield(s);
+}
+
+function putShieldAway() {
+  live.shieldUp = false;
+  live.hasShield = false;
+  useGame.setState({ hasShield: false });
+}
+
+function breakShield(s: ShieldId) {
+  wearState.brokeAt = { blade: s, kind: s, t: live.playT };
+  const next = otherShield(game(), s);
+  if (next) {
+    live.hint = next === "wood" ? "Your steel shield broke! You take out your Hero’s Shield." : "Your Hero’s Shield broke! You take out your steel shield.";
+  } else {
+    putShieldAway();
+    live.hint = "Your shield broke! The Market sells another.";
+  }
+}
+
+/** Equipping the shield from the backpack: a worn one shows its warning briefly. */
+export function equipShieldCheck() {
+  const s = heroShield();
+  if (s && shieldLow(game().quests, s)) showBreakBar(shieldWarnText(s), 2200);
+}
+
+/** Call often (BreakBar). If every shield he owns is broken, he has no shield (a save loaded that way too). */
+export function shieldTick() {
+  const g = game();
+  const q = g.quests ?? {};
+  // a wooden shield he carries (and the steel one isn't bought) is remembered as owned
+  if (g.hasShield && !((q.metalShield ?? 0) > 0) && !((q.shieldWood ?? 0) > 0)) {
+    const qq = quests();
+    qq.shieldWood = 1;
+    useGame.setState({ quests: { ...qq } });
+  }
+  const q2 = game().quests ?? {};
+  const anyLeft =
+    (shieldOwned(game(), "metal") && !shieldBroken(q2, "metal")) || (shieldOwned(game(), "wood") && !shieldBroken(q2, "wood"));
+  if (game().hasShield && !anyLeft) putShieldAway();
+}
+
+/** Run 502: he bought a shield of this kind again (Market): a broken one comes back fresh. */
+export function shieldRebought(kind: ShieldId) {
+  const q = quests();
+  if (kind === "wood") q.shieldWood = 1;
+  if (shieldBroken(q, kind)) restoreShield(q, kind);
+  useGame.setState({ quests: { ...q } });
+}
+
+/** Run 502: the wooden shield burned up. It is gone like a broken one; a steel one he owns takes over. */
+export function shieldBurnedUp() {
+  const q = quests();
+  q.shieldWood = 1;
+  q["dur_shield_wood"] = 0;
+  useGame.setState({ quests: { ...q } });
+  wearState.brokeAt = { blade: "wood", kind: "wood", t: live.playT };
+  const next = otherShield(game(), "wood");
+  if (next) {
+    live.shieldFire = 0;
+    live.shieldChar = 0;
+    live.hint = "Your wooden shield burned up! You take out your steel shield.";
+  } else {
+    putShieldAway();
+    live.banner = "Your wooden shield burned up! The Market sells another, and a steel one that fire can't touch.";
+  }
+}
+
+export { restoreShield };
+
+/** Run 502 LAST_HITS: damage multiplier for the sword hit landing now (before it wears the sword). */
+export function swordHitMult(): number {
+  if (live.holding !== "sword" || !useGame.getState().hasSword) return 1;
+  const b = (live.blade || "steel") as BladeId;
+  if (!BLADES.includes(b)) return 1;
+  return bladeLastHitsMult(useGame.getState().quests, b);
+}
+
+/** Wire the hooks the store calls (fight blocks, buying the wooden shield again). */
+export function registerShieldHooks() {
+  live.shieldBlockHook = shieldBlocked;
+  live.shieldReboughtHook = shieldRebought;
+}
+registerShieldHooks();

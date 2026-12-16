@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { wearState, wearTick } from "../weaponWear";
+import { wearState, wearTick, shieldTick } from "../weaponWear";
 
 /** Run 488 DURABILITY: small dim black bar with white text, "Your <item> is about to break!". */
 export function BreakBar() {
@@ -7,6 +7,7 @@ export function BreakBar() {
   useEffect(() => {
     const id = window.setInterval(() => {
       wearTick();
+      shieldTick();
       setN((n) => (n + 1) % 1000);
     }, 150);
     return () => window.clearInterval(id);

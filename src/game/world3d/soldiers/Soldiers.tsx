@@ -28,7 +28,7 @@ import { CAMPS, kindOf, type Camp } from "./soldierDefs";
 import { CHAR_S, FALL_S, RISE_S, isDead, makeSoldier, soldierScale, rollSoldierDrop, stepCamp, takeLaidWeapon, ROCK_DMG, HURL_S, type Soldier, type SoldierHero } from "./soldierBrain";
 import { FOE_WEAPONS, gearKey, type FoeWeaponId } from "./foeWeapons";
 import { bounceArrow } from "../ArcheryRange";
-import { wearHit } from "../../weaponWear";
+import { wearHit, swordHitMult } from "../../weaponWear";
 import { rustbackRig, type SoldierRig } from "./rustbackModel";
 import { thornkinRig } from "./thornkinModel";
 import { cinderjawRig } from "./cinderjawModel";
@@ -889,6 +889,8 @@ export function Soldiers() {
           slash: live.slash && !live.mounted ? { x: live.slash.x, z: live.slash.z, r: live.slash.r ?? 2 } : null,
           shot: 0,
           power: live.spinning ? 1 : live.swingKind >= 2 ? 0.5 : 0,
+          // Run 502 LAST_HITS: checked before the hit wears the sword
+          dmgMult: swordHitMult(),
           spin: Boolean(live.spinning),
           alive,
         };

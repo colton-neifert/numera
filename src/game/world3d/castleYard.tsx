@@ -7,6 +7,7 @@ import { lamb } from "./mats";
 import { pushAabb } from "./house";
 import { N64Person, type HumanLook } from "./actors";
 import { useGame } from "../store";
+import { shieldRebought } from "../weaponWear";
 import { playerMaxHp } from "../content";
 import { touchState, isHeld } from "../input";
 import { sfx } from "../audio";
@@ -358,9 +359,12 @@ function grant(id: string): string {
     return "Throwing axes. Equip them.";
   }
   if (id === "steel") {
-    if (g.quests?.metalShield) return "You already carry the steel shield.";
+    // Run 502: remember a wooden shield he has now, so a broken steel one can fall back to it
+    if (g.hasShield && !(g.quests?.metalShield)) g.setQuest("shieldWood", 1);
+    if (g.quests?.metalShield && !((g.quests?.dur_shield_metal ?? 1) <= 0)) return "You already carry the steel shield.";
     if (!pay(180)) return "You cannot afford that.";
     g.setQuest("metalShield", 1);
+    shieldRebought("metal");
     useGame.setState({ hasShield: true });
     live.hasShield = true;
     live.shieldFire = 0;

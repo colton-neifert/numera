@@ -504,7 +504,8 @@ export function HeroPole({ scale = 1 }: { scale?: number }) {
 export function HeroShield({ scale = 1, burnable = false, metal }: { scale?: number; burnable?: boolean; metal?: boolean }) {
   // Run 159 (Payton's reference): Deku-style plank heater shield with a steel rim and the gold Oakstead mark.
   // Run 158 b17: once the Market's steel shield is bought (quests.metalShield) he carries that one instead.
-  const owned = useGame((s) => Boolean(s.quests?.metalShield));
+  // Run 502: the steel shield only while it isn't broken (a broken one falls back to the wooden shield).
+  const owned = useGame((s) => Boolean(s.quests?.metalShield) && !((s.quests?.dur_shield_metal ?? 1) <= 0));
   return (
     <group scale={scale}>
       <DekuShield metal={metal ?? owned} burnable={burnable} />

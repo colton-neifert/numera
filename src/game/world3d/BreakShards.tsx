@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { live } from "./live";
 import { heightAt } from "./field";
 import { playClip } from "../audio";
-import { wearState } from "../weaponWear";
+import { wearState, type BreakKind } from "../weaponWear";
 
 /**
  * Run 488 SHARDS (Kal weapons wishlist 3): when a sword breaks it shatters into blue glass shards that burst out,
@@ -17,6 +17,8 @@ type Shard = {
   x: number; y: number; z: number; vx: number; vy: number; vz: number;
   rx: number; ry: number; rz: number; sx: number; sy: number; sz: number;
   ph: number; t: number; ground: number;
+  /** Run 502 SHARDS_ALL: glass (swords), wood or metal (shields) */
+  kind: BreakKind;
 };
 const shards: Shard[] = [];
 const N = 20;
@@ -31,7 +33,7 @@ export const shardStats = { bursts: 0 };
 const flash = { t: 99, x: 0, y: 0, z: 0, seed: 0 };
 if (typeof window !== "undefined") (window as unknown as { __shards?: unknown }).__shards = { shards, shardStats, flash };
 
-export function burstShards(x: number, y: number, z: number) {
+export function burstShards(x: number, y: number, z: number, kind: BreakKind = "glass") {
   const ground = heightAt(x, z);
   for (let i = 0; i < N; i++) {
     const a = (i / N) * Math.PI * 2 + Math.random() * 0.3;
@@ -41,14 +43,30 @@ export function burstShards(x: number, y: number, z: number) {
       vx: Math.cos(a) * sp, vy: 2.2 + Math.random() * 2.4, vz: Math.sin(a) * sp,
       rx: Math.random() * 6, ry: Math.random() * 6, rz: Math.random() * 6,
       sx: 0.04 + Math.random() * 0.025, sy: 0.075 + Math.random() * 0.035, sz: 0.03 + Math.random() * 0.012,
-      ph: Math.random() * 6, t: 0, ground,
+      ph: Math.random() * 6, t: 0, ground, kind,
     });
   }
   while (shards.length > N * 2) shards.shift();
   flash.t = 0; flash.x = x; flash.y = y; flash.z = z; flash.seed = Math.random() * 6;
   shardStats.bursts++;
+  // Run 502 (Kal): EVERY break, swords and shields, is a glass shatter with the same sword-shatter clip.
   playClip("sword-shatter", 0.85, { rate: 0.97 + Math.random() * 0.06 });
 }
+
+/**
+ * Run 502 (Kal): every break shatters like glass, so shields keep the Run 488 blue glass look and glint, with only a
+ * slight colour hint of the material: wood a touch warmer (teal-blue), metal a touch cooler and paler (steel blue).
+ */
+const GLASS: [THREE.Color, THREE.Color, THREE.Color] = [new THREE.Color("#1f78f0"), new THREE.Color("#bfeeff"), new THREE.Color("#bfeeff")];
+function hint(tint: string, k: number): [THREE.Color, THREE.Color, THREE.Color] {
+  const t = new THREE.Color(tint);
+  return [GLASS[0].clone().lerp(t, k), GLASS[1].clone().lerp(t, k * 0.6), GLASS[2].clone().lerp(t, k * 0.6)];
+}
+const KIND_COLS: Record<BreakKind, [THREE.Color, THREE.Color, THREE.Color]> = {
+  glass: GLASS,
+  wood: hint("#c8843a", 0.3),
+  metal: hint("#aeb8c4", 0.35),
+};
 
 const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3();
 const _c = new THREE.Color(), _deep = new THREE.Color("#1f78f0"), _pale = new THREE.Color("#bfeeff"), _white = new THREE.Color("#ffffff");
@@ -84,7 +102,7 @@ export function BreakShards() {
     if (b && b !== seen.current) {
       seen.current = b;
       const fx = -Math.sin(live.yaw), fz = -Math.cos(live.yaw);
-      burstShards(live.x + fx * 0.55, live.y + 1.15, live.z + fz * 0.55);
+      burstShards(live.x + fx * 0.55, live.y + 1.15, live.z + fz * 0.55, b.kind ?? "glass");
     }
     for (let i = shards.length - 1; i >= 0; i--) {
       const s = shards[i]!;
@@ -118,11 +136,13 @@ export function BreakShards() {
       rm.setMatrixAt(i, _m);
       // glint: brightness flickers as the shard spins
       const g = Math.pow(Math.max(0, Math.sin(s.t * 17 + s.ph + s.ry * 1.3)), 6);
-      _c.copy(_deep).lerp(_pale, 0.1 + 0.9 * g);
+      const kc = KIND_COLS[s.kind ?? "glass"];
+      // wood splinters are matte: less glint flicker than glass or metal
+      _c.copy(kc[0]).lerp(kc[1], 0.1 + 0.9 * g);
       m.setColorAt(i, _c);
-      _c.copy(_pale).lerp(_white, g);
+      _c.copy(kc[2]).lerp(_white, g);
       em.setColorAt(i, _c);
-      _c.copy(_pale).lerp(_white, 0.3 + 0.7 * g);
+      _c.copy(kc[2]).lerp(_white, 0.3 + 0.7 * g);
       rm.setColorAt(i, _c);
     }
     m.count = em.count = rm.count = N * 2;

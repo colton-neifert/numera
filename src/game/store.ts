@@ -694,6 +694,7 @@ export const useGame = create<GameStore>()(
         if (get().hasShield || get().coins < 80) return false;
         set({ hasShield: true, coins: get().coins - 80 });
         live.hasShield = true;
+        live.shieldReboughtHook?.("wood"); // Run 502: a broken wooden shield comes back fresh
         return true;
       },
       buyHearts: () => {
@@ -1551,6 +1552,7 @@ export const useGame = create<GameStore>()(
         }
         live.fight.tag = tag;
         if (live.shieldUp && get().hasShield) {
+          live.shieldBlockHook?.(); // Run 502 SHIELD_WEAR
           if (tag === "crit") {
             incoming = Math.max(1, Math.round(enemy.damage * 0.25));
             extra = " The Hero’s Shield takes the worst of it.";

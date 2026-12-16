@@ -320,7 +320,8 @@ import { ForestFoes } from "./forestFoes";
 import { CompendiumFoes } from "./compendium/CompendiumFoes";
 import { Soldiers, soldiersOn } from "./soldiers/Soldiers";
 import { ArcheryRange, arrowMeetsProp, settleArrow } from "./ArcheryRange";
-import { wearHit } from "../weaponWear";
+import { wearHit, swordHitMult, shieldBlocked, heroShieldIsMetal, shieldBurnedUp } from "../weaponWear";
+import { setShieldBlockHook } from "../audio";
 import { BreakShards } from "./BreakShards";
 import { StormRain } from "./StormRain";
 import { REACH_BACK_S } from "./reachBack";
@@ -908,6 +909,8 @@ function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: n
   const bonus = elementBonus(kind, element);
   const max = fieldHits(kind);
   mult *= bladeMult(element); // Run 229: Nightfall hits twice as hard
+  // Run 502 LAST_HITS: last 10 uses hit ~25% harder; the hit that breaks the sword does double (checked before it wears)
+  mult *= swordHitMult();
   // Run 152 SPIN_MULT: a spin multiplies the whole normal hit (blade element bonus included): x2 / x3 / x4.
   const hp = (live.foeHp[id] ?? max) - Math.max(1, dmg + bonus) * mult;
   live.foeHitT[id] = live.playT;
@@ -1076,8 +1079,9 @@ function clearShots() {
 }
 
 // Run 456 SHIELD_CLIPS: which shield he carries picks the metal or the wooden hit clips.
-setShieldMetalProbe(() => Boolean(useGame.getState().quests?.metalShield));
-setSparkShieldProbe(() => Boolean(useGame.getState().quests?.metalShield));
+setShieldMetalProbe(() => heroShieldIsMetal()); // Run 502: the shield he carries now
+setShieldBlockHook(shieldBlocked);
+setSparkShieldProbe(() => heroShieldIsMetal());
 
 function explodeAt(x: number, y: number, z: number) {
   puffAt(x, z, y, true);
@@ -7079,8 +7083,7 @@ function stepShieldBurn(rawDt: number, worldId: WorldId) {
     live.shieldFire = 0;
     live.shieldChar = 0;
     live.shieldUp = false;
-    live.hasShield = false;
-    useGame.setState({ hasShield: false });
+    shieldBurnedUp(); // Run 502: bursts into glass shards; a steel shield he owns takes over
     puffAt(live.x, live.z, live.y + 1, false);
     sfx.ember();
     live.banner = "Your wooden shield burned up! The Market sells another, and a steel one that fire can't touch.";
@@ -7114,7 +7117,7 @@ function FoeShots({ paused, worldId }: { paused: boolean; worldId: WorldId }) {
           sfx.block();
           live.blockFlash = 1;
           // Run 158 b17: an ember shot sets the wooden shield alight (the Market's steel one never burns).
-          if (s.fire && !useGame.getState().quests?.metalShield && live.shieldFire <= 0) {
+          if (s.fire && !heroShieldIsMetal() && live.shieldFire <= 0) {
             live.shieldFire = 0.001;
             live.shieldCool = 0;
           }

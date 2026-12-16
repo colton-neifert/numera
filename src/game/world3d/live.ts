@@ -167,6 +167,9 @@ export const live = {
   slingShot: false,
   hasShield: false,
   shieldUp: false,
+  /** Run 502 SHIELD_WEAR: set by weaponWear (avoids a store -> weaponWear import cycle) */
+  shieldBlockHook: null as null | (() => void),
+  shieldReboughtHook: null as null | ((kind: "wood" | "metal") => void),
   shieldAge: 9,
   /** Run 158 b17: the wooden shield is alight (seconds burning, 0 = not), its char 0..1, and seconds lowered. */
   shieldFire: 0,

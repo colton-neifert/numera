@@ -1502,6 +1502,7 @@ export const sfx = {
     count("block");
     blockN++;
     if (shield) {
+      shieldBlockHook?.(); // Run 502 SHIELD_WEAR
       const pool = shieldMetal() ? SHIELD_METAL : SHIELD_WOOD;
       playClip(pool[Math.floor(Math.random() * pool.length)]!, 0.95);
       return;
@@ -2665,6 +2666,12 @@ setAmbienceHost(ac, getAmbMix);
 const SHIELD_METAL = ["sword-clang"];
 const SHIELD_WOOD = ["shield-wood-1", "shield-wood-2"];
 let shieldMetal: () => boolean = () => false;
+let shieldBlockHook: (() => void) | null = null;
+/** Run 502 SHIELD_WEAR: called on every real hero shield block (block(false) is the "can't do that" thunk). */
+export function setShieldBlockHook(fn: () => void) {
+  shieldBlockHook = fn;
+}
+
 /** The world registers how to tell which shield the hero carries (the Market's steel shield, quests.metalShield). */
 export function setShieldMetalProbe(fn: () => boolean) {
   shieldMetal = fn;

@@ -26,7 +26,10 @@ import { playerMaxHp } from "../content";
 import { NIGHTFALL_DMG, hasSecretMap } from "../world3d/lakeTreasure";
 import { FRIEND_NAME, RESCUE_STEPS, foundSteps, rescueDone } from "../rescue";
 import { FISH_MAX, PANTRY_MAX } from "../collectPopup";
-import { equipBladeCheck } from "../weaponWear";
+import { equipBladeCheck, equipShieldCheck, heroShield } from "../weaponWear";
+import { usesLeft, type BladeId } from "../durability";
+import { inLastHits, shownAttack } from "../lastHits";
+import { shieldUsesLeft, SHIELD_USES } from "../shieldDurability";
 
 /**
  * Run 450 BACKPACK_PAD / Run 467 BACKPACK_BOTW (Payton: "fix the back pack to be JUST like BotW"). A full-screen dimmed pause menu:
@@ -227,7 +230,7 @@ function useOwned(): PackEntry[] {
   if (g.hasShield)
     list.push({
       id: "shield",
-      name: "Hero’s Shield",
+      name: heroShield() === "metal" ? "Steel Shield" : "Hero’s Shield",
       blurb: "Raises to block scratches. Equip it to keep it ready.",
       action: "equip",
       hold: "shield",
@@ -686,6 +689,7 @@ export function Backpack({ onClose }: { onClose: () => void }) {
       return;
     }
     // Run 488 DURABILITY: a broken sword can't be equipped; a worn one shows its warning briefly.
+    if (cur.hold === "shield") equipShieldCheck(); // Run 502: a worn shield shows its warning briefly
     if (cur.hold === "sword") {
       const want = cur.id === "fire" || cur.id === "ice" || cur.id === "knife" || cur.id === "shiny" || cur.id === "nightfall" ? cur.id : "steel";
       if (!equipBladeCheck(want)) {
@@ -1004,9 +1008,29 @@ export function Backpack({ onClose }: { onClose: () => void }) {
 
   const stats: { k: string; v: ReactNode }[] = [];
   if (cur) {
-    if (["sword", "fire", "ice", "shiny", "knife"].includes(cur.id)) stats.push({ k: "Attack", v: "1" });
-    if (cur.id === "nightfall") stats.push({ k: "Attack", v: String(NIGHTFALL_DMG) });
-    if (cur.id === "shield") stats.push({ k: "Defense", v: "Blocks hits" });
+    // Run 502 LAST_HITS (Kal): in its last 10 hits a sword's Attack shows ~25% higher, in warm gold.
+    const bladeOf = (id: string): BladeId => (id === "sword" ? "steel" : (id as BladeId));
+    const attackStat = (id: string, base: number) => {
+      const left = usesLeft(useGame.getState().quests, bladeOf(id));
+      const hot = inLastHits(left);
+      stats.push({
+        k: "Attack",
+        v: hot ? (
+          <span data-last-hits style={{ color: "#ffc23a", textShadow: "0 0 6px rgba(255,170,40,0.75)" }}>
+            {shownAttack(base, left).toFixed(1)}
+          </span>
+        ) : (
+          String(base)
+        ),
+      });
+    };
+    if (["sword", "fire", "ice", "shiny", "knife"].includes(cur.id)) attackStat(cur.id, 1);
+    if (cur.id === "nightfall") attackStat(cur.id, NIGHTFALL_DMG);
+    if (cur.id === "shield") {
+      const sh = heroShield();
+      stats.push({ k: "Defense", v: "Blocks hits" });
+      if (sh) stats.push({ k: "Blocks left", v: shieldUsesLeft(useGame.getState().quests, sh) + " / " + SHIELD_USES[sh] });
+    }
     if (cur.id.startsWith("outfit-")) {
       const o = HERO_OUTFITS.find((x) => "outfit-" + x.id === cur.id);
       if (o) stats.push({ k: "Defense", v: "Protects from " + o.guards });

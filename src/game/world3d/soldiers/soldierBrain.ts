@@ -98,6 +98,8 @@ export type SoldierHero = {
   los?: boolean;
   /** extra sword damage (spin, jump slam) */
   power: number;
+  /** Run 502: sword damage multiplier (last 10 hits, breaking hit). Undefined = 1. */
+  dmgMult?: number;
   spin: boolean;
   alive: boolean;
 };
@@ -383,7 +385,7 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
     }
   };
   if (s.hitCool <= 0 && hero.slash && Math.hypot(hero.slash.x - s.x, hero.slash.z - s.z) < hero.slash.r + def.r * soldierScale(s)) {
-    struck(1 + hero.power, facingDot(s, hero.x, hero.z) > 0.35, false);
+    struck((1 + hero.power) * (hero.dmgMult ?? 1), facingDot(s, hero.x, hero.z) > 0.35, false);
     if (isDead(s)) return ev;
   } else if (s.hitCool <= 0 && hero.shot > 0) {
     struck(hero.shot, facingDot(s, hero.x, hero.z) > 0.35, true);
