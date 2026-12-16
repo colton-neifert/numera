@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
 import { playClip, playClipHandle } from "../audio";
+import { stormLook } from "./stormState";
 
 /**
  * Run 493 STORM (NUM-65): dark, wet rainstorms with thunder you can see.
@@ -15,7 +16,7 @@ const N = 640;
 const BOX = 26; // rain box width/depth around the camera
 const TOP = 13;
 const FALL = 15; // drop back to the bottom of the box
-const WIND_X = 0.22;
+const WIND_X = 0.5; // Run 494: stronger wind so the slant reads, even from above
 const WIND_Z = 0.08;
 
 const _m = new THREE.Matrix4();
@@ -38,7 +39,7 @@ export function StormRain() {
         y: (((i * 104729) % 1000) / 1000) * FALL,
         z: (((i * 15485863) % 1000) / 1000 - 0.5) * BOX,
         v: 11 + (((i * 31) % 7) / 7) * 5,
-        len: 0.9 + (((i * 17) % 5) / 5) * 0.5,
+        len: 0.55 + (((i * 17) % 7) / 7) * 1.15, // Run 494: more length variation
       })),
     [],
   );
@@ -107,6 +108,8 @@ export function StormRain() {
       s.thunderIn = -1;
     }
     if (flash.current) flash.current.intensity = flashAmt * 2.4;
+    stormLook.k = s.wetK;
+    stormLook.flash = flashAmt;
 
     // darker sky and fog while raining, brightened by the flash
     const k = s.wetK;

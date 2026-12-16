@@ -2,6 +2,7 @@ import { useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { atmo, gfxLevel } from "./atmo";
+import { stormLook } from "../stormState";
 
 const VERT = /* glsl */ `
   varying vec3 vDir;
@@ -14,7 +15,7 @@ const VERT = /* glsl */ `
 const FRAG_HEAD = /* glsl */ `
   uniform vec3 uSunDir; uniform vec3 uSunColor; uniform vec3 uHorizon; uniform vec3 uZenith;
   uniform vec3 uCloud; uniform vec3 uShade; uniform float uTime; uniform float uDusk; uniform float uGlow;
-  uniform vec2 uRes; uniform mat4 uInvProj; uniform mat4 uInvView;
+  uniform vec2 uRes; uniform float uStorm; uniform float uFlash; uniform mat4 uInvProj; uniform mat4 uInvView;
   varying vec3 vDir;
   float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
   vec3 skyDir() {
@@ -239,6 +240,16 @@ const FRAG_LOW = /* glsl */ `
     sky = cloudDeck(sky, d, sd);
     sky = mix(sky, uHorizon, smoothstep(0.0, -0.08, d.y));
     ${FRAG_NIGHT}
+    // Run 494 STORM_SKY (NUM-65): while it rains the painted sky turns to a dark blue-grey storm deck, heavier overhead;
+    // a lightning flash briefly lights it up pale blue-white.
+    if (uStorm > 0.001) {
+      float stormUp = clamp(d.y, 0.0, 1.0);
+      vec3 stormC = mix(vec3(0.30, 0.35, 0.42), vec3(0.13, 0.17, 0.24), smoothstep(0.0, 0.55, stormUp));
+      float lum = dot(sky, vec3(0.299, 0.587, 0.114));
+      stormC *= 0.82 + 0.36 * lum; // keep a little of the cloud shading so the deck still reads as clouds
+      sky = mix(sky, stormC, uStorm * 0.9);
+      sky = mix(sky, vec3(0.86, 0.9, 1.0), uFlash * 0.8);
+    }
     gl_FragColor = vec4(sky, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -278,6 +289,16 @@ const FRAG_HIGH = /* glsl */ `
     sky = cloudDeck(sky, d, sd);
     sky = mix(sky, uHorizon, smoothstep(0.0, -0.08, d.y));
     ${FRAG_NIGHT}
+    // Run 494 STORM_SKY (NUM-65): while it rains the painted sky turns to a dark blue-grey storm deck, heavier overhead;
+    // a lightning flash briefly lights it up pale blue-white.
+    if (uStorm > 0.001) {
+      float stormUp = clamp(d.y, 0.0, 1.0);
+      vec3 stormC = mix(vec3(0.30, 0.35, 0.42), vec3(0.13, 0.17, 0.24), smoothstep(0.0, 0.55, stormUp));
+      float lum = dot(sky, vec3(0.299, 0.587, 0.114));
+      stormC *= 0.82 + 0.36 * lum; // keep a little of the cloud shading so the deck still reads as clouds
+      sky = mix(sky, stormC, uStorm * 0.9);
+      sky = mix(sky, vec3(0.86, 0.9, 1.0), uFlash * 0.8);
+    }
     gl_FragColor = vec4(sky, 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -307,6 +328,8 @@ export function LushSky() {
           uDusk: { value: 0 },
           uGlow: { value: 0 },
           uRes: { value: new THREE.Vector2(1, 1) },
+          uStorm: { value: 0 },
+          uFlash: { value: 0 },
           uInvProj: { value: new THREE.Matrix4() },
           uInvView: { value: new THREE.Matrix4() },
         },
@@ -319,6 +342,8 @@ export function LushSky() {
     if (mesh.current) mesh.current.position.copy(camera.position);
     mat.uniforms.uTime.value = clock.elapsedTime;
     mat.uniforms.uDusk.value = atmo.dusk;
+    mat.uniforms.uStorm.value = stormLook.k;
+    mat.uniforms.uFlash.value = stormLook.flash;
     mat.uniforms.uGlow.value = atmo.glow;
     mat.uniforms.uInvProj.value.copy(camera.projectionMatrixInverse);
     mat.uniforms.uInvView.value.copy(camera.matrixWorld);

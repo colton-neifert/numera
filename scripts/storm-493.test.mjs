@@ -28,3 +28,13 @@ test("storm darkens sky and fog, flashes, thunders 1-3 s later, loops rain, wets
   assert.ok(src("src/game/world3d/meadowArt.tsx").includes("wetGround: true"));
   for (const f of ["thunder", "rain-loop"]) assert.ok(statSync(new URL("../public/game/sfx/" + f + ".mp3", import.meta.url)).size > 20000, f);
 });
+
+test("storm sky tints the painted sky shader and streaks slant with the wind", () => {
+  const sky = src("src/game/world3d/lush/sky.tsx");
+  assert.ok(sky.includes("uniform float uStorm; uniform float uFlash;"));
+  assert.equal(sky.split("sky = mix(sky, stormC, uStorm * 0.9);").length - 1, 2);
+  assert.ok(sky.includes("mat.uniforms.uStorm.value = stormLook.k;"));
+  const s = src("src/game/world3d/StormRain.tsx");
+  assert.ok(s.includes("const WIND_X = 0.5;"));
+  assert.ok(s.includes("stormLook.flash = flashAmt;"));
+});
