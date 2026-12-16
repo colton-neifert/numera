@@ -19,6 +19,8 @@ import { MarketStalls, collideStalls } from "./castleYard";
 import { sfx } from "../audio";
 import { worldTex } from "./tex";
 import { inMarketDoorAlcove, marketHousePlacements } from "./townHouseList";
+import { MARKET_HILL_ON, collideMarketHill, mktRise, mktWalkable } from "./marketHill";
+import { MarketHillArt } from "./marketHillArt";
 
 const F = MARKET_FLOOR;
 const SOUTH_LANE = { hw: 3.0, end: -28 };
@@ -73,7 +75,21 @@ export function collideMarket(nx: number, nz: number): { x: number; z: number } 
   const inSouth = Math.abs(x) < SOUTH_LANE.hw && z < 0;
   const inNorth = Math.abs(x) < NORTH_LANE.hw && z > 0;
   const rr = Math.hypot(x, z);
-  if (rr > PLAZA_R && !inSouth && !inNorth) {
+  // Run 477 MARKET_HILL: outside the square you may walk the stairs and terraces; terrace walls are solid.
+  const hillOut = MARKET_HILL_ON && rr > PLAZA_R && !inSouth && !inNorth;
+  if (hillOut) {
+    const w = collideMarketHill(x, z);
+    if (w) {
+      x = w.x;
+      z = w.z;
+      hit = true;
+    } else if (!mktWalkable(x, z)) {
+      const k = PLAZA_R / rr;
+      x *= k;
+      z *= k;
+      hit = true;
+    }
+  } else if (rr > PLAZA_R && !inSouth && !inNorth) {
     // Run 325 HOUSE_WALKIN: a short alcove at each door so you can walk up and go in.
     if (inMarketDoorAlcove(x, z, PLAZA_R)) {
       for (const h of marketHousePlacements(MARKET, PLAZA_R)) {
@@ -155,6 +171,21 @@ function stepMarket() {
 // ---------------------------------------------------------------- art
 
 const PLASTERS = ["#e4d5b8", "#e6d0ac", "#d8d0c0", "#e8d6b0", "#dcc8a8", "#d4c6b0"];
+/** Run 477 MARKET_HILL: 12 different warm natural roof colours, one per Market house, with varied pitch. */
+const MKT_ROOFS = [
+  { col: "#66798a", pitch: 1.0 },
+  { col: "#c4653a", pitch: 1.15 },
+  { col: "#5f7a45", pitch: 0.9 },
+  { col: "#c2a052", pitch: 1.2 },
+  { col: "#6e4558", pitch: 1.05 },
+  { col: "#4e3726", pitch: 0.95 },
+  { col: "#8a5a3c", pitch: 1.1 },
+  { col: "#4f6b78", pitch: 1.25 },
+  { col: "#a8763a", pitch: 0.88 },
+  { col: "#6b7d4a", pitch: 1.08 },
+  { col: "#7d4a3a", pitch: 1.18 },
+  { col: "#5a4a5e", pitch: 0.98 },
+];
 const ROOFS = ["#9a4a32", "#7a4a36", "#8a5a3a", "#a8583a", "#6a5446"];
 const SHUTTERS = ["#4f6a46", "#3a5a88", "#8a3a30", "#5a4a70", "#3f6a68"];
 const BEAM = "#5a3c24";
@@ -700,7 +731,7 @@ function Ground() {
       </mesh>
       {/* Pass 5: real cobbles (stones, mortar, grime, darker kerb rings) instead of a flat disc with painted rings and spokes. */}
       <mesh position={[0, 0.0, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={cobbleMaterial("#bab09e", MARKET, [4.5, 8.5, 12.5, 16.5])}>
-        <circleGeometry args={[PLAZA_R + 3.6, 64]} />
+        <circleGeometry args={[MARKET_HILL_ON ? PLAZA_R + 0.3 : PLAZA_R + 3.6, 64]} />
       </mesh>
       {/* lanes */}
       <mesh position={[0, 0.006, -24]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={cobbleMaterial("#b4a894")}>
@@ -870,10 +901,11 @@ export function MarketTown() {
       <Fountain />
       <TownWall />
       {houses.map((h) => (
-        <group key={h.i} position={[h.x, F, h.z]} rotation={[0, h.yaw, 0]}>
-          <TownHouse w={h.w} d={h.d} h={h.h} i={h.i} />
+        <group key={h.i} position={[h.x, MARKET_HILL_ON ? F + mktRise(h.i) : F, h.z]} rotation={[0, h.yaw, 0]}>
+          <TownHouse w={h.w} d={h.d} h={h.h} i={h.i} roofTint={MARKET_HILL_ON ? MKT_ROOFS[h.i]?.col : undefined} roofPitch={MARKET_HILL_ON ? MKT_ROOFS[h.i]?.pitch : 1} />
         </group>
       ))}
+      {MARKET_HILL_ON ? <MarketHillArt /> : null}
       <MarketStalls />
     </group>
   );

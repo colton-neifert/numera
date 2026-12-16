@@ -14,6 +14,8 @@ import { LEVELS } from "../phaser/levels";
 import { live } from "./live";
 import { CASTLE } from "./openWorld";
 import { OAK_PATH, OAK_PATH_HALF, oakHillCalm, oakHillGround } from "./oakHill";
+import { marketHillHeight } from "./marketHill";
+import { MARKET } from "./marketShape";
 import { HILL_KINDS, HILL_ON, HILL_ORIGINS, HILL_PATH_HALF, hillPath, siteHillCalm, siteHillGround } from "./siteHill";
 import { BIG_LAKES } from "./bigLakeData";
 import { clampResumeToRooms, dungeonRoomCount, roomZ } from "./dungeonLayout";
@@ -1582,7 +1584,7 @@ function fieldHeightBase(x: number, z: number): number {
   if (inJailZone(x, z)) return JAIL_FLOOR;
   // Island Plan Phase 3: the glades sit on the natural ground; only the far realm is a flat floor.
   if (!ISLAND_ON && inDeepZone(x, z)) return DEEP_FLOOR;
-  if (inMarketZone(x, z)) return MARKET_FLOOR;
+  if (inMarketZone(x, z)) return marketHillHeight(x - MARKET.x, z - MARKET.z, MARKET_FLOOR);
   // Run 290: keep the far cave interior on a flat floor when the island sea would otherwise swallow it.
   if (ISLAND_ON && Math.abs(x - CAVE_AT.x) < 16 && Math.abs(z - CAVE_AT.z) < 20) return CAVE_FLOOR;
   if (!ISLAND_ON && inWayZone(x, z)) return WAY_FLOOR; // the open shaft is in heightAt (this one is cached on a grid)
@@ -1666,7 +1668,7 @@ function fieldHeightNatural(x: number, z: number): number {
   if (inSledZone(x, z)) return sledHeight(x, z);
   if (inJailZone(x, z)) return JAIL_FLOOR;
   if (!ISLAND_ON && inDeepZone(x, z)) return DEEP_FLOOR;
-  if (inMarketZone(x, z)) return MARKET_FLOOR;
+  if (inMarketZone(x, z)) return marketHillHeight(x - MARKET.x, z - MARKET.z, MARKET_FLOOR);
   if (ISLAND_ON && Math.abs(x - CAVE_AT.x) < 16 && Math.abs(z - CAVE_AT.z) < 20) return CAVE_FLOOR;
   if (!ISLAND_ON && inWayZone(x, z)) return WAY_FLOOR;
   const y = oakHillFallShelf(x, z, eastBankEase(x, z, northRoadEase(x, z, settleHousePads(x, z, fieldHeightRaw(x, z)))) + fieldShape(x, z));

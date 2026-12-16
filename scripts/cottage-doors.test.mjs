@@ -14,6 +14,7 @@ import {
   SITE_HOUSE,
   siteCottageLayout,
   HILL_ON,
+  MARKET_HILL_ON,
 } from "../src/game/world3d/townHouseList.ts";
 import { PLAZA_R } from "../src/game/world3d/marketShape.ts";
 
@@ -72,7 +73,9 @@ describe("yawed Market doors face the plaza", () => {
     const h = marketTownHouses()[0];
     const door = doorPos(h, 0.15);
     // local to market
-    assert.equal(inMarketDoorAlcove(door.x - 5400, door.z - 5300), true);
+    // Run 477 MARKET_HILL: Market doors now sit back on their terraces, reached by stairs (markethill-477 test).
+    if (MARKET_HILL_ON) assert.ok(Math.hypot(door.x - 5400, door.z - 5300) > 17.4 + 1.35, "hill door stands on its terrace");
+    else assert.equal(inMarketDoorAlcove(door.x - 5400, door.z - 5300), true);
     assert.equal(inMarketDoorAlcove(0, 0), false);
   });
 });

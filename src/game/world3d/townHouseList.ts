@@ -179,8 +179,34 @@ function asTownHouse(c: ReturnType<typeof siteCottageLayout>[number]) {
   };
 }
 
+export const MARKET_HILL_ON = true;
+const MKT_FRONT_R = 21.0;
+const MKT_SIZE: [number, number, number][] = [
+  [7.6, 5.8, 5.2],
+  [6.6, 5.4, 6.2],
+  [8.2, 6.2, 5.6],
+  [7.2, 6.0, 6.6],
+  [6.4, 5.2, 4.8],
+  [8.0, 6.4, 6.0],
+  [7.8, 5.6, 6.4],
+  [6.8, 5.6, 5.4],
+  [8.4, 6.0, 5.0],
+  [7.4, 6.2, 6.8],
+  [6.2, 5.0, 5.8],
+  [7.0, 5.4, 4.6],
+];
+
 /** market / plazaR default to Market square (marketShape.ts). Pass them explicitly at call sites. */
 export function marketHousePlacements(market = { x: 5400, z: 5300 }, plazaR = 17.4) {
+  if (MARKET_HILL_ON) {
+    // Run 477 MARKET_HILL: each house on its own terrace, its front 1.3 m behind the terrace front.
+    return HOUSE_ANG.map((deg, i) => {
+      const a = (deg * Math.PI) / 180;
+      const [w, d, h] = MKT_SIZE[i]!;
+      const r = MKT_FRONT_R + 1.3 + d / 2;
+      return { i, a, w, d, h, yaw: a + Math.PI, lx: Math.sin(a) * r, lz: Math.cos(a) * r, x: market.x + Math.sin(a) * r, z: market.z + Math.cos(a) * r };
+    });
+  }
   return HOUSE_ANG.map((deg, i) => {
     const a = (deg * Math.PI) / 180;
     const w = i % 3 === 1 ? 7.0 : 8.0;
