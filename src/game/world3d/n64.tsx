@@ -7,6 +7,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt, ROCKS, TREES, vWorld, rockGone, blownRocks, type TreeSpot, treeSolids } from "./field";
 import { live } from "./live";
+import { offerPickup } from "../groundPickup";
 import { GRAB_T } from "./grabPose";
 import { sfx } from "../audio";
 import { useGame } from "../store";
@@ -1662,14 +1663,27 @@ export function FallingApples() {
           }
         }
       }
-      if (Math.hypot(live.x - p.x, live.z - p.z) < 0.92 && Math.abs(live.y - p.y) < 1.35) {
-        p.taken = true;
-        const g = useGame.getState();
-        const had = g.apples ?? 0;
-        g.addApple();
-        if (had === 0) revealItem("apple");
-        sfx.pick();
-        live.grabT = GRAB_T;
+      // NUM-80: press the action button to take it.
+      if (p.grounded && Math.hypot(live.x - p.x, live.z - p.z) < 1.5 && Math.abs(live.y - p.y) < 1.35) {
+        const ap = p;
+        offerPickup({
+          key: "apple-" + i,
+          x: p.x,
+          z: p.z,
+          r: 1.5,
+          verb: "Pick up",
+          name: "Apple",
+          take: () => {
+            if (ap.taken) return;
+            ap.taken = true;
+            const g = useGame.getState();
+            const had = g.apples ?? 0;
+            g.addApple();
+            if (had === 0) revealItem("apple");
+            sfx.pick();
+            live.grabT = GRAB_T;
+          },
+        });
       }
     }
     const m = mesh.current;

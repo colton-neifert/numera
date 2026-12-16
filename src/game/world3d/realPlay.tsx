@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { heightAt, TREE_TRUNK, TREE_HOME, TREE_HOUSE_H, TREE_LADDER, TREE_HD, TREE_DECK_D, DOCK, WELL_AT, pondU, POND , mainPondDrained } from "./field";
 import { FOUNTAIN, HAY, STALL, MILL_AT, MILL_WHEEL, PADDOCK, FIRE_PIT, WAGON_AT } from "./village";
 import { live } from "./live";
+import { offerPickup } from "../groundPickup";
 import { sfx } from "../audio";
 import { useGame } from "../store";
 import { revealItem } from "../items";
@@ -238,11 +239,24 @@ function HomeApples() {
         p.y = gy;
         p.vy = 0;
       }
-      if (Math.hypot(live.x - p.x, live.z - p.z) < 0.85 && Math.abs(live.y - p.y) < 1.2) {
-        p.got = true;
-        useGame.getState().addApple();
-        sfx.ok();
-        pay(4, "homeapple");
+      // NUM-80: press the action button to take it.
+      if (!p.got && Math.hypot(live.x - p.x, live.z - p.z) < 1.5 && Math.abs(live.y - p.y) < 1.2) {
+        const ap = p;
+        offerPickup({
+          key: "homeapple-" + drops.current.indexOf(p),
+          x: p.x,
+          z: p.z,
+          r: 1.5,
+          verb: "Pick up",
+          name: "Apple",
+          take: () => {
+            if (ap.got) return;
+            ap.got = true;
+            useGame.getState().addApple();
+            sfx.ok();
+            pay(4, "homeapple");
+          },
+        });
       }
     }
     if (g.current) {

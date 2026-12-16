@@ -12,6 +12,7 @@ import { heightAt } from "./field";
 import { useGame } from "../store";
 import { playClip, sfx } from "../audio";
 import { rumble } from "../rumble";
+import { offerPickup } from "../groundPickup";
 import { ChickenModel, henLookFor, type HenPose } from "./chickenModel";
 import { henHit, swarmCount, swarmOver, swarmPeck, SWARM_MAX, SWARM_PECK_GAP } from "./ranchRules";
 
@@ -102,13 +103,26 @@ function EggDrops() {
           e.landed = true;
         }
       }
-      // Walk over it to take it (after it lands), gone after two minutes.
-      if (e.landed && e.age > 0.35 && !live.house && Math.hypot(live.x - e.x, live.z - e.z) < 1.0) {
-        e.on = false;
-        useGame.getState().addPantry("egg");
-        sfx.ok();
-        live.hint = "You got an egg! Eat it, or cook it at a fire.";
-      } else if (e.age > 120) e.on = false;
+      // NUM-80: press the action button to take it (after it lands), gone after two minutes.
+      if (e.landed && e.age > 0.35 && !live.house && Math.hypot(live.x - e.x, live.z - e.z) < 1.5) {
+        const egg = e;
+        offerPickup({
+          key: "egg-" + eggs.indexOf(e),
+          x: e.x,
+          z: e.z,
+          r: 1.5,
+          verb: "Pick up",
+          name: "Egg",
+          take: () => {
+            if (!egg.on) return;
+            egg.on = false;
+            useGame.getState().addPantry("egg");
+            sfx.ok();
+            live.hint = "You got an egg! Eat it, or cook it at a fire.";
+          },
+        });
+      }
+      if (e.on && e.age > 120) e.on = false;
       m.visible = e.on;
       m.position.set(e.x, e.y, e.z);
       m.rotation.z = e.landed ? 1.2 : e.age * 9;

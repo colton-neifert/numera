@@ -154,6 +154,8 @@ import {
   rupeeTintFor,
 } from "./actors";
 import { LootPickup } from "./lootMesh";
+import { GroundPickupTicker } from "./GroundPickupTicker";
+import { offerPickup, dropPrompt } from "../groundPickup";
 import { isLootKind, isPartId, PARTS } from "../loot";
 import {
   HOUSES,
@@ -8405,38 +8407,49 @@ function Drops() {
   const n = useRef(0);
   useFrame(() => {
     if (live.paused || live.house) return;
-    let changed = false;
-    for (let i = live.drops.length - 1; i >= 0; i--) {
-      const d = live.drops[i]!;
-      if (Math.hypot(live.x - d.x, live.z - d.z) < 1.1) {
-        const g = useGame.getState();
-        if (d.kind === "heart") {
-          // Run 176: blue hearts (n >= 4) refill every heart; red hearts heal one.
-          if ((d.n || 1) >= 4) { g.healAll(); live.hint = "A blue heart! Every heart filled."; }
-          else g.healGrass();
-        } else if (d.kind === "coin") {
-          const got = g.addCoins(d.n || 1);
-          if (got > 0) {
-            const tint = rupeeTintFor(d.n || 1);
-            const label = tint === "green" ? "green" : tint === "blue" ? "blue" : tint === "red" ? "red" : "gold";
-            live.hint = got === 1 ? `A ${label} rupee!` : `${got} ${label} rupees!`;
+    // NUM-80: no walk-over pickup; offer each nearby drop, and it is taken only when the action button is pressed.
+    for (const d of live.drops) {
+      if (Math.hypot(live.x - d.x, live.z - d.z) >= 1.6) continue;
+      const pr = dropPrompt(d.kind, d.n || 1);
+      offerPickup({
+        key: "drop-" + d.id,
+        x: d.x,
+        z: d.z,
+        r: 1.6,
+        verb: pr.verb,
+        name: pr.name,
+        take: () => {
+          const i = live.drops.indexOf(d);
+          if (i < 0) return;
+          const g = useGame.getState();
+          if (d.kind === "heart") {
+            // Run 176: blue hearts (n >= 4) refill every heart; red hearts heal one.
+            if ((d.n || 1) >= 4) { g.healAll(); live.hint = "A blue heart! Every heart filled."; }
+            else g.healGrass();
+          } else if (d.kind === "coin") {
+            const got = g.addCoins(d.n || 1);
+            if (got > 0) {
+              const tint = rupeeTintFor(d.n || 1);
+              const label = tint === "green" ? "green" : tint === "blue" ? "blue" : tint === "red" ? "red" : "gold";
+              live.hint = got === 1 ? `A ${label} rupee!` : `${got} ${label} rupees!`;
+            }
           }
-        }
-        else if (d.kind === "arrow") g.addArrows(d.n || 3);
-        else if (d.kind === "bomb") g.addBombs(d.n || 1);
-        else if (d.kind === "meat") {
-          g.addPantry("meat");
-          live.hint = "Raw Meat! Eat it for a little heart, or cook it at a fire for more.";
-        } else if (isPartId(d.kind)) {
-          g.addPart(d.kind);
-          live.hint = `${PARTS[d.kind].name}! A traveling trader will buy this.`;
-        }
-        live.drops.splice(i, 1);
-        sfx.pick();
-        changed = true;
-      }
+          else if (d.kind === "arrow") g.addArrows(d.n || 3);
+          else if (d.kind === "bomb") g.addBombs(d.n || 1);
+          else if (d.kind === "meat") {
+            g.addPantry("meat");
+            live.hint = "Raw Meat! Eat it for a little heart, or cook it at a fire for more.";
+          } else if (isPartId(d.kind)) {
+            g.addPart(d.kind);
+            live.hint = `${PARTS[d.kind].name}! A traveling trader will buy this.`;
+          }
+          live.drops.splice(i, 1);
+          sfx.pick();
+          n.current = -1;
+        },
+      });
     }
-    if (changed || live.drops.length !== n.current) {
+    if (live.drops.length !== n.current) {
       n.current = live.drops.length;
       bump((k) => k + 1);
     }
@@ -8753,6 +8766,7 @@ function WorldScene({
           <SongAura />
           {import.meta.env.DEV ? <PlaceholderCheck /> : null}
           <Drops />
+          <GroundPickupTicker />
           <ColDebug />
         </>
       )}

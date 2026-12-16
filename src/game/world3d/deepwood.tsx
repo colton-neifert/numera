@@ -11,6 +11,7 @@ import * as THREE from "three";
 import { sfx } from "../audio";
 import { useGame } from "../store";
 import { live } from "./live";
+import { offerPickup } from "../groundPickup";
 import { beginRealm, onSurface } from "./realms";
 import { ISLAND_ON } from "./island/islandShape";
 import { sparkAt } from "./fx";
@@ -262,23 +263,17 @@ export function stepDeep(dt: number, talk: boolean) {
   if (gi === 0) {
     MUSHROOMS.forEach((m, i) => {
       if (deepState.eaten & (1 << i)) return;
-      if (Math.hypot(live.x - m.x, live.z - m.z) > 0.9) return;
-      const s = useGame.getState();
-      const before = s.hp;
-      s.healGrass();
-      if (useGame.getState().hp > before) {
-        deepState.eaten |= 1 << i;
-        sfx.heal();
-        sparkAt(m.x, floorY(m.x, m.z) + 0.4, m.z, 8);
-        say("Heart mushroom! +1 heart");
-      } else {
-        // Run 157 PANTRY: full hearts? It goes in the backpack for later instead.
-        deepState.eaten |= 1 << i;
-        useGame.getState().addMushroom();
-        sfx.pick();
-        sparkAt(m.x, floorY(m.x, m.z) + 0.4, m.z, 6);
-        say("Hearts are full, so the heart mushroom goes in your backpack.");
-      }
+      if (Math.hypot(live.x - m.x, live.z - m.z) > 1.5) return;
+      // NUM-80: press the action button to take it.
+      offerPickup({
+        key: "heartshroom-" + i,
+        x: m.x,
+        z: m.z,
+        r: 1.5,
+        verb: "Pick up",
+        name: "Heart Mushroom",
+        take: () => takeHeartShroom(m, i),
+      });
     });
   } else {
     const near = Math.hypot(live.x - STUMP.x, live.z - STUMP.z) < 2.2;
@@ -295,6 +290,27 @@ export function stepDeep(dt: number, talk: boolean) {
       }
     }
   }
+}
+
+
+function takeHeartShroom(m: { x: number; z: number }, i: number) {
+  if (deepState.eaten & (1 << i)) return;
+      const s = useGame.getState();
+      const before = s.hp;
+      s.healGrass();
+      if (useGame.getState().hp > before) {
+        deepState.eaten |= 1 << i;
+        sfx.heal();
+        sparkAt(m.x, floorY(m.x, m.z) + 0.4, m.z, 8);
+        say("Heart mushroom! +1 heart");
+      } else {
+        // Run 157 PANTRY: full hearts? It goes in the backpack for later instead.
+        deepState.eaten |= 1 << i;
+        useGame.getState().addMushroom();
+        sfx.pick();
+        sparkAt(m.x, floorY(m.x, m.z) + 0.4, m.z, 6);
+        say("Hearts are full, so the heart mushroom goes in your backpack.");
+      }
 }
 
 function Ground() {

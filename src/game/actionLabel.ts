@@ -9,6 +9,7 @@ import { npcById } from "./dialogue";
 import { useGame } from "./store";
 import { fieldLadders } from "./world3d/climb";
 import { heightAt } from "./world3d/field";
+import { pickupOffered, pickupPrompt } from "./groundPickup";
 
 export function actionLabel(): string {
   if (live.talking || live.paused) return "";
@@ -40,6 +41,14 @@ export function actionLabel(): string {
     return "Talk";
   }
   if (live.nearDungeonExit) return "Leave";
+  // NUM-80 (Kal t1443u): a ground item / plant by his feet is what A does, so Xbox A queues the action press
+  // instead of "Put away" (the sword sheathe used to swallow A by flowers, so only keyboard / mouse worked).
+  {
+    const pp = pickupPrompt();
+    if ((pp || pickupOffered()) && !live.mounted) return pp?.verb ?? "Pick up";
+  }
+  if (live.nearPick && !live.mounted) return "Pick";
+  if (live.nearCookFire >= 0 && !live.mounted && !live.nearNpc) return "Cook";
   // Run 55: Push (hold A while squarely facing a push-stone; WorldCanvas sets nearPushFace) and Climb (at a real
   // ladder's foot: walking into it starts the climb, so this names it a step before the grab box at L.half).
   if (live.nearPushFace && !live.mounted) return "Push";

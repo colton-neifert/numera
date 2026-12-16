@@ -9,6 +9,7 @@ import { useGame } from "../store";
 import { heightAt } from "./field";
 import { live } from "./live";
 import { GRAB_T } from "./grabPose";
+import { offerPickup } from "../groundPickup";
 import { Near } from "./nearMount";
 import { Flame } from "./actors";
 import { sparkAt, sparkSpots } from "./fx";
@@ -72,6 +73,40 @@ function say(text: string, ms = 2200) {
   live.bannerMs = ms;
 }
 
+/** NUM-80: take the nearby plant (called when the action button is pressed by the ground-pickup prompt). */
+function takePantry(pick: "banana" | "flower" | "heartfruit", pi: number) {
+  if (pick === "banana") {
+    const n = 2;
+    useGame.getState().addPantry("banana", n);
+    pantryState.banana[pi] = BANANA_REGROW;
+    pantryState.ver++;
+    const b = BANANAS[pi]!;
+    sparkAt(b.x, heightAt(b.x, b.z) + 2.2, b.z, 6);
+    sfx.pick();
+    live.grabT = GRAB_T;
+    say(`${n} bananas! Cook them for more.`);
+  } else if (pick === "flower") {
+    useGame.getState().addPantry("flower", 1);
+    pantryState.flower[pi] = FLOWER_REGROW;
+    pantryState.ver++;
+    const f = FLOWERS[pi]!;
+    sparkAt(f.x, heightAt(f.x, f.z) + 0.4, f.z, 5);
+    sfx.pick();
+    live.grabT = GRAB_T;
+    say("A sweet flower! Brew it into tea on a fire.");
+  } else if (pick === "heartfruit") {
+    useGame.getState().addPantry("heartfruit", 1);
+    pantryState.heartfruit[pi] = HEARTFRUIT_REGROW;
+    pantryState.ver++;
+    const f = HEARTFRUITS[pi]!;
+    sparkAt(f.x, heightAt(f.x, f.z) + 0.9, f.z, 10);
+    sfx.pick();
+    live.grabT = GRAB_T;
+    say("A Heartfruit! So rare. It's in your backpack.", 2800);
+
+  }
+}
+
 /** Called from the play loop. `talk` is the F / chip press this frame. */
 export function stepPantry(dt: number, talk: boolean) {
   let ch = false;
@@ -117,36 +152,24 @@ export function stepPantry(dt: number, talk: boolean) {
   }
   live.nearPick = pick;
   live.nearCookFire = cook;
+  // NUM-80: plants are picked with the action button through the ground-pickup prompt (Xbox A included). The press
+  // reaches it as the controller's spare press, so one press picks one thing.
+  if (pick && !live.nearNpc) {
+    const spots = pick === "banana" ? BANANAS : pick === "flower" ? FLOWERS : HEARTFRUITS;
+    const at = spots[pi]!;
+    const kind = pick, idx = pi;
+    offerPickup({
+      key: "pantry-" + kind + "-" + idx,
+      x: at.x,
+      z: at.z,
+      r: kind === "banana" ? PICK_R + 0.4 : PICK_R,
+      verb: "Pick",
+      name: kind === "banana" ? "Bananas" : kind === "flower" ? "Flower" : "Heartfruit",
+      take: () => takePantry(kind, idx),
+    });
+  }
   if (!talk || live.nearNpc) return;
-  if (pick === "banana") {
-    const n = 2;
-    useGame.getState().addPantry("banana", n);
-    pantryState.banana[pi] = BANANA_REGROW;
-    pantryState.ver++;
-    const b = BANANAS[pi]!;
-    sparkAt(b.x, heightAt(b.x, b.z) + 2.2, b.z, 6);
-    sfx.pick();
-    live.grabT = GRAB_T;
-    say(`${n} bananas! Cook them for more.`);
-  } else if (pick === "flower") {
-    useGame.getState().addPantry("flower", 1);
-    pantryState.flower[pi] = FLOWER_REGROW;
-    pantryState.ver++;
-    const f = FLOWERS[pi]!;
-    sparkAt(f.x, heightAt(f.x, f.z) + 0.4, f.z, 5);
-    sfx.pick();
-    live.grabT = GRAB_T;
-    say("A sweet flower! Brew it into tea on a fire.");
-  } else if (pick === "heartfruit") {
-    useGame.getState().addPantry("heartfruit", 1);
-    pantryState.heartfruit[pi] = HEARTFRUIT_REGROW;
-    pantryState.ver++;
-    const f = HEARTFRUITS[pi]!;
-    sparkAt(f.x, heightAt(f.x, f.z) + 0.9, f.z, 10);
-    sfx.pick();
-    live.grabT = GRAB_T;
-    say("A Heartfruit! So rare. It's in your backpack.", 2800);
-  } else if (cook >= 0) {
+  if (cook >= 0 && !pick) {
     live.cookOpen = true;
   }
 }

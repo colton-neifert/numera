@@ -63,11 +63,11 @@ export function addStuck(list: StuckArrow[], a: StuckArrow) {
 }
 
 /** Indexes of arrows the hero at (x, y, z) walks over, nearest first. */
-export function arrowsInReach(list: readonly StuckArrow[], x: number, y: number, z: number): number[] {
+export function arrowsInReach(list: readonly StuckArrow[], x: number, y: number, z: number, r = PICK_R): number[] {
   const out: { i: number; d: number }[] = [];
   list.forEach((a, i) => {
     const d = Math.hypot(a.x - x, a.z - z);
-    if (d < PICK_R && a.y > y - 0.6 && a.y < y + PICK_UP) out.push({ i, d });
+    if (d < r && a.y > y - 0.6 && a.y < y + PICK_UP) out.push({ i, d });
   });
   return out.sort((p, q) => p.d - q.d).map((o) => o.i);
 }

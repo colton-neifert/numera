@@ -5,6 +5,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { footKind, heightAt, ROCKS, treeSolids, type SolidTree } from "./field";
 import { waterSurfaceAt } from "./lush/waterRuns";
 import { live } from "./live";
+import { offerPickup } from "../groundPickup";
 import { useGame } from "../store";
 import { playClip, sfx } from "../audio";
 import { puffAt } from "./fx";
@@ -243,26 +244,33 @@ export function ArcheryRange() {
           falling.splice(i, 1);
         }
       }
-      // walk over arrows to pick them back up
-      if (stuckArrows.length && !live.passedOut) {
-        const near = arrowsInReach(stuckArrows, live.x, live.y, live.z);
-        if (near.length) {
-          const g = useGame.getState();
-          if (g.hasBow) {
-            let got = 0;
-            for (const i of near.sort((p, q) => q - p)) {
-              if (g.addArrows(1) < 1) break;
-              stuckArrows.splice(i, 1);
-              got++;
-            }
-            if (got) {
-              archeryStats.picked += got;
+      // NUM-80: press the action button to pick arrows back up (nearest one per press).
+      if (stuckArrows.length && !live.passedOut && useGame.getState().hasBow) {
+        for (const i of arrowsInReach(stuckArrows, live.x, live.y, live.z, 1.5)) {
+          const a = stuckArrows[i]!;
+          offerPickup({
+            key: "arrow-" + i,
+            x: a.x,
+            z: a.z,
+            r: 1.5,
+            verb: "Pick up",
+            name: "Arrow",
+            take: () => {
+              const k = stuckArrows.indexOf(a);
+              if (k < 0) return;
+              const g = useGame.getState();
+              if (g.addArrows(1) < 1) {
+                if (live.playT - fullSaid.current > 6) {
+                  fullSaid.current = live.playT;
+                  live.hint = "Your quiver is full.";
+                }
+                return;
+              }
+              stuckArrows.splice(k, 1);
+              archeryStats.picked += 1;
               playClip("loot-pick", 0.5, { rate: 1.12 + Math.random() * 0.08 });
-            } else if (live.playT - fullSaid.current > 6) {
-              fullSaid.current = live.playT;
-              live.hint = "Your quiver is full.";
-            }
-          }
+            },
+          });
         }
       }
     }

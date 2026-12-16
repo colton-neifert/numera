@@ -17,6 +17,7 @@ import * as THREE from "three";
 import { useGame, shieldFacing } from "../../store";
 import { sfx, playClip } from "../../audio";
 import { live } from "../live";
+import { offerPickup, autoEquipIfHandsEmpty } from "../../groundPickup";
 import { heightAt, standingInWater } from "../field";
 import { sparkAt, puffAt, heroShieldSpark } from "../fx";
 import { npcSolidAt } from "../npcSolid";
@@ -1324,20 +1325,28 @@ export function Soldiers() {
         laidKey.current = key;
         setLaid(list);
       }
+      // NUM-80: press the action button to take it.
       if (!frozen) for (const w of list) {
-        if (Math.hypot(w.x - live.x, w.z - live.z) < 1.2) {
-          const owner = camps.flatMap((c) => c.units).find((u) => "laid-" + u.s.id === w.key);
+        if (Math.hypot(w.x - live.x, w.z - live.z) < 1.7) {
+          const lw = w;
+          offerPickup({
+            key: w.key, x: w.x, z: w.z, r: 1.7, verb: "Take",
+            name: FOE_WEAPONS[w.id === "ice_shard_bow" ? "frost_spear" : w.id].name,
+            take: () => {
+          const owner = camps.flatMap((c) => c.units).find((u) => "laid-" + u.s.id === lw.key);
           if (owner && takeLaidWeapon(owner.s)) {
             const wid: FoeWeaponId = owner.s.weapon === "ice_shard_bow" ? "frost_spear" : owner.s.weapon; // Run 503: never the Ice Shard Bow
             const gkey = gearKey(wid);
             const q = useGame.getState().quests ?? {};
             useGame.getState().setQuest(gkey, (q[gkey] ?? 0) + 1);
-            live.hint = "Got: " + FOE_WEAPONS[wid].name + "!";
+            const inHand = autoEquipIfHandsEmpty(wid);
+            live.hint = "Got: " + FOE_WEAPONS[wid].name + "!" + (inHand ? " It's in your hands." : "");
             sfx.get();
             playClip("loot-pick", 0.6, { rate: 0.9 });
             soldierStats.picked++;
           }
-          break;
+            },
+          });
         }
       }
     }
@@ -1350,14 +1359,22 @@ export function Soldiers() {
         const x = L.camp.x + Math.cos(L.camp.tentA + Math.PI) * 1.7, z = L.camp.z + Math.sin(L.camp.tentA + Math.PI) * 1.7;
         const gw: GroundWeapon = { key: "legend-" + L.camp.id, id: GEAR[L.gear]!.model, gear: L.gear, x, z, yaw: L.camp.tentA, t: -10 };
         show.push(gw);
-        if (Math.hypot(x - live.x, z - live.z) < 1.2) {
-          const qq = { ...q };
-          qq[campLegendFlag(L.camp.kind)] = 1;
-          addGear(qq, L.gear);
+        if (Math.hypot(x - live.x, z - live.z) < 1.7) {
+          const LL = L;
+          offerPickup({
+            key: gw.key, x, z, r: 1.7, verb: "Take", name: GEAR[L.gear]!.name,
+            take: () => {
+          const qq = { ...(useGame.getState().quests ?? {}) };
+          if (qq[campLegendFlag(LL.camp.kind)]) return;
+          qq[campLegendFlag(LL.camp.kind)] = 1;
+          addGear(qq, LL.gear);
           useGame.setState({ quests: qq });
-          live.banner = "Legendary! You got the " + GEAR[L.gear]!.name + ". Equip it from your backpack.";
+          const inHand = autoEquipIfHandsEmpty(LL.gear);
+          live.banner = "Legendary! You got the " + GEAR[LL.gear]!.name + (inHand ? ". It's in your hands!" : ". Equip it from your backpack.");
           sfx.get();
           playClip("loot-pick", 0.7, { rate: 0.85 });
+            },
+          });
         }
       }
       const k = show.map((w) => w.key).join(",");
@@ -1366,22 +1383,31 @@ export function Soldiers() {
         setLegends(show);
       }
     }
-    // weapon pickups: walk over a dropped weapon to take it
+    // NUM-80: weapon pickups: press the action button by a dropped weapon to take it
     const gw = groundRef.current;
     if (gw.length && !frozen) {
       for (const w of gw) {
-        if (Math.hypot(w.x - live.x, w.z - live.z) < 1.2 && live.playT - w.t > 0.8) {
+        if (Math.hypot(w.x - live.x, w.z - live.z) < 1.7 && live.playT - w.t > 0.8) {
+          const dw = w;
+          offerPickup({
+            key: "gw-" + w.key, x: w.x, z: w.z, r: 1.7, verb: "Take",
+            name: w.gear ? GEAR[w.gear]!.name : FOE_WEAPONS[w.id].name,
+            take: () => {
+          const w = dw;
+          if (!groundRef.current.includes(w)) return;
           const q = { ...(useGame.getState().quests ?? {}) };
           addGear(q, w.gear ?? w.id); // Run 503: same "gear_<id>" count as before
           useGame.setState({ quests: q });
           const gname = w.gear ? GEAR[w.gear]!.name : FOE_WEAPONS[w.id].name;
-          if (w.gear) live.banner = "Legendary! You got the " + gname + ". Equip it from your backpack.";
-          else live.hint = "Got: " + gname + "!";
+          const inHand = autoEquipIfHandsEmpty(w.gear ?? w.id);
+          if (w.gear) live.banner = "Legendary! You got the " + gname + (inHand ? ". It's in your hands!" : ". Equip it from your backpack.");
+          else live.hint = "Got: " + gname + "!" + (inHand ? " It's in your hands." : "");
           sfx.get();
           playClip("loot-pick", 0.6, { rate: 0.9 });
           soldierStats.picked++;
           setGround((g) => g.filter((x) => x !== w));
-          break;
+            },
+          });
         }
       }
     }
