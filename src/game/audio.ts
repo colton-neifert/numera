@@ -2565,7 +2565,7 @@ export function heroVoice(kind: "jump" | "swing", vol = 0.55) {
 }
 
 /** Run 424: a one-shot clip you can cut short (the grapple chain stops when the hook lands). Silent if it fails to load. */
-export function playClipHandle(name: string, vol = 1, rate = 1) {
+export function playClipHandle(name: string, vol = 1, rate = 1, loop = false) {
   const audio = ac();
   let src: AudioBufferSourceNode | null = null;
   let g: GainNode | null = null;
@@ -2578,6 +2578,7 @@ export function playClipHandle(name: string, vol = 1, rate = 1) {
       g.gain.value = vol * sfxMix;
       src.buffer = buf;
       src.playbackRate.value = rate;
+      src.loop = loop; // Run 493 STORM: looping ambience (rain) that can be faded out
       src.connect(g).connect(audio.destination);
       clipLive.add(src);
       const me = src;

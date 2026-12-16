@@ -2134,7 +2134,7 @@ export function MeadowGround() {
     return g;
   }, [TERRAIN_REV]);
   return (
-    <mesh geometry={geo} receiveShadow>
+    <mesh geometry={geo} receiveShadow userData={{ wetGround: true }}>
       <meshLambertMaterial vertexColors />
     </mesh>
   );

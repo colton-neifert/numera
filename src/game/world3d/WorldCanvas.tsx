@@ -321,6 +321,7 @@ import { Soldiers, soldiersOn } from "./soldiers/Soldiers";
 import { ArcheryRange, arrowMeetsProp, settleArrow } from "./ArcheryRange";
 import { wearHit } from "../weaponWear";
 import { BreakShards } from "./BreakShards";
+import { StormRain } from "./StormRain";
 import { REACH_BACK_S } from "./reachBack";
 import { enemiesOn } from "../foesSwitch";
 import { LavaSpouts } from "./lavaSpout";
@@ -8534,6 +8535,7 @@ function WorldScene({
           <FieldNpcs worldId={worldId} />
           <HiddenSecrets worldId={worldId} />
           {worldId === "meadow" ? <RainFall /> : null}
+          {worldId === "meadow" ? <StormRain /> : null}
           {cheap || isDungeon(worldId) ? null : <MysteryLayer worldId={worldId} />}
           <WorldPolish worldId={worldId} />
           {isDungeon(worldId) ? null : <AmbientBugs />}
