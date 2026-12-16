@@ -772,6 +772,8 @@ export function Soldiers() {
   const groundRef = useRef<GroundWeapon[]>([]);
   groundRef.current = ground;
   const told = useRef(false);
+  /** Run 477: soldier loot on the ground (drop id -> position), to play the loot pickup sound when the hero takes it. */
+  const lootWatch = useRef(new Map<string, { x: number; z: number }>());
   const last = useRef({ x: live.x, z: live.z, noise: 0 });
   useEffect(() => {
     scene.add(dust.points);
@@ -903,7 +905,10 @@ export function Soldiers() {
               sparkAt(s.x - Math.sin(s.yaw) * 0.1, heightAt(s.x, s.z) + 1.0, s.z, 12, s.x - live.x, s.z - live.z);
             } else if (e.k === "died") {
               soldierStats.defeated++;
-              sfx.foeDown();
+              // Run 477: each kind's own defeat sound (falls back to the shared one)
+              const down = DOWN_SOUNDS[s.kind];
+              if (down) foeClip(down, s.x, s.z, 0.95, s.variant === "giant" ? 0.78 : 1);
+              else sfx.foeDown();
               if (s.kind === "hollowknight") foeClip("hk-break", s.x, s.z, 1);
             } else if (e.k === "crumble") {
               if (u.root) {
@@ -995,6 +1000,16 @@ export function Soldiers() {
         } else delete live.foeTrack[lockId(s)];
       }
     }
+    // Run 477: loot pickup sound when a soldier drop (id "rb-...") is taken by the hero
+    {
+      const seen = lootWatch.current;
+      const now = new Set<string>();
+      for (const d of live.drops) if (typeof d.id === "string" && d.id.startsWith("rb-")) { now.add(d.id); seen.set(d.id, { x: d.x, z: d.z }); }
+      for (const [id, pos] of seen) if (!now.has(id)) {
+        seen.delete(id);
+        if (Math.hypot(pos.x - live.x, pos.z - live.z) < 1.6) playClip("loot-pick", 0.8, { rate: 0.96 + Math.random() * 0.08 });
+      }
+    }
     // weapon pickups: walk over a dropped weapon to take it
     const gw = groundRef.current;
     if (gw.length && !frozen) {
@@ -1005,6 +1020,7 @@ export function Soldiers() {
           useGame.getState().setQuest(key, (q[key] ?? 0) + 1);
           live.hint = "Got: " + FOE_WEAPONS[w.id].name + "!";
           sfx.get();
+          playClip("loot-pick", 0.6, { rate: 0.9 });
           soldierStats.picked++;
           setGround((g) => g.filter((x) => x !== w));
           break;
@@ -1036,6 +1052,10 @@ const SOUNDS: Partial<Record<string, KindSounds>> = {
   cinderjaw: { hurt: "cj-hurt", windup: "cj-windup", swing: "cj-swing", snore: "rb-snore", hitByTier: ["cj-hit", "cj-hit", "hit-metal"] },
   thornkin: { hurt: "tk-hurt", windup: "tk-windup", swing: "tk-swing", snore: "rb-snore", hitByTier: ["tk-hit-bark", "tk-hit-bark", "tk-hit-bark"] },
   rustback: { hurt: "rb-hurt", windup: "rb-windup", swing: "rb-swing", snore: "rb-snore", hitByTier: ["rb-hit-leather", "hit-metal", "hit-metal"] },
+};
+/** Run 477: enemy-specific defeat sounds (ElevenLabs, encoded with scripts/encode-sfx.py). */
+const DOWN_SOUNDS: Partial<Record<string, string>> = {
+  rustback: "rb-down", thornkin: "tk-down", cinderjaw: "cj-down", dunejackal: "dj-down", frostmaw: "fm-down", hollowknight: "hk-down",
 };
 const soundsOf = (kind: string): KindSounds => SOUNDS[kind] ?? SOUNDS.rustback!;
 function foeClip(name: string, sx: number, sz: number, vol: number, rate = 1) {
