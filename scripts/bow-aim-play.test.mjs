@@ -283,7 +283,7 @@ describe("wiring", () => {
     assert.match(wc, /else if \(!live\.hop && !bowRoot\)/);
   });
   it("arrows leave along the camera ray, not the hero's heading", () => {
-    assert.match(wc, /launchVelocity\(from, to, speed\)/);
+    assert.match(wc, /lockLaunchVelocity\(from, to, speed\) : freeAimVelocity\(dir, speed\)/);
     assert.match(wc, /castAimRay\(\s*camera\.position/);
     assert.doesNotMatch(wc, /const aimY = live\.lock \? 0\.18 : 0\.04/);
   });

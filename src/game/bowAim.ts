@@ -20,8 +20,12 @@ export const BOW_NOCK_MAX_S = 14;
 /** Weakest launch strength used (so an eager second tap still flies). */
 export const BOW_MIN_PULL = 0.35;
 export const ARROW_GRAV = 4.2;
-/** Arrows die at this age (WorldCanvas), so a shot can reach at most speed * this. */
+/** Old arrow age limit (s). Run 514 NUM-81: arrows no longer die by age in the air; kept for the lock-on reach clamp. */
 export const ARROW_LIFE = 2.4;
+/** Run 514 NUM-81: generous safety cap (s) so a stray arrow that never meets anything is eventually removed. */
+export const ARROW_SAFETY_S = 30;
+/** Run 514 NUM-81: an arrow this far (m) below the terrain (fell out of the world) is removed. */
+export const ARROW_VOID_DROP = 60;
 
 /** Run 357 BOW_LEFT: a longbow almost as tall as the hero (hero is ~1.4 m; this is ~91% in world units).
  *  Values are local metres inside the hero's 1.1 scale group. Tip-to-tip is 2 * BOW_HALF.
@@ -299,6 +303,45 @@ export function launchVelocity(
   }
   const T = Math.max(0.04, dist / speed);
   return { vx: dx / T, vy: (dy + 0.5 * g * T * T) / T, vz: dz / T, reach: dist };
+}
+
+/**
+ * Run 514 NUM-81 (Kal): free aim is a real bow. The arrow leaves straight along the aim direction (where the
+ * crosshair points) at `speed`, with no gravity lift added, and then falls under gravity. Far targets need the
+ * aim raised a little above them.
+ */
+export function freeAimVelocity(
+  dir: { x: number; y: number; z: number },
+  speed: number,
+): { vx: number; vy: number; vz: number } {
+  const n = Math.hypot(dir.x, dir.y, dir.z);
+  if (!(n > 1e-6) || !Number.isFinite(speed)) return { vx: 0, vy: 0, vz: 0 };
+  return { vx: (dir.x / n) * speed, vy: (dir.y / n) * speed, vz: (dir.z / n) * speed };
+}
+
+/**
+ * Run 514 NUM-81: lock-on launch that really passes through `to` however far it is (no pull-in to the old 2.4 s
+ * reach), so auto-aimed shots still land on the locked target now that arrows fly until they hit something.
+ */
+export function lockLaunchVelocity(
+  from: { x: number; y: number; z: number },
+  to: { x: number; y: number; z: number },
+  speed: number,
+  g = ARROW_GRAV,
+): { vx: number; vy: number; vz: number } {
+  const dx = to.x - from.x, dy = to.y - from.y, dz = to.z - from.z;
+  const dist = Math.hypot(dx, dy, dz);
+  if (!(dist > 1e-4)) return { vx: 0, vy: 0, vz: 0 };
+  const T = Math.max(0.04, dist / Math.max(1, speed));
+  return { vx: dx / T, vy: (dy + 0.5 * g * T * T) / T, vz: dz / T };
+}
+
+/**
+ * Run 514 NUM-81: should a flying arrow / seed be removed for safety? Only after a generous time, or when it has
+ * fallen far below the terrain. Never because of the old short 2.4 s life.
+ */
+export function arrowSafetyExpired(age: number, y: number, groundY: number): boolean {
+  return age > ARROW_SAFETY_S || y < groundY - ARROW_VOID_DROP;
 }
 
 /** Ease the air-view blend (0 = ground shoulder camera, 1 = close beside the bow) toward its goal. */

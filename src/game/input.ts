@@ -356,6 +356,7 @@ export function applyFieldPad(tick: { actions: PadAction[]; look: { lookX: numbe
   padASprintTick(now);
   lookDrag.x += tick.look.lookX * 0.045;
   lookDrag.y += tick.look.lookY * 0.028;
+  padLookY.v += tick.look.lookY * 0.028; // NUM-81: the pad's share of lookDrag.y (right stick up = positive)
   for (const a of tick.actions) {
     if (a.type === "interact") pressPadA();
     else if (a.type === "aHold") padAHold(a.held);
@@ -437,6 +438,19 @@ export function lookAxes(): number {
 
 /** Extra camera yaw/pitch (radians) from a right-side drag. Consumed each frame. */
 export const lookDrag = { x: 0, y: 0 };
+
+/**
+ * NUM-81 bow aim: how much of lookDrag.y came from the pad right stick. The pad reports +lookY for stick UP, while
+ * a touch drag reports +y for finger DOWN, and both add into lookDrag.y. While aiming, the right stick was
+ * therefore inverted (stick up aimed down). aimLookY() gives the vertical look in the touch convention
+ * (+ = down) so stick up aims up and touch drags keep their feel. Call it when lookDrag is consumed.
+ */
+export const padLookY = { v: 0 };
+export function aimLookY(): number {
+  const y = lookDrag.y - 2 * padLookY.v;
+  padLookY.v = 0;
+  return Number.isFinite(y) ? y : 0;
+}
 
 export function isShieldHeld(): boolean {
   return touchState.shieldHeld || isHeld("KeyR");

@@ -108,6 +108,8 @@ import {
   isTalkHeld,
   lookAxes,
   lookDrag,
+  aimLookY,
+  padLookY,
   moveAxes,
   queueJump,
   isJumpHeld,
@@ -285,7 +287,9 @@ import {
   FOE_AIM_LOOKAHEAD,
   FOE_AIM_RADIUS,
   freshBowButton,
-  launchVelocity,
+  freeAimVelocity,
+  lockLaunchVelocity,
+  arrowSafetyExpired,
   stepBowButton,
   stepDraw,
   turnAim,
@@ -3724,7 +3728,7 @@ function Player({
     const bowRoot = !freeze && aiming() && !live.climbing && !live.balloonRide && !live.zipping && !live.cine && !live.shotCam;
     if (bowRoot) {
       const adt = Math.min(0.05, live.realDt > 0 ? live.realDt : dt); // turning the aim stays at real speed in slow-mo
-      const t = turnAim(live.yaw, live.aimPitch, { steer: axes.steer, throttle: axes.throttle, lookX: lookDrag.x + lookAxes() * adt * 1.6, lookY: lookDrag.y, dt: adt, maxPitch: live.holding === "hook" ? 1.5 : undefined });
+      const t = turnAim(live.yaw, live.aimPitch, { steer: axes.steer, throttle: axes.throttle, lookX: lookDrag.x + lookAxes() * adt * 1.6, lookY: aimLookY(), dt: adt, maxPitch: live.holding === "hook" ? 1.5 : undefined });
       live.yaw = t.yaw;
       live.aimPitch = t.pitch;
       // Run 407 FAR_RING_REACH: a drawn hook near a gold field ring (the Far Tower door) is pulled onto it.
@@ -5327,7 +5331,11 @@ function Player({
               const dist = Math.hypot(lk.x - from.x, lk.z - from.z);
               to = lockAimPoint({ x: lk.x, y: ty, z: lk.z }, v, dist / Math.max(8, speed), Math.random(), Math.random());
             }
-            const v = launchVelocity(from, to, speed);
+            // Run 514 NUM-81 (Kal): free aim is a real bow: the arrow leaves straight along the aim (crosshair)
+            // direction and falls under gravity, so far targets need aiming a little high. Lock-on + RT still
+            // auto-aims: its arc is solved to pass through the locked target (no old 2.4 s reach pull-in).
+            const locked = !seed && Boolean(live.lock && live.lock.kind !== "focus");
+            const v = locked ? lockLaunchVelocity(from, to, speed) : freeAimVelocity(dir, speed);
             const magic = Boolean(bgid && GEAR[bgid]!.power === "star");
             for (let k = 0; k < nShots; k++) {
               const a = k === 0 ? 0 : k === 1 ? -TRIPLE_SPREAD : TRIPLE_SPREAD;
@@ -6276,6 +6284,7 @@ function Player({
     }
     lookDrag.x = 0;
     lookDrag.y = 0;
+    padLookY.v = 0;
     const lockOn = Boolean(live.lock && live.lock.kind !== "focus" && !live.house && !live.zipping);
     // Run 498 CAMERA_BEHIND (NUM-41, Payton CAMERA_BEHIND_418): BotW-like auto-follow. Running forward with no manual
     // camera input for ~0.6 s, the orbit eases gently back to behind him. Manual look (drag, touch, right stick, Q/T)
@@ -7055,10 +7064,14 @@ function FlyingArrows({
               }
             }
           }
-          if (grass || solid(a.x, a.z) || foeNow || a.age > 2.4) {
+          // Run 514 NUM-81 (Kal): arrows / seeds never stop in mid-air by age; they fly until they hit the ground,
+          // a wall or a foe. Thrown knives keep their old 2.4 s limit. Safety cap only for strays.
+          const knife = a.kind === "knife";
+          const timedOut = knife ? a.age > 2.4 : arrowSafetyExpired(a.age, a.y, gy - 0.08);
+          if (grass || solid(a.x, a.z) || foeNow || timedOut) {
             puffAt(a.x, a.z, a.y, false);
             // Run 457 ROUND13: arrow lands in wood / stone (foes keep their own hit sound).
-            if (!foeNow && a.age <= 2.4) {
+            if (!foeNow && (grass || solid(a.x, a.z))) {
               const am = worldId === "meadow" ? swordMaterial(a.x, a.z) : isDungeon(worldId) || solid(a.x, a.z) ? "stone" : "wood";
               // Run 488 ARCHERY: in the open world a hero arrow sticks (soft ground, wood) or breaks (rock, stone walls, water)
               if (a.kind === "arrow" && worldId === "meadow") settleArrow(a, px, py, pz, grass ? "ground" : "wall", am);
