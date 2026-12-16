@@ -9,6 +9,7 @@ import type { RefObject } from "react";
 import {
   FireSword,
   HeroBomb,
+  SquareBomb,
   HeroBoom,
   HeroPole,
   HeroShield,
@@ -386,7 +387,7 @@ function HeldEquipment({ refs, legacy }: Props) {
         <HeroBoom scale={0.6} />
       </group>
       <group ref={legacy.bomb} name="heroHeldBomb" visible={false}>
-        <HeroBomb scale={0.85} />
+        <SquareBomb scale={1.0} />
       </group>
       <group ref={legacy.pole} visible={false}>
         <HeroPole />
