@@ -33,7 +33,7 @@ function build(tier: number): SoldierRig {
   const furCapeL = lighter(trim, 0.12);
 
   // ---- body (pivot at the hips): broad chest tapering to the waist, crease bands, hide vest, fur cape, thick neck ----
-  const torso = surf(bandPaint(lathe([[0.0, -0.14], [0.34, -0.12], [0.42, 0.02], [0.46, 0.22], [0.54, 0.46], [0.58, 0.64], [0.5, 0.78], [0.3, 0.86], [0.0, 0.88]], 14), hide, crease, 1, 0.13, 0.16, 2), HIDE);
+  const torso = surf(bandPaint(lathe([[0.0, -0.14], [0.32, -0.12], [0.37, 0.02], [0.4, 0.2], [0.52, 0.46], [0.62, 0.64], [0.54, 0.78], [0.32, 0.86], [0.0, 0.88]], 14), hide, crease, 1, 0.13, 0.16, 2), HIDE);
   torso.scale(1, 1, 0.78);
   const neck = surf(bandPaint(lathe([[0.0, 0], [0.27, 0], [0.26, 0.16], [0.24, 0.28]], 12), hide, crease, 1, 0.08, 0.2, 3), HIDE);
   neck.scale(1, 1, 0.9);
@@ -70,9 +70,9 @@ function build(tier: number): SoldierRig {
   const body = merge([torso, neck, ...folds, vestG, vestEdge, vestL, vestR, beltB, buckle, cape, capeTop, ...capeFringe, ...crystals]);
 
   // ---- head (pivot at the neck): wide flat skull, broad whiskered muzzle, small eyes, long tusks hanging down ----
-  const skull = surf(paint2(blob(0.27, 0.24, 0.26, 50, 0.03), hideD, hide, -0.05, 0.22, 50), HIDE);
-  T(skull, 0, 0.2, -0.02);
-  const brow = surf(paint(T(blob(0.22, 0.07, 0.1, 49, 0.04), 0, 0.3, 0.18), hideD, 0.05, 49), HIDE);
+  const skull = surf(paint2(blob(0.26, 0.27, 0.26, 50, 0.03), hide, hideL, 0.02, 0.3, 50), HIDE);
+  T(skull, 0, 0.19, -0.03);
+  // Run 476: no separate brow piece; the old dark brow read as a helmet brim / visor band across the eyes.
   const muzzle: G[] = [-1, 1].map((s) => surf(paint(T(blob(0.16, 0.13, 0.13, 51, 0.03), s * 0.1, 0.1, 0.24), hideL, 0.05, 51), HIDE));
   const chin = surf(paint(T(blob(0.2, 0.08, 0.1, 53, 0.03), 0, -0.02, 0.22), hideL, 0.05, 53), HIDE);
   const nose = surf(paint(T(blob(0.075, 0.045, 0.04, 52, 0.02), 0, 0.2, 0.35), DARK, 0.03, 52), "wet");
@@ -95,15 +95,16 @@ function build(tier: number): SoldierRig {
     return surf(paint(T(g, s * 0.105, 0.02, 0.385), TUSK, 0.04, 72), "bone");
   });
   const eyes: G[] = [-1, 1].flatMap((s) => {
-    const e = surf(paint(T(blob(0.024, 0.026, 0.018, 74, 0, 5, 4), s * 0.15, 0.26, 0.21), DARK, 0, 74), "wet");
-    const shine = surf(paint(T(blob(0.006, 0.006, 0.004, 75, 0, 4, 3), s * 0.15 + 0.007, 0.27, 0.226), "#ffffff", 0, 75), "glow");
-    const b = surf(paint(T(R(blob(0.065, 0.028, 0.045, 76, 0.08, 6, 4), 0, 0, s * -0.35), s * 0.15, 0.31, 0.2), hideD, 0.06, 76), HIDE);
+    const socket = surf(paint(T(blob(0.04, 0.034, 0.014, 73, 0, 6, 4), s * 0.14, 0.255, 0.222), crease, 0, 73), HIDE);
+    const e = surf(paint(T(blob(0.022, 0.024, 0.018, 74, 0, 5, 4), s * 0.14, 0.255, 0.232), DARK, 0, 74), "wet");
+    const shine = surf(paint(T(blob(0.006, 0.006, 0.004, 75, 0, 4, 3), s * 0.14 + 0.007, 0.263, 0.247), "#ffffff", 0, 75), "glow");
+    const b = socket;
     return [e, shine, b];
   });
   const ears: G[] = [-1, 1].map((s) => surf(paint(T(blob(0.04, 0.04, 0.03, 78, 0.1), s * 0.26, 0.19, -0.04), hideD, 0.05, 78), HIDE));
   const headFolds: G[] = [0.12, 0.2].map((y, k) => surf(paint(T(R(new THREE.TorusGeometry(0.24, 0.012, 4, 14, Math.PI * 0.9), Math.PI / 2, 0, Math.PI * 0.05), 0, y, -0.04), crease, 0.04, 79 + k), HIDE));
   const crown: G[] = tier === 2 ? [0, 1, 2, 3, 4].map((k) => surf(paint(T(R(new THREE.ConeGeometry(0.03, 0.2 - Math.abs(k - 2) * 0.04, 5), 0, 0, (k - 2) * 0.22), (k - 2) * 0.09, 0.44, 0.0), ice, 0.04, 80 + k), GLOW)) : [];
-  const head = merge([skull, brow, ...muzzle, chin, nose, mouth, ...dots, ...whiskers, ...tusks, ...eyes, ...ears, ...headFolds, ...crown]);
+  const head = merge([skull, ...muzzle, chin, nose, mouth, ...dots, ...whiskers, ...tusks, ...eyes, ...ears, ...headFolds, ...crown]);
 
   // ---- arms (pivot at the shoulder): upper arm, forearm with leather bracer, a hand with fingers ----
   const arm = (s: number) => {
