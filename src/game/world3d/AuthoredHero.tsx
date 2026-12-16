@@ -1,4 +1,5 @@
 import { HeroFlippers } from "./flipperModel";
+import { HeldGear } from "./HeldGear";
 import { useGLTF } from "@react-three/drei";
 import { createPortal, useFrame } from "@react-three/fiber";
 import { Fragment, useLayoutEffect, useMemo, useRef } from "react";
@@ -423,6 +424,9 @@ function HeldEquipment({ refs, legacy }: Props) {
         </group>
         <group name="nightfall" scale={1.18}>
           <NightfallSword />
+        </group>
+        <group name="gear">
+          <HeldGear />
         </group>
       </group>
     </>

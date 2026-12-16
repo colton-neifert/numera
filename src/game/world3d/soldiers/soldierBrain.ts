@@ -623,3 +623,9 @@ export function rollSoldierDrop(s: Soldier, u1: number, u2: number): { weapon: F
   const mulCoins = s.variant === "golden" ? 3 : s.variant === "giant" ? 2 : 1;
   return { weapon, extra, coins: extra === "coin" ? (5 + s.tier * 5) * mulCoins : 0 };
 }
+
+/** Run 503 HERO_GEAR: a legendary power (frost, time, thunder, wind, quake) holds a living soldier for a moment. */
+export function stunSoldier(s: Soldier, t: number) {
+  if (isDead(s) || s.hp <= 0 || s.st === "sit" || s.st === "sleep") return;
+  set(s, "stagger", t);
+}

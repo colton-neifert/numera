@@ -6,7 +6,8 @@ import {
 import {
   type ShieldId, carriedShield, otherShield, restoreShield, shieldBroken, shieldLow, shieldOwned, shieldWarnText, wearShieldOnce,
 } from "./shieldDurability";
-import { bladeLastHitsMult } from "./lastHits";
+import { bladeLastHitsMult, lastHitsMult } from "./lastHits";
+import { GEAR, equippedGear, gearUsesLeft, setEquipped, wearGearOnce, type GearKind } from "./heroGear";
 
 /** Run 502 SHARDS_ALL: what broke, so the shard burst can pick its material colour and break sound. */
 export type BreakKind = "glass" | "wood" | "metal";
@@ -53,6 +54,10 @@ export function bladeBroken(b: BladeId) {
 
 /** A sword connected with an enemy: one use. Only while he holds a sword. */
 export function wearHit() {
+  if (live.holding === "sword" && meleeGear()) {
+    wearGear("melee"); // Run 503 HERO_GEAR
+    return;
+  }
   if (live.holding !== "sword" || !useGame.getState().hasSword) return;
   const b = (live.blade || "steel") as BladeId;
   if (!BLADES.includes(b)) return;
@@ -215,6 +220,9 @@ export { restoreShield };
 
 /** Run 502 LAST_HITS: damage multiplier for the sword hit landing now (before it wears the sword). */
 export function swordHitMult(): number {
+  // Run 503 HERO_GEAR: a held gear weapon uses its own uses left (and its attack, see gearAttackMult)
+  const mg = live.holding === "sword" ? meleeGear() : null;
+  if (mg) return lastHitsMult(gearUsesLeft(useGame.getState().quests, mg));
   if (live.holding !== "sword" || !useGame.getState().hasSword) return 1;
   const b = (live.blade || "steel") as BladeId;
   if (!BLADES.includes(b)) return 1;
@@ -227,3 +235,87 @@ export function registerShieldHooks() {
   live.shieldReboughtHook = shieldRebought;
 }
 registerShieldHooks();
+
+// ---- Run 503 HERO_GEAR (NUM-72): grabbed enemy weapons, legendaries and bows ----
+
+/** The gear weapon in hand when holding the sword (null = the normal swords). */
+export function meleeGear(): string | null {
+  return equippedGear(useGame.getState().quests, "melee");
+}
+/** The gear bow in hand when holding the bow (null = the normal bow). */
+export function bowGear(): string | null {
+  return equippedGear(useGame.getState().quests, "bow");
+}
+/** Damage multiplier of the held gear weapon's attack (1 = the Hero's Sword). */
+export function gearAttackMult(): number {
+  const mg = live.holding === "sword" ? meleeGear() : null;
+  return mg ? GEAR[mg]!.attack : 1;
+}
+
+/** Equip a gear weapon or bow (null = back to the normal sword / bow). Returns false if he has none left. */
+export function equipGear(kind: GearKind, id: string | null): boolean {
+  const q = quests();
+  if (id && !equippedGearAllowed(q, kind, id)) return false;
+  setEquipped(q, kind, id);
+  useGame.setState({ quests: { ...q } });
+  if (kind === "melee") {
+    if (id && (live.blade === "knife" || !live.blade)) live.blade = "steel"; // a normal swing, not a knife throw
+    const left = id ? gearUsesLeft(q, id) : 0;
+    if (id && left / GEAR[id]!.uses <= 0.2) showBreakBar("Your " + GEAR[id]!.name + " is about to break!", 2200);
+  }
+  return true;
+}
+function equippedGearAllowed(q: Record<string, number>, kind: GearKind, id: string) {
+  const prev = q[kind === "melee" ? "gearMelee" : "gearBow"];
+  setEquipped(q, kind, id);
+  const ok = equippedGear(q, kind) === id;
+  q[kind === "melee" ? "gearMelee" : "gearBow"] = prev ?? 0;
+  return ok;
+}
+
+/** One use of the held gear (a connecting hit, or one bow shot). Breaks with the glass shard burst. */
+export function wearGear(kind: GearKind) {
+  const id = kind === "melee" ? meleeGear() : bowGear();
+  if (!id) return;
+  const q = quests();
+  const r = wearGearOnce(q, id);
+  if (r.broke && r.copiesLeft <= 0) setEquipped(q, kind, null);
+  useGame.setState({ quests: { ...q } });
+  const name = GEAR[id]!.name;
+  if (r.warn) showBreakBar("Your " + name + " is about to break!", 3200);
+  if (r.broke) {
+    wearState.brokeAt = { blade: "steel", kind: "glass", t: live.playT };
+    live.hint = r.copiesLeft > 0 ? "Your " + name + " broke! You take out another one." : "Your " + name + " broke!";
+    if (kind === "melee" && r.copiesLeft <= 0) {
+      live.swinging = false;
+      live.slash = null;
+      if (!useGame.getState().hasSword) {
+        live.holding = "none";
+        useGame.setState({ holding: "none" });
+      } else {
+        const b = (live.blade || "steel") as BladeId;
+        if (isBroken(useGame.getState().quests, b)) {
+          const next = nextUsableBlade(useGame.getState().quests, bladeOwned, b);
+          if (next) live.blade = next;
+          else {
+            live.holding = "none";
+            useGame.setState({ holding: "none" });
+          }
+        }
+      }
+    }
+  }
+}
+
+/** Run 503: quick-select / keyboard swap to a weapon (id null = the Hero's Sword / Hero's Bow). */
+export function selectWeapon(kind: GearKind, id: string | null) {
+  const g = useGame.getState();
+  if (!equipGear(kind, id)) return;
+  const hold = kind === "bow" ? "bow" : "sword";
+  if (!id && (kind === "bow" ? !g.hasBow : !g.hasSword)) return;
+  if (kind === "melee" && !id && live.blade === "knife") live.blade = "steel";
+  useGame.setState({ holding: hold });
+  live.holding = hold;
+  live.shieldUp = false;
+  live.hint = id ? GEAR[id]!.name : kind === "bow" ? "Hero’s Bow" : "Hero’s Sword";
+}

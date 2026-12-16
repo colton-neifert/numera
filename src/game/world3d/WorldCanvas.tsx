@@ -320,7 +320,9 @@ import { ForestFoes } from "./forestFoes";
 import { CompendiumFoes } from "./compendium/CompendiumFoes";
 import { Soldiers, soldiersOn } from "./soldiers/Soldiers";
 import { ArcheryRange, arrowMeetsProp, settleArrow } from "./ArcheryRange";
-import { wearHit, swordHitMult, shieldBlocked, heroShieldIsMetal, shieldBurnedUp } from "../weaponWear";
+import { wearHit, swordHitMult, shieldBlocked, heroShieldIsMetal, shieldBurnedUp, meleeGear, bowGear, gearAttackMult, wearGear } from "../weaponWear";
+import { GEAR, bowShot, TRIPLE_SPREAD, DRAGON_RE, CHEST_GEAR, addGear, type GearPower } from "../heroGear";
+import { playerMaxHp } from "../content";
 import { setShieldBlockHook } from "../audio";
 import { BreakShards } from "./BreakShards";
 import { StormRain } from "./StormRain";
@@ -910,7 +912,11 @@ function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: n
   const max = fieldHits(kind);
   mult *= bladeMult(element); // Run 229: Nightfall hits twice as hard
   // Run 502 LAST_HITS: last 10 uses hit ~25% harder; the hit that breaks the sword does double (checked before it wears)
-  mult *= swordHitMult();
+  // Run 503 HERO_GEAR: a held gear weapon hits with its attack; a power's splash hits skip all of this
+  const splash = gearSplash;
+  const pw: GearPower | null = !splash && live.holding === "sword" ? (GEAR[meleeGear() ?? ""]?.power ?? null) : null;
+  if (!splash) mult *= swordHitMult() * gearAttackMult();
+  if (pw === "dragon" && DRAGON_RE.test(kind)) mult *= 3;
   // Run 152 SPIN_MULT: a spin multiplies the whole normal hit (blade element bonus included): x2 / x3 / x4.
   const hp = (live.foeHp[id] ?? max) - Math.max(1, dmg + bonus) * mult;
   live.foeHitT[id] = live.playT;
@@ -934,7 +940,8 @@ function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: n
     "flesh";
   sfx.material(mat, dmg > 1);
   swingStruck = true;
-  wearHit(); // Run 488 DURABILITY: a connecting sword hit wears the held sword
+  if (!splash) wearHit(); // Run 488 DURABILITY: a connecting sword hit wears the held sword
+  if (pw) gearPowerHit(pw, worldId, id, x, z, hp); // Run 503: legendary power
   // Run 430 SFX_SLOTS: silent until Payton picks clips. Jump slash from above = head; other sword hits = belly;
   // a filled swordHitPool rotates instead of the belly slot.
   if (live.jumpAtk) playSlot("hitHead");
@@ -991,6 +998,96 @@ function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: n
     });
   }
   return "kill";
+}
+
+/** Run 503 HERO_GEAR: set while a legendary power's splash hits other foes (no wear, no attack mult, no chain). */
+let gearSplash = false;
+let lifeHits = 0;
+function splashFoe(worldId: WorldId, id: string, dmg: number, element?: typeof live.blade) {
+  const p = live.foeTrack[id];
+  if (!p || (live.foeHp[id] ?? 1) <= 0) return;
+  gearSplash = true;
+  try {
+    strikeFoe(worldId, id, live.foeKind[id] ?? "plusling", dmg, p.x, p.z, element ?? "steel", 1, true);
+  } finally {
+    gearSplash = false;
+  }
+}
+function foesNear(x: number, z: number, r: number, except: string): string[] {
+  const out: string[] = [];
+  for (const fid in live.foeTrack) {
+    if (fid === except || (live.foeHp[fid] ?? 1) <= 0) continue;
+    const p = live.foeTrack[fid]!;
+    if (Math.hypot(p.x - x, p.z - z) < r) out.push(fid);
+  }
+  return out;
+}
+/** Run 503: one simple, iPad-safe power per legendary, using effects the game already has. */
+function gearPowerHit(pw: GearPower, worldId: WorldId, id: string, x: number, z: number, hp: number) {
+  const fx = -Math.sin(live.yaw), fz = -Math.cos(live.yaw);
+  const gy = heightAt(x, z);
+  if (pw === "wind") {
+    for (let k = 1; k <= 4; k++) puffAt(live.x + fx * k * 1.1, live.z + fz * k * 1.1, undefined, false);
+    for (const o of foesNear(live.x + fx * 2.4, live.z + fz * 2.4, 2.6, id)) splashFoe(worldId, o, 1);
+    playClip("wind-1", 0.55, { rate: 1.25 });
+  } else if (pw === "frost") {
+    if (hp > 0) live.foeFreeze[id] = live.playT + FREEZE_S;
+    sfx.frost();
+  } else if (pw === "fire") {
+    sparkAt(x, gy + 0.9, z, 14, x - live.x, z - live.z);
+    sfx.ember();
+    if (hp > 0) splashFoe(worldId, id, 1, "fire");
+  } else if (pw === "thunder") {
+    if (hp > 0) live.foeFreeze[id] = live.playT + 0.8;
+    const near = foesNear(x, z, 5, id).sort((a, b) => Math.hypot(live.foeTrack[a]!.x - x, live.foeTrack[a]!.z - z) - Math.hypot(live.foeTrack[b]!.x - x, live.foeTrack[b]!.z - z))[0];
+    if (near) {
+      const p = live.foeTrack[near]!;
+      sparkAt((x + p.x) / 2, gy + 1.0, (z + p.z) / 2, 16, p.x - x, p.z - z);
+      live.foeFreeze[near] = live.playT + 0.8;
+      splashFoe(worldId, near, 1);
+    }
+    playClip("thunder", 0.3, { rate: 1.4 });
+  } else if (pw === "quake") {
+    for (let k = 0; k < 6; k++) puffAt(live.x + Math.cos(k * 1.047) * 1.6, live.z + Math.sin(k * 1.047) * 1.6, undefined, true);
+    for (const o of foesNear(live.x, live.z, 3.6, id)) splashFoe(worldId, o, 1);
+    live.trauma = Math.min(1, live.trauma + 0.35);
+    playClip("hit-rock", 0.8, { rate: 0.7 });
+  } else if (pw === "life") {
+    lifeHits++;
+    if (lifeHits % 3 === 0) {
+      const g = useGame.getState();
+      const max = playerMaxHp(g.xp, g.outfit, g.heartsExtra ?? 0);
+      if (g.hp < max) {
+        useGame.setState({ hp: Math.min(max, g.hp + 1) });
+        live.hint = "Lifebringer heals you!";
+        playClip("heart-pick", 0.7);
+      }
+    }
+  } else if (pw === "time") {
+    if (hp > 0) live.foeFreeze[id] = live.playT + 2.4;
+    for (const o of foesNear(x, z, 4, id)) live.foeFreeze[o] = live.playT + 1.4;
+    sfx.frost();
+  } else if (pw === "shadow") {
+    if (live.playT > live.shadowT + 6) {
+      live.shadowT = live.playT + 4;
+      puffAt(live.x, live.z, live.y + 0.8, false);
+      live.hint = "Shadowfang hides you from enemy eyes!";
+    }
+  }
+}
+
+/** Run 503: a few chests also hold a gear weapon (once). */
+function grantChestGear(chestId: string | undefined) {
+  const gid = chestId ? CHEST_GEAR[chestId] : undefined;
+  if (!gid || !GEAR[gid]) return;
+  const g = useGame.getState();
+  const q = { ...(g.quests ?? {}) };
+  const flag = "gearChest_" + chestId;
+  if (q[flag]) return;
+  q[flag] = 1;
+  addGear(q, gid);
+  useGame.setState({ quests: q });
+  live.banner = "Found: " + GEAR[gid]!.name + "! Equip it from your backpack.";
 }
 
 /** Unused leftovers (pre-Run 158). Foot speed uses walkCap 4.6 / runCap 11.5 below — leave those alone unless re-probing. */
@@ -1109,6 +1206,7 @@ function shieldCovers(sx: number, sz: number) {
 /** Brief 20 phase 9e: heart chests added from now on get their own heart id (the old ones keep item+coins ids). */
 const OWN_HEART_ID = new Set(["whp"]);
 function grantChestItem(item: string | undefined, coins: number, chestId?: string) {
+  grantChestGear(chestId); // Run 503 HERO_GEAR
   const g = useGame.getState();
   if (coins) g.addCoins(coins);
   if (item === "sword") {
@@ -5149,7 +5247,7 @@ function Player({
         throwLatch.current = true;
       }
 
-      if ((live.holding === "bow" && g.hasBow) || (live.holding === "sling" && g.hasSling)) {
+      if ((live.holding === "bow" && (g.hasBow || bowGear())) || (live.holding === "sling" && g.hasSling)) {
         // Run 341 BOW_AIM_PLAY: tap = pull the bow out, tap again = loose it; hold = draw, release = loose it.
         const rdt = live.timeScale < 0.999 ? dt / Math.max(0.05, live.timeScale) : dt; // the string draws at real speed in slow-mo
         const bo = stepBowButton(bowBtn, { held: isSwingHeld(), press: wantSwing, dt: rdt, ok: !live.itemLatch && !live.itemsAway && !live.house && !live.swim });
@@ -5163,7 +5261,15 @@ function Player({
           live.slingPull = 0;
           live.bowNock = false;
           const seed = live.holding === "sling";
-          const spent = seed ? g.spendSeed() : g.spendArrow();
+          // Run 503 HERO_GEAR: triple bows fire 3 (normal ones use 3 arrows, legendary ones 1); with fewer arrows
+          // than it needs, a normal triple bow fires as many as he has.
+          const bgid = seed ? null : bowGear();
+          const bs = bowShot(bgid);
+          let paid = 0;
+          if (seed) paid = g.spendSeed() ? 1 : 0;
+          else for (let k = 0; k < bs.cost; k++) if (g.spendArrow()) paid++; else break;
+          const spent = paid > 0;
+          const nShots = seed ? 1 : paid >= bs.cost ? bs.shots : Math.min(bs.shots, paid);
           if (spent) {
             // From the bow itself when it was drawn this moment (before: a point by the right hand + 0.12 m).
             const bw = live.bowAt && live.playT - live.bowAt.t < 0.2 ? live.bowAt : null;
@@ -5175,16 +5281,23 @@ function Player({
             const dir = aimDirection(live.yaw, live.aimPitch);
             const to = hit ?? { x: from.x + dir.x * 30, y: from.y + dir.y * 30, z: from.z + dir.z * 30 };
             const v = launchVelocity(from, to, speed);
-            live.arrows.push({
-              x: from.x,
-              y: from.y,
-              z: from.z,
-              vx: v.vx,
-              vy: v.vy,
-              vz: v.vz,
-              age: 0,
-              kind: seed ? "seed" : "arrow",
-            });
+            const magic = Boolean(bgid && GEAR[bgid]!.power === "star");
+            for (let k = 0; k < nShots; k++) {
+              const a = k === 0 ? 0 : k === 1 ? -TRIPLE_SPREAD : TRIPLE_SPREAD;
+              const ca = Math.cos(a), sa = Math.sin(a);
+              live.arrows.push({
+                x: from.x,
+                y: from.y,
+                z: from.z,
+                vx: v.vx * ca + v.vz * sa,
+                vy: v.vy,
+                vz: -v.vx * sa + v.vz * ca,
+                age: 0,
+                kind: seed ? "seed" : "arrow",
+                ...(bgid ? { dmg: bs.dmg + (magic ? 0.5 : 0), magic } : {}),
+              });
+            }
+            if (bgid) wearGear("bow");
             if (seed) sfx.throw();
             else sfx.arrow();
           } else {
@@ -5203,7 +5316,7 @@ function Player({
         bowBtn.t = 0;
       }
 
-      if (live.holding === "sword" && g.hasSword) {
+      if (live.holding === "sword" && (g.hasSword || meleeGear())) {
         const spd = Math.abs(live.speed);
         if (isSwingHeld() && !live.swinging && !live.spinning && !live.itemsAway) {
           live.chargeHold += dt;
@@ -5296,7 +5409,7 @@ function Player({
         strikeFoe(worldId, q.id, q.kind, 1, fp ? fp.x : live.x, fp ? fp.z : live.z, live.blade, 1, true);
       }
       live.jumpAtk = false;
-      if (live.swinging && live.holding === "sword" && g.hasSword && !live.spinning) {
+      if (live.swinging && live.holding === "sword" && (g.hasSword || meleeGear()) && !live.spinning) {
         const t = live.swingU;
         // Run 108: foes were hit (impact sound, hit-stop) from u 0.14, during the wind-up, ~100 ms before the
         // blade was seen in front. Now from u 0.44, when the shown blade is well into the cut.
@@ -6874,7 +6987,7 @@ function FlyingArrows({
             break;
           }
           const gy = heightAt(a.x, a.z) + 0.08;
-          const foeNow = hitFoe(a.x, a.z, a.kind === "knife" ? 0.55 : 0.7, 1) || hitHopper(a.x, a.y, a.z);
+          const foeNow = hitFoe(a.x, a.z, a.kind === "knife" ? 0.55 : 0.7, a.dmg ?? 1) || hitHopper(a.x, a.y, a.z);
           // A downward shot that clears turf on the aim ray must also clear it in flight, or the
           // arrow dies in the grass a metre short of the mark it was aimed at.
           let grass = a.y < gy;

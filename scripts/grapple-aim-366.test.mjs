@@ -129,7 +129,7 @@ describe("the hook shares the bow's aim camera, and the bow is unchanged", () =>
     const wc = read("src/game/world3d/WorldCanvas.tsx");
     assert.match(wc, /live\.holding === "hook" && wantSwing && !live\.mounted && !live\.swim\) fireHook\(\)/);
     assert.match(wc, /stepBowButton\(bowBtn/);
-    assert.match(wc, /\(live\.holding === "bow" && g\.hasBow\) \|\| \(live\.holding === "sling" && g\.hasSling\)/);
+    assert.match(wc, /\(live\.holding === "bow" && \(g\.hasBow \|\| bowGear\(\)\)\) \|\| \(live\.holding === "sling" && g\.hasSling\)/);
   });
 
   it("Run 424: the grapple shows only its laser; the four-line crosshair stays for the bow and sling", () => {

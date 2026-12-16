@@ -169,6 +169,8 @@ export const live = {
   shieldUp: false,
   /** Run 502 SHIELD_WEAR: set by weaponWear (avoids a store -> weaponWear import cycle) */
   shieldBlockHook: null as null | (() => void),
+  /** Run 503 HERO_GEAR: Shadowfang, enemies can't see him until this playT */
+  shadowT: 0,
   shieldReboughtHook: null as null | ((kind: "wood" | "metal") => void),
   shieldAge: 9,
   /** Run 158 b17: the wooden shield is alight (seconds burning, 0 = not), its char 0..1, and seconds lowered. */
@@ -379,7 +381,7 @@ export const live = {
     kind?: "rock" | "cucco" | "crate" | "stick" | "frog" | "flower";
     bits: { x: number; y: number; z: number; vx: number; vy: number; vz: number }[];
   }[],
-  arrows: [] as { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; kind?: "arrow" | "seed" | "knife" }[],
+  arrows: [] as { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; kind?: "arrow" | "seed" | "knife"; /** Run 503: bow gear damage */ dmg?: number; magic?: boolean }[],
   booms: [] as { x: number; y: number; z: number; vx: number; vz: number; vy?: number; age: number; back: boolean; spin?: number; ox?: number; oz?: number; sx?: number; sz?: number; fx?: number; fz?: number; stuck?: number }[],
   bombs: [] as { x: number; y: number; z: number; vx: number; vy: number; vz: number; fuse: number; boom: boolean; spin: number; bounce: number }[],
   drops: [] as {

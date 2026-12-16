@@ -57,7 +57,7 @@ test("every break uses the glass shatter sound and glassy shards; wired in", () 
   assert.ok(!sh.includes("shield-wood-break") && !sh.includes("shield-metal-break"));
   assert.ok(!existsSync(new URL("../public/game/sfx/shield-wood-break.mp3", import.meta.url)));
   assert.ok(read("src/game/audio.ts").includes("shieldBlockHook?.(); // Run 502 SHIELD_WEAR"));
-  assert.ok(read("src/game/world3d/WorldCanvas.tsx").includes("mult *= swordHitMult();"));
+  assert.ok(read("src/game/world3d/WorldCanvas.tsx").includes("swordHitMult()"));
   assert.ok(read("src/game/world3d/soldiers/soldierBrain.ts").includes("(hero.dmgMult ?? 1)"));
   assert.ok(read("src/game/components/Backpack.tsx").includes("data-last-hits"));
 });

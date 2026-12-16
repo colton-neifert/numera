@@ -1,4 +1,6 @@
 import { STORE_BUILD } from "./storeBuild";
+import { selectWeapon } from "./weaponWear";
+import { equippedGear, nextMelee, ownedGear } from "./heroGear";
 import { live } from "./world3d/live";
 import { sfx, startOcarina, stopOcarina, setMusicDuck } from "./audio";
 import { useGame } from "./store";
@@ -700,6 +702,14 @@ export function bindGameKeys(): () => void {
             live.shieldUp = true;
             sfx.equip();
           }
+        }
+      }
+      // Run 503 HERO_GEAR: N swaps to the next weapon (Hero's Sword, then owned gear weapons, best first)
+      if (e.code === "KeyN" && !e.repeat && !live.ocarina && !live.engaged) {
+        const q = useGame.getState().quests;
+        if (ownedGear(q, "melee").length) {
+          const cur = live.holding === "sword" ? equippedGear(q, "melee") : null;
+          selectWeapon("melee", nextMelee(q, cur));
         }
       }
       if (e.code === "KeyO" && !useGame.getState().hasOcarina) noItem("No flute yet.");

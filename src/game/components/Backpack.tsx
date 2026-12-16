@@ -26,7 +26,8 @@ import { playerMaxHp } from "../content";
 import { NIGHTFALL_DMG, hasSecretMap } from "../world3d/lakeTreasure";
 import { FRIEND_NAME, RESCUE_STEPS, foundSteps, rescueDone } from "../rescue";
 import { FISH_MAX, PANTRY_MAX } from "../collectPopup";
-import { equipBladeCheck, equipShieldCheck, heroShield } from "../weaponWear";
+import { equipBladeCheck, equipShieldCheck, heroShield, equipGear } from "../weaponWear";
+import { GEAR, RARITY_COLOR, RARITY_NAME, attackText, equippedGear, gearCount, gearUsesLeft, ownedGear, type Gear } from "../heroGear";
 import { usesLeft, type BladeId } from "../durability";
 import { inLastHits, shownAttack } from "../lastHits";
 import { shieldUsesLeft, SHIELD_USES } from "../shieldDurability";
@@ -49,6 +50,7 @@ const FOOD_IDS = new Set<string>(["apple", "mushroom", "fish", "cooked", "bottle
 /** Which tab an item lives on. Rupees show in the corner instead of a square. */
 function tabOf(id: string): PackTabId | "hidden" {
   if (id === "rupee") return "hidden";
+  if (id.startsWith("gear-")) return GEAR[id.slice(5)]?.kind === "bow" ? "bows" : "weapons"; // Run 503 HERO_GEAR
   if (WEAPON_IDS.has(id)) return "weapons";
   if (id === "shield") return "shields";
   if (BOW_IDS.has(id)) return "bows";
@@ -148,6 +150,7 @@ export type PackId =
   | "bottle"
   | "tunic"
   | `outfit-${HeroOutfitId}`
+  | `gear-${string}`
   | PantryId
   | PartId;
 
@@ -161,7 +164,21 @@ type PackEntry = {
   max?: number;
   equipped?: boolean;
   useWhy?: string;
+  /** Run 503 HERO_GEAR: rarity colour (square border and name) */
+  tint?: string;
 };
+
+/** Run 503: Backpack picture for a gear weapon (the closest existing drawing). */
+function gearArt(g: Gear): string {
+  if (g.kind === "bow") return "bow";
+  if (g.heavy || g.type === "axe" || g.type === "hammer" || g.type === "maul" || g.type === "mace" || g.type === "club" || g.type === "cleaver") return "axe";
+  return "sword";
+}
+function gearBlurb(g: Gear): string {
+  if (g.powerText) return g.powerText;
+  if (g.kind === "bow") return g.shots && g.shots > 1 ? (g.cost === 1 ? "A legendary triple-shot bow: fires 3 arrows and uses only 1." : "A triple-shot bow: fires 3 arrows and uses 3.") : "A sturdy bow. Equip it, then shoot like your Hero’s Bow.";
+  return g.heavy ? "Heavy and strong. Taken from an enemy." : "Taken from an enemy. Equip it to fight with it.";
+}
 
 let rememberedTab: PackTabId = "weapons";
 const rememberedByTab: Partial<Record<PackTabId, PackId>> = {};
@@ -172,6 +189,8 @@ function useOwned(): PackEntry[] {
   const holding = g.holding;
   const pad = isPad();
   const list: PackEntry[] = [];
+  const mg = equippedGear(g.quests, "melee"); // Run 503: a held gear weapon replaces the swords' "equipped"
+  const bg = equippedGear(g.quests, "bow");
   if (g.hasSword)
     list.push({
       id: "sword",
@@ -179,7 +198,7 @@ function useOwned(): PackEntry[] {
       blurb: pad ? "Equip it, then tap Sword to swing." : "Equip it, then press V to swing.",
       action: "equip",
       hold: "sword",
-      equipped: holding === "sword" && live.blade === "steel",
+      equipped: !mg && holding === "sword" && live.blade === "steel",
     });
   if ((g.quests?.fireblade ?? 0) > 0)
     list.push({
@@ -188,7 +207,7 @@ function useOwned(): PackEntry[] {
       blurb: "Flames along the blade. The gray fangs in the snow hate it.",
       action: "equip",
       hold: "sword",
-      equipped: holding === "sword" && live.blade === "fire",
+      equipped: !mg && holding === "sword" && live.blade === "fire",
     });
   if ((g.quests?.iceblade ?? 0) > 0)
     list.push({
@@ -197,7 +216,7 @@ function useOwned(): PackEntry[] {
       blurb: "Frost grown around the steel. Grove lizards hate the cold.",
       action: "equip",
       hold: "sword",
-      equipped: holding === "sword" && live.blade === "ice",
+      equipped: !mg && holding === "sword" && live.blade === "ice",
     });
   // Run 229: the giant treasure under the lake.
   if ((g.quests?.treasureShiny ?? 0) > 0 && g.hasSword)
@@ -207,7 +226,7 @@ function useOwned(): PackEntry[] {
       blurb: "From the treasure under the lake. A hit freezes an enemy for a moment.",
       action: "equip",
       hold: "sword",
-      equipped: holding === "sword" && live.blade === "shiny",
+      equipped: !mg && holding === "sword" && live.blade === "shiny",
     });
   if ((g.quests?.treasureNightfall ?? 0) > 0 && g.hasSword)
     list.push({
@@ -216,7 +235,7 @@ function useOwned(): PackEntry[] {
       blurb: "A big black two-handed sword. Twice the damage, but heavy and slow, like an axe.",
       action: "equip",
       hold: "sword",
-      equipped: holding === "sword" && live.blade === "nightfall",
+      equipped: !mg && holding === "sword" && live.blade === "nightfall",
     });
   if ((g.quests?.knives ?? 0) > 0)
     list.push({
@@ -225,8 +244,22 @@ function useOwned(): PackEntry[] {
       blurb: pad ? "Equip them, then tap Sword. One knife flies." : "Equip them, then press V. One knife flies.",
       action: "equip",
       hold: "sword",
-      equipped: holding === "sword" && live.blade === "knife",
+      equipped: !mg && holding === "sword" && live.blade === "knife",
     });
+  // Run 503 HERO_GEAR: grabbed enemy weapons, legendaries and bows, best first, tinted by rarity
+  for (const gg of [...ownedGear(g.quests, "melee"), ...ownedGear(g.quests, "bow")]) {
+    const n = gearCount(g.quests, gg.id);
+    list.push({
+      id: ("gear-" + gg.id) as PackId,
+      name: gg.name,
+      blurb: gearBlurb(gg),
+      action: "equip",
+      hold: gg.kind === "bow" ? "bow" : "sword",
+      ...(n > 1 ? { count: n } : {}),
+      equipped: gg.kind === "bow" ? holding === "bow" && bg === gg.id : holding === "sword" && mg === gg.id,
+      tint: RARITY_COLOR[gg.rarity],
+    });
+  }
   if (g.hasShield)
     list.push({
       id: "shield",
@@ -261,7 +294,7 @@ function useOwned(): PackEntry[] {
       blurb: pad ? "Lock on, then Sword to shoot." : "Lock on, then V to shoot.",
       action: "equip",
       hold: "bow",
-      equipped: holding === "bow",
+      equipped: !bg && holding === "bow",
     });
   if (g.hasBow)
     list.push({
@@ -676,6 +709,7 @@ export function Backpack({ onClose }: { onClose: () => void }) {
     if (!cur?.hold) return;
     if (cur.equipped) {
       // A again takes it off (hands empty).
+      if (cur.id.startsWith("gear-")) equipGear(GEAR[cur.id.slice(5)]?.kind ?? "melee", null); // Run 503
       useGame.setState({ holding: "none" });
       live.holding = "none";
       live.shieldUp = false;
@@ -688,6 +722,28 @@ export function Backpack({ onClose }: { onClose: () => void }) {
       bump((n) => n + 1);
       return;
     }
+    // Run 503 HERO_GEAR: equip a gear weapon / bow (it takes the sword / bow hand)
+    if (cur.id.startsWith("gear-")) {
+      const gg = GEAR[cur.id.slice(5)];
+      if (!gg || !equipGear(gg.kind, gg.id)) {
+        bump((n) => n + 1);
+        return;
+      }
+      const hold = gg.kind === "bow" ? "bow" : "sword";
+      useGame.setState({ holding: hold });
+      live.holding = hold;
+      live.shieldUp = false;
+      try {
+        sfx.equip();
+      } catch {
+        /* ignore */
+      }
+      writeActive();
+      bump((n) => n + 1);
+      return;
+    }
+    if (cur.hold === "sword") equipGear("melee", null); // a normal sword: put the gear weapon away
+    if (cur.id === "bow") equipGear("bow", null);
     // Run 488 DURABILITY: a broken sword can't be equipped; a worn one shows its warning briefly.
     if (cur.hold === "shield") equipShieldCheck(); // Run 502: a worn shield shows its warning briefly
     if (cur.hold === "sword") {
@@ -1024,6 +1080,26 @@ export function Backpack({ onClose }: { onClose: () => void }) {
         ),
       });
     };
+    if (cur.id.startsWith("gear-")) {
+      // Run 503 HERO_GEAR: attack (gold and raised in the last 10 hits), rarity, uses left
+      const gg = GEAR[cur.id.slice(5)];
+      if (gg) {
+        const q = useGame.getState().quests;
+        const left = gearUsesLeft(q, gg.id);
+        const hot = inLastHits(left);
+        stats.push({
+          k: "Attack",
+          v: hot ? (
+            <span data-last-hits style={{ color: "#ffc23a", textShadow: "0 0 6px rgba(255,170,40,0.75)" }}>{shownAttack(gg.attack, left).toFixed(1)}</span>
+          ) : (
+            attackText(gg.attack)
+          ),
+        });
+        stats.push({ k: "Rarity", v: <span data-rarity={gg.rarity} style={{ color: RARITY_COLOR[gg.rarity] }}>{RARITY_NAME[gg.rarity]}</span> });
+        stats.push({ k: gg.kind === "bow" ? "Shots left" : "Hits left", v: left + " / " + gg.uses });
+        if (gg.kind === "bow" && (gg.shots ?? 1) > 1) stats.push({ k: "Shot", v: gg.shots + " arrows, uses " + (gg.cost ?? 1) });
+      }
+    }
     if (["sword", "fire", "ice", "shiny", "knife"].includes(cur.id)) attackStat(cur.id, 1);
     if (cur.id === "nightfall") attackStat(cur.id, NIGHTFALL_DMG);
     if (cur.id === "shield") {
@@ -1057,7 +1133,7 @@ export function Backpack({ onClose }: { onClose: () => void }) {
         className={"relative aspect-square rounded-lg " + (on ? "pack-on" : "")}
         style={{
           background: picked ? "rgb(255 240 190 / 0.18)" : "rgb(255 255 255 / 0.07)",
-          border: picked ? "3px solid #ffe08a" : "1px solid rgb(255 255 255 / 0.2)",
+          border: picked ? "3px solid #ffe08a" : it.tint ? "2px solid " + it.tint : "1px solid rgb(255 255 255 / 0.2)",
           boxShadow: on ? "0 0 14px 3px rgb(255 224 138 / 0.65)" : "none",
           transform: on ? "scale(1.06)" : "none",
           zIndex: picked ? 2 : 0,
@@ -1074,7 +1150,8 @@ export function Backpack({ onClose }: { onClose: () => void }) {
           select(i);
         }}
       >
-        <ItemArt id={it.id === "mixer" ? "stew" : it.id} className="absolute inset-[6%] h-[88%] w-[88%]" />
+        <ItemArt id={it.id === "mixer" ? "stew" : it.id.startsWith("gear-") && GEAR[it.id.slice(5)] ? gearArt(GEAR[it.id.slice(5)]!) : it.id} className="absolute inset-[6%] h-[88%] w-[88%]" />
+        {it.tint ? <span className="pointer-events-none absolute inset-x-1 bottom-0.5 h-1 rounded-full" style={{ background: it.tint }} /> : null}
         {it.count != null ? (
           <span className="pack-count absolute right-1 bottom-0.5 rounded bg-black/55 px-1 text-[11px] leading-4 font-bold text-[#fff6dc] sm:text-xs">x{it.count}</span>
         ) : null}
@@ -1393,7 +1470,7 @@ export function Backpack({ onClose }: { onClose: () => void }) {
             <p className="text-sm text-[#d8c8a8] sm:text-base">Controls, saving and sound. Press the tabs to go back to your things.</p>
           ) : cur ? (
             <>
-              <p className="font-display text-xl text-[#fff6dc] sm:text-2xl" data-testid="pack-name">{cur.name}{cur.equipped ? <span className="ml-2 align-middle text-xs font-bold tracking-wide text-[#ffd54a]">EQUIPPED</span> : null}</p>
+              <p className="font-display text-xl text-[#fff6dc] sm:text-2xl" data-testid="pack-name" style={cur.tint ? { color: cur.tint } : undefined}>{cur.name}{cur.equipped ? <span className="ml-2 align-middle text-xs font-bold tracking-wide text-[#ffd54a]">EQUIPPED</span> : null}</p>
               <p className="mt-0.5 line-clamp-3 text-sm leading-snug text-[#d8c8a8] sm:text-base">{note || cur.blurb}</p>
               {stats.length ? (
                 <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-0.5 text-sm text-[#ffe9a0]" data-testid="pack-stats">

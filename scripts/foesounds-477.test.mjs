@@ -16,7 +16,7 @@ test("every soldier kind has its own defeat sound file and it is wired", () => {
 
 test("soldier loot and weapon pickups play the loot pickup sound", () => {
   assert.ok(existsSync(new URL("public/game/sfx/loot-pick.mp3", root)));
-  assert.equal((src.match(/playClip\("loot-pick"/g) || []).length, 3); // soldier loot, dropped weapons, and laid weapons (Run 483)
+  assert.equal((src.match(/playClip\("loot-pick"/g) || []).length, 4); // soldier loot, dropped weapons, laid weapons (Run 483), camp legendary (Run 503)
 });
 
 test("cj-hit has more body than the old 0.18 s clip", () => {

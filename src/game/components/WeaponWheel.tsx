@@ -1,6 +1,7 @@
 /** Hold RB (LB is sprint since run 294) to open a C-item wheel; release or press A to use the highlighted item. */
 import { useEffect, useState } from "react";
-import { cSlots, pressC, type CItem } from "../cButtons";
+import { type CItem } from "../cButtons";
+import { wheelEntries, pickWheelEntry, type WheelEntry } from "../wheelEntries";
 import { useGame } from "../store";
 import { getWheelHover, isWheelOpen, setWheelHover, setWheelOpen, subscribePad } from "../padState";
 import { HudIcon } from "./ItemArt";
@@ -29,10 +30,9 @@ export function WeaponWheel() {
   const [, bump] = useState(0);
   useEffect(() => subscribePad(() => bump((n) => n + 1)), []);
   if (!isWheelOpen()) return null;
-  const slots = cSlots(g);
-  const filled = slots
-    .map((it, i) => (it ? { it, i } : null))
-    .filter((x): x is { it: CItem; i: number } => Boolean(x));
+  // Run 503 HERO_GEAR: C items, then weapons to swap to
+  const filled: WheelEntry[] = wheelEntries(g);
+  const label = (e: WheelEntry) => (e.k === "c" ? NAME[e.it] : e.name);
   const hover = filled.length ? getWheelHover() % filled.length : 0;
   return (
     <div
@@ -50,27 +50,27 @@ export function WeaponWheel() {
             const on = n === hover;
             return (
               <button
-                key={row.i}
+                key={row.k === "c" ? "c" + row.i : row.kind + (row.id ?? "hero")}
                 type="button"
                 data-pad-focus="1"
                 className={`pointer-events-auto absolute flex size-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-0 text-2xl shadow-lg ${
                   on ? "scale-110 bg-[#ffd968] ring-2 ring-white" : "bg-[#e89a1c]"
                 }`}
-                style={{ left: `calc(50% + ${x}px)`, top: `calc(50% + ${y}px)` }}
                 onClick={() => {
-                  pressC(row.i);
+                  pickWheelEntry(row);
                   setWheelOpen(false);
                 }}
                 onPointerEnter={() => setWheelHover(n)}
-                aria-label={NAME[row.it]}
+                aria-label={label(row)}
+                style={{ left: `calc(50% + ${x}px)`, top: `calc(50% + ${y}px)`, ...(row.k === "weapon" && row.tint ? { boxShadow: "0 0 0 3px " + row.tint } : {}) }}
               >
-                <HudIcon id={row.it} className="size-[70%]" />
+                <HudIcon id={row.k === "c" ? row.it : row.icon} className="size-[70%]" />
               </button>
             );
           })
         )}
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-center text-[#f6f1e6]">
-          <p className="font-display text-lg">{filled[hover] ? NAME[filled[hover]!.it] : "Items"}</p>
+          <p className="font-display text-lg">{filled[hover] ? label(filled[hover]!) : "Items"}</p>
           <p className="mt-1 flex items-center justify-center gap-1 text-xs text-[#c8b090]">
             <XboxGlyph name="A" /> use · <XboxGlyph name="B" /> close
           </p>

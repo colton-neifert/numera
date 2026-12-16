@@ -25,10 +25,13 @@ import { FOE_MAT } from "../compendium/foeMats";
 import { blob, lathe, merge, paint, paint2, petal, surf } from "../compendium/foeGeo";
 import { CAMPS, kindOf, type Camp } from "./soldierDefs";
 
+import { stunSoldier } from "./soldierBrain";
 import { CHAR_S, FALL_S, RISE_S, isDead, makeSoldier, soldierScale, rollSoldierDrop, stepCamp, takeLaidWeapon, ROCK_DMG, HURL_S, type Soldier, type SoldierHero } from "./soldierBrain";
 import { FOE_WEAPONS, gearKey, type FoeWeaponId } from "./foeWeapons";
 import { bounceArrow } from "../ArcheryRange";
-import { wearHit, swordHitMult } from "../../weaponWear";
+import { wearHit, swordHitMult, gearAttackMult, meleeGear } from "../../weaponWear";
+import { GEAR, CAMP_LEGEND, RARE_DROP_CHANCE, addGear, pickRareDrop, type GearPower } from "../../heroGear";
+import { playerMaxHp } from "../../content";
 import { rustbackRig, type SoldierRig } from "./rustbackModel";
 import { thornkinRig } from "./thornkinModel";
 import { cinderjawRig } from "./cinderjawModel";
@@ -63,7 +66,61 @@ const lockId = (s: Soldier) => "cf-rb-" + s.id;
 type Parts = { inner?: THREE.Group; body?: THREE.Group; head?: THREE.Group; armL?: THREE.Group; armR?: THREE.Group; legL?: THREE.Group; legR?: THREE.Group; weapon?: THREE.Group; badge?: THREE.Sprite; bar?: THREE.Group; barFill?: THREE.Mesh };
 type Unit = { s: Soldier; root: THREE.Group | null; p: Parts; mat: THREE.MeshStandardMaterial; flash: number; trail: SwipeTrail; goneT: number; seed: number; voiceT?: number; snoreT?: number };
 type CampRt = { camp: Camp; units: Unit[]; active: boolean };
-type GroundWeapon = { key: string; id: FoeWeaponId; x: number; z: number; yaw: number; t: number };
+type GroundWeapon = { key: string; id: FoeWeaponId; x: number; z: number; yaw: number; t: number; /** Run 503: a hero gear id (legendary, bow) shown with the id's model */ gear?: string };
+
+/** Run 503 HERO_GEAR: the toughest camp of each kind keeps a legendary weapon by its fire until he takes it. */
+const LEGEND_CAMPS: { camp: Camp; gear: string }[] = (() => {
+  const best = new Map<string, Camp>();
+  for (const c of CAMPS) {
+    const sum = (x: Camp) => x.tiers.reduce<number>((a, b) => a + b, 0);
+    const cur = best.get(c.kind);
+    if (!cur || sum(c) > sum(cur)) best.set(c.kind, c);
+  }
+  const out: { camp: Camp; gear: string }[] = [];
+  for (const [kind, camp] of best) if (CAMP_LEGEND[kind]) out.push({ camp, gear: CAMP_LEGEND[kind]! });
+  return out;
+})();
+const campLegendFlag = (kind: string) => "gearCamp_" + kind;
+let soldierLifeHits = 0;
+
+/** Run 503: a legendary power when a sword hit lands on a soldier. Splash on other soldiers never finishes them. */
+function soldierPower(pw: GearPower, s: Soldier, all: Soldier[]) {
+  const near = (r: number) => all.filter((o) => o !== s && !isDead(o) && o.hp > 0 && Math.hypot(o.x - s.x, o.z - s.z) < r);
+  const nick = (o: Soldier, n: number) => {
+    o.hp = Math.max(0.5, o.hp - n);
+    stunSoldier(o, 0.6);
+  };
+  const gy = heightAt(s.x, s.z);
+  if (pw === "frost") { stunSoldier(s, 1.6); sfx.frost(); }
+  else if (pw === "time") { stunSoldier(s, 2.2); for (const o of near(4)) stunSoldier(o, 1.3); sfx.frost(); }
+  else if (pw === "fire") { if (s.hp > 0) s.hp = Math.max(0.5, s.hp - 1); sparkAt(s.x, gy + 1, s.z, 14, s.x - live.x, s.z - live.z); sfx.ember(); }
+  else if (pw === "thunder") {
+    stunSoldier(s, 0.9);
+    const o = near(5).sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z))[0];
+    if (o) { sparkAt((s.x + o.x) / 2, gy + 1.1, (s.z + o.z) / 2, 16, o.x - s.x, o.z - s.z); nick(o, 1); }
+    playClip("thunder", 0.3, { rate: 1.4 });
+  } else if (pw === "wind") {
+    const fx = -Math.sin(live.yaw), fz = -Math.cos(live.yaw);
+    for (let k = 1; k <= 4; k++) puffAt(live.x + fx * k * 1.1, live.z + fz * k * 1.1, undefined, false);
+    for (const o of [s, ...near(3.5)]) { o.kx = fx * 4; o.kz = fz * 4; if (o !== s) nick(o, 1); else stunSoldier(o, 0.6); }
+    playClip("wind-1", 0.55, { rate: 1.25 });
+  } else if (pw === "quake") {
+    for (let k = 0; k < 6; k++) puffAt(live.x + Math.cos(k * 1.047) * 1.6, live.z + Math.sin(k * 1.047) * 1.6, undefined, true);
+    for (const o of all) if (o !== s && !isDead(o) && o.hp > 0 && Math.hypot(o.x - live.x, o.z - live.z) < 3.6) nick(o, 1);
+    stunSoldier(s, 0.6);
+    live.trauma = Math.min(1, live.trauma + 0.35);
+    playClip("hit-rock", 0.8, { rate: 0.7 });
+  } else if (pw === "life") {
+    soldierLifeHits++;
+    if (soldierLifeHits % 3 === 0) {
+      const g = useGame.getState();
+      const max = playerMaxHp(g.xp, g.outfit, g.heartsExtra ?? 0);
+      if (g.hp < max) { useGame.setState({ hp: Math.min(max, g.hp + 1) }); live.hint = "Lifebringer heals you!"; playClip("heart-pick", 0.7); }
+    }
+  } else if (pw === "shadow") {
+    if (live.playT > live.shadowT + 6) { live.shadowT = live.playT + 4; puffAt(live.x, live.z, live.y + 0.8, false); live.hint = "Shadowfang hides you from enemy eyes!"; }
+  }
+}
 
 function soldierMat(): THREE.MeshStandardMaterial {
   const m = FOE_MAT.clone();
@@ -793,6 +850,13 @@ function GroundWeaponView({ w }: { w: GroundWeapon }) {
       <group rotation={[Math.PI / 2, 0, w.yaw]}>
         <mesh geometry={geo} material={FOE_MAT} castShadow />
       </group>
+      {w.gear && GEAR[w.gear]?.glow ? (
+        // Run 503: a legendary lying on the ground glows softly in its colour
+        <mesh position={[0, 0.1, 0]} scale={[0.75, 0.3, 0.75]}>
+          <sphereGeometry args={[1, 12, 8]} />
+          <meshBasicMaterial color={GEAR[w.gear]!.glow} transparent opacity={0.22} depthWrite={false} blending={THREE.AdditiveBlending} />
+        </mesh>
+      ) : null}
     </group>
   );
 }
@@ -815,6 +879,8 @@ export function Soldiers() {
   );
   const dust = useMemo(() => new DustPool(), []);
   const [ground, setGround] = useState<GroundWeapon[]>([]);
+  const [legends, setLegends] = useState<GroundWeapon[]>([]);
+  const legendKey = useRef("");
   /** Run 483 LAID_WEAPONS: weapons lying beside sitting soldiers (drawn like dropped weapons). */
   const [laid, setLaid] = useState<GroundWeapon[]>([]);
   const laidKey = useRef("");
@@ -889,8 +955,8 @@ export function Soldiers() {
           slash: live.slash && !live.mounted ? { x: live.slash.x, z: live.slash.z, r: live.slash.r ?? 2 } : null,
           shot: 0,
           power: live.spinning ? 1 : live.swingKind >= 2 ? 0.5 : 0,
-          // Run 502 LAST_HITS: checked before the hit wears the sword
-          dmgMult: swordHitMult(),
+          // Run 502 LAST_HITS: checked before the hit wears the sword; Run 503: times the held gear's attack
+          dmgMult: swordHitMult() * gearAttackMult(),
           spin: Boolean(live.spinning),
           alive,
         };
@@ -910,11 +976,13 @@ export function Soldiers() {
                 bounceArrow(a, Math.sin(s.yaw), Math.cos(s.yaw));
                 break;
               }
-              shot = 2;
+              shot = 2 * (a.dmg ?? 1); // Run 503: bow gear damage
               break;
             }
           }
-          views.set(s, { ...hero, shot, shieldBlocks: Boolean(gs.hasShield) && live.shieldUp && shieldFacing(s.x, s.z), los: clearSight(s, live.x, live.z, live.y) });
+          // Run 503: Dragon's Bane hits giants three times as hard; Shadowfang hides him (no line of sight)
+          const bane = live.holding === "sword" && GEAR[meleeGear() ?? ""]?.power === "dragon" && s.variant === "giant" ? 3 : 1;
+          views.set(s, { ...hero, shot, dmgMult: (hero.dmgMult ?? 1) * bane, shieldBlocks: Boolean(gs.hasShield) && live.shieldUp && shieldFacing(s.x, s.z), los: live.playT < live.shadowT ? false : clearSight(s, live.x, live.z, live.y) });
         }
         const evs = stepCampWith(list, dt, views, hero);
         c.units.forEach((u, i) => {
@@ -967,6 +1035,11 @@ export function Soldiers() {
               }
             } else if (e.k === "struck") {
               soldierStats.struck++;
+              {
+                // Run 503 HERO_GEAR: legendary power on a sword hit (read before the hit wears the weapon)
+                const pw = live.holding === "sword" ? (GEAR[meleeGear() ?? ""]?.power ?? null) : null;
+                if (pw) soldierPower(pw, s, list);
+              }
               wearHit(); // Run 488 DURABILITY
               u.flash = 0.12;
               {
@@ -1002,8 +1075,17 @@ export function Soldiers() {
               if (drop.extra === "heart") live.drops.push({ id: "rb-" + s.id + "-h-" + stamp, kind: "heart", x: s.x - 0.4, z: s.z + 0.3, y: 0.55, n: 1 });
               if (drop.extra === "coin") live.drops.push({ id: "rb-" + s.id + "-c-" + stamp, kind: "coin", x: s.x - 0.3, z: s.z - 0.4, y: 0.55, n: drop.coins });
               if (drop.weapon && s.armed) {
-                const gw: GroundWeapon = { key: s.id + stamp, id: drop.weapon, x: s.x + Math.sin(s.yaw) * 0.9, z: s.z + Math.cos(s.yaw) * 0.9, yaw: s.yaw, t: live.playT };
+                // Run 503: never the Ice Shard Bow (Kal): a Frostmaw drops its Frost Spear instead
+                const wid: FoeWeaponId = drop.weapon === "ice_shard_bow" ? "frost_spear" : drop.weapon;
+                const gw: GroundWeapon = { key: s.id + stamp, id: wid, x: s.x + Math.sin(s.yaw) * 0.9, z: s.z + Math.cos(s.yaw) * 0.9, yaw: s.yaw, t: live.playT };
                 setGround((g) => [...g, gw]);
+              }
+              // Run 503: golden and giant soldiers sometimes drop a legendary (one he doesn't have yet first)
+              if (Math.random() < (s.variant ? RARE_DROP_CHANCE.variant : RARE_DROP_CHANCE.normal)) {
+                const gid = pickRareDrop(useGame.getState().quests, Math.random());
+                const gg = GEAR[gid]!;
+                const lw: GroundWeapon = { key: s.id + stamp + "-leg", id: gg.model, gear: gid, x: s.x - Math.sin(s.yaw) * 0.9, z: s.z - Math.cos(s.yaw) * 0.9, yaw: s.yaw + 1, t: live.playT };
+                setGround((g) => [...g, lw]);
               }
             } else if (e.k === "gaveUp") soldierStats.gaveUp++;
           }
@@ -1134,10 +1216,11 @@ export function Soldiers() {
         if (Math.hypot(w.x - live.x, w.z - live.z) < 1.2) {
           const owner = camps.flatMap((c) => c.units).find((u) => "laid-" + u.s.id === w.key);
           if (owner && takeLaidWeapon(owner.s)) {
-            const gkey = gearKey(owner.s.weapon);
+            const wid: FoeWeaponId = owner.s.weapon === "ice_shard_bow" ? "frost_spear" : owner.s.weapon; // Run 503: never the Ice Shard Bow
+            const gkey = gearKey(wid);
             const q = useGame.getState().quests ?? {};
             useGame.getState().setQuest(gkey, (q[gkey] ?? 0) + 1);
-            live.hint = "Got: " + FOE_WEAPONS[owner.s.weapon].name + "!";
+            live.hint = "Got: " + FOE_WEAPONS[wid].name + "!";
             sfx.get();
             playClip("loot-pick", 0.6, { rate: 0.9 });
             soldierStats.picked++;
@@ -1146,15 +1229,42 @@ export function Soldiers() {
         }
       }
     }
+    // Run 503 HERO_GEAR: the legendary by the toughest camp's fire
+    if (!frozen) {
+      const q = useGame.getState().quests ?? {};
+      const show: GroundWeapon[] = [];
+      for (const L of LEGEND_CAMPS) {
+        if (q[campLegendFlag(L.camp.kind)]) continue;
+        const x = L.camp.x + Math.cos(L.camp.tentA + Math.PI) * 1.7, z = L.camp.z + Math.sin(L.camp.tentA + Math.PI) * 1.7;
+        const gw: GroundWeapon = { key: "legend-" + L.camp.id, id: GEAR[L.gear]!.model, gear: L.gear, x, z, yaw: L.camp.tentA, t: -10 };
+        show.push(gw);
+        if (Math.hypot(x - live.x, z - live.z) < 1.2) {
+          const qq = { ...q };
+          qq[campLegendFlag(L.camp.kind)] = 1;
+          addGear(qq, L.gear);
+          useGame.setState({ quests: qq });
+          live.banner = "Legendary! You got the " + GEAR[L.gear]!.name + ". Equip it from your backpack.";
+          sfx.get();
+          playClip("loot-pick", 0.7, { rate: 0.85 });
+        }
+      }
+      const k = show.map((w) => w.key).join(",");
+      if (k !== legendKey.current) {
+        legendKey.current = k;
+        setLegends(show);
+      }
+    }
     // weapon pickups: walk over a dropped weapon to take it
     const gw = groundRef.current;
     if (gw.length && !frozen) {
       for (const w of gw) {
         if (Math.hypot(w.x - live.x, w.z - live.z) < 1.2 && live.playT - w.t > 0.8) {
-          const key = gearKey(w.id);
-          const q = useGame.getState().quests ?? {};
-          useGame.getState().setQuest(key, (q[key] ?? 0) + 1);
-          live.hint = "Got: " + FOE_WEAPONS[w.id].name + "!";
+          const q = { ...(useGame.getState().quests ?? {}) };
+          addGear(q, w.gear ?? w.id); // Run 503: same "gear_<id>" count as before
+          useGame.setState({ quests: q });
+          const gname = w.gear ? GEAR[w.gear]!.name : FOE_WEAPONS[w.id].name;
+          if (w.gear) live.banner = "Legendary! You got the " + gname + ". Equip it from your backpack.";
+          else live.hint = "Got: " + gname + "!";
           sfx.get();
           playClip("loot-pick", 0.6, { rate: 0.9 });
           soldierStats.picked++;
@@ -1175,6 +1285,9 @@ export function Soldiers() {
       ))}
       <instancedMesh ref={rockMesh} args={[ROCK_GEO, FOE_MAT, 12]} frustumCulled={false} castShadow />
       {laid.map((w) => (
+        <GroundWeaponView key={w.key} w={w} />
+      ))}
+      {legends.map((w) => (
         <GroundWeaponView key={w.key} w={w} />
       ))}
     </group>

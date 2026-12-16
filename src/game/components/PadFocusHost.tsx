@@ -4,6 +4,7 @@
  * to input.applyFieldPad. Keyboard and touch keep working; this only runs when a
  * standard-mapping controller is connected.
  */
+import { wheelEntries, pickWheelEntry } from "../wheelEntries";
 import { useEffect, useState } from "react";
 import { applyFieldPad } from "../input";
 import { cSlots, pressC } from "../cButtons";
@@ -155,7 +156,7 @@ export function applyPadActionsNow() {
     if (a.type === "nav") {
       if (isWheelOpen()) {
         const n = useGame.getState();
-        const filled = cSlots(n).filter(Boolean).length;
+        const filled = wheelEntries(n).length; // Run 503: C items + weapons
         if (filled) {
           const dir = a.dir === "left" || a.dir === "up" ? -1 : 1;
           setWheelHover((getWheelHover() + dir + filled) % filled);
@@ -163,13 +164,9 @@ export function applyPadActionsNow() {
       } else moveFocus(a.dir);
     } else if (a.type === "confirm") {
       if (isWheelOpen()) {
-        const slots = cSlots(useGame.getState());
-        const filled = slots.map((it, i) => (it ? i : -1)).filter((i) => i >= 0);
-        const i = filled[getWheelHover() % Math.max(1, filled.length)];
-        if (i != null && i >= 0) {
-          setSelectedC(i);
-          pressC(i);
-        }
+        const list = wheelEntries(useGame.getState()); // Run 503: C items + weapons
+        const e = list[getWheelHover() % Math.max(1, list.length)];
+        if (e) pickWheelEntry(e);
         setWheelOpen(false);
       } else confirmFocus();
     } else if (a.type === "back") {
