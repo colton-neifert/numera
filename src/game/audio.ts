@@ -2661,7 +2661,8 @@ setBabblePlayer((name, vol, opt) => playClip(name, vol, opt));
 setClipMusicHost({ ctx: ac, load: loadClip, music: getMusicMix, amb: getAmbMix });
 setAmbienceHost(ac, getAmbMix);
 
-const SHIELD_METAL = ["shield-metal-1", "shield-metal-2"];
+// Run 499 SIMPLE_SPARKS (NUM-42): the steel shield rings with the sword clang (NUM-52 candidate A1).
+const SHIELD_METAL = ["sword-clang"];
 const SHIELD_WOOD = ["shield-wood-1", "shield-wood-2"];
 let shieldMetal: () => boolean = () => false;
 /** The world registers how to tell which shield the hero carries (the Market's steel shield, quests.metalShield). */

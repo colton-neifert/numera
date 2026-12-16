@@ -18,7 +18,7 @@ import { useGame, shieldFacing } from "../../store";
 import { sfx, playClip } from "../../audio";
 import { live } from "../live";
 import { heightAt, standingInWater } from "../field";
-import { sparkAt, puffAt } from "../fx";
+import { sparkAt, puffAt, heroShieldSpark } from "../fx";
 import { npcSolidAt } from "../npcSolid";
 import { Flame } from "../actors";
 import { FOE_MAT } from "../compendium/foeMats";
@@ -951,15 +951,18 @@ export function Soldiers() {
             } else if (e.k === "blockedByHero") {
               soldierStats.blockedByHero++;
               sfx.block();
-              sparkAt((s.x + live.x) / 2, gy + 1.0, (s.z + live.z) / 2, 10);
+              heroShieldSpark((s.x + live.x) / 2, gy + 1.0, (s.z + live.z) / 2);
             } else if (e.k === "guard") {
               soldierStats.guards++;
               {
                 const sh = kindOf(s.kind).shields[s.tier] ?? "wooden_shield";
                 const n = 1 + Math.floor(Math.random() * 2);
-                foeClip((isMetalShield(sh) ? "shield-metal-" : "shield-wood-") + n, s.x, s.z, 0.9);
+                // Run 499 SIMPLE_SPARKS (NUM-42): a metal shield rings with the sword clang; wood keeps its wooden thud.
+                if (isMetalShield(sh)) foeClip("sword-clang", s.x, s.z, 0.95);
+                else foeClip("shield-wood-" + n, s.x, s.z, 0.9);
+                // Run 499: wooden shield = tiny spark; metal shield = big bright burst.
+                sparkAt(s.x + Math.sin(s.yaw) * 0.6, heightAt(s.x, s.z) + 1.0, s.z + Math.cos(s.yaw) * 0.6, 8, live.x - s.x, live.z - s.z, isMetalShield(sh) ? "metalShield" : "woodShield");
               }
-              sparkAt(s.x + Math.sin(s.yaw) * 0.6, heightAt(s.x, s.z) + 1.0, s.z + Math.cos(s.yaw) * 0.6, 8, live.x - s.x, live.z - s.z);
             } else if (e.k === "struck") {
               soldierStats.struck++;
               wearHit(); // Run 488 DURABILITY

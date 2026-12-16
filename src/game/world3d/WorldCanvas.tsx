@@ -234,7 +234,7 @@ import { sigAtmos } from "./templeSig";
 import { MysteryLayer } from "./mysteryLayer";
 import { AmbientBugs } from "./ambientBugs";
 import { Clues } from "./clues";
-import { WorldPolish, puffAt, splashAt, crackAt, sparkAt, chipAt } from "./fx";
+import { WorldPolish, puffAt, splashAt, crackAt, sparkAt, chipAt, heroShieldSpark, setSparkShieldProbe } from "./fx";
 import { swordMaterial } from "./swordFx";
 import { slamRingAt } from "./slamRing";
 /** Run 50: when each bomb's next fuse crackle is due (playT seconds). */
@@ -1074,6 +1074,7 @@ function clearShots() {
 
 // Run 456 SHIELD_CLIPS: which shield he carries picks the metal or the wooden hit clips.
 setShieldMetalProbe(() => Boolean(useGame.getState().quests?.metalShield));
+setSparkShieldProbe(() => Boolean(useGame.getState().quests?.metalShield));
 
 function explodeAt(x: number, y: number, z: number) {
   puffAt(x, z, y, true);
@@ -7114,7 +7115,7 @@ function FoeShots({ paused, worldId }: { paused: boolean; worldId: WorldId }) {
             live.shieldFire = 0.001;
             live.shieldCool = 0;
           }
-          sparkAt(s.x, s.y, s.z, live.shieldAge < 0.28 ? 7 : 4);
+          heroShieldSpark(s.x, s.y, s.z);
           if (live.shieldAge < 0.28) live.hitStop = Math.max(live.hitStop, 0.05);
         } else if (!live.god && live.heroFlash < 0.22) {
           useGame.getState().hurtField(1, false, { x: s.x, z: s.z });
@@ -7794,7 +7795,7 @@ function FoeBody({
             live.hint = "Caught it. They're open.";
           }
         }
-        sparkAt((pos.current.x + live.x) / 2, heightAt(pos.current.x, pos.current.z) + 0.85, (pos.current.z + live.z) / 2, perfect ? 12 : 9, pos.current.x - live.x, pos.current.z - live.z);
+        heroShieldSpark((pos.current.x + live.x) / 2, heightAt(pos.current.x, pos.current.z) + 0.85, (pos.current.z + live.z) / 2, pos.current.x - live.x, pos.current.z - live.z);
         const wall = collideFoe(pos.current.x, pos.current.z, worldId);
         pos.current.x = wall.x;
         pos.current.z = wall.z;
@@ -7815,7 +7816,7 @@ function FoeBody({
             const perfect = live.shieldAge < 0.28;
             sfx.block();
             live.blockFlash = 1;
-            sparkAt(live.x - (dx / (d || 1)) * 0.45, live.y + 0.95, live.z - (dz / (d || 1)) * 0.45, perfect ? 12 : 9, -dx, -dz);
+            heroShieldSpark(live.x - (dx / (d || 1)) * 0.45, live.y + 0.95, live.z - (dz / (d || 1)) * 0.45, -dx, -dz);
             pos.current.x -= (dx / (d || 1)) * (perfect ? 1.6 : 0.7);
             pos.current.z -= (dz / (d || 1)) * (perfect ? 1.6 : 0.7);
             if (perfect) {

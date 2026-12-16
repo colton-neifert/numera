@@ -8,6 +8,7 @@ import { sfx } from "../audio";
 import { LushWaterClock } from "./lush/water";
 import { RockFootClock } from "./lush/rockFoot";
 import { atmo } from "./lush/atmo";
+import { sparkBurst, sparkAlpha, type SparkStyle } from "./sparkLook";
 import { WaterFxPools, HeroWaterFx } from "./waterFx";
 import { AmbientLife } from "./ambientLife";
 import { useDisposable } from "./useDisposable";
@@ -102,15 +103,15 @@ function DustPuffs() {
   );
 }
 
-type HitSpark = { x: number; y: number; z: number; t: number; vx: number; vy: number; vz: number; life?: number; kind?: 0 | 1 | 2 | 3; len?: number; w?: number };
+type HitSpark = { x: number; y: number; z: number; t: number; vx: number; vy: number; vz: number; life?: number; kind?: 0 | 1 | 2 | 3; len?: number; w?: number; b?: number };
 
-const SPARK_POOL = 96;
+const SPARK_POOL = 192; // Run 499: metal-shield bursts are 34 streaks
 const SPARK_STREAK_LIFE = 0.34;
 const SPARK_FLASH_LIFE = 0.13;
 const SPARK_RAY_LIFE = 0.12;
 const SPARK_GRAVITY = 7;
 /** Pool slots: fixed objects reused round-robin, so a hit never allocates. */
-const sparkPool: HitSpark[] = Array.from({ length: SPARK_POOL }, () => ({ x: 0, y: 0, z: 0, t: 9, vx: 0, vy: 0, vz: 0, life: 0.3, kind: 0, len: 0.3, w: 1 }));
+const sparkPool: HitSpark[] = Array.from({ length: SPARK_POOL }, () => ({ x: 0, y: 0, z: 0, t: 9, vx: 0, vy: 0, vz: 0, life: 0.3, kind: 0, len: 0.3, w: 1, b: 1 }));
 let sparkNext = 0;
 
 function takeSpark(): HitSpark {
@@ -136,38 +137,28 @@ function takeSpark(): HitSpark {
  * Streaks fly mostly away from the hero, with a little gravity, and fade in ~0.3-0.38 s.
  */
 function streakGeo() {
-  // Crossed tapered quads along +Y: pointed at the head (+Y), wider tail. Visible from any angle, 8 triangles.
-  const pos: number[] = [];
-  const quad = (ax: number, az: number) => {
-    const tail = 0.11;
-    const head = 0.012;
-    const a = [-ax * tail, -0.5, -az * tail];
-    const b = [ax * tail, -0.5, az * tail];
-    const c = [ax * head, 0.5, az * head];
-    const d = [-ax * head, 0.5, -az * head];
-    for (const p of [a, b, c, a, c, d]) pos.push(p[0]!, p[1]!, p[2]!);
-  };
-  quad(1, 0);
-  quad(0, 1);
+  // Run 499 SIMPLE_SPARKS: one thin quad along +Y (tail -0.5, head +0.5), turned to face the camera each frame.
+  // A single flat streak, not crossed quads, so it never reads as a cross.
   const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("position", new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3));
   return g;
 }
 
 const _sparkUp = new THREE.Vector3(0, 1, 0);
 const _sparkDir = new THREE.Vector3();
+const _sparkSide = new THREE.Vector3();
+const _sparkNorm = new THREE.Vector3();
+const _sparkView = new THREE.Vector3();
+const _sparkMat = new THREE.Matrix4();
 const _sparkCol = new THREE.Color();
 
 function HitSparks() {
   const streakMesh = useRef<THREE.InstancedMesh>(null);
-  const flashMesh = useRef<THREE.InstancedMesh>(null);
   const streak = useDisposable(() => streakGeo(), []);
-  const star = useDisposable(() => sparkleGeo(), []);
   const dummy = useMemo(() => new THREE.Object3D(), []);
   // A fresh InstancedMesh draws all its instances at the origin until the first frame sets the count: start empty.
   useLayoutEffect(() => {
     if (streakMesh.current) streakMesh.current.count = 0;
-    if (flashMesh.current) flashMesh.current.count = 0;
   }, []);
   const mats = useMemo(
     () => ({
@@ -180,19 +171,10 @@ function HitSparks() {
         fog: false,
         side: THREE.DoubleSide,
       }),
-      flash: new THREE.MeshBasicMaterial({
-        color: "#ffffff",
-        transparent: true,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        toneMapped: false,
-        fog: false,
-        side: THREE.DoubleSide,
-      }),
     }),
     [],
   );
-  useFrame((_, rawDt) => {
+  useFrame(({ camera }, rawDt) => {
     const dt = Math.min(rawDt, 0.05);
     // Legacy pushes (secret-found twinkles) land in live.hitSparks: adopt them into the pool, no growth.
     if (live.hitSparks.length) {
@@ -200,14 +182,12 @@ function HitSparks() {
         const s = takeSpark();
         s.x = o.x; s.y = o.y; s.z = o.z; s.t = o.t;
         s.vx = o.vx; s.vy = o.vy; s.vz = o.vz;
-        s.life = 0.36; s.kind = 0; s.len = 0.22; s.w = 0.8;
+        s.life = 0.16; s.kind = 0; s.len = 0.22; s.w = 0.8; s.b = 1;
       }
       live.hitSparks.length = 0;
     }
     const sm = streakMesh.current;
-    const fm = flashMesh.current;
     let ns = 0;
-    let nf = 0;
     for (const s of sparkPool) {
       const life = s.life ?? 0.32;
       if (s.t >= life) continue;
@@ -216,56 +196,51 @@ function HitSparks() {
         s.x += s.vx * dt;
         s.y += s.vy * dt;
         s.z += s.vz * dt;
-        if (s.kind !== 2) s.vy -= dt * SPARK_GRAVITY;
+        // Run 499: sparks fly straight and fast; only wood chips (kind 3) fall.
+        if (s.kind === 3) s.vy -= dt * SPARK_GRAVITY;
         // air drag: fast sparks slow a little, like real hot flecks
         const drag = 1 - dt * 1.6;
         s.vx *= drag;
         s.vz *= drag;
       }
       const u = Math.min(1, s.t / life);
-      if (s.kind === 1) {
-        if (!fm || nf >= 8) continue;
-        const pop = u < 0.25 ? u / 0.25 : 1;
-        const sc = (s.len ?? 0.5) * (0.55 + 0.75 * pop) * (1 - u * 0.35);
-        dummy.position.set(s.x, s.y, s.z);
-        dummy.quaternion.identity();
-        dummy.scale.setScalar(sc);
-        dummy.updateMatrix();
-        fm.setMatrixAt(nf, dummy.matrix);
-        const a = 1 - u * u;
-        _sparkCol.setRGB(1.0 * a, 0.97 * a, 0.78 * a);
-        fm.setColorAt(nf, _sparkCol);
-        nf++;
-      } else {
+      if (s.kind === 1) continue;
+      {
         if (!sm || ns >= SPARK_POOL) continue;
         _sparkDir.set(s.vx, s.vy, s.vz);
         const spd = _sparkDir.length();
         if (spd > 1e-4) _sparkDir.multiplyScalar(1 / spd);
         else _sparkDir.copy(_sparkUp);
         dummy.position.set(s.x, s.y, s.z);
-        dummy.quaternion.setFromUnitVectors(_sparkUp, _sparkDir);
-        if (s.kind === 2) {
-          // star-burst ray: grows out from the contact point, tail pinned at the contact
-          const len = (s.len ?? 0.9) * (0.45 + 0.75 * Math.min(1, u * 2.2)) * (1 - u * 0.3);
-          dummy.position.set(s.x + _sparkDir.x * len * 0.5, s.y + _sparkDir.y * len * 0.5, s.z + _sparkDir.z * len * 0.5);
-          dummy.quaternion.setFromUnitVectors(_sparkUp, _sparkDir);
-          const w = (s.w ?? 1.5) * (1 - u * 0.7);
-          dummy.scale.set(w, len, w);
-          dummy.updateMatrix();
-          sm.setMatrixAt(ns, dummy.matrix);
-          const a = Math.pow(1 - u, 1.1);
-          _sparkCol.setRGB(1.0 * a, 0.98 * a, (0.85 - 0.35 * u) * a);
-        } else {
+        if (s.kind === 3) {
+          // wood chips: same camera-facing flat quad
+          _sparkView.copy(camera.position).sub(dummy.position);
+          _sparkSide.crossVectors(_sparkDir, _sparkView);
+          if (_sparkSide.lengthSq() < 1e-8) _sparkSide.set(1, 0, 0);
+          _sparkSide.normalize();
+          _sparkNorm.crossVectors(_sparkSide, _sparkDir).normalize();
           const len = (s.len ?? 0.3) * (0.55 + Math.min(1.1, spd * 0.13)) * (1 - u * 0.45);
-          const w = (s.w ?? 1) * (1 - u * 0.6);
-          dummy.quaternion.setFromUnitVectors(_sparkUp, _sparkDir);
-          dummy.scale.set(w, len, w);
-          dummy.updateMatrix();
-          sm.setMatrixAt(ns, dummy.matrix);
-          // white-hot -> yellow -> orange as it cools and fades; Run 437 wood chips (kind 3) stay warm brown
+          const w = (s.w ?? 1) * (1 - u * 0.6) * 0.06;
+          _sparkMat.makeBasis(_sparkSide.multiplyScalar(w), _sparkDir.multiplyScalar(len), _sparkNorm);
+          _sparkMat.setPosition(dummy.position);
+          sm.setMatrixAt(ns, _sparkMat);
           const a = Math.pow(1 - u, 1.3);
-          if (s.kind === 3) _sparkCol.setRGB(0.62 * a, 0.4 * a, 0.2 * a);
-          else _sparkCol.setRGB(1.0 * a, (0.95 - 0.42 * u) * a, (0.62 - 0.5 * u) * a);
+          _sparkCol.setRGB(0.62 * a, 0.4 * a, 0.2 * a);
+        } else {
+          // Run 499 SIMPLE_SPARKS: tiny thin streak stretched along its velocity, flat side turned toward the camera.
+          _sparkView.copy(camera.position).sub(dummy.position);
+          _sparkSide.crossVectors(_sparkDir, _sparkView);
+          if (_sparkSide.lengthSq() < 1e-8) _sparkSide.set(1, 0, 0);
+          _sparkSide.normalize();
+          _sparkNorm.crossVectors(_sparkSide, _sparkDir).normalize();
+          const len = (s.len ?? 0.3) * (0.6 + Math.min(1.4, spd * 0.11));
+          const w = (s.w ?? 1) * 0.035;
+          _sparkMat.makeBasis(_sparkSide.multiplyScalar(w), _sparkDir.multiplyScalar(len), _sparkNorm);
+          _sparkMat.setPosition(dummy.position);
+          sm.setMatrixAt(ns, _sparkMat);
+          // bright orange-white, held bright, quick drop at the end
+          const a = sparkAlpha(u) * (s.b ?? 1);
+          _sparkCol.setRGB(1.0 * a, 0.78 * a, 0.5 * a);
         }
         sm.setColorAt(ns, _sparkCol);
         ns++;
@@ -277,12 +252,6 @@ function HitSparks() {
       if (sm.instanceColor) sm.instanceColor.needsUpdate = true;
       sm.visible = ns > 0;
     }
-    if (fm) {
-      fm.count = nf;
-      fm.instanceMatrix.needsUpdate = true;
-      if (fm.instanceColor) fm.instanceColor.needsUpdate = true;
-      fm.visible = nf > 0;
-    }
   });
   return (
     <group userData={{ noCull: true }}>
@@ -292,13 +261,6 @@ ref={streakMesh}
         frustumCulled={false}
         userData={{ noCull: true, noCamHit: true }}
         renderOrder={7}
-      />
-      <instancedMesh
-ref={flashMesh}
-        args={[star, mats.flash, 8]}
-        frustumCulled={false}
-        userData={{ noCull: true, noCamHit: true }}
-        renderOrder={8}
       />
     </group>
   );
@@ -714,11 +676,15 @@ export function chipAt(x: number, y: number, z: number, n = 6, dirX = 0, dirZ = 
 }
 
 /**
- * Run 423 HIT_SPARKS: a burst of 8-16 yellow-orange metal streaks plus a tiny white-yellow flash.
+ * Run 499 SIMPLE_SPARKS (NUM-42, Kal): a quick short burst of many tiny bright orange-white streaks that fly out fast.
+ * style: "hit" (default), "woodShield" (tiny small spark) or "metalShield" (big bright burst).
  * dirX/dirZ (optional): the direction the sparks should mostly fly (away from the striker).
+ * Pooled slots only: no allocations.
  */
-export function sparkAt(x: number, y: number, z: number, n = 7, dirX?: number, dirZ?: number) {
-  const count = Math.max(1, Math.min(16, Math.round(n)));
+export function sparkAt(x: number, y: number, z: number, n = 7, dirX?: number, dirZ?: number, style: SparkStyle = "hit") {
+  const b = sparkBurst(style);
+  // Legacy caller counts scaled the old 8-16 burst; keep the ordering but use the style's count.
+  const count = style === "hit" ? Math.max(12, Math.min(24, b.count + Math.round((n - 9) * 0.6))) : b.count;
   let ax = dirX ?? 0;
   let az = dirZ ?? 0;
   const al = Math.hypot(ax, az);
@@ -732,8 +698,7 @@ export function sparkAt(x: number, y: number, z: number, n = 7, dirX?: number, d
     let ox: number;
     let oz: number;
     if (directed) {
-      // mostly away from the hero: a cone of about +/-65 degrees around the away direction
-      const spread = (Math.random() - 0.5) * 2.3;
+      const spread = (Math.random() - 0.5) * 2.6;
       const c = Math.cos(spread);
       const sn = Math.sin(spread);
       ox = ax * c - az * sn;
@@ -743,56 +708,38 @@ export function sparkAt(x: number, y: number, z: number, n = 7, dirX?: number, d
       ox = Math.cos(a);
       oz = Math.sin(a);
     }
-    const spd = 3.4 + Math.random() * 4.6;
+    const spd = b.speedMin + Math.random() * (b.speedMax - b.speedMin);
+    const up = 0.25 + Math.random() * 0.55;
     s.x = x + ox * 0.04;
-    s.y = y + (Math.random() - 0.3) * 0.16;
+    s.y = y + (Math.random() - 0.3) * 0.12;
     s.z = z + oz * 0.04;
     s.t = 0;
     s.vx = ox * spd;
-    s.vy = 1.2 + Math.random() * 3.4;
+    s.vy = up * spd * 0.6;
     s.vz = oz * spd;
-    s.life = SPARK_STREAK_LIFE - 0.04 + Math.random() * 0.08;
+    s.life = b.lifeMin + Math.random() * (b.lifeMax - b.lifeMin);
     s.kind = 0;
-    s.len = 0.46 + Math.random() * 0.28;
-    s.w = 1.0 + Math.random() * 0.45;
+    s.len = (0.16 + Math.random() * 0.1) * b.len;
+    s.w = (0.8 + Math.random() * 0.4) * b.width;
+    s.b = b.bright;
   }
-  // Run 423 FLASHY (Payton: hits should be "very flashy"): a punchy star burst of short bright rays at the contact,
-  // drawn in the same streak mesh (no extra draw call).
-  const rays = 7;
-  const a0 = Math.random() * Math.PI;
-  for (let i = 0; i < rays; i++) {
-    const r = takeSpark();
-    const a = a0 + (i / rays) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
-    const ox = Math.cos(a);
-    const oy = Math.sin(a) * 0.9;
-    r.x = x;
-    r.y = y;
-    r.z = z;
-    r.t = 0;
-    r.vx = ox * 1.6;
-    r.vy = oy * 1.6;
-    r.vz = (Math.random() - 0.5) * 0.6;
-    r.life = SPARK_RAY_LIFE;
-    r.kind = 2;
-    r.len = 0.9 + Math.random() * 0.35;
-    r.w = 1.5;
-  }
-  // bright white-yellow core flash at the contact point
-  const f = takeSpark();
-  f.x = x;
-  f.y = y;
-  f.z = z;
-  f.t = 0;
-  f.vx = 0;
-  f.vy = 0;
-  f.vz = 0;
-  f.life = SPARK_FLASH_LIFE;
-  f.kind = 1;
-  f.len = 5.2;
-  f.w = 1;
 }
 
 if (typeof window !== "undefined" && import.meta.env.DEV) (window as unknown as { __sparkAt?: typeof sparkAt }).__sparkAt = sparkAt;
+
+/** Run 499 SIMPLE_SPARKS: the hero's own shield. Steel shield (quests.metalShield) = big burst + sword clang; wooden = tiny spark. */
+export function heroShieldMetal(): boolean {
+  return shieldMetalProbe ? shieldMetalProbe() : false;
+}
+let shieldMetalProbe: (() => boolean) | null = null;
+export function setSparkShieldProbe(fn: () => boolean) {
+  shieldMetalProbe = fn;
+}
+export function heroShieldSpark(x: number, y: number, z: number, dirX?: number, dirZ?: number) {
+  const metal = heroShieldMetal();
+  sparkAt(x, y, z, 8, dirX, dirZ, metal ? "metalShield" : "woodShield");
+  // The clang / wooden thud itself is sfx.block(), which plays at every hero shield block.
+}
 
 export function crackAt(x: number, z: number) {
   live.cracks.push({ x, z, t: 0, spin: Math.random() * Math.PI });
