@@ -393,6 +393,7 @@ import { beginDoorUse } from "./shopDoorStart";
 import { RestLedges } from "./restLedges";
 import { restLedgeFloor } from "./restLedgeRules";
 import { HEAVY_RATE } from "./heavySword";
+import { camFollowStep } from "./cameraFollow";
 /** Run 294: the two-handed heavy combo is for the sword (not the throwing knife). */
 const heavySword = () => live.holding === "sword" && live.blade !== "knife";
 
@@ -2493,6 +2494,7 @@ function Player({
   const wasMounted = useRef(false);
   const dismount = useRef<{ fx: number; fz: number; tx: number; tz: number; t: number; lx: number; lz: number } | null>(null);
   const orbit = useRef(0);
+  const camFollowIdle = useRef(99); // Run 498 CAMERA_BEHIND: seconds since the last manual camera input
   const mktCam = useRef(false); // Run 158 b18: fountain camera held last frame
   const camPitch = useRef(0);
   const camDist = useRef(5.8);
@@ -6096,6 +6098,8 @@ function Player({
       camera.lookAt(who.x + sx * tx * sd, face - ty, who.z + sz * tx * sd);
     } else {
     const lookAmt = lookAxes();
+    const lookDragX = lookDrag.x; // Run 498: read before the consume below
+    const lookDragY = lookDrag.y;
     if (aiming()) {
       orbit.current = 0; // Run 341: the drag and Q / T turned the aim already (see bowRoot)
     } else {
@@ -6105,6 +6109,25 @@ function Player({
     lookDrag.x = 0;
     lookDrag.y = 0;
     const lockOn = Boolean(live.lock && live.lock.kind !== "focus" && !live.house && !live.zipping);
+    // Run 498 CAMERA_BEHIND (NUM-41, Payton CAMERA_BEHIND_418): BotW-like auto-follow. Running forward with no manual
+    // camera input for ~0.6 s, the orbit eases gently back to behind him. Manual look (drag, touch, right stick, Q/T)
+    // always wins and restarts the delay; strafing, backpedalling, lock-on, climbing and gliding pause it.
+    {
+      const manualCam = Math.abs(lookAmt) > 0.01 || Math.abs(lookDragX) > 1e-4 || Math.abs(lookDragY) > 1e-4;
+      camFollowIdle.current = manualCam || aiming() ? 0 : camFollowIdle.current + dt;
+      if (!aiming()) {
+        orbit.current = camFollowStep(orbit.current, dt, {
+          sinceManual: camFollowIdle.current,
+          throttle,
+          steer: rawSteer,
+          speed: live.groundSpeed,
+          lockOn,
+          climbing: Boolean(live.climbing) || Boolean(live.ledge),
+          gliding: Boolean(live.gliding),
+          blocked: Boolean(live.house || live.dungeon || live.cine || live.shotCam || live.talking || live.swim || live.zipping || live.rolling || live.chestOpen || freeze),
+        });
+      }
+    }
     const fx = -Math.sin(live.yaw + orbit.current);
     const fz = -Math.cos(live.yaw + orbit.current);
     const mood = worldId === "meadow" && !live.house ? hiddenMood(live.x, live.z) : "";
