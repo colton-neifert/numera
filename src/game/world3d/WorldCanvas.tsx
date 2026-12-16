@@ -1,5 +1,6 @@
 import { allTemplesClear } from "../templePlan";
 import { quickSel } from "../quickSelect"; // NUM-54 D-pad quick-select
+import { lockAimPoint, lockScreen } from "../lockAim"; // NUM-54 lock-on + RT auto-aim
 import { MALVERAK_BEATEN } from "./storyCines";
 import { FLIPPERS_QUEST, hasFlippers, stepDiveDepth, swimSpeedMul } from "../flippers";
 import { FolkLife } from "./folkLife";
@@ -2657,6 +2658,8 @@ function Player({
   const swingRamp = useRef(-2); // Run 455b SWING_SLOW ramp: -2 idle, -1 swinging, >=0 seconds since the swing ended
   const sitState = useRef(freshSit());
   const lockLos = useRef(0);
+  const lockPrev = useRef<{ id: string; x: number; z: number } | null>(null); // NUM-54 LOCK_RT
+  const lockVel = useRef({ x: 0, z: 0 });
   const pullHintAt = useRef(-99);
   const pushStep = useRef<{ id: string; ux: number; uz: number; sx: number; sz: number; done: number } | null>(null);
   /** Run 110: sword stowed for a push or pull; stays stowed while F is held at the stone (a pull pauses between steps). */
@@ -3883,6 +3886,23 @@ function Player({
         }
       }
       if (live.lock) {
+        // NUM-54 LOCK_RT: smoothed velocity of the locked target (for auto-aim accuracy).
+        {
+          const pv = lockPrev.current;
+          if (pv && pv.id === live.lock.id && dt > 1e-4) {
+            const vx = (live.lock.x - pv.x) / dt;
+            const vz = (live.lock.z - pv.z) / dt;
+            if (Math.hypot(vx, vz) < 40) {
+              const k = Math.min(1, dt * 8);
+              lockVel.current.x += (vx - lockVel.current.x) * k;
+              lockVel.current.z += (vz - lockVel.current.z) * k;
+            }
+          } else {
+            lockVel.current.x = 0;
+            lockVel.current.z = 0;
+          }
+          lockPrev.current = { id: live.lock.id, x: live.lock.x, z: live.lock.z };
+        }
         live.lockT += dt;
         if (live.lock.kind === "focus") {
           // Run 423 LOCK_NONE: no-target focus locks are never created any more; clear any leftover.
@@ -5284,7 +5304,15 @@ function Player({
             // Where the centre of the screen points (ray from the camera), else straight ahead along the aim.
             const hit = live.aimHit && live.playT - live.aimHit.t < 0.4 ? live.aimHit : null;
             const dir = aimDirection(live.yaw, live.aimPitch);
-            const to = hit ?? { x: from.x + dir.x * 30, y: from.y + dir.y * 30, z: from.z + dir.z * 30 };
+            let to = hit ?? { x: from.x + dir.x * 30, y: from.y + dir.y * 30, z: from.z + dir.z * 30 };
+            // NUM-54 LOCK_RT (Kal): locked on, the arrow auto-aims at the target; fast targets are missed a little.
+            if (!seed && live.lock && live.lock.kind !== "focus") {
+              const lk = live.lock;
+              const ty = lk.kind === "chest" ? heightAt(lk.x, lk.z) + 0.6 : heightAt(lk.x, lk.z) + 1.0;
+              const v = lockVel.current;
+              const dist = Math.hypot(lk.x - from.x, lk.z - from.z);
+              to = lockAimPoint({ x: lk.x, y: ty, z: lk.z }, v, dist / Math.max(8, speed), Math.random(), Math.random());
+            }
             const v = launchVelocity(from, to, speed);
             const magic = Boolean(bgid && GEAR[bgid]!.power === "star");
             for (let k = 0; k < nShots; k++) {
@@ -6716,6 +6744,7 @@ function Player({
 const MARK_H: Record<string, number> = { foe: 2.25, boss: 3.6, npc: 2.76, /* Run 147z2: villagers stand 0.21 higher */ sign: 1.9, chest: 1.35, switch: 1.2 };
 function LockReticle() {
   const g = useRef<THREE.Group>(null);
+  const lockProj = useRef(new THREE.Vector3()); // NUM-54 LOCK_BLUR
   const tri = useMemo(() => {
     const geo = new THREE.BufferGeometry();
     // Point-down triangle with a little depth so it reads from any angle.
@@ -6736,6 +6765,7 @@ function LockReticle() {
     if (!lock || lock.kind === "focus") {
       g.current.visible = false;
       live.markY = null;
+      lockScreen.on = false;
       return;
     }
     g.current.visible = true;
@@ -6751,6 +6781,14 @@ function LockReticle() {
     g.current.scale.setScalar(pop);
     g.current.rotateZ((1 - ease) * Math.PI * 1.5);
     live.markY = y;
+    // NUM-54 LOCK_BLUR: screen position of the target for the backdrop blur behind it.
+    {
+      lockProj.current.set(lock.x, y - 0.6, lock.z).project(camera);
+      const p = lockProj.current;
+      lockScreen.on = p.z < 1;
+      lockScreen.x = (p.x * 0.5 + 0.5) * window.innerWidth;
+      lockScreen.y = (-p.y * 0.5 + 0.5) * window.innerHeight;
+    }
   });
   return (
     <group ref={g} visible={false} renderOrder={40}>

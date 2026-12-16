@@ -66,6 +66,13 @@ export type QuickCat = "melee" | "shield" | "arrow" | "bow";
 /** Holding a D-pad direction this long opens the quick-select (shorter = a tap with its old job). */
 export const QUICK_HOLD_MS = 300;
 export const QUICK_SCROLL_FLICK = 0.55;
+/** Stick must fall back under this before the next flick counts (hysteresis). */
+export const QUICK_SCROLL_RELEASE = 0.3;
+/** Held scroll: first repeat after this long, then every QUICK_REPEAT_MS. */
+export const QUICK_FIRST_MS = 420;
+export const QUICK_REPEAT_MS = 240;
+/** A scroll input pressed between two polls is remembered this long (see noteQuickFlick). */
+export const QUICK_LATCH_MS = 250;
 
 export type PadButtons = { pressed: boolean[] };
 export type PadSample = {
@@ -130,10 +137,13 @@ export type BumperHold = {
   qsDir: number;
   qsAt: number;
   qsStart: number;
+  /** NUM-54b: latched scroll direction from a flick between polls, and when. */
+  qsLatch: number;
+  qsLatchAt: number;
 };
 
 export function freshHolds(): BumperHold {
-  return { lb: -1, rb: -1, navAt: 0, navStart: 0, navDir: null, dp: [-1, -1, -1, -1], dpOpen: -1, qsDir: 0, qsAt: 0, qsStart: 0 };
+  return { lb: -1, rb: -1, navAt: 0, navStart: 0, navDir: null, dp: [-1, -1, -1, -1], dpOpen: -1, qsDir: 0, qsAt: 0, qsStart: 0, qsLatch: 0, qsLatchAt: 0 };
 }
 
 /**
@@ -182,27 +192,33 @@ export function mapPadFrame(
       holds.dpOpen = -1;
       return { actions, move, look: { lookX: 0, lookY: 0 }, used };
     }
-    let sd = 0;
+    // NUM-54b: hysteresis so a wobbling stick never double-steps; a latched flick (pressed and released between
+    // two polls on slow frames) still moves one square.
     const lx = curr.axes[0] ?? 0;
     const rx = curr.axes[2] ?? 0;
+    const ly = curr.axes[1] ?? 0;
     const horiz = holds.dpOpen === PAD.UP || holds.dpOpen === PAD.DOWN || holds.dpOpen < 0;
-    if (lx > QUICK_SCROLL_FLICK || rx > QUICK_SCROLL_FLICK) sd = 1;
-    else if (lx < -QUICK_SCROLL_FLICK || rx < -QUICK_SCROLL_FLICK) sd = -1;
-    else if (horiz && btn(curr, PAD.RIGHT)) sd = 1;
-    else if (horiz && btn(curr, PAD.LEFT)) sd = -1;
-    else if (!horiz && btn(curr, PAD.DOWN)) sd = 1;
-    else if (!horiz && btn(curr, PAD.UP)) sd = -1;
-    else {
-      const ly = curr.axes[1] ?? 0;
-      if (!horiz && ly > QUICK_SCROLL_FLICK) sd = 1;
-      else if (!horiz && ly < -QUICK_SCROLL_FLICK) sd = -1;
-    }
+    const raw = (lim: number) => {
+      if (lx > lim || rx > lim) return 1;
+      if (lx < -lim || rx < -lim) return -1;
+      if (horiz && btn(curr, PAD.RIGHT)) return 1;
+      if (horiz && btn(curr, PAD.LEFT)) return -1;
+      if (!horiz && (btn(curr, PAD.DOWN) || ly > lim)) return 1;
+      if (!horiz && (btn(curr, PAD.UP) || ly < -lim)) return -1;
+      return 0;
+    };
+    let sd = 0;
+    if (holds.qsDir !== 0) {
+      sd = raw(QUICK_SCROLL_RELEASE) === holds.qsDir ? holds.qsDir : raw(QUICK_SCROLL_FLICK);
+    } else sd = raw(QUICK_SCROLL_FLICK);
+    if (sd === 0 && holds.qsDir === 0 && holds.qsLatch !== 0 && now - holds.qsLatchAt <= QUICK_LATCH_MS) sd = holds.qsLatch;
+    holds.qsLatch = 0;
     if (sd !== holds.qsDir) {
       holds.qsDir = sd;
       holds.qsStart = now;
       holds.qsAt = now;
       if (sd) actions.push({ type: "quickScroll", dir: sd as 1 | -1 });
-    } else if (sd && now - holds.qsStart >= NAV_FIRST_MS && now - holds.qsAt >= NAV_REPEAT_MS) {
+    } else if (sd && now - holds.qsStart >= QUICK_FIRST_MS && now - holds.qsAt >= QUICK_REPEAT_MS) {
       holds.qsAt = now;
       actions.push({ type: "quickScroll", dir: sd as 1 | -1 });
     }

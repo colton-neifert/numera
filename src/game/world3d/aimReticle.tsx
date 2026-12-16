@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { live } from "./live";
 import { aimExit } from "../bowAim";
+import { lockKeepsNormalCam } from "../lockAim";
 import { heightAt } from "./field";
 
 /**
@@ -13,6 +14,8 @@ export function aiming() {
   const bow = (live.holding === "bow" || live.holding === "sling") && live.slingPull > 0.02;
   const hook = live.holding === "hook" && !live.hook;
   // Run 431 AIM_EXIT (Payton): after a bow shot, aim stays off until a fresh press.
+  // NUM-54 LOCK_RT (Kal): while locked on, RT keeps the normal camera (auto-aim instead of the close aim view).
+  if (bow && lockKeepsNormalCam({ locked: Boolean(live.lock), lockKind: live.lock?.kind })) return false;
   return (bow || hook) && ready && !aimExit.bowOff && !(hook && aimExit.blocked);
 }
 

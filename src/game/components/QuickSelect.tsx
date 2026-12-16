@@ -23,6 +23,7 @@ export function QuickSelect() {
       className="pointer-events-none fixed inset-0 z-[82]"
       data-testid="quick-select"
       data-quick-cat={quickSel.cat}
+      data-quick-hover={hover}
       style={{ background: "rgba(8,10,16,0.42)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)" }}
     >
       <div className="absolute left-1/2 -translate-x-1/2 text-center" style={{ top: "calc(50% - 92px)" }}>

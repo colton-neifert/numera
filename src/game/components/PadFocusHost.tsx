@@ -24,6 +24,7 @@ import { packPad } from "../packPad";
 import { SettingsPanel } from "./SettingsPanel";
 import { WeaponWheel } from "./WeaponWheel";
 import { QuickSelect } from "./QuickSelect";
+import { quickSel } from "../quickSelect";
 
 const FOCUS_ATTR = "data-pad-focused";
 
@@ -190,11 +191,17 @@ export function PadFocusHost() {
       raf = window.requestAnimationFrame(loop);
     };
     raf = window.requestAnimationFrame(loop);
+    // NUM-54b: on slow frames (iPad, heavy scenes) a quick stick flick can start and end between two frames and be
+    // missed. Poll the pad every 40 ms while the D-pad quick-select is open so short flicks are seen.
+    const quickPoll = window.setInterval(() => {
+      if (quickSel.open) applyPadActionsNow();
+    }, 40);
     const onList = () => applyPadActionsNow();
     window.addEventListener("gamepadconnected", onList);
     window.addEventListener("gamepaddisconnected", onList);
     return () => {
       window.cancelAnimationFrame(raf);
+      window.clearInterval(quickPoll);
       window.removeEventListener("gamepadconnected", onList);
       window.removeEventListener("gamepaddisconnected", onList);
     };
