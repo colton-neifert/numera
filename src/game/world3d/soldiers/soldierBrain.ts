@@ -15,6 +15,8 @@ import type { FoeWeaponId } from "./foeWeapons";
 
 export type SoldierSt =
   | "sit" | "sleep" | "rise" | "fetch" | "dig" | "hurl" | "chase" | "windup" | "swing" | "recover" | "block" | "stagger" | "home"
+  /** Run 515 (Kal t1438u): confused "?" search, step back / jump back after a swing, a dodge roll, the taunt when the hero falls */
+  | "search" | "backoff" | "hop" | "roll" | "taunt"
   | "fall" | "char" | "crumble" | "gone";
 
 export type Soldier = {
@@ -79,6 +81,32 @@ export type Soldier = {
   fallSide: number;
   /** did this swing already test its hit */
   swung: boolean;
+  /** Run 515: where it last saw / heard the hero (the "?" walk and the chase after losing sight) */
+  lastX: number;
+  lastZ: number;
+  /** stood up off its log to look around (the search starts with a short stand-up) */
+  wasSeated: boolean;
+  /** where it is looking while searching, and when it picks a new look */
+  lookYaw: number;
+  lookT: number;
+  /** Run 515 personality (from the seed) so a camp never moves in lockstep: speed, approach arc, attack rhythm, boredom */
+  pace: number;
+  flank: number;
+  aggro: number;
+  bored: number;
+  /** circling side (+1 / -1) while waiting its turn, and when it next may switch */
+  circle: number;
+  circleT: number;
+  /** roll cooldown, seconds since the last roll, and the roll direction */
+  rollCd: number;
+  rollAge: number;
+  rollX: number;
+  rollZ: number;
+  /** -1 = none; 0 = the lean-in taunt, 1 = weapon pump, 2 = jeering hop, 3 = shrug and walk off */
+  taunt: number;
+  tauntDelay: number;
+  /** the taunt / cheer event already fired */
+  acted: boolean;
 };
 
 export type SoldierHero = {
@@ -102,6 +130,8 @@ export type SoldierHero = {
   dmgMult?: number;
   spin: boolean;
   alive: boolean;
+  /** Run 515: the hero is swinging his sword right now (a nearby soldier may dodge-roll) */
+  swinging?: boolean;
 };
 
 export type SoldierEvent =
@@ -120,7 +150,13 @@ export type SoldierEvent =
   | { k: "crumble" }
   | { k: "gone" }
   | { k: "gaveUp" }
-  | { k: "homeAgain" };
+  | { k: "homeAgain" }
+  /** Run 515: sound / fx hooks (Soldiers.tsx plays each kind's own clip) */
+  | { k: "search" }
+  | { k: "hop" }
+  | { k: "roll" }
+  | { k: "taunt" }
+  | { k: "cheer" };
 
 /** Where the world pushes a body stepping to (x, z); null = free; x NaN = blocked (stay put). */
 export type Solid = (x: number, z: number) => { x: number; z: number } | null;
@@ -134,6 +170,13 @@ export const RECOVER_S = 0.75;
 export const BLOCK_S = 0.38;
 export const STAGGER_S = 0.42;
 export const OPEN_S = 1.0; // stagger after the hero's shield stops a swing
+/** Run 515 timings */
+export const HOP_S = 0.45;
+export const ROLL_S = 0.55;
+/** the meter at which an awake soldier stands up and walks over to look ("?" search) */
+export const SEARCH_M = 0.4;
+/** sight reaches this far (metres) at most; the line-of-sight check covers it */
+export const SIGHT_MAX = 30;
 
 function rnd(s: Soldier) {
   let v = s.seed | 0 || 1;
@@ -168,10 +211,19 @@ export function makeSoldier(camp: Camp, i: number, seed = 1): Soldier {
     aimX: 0, aimY: 0, aimZ: 0,
     laidZ: seat.z - Math.sin(seat.yaw + 0.9) * 1.15 * (camp.variants?.[i] === "giant" ? 1.6 : 1),
     weapon: pool[0]!, seed: Math.floor(seed * 7919 + i * 131) || 1, stride: 0, spd: 0, kx: 0, kz: 0, fallSide: 1, swung: false,
+    lastX: seat.x, lastZ: seat.z, wasSeated: false, lookYaw: seat.yaw, lookT: 0,
+    pace: 1, flank: 0, aggro: 1, bored: 6, circle: 1, circleT: 0, rollCd: 0, rollAge: 99, rollX: 0, rollZ: 0, taunt: -1, tauntDelay: 0, acted: false,
   };
   s.weapon = pool[Math.floor(rnd(s) * pool.length) % pool.length]!;
   s.maxHp = s.hp = Math.round(def.hp * TIER_MUL[tier]!.hp * (s.variant ? VARIANT_MUL[s.variant].hp : 1));
   s.fallSide = rnd(s) < 0.5 ? -1 : 1;
+  // Run 515: everyone a little different (speed, approach arc, attack rhythm, how long before it gets bored)
+  s.pace = 0.88 + rnd(s) * 0.24;
+  s.flank = (rnd(s) - 0.5) * 1.6;
+  s.aggro = 0.8 + rnd(s) * 0.5;
+  s.bored = 5 + rnd(s) * 3.5;
+  s.circle = rnd(s) < 0.5 ? -1 : 1;
+  s.rollCd = 1 + rnd(s) * 3;
   return s;
 }
 
@@ -234,31 +286,39 @@ export function facingDot(s: Soldier, x: number, z: number) {
   return (Math.sin(s.yaw) * dx + Math.cos(s.yaw) * dz) / d;
 }
 
+/** Run 515: how far it sees straight ahead (metres): about 2.4x the old 20 ft, like a person scanning a field. */
+export const sightOf = (s: Soldier) => Math.min(SIGHT_MAX, kindOf(s.kind).sight * 2.4 * (s.variant === "giant" ? 1.2 : 1));
+
 /**
- * How fast the awareness meter fills this frame (per second). Sight: straight ahead out to the kind's range
- * (about 20 ft), a slow creep a little past it, a little to the sides, nothing behind. Hearing: radius grows with
- * the hero's noise, crouching shrinks it; behind = slower. Sleepers only hear, and only a little.
+ * How fast the awareness meter fills this frame (per second).
+ * Run 515 HUMAN_EYES (Kal t1438u): sight is much faster and wider, like a normal person: a wide front cone out to
+ * sightOf (about 15-19 m; near = a blink, far edge = about a second), a slow creep a bit past that, side vision
+ * closer in, nothing behind. A hill or something solid in the way (hero.los === false) blocks sight completely,
+ * so you can sneak behind hills; crouching shrinks how far it sees. Hearing: radius grows with the hero's noise,
+ * crouching shrinks it; behind = slower; blocked = muffled. Sleepers only hear, and only a little.
  */
 export function senseRate(s: Soldier, hero: SoldierHero): number {
   if (!hero.alive) return 0;
-  const def = kindOf(s.kind);
   const dx = hero.x - s.x, dz = hero.z - s.z;
   const d = Math.hypot(dx, dz);
   const dot = facingDot(s, hero.x, hero.z);
-  const front = dot > 0.34;
-  const side = !front && dot > -0.34;
+  const front = dot > 0.17;
+  const side = !front && dot > -0.3;
   const asleep = sleeping(s);
+  const blocked = hero.los === false;
   let rate = 0;
-  if (!asleep) {
-    const sight = def.sight * (hero.crouch ? 0.8 : 1);
-    if (front && d < sight) rate += 2.2 * (1.15 - (0.6 * d) / sight);
-    else if (front && d < sight * 1.35) rate += 0.45 * (1 - (d - sight) / (0.35 * sight));
-    else if (side && d < sight * 0.6) rate += 0.6;
+  if (!asleep && !blocked) {
+    const sight = sightOf(s) * (hero.crouch ? 0.55 : 1);
+    const keen = s.st === "search" ? 1.3 : 1; // already looking for you
+    if (front && d < sight) rate += 3.2 * keen * (1.1 - (0.75 * d) / sight);
+    else if (front && d < sight * 1.5) rate += 0.5 * keen * (1 - (d - sight) / (0.5 * sight));
+    else if (side && d < sight * 0.5) rate += 1.1 * keen * (1 - d / (sight * 0.5)) + 0.25;
   }
   const hearR = (hero.crouch ? 0.3 : 1) * (1.2 + hero.noise * 7);
   if (d < hearR) {
     let h = 1.1 * (1 - d / hearR) * (0.35 + hero.noise);
     h *= front ? 1 : side ? 0.6 : 0.4;
+    if (blocked) h *= 0.5;
     if (asleep) h *= front ? 0.3 : side ? 0.18 : 0.1;
     rate += h;
   }
@@ -290,7 +350,10 @@ function alert(s: Soldier, ev: SoldierEvent[], called = false) {
   s.callT = -1;
   s.lostT = 0;
   ev.push(called ? { k: "called" } : { k: "alert" });
-  if (s.st === "sit" || s.st === "sleep") set(s, "rise", RISE_S * (s.st === "sleep" ? 1.5 : 1));
+  // Run 515: nobody charges in on the same beat (own first-swing delay, own stand-up speed)
+  s.atkCd = Math.max(s.atkCd, 0.2 + rnd(s) * 1.1 * s.aggro);
+  if (s.st === "sit" || s.st === "sleep") set(s, "rise", RISE_S * (s.st === "sleep" ? 1.5 : 1) * (0.85 + rnd(s) * 0.5));
+  else if (s.st === "search") set(s, s.laid ? "fetch" : "chase");
   else if (s.st === "home") set(s, "chase");
 }
 
@@ -304,6 +367,8 @@ export function takeLaidWeapon(s: Soldier) {
 
 function giveUp(s: Soldier, ev: SoldierEvent[]) {
   s.alerted = false;
+  s.taunt = -1;
+  s.acted = false;
   s.meter = 0;
   s.calm = 4;
   s.lostT = 0;
@@ -312,7 +377,21 @@ function giveUp(s: Soldier, ev: SoldierEvent[]) {
   set(s, "home");
 }
 
-export type StepCtx = { canAttack: boolean; solid: Solid | null };
+/** canRoll (Run 515): no campmate is rolling or just rolled, so two never roll together. Undefined = allowed. */
+export type StepCtx = { canAttack: boolean; solid: Solid | null; canRoll?: boolean };
+
+/** Run 515: chance this frame of an event with `perSec` rate */
+const chance = (s: Soldier, perSec: number, dt: number) => rnd(s) < 1 - Math.exp(-perSec * dt);
+
+/** Run 515 TAUNT (Kal t1438u): when the hero falls, the fighters stop and react (role 0 = lean in and yell). */
+export function startTaunt(s: Soldier, role: number, delay: number) {
+  if (isDead(s) || s.taunt >= 0) return;
+  s.taunt = role;
+  s.tauntDelay = delay;
+  s.acted = false;
+  set(s, "taunt", role === 0 ? 5.2 : 2.6 + delay);
+}
+const FIGHT_STATES: ReadonlySet<SoldierSt> = new Set<SoldierSt>(["chase", "windup", "swing", "dig", "hurl", "fetch", "recover", "block", "stagger", "backoff", "hop", "roll"]);
 
 /** One frame for one soldier. */
 export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: StepCtx): SoldierEvent[] {
@@ -326,6 +405,8 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
   s.hitCool = Math.max(0, s.hitCool - dt);
   s.atkCd = Math.max(0, s.atkCd - dt);
   s.calm = Math.max(0, s.calm - dt);
+  s.rollCd = Math.max(0, s.rollCd - dt);
+  s.rollAge += dt;
   s.spd = 0;
 
   // ---- defeat sequence ----
@@ -354,8 +435,9 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
 
   // ---- taking hits ----
   const struck = (dmg: number, fromFront: boolean, arrow: boolean) => {
+    if (s.st === "roll" && s.age < ROLL_S * 0.75) return; // Run 515: a dodge roll slips under the cut
     const canBlock =
-      (s.st === "chase" || s.st === "block" || (s.st === "recover" && s.age > 0.35)) && fromFront && s.blockStreak < 2 && !hero.spin;
+      (s.st === "chase" || s.st === "block" || s.st === "backoff" || (s.st === "recover" && s.age > 0.35)) && fromFront && s.blockStreak < 2 && !hero.spin;
     if (canBlock && rnd(s) < Math.min(0.8, (def.block + mul.block) * (arrow ? 1.4 : 1))) {
       s.blockStreak++;
       s.hitCool = 0.4;
@@ -402,9 +484,20 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
       if (seesClearly(s, hero)) alert(s, ev);
       else {
         const r = s.calm > 0 ? 0 : senseRate(s, hero);
-        if (r > 0) s.meter = Math.min(1, s.meter + r * dt);
-        else s.meter = Math.max(0, s.meter - 0.3 * dt);
+        if (r > 0) {
+          s.meter = Math.min(1, s.meter + r * dt);
+          s.lastX = hero.x;
+          s.lastZ = hero.z;
+        } else s.meter = Math.max(0, s.meter - (s.st === "search" ? 0.12 : 0.3) * dt);
         if (s.meter >= 1) alert(s, ev);
+        else if (s.calm <= 0 && (s.st === "sit" || s.st === "home" || (s.st === "sleep" && s.meter >= 0.6)) && s.meter >= SEARCH_M) {
+          // Run 515 CONFUSED_SEARCH (Kal t1438u): the "?" makes it stand up, walk toward the spot and look around
+          s.wasSeated = s.st !== "home";
+          s.lookYaw = Math.atan2(s.lastX - s.x, s.lastZ - s.z);
+          s.lookT = 0.6 + rnd(s) * 0.6;
+          set(s, "search");
+          ev.push({ k: "search" });
+        }
       }
     }
   }
@@ -412,14 +505,20 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
   // ---- leash: led too far from camp, or lost the hero ----
   const fromCamp = Math.hypot(s.x - s.campX, s.z - s.campZ);
   const heroFromCamp = Math.hypot(hero.x - s.campX, hero.z - s.campZ);
-  const fighting = s.st === "chase" || s.st === "windup" || s.st === "dig" || s.st === "hurl" || s.st === "fetch" || s.st === "recover" || s.st === "block" || s.st === "stagger";
+  const fighting = FIGHT_STATES.has(s.st);
   if (s.alerted && fighting) {
-    if (d > 16) s.lostT += dt;
-    else s.lostT = 0;
-    if (!hero.alive || fromCamp > LEASH_R || heroFromCamp > LEASH_R + 8 || s.lostT > 4) {
-      giveUp(s, ev);
-    }
+    // Run 515 LONG_CHASE (Kal t1438u): it keeps after you a long way from camp; it only gives up far out (LEASH_R),
+    // or once it has lost sight of you (outran it, or hid behind a hill) for a while and gets bored.
+    const sees = hero.alive && d < SIGHT_MAX && hero.los !== false;
+    if (sees) {
+      s.lostT = 0;
+      s.lastX = hero.x;
+      s.lastZ = hero.z;
+    } else s.lostT += dt;
+    if (!hero.alive) startTaunt(s, 1 + (Math.abs(s.seed) % 3), 0.2 + rnd(s) * 0.8);
+    else if (fromCamp > LEASH_R || heroFromCamp > LEASH_R + 25 || s.lostT > s.bored) giveUp(s, ev);
   }
+  if (s.st === "taunt" && hero.alive && s.age > 0.5) giveUp(s, ev); // he got back up: off home
 
   // knockback
   if (Math.abs(s.kx) + Math.abs(s.kz) > 0.01) {
@@ -437,7 +536,7 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
       break;
     }
     case "rise": {
-      turnTo(s, toHero, 4, dt);
+      turnTo(s, toHero, 4 * s.pace, dt);
       if (s.t <= 0) set(s, s.laid ? "fetch" : "chase");
       break;
     }
@@ -492,19 +591,67 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
         ev.push({ k: "dig" });
         break;
       }
-      // two attackers at a time; the rest hang back with shields up
       const reach = vReach(s, def.reach);
-      const want = ctx.canAttack ? reach * 0.78 : reach + 1.4;
+      const sp0 = vSpeed(s) * s.pace;
+      // Run 515: lost sight of him (outran it / behind a hill): jog to where he was last seen and look around
+      if (s.lostT > 0.6) {
+        const lx = s.lastX - s.x, lz = s.lastZ - s.z;
+        const ld = Math.hypot(lx, lz);
+        if (ld > 1) {
+          turnTo(s, Math.atan2(lx, lz), 5, dt);
+          const m = Math.min(def.run * 0.7 * sp0 * dt, ld);
+          s.spd = moveBy(s, (lx / ld) * m, (lz / ld) * m, ctx.solid) / Math.max(dt, 1e-4);
+        } else {
+          s.lookT -= dt;
+          if (s.lookT <= 0) { s.lookYaw = s.yaw + (rnd(s) - 0.5) * 3; s.lookT = 0.7 + rnd(s) * 0.8; }
+          turnTo(s, s.lookYaw, 3, dt);
+        }
+        break;
+      }
+      // Run 515 DODGE_ROLL (Kal t1438u): now and then (more often while the hero swings close by) roll aside;
+      // a per-soldier cooldown and the camp gate (ctx.canRoll) keep it rare and never two at once
+      if (hero.alive && s.rollCd <= 0 && ctx.canRoll !== false && d < 4.5 && d > 0.6) {
+        const rate = hero.swinging && d < reach + 2 ? 1.6 : 0.12;
+        if (chance(s, rate, dt)) {
+          const side = rnd(s) < 0.5 ? -1 : 1;
+          const ux = dx / d, uz = dz / d;
+          let rx = uz * side * 0.85 - ux * 0.5, rz = -ux * side * 0.85 - uz * 0.5;
+          const rl = Math.hypot(rx, rz) || 1;
+          rx /= rl; rz /= rl;
+          s.rollX = rx; s.rollZ = rz;
+          s.yaw = Math.atan2(rx, rz);
+          s.rollCd = 4.5 + rnd(s) * 4;
+          s.rollAge = 0;
+          set(s, "roll", ROLL_S);
+          ev.push({ k: "roll" });
+          break;
+        }
+      }
+      // two attackers at a time; the rest hang back with shields up and circle (each its own side and speed)
+      const want = ctx.canAttack ? reach * 0.78 : reach + 1.4 + (s.flank + 0.8) * 0.6;
       turnTo(s, toHero, 6, dt);
       if (d > want + 0.15) {
-        const sp = (d > want + 3 ? def.run : def.run * 0.55) * vSpeed(s);
+        // far off it comes in on its own arc (flank), straightening out as it closes in
+        const bend = s.flank * Math.max(0, Math.min(1, (d - want) / 7));
+        const c = Math.cos(bend), sn = Math.sin(bend);
+        const ux = dx / d, uz = dz / d;
+        const mx = ux * c + uz * sn, mz = -ux * sn + uz * c;
+        const sp = (d > want + 3 ? def.run : def.run * 0.55) * sp0;
         const m = Math.min(sp * dt, d - want);
-        s.spd = moveBy(s, (dx / d) * m, (dz / d) * m, ctx.solid) / Math.max(dt, 1e-4);
-      } else if (d < want - 0.5 && !ctx.canAttack) {
-        s.spd = moveBy(s, (-dx / d) * def.walk * vSpeed(s) * dt, (-dz / d) * def.walk * vSpeed(s) * dt, ctx.solid) / Math.max(dt, 1e-4);
+        s.spd = moveBy(s, mx * m, mz * m, ctx.solid) / Math.max(dt, 1e-4);
+      } else if (!ctx.canAttack) {
+        s.circleT -= dt;
+        if (s.circleT <= 0) {
+          s.circleT = 1.4 + rnd(s) * 2.4;
+          if (rnd(s) < 0.45) s.circle = -s.circle;
+        }
+        const ux = dx / d, uz = dz / d;
+        let mx = uz * s.circle * 0.7, mz = -ux * s.circle * 0.7;
+        if (d < want - 0.5) { mx -= ux * 0.7; mz -= uz * 0.7; }
+        if (s.circleT > 0.5) s.spd = moveBy(s, mx * def.walk * sp0 * dt, mz * def.walk * sp0 * dt, ctx.solid) / Math.max(dt, 1e-4);
       }
       if (ctx.canAttack && d < reach + 0.3 && s.atkCd <= 0 && hero.alive) {
-        set(s, "windup", 0.62 * mul.windup * (s.variant ? VARIANT_MUL[s.variant].windup : 1));
+        set(s, "windup", 0.62 * mul.windup * (s.variant ? VARIANT_MUL[s.variant].windup : 1) * (0.88 + rnd(s) * 0.26));
         ev.push({ k: "windup" });
       }
       break;
@@ -536,9 +683,93 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
         }
       }
       if (s.t <= 0) {
-        set(s, "recover", RECOVER_S);
-        s.atkCd = 1.0 + rnd(s) * 1.3;
+        // Run 515: after a swing some step back, some jump back, some hold their ground
+        const r = rnd(s);
+        if (r < 0.3) {
+          set(s, "hop", HOP_S);
+          ev.push({ k: "hop" });
+        } else if (r < 0.68) set(s, "backoff", 0.7 + rnd(s) * 0.8);
+        else set(s, "recover", RECOVER_S);
+        s.atkCd = (1.0 + rnd(s) * 1.3) * s.aggro;
       }
+      break;
+    }
+    case "backoff": {
+      // walk backwards, facing him, shield up
+      turnTo(s, toHero, 4, dt);
+      if (d > 0.1 && d < 4.5) {
+        const sp = def.walk * vSpeed(s) * s.pace * 1.1 * dt;
+        s.spd = moveBy(s, (-dx / d) * sp, (-dz / d) * sp, ctx.solid) / Math.max(dt, 1e-4);
+      }
+      if (s.t <= 0) set(s, "chase");
+      break;
+    }
+    case "hop": {
+      // a quick jump backwards (Soldiers.tsx lifts the body along an arc)
+      turnTo(s, toHero, 4, dt);
+      if (d > 0.1) {
+        const k = Math.max(0, 1 - s.age / HOP_S);
+        const sp = 4.6 * vSpeed(s) * (0.4 + 0.6 * k) * dt;
+        s.spd = moveBy(s, (-dx / d) * sp, (-dz / d) * sp, ctx.solid) / Math.max(dt, 1e-4);
+      }
+      if (s.t <= 0) set(s, "chase");
+      break;
+    }
+    case "roll": {
+      const k = Math.min(1, s.age / ROLL_S);
+      const sp = 5.4 * vSpeed(s) * (1 - k * 0.65) * dt;
+      s.spd = moveBy(s, s.rollX * sp, s.rollZ * sp, ctx.solid) / Math.max(dt, 1e-4);
+      if (s.t <= 0) set(s, "chase");
+      break;
+    }
+    case "search": {
+      // Run 515 CONFUSED_SEARCH: stand up, walk over to where it noticed something, then look this way and that
+      if (s.wasSeated && s.age < RISE_S * 1.1) {
+        turnTo(s, Math.atan2(s.lastX - s.x, s.lastZ - s.z), 2.5, dt);
+        break;
+      }
+      const lx = s.lastX - s.x, lz = s.lastZ - s.z;
+      const ld = Math.hypot(lx, lz);
+      if (ld > 1.4 && s.age < 8) {
+        const wob = Math.sin(s.age * 1.7 + s.flank * 3) * 0.35; // wanders a bit, not a straight line
+        turnTo(s, Math.atan2(lx, lz) + wob, 3, dt);
+        const m = Math.min(def.walk * vSpeed(s) * s.pace * 0.8 * dt, ld);
+        s.spd = moveBy(s, Math.sin(s.yaw) * m, Math.cos(s.yaw) * m, ctx.solid) / Math.max(dt, 1e-4);
+      } else {
+        s.lookT -= dt;
+        if (s.lookT <= 0) { s.lookYaw = s.yaw + (rnd(s) < 0.5 ? -1 : 1) * (0.8 + rnd(s) * 1.4); s.lookT = 0.8 + rnd(s) * 0.9; }
+        turnTo(s, s.lookYaw, 2.6, dt);
+      }
+      if (s.meter <= 0.02 && s.age > 2.5) {
+        // nothing there: shrug and wander back to the fire
+        s.meter = 0;
+        s.calm = 1.5;
+        set(s, "home");
+      }
+      break;
+    }
+    case "taunt": {
+      // Run 515 TAUNT (Kal t1438u): role 0 walks up, leans in with its hands behind its back and yells at him;
+      // the others pump their weapon, hop and jeer, or shrug, each on its own beat; then they all wander home
+      turnTo(s, toHero, 3, dt);
+      if (s.age < s.tauntDelay) break;
+      if (s.taunt === 0 && !s.acted) {
+        if (d > 2.1 && s.age < s.tauntDelay + 1.4) {
+          const m = Math.min(def.walk * vSpeed(s) * 1.2 * dt, d - 2.1);
+          s.spd = moveBy(s, (dx / d) * m, (dz / d) * m, ctx.solid) / Math.max(dt, 1e-4);
+          break;
+        }
+        s.acted = true;
+        s.t = 2.1;
+        s.age = s.tauntDelay; // the lean pose times from here
+        ev.push({ k: "taunt" });
+        break;
+      }
+      if (!s.acted) {
+        s.acted = true;
+        ev.push({ k: "cheer" });
+      }
+      if (s.t <= 0) giveUp(s, ev);
       break;
     }
     case "recover":
@@ -578,10 +809,25 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
 export function stepCamp(list: Soldier[], dt: number, hero: SoldierHero, solid: Solid | null, views?: Map<Soldier, SoldierHero>): SoldierEvent[][] {
   let busy = 0;
   for (const s of list) if (s.st === "windup" || s.st === "swing") busy++;
+  // Run 515 TAUNT: the hero just fell -> the nearest fighter leans in and yells, the rest react on their own beats
+  if (!hero.alive) {
+    const fighters = list.filter((s) => s.alerted && !isDead(s) && s.taunt < 0 && FIGHT_STATES.has(s.st));
+    if (fighters.length) {
+      const hasLead = list.some((s) => s.taunt === 0);
+      fighters.sort((a, b) => Math.hypot(a.x - hero.x, a.z - hero.z) - Math.hypot(b.x - hero.x, b.z - hero.z));
+      fighters.forEach((s, n) => {
+        if (n === 0 && !hasLead) startTaunt(s, 0, 0.35);
+        else startTaunt(s, 1 + ((Math.abs(s.seed) + n) % 3), 0.25 + n * 0.4 + rnd(s) * 0.3);
+      });
+    }
+  }
+  // Run 515: one roll at a time per camp, and a breather after each
+  let canRoll = !list.some((s) => !isDead(s) && s.rollAge < 1.8);
   const out: SoldierEvent[][] = [];
   for (const s of list) {
-    const ev = stepSoldier(s, dt, views?.get(s) ?? hero, { canAttack: busy < 2 || s.st === "windup" || s.st === "swing", solid });
+    const ev = stepSoldier(s, dt, views?.get(s) ?? hero, { canAttack: busy < 2 || s.st === "windup" || s.st === "swing", solid, canRoll });
     if (ev.some((e) => e.k === "windup")) busy++;
+    if (ev.some((e) => e.k === "roll")) canRoll = false;
     if (ev.some((e) => e.k === "alert" || e.k === "struck")) {
       let n = 0;
       for (const m of list) {

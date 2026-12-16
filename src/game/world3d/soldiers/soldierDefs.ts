@@ -220,8 +220,8 @@ export type Camp = {
   variants?: (Variant | null)[];
 };
 
-/** Payton: "a moderate distance" from home before a chaser gives up and walks back. */
-export const LEASH_R = 26;
+/** Payton: "a moderate distance" from home before a chaser gives up and walks back. Run 515 (Kal t1438u): "really, really far" (was 26 m). */
+export const LEASH_R = 80;
 /** Teammates within this of an alerted soldier join in. */
 export const CALL_R = 18;
 /** Seats sit this far from the fire. */

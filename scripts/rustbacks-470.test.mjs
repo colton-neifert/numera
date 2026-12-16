@@ -52,7 +52,8 @@ test("sees about 20 ft ahead, not behind; front notices much faster", () => {
   const behind = timeToAlert(lone(), hero(0, -5));
   assert.ok(front < 1.5, "front " + front);
   assert.ok(behind > front * 2.5, "behind " + behind);
-  assert.equal(timeToAlert(lone(), hero(0, 30 * FT, { noise: 0 })), Infinity, "still at 30 ft: unseen");
+  // Run 515 HUMAN_EYES (Kal t1438u): sight now reaches about 15 m (was 20 ft); 30 m away is still unseen
+  assert.equal(timeToAlert(lone(), hero(0, 30, { noise: 0 })), Infinity, "still at 30 m: unseen");
 });
 
 test("crouched behind = unnoticed; loud in front = noticed", () => {
@@ -123,7 +124,7 @@ test("blocks some front cuts, never more than two in a row, never from behind", 
 test("leash: led far from camp it gives up, walks home, heals and sits back down", () => {
   const s = lone("chase"); s.alerted = true; s.meter = 1; s.hp = 3;
   let gave = false, home = false;
-  for (let t = 0; t < 60 && !home; t += dt) {
+  for (let t = 0; t < 200 && !home; t += dt) {
     const hz = Math.min(LEASH_R + 30, 3 + t * 5);
     for (const e of B.stepSoldier(s, dt, hero(0, hz, { noise: 0 }), { canAttack: true, solid: null })) { if (e.k === "gaveUp") gave = true; if (e.k === "homeAgain") home = true; }
   }

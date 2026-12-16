@@ -3056,11 +3056,15 @@ function Player({
       if (live.reviveT >= 2.7) live.reviveT = 0;
     }
     if (live.passedOut) {
-      live.wakeT += dt;
+      // Run 515 TAUNT (Kal t1438u): the faint pose holds (before the fade) while a soldier leans in and yells, at most 4 s
+      const hold = live.wakeT >= 0.6 && live.foeTauntUntil > live.playT && (live.tauntHold += dt) < 4;
+      if (!hold) live.wakeT += dt;
       live.speed = 0;
       if (live.wakeT > 1.5) {
         live.passedOut = false;
         live.wakeT = 0;
+        live.tauntHold = 0;
+        live.foeTauntUntil = 0;
         live.knock = null;
         live.lavaSink = null; // Run 340: he woke at home; the lava sink is over
         useGame.getState().healAll();

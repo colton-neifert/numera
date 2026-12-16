@@ -264,6 +264,9 @@ export const live = {
   passedOut: false,
   wakeHome: false,
   wakeT: 0,
+  /** Run 515 TAUNT: while playT is below this a soldier is taunting the fainted hero (the faint holds before the fade, at most 4 s) */
+  foeTauntUntil: 0,
+  tauntHold: 0,
   sit: false,
   heartSay: "",
   crouch: false,

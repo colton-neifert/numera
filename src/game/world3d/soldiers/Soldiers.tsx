@@ -26,6 +26,7 @@ import { blob, lathe, merge, paint, paint2, petal, surf } from "../compendium/fo
 import { CAMPS, kindOf, type Camp } from "./soldierDefs";
 
 import { stunSoldier } from "./soldierBrain";
+import { HOP_S, ROLL_S, SIGHT_MAX } from "./soldierBrain";
 import { CHAR_S, FALL_S, RISE_S, isDead, makeSoldier, soldierScale, rollSoldierDrop, stepCamp, takeLaidWeapon, ROCK_DMG, HURL_S, type Soldier, type SoldierHero } from "./soldierBrain";
 import { FOE_WEAPONS, gearKey, type FoeWeaponId } from "./foeWeapons";
 import { bounceArrow } from "../ArcheryRange";
@@ -66,7 +67,7 @@ export function soldiersOn(): boolean {
 const lockId = (s: Soldier) => "cf-rb-" + s.id;
 
 type Parts = { inner?: THREE.Group; body?: THREE.Group; head?: THREE.Group; armL?: THREE.Group; armR?: THREE.Group; legL?: THREE.Group; legR?: THREE.Group; weapon?: THREE.Group; badge?: THREE.Sprite; bar?: THREE.Group; barFill?: THREE.Mesh };
-type Unit = { s: Soldier; root: THREE.Group | null; p: Parts; mat: THREE.MeshStandardMaterial; flash: number; trail: SwipeTrail; goneT: number; seed: number; voiceT?: number; snoreT?: number };
+type Unit = { s: Soldier; root: THREE.Group | null; p: Parts; mat: THREE.MeshStandardMaterial; flash: number; trail: SwipeTrail; goneT: number; seed: number; voiceT?: number; snoreT?: number; losT?: number; los?: boolean };
 type CampRt = { camp: Camp; units: Unit[]; active: boolean };
 type GroundWeapon = { key: string; id: FoeWeaponId; x: number; z: number; yaw: number; t: number; /** Run 503: a hero gear id (legendary, bow) shown with the id's model */ gear?: string };
 
@@ -252,6 +253,8 @@ function pose(u: Unit, t: number) {
   const breathe = Math.sin(t * 1.7 + u.seed) * 0.03;
   let sitK = s.st === "sit" || s.st === "sleep" ? 1 : s.st === "rise" ? 1 - smooth(s.age / (RISE_S * 1.2)) : 0;
   if (s.st === "home") sitK = 0;
+  if (s.st === "search" && s.wasSeated) sitK = 1 - smooth(s.age / (RISE_S * 1.2)); // Run 515: stands up to go look
+  let rollK = -1;
   // defaults: standing guard, shield half up, weapon held forward-up
   let bodyX = 0.08 + breathe, bodyY = 0, bodyZ = 0, headX = -0.05, headY = 0;
   let aRx = -0.55, aRy = 0, aRz = 0.12, aLx = -0.75, aLy = 0.25, aLz = -0.35;
@@ -338,6 +341,61 @@ function pose(u: Unit, t: number) {
       aRx = -0.3 - walk * 0.3;
       break;
     }
+    // ---- Run 515 (Kal t1438u) ----
+    case "search": {
+      // confused: head turning this way and that; half scratch their head, half shade their eyes
+      headY = Math.sin(t * 1.4 + u.seed) * 0.55;
+      headX = -0.12;
+      if (Math.sin(u.seed * 7.1) > 0) {
+        aLx = -2.5; aLy = 0.2; aLz = -0.9 + Math.sin(t * 9) * 0.12;
+      } else {
+        aLx = -2.2; aLy = 0.6; aLz = -0.4;
+      }
+      bodyX = 0.12;
+      break;
+    }
+    case "backoff": {
+      aLx = -1.3; aLy = 0.5; aLz = -0.55; // shield up while stepping back
+      bodyX = -0.05;
+      break;
+    }
+    case "hop": {
+      const k = Math.sin(Math.min(1, s.age / HOP_S) * Math.PI);
+      lLx = -0.7 * k; lRx = -0.4 * k;
+      aRx = -0.9 - 0.5 * k; aLx = -1.2;
+      bodyX = -0.18 * k;
+      break;
+    }
+    case "roll": {
+      rollK = Math.min(1, s.age / ROLL_S);
+      lLx = lRx = -1.9; aRx = -1.4; aLx = -1.5; aLz = -0.2; aRz = 0.2;
+      headX = 0.5; bodyX = 0.5;
+      break;
+    }
+    case "taunt": {
+      const a = Math.max(0, s.age - s.tauntDelay);
+      if (s.taunt === 0 && s.acted) {
+        // leans in, hands behind its back, face pushed out, yelling (head bobbing)
+        const k = smooth(Math.min(1, a / 0.35));
+        bodyX = 0.08 + 0.5 * k + Math.sin(a * 11) * 0.04 * k;
+        headX = -0.05 - 0.55 * k + Math.sin(a * 13) * 0.1 * k;
+        headY = Math.sin(a * 5) * 0.18 * k;
+        aRx = -0.55 + 1.45 * k; aRz = 0.12 - 0.3 * k;
+        aLx = -0.75 + 1.55 * k; aLy = 0.25 - 0.25 * k; aLz = -0.35 + 0.5 * k;
+      } else if (s.taunt === 1 && s.age > s.tauntDelay) {
+        aRx = -2.8 + Math.sin(a * 9) * 0.35; aRz = 0.3; // weapon pumped in the air
+        headX = -0.35; bodyX = -0.06;
+      } else if (s.taunt === 2 && s.age > s.tauntDelay) {
+        lift += Math.abs(Math.sin(a * 6.5)) * 0.22; // jeering hops, both arms up
+        aRx = -2.5; aLx = -2.5; aLz = -0.5; aRz = 0.5;
+        headX = -0.3;
+      } else if (s.taunt === 3 && s.age > s.tauntDelay) {
+        const k = Math.sin(Math.min(1, a / 1.2) * Math.PI); // shrug
+        aRz = 0.12 + 0.7 * k; aLz = -0.35 - 0.6 * k; aRx = -0.3; aLx = -0.3;
+        headY = 0.25 * k;
+      }
+      break;
+    }
   }
   if (sitK > 0) {
     // on a log by the fire: legs out front, forearms on knees, weapon resting upright
@@ -375,6 +433,15 @@ function pose(u: Unit, t: number) {
   }
   p.inner.rotation.x = -topple * 1.45;
   p.inner.position.y = lift + topple * 0.22;
+  p.inner.position.z = 0;
+  if (rollK >= 0) {
+    // Run 515 DODGE_ROLL: a forward tuck roll round the body's middle (it faces the roll direction)
+    const th = smooth(rollK) * Math.PI * 2;
+    const h = rigFor(s).height * 0.38 * soldierScale(s);
+    p.inner.rotation.x = th;
+    p.inner.position.y = h * (1 - Math.cos(th)) * 0.85 - 0.15 * Math.sin(rollK * Math.PI);
+    p.inner.position.z = -h * Math.sin(th);
+  }
   if (topple > 0) {
     p.armR.rotation.set(-2.6 * topple, 0, 0.5);
     p.armL.rotation.set(-2.4 * topple, 0, -0.6);
@@ -868,7 +935,7 @@ function GroundWeaponView({ w }: { w: GroundWeapon }) {
   );
 }
 
-export const soldierStats = { alerts: 0, hurt: 0, blockedByHero: 0, guards: 0, struck: 0, defeated: 0, gaveUp: 0, picked: 0 };
+export const soldierStats = { alerts: 0, hurt: 0, blockedByHero: 0, guards: 0, struck: 0, defeated: 0, gaveUp: 0, picked: 0, rolls: 0, taunts: 0, searches: 0 };
 
 export function Soldiers() {
   const { scene } = useThree();
@@ -949,7 +1016,9 @@ export function Soldiers() {
     const alive = gs.hp > 0 && !live.passedOut;
     for (const c of camps) {
       const dc = Math.hypot(c.camp.x - live.x, c.camp.z - live.z);
-      const act = dc < ACTIVE_R && !live.house && !live.dungeon;
+      // Run 515 LONG_CHASE: a camp whose soldiers are still out chasing / walking home stays awake past ACTIVE_R
+      const out = c.active && dc < MODEL_R + 18 && c.units.some((u) => !isDead(u.s) && u.s.st !== "sit" && u.s.st !== "sleep");
+      const act = (dc < ACTIVE_R || out) && !live.house && !live.dungeon;
       if (!act) {
         if (c.active) {
           // walked away: the camp settles back down round its fire
@@ -987,6 +1056,7 @@ export function Soldiers() {
           dmgMult: swordHitMult() * gearAttackMult(),
           spin: Boolean(live.spinning),
           alive,
+          swinging: Boolean(live.swinging),
         };
         // per-soldier inputs (shield facing, arrows) differ, so step the camp with a per-soldier hero view
         const list = c.units.map((u) => u.s);
@@ -1010,9 +1080,10 @@ export function Soldiers() {
           }
           // Run 503: Dragon's Bane hits giants three times as hard; Shadowfang hides him (no line of sight)
           const bane = live.holding === "sword" && GEAR[meleeGear() ?? ""]?.power === "dragon" && s.variant === "giant" ? 3 : 1;
-          views.set(s, { ...hero, shot, dmgMult: (hero.dmgMult ?? 1) * bane, shieldBlocks: Boolean(gs.hasShield) && live.shieldUp && shieldFacing(s.x, s.z), los: live.playT < live.shadowT ? false : clearSight(s, live.x, live.z, live.y) });
+          views.set(s, { ...hero, shot, dmgMult: (hero.dmgMult ?? 1) * bane, shieldBlocks: Boolean(gs.hasShield) && live.shieldUp && shieldFacing(s.x, s.z), los: live.playT < live.shadowT ? false : unitSight(u, live.x, live.z, live.y, t) });
         }
         const evs = stepCampWith(list, dt, views, hero);
+        // Run 515: each soldier's own voice pitch, so a camp never sounds like one recording
         c.units.forEach((u, i) => {
           const s = u.s;
           // a sleeper snores softly every few seconds (only heard up close)
@@ -1023,7 +1094,9 @@ export function Soldiers() {
           for (const e of evs[i] ?? []) {
             if (e.k === "alert" || e.k === "called") {
               soldierStats.alerts++;
-              if (e.k === "alert") sfx.warCry();
+              // Run 515 (Kal t1438u): each kind shouts with its own voice, each soldier at its own pitch; campmates who
+              // were called in only sometimes shout, so they don't all yell the same thing at once
+              if (e.k === "alert" || Math.random() < 0.4) foeVoice(u, soundsOf(s.kind).alert, 0.75);
               if (!told.current) {
                 told.current = true;
                 if (!live.hint) live.hint = kindOf(s.kind).tip;
@@ -1116,6 +1189,12 @@ export function Soldiers() {
                 setGround((g) => [...g, lw]);
               }
             } else if (e.k === "gaveUp") soldierStats.gaveUp++;
+            else if (e.k === "roll") { soldierStats.rolls++; foeClip(soundsOf(s.kind).roll, s.x, s.z, 0.75, 0.9 + Math.random() * 0.2); puffAt(s.x, s.z, heightAt(s.x, s.z) + 0.15, false); }
+            else if (e.k === "hop") foeClip(soundsOf(s.kind).hop, s.x, s.z, 0.5, 1.1);
+            else if (e.k === "taunt") { soldierStats.taunts++; foeVoice(u, soundsOf(s.kind).taunt, 0.9); }
+            if (s.st === "taunt" && s.taunt === 0) live.foeTauntUntil = Math.max(live.foeTauntUntil, live.playT + (s.acted ? Math.max(0, s.t) : 0.3));
+            else if (e.k === "cheer") { if (Math.random() < 0.6) foeVoice(u, soundsOf(s.kind).cheer, 0.6); }
+            else if (e.k === "search") { soldierStats.searches++; const q = soundsOf(s.kind).search; if (q) foeVoice(u, q, 0.45); }
           }
         });
       }
@@ -1131,7 +1210,9 @@ export function Soldiers() {
           u.trail.step(dt);
           continue;
         }
-        g.position.set(s.x, heightAt(s.x, s.z), s.z);
+        // Run 515: the jump back lifts the whole body along a short arc
+        const hopY = s.st === "hop" ? Math.sin(Math.min(1, s.age / HOP_S) * Math.PI) * 0.55 * soldierScale(s) : 0;
+        g.position.set(s.x, heightAt(s.x, s.z) + hopY, s.z);
         g.rotation.y = s.yaw;
         pose(u, t);
         u.flash = Math.max(0, u.flash - real);
@@ -1325,14 +1406,19 @@ export function Soldiers() {
 /** Run 472 SOLDIER_SOUNDS: recorded ElevenLabs clips per kind (slightly cartoony; picked by us, Kal doesn't pick).
  * hitByTier = the sound of a sword on that tier's armour (leather thwack, then iron clangs). Kinds without their own
  * clips fall back to the Rustback set. Volume fades with distance from the hero. */
-type KindSounds = { hurt: string; windup: string; swing: string; snore: string; hitByTier: string[] };
-const SOUNDS: Partial<Record<string, KindSounds>> = {
-  frostmaw: { hurt: "fm-hurt", windup: "fm-windup", swing: "fm-swing", snore: "rb-snore", hitByTier: ["fm-hit", "fm-hit", "fm-hit"] },
-  hollowknight: { hurt: "hk-hurt", windup: "hk-windup", swing: "hk-swing", snore: "hk-hurt", hitByTier: ["hk-hit", "hk-hit", "hk-hit"] },
-  dunejackal: { hurt: "dj-hurt", windup: "dj-windup", swing: "dj-swing", snore: "rb-snore", hitByTier: ["dj-hit", "dj-hit", "dj-hit"] },
-  cinderjaw: { hurt: "cj-hurt", windup: "cj-windup", swing: "cj-swing", snore: "rb-snore", hitByTier: ["cj-hit", "cj-hit", "hit-metal"] },
-  thornkin: { hurt: "tk-hurt", windup: "tk-windup", swing: "tk-swing", snore: "rb-snore", hitByTier: ["tk-hit-bark", "tk-hit-bark", "tk-hit-bark"] },
-  rustback: { hurt: "rb-hurt", windup: "rb-windup", swing: "rb-swing", snore: "rb-snore", hitByTier: ["rb-hit-leather", "hit-metal", "hit-metal"] },
+/** Run 515 (Kal t1438u): per-kind hooks for the new moves. alert = the shout on "!", taunt = the lean-in yell when the
+ * hero falls, cheer = the others' reaction, roll = the dodge roll, hop = the jump back, search = an optional "huh?" on
+ * the "?" (none yet). Until Round 2 adds dedicated clips, kinds reuse their own voice clips at their own pitch, and
+ * the roll / hop use the shared dirt-scuff clip. */
+export type KindSounds = { hurt: string; windup: string; swing: string; snore: string; hitByTier: string[]; alert: string; taunt: string; cheer: string; roll: string; hop: string; search?: string };
+const MOVE = { roll: "enemy-dust", hop: "step-grass" };
+export const SOUNDS: Partial<Record<string, KindSounds>> = {
+  frostmaw: { hurt: "fm-hurt", windup: "fm-windup", swing: "fm-swing", snore: "rb-snore", hitByTier: ["fm-hit", "fm-hit", "fm-hit"], alert: "fm-windup", taunt: "fm-windup", cheer: "fm-hurt", ...MOVE },
+  hollowknight: { hurt: "hk-hurt", windup: "hk-windup", swing: "hk-swing", snore: "hk-hurt", hitByTier: ["hk-hit", "hk-hit", "hk-hit"], alert: "hk-windup", taunt: "hk-windup", cheer: "hk-hurt", ...MOVE },
+  dunejackal: { hurt: "dj-hurt", windup: "dj-windup", swing: "dj-swing", snore: "rb-snore", hitByTier: ["dj-hit", "dj-hit", "dj-hit"], alert: "dj-windup", taunt: "dj-windup", cheer: "dj-hurt", ...MOVE },
+  cinderjaw: { hurt: "cj-hurt", windup: "cj-windup", swing: "cj-swing", snore: "rb-snore", hitByTier: ["cj-hit", "cj-hit", "hit-metal"], alert: "cj-windup", taunt: "cj-windup", cheer: "cj-hurt", ...MOVE },
+  thornkin: { hurt: "tk-hurt", windup: "tk-windup", swing: "tk-swing", snore: "rb-snore", hitByTier: ["tk-hit-bark", "tk-hit-bark", "tk-hit-bark"], alert: "tk-windup", taunt: "tk-windup", cheer: "tk-hurt", ...MOVE },
+  rustback: { hurt: "rb-hurt", windup: "rb-windup", swing: "rb-swing", snore: "rb-snore", hitByTier: ["rb-hit-leather", "hit-metal", "hit-metal"], alert: "enemy-warcry", taunt: "enemy-warcry", cheer: "rb-windup", ...MOVE },
 };
 /** Run 477: enemy-specific defeat sounds (ElevenLabs, encoded with scripts/encode-sfx.py). */
 const DOWN_SOUNDS: Partial<Record<string, string>> = {
@@ -1344,6 +1430,13 @@ function foeClip(name: string, sx: number, sz: number, vol: number, rate = 1) {
   const k = Math.max(0, 1 - d / 34);
   if (k <= 0.02) return;
   playClip(name, vol * (0.35 + 0.65 * k) * k ** 0.5, { rate: rate * (0.95 + Math.random() * 0.1) });
+}
+/** Run 515: a soldier's own voice (pitch from its seed, low for giants), at most one line per 0.5 s per soldier. */
+function foeVoice(u: Unit, name: string, vol: number) {
+  if (live.playT - (u.voiceT ?? -9) < 0.5) return;
+  u.voiceT = live.playT;
+  const pitch = 0.88 + (Math.abs(Math.sin(u.seed * 12.9898)) % 1) * 0.26;
+  foeClip(name, u.s.x, u.s.z, vol, pitch * (u.s.variant === "giant" ? 0.8 : 1) * (1 - u.s.tier * 0.04));
 }
 const isMetalShield = (id: string) => id !== "wooden_shield" && id !== "bark_shield";
 /** stepCamp with a per-soldier hero view (shield facing and arrows differ per soldier); world solids + no wading. */
@@ -1359,13 +1452,16 @@ function metalShieldStops(s: Soldier, vx: number, vz: number) {
   return (vx / v) * Math.sin(s.yaw) + (vz / v) * Math.cos(s.yaw) < -0.5;
 }
 
+/** Run 515 HILL_STEALTH: the sight line now reaches as far as the soldier can see (SIGHT_MAX), so a hill between
+ * you blocks the "?" too; samples every ~0.6 m close in, coarser far out (at most 40 terrain samples). */
 function clearSight(s: Soldier, hx: number, hz: number, hy: number): boolean {
   const d = Math.hypot(hx - s.x, hz - s.z);
-  if (d > 9 || d < 0.3) return true;
+  if (d > SIGHT_MAX + 2) return false;
+  if (d < 0.3) return true;
   const sc = soldierScale(s);
   const eye = heightAt(s.x, s.z) + 1.45 * sc;
   const chest = hy + 1.0;
-  const n = Math.max(2, Math.ceil(d / 0.6));
+  const n = Math.max(2, Math.min(40, Math.ceil(d / 0.6)));
   for (let i = 1; i < n; i++) {
     const t = i / n;
     const x = s.x + (hx - s.x) * t, z = s.z + (hz - s.z) * t;
@@ -1373,6 +1469,15 @@ function clearSight(s: Soldier, hx: number, hz: number, hy: number): boolean {
     if (heightAt(x, z) > eye + (chest - eye) * t + 0.3) return false;
   }
   return true;
+}
+
+/** Run 515: the sight line is re-checked about 8 times a second per soldier (iPad: up to 40 heightAt calls each). */
+function unitSight(u: Unit, hx: number, hz: number, hy: number, t: number): boolean {
+  if (u.los === undefined || t - (u.losT ?? -9) > 0.12 + (u.seed % 1) * 0.04) {
+    u.losT = t;
+    u.los = clearSight(u.s, hx, hz, hy);
+  }
+  return u.los;
 }
 
 function stepCampWith(list: Soldier[], dt: number, views: Map<Soldier, SoldierHero>, base: SoldierHero) {
