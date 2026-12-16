@@ -5,7 +5,8 @@ import { spend } from "../stamina";
 import { sfx } from "../audio";
 import { CLIFF_UP, cliffCost, cliffLean, cliffPose, leapCost, startCliff, stepCliff, type Cliff } from "./cliffClimb";
 import { ledgeInReach, ledgeLocal } from "./restLedgeRules";
-import { heightAt, ROCKS, rockGone, rockHeight, rockRadius, treeSolids } from "./field";
+import { heightAt, ROCKS, rockGone, rockHeight, rockRadius, treeSolids, WOW_CART } from "./field";
+import { BREAKABLES, breakableGone } from "./breakables";
 import { doorPos } from "./townHouseList";
 import { allFenceRuns, FENCES_DRAWN } from "./village";
 import { OAK_SIGN } from "./oakHill";
@@ -241,11 +242,34 @@ function houseFace(h: (typeof HOUSES)[number], hx: number, hz: number, ux: numbe
   return Math.max(0, t0);
 }
 
+/** Run 489 CLIMB_PROPS: drawn tall props and their tops (m above the ground). r is the reach of the prop body. */
+const CLIMB_PROPS: { x: number; z: number; r: number; h: number; stand: number; brk?: string; soft?: boolean }[] = [
+  ...BREAKABLES.filter((b) => b.kind === "crate").map((b) => ({ x: b.x, z: b.z, r: 0.5, h: 0.88, stand: 0.36, brk: b.id })),
+  { x: WOW_CART.x, z: WOW_CART.z, r: 0.95, h: 1.0, stand: 0.6 },
+  // the hay stack in the castle field: two bales with a third on top (top about 2.35 m). Walk-through.
+  { x: -63.2, z: 61.5, r: 1.3, h: 2.35, stand: 0.9, soft: true },
+];
+/** Run 489: is he pushing into a walk-through prop (the hay stack)? Those never block, so they start the climb themselves. */
+let softPropAhead = false;
+
+/** Run 490 PROP_TOPOUT: the prop tops are floors while he is up on them (used by the ground height in WorldCanvas). */
+export function propPerch(x: number, z: number) {
+  let y = 0;
+  for (const p of CLIMB_PROPS) {
+    if (Math.hypot(p.x - x, p.z - z) < p.stand) {
+      if (p.brk && breakableGone(p.brk)) continue;
+      y = Math.max(y, heightAt(p.x, p.z) + p.h);
+    }
+  }
+  return y;
+}
+
 /** Run 447: how far ahead the wall face is (metres along his push), so the climb hangs him a fixed gap off the real face. */
 let lastFace: number | null = null;
 
 function classifySolid(x: number, z: number, hx = x, hz = z, ux = 0, uz = 0): { top: number; kind: Solid["kind"] } | null {
   lastFace = null;
+  softPropAhead = false;
   let best: (typeof HOUSES)[number] | null = null;
   let bestD = 1e9;
   for (const h of HOUSES) {
@@ -309,6 +333,15 @@ function classifySolid(x: number, z: number, hx = x, hz = z, ux = 0, uz = 0): { 
   }
   // Run 488 CLIMB_PROPS: the Oakstead signpost (solid, about 1.4 m). Like a trunk, he climbs it and clings at the top.
   if (Math.hypot(OAK_SIGN.x - x, OAK_SIGN.z - z) < 0.95) return { top: heightAt(OAK_SIGN.x, OAK_SIGN.z) + 1.4, kind: "tree" };
+  // Run 489 CLIMB_PROPS (Kal: climb EVERYTHING): crates, the hide barrel and the carts. At the top he stands up on it.
+  for (const p of CLIMB_PROPS) {
+    if (Math.hypot(p.x - x, p.z - z) < p.r + 0.6) {
+      if (p.brk && breakableGone(p.brk)) continue;
+      softPropAhead = !!p.soft;
+      if (ux || uz) lastFace = Math.max(0, Math.hypot(hx - p.x, hz - p.z) - p.r);
+      return { top: heightAt(p.x, p.z) + p.h, kind: "prop" };
+    }
+  }
   return null;
 }
 
@@ -318,6 +351,13 @@ function classifySolid(x: number, z: number, hx = x, hz = z, ux = 0, uz = 0): { 
  * it for a moment grabs on, with the same stamina and pose as the cliff climb. (dx, dz) is the way he is pushing.
  */
 export function maybeStartSolid(dt: number, blocked: boolean, throttle: number, dx: number, dz: number): boolean {
+  if (!blocked && throttle >= 0.3 && !live.climbing && !live.climbCool) {
+    const l0 = Math.hypot(dx, dz);
+    if (l0 > 1e-4) {
+      const c0 = classifySolid(live.x + (dx / l0) * 0.6, live.z + (dz / l0) * 0.6, live.x, live.z, dx / l0, dz / l0);
+      if (c0 && softPropAhead) blocked = true;
+    }
+  }
   if (!blocked || throttle < 0.3 || live.climbCool > 0 || heroStam.winded || stamLeft() < 0.05 || live.climbing) {
     solidPush = 0;
     return false;
@@ -473,6 +513,20 @@ function tickSolid(dt: number, throttle: number, jump: boolean): "climb" | "off"
       live.y = ry > 0 ? Math.max(ry, top) + 0.02 : top;
       live.grounded = true;
       live.crestT = 0.45;
+    } else if (kind === "prop") {
+      // Run 490 PROP_TOPOUT: pull up and stand on top of the crate, cart or hay stack.
+      const p = CLIMB_PROPS.filter((q) => Math.abs(heightAt(q.x, q.z) + q.h - top) < 0.05).sort(
+        (a, b) => Math.hypot(a.x - live.x, a.z - live.z) - Math.hypot(b.x - live.x, b.z - live.z),
+      )[0];
+      if (p) {
+        live.x = p.x;
+        live.z = p.z;
+      } else {
+        live.x += ux * 0.5;
+        live.z += uz * 0.5;
+      }
+      live.y = top + 0.02;
+      live.grounded = true;
     } else if (kind === "fence") {
       // Run 488 CLIMB_FENCES: over the rail and down on the far side.
       live.x += ux * 1.0;

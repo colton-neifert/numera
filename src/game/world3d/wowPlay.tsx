@@ -35,6 +35,8 @@ export function collideWow(nx: number, nz: number): { x: number; z: number } | n
   let z = nz;
   let hit = false;
   for (const [cx, cz, r] of hits) {
+    // Run 490 PROP_TOPOUT: standing on top of the abandoned cart, it does not push him off.
+    if (cx === WOW_CART.x && cz === WOW_CART.z && live.y >= heightAt(cx, cz) + 0.8) continue;
     const dx = x - cx;
     const dz = z - cz;
     const d2 = dx * dx + dz * dz;

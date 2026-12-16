@@ -94,6 +94,12 @@ function potGeo() {
   return _pot;
 }
 
+/** Run 489 CLIMB_PROPS: is this breakable gone right now (broken, waiting to come back)? */
+export function breakableGone(id: string) {
+  const s = BREAKABLES.find((b) => b.id === id);
+  return s ? gone(s) : false;
+}
+
 export function collideBreakables(nx: number, nz: number): { x: number; z: number } | null {
   let x = nx;
   let z = nz;
@@ -101,6 +107,8 @@ export function collideBreakables(nx: number, nz: number): { x: number; z: numbe
   for (const s of BREAKABLES) {
     const r = R[s.kind] + 0.38;
     if (!r || s.kind === "bush" || gone(s) || loose(s)) continue;
+    // Run 490 PROP_TOPOUT: standing on top of a crate, it does not push him off.
+    if (s.kind === "crate" && live.y >= heightAt(s.x, s.z) + 0.68) continue;
     const dx = x - s.x;
     const dz = z - s.z;
     const d2 = dx * dx + dz * dz;

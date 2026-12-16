@@ -371,7 +371,7 @@ import { HiddenLands, tryHiddenRead } from "./hiddenLands";
 import { collideHidden, hiddenMood } from "./hidden";
 import { useDisposable } from "./useDisposable";
 import { StaminaWheel, SweatDrops, tickHeroStamina } from "./staminaPlay";
-import { dropCliff, maybeStartCliff, maybeStartSolid, tickCliff } from "./cliffPlay";
+import { dropCliff, maybeStartCliff, maybeStartSolid, propPerch, tickCliff } from "./cliffPlay";
 import { freshSit, stepSit } from "./groundSit";
 import {
   SHOP_OUT_END,
@@ -4538,6 +4538,8 @@ function Player({
           worldId === "meadow" && !live.house && onDrawbridge(live.x, live.z) && live.y > drawbridgeDeckY() - 0.42 ? drawbridgeDeckY() : lo,
           // Run 33: the arched stone bridge over the east stream.
           worldId === "meadow" && !live.house && onStreamBridge(live.x, live.z) && live.y > streamBridgeDeck(live.x) - 0.42 ? streamBridgeDeck(live.x) : lo,
+          // Run 490 PROP_TOPOUT: the top of a crate, the abandoned cart or the hay stack is a floor once he is up on it.
+          worldId === "meadow" && !live.house && propPerch(live.x, live.z) > 0 && live.y > propPerch(live.x, live.z) - 0.3 ? propPerch(live.x, live.z) : lo,
           // Run 331 KEEP_BROOK: the plank bridge over the keep-road brook (same rule: a floor only from its own level).
           worldId === "meadow" && !live.house && onKeepBridge(live.x, live.z) && live.y > keepBridgeDeck(live.z) - 0.42 ? keepBridgeDeck(live.z) : lo,
           worldId === "meadow" && !live.house ? ladderDeckFloor(live.x, live.z, live.y) : lo,

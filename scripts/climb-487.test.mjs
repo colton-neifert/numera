@@ -17,7 +17,7 @@ describe("CLIMB_487", () => {
   });
 
   it("A drop on a cliff or solid climb clears the climb module state", () => {
-    assert.match(world, /import \{ dropCliff, maybeStartCliff, maybeStartSolid, tickCliff \} from "\.\/cliffPlay";/);
+    assert.match(world, /import \{ dropCliff, maybeStartCliff, maybeStartSolid, (propPerch, )?tickCliff \} from "\.\/cliffPlay";/);
     assert.match(world, /if \(live\.climbing === "cliff"\) dropCliff\(\);/);
   });
 
