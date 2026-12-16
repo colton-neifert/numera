@@ -99,9 +99,65 @@ function Mouth({ mouth }: { mouth: CaveMouth }) {
   );
 }
 
+/** Run 484 OLDROOT_CAVE: a rounded rocky cave shell (was a dark box room), local to CAVE_AT. */
+function caveShellGeo() {
+  const seg = 28, rings = 9;
+  const pos: number[] = [], col: number[] = [], idx: number[] = [];
+  const rock = new THREE.Color("#6b5d4e"), deep = new THREE.Color("#2e2822"), floor = new THREE.Color("#4a4036");
+  const wob = (t: number, k: number) => 1 + 0.07 * Math.sin(t * 3 + k) + 0.05 * Math.cos(t * 5 - k * 0.7) + 0.03 * Math.sin(t * 8 + k * 2);
+  const prof: [number, number][] = [[0, -0.05], [0.55, -0.02], [0.9, 0.3], [1.0, 1.8], [0.98, 3.4], [0.86, 4.6], [0.62, 5.3], [0.32, 5.6], [0, 5.7]];
+  for (let i = 0; i < rings; i++) {
+    for (let j = 0; j <= seg; j++) {
+      const t = (j / seg) * Math.PI * 2;
+      const [q, y] = prof[i]!;
+      const w = i === 0 || i === rings - 1 ? 1 : wob(t, i);
+      const rx = 7.6 * q * w, rz = 12.6 * q * w;
+      const yy = y + (i > 1 && i < rings - 1 ? 0.25 * Math.sin(t * 4 + i) : 0);
+      pos.push(Math.sin(t) * rx, yy, 2 + Math.cos(t) * rz);
+      const c = i <= 1 ? floor : rock.clone().lerp(deep, Math.max(0, 0.55 - y * 0.12) + (i >= 6 ? 0.25 : 0));
+      const n = 0.92 + 0.08 * Math.sin(t * 7 + i * 1.3);
+      col.push(c.r * n, c.g * n, c.b * n);
+    }
+  }
+  for (let i = 0; i < rings - 1; i++) for (let j = 0; j < seg; j++) {
+    const a0 = i * (seg + 1) + j, b0 = a0 + seg + 1;
+    idx.push(a0, a0 + 1, b0, a0 + 1, b0 + 1, b0);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+let shellGeo: THREE.BufferGeometry | null = null;
+
 function Cave() {
   const y = heightAt(CAVE_AT.x, CAVE_AT.z);
   const drip = useRef(0);
+  const shell = useMemo(() => (shellGeo ??= caveShellGeo()), []);
+  const rocks = useMemo<Inst[]>(() => {
+    const out: Inst[] = [];
+    for (let i = 0; i < 22; i++) {
+      const t = (i / 22) * Math.PI * 2 + 0.2;
+      if (Math.cos(t) < -0.9) continue;
+      const s = 0.8 + ((i * 7) % 5) * 0.18;
+      out.push({ x: Math.sin(t) * 7.0, y: 0.3 + (i % 3) * 0.25, z: 2 + Math.cos(t) * 11.8, sx: s * 1.4, sy: s * (1.1 + (i % 2) * 0.5), sz: s * 1.2, ry: t + i * 0.4, rx: i * 0.3 });
+    }
+    out.push({ x: -3.0, y: 0.25, z: -2.0, sx: 0.9, sy: 0.55, sz: 0.7, ry: 0.6 });
+    out.push({ x: -2.2, y: 0.15, z: -1.4, sx: 0.4, sy: 0.3, sz: 0.35, ry: 1.9 });
+    out.push({ x: 3.4, y: 0.3, z: -3.6, sx: 0.8, sy: 0.6, sz: 0.7, ry: 2.4 });
+    return out;
+  }, []);
+  const roots = useMemo(() => {
+    const out: { p: [number, number, number]; len: number; r: number; tilt: number; ry: number }[] = [];
+    for (let i = 0; i < 9; i++) {
+      const t = i * 2.4;
+      const x = Math.sin(t) * 4.2, z = 2 + Math.cos(t) * 8.5;
+      out.push({ p: [x, 5.0, z], len: 1.2 + (i % 3) * 0.6, r: 0.12 + (i % 2) * 0.05, tilt: 0.15 * Math.sin(i * 1.7), ry: i });
+    }
+    return out;
+  }, []);
   useFrame((_, dt) => {
     const here = live.realm === "oldroot";
     setMusicDuck(here);
@@ -120,47 +176,43 @@ function Cave() {
   });
   return (
     <group position={[CAVE_AT.x, y, CAVE_AT.z]}>
-      <mesh position={[0, 5.2, 2]} receiveShadow>
-        <boxGeometry args={[20, 0.4, 28]} />
-        {lamb("#3a342c", { kind: "stone" })}
+      <mesh geometry={shell} receiveShadow>
+        <meshLambertMaterial vertexColors side={THREE.BackSide} />
       </mesh>
-      <mesh position={[0, -0.2, 1]} receiveShadow>
-        <boxGeometry args={[16.4, 0.3, 26]} />
-        {lamb("#4a4038", { kind: "dirt" })}
-      </mesh>
-      {[-1, 1].map((s) => (
-        <mesh key={s} position={[s * 8.2, 3.2, 2]} receiveShadow>
-          <boxGeometry args={[1.6, 6.4, 28]} />
-          {lamb("#5a4c40", { kind: "stone" })}
+      <Instanced geo={ROCK_GEO} list={rocks} color="#6e6153" cast receive />
+      {roots.map((r, i) => (
+        <mesh key={i} position={[r.p[0], r.p[1] - r.len / 2 + 0.6, r.p[2]]} rotation={[r.tilt, r.ry, r.tilt * 0.7]} castShadow>
+          <cylinderGeometry args={[r.r * 0.45, r.r, r.len, 6]} />
+          {lamb(i % 2 ? "#5a412c" : "#4a3524")}
         </mesh>
       ))}
-      <mesh position={[0, 3.2, 15.2]} receiveShadow>
-        <boxGeometry args={[18, 6.4, 1.6]} />
-        {lamb("#5a4c40", { kind: "stone" })}
-      </mesh>
-      <mesh position={[0, 3.2, -10.6]}>
-        <boxGeometry args={[14, 6.4, 1.4]} />
-        {lamb("#2a241e", { kind: "stone" })}
-      </mesh>
+      {[[4.2, -3.0, 0.3], [4.9, -3.4, 1.2], [3.6, -3.8, 2.2]].map(([rx, rz, ry], i) => (
+        <mesh key={i} position={[rx!, 0.12, rz!]} rotation={[Math.PI / 2, 0, ry!]}>
+          <cylinderGeometry args={[0.07, 0.13, 2.2, 6]} />
+          {lamb("#4e3826")}
+        </mesh>
+      ))}
       <mesh position={[5.4, 0.7, 0.4]}>
         <octahedronGeometry args={[0.45, 0]} />
         {lamb("#7ec8e8", { emissive: "#9ad8f0", emit: 0.45 })}
       </mesh>
-      <mesh position={[-3, 0.55, -2]}>
-        <boxGeometry args={[0.7, 1.1, 0.25]} />
-        {lamb("#efe6d4")}
-      </mesh>
       <group position={[4.2, 0, -3]}>
-        <mesh position={[0, 0.85, 0]} castShadow>
-          <boxGeometry args={[0.46, 0.9, 0.32]} />
+        <mesh position={[0, 0.62, 0]} castShadow>
+          <capsuleGeometry args={[0.24, 0.6, 3, 8]} />
           {lamb("#6a5340")}
         </mesh>
-        <mesh position={[0, 1.5, 0]}>
-          <boxGeometry args={[0.3, 0.3, 0.26]} />
+        <mesh position={[0, 1.38, 0]} castShadow>
+          <sphereGeometry args={[0.2, 10, 8]} />
           {lamb("#e0b090")}
         </mesh>
+        <mesh position={[0, 1.5, 0]}>
+          <sphereGeometry args={[0.22, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2]} />
+          {lamb("#b5542e")}
+        </mesh>
       </group>
-      <pointLight position={[0, 3.2, -1]} intensity={0.6} distance={16} color="#ffd0a0" />
+      <hemisphereLight args={["#d8cbb0", "#4a3e32", 1.1]} />
+      <pointLight position={[0, 3.6, -1]} intensity={2.0} distance={26} color="#ffd0a0" />
+      <pointLight position={[5.4, 1.6, 0.4]} intensity={0.5} distance={7} color="#9ad8f0" />
     </group>
   );
 }
