@@ -1439,15 +1439,18 @@ export function Soldiers() {
  * hero falls, cheer = the others' reaction, roll = the dodge roll, hop = the jump back, search = an optional "huh?" on
  * the "?" (none yet). Until Round 2 adds dedicated clips, kinds reuse their own voice clips at their own pitch, and
  * the roll / hop use the shared dirt-scuff clip. */
+/** Run 519 NUM-79 Round 2: dedicated ElevenLabs clips (slightly cartoony, encoded with scripts/encode-sfx.py). Each kind
+ * has its own alert shout, taunt yell, cheer and confused "huh?" in its own voice; the dodge roll and the jump back use
+ * the shared foe-roll swoosh / tumble and foe-hop clips instead of the enemy-dust / step-grass placeholders. */
 export type KindSounds = { hurt: string; windup: string; swing: string; snore: string; hitByTier: string[]; alert: string; taunt: string; cheer: string; roll: string; hop: string; search?: string };
-const MOVE = { roll: "enemy-dust", hop: "step-grass" };
+const MOVE = { roll: "foe-roll", hop: "foe-hop" };
 export const SOUNDS: Partial<Record<string, KindSounds>> = {
-  frostmaw: { hurt: "fm-hurt", windup: "fm-windup", swing: "fm-swing", snore: "rb-snore", hitByTier: ["fm-hit", "fm-hit", "fm-hit"], alert: "fm-windup", taunt: "fm-windup", cheer: "fm-hurt", ...MOVE },
-  hollowknight: { hurt: "hk-hurt", windup: "hk-windup", swing: "hk-swing", snore: "hk-hurt", hitByTier: ["hk-hit", "hk-hit", "hk-hit"], alert: "hk-windup", taunt: "hk-windup", cheer: "hk-hurt", ...MOVE },
-  dunejackal: { hurt: "dj-hurt", windup: "dj-windup", swing: "dj-swing", snore: "rb-snore", hitByTier: ["dj-hit", "dj-hit", "dj-hit"], alert: "dj-windup", taunt: "dj-windup", cheer: "dj-hurt", ...MOVE },
-  cinderjaw: { hurt: "cj-hurt", windup: "cj-windup", swing: "cj-swing", snore: "rb-snore", hitByTier: ["cj-hit", "cj-hit", "hit-metal"], alert: "cj-windup", taunt: "cj-windup", cheer: "cj-hurt", ...MOVE },
-  thornkin: { hurt: "tk-hurt", windup: "tk-windup", swing: "tk-swing", snore: "rb-snore", hitByTier: ["tk-hit-bark", "tk-hit-bark", "tk-hit-bark"], alert: "tk-windup", taunt: "tk-windup", cheer: "tk-hurt", ...MOVE },
-  rustback: { hurt: "rb-hurt", windup: "rb-windup", swing: "rb-swing", snore: "rb-snore", hitByTier: ["rb-hit-leather", "hit-metal", "hit-metal"], alert: "enemy-warcry", taunt: "enemy-warcry", cheer: "rb-windup", ...MOVE },
+  frostmaw: { hurt: "fm-hurt", windup: "fm-windup", swing: "fm-swing", snore: "rb-snore", hitByTier: ["fm-hit", "fm-hit", "fm-hit"], alert: "fm-alert", taunt: "fm-taunt", cheer: "fm-cheer", search: "fm-search", ...MOVE },
+  hollowknight: { hurt: "hk-hurt", windup: "hk-windup", swing: "hk-swing", snore: "hk-hurt", hitByTier: ["hk-hit", "hk-hit", "hk-hit"], alert: "hk-alert", taunt: "hk-taunt", cheer: "hk-cheer", search: "hk-search", ...MOVE },
+  dunejackal: { hurt: "dj-hurt", windup: "dj-windup", swing: "dj-swing", snore: "rb-snore", hitByTier: ["dj-hit", "dj-hit", "dj-hit"], alert: "dj-alert", taunt: "dj-taunt", cheer: "dj-cheer", search: "dj-search", ...MOVE },
+  cinderjaw: { hurt: "cj-hurt", windup: "cj-windup", swing: "cj-swing", snore: "rb-snore", hitByTier: ["cj-hit", "cj-hit", "hit-metal"], alert: "cj-alert", taunt: "cj-taunt", cheer: "cj-cheer", search: "cj-search", ...MOVE },
+  thornkin: { hurt: "tk-hurt", windup: "tk-windup", swing: "tk-swing", snore: "rb-snore", hitByTier: ["tk-hit-bark", "tk-hit-bark", "tk-hit-bark"], alert: "tk-alert", taunt: "tk-taunt", cheer: "tk-cheer", search: "tk-search", ...MOVE },
+  rustback: { hurt: "rb-hurt", windup: "rb-windup", swing: "rb-swing", snore: "rb-snore", hitByTier: ["rb-hit-leather", "hit-metal", "hit-metal"], alert: "rb-alert", taunt: "rb-taunt", cheer: "rb-cheer", search: "rb-search", ...MOVE },
 };
 /** Run 477: enemy-specific defeat sounds (ElevenLabs, encoded with scripts/encode-sfx.py). */
 const DOWN_SOUNDS: Partial<Record<string, string>> = {
