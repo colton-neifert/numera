@@ -33,7 +33,7 @@ import { PantryWorld, stepPantry } from "./pantryPlay";
 import { stepShirtReact } from "./shirtReact";
 import { fireRingR, stepMagic } from "../skills";
 import { glideSink, GLIDE_SPEED_MUL, kiteCanOpen, kiteDrain, kiteRefill, fallTop, landingDamage, ventTargetVy } from "./glideRules";
-import { JailInside, JailOutside, collideJail, collideJailGate, stepJail } from "./jailQuest";
+import { JailInside, JailRealm, JailOutside, collideJail, collideJailGate, stepJail } from "./jailQuest";
 import { FireRing } from "./fireRing";
 import { GrowMagic } from "./growMagic";
 import { collideGrowWall, groveWayOpen, growWallSite } from "./growRules";
@@ -301,7 +301,7 @@ import { Palisade, collidePalisade } from "./palisade";
 import { collideMoat, collideCastleGate } from "./moat";
 import { collidePlains } from "./plainsArt";
 import { stallCamProbe, collideCastle, stepCastleShop } from "./castleYard";
-import { MarketTown, collideMarket, marketCamOn, marketLaneCam, MARKET_CAM, marketArrive, pushOutMarketHouses } from "./market";
+import { MarketTown, MarketRealm, collideMarket, marketCamOn, marketLaneCam, MARKET_CAM, marketArrive, pushOutMarketHouses } from "./market";
 import { MARKET } from "./marketShape";
 import { TravelingTraders } from "./traders";
 import { isTraderId } from "./traderRules";
@@ -8547,8 +8547,8 @@ function WorldScene({
       {worldId === "meadow" && !inside ? <SledGate /> : null}
       {worldId === "meadow" && !inside ? <SledHill /> : null}
       {worldId === "meadow" && !inside ? <JailOutside /> : null}
-      {worldId === "meadow" && !inside ? <JailInside /> : null}
-      {worldId === "meadow" && !inside ? <MarketTown /> : null}
+      {worldId === "meadow" && !inside ? <JailRealm /> : null}
+      {worldId === "meadow" && !inside ? <MarketRealm /> : null}
       {worldId === "meadow" && !inside ? <TravelingTraders /> : null}
       {worldId === "meadow" && !inside ? <RoundCity /> : null}
       <FireRing />

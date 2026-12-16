@@ -43,6 +43,8 @@ import { barkShield, frostShield, weaponModel } from "./soldierWeaponModels";
 import { DustPool, SwipeTrail, badgeIndex, badgeTextures, samplePoints } from "./soldierFx";
 
 const ACTIVE_R = 72;
+/** Run 506 LAZY_CAMPS: soldier models mount within this distance of their camp (see Soldiers). */
+const MODEL_R = ACTIVE_R + 28;
 const RESPAWN_S = 240;
 const TRACK_R = 40;
 
@@ -394,6 +396,11 @@ function SoldierView({ u, scene }: { u: Unit; scene: THREE.Scene }) {
     [u.s.kind, u.s.tier, gold],
   );
   const tex = useMemo(() => badgeTextures(), []);
+  // Run 506 LAZY_CAMPS: forget the model when its camp unmounts, so the draw code never touches a removed group.
+  useEffect(() => () => {
+    u.root = null;
+    u.p = {};
+  }, [u]);
   useEffect(() => {
     scene.add(u.trail.mesh);
     return () => {
@@ -878,6 +885,27 @@ export function Soldiers() {
     [],
   );
   const dust = useMemo(() => new DustPool(), []);
+  /** Run 506 LAZY_CAMPS (iPad memory): a camp's soldier models (about 2-3 MB each) mount only when the hero comes
+   * within MODEL_R (a bit before ACTIVE_R, where they start being drawn) and unmount again past MODEL_R + 24. */
+  const [near, setNear] = useState<boolean[]>(() => CAMPS.map((c) => Math.hypot(c.x - live.x, c.z - live.z) < MODEL_R));
+  const nearRef = useRef(near);
+  useFrame(() => {
+    const cur = nearRef.current;
+    let next: boolean[] | null = null;
+    for (let i = 0; i < camps.length; i++) {
+      const c = camps[i]!.camp;
+      const dc = Math.hypot(c.x - live.x, c.z - live.z);
+      const want = cur[i] ? dc < MODEL_R + 24 : dc < MODEL_R;
+      if (want !== cur[i]) {
+        next ??= cur.slice();
+        next[i] = want;
+      }
+    }
+    if (next) {
+      nearRef.current = next;
+      setNear(next);
+    }
+  });
   const [ground, setGround] = useState<GroundWeapon[]>([]);
   const [legends, setLegends] = useState<GroundWeapon[]>([]);
   const legendKey = useRef("");
@@ -1279,7 +1307,7 @@ export function Soldiers() {
       {CAMPS.map((c) => (
         <CampProps key={c.id} c={c} />
       ))}
-      {camps.flatMap((c) => c.units.map((u) => <SoldierView key={u.s.id} u={u} scene={scene} />))}
+      {camps.flatMap((c, i) => (near[i] ? c.units.map((u) => <SoldierView key={u.s.id} u={u} scene={scene} />) : []))}
       {ground.map((w) => (
         <GroundWeaponView key={w.key} w={w} />
       ))}

@@ -4,7 +4,7 @@
 // the lane between two houses and settles at the fountain; in the square it stays at the fountain and turns to
 // follow the hero (WorldCanvas fountain branch, marketCamOn). The south lane leads back out over the bridge, the
 // north lane on to the castle yard.
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { stoneMaterialAsIs } from "./castleMat";
@@ -915,10 +915,27 @@ function TownWall() {
   );
 }
 
+/** Run 506 LAZY_REALMS: true while the hero is in the given realm, or a realm fade is taking him there (the town can
+ * build behind the fade). Leaving only counts once the fade has switched the realm, so nothing vanishes early. */
+export function realmWanted(realm: string) {
+  return live.realm === realm || live.realmWarp?.realm === realm;
+}
+
+/** Run 506 LAZY_REALMS (iPad memory): the Market town (about 41 MB of geometry, mostly its shopkeepers) is only
+ * mounted while the hero is in the Market. The gatehouse in/out check (stepMarket) keeps running either way. */
+export function MarketRealm() {
+  const [on, setOn] = useState(() => realmWanted("market"));
+  useFrame(() => {
+    stepMarket();
+    const want = realmWanted("market");
+    if (want !== on) setOn(want);
+  });
+  return on ? <MarketTown /> : null;
+}
+
 export function MarketTown() {
   const root = useRef<THREE.Group>(null);
   useFrame(() => {
-    stepMarket();
     if (root.current) root.current.visible = live.realm === "market";
   });
   const houses = useMemo(() => marketHousePlacements(MARKET, PLAZA_R), []);

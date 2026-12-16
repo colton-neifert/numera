@@ -5,7 +5,7 @@
 // blows by crossing his two swords in an X and does a jumping spin slam; beaten, he vanishes in smoke (bloodless) and
 // the prisoner goes free. All five: the man gives the Magic Meter and the Fire Ring.
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { sfx } from "../audio";
 import { useGame } from "../store";
@@ -13,6 +13,7 @@ import { Humanoid } from "./actors";
 import { heightAt } from "./field";
 import { live } from "./live";
 import { beginRealm } from "./realms";
+import { realmWanted } from "./market";
 import { puffAt, sparkAt } from "./fx";
 import { JAIL, JAIL_FLOOR } from "./jailShape";
 import { grantMagic, teachSkill } from "../skills";
@@ -601,6 +602,17 @@ function Prisoner({ i }: { i: number }) {
       </group>
     </group>
   );
+}
+
+/** Run 506 LAZY_REALMS (iPad memory): the stockade interior (about 26 MB of geometry) is only mounted while the hero
+ * is inside it (or a realm fade is taking him there). The jail quest logic (stepJail) runs in the player loop. */
+export function JailRealm() {
+  const [on, setOn] = useState(() => realmWanted("jail"));
+  useFrame(() => {
+    const want = realmWanted("jail");
+    if (want !== on) setOn(want);
+  });
+  return on ? <JailInside /> : null;
 }
 
 /** Inside the stockade (realm "jail"). */
