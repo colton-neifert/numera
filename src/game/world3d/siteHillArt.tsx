@@ -15,6 +15,8 @@ function h(i: number, k: number) {
   return v - Math.floor(v);
 }
 const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
+// Run 485 ROCK_FACE_ROUND: lumpy boulders instead of box slabs on the bank rock face
+const BANK_ROCK = rockGeo(1, 3);
 
 /** Run 479 ROCK_FACE: stacked rock slabs on the steep bank right behind each lower-row cottage (local z about -7.5..-9.5). */
 function BankRockFace({ kind }: { kind: HillKind }) {
@@ -51,7 +53,7 @@ function BankRockFace({ kind }: { kind: HillKind }) {
   return (
     <StaticMerge>
       {slabs.map((q, i) => (
-        <mesh key={i} geometry={UNIT_BOX} position={q.p} scale={q.s} rotation={[0, q.r, 0]} material={mat} castShadow receiveShadow />
+        <mesh key={i} geometry={BANK_ROCK} position={q.p} scale={[q.s[0] * 0.66, q.s[1] * 0.66, q.s[2] * 0.66]} rotation={[q.r * 2, q.r + i * 0.9, q.r * 1.5]} material={mat} castShadow receiveShadow />
       ))}
     </StaticMerge>
   );
