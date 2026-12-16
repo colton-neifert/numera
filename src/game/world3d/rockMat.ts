@@ -316,43 +316,77 @@ function n3(x: number, y: number, z: number, s: number) {
  * ground are held in place so the foot still meets the terrain. Colours are interpolated. Non-indexed input.
  */
 export function subdivideRock(geo: THREE.BufferGeometry, o: { levels?: number; amp?: number; freq?: number; ground?: (x: number, z: number) => number }) {
+  // Run 496 BOOT_STALL: same maths as before, on flat Float64Arrays instead of number[] + per-vertex
+  // [x,y,z] arrays and spread pushes (that version made millions of tiny arrays at boot and drove the
+  // heap to ~900 MB). Float64 keeps the old double-precision midpoints, so the output is identical.
   const amp = o.amp ?? 2.5, f = o.freq ?? 0.05;
-  let P = Array.from(geo.getAttribute("position").array as Float32Array);
+  let P: Float64Array = Float64Array.from(geo.getAttribute("position").array as Float32Array);
   const cA = geo.getAttribute("color");
-  let C = cA ? Array.from(cA.array as Float32Array) : null;
-  for (let l = 0; l < (o.levels ?? 1); l++) {
-    const np: number[] = [], nc: number[] = [];
-    for (let t = 0; t < P.length; t += 9) {
-      const v = (i: number, A: number[]) => [A[t + i * 3]!, A[t + i * 3 + 1]!, A[t + i * 3 + 2]!];
-      const m = (a: number[], b: number[]) => [(a[0]! + b[0]!) / 2, (a[1]! + b[1]!) / 2, (a[2]! + b[2]!) / 2];
-      const tri = (A: number[]) => {
-        const a = v(0, A), b = v(1, A), c = v(2, A), ab = m(a, b), bc = m(b, c), ca = m(c, a);
-        return [a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca].flat();
-      };
-      np.push(...tri(P));
-      if (C) nc.push(...tri(C));
+  let C: Float64Array | null = cA ? Float64Array.from(cA.array as Float32Array) : null;
+  const split = (A: Float64Array) => {
+    const nT = Math.floor(A.length / 9);
+    const out = new Float64Array(nT * 36);
+    let w = 0;
+    for (let t = 0; t < nT * 9; t += 9) {
+      const ax = A[t]!, ay = A[t + 1]!, az = A[t + 2]!;
+      const bx = A[t + 3]!, by = A[t + 4]!, bz = A[t + 5]!;
+      const cx = A[t + 6]!, cy = A[t + 7]!, cz = A[t + 8]!;
+      const abx = (ax + bx) / 2, aby = (ay + by) / 2, abz = (az + bz) / 2;
+      const bcx = (bx + cx) / 2, bcy = (by + cy) / 2, bcz = (bz + cz) / 2;
+      const cax = (cx + ax) / 2, cay = (cy + ay) / 2, caz = (cz + az) / 2;
+      // a, ab, ca | ab, b, bc | ca, bc, c | ab, bc, ca
+      out[w++] = ax; out[w++] = ay; out[w++] = az;
+      out[w++] = abx; out[w++] = aby; out[w++] = abz;
+      out[w++] = cax; out[w++] = cay; out[w++] = caz;
+      out[w++] = abx; out[w++] = aby; out[w++] = abz;
+      out[w++] = bx; out[w++] = by; out[w++] = bz;
+      out[w++] = bcx; out[w++] = bcy; out[w++] = bcz;
+      out[w++] = cax; out[w++] = cay; out[w++] = caz;
+      out[w++] = bcx; out[w++] = bcy; out[w++] = bcz;
+      out[w++] = cx; out[w++] = cy; out[w++] = cz;
+      out[w++] = abx; out[w++] = aby; out[w++] = abz;
+      out[w++] = bcx; out[w++] = bcy; out[w++] = bcz;
+      out[w++] = cax; out[w++] = cay; out[w++] = caz;
     }
-    P = np;
-    if (C) C = nc;
+    return out;
+  };
+  for (let l = 0; l < (o.levels ?? 1); l++) {
+    P = split(P);
+    if (C) C = split(C);
   }
+  // Non-indexed mesh: each corner shows up ~6 times. Work out the push once per distinct position
+  // (the ground() call is a full heightAt and was most of the boot cost), then reuse it.
+  const seen = new Map<string, number>();
+  const res: number[] = [];
   for (let i = 0; i < P.length; i += 3) {
     const x = P[i]!, y = P[i + 1]!, z = P[i + 2]!;
-    const k = o.ground ? Math.min(1, Math.max(0, (y - o.ground(x, z) - 1) / 10)) : 1;
-    if (k <= 0) continue;
-    const q = (s: number) => n3(x * f, y * f, z * f, s) + 0.45 * n3(x * f * 2.7, y * f * 2.7, z * f * 2.7, s + 7);
-    P[i] = x + q(1) * amp * k;
-    P[i + 1] = y + q(2) * amp * 0.6 * k;
-    P[i + 2] = z + q(3) * amp * k;
+    const key = x + "," + y + "," + z;
+    let r = seen.get(key);
+    if (r === undefined) {
+      r = res.length;
+      seen.set(key, r);
+      const k = o.ground ? Math.min(1, Math.max(0, (y - o.ground(x, z) - 1) / 10)) : 1;
+      if (k <= 0) res.push(0, 0, 0, 0, 0);
+      else {
+        const xf = x * f, yf = y * f, zf = z * f, xg = xf * 2.7, yg = yf * 2.7, zg = zf * 2.7;
+        const q = (s: number) => n3(xf, yf, zf, s) + 0.45 * n3(xg, yg, zg, s + 7);
+        res.push(1, x + q(1) * amp * k, y + q(2) * amp * 0.6 * k, z + q(3) * amp * k, C ? 1 + q(4) * 0.07 : 1);
+      }
+    }
+    if (res[r] === 0) continue;
+    P[i] = res[r + 1]!;
+    P[i + 1] = res[r + 2]!;
+    P[i + 2] = res[r + 3]!;
     if (C) {
-      const d = 1 + q(4) * 0.07;
+      const d = res[r + 4]!;
       C[i] = C[i]! * d;
       C[i + 1] = C[i + 1]! * d;
       C[i + 2] = C[i + 2]! * d;
     }
   }
   const out = new THREE.BufferGeometry();
-  out.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
-  if (C) out.setAttribute("color", new THREE.Float32BufferAttribute(C, 3));
+  out.setAttribute("position", new THREE.BufferAttribute(Float32Array.from(P), 3));
+  if (C) out.setAttribute("color", new THREE.BufferAttribute(Float32Array.from(C), 3));
   geo.dispose();
   return out;
 }

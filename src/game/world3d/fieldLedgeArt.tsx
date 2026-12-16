@@ -497,12 +497,17 @@ function tuftList(ledges: FieldLedge[], low: boolean): Tuft[] {
 /** Close pad uses the full 371d mesh; neighbours drop to a cheap stand-in; very far ones hide. */
 const HI_DIST = 42;
 const LO_DIST = 200;
+/** Run 496 BOOT_STALL: hi meshes are pre-built (one per frame) once the camera is this far inside HI_DIST + it. */
+const HI_PREBUILD = 16;
 
 export function FieldLedges() {
   const gl = useThree((s) => s.gl);
   const low = gfxLevel(gl) !== "high";
+  // Run 496 BOOT_STALL: only the cheap "lo" shells are built at mount. Each full "hi" mesh is built later in
+  // useFrame, one per frame, nearest ledge first (see HI_PREBUILD), instead of all 30 in one boot-time block.
+  // Until its hi geometry exists a close ledge draws its lo shell in the hi slot, so nothing pops out.
   const cliffGeos = useDisposable(
-    () => FIELD_LEDGES.map((L) => ({ hi: cliffMesh([L], low, "hi"), lo: cliffMesh([L], low, "lo") })),
+    () => FIELD_LEDGES.map((L) => ({ hi: null as THREE.BufferGeometry | null, lo: cliffMesh([L], low, "lo") })),
     [low],
   );
   const cliffMat = useMemo(
@@ -584,7 +589,7 @@ export function FieldLedges() {
   // Meshes hold shared material + already-disposed-with-cliffGeos buffers; do not Mesh.dispose().
   const hiMeshes = useMemo(() => {
     return cliffGeos.map((g, i) => {
-      const m = new THREE.Mesh(g.hi, cliffMat);
+      const m = new THREE.Mesh(g.hi ?? g.lo, cliffMat);
       m.name = `fieldLedgeCliffHi${i}`;
       m.castShadow = true;
       m.receiveShadow = true;
@@ -619,6 +624,19 @@ export function FieldLedges() {
     camera.updateMatrixWorld();
     _frustum.setFromProjectionMatrix(_proj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     let drawn = 0, hiTris = 0, loTris = 0, nHi = 0, nLo = 0, nHide = 0, nCull = 0;
+    // One hi build per frame at most, nearest unbuilt ledge within reach first.
+    let want = -1, wantD = HI_DIST + HI_PREBUILD;
+    for (let i = 0; i < FIELD_LEDGES.length; i++) {
+      if (cliffGeos[i]!.hi) continue;
+      const L = FIELD_LEDGES[i]!;
+      const d = Math.hypot(cx - L.x, cz - L.z);
+      if (d < wantD) { wantD = d; want = i; }
+    }
+    if (want >= 0) {
+      const g = cliffMesh([FIELD_LEDGES[want]!], low, "hi");
+      cliffGeos[want]!.hi = g;
+      hiMeshes[want]!.geometry = g;
+    }
     const countIfDrawn = (mesh: THREE.Mesh) => {
       if (!mesh.visible) return 0;
       if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere();
@@ -654,7 +672,7 @@ export function FieldLedges() {
       if (tLo) { drawn += tLo; loTris += tLo; nLo++; }
     }
     const api = typeof window !== "undefined" ? (window as any).__fieldLedges : null;
-    if (api) api.lod = { drawnTris: drawn, hiTris, loTris, nHi, nLo, nHide, nCull, hiDist: HI_DIST, loDist: LO_DIST };
+    if (api) api.lod = { drawnTris: drawn, hiTris, loTris, nHi, nLo, nHide, nCull, hiDist: HI_DIST, loDist: LO_DIST, hiBuilt: cliffGeos.filter((g) => g.hi).length };
   });
 
   return (
