@@ -1,6 +1,7 @@
 import { TownHouse } from "./market";
 import { isTownSiteKind, siteCottageLayout } from "./townHouseList";
 import { HILL_ON, collideSiteHill, hillFolkSpots } from "./siteHill";
+import { HILL_ROOFS } from "./townHouseList";
 import { SiteHillArt } from "./siteHillArt";
 import type { Prize, Site, SiteKind } from "./greatSites";
 import { SITES } from "./greatSites";
@@ -514,7 +515,7 @@ function SiteView({ s }: { s: Site }) {
               dusty rose / slate-blue / straw plasters. */}
           {siteCottageLayout({ kind: k, x: 0, z: 0 }).map((c, i) => (
             <group key={c.id} position={[c.x, HILL_ON[k] ? heightAt(s.x + c.x, s.z + c.z) - y : 0, c.z]}>
-              <TownHouse w={c.w} d={c.d} h={c.h} i={i + (k === "magic" ? 3 : 0) + (HILL_ON[k] ? i * 2 : 0)} plaster={c.plaster} yard={!HILL_ON[k]} />
+              <TownHouse w={c.w} d={c.d} h={c.h} i={i + (k === "magic" ? 3 : 0) + (HILL_ON[k] ? i * 2 : 0)} plaster={c.plaster} yard={!HILL_ON[k]} roofTint={HILL_ON[k] ? HILL_ROOFS[k][i]?.col : undefined} roofPitch={HILL_ON[k] ? HILL_ROOFS[k][i]?.pitch : 1} />
             </group>
           ))}
           {k !== "haunt" && !HILL_ON[k] ? [0, 1, 2].map((i) => <SiteFolk key={i} i={i + (k === "magic" ? 1 : 0)} x={-3.2 + i * 3.2 + 0.6} z={1.9 + (i % 2) * 0.6} yaw={(i - 1) * 0.5} />) : null}

@@ -292,6 +292,8 @@ export function TownHouse({
   i,
   plaster: plasterIn,
   yard = false,
+  roofTint,
+  roofPitch = 1,
 }: {
   w: number;
   d: number;
@@ -299,9 +301,12 @@ export function TownHouse({
   i: number;
   plaster?: string;
   yard?: boolean;
+  /** Run 476 HILL_ROOFS: roof colour override and pitch scale (hill houses). */
+  roofTint?: string;
+  roofPitch?: number;
 }) {
   const plaster = plasterIn ?? PLASTERS[i % PLASTERS.length]!;
-  const roof = ROOFS[i % ROOFS.length]!;
+  const roof = roofTint ?? ROOFS[i % ROOFS.length]!;
   const shut = SHUTTERS[i % SHUTTERS.length]!;
   const two = h > 5.5;
   const g1 = two ? 3.1 : h;
@@ -384,7 +389,7 @@ export function TownHouse({
         {lamb(BEAM, { kind: "wood" })}
       </mesh>
     ));
-  const roofH = 2.7;
+  const roofH = 2.7 * roofPitch;
   const roofLen = w + 1.2;
   const roofSpan = d + jet + 1.6;
   return (
@@ -528,7 +533,7 @@ export function TownHouse({
       </group>
       {/* shingled roof, deep eaves, barge boards, rafter tails, ridge cap */}
       <mesh geometry={roofPrism(roofSpan, roofH, roofLen)} position={[0, h, jet / 2]} rotation={[0, Math.PI / 2, 0]} castShadow>
-        {lamb(roof, { kind: "shingle", map: roofMap })}
+        {lamb(roof, { kind: "shingle", map: roofTint ? undefined : roofMap })}
       </mesh>
       <mesh position={[0, h - 0.02, jet / 2]}>
         <boxGeometry args={[w + 0.5, 0.14, d + jet + 0.9]} />
@@ -566,7 +571,7 @@ export function TownHouse({
             {lamb(plaster, { kind: "plaster", map: plasterMap })}
           </mesh>
           <mesh geometry={roofPrism(0.85, 0.7, 1.35)} position={[0, 1.05, 0.15]} rotation={[0, Math.PI / 2, 0]} castShadow>
-            {lamb(roof, { kind: "shingle", map: roofMap })}
+            {lamb(roof, { kind: "shingle", map: roofTint ? undefined : roofMap })}
           </mesh>
           <mesh position={[0, 0.55, 0.52]}>
             <planeGeometry args={[0.42, 0.5]} />

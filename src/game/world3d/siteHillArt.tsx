@@ -74,12 +74,60 @@ export function SiteHillArt({ kind }: { kind: HillKind }) {
         steps.push({ p: [rail.position.x, rail.position.y, rail.position.z], s: [0.1, 0.1, len], dark: false, r: Math.atan2(y1 - y0, st.zPath - st.zTop - 0.4) } as never);
       }
     }
-    return { walls, rocks, steps };
+    // Run 476 TERRACE_DRESS: the bare box under each house shows as a brown dirt square. Cover it with a grass
+    // apron a little bigger than the house, edged with uneven stone flags, and put small yard props (barrels, a
+    // crate, bushes) on the terrace sides, clear of the door and the stairs.
+    const aprons: { p: [number, number, number]; s: [number, number, number] }[] = [];
+    const flags: { p: [number, number, number]; s: [number, number, number]; r: number; tone: number }[] = [];
+    const props: { kind: "barrel" | "crate" | "bush"; p: [number, number, number]; r: number; s: number; tone: number }[] = [];
+    for (const ti of idx) {
+      const t = HILL_TERRACES[ti]!;
+      const top = tops.get(ti)!;
+      // Cover the whole terrace top (the bare dirt shows well past the house), inside the wall lip.
+      const ax0 = t.x0 + 0.12, ax1 = t.x1 - 0.12, az0 = t.z0 + 0.12, az1 = t.z1 - 0.1;
+      const acx = (ax0 + ax1) / 2, acz = (az0 + az1) / 2;
+      const ax = (ax1 - ax0) / 2, az = (az1 - az0) / 2;
+      aprons.push({ p: [acx, top + 0.7, acz], s: [ax * 2, 0.08, az * 2] });
+      let n = 0;
+      const flag = (x: number, z: number) => {
+        const fw = 0.62 + h(ti * 31 + n, 4) * 0.2;
+        flags.push({ p: [x, top + 0.13, z], s: [fw, 0.1, fw * (0.8 + h(ti * 31 + n, 5) * 0.3)], r: (h(ti * 31 + n, 6) - 0.5) * 0.5, tone: n % 3 });
+        n++;
+      };
+      for (let x = acx - ax + 0.3; x <= acx + ax - 0.2; x += 0.78) {
+        flag(x, acz - az + 0.3);
+        if (Math.abs(x - t.x) > 1.25) flag(x, acz + az - 0.3);
+      }
+      for (let z = acz - az + 1.05; z < acz + az - 0.4; z += 0.78) {
+        flag(acx - ax + 0.3, z);
+        flag(acx + ax - 0.3, z);
+      }
+      // Door path: flags from the doorstep to the top of the stairs.
+      for (let z = t.z + t.d / 2 + 0.5; z < t.z1 - 0.2; z += 0.72) flag(t.x, z);
+      const spots: [("barrel" | "crate" | "bush"), number, number][] = [
+        ["barrel", -(t.w / 2 + 1.0), t.d / 2 - 0.6],
+        ["bush", t.w / 2 + 1.0, t.d / 2 - 0.9],
+        ["crate", -(t.w / 2 + 0.95), -t.d / 2 + 0.2],
+        ["bush", t.w / 2 + 0.95, -t.d / 2 - 0.3],
+      ];
+      spots.forEach(([kind, dx, dz], k) => {
+        const x = t.x + dx;
+        const z = t.z + dz;
+        if (x < t.x0 + 0.35 || x > t.x1 - 0.35 || z < t.z0 + 0.35 || z > t.z1 - 0.35) return;
+        props.push({ kind, p: [x, top, z], r: h(ti * 7 + k, 8) * 6, s: 1.25 + h(ti * 7 + k, 9) * 0.3, tone: (ti + k) % 2 });
+      });
+    }
+    return { walls, rocks, steps, aprons, flags, props };
   }, [kind]);
   const wallMat = fieldRockMaterial("#857e70");
   const rockMat = fieldRockMaterial("#8d867a");
   const wood = lamb("#8a6232", { kind: "wood" });
   const dark = lamb("#5a3d24", { kind: "wood" });
+  const grass = lamb("#6f9444", { kind: "grass" });
+  const flagMats = [lamb("#9a9284", { kind: "stone" }), lamb("#8b8478", { kind: "stone" }), lamb("#a69d8c", { kind: "stone" })];
+  const barrelMat = lamb("#6a4a28", { kind: "wood" });
+  const crateMat = lamb("#8a6840", { kind: "wood" });
+  const bushMats = [lamb("#4a7a38", { kind: "leaf" }), lamb("#5a8a3c", { kind: "leaf" })];
   return (
     <group>
       <StaticMerge>
@@ -91,6 +139,42 @@ export function SiteHillArt({ kind }: { kind: HillKind }) {
         {data.rocks.map((r, i) => (
           <mesh key={i} geometry={rockGeo(1, r.v)} material={rockMat} position={r.p} scale={r.s} rotation={[0, r.r, 0]} castShadow receiveShadow />
         ))}
+      </StaticMerge>
+      <StaticMerge>
+        {data.aprons.map((a, i) => (
+          <mesh key={i} geometry={UNIT_BOX} position={a.p} scale={a.s} receiveShadow>
+            {grass}
+          </mesh>
+        ))}
+        {data.flags.map((f, i) => (
+          <mesh key={"f" + i} geometry={UNIT_BOX} position={f.p} scale={f.s} rotation={[0, f.r, 0]} receiveShadow>
+            {flagMats[f.tone]}
+          </mesh>
+        ))}
+        {data.props.map((q, i) =>
+          q.kind === "barrel" ? (
+            <mesh key={"p" + i} position={[q.p[0], q.p[1] + 0.33 * q.s, q.p[2]]} scale={q.s} castShadow>
+              <cylinderGeometry args={[0.24, 0.27, 0.66, 8]} />
+              {barrelMat}
+            </mesh>
+          ) : q.kind === "crate" ? (
+            <mesh key={"p" + i} position={[q.p[0], q.p[1] + 0.21 * q.s, q.p[2]]} scale={q.s} rotation={[0, q.r, 0]} castShadow>
+              <boxGeometry args={[0.42, 0.42, 0.42]} />
+              {crateMat}
+            </mesh>
+          ) : (
+            <group key={"p" + i} position={q.p} scale={q.s}>
+              <mesh position={[0, 0.24, 0]} castShadow>
+                <sphereGeometry args={[0.3, 7, 5]} />
+                {bushMats[q.tone]}
+              </mesh>
+              <mesh position={[0.13, 0.4, 0.05]} castShadow>
+                <sphereGeometry args={[0.21, 6, 5]} />
+                {bushMats[1 - q.tone]}
+              </mesh>
+            </group>
+          ),
+        )}
       </StaticMerge>
       <StaticMerge>
         {data.steps.map((s, i) => (

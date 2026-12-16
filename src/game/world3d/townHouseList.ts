@@ -2,6 +2,26 @@
 // Run 475 SITE_HILLS (Kal, stage 3): the three-cottage far towns sit on their own hillside terraces. Kept here, with
 // no imports, because some tests load this file with plain node (no extensionless .ts resolving). siteHill.ts builds
 // the hill, path, terraces, stairs and walls from the same tables.
+/** Run 476 HILL_ROOFS: warm natural roof colours, one per hill house (slate blue-grey, moss green, thatch gold,
+ *  terracotta orange, plum, dark brown), with a slightly different roof pitch each. */
+export const HILL_ROOF_COLS = { slate: "#66798a", moss: "#5f7a45", thatch: "#c2a052", terra: "#c4653a", plum: "#6e4558", brown: "#4e3726" } as const;
+export const HILL_ROOFS: Record<HillKind, { col: string; pitch: number }[]> = {
+  village: [
+    { col: HILL_ROOF_COLS.slate, pitch: 1.0 },
+    { col: HILL_ROOF_COLS.thatch, pitch: 1.18 },
+    { col: HILL_ROOF_COLS.moss, pitch: 0.9 },
+  ],
+  magic: [
+    { col: HILL_ROOF_COLS.plum, pitch: 1.12 },
+    { col: HILL_ROOF_COLS.terra, pitch: 0.95 },
+    { col: HILL_ROOF_COLS.brown, pitch: 1.22 },
+  ],
+  haunt: [
+    { col: HILL_ROOF_COLS.brown, pitch: 0.92 },
+    { col: HILL_ROOF_COLS.slate, pitch: 1.15 },
+    { col: HILL_ROOF_COLS.moss, pitch: 1.05 },
+  ],
+};
 export type HillKind = "village" | "magic" | "haunt";
 /** Which towns are built on their hill so far (one site at a time). */
 export const HILL_ON: Record<HillKind, boolean> = { village: true, magic: true, haunt: false };

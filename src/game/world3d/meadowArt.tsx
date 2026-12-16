@@ -29,6 +29,7 @@ for (const q of oakCreekPath()) addBareDisc(q.x, q.z, q.hw * 2.0 + 0.5);
 
 import { COTTAGES as TERRACE_COTTAGES } from "./terraces";
 import { pushAabb, HOUSES, houseSize, collideHouses, houseLive } from "./house";
+import { HILL_ON } from "./townHouseList";
 import { live } from "./live";
 import { inVillage, PADDOCK, allFenceRuns, collideVillage } from "./village";
 import { makeHen, stepHen } from "./henBrain";
@@ -1122,7 +1123,12 @@ function seeded(n: number) {
 setBareBoxes([
   ...HOUSES.filter((h) => h.world === "meadow" && houseLive(h) && h.id !== "yours").map((h) => {
     const { w, d } = houseSize(h);
-    return { x: h.x, z: h.z, hx: w * 0.5 + 0.3, hz: d * 0.5 + 0.3 };
+    // Run 476 TERRACE_DRESS: hill-town cottages keep their bare box inside the walls, so grass grows on the terrace
+    // right up to the house instead of a bare brown dirt square around it.
+    const site = (h as { site?: string }).site;
+    const hill = site === "village" || site === "magic" || site === "haunt" ? HILL_ON[site] : false;
+    const m = hill ? -0.12 : 0.3;
+    return { x: h.x, z: h.z, hx: w * 0.5 + m, hz: d * 0.5 + m };
   }),
   ...TERRACE_COTTAGES.map((c) => ({ x: c.x, z: c.z, hx: c.hx + 0.3, hz: c.hz + 0.3 })),
   { x: KEEP_COL.cx, z: KEEP_COL.cz, hx: KEEP_COL.hx + 2.5, hz: KEEP_COL.hz + 2.5 },
