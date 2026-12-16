@@ -28,6 +28,7 @@ import { CAMPS, kindOf, type Camp } from "./soldierDefs";
 import { CHAR_S, FALL_S, RISE_S, isDead, makeSoldier, soldierScale, rollSoldierDrop, stepCamp, takeLaidWeapon, ROCK_DMG, HURL_S, type Soldier, type SoldierHero } from "./soldierBrain";
 import { FOE_WEAPONS, gearKey, type FoeWeaponId } from "./foeWeapons";
 import { bounceArrow } from "../ArcheryRange";
+import { wearHit } from "../../weaponWear";
 import { rustbackRig, type SoldierRig } from "./rustbackModel";
 import { thornkinRig } from "./thornkinModel";
 import { cinderjawRig } from "./cinderjawModel";
@@ -961,6 +962,7 @@ export function Soldiers() {
               sparkAt(s.x + Math.sin(s.yaw) * 0.6, heightAt(s.x, s.z) + 1.0, s.z + Math.cos(s.yaw) * 0.6, 8, live.x - s.x, live.z - s.z);
             } else if (e.k === "struck") {
               soldierStats.struck++;
+              wearHit(); // Run 488 DURABILITY
               u.flash = 0.12;
               {
                 const snd = soundsOf(s.kind);

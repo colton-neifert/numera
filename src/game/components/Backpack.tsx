@@ -26,6 +26,7 @@ import { playerMaxHp } from "../content";
 import { NIGHTFALL_DMG, hasSecretMap } from "../world3d/lakeTreasure";
 import { FRIEND_NAME, RESCUE_STEPS, foundSteps, rescueDone } from "../rescue";
 import { FISH_MAX, PANTRY_MAX } from "../collectPopup";
+import { equipBladeCheck } from "../weaponWear";
 
 /**
  * Run 450 BACKPACK_PAD / Run 467 BACKPACK_BOTW (Payton: "fix the back pack to be JUST like BotW"). A full-screen dimmed pause menu:
@@ -683,6 +684,14 @@ export function Backpack({ onClose }: { onClose: () => void }) {
       writeActive();
       bump((n) => n + 1);
       return;
+    }
+    // Run 488 DURABILITY: a broken sword can't be equipped; a worn one shows its warning briefly.
+    if (cur.hold === "sword") {
+      const want = cur.id === "fire" || cur.id === "ice" || cur.id === "knife" || cur.id === "shiny" || cur.id === "nightfall" ? cur.id : "steel";
+      if (!equipBladeCheck(want)) {
+        bump((n) => n + 1);
+        return;
+      }
     }
     if (cur.id === "fire") live.blade = "fire";
     else if (cur.id === "ice") live.blade = "ice";

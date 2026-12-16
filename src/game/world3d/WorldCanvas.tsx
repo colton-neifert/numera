@@ -319,6 +319,7 @@ import { ForestFoes } from "./forestFoes";
 import { CompendiumFoes } from "./compendium/CompendiumFoes";
 import { Soldiers, soldiersOn } from "./soldiers/Soldiers";
 import { ArcheryRange, arrowMeetsProp, settleArrow } from "./ArcheryRange";
+import { wearHit } from "../weaponWear";
 import { enemiesOn } from "../foesSwitch";
 import { LavaSpouts } from "./lavaSpout";
 import { LavaBridge } from "./lavaBridge";
@@ -923,6 +924,7 @@ function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: n
     "flesh";
   sfx.material(mat, dmg > 1);
   swingStruck = true;
+  wearHit(); // Run 488 DURABILITY: a connecting sword hit wears the held sword
   // Run 430 SFX_SLOTS: silent until Payton picks clips. Jump slash from above = head; other sword hits = belly;
   // a filled swordHitPool rotates instead of the belly slot.
   if (live.jumpAtk) playSlot("hitHead");

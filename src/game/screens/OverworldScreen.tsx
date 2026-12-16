@@ -70,6 +70,7 @@ import { SecretGuest } from "../components/SecretGuest";
 import { CookPanel } from "../components/CookPanel";
 import { companion, companionLine, listenLine, HELP_GAP_MS, HELP_REPEAT_MS } from "../companion";
 import { HudIcon } from "../components/ItemArt";
+import { BreakBar } from "../components/BreakBar";
 
 /** Stable empty list for store selectors: zustand 5 re-renders forever ("Maximum update depth exceeded") when a
  * selector returns a fresh [] on every call (a world with nothing defeated/collected yet). */
@@ -1864,6 +1865,7 @@ export function OverworldScreen() {
       <div className={`pointer-events-none absolute z-30 ${padUi ? (bossTitle ? "top-[10.6rem] left-1/2 -translate-x-1/2 [@media(max-height:500px)]:top-[8.6rem]" : "top-24 left-1/2 -translate-x-1/2 [@media(max-height:500px)]:top-16") : mapOn ? "right-4 bottom-[13.25rem]" : "right-4 bottom-40"}`} data-testid="whisper-slot">
         <QuestWhisper text={padHint(whisper)} />
       </div>
+      <BreakBar />
 
       {banner ? (
         <div className="pointer-events-none absolute inset-x-0 top-20 z-40 flex justify-center px-6 text-center">
