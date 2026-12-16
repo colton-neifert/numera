@@ -31,13 +31,13 @@ export function canyonLift(x: number, z: number) {
     else h = DECK;
   }
   // Run 117: the south trail's notch (x -197) cuts the shelf; its old 7 m ramp at x -200 stood across the notch floor.
+  // Run 505 NO_CANYON_WALLS (Kal t1432u): kept. This 7 m grassy shelf along the gorge's north side carries the Hush
+  // Wood south trail and the high rest ledges (movement-419 checks rock above them); it is terrain, not a wall.
   if (x < -60 && x > -210 && Math.abs(x - NOTCH_X) > 6 && Math.abs(z - (N_WALL - WALL_HALF - 1.8)) < 1.7) {
     h = Math.max(h, 7);
   }
   if (Math.abs(x - NOTCH_X) < 1.3 && Math.abs(z - RIVER_Z) < 3) h = Math.max(h, 0.75); // walk on the fallen trunk
-  if (Math.abs(x - 48) < 5 && z > N_WALL + 6 && z < N_WALL + 18) {
-    h = Math.max(h, 8);
-  }
+  // Run 505 NO_CANYON_WALLS: the 8 m lookout block on the north wall went with the walls.
   return h;
 }
 
@@ -51,15 +51,34 @@ function gapOpen(x: number, wall: "n" | "s", slab: boolean) {
   return false;
 }
 
+/** Low rolling banks where the tall canyon walls stood: gentle (slope < 0.3), fading out past the wall ends. */
+function bankAt(x: number, z: number, wall: number, seed: number) {
+  const dz = (z - wall) / 13;
+  if (Math.abs(dz) >= 1) return 0;
+  const across = 0.5 + 0.5 * Math.cos(Math.PI * dz);
+  const ends = Math.min(1, Math.max(0, (CANYON_X1 + 10 - Math.abs(x)) / 50));
+  if (ends <= 0) return 0;
+  const roll =
+    0.55 +
+    0.25 * Math.sin(x * 0.021 + seed) +
+    0.14 * Math.sin(x * 0.047 + seed * 2.3) +
+    0.08 * Math.sin(x * 0.093 - seed);
+  return 3.4 * across * roll * ends * ends * (3 - 2 * ends);
+}
+/** The ranch (pen 84,-276, rancher 82,-283, tea seller 93,-284) stays flat: banks fade out within ~34 m of it. */
+export const RANCH_FLAT = { x: 87, z: -280, r0: 22, r1: 36 };
+export function canyonBankLift(x: number, z: number) {
+  const d = Math.hypot(x - RANCH_FLAT.x, z - RANCH_FLAT.z);
+  if (d < RANCH_FLAT.r0) return 0;
+  const t = Math.min(1, (d - RANCH_FLAT.r0) / (RANCH_FLAT.r1 - RANCH_FLAT.r0));
+  return Math.max(bankAt(x, z, N_WALL, 1.3), bankAt(x, z, S_WALL, 4.1)) * t * t * (3 - 2 * t);
+}
+
 export function collideCanyon(nx: number, nz: number, slab: boolean): { x: number; z: number } | null {
   if (nx < CANYON_X0 || nx > CANYON_X1) return null;
   if (onDeck(nx, nz)) return null;
-  if (inside(nz, N_WALL) && !gapOpen(nx, "n", slab)) {
-    return { x: nx, z: nz < N_WALL ? N_WALL - WALL_HALF - 0.5 : N_WALL + WALL_HALF + 0.5 };
-  }
-  if (inside(nz, S_WALL) && !gapOpen(nx, "s", slab)) {
-    return { x: nx, z: nz < S_WALL ? S_WALL - WALL_HALF - 0.5 : S_WALL + WALL_HALF + 0.5 };
-  }
+  // Run 505 NO_CANYON_WALLS (Kal t1432u): the tall walls are gone, replaced by low rolling banks, so nothing
+  // blocks walking across where they stood. The river, the old south-side block and the bridge stay as they were.
   const inGap = nz < N_WALL - WALL_HALF && nz > S_WALL + WALL_HALF;
   if (inGap && Math.abs(nz - RIVER_Z) < 2.15 && nx > -250 && nx < 180 && Math.abs(nx) > 16) {
     const stones = [-86, -62];
@@ -71,6 +90,5 @@ export function collideCanyon(nx: number, nz: number, slab: boolean): { x: numbe
   if (Math.abs(nx + 2) < 7 && Math.abs(nz - (S_WALL - 26)) < 2.8 && nx < 6) {
     return { x: nx, z: nz > S_WALL - 26 ? S_WALL - 22 : S_WALL - 30 };
   }
-  if (Math.abs(nx + 240) < 2.6 && nz < N_WALL - 2.5 && nz > N_WALL - WALL_HALF - 0.3) return null;
   return null;
 }

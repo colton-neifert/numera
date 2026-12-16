@@ -1,4 +1,4 @@
-import { rockDetailMaterial, smoothByPosition, subdivideRock, rockGeo } from "./rockMat";
+import { rockDetailMaterial, smoothByPosition, subdivideRock, rockGeo, fieldRockMaterial } from "./rockMat";
 import { payOnce } from "./discovery";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -587,6 +587,54 @@ export function stepCanyon(talk: boolean) {
   return false;
 }
 
+/** Run 505 NO_CANYON_WALLS (Kal t1432u): rounded boulders and small rock heaps scattered along the low banks that
+ * replace the tall canyon walls. One merged draw; kept off the ranch, the bridge and the old gaps. */
+function BankRocks() {
+  const geo = useDisposable(() => {
+    const parts: THREE.BufferGeometry[] = [];
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const e = new THREE.Euler();
+    let n = 0;
+    for (const [wall, seed] of [[N_WALL, 3], [S_WALL, 17]] as const) {
+      for (let x = -395; x <= 395; x += 7) {
+        n++;
+        const r1 = hashN(n * 1.7 + seed), r2 = hashN(n * 3.1 + seed * 2), r3 = hashN(n * 5.3 + seed * 3), r4 = hashN(n * 7.9 + seed);
+        if (r1 < 0.3) continue;
+        const px = x + (r2 - 0.5) * 6;
+        const pz = wall + (r3 - 0.5) * 18;
+        if (Math.hypot(px - 87, pz + 280) < 26) continue; // ranch stays open
+        if (Math.abs(px) < 9) continue; // bridge
+        const s = 0.9 + r4 * r4 * 2.4;
+        const g = rockGeo(1, Math.floor(r2 * 6)).clone();
+        e.set((r3 - 0.5) * 0.3, r1 * Math.PI * 2, (r4 - 0.5) * 0.3);
+        q.setFromEuler(e);
+        m.compose(new THREE.Vector3(px, heightAt(px, pz) + s * 0.25, pz), q, new THREE.Vector3(s * (1 + r3 * 0.3), s * (0.7 + r1 * 0.3), s));
+        g.applyMatrix4(m);
+        for (const k of Object.keys(g.attributes)) if (k !== "position" && k !== "normal") g.deleteAttribute(k);
+        parts.push(g);
+        if (r4 > 0.72) {
+          const s2 = s * 0.55;
+          const ox = px + (r1 - 0.5) * s * 2.2, oz = pz + (r2 - 0.5) * s * 2.2;
+          const g2 = rockGeo(1, Math.floor(r3 * 6)).clone();
+          m.compose(new THREE.Vector3(ox, heightAt(ox, oz) + s2 * 0.2, oz), q, new THREE.Vector3(s2, s2 * 0.75, s2));
+          g2.applyMatrix4(m);
+          for (const k of Object.keys(g2.attributes)) if (k !== "position" && k !== "normal") g2.deleteAttribute(k);
+          parts.push(g2);
+        }
+      }
+    }
+    const merged = mergeGeometries(parts, false)!;
+    parts.forEach((g) => g.dispose());
+    return merged;
+  }, []);
+  return (
+    <mesh geometry={geo} castShadow receiveShadow>
+      <primitive object={fieldRockMaterial("#9a8068")} attach="material" />
+    </mesh>
+  );
+}
+
 export function Canyon() {
   const step = useRef(0);
   const on = useRef(-1);
@@ -641,17 +689,17 @@ export function Canyon() {
   });
   return (
     <group>
-      <Cliffs />
+      {/* Run 505 NO_CANYON_WALLS (Kal t1432u): the tall flat canyon cliff walls (Cliffs), their waterfalls, the wall
+          shelf pads and the lookout block are gone. Low rolling banks (canyonBankLift in the terrain) and scattered
+          rounded boulders take their place. */}
+      <BankRocks />
       {/* Run 140 (iPad): bridge slabs, ledge pads, cacti, far-side pines and lookout are ~200 little static meshes; bake them. */}
       <StaticMerge>
         <Bridge />
-        <Shelf />
         <FarSide />
         <NearSide />
-        <Lookout />
       </StaticMerge>
       <River />
-      <Falls />
       <Life />
       <mesh ref={slab} position={[-40, heightAt(-40, RIVER_Z) - 1.2, RIVER_Z]} receiveShadow>
         <boxGeometry args={[3.2, 0.4, 4.4]} />

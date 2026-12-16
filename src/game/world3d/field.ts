@@ -24,7 +24,7 @@ import { hushDelta, hushShallow, hushSwimU, DEER_TRAIL, CLIFF_TRAIL, SOUTH_TRAIL
 import { RIDGE_C, RIDGE_RX, RIDGE_RZ, angDiff, ellipseR, fieldBowl, ridgeLift } from "./ridgeData";
 import { treeLift } from "./giantTreeData";
 import { RANGE_HALF, RANGE_X0, RANGE_X1, RANGE_Z, rangeLift } from "./rangeData";
-import { canyonLift } from "./canyonData";
+import { canyonBankLift, canyonLift } from "./canyonData";
 import { enemiesOn } from "../foesSwitch";
 import * as SELF from "./field";
 import { keepBrookCarve, keepBrookU, keepBrookZ, KEEP_BROOK, KEEP_BRIDGE, onKeepBridge } from "./keepBrook";
@@ -1836,7 +1836,7 @@ function fieldHeightRaw(x: number, z: number, noWild = false): number {
       }
     }
   }
-  let y = baseHeight(x, z) + moundLift(x, z) + lipLift(x, z) + hushDelta(x, z) + ridgeLift(x, z) + fieldBowl(x, z, oakRingEase(x, z)) + treeLift(x, z) + rangeLift(x, z) + canyonLift(x, z);
+  let y = baseHeight(x, z) + moundLift(x, z) + lipLift(x, z) + hushDelta(x, z) + ridgeLift(x, z) + fieldBowl(x, z, oakRingEase(x, z)) + treeLift(x, z) + rangeLift(x, z) + canyonLift(x, z) + canyonBankLift(x, z);
   y = pondBasin(x, z, y) - carve;
   if (!noWild) y = brookChannel(x, z, wildPondBasin(x, z, y));
   const mu = moatRing(x, z);
