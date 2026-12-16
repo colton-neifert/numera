@@ -78,8 +78,46 @@ if (import.meta.env.DEV && typeof window !== "undefined") {
   };
 }
 const _m = new THREE.Matrix4();
+// Run 501 MEM_SHARE: identical bakes (every villager's legs, matching ears and hands) share one geometry.
+const SHARED = new Map<string, { geo: THREE.BufferGeometry; refs: number }>();
+const keyOfGeo = new WeakMap<THREE.BufferGeometry, string>();
+function hashGeo(g: THREE.BufferGeometry) {
+  let h1 = 0x811c9dc5 | 0, h2 = 0x1234567 | 0, n = 0;
+  const names = Object.keys(g.attributes).sort();
+  for (const name of names) {
+    const arr = (g.getAttribute(name) as THREE.BufferAttribute).array as ArrayLike<number> & { buffer: ArrayBufferLike; byteOffset: number; byteLength: number };
+    const u = new Uint32Array(arr.buffer, arr.byteOffset, arr.byteLength >> 2);
+    for (let i = 0; i < u.length; i++) {
+      const x = u[i]!;
+      h1 = Math.imul(h1 ^ x, 0x01000193);
+      h2 = (Math.imul(h2, 31) + x) | 0;
+    }
+    n += u.length;
+  }
+  return names.join(",") + ":" + n + ":" + (h1 >>> 0).toString(36) + ":" + (h2 >>> 0).toString(36);
+}
+function shareGeo(g: THREE.BufferGeometry) {
+  const k = hashGeo(g);
+  const hit = SHARED.get(k);
+  if (hit) {
+    hit.refs++;
+    g.dispose();
+    return hit.geo;
+  }
+  SHARED.set(k, { geo: g, refs: 1 });
+  keyOfGeo.set(g, k);
+  return g;
+}
+function releaseGeo(g: THREE.BufferGeometry) {
+  const k = keyOfGeo.get(g);
+  const e = k ? SHARED.get(k) : undefined;
+  if (!e) return g.dispose();
+  if (--e.refs > 0) return;
+  SHARED.delete(k!);
+  g.dispose();
+}
 function dropMerged(m: THREE.Mesh) {
-  m.geometry.dispose();
+  releaseGeo(m.geometry);
   if (m.userData.ownMat) (m.material as THREE.Material).dispose();
 }
 
@@ -169,10 +207,11 @@ function rebuild(root: THREE.Group, st: St) {
       parts.forEach((p) => p.dispose());
       continue;
     }
-    const merged = mergeGeometries(parts, false);
+    const built = mergeGeometries(parts, false);
     parts.forEach((p) => p.dispose());
-    if (!merged) continue;
-    merged.computeBoundingSphere();
+    if (!built) continue;
+    built.computeBoundingSphere();
+    const merged = shareGeo(built);
     let material = first.material as THREE.Material;
     if (tint) {
       const w = fm.clone() as Mat;

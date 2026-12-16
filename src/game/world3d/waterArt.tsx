@@ -15,7 +15,7 @@ import { registerWaterRibbon, waterCarve } from "./lush/waterRuns";
 import { pondDisc, waterMaterial, waterTime } from "./lush/water";
 import { lamb } from "./mats";
 import { RIDGE_RX, RIDGE_RZ, ellipseR, ridgeAngle, ridgeDist } from "./ridgeData";
-import { useDisposable } from "./useDisposable";
+import { useDeferredDisposable, useDisposable } from "./useDisposable";
 
 const ROCK = rockGeo(1, 0); // Run 158 BRIEF19_ROCKS
 
@@ -554,7 +554,8 @@ export function MeadowFalls() {
     if (x > 74.0) return g + (bedY - 0.02 - g) * ((x - 74.0) / 2.0);
     return g;
   };
-  const cliff = useDisposable(() => {
+  // Run 501 MEM_SHARE: the two big falls cliffs (~5 s of boot on a slow box) build a few frames after mount, staggered.
+  const cliff = useDeferredDisposable(() => {
     const gy = fieldHeight(C.x, C.z);
     const L: FieldLedge = { id: "oak-fall-cliff", x: C.x, z: C.z, rx: C.rx, rz: C.rz, h: Math.max(6, lipY - gy + 0.35), yaw: 0, rampLen: 0, variant: 3 };
     const g = cliffMesh([L], false, "hi");
@@ -571,10 +572,10 @@ export function MeadowFalls() {
     p.needsUpdate = true;
     g.computeBoundingSphere();
     return g;
-  }, [lipY, bedY]);
+  }, [lipY, bedY], 3);
   // The spur's two grassy flanks get the same 371d rock, so the side reads as cracked ridge rock,
   // not a smooth shaded slab. Feet drape onto the real slope so nothing floats.
-  const flanks = useDisposable(() => {
+  const flanks = useDeferredDisposable(() => {
     const out: THREE.BufferGeometry[] = [];
     for (const sgn of [-1, 1]) {
       const fz = o.zc + sgn * 5.6;
@@ -595,7 +596,7 @@ export function MeadowFalls() {
       out.push(g);
     }
     return mergeFlanks(out);
-  }, []);
+  }, [], 6);
   const path = useMemo(() => oakCreekPath(), []);
   const creek = useMemo(() => {
     const bank = creekRibbonGeo(path, yAt, "bank");
@@ -634,12 +635,16 @@ export function MeadowFalls() {
   }, []);
   return (
     <group>
-      <mesh geometry={cliff} receiveShadow castShadow>
-        <primitive object={rockDetailMaterial(0.07, 1.25, terrace)} attach="material" />
-      </mesh>
-      <mesh geometry={flanks} receiveShadow castShadow>
-        <primitive object={rockDetailMaterial(0.07, 1.25, terrace)} attach="material" />
-      </mesh>
+      {cliff ? (
+        <mesh geometry={cliff} receiveShadow castShadow>
+          <primitive object={rockDetailMaterial(0.07, 1.25, terrace)} attach="material" />
+        </mesh>
+      ) : null}
+      {flanks ? (
+        <mesh geometry={flanks} receiveShadow castShadow>
+          <primitive object={rockDetailMaterial(0.07, 1.25, terrace)} attach="material" />
+        </mesh>
+      ) : null}
       <mesh geometry={pondBank} position={[o.poolX, poolY - 0.03, o.poolZ]} renderOrder={1}>
         <primitive object={creekBedMaterial()} attach="material" />
       </mesh>

@@ -395,6 +395,8 @@ import { RestLedges } from "./restLedges";
 import { restLedgeFloor } from "./restLedgeRules";
 import { HEAVY_RATE } from "./heavySword";
 import { camFollowStep } from "./cameraFollow";
+import { installMemShare, memShareOn } from "./memShare";
+import { MemSharePass } from "./MemSharePass";
 /** Run 294: the two-handed heavy combo is for the sword (not the throwing knife). */
 const heavySword = () => live.holding === "sword" && live.blade !== "knife";
 
@@ -8657,6 +8659,7 @@ export function WorldCanvas({
       onCreated={(state) => {
         const { gl } = state;
         installTimeScale(state.clock); // Run 338 AIR_SLOWMO: the one central time scale
+        if (memShareOn) installMemShare(gl); // Run 501 MEM_SHARE: before the first frame, so uploads are recorded
         if (import.meta.env.DEV) (window as unknown as { __three?: unknown }).__three = state;
         const hi = gfxLevel(gl) === "high";
         live.quality = hi ? "high" : "low";
@@ -8672,6 +8675,7 @@ export function WorldCanvas({
       }}
     >
       {gfxReady ? <QualityFpsProbe /> : null}
+      {gfxReady ? <MemSharePass /> : null}
       {gfxReady ? <WorldSceneMemo
         worldId={worldId}
         defeated={defeated}

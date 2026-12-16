@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type DependencyList } from "react";
+import { useEffect, useMemo, useState, type DependencyList } from "react";
 
 type Disposable = { dispose: () => void };
 const isDisp = (v: unknown): v is Disposable => Boolean(v) && typeof (v as Disposable).dispose === "function";
@@ -23,5 +23,35 @@ export function useDisposable<T>(factory: () => T, deps: DependencyList): T {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const v = useMemo(factory, deps);
   useEffect(() => () => disposeDeep(v), [v]);
+  return v;
+}
+
+/**
+ * Run 501 MEM_SHARE: like useDisposable, but builds a few frames after mount instead of inside the mount, so a heavy
+ * one-off mesh does not hold up the first frames. Returns null until it is built; render nothing for null.
+ */
+export function useDeferredDisposable<T>(factory: () => T, deps: DependencyList, frames = 2): T | null {
+  const [v, setV] = useState<T | null>(null);
+  useEffect(() => {
+    let left = Math.max(1, frames), id = 0, alive = true;
+    let built: T | null = null;
+    const tick = () => {
+      if (!alive) return;
+      if (--left > 0) {
+        id = requestAnimationFrame(tick);
+        return;
+      }
+      built = factory();
+      setV(built);
+    };
+    id = requestAnimationFrame(tick);
+    return () => {
+      alive = false;
+      cancelAnimationFrame(id);
+      if (built) disposeDeep(built);
+      setV(null);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps);
   return v;
 }
