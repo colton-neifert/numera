@@ -40,7 +40,7 @@ export function bagFromStore(): TradeBag {
     parts: { ...(g.parts ?? {}) },
     pantry: { ...(g.pantry ?? {}) },
     arrows: g.arrows ?? 0,
-    arrowsMax: g.arrowsMax ?? 20,
+    arrowsMax: g.arrowsMax ?? 30,
     bombs: g.bombs ?? 0,
     bombsMax: g.bombsMax ?? 20,
     hasBow: Boolean(g.hasBow),

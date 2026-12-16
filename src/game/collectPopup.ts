@@ -101,7 +101,7 @@ const FOOD_KEYS = new Set<string>(["apples", "mushrooms", "fish", "cooked", ...P
 
 export function stackMax(id: StackId, s: CollectState): number | null {
   if (id === "coins") return s.coinsMax ?? 100;
-  if (id === "arrows") return s.arrowsMax ?? 20;
+  if (id === "arrows") return s.arrowsMax ?? 30;
   if (id === "bombs") return s.bombsMax ?? 20;
   if (id === "seeds") return s.seedsMax ?? 20;
   if (id === "fish") return FISH_MAX;

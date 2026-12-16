@@ -413,7 +413,7 @@ export const useGame = create<GameStore>()(
       apples: 0,
       rocks: 0,
       arrows: 0,
-      arrowsMax: 20,
+      arrowsMax: 30, // Run 488: quiver starts at 30 (Kal weapons wishlist 2)
       bombs: 0,
       bombsMax: 20,
       seeds: 0,
@@ -534,7 +534,7 @@ export const useGame = create<GameStore>()(
           hasBow: true,
           holding: "bow",
           arrows: Math.max(get().arrows ?? 0, 10),
-          arrowsMax: get().arrowsMax ?? 20,
+          arrowsMax: Math.max(30, get().arrowsMax ?? 30),
         }),
       grantSling: () =>
         set({
@@ -706,7 +706,7 @@ export const useGame = create<GameStore>()(
       },
       buyQuiver: () => {
         const { coins, hasBow, arrowsMax } = get();
-        const cap = arrowsMax ?? 20;
+        const cap = arrowsMax ?? 30;
         if (!hasBow || coins < 50 || cap >= 80) return false;
         set({ coins: coins - 50, arrowsMax: cap + 20 });
         return true;
@@ -727,7 +727,7 @@ export const useGame = create<GameStore>()(
       },
       buyGoldQuiver: () => {
         const { coins, hasBow, arrowsMax } = get();
-        if (!hasBow || coins < 120 || (arrowsMax ?? 20) >= 80) return false;
+        if (!hasBow || coins < 120 || (arrowsMax ?? 30) >= 80) return false;
         set({ coins: coins - 120, arrowsMax: 80 });
         return true;
       },
@@ -907,7 +907,7 @@ export const useGame = create<GameStore>()(
       },
       addArrows: (n) => {
         const cur = get().arrows ?? 0;
-        const max = get().arrowsMax ?? 20;
+        const max = get().arrowsMax ?? 30;
         const next = Math.min(max, cur + Math.max(0, n));
         set({ arrows: next });
         return next - cur;

@@ -266,7 +266,7 @@ function useOwned(): PackEntry[] {
       blurb: "For the Hero’s Bow. Cut grass if you run out.",
       action: "info",
       count: g.arrows ?? 0,
-      max: g.arrowsMax ?? 20,
+      max: g.arrowsMax ?? 30,
     });
   if (g.hasSling)
     list.push({

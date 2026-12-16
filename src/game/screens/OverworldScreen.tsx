@@ -1444,7 +1444,7 @@ export function OverworldScreen() {
     },
   };
 
-  const quiverMax = (arrowsMax ?? 20) >= 80;
+  const quiverMax = (arrowsMax ?? 30) >= 80;
   const oakRows: { id: string; label: string; price: string; disabled?: boolean; buy: () => void }[] = [
     {
       id: "hearts",
@@ -1471,7 +1471,7 @@ export function OverworldScreen() {
       ? [
           {
             id: "quiver",
-            label: quiverMax ? "Quiver · max" : `Bigger quiver · now ${arrowsMax ?? 20}`,
+            label: quiverMax ? "Quiver · max" : `Bigger quiver · now ${arrowsMax ?? 30}`,
             price: quiverMax ? "—" : "50",
             disabled: quiverMax,
             buy: () => {
@@ -1782,7 +1782,7 @@ export function OverworldScreen() {
             hasShield={Boolean(hasShield)}
             hasOcarina={Boolean(hasOcarina)}
             ammo={{ bow: arrows ?? 0, sling: seeds ?? 0, bomb: bombs ?? 0 }}
-            count={holding === "bow" ? { n: arrows ?? 0, max: arrowsMax ?? 20 } : holding === "sling" ? { n: seeds ?? 0, max: seedsMax ?? 20 } : holding === "bomb" ? { n: bombs ?? 0, max: bombsMax ?? 20 } : null}
+            count={holding === "bow" ? { n: arrows ?? 0, max: arrowsMax ?? 30 } : holding === "sling" ? { n: seeds ?? 0, max: seedsMax ?? 20 } : holding === "bomb" ? { n: bombs ?? 0, max: bombsMax ?? 20 } : null}
             keys={keys}
             inDungeon={Boolean(worldId && isDungeon(worldId))}
             riding={riding}

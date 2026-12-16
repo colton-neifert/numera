@@ -210,7 +210,7 @@ export function buyReason(bag: TradeBag, id: BuyId): string {
   if ((bag.coins ?? 0) < w.price) return "You need more rupees.";
   if (id === "arrows") {
     if (!bag.hasBow) return "You'll need a bow first.";
-    if ((bag.arrows ?? 0) >= (bag.arrowsMax ?? 20)) return "Your quiver is full.";
+    if ((bag.arrows ?? 0) >= (bag.arrowsMax ?? 30)) return "Your quiver is full.";
   }
   if (id === "bombs") {
     if (!bag.hasBombs) return "You'll need a bomb bag first.";
@@ -231,7 +231,7 @@ export function applyBuy(bag: TradeBag, id: BuyId): TradeResult {
     parts: { ...bag.parts },
     pantry: { ...bag.pantry },
   };
-  if (id === "arrows") next.arrows = Math.min(bag.arrowsMax ?? 20, (bag.arrows ?? 0) + (w.count ?? 5));
+  if (id === "arrows") next.arrows = Math.min(bag.arrowsMax ?? 30, (bag.arrows ?? 0) + (w.count ?? 5));
   if (id === "bombs") next.bombs = Math.min(bag.bombsMax ?? 20, (bag.bombs ?? 0) + (w.count ?? 3));
   if (id === "red") next.hp = Math.min(bag.hpMax, bag.hp + 8);
   const note =
@@ -258,7 +258,7 @@ export function emptyBag(): TradeBag {
     parts: {},
     pantry: {},
     arrows: 0,
-    arrowsMax: 20,
+    arrowsMax: 30,
     bombs: 0,
     bombsMax: 20,
     hasBow: false,
