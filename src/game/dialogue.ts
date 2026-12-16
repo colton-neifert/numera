@@ -2091,6 +2091,85 @@ export const NPCS: NpcDef[] = distinctLooks([...NPCS_RAW, ...sceneNpcs(L)]).map(
     lines: (ctx) => garrowLines(ctx),
   },
   {
+    // Run 502 RANCH (NUM-58, Kal's plan): the rancher by his hen pen on the green east of the sheep paddock. His four
+    // hens got out; find them and throw them back into the pen for a drink bottle. He fills empty bottles with milk.
+    id: "rancher",
+    name: "Odo",
+    world: "meadow",
+    worldAt: true,
+    stay: true,
+    x: 82,
+    z: -283.2,
+    facing: 0.2,
+    look: L("#7a4a2a", "#c8a050", { hair: "#3a2a1c", hairStyle: "short", kit: "overalls", shirt: "#e8d8b0", pants: "#5a3a22", hat: "straw", mouth: "smile", build: "heavy", size: 1.08, nose: "button", eyes: "#4a3a2a", eyeShape: "round", skin: "#d8a880", boots: "#3a2820" }),
+    lines: ({ name, quests }) => {
+      const q = quests?.["ranch-q"] ?? 0;
+      const mask = quests?.ranchHens ?? 0;
+      let home = 0;
+      for (let i = 0; i < 4; i++) if (mask & (1 << i)) home++;
+      const all = home >= 4;
+      const empty = (live.ranchEmpty ?? 0) > 0;
+      const bottles = quests?.drinkBottles ?? 0;
+      const milkPick: TalkPick = empty
+        ? { label: "Milk, please!", say: [{ speaker: "Odo", text: "Fresh from this morning. A bottle holds two drinks. Enjoy!" }], act: "ranch-milk" }
+        : { label: "Can I have milk?", say: [{ speaker: "Odo", text: bottles < 1 ? "You need a bottle first. Bring my hens home and I'll give you one." : "Your bottles are all full. Drink up and come back!" }] };
+      if (q >= 2) {
+        return [
+          { speaker: "Odo", text: name + "! My hens are happy and home, thanks to you. Want some milk?", picks: [milkPick, { label: "Not now.", say: [{ speaker: "Odo", text: "Anytime, friend." }] }] },
+        ];
+      }
+      if (q >= 1 && all) {
+        return [
+          { speaker: "Odo", text: "All four are back in the pen! You did it, " + name + ". Here, a bottle for you. Bring it back any time and I'll fill it with milk." },
+          { speaker: "Odo", text: "Each drink of milk fills your hearts and gives you speedy feet for a little while. Two drinks in a bottle!", picks: [{ label: "Thank you!", say: [{ speaker: "Odo", text: "Thank you, hen hero!" }], act: "ranch-reward" }] },
+        ];
+      }
+      if (q >= 1) {
+        return [
+          { speaker: "Odo", text: home > 0 ? home + " of 4 hens home. You can pick a hen up and throw it back into the pen." : "My hens wandered off. Pick one up and throw it back into the pen. They like flying, honestly." },
+        ];
+      }
+      return [
+        {
+          speaker: "Odo",
+          text: name + "! Oh, bother. My four hens got out of the pen and wandered off around the green.",
+          picks: [
+            { label: "I'll find them!", say: [{ speaker: "Odo", text: "Thank you! Pick each hen up and throw it back over the fence into the pen. Bring all four home and I'll give you a bottle." }], act: "ranch-start" },
+            { label: "Where did they go?", say: [{ speaker: "Odo", text: "All around the green, pecking at anything. Listen for the clucking." }] },
+          ],
+        },
+      ];
+    },
+  },
+  {
+    // Run 502 RANCH (NUM-58): the tea seller on the west side of the green fills an empty bottle with tea.
+    id: "teaseller",
+    name: "Tilly",
+    world: "meadow",
+    worldAt: true,
+    stay: true,
+    x: 93,
+    z: -284,
+    facing: 1.4,
+    look: L("#8a4a5a", "#e0c070", { hair: "#6a3a22", hairStyle: "bun", kit: "dress", longHair: true, shirt: "#f0e0c8", mouth: "smile", size: 1.0, nose: "button", eyes: "#3a5a3a", eyeShape: "round", skin: "#e0b090", prop: "basket" }),
+    lines: ({ name, quests }) => {
+      const empty = (live.ranchEmpty ?? 0) > 0;
+      const bottles = quests?.drinkBottles ?? 0;
+      return [
+        {
+          speaker: "Tilly",
+          text: "Hello, " + name + "! I make warm tea. Want some in a bottle?",
+          picks: [
+            empty
+              ? { label: "Tea, please!", say: [{ speaker: "Tilly", text: "One bottle of warm tea. It fills your hearts and gives you speedy feet for a little while." }], act: "tea-fill" }
+              : { label: "Tea, please!", say: [{ speaker: "Tilly", text: bottles < 1 ? "You'll need a bottle. The rancher Odo gives one away if you help with his hens." : "Your bottles are all full right now. Come back when one is empty!" }] },
+            { label: "No, thanks.", say: [{ speaker: "Tilly", text: "Come back soon!" }] },
+          ],
+        },
+      ];
+    },
+  },
+  {
     // Run 148 SLEEPER: the napper south of the square (curious.tsx draws and places him; "arena" keeps the town
     // list from drawing a second one). Woken by a bomb, a thrown hen/pot/rock, a knife or a bump, he startles and
     // then opens this talk himself; live.napSay holds the line for what woke him.

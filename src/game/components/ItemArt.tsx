@@ -342,6 +342,61 @@ const ITEMS: Record<string, { bg: string; draw: string }> = {
       <polygon points="54,18 72,10 76,18 60,24" fill="#4a9a3a"/>
     `,
   },
+  // Run 502 RANCH (NUM-58): eggs and bottled drinks.
+  egg: {
+    bg: "#2a2218",
+    draw: [
+      '<ellipse cx="48" cy="52" rx="22" ry="30" fill="#c8b898"/>',
+      '<ellipse cx="48" cy="51" rx="19" ry="27" fill="#f6efdc"/>',
+      '<ellipse cx="41" cy="40" rx="6" ry="9" fill="#fffaf0"/>',
+    ].join(""),
+  },
+  friedEgg: {
+    bg: "#2a2218",
+    draw: [
+      '<ellipse cx="48" cy="54" rx="36" ry="26" fill="#d8c8a0"/>',
+      '<ellipse cx="48" cy="52" rx="34" ry="24" fill="#fbf6e8"/>',
+      '<ellipse cx="30" cy="64" rx="12" ry="8" fill="#fbf6e8"/>',
+      '<ellipse cx="68" cy="40" rx="10" ry="8" fill="#fbf6e8"/>',
+      '<circle cx="50" cy="52" r="14" fill="#d8901c"/>',
+      '<circle cx="50" cy="51" r="12" fill="#f4b42a"/>',
+      '<circle cx="46" cy="47" r="4" fill="#ffe08a"/>',
+    ].join(""),
+  },
+  milk: {
+    bg: "#2a2218",
+    draw: [
+      '<polygon points="40,10 56,10 56,18 40,18" fill="#c8a060"/>',
+      '<polygon points="43,18 53,18 53,32 43,32" fill="#cfe4ee"/>',
+      '<polygon points="30,36 66,36 62,86 34,86" fill="#9fb8c8"/>',
+      '<polygon points="34,40 62,40 59,82 37,82" fill="#f8f4ea"/>',
+      '<polygon points="38,44 44,44 42,74 37,72" fill="#ffffff"/>',
+      '<polygon points="32,36 64,36 58,30 38,30" fill="#cfe4ee"/>',
+    ].join(""),
+  },
+  bottleTea: {
+    bg: "#2a2218",
+    draw: [
+      '<polygon points="40,10 56,10 56,18 40,18" fill="#c8a060"/>',
+      '<polygon points="43,18 53,18 53,32 43,32" fill="#cfe4ee"/>',
+      '<polygon points="30,36 66,36 62,86 34,86" fill="#9fb8c8"/>',
+      '<polygon points="34,40 62,40 59,82 37,82" fill="#b8743a"/>',
+      '<polygon points="34,40 62,40 61,50 35,50" fill="#8a5226"/>',
+      '<polygon points="38,54 43,54 42,76 38,74" fill="#d89858"/>',
+      '<polygon points="42,28 46,18 50,28" fill="#efe6d4" opacity="0.7"/>',
+      '<polygon points="52,28 56,20 60,28" fill="#efe6d4" opacity="0.7"/>',
+    ].join(""),
+  },
+  emptyDrinkBottle: {
+    bg: "#2a2218",
+    draw: [
+      '<polygon points="40,10 56,10 56,18 40,18" fill="#c8a060"/>',
+      '<polygon points="43,18 53,18 53,32 43,32" fill="#cfe4ee"/>',
+      '<polygon points="30,36 66,36 62,86 34,86" fill="#7f9aaa"/>',
+      '<polygon points="34,40 62,40 59,82 37,82" fill="#cfe4ee" opacity="0.55"/>',
+      '<polygon points="38,44 43,44 42,76 38,74" fill="#ffffff" opacity="0.8"/>',
+    ].join(""),
+  },
   flowerTea: {
     bg: "#2a2218",
     draw: `

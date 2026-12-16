@@ -9,7 +9,7 @@ import { heightAt, VX, VZ, WELL_AT, POND, vWorld, vPull } from "./field";
 import { FIRE_PIT, FOUNTAIN, collideVillage } from "./village";
 import { collideHouses } from "./house";
 import { makeHen, stepHen } from "./henBrain";
-import { henStrike } from "./animalCalm";
+import { henStruck } from "./henFx";
 import { ChickenModel, henLookFor, HEN_R, HEN_REACH, type HenPose } from "./chickenModel";
 import { spawnFeathers } from "./henFeathers";
 import { live } from "./live";
@@ -542,11 +542,7 @@ function Chickens() {
         c.yaw += 2;
         c.hits += 1;
         sfx.rustle();
-        if (henStrike(live.playT)) {
-          live.cuccoRage = Math.max(live.cuccoRage, 10);
-          live.hint = "The chickens are furious!";
-          sfx.crow();
-        }
+        henStruck(id, c.x, c.z); // Run 502 HEN_FX (NUM-58): eggs, then a crow and the swarm
       }
       c.hop *= Math.exp(-dt * 6);
     }

@@ -33,7 +33,7 @@ import { HILL_ON } from "./townHouseList";
 import { live } from "./live";
 import { inVillage, PADDOCK, allFenceRuns, collideVillage } from "./village";
 import { makeHen, stepHen } from "./henBrain";
-import { henStrike } from "./animalCalm";
+import { henStruck } from "./henFx";
 import { makeSheep, stepFlock, type Sheep as SheepBrain } from "./sheepBrain";
 import { HenFeathers, spawnFeathers } from "./henFeathers";
 import { FenceRun } from "./villageArt";
@@ -1066,12 +1066,8 @@ function Chicken({ x, z, seed }: { x: number; z: number; seed: number }) {
         h.cool = 0;
         stepHen(h, 0, { x: live.x, z: live.z, speed: 99, mounted: false }, henSolid);
         if (h.burst) spawnFeathers(gx, heightAt(gx, gz) + 0.45, gz, h.burst);
-        // Run 177 ANIMAL_CALM: the swarm only comes after many slashes on the flock (shared count), not three.
-        if (henStrike(live.playT)) {
-          live.cuccoRage = 9;
-          sfx.crow();
-          live.hint = "The chickens are furious!";
-        }
+        // Run 502 HEN_FX (NUM-58): two hits lay eggs, the third crows and the swarm comes (henFx.tsx).
+        henStruck(id, gx, gz);
       }
     }
   });

@@ -3,6 +3,7 @@ import { useGame } from "./store";
 import { applyErrandAct } from "./errands";
 import { live } from "./world3d/live";
 import { sfx } from "./audio";
+import { applyRanchAct } from "./world3d/ranchActs";
 import { seenCave, seenHush, seenVeil } from "./world3d/hidden";
 
 /**
@@ -242,6 +243,7 @@ function enoughPick(speaker: string): TalkPick {
 
 export function applyTalkAct(act: string | undefined) {
   if (!act) return;
+  if (applyRanchAct(act)) return; // Run 502 RANCH (NUM-58)
   if (act.startsWith("errand:")) {
     // Run 430 ERRANDS: villager mini-quests (errands.ts).
     const hint = applyErrandAct(act);

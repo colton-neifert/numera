@@ -810,6 +810,8 @@ export const live = {
   miraWait: 22,
   ramCount: 0,
   cuccoRage: 0,
+  /** Run 502 RANCH: empty drink bottles right now (the rancher / tea seller lines read it). */
+  ranchEmpty: 0,
   laundryOn: 0,
   balloonRide: false,
   balloonTicket: false,

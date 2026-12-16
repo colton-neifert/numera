@@ -1,4 +1,5 @@
 import { grantedMax, normStaminaMax } from "./stamina";
+import { drinkFast, isDrink } from "./world3d/ranchRules";
 import { isJewelWorld, jewelOpen } from "./order";
 import { allTemplesClear, isPlanTemple, migrateTemplePlan8, templeOpen } from "./templePlan";
 import { normHeroOutfit, type HeroOutfitId } from "./heroOutfits";
@@ -596,6 +597,8 @@ export const useGame = create<GameStore>()(
         const max = playerMaxHp(xp, outfit, get().heartsExtra ?? 0);
         // Run 450: the rescue stew fills every heart and gives 5 minutes of speedy feet (MEAL.fastS in folkRules).
         if (id === "stew") live.mealFastLeft = 300;
+        // Run 502 RANCH: milk and tea give a short burst of speedy feet (never shorter than one already running).
+        if (isDrink(id)) live.mealFastLeft = drinkFast(live.mealFastLeft ?? 0, id);
         set({ pantry: p, hp: id === "stew" ? max : Math.min(max, hp + PANTRY[id].hp) });
         afterMeal();
         return true;

@@ -1,4 +1,5 @@
 import { OAK_HILL, OLD_GREEN_DRESS, OAK_HOUSE_AT, OAK_PADDOCK } from "./oakHill";
+import { ranchFenceRuns } from "./ranchRules";
 import { collideOakHill } from "./oakHillCollide";
 import { allTemplesClear } from "../templePlan";
 import { FIRE_NEEDS_WAYSTONE, MARSH_BY_POND } from "../order";
@@ -156,7 +157,8 @@ export function allFenceRuns(): FenceSeg[] {
     // Gate on the north rail, lined up with the farmhouse door.
     { ax: fx - 6.2, az: fz + 5.8, bx: fx + 6.2, bz: fz + 5.8, gate: { t: 0.5, w: 2.4 } },
   ];
-  return [...pen, ...farm];
+  // Run 502 RANCH (NUM-58): the rancher's hen pen on the green east of the sheep paddock.
+  return [...pen, ...farm, ...ranchFenceRuns()];
 }
 
 function collideFenceSeg(

@@ -188,7 +188,7 @@ function stopLowHealth() {
 /** Run 430 RUMBLE (Payton t1251u): one central gamepad rumble. Presets by kind; everything else in the game that
  *  rumbles goes through rumble() below, which is boosted a little so pulses feel punchy. Feature-detected: a no-op
  *  where there is no vibrationActuator / playEffect. Other features: import { rumble } from "./rumble". */
-export type RumbleKind = "swordHit" | "hurt" | "block" | "land" | "bomb" | "bigImpact" | "rockFall" | "tick";
+export type RumbleKind = "swordHit" | "hurt" | "block" | "land" | "bomb" | "bigImpact" | "rockFall" | "tick" | "peck";
 const RUMBLE_PRESETS: Record<RumbleKind, Array<[number, number, number, number]>> = {
   // [delay ms, duration ms, strong, weak]
   swordHit: [[0, 90, 1, 0.8]],
@@ -199,6 +199,8 @@ const RUMBLE_PRESETS: Record<RumbleKind, Array<[number, number, number, number]>
   bigImpact: [[0, 520, 1, 1], [600, 260, 0.8, 0.7]],
   rockFall: [[0, 900, 1, 0.85], [1000, 600, 0.8, 0.6], [1700, 350, 0.5, 0.4]],
   tick: [[0, 25, 0.3, 0.5]],
+  // Run 502 HEN_FX: a swarm hen's peck, a quick light buzz.
+  peck: [[0, 70, 0.45, 0.8]],
 };
 export function rumbleKind(kind: RumbleKind) {
   for (const [delay, ms, strong, weak] of RUMBLE_PRESETS[kind] ?? []) {

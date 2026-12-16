@@ -9,12 +9,12 @@ import { planMix } from "../mixes";
 import { ItemArt } from "./ItemArt";
 import { HeartGain } from "./Hud";
 
-const RAW_NAME: Record<RawFood, string> = { fish: "Fish", apple: "Apple", mushroom: "Heart Mushroom", banana: "Banana", flower: "Sweet Flower", meat: "Raw Meat" };
+const RAW_NAME: Record<RawFood, string> = { fish: "Fish", apple: "Apple", mushroom: "Heart Mushroom", banana: "Banana", flower: "Sweet Flower", meat: "Raw Meat", egg: "Egg" };
 
 export function MixBox({ cooked, onMade }: { cooked: boolean; onMade?: (name: string) => void }) {
   const g = useGame();
   const [picked, setPicked] = useState<RawFood[]>([]);
-  const have: Record<RawFood, number> = { fish: g.fish ?? 0, apple: g.apples ?? 0, mushroom: g.mushrooms ?? 0, banana: g.pantry?.banana ?? 0, flower: g.pantry?.flower ?? 0, meat: g.pantry?.meat ?? 0 };
+  const have: Record<RawFood, number> = { fish: g.fish ?? 0, apple: g.apples ?? 0, mushroom: g.mushrooms ?? 0, banana: g.pantry?.banana ?? 0, flower: g.pantry?.flower ?? 0, meat: g.pantry?.meat ?? 0, egg: g.pantry?.egg ?? 0 };
   const left = (r: RawFood) => have[r] - picked.filter((x) => x === r).length;
   const plan = planMix(picked, cooked);
   const make = () => {

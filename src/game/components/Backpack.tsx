@@ -1,4 +1,5 @@
 import { HERO_OUTFITS, type HeroOutfitId } from "../heroOutfits";
+import { emptyBottles } from "../world3d/ranchRules";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { PANTRY, PANTRY_IDS, heartsLabel, type PantryId } from "../pantry";
 import { PART_IDS, PARTS, type PartId } from "../loot";
@@ -148,6 +149,7 @@ export type PackId =
   | "waterSuit"
   | "heatSuit"
   | "bottle"
+  | "drinkBottle"
   | "tunic"
   | `outfit-${HeroOutfitId}`
   | `gear-${string}`
@@ -348,6 +350,18 @@ function useOwned(): PackEntry[] {
       action: "use",
       useWhy: (g.quests?.tonic ?? 0) < 2 ? "Empty. Nana fills it for ten rupees." : g.hp >= 999 ? "Hearts are full." : undefined,
     });
+  // Run 502 RANCH (NUM-58): drink bottles from the little quests, and how many are empty.
+  if ((g.quests?.drinkBottles ?? 0) > 0) {
+    const n = g.quests?.drinkBottles ?? 0;
+    const empty = emptyBottles(g.quests, g.pantry);
+    list.push({
+      id: "drinkBottle",
+      name: n > 1 ? "Bottles" : "Bottle",
+      blurb: empty > 0 ? empty + " empty. The rancher fills it with milk, the tea seller with tea." : "All full of drinks. Drink them to make room.",
+      action: "info",
+      count: n,
+    });
+  }
   if (g.hasPole)
     list.push({
       id: "pole",
@@ -898,7 +912,7 @@ export function Backpack({ onClose }: { onClose: () => void }) {
 
   type PackAct = { key: string; label: string; run: () => void; off?: string };
   const useLabel = (it: PackEntry) => {
-    if (it.id === "bottle") return "Drink";
+    if (it.id === "bottle" || it.id === "milk" || it.id === "bottleTea") return "Drink";
     if (it.id === "mixer") return "Mix foods";
     if (it.id === "wood") return "Light a fire";
     if (it.id === "whistle") return "Blow";
@@ -1150,7 +1164,7 @@ export function Backpack({ onClose }: { onClose: () => void }) {
           select(i);
         }}
       >
-        <ItemArt id={it.id === "mixer" ? "stew" : it.id.startsWith("gear-") && GEAR[it.id.slice(5)] ? gearArt(GEAR[it.id.slice(5)]!) : it.id} className="absolute inset-[6%] h-[88%] w-[88%]" />
+        <ItemArt id={it.id === "mixer" ? "stew" : it.id === "drinkBottle" ? "emptyDrinkBottle" : it.id.startsWith("gear-") && GEAR[it.id.slice(5)] ? gearArt(GEAR[it.id.slice(5)]!) : it.id} className="absolute inset-[6%] h-[88%] w-[88%]" />
         {it.tint ? <span className="pointer-events-none absolute inset-x-1 bottom-0.5 h-1 rounded-full" style={{ background: it.tint }} /> : null}
         {it.count != null ? (
           <span className="pack-count absolute right-1 bottom-0.5 rounded bg-black/55 px-1 text-[11px] leading-4 font-bold text-[#fff6dc] sm:text-xs">x{it.count}</span>

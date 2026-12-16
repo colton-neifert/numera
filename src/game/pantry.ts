@@ -4,8 +4,8 @@
 
 import { MIX_DEFS, mixHp, type MixId } from "./mixes";
 
-export type PantryId = MixId | "banana" | "flower" | "heartfruit" | "bakedApple" | "roastBanana" | "skewer" | "flowerTea" | "meat" | "roastMeat" | "stew";
-export type RawFood = "fish" | "apple" | "mushroom" | "banana" | "flower" | "meat";
+export type PantryId = MixId | "banana" | "flower" | "heartfruit" | "bakedApple" | "roastBanana" | "skewer" | "flowerTea" | "meat" | "roastMeat" | "stew" | "egg" | "friedEgg" | "milk" | "bottleTea";
+export type RawFood = "fish" | "apple" | "mushroom" | "banana" | "flower" | "meat" | "egg";
 
 export const PANTRY: Record<PantryId, { name: string; hp: number; blurb: string }> = {
   banana: { name: "Banana", hp: 4, blurb: "Peel it and eat it for one heart. Cook it for more." },
@@ -18,6 +18,11 @@ export const PANTRY: Record<PantryId, { name: string; hp: number; blurb: string 
   meat: { name: "Raw Meat", hp: 4, blurb: "A little raw meat. Eat it for one heart, or cook it at a fire for more." },
   roastMeat: { name: "Roast Meat", hp: 8, blurb: "Cooked at a fire. Two hearts." },
   // Run 450: a rescued villager's prize. It waits in the pack; eating it (only from the Backpack) fills every heart + speedy feet.
+  // Run 502 RANCH (NUM-58): a hen's egg (raw or fried at a fire) and bottled drinks (milk = one drink of two).
+  egg: { name: "Egg", hp: 2, blurb: "Fresh from a hen. Eat it raw for half a heart, or cook it at a fire." },
+  friedEgg: { name: "Fried Egg", hp: 6, blurb: "Cooked at a fire. One and a half hearts." },
+  milk: { name: "Bottle of Milk", hp: 8, blurb: "From the rancher. Each drink fills two hearts and gives speedy feet for a little while. A bottle holds two drinks." },
+  bottleTea: { name: "Bottle of Tea", hp: 6, blurb: "Warm tea. Fills one and a half hearts and gives speedy feet for a little while." },
   stew: { name: "Home-Cooked Stew", hp: 40, blurb: "A thank-you from a villager you saved. Eat it to fill all your hearts and get speedy feet for 5 minutes." },
   ...(Object.fromEntries(
     MIX_DEFS.map((d) => [d.id, { name: d.name, hp: mixHp(d.id), blurb: d.cooked ? "A cooked mix. Fills extra hearts." : "A mix of foods. Fills a bit more than each on its own." }]),
@@ -33,8 +38,9 @@ export const COOKS: Record<RawFood, { to: PantryId | "cooked"; name: string; hp:
   banana: { to: "roastBanana", name: "Roast Banana", hp: 8 },
   flower: { to: "flowerTea", name: "Flower Tea", hp: 6 },
   meat: { to: "roastMeat", name: "Roast Meat", hp: 8 },
+  egg: { to: "friedEgg", name: "Fried Egg", hp: 6 },
 };
-export const RAW_ORDER: RawFood[] = ["fish", "apple", "mushroom", "banana", "flower", "meat"];
+export const RAW_ORDER: RawFood[] = ["fish", "apple", "mushroom", "banana", "flower", "meat", "egg"];
 
 /** "+½", "+1", "+1½", "+2" … from hp (4 per heart). */
 export function heartsLabel(hp: number) {

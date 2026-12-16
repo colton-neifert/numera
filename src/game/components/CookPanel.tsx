@@ -9,7 +9,7 @@ import { COOKS, RAW_ORDER, heartsLabel, PANTRY, type RawFood } from "../pantry";
 import { ItemArt } from "./ItemArt";
 import { MixBox } from "./MixBox";
 
-const RAW_NAME: Record<RawFood, string> = { fish: "Fish", apple: "Apple", mushroom: "Heart Mushroom", banana: "Banana", flower: "Sweet Flower", meat: "Raw Meat" };
+const RAW_NAME: Record<RawFood, string> = { fish: "Fish", apple: "Apple", mushroom: "Heart Mushroom", banana: "Banana", flower: "Sweet Flower", meat: "Raw Meat", egg: "Egg" };
 
 export function CookPanel({ onClose }: { onClose: () => void }) {
   const g = useGame();
@@ -20,6 +20,7 @@ export function CookPanel({ onClose }: { onClose: () => void }) {
     banana: g.pantry?.banana ?? 0,
     flower: g.pantry?.flower ?? 0,
     meat: g.pantry?.meat ?? 0,
+    egg: g.pantry?.egg ?? 0,
   };
   const rows = RAW_ORDER.filter((r) => have[r] > 0);
   const cook = (r: RawFood) => {

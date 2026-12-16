@@ -2,7 +2,7 @@
 // foods on their own. Mixed in the backpack = a raw dish (+1 heart bonus); cooked on a fire = a cooked dish (+2).
 import type { RawFood } from "./pantry";
 
-export const RAW_HP: Record<RawFood, number> = { fish: 4, apple: 4, mushroom: 4, banana: 4, flower: 2, meat: 4 };
+export const RAW_HP: Record<RawFood, number> = { fish: 4, apple: 4, mushroom: 4, banana: 4, flower: 2, meat: 4, egg: 2 };
 export const MIX_BONUS = { raw: 4, cooked: 8 };
 
 type Mix = { key: string; raw: string; cooked: string; colors: string[] };

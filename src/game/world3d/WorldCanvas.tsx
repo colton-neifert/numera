@@ -201,6 +201,9 @@ import { PlaceholderCheck } from "./kidRig";
 import { MeadowArt, collideKeep, collideRanges, collideFountain } from "./meadowArt";
 import { VillageScenery } from "./villageArt";
 import { TownLife, PondLife } from "./townLife";
+import { Ranch } from "./ranch";
+import { HenFx } from "./henFx";
+import { RANCH } from "./ranchRules";
 import { QuietReturn } from "./quietReturn";
 import { lastRoomZ } from "./dungeonLayout";
 import { Ashmaw } from "./ashmaw";
@@ -8601,6 +8604,11 @@ function WorldScene({
                   <Near {...vPull(VX, VZ)} r={78}>
                     <TownLife />
                   </Near>
+                  {/* Run 502 RANCH + HEN_FX (NUM-58): the rancher's pen hens, eggs and the chicken swarm. */}
+                  <Near x={RANCH.x} z={RANCH.z} r={95}>
+                    <Ranch />
+                  </Near>
+                  <HenFx />
                   <Near x={POND.x} z={POND.z} r={150}>
                     <PondWater />
                   </Near>
