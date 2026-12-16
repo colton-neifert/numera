@@ -74,8 +74,9 @@ function soldierMat(): THREE.MeshStandardMaterial {
 const goldCache = new Map<string, SoldierRig>();
 const _gc = new THREE.Color();
 const _gh = { h: 0, s: 0, l: 0 };
-const GOLD = new THREE.Color("#f2b828");
-const GOLD_DEEP = new THREE.Color("#b8791a");
+// Run 477b: brighter, more yellow gold so the golden Dune Jackal and Thornkin read as real gold, not orange
+const GOLD = new THREE.Color("#ffd83a");
+const GOLD_DEEP = new THREE.Color("#e0a81c");
 function goldGeo(g: THREE.BufferGeometry): THREE.BufferGeometry {
   const c = g.clone();
   const col = c.getAttribute("color") as THREE.BufferAttribute | undefined;
@@ -84,12 +85,12 @@ function goldGeo(g: THREE.BufferGeometry): THREE.BufferGeometry {
     _gc.setRGB(col.getX(i), col.getY(i), col.getZ(i));
     _gc.getHSL(_gh);
     if (_gh.l < 0.07) continue; // eyes, noses, dark gaps stay dark
-    if (_gh.s > 0.35 || _gh.l > 0.55) _gc.copy(_gh.l > 0.45 ? GOLD : GOLD_DEEP).multiplyScalar(0.85 + _gh.l * 0.4);
-    else _gc.lerp(GOLD, 0.42).multiplyScalar(1.08);
+    if (_gh.s > 0.35 || _gh.l > 0.55) _gc.copy(_gh.l > 0.32 ? GOLD : GOLD_DEEP).multiplyScalar(0.9 + _gh.l * 0.35);
+    else _gc.lerp(GOLD, 0.8).multiplyScalar(1.1);
     col.setXYZ(i, _gc.r, _gc.g, _gc.b);
   }
   const pbr = c.getAttribute("pbr") as THREE.BufferAttribute | undefined;
-  if (pbr) for (let i = 0; i < pbr.count; i++) pbr.setY(i, Math.min(0.55, pbr.getY(i) + 0.25)); // a little metal shine on the gold
+  if (pbr) for (let i = 0; i < pbr.count; i++) { pbr.setY(i, Math.min(0.85, pbr.getY(i) + 0.6)); pbr.setX(i, Math.min(pbr.getX(i), 0.32)); } // metal shine + glossier gold for a stronger specular highlight
   return c;
 }
 const goldWpnCache = new Map<THREE.BufferGeometry, THREE.BufferGeometry>();
