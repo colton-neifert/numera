@@ -1,9 +1,15 @@
 /**
  * Run 451b KITE_WIND_TRAILS (Payton t1311u), finished in Run 500 (NUM-66): while gliding, the kite leaves thin white
  * wind-streak trails from its four corners, like the sword's swing trail. World-space samples of each corner, drawn as
- * one additive vertex-coloured ribbon (white, fading and thinning toward the tail). One draw call, no texture, and no
- * per-frame allocations: samples live in fixed ring buffers and the index buffer is built once (iPad-safe).
+ * one vertex-coloured ribbon. One draw call, no texture, and no per-frame allocations: samples live in fixed ring
+ * buffers and the index buffer is built once (iPad-safe).
  * The mesh lives in the scene root so the hero's own transform never moves the streaks.
+ *
+ * Run 514 KITE_SOFT_TRAILS (NUM-83, Kal t1441u: "the lines behind it look too much like a drawn line. It needs to be
+ * kind of like, you can see through it a little"): the streaks are now soft, see-through wisps instead of solid drawn
+ * lines. Normal (alpha) blending instead of additive, a low translucent peak opacity, a soft alpha fade along the
+ * streak and across its width (edges fade to nothing, via a 3-vertex cross-section: edge / middle / edge), a soft
+ * sky-tinted off-white colour, and a thinner ribbon that tapers to a point at the tail.
  */
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
@@ -15,8 +21,14 @@ export const KITE_TRAIL_LIFE = 0.22;
 const MAX = 18; // samples per corner
 /** Longest streak (m) from a corner to its tail. */
 export const KITE_TRAIL_MAX_M = 1.6;
-/** Half-width (m) of a streak at the corner. */
-const HALF_W = 0.022;
+/** Half-width (m) of a streak at the corner (Run 500: 0.022; Run 514: thinner). */
+export const KITE_TRAIL_HALF_W = 0.016;
+/** Run 514: peak opacity in the middle of a streak right at the corner (was effectively ~0.9 solid white, additive). */
+export const KITE_TRAIL_OPACITY = 0.34;
+/** Run 514: soft sky-tinted off-white (linear-ish 0..1 rgb). */
+export const KITE_TRAIL_TINT: [number, number, number] = [0.86, 0.92, 1.0];
+/** Vertices across the ribbon: left edge, middle, right edge (edges carry zero alpha for a soft edge). */
+const ACROSS = 3;
 /** The four kite corners in the deploy group's local space (the wooden spar tips). */
 export const KITE_CORNERS: [number, number, number][] = [
   [0, 0.92, 0.01],
@@ -25,9 +37,29 @@ export const KITE_CORNERS: [number, number, number][] = [
   [1.02, 0.08, 0],
 ];
 
-/** Streak brightness at fraction f (1 at the corner, 0 at the tail), scaled by the fade-in/out. */
+/**
+ * Run 500 streak brightness (kept for reference/tests of the old look): pow(f, 1.1) * 0.9 * fade.
+ * Run 514 no longer draws with it; see kiteStreakAlpha.
+ */
 export function kiteStreakBright(f: number, fade: number): number {
   return Math.pow(Math.max(0, Math.min(1, f)), 1.1) * 0.9 * fade;
+}
+
+/**
+ * Run 514: streak opacity in the middle of the ribbon at fraction f along it (1 at the corner, 0 at the tail),
+ * scaled by the fade-in/out. Soft ease along the streak: fades gently near the corner and smoothly to nothing
+ * at the tail, never above KITE_TRAIL_OPACITY, so the sky always shows through.
+ */
+export function kiteStreakAlpha(f: number, fade: number): number {
+  const x = Math.max(0, Math.min(1, f));
+  const s = x * x * (3 - 2 * x); // smoothstep: soft start and soft end
+  return s * KITE_TRAIL_OPACITY * Math.max(0, Math.min(1, fade));
+}
+
+/** Run 514: half-width factor along the streak: full-ish at the corner, tapering to a point at the tail. */
+export function kiteStreakWidth(f: number): number {
+  const x = Math.max(0, Math.min(1, f));
+  return 0.08 + 0.92 * Math.sqrt(x);
 }
 
 export function KiteWindTrail({ deploy }: { deploy: RefObject<THREE.Group | null> }) {
@@ -43,16 +75,26 @@ export function KiteWindTrail({ deploy }: { deploy: RefObject<THREE.Group | null
   const fade = useRef(0);
   const geo = useMemo(() => {
     const g = new THREE.BufferGeometry();
-    const verts = KITE_CORNERS.length * MAX * 2;
+    const verts = KITE_CORNERS.length * MAX * ACROSS;
     g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(verts * 3), 3).setUsage(THREE.DynamicDrawUsage));
-    g.setAttribute("color", new THREE.BufferAttribute(new Float32Array(verts * 3), 3).setUsage(THREE.DynamicDrawUsage));
-    const idx = new Uint16Array(KITE_CORNERS.length * (MAX - 1) * 6);
+    // RGBA vertex colours: the 4th component is the per-vertex opacity (soft edges + fade along the streak).
+    g.setAttribute("color", new THREE.BufferAttribute(new Float32Array(verts * 4), 4).setUsage(THREE.DynamicDrawUsage));
+    const idx = new Uint16Array(KITE_CORNERS.length * (MAX - 1) * (ACROSS - 1) * 6);
     g.setIndex(new THREE.BufferAttribute(idx, 1).setUsage(THREE.DynamicDrawUsage));
     g.setDrawRange(0, 0);
     return g;
   }, []);
   const mat = useMemo(
-    () => new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false }),
+    () =>
+      new THREE.MeshBasicMaterial({
+        vertexColors: true,
+        transparent: true,
+        opacity: 1,
+        depthWrite: false,
+        blending: THREE.NormalBlending,
+        side: THREE.DoubleSide,
+        toneMapped: false,
+      }),
     [],
   );
   const mesh = useMemo(() => {
@@ -130,7 +172,7 @@ export function KiteWindTrail({ deploy }: { deploy: RefObject<THREE.Group | null
       }
       buf.n[c] = n;
       if (n < 2 || fade.current < 0.02) continue;
-      const base = c * MAX * 2;
+      const base = c * MAX * ACROSS;
       const nb = (n - 1) * 3;
       for (let i = 0; i < n; i++) {
         const a = i * 3;
@@ -141,23 +183,33 @@ export function KiteWindTrail({ deploy }: { deploy: RefObject<THREE.Group | null
         tmp.side.crossVectors(tmp.dir, tmp.view);
         if (tmp.side.lengthSq() < 1e-8) tmp.side.set(1, 0, 0);
         const f = Math.max(0, 1 - Math.hypot(xyz[a]! - xyz[nb]!, xyz[a + 1]! - xyz[nb + 1]!, xyz[a + 2]! - xyz[nb + 2]!) / KITE_TRAIL_MAX_M);
-        const w = HALF_W * (0.35 + 0.65 * f);
+        const w = KITE_TRAIL_HALF_W * kiteStreakWidth(f);
         tmp.side.normalize().multiplyScalar(w);
-        const bright = kiteStreakBright(f, fade.current);
-        const v = base + i * 2;
+        const alpha = kiteStreakAlpha(f, fade.current);
+        const v = base + i * ACROSS;
         pos.setXYZ(v, xyz[a]! - tmp.side.x, xyz[a + 1]! - tmp.side.y, xyz[a + 2]! - tmp.side.z);
-        pos.setXYZ(v + 1, xyz[a]! + tmp.side.x, xyz[a + 1]! + tmp.side.y, xyz[a + 2]! + tmp.side.z);
-        col.setXYZ(v, bright, bright, bright);
-        col.setXYZ(v + 1, bright, bright, bright);
+        pos.setXYZ(v + 1, xyz[a]!, xyz[a + 1]!, xyz[a + 2]!);
+        pos.setXYZ(v + 2, xyz[a]! + tmp.side.x, xyz[a + 1]! + tmp.side.y, xyz[a + 2]! + tmp.side.z);
+        col.setXYZW(v, KITE_TRAIL_TINT[0], KITE_TRAIL_TINT[1], KITE_TRAIL_TINT[2], 0);
+        col.setXYZW(v + 1, KITE_TRAIL_TINT[0], KITE_TRAIL_TINT[1], KITE_TRAIL_TINT[2], alpha);
+        col.setXYZW(v + 2, KITE_TRAIL_TINT[0], KITE_TRAIL_TINT[1], KITE_TRAIL_TINT[2], 0);
       }
       for (let i = 0; i < n - 1; i++) {
-        const a = base + i * 2;
+        const a = base + i * ACROSS;
+        const b = a + ACROSS;
+        // left half quad (edge -> middle), then right half quad (middle -> edge)
         idx[ic++] = a;
         idx[ic++] = a + 1;
-        idx[ic++] = a + 2;
+        idx[ic++] = b;
         idx[ic++] = a + 1;
-        idx[ic++] = a + 3;
+        idx[ic++] = b + 1;
+        idx[ic++] = b;
+        idx[ic++] = a + 1;
         idx[ic++] = a + 2;
+        idx[ic++] = b + 1;
+        idx[ic++] = a + 2;
+        idx[ic++] = b + 2;
+        idx[ic++] = b + 1;
       }
     }
     if (ic === 0) {

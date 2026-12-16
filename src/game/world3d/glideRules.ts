@@ -14,7 +14,9 @@
 /** Horizontal run-speed multiplier while gliding (was 0.55: slower than running; now clearly faster). */
 /** Run 451 (Payton t1289u: "go a lot faster on your kite than you do right now"): 1.6 -> 3.0, about 1.9x the old kite speed
  *  (run cap 10 m/s x 3.0 = 30 m/s). */
-export const GLIDE_SPEED_MUL = 3.0;
+/** Run 514 (NUM-83, Kal t1441u: "flying your kite is a little bit too fast"): 3.0 -> 2.3, about 23% slower
+ *  (run cap 10 m/s x 2.3 = 23 m/s), still clearly faster than running. */
+export const GLIDE_SPEED_MUL = 2.3;
 /** Slowest sink rate while gliding (m/s). */
 export const GLIDE_SINK = 3.0;
 /** Run 451 (Payton t1289u: rain = "go down more faster ... but not too much"): sink multiplier while it rains. */

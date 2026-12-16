@@ -11,9 +11,10 @@ const canvas = readFileSync("src/game/world3d/WorldCanvas.tsx", "utf8");
 const input = readFileSync("src/game/input.ts", "utf8");
 const aBtn = readFileSync("src/game/aButton.ts", "utf8");
 
-test("kite: about 1.8-2x the old forward speed (1.6 -> 3.0 = 1.875x)", () => {
+test("kite: Run 451 made it about 1.8-2x the old forward speed (1.6 -> 3.0); Run 514 eased it to 2.3", () => {
+  // Run 514 (NUM-83): Kal found 3.0 a little too fast, so it is ~23% slower now but still faster than Run 451's 1.6.
   const ratio = GLIDE_SPEED_MUL / 1.6;
-  assert.ok(ratio >= 1.8 && ratio <= 2.0, `ratio ${ratio.toFixed(3)}`);
+  assert.ok(ratio >= 1.3 && ratio <= 1.6, `ratio ${ratio.toFixed(3)}`);
   assert.match(canvas, /live\.gliding \? GLIDE_SPEED_MUL : 1/);
 });
 

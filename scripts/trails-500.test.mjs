@@ -28,7 +28,7 @@ test("kite streaks: four corners, thin, short-lived", async () => {
   assert.equal(k.KITE_CORNERS.length, 4);
   assert.ok(k.KITE_TRAIL_LIFE > 0.1 && k.KITE_TRAIL_LIFE < 0.5, "streaks are quick");
   assert.ok(k.KITE_TRAIL_MAX_M > 0.5 && k.KITE_TRAIL_MAX_M <= 3);
-  assert.match(kite, /const HALF_W = 0\.0\d+;/, "thin streaks");
+  assert.match(kite, /export const KITE_TRAIL_HALF_W = 0\.0\d+;/, "thin streaks (Run 514: exported, 0.016)");
   // bright at the corner, fading to nothing at the tail, scaled by the fade in/out
   assert.ok(k.kiteStreakBright(1, 1) > k.kiteStreakBright(0.5, 1));
   assert.equal(k.kiteStreakBright(0, 1), 0);
