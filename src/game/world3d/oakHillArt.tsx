@@ -236,6 +236,41 @@ function RockFaces() {
   return <mesh geometry={geo} material={mat} receiveShadow />;
 }
 
+/** Run 473e STONE_WALLS: a solid rock-textured wall on each terrace's front and sides (stair gap open), so the whole
+ *  terrace reads as rock. Boxes merged into one draw by StaticMerge. */
+function StoneWalls() {
+  const walls = useMemo(() => {
+    const out: { p: [number, number, number]; s: [number, number, number]; ry: number }[] = [];
+    OAK_TERRACES.forEach((t, ti) => {
+      const st = OAK_STAIRS[ti]!;
+      const top = heightAt(t.x, (t.z0 + t.z1) / 2);
+      const H = 4.2;
+      const gl = st.x - st.half - 0.15;
+      const gr = st.x + st.half + 0.15;
+      const seg = (a: number, b: number) => {
+        if (b - a < 0.3) return;
+        out.push({ p: [(a + b) / 2, top + 0.08 - H / 2, t.z1 + 0.25], s: [b - a, H, 0.7], ry: 0 });
+      };
+      seg(t.x0 - 0.2, gl);
+      seg(gr, t.x1 + 0.2);
+      const len = t.z1 - t.z0 + 0.4;
+      out.push({ p: [t.x0 - 0.25, top + 0.08 - H / 2, (t.z0 + t.z1) / 2], s: [0.7, H, len], ry: 0 });
+      out.push({ p: [t.x1 + 0.25, top + 0.08 - H / 2, (t.z0 + t.z1) / 2], s: [0.7, H, len], ry: 0 });
+    });
+    return out;
+  }, []);
+  const mat = fieldRockMaterial("#857e70");
+  return (
+    <StaticMerge>
+      {walls.map((w, i) => (
+        <mesh key={i} position={w.p} material={mat} receiveShadow>
+          <boxGeometry args={w.s} />
+        </mesh>
+      ))}
+    </StaticMerge>
+  );
+}
+
 export function OakHillArt() {
   const rocks = useMemo(terraceRocks, []);
   const mat = fieldRockMaterial("#8d867a");
@@ -249,6 +284,7 @@ export function OakHillArt() {
         ))}
       </StaticMerge>
       <RockFaces />
+      <StoneWalls />
       <Stairs />
       <N64Well x={OAK_WELL.x} z={OAK_WELL.z} />
       <N64Sign x={OAK_SIGN.x} z={OAK_SIGN.z} />
