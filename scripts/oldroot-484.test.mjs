@@ -10,7 +10,7 @@ describe("OLDROOT_CAVE_484", () => {
     assert.ok(cave.startsWith("Run 484 OLDROOT_CAVE"));
     assert.ok(cave.includes("side={THREE.BackSide}"));
     assert.ok(!cave.includes("boxGeometry"));
-    assert.ok(cave.includes("roots.map"));
+    assert.ok(cave.includes("caveRootsGeo()") || cave.includes("roots.map"));
   });
   it("keeps the crystal and the miner talk spot where they were", () => {
     assert.ok(cave.includes("position={[5.4, 0.7, 0.4]}"));

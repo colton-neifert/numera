@@ -99,11 +99,55 @@ function Mouth({ mouth }: { mouth: CaveMouth }) {
   );
 }
 
+/** Run 486 OLDROOT_COZY: hanging roots, each with a thick base sunk into the ceiling, tapering down; some twist or curl. One merged geometry. */
+let rootsGeo: THREE.BufferGeometry | null = null;
+function caveRootsGeo() {
+  const pos: number[] = [], col: number[] = [], idx: number[] = [];
+  const bark = new THREE.Color("#6a4c33"), tip = new THREE.Color("#4a3524");
+  const sides = 6;
+  const addRoot = (x: number, z: number, len: number, r0: number, curl: number, twist: number, phase: number) => {
+    const steps = 7;
+    const base = pos.length / 3;
+    const top = 6.05;
+    for (let k = 0; k <= steps; k++) {
+      const t = k / steps;
+      const bend = curl * t * t;
+      const cx = x + Math.sin(phase + t * twist) * bend;
+      const cz = z + Math.cos(phase + t * twist) * bend * 0.7;
+      const cy = top - (len + 0.5) * t + (curl > 0.6 ? 0.35 * Math.pow(Math.max(0, t - 0.75) / 0.25, 2) : 0);
+      const rr = t < 0.15 ? r0 * (3.6 - t * 10) : r0 * (2.1 - 1.75 * t);
+      for (let j = 0; j < sides; j++) {
+        const a = (j / sides) * Math.PI * 2;
+        pos.push(cx + Math.cos(a) * rr, cy, cz + Math.sin(a) * rr);
+        const c = bark.clone().lerp(tip, t);
+        col.push(c.r, c.g, c.b);
+      }
+    }
+    for (let k = 0; k < steps; k++) for (let j = 0; j < sides; j++) {
+      const a0 = base + k * sides + j, a1 = base + k * sides + ((j + 1) % sides);
+      const b0 = a0 + sides, b1 = a1 + sides;
+      idx.push(a0, b0, a1, a1, b0, b1);
+    }
+  };
+  for (let i = 0; i < 11; i++) {
+    const t = i * 2.4;
+    const x = Math.sin(t) * 4.2, z = 2 + Math.cos(t) * 8.5;
+    const curl = i % 3 === 1 ? 0.9 : i % 3 === 2 ? 0.45 : 0.12;
+    addRoot(x, z, 1.3 + (i % 3) * 0.6, 0.17 + (i % 2) * 0.05, curl, i % 2 ? 2.2 : -1.6, i);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
 /** Run 484 OLDROOT_CAVE: a rounded rocky cave shell (was a dark box room), local to CAVE_AT. */
 function caveShellGeo() {
   const seg = 28, rings = 9;
   const pos: number[] = [], col: number[] = [], idx: number[] = [];
-  const rock = new THREE.Color("#6b5d4e"), deep = new THREE.Color("#2e2822"), floor = new THREE.Color("#4a4036");
+  const rock = new THREE.Color("#7d6c59"), deep = new THREE.Color("#3c332b"), floor = new THREE.Color("#5a4d40"), ceil = new THREE.Color("#8a7762");
   const wob = (t: number, k: number) => 1 + 0.07 * Math.sin(t * 3 + k) + 0.05 * Math.cos(t * 5 - k * 0.7) + 0.03 * Math.sin(t * 8 + k * 2);
   const prof: [number, number][] = [[0, -0.05], [0.55, -0.02], [0.9, 0.3], [1.0, 1.8], [0.98, 3.4], [0.86, 4.6], [0.62, 5.3], [0.32, 5.6], [0, 5.7]];
   for (let i = 0; i < rings; i++) {
@@ -114,7 +158,8 @@ function caveShellGeo() {
       const rx = 7.6 * q * w, rz = 12.6 * q * w;
       const yy = y + (i > 1 && i < rings - 1 ? 0.25 * Math.sin(t * 4 + i) : 0);
       pos.push(Math.sin(t) * rx, yy, 2 + Math.cos(t) * rz);
-      const c = i <= 1 ? floor : rock.clone().lerp(deep, Math.max(0, 0.55 - y * 0.12) + (i >= 6 ? 0.25 : 0));
+      // Run 486 OLDROOT_COZY: the ceiling is lighter rock, not the darkest band
+      const c = i <= 1 ? floor : i >= 6 ? ceil.clone().lerp(rock, (rings - 1 - i) * 0.3) : rock.clone().lerp(deep, Math.max(0, 0.5 - y * 0.12));
       const n = 0.92 + 0.08 * Math.sin(t * 7 + i * 1.3);
       col.push(c.r * n, c.g * n, c.b * n);
     }
@@ -149,15 +194,7 @@ function Cave() {
     out.push({ x: 3.4, y: 0.3, z: -3.6, sx: 0.8, sy: 0.6, sz: 0.7, ry: 2.4 });
     return out;
   }, []);
-  const roots = useMemo(() => {
-    const out: { p: [number, number, number]; len: number; r: number; tilt: number; ry: number }[] = [];
-    for (let i = 0; i < 9; i++) {
-      const t = i * 2.4;
-      const x = Math.sin(t) * 4.2, z = 2 + Math.cos(t) * 8.5;
-      out.push({ p: [x, 5.0, z], len: 1.2 + (i % 3) * 0.6, r: 0.12 + (i % 2) * 0.05, tilt: 0.15 * Math.sin(i * 1.7), ry: i });
-    }
-    return out;
-  }, []);
+  const roots = useMemo(() => (rootsGeo ??= caveRootsGeo()), []);
   useFrame((_, dt) => {
     const here = live.realm === "oldroot";
     setMusicDuck(here);
@@ -180,12 +217,14 @@ function Cave() {
         <meshLambertMaterial vertexColors side={THREE.BackSide} />
       </mesh>
       <Instanced geo={ROCK_GEO} list={rocks} color="#6e6153" cast receive />
-      {roots.map((r, i) => (
-        <mesh key={i} position={[r.p[0], r.p[1] - r.len / 2 + 0.6, r.p[2]]} rotation={[r.tilt, r.ry, r.tilt * 0.7]} castShadow>
-          <cylinderGeometry args={[r.r * 0.45, r.r, r.len, 6]} />
-          {lamb(i % 2 ? "#5a412c" : "#4a3524")}
-        </mesh>
-      ))}
+      <mesh geometry={roots} castShadow>
+        <meshLambertMaterial vertexColors />
+      </mesh>
+      {/* a faint crack of daylight in the ceiling */}
+      <mesh position={[-1.2, 5.62, 3.2]} rotation={[Math.PI / 2, 0, 0.5]}>
+        <circleGeometry args={[0.42, 12]} />
+        <meshBasicMaterial color="#e9d3a4" />
+      </mesh>
       {[[4.2, -3.0, 0.3], [4.9, -3.4, 1.2], [3.6, -3.8, 2.2]].map(([rx, rz, ry], i) => (
         <mesh key={i} position={[rx!, 0.12, rz!]} rotation={[Math.PI / 2, 0, ry!]}>
           <cylinderGeometry args={[0.07, 0.13, 2.2, 6]} />
@@ -210,8 +249,8 @@ function Cave() {
           {lamb("#b5542e")}
         </mesh>
       </group>
-      <hemisphereLight args={["#d8cbb0", "#4a3e32", 1.1]} />
-      <pointLight position={[0, 3.6, -1]} intensity={2.0} distance={26} color="#ffd0a0" />
+      <hemisphereLight args={["#e2d4b8", "#8a7458", 1.5]} />
+      <pointLight position={[0, 3.6, -1]} intensity={2.6} distance={30} color="#ffd0a0" />
       <pointLight position={[5.4, 1.6, 0.4]} intensity={0.5} distance={7} color="#9ad8f0" />
     </group>
   );
