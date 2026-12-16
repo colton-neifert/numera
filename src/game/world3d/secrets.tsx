@@ -85,6 +85,7 @@ export function HiddenSecrets({ worldId }: { worldId: WorldId }) {
       {worldId === "meadow" ? <FairyRing /> : null}
       {worldId === "meadow" ? <NightWisp /> : null}
       {worldId === "meadow" ? <KeepBackChest /> : null}
+      {worldId === "meadow" ? <FarPondGold /> : null /* Run 480: the Far Pond water + gold was never mounted */}
       {worldId === "meadow" ? <DockPoleChest /> : null}
       {worldId === "meadow" ? <RockCrown /> : null}
       {worldId === "meadow" ? <UnderBunk /> : null}

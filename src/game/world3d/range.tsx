@@ -10,7 +10,7 @@ import { lamb } from "./mats";
 import { useGame } from "../store";
 import { sfx } from "../audio";
 import { hash2, rockWallGeo, type WallRow } from "./rockWall";
-import {
+import { POND_GORGE,
   CAVE,
   CHAMBER,
   CLEFT,
@@ -35,6 +35,7 @@ function columnOpen(x: number) {
     if (pathDist(x, z, CAVE) < 6) return true;
     if (pathDist(x, z, MINE) < 6) return true;
     if (pathDist(x, z, CLEFT) < 5.5) return true;
+    if (pathDist(x, z, POND_GORGE) < 7) return true;
   }
   return false;
 }
@@ -47,6 +48,7 @@ const TUBES: [{ x: number; z: number }[], number][] = [
   [CAVE, 5.2],
   [MINE, 5.2],
   [CLEFT, 4.8],
+  [POND_GORGE, 6.0],
 ];
 function gorgeCarve(x: number, z: number) {
   let d = Math.hypot(x - CHAMBER.x, z - CHAMBER.z) - CHAMBER.r;

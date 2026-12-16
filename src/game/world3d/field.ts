@@ -1252,7 +1252,7 @@ function terrainY(x: number, z: number): number {
 
 const HF_N = HF_SEGS + 1;
 /** Island Plan Phase 1: the island prototype (flag, off by default) bakes its own chunks, so it never mixes caches. */
-export const TERRAIN_REV = 76 + (ISLAND_ON ? 1010 : 0);
+export const TERRAIN_REV = 76 + (ISLAND_ON ? 1011 : 0);
 let hfGrid: Float32Array | null = null;
 let hfRev = -1;
 
@@ -1849,6 +1849,7 @@ function fieldHeightRaw(x: number, z: number, noWild = false): number {
   if (ISLAND_ON) y += rangeFoothills(x, z);
   // Run 471 WILD_LAND (Payton t1383u): hills and rocky mountains everywhere, calmer near towns, paths and water.
   if (ISLAND_ON) y += wildLift(x, z);
+  if (!noWild) y = farPondBasin(x, z, y);
   return y;
 }
 
@@ -2032,6 +2033,53 @@ export function wildPondQ(x: number, z: number) {
   const wob = 1 + 0.1 * Math.sin(a * 2.7 + 0.6) + 0.07 * Math.cos(a * 4.3);
   return Math.hypot(dx, dz) / (WILD_R * wob);
 }
+/**
+ * Run 480 FAR_POND_BASIN: Far Pond sits on the slope up the north range (south rim about 1.6 m, north rim about 13 m), so it
+ * never had a bowl and its water disc sat under the hillside: easy to miss. Carve a real basin like the Wild Pond's: the
+ * water sits just under the lowest natural rim point, a wading shelf and a deeper middle, and a soft bank that cuts the
+ * uphill side and raises a low berm where the ground falls away below the water line.
+ */
+const FAR_R = 10.2;
+let farY: number | null = null;
+let farRev = -1;
+export function farPondY() {
+  if (farY != null && farRev === TERRAIN_REV) return farY;
+  let lo = Infinity;
+  for (let k = 0; k < 24; k++) {
+    const a = (k / 24) * Math.PI * 2;
+    lo = Math.min(lo, fieldHeightRaw(FAR_POND.x + Math.cos(a) * FAR_R * 1.08, FAR_POND.z + Math.sin(a) * FAR_R * 1.08, true));
+  }
+  farY = lo - 0.06;
+  farRev = TERRAIN_REV;
+  return farY;
+}
+export function farPondQ(x: number, z: number) {
+  const dx = x - FAR_POND.x;
+  const dz = z - FAR_POND.z;
+  const a = Math.atan2(dz, dx);
+  const wob = 1 + 0.08 * Math.sin(a * 2.3 + 1.1) + 0.06 * Math.cos(a * 3.7);
+  return Math.hypot(dx, dz) / (FAR_R * wob);
+}
+function farPondBasin(x: number, z: number, y: number) {
+  const dx = x - FAR_POND.x;
+  const dz = z - FAR_POND.z;
+  if (Math.abs(dx) > FAR_R * 1.9 || Math.abs(dz) > FAR_R * 1.9) return y;
+  const q = farPondQ(x, z);
+  if (q >= 1.55) return y;
+  const S = farPondY();
+  const rim = S + 0.18;
+  if (q < 1) {
+    const d = Math.hypot(dx, dz);
+    const u0 = Math.max(0, Math.min(1, (7.5 - d) / 3.0));
+    const bed = S - 0.25 - 1.0 * u0 * u0 * (3 - 2 * u0);
+    const t = Math.max(0, Math.min(1, (1 - q) / 0.16));
+    return Math.min(y, rim + (bed - rim) * t);
+  }
+  const k = (q - 1) / 0.55;
+  const sm = k * k * (3 - 2 * k);
+  return rim + (y - rim) * sm;
+}
+
 /**
  * Run 140: the giant tree's brook (giantTree.tsx) was one flat plane laid on a hillside: 2 m in the air at one end, buried at
  * the other, and a flat-per-point version either hung over the low bank or sank under the high one. Give it a channel: along

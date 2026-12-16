@@ -34,6 +34,12 @@ export const CLEFT = [
 ];
 
 export const CHAMBER = { x: 20, z: 294, r: 12 };
+/** Run 480 FAR_POND_GORGE: a walkable gorge through the range from the south-bank landing to Far Pond (-248, 310). */
+export const POND_GORGE = [
+  { x: -248, z: 252 },
+  { x: -248, z: 300 },
+  { x: -248, z: 314 },
+];
 export const CRYSTAL = { x: 42, z: 294 };
 export const CLIMB_X = -108;
 export const TRAIL_X = 98;
@@ -75,6 +81,7 @@ export function collideRange(nx: number, nz: number, crystal: boolean): { x: num
     return null;
   }
   if (inTube(nx, nz, CAVE, 5.2)) return null;
+  if (inTube(nx, nz, POND_GORGE, 6.0)) return null;
   if (inTube(nx, nz, CLEFT, 4.8)) return null;
   if (inTube(nx, nz, MINE, 5.2)) {
     if (!crystal && nz < 278) return { x: nx, z: Math.min(nz, 258) };
