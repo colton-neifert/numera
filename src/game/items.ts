@@ -19,7 +19,7 @@ export const GETS: Record<GetId, { title: string; blurb: string }> = {
   crystal: { title: "You got a Lost Digit!", blurb: "A piece of the Vale’s unfinished count." },
   horse: { title: "You got a Horse!", blurb: "Name her. Then Ride. She is fast." },
   axe: { title: "You got the Forest Axe!", blurb: "Hold it from the backpack. Chop a tree three times. Chop the fallen log for more wood. One stack makes a fire." },
-  wood: { title: "You got Wood!", blurb: "One stack makes a fire. Hold it from the backpack. Throw drops it. Stack it by your house, or put it on the town fire to make that fire bigger." },
+  wood: { title: "You got a Wood Bundle!", blurb: "Three logs tied up. Drop one from the backpack to build a teepee fire, or put it on a lit fire to make it bigger. Shops buy them." },
   coin: { title: "You got a Rupee!", blurb: "It clinks in your purse. Cut grass for more." },
   ocarina: { title: "You got the Reed Flute!", blurb: "People will teach you songs. Play them from the backpack." },
   bow: { title: "You got the Hero’s Bow!", blurb: "Lock, then Sword to shoot. Arrows run out. Cut grass for more." },

@@ -2818,7 +2818,7 @@ export function OverworldScreen() {
                 [
                   ["apple", "Apples", apples ?? 0, 3],
                   ["mushroom", "Mushrooms", mushrooms ?? 0, 4],
-                  ["wood", "Firewood", wood ?? 0, 5],
+                  ["wood", "Wood Bundles", wood ?? 0, 8], // Run 451: a bundle of three logs sells for 8
                   ["fish", "Fish", fish ?? 0, 8],
                   ["cooked", "Cooked fish", cooked ?? 0, 14],
                   ["seeds", "Seeds", seeds ?? 0, 2],

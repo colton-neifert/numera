@@ -202,6 +202,19 @@ export function LushTreeClock({ fade = false }: { fade?: boolean }) {
 
 export type TreeSpec = { x: number; z: number; s: number; kind: TreeKind; y?: number; seed?: number };
 
+/**
+ * Run 451 TREE_CHOP: every LushForest tree is findable by its spot, so the chopping code (treeChop.ts) can hide one
+ * instance (zero-scale matrix: far cells share the same buffer), shake it, or swap it for a single falling mesh.
+ */
+export type TreeInst = { im: THREE.InstancedMesh; i: number; kind: TreeKind; variant: number; x: number; z: number; s: number; m0: THREE.Matrix4; tint: THREE.Color };
+export const treeInstances = new Map<string, TreeInst>();
+export const treeInstKey = (x: number, z: number) => `${Math.round(x * 10)},${Math.round(z * 10)}`;
+const ZERO_M = new THREE.Matrix4().makeScale(0, 0, 0);
+export function setTreeInstanceMatrix(t: TreeInst, m: THREE.Matrix4 | null) {
+  t.im.setMatrixAt(t.i, m ?? ZERO_M);
+  t.im.instanceMatrix.needsUpdate = true;
+}
+
 const CELL = 320;
 const WHITE = new THREE.Color(1, 1, 1);
 
@@ -241,6 +254,8 @@ export function LushForest({ spots, castShadow = true }: { spots: TreeSpec[]; ca
       const geo = treeGeo(b.kind, b.variant);
       const im = new THREE.InstancedMesh(geo, mat, b.items.length);
       im.name = `tree:${b.kind}`; // probes find a species by name
+      im.userData.treeItems = b.items;
+      im.userData.treeVariant = b.variant;
       const box = new THREE.Box3();
       b.items.forEach((t, i) => {
         const rnd = seeded(Math.round(t.x * 13 + t.z * 7) + 3);
@@ -297,8 +312,23 @@ export function LushForest({ spots, castShadow = true }: { spots: TreeSpec[]; ca
   useEffect(() => {
     const g = group.current;
     if (!g) return;
-    for (const m of meshes) g.add(m);
+    const keys: string[] = [];
+    for (const m of meshes) {
+      g.add(m);
+      const items = m.userData.treeItems as TreeSpec[] | undefined;
+      if (!items || m.userData.farOf) continue;
+      items.forEach((t, i) => {
+        const key = treeInstKey(t.x, t.z);
+        const m0 = new THREE.Matrix4();
+        m.getMatrixAt(i, m0);
+        const tint = new THREE.Color();
+        if (m.instanceColor) m.getColorAt(i, tint);
+        treeInstances.set(key, { im: m, i, kind: t.kind, variant: m.userData.treeVariant as number, x: t.x, z: t.z, s: t.s, m0, tint });
+        keys.push(key);
+      });
+    }
     return () => {
+      for (const k of keys) treeInstances.delete(k);
       for (const m of meshes) {
         g.remove(m);
         m.dispose();

@@ -128,6 +128,9 @@ import { getStoryEnv, RIM_AMOUNT } from "./mats";
 import { heightAt, pondU, pondWetU, mainPondSwimY, bigLakeSwimY, inBigLake, inMainPondBasin, MAIN_SWIM_SINK, standingInWater, footKind, footCall, spawnOnField, fieldActors, isDungeon, WORLD_TINT, treeSolids, ROCKS, rockGone, rockRadius, climbOnRocks, grottoDrop, TREE_HOME, TREE_HOUSE_H, TREE_HW, TREE_HD, VX, VZ, VR, POND, DOCK, KEEP_Z, inCastleField, castleFieldD, CASTLE_FIELD, JAIL_Z, SNOW_AT, moatRing, onDrawbridge, drawbridgeDeckY, onStreamBridge, streamBridgeDeck, onKeepBridge, keepBridgeDeck, moatGate, vPull, oakHillFallCliffLift } from "./field";
 import { GrassTerrain } from "./painted";
 import { N64Grove, N64Foe, foeRand, FallingApples, fallenTrees, treeKey, type FangPose } from "./n64";
+import { bounce, bouncePlan, bounceStep, bounceReset, BLADE_REACH } from "./swordBounce"; // Run 451 SWORD_BOUNCE
+import { chopHit } from "./treeChop";
+import { TreeChopFx } from "./TreeChopFx";
 import {
   N64Hero,
   N64Person,
@@ -1625,6 +1628,23 @@ function stepSolids(
     z = hit.z;
   }
   return { x, z };
+}
+
+/**
+ * Run 451 SWORD_BOUNCE: is (x,z) inside something the blade should clang off (a trunk, rock, stone or wooden wall, fence,
+ * village prop)? Uses collideWorld's own tags so it never bounces off pots, doors, people or invisible edges.
+ */
+const HARD_TAGS = /^(tree|rock|h|k|city|pal|yard|fieldProp|lmk|bl|face|v|bowl|castleDoor|plains)/;
+function hardAt(x: number, z: number, worldId: WorldId, rt: PuzzleRuntime) {
+  if (worldId !== "meadow") return false;
+  const was = colTrace.on;
+  const n0 = colTrace.tags.length;
+  colTrace.on = true;
+  const r = collideWorld(x, z, worldId, rt);
+  colTrace.on = was;
+  const tags = colTrace.tags.splice(n0);
+  if (Math.hypot(r.x - x, r.z - z) < 0.02) return false;
+  return tags.some((t) => HARD_TAGS.test(t));
 }
 
 /** Pushes a point out of any drawn trunk (warp and spawn targets, or a stationary hero a tree registered on top of). */
@@ -4879,8 +4899,33 @@ function Player({
     }
 
     if (!freeze && !live.zipping && !live.climbing) {
+      // Run 451 SWORD_BOUNCE: plan the cut against walls / trunks / rocks in front (skid back so the blade tip only
+      // touches), then clamp / reverse swingU below. Only the sword's ground cuts; the jump slam and spin are unchanged.
+      bouncePlan(
+        live.swinging,
+        live.swingKind < 3 && live.holding === "sword" && live.blade !== "knife" && !live.spinning && live.grounded && !live.mounted && !live.swim && !live.house && worldId === "meadow",
+        live.x,
+        live.z,
+        live.yaw,
+        (px, pz) => hardAt(px, pz, worldId, rt),
+      );
       if (live.swinging) {
         live.swingU += dt * (live.swingKind === 3 ? 2.8 : heavySword() ? HEAVY_RATE[live.swingKind] ?? 3 : 4.1) * swingRate(live.blade); // Run 229: Nightfall swings slow // Run 294: heavy two-handed cuts
+        if (bounce.on) {
+          const bo = bounceStep(dt, live.swingU);
+          live.swingU = bo.swingU;
+          if (bo.moveBack > 0) {
+            const bh = collideWorld(live.x - bounce.dirX * bo.moveBack, live.z - bounce.dirZ * bo.moveBack, worldId, rt);
+            live.x = bh.x;
+            live.z = bh.z;
+          }
+          if (bo.end) {
+            live.swinging = false;
+            live.swingU = 0;
+            live.swingEndAt = live.playT;
+            bounceReset();
+          }
+        }
         // Run 108: the whoosh played on the button, ~150 ms before the blade was seen crossing the front (the
         // wind-up runs to u 0.24 and the joints ease in behind the pose). It now starts as the cut does, so its
         // peak (~80 ms in) lands with the blade.
@@ -4929,7 +4974,7 @@ function Player({
         }
         // Run 427 SLASH_LUNGE (Payton): a slight step forward into the cut (about 0.7 m over the cut's first half),
         // stopped by walls and props like any other step.
-        if (live.swingKind < 3 && live.grounded && !live.mounted && !live.swim && live.holding === "sword" && live.swingU > 0.12 && live.swingU < 0.5) {
+        if (live.swingKind < 3 && !bounce.on && live.grounded && !live.mounted && !live.swim && live.holding === "sword" && live.swingU > 0.12 && live.swingU < 0.5) {
           const lx = -Math.sin(live.yaw);
           const lz = -Math.cos(live.yaw);
           const ld = 6 * dt;
@@ -5264,6 +5309,8 @@ function Player({
                 chipAt(end.x + fx * 0.3, live.y + 1.0, end.z + fz * 0.3, 7, -fx, -fz);
                 playSlot("woodThunk");
               }
+              // Run 451 TREE_CHOP: a hit on a plain forest trunk cuts a notch (5-6 hits fell it).
+              if (worldId === "meadow") chopHit(live.x + fx * BLADE_REACH, live.z + fz * BLADE_REACH, live.x, live.z);
               live.hitStop = Math.max(live.hitStop, 0.05);
             }
           }
@@ -8336,6 +8383,7 @@ function WorldScene({
       {worldId === "meadow" && !inside ? <HorseCourse /> : null}
       {worldId === "meadow" && !inside ? <MapleRace /> : null}
       {worldId === "meadow" && !inside ? <DarkWoods /> : null}
+      {worldId === "meadow" ? <TreeChopFx /> : null}
       <ShortCine />
       <StoryCine />
       {worldId === "meadow" && !inside ? <OnyxCine /> : null}
