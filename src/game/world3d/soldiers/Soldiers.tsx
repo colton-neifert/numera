@@ -856,7 +856,7 @@ export function Soldiers() {
               break;
             }
           }
-          views.set(s, { ...hero, shot, shieldBlocks: Boolean(gs.hasShield) && live.shieldUp && shieldFacing(s.x, s.z) });
+          views.set(s, { ...hero, shot, shieldBlocks: Boolean(gs.hasShield) && live.shieldUp && shieldFacing(s.x, s.z), los: clearSight(s, live.x, live.z, live.y) });
         }
         const evs = stepCampWith(list, dt, views, hero);
         c.units.forEach((u, i) => {
@@ -1067,6 +1067,23 @@ function foeClip(name: string, sx: number, sz: number, vol: number, rate = 1) {
 }
 const isMetalShield = (id: string) => id !== "wooden_shield" && id !== "bark_shield";
 /** stepCamp with a per-soldier hero view (shield facing and arrows differ per soldier); world solids + no wading. */
+/** Run 483: clear line of sight from a soldier's eyes to the hero's chest: no solid (rock, wall, house, tree) and no hill between. */
+function clearSight(s: Soldier, hx: number, hz: number, hy: number): boolean {
+  const d = Math.hypot(hx - s.x, hz - s.z);
+  if (d > 9 || d < 0.3) return true;
+  const sc = soldierScale(s);
+  const eye = heightAt(s.x, s.z) + 1.45 * sc;
+  const chest = hy + 1.0;
+  const n = Math.max(2, Math.ceil(d / 0.6));
+  for (let i = 1; i < n; i++) {
+    const t = i / n;
+    const x = s.x + (hx - s.x) * t, z = s.z + (hz - s.z) * t;
+    if (npcSolidAt(x, z)) return false;
+    if (heightAt(x, z) > eye + (chest - eye) * t + 0.3) return false;
+  }
+  return true;
+}
+
 function stepCampWith(list: Soldier[], dt: number, views: Map<Soldier, SoldierHero>, base: SoldierHero) {
   return stepCamp(list, dt, base, (x, z) => npcSolidAt(x, z) ?? (standingInWater(x, z) ? { x: NaN, z: NaN } : null), views);
 }

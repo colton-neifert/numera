@@ -83,6 +83,8 @@ export type SoldierHero = {
   slash: { x: number; z: number; r: number } | null;
   /** arrow damage landing this frame (0 = none) */
   shot: number;
+  /** Run 483: false when something solid or a hill stands between this soldier and the hero (no instant "!"). Undefined = clear. */
+  los?: boolean;
   /** extra sword damage (spin, jump slam) */
   power: number;
   spin: boolean;
@@ -237,6 +239,21 @@ export function senseRate(s: Soldier, hero: SoldierHero): number {
   return rate;
 }
 
+/**
+ * Run 483 INSTANT_ALERT (Kal t1407u): when the hero runs right up to an enemy in plain view, the "!" shows at once
+ * instead of the "?" filling over about a second. Plain view = close (within about 4.5 m, a bit more for giants),
+ * in front of it, standing (not crouched / sneaking), awake, and nothing solid or a hill in the way.
+ * Far away, to the side or behind, crouched, asleep or blocked: the gradual "?" build-up stays.
+ */
+export const INSTANT_R = 4.5;
+export function seesClearly(s: Soldier, hero: SoldierHero): boolean {
+  if (!hero.alive || hero.crouch || hero.los === false || s.calm > 0) return false;
+  if (s.st === "sleep" || s.st === "rise") return false;
+  const d = Math.hypot(hero.x - s.x, hero.z - s.z);
+  if (d > INSTANT_R * (s.variant === "giant" ? 1.3 : 1)) return false;
+  return facingDot(s, hero.x, hero.z) > 0.5;
+}
+
 function alert(s: Soldier, ev: SoldierEvent[], called = false) {
   if (s.alerted) return;
   s.alerted = true;
@@ -346,10 +363,13 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
       if (s.callT <= 0) alert(s, ev, true);
     }
     if (!s.alerted) {
-      const r = s.calm > 0 ? 0 : senseRate(s, hero);
-      if (r > 0) s.meter = Math.min(1, s.meter + r * dt);
-      else s.meter = Math.max(0, s.meter - 0.3 * dt);
-      if (s.meter >= 1) alert(s, ev);
+      if (seesClearly(s, hero)) alert(s, ev);
+      else {
+        const r = s.calm > 0 ? 0 : senseRate(s, hero);
+        if (r > 0) s.meter = Math.min(1, s.meter + r * dt);
+        else s.meter = Math.max(0, s.meter - 0.3 * dt);
+        if (s.meter >= 1) alert(s, ev);
+      }
     }
   }
 
