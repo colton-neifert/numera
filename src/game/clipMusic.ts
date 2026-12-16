@@ -6,9 +6,16 @@
  *   boss    music-boss    bosses only
  *   title   title-song    the start screen: plays once, ~5 s of silence, again from the start; fades out when the game starts
  *   wind    wind-1..3     three soft 8 s wind loops, crossfaded in random order outdoors, faded down indoors
- * The audio context, the clip loader and the mixer values come from audio.ts (setClipMusicHost), so this file has no imports.
+ * The audio context, the clip loader and the mixer values come from audio.ts (setClipMusicHost); the only import is the pure
+ * scheduler ambienceSched.ts (which has no imports itself).
  * Nothing here makes a sound if a clip fails to load.
+ *
+ * Run 503 WIND_PIANO (Kal t1423u): while no battle / boss / shop music plays, the outdoor wind slowly swells and fades
+ * (sometimes nearly quiet) instead of holding one level, and every 1.5-4 minutes a soft piano moment plays
+ * (piano-moment-1..3: two chords played twice, then a gentle tag of single notes), ducking the wind a little. When music
+ * starts the piano stops and the wind fades down; both come back after the music ends. Piano clips load on first use.
  */
+import { nextGust, nextPianoDelay, pickPiano, pianoAllowed, windFactor, type AmbState } from "./ambienceSched";
 type Host = { ctx: () => AudioContext | null; load: (name: string) => Promise<AudioBuffer | null>; music: () => number; amb: () => number };
 let host: Host | null = null;
 let muted = false;
@@ -51,12 +58,14 @@ function fade(v: Voice, sec: number) {
 
 let bedVoice: Voice | null = null;
 let bedWant: ClipBed | null = null;
+let bedOnChange: (() => void) | null = null;
 let lastCombatAt = -1e9;
 
 function setBed(b: ClipBed | null) {
   if (muted) b = null;
   if (b === bedWant) return;
   bedWant = b;
+  bedOnChange?.();
   if (bedVoice) {
     fade(bedVoice, bedVoice.out ?? 1.5);
     bedVoice = null;
@@ -137,10 +146,12 @@ function titlePlay() {
 export function startTitleSong() {
   if (titleWant) return;
   titleWant = true;
+  bedOnChange?.();
   titlePlay();
 }
 export function stopTitleSong(fadeSec = 1.8) {
   titleWant = false;
+  bedOnChange?.();
   if (titleTimer != null) {
     window.clearTimeout(titleTimer);
     titleTimer = null;
@@ -158,6 +169,7 @@ let windMaster: GainNode | null = null;
 let windTimer: number | null = null;
 let windLast = -1;
 let windLevel = 0;
+let windShape: GainNode | null = null;
 function windNext() {
   windTimer = null;
   const a = host?.ctx();
@@ -180,7 +192,7 @@ function windNext() {
     g.gain.linearRampToValueAtTime(1, t + xf);
     g.gain.setValueAtTime(1, t + d - xf);
     g.gain.linearRampToValueAtTime(0, t + d);
-    src.connect(g).connect(windMaster);
+    src.connect(g).connect(windShape ?? windMaster);
     src.onended = () => {
       try {
         g.disconnect();
@@ -202,14 +214,20 @@ export function clipWindScene(level: number) {
     windMaster = a.createGain();
     windMaster.gain.value = 0;
     windMaster.connect(a.destination);
+    windShape = a.createGain();
+    windShape.gain.value = 1;
+    windShape.connect(windMaster);
   }
   if (windTimer == null && windLevel > 0 && !muted) windNext();
+  ambStart();
   const target = muted ? 0 : windLevel * WIND_LEVEL * Math.max(0, host.amb());
   windMaster.gain.setTargetAtTime(target, a.currentTime, 0.9);
 }
 
 export function setClipMuted(m: boolean) {
   muted = m;
+  if (m) pianoStop(0.2);
+  if (shapeTick != null) ambApply(0.3);
   if (!m && titleWant && !titleVoice && titleTimer == null) titlePlay();
   if (m) {
     setBed(null);
@@ -217,3 +235,103 @@ export function setClipMuted(m: boolean) {
     if (windMaster && host?.ctx()) windMaster.gain.setTargetAtTime(0, host.ctx()!.currentTime, 0.1);
   }
 }
+
+// ---- Run 503 WIND_PIANO: wind swells / fades and occasional piano moments while no music plays. ----
+const PIANO_CLIPS = ["piano-moment-1", "piano-moment-2", "piano-moment-3"];
+const PIANO_LEVEL = 0.5;
+const TICK_MS = 500;
+let shapeTick: number | null = null;
+let gust = 0.8;
+let gustQuiet = false;
+let gustNextAt = 0;
+let pianoNextAt = 0;
+let pianoArmed = false;
+let pianoLast = 0;
+let pianoVoice: Voice | null = null;
+const wallNow = () => (typeof performance !== "undefined" ? performance.now() : Date.now()) / 1000;
+
+function ambState(): AmbState {
+  return { outdoor: windLevel, music: bedWant !== null, title: titleWant, muted };
+}
+function ambApply(tc: number) {
+  const a = host?.ctx();
+  if (!a || !windShape) return;
+  windShape.gain.setTargetAtTime(windFactor(ambState(), gust, pianoVoice !== null), a.currentTime, tc);
+}
+function pianoStop(fadeSec: number) {
+  if (pianoVoice) {
+    fade(pianoVoice, fadeSec);
+    pianoVoice = null;
+  }
+}
+function pianoPlay() {
+  const a = host?.ctx();
+  if (!host || !a) return;
+  const i = pickPiano(Math.random, pianoLast);
+  pianoLast = i;
+  const v: Voice = { src: null, g: null, dead: false };
+  pianoVoice = v;
+  ambApply(0.8);
+  void host.load(PIANO_CLIPS[i - 1]!).then((buf) => {
+    if (!buf || v.dead || pianoVoice !== v || !pianoAllowed(ambState())) {
+      if (pianoVoice === v) {
+        pianoVoice = null;
+        ambApply(1.0);
+      }
+      return;
+    }
+    const src = a.createBufferSource();
+    const g = a.createGain();
+    src.buffer = buf;
+    g.gain.value = PIANO_LEVEL * Math.max(0, host?.music() ?? 1);
+    src.connect(g).connect(a.destination);
+    v.src = src;
+    v.g = g;
+    src.onended = () => {
+      try {
+        g.disconnect();
+      } catch {
+        /* gone */
+      }
+      if (pianoVoice !== v) return;
+      pianoVoice = null;
+      ambApply(1.5);
+    };
+    src.start();
+  });
+}
+function ambTick() {
+  shapeTick = null;
+  const now = wallNow();
+  const st = ambState();
+  let gustTc = 0.6;
+  if (now >= gustNextAt) {
+    const g = nextGust(Math.random, gustQuiet);
+    gust = g.target;
+    gustQuiet = g.quiet;
+    gustNextAt = now + g.nextIn;
+    gustTc = Math.max(2, g.nextIn / 3); // slow, smooth swell across most of the stretch
+  }
+  const allowed = pianoAllowed(st);
+  if (!allowed) {
+    if (pianoVoice) pianoStop(st.music || st.title ? 1.0 : 0.6);
+    pianoArmed = false;
+  } else if (!pianoArmed) {
+    pianoArmed = true;
+    pianoNextAt = now + nextPianoDelay(Math.random, true);
+  } else if (now >= pianoNextAt && !pianoVoice) {
+    pianoPlay();
+    pianoNextAt = now + nextPianoDelay(Math.random, false);
+  }
+  ambApply(gustTc);
+  // keep ticking while there is wind; stops by itself otherwise
+  if (windLevel > 0) shapeTick = window.setTimeout(ambTick, TICK_MS);
+}
+function ambStart() {
+  if (shapeTick == null && typeof window !== "undefined") shapeTick = window.setTimeout(ambTick, TICK_MS);
+}
+bedOnChange = () => {
+  if (!pianoAllowed(ambState()) && pianoVoice) pianoStop(1.0);
+  ambApply(bedWant || titleWant ? 0.8 : 2.0);
+  ambStart();
+};

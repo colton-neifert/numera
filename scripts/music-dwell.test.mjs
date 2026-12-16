@@ -25,7 +25,8 @@ async function loadMusic() {
       .replace(/from ["']\.\/clipMusic["']/, 'from "./clipMusic.mjs"')
       .replace(/from ["']\.\/ambience["']/, 'from "./ambience.mjs"'),
   );
-  writeFileSync(join(dir, "clipMusic.mjs"), js("src/game/clipMusic.ts"));
+  writeFileSync(join(dir, "clipMusic.mjs"), js("src/game/clipMusic.ts").replace(/from ["']\.\/ambienceSched["']/, 'from "./ambienceSched.mjs"'));
+  writeFileSync(join(dir, "ambienceSched.mjs"), js("src/game/ambienceSched.ts"));
   writeFileSync(join(dir, "live.mjs"), js("src/game/world3d/live.ts"));
   writeFileSync(
     join(dir, "ambience.mjs"),
