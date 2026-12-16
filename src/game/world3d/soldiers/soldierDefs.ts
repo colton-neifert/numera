@@ -142,6 +142,54 @@ export const SOLDIER_KINDS: Partial<Record<SoldierKindId, SoldierKind>> = {
       { armor: "#34303a", trim: "#6a5030", cloth: "#3a4fd8" },
     ],
   },
+  /** Run 475 FROSTMAWS: walrus-men of the Frostlands in shaggy fur with ice crystals, tusks, and ice hammers. Slow but hit very hard
+   * (5-6 hearts) with tusk or snowflake shields. Ice Shard Bow waits for ranged attacks.
+   * Tiers: brown walrus, pale grey, deep blue. armor = fur, trim = harness / boots, cloth = ice glow. */
+  frostmaw: {
+    id: "frostmaw",
+    name: "Frostmaw",
+    tip: "Frostmaws! Big, slow and they hit hard. Raise your shield when the hammer lifts, then slip in behind it.",
+    hp: 10,
+    dmg: 19,
+    sight: 20 * FT,
+    walk: 1.4,
+    run: 3.6,
+    reach: 2.3,
+    r: 0.62,
+    block: 0.3,
+    weapons: [["ice_fang", "frozen_club"], ["tusk_blade", "frost_spear"], ["glacier_hammer", "frost_spear"]],
+    shields: ["wooden_shield", "iron_shield", "spiked_shield"],
+    weaponDrop: 0.45,
+    tiers: [
+      { armor: "#6e6258", trim: "#3e3128", cloth: "#7fd0f0" },
+      { armor: "#7e8286", trim: "#3a4450", cloth: "#a8ecff" },
+      { armor: "#4e5a6e", trim: "#222c3c", cloth: "#58e0ff" },
+    ],
+  },
+  /** Run 475 HOLLOW KNIGHTS: empty living armour with a ghost-lit visor, sword and a tower shield with a cross. Steady and
+   * careful: they block a lot, so strike when the sword goes up. On defeat the plates fly apart before the dust.
+   * Tiers: steel, gilded, black soul. armor = plate, trim = dark edges / tabard, cloth = ghost glow. */
+  hollowknight: {
+    id: "hollowknight",
+    name: "Hollow Knight",
+    tip: "Hollow Knights! Empty armor that fights alone. They block a lot, so wait until they swing, then hit them.",
+    hp: 11,
+    dmg: 16,
+    sight: 22 * FT,
+    walk: 1.5,
+    run: 3.3,
+    reach: 2.4,
+    r: 0.52,
+    block: 0.45,
+    weapons: [["knight_sword", "lance"], ["royal_halberd", "knight_sword"], ["holy_blade", "soul_mace"]],
+    shields: ["tower_shield", "tower_shield", "tower_shield"],
+    weaponDrop: 0.45,
+    tiers: [
+      { armor: "#8e9aaa", trim: "#4a5260", cloth: "#58e0ff" },
+      { armor: "#c9ad62", trim: "#6a5430", cloth: "#ffd860" },
+      { armor: "#3a3646", trim: "#241f30", cloth: "#c070ff" },
+    ],
+  },
 };
 
 export function kindOf(id: SoldierKindId): SoldierKind {
@@ -186,6 +234,11 @@ export const CAMPS: Camp[] = [
   { id: "cj1", kind: "cinderjaw", x: -724, z: 832, tiers: [0, 0, 1, 0], sleeper: 2, tentA: 0.5 },
   { id: "cj2", kind: "cinderjaw", x: -572, z: 808, tiers: [1, 2, 1, 2], sleeper: 0, tentA: 2.6 },
   // Run 474 DUNE JACKAL: Golden Sands (Sunny Dunes, east), the flattest dry spots 80-95 m from the waystone
-  { id: "dj1", kind: "dunejackal", x: 964, z: -372, tiers: [0, 0, 1, 0], sleeper: 1, tentA: 0.4 },
+  { id: "dj1", kind: "dunejackal", x: 956, z: -384, tiers: [0, 0, 1, 0], sleeper: 1, tentA: 0.4 },
   { id: "dj2", kind: "dunejackal", x: 964, z: -492, tiers: [1, 2, 1, 0], sleeper: 3, tentA: 3.5 },
+  // Run 475 FROSTMAW: the snowy north peaks (snow weather centre 120,1060, flat spots at full snow); HOLLOW KNIGHT: the gloomy Rainy Marsh (no Shadowlands zone exists yet), flat dry puddle-free ground south of the Rainy Marsh waystone, far from the castle
+  { id: "fm1", kind: "frostmaw", x: 240, z: 880, tiers: [0, 0, 1, 0], sleeper: 2, tentA: 0.6 },
+  { id: "fm2", kind: "frostmaw", x: 222, z: 812, tiers: [1, 2, 1, 2], sleeper: 0, tentA: 2.9 },
+  { id: "hk1", kind: "hollowknight", x: 40, z: -1380, tiers: [0, 0, 1, 0], sleeper: 1, tentA: 1.2 },
+  { id: "hk2", kind: "hollowknight", x: 104, z: -1408, tiers: [1, 2, 1, 2], sleeper: 3, tentA: -0.8 },
 ];

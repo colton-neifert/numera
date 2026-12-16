@@ -41,7 +41,7 @@ function build(tier: number): SoldierRig {
   T(wrap, 0, 0.75, 0.0);
   wrap.scale(1.1, 1, 0.95);
   const scarfKnot = surf(paint(T(blob(0.06, 0.06, 0.05, 13, 0, 6, 5), -0.12, 0.8, 0.14), scarfD, 0.06, 13), "cloth");
-  const scarfTails: G[] = [0, 1].map((k) => surf(paint(T(R(petal(0.1, 0.62, 0.12, 5), -1.9 - k * 0.12, 0, (k ? -1 : 1) * 0.2), (k ? -1 : 1) * 0.1, 0.78 - k * 0.03, -0.12), k ? scarfD : scarf, 0.08, 14 + k), "cloth"));
+  const scarfTails: G[] = [0, 1].map((k) => surf(paint(T(R(petal(0.15, 0.62, 0.22, 5), -1.9 - k * 0.12, 0, (k ? -1 : 1) * 0.2), (k ? -1 : 1) * 0.1, 0.78 - k * 0.03, -0.12), k ? scarfD : scarf, 0.08, 14 + k), "cloth"));
   const tailFur = surf(paint2(T(R(blob(0.12, 0.1, 0.34, 20, 0.08), -0.5, 0, 0), 0, 0.0, -0.38), fur, furL, -0.6, 0.0, 20, 2), "fur");
   const tailTip = surf(paint(T(R(blob(0.1, 0.09, 0.18, 21, 0.06), -0.7, 0, 0), 0, -0.13, -0.68), BLACK, 0.06, 21), "fur");
   const body = merge([torso, chestV, ...vestL, ...studs, sash, knot, ...sashTails, wrap, scarfKnot, ...scarfTails, tailFur, tailTip]);

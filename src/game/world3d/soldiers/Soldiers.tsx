@@ -22,7 +22,7 @@ import { sparkAt, puffAt } from "../fx";
 import { npcSolidAt } from "../npcSolid";
 import { Flame } from "../actors";
 import { FOE_MAT } from "../compendium/foeMats";
-import { blob, lathe, merge, paint, petal, surf } from "../compendium/foeGeo";
+import { blob, lathe, merge, paint, paint2, petal, surf } from "../compendium/foeGeo";
 import { CAMPS, kindOf, type Camp } from "./soldierDefs";
 import { CHAR_S, FALL_S, RISE_S, isDead, makeSoldier, rollSoldierDrop, stepCamp, type Soldier, type SoldierHero } from "./soldierBrain";
 import { FOE_WEAPONS, gearKey, type FoeWeaponId } from "./foeWeapons";
@@ -30,8 +30,10 @@ import { rustbackRig, type SoldierRig } from "./rustbackModel";
 import { thornkinRig } from "./thornkinModel";
 import { cinderjawRig } from "./cinderjawModel";
 import { dunejackalRig } from "./dunejackalModel";
+import { frostmawRig } from "./frostmawModel";
+import { hollowknightRig } from "./hollowknightModel";
 import { bandPaint } from "./soldierPaint";
-import { barkShield, weaponModel } from "./soldierWeaponModels";
+import { barkShield, frostShield, weaponModel } from "./soldierWeaponModels";
 import { DustPool, SwipeTrail, badgeIndex, badgeTextures, samplePoints } from "./soldierFx";
 
 const ACTIVE_R = 72;
@@ -68,7 +70,7 @@ function soldierMat(): THREE.MeshStandardMaterial {
 }
 
 function rigFor(s: Soldier): SoldierRig {
-  return s.kind === "thornkin" ? thornkinRig(s.tier) : s.kind === "cinderjaw" ? cinderjawRig(s.tier) : s.kind === "dunejackal" ? dunejackalRig(s.tier) : rustbackRig(s.tier);
+  return s.kind === "thornkin" ? thornkinRig(s.tier) : s.kind === "cinderjaw" ? cinderjawRig(s.tier) : s.kind === "dunejackal" ? dunejackalRig(s.tier) : s.kind === "frostmaw" ? frostmawRig(s.tier) : s.kind === "hollowknight" ? hollowknightRig(s.tier) : rustbackRig(s.tier);
 }
 
 const v1 = new THREE.Vector3();
@@ -79,6 +81,61 @@ const smooth = (u: number) => {
   const c = Math.min(1, Math.max(0, u));
   return c * c * (3 - 2 * c);
 };
+
+/**
+ * Run 475 HOLLOW KNIGHT defeat: nobody inside, so instead of toppling the six plates burst apart (head, arms with their
+ * sword and shield, legs, breastplate), fly out on little arcs, bounce once and lie on the ground until the dust takes them.
+ */
+/** rest = height of the part's pivot above the ground once it lies there (parts are centred on their pivots). */
+const SCATTER: Record<string, { dx: number; dz: number; up: number; rx: number; ry: number; rz: number; rest: number }> = {
+  head: { dx: 0.35, dz: 1.15, up: 1.9, rx: 1.45, ry: 0.8, rz: 0.5, rest: 0.21 },
+  armL: { dx: 1.3, dz: 0.45, up: 1.1, rx: 0.0, ry: 0.7, rz: -1.5, rest: 0.12 },
+  armR: { dx: -1.25, dz: 0.55, up: 1.3, rx: 0.0, ry: -0.6, rz: 1.5, rest: 0.12 },
+  legL: { dx: 0.75, dz: -1.05, up: 0.9, rx: 0.0, ry: 1.1, rz: -1.5, rest: 0.13 },
+  legR: { dx: -0.85, dz: -0.85, up: 1.0, rx: 0.0, ry: -1.0, rz: 1.5, rest: 0.13 },
+  body: { dx: 0.05, dz: -0.3, up: 0.35, rx: -1.5, ry: 0.25, rz: 0.0, rest: 0.3 },
+};
+const _sv = new THREE.Vector3();
+const _sq = new THREE.Quaternion();
+const _sq2 = new THREE.Quaternion();
+const _se = new THREE.Euler();
+function scatter(u: Unit, topple: number, k: number) {
+  const rig = hollowknightRig(u.s.tier);
+  const side = u.s.fallSide || 1;
+  const bodyY = place(u, rig, "body", SCATTER.body!, k, side, 0);
+  for (const nm of ["head", "armL", "armR", "legL", "legR"] as const) place(u, rig, nm, SCATTER[nm]!, k, side, bodyY);
+  u.p.inner!.rotation.x = 0;
+  u.p.inner!.position.y = 0;
+  void topple;
+}
+/** Positions one plate in the INNER group's space, then converts to its own parent space (head and arms hang off the body). Returns that inner-space height. */
+function place(u: Unit, rig: SoldierRig, nm: "body" | "head" | "armL" | "armR" | "legL" | "legR", d: { dx: number; dz: number; up: number; rx: number; ry: number; rz: number; rest: number }, k: number, side: number, bodyY: number) {
+  const o = u.p[nm];
+  if (!o) return 0;
+  const child = nm !== "body" && nm !== "legL" && nm !== "legR";
+  const base = rig.at[nm];
+  const bx = child ? base[0] + rig.at.body[0] : base[0];
+  const by = child ? base[1] + rig.at.body[1] : base[1];
+  const bz = child ? base[2] + rig.at.body[2] : base[2];
+  const e = smooth(k);
+  // arc: rises then falls back; a small damped bounce as it lands
+  const arc = d.up * Math.sin(Math.PI * Math.min(1, k)) * 0.5;
+  const bounce = k > 0.8 ? Math.abs(Math.sin((k - 0.8) / 0.2 * Math.PI)) * 0.12 * (1 - (k - 0.8) / 0.2) * (d.up > 0.5 ? 1 : 0.4) : 0;
+  const y = by + (d.rest - by) * e + arc + bounce;
+  const x = bx + d.dx * e * side;
+  const z = bz + d.dz * e;
+  if (child) {
+    // the body plate tips over, so undo its rotation for the pieces hanging off it
+    const b = u.p.body!;
+    _sv.set(x - b.position.x, y - b.position.y, z - b.position.z).applyQuaternion(_sq.copy(b.quaternion).invert());
+    o.position.copy(_sv);
+    o.quaternion.copy(b.quaternion).invert().multiply(_sq2.setFromEuler(_se.set(d.rx * e, d.ry * e, d.rz * e * side)));
+  } else {
+    o.position.set(x, y, z);
+    o.rotation.set(d.rx * e, d.ry * e, d.rz * e * side);
+  }
+  return y;
+}
 
 /** Bones for this frame from the brain state. Forward is +Z; arm/leg rotation.x < 0 swings them forward / up. */
 function pose(u: Unit, t: number) {
@@ -185,6 +242,10 @@ function pose(u: Unit, t: number) {
   let topple = 0;
   if (s.st === "fall") topple = smooth(s.age / (FALL_S * 0.6));
   else if (s.st === "char" || s.st === "crumble") topple = 1;
+  if (s.kind === "hollowknight" && topple > 0) {
+    scatter(u, topple, s.st === "fall" ? smooth(s.age / (FALL_S * 0.55)) : 1);
+    return;
+  }
   p.inner.rotation.x = -topple * 1.45;
   p.inner.position.y = lift + topple * 0.22;
   if (topple > 0) {
@@ -200,7 +261,7 @@ function SoldierView({ u, scene }: { u: Unit; scene: THREE.Scene }) {
   const rig = useMemo(() => rigFor(u.s), [u.s.kind, u.s.tier]); // eslint-disable-line react-hooks/exhaustive-deps
   const wpn = useMemo(() => weaponModel(u.s.weapon), [u.s.weapon]);
   const shield = useMemo(
-    () => (u.s.kind === "thornkin" ? { geo: barkShield(u.s.tier), len: 0 } : weaponModel(kindOf(u.s.kind).shields[u.s.tier] ?? "wooden_shield")),
+    () => (u.s.kind === "thornkin" ? { geo: barkShield(u.s.tier), len: 0 } : u.s.kind === "frostmaw" ? { geo: frostShield(u.s.tier), len: 0 } : weaponModel(kindOf(u.s.kind).shields[u.s.tier] ?? "wooden_shield")),
     [u.s.kind, u.s.tier],
   );
   const tex = useMemo(() => badgeTextures(), []);
@@ -266,7 +327,13 @@ function campGeo(c: Camp): THREE.BufferGeometry {
     const forest = c.kind === "thornkin";
     const volc = c.kind === "cinderjaw";
     const desert = c.kind === "dunejackal";
-    const log = desert
+    const frost = c.kind === "frostmaw";
+    const hollow = c.kind === "hollowknight";
+    const log = frost
+      ? surf(paint(blob(0.62, 0.3, 0.38, 40 + i, 0.14), "#bfe6f4", 0.1, 40 + i), [0.2, 0.1, 0.5] as const)
+      : hollow
+      ? surf(paint(new THREE.BoxGeometry(1.1, 0.34, 0.5), "#6a6a72", 0.12, 40 + i), "stone")
+      : desert
       ? surf(bandPaint(new THREE.CylinderGeometry(0.2, 0.2, 1.1, 10, 6), "#e8d8b0", "#2f6fe0", 1, 0.3, 0.3, 40 + i), "cloth")
       : volc
       ? surf(paint(new THREE.CylinderGeometry(0.22, 0.24, 1.05, 6, 1), "#3a3638", 0.12, 40 + i), "stone")
@@ -356,6 +423,123 @@ function campGeo(c: Camp): THREE.BufferGeometry {
     for (const q of f) parts.push(q.applyMatrix4(mt));
     return merge(parts);
   }
+  if (c.kind === "frostmaw") {
+    // frozen camp: a mammoth-hide tent over bone ribs, ice crystals, a snow-dusted fur bed, stacked walrus tusks, fish racks
+    const tx = Math.cos(c.tentA) * 4.6, tz = Math.sin(c.tentA) * 4.6;
+    const f: THREE.BufferGeometry[] = [];
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      const rib = surf(paint(new THREE.CylinderGeometry(0.035, 0.05, 2.7, 6, 1), "#efe6cf", 0.06, 220 + i), "bone");
+      rib.translate(0, 1.3, 0);
+      rib.rotateZ(0.5);
+      rib.rotateY(a);
+      rib.translate(Math.cos(a) * 0.5, 0, -Math.sin(a) * 0.5);
+      f.push(rib);
+    }
+    const hide = surf(paint2(new THREE.ConeGeometry(1.75, 2.3, 10, 1, true), "#7a6a58", "#d8d2c8", 0.0, 2.3, 226), "fur");
+    hide.translate(0, 1.2, 0);
+    f.push(hide);
+    const snowCap = surf(paint(blob(0.3, 0.28, 0.3, 227, 0.08), "#f4fbff", 0.05, 227), "cloth");
+    snowCap.translate(0, 2.2, 0);
+    f.push(snowCap);
+    const bed = surf(paint(blob(1.0, 0.12, 0.6, 228, 0.1), "#c4b8a8", 0.1, 228), "fur");
+    bed.translate(1.8, 0.08, 0.5);
+    f.push(bed);
+    for (let i = 0; i < 6; i++) {
+      const h = 0.9 + ((i * 5) % 4) * 0.35;
+      const cr = surf(paint2(new THREE.ConeGeometry(0.17 + (i % 2) * 0.07, h, 5), "#7fc8e8", "#e8f8ff", 0.0, h, 230 + i), [0.2, 0.1, 0.55] as const);
+      cr.rotateZ((i % 3 - 1) * 0.14);
+      cr.translate(-2.4 + i * 0.35, h / 2, -2.4 + (i % 2) * 0.5);
+      f.push(cr);
+    }
+    for (let i = 0; i < 3; i++) {
+      const tusk = surf(paint(new THREE.ConeGeometry(0.07, 1.4, 6), "#f4ecd6", 0.04, 240 + i), "bone");
+      tusk.rotateZ(1.2 + i * 0.1);
+      tusk.rotateY(i * 0.6);
+      tusk.translate(-1.9, 0.12 + i * 0.1, 1.9);
+      f.push(tusk);
+    }
+    for (const sd of [-1, 1]) {
+      const post = surf(paint(new THREE.CylinderGeometry(0.04, 0.05, 1.6, 5, 1), "#8a7a62", 0.08, 244), "wood");
+      post.translate(1.6 + sd * 0.7, 0.8, -1.9);
+      f.push(post);
+    }
+    const bar = surf(paint(new THREE.CylinderGeometry(0.03, 0.03, 1.5, 5, 1), "#8a7a62", 0.08, 245), "wood");
+    bar.rotateZ(Math.PI / 2);
+    bar.translate(1.6, 1.5, -1.9);
+    f.push(bar);
+    for (let i = 0; i < 3; i++) {
+      const fish = surf(paint(blob(0.05, 0.26, 0.02, 246 + i, 0.08), "#9ab4c4", 0.06, 246 + i), "wet");
+      fish.translate(1.15 + i * 0.45, 1.3, -1.9);
+      f.push(fish);
+    }
+    // snow drifts hug the ground all round the camp (placed on the terrain, half buried, so the camp reads as snowy)
+    for (let i = 0; i < 18; i++) {
+      const a = i * 2.4 + 0.3, d = 2.4 + (i % 6) * 0.95;
+      const x = Math.cos(a) * d, z = Math.sin(a) * d;
+      const sn = surf(paint(blob(0.6 + (i % 3) * 0.2, 0.22, 0.55 + (i % 2) * 0.25, 250 + i, 0.25), i % 3 ? "#f2f8fc" : "#dcecf6", 0.05, 250 + i), "cloth");
+      sn.translate(x, gy(x, z) + 0.02, z);
+      parts.push(sn);
+    }
+    const mt = new THREE.Matrix4().makeRotationY(-c.tentA + Math.PI / 2).setPosition(tx, gy(tx, tz), tz);
+    for (const q of f) parts.push(q.applyMatrix4(mt));
+    return merge(parts);
+  }
+  if (c.kind === "hollowknight") {
+    // ruined chapel camp: a broken arch of pale stone, cracked pillars, a toppled statue head, spirit braziers, torn banners, an empty helm on a stake
+    const tx = Math.cos(c.tentA) * 4.8, tz = Math.sin(c.tentA) * 4.8;
+    const f: THREE.BufferGeometry[] = [];
+    for (const sd of [-1, 1]) {
+      const h = sd < 0 ? 3.4 : 2.1;
+      const pil = surf(bandPaint(new THREE.CylinderGeometry(0.34, 0.4, h, 8, 4), "#8c8a94", "#6a6872", 1, 0.5, 0.3, 260 + sd), "stone");
+      pil.translate(sd * 1.7, h / 2, 0);
+      f.push(pil);
+      const cap = surf(paint(new THREE.BoxGeometry(0.9, 0.2, 0.9), "#a09ea8", 0.1, 262 + sd), "stone");
+      cap.translate(sd * 1.7, h + 0.1, 0);
+      f.push(cap);
+    }
+    const lintel = surf(paint(new THREE.BoxGeometry(1.6, 0.4, 0.7), "#8c8a94", 0.1, 264), "stone");
+    lintel.rotateZ(-0.35);
+    lintel.translate(-0.9, 3.55, 0);
+    f.push(lintel);
+    for (let i = 0; i < 5; i++) {
+      const rub = surf(paint(blob(0.3 + (i % 3) * 0.15, 0.2, 0.28, 266 + i, 0.2), "#7a7880", 0.1, 266 + i), "stone");
+      rub.translate(0.2 + i * 0.5 - 1, 0.1, 0.9 + (i % 2) * 0.6);
+      f.push(rub);
+    }
+    const stHead = surf(paint(blob(0.38, 0.42, 0.34, 272, 0.1), "#9a98a2", 0.1, 272), "stone");
+    stHead.rotateZ(0.6);
+    stHead.translate(2.4, 0.32, 1.7);
+    f.push(stHead);
+    for (const [bx, bz] of [[-2.7, 1.8], [2.8, -1.2]] as const) {
+      const bowl = surf(paint(lathe([[0, 0], [0.18, 0], [0.22, 0.5], [0.34, 0.78], [0.2, 0.8]], 8), "#4a4852", 0.08, 273), "stone");
+      bowl.translate(bx, 0, bz);
+      f.push(bowl);
+      for (let k = 0; k < 3; k++) {
+        const fl = surf(paint(new THREE.ConeGeometry(0.1 - k * 0.02, 0.5 - k * 0.1, 5), "#7ad0ff", 0.03, 274 + k), [1, 0, 2.4] as const);
+        fl.translate(bx + (k - 1) * 0.1, 1.0 + k * 0.05, bz + (k % 2 ? 0.05 : -0.05));
+        f.push(fl);
+      }
+    }
+    for (const sd of [-1, 1]) {
+      const ban = surf(paint(petal(0.4, 1.5, 0.12, 4), "#4a4660", 0.1, 280 + sd), "cloth");
+      ban.rotateX(Math.PI);
+      ban.translate(sd * 1.7, 3.0 + (sd > 0 ? -1.2 : 0), 0.42);
+      f.push(ban);
+    }
+    const stake = surf(paint(new THREE.CylinderGeometry(0.035, 0.045, 1.3, 5, 1), "#4a3a28", 0.08, 284), "wood");
+    stake.translate(-1.2, 0.65, -1.9);
+    f.push(stake);
+    const hh = surf(paint(lathe([[0, 0], [0.15, 0], [0.18, 0.12], [0.17, 0.24], [0.12, 0.33], [0, 0.37]], 8), "#8e9aaa", 0.08, 285), "metal");
+    hh.translate(-1.2, 1.3, -1.9);
+    f.push(hh);
+    const slit = surf(paint(new THREE.BoxGeometry(0.16, 0.03, 0.04), "#58e0ff", 0.02, 286), [1, 0, 2.4] as const);
+    slit.translate(-1.2, 1.5, -1.76);
+    f.push(slit);
+    const mt = new THREE.Matrix4().makeRotationY(-c.tentA + Math.PI / 2).setPosition(tx, gy(tx, tz), tz);
+    for (const q of f) parts.push(q.applyMatrix4(mt));
+    return merge(parts);
+  }
   if (c.kind === "dunejackal") {
     // desert camp: a striped cloth canopy on four poles, clay jars, crates, a saddle blanket, a small cactus, sand-coloured stones
     const tx = Math.cos(c.tentA) * 4.6, tz = Math.sin(c.tentA) * 4.6;
@@ -385,13 +569,27 @@ function campGeo(c: Camp): THREE.BufferGeometry {
       crate.translate(1.9 + i * 0.4, 0.25 + i * 0.5, 1.2 - i * 0.1);
       f.push(crate);
     }
-    const cactus = surf(paint(new THREE.CylinderGeometry(0.12, 0.14, 1.1, 7, 1), "#5a9a4a", 0.1, 202), "cloth");
-    cactus.translate(-2.6, 0.55, -1.8);
-    f.push(cactus);
-    const arm = surf(paint(new THREE.CylinderGeometry(0.07, 0.08, 0.5, 6, 1), "#5a9a4a", 0.1, 203), "cloth");
-    arm.rotateZ(0.9);
-    arm.translate(-2.35, 0.75, -1.8);
-    f.push(arm);
+    // saguaro: a ribbed rounded trunk with a dome top and two up-turned arms that leave sideways and curve up
+    const gcol = "#4f8f48", gdk = "#3c7438";
+    const trunk = surf(paint2(lathe([[0, 0], [0.2, 0.0], [0.23, 0.15], [0.22, 1.0], [0.19, 1.65], [0.1, 1.95], [0, 2.02]], 10), gdk, gcol, 0.0, 2.0, 202), "cloth");
+    trunk.translate(-2.6, 0, -1.8);
+    f.push(trunk);
+    for (let rI = 0; rI < 5; rI++) {
+      const ra = (rI / 5) * Math.PI * 2;
+      const rib = surf(paint(new THREE.CylinderGeometry(0.018, 0.022, 1.7, 4, 1), gdk, 0.04, 203 + rI), "cloth");
+      rib.translate(-2.6 + Math.cos(ra) * 0.2, 0.9, -1.8 + Math.sin(ra) * 0.2);
+      f.push(rib);
+    }
+    for (const [sd, h, up] of [[1, 0.85, 0.7], [-1, 1.15, 0.55]] as const) {
+      const elbow = surf(paint2(lathe([[0, 0], [0.11, 0.0], [0.13, 0.1], [0.13, 0.35], [0.12, 0.55], [0.06, up + 0.0], [0, up + 0.06]], 8), gdk, gcol, 0.0, up, 210 + sd), "cloth");
+      elbow.translate(-2.6 + sd * 0.55, h + 0.2, -1.8);
+      const bridge = surf(paint(new THREE.CylinderGeometry(0.1, 0.11, 0.42, 8, 1), gcol, 0.06, 212 + sd), "cloth");
+      bridge.rotateZ(Math.PI / 2);
+      bridge.translate(-2.6 + sd * 0.3, h + 0.2, -1.8);
+      const knee = surf(paint(blob(0.12, 0.12, 0.12, 214 + sd, 0, 7, 5), gcol, 0.06, 214 + sd), "cloth");
+      knee.translate(-2.6 + sd * 0.53, h + 0.2, -1.8);
+      f.push(elbow, bridge, knee);
+    }
     for (let i = 0; i < 4; i++) {
       const st = surf(paint(blob(0.3 + (i % 2) * 0.15, 0.18, 0.26, 204 + i, 0.2), "#c8aa78", 0.1, 204 + i), "stone");
       st.translate(2.6 - i * 0.7, 0.1, -2.0 - (i % 2) * 0.5);
@@ -660,6 +858,7 @@ export function Soldiers() {
             } else if (e.k === "died") {
               soldierStats.defeated++;
               sfx.foeDown();
+              if (s.kind === "hollowknight") foeClip("hk-break", s.x, s.z, 1);
             } else if (e.k === "crumble") {
               if (u.root) {
                 // wind blows the dust away from the hero
@@ -699,7 +898,7 @@ export function Soldiers() {
         g.rotation.y = s.yaw;
         pose(u, t);
         u.flash = Math.max(0, u.flash - real);
-        const charK = s.st === "char" ? smooth(s.age / (CHAR_S * 0.8)) : s.st === "fall" ? smooth((s.age - FALL_S * 0.55) / (FALL_S * 0.45)) * 0.35 : 0;
+        const charK = (s.st === "char" ? smooth(s.age / (CHAR_S * 0.8)) : s.st === "fall" ? smooth((s.age - FALL_S * 0.55) / (FALL_S * 0.45)) * 0.35 : 0) * (s.kind === "hollowknight" ? 0.55 : 1);
         u.mat.color.copy(WHITE).lerp(BLACK, charK);
         u.mat.emissive.setScalar(u.flash > 0 ? 1 : 0);
         u.mat.emissiveIntensity = u.flash > 0 ? 0.55 : 1;
@@ -785,6 +984,8 @@ export function Soldiers() {
  * clips fall back to the Rustback set. Volume fades with distance from the hero. */
 type KindSounds = { hurt: string; windup: string; swing: string; snore: string; hitByTier: string[] };
 const SOUNDS: Partial<Record<string, KindSounds>> = {
+  frostmaw: { hurt: "fm-hurt", windup: "fm-windup", swing: "fm-swing", snore: "rb-snore", hitByTier: ["fm-hit", "fm-hit", "fm-hit"] },
+  hollowknight: { hurt: "hk-hurt", windup: "hk-windup", swing: "hk-swing", snore: "hk-hurt", hitByTier: ["hk-hit", "hk-hit", "hk-hit"] },
   dunejackal: { hurt: "dj-hurt", windup: "dj-windup", swing: "dj-swing", snore: "rb-snore", hitByTier: ["dj-hit", "dj-hit", "dj-hit"] },
   cinderjaw: { hurt: "cj-hurt", windup: "cj-windup", swing: "cj-swing", snore: "rb-snore", hitByTier: ["cj-hit", "cj-hit", "hit-metal"] },
   thornkin: { hurt: "tk-hurt", windup: "tk-windup", swing: "tk-swing", snore: "rb-snore", hitByTier: ["tk-hit-bark", "tk-hit-bark", "tk-hit-bark"] },

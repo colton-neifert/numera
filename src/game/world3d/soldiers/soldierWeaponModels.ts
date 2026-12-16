@@ -14,6 +14,7 @@ const R = (g: G, x: number, y: number, z: number) => (g.rotateX(x), g.rotateY(y)
 const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d, 1, 1, 1);
 const cyl = (r0: number, r1: number, h: number, s = 8) => new THREE.CylinderGeometry(r0, r1, h, s, 1);
 const GLOWK = [1, 0, 2.4] as const;
+const ICE = "#bfe6f4", ICE_G = "#8fe0ff", ICEK = [0.2, 0.1, 0.5] as const;
 const BARK = "#5a4028", LEAF_G = "#5ea83c", THORN = "#d8c89a";
 const WOOD = "#6e4a2a", WOOD_D = "#4a3018", IRON = "#6c6e72", IRON_D = "#3e4044", RUST = "#8a4a26", LEATHER = "#3a2414", BONE = "#e6dcc2", BRASS = "#b08a3a";
 
@@ -84,6 +85,95 @@ function build(id: FoeWeaponId): WeaponModel {
       const barbs: G[] = [-1, 1].map((s) => surf(paint(T(R(new THREE.ConeGeometry(0.025, 0.16, 5), 0, 0, s * 2.5), s * 0.06, 1.18, 0), BONE, 0.05, 82), "bone"));
       const lash = surf(paint(T(cyl(0.045, 0.045, 0.1), 0, 1.16, 0), LEATHER, 0.08, 83), "leather");
       return { geo: merge([...handle(1.32, 0.03, WOOD_D), tip, ...barbs, lash]), len: 1.5 };
+    }
+    // ---- Run 475 FROSTMAW weapons (ice, tusk, frosted wood) ----
+    case "ice_fang": {
+      const fang = surf(paint(T(R(horn(0.075, 0.6, 0.35, 7), 0, 0, 0), 0.0, 0.2, 0), ICE, 0.05, 231), ICEK);
+      const core = surf(paint(T(R(horn(0.03, 0.5, 0.35, 5), 0, 0, 0), 0.0, 0.24, 0.012), ICE_G, 0.03, 232), GLOWK);
+      const guard = surf(paint(T(box(0.18, 0.04, 0.06), 0, 0.18, 0), IRON_D, 0.06, 233), "metal");
+      return { geo: merge([...handle(0.26, 0.032, "#e8f0f4"), fang, core, guard]), len: 0.85 };
+    }
+    case "glacier_hammer": {
+      const head = surf(paint(T(box(0.46, 0.32, 0.32), 0, 0.86, 0), ICE, 0.08, 241), ICEK);
+      const band = surf(paint(T(box(0.12, 0.36, 0.36), 0, 0.86, 0), "#3a5a78", 0.06, 242), "metal");
+      const faces: G[] = [-1, 1].map((sd) => surf(paint(T(box(0.03, 0.26, 0.26), sd * 0.24, 0.86, 0), ICE_G, 0.04, 243), GLOWK));
+      const shards: G[] = [-1, 0, 1].map((k) => surf(paint(T(R(new THREE.ConeGeometry(0.05, 0.22, 5), 0, 0, k * 0.4), k * 0.12, 1.1, 0), ICE, 0.05, 244 + k), ICEK));
+      return { geo: merge([...handle(0.85, 0.042, "#e8f0f4"), head, band, ...faces, ...shards]), len: 1.05 };
+    }
+    case "frost_spear": {
+      const shaft = surf(paint(T(cyl(0.024, 0.03, 1.4, 6), 0, 0.55, 0), "#dfe8ee", 0.08, 251), "wood");
+      const blade = surf(paint(T(new THREE.ConeGeometry(0.08, 0.5, 4), 0, 1.5, 0), ICE, 0.05, 252), ICEK);
+      blade.scale(1, 1, 0.5);
+      const sides: G[] = [-1, 1].map((sd) => surf(paint(T(R(new THREE.ConeGeometry(0.04, 0.24, 4), 0, 0, sd * 0.5), sd * 0.1, 1.28, 0), ICE, 0.05, 253), ICEK));
+      const collar = surf(paint(T(cyl(0.05, 0.05, 0.1), 0, 1.22, 0), ICE_G, 0.04, 254), GLOWK);
+      return { geo: merge([shaft, blade, ...sides, collar]), len: 1.74 };
+    }
+    case "frozen_club": {
+      const body = surf(paint(T(cyl(0.13, 0.085, 0.74, 8), 0, 0.62, 0), ICE, 0.08, 261), ICEK);
+      const band = surf(paint(T(cyl(0.145, 0.145, 0.06, 8), 0, 0.5, 0), ICE_G, 0.04, 262), GLOWK);
+      const frost: G[] = spikes(7, 0.13, 0.8, 0.14, "#d8f2fa");
+      return { geo: merge([...handle(0.3, 0.04, "#e8f0f4"), body, band, ...frost]), len: 0.98 };
+    }
+    case "tusk_blade": {
+      const blade = surf(paint(T(R(horn(0.1, 1.0, 0.55, 8), 0, 0, 0), 0, 0.2, 0), "#f4ecd6", 0.05, 271), "bone");
+      const edge = surf(paint(T(R(horn(0.03, 0.9, 0.55, 5), 0, 0, 0), 0, 0.24, 0.05), "#ffffff", 0.03, 272), "bone");
+      const rings: G[] = [0.34, 0.5].map((y, k) => surf(paint(T(cyl(0.1 - k * 0.02, 0.1 - k * 0.02, 0.04, 8), 0, y, 0.0), BRASS, 0.05, 273 + k), "metal"));
+      return { geo: merge([...handle(0.3, 0.04, "#2a3a4a"), blade, edge, ...rings]), len: 1.05 };
+    }
+    // ---- Run 475 HOLLOW KNIGHT weapons (steel, gold, ghost glow) ----
+    case "knight_sword": {
+      const blade = surf(paint(T(box(0.1, 0.78, 0.03), 0, 0.62, 0), "#c8d0d8", 0.05, 281), "metal");
+      const tipc = surf(paint(T(R(new THREE.ConeGeometry(0.07, 0.16, 4), 0, Math.PI / 4, 0), 0, 1.09, 0), "#c8d0d8", 0.05, 282), "metal");
+      tipc.scale(1, 1, 0.3);
+      const fuller = surf(paint(T(box(0.025, 0.6, 0.036), 0, 0.6, 0), "#5a626a", 0.04, 283), "metal");
+      const guard = surf(paint(T(box(0.34, 0.05, 0.07), 0, 0.2, 0), "#8a8f98", 0.05, 284), "metal");
+      return { geo: merge([...handle(0.3, 0.03, "#2a2a30"), blade, tipc, fuller, guard]), len: 1.12 };
+    }
+    case "lance": {
+      const shaft = surf(paint(T(cyl(0.032, 0.04, 1.7, 8), 0, 0.7, 0), "#8a6a44", 0.1, 291), "wood");
+      const head = surf(paint(T(new THREE.ConeGeometry(0.075, 0.5, 8), 0, 1.78, 0), "#c8d0d8", 0.05, 292), "metal");
+      const vamp = surf(paint(T(new THREE.ConeGeometry(0.15, 0.2, 10, 1, true), 0, 0.3, 0), "#8a8f98", 0.06, 293), "metal");
+      const pennant = surf(paint(T(R(petal(0.1, 0.4, 0.1, 4), 0, 0, -Math.PI / 2), 0.2, 1.45, 0), "#c8d0d8", 0.08, 294), "cloth");
+      return { geo: merge([shaft, head, vamp, pennant]), len: 2.0 };
+    }
+    case "royal_halberd": {
+      const shaft = surf(paint(T(cyl(0.03, 0.036, 1.5, 8), 0, 0.6, 0), "#4a4a52", 0.08, 301), "metal");
+      const axe = surf(paint(T(box(0.34, 0.4, 0.04), 0.2, 1.3, 0), "#c8d0d8", 0.05, 302), "metal");
+      const edge = surf(paint(T(box(0.04, 0.46, 0.05), 0.38, 1.3, 0), "#eef2f6", 0.04, 303), "metal");
+      const spike = surf(paint(T(new THREE.ConeGeometry(0.06, 0.34, 6), 0, 1.64, 0), "#c8d0d8", 0.05, 304), "metal");
+      const back = surf(paint(T(R(new THREE.ConeGeometry(0.04, 0.22, 5), 0, 0, Math.PI / 2), -0.15, 1.3, 0), "#8a8f98", 0.05, 305), "metal");
+      const tassel = surf(paint(T(R(petal(0.04, 0.3, 0.2, 4), Math.PI, 0, 0), 0, 1.18, 0.05), "#c8a040", 0.06, 306), "cloth");
+      return { geo: merge([shaft, axe, edge, spike, back, tassel]), len: 1.84 };
+    }
+    case "holy_blade": {
+      const blade = surf(paint(T(box(0.13, 0.82, 0.03), 0, 0.64, 0), "#fff6cc", 0.03, 311), GLOWK);
+      const tipc = surf(paint(T(R(new THREE.ConeGeometry(0.09, 0.2, 4), 0, Math.PI / 4, 0), 0, 1.16, 0), "#fff6cc", 0.03, 312), GLOWK);
+      tipc.scale(1, 1, 0.25);
+      const guard = surf(paint(T(box(0.4, 0.06, 0.08), 0, 0.2, 0), "#c8a040", 0.05, 313), "metal");
+      const wings: G[] = [-1, 1].map((sd) => surf(paint(T(R(new THREE.ConeGeometry(0.05, 0.16, 4), 0, 0, sd * 0.6), sd * 0.22, 0.27, 0), "#c8a040", 0.05, 314), "metal"));
+      return { geo: merge([...handle(0.3, 0.03, "#f0e8d0"), blade, tipc, guard, ...wings]), len: 1.25 };
+    }
+    case "soul_mace": {
+      const cage: G[] = [0, 1, 2, 3, 4, 5].map((k) => surf(paint(T(box(0.2, 0.05, 0.1), 0.0, 0.92, 0), "#3a3446", 0.05, 321), "metal").rotateY((k / 6) * Math.PI * 2));
+      const orb = surf(paint(T(blob(0.12, 0.12, 0.12, 322, 0, 8, 6), 0, 0.92, 0), "#c070ff", 0.03, 322), GLOWK);
+      const flanges: G[] = [0, 1, 2, 3, 4, 5].map((k) => {
+        const g = surf(paint(T(R(new THREE.ConeGeometry(0.05, 0.2, 4), 0, 0, -Math.PI / 2), 0.17, 0.92, 0), "#4a4258", 0.05, 323), "metal");
+        return g.rotateY((k / 6) * Math.PI * 2 + 0.5);
+      });
+      const cap = surf(paint(T(new THREE.ConeGeometry(0.07, 0.2, 6), 0, 1.15, 0), "#3a3446", 0.05, 324), "metal");
+      return { geo: merge([...handle(0.72, 0.036, "#241f30"), ...cage, orb, ...flanges, cap]), len: 1.1 };
+    }
+    case "tower_shield": {
+      const slab = surf(paint(T(box(0.62, 1.0, 0.07), 0, 0, 0), "#7a8290", 0.07, 331), "metal");
+      const top = surf(paint(T(new THREE.CylinderGeometry(0.31, 0.31, 0.07, 14, 1, false, 0, Math.PI).rotateX(Math.PI / 2), 0, 0.5, 0), "#7a8290", 0.07, 332), "metal");
+      const rimC = "#3e4450";
+      const rimL: G[] = [-1, 1].map((sd) => surf(paint(T(box(0.045, 1.0, 0.1), sd * 0.31, 0, 0.0), rimC, 0.05, 333), "metal"));
+      const rimB = surf(paint(T(box(0.66, 0.05, 0.1), 0, -0.5, 0), rimC, 0.05, 334), "metal");
+      const crossV = surf(paint(T(box(0.1, 0.74, 0.05), 0, 0.02, 0.06), "#f0e8d0", 0.03, 335), "bone");
+      const crossH = surf(paint(T(box(0.44, 0.1, 0.05), 0, 0.2, 0.06), "#f0e8d0", 0.03, 336), "bone");
+      const boss = surf(paint(T(blob(0.07, 0.07, 0.04, 337, 0, 7, 5), 0, 0.2, 0.1), "#c8a040", 0.04, 337), "metal");
+      const rivets: G[] = [-0.2, 0.2].flatMap((x) => [-0.4, 0.4].map((y, k) => surf(paint(T(blob(0.02, 0.02, 0.015, 338 + k, 0, 5, 4), x, y, 0.05), "#c8a040", 0.03, 338), "metal")));
+      return { geo: merge([slab, top, ...rimL, rimB, crossV, crossH, boss, ...rivets]), len: 0 };
     }
     // ---- Run 474 DUNE JACKAL weapons (curved bright steel, brass, blue cloth) ----
     case "sand_scimitar":
@@ -253,6 +343,42 @@ export function barkShield(tier: number): G {
   const tufts: G[] = [[0.22, 0.26], [-0.24, -0.22], [0.0, 0.3]].map(([x, y], k) => surf(paint(T(new THREE.SphereGeometry(0.07, 6, 4).scale(1, 0.6, 0.4), x!, y!, 0.08), leaf, 0.14, 158 + k), [0.8, 0, 0] as const));
   g = merge([slab, ...ridges, ...vines, ...tufts]);
   barkCache.set(tier, g);
+  return g;
+}
+
+/** Run 475 FROSTMAW shields: a tusk-crossed hide shield, a snowflake shield and a big glowing snowflake shield (by tier). */
+const frostCache = new Map<number, G>();
+export function frostShield(tier: number): G {
+  let g = frostCache.get(tier);
+  if (g) return g;
+  const parts: G[] = [];
+  const r = 0.4 + tier * 0.03;
+  if (tier === 0) {
+    const disc = surf(paint(T(R(cyl(r, r, 0.07, 14), Math.PI / 2, 0, 0), 0, 0, 0), "#8a6a4c", 0.12, 341), "fur");
+    const rim = surf(paint(new THREE.TorusGeometry(r, 0.035, 5, 18), "#5a4030", 0.08, 342), "leather");
+    parts.push(disc, rim);
+    for (const sd of [-1, 1]) {
+      const t = surf(paint(T(R(new THREE.ConeGeometry(0.055, 0.95, 6), 0, 0, sd * 0.8), 0, 0, 0.07), "#f4ecd6", 0.04, 343), "bone");
+      parts.push(t);
+    }
+    parts.push(surf(paint(T(blob(0.09, 0.09, 0.05, 344, 0, 7, 5), 0, 0, 0.06), "#f4ecd6", 0.04, 344), "bone"));
+  } else {
+    const disc = surf(paint(T(R(cyl(r, r, 0.06, 6), Math.PI / 2, 0, 0), 0, 0, 0), tier === 1 ? "#a8d4ea" : "#7fb8e0", 0.08, 345), ICEK);
+    const rim = surf(paint(T(R(new THREE.TorusGeometry(r, 0.03, 4, 6), 0, 0, 0), 0, 0, 0), "#e8f6ff", 0.05, 346), ICEK);
+    parts.push(disc, rim);
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI;
+      const arm = surf(paint(T(R(box(0.06, r * 1.7, 0.04), 0, 0, a), 0, 0, 0.05), "#ffffff", 0.03, 347 + i), tier === 2 ? GLOWK : ICEK);
+      parts.push(arm);
+    }
+    parts.push(surf(paint(T(blob(0.08, 0.08, 0.05, 355, 0, 7, 5), 0, 0, 0.08), ICE_G, 0.03, 355), GLOWK));
+    if (tier === 2) for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      parts.push(surf(paint(T(R(new THREE.ConeGeometry(0.04, 0.16, 4), Math.PI / 2, 0, 0), Math.cos(a) * r, Math.sin(a) * r, 0.06), ICE, 0.04, 356), ICEK));
+    }
+  }
+  g = merge(parts);
+  frostCache.set(tier, g);
   return g;
 }
 
