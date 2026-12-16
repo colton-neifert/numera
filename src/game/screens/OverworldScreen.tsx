@@ -71,6 +71,7 @@ import { CookPanel } from "../components/CookPanel";
 import { companion, companionLine, listenLine, HELP_GAP_MS, HELP_REPEAT_MS } from "../companion";
 import { HudIcon } from "../components/ItemArt";
 import { BreakBar } from "../components/BreakBar";
+import { PickupLabels } from "../components/PickupLabels";
 
 /** Stable empty list for store selectors: zustand 5 re-renders forever ("Maximum update depth exceeded") when a
  * selector returns a fresh [] on every call (a world with nothing defeated/collected yet). */
@@ -1866,6 +1867,7 @@ export function OverworldScreen() {
         <QuestWhisper text={padHint(whisper)} />
       </div>
       <BreakBar />
+      <PickupLabels />
 
       {banner ? (
         <div className="pointer-events-none absolute inset-x-0 top-20 z-40 flex justify-center px-6 text-center">
