@@ -14,6 +14,7 @@ import { LEVELS } from "../phaser/levels";
 import { live } from "./live";
 import { CASTLE } from "./openWorld";
 import { OAK_PATH, OAK_PATH_HALF, oakHillCalm, oakHillGround } from "./oakHill";
+import { HILL_KINDS, HILL_ON, HILL_ORIGINS, HILL_PATH_HALF, hillPath, siteHillCalm, siteHillGround } from "./siteHill";
 import { BIG_LAKES } from "./bigLakeData";
 import { clampResumeToRooms, dungeonRoomCount, roomZ } from "./dungeonLayout";
 import { waterCarve, waterU, creekU, runNear } from "./lush/waterRuns";
@@ -626,7 +627,7 @@ function wildBumpMask(x: number, z: number): number {
   }
   const fd = castleFieldD(x, z);
   if (fd < CASTLE_FIELD.r + 30) w *= 0.55 + 0.45 * reliefRamp(CASTLE_FIELD.r - 10, CASTLE_FIELD.r + 30, fd);
-  const oc = oakHillCalm(x, z);
+  const oc = Math.max(oakHillCalm(x, z), siteHillCalm(x, z));
   if (oc > 0) w *= 1 - 0.85 * oc;
   return Math.max(0, w);
 }
@@ -1573,7 +1574,8 @@ export function padRetainWalls() {
 
 export function fieldHeight(x: number, z: number): number {
   // Run 471 OAK_HILL: the rebuilt Oakstead's hill, path, terraces and stairs ride on the natural ground.
-  return oakHillGround(x, z, fieldHeightBase(x, z), fieldHeightBase, TERRAIN_REV);
+  // Run 475 SITE_HILLS: the three-cottage far towns ride on their own small hills the same way.
+  return siteHillGround(x, z, oakHillGround(x, z, fieldHeightBase(x, z), fieldHeightBase, TERRAIN_REV), fieldHeightBase, TERRAIN_REV);
 }
 function fieldHeightBase(x: number, z: number): number {
   if (inSledZone(x, z)) return sledHeight(x, z);
@@ -2221,6 +2223,8 @@ export const PATH_RUNS: { pts: [number, number][]; half: number }[] = (() => {
     { half: 2.15, pts: spine },
     // Run 471 OAK_HILL: the old green's door paths are gone with the town; the village hill has its own switchbacks.
     { half: OAK_PATH_HALF + 0.3, pts: OAK_PATH },
+    // Run 475 SITE_HILLS: each built town hill's switchback path.
+    ...HILL_KINDS.filter((k) => HILL_ON[k]).map((k) => ({ half: HILL_PATH_HALF + 0.2, pts: hillPath(k).map(([x, z]) => [HILL_ORIGINS[k].x + x, HILL_ORIGINS[k].z + z] as [number, number]) })),
     door(1.35, [[TREE_LADDER.x, TREE_LADDER.z + 1.4], [-62, -166], [POND.x + 8, POND.z + 6]]),
     { half: 1.7, pts: [vPullT(0, -46), [0, -20], [0, 8]] },
     { half: 2.2, pts: [vPullT(28, -58), vPullT(VX + 70, VZ + 10), [220, -90], [DESERT_AT.x, DESERT_AT.z]] },

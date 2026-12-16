@@ -1,3 +1,40 @@
+
+// Run 475 SITE_HILLS (Kal, stage 3): the three-cottage far towns sit on their own hillside terraces. Kept here, with
+// no imports, because some tests load this file with plain node (no extensionless .ts resolving). siteHill.ts builds
+// the hill, path, terraces, stairs and walls from the same tables.
+export type HillKind = "village" | "magic" | "haunt";
+/** Which towns are built on their hill so far (one site at a time). */
+export const HILL_ON: Record<HillKind, boolean> = { village: true, magic: false, haunt: false };
+export const HILL_PATH_HALF = 1.8;
+const HILL_STAIR_RUN = 3.6;
+const HILL_ROW_Z = [6, -12] as const;
+/** Every cottage a different size (doors, interiors and collision follow from these). */
+export const HILL_HOUSES: Record<HillKind, { lx: number; row: 0 | 1; w: number; d: number; h: number }[]> = {
+  village: [
+    { lx: -9, row: 0, w: 6.0, d: 4.8, h: 5.4 },
+    { lx: 6.5, row: 0, w: 5.0, d: 4.2, h: 4.6 },
+    { lx: -2, row: 1, w: 6.6, d: 5.2, h: 6.0 },
+  ],
+  magic: [
+    { lx: 9, row: 0, w: 5.2, d: 4.6, h: 5.8 },
+    { lx: -6.5, row: 0, w: 5.8, d: 4.4, h: 5.0 },
+    { lx: 2, row: 1, w: 6.2, d: 5.0, h: 6.4 },
+  ],
+  haunt: [
+    { lx: -9, row: 0, w: 5.6, d: 4.6, h: 5.6 },
+    { lx: 6.5, row: 0, w: 5.2, d: 4.4, h: 4.8 },
+    { lx: -1, row: 1, w: 6.4, d: 5.0, h: 6.2 },
+  ],
+};
+/** The cottages of a hill town, local to its origin (house centre, door faces +z). */
+export function hillHouses(kind: HillKind) {
+  return HILL_HOUSES[kind].map((h, i) => {
+    const front = HILL_ROW_Z[h.row] - HILL_PATH_HALF - HILL_STAIR_RUN;
+    const z = front - 2.0 - h.d / 2;
+    return { i, lx: h.lx, lz: z, w: h.w, d: h.d, h: h.h, row: h.row, front };
+  });
+}
+
 // Run 325 HOUSE_WALKIN: far-town and Market cottages share one layout list so exteriors, collision and
 // the existing door/interior system (HOUSES + tryHouse) stay in lockstep.
 export const TOWN_SITE_KINDS = ["village", "magic", "haunt"] as const;
@@ -70,6 +107,21 @@ export function atFrontDoor(
 export function siteCottageLayout(s: { id?: string; kind: string; x: number; z: number }) {
   const kind = (isTownSiteKind(s.kind) ? s.kind : "village") as TownSiteKind;
   const names = SITE_NAMES[kind];
+  if (HILL_ON[kind]) {
+    // Run 475 SITE_HILLS: each cottage on its own hillside terrace, every one a different size.
+    return hillHouses(kind).map((hh, i) => ({
+      id: `${kind}${i}`,
+      x: s.x + hh.lx,
+      z: s.z + hh.lz,
+      w: hh.w,
+      d: hh.d,
+      h: hh.h,
+      yaw: 0,
+      plaster: kind === "magic" ? ODDWICK_PLASTER[i] : kind === "haunt" ? (["#8a8676", "#7e8078", "#948a78"] as const)[i] : undefined,
+      name: names[i]!,
+      site: kind,
+    }));
+  }
   return SITE_XS.map((ox, i) => {
     const plaster =
       kind === "magic" ? ODDWICK_PLASTER[i] : kind === "haunt" ? "#8a8676" : undefined;

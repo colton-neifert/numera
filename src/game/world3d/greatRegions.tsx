@@ -1,5 +1,7 @@
 import { TownHouse } from "./market";
 import { isTownSiteKind, siteCottageLayout } from "./townHouseList";
+import { HILL_ON, collideSiteHill, hillFolkSpots } from "./siteHill";
+import { SiteHillArt } from "./siteHillArt";
 import type { Prize, Site, SiteKind } from "./greatSites";
 import { SITES } from "./greatSites";
 export type { Prize, Site, SiteKind };
@@ -172,6 +174,9 @@ export function stepRegions(talk: boolean) {
 
 export function collideRegions(nx: number, nz: number) {
   if (live.house) return null;
+  // Run 475 SITE_HILLS: the town hills' terrace walls are solid (the stairs are the way up).
+  const hw = collideSiteHill(nx, nz);
+  if (hw) return hw;
   for (const s of SITES) {
     if (Math.abs(nx - s.x) > 24 || Math.abs(nz - s.z) > 24) continue;
     // Run 325: village / Oddwick / haunt cottages collide as houses (door gap lives in collideHouses).
@@ -508,11 +513,23 @@ function SiteView({ s }: { s: Site }) {
               so their +z doors match the HOUSES list and Payton can walk up and go in. Oddwick keeps its
               dusty rose / slate-blue / straw plasters. */}
           {siteCottageLayout({ kind: k, x: 0, z: 0 }).map((c, i) => (
-            <group key={c.id} position={[c.x, 0, c.z]}>
-              <TownHouse w={c.w} d={c.d} h={c.h} i={i + (k === "magic" ? 3 : 0)} plaster={c.plaster} yard />
+            <group key={c.id} position={[c.x, HILL_ON[k] ? heightAt(s.x + c.x, s.z + c.z) - y : 0, c.z]}>
+              <TownHouse w={c.w} d={c.d} h={c.h} i={i + (k === "magic" ? 3 : 0) + (HILL_ON[k] ? i * 2 : 0)} plaster={c.plaster} yard={!HILL_ON[k]} />
             </group>
           ))}
-          {k !== "haunt" ? [0, 1, 2].map((i) => <SiteFolk key={i} i={i + (k === "magic" ? 1 : 0)} x={-3.2 + i * 3.2 + 0.6} z={1.9 + (i % 2) * 0.6} yaw={(i - 1) * 0.5} />) : null}
+          {k !== "haunt" && !HILL_ON[k] ? [0, 1, 2].map((i) => <SiteFolk key={i} i={i + (k === "magic" ? 1 : 0)} x={-3.2 + i * 3.2 + 0.6} z={1.9 + (i % 2) * 0.6} yaw={(i - 1) * 0.5} />) : null}
+          {k !== "haunt" && HILL_ON[k]
+            ? hillFolkSpots(k).map((f, i) => (
+                <group key={"hf" + i} position={[0, heightAt(s.x + f.lx, s.z + f.lz) - y, 0]}>
+                  <SiteFolk i={i + (k === "magic" ? 1 : 0)} x={f.lx} z={f.lz} yaw={f.yaw} />
+                </group>
+              ))
+            : null}
+          {HILL_ON[k] ? (
+            <group position={[-s.x, -y, -s.z]}>
+              <SiteHillArt kind={k} />
+            </group>
+          ) : null}
         </>
       ) : null}
       {k === "river" ? (
