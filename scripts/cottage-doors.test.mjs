@@ -13,6 +13,7 @@ import {
   ODDWICK_PLASTER,
   SITE_HOUSE,
   siteCottageLayout,
+  HILL_ON,
 } from "../src/game/world3d/townHouseList.ts";
 import { PLAZA_R } from "../src/game/world3d/marketShape.ts";
 
@@ -89,8 +90,13 @@ describe("Oddwick / Hearth / Quiet-street cottage rows", () => {
     assert.deepEqual(row.map((c) => c.plaster), [...ODDWICK_PLASTER]);
     assert.equal(row[0].name, "Rose cottage");
     assert.equal(row[1].yaw, 0);
-    assert.equal(row[1].z, 200 + SITE_HOUSE.zOff);
-    assert.ok(row[2].x - row[0].x > SITE_HOUSE.w);
+    // Run 475 SITE_HILLS: a hill town's middle cottage stands on the front row's terrace, not the old flat row.
+    if (HILL_ON.magic) assert.ok(row[1].z < 200 + SITE_HOUSE.zOff, "hill cottage sits back on its terrace");
+    else assert.equal(row[1].z, 200 + SITE_HOUSE.zOff);
+    if (HILL_ON.magic) {
+      const xs = row.map((c) => c.x).sort((a, b) => a - b);
+      assert.ok(xs[1] - xs[0] > SITE_HOUSE.w && xs[2] - xs[1] > SITE_HOUSE.w, "hill cottages keep room between them");
+    } else assert.ok(row[2].x - row[0].x > SITE_HOUSE.w);
   });
 
   it("farSiteHouses registers every cottage as a live town kit house", () => {

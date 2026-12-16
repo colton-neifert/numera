@@ -4,7 +4,7 @@
 // the hill, path, terraces, stairs and walls from the same tables.
 export type HillKind = "village" | "magic" | "haunt";
 /** Which towns are built on their hill so far (one site at a time). */
-export const HILL_ON: Record<HillKind, boolean> = { village: true, magic: false, haunt: false };
+export const HILL_ON: Record<HillKind, boolean> = { village: true, magic: true, haunt: false };
 export const HILL_PATH_HALF = 1.8;
 const HILL_STAIR_RUN = 3.6;
 const HILL_ROW_Z = [6, -12] as const;
