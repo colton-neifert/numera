@@ -24,6 +24,7 @@ import { Flame } from "../actors";
 import { FOE_MAT } from "../compendium/foeMats";
 import { blob, lathe, merge, paint, paint2, petal, surf } from "../compendium/foeGeo";
 import { CAMPS, kindOf, type Camp } from "./soldierDefs";
+import { publishSoldierCamps } from "./soldierAlert";
 
 import { stunSoldier } from "./soldierBrain";
 import { HOP_S, ROLL_S, SIGHT_MAX } from "./soldierBrain";
@@ -992,9 +993,11 @@ export function Soldiers() {
     scene.add(dust.points);
     const w = window as unknown as { __soldiers?: unknown };
     w.__soldiers = { camps, stats: soldierStats, dust };
+    publishSoldierCamps(camps); // Run 515 ENEMY_MUSIC: the music check reads which soldiers are alerted
     return () => {
       scene.remove(dust.points);
       delete w.__soldiers;
+      publishSoldierCamps(null);
       for (const c of camps) for (const u of c.units) delete live.foeTrack[lockId(u.s)];
     };
   }, [camps, dust, scene]);

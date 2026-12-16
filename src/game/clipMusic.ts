@@ -14,8 +14,16 @@
  * (sometimes nearly quiet) instead of holding one level, and every 1.5-4 minutes a soft piano moment plays
  * (piano-moment-1..3: two chords played twice, then a gentle tag of single notes), ducking the wind a little. When music
  * starts the piano stops and the wind fades down; both come back after the music ends. Piano clips load on first use.
+ *
+ * Run 515 VILLAGE_FADE + ENEMY_MUSIC (NUM-77, Kal t1437u): a warm village tune (music-village, round 5 M2) follows the
+ * hero's distance to the nearest village (musicMix.ts villageAmount): silent far away, fading in as he walks closer, full
+ * inside the village, fading out as he leaves. Its level is set every 250 ms from the hero's position and glides with a
+ * 0.45 s time constant. Boss / enemy (battle) / shop music take priority: the village tune fades out under them and comes
+ * back after. The enemy music itself (round 6 R1) already faded in when enemies chase the hero and out ~3.5 s after; it
+ * is unchanged, and now also checked every 250 ms so it starts as soon as an enemy notices him.
  */
 import { nextGust, nextPianoDelay, pickPiano, pianoAllowed, windFactor, type AmbState } from "./ambienceSched";
+import { mixTargets, newBedState, stepBed, type MixTargets } from "./musicMix";
 type Host = { ctx: () => AudioContext | null; load: (name: string) => Promise<AudioBuffer | null>; music: () => number; amb: () => number };
 let host: Host | null = null;
 let muted = false;
@@ -30,7 +38,6 @@ const BEDS: Record<ClipBed, { file: string; len: number; vol: number; fadeIn: nu
   battle: { file: "music-battle", len: 21.337, vol: 0.55, fadeIn: 2.2, fadeOut: 2.6 },
   boss: { file: "music-boss", len: 39.857, vol: 0.66, fadeIn: 1.0, fadeOut: 2.2 },
 };
-const BATTLE_HOLD_MS = 3500;
 
 type Voice = { src: AudioBufferSourceNode | null; g: GainNode | null; dead: boolean; out?: number };
 
@@ -59,10 +66,19 @@ function fade(v: Voice, sec: number) {
 let bedVoice: Voice | null = null;
 let bedWant: ClipBed | null = null;
 let bedOnChange: (() => void) | null = null;
-let lastCombatAt = -1e9;
+const bedState = newBedState();
+
+// ---- Village tune: one looping voice whose level follows distance. ----
+const VILLAGE = { file: "music-village", len: 38.368, vol: 0.56 };
+const VILLAGE_TC = 0.45;
+let villageVoice: Voice | null = null;
+let villageLevel = 0;
+let villageLoading = false;
+let worldStopped = false;
+let lastMix: MixTargets = { bed: null, village: 0, music: false };
 
 function setBed(b: ClipBed | null) {
-  if (muted) b = null;
+  if (muted || worldStopped) b = null;
   if (b === bedWant) return;
   bedWant = b;
   bedOnChange?.();
@@ -95,20 +111,93 @@ function setBed(b: ClipBed | null) {
 }
 
 /** Called with every scene update (music.ts setScene). shop = inside a shop; combat = enemies near (0..1); boss = a boss fight. */
-export function clipMusicScene(s: { shop: boolean; combat: number; boss: boolean }) {
-  const now = typeof performance !== "undefined" ? performance.now() : Date.now();
-  if (s.boss) setBed("boss");
-  else if (s.combat > 0) {
-    lastCombatAt = now;
-    setBed("battle");
-  } else if (bedWant === "battle" && now - lastCombatAt < BATTLE_HOLD_MS) {
-    /* keep the battle bed a moment after the fight, no flicker */
-  } else if (s.shop) setBed("shop");
-  else setBed(null);
+const wallMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
+
+export function clipMusicScene(s: { shop: boolean; combat: number; boss: boolean; village?: number }) {
+  worldStopped = false;
+  stepBed(bedState, { boss: s.boss, combat: s.combat > 0, shop: s.shop }, wallMs());
+  if (typeof s.village === "number") villageLevel = s.village;
+  applyMix();
 }
+
+/** Run 515: the fast check (music.ts, every 250 ms) with fresh combat / village values; keeps the last shop flag. */
+export function clipMusicTick(s: { combat: number; boss: boolean; village: number; shop?: boolean }) {
+  if (worldStopped) return;
+  stepBed(bedState, { boss: s.boss, combat: s.combat > 0, shop: s.shop ?? bedState.bed === "shop" }, wallMs());
+  villageLevel = s.village;
+  applyMix();
+}
+
 /** Leaving the world (title, story reel, game over): every clip bed fades out. */
 export function stopClipMusic() {
-  setBed(null);
+  worldStopped = true;
+  stepBed(bedState, { boss: false, combat: false, shop: false }, wallMs() + 1e6);
+  bedState.lastCombatAt = -1e9;
+  applyMix();
+}
+
+function applyMix() {
+  const t = mixTargets({ village: villageLevel, bed: bedState.bed, muted, stopped: worldStopped });
+  setBed(t.bed);
+  villageApply(t.village);
+  const was = lastMix.music;
+  lastMix = t;
+  if (was !== t.music) bedOnChange?.();
+}
+
+function villageApply(level: number) {
+  const a = host?.ctx();
+  if (!host || !a) return;
+  if (level <= 0) {
+    if (villageVoice) {
+      const v = villageVoice;
+      villageVoice = null;
+      fade(v, 1.4);
+    }
+    return;
+  }
+  const vol = level * VILLAGE.vol * Math.max(0, host.music());
+  if (villageVoice) {
+    const g = villageVoice.g;
+    if (g) {
+      try {
+        g.gain.setTargetAtTime(vol, a.currentTime, VILLAGE_TC);
+      } catch {
+        /* ignore */
+      }
+    }
+    return;
+  }
+  if (villageLoading) return;
+  const v: Voice = { src: null, g: null, dead: false };
+  villageVoice = v;
+  villageLoading = true;
+  void host.load(VILLAGE.file).then((buf) => {
+    villageLoading = false;
+    if (!buf || v.dead || villageVoice !== v || muted) {
+      if (villageVoice === v) villageVoice = null;
+      return;
+    }
+    const src = a.createBufferSource();
+    const g = a.createGain();
+    src.buffer = buf;
+    src.loop = true;
+    src.loopStart = 0;
+    src.loopEnd = Math.min(VILLAGE.len, buf.duration);
+    // start from silence and glide to the distance level
+    g.gain.setValueAtTime(0, a.currentTime);
+    const want = lastMix.village * VILLAGE.vol * Math.max(0, host?.music() ?? 1);
+    g.gain.setTargetAtTime(want, a.currentTime, VILLAGE_TC);
+    src.connect(g).connect(a.destination);
+    v.src = src;
+    v.g = g;
+    src.start();
+  });
+}
+
+/** DEV probes / tests: what the mixer wants right now. */
+export function clipMusicState() {
+  return { bed: bedWant, village: lastMix.village, music: lastMix.music, stopped: worldStopped };
 }
 
 // ---- Title screen song: once, a ~5 s silence, again from the start; fade out when the game starts. ----
@@ -231,6 +320,12 @@ export function setClipMuted(m: boolean) {
   if (!m && titleWant && !titleVoice && titleTimer == null) titlePlay();
   if (m) {
     setBed(null);
+    if (villageVoice) {
+      const v = villageVoice;
+      villageVoice = null;
+      fade(v, 0.2);
+    }
+    lastMix = { ...lastMix, village: 0, music: false };
     stopTitleSong(0.2);
     if (windMaster && host?.ctx()) windMaster.gain.setTargetAtTime(0, host.ctx()!.currentTime, 0.1);
   }
@@ -251,7 +346,7 @@ let pianoVoice: Voice | null = null;
 const wallNow = () => (typeof performance !== "undefined" ? performance.now() : Date.now()) / 1000;
 
 function ambState(): AmbState {
-  return { outdoor: windLevel, music: bedWant !== null, title: titleWant, muted };
+  return { outdoor: windLevel, music: bedWant !== null || lastMix.village > 0, title: titleWant, muted };
 }
 function ambApply(tc: number) {
   const a = host?.ctx();
@@ -332,6 +427,6 @@ function ambStart() {
 }
 bedOnChange = () => {
   if (!pianoAllowed(ambState()) && pianoVoice) pianoStop(1.0);
-  ambApply(bedWant || titleWant ? 0.8 : 2.0);
+  ambApply(bedWant || lastMix.village > 0 || titleWant ? 0.8 : 2.0);
   ambStart();
 };

@@ -23,9 +23,20 @@ async function loadMusic() {
       .replace(/from ["']\.\/score\/engine["']/, 'from "./engine.mjs"')
       .replace(/from ["']\.\/score\/score["']/, 'from "./score.mjs"')
       .replace(/from ["']\.\/clipMusic["']/, 'from "./clipMusic.mjs"')
-      .replace(/from ["']\.\/ambience["']/, 'from "./ambience.mjs"'),
+      .replace(/from ["']\.\/ambience["']/, 'from "./ambience.mjs"')
+      .replace(/from ["']\.\/musicMix["']/, 'from "./musicMix.mjs"')
+      .replace(/from ["']\.\/world3d\/soldiers\/soldierAlert["']/, 'from "./soldierAlert.mjs"')
+      .replace(/from ["']\.\/store["']/, 'from "./storeStub.mjs"'),
   );
-  writeFileSync(join(dir, "clipMusic.mjs"), js("src/game/clipMusic.ts").replace(/from ["']\.\/ambienceSched["']/, 'from "./ambienceSched.mjs"'));
+  writeFileSync(
+    join(dir, "clipMusic.mjs"),
+    js("src/game/clipMusic.ts")
+      .replace(/from ["']\.\/ambienceSched["']/, 'from "./ambienceSched.mjs"')
+      .replace(/from ["']\.\/musicMix["']/, 'from "./musicMix.mjs"'),
+  );
+  writeFileSync(join(dir, "musicMix.mjs"), js("src/game/musicMix.ts"));
+  writeFileSync(join(dir, "soldierAlert.mjs"), js("src/game/world3d/soldiers/soldierAlert.ts"));
+  writeFileSync(join(dir, "storeStub.mjs"), 'export const useGame = { getState: () => ({ combat: null, doorQuiz: null, screen: "overworld" }) };');
   writeFileSync(join(dir, "ambienceSched.mjs"), js("src/game/ambienceSched.ts"));
   writeFileSync(join(dir, "live.mjs"), js("src/game/world3d/live.ts"));
   writeFileSync(

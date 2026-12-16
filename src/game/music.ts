@@ -1,7 +1,10 @@
 import { live } from "./world3d/live";
 import { ScorePlayer } from "./score/engine";
 import { themeForBed } from "./score/score";
-import { clipMusicScene, clipWindScene, stopClipMusic } from "./clipMusic";
+import { clipMusicScene, clipMusicTick, clipWindScene, stopClipMusic } from "./clipMusic";
+import { villageAmount } from "./musicMix";
+import { alertedSoldiers } from "./world3d/soldiers/soldierAlert";
+import { useGame } from "./store";
 import { ambienceScene } from "./ambience";
 
 type Role = "lead" | "horn" | "pad" | "bass" | "harp" | "drum" | "chime" | "choir" | "pluck";
@@ -1062,6 +1065,8 @@ function scheduleBed(name: Bed) {
 }
 
 export function playTheme(name: Bed | "none") {
+  // Run 515: stop the clip beds, but keep the 250 ms check alive; it stays quiet while the world is stopped
+  // (story reel) and resumes by itself when the next setScene brings the world back.
   if (name === "none") stopClipMusic();
   if (name === bed) return;
   bed = name;
@@ -1075,6 +1080,62 @@ export function playTheme(name: Bed | "none") {
   scheduleBed(name);
 }
 
+// ---- Run 515 VILLAGE_FADE + ENEMY_MUSIC (NUM-77): a 250 ms check of the hero's position and the enemies chasing him,
+// so the village tune follows distance smoothly and the enemy music starts as soon as an enemy notices him
+// (the scene itself only updates every 2.5 s).
+let clipShop = false;
+let clipDungeon = false;
+let clipWorld = "";
+let clipTick: ReturnType<typeof setInterval> | null = null;
+
+function clipBoss(bedName?: string) {
+  return bedName === "boss" || live.rookFight || (Boolean(live.bossTitle) && live.bossHp > 0 && !live.bossDown && !live.bossDying);
+}
+
+/** 0..1 village music amount at the hero's position (musicMix.ts). */
+function villageHere() {
+  const w = clipWorld;
+  const realm = live.realm || "surface";
+  let place: "meadow" | "market" | "other" = "other";
+  if (realm === "market") place = "market";
+  else if (realm === "surface" && (!w || w === "meadow") && !clipDungeon) place = "meadow";
+  return villageAmount({ x: live.x, z: live.z, place, house: false });
+}
+
+/** Shop music: inside a shop house (same rule as the scene: bed "shop" and indoors). Read fresh, no 2.5 s lag. */
+function shopHere() {
+  return live.house === "shop";
+}
+
+/** Hold the mix while a story reel, talking, the ocarina or a turn-based fight / quiz owns the moment. */
+function clipHeld() {
+  if (live.story || live.talking || live.ocarina || live.doorMath) return true;
+  try {
+    const g = useGame.getState();
+    if (g.combat || g.doorQuiz) return true;
+    if (g.screen !== "overworld") return true;
+  } catch {
+    /* store not ready */
+  }
+  return false;
+}
+
+function soldierCombat() {
+  const n = alertedSoldiers();
+  return n > 0 ? Math.min(1, 0.45 + n * 0.18) : 0;
+}
+
+function startClipTick() {
+  if (clipTick != null || typeof window === "undefined") return;
+  clipTick = setInterval(() => {
+    if (clipHeld()) return;
+    // camp soldiers (the active enemies) count as well as the older foes in live.aggroIds
+    const n = live.aggroIds.size + alertedSoldiers();
+    const combatN = live.rookFight || n > 0 ? Math.min(1, 0.45 + n * 0.18) : 0;
+    clipMusicTick({ combat: combatN, boss: clipBoss(), village: villageHere(), shop: shopHere() });
+  }, 250);
+}
+
 export function setScene(s: MusicScene) {
   // Scene amounts come from distances; never hand a NaN to an AudioParam (setTargetAtTime throws on it).
   const fin = (v: number | undefined) => (Number.isFinite(v) ? (v as number) : 0);
@@ -1084,13 +1145,20 @@ export function setScene(s: MusicScene) {
   ambienceScene({ night: nightAmt, water: waterAmt, fall: Math.max(0, fin(s.fall)), fire: Math.max(fireAmt, fireNear), village: fin(s.village), indoor: Boolean(s.indoor), bed: s.bed });
   fireAmt = fin(s.fire);
   sceneIndoor = Boolean(s.indoor);
-  battleAmt = fin(s.combat);
+  // Run 515 ENEMY_MUSIC: camp soldiers (the active enemies) count too, so the scene update never cuts their music.
+  battleAmt = Math.max(fin(s.combat), soldierCombat());
   // Run 456 CLIP_MUSIC: recorded beds. Shop = inside a shop; battle = enemies near; boss = a boss fight (Rook or a hand-built boss).
+  // Run 515 VILLAGE_FADE: remember the shop / dungeon flags for the fast music check below.
+  clipShop = shopHere() || (s.bed === "shop" && Boolean(s.indoor));
+  if (s.world) clipWorld = s.world;
+  clipDungeon = s.bed === "dungeon" || Boolean(s.world && s.world !== "meadow" && s.world !== "keep" && s.world !== "arena");
   clipMusicScene({
-    shop: s.bed === "shop" && Boolean(s.indoor),
+    shop: clipShop,
     combat: battleAmt,
-    boss: s.bed === "boss" || (Boolean(live.bossTitle) && live.bossHp > 0 && !live.bossDown && !live.bossDying),
+    boss: clipBoss(s.bed),
+    village: villageHere(),
   });
+  startClipTick();
   if (s.world && s.world !== curWorld && (bed === "dungeon" || bed === "forest") && !NO_MUSIC && !muted && player?.current) {
     // Run 134: temple to temple (same "dungeon" bed) never re-picked the theme; each temple has its own now.
     curWorld = s.world;
