@@ -7,6 +7,8 @@ import { CLIFF_UP, cliffCost, cliffLean, cliffPose, leapCost, startCliff, stepCl
 import { ledgeInReach, ledgeLocal } from "./restLedgeRules";
 import { heightAt, ROCKS, rockGone, rockHeight, rockRadius, treeSolids } from "./field";
 import { doorPos } from "./townHouseList";
+import { allFenceRuns, FENCES_DRAWN } from "./village";
+import { OAK_SIGN } from "./oakHill";
 import { HOUSES, houseLive, houseSize, roofAt, roofLift } from "./house";
 import { DRAIN_HANG, DRAIN_PER_M } from "./cliffClimb";
 
@@ -20,7 +22,7 @@ type Solid = {
   ux: number;
   uz: number;
   top: number;
-  kind: "house" | "tree" | "rock";
+  kind: "house" | "tree" | "rock" | "fence" | "prop";
   baseY: number;
   /** Rain: metres climbed since the last slip, the limit before the next one, and the slide that is running. */
   wet: number;
@@ -287,6 +289,26 @@ function classifySolid(x: number, z: number, hx = x, hz = z, ux = 0, uz = 0): { 
     if (rockGone(r.x, r.z) || rockHeight(r.s) < ROCK_CLIMB_MIN) continue;
     if (Math.hypot(r.x - x, r.z - z) < rockRadius(r.s) + 0.55) return { top: heightAt(r.x, r.z) + rockHeight(r.s), kind: "rock" };
   }
+  // Run 488 CLIMB_FENCES (Kal: climb EVERYTHING): the sheep-pen and farmyard rail fences (about 1.08 m). He climbs up
+  // and over, landing on the far side. Gates are openings, not fences.
+  for (const f of FENCES_DRAWN ? allFenceRuns() : []) {
+    const dx = f.bx - f.ax;
+    const dz = f.bz - f.az;
+    const len = Math.hypot(dx, dz) || 1;
+    const tx = dx / len;
+    const tz = dz / len;
+    let t = (x - f.ax) * tx + (z - f.az) * tz;
+    t = Math.max(0, Math.min(len, t));
+    if (f.gate && Math.abs(t - f.gate.t * len) < f.gate.w * 0.5) continue;
+    const cx = f.ax + tx * t;
+    const cz = f.az + tz * t;
+    if (Math.hypot(x - cx, z - cz) < 1.0) {
+      if (ux || uz) lastFace = Math.max(0, Math.hypot(hx - cx, hz - cz) - 0.1);
+      return { top: heightAt(cx, cz) + 1.08, kind: "fence" };
+    }
+  }
+  // Run 488 CLIMB_PROPS: the Oakstead signpost (solid, about 1.4 m). Like a trunk, he climbs it and clings at the top.
+  if (Math.hypot(OAK_SIGN.x - x, OAK_SIGN.z - z) < 0.95) return { top: heightAt(OAK_SIGN.x, OAK_SIGN.z) + 1.4, kind: "tree" };
   return null;
 }
 
@@ -451,6 +473,12 @@ function tickSolid(dt: number, throttle: number, jump: boolean): "climb" | "off"
       live.y = ry > 0 ? Math.max(ry, top) + 0.02 : top;
       live.grounded = true;
       live.crestT = 0.45;
+    } else if (kind === "fence") {
+      // Run 488 CLIMB_FENCES: over the rail and down on the far side.
+      live.x += ux * 1.0;
+      live.z += uz * 1.0;
+      live.y = top;
+      live.grounded = false;
     } else {
       // A rock: stand up on its top (a short step in, then gravity settles him); it never carries him across anything.
       live.x += ux * 0.5;
