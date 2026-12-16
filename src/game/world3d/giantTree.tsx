@@ -43,7 +43,7 @@ export function giantGeo(lite: boolean) {
   // trunk: stands on the hollow's roof and the buttresses
   const top = V3(2, 43, -1);
   const trunk = curve(V3(0.5, 6.4, 1), top, V3(1.2, 0, -0.6), lite ? 8 : 14);
-  tube(buf, trunk, gtTaper(trunk.length, 11.5, 3.2, 0.75), { sides: lite ? 18 : 30, pal: GBARK, type: 3, barkScale: 0.45, rnd, flare: 0.3, lobes: 7 });
+  tube(buf, trunk, gtTaper(trunk.length, 11.5, 3.2, 0.75), { sides: lite ? 18 : 30, pal: GBARK, type: 1, barkScale: 0.45, rnd, flare: 0.3, lobes: 7 });
   // buttress roots: from the lower trunk out and down to the ground, never across the passage
   const legs = lite ? 10 : 14;
   for (let i = 0; i < legs; i++) {
@@ -56,7 +56,7 @@ export function giantGeo(lite: boolean) {
     const from = V3(d.x * 6.5, 15 + rnd() * 4, 1 + d.z * 6.5);
     const to = V3(fx, gy(fx, fz) - 1.2, fz);
     const pts = gnarl(curve(from, to, V3(d.x * 2.5, 2.5, d.z * 2.5), lite ? 5 : 8), rnd, 1.6);
-    tube(buf, pts, lumpy(gtTaper(pts.length, 5.6 + rnd() * 1.2, 1.4, 0.8), rnd), { sides: lite ? 8 : 12, pal: GBARK, type: 3, barkScale: 0.45, rnd, groundAO: true });
+    tube(buf, pts, lumpy(gtTaper(pts.length, 5.6 + rnd() * 1.2, 1.4, 0.8), rnd), { sides: lite ? 8 : 12, pal: GBARK, type: 1, barkScale: 0.45, rnd, groundAO: true });
   }
   // arched root ribs over the hollow (a vault you walk through), wider where the root pocket opens to the south
   const rib = (lx: number, W: number, Ws: number, H: number, r: number) => {
@@ -101,7 +101,7 @@ export function giantGeo(lite: boolean) {
   const step = CLIMB[CLIMB.length - 1]!;
   const sx = step.x - TREE.x, sz = step.z - TREE.z;
   const limb = curve(V3(sx * 0.35, 24, sz * 0.35), V3(sx * 1.08, gy(sx, sz) + step.y - 1.0, sz * 1.08), V3(0, 2.5, 0), lite ? 5 : 8);
-  tube(buf, limb, gtTaper(limb.length, 3.0, 1.3), { sides: lite ? 7 : 10, pal: GBARK, type: 3, barkScale: 0.45, rnd });
+  tube(buf, limb, gtTaper(limb.length, 3.0, 1.3), { sides: lite ? 7 : 10, pal: GBARK, type: 1, barkScale: 0.45, rnd });
   // crown
   const c = V3(2, 47, -1);
   const R = 21, H = 10.5;
@@ -111,7 +111,7 @@ export function giantGeo(lite: boolean) {
     const from = V3(top.x * 0.75, 30 + rnd() * 6, top.z * 0.75);
     const to = m.p.clone().lerp(c, 0.3);
     const pts = curve(from, to, V3(0, (to.y - from.y) * 0.35, 0), lite ? 4 : 6);
-    tube(buf, pts, gtTaper(pts.length, 3.2, 0.7), { sides: lite ? 6 : 9, pal: GBARK, type: 3, barkScale: 0.45, rnd, sway: 0.01 });
+    tube(buf, pts, gtTaper(pts.length, 3.2, 0.7), { sides: lite ? 6 : 9, pal: GBARK, type: 1, barkScale: 0.45, rnd, sway: 0.01 });
   }
   leafCrown(buf, rnd, { c, R, H }, masses, { clusters: lite ? 260 : 720, cards: lite ? 2 : 3, size: lite ? 5.6 : 4.2, pal: LEAF, reg: REG.broad, sway: 0.04 });
   // the climb: gnarled rooty stumps (were 3.4 m boxes), tops cut flat to stand on
@@ -124,9 +124,14 @@ export function giantGeo(lite: boolean) {
     const r0 = 1.55 + rnd() * 0.6;
     const lean = V3((rnd() - 0.5) * 0.9, 0, (rnd() - 0.5) * 0.9);
     const pts = gnarl(curve(V3(lx - lean.x * 0.5, topY - h, lz - lean.z * 0.5), V3(lx + lean.x * 0.3, topY, lz + lean.z * 0.3), V3(lean.x * 0.4, 0, lean.z * 0.4), lite ? 4 : 7), rnd, 0.5);
-    const radii = lumpy(gtTaper(pts.length, r0 * 1.25, r0 * 0.92, 0.6), rnd, 0.22);
-    radii[radii.length - 1] = r0 * 0.95;
-    tube(buf, pts, radii, { sides: lite ? 10 : 16, pal: GBARK, type: 3, barkScale: 0.6, rnd, flare: 0.9, lobes: 3 + (i % 4) });
+    // Run 481 GIANT_TREE: barrel-bellied stumps with a root flare and a rounded, mossy rim, not straight posts
+    const radii = lumpy(gtTaper(pts.length, r0 * 1.25, r0 * 0.92, 0.6), rnd, 0.22).map((r, k, a) => {
+      const t = k / (a.length - 1);
+      return r * (1 + 0.16 * Math.sin(Math.PI * Math.min(1, t * 1.15)) + 0.22 * Math.pow(1 - t, 3));
+    });
+    radii[radii.length - 1] = r0 * 0.8;
+    if (radii.length > 2) radii[radii.length - 2] = Math.max(radii[radii.length - 2]!, r0 * 1.02);
+    tube(buf, pts, radii, { sides: lite ? 10 : 16, pal: GBARK, type: 1, barkScale: 0.6, rnd, flare: 0.9, lobes: 3 + (i % 4) });
     // flat cut top (a fan), lighter heartwood
     const tp = pts[pts.length - 1]!;
     const S = lite ? 9 : 14;
@@ -146,13 +151,13 @@ export function giantGeo(lite: boolean) {
       }
     }
     // two roots off each stump into the ground
-    for (let q = 0; q < 3; q++) {
+    for (let q = 0; q < 5; q++) {
       const a = rnd() * Math.PI * 2;
       const d = V3(Math.cos(a), 0, Math.sin(a));
       const e = V3(lx + d.x * 4.2, 0, lz + d.z * 4.2);
       e.y = gy(e.x, e.z) - 0.4;
       const rp = curve(V3(lx + d.x * 1.2, topY - h * 0.55, lz + d.z * 1.2), e, V3(0, 0.5, 0), 4);
-      tube(buf, rp, gtTaper(rp.length, 0.75, 0.15), { sides: 6, pal: GBARK, type: 3, barkScale: 0.6, rnd });
+      tube(buf, rp, gtTaper(rp.length, 0.75, 0.15), { sides: 6, pal: GBARK, type: 1, barkScale: 0.6, rnd });
     }
   });
   // moss and damp at the feet of every root, arch and stump: wood within ~3 m of the ground goes dark and green
