@@ -38,6 +38,7 @@ import { useGame } from "../store";
 import type { WorldId } from "../types";
 import { GETS, revealItem, type GetId } from "../items";
 import { AirMeter, GoggleRim, TimeFreezeTint, UnderTint } from "../components/AirMeter";
+import { HeatGauge } from "../components/HeatGauge";
 import { SONGS, TEACH, completeSong, notePhrase } from "../songs";
 import { startLesson } from "../songLesson"; // Run 148 SONG_LESSON
 import { SongStaff } from "../components/SongStaff"; // Run 148 SONG_LESSON
@@ -1854,6 +1855,7 @@ export function OverworldScreen() {
       <CollectPopup hidden={pack} />
       <SecretGuest />
       <AirMeter />
+      <HeatGauge hidden={Boolean(pack || talkId || cineKind)} />
       <UnderTint />
       <GoggleRim />
       <TimeFreezeTint />

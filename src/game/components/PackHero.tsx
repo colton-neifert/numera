@@ -6,14 +6,14 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { N64Hero } from "../world3d/actors";
 
-export const packSpin = { yaw: 0, vel: 0.35, drag: false };
+export const packSpin = { yaw: 0, vel: 0, drag: false };
 
 function Turn({ children }: { children: ReactNode }) {
   const ref = useRef<THREE.Group>(null);
   useFrame((_, dt) => {
     if (!packSpin.drag) {
       packSpin.yaw += packSpin.vel * dt;
-      packSpin.vel += (0.35 - packSpin.vel) * Math.min(1, dt * 1.5);
+      packSpin.vel += (0 - packSpin.vel) * Math.min(1, dt * 1.5);
     }
     if (ref.current) ref.current.rotation.y = packSpin.yaw;
   });
