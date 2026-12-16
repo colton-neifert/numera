@@ -318,6 +318,7 @@ import { EmberBats } from "./emberBat";
 import { ForestFoes } from "./forestFoes";
 import { CompendiumFoes } from "./compendium/CompendiumFoes";
 import { Soldiers, soldiersOn } from "./soldiers/Soldiers";
+import { ArcheryRange, arrowMeetsProp, settleArrow } from "./ArcheryRange";
 import { enemiesOn } from "../foesSwitch";
 import { LavaSpouts } from "./lavaSpout";
 import { LavaBridge } from "./lavaBridge";
@@ -6817,11 +6818,17 @@ function FlyingArrows({
         const sdt = (dt * arrowTimeMul(live.timeScale)) / steps;
         let dead = false;
         for (let s = 0; s < steps; s++) {
+          const px = a.x, py = a.y, pz = a.z;
           a.x += a.vx * sdt;
           a.y += a.vy * sdt;
           a.z += a.vz * sdt;
           a.vy -= 4.2 * sdt;
           a.age += sdt;
+          // Run 488 ARCHERY: hero arrows stick in targets and tree trunks
+          if (a.kind === "arrow" && worldId === "meadow" && arrowMeetsProp(a, px, py, pz)) {
+            dead = true;
+            break;
+          }
           const gy = heightAt(a.x, a.z) + 0.08;
           const foeNow = hitFoe(a.x, a.z, a.kind === "knife" ? 0.55 : 0.7, 1) || hitHopper(a.x, a.y, a.z);
           // A downward shot that clears turf on the aim ray must also clear it in flight, or the
@@ -6842,7 +6849,9 @@ function FlyingArrows({
             // Run 457 ROUND13: arrow lands in wood / stone (foes keep their own hit sound).
             if (!foeNow && a.age <= 2.4) {
               const am = worldId === "meadow" ? swordMaterial(a.x, a.z) : isDungeon(worldId) || solid(a.x, a.z) ? "stone" : "wood";
-              sfx.arrowHit(am === "stone" ? "stone" : "wood");
+              // Run 488 ARCHERY: in the open world a hero arrow sticks (soft ground, wood) or breaks (rock, stone walls, water)
+              if (a.kind === "arrow" && worldId === "meadow") settleArrow(a, px, py, pz, grass ? "ground" : "wall", am);
+              else sfx.arrowHit(am === "stone" ? "stone" : "wood");
             }
             dead = true;
             break;
@@ -8366,6 +8375,7 @@ function WorldScene({
       {worldId === "cavern" && enemiesOn() ? <ForestFoes worldId={worldId} /> : null}
       {worldId === "meadow" && enemiesOn() ? <CompendiumFoes /> : null}
       {worldId === "meadow" && soldiersOn() ? <Soldiers /> : null}
+      {worldId === "meadow" ? <ArcheryRange /> : null}
       {worldId === "crater" ? <LavaSpouts /> : null}
       {worldId === "crater" ? <LavaBridge /> : null}
       {worldId === "crater" ? <CrackedWalls /> : null}

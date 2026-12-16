@@ -27,6 +27,7 @@ import { CAMPS, kindOf, type Camp } from "./soldierDefs";
 
 import { CHAR_S, FALL_S, RISE_S, isDead, makeSoldier, soldierScale, rollSoldierDrop, stepCamp, takeLaidWeapon, ROCK_DMG, HURL_S, type Soldier, type SoldierHero } from "./soldierBrain";
 import { FOE_WEAPONS, gearKey, type FoeWeaponId } from "./foeWeapons";
+import { bounceArrow } from "../ArcheryRange";
 import { rustbackRig, type SoldierRig } from "./rustbackModel";
 import { thornkinRig } from "./thornkinModel";
 import { cinderjawRig } from "./cinderjawModel";
@@ -901,6 +902,11 @@ export function Soldiers() {
             const a = live.arrows[i]!;
             if (Math.hypot(a.x - s.x, a.z - s.z) < 0.85 && Math.abs(a.y - (heightAt(s.x, s.z) + 1.0)) < 1.0) {
               live.arrows.splice(i, 1);
+              // Run 488 ARCHERY: a metal shield held up in front turns a hero arrow away (it drops to the ground to pick up)
+              if (a.kind === "arrow" && metalShieldStops(s, a.vx, a.vz)) {
+                bounceArrow(a, Math.sin(s.yaw), Math.cos(s.yaw));
+                break;
+              }
               shot = 2;
               break;
             }
@@ -1194,6 +1200,17 @@ function foeClip(name: string, sx: number, sz: number, vol: number, rate = 1) {
 const isMetalShield = (id: string) => id !== "wooden_shield" && id !== "bark_shield";
 /** stepCamp with a per-soldier hero view (shield facing and arrows differ per soldier); world solids + no wading. */
 /** Run 483: clear line of sight from a soldier's eyes to the hero's chest: no solid (rock, wall, house, tree) and no hill between. */
+/** Run 488: iron / spiked shields (and Hollow Knights' steel) stop arrows from the front while the soldier is up and fighting. */
+const METAL_SHIELDS = new Set<string>(["iron_shield", "spiked_shield"]);
+function metalShieldStops(s: Soldier, vx: number, vz: number) {
+  if (s.st === "sit" || s.st === "sleep" || s.st === "rise" || s.st === "stagger" || s.st === "dig" || s.st === "hurl" || s.st === "swing") return false;
+  const sh = kindOf(s.kind).shields[s.tier] ?? "";
+  if (!METAL_SHIELDS.has(sh) && s.kind !== "hollowknight") return false;
+  // the arrow flies toward the soldier's face side
+  const v = Math.hypot(vx, vz) || 1;
+  return (vx / v) * Math.sin(s.yaw) + (vz / v) * Math.cos(s.yaw) < -0.5;
+}
+
 function clearSight(s: Soldier, hx: number, hz: number, hy: number): boolean {
   const d = Math.hypot(hx - s.x, hz - s.z);
   if (d > 9 || d < 0.3) return true;
