@@ -27,7 +27,7 @@ import { playerMaxHp } from "../content";
 import { NIGHTFALL_DMG, hasSecretMap } from "../world3d/lakeTreasure";
 import { FRIEND_NAME, RESCUE_STEPS, foundSteps, rescueDone } from "../rescue";
 import { FISH_MAX, PANTRY_MAX } from "../collectPopup";
-import { equipBladeCheck, equipShieldCheck, heroShield, equipGear } from "../weaponWear";
+import { equipBladeCheck, equipShieldCheck, heroShield, equipGear, putAwayGear } from "../weaponWear";
 import { GEAR, RARITY_COLOR, RARITY_NAME, attackText, equippedGear, gearCount, gearUsesLeft, ownedGear, type Gear } from "../heroGear";
 import { usesLeft, type BladeId } from "../durability";
 import { inLastHits, shownAttack } from "../lastHits";
@@ -756,8 +756,9 @@ export function Backpack({ onClose }: { onClose: () => void }) {
       bump((n) => n + 1);
       return;
     }
-    if (cur.hold === "sword") equipGear("melee", null); // a normal sword: put the gear weapon away
-    if (cur.id === "bow") equipGear("bow", null);
+    // NUM-78 EQUIP_ONE: any normal melee weapon (swords, knives, axe, throwing axes) puts the gear weapon away
+    if (cur.hold === "sword" || cur.hold === "axe" || cur.hold === "axes") putAwayGear("melee");
+    if (cur.id === "bow" || cur.id === "sling") putAwayGear("bow"); // the Hero's Bow / slingshot puts the gear bow away
     // Run 488 DURABILITY: a broken sword can't be equipped; a worn one shows its warning briefly.
     if (cur.hold === "shield") equipShieldCheck(); // Run 502: a worn shield shows its warning briefly
     if (cur.hold === "sword") {

@@ -12,6 +12,7 @@ import { useGame } from "../store";
 import { sfx } from "../audio";
 import { consumeTalkOrSpare } from "../input";
 import { revealItem } from "../items";
+import { normalMeleeEquipped } from "../weaponWear";
 import { secretFound } from "./discovery";
 import { setMusicDuck } from "../audio";
 import { playerMaxHp } from "../content";
@@ -57,6 +58,7 @@ function takeTreasure(id: TreasureId) {
   } else if (id === "shiny" || id === "nightfall") {
     revealItem(id, true);
     if (g.hasSword) {
+      normalMeleeEquipped(); // NUM-78: the new sword takes the melee slot from any gear weapon
       live.blade = id;
       g.holdTool("sword");
       live.holding = "sword";

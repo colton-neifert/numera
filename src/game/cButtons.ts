@@ -10,6 +10,7 @@ import { sfx } from "./audio";
 import { drawItem, noteHold, putAway } from "./world3d/itemStow";
 import { queueBomb, queueBombDrop, queueSwing, touchState } from "./input";
 import { bombBall } from "./bombBall";
+import { putAwayGear } from "./weaponWear";
 import { castSkill } from "./skills";
 import { freezeUntil, TF_COOLDOWN, TF_SECONDS, windUpLeft } from "./timeFreeze";
 
@@ -107,6 +108,8 @@ export function pressC(i: number) {
     queueSwing();
     return;
   }
+  if (it === "axe") putAwayGear("melee"); // NUM-78: the axe takes the melee slot from any gear weapon
+  if (it === "sling") putAwayGear("bow"); // NUM-78
   if (it === "bottle" || it === "hook") useGame.setState({ holding: it });
   else g.holdTool(it);
   if (live.holding !== it) putAway(true);

@@ -95,6 +95,7 @@ export function equipBladeCheck(b: BladeId): boolean {
 
 /** Call often: when he goes into a house, a broken Hero's Sword comes back fresh. */
 export function wearTick() {
+  syncGearSlots(); // NUM-78
   const h = live.house ?? null;
   if (h && !wearState.lastHouse) {
     const q = quests();
@@ -305,6 +306,31 @@ export function wearGear(kind: GearKind) {
       }
     }
   }
+}
+
+
+/**
+ * NUM-78 EQUIP_ONE (Kal: "if you equipped a weapon, it should automatically unequip the other weapon").
+ * One melee slot and one bow slot. A gear weapon is only "in hand" while he holds the sword / the bow, so when a
+ * normal melee weapon takes over (a sword, the knives, the axe, the throwing axes, an auto-equip pickup) the stored
+ * gear weapon is put away, and when the slingshot is in hand the stored gear bow is put away. Otherwise the old gear
+ * would come back the next time the sword / bow is drawn (key 1, RT, C buttons).
+ */
+export function putAwayGear(kind: GearKind) {
+  const q = useGame.getState().quests;
+  if (!q || !((q[kind === "melee" ? "gearMelee" : "gearBow"] ?? 0) > 0)) return;
+  setEquipped(q, kind, null);
+  useGame.setState({ quests: { ...q } });
+}
+/** Called for a normal (non-gear) melee weapon going into his hand. */
+export const normalMeleeEquipped = () => putAwayGear("melee");
+
+/** Keep the stored gear in step with what is in his hands (covers C buttons, chest / shop grants, anything missed). */
+export function syncGearSlots() {
+  const a = live.holding as string;
+  const b = useGame.getState().holding as string;
+  if (a === "axe" || a === "axes" || b === "axe" || b === "axes") putAwayGear("melee");
+  if (a === "sling" || b === "sling") putAwayGear("bow");
 }
 
 /** Run 503: quick-select / keyboard swap to a weapon (id null = the Hero's Sword / Hero's Bow). */

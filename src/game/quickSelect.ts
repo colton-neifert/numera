@@ -7,7 +7,7 @@
 import { live } from "./world3d/live";
 import { useGame } from "./store";
 import { GEAR, ownedGear, RARITY_COLOR, equippedGear } from "./heroGear";
-import { selectWeapon, equipBladeCheck, equipShieldCheck, meleeGear, bowGear } from "./weaponWear";
+import { selectWeapon, equipBladeCheck, equipShieldCheck, meleeGear, bowGear, putAwayGear } from "./weaponWear";
 import { bladeBroken, bladeOwned } from "./weaponWear";
 import type { BladeId } from "./durability";
 import { carriedShield, shieldOwned } from "./shieldDurability";
@@ -137,6 +137,7 @@ function equipEntry(e: QuickEntry) {
   const cat = quickSel.cat;
   if (cat === "melee") {
     if (e.key === "axe") {
+      putAwayGear("melee"); // NUM-78: the axe takes the melee slot from any gear weapon
       g.holdTool("axe");
       live.holding = "axe";
       live.shieldUp = false;
@@ -160,6 +161,7 @@ function equipEntry(e: QuickEntry) {
     live.hint = e.name;
   } else if (cat === "bow") {
     if (e.key === "sling") {
+      putAwayGear("bow"); // NUM-78: the slingshot takes the bow slot from any gear bow
       g.holdTool("sling");
       live.holding = "sling";
       live.shieldUp = false;

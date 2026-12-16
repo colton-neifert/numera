@@ -8,6 +8,7 @@ import { lamb } from "./mats";
 import { sfx } from "../audio";
 import { useGame } from "../store";
 import { FireSword, IceSword, ThrowKnife } from "./heroes";
+import { normalMeleeEquipped } from "../weaponWear";
 
 const KNIVES = { ...vPull(-63, -108) };
 const ICE = { ...vPull(-68, -152) };
@@ -40,6 +41,7 @@ function Pedestal({
     if (owned) return;
     if (Math.hypot(live.x - x, live.z - z) < 1.15 && !live.talking) {
       useGame.getState().setQuest(quest, 1);
+      normalMeleeEquipped(); // NUM-78: the new sword takes the melee slot from any gear weapon
       live.blade = blade;
       live.holding = "sword";
       useGame.getState().holdTool("sword");
