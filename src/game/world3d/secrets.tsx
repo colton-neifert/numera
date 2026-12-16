@@ -2669,11 +2669,12 @@ function NightStar() {
   );
 }
 
-function RainFall() {
+/** Run 491 RAIN_SEEN: this rain was never mounted, so rain only greyed the fog. Now drawn while it rains. */
+export function RainFall() {
   const g = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
     if (!g.current) return;
-    const on = live.rainT > 0 && !live.house;
+    const on = (live.rainT > 0 || live.raining) && !live.house;
     g.current.visible = on;
     if (!on) return;
     g.current.position.set(live.x, live.y + 4, live.z);

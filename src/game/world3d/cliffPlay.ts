@@ -527,6 +527,9 @@ function tickSolid(dt: number, throttle: number, jump: boolean): "climb" | "off"
       }
       live.y = top + 0.02;
       live.grounded = true;
+      // Run 491 CART_TOP: ignore forward for a moment, like the roof top-out, so the pull-up's momentum does not
+      // carry him straight across the cart and off the far side.
+      live.crestT = 0.45;
     } else if (kind === "fence") {
       // Run 488 CLIMB_FENCES: over the rail and down on the far side.
       live.x += ux * 1.0;

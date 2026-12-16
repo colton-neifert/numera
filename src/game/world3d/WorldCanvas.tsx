@@ -227,7 +227,7 @@ import {
   chestTier,
   type PuzzleRuntime,
 } from "./puzzles";
-import { HiddenSecrets, TreasureChest } from "./secrets";
+import { HiddenSecrets, RainFall, TreasureChest } from "./secrets";
 import { PuzzleLayer } from "./puzzleLayer";
 import { DungeonTraps, trapHeight, trapSink, onIce } from "./dungeonTraps";
 import { sigAtmos } from "./templeSig";
@@ -8522,6 +8522,7 @@ function WorldScene({
           <ClimbRoom worldId={worldId} />
           <FieldNpcs worldId={worldId} />
           <HiddenSecrets worldId={worldId} />
+          {worldId === "meadow" ? <RainFall /> : null}
           {cheap || isDungeon(worldId) ? null : <MysteryLayer worldId={worldId} />}
           <WorldPolish worldId={worldId} />
           {isDungeon(worldId) ? null : <AmbientBugs />}
