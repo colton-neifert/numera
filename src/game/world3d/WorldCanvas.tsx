@@ -371,7 +371,7 @@ import { HiddenLands, tryHiddenRead } from "./hiddenLands";
 import { collideHidden, hiddenMood } from "./hidden";
 import { useDisposable } from "./useDisposable";
 import { StaminaWheel, SweatDrops, tickHeroStamina } from "./staminaPlay";
-import { maybeStartCliff, maybeStartSolid, tickCliff } from "./cliffPlay";
+import { dropCliff, maybeStartCliff, maybeStartSolid, tickCliff } from "./cliffPlay";
 import { freshSit, stepSit } from "./groundSit";
 import {
   SHOP_OUT_END,
@@ -4426,6 +4426,7 @@ function Player({
           dropWall();
           vy.current = 0;
         } else if (live.climbing) {
+          if (live.climbing === "cliff") dropCliff(); // Run 487: also clears the solid/cliff state and live.solidWall
           live.climbing = null;
           live.climbH = 0;
           live.climbV = 0;
@@ -4516,6 +4517,9 @@ function Player({
       // lifted you to the roof line, so shops and cottages showed a floating hero and a camera above the walls.
       // Run 58: never while riding: the rider was lifted onto cottage roof edges and floated 2 m over the horse.
       const perch = worldId === "meadow" && !live.mounted && (!live.house || live.house === "yours") ? roofAt(live.x, live.z, worldId) : 0;
+      // Run 487 ROOF_WALK: standing on a roof, follow the tiles up the slope. On a slow frame one step up the pitch
+      // rises more than 0.42 m, the roof stopped being his floor and he fell through it and off the house.
+      const roofStep = perch > 0 && live.grounded && !live.climbing && perch - live.y < 1.6 ? 1.6 : 0.42;
       const terrain0 = live.realm === "crystal" ? heightAt(CRYSTAL_AT.x, CRYSTAL_AT.z) : live.realm === TREASURE_REALM ? heightAt(TREASURE_AT.x, TREASURE_AT.z) : live.house || live.dungeon || live.flat || live.realm === "waystone" || (ISLAND_ON && inWayZone(live.x, live.z)) ? heightAt(live.x, live.z) : sampleH(live.x, live.z) - grottoDrop(live.x, live.z);
       const terrain = terrain0 + (worldId === "meadow" && !live.house && !live.dungeon ? terraceLift(live.x, live.z) + houseLift(live.x, live.z) + fieldLedgeLift(live.x, live.z) + oakHillFallCliffLift(live.x, live.z) : 0);
       const logTop = worldId === "meadow" && !live.house ? creekLift(live.x, live.z) : 0;
@@ -4528,7 +4532,7 @@ function Player({
       let ground =
         Math.max(
           terrain + (live.flat ? 0 : climbOnRocks(live.x, live.z)) + (hut ? innStairLift(hut, live.x, live.z) + townGalleryLift(hut, live.x, live.z) : 0) + logTop + traps + ledge,
-          live.dungeon ? lo : perch > live.y + 0.42 && live.house !== "yours" ? 0 : perch,
+          live.dungeon ? lo : perch > live.y + roofStep && live.house !== "yours" ? 0 : perch,
           // The lowered drawbridge is a floor of its own over the moat and through the gate passage.
           // Run 158 UNDER_DECKS: a deck is your floor only from its own level (walk under a bridge, not onto it).
           worldId === "meadow" && !live.house && onDrawbridge(live.x, live.z) && live.y > drawbridgeDeckY() - 0.42 ? drawbridgeDeckY() : lo,

@@ -5,7 +5,7 @@ import { spend } from "../stamina";
 import { sfx } from "../audio";
 import { CLIFF_UP, cliffCost, cliffLean, cliffPose, leapCost, startCliff, stepCliff, type Cliff } from "./cliffClimb";
 import { ledgeInReach, ledgeLocal } from "./restLedgeRules";
-import { heightAt, ROCKS, treeSolids } from "./field";
+import { heightAt, ROCKS, rockGone, rockHeight, rockRadius, treeSolids } from "./field";
 import { doorPos } from "./townHouseList";
 import { HOUSES, houseLive, houseSize, roofAt, roofLift } from "./house";
 import { DRAIN_HANG, DRAIN_PER_M } from "./cliffClimb";
@@ -27,8 +27,17 @@ type Solid = {
   wetLimit: number;
   slideT: number;
   tick: number;
+  /** Run 487 SOLID_LUNGE: a climb-jump in progress (seconds in), or 0. */
+  leapT: number;
 };
 let solid: Solid | null = null;
+/** Run 487 SOLID_LUNGE: the climb-jump on a wall / trunk / rock lifts him this far over LUNGE_T seconds. */
+const LUNGE_UP = 1.35;
+const LUNGE_T = 0.38;
+/** Run 487 ROOF_TOPOUT: his hands reach this far above his feet; at a house eave that is when he pulls up onto the roof. */
+const EAVE_REACH = 1.35;
+/** Run 487 ROCK_SIZE: a field boulder must be at least this tall (m) to climb; lower ones he steps or mantles onto. */
+const ROCK_CLIMB_MIN = 1.4;
 /** Run 447 SOLID_POSE: his body origin hangs this far off a house wall / trunk / rock face (his chest a hand's width off it). */
 const SOLID_GAP = 0.36;
 /** Run 447: a house wall is vertical, so only a slight lean in (cliffLean -> root pitch 0.2 + lean*0.7, about 0.1 rad). */
@@ -270,9 +279,13 @@ function classifySolid(x: number, z: number, hx = x, hz = z, ux = 0, uz = 0): { 
       }
     }
   }
+  // Run 487 ROCK_SIZE: use the drawn boulder size (rockRadius / rockHeight). The old 2.6 * s guess made a knee-high
+  // stone a 2 m wall he climbed in thin air beside it. Only a boulder taller than he can step or mantle onto counts;
+  // the big rock faces and crags are terrain, which the cliff climb already handles.
   for (const r of ROCKS) {
     if (Math.abs(r.x - x) > 4 || Math.abs(r.z - z) > 4) continue;
-    if (Math.hypot(r.x - x, r.z - z) < 2.6 * r.s + 0.9) return { top: heightAt(r.x, r.z) + 2.6 * r.s + 0.4, kind: "rock" };
+    if (rockGone(r.x, r.z) || rockHeight(r.s) < ROCK_CLIMB_MIN) continue;
+    if (Math.hypot(r.x - x, r.z - z) < rockRadius(r.s) + 0.55) return { top: heightAt(r.x, r.z) + rockHeight(r.s), kind: "rock" };
   }
   return null;
 }
@@ -297,7 +310,7 @@ export function maybeStartSolid(dt: number, blocked: boolean, throttle: number, 
   const c = classifySolid(live.x + ux * 0.6, live.z + uz * 0.6, live.x, live.z, ux, uz);
   if (!c) return false; // not something we can name as climbable (gate, door, boundary, prop): never climbed
   if (c.top < live.y + 0.5) return false; // low enough to be a curb: nothing to climb
-  solid = { ux, uz, top: c.top, kind: c.kind, baseY: live.y, wet: 0, wetLimit: WET_MIN + WET_VAR * Math.random(), slideT: 0, tick: 0 };
+  solid = { ux, uz, top: c.top, kind: c.kind, baseY: live.y, wet: 0, wetLimit: WET_MIN + WET_VAR * Math.random(), slideT: 0, tick: 0, leapT: 0 };
   hangOffFace(ux, uz);
   cliff = null;
   live.climbing = "cliff";
@@ -328,18 +341,26 @@ function hangOffFace(ux: number, uz: number) {
 
 function tickSolid(dt: number, throttle: number, jump: boolean): "climb" | "off" | "fall" {
   const S = solid!;
-  if (jump) {
-    // Let go.
-    const ux = S.ux;
-    const uz = S.uz;
-    end();
-    live.x -= ux * 0.4;
-    live.z -= uz * 0.4;
-    live.grounded = false;
-    return "fall";
+  // Run 487 SOLID_LUNGE (Kal: climb-jump like BotW): Y / Space lunges up the wall for a chunk of stamina; A lets go.
+  if (jump && S.leapT <= 0 && S.slideT <= 0) {
+    const cost = leapCost(1, 0);
+    if (stamLeft() > cost * 0.35) {
+      spend(heroStam, cost);
+      S.leapT = 1e-4;
+      live.cliffLeaps = (live.cliffLeaps ?? 0) + 1;
+      sfx.jump();
+    }
   }
   let v = 0;
-  if (S.slideT > 0) {
+  if (S.leapT > 0) {
+    S.leapT += dt;
+    v = LUNGE_UP / LUNGE_T;
+    live.cliffLeap = Math.min(1, S.leapT / LUNGE_T);
+    if (S.leapT >= LUNGE_T) {
+      S.leapT = 0;
+      live.cliffLeap = 0;
+    }
+  } else if (S.slideT > 0) {
     // Rain: sliding back down the wet face.
     S.slideT -= dt;
     v = -SLIDE_V;
@@ -349,7 +370,8 @@ function tickSolid(dt: number, throttle: number, jump: boolean): "climb" | "off"
   const moved = Math.abs(v) * dt;
   const y0 = live.y;
   live.y = Math.max(S.baseY, Math.min(S.top, live.y + v * dt));
-  if (v > 0) spend(heroStam, moved * DRAIN_PER_M * 1.4 + DRAIN_HANG * dt);
+  if (S.leapT > 0) spend(heroStam, DRAIN_HANG * dt);
+  else if (v > 0) spend(heroStam, moved * DRAIN_PER_M * 1.4 + DRAIN_HANG * dt);
   else spend(heroStam, DRAIN_HANG * dt);
   tickHeroStamina(dt, false, false);
   live.climbV = v;
@@ -383,7 +405,7 @@ function tickSolid(dt: number, throttle: number, jump: boolean): "climb" | "off"
     live.grounded = true;
     return "off";
   }
-  if (stamLeft() <= 0.001) {
+  if (stamLeft() <= 0.001 && S.leapT <= 0) {
     const ux = S.ux;
     const uz = S.uz;
     end();
@@ -394,7 +416,10 @@ function tickSolid(dt: number, throttle: number, jump: boolean): "climb" | "off"
     live.hint = "Out of stamina!";
     return "fall";
   }
-  if (live.y >= S.top - 0.01 && throttle > 0.2) {
+  // Run 487 ROOF_TOPOUT: on a house he pulls up over the eave once his hands reach it (not when his feet do: his body
+  // went through the roof overhang).
+  const topAt = S.kind === "house" ? S.top - EAVE_REACH : S.top - 0.01;
+  if (live.y >= topAt && (throttle > 0.2 || S.leapT > 0)) {
     // The top: onto the roof, over a fence or a low rock; a tree trunk he just clings to.
     if (S.kind === "tree") return "climb";
     const ux = S.ux;
@@ -403,12 +428,27 @@ function tickSolid(dt: number, throttle: number, jump: boolean): "climb" | "off"
     const top = S.top;
     end();
     if (kind === "house") {
-      const nx = live.x + ux * 1.1;
-      const nz = live.z + uz * 1.1;
-      const ry = roofAt(nx, nz, "meadow");
+      // Run 487 ROOF_TOPOUT: step in until the tiles are up at the roof line. The pitched tiles at the eave sit under
+      // it, and below the roof line the house walls push him back out (he dropped straight back off the roof).
+      let nx = live.x + ux * 1.1;
+      let nz = live.z + uz * 1.1;
+      let ry = roofAt(nx, nz, "meadow");
+      for (let k = 1.3; k <= 4.5 && ry < top - 0.05; k += 0.2) {
+        const tx = live.x + ux * k;
+        const tz = live.z + uz * k;
+        const ty = roofAt(tx, tz, "meadow");
+        // The standable roof starts well inside the eave: keep stepping in across the gap where roofAt is 0.
+        if (ty <= 0) {
+          if (ry > 0) break;
+          continue;
+        }
+        nx = tx;
+        nz = tz;
+        ry = ty;
+      }
       live.x = nx;
       live.z = nz;
-      live.y = ry > 0 ? ry : top;
+      live.y = ry > 0 ? Math.max(ry, top) + 0.02 : top;
       live.grounded = true;
       live.crestT = 0.45;
     } else {
@@ -435,7 +475,7 @@ export function testStartSolidClimb(x: number, z: number, dirX: number, dirZ: nu
   live.y = heightAt(x, z);
   const c = classifySolid(x + ux * 0.6, z + uz * 0.6, x, z, ux, uz);
   if (!c) return "not climbable";
-  solid = { ux, uz, top: c.top, kind: c.kind, baseY: live.y, wet: 0, wetLimit: 9, slideT: 0, tick: 0 };
+  solid = { ux, uz, top: c.top, kind: c.kind, baseY: live.y, wet: 0, wetLimit: 9, slideT: 0, tick: 0, leapT: 0 };
   hangOffFace(ux, uz);
   cliff = null;
   live.climbing = "cliff";

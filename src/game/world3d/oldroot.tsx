@@ -160,7 +160,9 @@ function caveShellGeo() {
       pos.push(Math.sin(t) * rx, yy, 2 + Math.cos(t) * rz);
       // Run 486 OLDROOT_COZY: the ceiling is lighter rock, not the darkest band
       const c = i <= 1 ? floor : i >= 6 ? ceil.clone().lerp(rock, (rings - 1 - i) * 0.3) : rock.clone().lerp(deep, Math.max(0, 0.5 - y * 0.12));
-      const n = 0.92 + 0.08 * Math.sin(t * 7 + i * 1.3);
+      // Run 487 STAR_COLOR: the pole rings are coincident vertices with different shades, which painted radial spokes
+      // (the starburst) across the dome top and floor centre. One shade per pole.
+      const n = i === 0 || i === rings - 1 ? 1 : 0.92 + 0.08 * Math.sin(t * 7 + i * 1.3);
       col.push(c.r * n, c.g * n, c.b * n);
     }
   }
@@ -173,6 +175,18 @@ function caveShellGeo() {
   g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
   g.setIndex(idx);
   g.computeVertexNormals();
+  // Run 487: the floor centre and the dome top are rings of coincident vertices; give each ring one averaged normal so
+  // the ceiling has no starburst where the segments meet.
+  const nr = g.getAttribute("normal") as THREE.BufferAttribute;
+  for (const ring of [0, rings - 1]) {
+    let ax = 0, ay = 0, az = 0;
+    for (let j = 0; j <= seg; j++) {
+      const k = ring * (seg + 1) + j;
+      ax += nr.getX(k); ay += nr.getY(k); az += nr.getZ(k);
+    }
+    const l = Math.hypot(ax, ay, az) || 1;
+    for (let j = 0; j <= seg; j++) nr.setXYZ(ring * (seg + 1) + j, ax / l, ay / l, az / l);
+  }
   return g;
 }
 let shellGeo: THREE.BufferGeometry | null = null;
