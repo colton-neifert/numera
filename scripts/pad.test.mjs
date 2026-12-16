@@ -124,19 +124,19 @@ describe("xbox pad mapping", () => {
     assert.deepEqual(types(held), ["wheel:true"]);
   });
 
-  it("run 294: holding LB sprints (no wheel, no cycling); D-pad left/right cycle items", () => {
+  it("run 513: LB is the square bomb (no sprint, no wheel); a left-stick click sprints; D-pad left/right cycle items", () => {
     const h = freshHolds();
     const down = mapPadFrame(emptySample(), sample({ LB: true }), "field", 0, h, false);
-    assert.deepEqual(types(down), ["sprint"]);
-    assert.equal(down.actions[0].held, true);
+    assert.deepEqual(types(down), ["bombLb"]);
     const still = mapPadFrame(sample({ LB: true }), sample({ LB: true }), "field", WHEEL_HOLD_MS + 50, h, false);
     assert.deepEqual(types(still), []);
     const up = mapPadFrame(sample({ LB: true }), sample({}), "field", WHEEL_HOLD_MS + 80, h, false);
-    assert.deepEqual(types(up), ["sprint"]);
-    assert.equal(up.actions[0].held, false);
-    // LB + LS together: one press, one release
+    assert.deepEqual(types(up), []);
+    const lsDown = mapPadFrame(emptySample(), sample({ LS: true }), "field", 0, freshHolds(), false);
+    assert.deepEqual(types(lsDown), ["sprint"]);
+    // LB + LS together: the bomb press plus the sprint
     const both = mapPadFrame(sample({ LB: true }), sample({ LB: true, LS: true }), "field", 0, freshHolds(), false);
-    assert.deepEqual(types(both), []);
+    assert.deepEqual(types(both), ["sprint"]);
     // NUM-54: D-pad taps now act on release (a hold opens the quick-select).
     const hl = freshHolds();
     assert.deepEqual(types(mapPadFrame(emptySample(), sample({ LEFT: true }), "field", 0, hl, false)), []);

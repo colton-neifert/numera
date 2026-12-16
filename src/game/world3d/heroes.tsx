@@ -2497,3 +2497,40 @@ export function useWireframe(on: boolean) {
 export const CREAM_SHIRT = CREAM;
 export const LEATHER_COL = LEATHER;
 export const GOLD_COL = GOLD;
+
+/** Run 513 BOMB_BALL (NUM-54, Kal): the square bomb. A chunky dark cube with warm gold bands, little corner studs
+ * and a softly blinking spark on top. Original design, no symbols. */
+export function SquareBomb({ scale = 1 }: { scale?: number }) {
+  const studs: [number, number, number][] = [];
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) studs.push([sx * 0.22, sy * 0.22, sz * 0.22]);
+  return (
+    <group scale={scale}>
+      <mesh castShadow>
+        <boxGeometry args={[0.5, 0.5, 0.5]} />
+        {lamb("#2e3140", { kind: "stone" })}
+      </mesh>
+      <mesh>
+        <boxGeometry args={[0.52, 0.09, 0.52]} />
+        {lamb("#d8a23a", { kind: "leather" })}
+      </mesh>
+      <mesh rotation={[0, Math.PI / 2, 0]}>
+        <boxGeometry args={[0.52, 0.09, 0.52]} />
+        {lamb("#d8a23a", { kind: "leather" })}
+      </mesh>
+      {studs.map((p, i) => (
+        <mesh key={i} position={p}>
+          <boxGeometry args={[0.09, 0.09, 0.09]} />
+          {lamb("#8fa3c8")}
+        </mesh>
+      ))}
+      <mesh position={[0, 0.3, 0]}>
+        <boxGeometry args={[0.12, 0.1, 0.12]} />
+        {lamb("#5a3a22", { kind: "wood" })}
+      </mesh>
+      <mesh position={[0, 0.39, 0]}>
+        <sphereGeometry args={[0.055, 6, 5]} />
+        {lamb("#ff8a30", { emissive: "#ff8a30", emit: 0.9 })}
+      </mesh>
+    </group>
+  );
+}

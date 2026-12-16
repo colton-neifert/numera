@@ -82,6 +82,8 @@ import { npcsIn, npcById, passerBy } from "../dialogue";
 import {
   bindGameKeys,
   consumeBomb,
+  consumeBombThrow,
+  consumeBombDrop,
   consumeJump,
   consumeDrop,
   jumpPressT,
@@ -126,7 +128,7 @@ import { nextSwordHit, playSlot } from "../sfxSlots";
 import { live, MORNING_8, gameClock, duskAmt } from "./live";
 import { actionLabel } from "../actionLabel";
 import { rankTargets, nextTarget, TARGET_BREAK, type TargetCand, type TargetKind } from "./targeting";
-import { HeroBoom, HeroBomb, ThrowKnife } from "./heroes";
+import { HeroBoom, HeroBomb, SquareBomb, ThrowKnife } from "./heroes";
 import { GetItemAloft } from "./getItemAloft";
 import { getStoryEnv, RIM_AMOUNT } from "./mats";
 import { heightAt, pondU, pondWetU, mainPondSwimY, bigLakeSwimY, inBigLake, inMainPondBasin, MAIN_SWIM_SINK, standingInWater, footKind, footCall, spawnOnField, fieldActors, isDungeon, WORLD_TINT, treeSolids, ROCKS, rockGone, rockRadius, climbOnRocks, grottoDrop, TREE_HOME, TREE_HOUSE_H, TREE_HW, TREE_HD, VX, VZ, VR, POND, DOCK, KEEP_Z, inCastleField, castleFieldD, CASTLE_FIELD, JAIL_Z, SNOW_AT, moatRing, onDrawbridge, drawbridgeDeckY, onStreamBridge, streamBridgeDeck, onKeepBridge, keepBridgeDeck, moatGate, vPull, oakHillFallCliffLift } from "./field";
@@ -348,6 +350,7 @@ import { stepOldroot, Oldroot, watchIsleOldroot } from "./oldroot";
 import { collideGiant } from "./giantTreeData";
 import { Finds, collideFinds } from "./finds";
 import { BombRocks, collideRockHoles, collideGrotto, shatterRocks } from "./bombRocks";
+import { bombBall, applyBombCmd, stepBombBall, cancelHeld, bounceSolid, BOMB_BLAST_DMG, BOMB_BLAST_R } from "../bombBall";
 import { WowPlay, collideWow } from "./wowPlay";
 import { Breakables, collideBreakables } from "./breakables";
 import { TownPolish } from "./townPolish";
@@ -1185,6 +1188,21 @@ function clearShots() {
 setShieldMetalProbe(() => heroShieldIsMetal()); // Run 502: the shield he carries now
 setShieldBlockHook(shieldBlocked);
 setSparkShieldProbe(() => heroShieldIsMetal());
+
+/** Run 513 BOMB_BALL: blow up the square bomb where it sits; foes take one sword hit. Set by Projectiles. */
+let bombBallHitFoes: ((x: number, z: number) => void) | null = null;
+let bombBallBlastFx: ((x: number, y: number, z: number) => void) | null = null;
+/** The spent bomb left in live.bombs (boom = true) for a moment so secrets / walls that watch live.bombs see it. */
+let bombMirror: (typeof live.bombs)[number] | null = null;
+let bombBallSpent: { obj: (typeof live.bombs)[number]; until: number } | null = null;
+function bombBallBlast(at: { x: number; y: number; z: number }) {
+  explodeAt(at.x, at.y, at.z);
+  bombBallHitFoes?.(at.x, at.z);
+  bombBallBlastFx?.(at.x, at.y, at.z);
+  const obj = { x: at.x, y: at.y, z: at.z, vx: 0, vy: 0, vz: 0, fuse: 0, boom: true, spin: 0, bounce: 0 };
+  live.bombs.push(obj);
+  bombBallSpent = { obj, until: live.playT + 0.3 };
+}
 
 function explodeAt(x: number, y: number, z: number) {
   puffAt(x, z, y, true);
@@ -5205,46 +5223,40 @@ function Player({
       if (wantThrow && live.carry === "cucco") live.henToss = 1;
 
       live.bombFollow = Math.max(0, live.bombFollow - dt * 3.2);
-      if (live.holding === "bomb" && g.hasBombs) {
-        if ((wantBomb || wantSwing) && live.bombWind <= 0 && !bombLatch.current) {
-          bombLatch.current = true;
-          live.bombWind = 0.02;
+      // Run 513 BOMB_BALL (NUM-54, Kal): LB / B / touch Bombs = take out a square bomb overhead, or blow up the one
+      // out in the world; RB / V / touch attack = throw it; B (pad) / K = drop it at his feet. Infinite bombs.
+      {
+        const bombBlocked = Boolean(live.house) || live.swim || live.mounted || Boolean(live.heldRock) || Boolean(live.heldWood) || Boolean(live.carry) || live.climbing;
+        if (bombBall.phase === "held" && bombBlocked) cancelHeld(bombBall);
+        let lbPress = wantBomb;
+        let throwPress = consumeBombThrow();
+        let dropPress = consumeBombDrop();
+        if (bombBall.phase === "held" && wantSwing) {
+          throwPress = true; // touch attack / an equipped-bomb swing throws the held bomb
+          wantSwing = false;
         }
-        if (live.bombWind > 0) {
-          live.bombWind += dt;
-          if (live.bombWind >= BOMB_WIND) {
-            if (g.spendBomb()) {
-              const h = handPos();
-              const fx = -Math.sin(live.yaw);
-              const fz = -Math.cos(live.yaw);
-              const power = 1 + Math.min(0.55, live.bombWind);
-              live.bombs.push({
-                x: h.x,
-                y: h.y,
-                z: h.z,
-                vx: fx * 9.4 * power + live.speed * 0.35,
-                vy: 4.6 + 2.2 * power,
-                vz: fz * 9.4 * power + live.speed * 0.35,
-                fuse: 2.35,
-                boom: false,
-                spin: 0,
-                bounce: 0,
-              });
-              sfx.throw();
-              live.bombFollow = 1;
-            } else {
-              // Brief 8 item feedback: an empty bag says so instead of doing nothing.
-              live.hint = "Out of bombs.";
-              live.itemEmptyN++;
-              sfx.block(false);
-            }
-            live.bombWind = 0;
-          }
+        if (bombBlocked && (lbPress || throwPress || dropPress) && bombBall.phase !== "world") {
+          if (!live.house) live.hint = "Can't use that here.";
+          lbPress = throwPress = dropPress = false;
+        } else if (lbPress && !g.hasBombs && bombBall.phase !== "world") {
+          lbPress = false;
         }
-        if (!wantBomb && !isSwingHeld()) bombLatch.current = false;
-      } else {
-        live.bombWind = 0;
-        bombLatch.current = false;
+        const pose = { x: live.x, y: live.y, z: live.z, yaw: live.yaw, speed: live.speed };
+        if (lbPress) {
+          // Keyboard B / touch Bombs while holding: put it down gently (the pad has B for that).
+          const cmd = bombBall.phase === "held" ? "drop" : "lb";
+          const r = applyBombCmd(bombBall, cmd, pose, heightAt);
+          if (r.event === "spawn") sfx.equip();
+          else if (r.event === "drop") sfx.throw();
+          else if (r.event === "detonate" && r.blast) bombBallBlast(r.blast);
+          else if (r.event === "cooldown") sfx.block(false);
+        }
+        if (throwPress && applyBombCmd(bombBall, "throw", pose, heightAt).event === "throw") {
+          sfx.throw();
+          live.bombFollow = 1;
+        }
+        if (dropPress && applyBombCmd(bombBall, "drop", pose, heightAt).event === "drop") sfx.throw();
+        live.bombCarry = bombBall.phase === "held";
       }
 
       if (live.holding === "boom" && g.hasBoom && live.booms.length === 0 && (wantSwing || wantThrow)) {
@@ -6878,55 +6890,52 @@ function FlyingArrows({
     };
 
     if (!freeze) {
-      for (let i = live.bombs.length - 1; i >= 0; i--) {
-        const b = live.bombs[i]!;
-        if (b.boom) {
-          live.bombs.splice(i, 1);
-          continue;
+      // Run 513 BOMB_BALL: one square bomb, no timed fuse; it tumbles / rolls on the terrain until LB blows it up.
+      // It is mirrored into live.bombs so bomb-eaters (Ashmaw, compendium foes), pond splashes and the trail see it.
+      bombBallHitFoes = (x, z) => {
+        hitFoe(x, z, BOMB_BLAST_R, BOMB_BLAST_DMG);
+      };
+      bombBallBlastFx = (x, y, z) => {
+        const slot = blastAge.current.findIndex((t) => t < 0);
+        const si = slot >= 0 ? slot : 0;
+        blastAge.current[si] = 0;
+        const mesh = blasts.current[si];
+        if (mesh) mesh.position.set(x, y, z);
+      };
+      if (bombBallSpent && live.playT >= bombBallSpent.until) {
+        const k = live.bombs.indexOf(bombBallSpent.obj);
+        if (k >= 0) live.bombs.splice(k, 1);
+        bombBallSpent = null;
+      }
+      {
+        const mirror = bombMirror;
+        if (mirror && bombBall.phase === "world" && bombBall.bomb && !live.bombs.includes(mirror)) {
+          // Something swallowed / ate the bomb: it is gone.
+          bombBall.bomb = null;
+          bombBall.phase = "cooldown";
+          bombBall.cool = 1.2;
+          bombMirror = null;
         }
-        b.vy -= GRAV * dt;
-        b.x += b.vx * dt;
-        b.y += b.vy * dt;
-        b.z += b.vz * dt;
-        b.spin += dt * 9.4;
-        b.fuse -= dt;
-        // Run 50: the fuse crackles, faster near the end. Sound budget: only the first live bomb in the list ticks.
-        if (b === live.bombs.find((o) => !o.boom) && b.fuse > 0) {
-          const gap = b.fuse < 0.8 ? 0.09 : b.fuse < 1.5 ? 0.17 : 0.28;
-          const next = fuseNext.get(b) ?? 0;
-          if (live.playT >= next) {
-            sfx.fuse(b.fuse < 0.8);
-            sfx.fuseHiss(); // Run 457 ROUND13: recorded fuse hiss, re-triggered while a bomb burns
-            fuseNext.set(b, live.playT + gap);
+        const b = bombBall.bomb;
+        if (!(b && bombBall.phase === "world")) stepBombBall(bombBall, dt, heightAt); // cooldown clock
+        if (b && bombBall.phase === "world") {
+          stepBombBall(bombBall, dt, heightAt);
+          if (solid(b.x, b.z)) bounceSolid(b);
+          let m = bombMirror;
+          if (!m) {
+            m = { x: b.x, y: b.y, z: b.z, vx: 0, vy: 0, vz: 0, fuse: 99, boom: false, spin: 0, bounce: 0 };
+            bombMirror = m;
           }
+          m.x = b.x; m.y = b.y; m.z = b.z; m.vx = b.vx; m.vy = b.vy; m.vz = b.vz;
+          if (!live.bombs.includes(m)) live.bombs.push(m);
+        } else if (mirror) {
+          const k = live.bombs.indexOf(mirror);
+          if (k >= 0) live.bombs.splice(k, 1);
+          bombMirror = null;
         }
-        const gy = heightAt(b.x, b.z) + 0.18;
-        if (b.y < gy) {
-          b.y = gy;
-          b.vy = Math.abs(b.vy) * 0.46;
-          b.vx *= 0.72;
-          b.vz *= 0.72;
-          b.bounce += 1;
-          if (b.bounce > 5) {
-            b.vx = 0;
-            b.vz = 0;
-            b.vy = 0;
-          }
-        }
-        if (solid(b.x, b.z)) {
-          b.vx *= -0.35;
-          b.vz *= -0.35;
-        }
-        if (b.fuse <= 0) {
-          explodeAt(b.x, b.y, b.z);
-          hitFoe(b.x, b.z, 2.8, 3);
-          const slot = blastAge.current.findIndex((t) => t < 0);
-          const si = slot >= 0 ? slot : 0;
-          blastAge.current[si] = 0;
-          const mesh = blasts.current[si];
-          if (mesh) mesh.position.set(b.x, b.y, b.z);
-          b.boom = true;
-          live.bombs.splice(i, 1);
+        for (let i = live.bombs.length - 1; i >= 0; i--) {
+          const o = live.bombs[i]!;
+          if (o !== bombMirror && !(bombBallSpent && o === bombBallSpent.obj)) live.bombs.splice(i, 1);
         }
       }
 
@@ -7066,26 +7075,17 @@ function FlyingArrows({
     for (let i = 0; i < 10; i++) {
       const m = bombs.current[i];
       if (!m) continue;
-      const b = live.bombs[i];
-      if (!b || b.boom) {
+      const b = i === 0 ? bombBall.bomb : null;
+      if (!b) {
         m.visible = false;
       } else {
         m.visible = true;
         m.position.set(b.x, b.y, b.z);
-        m.rotation.set(b.spin * 0.7, b.spin, b.spin * 0.4);
-        const fuse = m.children[1] as THREE.Mesh | undefined;
-        if (fuse?.material && "emissiveIntensity" in fuse.material) {
-          // The spark flickers faster as the fuse burns down, and the last 0.6 s the bomb swells: you can read it.
-          const left = Math.max(0, b.fuse);
-          (fuse.material as THREE.MeshLambertMaterial).emissiveIntensity = 0.6 + Math.sin(live.playT * (left < 0.8 ? 55 : left < 1.5 ? 32 : 18)) * 0.5;
-          m.scale.setScalar(left < 0.6 ? 1 + (0.6 - left) * 0.35 + Math.max(0, Math.sin(live.playT * 40)) * 0.05 : 1);
-        }
-        const trail = m.children[2];
-        if (trail) {
-          const spd = Math.hypot(b.vx, b.vy, b.vz) || 1;
-          trail.position.set((-b.vx / spd) * 0.28, (-b.vy / spd) * 0.28, (-b.vz / spd) * 0.28);
-          trail.scale.set(1, 1, 0.6 + Math.min(2.4, spd * 0.12));
-        }
+        m.rotation.set(b.rx, b.ry, b.rz);
+        // Waiting to be blown up: the little spark blinks softly.
+        const spark = m.children[0]?.children[2] as THREE.Mesh | undefined;
+        const sm = spark?.material as THREE.MeshLambertMaterial | undefined;
+        if (sm && "emissiveIntensity" in sm) sm.emissiveIntensity = 0.6 + Math.sin(live.playT * 14) * 0.4;
       }
     }
     for (let i = 0; i < 10; i++) {
@@ -7149,7 +7149,7 @@ function FlyingArrows({
     <group>
       {Array.from({ length: 10 }, (_, i) => (
         <group key={`bomb-${i}`} ref={(el) => { bombs.current[i] = el; }} visible={false}>
-          <HeroBomb scale={1.85} />
+          <SquareBomb scale={1.0} />
         </group>
       ))}
       {Array.from({ length: 10 }, (_, i) => (

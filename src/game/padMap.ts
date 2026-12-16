@@ -62,7 +62,10 @@ export type PadAction =
   | { type: "mapGo" }
   | { type: "sit" }
   | { type: "quick"; open: boolean; cat?: QuickCat; pick?: boolean }
-  | { type: "quickScroll"; dir: 1 | -1 };
+  | { type: "quickScroll"; dir: 1 | -1 }
+  | { type: "bombLb" }
+  | { type: "bombThrow" }
+  | { type: "bombDrop" };
 
 /** NUM-54: D-pad quick-select rows. */
 export type QuickCat = "melee" | "shield" | "arrow" | "bow";
@@ -162,6 +165,7 @@ export function mapPadFrame(
   wheelOpen: boolean,
   quickOpen = false,
   mapOpen = false,
+  bombHeld = false,
 ): PadTick {
   const actions: PadAction[] = [];
   const unused: PadTick = { actions, move: { steer: 0, throttle: 0 }, look: { lookX: 0, lookY: 0 }, used: false };
@@ -283,7 +287,7 @@ export function mapPadFrame(
   if (edge(prev, curr, PAD.A)) actions.push({ type: "aHold", held: true });
   if (released(prev, curr, PAD.A)) actions.push({ type: "aHold", held: false });
   if (edge(prev, curr, PAD.Y)) actions.push({ type: "jump" });
-  if (edge(prev, curr, PAD.B)) actions.push({ type: "mountBurst" }); // caller: gallop on a ride, else use the item
+  if (edge(prev, curr, PAD.B) && !bombHeld) actions.push({ type: "mountBurst" }); // caller: gallop on a ride, else use the item
   if (edge(prev, curr, PAD.X)) actions.push({ type: "attack", held: true });
   if (released(prev, curr, PAD.X)) actions.push({ type: "attack", held: false });
   // LT held = lock on, let go = unlock.
@@ -297,9 +301,14 @@ export function mapPadFrame(
   const shield = btn(curr, PAD.RS);
   if (shield !== btn(prev, PAD.RS)) actions.push({ type: "shield", held: shield });
 
-  // Run 294 SPRINT: hold LB (Payton's pick) or click the left stick.
-  const sprint = btn(curr, PAD.LB) || btn(curr, PAD.LS);
-  if (sprint !== (btn(prev, PAD.LB) || btn(prev, PAD.LS))) actions.push({ type: "sprint", held: sprint });
+  // Run 513 BOMB_BALL (NUM-54, Kal): LB is the square bomb (spawn / hold, or detonate one out in the world).
+  // Sprint stays on a held A (Run 434) and a left-stick click.
+  if (edge(prev, curr, PAD.LB)) actions.push({ type: "bombLb" });
+  const sprint = btn(curr, PAD.LS);
+  if (sprint !== btn(prev, PAD.LS)) actions.push({ type: "sprint", held: sprint });
+  // While he holds a bomb, RB throws it and B drops it at his feet (their normal jobs otherwise).
+  if (bombHeld && edge(prev, curr, PAD.RB)) actions.push({ type: "bombThrow" });
+  if (bombHeld && edge(prev, curr, PAD.B)) actions.push({ type: "bombDrop" });
   // LB moved to sprint, so the D-pad cycles items too (left = back, right = on).
   // NUM-54 D-PAD QUICK-SELECT: a D-pad direction held QUICK_HOLD_MS opens its quick-select row (up melee, right
   // shields, down arrows, left bows). A short tap keeps its old job, so the tap actions now fire on release:
@@ -338,7 +347,8 @@ export function mapPadFrame(
       holds[key] = -1;
     }
   };
-  bump(PAD.RB, "rb", 1);
+  if (!bombHeld) bump(PAD.RB, "rb", 1);
+  else holds.rb = -1;
   // Closing a wheel opened earlier with LB (older build) still works on release.
   if (wheelOpen && released(prev, curr, PAD.LB)) actions.push({ type: "wheel", open: false });
 
@@ -411,6 +421,6 @@ export const XBOX_LABEL: Record<string, string> = {
   bow: "RT",
   menu: "Start",
   shield: "RS",
-  sprint: "LB",
+  sprint: "A (hold)",
   wheel: "RB",
 };

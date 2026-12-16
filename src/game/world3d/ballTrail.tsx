@@ -119,7 +119,7 @@ export function BallTrail() {
         buf.py[s] = tmp.p.y;
         buf.pz[s] = tmp.p.z;
         buf.has[s] = 1;
-        if (s === 0 && live.holding !== "bomb") speed = 0;
+        if (s === 0 && live.holding !== "bomb" && !live.bombCarry) speed = 0;
         const want = ballTrailStrength(speed);
         // rise quickly, fade gently as it slows
         buf.str[s] += (want - buf.str[s]!) * Math.min(1, dt * (want > buf.str[s]! ? 14 : 7));

@@ -798,6 +798,8 @@ export const live = {
   ashFlip: 0,
   ashSlide: 0,
   bombHeld: 0,
+  /** Run 513 BOMB_BALL: he holds the square bomb overhead (drives the carry pose). */
+  bombCarry: false,
   bombWind: 0,
   /** Follow-through after a bomb leaves the hand: 1 at release, decays to 0. */
   bombFollow: 0,

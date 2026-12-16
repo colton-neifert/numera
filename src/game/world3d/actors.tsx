@@ -1,3 +1,4 @@
+import { bombBall } from "../bombBall";
 import { heroOutfitById } from "../heroOutfits";
 import { HeldGear } from "./HeldGear";
 import { equippedGear } from "../heroGear";
@@ -55,6 +56,7 @@ import {
   HeroBoom,
   HeroSling,
   HeroBomb,
+  SquareBomb,
   HeroBoot,
   HeroBracer,
   HeroHead,
@@ -1519,7 +1521,7 @@ export function Humanoid({
     // Run 113: gripStow covers the grab pause between pull steps (pulling is false there; the blade flashed).
     if (blade.current) {
       // Run 378b: both hands are on the kite bar, so the sword stays in the back sheath while gliding.
-      blade.current.visible = Boolean(hero) && !riding && !tumbling && !braced && !live.gliding && !live.ocarina && !live.getItem && !chestPosing() && !(live.doorUse && live.doorUse.dir === "in" && live.doorUse.t < 0.9) && hold === "sword";
+      blade.current.visible = Boolean(hero) && !riding && !tumbling && !braced && !live.gliding && !live.ocarina && !live.getItem && !chestPosing() && !(live.doorUse && live.doorUse.dir === "in" && live.doorUse.t < 0.9) && hold === "sword" && !live.bombCarry;
       if (hero) {
         // Run 158 DRAW_STOW: a real switch to / from the sword (not a brace, sit or door hiding it) plays the reach.
         // drawn = holding the sword with items out (itemStow.ts); a brace, sit, climb or lesson hides it without a reach
@@ -1559,7 +1561,7 @@ export function Humanoid({
     if (bow.current) bow.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "bow";
     if (sling.current) sling.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "sling";
     if (boom.current) boom.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "boom" && live.booms.length === 0;
-    if (bomb.current) bomb.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "bomb" && live.bombs.length === 0;
+    if (bomb.current) bomb.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && (hold === "bomb" || live.bombCarry) && bombBall.phase !== "world";
     if (poleG.current) poleG.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "pole";
     if (hookG.current) hookG.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "hook";
     // Run 152 BOTTLE_HAND: the bottle in his fist, showing what's in it; a quick scoop on each swing.
@@ -2723,7 +2725,7 @@ export function Humanoid({
     }
 
     // Run 34: a carried pot uses the same two-hands-overhead pose as a held bomb.
-    if (hero && (hold === "bomb" || live.potHeld) && !act && !swing) {
+    if (hero && (hold === "bomb" || live.bombCarry || live.potHeld) && !act && !swing) {
       // bombWind runs 0..0.34 s; normalise so the wind-up reaches its full arc, then follow through.
       // Run 34b: a carried pot ignores the bomb's wind/follow timers (a stale follow-through left the arms low)
       // and lifts both hands a little higher, straight up under the pot.
@@ -4920,7 +4922,7 @@ export function Humanoid({
             {hero ? (
               <group ref={bomb} name="heroHeldBomb" visible={false} position={[0.02, -0.06, 0.04]}>
                 {/* Held overhead it sat hidden behind the head (only the fuse spark showed). Bigger and lifted so it crowns the head. */}
-                <HeroBomb scale={1.45} />
+                <SquareBomb scale={1.0} />
               </group>
             ) : (
               <group ref={npcPropG} /* Run 148 SONG_PROPS: put down while teaching a song */>

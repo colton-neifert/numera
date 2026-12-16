@@ -18,6 +18,7 @@ import { freshRun, freshUp, isMiddleOfScreen, noteTap, trackUpTap } from "./padE
 import { closeQuick, openQuick, quickSel, scrollQuick } from "./quickSelect";
 import { closeWorldMap, moveCursor, toggleWorldMap, travelToHovered, worldMap } from "./worldMap";
 import { useGame } from "./store";
+import { bombBall } from "./bombBall";
 
 const ACTIVE_MS = 15000;
 
@@ -138,7 +139,7 @@ export function tickPad(mode: PadMode = currentPadMode(), now = typeof performan
   connected = curr.connected;
   const prevButtons = prev.buttons;
   const prevAxes = prev.axes;
-  const tick = mapPadFrame(prev, curr, mode, now, holds, wheelOpen, quickSel.open, worldMap.open);
+  const tick = mapPadFrame(prev, curr, mode, now, holds, wheelOpen, quickSel.open, worldMap.open, bombBall.phase === "held");
   for (const a of tick.actions) {
     if (a.type === "map") toggleWorldMap();
     else if (a.type === "mapMove") moveCursor(a.x, a.y, Math.min(0.25, Math.max(0.001, (now - mapMoveAt) / 1000)));

@@ -3,6 +3,7 @@ import { STORE_BUILD } from "./storeBuild";
 import { selectWeapon } from "./weaponWear";
 import { equippedGear, nextMelee, ownedGear } from "./heroGear";
 import { live } from "./world3d/live";
+import { bombBall } from "./bombBall";
 import { sfx, startOcarina, stopOcarina, setMusicDuck } from "./audio";
 import { useGame } from "./store";
 import { NOTE_FREQ, NOTE_LETTER, peekSong, completeSong, pushNote } from "./songs";
@@ -90,6 +91,8 @@ export const touchState = {
   swingQueued: false,
   swingHeld: false,
   bombQueued: false,
+  bombThrowQueued: false,
+  bombDropQueued: false,
   bombHeld: false,
   throwQueued: false,
   targetQueued: false,
@@ -383,6 +386,9 @@ export function applyFieldPad(tick: { actions: PadAction[]; look: { lookX: numbe
     else if (a.type === "menu") live.wantPause = true;
     else if (a.type === "shield") touchState.shieldHeld = a.held;
     else if (a.type === "sprint") touchState.sprintHeld = a.held;
+    else if (a.type === "bombLb") touchState.bombQueued = true;
+    else if (a.type === "bombThrow") touchState.bombThrowQueued = true;
+    else if (a.type === "bombDrop") touchState.bombDropQueued = true;
     else if (a.type === "sit") queueSit();
     else if (a.type === "camAlign") {
       touchState.camAlignQueued = true;
@@ -508,6 +514,21 @@ export function isBombHeld(): boolean {
 
 export function queueBomb() {
   touchState.bombQueued = true;
+}
+
+/** Run 513 BOMB_BALL: keyboard V / touch attack while holding a bomb throws it; K drops it. */
+export function consumeBombThrow(): boolean {
+  if (!touchState.bombThrowQueued) return false;
+  touchState.bombThrowQueued = false;
+  return true;
+}
+export function consumeBombDrop(): boolean {
+  if (!touchState.bombDropQueued) return false;
+  touchState.bombDropQueued = false;
+  return true;
+}
+export function queueBombDrop() {
+  touchState.bombDropQueued = true;
 }
 
 export function queueThrow() {
@@ -677,6 +698,14 @@ export function bindGameKeys(): () => void {
       // At Pell's table the panel says "H or F to look at the menu": F asks for the menu there, not a talk.
       if ((e.code === "KeyF" || e.code === "KeyE") && live.house === "eatery" && (live.dine?.phase === "ready" || live.dine?.phase === "menu")) live.wantMenu = true;
       else if (e.code === "KeyF" || e.code === "KeyE") queueTalk();
+      // Run 513 BOMB_BALL: while holding a square bomb, V throws it and K drops it.
+      if (e.code === "KeyV" && bombBall.phase === "held") {
+        touchState.bombThrowQueued = true;
+        return;
+      }
+      if (e.code === "KeyK" && !e.repeat && bombBall.phase === "held") {
+        touchState.bombDropQueued = true;
+      }
       if (e.code === "KeyV") {
         queueSwing();
         touchState.swingHeld = true;

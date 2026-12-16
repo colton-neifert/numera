@@ -8,7 +8,8 @@ import { useGame } from "./store";
 import { live } from "./world3d/live";
 import { sfx } from "./audio";
 import { drawItem, noteHold, putAway } from "./world3d/itemStow";
-import { queueSwing, touchState } from "./input";
+import { queueBomb, queueBombDrop, queueSwing, touchState } from "./input";
+import { bombBall } from "./bombBall";
 import { castSkill } from "./skills";
 import { freezeUntil, TF_COOLDOWN, TF_SECONDS, windUpLeft } from "./timeFreeze";
 
@@ -65,6 +66,12 @@ export function pressC(i: number) {
   const g = useGame.getState();
   if (live.engaged || live.passedOut || live.reviveT > 0) return;
   const it = cSlots(g)[i];
+  // Run 513 BOMB_BALL: the touch Bombs button is LB: take out / blow up the square bomb (drop it while holding).
+  if (it === "bomb") {
+    if (bombBall.phase === "held") queueBombDrop();
+    else queueBomb();
+    return;
+  }
   if (!it) return;
   if (it === "fire") {
     castSkill("fire");
@@ -101,7 +108,7 @@ export function pressC(i: number) {
     return;
   }
   if (it === "bottle" || it === "hook") useGame.setState({ holding: it });
-  else g.holdTool(it === "bomb" ? "bomb" : it);
+  else g.holdTool(it);
   if (live.holding !== it) putAway(true);
   live.holding = it;
   live.shieldUp = false;

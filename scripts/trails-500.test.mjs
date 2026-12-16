@@ -63,7 +63,7 @@ test("bomb ball trail: held bomb and live bombs, one pooled mesh, no per-frame a
   assert.match(read("src/game/world3d/actors.tsx"), /name="heroHeldBomb"/);
   assert.match(ball, /o\.name === "heroHeldBomb"/);
   assert.match(ball, /live\.bombs/);
-  assert.match(ball, /live\.holding !== "bomb"/, "no held trail unless the bomb is in hand");
+  assert.match(ball, /live\.holding !== "bomb" && !live\.bombCarry/, "no held trail unless the bomb is in hand");
   assert.match(ball, /buf\.who\[s\]/, "trails follow the same bomb object when the list shifts");
   assert.equal((ball.match(/<mesh /g) ?? []).length, 1, "one mesh");
   const frame = ball.slice(ball.indexOf("useFrame("));
