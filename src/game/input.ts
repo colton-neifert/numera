@@ -1,3 +1,4 @@
+import { closeWorldMap, openWorldMap, worldMap } from "./worldMap"; // NUM-54 View map
 import { STORE_BUILD } from "./storeBuild";
 import { selectWeapon } from "./weaponWear";
 import { equippedGear, nextMelee, ownedGear } from "./heroGear";
@@ -586,6 +587,18 @@ export function noteUp(letter: string) {
 
 export function bindGameKeys(): () => void {
   const down = (e: KeyboardEvent) => {
+    // NUM-54 VIEW MAP: M opens / closes the full-screen world map; Escape closes it. Handled before the paused check.
+    if (worldMap.open) {
+      if (!e.repeat && (e.code === "KeyM" || e.code === "Escape")) {
+        closeWorldMap();
+        e.preventDefault();
+      }
+      return;
+    }
+    if (e.code === "KeyM" && !e.repeat && !live.paused && !live.ocarina) {
+      openWorldMap();
+      return;
+    }
     const el = document.activeElement;
     const typing =
       live.paused ||

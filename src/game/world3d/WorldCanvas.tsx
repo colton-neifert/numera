@@ -1,5 +1,6 @@
 import { allTemplesClear } from "../templePlan";
-import { quickSel } from "../quickSelect"; // NUM-54 D-pad quick-select
+import { quickSel } from "../quickSelect";
+import { worldMap } from "../worldMap"; // NUM-54 D-pad quick-select
 import { lockAimPoint, lockScreen } from "../lockAim"; // NUM-54 lock-on + RT auto-aim
 import { MALVERAK_BEATEN } from "./storyCines";
 import { FLIPPERS_QUEST, hasFlippers, stepDiveDepth, swimSpeedMul } from "../flippers";
@@ -2930,7 +2931,7 @@ function Player({
     const raw = Math.min(0.05, Math.max(0, rawDt));
     if (live.hitStop > 0) live.hitStop = Math.max(0, live.hitStop - raw);
     const dt = live.hitStop > 0 ? raw * 0.12 : raw;
-    live.paused = paused || live.doorMath || Boolean(live.chestOpen) || quickSel.open; // NUM-54: the D-pad quick-select pauses the world
+    live.paused = paused || live.doorMath || Boolean(live.chestOpen) || quickSel.open || worldMap.open; // NUM-54: the D-pad quick-select pauses the world
     {
       // Brief 10: when talk / a menu / a quiz closes, drop stale queued presses (no jump from the closing Space).
       const busy = Boolean(live.paused || live.talking);
@@ -3656,6 +3657,7 @@ function Player({
     const freeze =
       paused ||
       quickSel.open || // NUM-54: the D-pad quick-select pauses the hero
+      worldMap.open || // NUM-54: the View map pauses the hero
       Boolean(live.ledge) ||
       live.hook?.phase === "pull" ||
       live.passedOut ||

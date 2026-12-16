@@ -4,6 +4,7 @@
  * to input.applyFieldPad. Keyboard and touch keep working; this only runs when a
  * standard-mapping controller is connected.
  */
+import { WorldMapScreen } from "./WorldMapScreen"; // NUM-54 View map
 import { wheelEntries, pickWheelEntry } from "../wheelEntries";
 import { useEffect, useState } from "react";
 import { applyFieldPad } from "../input";
@@ -218,6 +219,7 @@ export function PadFocusHost() {
     <>
       <WeaponWheel />
       <QuickSelect />
+      <WorldMapScreen />
       {settings ? (
         <div className="pointer-events-auto fixed inset-0 z-[85] flex items-center justify-center bg-black/55 p-4" data-pad-ui="settings-modal">
           <div className="w-full max-w-md rounded-2xl border-4 border-[#c9a227] bg-[#3a2a18] p-4">

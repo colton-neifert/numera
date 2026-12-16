@@ -57,6 +57,9 @@ export type PadAction =
   | { type: "shield"; held: boolean }
   | { type: "sprint"; held: boolean }
   | { type: "camAlign" }
+  | { type: "map" }
+  | { type: "mapMove"; x: number; y: number }
+  | { type: "mapGo" }
   | { type: "sit" }
   | { type: "quick"; open: boolean; cat?: QuickCat; pick?: boolean }
   | { type: "quickScroll"; dir: 1 | -1 };
@@ -158,6 +161,7 @@ export function mapPadFrame(
   holds: BumperHold,
   wheelOpen: boolean,
   quickOpen = false,
+  mapOpen = false,
 ): PadTick {
   const actions: PadAction[] = [];
   const unused: PadTick = { actions, move: { steer: 0, throttle: 0 }, look: { lookX: 0, lookY: 0 }, used: false };
@@ -225,6 +229,21 @@ export function mapPadFrame(
     return { actions, move, look: { lookX: 0, lookY: 0 }, used };
   }
 
+  // NUM-54 VIEW MAP: while the full map is open the world is paused. Sticks move the map cursor, A travels to a
+  // highlighted awakened station, B or View closes.
+  if (mapOpen) {
+    if (edge(prev, curr, PAD.VIEW) || edge(prev, curr, PAD.B) || edge(prev, curr, PAD.MENU)) actions.push({ type: "map" });
+    else if (edge(prev, curr, PAD.A)) actions.push({ type: "mapGo" });
+    const sx = curr.axes[0] ?? 0;
+    const sy = curr.axes[1] ?? 0;
+    const dx = (btn(curr, PAD.RIGHT) ? 1 : 0) - (btn(curr, PAD.LEFT) ? 1 : 0);
+    const dy = (btn(curr, PAD.DOWN) ? 1 : 0) - (btn(curr, PAD.UP) ? 1 : 0);
+    const mx = Math.abs(sx) > 0.2 ? sx : dx;
+    const my = Math.abs(sy) > 0.2 ? sy : dy;
+    if (mx || my) actions.push({ type: "mapMove", x: mx, y: my });
+    return { actions, move: { steer: 0, throttle: 0 }, look: { lookX: 0, lookY: 0 }, used };
+  }
+
   if (mode === "menu") {
     const dir = navDirFrom(curr, move);
     if (dir) {
@@ -272,7 +291,7 @@ export function mapPadFrame(
   // RT = the bow (draw while held, loose on release).
   if (btn(curr, PAD.RT) !== btn(prev, PAD.RT)) actions.push({ type: "bow", held: btn(curr, PAD.RT) });
   if (edge(prev, curr, PAD.MENU)) actions.push({ type: "menu" });
-  if (edge(prev, curr, PAD.VIEW)) actions.push({ type: "camAlign" });
+  if (edge(prev, curr, PAD.VIEW)) actions.push({ type: "map" }); // NUM-54: View opens the world map
 
   // The shield moved off RT (the bow took it) to a right-stick click.
   const shield = btn(curr, PAD.RS);

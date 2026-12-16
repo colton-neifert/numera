@@ -16,11 +16,14 @@ import {
 import { PAD } from "./padMap";
 import { freshRun, freshUp, isMiddleOfScreen, noteTap, trackUpTap } from "./padEscape";
 import { closeQuick, openQuick, quickSel, scrollQuick } from "./quickSelect";
+import { closeWorldMap, moveCursor, toggleWorldMap, travelToHovered, worldMap } from "./worldMap";
+import { useGame } from "./store";
 
 const ACTIVE_MS = 15000;
 
 let prev: PadSample = emptySample();
 let holds = freshHolds();
+let mapMoveAt = 0;
 let connected = false;
 let activeUntil = 0;
 let selectedC = 0;
@@ -135,7 +138,14 @@ export function tickPad(mode: PadMode = currentPadMode(), now = typeof performan
   connected = curr.connected;
   const prevButtons = prev.buttons;
   const prevAxes = prev.axes;
-  const tick = mapPadFrame(prev, curr, mode, now, holds, wheelOpen, quickSel.open);
+  const tick = mapPadFrame(prev, curr, mode, now, holds, wheelOpen, quickSel.open, worldMap.open);
+  for (const a of tick.actions) {
+    if (a.type === "map") toggleWorldMap();
+    else if (a.type === "mapMove") moveCursor(a.x, a.y, Math.min(0.25, Math.max(0.001, (now - mapMoveAt) / 1000)));
+    else if (a.type === "mapGo") travelToHovered(useGame.getState().quests);
+  }
+  mapMoveAt = now;
+  if (worldMap.open && ((was && !curr.connected) || touchForced)) closeWorldMap(); // keyboard-opened map stays open with no pad
   for (const a of tick.actions) {
     // NUM-54 D-pad quick-select
     if (a.type === "quick") {
