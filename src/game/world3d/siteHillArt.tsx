@@ -4,7 +4,7 @@ import { heightAt } from "./field";
 import { fieldRockMaterial, rockGeo } from "./rockMat";
 import { StaticMerge } from "./staticMerge";
 import { lamb } from "./mats";
-import { HILL_SKIRT, HILL_STAIRS, HILL_TERRACES, HILL_WALLS, type HillKind } from "./siteHill";
+import { HILL_ORIGINS, HILL_SKIRT, HILL_STAIRS, HILL_TERRACES, HILL_WALLS, type HillKind } from "./siteHill";
 
 /**
  * Run 475 SITE_HILLS art: a town hill's terrace rock walls, foot boulders and wooden stairs, in world coordinates.
@@ -15,6 +15,47 @@ function h(i: number, k: number) {
   return v - Math.floor(v);
 }
 const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
+
+/** Run 479 ROCK_FACE: stacked rock slabs on the steep bank right behind each lower-row cottage (local z about -7.5..-9.5). */
+function BankRockFace({ kind }: { kind: HillKind }) {
+  const slabs = useMemo(() => {
+    const o = HILL_ORIGINS[kind];
+    const out: { p: [number, number, number]; s: [number, number, number]; r: number }[] = [];
+    let n = 0;
+    for (const t of HILL_TERRACES) {
+      if (t.kind !== kind || t.row !== 0) continue;
+      const top = heightAt(t.x, t.z);
+      const xa = t.x0 - 1.2, xb = t.x1 + 1.2;
+      for (let x = xa; x < xb - 0.3; x += 1.45) {
+        const w = Math.min(1.55, xb - x) * (0.92 + h(n, 21) * 0.12);
+        const cx = x + w / 2;
+        // Foot of the bank: first spot behind the terrace back where the ground starts to climb.
+        let zf = t.z0 - 0.2;
+        for (let z = t.z0; z > t.z0 - 3; z -= 0.25) {
+          if (heightAt(cx, z) > top + 0.35) { zf = z; break; }
+          zf = z;
+        }
+        const bands = 3;
+        for (let b = 0; b < bands; b++) {
+          const z = zf - 0.25 - b * 0.62 + (h(n * 3 + b, 22) - 0.5) * 0.18;
+          const g = heightAt(cx, z);
+          const hh = 0.95 + h(n * 3 + b, 23) * 0.35;
+          out.push({ p: [cx + (h(n * 3 + b, 24) - 0.5) * 0.2, g - hh / 2 + 0.55 + b * 0.5, z], s: [w, hh, 0.95 + h(n * 3 + b, 25) * 0.25], r: (h(n * 3 + b, 26) - 0.5) * 0.12 });
+        }
+        n++;
+      }
+    }
+    return out;
+  }, [kind]);
+  const mat = fieldRockMaterial("#8a8275");
+  return (
+    <StaticMerge>
+      {slabs.map((q, i) => (
+        <mesh key={i} geometry={UNIT_BOX} position={q.p} scale={q.s} rotation={[0, q.r, 0]} material={mat} castShadow receiveShadow />
+      ))}
+    </StaticMerge>
+  );
+}
 
 export function SiteHillArt({ kind }: { kind: HillKind }) {
   const data = useMemo(() => {
@@ -130,6 +171,7 @@ export function SiteHillArt({ kind }: { kind: HillKind }) {
   const bushMats = [lamb("#4a7a38", { kind: "leaf" }), lamb("#5a8a3c", { kind: "leaf" })];
   return (
     <group>
+      <BankRockFace kind={kind} />
       <StaticMerge>
         {data.walls.map((w, i) => (
           <mesh key={i} geometry={UNIT_BOX} position={w.p} scale={w.s} material={wallMat} castShadow receiveShadow />
