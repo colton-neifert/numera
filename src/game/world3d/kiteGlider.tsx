@@ -16,6 +16,7 @@ import { playClip, sfx } from "../audio";
 import { useGame } from "../store";
 import { emblemTex } from "./dekuShield";
 import { live } from "./live";
+import { KiteWindTrail } from "./kiteWindTrail";
 import { lamb } from "./mats";
 import {
   CLOTH_CHARCOAL,
@@ -281,6 +282,8 @@ export function KiteGlider() {
 
       {/* The open kite: overhead hang-glider canopy, spine + two opposite cross spars, cloth between. */}
       <group ref={deploy} position={[0, 0.84, 0.42]} rotation={[-0.12, 0, 0]} visible={false}>
+        {/* Run 451b/500: thin white wind streaks from the four corners while gliding. */}
+        <KiteWindTrail deploy={deploy} />
         <mesh geometry={geos.spine} scale={[1, 1, 0.72]} castShadow>
           {lamb(WOOD, { kind: "wood", map: grain, rim: true })}
         </mesh>

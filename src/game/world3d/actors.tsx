@@ -4912,7 +4912,7 @@ export function Humanoid({
               </group>
             ) : null}
             {hero ? (
-              <group ref={bomb} visible={false} position={[0.02, -0.06, 0.04]}>
+              <group ref={bomb} name="heroHeldBomb" visible={false} position={[0.02, -0.06, 0.04]}>
                 {/* Held overhead it sat hidden behind the head (only the fuse spark showed). Bigger and lifted so it crowns the head. */}
                 <HeroBomb scale={1.45} />
               </group>

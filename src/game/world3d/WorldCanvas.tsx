@@ -115,6 +115,7 @@ import { setNpcSolid } from "./npcSolid";
 import { WandChest } from "./wandChest";
 import { SpinGlow } from "./spinGlow";
 import { SwordTrail } from "./swordTrail";
+import { BallTrail } from "./ballTrail";
 import { ForestPocket, clampForestCam } from "./forestPocket";
 import { Deepwood, clampDeepCam, collideDeep, onDeepwood, stepDeep, watchIsleDeep } from "./deepwood";
 import { rumble } from "../rumble";
@@ -8549,6 +8550,7 @@ function WorldScene({
           <ThrownAxes />
           <GetItemAloft />
           <SwordTrail />{/* Run 158 SWING_TRAIL: replaces the pale torus SlashArc */}
+          <BallTrail />{/* Run 500 BALL_TRAIL (NUM-66): streak trail on the held / thrown bomb ball */}
           <Crystals worldId={worldId} collected={collected} hooks={hooks} />
           <PuzzleLayer worldId={worldId} puzzle={puzzle} />
           <LedgeStones />

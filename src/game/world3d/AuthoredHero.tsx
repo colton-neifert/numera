@@ -384,7 +384,7 @@ function HeldEquipment({ refs, legacy }: Props) {
       <group ref={legacy.boom} visible={false}>
         <HeroBoom scale={0.6} />
       </group>
-      <group ref={legacy.bomb} visible={false}>
+      <group ref={legacy.bomb} name="heroHeldBomb" visible={false}>
         <HeroBomb scale={0.85} />
       </group>
       <group ref={legacy.pole} visible={false}>
