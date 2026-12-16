@@ -269,7 +269,8 @@ export function rockDetailMaterial(
   if (hit) return hit;
   const m = new THREE.MeshLambertMaterial({ vertexColors: true });
   const tex = rockGrainTex();
-  m.customProgramCacheKey = () => `rock-detail-${k}`;
+  // Run 509 SHADER_DEDUPE: the shader text never depends on k (every parameter is a uniform), so all variants share one program.
+  m.customProgramCacheKey = () => `rock-detail-${live.quality}`;
   if (live.quality === "high") m.defines = { ROCK_HIGH: "" };
   const fill = shadeFillPatch(0.4); // Run 161 CLIFF_FILL: shaded faces keep their warm brown
   m.onBeforeCompile = (sh) => {
@@ -400,7 +401,7 @@ export function rockSolidMaterial(color = "#8a7252", scale = 0.08, strength = 1.
   if (hit) return hit;
   const m = new THREE.MeshLambertMaterial({ color });
   const tex = rockGrainTex();
-  m.customProgramCacheKey = () => `rock-solid-${k}`;
+  m.customProgramCacheKey = () => `rock-solid-${live.quality}`;
   if (live.quality === "high") m.defines = { ROCK_HIGH: "" };
   const fill = shadeFillPatch(0.35);
   m.onBeforeCompile = (sh) => {
@@ -481,7 +482,7 @@ export function fieldRockMaterial(color = "#8a8478") {
   if (hit) return hit;
   const m = new THREE.MeshLambertMaterial({ color });
   const tex = rockGrainTex();
-  m.customProgramCacheKey = () => `field-rock-${k}`;
+  m.customProgramCacheKey = () => "field-rock";
   const fill = shadeFillPatch(0.16);
   m.onBeforeCompile = (sh) => {
     fill(sh);

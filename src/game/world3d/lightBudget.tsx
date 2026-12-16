@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useLayoutEffect, useMemo } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
@@ -62,7 +62,10 @@ export function LightBudget() {
     return { g, slots, managed: new Set<THREE.PointLight>(), scanT: 0 };
   }, [n]);
 
-  useEffect(() => {
+  // Run 509 SHADER_DEDUPE: a layout effect, so the pool is in the scene before the first frame draws. With a passive
+  // effect the first frame (which compiles every shader at boot) ran with no point lights, and the next frame, now with
+  // the pool, recompiled ~90 programs for the new light count.
+  useLayoutEffect(() => {
     hookNewLights();
     adopt = (l) => {
       if (l.userData.lightBudgetPool || l.castShadow || pool.managed.has(l)) return;
