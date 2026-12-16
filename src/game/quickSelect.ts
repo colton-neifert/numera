@@ -12,6 +12,7 @@ import { bladeBroken, bladeOwned } from "./weaponWear";
 import type { BladeId } from "./durability";
 import { carriedShield, shieldOwned } from "./shieldDurability";
 import { arrowsAreFire } from "./world3d/grassFire";
+import { bladeArtId, gearIconId } from "./components/itemIcons76";
 import { setQuickSelectQuiet } from "./music";
 import { playSlot } from "./sfxSlots";
 import { sfx } from "./audio";
@@ -75,30 +76,30 @@ export function quickEntries(cat: QuickCat): QuickEntry[] {
       out.push({
         key: "blade-" + b,
         name: BLADE_NAME[b]!,
-        icon: b === "knife" ? "knife" : "sword",
+        icon: bladeArtId(b),
         blade: b,
         equipped: holding === "sword" && !mg && (b === "steel" ? !live.blade || live.blade === "steel" : live.blade === b),
       });
     }
     for (const m of ownedGear(q, "melee")) {
-      out.push({ key: "gear-" + m.id, name: m.name, icon: "sword", tint: RARITY_COLOR[m.rarity], gear: m.id, equipped: holding === "sword" && mg === m.id });
+      out.push({ key: "gear-" + m.id, name: m.name, icon: gearIconId(m.id), tint: RARITY_COLOR[m.rarity], gear: m.id, equipped: holding === "sword" && mg === m.id });
     }
     if (g.hasAxe) out.push({ key: "axe", name: "Forest Axe", icon: "axe", blade: undefined, equipped: holding === "axe" });
   } else if (cat === "shield") {
     if (g.hasShield) {
       const sh = carriedShield(g) ?? (shieldOwned(g, "metal") ? "metal" : "wood");
-      out.push({ key: "shield", name: sh === "metal" ? "Steel Shield" : "Hero’s Shield", icon: "shield", shield: true, equipped: holding === "shield" || live.shieldUp });
+      out.push({ key: "shield", name: sh === "metal" ? "Steel Shield" : "Hero’s Shield", icon: sh === "metal" ? "shieldSteel" : "shield", shield: true, equipped: holding === "shield" || live.shieldUp });
     }
   } else if (cat === "arrow") {
     if (g.hasBow) {
       const fire = arrowsAreFire();
-      out.push({ key: "arrows", name: fire ? "Fire Arrows" : "Arrows", icon: "arrows", count: g.arrows ?? 0, equipped: true });
+      out.push({ key: "arrows", name: fire ? "Fire Arrows" : "Arrows", icon: fire ? "fireArrows" : "arrows", count: g.arrows ?? 0, equipped: true });
     }
   } else if (cat === "bow") {
     const bg = bowGear();
     if (g.hasBow) out.push({ key: "bow", name: "Hero’s Bow", icon: "bow", gear: null, equipped: holding === "bow" && !bg });
     for (const b of ownedGear(q, "bow")) {
-      out.push({ key: "gear-" + b.id, name: b.name, icon: "bow", tint: RARITY_COLOR[b.rarity], gear: b.id, equipped: holding === "bow" && bg === b.id });
+      out.push({ key: "gear-" + b.id, name: b.name, icon: gearIconId(b.id), tint: RARITY_COLOR[b.rarity], gear: b.id, equipped: holding === "bow" && bg === b.id });
     }
     if (g.hasSling) out.push({ key: "sling", name: "Slingshot", icon: "sling", equipped: holding === "sling" });
   }

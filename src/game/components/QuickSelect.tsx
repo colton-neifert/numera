@@ -1,10 +1,10 @@
 /**
  * NUM-54 D-PAD QUICK-SELECT overlay: dim + blur over the paused world, a row of squares starting at the screen centre
- * and going right (it slides left as the highlight moves right). Original art (HudIcon), iPad-safe: one CSS blur.
+ * and going right (it slides left as the highlight moves right). Original art (ItemIcon, the Backpack pictures), iPad-safe: one CSS blur.
  */
 import { useEffect, useState } from "react";
 import { quickSel, subscribeQuick, type QuickCat } from "../quickSelect";
-import { HudIcon } from "./ItemArt";
+import { ItemIcon } from "./ItemArt";
 
 const TITLE: Record<QuickCat, string> = { melee: "Weapons", shield: "Shields", arrow: "Arrows", bow: "Bows" };
 const SQ = 72;
@@ -58,7 +58,7 @@ export function QuickSelect() {
                     transition: "transform 120ms ease-out",
                   }}
                 >
-                  <HudIcon id={e.icon} className="size-[72%]" />
+                  <ItemIcon id={e.icon} className="size-[84%]" />
                   {e.count != null ? (
                     <span className="absolute right-1 bottom-0.5 text-xs font-bold text-[#fff6dc] drop-shadow">{e.count}</span>
                   ) : null}

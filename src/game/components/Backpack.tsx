@@ -22,6 +22,7 @@ import { SettingsPanel } from "./SettingsPanel";
 import { ControlsPage } from "./ControlsPage";
 import { blowWhistle, ownsWhistle } from "../whistle";
 import { ItemArt } from "./ItemArt";
+import { packArtId } from "./itemIcons76";
 import { PackHero } from "./PackHero";
 import { playerMaxHp } from "../content";
 import { NIGHTFALL_DMG, hasSecretMap } from "../world3d/lakeTreasure";
@@ -170,12 +171,6 @@ type PackEntry = {
   tint?: string;
 };
 
-/** Run 503: Backpack picture for a gear weapon (the closest existing drawing). */
-function gearArt(g: Gear): string {
-  if (g.kind === "bow") return "bow";
-  if (g.heavy || g.type === "axe" || g.type === "hammer" || g.type === "maul" || g.type === "mace" || g.type === "club" || g.type === "cleaver") return "axe";
-  return "sword";
-}
 function gearBlurb(g: Gear): string {
   if (g.powerText) return g.powerText;
   if (g.kind === "bow") return g.shots && g.shots > 1 ? (g.cost === 1 ? "A legendary triple-shot bow: fires 3 arrows and uses only 1." : "A triple-shot bow: fires 3 arrows and uses 3.") : "A sturdy bow. Equip it, then shoot like your Hero’s Bow.";
@@ -1165,7 +1160,7 @@ export function Backpack({ onClose }: { onClose: () => void }) {
           select(i);
         }}
       >
-        <ItemArt id={it.id === "mixer" ? "stew" : it.id === "drinkBottle" ? "emptyDrinkBottle" : it.id.startsWith("gear-") && GEAR[it.id.slice(5)] ? gearArt(GEAR[it.id.slice(5)]!) : it.id} className="absolute inset-[6%] h-[88%] w-[88%]" />
+        <ItemArt id={packArtId(it.id, it.id === "shield" && heroShield() === "metal")} className="absolute inset-[6%] h-[88%] w-[88%]" />
         {it.tint ? <span className="pointer-events-none absolute inset-x-1 bottom-0.5 h-1 rounded-full" style={{ background: it.tint }} /> : null}
         {it.count != null ? (
           <span className="pack-count absolute right-1 bottom-0.5 rounded bg-black/55 px-1 text-[11px] leading-4 font-bold text-[#fff6dc] sm:text-xs">x{it.count}</span>

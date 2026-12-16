@@ -1,5 +1,6 @@
 import { HERO_OUTFITS } from "../heroOutfits";
 import { MIX_DEFS, mixArt } from "../mixes";
+import { ITEM_ICONS_76 } from "./itemIcons76";
 /** Faceted polygon item portraits — readable silhouettes with marks, not baby toys. */
 
 const ITEMS: Record<string, { bg: string; draw: string }> = {
@@ -976,11 +977,24 @@ ITEMS.secretMap = {
   draw: `<polygon points="14,22 36,16 60,24 82,18 82,74 60,80 36,72 14,78" fill="#d8c08a" stroke="#00000055" stroke-width="2"/><polyline points="36,16 36,72" stroke="#a88a50" stroke-width="2" fill="none"/><polyline points="60,24 60,80" stroke="#a88a50" stroke-width="2" fill="none"/><circle cx="48" cy="48" r="10" fill="none" stroke="#2a6a9a" stroke-width="4"/><circle cx="48" cy="48" r="3" fill="#2a6a9a"/>`,
 };
 
+// NUM-76 BACKPACK_ICONS: illustrated pictures replace the plain ones (same ids, same tile).
+Object.assign(ITEMS, ITEM_ICONS_76);
+
 export function ItemArt({ id, className = "" }: { id: string; className?: string }) {
   const art = ITEMS[id] ?? ITEMS.rock!;
   return (
     <svg viewBox="0 0 96 96" className={className} aria-hidden>
       <rect width="96" height="96" rx="12" fill={art.bg} />
+      <g dangerouslySetInnerHTML={{ __html: art.draw }} />
+    </svg>
+  );
+}
+
+/** NUM-76: the same picture as ItemArt without the dark tile (Quick-Select squares). */
+export function ItemIcon({ id, className = "" }: { id: string; className?: string }) {
+  const art = ITEMS[id] ?? ITEMS.rock!;
+  return (
+    <svg viewBox="0 0 96 96" className={className} aria-hidden data-itemicon={id}>
       <g dangerouslySetInnerHTML={{ __html: art.draw }} />
     </svg>
   );
