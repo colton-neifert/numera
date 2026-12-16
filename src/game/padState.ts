@@ -15,6 +15,7 @@ import {
 } from "./padMap";
 import { PAD } from "./padMap";
 import { freshRun, freshUp, isMiddleOfScreen, noteTap, trackUpTap } from "./padEscape";
+import { closeQuick, openQuick, quickSel, scrollQuick } from "./quickSelect";
 
 const ACTIVE_MS = 15000;
 
@@ -134,7 +135,15 @@ export function tickPad(mode: PadMode = currentPadMode(), now = typeof performan
   connected = curr.connected;
   const prevButtons = prev.buttons;
   const prevAxes = prev.axes;
-  const tick = mapPadFrame(prev, curr, mode, now, holds, wheelOpen);
+  const tick = mapPadFrame(prev, curr, mode, now, holds, wheelOpen, quickSel.open);
+  for (const a of tick.actions) {
+    // NUM-54 D-pad quick-select
+    if (a.type === "quick") {
+      if (a.open && a.cat) openQuick(a.cat);
+      else closeQuick(Boolean(a.pick));
+    } else if (a.type === "quickScroll") scrollQuick(a.dir);
+  }
+  if (quickSel.open && (!curr.connected || touchForced)) closeQuick(false);
   prev = { connected: curr.connected, buttons: curr.buttons.slice(), axes: curr.axes.slice() };
   lastTickAt = now;
   lastTick = tick;
@@ -197,6 +206,7 @@ export function leaveXboxMode() {
     wheelOpen = false;
     setQuickSelectQuiet(false);
   }
+  if (quickSel.open) closeQuick(false);
   showTouchToast();
   notify();
 }

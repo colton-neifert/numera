@@ -23,6 +23,7 @@ import {
 import { packPad } from "../packPad";
 import { SettingsPanel } from "./SettingsPanel";
 import { WeaponWheel } from "./WeaponWheel";
+import { QuickSelect } from "./QuickSelect";
 
 const FOCUS_ATTR = "data-pad-focused";
 
@@ -209,6 +210,7 @@ export function PadFocusHost() {
   return (
     <>
       <WeaponWheel />
+      <QuickSelect />
       {settings ? (
         <div className="pointer-events-auto fixed inset-0 z-[85] flex items-center justify-center bg-black/55 p-4" data-pad-ui="settings-modal">
           <div className="w-full max-w-md rounded-2xl border-4 border-[#c9a227] bg-[#3a2a18] p-4">

@@ -57,7 +57,15 @@ export type PadAction =
   | { type: "shield"; held: boolean }
   | { type: "sprint"; held: boolean }
   | { type: "camAlign" }
-  | { type: "sit" };
+  | { type: "sit" }
+  | { type: "quick"; open: boolean; cat?: QuickCat; pick?: boolean }
+  | { type: "quickScroll"; dir: 1 | -1 };
+
+/** NUM-54: D-pad quick-select rows. */
+export type QuickCat = "melee" | "shield" | "arrow" | "bow";
+/** Holding a D-pad direction this long opens the quick-select (shorter = a tap with its old job). */
+export const QUICK_HOLD_MS = 300;
+export const QUICK_SCROLL_FLICK = 0.55;
 
 export type PadButtons = { pressed: boolean[] };
 export type PadSample = {
@@ -108,10 +116,24 @@ export type PadTick = {
   used: boolean;
 };
 
-export type BumperHold = { lb: number; rb: number; navAt: number; navStart: number; navDir: NavDir | null };
+export type BumperHold = {
+  lb: number;
+  rb: number;
+  navAt: number;
+  navStart: number;
+  navDir: NavDir | null;
+  /** NUM-54: press time of each D-pad direction (up, right, down, left), -1 = up. */
+  dp: number[];
+  /** NUM-54: the D-pad button that opened the quick-select, -1 = none. */
+  dpOpen: number;
+  /** NUM-54: quick-select scroll stick direction and repeat clock. */
+  qsDir: number;
+  qsAt: number;
+  qsStart: number;
+};
 
 export function freshHolds(): BumperHold {
-  return { lb: -1, rb: -1, navAt: 0, navStart: 0, navDir: null };
+  return { lb: -1, rb: -1, navAt: 0, navStart: 0, navDir: null, dp: [-1, -1, -1, -1], dpOpen: -1, qsDir: 0, qsAt: 0, qsStart: 0 };
 }
 
 /**
@@ -125,6 +147,7 @@ export function mapPadFrame(
   now: number,
   holds: BumperHold,
   wheelOpen: boolean,
+  quickOpen = false,
 ): PadTick {
   const actions: PadAction[] = [];
   const unused: PadTick = { actions, move: { steer: 0, throttle: 0 }, look: { lookX: 0, lookY: 0 }, used: false };
@@ -132,6 +155,8 @@ export function mapPadFrame(
     holds.lb = -1;
     holds.rb = -1;
     holds.navDir = null;
+    holds.dp = [-1, -1, -1, -1];
+    holds.dpOpen = -1;
     return unused;
   }
 
@@ -141,6 +166,48 @@ export function mapPadFrame(
   const stickUsed = Math.hypot(move.steer, move.throttle) > 0 || Math.hypot(look.lookX, look.lookY) > 0;
   const anyBtn = curr.buttons.some(Boolean);
   const used = stickUsed || anyBtn || prev.buttons.some(Boolean);
+
+  // NUM-54: while the D-pad quick-select is open the game is paused (menu mode). Scroll with either stick or the
+  // other D-pad axis; letting go of the D-pad direction that opened it equips; B closes without changing anything.
+  if (quickOpen) {
+    if (holds.dpOpen >= 0 && !btn(curr, holds.dpOpen)) {
+      actions.push({ type: "quick", open: false, pick: true });
+      holds.dp[DPAD.indexOf(holds.dpOpen)] = -1;
+      holds.dpOpen = -1;
+      holds.qsDir = 0;
+      return { actions, move, look: { lookX: 0, lookY: 0 }, used };
+    }
+    if (edge(prev, curr, PAD.B)) {
+      actions.push({ type: "quick", open: false, pick: false });
+      holds.dpOpen = -1;
+      return { actions, move, look: { lookX: 0, lookY: 0 }, used };
+    }
+    let sd = 0;
+    const lx = curr.axes[0] ?? 0;
+    const rx = curr.axes[2] ?? 0;
+    const horiz = holds.dpOpen === PAD.UP || holds.dpOpen === PAD.DOWN || holds.dpOpen < 0;
+    if (lx > QUICK_SCROLL_FLICK || rx > QUICK_SCROLL_FLICK) sd = 1;
+    else if (lx < -QUICK_SCROLL_FLICK || rx < -QUICK_SCROLL_FLICK) sd = -1;
+    else if (horiz && btn(curr, PAD.RIGHT)) sd = 1;
+    else if (horiz && btn(curr, PAD.LEFT)) sd = -1;
+    else if (!horiz && btn(curr, PAD.DOWN)) sd = 1;
+    else if (!horiz && btn(curr, PAD.UP)) sd = -1;
+    else {
+      const ly = curr.axes[1] ?? 0;
+      if (!horiz && ly > QUICK_SCROLL_FLICK) sd = 1;
+      else if (!horiz && ly < -QUICK_SCROLL_FLICK) sd = -1;
+    }
+    if (sd !== holds.qsDir) {
+      holds.qsDir = sd;
+      holds.qsStart = now;
+      holds.qsAt = now;
+      if (sd) actions.push({ type: "quickScroll", dir: sd as 1 | -1 });
+    } else if (sd && now - holds.qsStart >= NAV_FIRST_MS && now - holds.qsAt >= NAV_REPEAT_MS) {
+      holds.qsAt = now;
+      actions.push({ type: "quickScroll", dir: sd as 1 | -1 });
+    }
+    return { actions, move, look: { lookX: 0, lookY: 0 }, used };
+  }
 
   if (mode === "menu") {
     const dir = navDirFrom(curr, move);
@@ -199,10 +266,28 @@ export function mapPadFrame(
   const sprint = btn(curr, PAD.LB) || btn(curr, PAD.LS);
   if (sprint !== (btn(prev, PAD.LB) || btn(prev, PAD.LS))) actions.push({ type: "sprint", held: sprint });
   // LB moved to sprint, so the D-pad cycles items too (left = back, right = on).
-  if (edge(prev, curr, PAD.LEFT)) actions.push({ type: "cycleItem", dir: -1 });
-  if (edge(prev, curr, PAD.RIGHT)) actions.push({ type: "cycleItem", dir: 1 });
-  // Run 419 SITTING: D-pad down sits / stands (in the field; menus keep it for navigation).
-  if (edge(prev, curr, PAD.DOWN)) actions.push({ type: "sit" });
+  // NUM-54 D-PAD QUICK-SELECT: a D-pad direction held QUICK_HOLD_MS opens its quick-select row (up melee, right
+  // shields, down arrows, left bows). A short tap keeps its old job, so the tap actions now fire on release:
+  // left / right cycle items, down sits / stands (Run 419). Up taps stay with the Xbox escape (padState).
+  const DP_CATS: QuickCat[] = ["melee", "shield", "arrow", "bow"];
+  for (let k = 0; k < 4; k++) {
+    const b = DPAD[k]!;
+    if (edge(prev, curr, b)) holds.dp[k] = now;
+    if (btn(curr, b) && holds.dp[k]! >= 0 && !wheelOpen && now - holds.dp[k]! >= QUICK_HOLD_MS) {
+      actions.push({ type: "quick", open: true, cat: DP_CATS[k]! });
+      holds.dpOpen = b;
+      holds.dp[k] = -1;
+      holds.qsDir = 0;
+    }
+    if (released(prev, curr, b)) {
+      if (holds.dp[k]! >= 0) {
+        if (b === PAD.LEFT) actions.push({ type: "cycleItem", dir: -1 });
+        else if (b === PAD.RIGHT) actions.push({ type: "cycleItem", dir: 1 });
+        else if (b === PAD.DOWN) actions.push({ type: "sit" });
+      }
+      holds.dp[k] = -1;
+    }
+  }
   holds.lb = -1;
 
   // RB: hold opens the wheel, tap cycles.
@@ -224,6 +309,8 @@ export function mapPadFrame(
 
   return { actions, move, look, used };
 }
+
+const DPAD: number[] = [PAD.UP, PAD.RIGHT, PAD.DOWN, PAD.LEFT];
 
 function navDirFrom(curr: PadSample, move: { steer: number; throttle: number }): NavDir | null {
   if (btn(curr, PAD.UP)) return "up";

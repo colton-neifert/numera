@@ -13,6 +13,7 @@ import {
   freshHolds,
   mapPadFrame,
   xboxHint,
+  QUICK_HOLD_MS,
 } from "../src/game/padMap.ts";
 
 function sample(buttons = {}, axes = [0, 0, 0, 0]) {
@@ -136,9 +137,14 @@ describe("xbox pad mapping", () => {
     // LB + LS together: one press, one release
     const both = mapPadFrame(sample({ LB: true }), sample({ LB: true, LS: true }), "field", 0, freshHolds(), false);
     assert.deepEqual(types(both), []);
-    const dl = mapPadFrame(emptySample(), sample({ LEFT: true }), "field", 0, freshHolds(), false);
+    // NUM-54: D-pad taps now act on release (a hold opens the quick-select).
+    const hl = freshHolds();
+    assert.deepEqual(types(mapPadFrame(emptySample(), sample({ LEFT: true }), "field", 0, hl, false)), []);
+    const dl = mapPadFrame(sample({ LEFT: true }), sample({}), "field", 100, hl, false);
     assert.deepEqual(types(dl), ["cycleItem:-1"]);
-    const dr = mapPadFrame(emptySample(), sample({ RIGHT: true }), "field", 0, freshHolds(), false);
+    const hr = freshHolds();
+    mapPadFrame(emptySample(), sample({ RIGHT: true }), "field", 0, hr, false);
+    const dr = mapPadFrame(sample({ RIGHT: true }), sample({}), "field", 100, hr, false);
     assert.deepEqual(types(dr), ["cycleItem:1"]);
   });
 
@@ -198,5 +204,51 @@ describe("xbox pad mapping", () => {
 
   it("DEADZONE_MOVE is the documented 0.18", () => {
     assert.equal(DEADZONE_MOVE, 0.18);
+  });
+});
+
+describe("NUM-54 D-pad quick-select", () => {
+  it("holding up / right / down / left opens melee / shields / arrows / bows", () => {
+    for (const [btn, cat] of [["UP", "melee"], ["RIGHT", "shield"], ["DOWN", "arrow"], ["LEFT", "bow"]]) {
+      const h = freshHolds();
+      mapPadFrame(emptySample(), sample({ [btn]: true }), "field", 0, h, false);
+      const mid = mapPadFrame(sample({ [btn]: true }), sample({ [btn]: true }), "field", 150, h, false);
+      assert.deepEqual(types(mid), []);
+      const held = mapPadFrame(sample({ [btn]: true }), sample({ [btn]: true }), "field", QUICK_HOLD_MS + 5, h, false);
+      assert.equal(held.actions.length, 1);
+      assert.equal(held.actions[0].type, "quick");
+      assert.equal(held.actions[0].open, true);
+      assert.equal(held.actions[0].cat, cat);
+      // letting go equips (paused = menu mode)
+      const up = mapPadFrame(sample({ [btn]: true }), sample({}), "menu", QUICK_HOLD_MS + 200, h, false, true);
+      assert.deepEqual(up.actions, [{ type: "quick", open: false, pick: true }]);
+    }
+  });
+
+  it("a short D-pad down tap still sits on release; a hold does not sit", () => {
+    const h = freshHolds();
+    mapPadFrame(emptySample(), sample({ DOWN: true }), "field", 0, h, false);
+    assert.deepEqual(types(mapPadFrame(sample({ DOWN: true }), sample({}), "field", 120, h, false)), ["sit"]);
+    const h2 = freshHolds();
+    mapPadFrame(emptySample(), sample({ DOWN: true }), "field", 0, h2, false);
+    mapPadFrame(sample({ DOWN: true }), sample({ DOWN: true }), "field", QUICK_HOLD_MS + 5, h2, false);
+    mapPadFrame(sample({ DOWN: true }), sample({}), "menu", QUICK_HOLD_MS + 100, h2, false, true);
+    assert.deepEqual(types(mapPadFrame(sample({}), sample({}), "field", QUICK_HOLD_MS + 120, h2, false)), []);
+  });
+
+  it("while open: stick right scrolls, B closes without picking", () => {
+    const h = freshHolds();
+    mapPadFrame(emptySample(), sample({ UP: true }), "field", 0, h, false);
+    mapPadFrame(sample({ UP: true }), sample({ UP: true }), "field", QUICK_HOLD_MS + 5, h, false);
+    const sc = mapPadFrame(sample({ UP: true }), sample({ UP: true }, [0.9, 0, 0, 0]), "menu", QUICK_HOLD_MS + 20, h, false, true);
+    assert.deepEqual(sc.actions, [{ type: "quickScroll", dir: 1 }]);
+    const b = mapPadFrame(sample({ UP: true }), sample({ UP: true, B: true }), "menu", QUICK_HOLD_MS + 40, h, false, true);
+    assert.deepEqual(b.actions, [{ type: "quick", open: false, pick: false }]);
+  });
+
+  it("the hold-RB wheel still opens", () => {
+    const h = freshHolds();
+    mapPadFrame(emptySample(), sample({ RB: true }), "field", 0, h, false);
+    assert.deepEqual(types(mapPadFrame(sample({ RB: true }), sample({ RB: true }), "field", WHEEL_HOLD_MS + 10, h, false)), ["wheel:true"]);
   });
 });
