@@ -5,6 +5,7 @@ import { atmo } from "../lush/atmo";
 import { handGeo, handNailGeo } from "./softBody";
 import { solveTwoBone } from "../heavySword";
 import { live } from "../live";
+import { reachBackPose } from "../reachBack";
 import { climbLimbs, climbState } from "../climbLimbs";
 import { KitSlot, usePal } from "./heroOutfitKit";
 
@@ -1282,6 +1283,9 @@ const _qc = new THREE.Quaternion();
 const _qI = new THREE.Quaternion();
 const _qa = new THREE.Quaternion();
 const _qf = new THREE.Quaternion();
+const _reachQ = new THREE.Quaternion();
+const _reachQ2 = new THREE.Quaternion();
+const _reachE = new THREE.Euler();
 /** Forearm shield stowed on the back while the sword is two-handed: actors.tsx keeps writing the forearm-carry local
  *  pose (pos 0,-0.13,0; rot 0.05,-π/2+0.25,0; scale 0.7), so this mount = back-shield pose × inverse(carry pose). */
 const STOW = (() => {
@@ -1481,6 +1485,30 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
       climbLimbs({ torso: J.torso.current, root: root.current, lArm: J.arm[0]!.current, rArm: J.arm[1]!.current, lFore: J.fore[0]!.current, rFore: J.fore[1]!.current, lHand: J.hand[0]!.current, rHand: J.hand[1]!.current, lLeg: J.leg[0]!.current, rLeg: J.leg[1]!.current, lShin: J.shin[0]!.current, rShin: J.shin[1]!.current, lBoot: J.boot[0]!.current, rBoot: J.boot[1]!.current }, dtFrame);
     }
     // Fists: the right hand closes whenever it holds something; the left on the hilt or the shield strap.
+    // Run 488 REACH_BACK: empty hands + Y (not climbing): right hand reaches back over the shoulder for the sword,
+    // pats the empty spot, head turns to look behind, a small confused shrug, then back to normal.
+    {
+      const rb = reachBackPose(live.playT - live.reachBackAt);
+      if (rb.reach > 0.001 || rb.look > 0.001) {
+        const ra = J.arm[1]!.current;
+        const rf = J.fore[1]!.current;
+        if (ra) {
+          _reachQ.setFromEuler(_reachE.set(0.55 * rb.reach, 0, -1.7 * rb.reach));
+          ra.quaternion.slerp(_reachQ, rb.reach);
+        }
+        if (rf) {
+          _reachQ.setFromEuler(_reachE.set(-1.5 * rb.reach + Math.sin(live.playT * 22) * 0.12 * rb.shrug, 0, 0));
+          rf.quaternion.slerp(_reachQ, rb.reach);
+        }
+        const hd = J.head.current;
+        if (hd && rb.look > 0.001) {
+          _reachQ.copy(hd.quaternion).multiply(_reachQ2.setFromEuler(_reachE.set(-0.08 * rb.look, -1.15 * rb.look, 0.12 * rb.look)));
+          hd.quaternion.slerp(_reachQ, rb.look);
+        }
+        const tor = J.torso.current;
+        if (tor && rb.shrug > 0.001) tor.rotation.z += 0.05 * rb.shrug;
+      }
+    }
     // Shoulder caps follow half of each arm's final turn (after the idle roll and the grip IK).
     for (let i = 0; i < 2; i++) {
       const c = J.cap[i]!.current;

@@ -321,6 +321,7 @@ import { Soldiers, soldiersOn } from "./soldiers/Soldiers";
 import { ArcheryRange, arrowMeetsProp, settleArrow } from "./ArcheryRange";
 import { wearHit } from "../weaponWear";
 import { BreakShards } from "./BreakShards";
+import { REACH_BACK_S } from "./reachBack";
 import { enemiesOn } from "../foesSwitch";
 import { LavaSpouts } from "./lavaSpout";
 import { LavaBridge } from "./lavaBridge";
@@ -5034,6 +5035,14 @@ function Player({
           live.bombWind = 0;
         }
       }
+
+      // Run 488 REACH_BACK (Kal weapons wishlist 3): Y with empty hands and not climbing: he reaches back over his
+      // shoulder for the sword, finds nothing, looks behind him confused, then stops. Pose in heroProposal.tsx.
+      if (wantSwing && live.holding === "none" && !live.climbing && !live.mounted && !live.swim && !live.gliding && !live.passedOut) {
+        if (live.playT - live.reachBackAt > REACH_BACK_S) live.reachBackAt = live.playT;
+        wantSwing = false;
+      }
+      if (live.climbing || live.holding !== "none") live.reachBackAt = -99;
 
       if (live.holding === "axes" && g.hasThrowAxes && wantSwing) {
         const h = handPos();
