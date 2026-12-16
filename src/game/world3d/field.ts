@@ -23,7 +23,7 @@ import { waterCarve, waterU, creekU, runNear } from "./lush/waterRuns";
 import { hushDelta, hushShallow, hushSwimU, DEER_TRAIL, CLIFF_TRAIL, SOUTH_TRAIL, caveU, HUSH, FORGOT, VEIL } from "./hidden";
 import { RIDGE_C, RIDGE_RX, RIDGE_RZ, angDiff, ellipseR, fieldBowl, ridgeLift } from "./ridgeData";
 import { treeLift } from "./giantTreeData";
-import { RANGE_HALF, RANGE_X0, RANGE_X1, RANGE_Z, rangeLift } from "./rangeData";
+import { RANGE_HALF, RANGE_X0, RANGE_X1, RANGE_Z, rangeFoothillLift, rangeLift } from "./rangeData";
 import { canyonBankLift, canyonLift } from "./canyonData";
 import { enemiesOn } from "../foesSwitch";
 import * as SELF from "./field";
@@ -1836,7 +1836,7 @@ function fieldHeightRaw(x: number, z: number, noWild = false): number {
       }
     }
   }
-  let y = baseHeight(x, z) + moundLift(x, z) + lipLift(x, z) + hushDelta(x, z) + ridgeLift(x, z) + fieldBowl(x, z, oakRingEase(x, z)) + treeLift(x, z) + rangeLift(x, z) + canyonLift(x, z) + canyonBankLift(x, z);
+  let y = baseHeight(x, z) + moundLift(x, z) + lipLift(x, z) + hushDelta(x, z) + ridgeLift(x, z) + fieldBowl(x, z, oakRingEase(x, z)) + treeLift(x, z) + rangeLift(x, z) + rangeFoothillLift(x, z) + canyonLift(x, z) + canyonBankLift(x, z);
   y = pondBasin(x, z, y) - carve;
   if (!noWild) y = brookChannel(x, z, wildPondBasin(x, z, y));
   const mu = moatRing(x, z);

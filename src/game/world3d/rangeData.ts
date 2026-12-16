@@ -1,5 +1,6 @@
 /** A real range. The rock is the border. The pass is the only easy way through. */
 import { live } from "./live";
+import { BIG_LAKES } from "./bigLakeData";
 
 export const RANGE_Z = 300;
 export const RANGE_X0 = -360;
@@ -43,6 +44,39 @@ export const POND_GORGE = [
 export const CRYSTAL = { x: 42, z: 294 };
 export const CLIMB_X = -108;
 export const TRAIL_X = 98;
+
+/**
+ * Run 507 RANGE_FOOTHILLS (NUM-75, Kal t1432u): lower, rolling foothills in front of the range's near (Field) face,
+ * so it reads as rounded mountains rising out of hills instead of a flat wall standing on the plain. Gentle
+ * (slope < ~0.3), fades before the range face, and opens out around the pass, cave, gorge, mine and cleft mouths.
+ */
+export function rangeFoothillLift(x: number, z: number) {
+  const face = RANGE_Z - RANGE_HALF - 2; // 264: near edge of the rock
+  const z0 = face - 100;
+  if (z <= z0 || z >= face || x <= RANGE_X0 - 20 || x >= RANGE_X1 + 20) return 0;
+  const t = (z - z0) / (face - z0);
+  const across = t * t * (3 - 2 * t);
+  const ends = Math.min(1, Math.max(0, (RANGE_X1 + 20 - Math.abs(x)) / 40));
+  const roll =
+    0.6 +
+    0.22 * Math.sin(x * 0.017 + 0.7) +
+    0.12 * Math.sin(x * 0.039 - 1.9) +
+    0.06 * Math.sin(x * 0.083 + 2.6);
+  let gap = 1;
+  for (const pts of [PASS, CAVE, POND_GORGE, MINE, CLEFT]) {
+    const d = pathDist(x, z, pts);
+    const u = Math.min(1, Math.max(0, (d - 10) / 16));
+    gap = Math.min(gap, u * u * (3 - 2 * u));
+  }
+  // Willowmere (-265, 195) sits in the foothill band: keep the lake and its banks as they were (big-lakes-426 slope).
+  for (const L of BIG_LAKES) {
+    const d = Math.hypot(x - L.x, z - L.z);
+    const u = Math.min(1, Math.max(0, (d - L.r * 2.1) / (L.r * 1.4)));
+    gap = Math.min(gap, u * u * (3 - 2 * u));
+  }
+  const cl = Math.abs(x + 42) < 6 + 16 ? Math.min(1, Math.max(0, (Math.abs(x + 42) - 6) / 16)) : 1;
+  return 22 * across * roll * ends * gap * cl * cl * (3 - 2 * cl);
+}
 
 function segDist(x: number, z: number, ax: number, az: number, bx: number, bz: number) {
   const dx = bx - ax;
