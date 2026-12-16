@@ -24,7 +24,8 @@ import { Flame } from "../actors";
 import { FOE_MAT } from "../compendium/foeMats";
 import { blob, lathe, merge, paint, paint2, petal, surf } from "../compendium/foeGeo";
 import { CAMPS, kindOf, type Camp } from "./soldierDefs";
-import { CHAR_S, FALL_S, RISE_S, isDead, makeSoldier, soldierScale, rollSoldierDrop, stepCamp, type Soldier, type SoldierHero } from "./soldierBrain";
+
+import { CHAR_S, FALL_S, RISE_S, isDead, makeSoldier, soldierScale, rollSoldierDrop, stepCamp, takeLaidWeapon, ROCK_DMG, HURL_S, type Soldier, type SoldierHero } from "./soldierBrain";
 import { FOE_WEAPONS, gearKey, type FoeWeaponId } from "./foeWeapons";
 import { rustbackRig, type SoldierRig } from "./rustbackModel";
 import { thornkinRig } from "./thornkinModel";
@@ -248,6 +249,28 @@ function pose(u: Unit, t: number) {
       headX = -0.3 * k;
       break;
     }
+    case "dig": {
+      // Run 483: crouched, scooping at the ground with the right hand
+      const k = Math.min(1, s.age / 0.25);
+      const scoop = Math.sin(s.age * 14) * 0.25;
+      bodyX = 0.08 + 0.75 * k;
+      lLx = -0.9 * k;
+      lRx = -0.9 * k;
+      aRx = -0.3 - 0.9 * k + scoop * k;
+      aLx = -0.4 - 0.4 * k;
+      headX = 0.35 * k;
+      lift = -0.32 * k;
+      break;
+    }
+    case "hurl": {
+      // rock raised behind the head, then thrown forward
+      const up = smooth(Math.min(1, s.age / (HURL_S * 0.55)));
+      const go = smooth(Math.max(0, (s.age - HURL_S * 0.6) / (HURL_S * 0.3)));
+      aRx = -0.55 - up * 2.3 + go * 2.6;
+      bodyX = 0.08 - up * 0.25 + go * 0.4;
+      bodyY = up * 0.35 - go * 0.6;
+      break;
+    }
     case "home": {
       aLx = -0.25;
       aLz = -0.15;
@@ -332,7 +355,7 @@ function SoldierView({ u, scene }: { u: Unit; scene: THREE.Scene }) {
           <group position={rig.at.head} ref={ref("head")}><mesh geometry={rig.head} material={m} castShadow /></group>
           <group position={rig.at.armR} ref={ref("armR")}>
             <mesh geometry={rig.armR} material={m} castShadow />
-            <group position={rig.handR} rotation={[1.35, 0, 0]} ref={ref("weapon")}>
+            <group position={rig.handR} rotation={[1.35, 0, 0]} ref={ref("weapon")} visible={u.s.armed}>
               <mesh geometry={wpn.geo} material={m} castShadow />
             </group>
           </group>
@@ -736,6 +759,26 @@ function CampProps({ c }: { c: Camp }) {
   );
 }
 
+/** Run 483 ROCK_THROW: one shared lumpy rock geometry for every thrown rock. */
+type Rock = { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number };
+const ROCK_GEO = (() => {
+  const g = new THREE.DodecahedronGeometry(0.17, 0);
+  const pos = g.getAttribute("position") as THREE.BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const k = 0.85 + 0.3 * Math.abs(Math.sin(pos.getX(i) * 31 + pos.getY(i) * 17 + pos.getZ(i) * 23));
+    pos.setXYZ(i, pos.getX(i) * k, pos.getY(i) * k * 0.85, pos.getZ(i) * k);
+  }
+  g.computeVertexNormals();
+  const n = pos.count;
+  const col = new Float32Array(n * 3), pbr = new Float32Array(n * 3);
+  const c = new THREE.Color("#7d756c");
+  for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; pbr[i * 3] = 0.9; pbr[i * 3 + 1] = 0; pbr[i * 3 + 2] = 0; }
+  g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  g.setAttribute("pbr", new THREE.BufferAttribute(pbr, 3));
+  return g;
+})();
+const _rockM = new THREE.Matrix4(), _rockP = new THREE.Vector3(), _rockQ = new THREE.Quaternion(), _rockE = new THREE.Euler(), _rockS = new THREE.Vector3();
+
 function GroundWeaponView({ w }: { w: GroundWeapon }) {
   const g = useRef<THREE.Group>(null);
   const geo = useMemo(() => weaponModel(w.id).geo, [w.id]);
@@ -770,6 +813,12 @@ export function Soldiers() {
   );
   const dust = useMemo(() => new DustPool(), []);
   const [ground, setGround] = useState<GroundWeapon[]>([]);
+  /** Run 483 LAID_WEAPONS: weapons lying beside sitting soldiers (drawn like dropped weapons). */
+  const [laid, setLaid] = useState<GroundWeapon[]>([]);
+  const laidKey = useRef("");
+  /** Run 483 ROCK_THROW: rocks in flight (plain data + one instanced mesh, iPad-cheap). */
+  const rocks = useRef<Rock[]>([]);
+  const rockMesh = useRef<THREE.InstancedMesh>(null);
   const groundRef = useRef<GroundWeapon[]>([]);
   groundRef.current = ground;
   const told = useRef(false);
@@ -879,6 +928,19 @@ export function Soldiers() {
             else if (e.k === "hurtHero") {
               soldierStats.hurt++;
               gs.hurtField(e.n, false, { x: e.fromX, z: e.fromZ });
+            } else if (e.k === "dig") {
+              foeClip("rock-dig", s.x, s.z, 0.8);
+            } else if (e.k === "throwRock") {
+              foeClip("rock-throw", s.x, s.z, 0.8);
+              const sc = soldierScale(s);
+              const sx = s.x + Math.sin(s.yaw) * 0.5 * sc, sz = s.z + Math.cos(s.yaw) * 0.5 * sc;
+              const sy = heightAt(s.x, s.z) + 1.7 * sc;
+              const ty = heightAt(e.tx, e.tz) + e.ty + 0.9;
+              const dist = Math.hypot(e.tx - sx, e.tz - sz);
+              const T = Math.max(0.45, Math.min(1.3, dist / 11));
+              const g = 14;
+              rocks.current.push({ x: sx, y: sy, z: sz, vx: (e.tx - sx) / T, vy: (ty - sy) / T + 0.5 * g * T, vz: (e.tz - sz) / T, t: 0 });
+              if (rocks.current.length > 12) rocks.current.shift();
             } else if (e.k === "blockedByHero") {
               soldierStats.blockedByHero++;
               sfx.block();
@@ -926,7 +988,7 @@ export function Soldiers() {
               live.drops.push({ id: "rb-" + s.id + "-m-" + stamp, kind: "tooth", x: s.x + 0.4, z: s.z, y: 0.55, n: 1 });
               if (drop.extra === "heart") live.drops.push({ id: "rb-" + s.id + "-h-" + stamp, kind: "heart", x: s.x - 0.4, z: s.z + 0.3, y: 0.55, n: 1 });
               if (drop.extra === "coin") live.drops.push({ id: "rb-" + s.id + "-c-" + stamp, kind: "coin", x: s.x - 0.3, z: s.z - 0.4, y: 0.55, n: drop.coins });
-              if (drop.weapon) {
+              if (drop.weapon && s.armed) {
                 const gw: GroundWeapon = { key: s.id + stamp, id: drop.weapon, x: s.x + Math.sin(s.yaw) * 0.9, z: s.z + Math.cos(s.yaw) * 0.9, yaw: s.yaw, t: live.playT };
                 setGround((g) => [...g, gw]);
               }
@@ -1011,6 +1073,66 @@ export function Soldiers() {
         if (Math.hypot(pos.x - live.x, pos.z - live.z) < 1.6) playClip("loot-pick", 0.8, { rate: 0.96 + Math.random() * 0.08 });
       }
     }
+    // Run 483 ROCK_THROW: fly the rocks in an arc; hit the hero for small damage, puff dust where they land
+    {
+      const rs = rocks.current;
+      const gs2 = useGame.getState();
+      for (let i = rs.length - 1; i >= 0; i--) {
+        const r = rs[i]!;
+        r.t += dt;
+        r.vy -= 14 * dt;
+        r.x += r.vx * dt; r.y += r.vy * dt; r.z += r.vz * dt;
+        const heroD = Math.hypot(r.x - live.x, r.z - live.z);
+        if (heroD < 0.75 && r.y > live.y + 0.2 && r.y < live.y + 1.9) {
+          gs2.hurtField(ROCK_DMG, false, { x: r.x, z: r.z });
+          foeClip("hit-rock", r.x, r.z, 0.7);
+          rs.splice(i, 1);
+          continue;
+        }
+        if (r.y <= heightAt(r.x, r.z) + 0.1 || r.t > 3) {
+          sparkAt(r.x, heightAt(r.x, r.z) + 0.15, r.z, 5);
+          foeClip("hit-rock", r.x, r.z, 0.35, 1.2);
+          rs.splice(i, 1);
+        }
+      }
+      const m = rockMesh.current;
+      if (m) {
+        for (let i = 0; i < 12; i++) {
+          const r = rs[i];
+          _rockM.compose(r ? _rockP.set(r.x, r.y, r.z) : _rockP.set(0, -999, 0), _rockQ.setFromEuler(_rockE.set(r ? r.t * 9 : 0, r ? r.t * 6 : 0, 0)), _rockS.setScalar(r ? 1 : 0.0001));
+          m.setMatrixAt(i, _rockM);
+        }
+        m.instanceMatrix.needsUpdate = true;
+      }
+    }
+    // Run 483 LAID_WEAPONS: show the weapons lying beside sitting soldiers; the hero can grab one before its owner does
+    {
+      const list: GroundWeapon[] = [];
+      for (const c of camps) for (const u of c.units) {
+        const s = u.s;
+        if (s.laid && !isDead(s)) list.push({ key: "laid-" + s.id, id: s.weapon, x: s.laidX, z: s.laidZ, yaw: s.seatYaw + 1.4, t: -10 });
+      }
+      const key = list.map((w) => w.key).join(",");
+      if (key !== laidKey.current) {
+        laidKey.current = key;
+        setLaid(list);
+      }
+      if (!frozen) for (const w of list) {
+        if (Math.hypot(w.x - live.x, w.z - live.z) < 1.2) {
+          const owner = camps.flatMap((c) => c.units).find((u) => "laid-" + u.s.id === w.key);
+          if (owner && takeLaidWeapon(owner.s)) {
+            const gkey = gearKey(owner.s.weapon);
+            const q = useGame.getState().quests ?? {};
+            useGame.getState().setQuest(gkey, (q[gkey] ?? 0) + 1);
+            live.hint = "Got: " + FOE_WEAPONS[owner.s.weapon].name + "!";
+            sfx.get();
+            playClip("loot-pick", 0.6, { rate: 0.9 });
+            soldierStats.picked++;
+          }
+          break;
+        }
+      }
+    }
     // weapon pickups: walk over a dropped weapon to take it
     const gw = groundRef.current;
     if (gw.length && !frozen) {
@@ -1036,6 +1158,10 @@ export function Soldiers() {
       ))}
       {camps.flatMap((c) => c.units.map((u) => <SoldierView key={u.s.id} u={u} scene={scene} />))}
       {ground.map((w) => (
+        <GroundWeaponView key={w.key} w={w} />
+      ))}
+      <instancedMesh ref={rockMesh} args={[ROCK_GEO, FOE_MAT, 12]} frustumCulled={false} castShadow />
+      {laid.map((w) => (
         <GroundWeaponView key={w.key} w={w} />
       ))}
     </group>

@@ -14,7 +14,7 @@ import { kindOf, TIER_MUL, VARIANT_MUL, LEASH_R, CALL_R, SEAT_R, type Camp, type
 import type { FoeWeaponId } from "./foeWeapons";
 
 export type SoldierSt =
-  | "sit" | "sleep" | "rise" | "chase" | "windup" | "swing" | "recover" | "block" | "stagger" | "home"
+  | "sit" | "sleep" | "rise" | "fetch" | "dig" | "hurl" | "chase" | "windup" | "swing" | "recover" | "block" | "stagger" | "home"
   | "fall" | "char" | "crumble" | "gone";
 
 export type Soldier = {
@@ -58,6 +58,17 @@ export type Soldier = {
   calm: number;
   weapon: FoeWeaponId;
   seed: number;
+  /** Run 483 LAID_WEAPONS (Kal t1408u): some sitters lay their weapon on the ground beside them.
+   * laid = it is lying there now; armed = the soldier holds a weapon (false once the hero grabbed the laid one). */
+  lays: boolean;
+  laid: boolean;
+  armed: boolean;
+  laidX: number;
+  laidZ: number;
+  /** Run 483 ROCK_THROW: where the rock being dug up is aimed (the hero's spot when the throw starts) */
+  aimX: number;
+  aimY: number;
+  aimZ: number;
   /** walk cycle distance (m) and current ground speed (m/s), read by the pose */
   stride: number;
   spd: number;
@@ -93,6 +104,9 @@ export type SoldierHero = {
 
 export type SoldierEvent =
   | { k: "alert" }
+  | { k: "pickedUp" }
+  | { k: "dig" }
+  | { k: "throwRock"; tx: number; ty: number; tz: number }
   | { k: "called" }
   | { k: "windup" }
   | { k: "swing" }
@@ -147,6 +161,10 @@ export function makeSoldier(camp: Camp, i: number, seed = 1): Soldier {
     seatX: seat.x, seatZ: seat.z, seatYaw: seat.yaw, x: seat.x, z: seat.z, yaw: seat.yaw,
     hp: 0, maxHp: 0, st: i === camp.sleeper ? "sleep" : "sit", t: 0, age: (seed * 3.7) % 5, meter: 0, alerted: false, alertAge: 99,
     sleeper: i === camp.sleeper, engaged: false, atkCd: 0, blockStreak: 0, hitCool: 0, lostT: 0, callT: -1, calm: 0,
+    lays: i !== camp.sleeper && i % 2 === 1, laid: i !== camp.sleeper && i % 2 === 1, armed: !(i !== camp.sleeper && i % 2 === 1),
+    laidX: seat.x + Math.cos(seat.yaw + 0.9) * 1.15 * (camp.variants?.[i] === "giant" ? 1.6 : 1),
+    aimX: 0, aimY: 0, aimZ: 0,
+    laidZ: seat.z - Math.sin(seat.yaw + 0.9) * 1.15 * (camp.variants?.[i] === "giant" ? 1.6 : 1),
     weapon: pool[0]!, seed: Math.floor(seed * 7919 + i * 131) || 1, stride: 0, spd: 0, kx: 0, kz: 0, fallSide: 1, swung: false,
   };
   s.weapon = pool[Math.floor(rnd(s) * pool.length) % pool.length]!;
@@ -164,6 +182,14 @@ export const soldierScale = (s: Soldier) => (s.variant ? VARIANT_MUL[s.variant].
 const vSpeed = (s: Soldier) => (s.variant ? VARIANT_MUL[s.variant].speed : 1);
 const vReach = (s: Soldier, reach: number) => reach * (s.variant ? VARIANT_MUL[s.variant].reach : 1);
 
+/** Run 483 ROCK_THROW timings and ranges. */
+export const DIG_S = 0.9;
+export const HURL_S = 0.7;
+export const ROCK_RANGE = 15;
+/** hero feet this far above the ground under him = up high (ledge, rock, roof), out of melee reach */
+export const HIGH_Y = 1.6;
+export const ROCK_DMG = 1;
+
 export const isDead = (s: Soldier) => s.st === "fall" || s.st === "char" || s.st === "crumble" || s.st === "gone";
 const sleeping = (s: Soldier) => s.st === "sleep";
 
@@ -171,7 +197,7 @@ function set(s: Soldier, st: SoldierSt, t = 0) {
   s.st = st;
   s.t = t;
   s.age = 0;
-  if (st === "swing") s.swung = false;
+  if (st === "swing" || st === "hurl") s.swung = false;
 }
 
 function turnTo(s: Soldier, want: number, k: number, dt: number) {
@@ -264,6 +290,14 @@ function alert(s: Soldier, ev: SoldierEvent[], called = false) {
   ev.push(called ? { k: "called" } : { k: "alert" });
   if (s.st === "sit" || s.st === "sleep") set(s, "rise", RISE_S * (s.st === "sleep" ? 1.5 : 1));
   else if (s.st === "home") set(s, "chase");
+}
+
+/** Run 483: the hero grabbed this soldier's laid weapon; it has to fight unarmed. */
+export function takeLaidWeapon(s: Soldier) {
+  if (!s.laid) return false;
+  s.laid = false;
+  s.armed = false;
+  return true;
 }
 
 function giveUp(s: Soldier, ev: SoldierEvent[]) {
@@ -376,7 +410,7 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
   // ---- leash: led too far from camp, or lost the hero ----
   const fromCamp = Math.hypot(s.x - s.campX, s.z - s.campZ);
   const heroFromCamp = Math.hypot(hero.x - s.campX, hero.z - s.campZ);
-  const fighting = s.st === "chase" || s.st === "windup" || s.st === "recover" || s.st === "block" || s.st === "stagger";
+  const fighting = s.st === "chase" || s.st === "windup" || s.st === "dig" || s.st === "hurl" || s.st === "fetch" || s.st === "recover" || s.st === "block" || s.st === "stagger";
   if (s.alerted && fighting) {
     if (d > 16) s.lostT += dt;
     else s.lostT = 0;
@@ -402,10 +436,60 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
     }
     case "rise": {
       turnTo(s, toHero, 4, dt);
-      if (s.t <= 0) set(s, "chase");
+      if (s.t <= 0) set(s, s.laid ? "fetch" : "chase");
+      break;
+    }
+    case "fetch": {
+      // Run 483: walk over to the laid weapon and pick it up before fighting (unless the hero grabbed it first)
+      if (!s.laid) {
+        set(s, "chase");
+        break;
+      }
+      const fx = s.laidX - s.x, fz = s.laidZ - s.z;
+      const fd = Math.hypot(fx, fz);
+      if (fd < 0.55) {
+        s.laid = false;
+        s.armed = true;
+        ev.push({ k: "pickedUp" });
+        set(s, "chase");
+        break;
+      }
+      turnTo(s, Math.atan2(fx, fz), 6, dt);
+      const m = Math.min(def.run * vSpeed(s) * 0.8 * dt, fd);
+      s.spd = moveBy(s, (fx / fd) * m, (fz / fd) * m, ctx.solid) / Math.max(dt, 1e-4);
+      if (s.age > 6) { s.laid = false; s.armed = true; set(s, "chase"); } // stuck: just take it
+      break;
+    }
+    case "dig": {
+      // Run 483 ROCK_THROW (Kal t1408u): crouch and dig a rock out of the ground
+      turnTo(s, toHero, 3, dt);
+      if (s.t <= 0) {
+        s.aimX = hero.x; s.aimY = hero.y; s.aimZ = hero.z;
+        set(s, "hurl", HURL_S);
+      }
+      break;
+    }
+    case "hurl": {
+      // short wind-up with the rock raised, then the throw (aimed where the hero was when the wind-up began)
+      turnTo(s, Math.atan2(s.aimX - s.x, s.aimZ - s.z), s.age < 0.3 ? 4 : 0.8, dt);
+      if (!s.swung && s.age >= HURL_S * 0.6) {
+        s.swung = true;
+        if (hero.alive) ev.push({ k: "throwRock", tx: s.aimX, ty: s.aimY, tz: s.aimZ });
+      }
+      if (s.t <= 0) {
+        set(s, "chase");
+        s.atkCd = 1.6 + rnd(s) * 1.2;
+      }
       break;
     }
     case "chase": {
+      // Run 483 ROCK_THROW: unarmed, or the hero is up high out of melee reach -> dig up a rock and throw it
+      const needsRock = !s.armed || hero.y > HIGH_Y;
+      if (needsRock && hero.alive && s.atkCd <= 0 && d > 2.2 && d < ROCK_RANGE && (ctx.canAttack || !s.armed)) {
+        set(s, "dig", DIG_S);
+        ev.push({ k: "dig" });
+        break;
+      }
       // two attackers at a time; the rest hang back with shields up
       const reach = vReach(s, def.reach);
       const want = ctx.canAttack ? reach * 0.78 : reach + 1.4;
@@ -471,6 +555,7 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
         s.hp = s.maxHp;
         s.meter = 0;
         set(s, s.sleeper ? "sleep" : "sit");
+        if (s.lays && s.armed) s.laid = true; // lays it down again beside its seat
         ev.push({ k: "homeAgain" });
         break;
       }
