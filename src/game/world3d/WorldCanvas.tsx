@@ -396,6 +396,8 @@ import { collideHidden, hiddenMood } from "./hidden";
 import { useDisposable } from "./useDisposable";
 import { StaminaWheel, SweatDrops, tickHeroStamina } from "./staminaPlay";
 import { dropCliff, maybeStartCliff, maybeStartSolid, propPerch, tickCliff } from "./cliffPlay";
+import { WALK_GRADE } from "./cliffClimb";
+import { keepPlantedDownhill, steepAhead } from "./slopeMove";
 import { freshSit, stepSit } from "./groundSit";
 import {
   SHOP_OUT_END,
@@ -4405,9 +4407,18 @@ function Player({
       }
       const step = Math.hypot(hit.x - live.x, hit.z - live.z);
       const rise = sampleH(hit.x, hit.z) - sampleH(live.x, live.z);
-      const steepGrade = live.mounted && live.rideKind === "bike" ? 1.45 : 1.2;
+      const steepGrade = live.mounted && live.rideKind === "bike" ? 1.45 : live.mounted ? 1.2 : WALK_GRADE;
+      // Run 514 NUM-82 (Kal): a hill too steep to walk up (over ~43 deg) starts a climb. Read the ground ~0.8 m ahead
+      // along the way he wants to go, before collision: one frame's step is ~0.1 m, so the old "rise > 0.45 m in this
+      // step" almost never fired, and a cliff collider that stopped him hid the rise. Ridden mounts keep the old rule.
       const steep =
-        worldId === "meadow" && onSurface() && !live.climbing && !live.house && rise > 0.45 && step > 0.001 && rise / step > steepGrade;
+        worldId === "meadow" &&
+        onSurface() &&
+        !live.climbing &&
+        !live.house &&
+        (live.mounted
+          ? rise > 0.45 && step > 0.001 && rise / step > steepGrade
+          : steepAhead(sampleH, live.x, live.z, nx - live.x, nz - live.z, steepGrade));
       // Run 419 CLIMB_ANYTHING: keep pushing into a face too steep to walk and he grabs on and climbs it.
       if (steep && !live.mounted && !freeze && live.grounded && !live.swim && !live.hop && !live.sled && maybeStartCliff(dt, steep, stickPush)) vy.current = 0;
       else if (!steep) maybeStartCliff(dt, false, 0);
@@ -5021,7 +5032,23 @@ function Player({
             vy.current = Math.min(vy.current, 0);
             live.ledgeDropT = Math.max(live.ledgeDropT, 0.35);
           }
-          live.grounded = false;
+          // Run 514 NUM-82 DOWNHILL_HUG (Kal: glitching down hills with a bunch of footsteps): walking down a slope
+          // leaves him a little above the lower floor every frame. That used to count as airborne, so he flickered
+          // between falling and landing (the walk cycle needs grounded). Stay planted on slopes within a step-down
+          // allowance that grows with the ground covered this frame; a real ledge drop still falls.
+          if (
+            live.grounded &&
+            vy.current <= 0.05 &&
+            !live.hop &&
+            !live.mounted &&
+            !live.swim &&
+            !live.gliding &&
+            live.ledgeDropT <= 0 &&
+            keepPlantedDownhill(live.y - floor, (Number.isFinite(motionPrev.current.x) ? Math.hypot(live.x - motionPrev.current.x, live.z - motionPrev.current.z) : Math.abs(live.speed) * dt), dt)
+          ) {
+            live.y = floor;
+            vy.current = 0;
+          } else live.grounded = false;
         }
         live.airVy = vy.current;
         }

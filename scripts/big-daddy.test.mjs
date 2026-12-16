@@ -249,7 +249,7 @@ test("WorldCanvas uses the bike grade cap (not the horse's 0.8 m rise) and the m
   const canvas = readFileSync("src/game/world3d/WorldCanvas.tsx", "utf8");
   assert.match(canvas, /bikeHillBlocked/);
   assert.match(canvas, /Too steep for the bike/);
-  assert.match(canvas, /rideKind === "bike" \? 1\.45 : 1\.2/);
+  assert.match(canvas, /rideKind === "bike" \? 1\.45 : live\.mounted \? 1\.2 : WALK_GRADE/); // NUM-82: on foot the walk limit is WALK_GRADE (~43 deg)
   const mesh = readFileSync("src/game/world3d/BigDaddyBike.tsx", "utf8");
   assert.match(mesh, /bikeGroundPose/);
   assert.match(mesh, /combineBikePitch/);

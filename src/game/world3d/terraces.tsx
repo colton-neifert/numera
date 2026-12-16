@@ -15,28 +15,11 @@ import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeom
 
 const MID = 2.2;
 const TOP = 4.0;
-const WALL = 2.7;
 
-type Box = { x: number; z: number; hx: number; hz: number };
 
-export const COTTAGES: Box[] = [
-  { x: -68.2, z: -111.2, hx: 1.75, hz: 1.45 },
-  { x: -59.4, z: -111.2, hx: 1.75, hz: 1.45 },
-  { x: -66, z: -86.2, hx: 1.85, hz: 1.5 },
-];
+import { COTTAGES, WALL, WALLS, type Box } from "./terraceWalls";
 
-const WALLS: Box[] = [
-  { x: -90, z: -68, hx: 0.55, hz: 8 },
-  { x: -90, z: -46, hx: 0.55, hz: 8 },
-  { x: -78, z: -36, hx: 10, hz: 0.55 },
-  { x: -48, z: -36, hx: 8, hz: 0.55 },
-  { x: -80, z: -78, hx: 8, hz: 0.55 },
-  { x: -52, z: -78, hx: 6, hz: 0.55 },
-  { x: -78, z: -101.6, hx: 6, hz: 0.38 },
-  { x: -60, z: -101.6, hx: 4, hz: 0.38 },
-  { x: -70, z: -118.4, hx: 8, hz: 0.38 },
-];
-
+export { COTTAGES, WALL, WALLS };
 function clamp01(u: number) {
   return Math.min(1, Math.max(0, u));
 }

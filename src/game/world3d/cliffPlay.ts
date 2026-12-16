@@ -10,6 +10,7 @@ import { BREAKABLES, breakableGone } from "./breakables";
 import { doorPos } from "./townHouseList";
 import { allFenceRuns, FENCES_DRAWN } from "./village";
 import { OAK_SIGN } from "./oakHill";
+import { wallSolidTop } from "./wallSolids";
 import { HOUSES, houseLive, houseSize, roofAt, roofLift } from "./house";
 import { DRAIN_HANG, DRAIN_PER_M } from "./cliffClimb";
 
@@ -23,7 +24,7 @@ type Solid = {
   ux: number;
   uz: number;
   top: number;
-  kind: "house" | "tree" | "rock" | "fence" | "prop";
+  kind: "house" | "tree" | "rock" | "fence" | "prop" | "wall";
   baseY: number;
   /** Rain: metres climbed since the last slip, the limit before the next one, and the slide that is running. */
   wet: number;
@@ -46,7 +47,9 @@ const SOLID_GAP = 0.36;
 /** Run 447: a house wall is vertical, so only a slight lean in (cliffLean -> root pitch 0.2 + lean*0.7, about 0.1 rad). */
 const SOLID_LEAN = -0.14;
 let solidPush = 0;
-const NO_CLIMB_HOUSE = new Set(["keep", "jail", "shrine", "eatery", "tree"]);
+// Run 514 NUM-82 (Kal: "climb every single wall"): every house wall climbs now (was: keeps, jails, shrines, eateries,
+// the tree house and his own house refused). The door side still stays an entrance, not a wall.
+const NO_CLIMB_HOUSE = new Set<string>();
 /** Rain: a face is too wet to hold for long. He climbs this far (min..max metres), then slips back down a bit. */
 const WET_MIN = 0.9;
 const WET_VAR = 0.8;
@@ -264,6 +267,7 @@ export function propPerch(x: number, z: number) {
   return y;
 }
 
+
 /** Run 447: how far ahead the wall face is (metres along his push), so the climb hangs him a fixed gap off the real face. */
 let lastFace: number | null = null;
 
@@ -282,7 +286,7 @@ function classifySolid(x: number, z: number, hx = x, hz = z, ux = 0, uz = 0): { 
     }
   }
   if (best) {
-    if (NO_CLIMB_HOUSE.has(String(best.kind)) || best.id === "yours" || (best as { noClimb?: boolean }).noClimb) return null;
+    if (NO_CLIMB_HOUSE.has(String(best.kind)) || (best as { noClimb?: boolean }).noClimb) return null;
     // Never on the door side: that is the entrance, not a wall.
     const dp = doorPos({ x: best.x, z: best.z, d: houseSize(best).d, yaw: (best as { yaw?: number }).yaw, kind: String(best.kind) }, 0);
     if (Math.hypot(x - dp.x, z - dp.z) < 3.6) return null;
@@ -342,6 +346,8 @@ function classifySolid(x: number, z: number, hx = x, hz = z, ux = 0, uz = 0): { 
       return { top: heightAt(p.x, p.z) + p.h, kind: "prop" };
     }
   }
+  const wt = wallSolidTop(x, z);
+  if (wt != null) return { top: wt, kind: "wall" };
   return null;
 }
 
@@ -511,6 +517,27 @@ function tickSolid(dt: number, throttle: number, jump: boolean): "climb" | "off"
       live.x = nx;
       live.z = nz;
       live.y = ry > 0 ? Math.max(ry, top) + 0.02 : top;
+      live.grounded = true;
+      live.crestT = 0.45;
+    } else if (kind === "wall") {
+      // Run 514 NUM-82: pull up over the wall top. A terrace retaining wall has its terrace right behind it, so step in
+      // until the ground is up at the wall top; a free-standing wall (both sides low) he stands on top of.
+      let px = live.x + ux * 0.6;
+      let pz = live.z + uz * 0.6;
+      let found = false;
+      for (let k = 0.3; k <= 3.2; k += 0.2) {
+        const tx = live.x + ux * k;
+        const tz = live.z + uz * k;
+        if (heightAt(tx, tz) >= top - 0.45) {
+          px = tx + ux * 0.3;
+          pz = tz + uz * 0.3;
+          found = true;
+          break;
+        }
+      }
+      live.x = px;
+      live.z = pz;
+      live.y = found ? Math.max(heightAt(px, pz), top - 0.45) + 0.02 : top + 0.02;
       live.grounded = true;
       live.crestT = 0.45;
     } else if (kind === "prop") {

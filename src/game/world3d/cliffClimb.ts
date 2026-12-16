@@ -3,7 +3,7 @@
  * struggling... if I'm just climbing a wall, it will use my energy"). Pure rules for climbing any steep terrain face
  * (the height field), so the hero is never stuck at the foot of a cliff.
  *
- * - Walkable: grade <= WALK_GRADE (tan 50°) is walked on. Steeper is climbed (see WorldCanvas `steep`).
+ * - Walkable: grade <= WALK_GRADE (tan 43° since Run 514; was 50°) is walked on. Steeper is climbed (see WorldCanvas `steep`).
  * - Slow climb: CLIFF_UP m/s up, CLIFF_SIDE m/s across, with a struggle pose; costs DRAIN_PER_M wheels per metre
  *   moved, plus DRAIN_HANG per second just hanging there.
  * - Leap (Jump while climbing): a quick lunge LEAP_UP / LEAP_SIDE metres in the stick direction for a flat LEAP_COST
@@ -16,7 +16,7 @@
  */
 export type HeightFn = (x: number, z: number) => number;
 
-export const WALK_GRADE = 1.2; // tan(50°): "could he stand on that?"
+export const WALK_GRADE = Math.tan((43 * Math.PI) / 180); // Run 514 NUM-82 (Kal): ~43°, tan 0.93 (was tan 50°): steeper hills are climbed
 export const CLIFF_UP = 0.85;
 export const CLIFF_SIDE = 0.95;
 // Run 423 CLIMB_SPIDER (Payton 12/8: "slow uses energy slow, but if you jump it uses a bunch all at once"): a slow climb

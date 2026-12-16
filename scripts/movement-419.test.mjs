@@ -25,7 +25,7 @@ describe("run 419 CLIMB_ANYTHING", () => {
   it("walkable-slope boundary: 30 degrees is walkable, 70 degrees is climbable", () => {
     assert.ok(gradeAt(slopeH, 0, 5).g < WALK_GRADE);
     assert.ok(gradeAt(cliffH, 0, 0).g > WALK_GRADE);
-    assert.ok(Math.abs(WALK_GRADE - Math.tan((50 * Math.PI) / 180)) < 0.01);
+    assert.ok(Math.abs(WALK_GRADE - Math.tan((43 * Math.PI) / 180)) < 0.01);
   });
 
   it("grabs a steep face he is pushing into, not one he faces away from", () => {
