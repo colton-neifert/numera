@@ -69,6 +69,40 @@ export const OAK_TERRACES: Terrace[] = LOTS.map((l) => {
 
 export const OAK_STAIRS: Stair[] = OAK_TERRACES.map((t) => ({ id: t.id, x: t.x, zPath: SEG_Z[t.seg]! - OAK_PATH_HALF + 0.2, zTop: t.z1, half: 1.25 }));
 
+/**
+ * Run 475 STONE_WALLS fix: solid rock wall blocks round each terrace front and sides. Each block covers the rock skirt
+ * from the terrace edge out to its foot, so the face is a vertical rock wall all the way down and the grass skirt is
+ * hidden inside it. The stair gap stays open. Same boxes drive the art (oakHillArt) and the hero's collision
+ * (oakHillCollide), so nobody walks up or off a wall: the stairs are the way up.
+ */
+export type WallBox = { ti: number; x0: number; x1: number; z0: number; z1: number; front: boolean };
+export const OAK_WALLS: WallBox[] = (() => {
+  const out: WallBox[] = [];
+  const out0 = OAK_SKIRT + 0.15;
+  OAK_TERRACES.forEach((t, ti) => {
+    const st = OAK_STAIRS[ti]!;
+    const gl = st.x - st.half - 0.15;
+    const gr = st.x + st.half + 0.15;
+    const fz0 = t.z1 - 0.05;
+    const fz1 = t.z1 + out0;
+    // Front, in blocks about 2.6 m wide so the face is a little uneven.
+    const run = (a: number, b: number) => {
+      const n = Math.max(1, Math.round((b - a) / 2.6));
+      for (let k = 0; k < n; k++) out.push({ ti, x0: a + ((b - a) * k) / n, x1: a + ((b - a) * (k + 1)) / n, z0: fz0, z1: fz1, front: true });
+    };
+    run(t.x0 - out0, gl);
+    run(gr, t.x1 + out0);
+    // Sides, from the back of the terrace to the front wall.
+    const side = (a: number, b: number) => {
+      const n = Math.max(1, Math.round((fz0 - t.z0) / 3));
+      for (let k = 0; k < n; k++) out.push({ ti, x0: a, x1: b, z0: t.z0 + ((fz0 - t.z0) * k) / n, z1: t.z0 + ((fz0 - t.z0) * (k + 1)) / n, front: false });
+    };
+    side(t.x0 - out0, t.x0 + 0.05);
+    side(t.x1 - 0.05, t.x1 + out0);
+  });
+  return out;
+})();
+
 /** Where each moved Oakstead house now stands (door faces +z, as before). */
 export const OAK_HOUSE_AT: Record<string, { x: number; z: number }> = Object.fromEntries(OAK_TERRACES.map((t) => [t.id, { x: t.x, z: t.z }]));
 

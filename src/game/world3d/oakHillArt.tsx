@@ -7,7 +7,7 @@ import { StaticMerge } from "./staticMerge";
 import { lamb } from "./mats";
 import { live } from "./live";
 import { N64Sign, N64Well } from "./actors";
-import { OAK_FIRE, OAK_HILL, OAK_SIGN, OAK_STAIRS, OAK_TERRACES, OAK_WELL } from "./oakHill";
+import { OAK_FIRE, OAK_HILL, OAK_SIGN, OAK_SKIRT, OAK_STAIRS, OAK_TERRACES, OAK_WALLS, OAK_WELL } from "./oakHill";
 
 /**
  * Run 471 OAK_HILL art (Payton t1383u): the village hill's rock-faced terrace edges, wooden stairs, well, fire pit and
@@ -22,38 +22,34 @@ function h(i: number, k: number) {
 type Rock = { p: [number, number, number]; s: [number, number, number]; r: number; v: number };
 
 function terraceRocks(): Rock[] {
+  // Run 475: the old front rows hid the stone walls. Now only a few boulders sit at the foot of each wall, a pair
+  // beside each stair, a scatter at the foot of the side walls (where they show) and a small row along the back cut.
   const out: Rock[] = [];
   OAK_TERRACES.forEach((t, ti) => {
     const st = OAK_STAIRS[ti]!;
     const top = heightAt(t.x, (t.z0 + t.z1) / 2);
+    const foot = OAK_SKIRT + 0.15;
     let n = 0;
-    const put = (x: number, z: number, big: number) => {
-      const s = big * (0.85 + h(ti * 50 + n, 1) * 0.5);
+    const put = (x: number, z: number, big: number, sink = 0.38) => {
+      const s = big * (0.85 + h(ti * 50 + n, 1) * 0.4);
       const g = heightAt(x, z);
-      out.push({ p: [x, Math.min(g, top) - s * 0.22, z], s: [s * 1.25, s * (0.8 + h(ti * 50 + n, 2) * 0.5), s], r: h(ti * 50 + n, 3) * 6, v: (ti + n) % 6 });
+      out.push({ p: [x, g - s * sink, z], s: [s * 1.25, s * (0.7 + h(ti * 50 + n, 2) * 0.4), s], r: h(ti * 50 + n, 3) * 6, v: (ti + n) % 6 });
       n++;
     };
-    // Front face (toward the path), leaving the stair gap; sides and back are lower rock walls.
-    for (let x = t.x0 - 0.6; x <= t.x1 + 0.6; x += 1.5) {
-      if (Math.abs(x - st.x) < st.half + 1.9) continue;
-      put(x, t.z1 + 0.7, 2.2);
-      put(x + 0.75, t.z1 + 0.2, 1.7);
-      // Mid row, half way up the tall face.
-      out.push({ p: [x + 0.4, top - 1.5, t.z1 + 0.15], s: [2.3, 1.9, 1.8], r: h(ti * 50 + n, 7) * 6, v: (ti + n + 2) % 6 });
-      n++;
-      // The face is about 3 m tall: a top row of rock that peeks over the terrace edge (kept off the stairs).
-      const s2 = 1.5 * (0.85 + h(ti * 50 + n, 5) * 0.4);
-      out.push({ p: [x + 0.3, top - s2 * 0.5, t.z1 - 0.05], s: [s2 * 1.2, s2 * 0.9, s2], r: h(ti * 50 + n, 6) * 6, v: (ti + n) % 6 });
-      n++;
+    for (let x = t.x0 - foot + 0.8; x <= t.x1 + foot - 0.8; x += 2.3) {
+      if (Math.abs(x - st.x) < st.half + 1.3) continue;
+      if (h(ti * 50 + n, 9) < 0.35) { n++; continue; }
+      put(x + (h(ti, n) - 0.5) * 0.8, t.z1 + foot + 0.45, 0.95);
     }
-    for (let z = t.z0 + 1; z < t.z1; z += 1.7) {
-      put(t.x0 - 0.5, z, 1.25);
-      put(t.x1 + 0.5, z, 1.25);
+    put(st.x - st.half - 0.95, t.z1 + foot + 0.7, 1.05, 0.3);
+    put(st.x + st.half + 0.95, t.z1 + foot + 0.7, 0.95, 0.3);
+    for (let z = t.z0 + 2; z < t.z1; z += 3.1) {
+      for (const x of [t.x0 - foot - 0.5, t.x1 + foot + 0.5]) {
+        if (heightAt(x, z) > top - 0.9) continue;
+        put(x, z, 0.85);
+      }
     }
-    for (let x = t.x0 + 1; x < t.x1; x += 2.1) put(x, t.z0 - 0.3, 1.1);
-    // A couple of boulders that stand up beside the stairs.
-    put(st.x - st.half - 1.9, t.z1 + 0.4, 1.4);
-    put(st.x + st.half + 1.9, t.z1 + 0.4, 1.3);
+    for (let x = t.x0 + 1; x < t.x1; x += 2.6) put(x, t.z0 - 0.3, 0.9, 0.3);
   });
   return out;
 }
@@ -236,36 +232,28 @@ function RockFaces() {
   return <mesh geometry={geo} material={mat} receiveShadow />;
 }
 
-/** Run 473e STONE_WALLS: a solid rock-textured wall on each terrace's front and sides (stair gap open), so the whole
- *  terrace reads as rock. Boxes merged into one draw by StaticMerge. */
+/** Run 473e STONE_WALLS, fixed in Run 475: one rock block per OAK_WALLS box, each covering the skirt from the terrace
+ *  edge to its foot, so every terrace front and side is a vertical rock wall (stair gap open). A shared unit box
+ *  geometry is scaled per block (explicit geometry, so StaticMerge always picks it up), merged into one draw. Tops stand
+ *  a hand's width above the terrace as a low lip and vary a little, as do the front faces. */
+const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
 function StoneWalls() {
   const walls = useMemo(() => {
-    const out: { p: [number, number, number]; s: [number, number, number]; ry: number }[] = [];
-    OAK_TERRACES.forEach((t, ti) => {
-      const st = OAK_STAIRS[ti]!;
-      const top = heightAt(t.x, (t.z0 + t.z1) / 2);
-      const H = 4.2;
-      const gl = st.x - st.half - 0.15;
-      const gr = st.x + st.half + 0.15;
-      const seg = (a: number, b: number) => {
-        if (b - a < 0.3) return;
-        out.push({ p: [(a + b) / 2, top + 0.08 - H / 2, t.z1 + 0.25], s: [b - a, H, 0.7], ry: 0 });
-      };
-      seg(t.x0 - 0.2, gl);
-      seg(gr, t.x1 + 0.2);
-      const len = t.z1 - t.z0 + 0.4;
-      out.push({ p: [t.x0 - 0.25, top + 0.08 - H / 2, (t.z0 + t.z1) / 2], s: [0.7, H, len], ry: 0 });
-      out.push({ p: [t.x1 + 0.25, top + 0.08 - H / 2, (t.z0 + t.z1) / 2], s: [0.7, H, len], ry: 0 });
+    const tops = OAK_TERRACES.map((t) => heightAt(t.x, (t.z0 + t.z1) / 2));
+    return OAK_WALLS.map((w, i) => {
+      const top = tops[w.ti]! + 0.1 + h(i, 11) * 0.16;
+      const bot = Math.min(heightAt(w.x0, w.z1), heightAt(w.x1, w.z1), heightAt(w.x0, w.z0), heightAt(w.x1, w.z0)) - 0.8;
+      const jz = w.front ? (h(i, 12) - 0.5) * 0.24 : 0;
+      const jx = w.front ? 0 : (h(i, 13) - 0.5) * 0.2;
+      const y0 = Math.min(bot, top - 0.5);
+      return { p: [(w.x0 + w.x1) / 2 + jx, (top + y0) / 2, (w.z0 + w.z1) / 2 + jz] as [number, number, number], s: [w.x1 - w.x0 + 0.04, top - y0, w.z1 - w.z0] as [number, number, number] };
     });
-    return out;
   }, []);
   const mat = fieldRockMaterial("#857e70");
   return (
     <StaticMerge>
       {walls.map((w, i) => (
-        <mesh key={i} position={w.p} material={mat} receiveShadow>
-          <boxGeometry args={w.s} />
-        </mesh>
+        <mesh key={i} geometry={UNIT_BOX} position={w.p} scale={w.s} material={mat} castShadow receiveShadow />
       ))}
     </StaticMerge>
   );
