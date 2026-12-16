@@ -24,7 +24,7 @@ import { Flame } from "../actors";
 import { FOE_MAT } from "../compendium/foeMats";
 import { blob, lathe, merge, paint, paint2, petal, surf } from "../compendium/foeGeo";
 import { CAMPS, kindOf, type Camp } from "./soldierDefs";
-import { CHAR_S, FALL_S, RISE_S, isDead, makeSoldier, rollSoldierDrop, stepCamp, type Soldier, type SoldierHero } from "./soldierBrain";
+import { CHAR_S, FALL_S, RISE_S, isDead, makeSoldier, soldierScale, rollSoldierDrop, stepCamp, type Soldier, type SoldierHero } from "./soldierBrain";
 import { FOE_WEAPONS, gearKey, type FoeWeaponId } from "./foeWeapons";
 import { rustbackRig, type SoldierRig } from "./rustbackModel";
 import { thornkinRig } from "./thornkinModel";
@@ -69,7 +69,49 @@ function soldierMat(): THREE.MeshStandardMaterial {
   return m;
 }
 
+/** Run 477 VARIANTS: golden rigs = the same geometry with gold trim: bright / saturated parts (trim, cloth, shields,
+ * weapons) turn rich gold, the body takes a warm golden tint. One cached copy per kind + tier, no extra draw calls. */
+const goldCache = new Map<string, SoldierRig>();
+const _gc = new THREE.Color();
+const _gh = { h: 0, s: 0, l: 0 };
+const GOLD = new THREE.Color("#f2b828");
+const GOLD_DEEP = new THREE.Color("#b8791a");
+function goldGeo(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  const c = g.clone();
+  const col = c.getAttribute("color") as THREE.BufferAttribute | undefined;
+  if (!col) return c;
+  for (let i = 0; i < col.count; i++) {
+    _gc.setRGB(col.getX(i), col.getY(i), col.getZ(i));
+    _gc.getHSL(_gh);
+    if (_gh.l < 0.07) continue; // eyes, noses, dark gaps stay dark
+    if (_gh.s > 0.35 || _gh.l > 0.55) _gc.copy(_gh.l > 0.45 ? GOLD : GOLD_DEEP).multiplyScalar(0.85 + _gh.l * 0.4);
+    else _gc.lerp(GOLD, 0.42).multiplyScalar(1.08);
+    col.setXYZ(i, _gc.r, _gc.g, _gc.b);
+  }
+  const pbr = c.getAttribute("pbr") as THREE.BufferAttribute | undefined;
+  if (pbr) for (let i = 0; i < pbr.count; i++) pbr.setY(i, Math.min(0.55, pbr.getY(i) + 0.25)); // a little metal shine on the gold
+  return c;
+}
+const goldWpnCache = new Map<THREE.BufferGeometry, THREE.BufferGeometry>();
+function goldWeapon(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  let c = goldWpnCache.get(g);
+  if (!c) { c = goldGeo(g); goldWpnCache.set(g, c); }
+  return c;
+}
+function goldenRig(s: Soldier): SoldierRig {
+  const key = s.kind + s.tier;
+  let r = goldCache.get(key);
+  if (!r) {
+    const b = baseRig(s);
+    r = { ...b, body: goldGeo(b.body), head: goldGeo(b.head), armL: goldGeo(b.armL), armR: goldGeo(b.armR), legL: goldGeo(b.legL), legR: goldGeo(b.legR) };
+    goldCache.set(key, r);
+  }
+  return r;
+}
 function rigFor(s: Soldier): SoldierRig {
+  return s.variant === "golden" ? goldenRig(s) : baseRig(s);
+}
+function baseRig(s: Soldier): SoldierRig {
   return s.kind === "thornkin" ? thornkinRig(s.tier) : s.kind === "cinderjaw" ? cinderjawRig(s.tier) : s.kind === "dunejackal" ? dunejackalRig(s.tier) : s.kind === "frostmaw" ? frostmawRig(s.tier) : s.kind === "hollowknight" ? hollowknightRig(s.tier) : rustbackRig(s.tier);
 }
 
@@ -259,10 +301,14 @@ function pose(u: Unit, t: number) {
 
 function SoldierView({ u, scene }: { u: Unit; scene: THREE.Scene }) {
   const rig = useMemo(() => rigFor(u.s), [u.s.kind, u.s.tier]); // eslint-disable-line react-hooks/exhaustive-deps
-  const wpn = useMemo(() => weaponModel(u.s.weapon), [u.s.weapon]);
+  const gold = u.s.variant === "golden";
+  const wpn = useMemo(() => { const w = weaponModel(u.s.weapon); return gold ? { ...w, geo: goldWeapon(w.geo) } : w; }, [u.s.weapon, gold]);
   const shield = useMemo(
-    () => (u.s.kind === "thornkin" ? { geo: barkShield(u.s.tier), len: 0 } : u.s.kind === "frostmaw" ? { geo: frostShield(u.s.tier), len: 0 } : weaponModel(kindOf(u.s.kind).shields[u.s.tier] ?? "wooden_shield")),
-    [u.s.kind, u.s.tier],
+    () => {
+      const sh = u.s.kind === "thornkin" ? { geo: barkShield(u.s.tier), len: 0 } : u.s.kind === "frostmaw" ? { geo: frostShield(u.s.tier), len: 0 } : weaponModel(kindOf(u.s.kind).shields[u.s.tier] ?? "wooden_shield");
+      return gold ? { ...sh, geo: goldWeapon(sh.geo) } : sh;
+    },
+    [u.s.kind, u.s.tier, gold],
   );
   const tex = useMemo(() => badgeTextures(), []);
   useEffect(() => {
@@ -277,7 +323,7 @@ function SoldierView({ u, scene }: { u: Unit; scene: THREE.Scene }) {
   const m = u.mat;
   return (
     <group ref={(g) => { u.root = g; }} visible={false} name={"soldier-" + u.s.id}>
-      <group ref={ref("inner")}>
+      <group ref={ref("inner")} scale={soldierScale(u.s)}>
         <group position={rig.at.legL} ref={ref("legL")}><mesh geometry={rig.legL} material={m} castShadow /></group>
         <group position={rig.at.legR} ref={ref("legR")}><mesh geometry={rig.legR} material={m} castShadow /></group>
         <group position={rig.at.body} ref={ref("body")}>
@@ -917,7 +963,7 @@ export function Soldiers() {
             }
             const pop = bang ? 1 + Math.max(0, 0.35 - s.alertAge) * 1.4 : 1;
             b.scale.set(0.38 * pop, 0.57 * pop, 1);
-            b.position.y = rigFor(s).height + (s.st === "sit" || s.st === "sleep" ? 0.25 : 0.6);
+            b.position.y = rigFor(s).height * soldierScale(s) + (s.st === "sit" || s.st === "sleep" ? 0.25 : 0.6);
           }
         }
         // health bar once it's been hit; hides when it gives up

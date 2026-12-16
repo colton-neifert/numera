@@ -42,6 +42,12 @@ export type SoldierKind = {
 };
 
 export type Tier = 0 | 1 | 2;
+/** Run 477 VARIANTS: rare golden (gold-trimmed, tougher, better drops) and giant (about 1.6x, slower, harder hits, more HP). */
+export type Variant = "golden" | "giant";
+export const VARIANT_MUL: Record<Variant, { scale: number; hp: number; dmg: number; speed: number; reach: number; windup: number }> = {
+  golden: { scale: 1.06, hp: 1.6, dmg: 3, speed: 1.05, reach: 1.0, windup: 0.95 },
+  giant: { scale: 1.6, hp: 3, dmg: 8, speed: 0.72, reach: 1.45, windup: 1.3 },
+};
 /** Tougher tiers: more hits to defeat, a little more damage, quicker windups, better blocks. */
 export const TIER_MUL: { hp: number; dmg: number; windup: number; block: number }[] = [
   { hp: 1, dmg: 0, windup: 1, block: 0 },
@@ -210,6 +216,8 @@ export type Camp = {
   sleeper: number;
   /** Lean-to / gear side (radians), kept off the seats. */
   tentA: number;
+  /** Run 477: variant per soldier (null = normal). */
+  variants?: (Variant | null)[];
 };
 
 /** Payton: "a moderate distance" from home before a chaser gives up and walks back. */
@@ -241,4 +249,17 @@ export const CAMPS: Camp[] = [
   { id: "fm2", kind: "frostmaw", x: 222, z: 812, tiers: [1, 2, 1, 2], sleeper: 0, tentA: 2.9 },
   { id: "hk1", kind: "hollowknight", x: 40, z: -1380, tiers: [0, 0, 1, 0], sleeper: 1, tentA: 1.2 },
   { id: "hk2", kind: "hollowknight", x: 104, z: -1408, tiers: [1, 2, 1, 2], sleeper: 3, tentA: -0.8 },
+  // Run 477 VARIANTS: one rare golden per kind in a small camp away from the starter meadow; giants get their own camp of three
+  { id: "rbg", kind: "rustback", x: 168, z: -78, tiers: [1, 2, 1], sleeper: -1, tentA: 1.5, variants: [null, "golden", null] },
+  { id: "tkg", kind: "thornkin", x: -198, z: -74, tiers: [1, 1, 2], sleeper: -1, tentA: -0.4, variants: ["golden", null, null] },
+  { id: "cjg", kind: "cinderjaw", x: -674, z: 814, tiers: [1, 2, 1], sleeper: -1, tentA: 2.0, variants: [null, "golden", null] },
+  { id: "djg", kind: "dunejackal", x: 1030, z: -440, tiers: [1, 1, 2], sleeper: -1, tentA: 0.9, variants: [null, null, "golden"] },
+  { id: "fmg", kind: "frostmaw", x: 290, z: 850, tiers: [1, 2, 1], sleeper: -1, tentA: 2.2, variants: [null, "golden", null] },
+  { id: "hkg", kind: "hollowknight", x: 70, z: -1450, tiers: [1, 2, 1], sleeper: -1, tentA: -1.6, variants: ["golden", null, null] },
+  { id: "rbG", kind: "rustback", x: 196, z: -20, tiers: [2, 2, 2], sleeper: -1, tentA: 0.3, variants: ["giant", "giant", "giant"] },
+  { id: "tkG", kind: "thornkin", x: -272, z: -122, tiers: [2, 2, 2], sleeper: -1, tentA: 1.1, variants: ["giant", "giant", "giant"] },
+  { id: "cjG", kind: "cinderjaw", x: -742, z: 726, tiers: [2, 2, 2], sleeper: -1, tentA: 2.8, variants: ["giant", "giant", "giant"] },
+  { id: "djG", kind: "dunejackal", x: 900, z: -450, tiers: [2, 2, 2], sleeper: -1, tentA: 1.7, variants: ["giant", "giant", "giant"] },
+  { id: "fmG", kind: "frostmaw", x: 226, z: 1108, tiers: [2, 2, 2], sleeper: -1, tentA: 0.2, variants: ["giant", "giant", "giant"] },
+  { id: "hkG", kind: "hollowknight", x: 6, z: -1440, tiers: [2, 2, 2], sleeper: -1, tentA: 2.5, variants: ["giant", "giant", "giant"] },
 ];

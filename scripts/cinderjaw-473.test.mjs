@@ -12,7 +12,7 @@ for (const f of ["foeWeapons", "soldierDefs", "soldierBrain"]) writeFileSync(joi
 const { FOE_WEAPONS } = await import(pathToFileURL(join(dir, "foeWeapons.mjs")).href);
 const { CAMPS, SOLDIER_KINDS, FT } = await import(pathToFileURL(join(dir, "soldierDefs.mjs")).href);
 const B = await import(pathToFileURL(join(dir, "soldierBrain.mjs")).href);
-const cj = CAMPS.filter((c) => c.kind === "cinderjaw");
+const cj = CAMPS.filter((c) => c.kind === "cinderjaw" && !c.variants);
 
 test("cinderjaw camps: 2 groups of 4 in the Ember Mountains (island north-west), one sleeper each", () => {
   assert.equal(cj.length, 2);

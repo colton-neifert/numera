@@ -10,7 +10,7 @@
  * front than from behind; sleepers only hear, and much less (a bit more from the front, where their ears face).
  * Crouched behind one = not noticed; in front while loud = noticed. The meter fills 0 -> 1 (the "?"), full = "!".
  */
-import { kindOf, TIER_MUL, LEASH_R, CALL_R, SEAT_R, type Camp, type Tier, type SoldierKindId } from "./soldierDefs";
+import { kindOf, TIER_MUL, VARIANT_MUL, LEASH_R, CALL_R, SEAT_R, type Camp, type Tier, type Variant, type SoldierKindId } from "./soldierDefs";
 import type { FoeWeaponId } from "./foeWeapons";
 
 export type SoldierSt =
@@ -21,6 +21,8 @@ export type Soldier = {
   id: string;
   kind: SoldierKindId;
   tier: Tier;
+  /** Run 477: rare variant, or null. */
+  variant: Variant | null;
   camp: string;
   campX: number;
   campZ: number;
@@ -139,21 +141,26 @@ export function makeSoldier(camp: Camp, i: number, seed = 1): Soldier {
   const seat = seatOf(camp, i);
   const pool = def.weapons[tier] ?? def.weapons[0]!;
   const s: Soldier = {
-    id: camp.id + "-" + i, kind: camp.kind, tier, camp: camp.id, campX: camp.x, campZ: camp.z,
+    id: camp.id + "-" + i, kind: camp.kind, tier, variant: camp.variants?.[i] ?? null, camp: camp.id, campX: camp.x, campZ: camp.z,
     seatX: seat.x, seatZ: seat.z, seatYaw: seat.yaw, x: seat.x, z: seat.z, yaw: seat.yaw,
     hp: 0, maxHp: 0, st: i === camp.sleeper ? "sleep" : "sit", t: 0, age: (seed * 3.7) % 5, meter: 0, alerted: false, alertAge: 99,
     sleeper: i === camp.sleeper, engaged: false, atkCd: 0, blockStreak: 0, hitCool: 0, lostT: 0, callT: -1, calm: 0,
     weapon: pool[0]!, seed: Math.floor(seed * 7919 + i * 131) || 1, stride: 0, spd: 0, kx: 0, kz: 0, fallSide: 1, swung: false,
   };
   s.weapon = pool[Math.floor(rnd(s) * pool.length) % pool.length]!;
-  s.maxHp = s.hp = Math.round(def.hp * TIER_MUL[tier]!.hp);
+  s.maxHp = s.hp = Math.round(def.hp * TIER_MUL[tier]!.hp * (s.variant ? VARIANT_MUL[s.variant].hp : 1));
   s.fallSide = rnd(s) < 0.5 ? -1 : 1;
   return s;
 }
 
 export function soldierDmg(s: Soldier) {
-  return kindOf(s.kind).dmg + TIER_MUL[s.tier]!.dmg;
+  return kindOf(s.kind).dmg + TIER_MUL[s.tier]!.dmg + (s.variant ? VARIANT_MUL[s.variant].dmg : 0);
 }
+
+/** Run 477: body scale of a soldier (giants about 1.6x). */
+export const soldierScale = (s: Soldier) => (s.variant ? VARIANT_MUL[s.variant].scale : 1);
+const vSpeed = (s: Soldier) => (s.variant ? VARIANT_MUL[s.variant].speed : 1);
+const vReach = (s: Soldier, reach: number) => reach * (s.variant ? VARIANT_MUL[s.variant].reach : 1);
 
 export const isDead = (s: Soldier) => s.st === "fall" || s.st === "char" || s.st === "crumble" || s.st === "gone";
 const sleeping = (s: Soldier) => s.st === "sleep";
@@ -324,7 +331,7 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
       set(s, "stagger", STAGGER_S);
     }
   };
-  if (s.hitCool <= 0 && hero.slash && Math.hypot(hero.slash.x - s.x, hero.slash.z - s.z) < hero.slash.r + def.r) {
+  if (s.hitCool <= 0 && hero.slash && Math.hypot(hero.slash.x - s.x, hero.slash.z - s.z) < hero.slash.r + def.r * soldierScale(s)) {
     struck(1 + hero.power, facingDot(s, hero.x, hero.z) > 0.35, false);
     if (isDead(s)) return ev;
   } else if (s.hitCool <= 0 && hero.shot > 0) {
@@ -380,17 +387,18 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
     }
     case "chase": {
       // two attackers at a time; the rest hang back with shields up
-      const want = ctx.canAttack ? def.reach * 0.78 : def.reach + 1.4;
+      const reach = vReach(s, def.reach);
+      const want = ctx.canAttack ? reach * 0.78 : reach + 1.4;
       turnTo(s, toHero, 6, dt);
       if (d > want + 0.15) {
-        const sp = d > want + 3 ? def.run : def.run * 0.55;
+        const sp = (d > want + 3 ? def.run : def.run * 0.55) * vSpeed(s);
         const m = Math.min(sp * dt, d - want);
         s.spd = moveBy(s, (dx / d) * m, (dz / d) * m, ctx.solid) / Math.max(dt, 1e-4);
       } else if (d < want - 0.5 && !ctx.canAttack) {
-        s.spd = moveBy(s, (-dx / d) * def.walk * dt, (-dz / d) * def.walk * dt, ctx.solid) / Math.max(dt, 1e-4);
+        s.spd = moveBy(s, (-dx / d) * def.walk * vSpeed(s) * dt, (-dz / d) * def.walk * vSpeed(s) * dt, ctx.solid) / Math.max(dt, 1e-4);
       }
-      if (ctx.canAttack && d < def.reach + 0.3 && s.atkCd <= 0 && hero.alive) {
-        set(s, "windup", 0.62 * mul.windup);
+      if (ctx.canAttack && d < reach + 0.3 && s.atkCd <= 0 && hero.alive) {
+        set(s, "windup", 0.62 * mul.windup * (s.variant ? VARIANT_MUL[s.variant].windup : 1));
         ev.push({ k: "windup" });
       }
       break;
@@ -406,12 +414,12 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
     }
     case "swing": {
       if (s.age < 0.16) {
-        const lunge = def.run * 0.55 * dt;
+        const lunge = def.run * vSpeed(s) * 0.55 * dt;
         if (d > 1.2) s.spd = moveBy(s, Math.sin(s.yaw) * lunge, Math.cos(s.yaw) * lunge, ctx.solid) / Math.max(dt, 1e-4);
       }
       if (!s.swung && s.age >= 0.11) {
         s.swung = true;
-        if (hero.alive && d < def.reach && facingDot(s, hero.x, hero.z) > 0.25 && hero.y < 1.5) {
+        if (hero.alive && d < vReach(s, def.reach) && facingDot(s, hero.x, hero.z) > 0.25 && hero.y < 1.5) {
           if (hero.shieldBlocks) {
             ev.push({ k: "blockedByHero" });
             set(s, "stagger", OPEN_S);
@@ -447,7 +455,7 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
         break;
       }
       turnTo(s, Math.atan2(hx, hz), 4, dt);
-      const m = Math.min(def.walk * 1.3 * dt, hd);
+      const m = Math.min(def.walk * vSpeed(s) * 1.3 * dt, hd);
       s.spd = moveBy(s, (hx / hd) * m, (hz / hd) * m, null) / Math.max(dt, 1e-4);
       s.hp = Math.min(s.maxHp, s.hp + dt * 0.5);
       break;
@@ -502,7 +510,9 @@ export function stepCamp(list: Soldier[], dt: number, hero: SoldierHero, solid: 
 /** Defeat drop: always a material, sometimes coins / a heart, and (weaponDrop chance) the weapon it carried. */
 export function rollSoldierDrop(s: Soldier, u1: number, u2: number): { weapon: FoeWeaponId | null; extra: "heart" | "coin" | null; coins: number } {
   const def = kindOf(s.kind);
-  const weapon = u1 < def.weaponDrop + s.tier * 0.1 ? s.weapon : null;
-  const extra = u2 < 0.3 ? "heart" : u2 < 0.75 ? "coin" : null;
-  return { weapon, extra, coins: extra === "coin" ? 5 + s.tier * 5 : 0 };
+  const bonus = s.variant === "golden" ? 0.3 : s.variant === "giant" ? 0.2 : 0;
+  const weapon = u1 < def.weaponDrop + s.tier * 0.1 + bonus ? s.weapon : null;
+  const extra = u2 < 0.3 ? "heart" : u2 < 0.75 + bonus * 0.5 ? "coin" : null;
+  const mulCoins = s.variant === "golden" ? 3 : s.variant === "giant" ? 2 : 1;
+  return { weapon, extra, coins: extra === "coin" ? (5 + s.tier * 5) * mulCoins : 0 };
 }

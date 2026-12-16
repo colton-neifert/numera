@@ -12,7 +12,7 @@ for (const f of ["foeWeapons", "soldierDefs", "soldierBrain"]) writeFileSync(joi
 const { FOE_WEAPONS } = await import(pathToFileURL(join(dir, "foeWeapons.mjs")).href);
 const { CAMPS, SOLDIER_KINDS, FT } = await import(pathToFileURL(join(dir, "soldierDefs.mjs")).href);
 const B = await import(pathToFileURL(join(dir, "soldierBrain.mjs")).href);
-const dj = CAMPS.filter((c) => c.kind === "dunejackal");
+const dj = CAMPS.filter((c) => c.kind === "dunejackal" && !c.variants);
 
 test("dune jackal camps: 2 groups of 4 in the Golden Sands (east), one sleeper each", () => {
   assert.equal(dj.length, 2);

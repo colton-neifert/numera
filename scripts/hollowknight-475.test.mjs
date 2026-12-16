@@ -13,7 +13,7 @@ for (const f of ["foeWeapons", "soldierDefs", "soldierBrain"]) writeFileSync(joi
 const { FOE_WEAPONS } = await import(pathToFileURL(join(dir, "foeWeapons.mjs")).href);
 const { CAMPS, SOLDIER_KINDS, FT } = await import(pathToFileURL(join(dir, "soldierDefs.mjs")).href);
 const B = await import(pathToFileURL(join(dir, "soldierBrain.mjs")).href);
-const hk = CAMPS.filter((c) => c.kind === "hollowknight");
+const hk = CAMPS.filter((c) => c.kind === "hollowknight" && !c.variants);
 
 test("hollow knight camps: 2 groups of 4, one sleeper each, far from the castle", () => {
   assert.equal(hk.length, 2);
