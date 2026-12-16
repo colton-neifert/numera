@@ -320,6 +320,7 @@ import { CompendiumFoes } from "./compendium/CompendiumFoes";
 import { Soldiers, soldiersOn } from "./soldiers/Soldiers";
 import { ArcheryRange, arrowMeetsProp, settleArrow } from "./ArcheryRange";
 import { wearHit } from "../weaponWear";
+import { BreakShards } from "./BreakShards";
 import { enemiesOn } from "../foesSwitch";
 import { LavaSpouts } from "./lavaSpout";
 import { LavaBridge } from "./lavaBridge";
@@ -8378,6 +8379,7 @@ function WorldScene({
       {worldId === "meadow" && enemiesOn() ? <CompendiumFoes /> : null}
       {worldId === "meadow" && soldiersOn() ? <Soldiers /> : null}
       {worldId === "meadow" ? <ArcheryRange /> : null}
+      <BreakShards />
       {worldId === "crater" ? <LavaSpouts /> : null}
       {worldId === "crater" ? <LavaBridge /> : null}
       {worldId === "crater" ? <CrackedWalls /> : null}
