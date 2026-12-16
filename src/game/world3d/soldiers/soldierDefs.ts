@@ -118,6 +118,30 @@ export const SOLDIER_KINDS: Partial<Record<SoldierKindId, SoldierKind>> = {
       { armor: "#3a2e38", trim: "#8a2a1a", cloth: "#ff4a1a" },
     ],
   },
+  /** Run 474 DUNE JACKALS: fast, sharp-eyed jackal raiders of the Golden Sands with curved blades and blue scarves. Light hitters
+   * (3-4 hearts) that close the gap quickly. Desert Bow and Scorpion Whip wait for ranged/whip attacks.
+   * Tiers: sand gold, silver-grey, midnight black. armor = fur, trim = leather vest, cloth = the blue scarf. */
+  dunejackal: {
+    id: "dunejackal",
+    name: "Dune Jackal",
+    tip: "Dune Jackals! They are fast and sneaky. Block the slash, step aside from the dash, then strike back.",
+    hp: 7,
+    dmg: 14,
+    sight: 26 * FT,
+    walk: 2.0,
+    run: 4.9,
+    reach: 2.1,
+    r: 0.5,
+    block: 0.24,
+    weapons: [["sand_scimitar", "hook_blade"], ["hook_blade", "raider_spear"], ["raider_spear", "bandit_dagger"]],
+    shields: ["wooden_shield", "wooden_shield", "iron_shield"],
+    weaponDrop: 0.45,
+    tiers: [
+      { armor: "#c9a05a", trim: "#7a4a2a", cloth: "#2f6fe0" },
+      { armor: "#9a9aa0", trim: "#5a4a3a", cloth: "#1f8fd0" },
+      { armor: "#34303a", trim: "#6a5030", cloth: "#3a4fd8" },
+    ],
+  },
 };
 
 export function kindOf(id: SoldierKindId): SoldierKind {
@@ -152,13 +176,16 @@ export const SEAT_R = 2.25;
  * long-grass patches and landmarks. Easy camp nearest the road, toughest out east.
  */
 export const CAMPS: Camp[] = [
-  { id: "rb1", kind: "rustback", x: 96, z: -22, tiers: [0, 0, 0, 1], sleeper: 2, tentA: 2.4 },
-  { id: "rb2", kind: "rustback", x: 118, z: -98, tiers: [0, 1, 0, 1], sleeper: 1, tentA: -0.7 },
-  { id: "rb3", kind: "rustback", x: 150, z: -8, tiers: [1, 2, 1, 2], sleeper: 3, tentA: 0.9 },
+  { id: "rb1", kind: "rustback", x: 104, z: -22, tiers: [0, 0, 0, 1], sleeper: 2, tentA: 2.4 },
+  { id: "rb2", kind: "rustback", x: 114, z: -94, tiers: [0, 1, 0, 1], sleeper: 1, tentA: -0.7 },
+  { id: "rb3", kind: "rustback", x: 150, z: -36, tiers: [1, 2, 1, 2], sleeper: 3, tentA: 0.9 },
   // Run 472 THORNKIN: Ancient Forest camps, west of town near the old trees (kept off the hidden woods)
-  { id: "tk1", kind: "thornkin", x: -138, z: -46, tiers: [0, 0, 1, 0], sleeper: 3, tentA: 1.9 },
-  { id: "tk2", kind: "thornkin", x: -176, z: -104, tiers: [1, 2, 1, 0], sleeper: 0, tentA: -1.2 },
+  { id: "tk1", kind: "thornkin", x: -138, z: -54, tiers: [0, 0, 1, 0], sleeper: 3, tentA: 1.9 },
+  { id: "tk2", kind: "thornkin", x: -180, z: -96, tiers: [1, 2, 1, 0], sleeper: 0, tentA: -1.2 },
   // Run 473 CINDERJAW: Ember Mountains (island, NW of the Ember Peak waystone), flat dry rock well off the lava pools
-  { id: "cj1", kind: "cinderjaw", x: -764, z: 760, tiers: [0, 0, 1, 0], sleeper: 2, tentA: 0.5 },
+  { id: "cj1", kind: "cinderjaw", x: -724, z: 832, tiers: [0, 0, 1, 0], sleeper: 2, tentA: 0.5 },
   { id: "cj2", kind: "cinderjaw", x: -572, z: 808, tiers: [1, 2, 1, 2], sleeper: 0, tentA: 2.6 },
+  // Run 474 DUNE JACKAL: Golden Sands (Sunny Dunes, east), the flattest dry spots 80-95 m from the waystone
+  { id: "dj1", kind: "dunejackal", x: 964, z: -372, tiers: [0, 0, 1, 0], sleeper: 1, tentA: 0.4 },
+  { id: "dj2", kind: "dunejackal", x: 964, z: -492, tiers: [1, 2, 1, 0], sleeper: 3, tentA: 3.5 },
 ];

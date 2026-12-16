@@ -29,6 +29,8 @@ import { FOE_WEAPONS, gearKey, type FoeWeaponId } from "./foeWeapons";
 import { rustbackRig, type SoldierRig } from "./rustbackModel";
 import { thornkinRig } from "./thornkinModel";
 import { cinderjawRig } from "./cinderjawModel";
+import { dunejackalRig } from "./dunejackalModel";
+import { bandPaint } from "./soldierPaint";
 import { barkShield, weaponModel } from "./soldierWeaponModels";
 import { DustPool, SwipeTrail, badgeIndex, badgeTextures, samplePoints } from "./soldierFx";
 
@@ -66,7 +68,7 @@ function soldierMat(): THREE.MeshStandardMaterial {
 }
 
 function rigFor(s: Soldier): SoldierRig {
-  return s.kind === "thornkin" ? thornkinRig(s.tier) : s.kind === "cinderjaw" ? cinderjawRig(s.tier) : rustbackRig(s.tier);
+  return s.kind === "thornkin" ? thornkinRig(s.tier) : s.kind === "cinderjaw" ? cinderjawRig(s.tier) : s.kind === "dunejackal" ? dunejackalRig(s.tier) : rustbackRig(s.tier);
 }
 
 const v1 = new THREE.Vector3();
@@ -263,7 +265,10 @@ function campGeo(c: Camp): THREE.BufferGeometry {
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
     const forest = c.kind === "thornkin";
     const volc = c.kind === "cinderjaw";
-    const log = volc
+    const desert = c.kind === "dunejackal";
+    const log = desert
+      ? surf(bandPaint(new THREE.CylinderGeometry(0.2, 0.2, 1.1, 10, 6), "#e8d8b0", "#2f6fe0", 1, 0.3, 0.3, 40 + i), "cloth")
+      : volc
       ? surf(paint(new THREE.CylinderGeometry(0.22, 0.24, 1.05, 6, 1), "#3a3638", 0.12, 40 + i), "stone")
       : surf(paint(new THREE.CylinderGeometry(0.17, 0.19, 1.15, 8, 1), forest ? "#4e5a2e" : "#6a4a2c", 0.14, 40 + i), "wood");
     log.rotateZ(Math.PI / 2);
@@ -325,6 +330,72 @@ function campGeo(c: Camp): THREE.BufferGeometry {
       rib.rotateY(0.3);
       rib.translate(1.2 + i * 0.14, 0.02, -1.4);
       f.push(rib);
+    }
+    // a basalt outcrop behind the camp: tall hex columns with glowing cracks and big dark boulders, so the shot has rock character
+    const oa = c.tentA + Math.PI;
+    const ox = Math.cos(oa) * 7.5, oz = Math.sin(oa) * 7.5;
+    const og: THREE.BufferGeometry[] = [];
+    for (let i = 0; i < 6; i++) {
+      const ca = i * 1.1, cd = 0.6 + (i % 3) * 1.3;
+      const hgt = 1.8 + ((i * 7) % 5) * 0.55;
+      const col = surf(bandPaint(new THREE.CylinderGeometry(0.42, 0.5, hgt, 6, 4), "#2c282c", "#4a3a38", 1, 0.55, 0.3, 160 + i), "stone");
+      col.translate(Math.cos(ca) * cd, hgt / 2 - 0.2, Math.sin(ca) * cd);
+      og.push(col);
+      const crack = surf(paint(new THREE.BoxGeometry(0.05, hgt * 0.6, 0.05), "#ff7a22", 0.03, 170 + i), [1, 0, 2.2] as const);
+      crack.translate(Math.cos(ca) * cd + 0.3, hgt * 0.45, Math.sin(ca) * cd + 0.28);
+      og.push(crack);
+    }
+    for (let i = 0; i < 4; i++) {
+      const bd = surf(paint(blob(0.9 + (i % 2) * 0.4, 0.7, 0.8, 180 + i, 0.22), "#262226", 0.1, 180 + i), "stone");
+      bd.translate(-2.6 + i * 1.8, 0.35, 2.8 + (i % 2) * 0.8);
+      og.push(bd);
+    }
+    const om = new THREE.Matrix4().setPosition(ox, gy(ox, oz), oz);
+    for (const q of og) parts.push(q.applyMatrix4(om));
+    const mt = new THREE.Matrix4().makeRotationY(-c.tentA + Math.PI / 2).setPosition(tx, gy(tx, tz), tz);
+    for (const q of f) parts.push(q.applyMatrix4(mt));
+    return merge(parts);
+  }
+  if (c.kind === "dunejackal") {
+    // desert camp: a striped cloth canopy on four poles, clay jars, crates, a saddle blanket, a small cactus, sand-coloured stones
+    const tx = Math.cos(c.tentA) * 4.6, tz = Math.sin(c.tentA) * 4.6;
+    const f: THREE.BufferGeometry[] = [];
+    for (const [px, pz] of [[-1.4, -1.0], [1.4, -1.0], [-1.4, 1.0], [1.4, 1.0]]) {
+      const pole = surf(paint(new THREE.CylinderGeometry(0.05, 0.06, pz < 0 ? 2.5 : 1.8, 6, 1), "#7a5a30", 0.1, 190), "wood");
+      pole.translate(px!, pz! < 0 ? 1.25 : 0.9, pz!);
+      f.push(pole);
+    }
+    const canopy = surf(bandPaint(new THREE.BoxGeometry(3.2, 0.05, 2.5, 8, 1, 2), "#f0e2bc", "#2f6fe0", 0, 0.5, 0.5, 191), "cloth");
+    canopy.rotateX(0.3);
+    canopy.translate(0, 2.15, 0);
+    f.push(canopy);
+    const fringe = surf(bandPaint(new THREE.BoxGeometry(3.2, 0.2, 0.03, 8, 1, 1), "#f0e2bc", "#2f6fe0", 0, 0.5, 0.5, 192), "cloth");
+    fringe.translate(0, 1.93, -1.28);
+    f.push(fringe);
+    const rug = surf(bandPaint(new THREE.BoxGeometry(2.4, 0.03, 1.6, 6, 1, 1), "#c8402e", "#e8c860", 0, 0.4, 0.3, 193), "cloth");
+    rug.translate(0, 0.03, 0);
+    f.push(rug);
+    for (let i = 0; i < 3; i++) {
+      const jar = surf(paint(lathe([[0, 0], [0.2, 0.03], [0.26, 0.22], [0.2, 0.42], [0.12, 0.5], [0.14, 0.58]], 9), i === 1 ? "#a8553a" : "#c47a4a", 0.1, 194 + i), "stone");
+      jar.translate(-2.0 + i * 0.5, 0, 1.4 - (i % 2) * 0.3);
+      f.push(jar);
+    }
+    for (let i = 0; i < 2; i++) {
+      const crate = surf(paint(new THREE.BoxGeometry(0.6, 0.5, 0.6), "#8a6a3a", 0.12, 198 + i), "wood");
+      crate.translate(1.9 + i * 0.4, 0.25 + i * 0.5, 1.2 - i * 0.1);
+      f.push(crate);
+    }
+    const cactus = surf(paint(new THREE.CylinderGeometry(0.12, 0.14, 1.1, 7, 1), "#5a9a4a", 0.1, 202), "cloth");
+    cactus.translate(-2.6, 0.55, -1.8);
+    f.push(cactus);
+    const arm = surf(paint(new THREE.CylinderGeometry(0.07, 0.08, 0.5, 6, 1), "#5a9a4a", 0.1, 203), "cloth");
+    arm.rotateZ(0.9);
+    arm.translate(-2.35, 0.75, -1.8);
+    f.push(arm);
+    for (let i = 0; i < 4; i++) {
+      const st = surf(paint(blob(0.3 + (i % 2) * 0.15, 0.18, 0.26, 204 + i, 0.2), "#c8aa78", 0.1, 204 + i), "stone");
+      st.translate(2.6 - i * 0.7, 0.1, -2.0 - (i % 2) * 0.5);
+      f.push(st);
     }
     const mt = new THREE.Matrix4().makeRotationY(-c.tentA + Math.PI / 2).setPosition(tx, gy(tx, tz), tz);
     for (const q of f) parts.push(q.applyMatrix4(mt));
@@ -714,6 +785,7 @@ export function Soldiers() {
  * clips fall back to the Rustback set. Volume fades with distance from the hero. */
 type KindSounds = { hurt: string; windup: string; swing: string; snore: string; hitByTier: string[] };
 const SOUNDS: Partial<Record<string, KindSounds>> = {
+  dunejackal: { hurt: "dj-hurt", windup: "dj-windup", swing: "dj-swing", snore: "rb-snore", hitByTier: ["dj-hit", "dj-hit", "dj-hit"] },
   cinderjaw: { hurt: "cj-hurt", windup: "cj-windup", swing: "cj-swing", snore: "rb-snore", hitByTier: ["cj-hit", "cj-hit", "hit-metal"] },
   thornkin: { hurt: "tk-hurt", windup: "tk-windup", swing: "tk-swing", snore: "rb-snore", hitByTier: ["tk-hit-bark", "tk-hit-bark", "tk-hit-bark"] },
   rustback: { hurt: "rb-hurt", windup: "rb-windup", swing: "rb-swing", snore: "rb-snore", hitByTier: ["rb-hit-leather", "hit-metal", "hit-metal"] },
