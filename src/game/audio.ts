@@ -2506,12 +2506,14 @@ export function replayOcarinaSong(notes: string[], freqs: Record<string, number>
 /** Run 152 DAD_BATTLE audio: original recorded clips (ElevenLabs-made for Numera) played through Web Audio. */
 const clipBufs = new Map<string, Promise<AudioBuffer | null>>();
 const clipLive = new Set<AudioBufferSourceNode>();
+/** Run 503: replaced clips whose file name stayed the same get a version query, so a CDN/browser copy of the old file (cached up to 4 h) is not reused. */
+const CLIP_VER: Record<string, string> = { "hero-swing-1": "?v=503", "hero-swing-2": "?v=503" };
 export function loadClip(name: string) {
   const audio = ac();
   if (!audio) return Promise.resolve(null);
   let p = clipBufs.get(name);
   if (!p) {
-    p = fetch(`/game/sfx/${name}.mp3`)
+    p = fetch(`/game/sfx/${name}.mp3${CLIP_VER[name] ?? ""}`)
       .then((r) => r.arrayBuffer())
       .then((b) => audio.decodeAudioData(b))
       .catch(() => null);
