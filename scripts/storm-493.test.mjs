@@ -32,9 +32,18 @@ test("storm darkens sky and fog, flashes, thunders 1-3 s later, loops rain, wets
 test("storm sky tints the painted sky shader and streaks slant with the wind", () => {
   const sky = src("src/game/world3d/lush/sky.tsx");
   assert.ok(sky.includes("uniform float uStorm; uniform float uFlash;"));
-  assert.equal(sky.split("sky = mix(sky, stormC, uStorm * 0.9);").length - 1, 2);
+  assert.equal(sky.split("sky = mix(sky, stormC, uStorm);").length - 1, 2);
   assert.ok(sky.includes("mat.uniforms.uStorm.value = stormLook.k;"));
   const s = src("src/game/world3d/StormRain.tsx");
   assert.ok(s.includes("const WIND_X = 0.5;"));
   assert.ok(s.includes("stormLook.flash = flashAmt;"));
+});
+
+test("full storm sky is dark blue-grey, lights dim ~40%, fog pulled grey-blue", () => {
+  const sky = src("src/game/world3d/lush/sky.tsx");
+  assert.equal(sky.split("vec3(0.027, 0.033, 0.046)").length - 1, 2);
+  assert.equal(sky.split("sky = mix(sky, stormC, uStorm);").length - 1, 2);
+  const s = src("src/game/world3d/StormRain.tsx");
+  assert.ok(s.includes("l.intensity *= 1 - 0.4 * k;"));
+  assert.ok(s.includes("fog.color.lerp(_stormTint, 0.85 * k)"));
 });

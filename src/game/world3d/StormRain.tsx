@@ -25,7 +25,7 @@ const _q = new THREE.Quaternion();
 const _s = new THREE.Vector3(1, 1, 1);
 const _axis = new THREE.Vector3(0, 0, 1);
 const _tilt = new THREE.Quaternion().setFromAxisAngle(_axis, -Math.atan2(WIND_X * 9, 9));
-const _stormTint = new THREE.Color("#3d4a5c");
+const _stormTint = new THREE.Color("#4a5566"); // Run 495: grey-blue fog
 const _flashCol = new THREE.Color("#e8eeff");
 const _wet = new THREE.Color(0.7, 0.72, 0.78);
 
@@ -118,9 +118,17 @@ export function StormRain() {
         scene.background.lerp(_stormTint, 0.8 * k);
         if (flashAmt > 0) scene.background.lerp(_flashCol, flashAmt * 0.85);
       }
+      // Run 495 STORM_DARK: dim sun, ambient and hemisphere (and fill/rim) lights ~40% at full storm.
+      // WorldCanvas resets their intensities every frame before this runs, so scaling here does not stack.
+      scene.traverse((o) => {
+        const l = o as THREE.AmbientLight | THREE.HemisphereLight | THREE.DirectionalLight;
+        if (l.isLight && ((l as THREE.AmbientLight).isAmbientLight || (l as THREE.HemisphereLight).isHemisphereLight || (l as THREE.DirectionalLight).isDirectionalLight)) {
+          if (l !== flash.current) l.intensity *= 1 - 0.4 * k;
+        }
+      });
       const fog = scene.fog;
       if (fog instanceof THREE.Fog) {
-        fog.color.lerp(_stormTint, 0.55 * k);
+        fog.color.lerp(_stormTint, 0.85 * k);
         if (flashAmt > 0) fog.color.lerp(_flashCol, flashAmt * 0.7);
         fog.far = fog.far + (Math.min(fog.far, 80) - fog.far) * k;
       }
