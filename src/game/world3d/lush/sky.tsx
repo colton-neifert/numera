@@ -244,7 +244,7 @@ const FRAG_LOW = /* glsl */ `
     // a lightning flash briefly lights it up pale blue-white.
     if (uStorm > 0.001) {
       float stormUp = clamp(d.y, 0.0, 1.0);
-      vec3 stormC = mix(vec3(0.013, 0.016, 0.022), vec3(0.027, 0.033, 0.046), smoothstep(0.0, 0.55, stormUp)); // Run 495: darker slate horizon, top ~rgb(40,46,58)
+      vec3 stormC = mix(vec3(0.013, 0.016, 0.022), vec3(0.040, 0.049, 0.068), smoothstep(0.0, 0.55, stormUp)); // Run 495: darker slate horizon, top ~rgb(40,46,58)
       float lum = dot(sky, vec3(0.299, 0.587, 0.114));
       stormC *= 0.82 + 0.36 * lum; // keep a little of the cloud shading so the deck still reads as clouds
       sky = mix(sky, stormC, uStorm);
@@ -293,7 +293,7 @@ const FRAG_HIGH = /* glsl */ `
     // a lightning flash briefly lights it up pale blue-white.
     if (uStorm > 0.001) {
       float stormUp = clamp(d.y, 0.0, 1.0);
-      vec3 stormC = mix(vec3(0.013, 0.016, 0.022), vec3(0.027, 0.033, 0.046), smoothstep(0.0, 0.55, stormUp)); // Run 495: darker slate horizon, top ~rgb(40,46,58)
+      vec3 stormC = mix(vec3(0.013, 0.016, 0.022), vec3(0.040, 0.049, 0.068), smoothstep(0.0, 0.55, stormUp)); // Run 495: darker slate horizon, top ~rgb(40,46,58)
       float lum = dot(sky, vec3(0.299, 0.587, 0.114));
       stormC *= 0.82 + 0.36 * lum; // keep a little of the cloud shading so the deck still reads as clouds
       sky = mix(sky, stormC, uStorm);

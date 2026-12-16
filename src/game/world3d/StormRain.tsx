@@ -25,7 +25,13 @@ const _q = new THREE.Quaternion();
 const _s = new THREE.Vector3(1, 1, 1);
 const _axis = new THREE.Vector3(0, 0, 1);
 const _tilt = new THREE.Quaternion().setFromAxisAngle(_axis, -Math.atan2(WIND_X * 9, 9));
-const _stormTint = new THREE.Color("#4a5566"); // Run 495: grey-blue fog
+const _stormTint = new THREE.Color("#080b11"); // Run 495: storm background tint
+// Run 497 STORM_HORIZON: the far silhouettes are fully fogged, so they show the fog colour. Colour.lerp mixes in
+// linear light, so even a 0.92 pull toward near-black left the fog a pale grey (~rgb 60) against the dark slate sky.
+// Mix in sRGB instead, toward the storm sky horizon, so fogged far land blends dark into it.
+const _stormFog = new THREE.Color("#151b24");
+const _fogSRGB = { r: 0, g: 0, b: 0 };
+const _stormFogSRGB = _stormFog.getRGB({ r: 0, g: 0, b: 0 }, THREE.SRGBColorSpace);
 const _flashCol = new THREE.Color("#e8eeff");
 const _wet = new THREE.Color(0.7, 0.72, 0.78);
 
@@ -128,7 +134,14 @@ export function StormRain() {
       });
       const fog = scene.fog;
       if (fog instanceof THREE.Fog) {
-        fog.color.lerp(_stormTint, 0.85 * k);
+        const t = Math.min(1, 0.96 * k);
+        fog.color.getRGB(_fogSRGB, THREE.SRGBColorSpace);
+        fog.color.setRGB(
+          _fogSRGB.r + (_stormFogSRGB.r - _fogSRGB.r) * t,
+          _fogSRGB.g + (_stormFogSRGB.g - _fogSRGB.g) * t,
+          _fogSRGB.b + (_stormFogSRGB.b - _fogSRGB.b) * t,
+          THREE.SRGBColorSpace,
+        );
         if (flashAmt > 0) fog.color.lerp(_flashCol, flashAmt * 0.7);
         fog.far = fog.far + (Math.min(fog.far, 80) - fog.far) * k;
       }

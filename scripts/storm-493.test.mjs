@@ -41,9 +41,17 @@ test("storm sky tints the painted sky shader and streaks slant with the wind", (
 
 test("full storm sky is dark blue-grey, lights dim ~40%, fog pulled grey-blue", () => {
   const sky = src("src/game/world3d/lush/sky.tsx");
-  assert.equal(sky.split("vec3(0.027, 0.033, 0.046)").length - 1, 2);
+  assert.equal(sky.split("vec3(0.040, 0.049, 0.068)").length - 1, 2);
   assert.equal(sky.split("sky = mix(sky, stormC, uStorm);").length - 1, 2);
   const s = src("src/game/world3d/StormRain.tsx");
   assert.ok(s.includes("l.intensity *= 1 - 0.4 * k;"));
-  assert.ok(s.includes("fog.color.lerp(_stormTint, 0.85 * k)"));
+  assert.ok(s.includes("const t = Math.min(1, 0.96 * k);"));
+});
+
+test("storm fog goes dark slate so fogged far hills blend into the horizon", () => {
+  const s = src("src/game/world3d/StormRain.tsx");
+  assert.ok(s.includes('new THREE.Color("#151b24")'));
+  assert.ok(s.includes("fog.color.setRGB("));
+  assert.ok(!s.includes("fog.color.lerp(_stormTint"));
+  assert.equal(src("src/game/world3d/lush/sky.tsx").split("vec3(0.040, 0.049, 0.068)").length - 1, 2);
 });
