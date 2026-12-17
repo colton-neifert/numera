@@ -410,6 +410,7 @@ import { Near } from "./nearMount";
 import { PerfDistanceCull } from "./perfCull";
 import { CoopP2 } from "./coopBuddy";
 import { splitCoop, subscribeSplit } from "./splitCoop";
+import { awayFrom, p2SlashHits, projectP1Split } from "./splitCoopRules";
 import { SplitCoopOverlay } from "../components/SplitCoopOverlay";
 import { GeoSweep } from "./geoSweep";
 import { WonderPack } from "./wonderPack";
@@ -956,13 +957,26 @@ let malverakWin = -1;
 /** Run 32: set when a swing lands on a foe, so the world-contact probe never doubles it. */
 let swingStruck = false;
 
+/** NUM-45 Run 546: set while Player 2's sword strikes (split screen only): no wear / gear power / rumble / camera kick
+ *  on Player 1, plain steel damage, sparks fly away from Player 2. Always null in 1-player. */
+let p2Strike: { x: number; z: number } | null = null;
+function strikeFoeP2(worldId: WorldId, id: string, kind: string, x: number, z: number): "hit" | "kill" | false {
+  p2Strike = { x: splitCoop.p2.x, z: splitCoop.p2.z };
+  try {
+    // secondTick: Player 2 has its own per-foe cooldown (p2SlashHits), so Player 1's 0.42 s gate doesn't apply.
+    return strikeFoe(worldId, id, kind, 1, x, z, "steel", 1, true);
+  } finally {
+    p2Strike = null;
+  }
+}
+
 /** Run 430 JUMP_DOUBLE (Payton t1246u): a jump slash that lands right on top of an enemy hits twice; the second tick
  *  comes this long after the first. */
 const JUMP_SECOND_GAP = 0.22;
 const jumpSecond: { id: string; kind: string; at: number }[] = [];
 
 function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: number, z: number, element = live.blade, mult = 1, secondTick = false): "hit" | "kill" | false {
-  rumble("swordHit");
+  if (!p2Strike) rumble("swordHit");
   const g = useGame.getState();
   if ((g.defeated[worldId] ?? []).includes(id)) return false;
   if (!secondTick && live.playT - (live.foeHitT[id] ?? -9) < 0.42) return false;
@@ -974,7 +988,7 @@ function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: n
   mult *= bladeMult(element); // Run 229: Nightfall hits twice as hard
   // Run 502 LAST_HITS: last 10 uses hit ~25% harder; the hit that breaks the sword does double (checked before it wears)
   // Run 503 HERO_GEAR: a held gear weapon hits with its attack; a power's splash hits skip all of this
-  const splash = gearSplash;
+  const splash = gearSplash || p2Strike !== null;
   const pw: GearPower | null = !splash && live.holding === "sword" ? (GEAR[meleeGear() ?? ""]?.power ?? null) : null;
   if (!splash) mult *= swordHitMult() * gearAttackMult();
   if (pw === "dragon" && DRAGON_RE.test(kind)) mult *= 3;
@@ -986,8 +1000,8 @@ function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: n
   {
     // Run 423 HIT_SPARKS (Payton): yellow-orange metal sparks at the contact point, between the blade and the foe
     // (pulled toward the hero so they sit on the near side of its body), chest height, flying away from the hero.
-    const ax = x - live.x;
-    const az = z - live.z;
+    const ax = x - (p2Strike ? p2Strike.x : live.x);
+    const az = z - (p2Strike ? p2Strike.z : live.z);
     const al = Math.hypot(ax, az) || 1;
     const pull = Math.min(0.45, al * 0.4);
     sparkAt(x - (ax / al) * pull, heightAt(x, z) + 0.8, z - (az / al) * pull, dmg > 1 ? 16 : 12, ax, az);
@@ -1005,7 +1019,7 @@ function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: n
   if (pw) gearPowerHit(pw, worldId, id, x, z, hp); // Run 503: legendary power
   // Run 430 SFX_SLOTS: silent until Payton picks clips. Jump slash from above = head; other sword hits = belly;
   // a filled swordHitPool rotates instead of the belly slot.
-  if (live.jumpAtk) playSlot("hitHead");
+  if (live.jumpAtk && !p2Strike) playSlot("hitHead");
   else {
     const pool = nextSwordHit();
     if (pool) playClip(pool, 0.9);
@@ -1015,10 +1029,15 @@ function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: n
     if (element === "fire") sfx.ember();
     else sfx.frost();
   }
+  if (p2Strike) {
+    // NUM-45 Run 546: Player 2's hit: a shorter catch, and Player 1's blade glow and camera stay put.
+    live.hitStop = Math.max(live.hitStop, 0.05);
+  } else {
   live.spark = Math.max(live.spark, dmg > 1 ? 1 : 0.72);
   // Run 157 HIT_FEEL: 75-90 ms hit-stop (the blade catches), a short camera kick, then knockback in FoeBody.
   live.hitStop = Math.max(live.hitStop, dmg > 1 ? 0.09 : 0.075);
   live.trauma = Math.min(1, live.trauma + (dmg > 1 ? 0.4 : 0.28));
+  }
   if (hp > 0) {
     // Run 229: the Shiny Magic Sword freezes what it hits for a moment.
     if (element === "shiny") {
@@ -6950,8 +6969,15 @@ function LockReticle() {
       lockProj.current.set(lock.x, y - 0.6, lock.z).project(camera);
       const p = lockProj.current;
       lockScreen.on = p.z < 1;
-      lockScreen.x = (p.x * 0.5 + 0.5) * window.innerWidth;
-      lockScreen.y = (-p.y * 0.5 + 0.5) * window.innerHeight;
+      if (splitCoop.on) {
+        // NUM-45 Run 546: split screen: inside Player 1's own pane (left / top), never over the divider.
+        const sp = projectP1Split(p.x, p.y, window.innerWidth, window.innerHeight, splitCoop.layout);
+        lockScreen.x = sp.x;
+        lockScreen.y = sp.y;
+      } else {
+        lockScreen.x = (p.x * 0.5 + 0.5) * window.innerWidth;
+        lockScreen.y = (-p.y * 0.5 + 0.5) * window.innerHeight;
+      }
     }
   });
   return (
@@ -8268,6 +8294,34 @@ function FoeBody({
           kb.current = { vx: -nx * FOE_KB_V, vz: -nz * FOE_KB_V, t: 0.2 };
           hopY.current = 0.52;
           wind.current = 0;
+        }
+      }
+      // NUM-45 Run 546: Player 2's sword (split screen only; p2Slash is always null in 1-player, so nothing runs).
+      if (splitCoop.p2Slash && p2SlashHits(splitCoop.p2Slash, spot.id, pos.current.x, pos.current.z, bodyR, live.playT, splitCoop.p2FoeHitT)) {
+        const p2 = splitCoop.p2;
+        const bx = p2.x - pos.current.x;
+        const bz = p2.z - pos.current.z;
+        const bd = Math.hypot(bx, bz);
+        // The same guard as Player 1's frontal cut: a boss outside its winded window / the glyphite guard blocks.
+        const p2Guarded = ((boss && recoverT.current <= 0) || guardUp) && bd > 0.01 && (-Math.sin(yaw.current) * bx + -Math.cos(yaw.current) * bz) / bd > 0.2;
+        if (p2Guarded) {
+          sfx.block(false);
+          sparkAt(pos.current.x, heightAt(pos.current.x, pos.current.z) + 1, pos.current.z, 9, pos.current.x - p2.x, pos.current.z - p2.z);
+        } else {
+          const r2 = strikeFoeP2(worldId, spot.id, spot.kind, pos.current.x, pos.current.z);
+          if (r2) splitCoop.p2Hits += 1;
+          if (r2 === "kill") {
+            dying.current = 0.001;
+            live.aggroIds.delete(spot.id);
+            puffAt(pos.current.x, pos.current.z, undefined, true);
+            return;
+          }
+          if (r2 === "hit") {
+            const a = awayFrom(p2, pos.current.x, pos.current.z, p2.yaw);
+            kb.current = { vx: a.nx * FOE_KB_V, vz: a.nz * FOE_KB_V, t: 0.2 };
+            hopY.current = 0.52;
+            wind.current = 0;
+          }
         }
       }
       if (shieldCovers(pos.current.x, pos.current.z) && d < 1.62 && live.playT - swipeAt.current > 0.48) {

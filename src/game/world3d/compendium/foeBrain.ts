@@ -166,6 +166,47 @@ export function hitRule(f: Foe, def: Species, hero: HeroIn): { ok: boolean; mult
   }
 }
 
+/**
+ * NUM-45 Run 546: a second hero's sword (Player 2 in split screen) striking this foe. The same hit rules as the hit
+ * block in stepFoe (reach, flyer height, hitRule glances, damage, defeat, knockback away from the striker, flinch),
+ * without stepping the foe's AI (stepFoe already did that this frame). Not used in 1-player.
+ */
+export function hitFoeFrom(f: Foe, hero: HeroIn, solid: Solid | null): FoeEvent[] {
+  const ev: FoeEvent[] = [];
+  const def = SPECIES[f.sp];
+  if (f.st === "gone" || f.st === "defeat" || f.st === "hit" || f.hitCool > 0) return ev;
+  const s = hero.slash;
+  if (!s) return ev;
+  const reach = Math.hypot(s.x - f.x, s.z - f.z) < s.r * 0.6 + def.r * def.scale && (def.ai !== "flyer" || f.y < 2.1);
+  if (!reach) return ev;
+  f.hitCool = 0.32;
+  const rule = hitRule(f, def, hero);
+  if (!rule.ok) {
+    ev.push({ k: "struck", dmg: 0, glance: true });
+    if (def.ai === "charger" && f.st === "idle") {
+      set(f, "windup", 0.5);
+      f.noticed = true;
+    }
+    return ev;
+  }
+  const dmg = Math.max(1, Math.round(rule.mult * (1 + hero.power)));
+  f.hp -= dmg;
+  ev.push({ k: "struck", dmg, glance: false });
+  f.noticed = true;
+  if (f.hp <= 0) {
+    set(f, "defeat", 0.6);
+    ev.push({ k: "defeated" });
+    return ev;
+  }
+  const dx = hero.x - f.x;
+  const dz = hero.z - f.z;
+  const d = Math.hypot(dx, dz);
+  const kb = def.ai === "biter" ? 0 : 0.9;
+  if (d > 0.01 && kb) moveBy(f, (-dx / d) * kb, (-dz / d) * kb, solid);
+  set(f, "hit", def.ai === "charger" ? 0.35 : 0.42);
+  return ev;
+}
+
 export function stepFoe(f: Foe, dt: number, hero: HeroIn | null, solid: Solid | null): FoeEvent[] {
   const ev: FoeEvent[] = [];
   const def = SPECIES[f.sp];

@@ -11,15 +11,23 @@ import { useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
-import { heightAt } from "./field";
+import { heightAt, mainPondSwimY, bigLakeSwimY, seaSwimY, pondWetU, standingInWater } from "./field";
 import { onSurface } from "./realms";
 import { isHeld } from "../input";
 import { sfx } from "../audio";
 import { splitCoop, readP2Pad } from "./splitCoop";
 import { cam2 } from "./splitCoopRender";
+import { clampHouseCam } from "./house";
 import {
   NO_INPUT,
+  P2_TUNE,
+  cam2Clamp,
+  cam2Keep,
   cam2Pose,
+  easeKeep,
+  p2SlashAt,
+  p2SwimFloor,
+  type Water,
   freshP2,
   keysToInput,
   leash,
@@ -149,6 +157,28 @@ export function CoopP2({ worldId, collide, paused }: { worldId: string; collide:
   const floorY = useRef(0);
   const t = useRef(0);
   const ground = useMemo(() => (x: number, z: number) => (live.house || !onSurface() ? floorY.current : heightAt(x, z)), []);
+  // Run 546: the same water Player 1 swims in: the woods lake, the big lakes and the island sea (open meadow), and the
+  // little ponds elsewhere. Indoors, in a dungeon or under the surface there is none.
+  const water = useMemo<Water>(
+    () => (x, z) => {
+      if (live.house || live.dungeon || !onSurface()) return { swimY: null, wade: false };
+      const bed = heightAt(x, z);
+      if (worldId === "meadow") {
+        const surf = mainPondSwimY(x, z) ?? bigLakeSwimY(x, z) ?? seaSwimY(x, z);
+        return { swimY: p2SwimFloor(surf, bed), wade: standingInWater(x, z) };
+      }
+      const wet = pondWetU(x, z);
+      return { swimY: wet > 0.62 && 0.22 > bed + 0.02 ? 0.22 : null, wade: wet > 0.3 };
+    },
+    [worldId],
+  );
+  const blocked = useMemo(
+    () => (x: number, z: number) => {
+      const h = collide(x, z);
+      return Boolean(h && (Math.abs(h.x - x) > 0.06 || Math.abs(h.z - z) > 0.06));
+    },
+    [collide],
+  );
   useFrame((_, rawDt) => {
     if (!splitCoop.on) return;
     const dt = Math.min(0.05, Math.max(0, rawDt));
@@ -172,31 +202,53 @@ export function CoopP2({ worldId, collide, paused }: { worldId: string; collide:
     const inp = frozen ? NO_INPUT : mergeInput(readP2Pad(), keysToInput(isHeld), splitCoop.testInput);
     splitCoop.lastInput = inp;
     const prev = splitCoop.p2;
-    let next = stepP2(prev, inp, splitCoop.cam2.yaw, dt, ground, collide);
+    let next = stepP2(prev, inp, splitCoop.cam2.yaw, dt, ground, collide, P2_TUNE, water);
     const l = leash(p1, next);
     if (l.pulled) {
       const c = collide(l.x, l.z) ?? l;
       next = { ...next, x: c.x, z: c.z, y: Math.max(next.y, ground(c.x, c.z)) };
     }
     if (next.swings > prev.swings) sfx.swing();
+    if (next.swim && !prev.swim && !snap) sfx.splash();
     splitCoop.p2 = next;
+    // Run 546: Player 2's sword hit circle (FoeBody reads it; once per swing per foe).
+    splitCoop.p2Slash = frozen ? null : p2SlashAt(next, splitCoop.p2Slash);
     splitCoop.cam2 = stepCam2(splitCoop.cam2, inp, next.yaw, next.speed > 0.3, dt);
     // camera
     const pose = cam2Pose(next, splitCoop.cam2.yaw, splitCoop.cam2.pitch);
-    const gy = ground(pose.x, pose.z) + 0.6;
-    const cy = Math.max(pose.y, gy);
+    // Run 546: pull the camera in front of walls, buildings, dungeon walls and cliff faces, and keep it above the
+    // ground (the old clamp only checked the ground right under the lens, so it slid through walls).
+    const want = live.house ? 1 : cam2Keep(next, pose, blocked, ground);
+    splitCoop.cam2Keep = snap ? want : easeKeep(splitCoop.cam2Keep, want, dt);
+    const spot = cam2Clamp(next, pose, splitCoop.cam2Keep, ground);
     const k = snap ? 1 : 1 - Math.exp(-9 * dt);
-    cam2.position.set(cam2.position.x + (pose.x - cam2.position.x) * k, cam2.position.y + (cy - cam2.position.y) * k, cam2.position.z + (pose.z - cam2.position.z) * k);
+    cam2.position.set(cam2.position.x + (spot.x - cam2.position.x) * k, cam2.position.y + (spot.y - cam2.position.y) * k, cam2.position.z + (spot.z - cam2.position.z) * k);
+    // The lag must not drag the lens back through a wall: re-check the smoothed spot and snap it in if it is blocked.
+    if (!live.house && blocked(cam2.position.x, cam2.position.z)) cam2.position.set(spot.x, Math.max(spot.y, cam2.position.y), spot.z);
+    if (live.house) clampHouseCam(cam2);
+    cam2.position.y = Math.max(cam2.position.y, ground(cam2.position.x, cam2.position.z) + 0.45);
     cam2.lookAt(pose.lx, pose.ly, pose.lz);
     splitCoop.cam2Pos = { x: cam2.position.x, y: cam2.position.y, z: cam2.position.z };
     // model
     const r = root.current;
     if (!r) return;
-    r.position.set(next.x, next.y, next.z);
+    // Run 546: swimming, the body floats chest-deep at the surface with a gentle bob, tipped forward into a stroke.
+    const swimLift = next.swim ? 0.62 + Math.sin(t.current * 2.2) * 0.05 : 0;
+    r.position.set(next.x, next.y + swimLift, next.z);
     r.rotation.y = next.yaw;
+    r.rotation.x = next.swim ? Math.min(1, next.speed / 1.6) * 0.75 : 0;
     const run = Math.min(1, next.speed / 3.8);
     const sw = Math.sin(next.walkPhase) * 0.65 * run;
     const air = next.grounded ? 0 : 1;
+    if (next.swim) {
+      // flutter kick + overhead stroke
+      const st = t.current * (2.4 + run * 2.6);
+      if (refs.lLeg.current) refs.lLeg.current.rotation.x = Math.sin(st * 2) * 0.35;
+      if (refs.rLeg.current) refs.rLeg.current.rotation.x = -Math.sin(st * 2) * 0.35;
+      if (refs.lArm.current) refs.lArm.current.rotation.x = -1.6 + Math.sin(st) * 1.1;
+      if (refs.rArm.current) refs.rArm.current.rotation.x = next.swingT > 0 ? -2.6 + (1 - next.swingT / 0.34) * 2.3 : -1.6 - Math.sin(st) * 1.1;
+      if (refs.body.current) refs.body.current.position.y = 0;
+    } else {
     if (refs.lLeg.current) refs.lLeg.current.rotation.x = air ? -0.5 : sw;
     if (refs.rLeg.current) refs.rLeg.current.rotation.x = air ? 0.3 : -sw;
     if (refs.lArm.current) refs.lArm.current.rotation.x = next.guard ? -1.3 : -sw * 0.8 - air * 0.6;
@@ -207,6 +259,7 @@ export function CoopP2({ worldId, collide, paused }: { worldId: string; collide:
       } else refs.rArm.current.rotation.x = sw * 0.8 - air * 0.6;
     }
     if (refs.body.current) refs.body.current.position.y = next.grounded ? Math.abs(Math.cos(next.walkPhase)) * 0.04 * run : 0;
+    }
     if (refs.gem.current) {
       refs.gem.current.position.y = 2.0 + Math.sin(t.current * 2.4) * 0.06;
       refs.gem.current.rotation.y = t.current * 1.6;

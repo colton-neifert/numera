@@ -14,7 +14,8 @@ import { live } from "../live";
 import { heightAt, standingInWater, mainPondDrained, inMainPondBasin, POND } from "../field";
 import { puffAt, sparkAt } from "../fx";
 import { SPAWNS, SPECIES, type SpeciesId } from "./foeDefs";
-import { makeFoe, rollDrop, stepFoe, type Foe, type HeroIn, type Solid } from "./foeBrain";
+import { hitFoeFrom, makeFoe, rollDrop, stepFoe, type Foe, type HeroIn, type Solid } from "./foeBrain";
+import { splitCoop } from "../splitCoop";
 import { FOE_FLASH, FOE_MAT, modelFor } from "./foeModels";
 import { FOE_GLASS } from "./foeGlass";
 import { pose } from "./foePose";
@@ -216,6 +217,18 @@ export function CompendiumFoes() {
       }
       const px = f.x, pz = f.z;
       const ev = stepFoe(f, dt, gs.hp > 0 && !live.mounted ? hero : { ...hero, slash: live.mounted ? hero.slash : null }, solid.current);
+      // NUM-45 Run 546: Player 2's sword (split screen only; p2Slash is always null in 1-player).
+      const s2 = splitCoop.p2Slash;
+      if (s2 && !s2.hit.includes(`cf-${f.id}`)) {
+        const p2 = splitCoop.p2;
+        const ev2 = hitFoeFrom(f, { x: p2.x, z: p2.z, y: 0, shieldBlocks: false, slash: { x: s2.x, z: s2.z, r: s2.r / 0.6 }, shot: false, power: 0 }, solid.current);
+        if (ev2.length) {
+          s2.hit.push(`cf-${f.id}`);
+          splitCoop.p2FoeHitT[`cf-${f.id}`] = live.playT;
+          if (ev2.some((e) => e.k === "struck" && !e.glance)) splitCoop.p2Hits += 1;
+          ev.push(...ev2);
+        }
+      }
       // Ground foes stay out of ponds/creeks; water kinds (Finfolk, Bubble Clutch, etc.) swim there.
       if (!waterKind && def.ai !== "flyer" && (f.x !== px || f.z !== pz) && standingInWater(f.x, f.z) && !standingInWater(px, pz)) {
         f.x = px;

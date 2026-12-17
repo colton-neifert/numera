@@ -5,6 +5,8 @@ import { useGame } from "../../store";
 import { sfx } from "../../audio";
 import { gentleHurt } from "../../relics";
 import { live } from "../live";
+import { splitCoop } from "../splitCoop";
+import { p2SlashHits } from "../splitCoopRules";
 import { hopperPoof } from "../fx";
 import { fieldHeight } from "../field";
 import { useDisposable } from "../useDisposable";
@@ -264,6 +266,11 @@ export function RegionFoes() {
       const d = Math.hypot(live.x - st.x, live.z - st.z);
       // Hits must run even when the hopper is far from its home (the aim ray still sees it).
       let hit = live.swinging && live.swingU > 0.28 && live.swingU < 0.75 && d < FOE_HIT_R;
+      // NUM-45 Run 546: Player 2's sword (split screen only; p2Slash is always null in 1-player).
+      if (!hit && splitCoop.p2Slash && p2SlashHits(splitCoop.p2Slash, `hopper-${i}`, st.x, st.z, 0.45, live.playT, splitCoop.p2FoeHitT)) {
+        hit = true;
+        splitCoop.p2Hits += 1;
+      }
       if (!hit) {
         const y = fieldHeight(st.x, st.z);
         // Same height as the aim-ray foe box (3.4 m): a red crosshair must mean the arrow can actually connect.

@@ -149,6 +149,12 @@ export const P2_TUNE = {
   stepUp: 0.75,
   swingS: 0.34,
   swingSlow: 0.45,
+  /** Run 546: swimming speed is this fraction of walking (Player 1 swims at 0.42 of his run). */
+  swimMul: 0.42,
+  /** Run 546: wading through shallow water slows the walk this much. */
+  wadeMul: 0.7,
+  /** Run 546: how fast Player 2 rises from the bed to the surface after wading in (per second, exponential). */
+  swimRise: 5,
 } as const;
 
 export type P2State = {
@@ -166,10 +172,14 @@ export type P2State = {
   walkPhase: number;
   jumpWas: boolean;
   swingWas: boolean;
+  /** Run 546: floating at the water surface (lake / pond / sea). */
+  swim: boolean;
+  /** Run 546: in shallow water (slower walk). */
+  wade: boolean;
 };
 
 export function freshP2(x: number, y: number, z: number, yaw = 0): P2State {
-  return { x, y, z, yaw, vy: 0, speed: 0, grounded: true, swingT: 0, swings: 0, jumps: 0, guard: false, walkPhase: 0, jumpWas: false, swingWas: false };
+  return { x, y, z, yaw, vy: 0, speed: 0, grounded: true, swingT: 0, swings: 0, jumps: 0, guard: false, walkPhase: 0, jumpWas: false, swingWas: false, swim: false, wade: false };
 }
 
 /** Camera-relative stick to a world direction. camYaw is where the camera looks: forward (sin, cos), right (-cos, sin). */
@@ -190,13 +200,28 @@ function angDiff(a: number, b: number) {
 
 export type Collide = (x: number, z: number) => { x: number; z: number } | null;
 export type Ground = (x: number, z: number) => number;
+/**
+ * Run 546: water under Player 2. swimY is the height Player 2's feet float at while swimming (the surface minus the
+ * swim sink, null where the water is too shallow to swim or there is none); wade is true in shallow water.
+ */
+export type Water = (x: number, z: number) => { swimY: number | null; wade: boolean };
+
+/** The swimmer's feet sit this far under the water surface (same as Player 1's MAIN_SWIM_SINK). */
+export const P2_SWIM_SINK = 1.0;
+
+/** Run 546: the floating height for a water surface (null = not swimmable here: no surface, or the bed is higher). */
+export function p2SwimFloor(surface: number | null | undefined, bed: number, sink: number = P2_SWIM_SINK): number | null {
+  if (surface == null || !Number.isFinite(surface)) return null;
+  const y = surface - sink;
+  return y > bed + 0.02 ? y : null;
+}
 
 /**
  * One Player 2 step: camera-relative walk (dash on RB, slow while guarding or right after a swing), smooth turn,
  * jump on a fresh A press, gravity, the same world collision as Player 1 (collide), and the ground clamp: never
  * below the ground, and a ledge higher than stepUp blocks the walk unless Player 2 is in the air above it.
  */
-export function stepP2(s: P2State, inp: CoopInput, camYaw: number, dt: number, ground: Ground, collide: Collide, t = P2_TUNE): P2State {
+export function stepP2(s: P2State, inp: CoopInput, camYaw: number, dt: number, ground: Ground, collide: Collide, t = P2_TUNE, water?: Water): P2State {
   const n: P2State = { ...s };
   dt = Math.max(0, Math.min(0.1, dt));
   const mag = Math.min(1, Math.hypot(inp.moveX, inp.moveY));
@@ -211,6 +236,8 @@ export function stepP2(s: P2State, inp: CoopInput, camYaw: number, dt: number, g
   let top: number = inp.dash ? t.dash : t.walk;
   if (inp.guard) top = t.guardWalk;
   if (n.swingT > 0) top *= t.swingSlow;
+  if (s.swim) top *= t.swimMul;
+  else if (s.wade) top *= t.wadeMul;
   const target = mag * top;
   n.speed += (target - n.speed) * (1 - Math.exp(-t.accel * dt));
   if (mag > 0.05) {
@@ -235,13 +262,28 @@ export function stepP2(s: P2State, inp: CoopInput, camYaw: number, dt: number, g
     n.walkPhase = (s.walkPhase + n.speed * dt * 2.1) % (Math.PI * 2);
   }
   // jump + gravity + ground clamp
-  if (inp.jump && !s.jumpWas && s.grounded) {
+  if (inp.jump && !s.jumpWas && s.grounded && !s.swim) {
     n.vy = t.jump;
     n.grounded = false;
     n.jumps += 1;
   }
   n.jumpWas = inp.jump;
   const g = ground(n.x, n.z);
+  // Run 546: water. Deep enough to swim, Player 2 floats at the surface (rising smoothly off the bed after wading
+  // in, or catching a fall at the surface) instead of walking along the lake or sea bottom.
+  const w = water ? water(n.x, n.z) : null;
+  const sy = w ? w.swimY : null;
+  n.wade = Boolean(w && w.wade && sy == null);
+  if (sy != null && sy > g && (s.swim || n.y <= sy + 0.05) && n.vy <= 0.5) {
+    n.swim = true;
+    n.vy = 0;
+    n.grounded = true;
+    n.y = n.y < sy ? n.y + (sy - n.y) * (1 - Math.exp(-t.swimRise * dt)) : sy;
+    if (sy - n.y < 0.01) n.y = sy;
+    n.y = Math.max(n.y, g);
+    return n;
+  }
+  n.swim = false;
   if (n.grounded && n.vy <= 0 && n.y - g <= 0.6) {
     // walking: stick to the ground (down slopes too)
     n.y = g;
@@ -321,6 +363,122 @@ export function cam2Pose(p: { x: number; y: number; z: number }, yaw: number, pi
 /** Camera yaw (look direction) from a camera position and the point it looks at. */
 export function yawFromLook(cx: number, cz: number, tx: number, tz: number): number {
   return Math.atan2(tx - cx, tz - cz);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Run 546: Player 2 camera against walls, cliffs and the ground (same idea as Player 1's camera collision + camWall)
+
+export const CAM2_COLLIDE = { samples: 8, minKeep: 0.3, wallUp: 1.3, groundGap: 0.6, pullIn: 12, letOut: 2.2, liftAtClose: 0.6 } as const;
+
+/**
+ * How much of the Player 2 -> camera distance is free (0.3..1). March the line through the same solids the players
+ * collide with (blocked) and through the terrain: a wall, building, dungeon wall or a cliff face rising more than
+ * wallUp over Player 2's feet (and steep) stops the line just short of it.
+ */
+export function cam2Keep(p: { x: number; y: number; z: number }, cam: { x: number; z: number }, blocked: (x: number, z: number) => boolean, ground: Ground, o = CAM2_COLLIDE): number {
+  const dx = cam.x - p.x;
+  const dz = cam.z - p.z;
+  const len = Math.hypot(dx, dz);
+  if (len < 0.5) return 1;
+  const n = o.samples;
+  const step = len / n;
+  let prev = ground(p.x, p.z);
+  for (let i = 1; i <= n; i++) {
+    const t = 0.18 + (i / n) * 0.82;
+    const x = p.x + dx * t;
+    const z = p.z + dz * t;
+    if (blocked(x, z)) return Math.max(o.minKeep, t - 0.14);
+    const g = ground(x, z);
+    if (g - p.y > o.wallUp && g - prev > step * 0.9) return Math.max(o.minKeep, t - (0.6 + step) / len);
+    prev = g;
+  }
+  return 1;
+}
+
+/** Smooth the keep fraction: quick in (no clipping), slow out (no pumping). */
+export function easeKeep(prev: number, want: number, dt: number, o = CAM2_COLLIDE): number {
+  const r = want < prev ? o.pullIn : o.letOut;
+  return prev + (want - prev) * (1 - Math.exp(-r * dt));
+}
+
+/**
+ * Player 2's final camera spot: pulled in along the line by keep, lifted a little when pulled in hard (so it looks
+ * down over Player 2 instead of sitting in their hair), and never closer than groundGap above the ground under it.
+ */
+export function cam2Clamp(p: { x: number; y: number; z: number }, pose: { x: number; y: number; z: number }, keep: number, ground: Ground, o = CAM2_COLLIDE): { x: number; y: number; z: number } {
+  const k = Math.max(o.minKeep, Math.min(1, keep));
+  const x = p.x + (pose.x - p.x) * k;
+  const z = p.z + (pose.z - p.z) * k;
+  let y = p.y + (pose.y - p.y) * (0.5 + 0.5 * k) + (1 - k) * o.liftAtClose;
+  y = Math.max(y, ground(x, z) + o.groundGap, ground((x + p.x) / 2, (z + p.z) / 2) + o.groundGap * 0.5);
+  return { x, y, z };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Run 546: Player 2 sword hits
+
+/** Player 2's blade: hits during this part of the swing (0..1), in a circle this far in front, this big. */
+export const P2_SLASH = { from: 0.4, to: 0.85, ahead: 1.3, r: 1.5, cooldown: 0.42, dmg: 1 } as const;
+
+export type P2Slash = { x: number; z: number; r: number; swing: number; hit: string[] };
+
+/** Player 2's hit circle this frame, or null outside the cutting part of the swing. */
+export function p2SlashAt(s: Pick<P2State, "x" | "z" | "yaw" | "swingT" | "swings">, prev: P2Slash | null, swingS: number = P2_TUNE.swingS, o = P2_SLASH): P2Slash | null {
+  if (s.swingT <= 0) return null;
+  const u = 1 - s.swingT / swingS;
+  if (u < o.from || u > o.to) return null;
+  return {
+    x: s.x + Math.sin(s.yaw) * o.ahead,
+    z: s.z + Math.cos(s.yaw) * o.ahead,
+    r: o.r,
+    swing: s.swings,
+    hit: prev && prev.swing === s.swings ? prev.hit : [],
+  };
+}
+
+/**
+ * Does Player 2's slash land on this foe now? Once per swing per foe (slash.hit), inside the circle plus the foe's
+ * body, and not within cooldown seconds of Player 2's last hit on that foe. Records the hit when it lands.
+ */
+export function p2SlashHits(slash: P2Slash | null, id: string, fx: number, fz: number, bodyR: number, now: number, lastHit: Record<string, number>, o = P2_SLASH): boolean {
+  if (!slash) return false;
+  if (slash.hit.includes(id)) return false;
+  if (now - (lastHit[id] ?? -99) < o.cooldown) return false;
+  if (Math.hypot(fx - slash.x, fz - slash.z) >= slash.r + bodyR) return false;
+  slash.hit.push(id);
+  lastHit[id] = now;
+  return true;
+}
+
+/** Knockback direction for a foe Player 2 hit: straight away from Player 2 (unit xz). */
+export function awayFrom(p: { x: number; z: number }, fx: number, fz: number, yaw: number): { nx: number; nz: number } {
+  const dx = fx - p.x;
+  const dz = fz - p.z;
+  const d = Math.hypot(dx, dz);
+  if (d < 0.001) return { nx: Math.sin(yaw), nz: Math.cos(yaw) };
+  return { nx: dx / d, nz: dz / d };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Run 546: Player 1 screen projection while split screen is on
+
+/**
+ * A point Player 1's camera projected to NDC with the FULL-canvas aspect (what the camera holds outside the split
+ * render) mapped to CSS px inside Player 1's own pane (left half side by side, top half stacked), clamped margin px
+ * inside it so nothing spills over the divider into Player 2's half. inside = it was in the pane before the clamp.
+ */
+export function projectP1Split(ndcX: number, ndcY: number, w: number, h: number, layout: SplitLayout = pickLayout(w, h), margin = 8): { x: number; y: number; inside: boolean } {
+  const [v] = splitViewports(w, h, layout);
+  const fullAspect = Math.max(2, Math.floor(w)) / Math.max(2, Math.floor(h));
+  // Same vertical FOV, narrower (or wider) pane: horizontal NDC scales by fullAspect / paneAspect.
+  const nx = ndcX * (fullAspect / v.aspect);
+  const top = Math.max(2, Math.floor(h)) - (v.y + v.h);
+  const rx = v.x + (nx * 0.5 + 0.5) * v.w;
+  const ry = top + (-ndcY * 0.5 + 0.5) * v.h;
+  const m = Math.max(0, Math.min(margin, v.w / 2 - 1, v.h / 2 - 1));
+  const x = Math.min(v.x + v.w - m, Math.max(v.x + m, rx));
+  const y = Math.min(top + v.h - m, Math.max(top + m, ry));
+  return { x, y, inside: x === rx && y === ry };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

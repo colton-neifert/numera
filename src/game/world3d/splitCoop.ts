@@ -2,7 +2,7 @@
  * NUM-45 SPLIT_COOP (Run 545): live state for local 2-player split screen. No three.js and no input imports here, so
  * input.ts can read the flag cheaply. Split screen is OFF by default and is not saved: a fresh load is always 1-player.
  */
-import { NO_INPUT, freshP2, padSlots, padToInput, type CoopInput, type P2State, type SplitLayout } from "./splitCoopRules";
+import { NO_INPUT, freshP2, padSlots, padToInput, type CoopInput, type P2Slash, type P2State, type SplitLayout } from "./splitCoopRules";
 
 export type SplitStats = { p1Calls: number; p2Calls: number; frames: number };
 
@@ -23,6 +23,14 @@ export const splitCoop = {
   p2Pad: null as number | null,
   stats: { p1Calls: 0, p2Calls: 0, frames: 0 } as SplitStats,
   syncs: 0,
+  /** Run 546: Player 2's sword hit circle this frame (null outside a swing, and always null in 1-player). */
+  p2Slash: null as P2Slash | null,
+  /** Run 546: playT of Player 2's last hit per foe (Player 2's own hit cooldown). */
+  p2FoeHitT: {} as Record<string, number>,
+  /** Run 546: foes Player 2's sword has hit (QA). */
+  p2Hits: 0,
+  /** Run 546: smoothed fraction of Player 2's camera distance kept clear of walls / cliffs (QA). */
+  cam2Keep: 1,
 };
 
 const listeners = new Set<() => void>();
@@ -43,6 +51,9 @@ export function setSplitScreen(on: boolean) {
   splitCoop.on = on;
   splitCoop.room = null; // spawn beside Player 1 on the next frame
   splitCoop.testInput = null;
+  splitCoop.p2Slash = null;
+  splitCoop.p2FoeHitT = {};
+  splitCoop.cam2Keep = 1;
   splitCoop.stats = { p1Calls: 0, p2Calls: 0, frames: 0 };
   for (const fn of listeners) fn();
 }
