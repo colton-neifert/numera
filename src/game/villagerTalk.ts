@@ -88,12 +88,12 @@ const LINES: Record<TimeBand, Record<PlaceKind, string[]>> = {
     running: ["Morning! Can't chat, I'm in a hurry!", "Good morning! Watch me go!"],
   },
   afternoon: {
-    path: ["Lovely afternoon for a walk, isn't it?", "Afternoon, {name}. The path's busy today.", "Have you been up to the top of the hill yet? The view's lovely."],
+    path: ["Lovely afternoon for a walk, isn't it?", "Afternoon, {name}. The path's busy today.", "Have you been up to the top of the hill yet? The view's lovely.", "Strange mist hangs over the tall stone spire out west — folks say it stays sealed until you're ready."],
     door: ["Afternoon! Just popping in for a bite.", "Hello there. Were you looking for someone at this door?", "Afternoon, {name}. Mind the flower boxes, they're freshly watered."],
     running: ["Afternoon! No time to stop!", "Wheee! Out of my way, please!"],
   },
   dusk: {
-    path: ["Getting late. I'm heading home soon.", "The sky's turning pink. Time to go in.", "Evening's coming, {name}. Don't stay out too late."],
+    path: ["Getting late. I'm heading home soon.", "The sky's turning pink. Time to go in.", "Evening's coming, {name}. Don't stay out too late.", "The old sealed stones north of the meadow hum softly when the wind turns."],
     door: ["Just heading in for supper.", "Almost home. Good night soon, {name}.", "The lamps will be lit in a bit."],
     running: ["One more lap before supper!", "Gotta get home before dark!"],
   },

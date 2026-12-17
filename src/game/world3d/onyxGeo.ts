@@ -431,7 +431,7 @@ export const ONYX_WING_BONES: [number, number, number][][] = [
   [[1.12, 0.14, 0.26], [0.58, 0.02, -1.38]],
 ];
 
-export function boneGeo(len: number, r0 = 0.07, r1 = 0.026) {
+export function boneGeo(len: number, r0 = 0.088, r1 = 0.034) {
   const g = new THREE.CylinderGeometry(r1, r0, len, 5, 1, false);
   g.rotateX(Math.PI / 2);
   g.translate(0, 0, len / 2);
@@ -494,14 +494,16 @@ export function buildOnyxGeos() {
   const body = mergeParts([bodyBare, ridge]);
   const tailBare = taperSweep(tailPts, tailRad, 20, 8);
   const tailRidge = onyxRidgeGeo(tailPts, tailRad, 5, 0.06, 0.8, (t) => 0.5 - t * 0.35, 0.7);
+  // Run 553 NUM-90: center spade X (-0.0175) and snap directly from last tail spine point so it overlaps with zero gap.
   const spade = onyxSpadeGeo();
-  spade.translate(0, 0.06, -3.7);
+  const last = tailPts[tailPts.length - 1]!;
+  spade.translate(-0.0175, last.y, last.z + 0.04);
   const tail = mergeParts([tailBare, tailRidge, spade]);
-  // A chunkier, fiercer head (taller cranium and brow), jaw scaled to match so it still closes flush.
-  const skullBare = onyxSkullGeo().scale(1.12, 1.2, 1);
+  // Run 553 NUM-90: fiercer, beefier skull/snout proportions; jaw scaled to match so it closes flush.
+  const skullBare = onyxSkullGeo().scale(1.18, 1.26, 1.06);
   const horns = onyxHornsGeo();
   const skull = mergeParts([skullBare, horns]);
-  const jawGeo = onyxJawGeo().scale(1.12, 1.2, 1);
+  const jawGeo = onyxJawGeo().scale(1.18, 1.26, 1.06);
   const eyeOne = new THREE.LatheGeometry(
     [new THREE.Vector2(0.0, -0.03), new THREE.Vector2(0.045, -0.02), new THREE.Vector2(0.05, 0), new THREE.Vector2(0.02, 0.03), new THREE.Vector2(0, 0.035)],
     8,
@@ -517,9 +519,9 @@ export function buildOnyxGeos() {
   const trailR = onyxWingTrail(1);
   // One leg (thigh, shin, three claws) as one piece in hip space.
   const legParts: THREE.BufferGeometry[] = [];
-  const thigh = new THREE.CylinderGeometry(0.05, 0.085, 0.44, 7, 1, false);
+  const thigh = new THREE.CylinderGeometry(0.068, 0.11, 0.46, 7, 1, false);
   thigh.translate(0, -0.18, 0);
-  const shin = new THREE.CylinderGeometry(0.03, 0.052, 0.38, 7, 1, false);
+  const shin = new THREE.CylinderGeometry(0.042, 0.068, 0.39, 7, 1, false);
   shin.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(0, -0.48, 0.04), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.35, 0, 0)), new THREE.Vector3(1, 1, 1)));
   legParts.push(thigh, shin);
   for (const cx of [-0.045, 0, 0.045]) {

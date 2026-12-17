@@ -256,7 +256,8 @@ const _shotCam = new THREE.PerspectiveCamera(50, 1, 0.1, 400);
 /** Run 220: fire path point at u (0 mouth .. 1 tip): out of the jaws, then arcing up with the head. */
 function firePoint(wp: THREE.Vector3, wq: THREE.Quaternion, u: number, out: THREE.Vector3) {
   const dir = _fireDir.set(0, 0.12 + u * 0.85, 1).applyQuaternion(wq).normalize();
-  const along = u * 7.2 - 0.12;
+  // Run 553 NUM-90: start fire ahead of the mouth anchor so flames shoot cleanly between jaws.
+  const along = u * 7.2 + 0.14;
   return out.copy(wp).addScaledVector(dir, along);
 }
 const _fireDir = new THREE.Vector3();
@@ -339,11 +340,11 @@ export function DarkFire({ fireRef, origin }: { fireRef: MutableRefObject<number
       </instancedMesh>
       <instancedMesh ref={core} args={[undefined, undefined, nCore]} frustumCulled={false} renderOrder={11}>
         <planeGeometry args={[1, 1]} />
-        <meshBasicMaterial map={coreTex} color="#4a1880" transparent depthWrite={false} depthTest={false} toneMapped={false} fog={false} />
+        <meshBasicMaterial map={coreTex} color="#4a1880" transparent depthWrite={false} toneMapped={false} fog={false} />
       </instancedMesh>
       <instancedMesh ref={glow} args={[undefined, undefined, nGlow]} frustumCulled={false} renderOrder={12}>
         <planeGeometry args={[1, 1]} />
-        <meshBasicMaterial map={glowTex} color="#b070ff" transparent depthWrite={false} depthTest={false} blending={THREE.AdditiveBlending} toneMapped={false} fog={false} />
+        <meshBasicMaterial map={glowTex} color="#b070ff" transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} fog={false} />
       </instancedMesh>
     </group>
   );

@@ -1,3 +1,7 @@
+import { useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import * as THREE from "three";
+import { useGame } from "../store";
 import { useMemo } from "react";
 import { KEEP_Z, heightAt } from "./field";
 import { fieldRockMaterial, rockGeo } from "./rockMat";
@@ -82,6 +86,30 @@ export function SleepDoor() {
           <meshLambertMaterial color="#6f685e" />
         </mesh>
       </StaticMerge>
+      <KeepDoorShroud dz={dz} />
+    </group>
+  );
+}
+
+/** Run 553 NUM-90: Moody mist veil & seal on the northern stone door until the three jewels awaken it. */
+function KeepDoorShroud({ dz }: { dz: number }) {
+  const gemsPlaced = useGame((s) => s.gemsPlaced);
+  const unlocked = Object.values(gemsPlaced ?? {}).filter(Boolean).length >= 3;
+  const ring = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }) => {
+    if (ring.current) ring.current.rotation.z = clock.elapsedTime * 0.3;
+  });
+  if (unlocked) return null;
+  return (
+    <group name="keepDoorShroud">
+      <mesh position={[0, 3.6, KEEP_Z - 0.6]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[8.8, 2.4, 8, 20]} />
+        <meshBasicMaterial color="#1f1a2c" transparent opacity={0.3} depthWrite={false} />
+      </mesh>
+      <mesh ref={ring} position={[0, 1.55, dz + 0.16]}>
+        <ringGeometry args={[0.95, 1.25, 24]} />
+        <meshBasicMaterial color="#7a44d4" transparent opacity={0.45} side={THREE.DoubleSide} depthWrite={false} toneMapped={false} />
+      </mesh>
     </group>
   );
 }

@@ -1,3 +1,4 @@
+import { useHeroLookCtx } from "./heroLookCtx";
 /**
  * Run 332 KITE_GLIDER (Payton): the hero's glider is a wooden kite that pops out of his
  * back when a glide starts, and folds away again when he lands. The open canopy sits
@@ -133,7 +134,8 @@ function woodTex(): THREE.CanvasTexture | null {
 }
 
 export function KiteGlider() {
-  const has = useGame((s) => s.hasGlider);
+  const plainLook = Boolean(useHeroLookCtx()?.plainLook);
+  const has = useGame((s) => s.hasGlider) && !plainLook;
   const deploy = useRef<THREE.Group>(null);
   const pack = useRef<THREE.Group>(null);
   const tail = useRef<THREE.Group>(null);

@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { N64Hero } from "../world3d/actors";
@@ -72,9 +72,34 @@ const _at = new THREE.Vector3();
 
 function Aim({ zoom, girl }: { zoom: "face" | "full"; girl?: boolean }) {
   const { camera } = useThree();
-  const storeGirl = useGame((s) => s.heroGender) === "girl";
+  const _storeGirl = useGame((s) => s.heroGender) === "girl";
+  void (girl ?? _storeGirl);
   const at = useRef(new THREE.Vector3().copy(zoom === "face" ? FACE.at : FULL.at));
   const first = useRef(true);
+  // Run 553 NUM-90: save & cleanly restore live hero equipment/action state around customizer preview.
+  useEffect(() => {
+    const saved = {
+      mounted: live.mounted,
+      speed: live.speed,
+      rolling: live.rolling,
+      swinging: live.swinging,
+      charging: live.charging,
+      spinning: live.spinning,
+      ocarina: live.ocarina,
+      heldRock: live.heldRock,
+      heldWood: live.heldWood,
+      getItem: live.getItem,
+      hasSword: live.hasSword,
+      hasShield: live.hasShield,
+      holding: live.holding,
+      carry: live.carry,
+      hat: live.hat,
+      gliding: live.gliding,
+    };
+    return () => {
+      Object.assign(live, saved);
+    };
+  }, []);
   useFrame((_, dt) => {
     live.mounted = false;
     live.speed = 0;
@@ -86,9 +111,12 @@ function Aim({ zoom, girl }: { zoom: "face" | "full"; girl?: boolean }) {
     live.heldRock = false;
     live.heldWood = false;
     live.getItem = null;
-    live.hasSword = true;
-    live.hasShield = true;
-    live.holding = (girl ?? storeGirl) ? "boom" : "sword";
+    live.hasSword = false;
+    live.hasShield = false;
+    live.holding = "none";
+    live.carry = null;
+    live.hat = null;
+    live.gliding = false;
     const goal = zoom === "face" ? FACE : FULL;
     const k = first.current ? 1 : 1 - Math.exp(-6 * Math.min(0.1, dt));
     first.current = false;

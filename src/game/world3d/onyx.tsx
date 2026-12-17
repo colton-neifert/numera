@@ -46,8 +46,8 @@ export function onyxMat(glow: OnyxGlow = "purple") {
       )
       .replace(
         "#include <dithering_fragment>",
-        `float rimF = pow(1.0 - clamp(dot(normalize(vViewPosition), normalize(normal)), 0.0, 1.0), 3.2);
-         gl_FragColor.rgb += uRim * rimF * 0.22;
+        `float rimF = pow(1.0 - clamp(dot(normalize(vViewPosition), normalize(normal)), 0.0, 1.0), 2.35);
+         gl_FragColor.rgb += uRim * rimF * 0.48 + vec3(0.52, 0.60, 0.82) * rimF * 0.20;
          #include <dithering_fragment>`,
       );
   };
@@ -102,6 +102,7 @@ export function Onyx({
   const neck = useRef<THREE.Group>(null);
   const tail = useRef<THREE.Group>(null);
   const jawG = useRef<THREE.Group>(null);
+  const mouthPivot = useRef<THREE.Group>(null);
   const lWing = useRef<THREE.Group>(null);
   const rWing = useRef<THREE.Group>(null);
   const lOut = useRef<THREE.Group>(null);
@@ -153,7 +154,9 @@ export function Onyx({
     if (rWing.current) rWing.current.rotation.z = -flapAng;
     if (lOut.current) lOut.current.rotation.z = outer;
     if (rOut.current) rOut.current.rotation.z = -outer;
-    if (jawG.current) jawG.current.rotation.x = sleep ? 0.02 : Math.min(ONYX_JAW_MAX, Math.max(0, jawRef.current) * 0.5);
+    const jawAng = sleep ? 0.02 : Math.min(ONYX_JAW_MAX, Math.max(0, jawRef.current) * 0.5);
+    if (jawG.current) jawG.current.rotation.x = jawAng;
+    if (mouthPivot.current) mouthPivot.current.rotation.x = jawAng * 0.5;
     if (neck.current) {
       neck.current.rotation.x = sleep ? 0.55 + Math.sin(t * 1.15) * 0.02 : Math.sin(t * 0.7) * (fly ? 0.06 : 0.03);
       neck.current.rotation.y = sleep ? 0.85 : Math.sin(t * 0.45) * (fly ? 0.05 : 0.02);
@@ -191,7 +194,10 @@ export function Onyx({
             <mesh geometry={geos.eyes} material={eye} frustumCulled={false} />
             <group ref={jawG} position={ONYX_JAW_HINGE}>
               <mesh geometry={geos.jawGeo} material={skin} frustumCulled={false} />
-              <group ref={mouthRef} position={[0, 0.05, 0.78]} />
+            </group>
+            {/* Run 553 NUM-90: fire breath anchor sits in head space between upper and lower jaws at half jaw angle. */}
+            <group ref={mouthPivot} position={ONYX_JAW_HINGE}>
+              <group ref={mouthRef} position={[0, 0.06, 0.82]} />
             </group>
           </group>
         </group>

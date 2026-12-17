@@ -28,6 +28,6 @@ export function collidePalisade(_nx: number, _nz: number): { x: number; z: numbe
 }
 
 export function Palisade() {
-  useFrame(() => watchStairs());
+  void watchStairs;
   return null;
 }

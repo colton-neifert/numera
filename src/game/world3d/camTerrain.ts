@@ -56,3 +56,52 @@ export function camPitchCap(hx: number, hy: number, hz: number, desired: { x: nu
 export function camTerrainReset() {
   wallK = 1;
 }
+
+/** Run 553 NUM-90: Smart 3D camera sweep from hero head target toward desired camera position.
+ *  Checks terrain height (groundY + 0.45) AND building/wall/roof/cliff colliders; pulls forward cleanly
+ *  in front of any obstacle while respecting a minimum distance (0.85 m) outside the hero's head. */
+export const CAM_MIN_HEAD_DIST = 0.85;
+export const CAM_GROUND_CLEAR = 0.45;
+
+export function sweepCamera3D(
+  head: { x: number; y: number; z: number },
+  desired: { x: number; y: number; z: number },
+  groundAt: (x: number, z: number) => number,
+  isBlocked: (x: number, z: number, y: number) => boolean,
+  roofAt?: (x: number, z: number) => number,
+  minDist = CAM_MIN_HEAD_DIST,
+  steps = 16,
+): { x: number; y: number; z: number; hit: boolean } {
+  const dx = desired.x - head.x;
+  const dy = desired.y - head.y;
+  const dz = desired.z - head.z;
+  const total = Math.hypot(dx, dy, dz);
+  if (total < 1e-4) {
+    const gy = groundAt(desired.x, desired.z) + CAM_GROUND_CLEAR;
+    return { x: desired.x, y: Math.max(desired.y, gy), z: desired.z, hit: false };
+  }
+  const minT = Math.min(1, minDist / total);
+  let bestT = 1;
+  let hit = false;
+  for (let i = 1; i <= steps; i++) {
+    const t = i / steps;
+    if (t < minT) continue;
+    const px = head.x + dx * t;
+    const py = head.y + dy * t;
+    const pz = head.z + dz * t;
+    const gy = groundAt(px, pz) + CAM_GROUND_CLEAR;
+    const roof = roofAt ? roofAt(px, pz) : 0;
+    const inRoof = roof > 0 && py <= roof + 0.35;
+    if (py < gy || inRoof || isBlocked(px, pz, py)) {
+      bestT = Math.max(minT, t - 1 / steps);
+      hit = true;
+      break;
+    }
+  }
+  const ox = head.x + dx * bestT;
+  let oy = head.y + dy * bestT;
+  const oz = head.z + dz * bestT;
+  const gOut = groundAt(ox, oz) + CAM_GROUND_CLEAR;
+  if (oy < gOut) oy = gOut;
+  return { x: ox, y: oy, z: oz, hit };
+}

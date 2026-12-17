@@ -1,3 +1,4 @@
+import { useHeroLookCtx } from "./heroLookCtx";
 /**
  * Run 229: the giant treasure room deep under the lake (Payton), the Shiny Magic Sword's frost on frozen foes,
  * the First Wizard's Staff's slow heal, and the Golden Crown worn on the hero's head.
@@ -399,9 +400,11 @@ export function StaffHeal() {
 
 /** The Golden Crown on the hero's head anchor while it is worn (Backpack: Use to put on / take off). */
 export function HeroCrown() {
+  const plainLook = Boolean(useHeroLookCtx()?.plainLook);
   const g = useRef<THREE.Group>(null);
   useFrame(() => {
     if (!g.current) return;
+    if (plainLook) { g.current.visible = false; return; }
     const s = useGame.getState();
     g.current.visible = (s.quests?.[CROWN_ON_QUEST] ?? 0) === 1 && (s.quests?.treasureCrown ?? 0) === 1;
   });

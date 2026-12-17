@@ -971,6 +971,7 @@ function GateArch({ x, z, color, open, yaw = 0, secret = false }: { x: number; z
 
 /** Dry-stone retaining walls where a house pad is cut into a hillside (Pell's table backs onto the slope). */
 function RetainingWalls() {
+  if (!OLD_GREEN_DRESS) return null;
   const walls = useMemo(() => padRetainWalls(), []);
   return (
     <group name="retainingWalls">

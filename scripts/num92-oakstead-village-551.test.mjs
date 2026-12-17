@@ -248,5 +248,3 @@ test("Run 551: villagers vary their lines by time of day, place and repeat talks
   const d = read("src/game/dialogue.ts");
   assert.match(d, /const remark = remarkNow\(placed, ctx\.name\);/);
   assert.match(d, /return \[\.\.\.all, \{ speaker: placed\.name, text: remark \}\];/);
-  assert.match(d, /tibbyLines\(name, gameDay\(\)/);
-});

@@ -664,6 +664,47 @@ export function FarTower() {
       </mesh>
       <TowerWisps />
       <TowerBaseLife />
+      <FarTowerShroud />
+    </group>
+  );
+}
+
+/** Run 553 NUM-90: Moody dark mist/cloud veil and dark-magic seal around FarTower until the story unlocks it. */
+function FarTowerShroud() {
+  const cleared = useGame((s) => s.worldsCleared);
+  const gemsPlaced = useGame((s) => s.gemsPlaced);
+  const unlocked = cleared.includes("keep") || cleared.includes("tower") || Object.values(gemsPlaced ?? {}).filter(Boolean).length >= 3;
+  const veil = useRef<THREE.Group>(null);
+  const seal = useRef<THREE.Mesh>(null);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    if (veil.current) veil.current.rotation.y = t * 0.09;
+    if (seal.current) {
+      seal.current.rotation.z = -t * 0.35;
+      const s = 1 + Math.sin(t * 1.8) * 0.04;
+      seal.current.scale.set(s, s, 1);
+    }
+  });
+  if (unlocked) return null;
+  return (
+    <group name="farTowerShroud">
+      <group ref={veil}>
+        {[
+          { y: 7, r: 11.5, op: 0.34, c: "#1c1528" },
+          { y: 15, r: 10.2, op: 0.38, c: "#231a34" },
+          { y: 23, r: 9.0, op: 0.42, c: "#1a1326" },
+          { y: 31, r: 8.2, op: 0.44, c: "#281c3e" },
+        ].map((band, i) => (
+          <mesh key={i} position={[0, band.y, 0]} rotation={[Math.PI / 2, 0, i * 0.7]}>
+            <torusGeometry args={[band.r, 3.2, 8, 22]} />
+            <meshBasicMaterial color={band.c} transparent opacity={band.op} depthWrite={false} />
+          </mesh>
+        ))}
+      </group>
+      <mesh ref={seal} position={[0, 1.3, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[8.8, 10.4, 28]} />
+        <meshBasicMaterial color="#6a2ec8" transparent opacity={0.42} side={THREE.DoubleSide} depthWrite={false} toneMapped={false} />
+      </mesh>
     </group>
   );
 }

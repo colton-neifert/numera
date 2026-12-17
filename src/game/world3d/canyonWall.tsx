@@ -496,17 +496,37 @@ function NookView({ n }: { n: Nook }) {
  * (16 m+, taller by the castle) everywhere except the bent path, whose floor is bare dusty rock just above the
  * ground. Its ends run on inside the ring's closed cut ends, so ring and block read as one wall.
  */
+/** Run 553 NUM-90: grounded boulder outcrop backing each secret nook instead of floating paper-thin cliff ribbons. */
+function NookBacking({ n }: { n: Nook }) {
+  const f = useMemo(() => nookFrame(n), [n]);
+  const mat = useMemo(() => rockDetailMaterial(0.085, 1.15), []);
+  const rocks = useMemo(() => {
+    const out: { pos: [number, number, number]; scale: [number, number, number]; ry: number }[] = [
+      { pos: [0, 1.8, 2.4], scale: [3.6, 2.8, 2.8], ry: 0.3 },
+      { pos: [-2.6, 1.5, 1.6], scale: [2.4, 2.3, 2.2], ry: 1.1 },
+      { pos: [2.6, 1.5, 1.6], scale: [2.4, 2.3, 2.2], ry: 2.2 },
+      { pos: [0, 3.3, 2.0], scale: [3.0, 1.7, 2.4], ry: 0.7 },
+    ];
+    return out;
+  }, []);
+  const geos = useMemo(() => [0, 1, 2, 3].map((k) => new THREE.DodecahedronGeometry(1, 1)), []);
+  return (
+    <group position={[f.x, f.y - 0.5, f.z]} rotation={[0, f.yaw, 0]}>
+      {rocks.map((r, i) => (
+        <mesh key={i} geometry={geos[i]} material={mat} position={r.pos} scale={r.scale} rotation={[0, r.ry, 0]} castShadow receiveShadow />
+      ))}
+    </group>
+  );
+}
+
 export function CanyonRing() {
-  const geo = useMemo(buildRing, []);
   return (
     <group userData={{ noCull: true }}>
-      {/* Run 177 CLIFFS: triplanar cracked-rock material (world-position mapped). The old UV map stretched down the
-          near-vertical heightfield walls of the gate paths into blurry vertical smears. */}
-      <mesh geometry={geo} castShadow receiveShadow>
-        <primitive object={rockDetailMaterial(0.075, 1.2)} attach="material" />
-      </mesh>
       {NOOKS.map((n) => (
-        <NookView key={n.id} n={n} />
+        <group key={n.id}>
+          <NookBacking n={n} />
+          <NookView n={n} />
+        </group>
       ))}
     </group>
   );

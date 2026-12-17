@@ -1,3 +1,4 @@
+import { useHeroLookCtx } from "./heroLookCtx";
 import { HeroFlippers } from "./flipperModel";
 import { HeldGear } from "./HeldGear";
 import { useGLTF } from "@react-three/drei";
@@ -447,6 +448,8 @@ function LegacyShield({ ref, side }: { ref: GroupRef; side: number }) {
   );
 }
 function HeroFlute({ ref }: { ref: GroupRef }) {
+  const plainLook = Boolean(useHeroLookCtx()?.plainLook);
+  if (plainLook) return null;
   return (
     <group
       ref={ref}

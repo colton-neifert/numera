@@ -76,12 +76,13 @@ export function collideJail(nx: number, nz: number) {
 export function collideJailGate(nx: number, nz: number) {
   const dx = nx - JAIL_GATE.x;
   const dz = nz - JAIL_GATE.z;
-  if (Math.abs(dx) > 6.6 || Math.abs(dz) > 5.6) return null;
-  if (dx < -4.6 && Math.abs(dz) < 1.1) return null;
-  const px = 6.6 - Math.abs(dx);
-  const pz = 5.6 - Math.abs(dz);
-  if (px < pz) return { x: JAIL_GATE.x + Math.sign(dx || 1) * 6.6, z: nz };
-  return { x: nx, z: JAIL_GATE.z + Math.sign(dz || 1) * 5.6 };
+  if (Math.abs(dx) > 7.4 || Math.abs(dz) > 6.6) return null;
+  // Wide arched west gate opening so players can walk straight into the canyon jail stronghold.
+  if (dx < -4.2 && Math.abs(dz) < 1.75) return null;
+  const px = 7.4 - Math.abs(dx);
+  const pz = 6.6 - Math.abs(dz);
+  if (px < pz) return { x: JAIL_GATE.x + Math.sign(dx || 1) * 7.4, z: nz };
+  return { x: nx, z: JAIL_GATE.z + Math.sign(dz || 1) * 6.6 };
 }
 
 type Ninja = { st: "wait" | "drop" | "stalk" | "wind" | "leap" | "recover" | "block" | "hit" | "gone"; t: number; x: number; z: number; y: number; hp: number; tx: number; tz: number; yaw: number; latch: boolean };
@@ -141,14 +142,22 @@ export function stepJail(dt: number, talk: boolean) {
       manTalk();
       return true;
     }
-    if (!live.realmWarp && !live.roomWarp && Math.hypot(live.x - (JAIL_GATE.x - 6.4), live.z - JAIL_GATE.z) < 1.0) {
-      if (q("jail") < 1) {
-        live.hint = "The stockade door is barred. Someone nearby might know why.";
-        live.x -= 0.6;
-      } else if (freedCount() >= 5) {
-        live.hint = "Everyone is free. The stockade is quiet now.";
-        live.x -= 0.6;
+    // Run 553 NUM-90: playable canyon stone jail stronghold — walking up to the gate auto-starts the rescue even if
+    // you haven't spoken to the man yet, and entering is smooth and forgiving.
+    if (!live.realmWarp && !live.roomWarp && Math.hypot(live.x - (JAIL_GATE.x - 6.4), live.z - JAIL_GATE.z) < 1.55) {
+      if (freedCount() >= 5) {
+        if (q("magic") < 1) {
+          live.hint = "All 5 prisoners are free! Talk to the man outside for your reward.";
+        } else {
+          live.hint = "Everyone is free. The canyon stronghold is quiet now.";
+        }
+        live.x = JAIL_GATE.x - 8.2;
       } else {
+        if (q("jail") < 1) {
+          useGame.getState().setQuest("jail", 1);
+          live.banner = "The Canyon Jail Stronghold! Free all 5 prisoners inside.";
+          live.bannerMs = 3400;
+        }
         sfx.creak();
         beginRealm("jail", "The Stockade", JAIL.x, JAIL.z + 1.6, Math.PI);
       }
@@ -719,43 +728,230 @@ export function JailInside() {
   );
 }
 
-/** Outside: the stockade block in the field and the man by its door. */
+/** Run 553 NUM-90: Dramatic stone canyon jail stronghold/outpost with iron-barred cell windows, glowing torches,
+ *  stone archway, battlements, grounded banners, and rocky canyon crags anchoring it into the terrain. */
 export function JailOutside() {
   const y = heightAt(JAIL_GATE.x, JAIL_GATE.z);
   const man = useRef<THREE.Group>(null);
+  const flameL = useRef<THREE.Mesh>(null);
+  const flameR = useRef<THREE.Mesh>(null);
   const gait = useRef(false);
   const wave = useRef(false);
   const look = useMemo(() => MAN_LOOK as never, []);
-  useFrame(() => {
+  const crags = useMemo(
+    () => [
+      { p: [6.8, 1.4, -4.8] as [number, number, number], s: [3.2, 3.6, 3.0] as [number, number, number], r: 0.4 },
+      { p: [7.2, 1.8, 0.4] as [number, number, number], s: [3.5, 4.2, 3.6] as [number, number, number], r: 1.1 },
+      { p: [6.4, 1.2, 5.2] as [number, number, number], s: [3.0, 3.2, 3.1] as [number, number, number], r: 2.0 },
+      { p: [1.5, 1.0, -6.4] as [number, number, number], s: [3.4, 2.8, 2.6] as [number, number, number], r: 0.8 },
+      { p: [-2.8, 0.8, -6.2] as [number, number, number], s: [2.6, 2.3, 2.3] as [number, number, number], r: 1.7 },
+      { p: [1.8, 1.0, 6.4] as [number, number, number], s: [3.3, 2.7, 2.5] as [number, number, number], r: 2.5 },
+      { p: [-3.2, 0.8, 6.2] as [number, number, number], s: [2.5, 2.2, 2.2] as [number, number, number], r: 0.3 },
+    ],
+    [],
+  );
+  const bannerPoles = useMemo(
+    () => [
+      { x: JAIL_GATE.x - 8.2, z: JAIL_GATE.z - 3.6, y: heightAt(JAIL_GATE.x - 8.2, JAIL_GATE.z - 3.6) },
+      { x: JAIL_GATE.x - 8.2, z: JAIL_GATE.z + 3.6, y: heightAt(JAIL_GATE.x - 8.2, JAIL_GATE.z + 3.6) },
+    ],
+    [],
+  );
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    const flick = 0.92 + Math.sin(t * 11.3) * 0.12 + Math.cos(t * 17.7) * 0.08;
+    if (flameL.current) flameL.current.scale.set(1, flick, 1);
+    if (flameR.current) flameR.current.scale.set(1, 1.9 - flick, 1);
     if (!man.current) return;
     man.current.position.set(MAN.x, heightAt(MAN.x, MAN.z), MAN.z);
     man.current.rotation.y = Math.atan2(-(live.x - MAN.x), -(live.z - MAN.z));
-    wave.current = Math.hypot(live.x - MAN.x, live.z - MAN.z) < 7 && q("jail") < 1;
+    wave.current = Math.hypot(live.x - MAN.x, live.z - MAN.z) < 9 && (q("jail") < 1 || (freedCount() >= 5 && q("magic") < 1));
   });
   return (
-    <group>
+    <group name="jailStronghold">
       <group position={[JAIL_GATE.x, y, JAIL_GATE.z]}>
-        <mesh position={[0, 3.2, 0]} castShadow>
-          <boxGeometry args={[12, 6.8, 10]} />
-          <meshLambertMaterial color="#6a645c" />
+        {/* Heavy grounded stone plinth & main keep body */}
+        <mesh position={[0, 0.35, 0]} castShadow receiveShadow>
+          <boxGeometry args={[14.2, 1.6, 12.2]} />
+          <meshLambertMaterial color="#58524a" />
         </mesh>
-        {Array.from({ length: 6 }, (_, k) => (
-          <mesh key={k} position={[-6.1, 7, -4.2 + k * 1.7]}>
-            <boxGeometry args={[0.5, 0.9, 0.9]} />
-            <meshLambertMaterial color="#6a645c" />
+        <mesh position={[0.2, 3.6, 0]} castShadow receiveShadow>
+          <boxGeometry args={[13.0, 6.4, 11.0]} />
+          <meshLambertMaterial color="#6e665c" />
+        </mesh>
+        {/* Upper recessed parapet & stone cornice band */}
+        <mesh position={[0.2, 6.75, 0]} castShadow receiveShadow>
+          <boxGeometry args={[13.6, 0.55, 11.6]} />
+          <meshLambertMaterial color="#5c554c" />
+        </mesh>
+        {/* Four sturdy corner watch-buttresses / turrets */}
+        {[
+          [-6.2, -5.3],
+          [-6.2, 5.3],
+          [6.6, -5.3],
+          [6.6, 5.3],
+        ].map(([bx, bz], idx) => (
+          <group key={idx} position={[bx, 0, bz]}>
+            <mesh position={[0, 4.1, 0]} castShadow receiveShadow>
+              <boxGeometry args={[2.3, 8.2, 2.3]} />
+              <meshLambertMaterial color="#635c53" />
+            </mesh>
+            <mesh position={[0, 8.35, 0]} castShadow>
+              <boxGeometry args={[2.6, 0.45, 2.6]} />
+              <meshLambertMaterial color="#524c44" />
+            </mesh>
+            {[-0.85, 0.85].map((cx) =>
+              [-0.85, 0.85].map((cz) => (
+                <mesh key={`${cx},${cz}`} position={[cx, 8.85, cz]} castShadow>
+                  <boxGeometry args={[0.65, 0.75, 0.65]} />
+                  <meshLambertMaterial color="#6c645a" />
+                </mesh>
+              )),
+            )}
+          </group>
+        ))}
+        {/* Crenelated battlements along west & east walls */}
+        {[-3.6, -1.8, 0, 1.8, 3.6].map((bz, k) => (
+          <group key={k}>
+            <mesh position={[-6.35, 7.4, bz]} castShadow>
+              <boxGeometry args={[0.65, 0.9, 1.05]} />
+              <meshLambertMaterial color="#726a60" />
+            </mesh>
+            <mesh position={[6.75, 7.4, bz]} castShadow>
+              <boxGeometry args={[0.65, 0.9, 1.05]} />
+              <meshLambertMaterial color="#686058" />
+            </mesh>
+          </group>
+        ))}
+        {/* Crenelated battlements along north & south walls */}
+        {[-3.8, -1.6, 0.6, 2.8, 4.8].map((bx, k) => (
+          <group key={k}>
+            <mesh position={[bx, 7.4, -5.55]} castShadow>
+              <boxGeometry args={[1.1, 0.9, 0.65]} />
+              <meshLambertMaterial color="#6a6259" />
+            </mesh>
+            <mesh position={[bx, 7.4, 5.55]} castShadow>
+              <boxGeometry args={[1.1, 0.9, 0.65]} />
+              <meshLambertMaterial color="#6a6259" />
+            </mesh>
+          </group>
+        ))}
+        {/* Recessed arched stone gateway + threshold steps + raised iron portcullis */}
+        <mesh position={[-6.65, 0.12, 0]} receiveShadow>
+          <boxGeometry args={[1.6, 0.35, 4.2]} />
+          <meshLambertMaterial color="#59534b" />
+        </mesh>
+        <mesh position={[-6.42, 2.1, -1.85]} castShadow>
+          <boxGeometry args={[0.9, 4.2, 0.85]} />
+          <meshLambertMaterial color="#524b43" />
+        </mesh>
+        <mesh position={[-6.42, 2.1, 1.85]} castShadow>
+          <boxGeometry args={[0.9, 4.2, 0.85]} />
+          <meshLambertMaterial color="#524b43" />
+        </mesh>
+        <mesh position={[-6.48, 4.1, 0]} castShadow>
+          <boxGeometry args={[1.05, 0.9, 4.7]} />
+          <meshLambertMaterial color="#4b453e" />
+        </mesh>
+        {/* Arch keystone + voussoirs */}
+        {[-1.1, 0, 1.1].map((kz, i) => (
+          <mesh key={i} position={[-6.6, 4.35 + (i === 1 ? 0.18 : 0), kz]} castShadow>
+            <boxGeometry args={[0.5, 0.72, 0.65]} />
+            <meshLambertMaterial color="#7d7469" />
           </mesh>
         ))}
-        <mesh position={[-6.02, 1.4, 0]} rotation={[0, -Math.PI / 2, 0]}>
-          <planeGeometry args={[2.2, 2.8]} />
-          <meshBasicMaterial color="#0c0a08" />
+        {/* Deep dark doorway opening */}
+        <mesh position={[-6.36, 1.85, 0]} rotation={[0, -Math.PI / 2, 0]}>
+          <planeGeometry args={[2.9, 3.55]} />
+          <meshBasicMaterial color="#090707" />
         </mesh>
-        {[-0.7, -0.25, 0.25, 0.7].map((o) => (
-          <mesh key={o} position={[-6.1, 2.4, o]}>
-            <cylinderGeometry args={[0.05, 0.05, 1.0, 5]} />
-            <meshStandardMaterial color="#4a4a50" metalness={0.6} />
+        {/* Raised iron portcullis teeth at top of archway */}
+        {[-1.05, -0.52, 0, 0.52, 1.05].map((pz) => (
+          <mesh key={pz} position={[-6.44, 3.25, pz]}>
+            <cylinderGeometry args={[0.055, 0.045, 0.95, 6]} />
+            <meshStandardMaterial color="#383a40" metalness={0.7} roughness={0.4} />
+          </mesh>
+        ))}
+        <mesh position={[-6.44, 3.45, 0]}>
+          <boxGeometry args={[0.09, 0.12, 2.7]} />
+          <meshStandardMaterial color="#383a40" metalness={0.7} roughness={0.4} />
+        </mesh>
+        {/* Iron-barred dungeon cell windows (front flanks + north/south walls) */}
+        {[
+          { p: [-6.35, 4.3, -3.45] as [number, number, number], ry: -Math.PI / 2 },
+          { p: [-6.35, 4.3, 3.45] as [number, number, number], ry: -Math.PI / 2 },
+          { p: [-1.8, 4.1, -5.55] as [number, number, number], ry: Math.PI },
+          { p: [2.4, 4.1, -5.55] as [number, number, number], ry: Math.PI },
+          { p: [-1.8, 4.1, 5.55] as [number, number, number], ry: 0 },
+          { p: [2.4, 4.1, 5.55] as [number, number, number], ry: 0 },
+        ].map((win, wi) => (
+          <group key={wi} position={win.p} rotation={[0, win.ry, 0]}>
+            <mesh position={[0, 0, 0]}>
+              <boxGeometry args={[1.45, 1.25, 0.22]} />
+              <meshLambertMaterial color="#4a443d" />
+            </mesh>
+            <mesh position={[0, 0, 0.08]}>
+              <planeGeometry args={[1.1, 0.92]} />
+              <meshBasicMaterial color={wi < 2 ? "#3a2210" : "#1a1410"} />
+            </mesh>
+            {[-0.36, 0, 0.36].map((bx) => (
+              <mesh key={bx} position={[bx, 0, 0.12]}>
+                <cylinderGeometry args={[0.035, 0.035, 0.96, 5]} />
+                <meshStandardMaterial color="#303238" metalness={0.7} roughness={0.4} />
+              </mesh>
+            ))}
+          </group>
+        ))}
+        {/* Twin glowing wall torches flanking the stone gate arch */}
+        {[-2.45, 2.45].map((tz, ti) => (
+          <group key={tz} position={[-6.88, 2.65, tz]}>
+            <mesh position={[0.14, -0.18, 0]} rotation={[0, 0, 0.4]}>
+              <cylinderGeometry args={[0.06, 0.045, 0.7, 6]} />
+              <meshStandardMaterial color="#333338" metalness={0.65} roughness={0.45} />
+            </mesh>
+            <mesh position={[0, 0.12, 0]}>
+              <cylinderGeometry args={[0.22, 0.12, 0.26, 7]} />
+              <meshStandardMaterial color="#2b2c30" metalness={0.7} roughness={0.4} />
+            </mesh>
+            <mesh ref={ti === 0 ? flameL : flameR} position={[0, 0.42, 0]}>
+              <coneGeometry args={[0.18, 0.48, 6]} />
+              <meshBasicMaterial color="#ff9d3b" toneMapped={false} />
+            </mesh>
+            <mesh position={[0, 0.36, 0]}>
+              <sphereGeometry args={[0.13, 6, 5]} />
+              <meshBasicMaterial color="#ffe48a" toneMapped={false} />
+            </mesh>
+          </group>
+        ))}
+        {/* Rocky canyon crags integrating the stronghold walls into the terrain */}
+        {crags.map((c, ci) => (
+          <mesh key={ci} position={c.p} scale={c.s} rotation={[0.15, c.r, 0.1]} castShadow receiveShadow>
+            <dodecahedronGeometry args={[1, 1]} />
+            <meshLambertMaterial color={ci % 2 === 0 ? "#8a7052" : "#78624a"} />
           </mesh>
         ))}
       </group>
+      {/* Grounded wooden stronghold banners flanking the gate approach */}
+      {bannerPoles.map((bp, bi) => (
+        <group key={bi} position={[bp.x, bp.y, bp.z]}>
+          <mesh position={[0, 2.2, 0]} castShadow>
+            <cylinderGeometry args={[0.075, 0.095, 4.6, 6]} />
+            <meshLambertMaterial color="#5c422c" />
+          </mesh>
+          <mesh position={[0, 4.2, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.045, 0.045, 1.0, 5]} />
+            <meshLambertMaterial color="#5c422c" />
+          </mesh>
+          <mesh position={[-0.08, 3.35, 0]} castShadow>
+            <boxGeometry args={[0.06, 1.6, 0.82]} />
+            <meshLambertMaterial color="#8c2328" />
+          </mesh>
+          <mesh position={[-0.1, 3.45, 0]}>
+            <boxGeometry args={[0.07, 0.45, 0.42]} />
+            <meshLambertMaterial color="#d4a446" />
+          </mesh>
+        </group>
+      ))}
       <group ref={man}>
         <Humanoid look={look} gait={gait} wave={wave} />
       </group>

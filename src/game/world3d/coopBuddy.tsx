@@ -11,6 +11,9 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
+import { checkFallRescue, makeSafeSpot, recordSafeGround } from "./fallRescue";
+import { sweepCamera3D } from "./camTerrain";
+import { roofAt } from "./house";
 import { heightAt, mainPondSwimY, bigLakeSwimY, seaSwimY, pondWetU, standingInWater } from "./field";
 import { onSurface } from "./realms";
 import { isHeld } from "../input";
@@ -198,6 +201,7 @@ export function CoopP2({ worldId, collide, paused }: { worldId: string; collide:
   const gear = useMemo(() => ({ hand: handHold, bowHand: { current: null }, blade: swordG, shieldUp: { current: null }, shield: { current: null }, sheath: { current: null } }) as unknown as HeroRigGear, []);
   const floorY = useRef(0);
   const t = useRef(0);
+  const p2Safe = useRef(makeSafeSpot(0, 0, 0));
   const ground = useMemo(() => (x: number, z: number) => (live.house || !onSurface() ? floorY.current : heightAt(x, z)), []);
   // Run 546: the same water Player 1 swims in: the woods lake, the big lakes and the island sea (open meadow), and the
   // little ponds elsewhere. Indoors, in a dungeon or under the surface there is none.
@@ -260,6 +264,13 @@ export function CoopP2({ worldId, collide, paused }: { worldId: string; collide:
     }
     if (next.swings > prev.swings) sfx.swing();
     if (next.swim && !prev.swim && !snap) sfx.splash();
+    // Run 553 NUM-90: ironclad endless-fall rescue floor for Player 2.
+    if (!live.house && !live.dungeon && (!live.realm || live.realm === "surface")) {
+      const g2 = ground(next.x, next.z);
+      recordSafeGround(p2Safe.current, next.x, next.y, next.z, g2, Boolean(next.grounded && !next.swim));
+      const r2 = checkFallRescue(next, g2, p2Safe.current, ground);
+      if (r2) next = { ...next, x: r2.x, y: r2.y, z: r2.z, vy: 0, grounded: true };
+    }
     splitCoop.p2 = next;
     // Run 546: Player 2's sword hit circle (FoeBody reads it; once per swing per foe).
     splitCoop.p2Slash = frozen ? null : p2SlashAt(next, splitCoop.p2Slash);
@@ -276,7 +287,19 @@ export function CoopP2({ worldId, collide, paused }: { worldId: string; collide:
     // The lag must not drag the lens back through a wall: re-check the smoothed spot and snap it in if it is blocked.
     if (!live.house && blocked(cam2.position.x, cam2.position.z)) cam2.position.set(spot.x, Math.max(spot.y, cam2.position.y), spot.z);
     if (live.house) clampHouseCam(cam2);
-    cam2.position.y = Math.max(cam2.position.y, ground(cam2.position.x, cam2.position.z) + 0.45);
+    // Run 553 NUM-90: smart 3D camera sweep for P2 against terrain, walls, roofs and cliffs.
+    if (!live.house && !live.dungeon) {
+      const swept2 = sweepCamera3D(
+        { x: next.x, y: next.y + 1.35, z: next.z },
+        cam2.position,
+        ground,
+        (px, pz) => blocked(px, pz),
+        worldId === "meadow" ? (px, pz) => roofAt(px, pz, worldId) : undefined,
+      );
+      cam2.position.set(swept2.x, swept2.y, swept2.z);
+    } else {
+      cam2.position.y = Math.max(cam2.position.y, ground(cam2.position.x, cam2.position.z) + 0.45);
+    }
     cam2.lookAt(pose.lx, pose.ly, pose.lz);
     splitCoop.cam2Pos = { x: cam2.position.x, y: cam2.position.y, z: cam2.position.z };
     // model

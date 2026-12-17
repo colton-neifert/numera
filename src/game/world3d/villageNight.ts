@@ -17,7 +17,6 @@ export type VillageCenter = { x: number; z: number; r: number };
 export const OLD_GREEN_NIGHT: VillageCenter = { x: 0, z: -108, r: 70 };
 export const VILLAGE_CENTERS: VillageCenter[] = [
   { x: OAK_HILL.x, z: OAK_HILL.z, r: OAK_HILL.r + 8 },
-  OLD_GREEN_NIGHT,
   ...VILLAGE_SPOTS.filter((v) => v.id !== "oakstead").map((v) => ({ x: v.x, z: v.z, r: Math.max(40, v.full + 12) })),
 ];
 

@@ -201,7 +201,8 @@ import {
   KEEP_INNER,
   clampHouseCam,
 } from "./house";
-import { camPitchCap, camWall } from "./camTerrain";
+import { camPitchCap, camWall, sweepCamera3D } from "./camTerrain";
+import { checkFallRescue, makeSafeSpot, recordSafeGround } from "./fallRescue";
 import { clampPitch, elevOf, lookUpExtra, pitchPos, tiltUp } from "./camLookUp";
 import { sunDirAt } from "./sunPath";
 import {
@@ -339,7 +340,7 @@ import { RoundCity } from "./cityArt";
 import { collideCity } from "./cityShape";
 import { collideRegions, stepRegions } from "./greatRegions";
 import { collideRidge, watchRidgeGate } from "./ridgeData";
-import { CASTLE } from "./openWorld";
+import { CASTLE, FIELD_LEDGES_ACTIVE } from "./openWorld";
 import { OAK_HILL } from "./oakHill";
 import { OakHillArt } from "./oakHillArt";
 import { WildRocks } from "./wildRocks";
@@ -2774,6 +2775,7 @@ function Player({
   const glideEnd = useRef(-9);
   const wasGlide = useRef(false);
   const lastGood = useRef({ x: 2, y: 4, z: -130 });
+  const lastSafeGround = useRef(makeSafeSpot(0, 0, 0));
   const badPosWarned = useRef(false);
   const motionPrev = useRef({ x: NaN, z: NaN, yaw: 0, dt: 0 });
   const wasMounted = useRef(false);
@@ -3138,12 +3140,27 @@ function Player({
       lastGood.current.x = live.x;
       lastGood.current.y = live.y;
       lastGood.current.z = live.z;
+      // Run 553 NUM-90: track lastSafeGround on solid ground above water/void & run ironclad endless-fall rescue.
+      if (!live.house && !live.dungeon && (!live.realm || live.realm === "surface")) {
+        const gHere = heightAt(live.x, live.z);
+        recordSafeGround(lastSafeGround.current, live.x, live.y, live.z, gHere, Boolean(live.grounded && !live.swim && !live.climbing));
+        const rescue = checkFallRescue(live, gHere, lastSafeGround.current, heightAt);
+        if (rescue) {
+          live.x = rescue.x;
+          live.y = rescue.y;
+          live.z = rescue.z;
+          live.speed = 0;
+          live.vx = 0;
+          vy.current = 0;
+          live.grounded = true;
+        }
+      }
     } else {
       if (!badPosWarned.current) console.warn("[numeria] non-finite hero position, restoring last good spot", live.x, live.y, live.z);
       badPosWarned.current = true;
-      live.x = lastGood.current.x;
-      live.z = lastGood.current.z;
-      live.y = Number.isFinite(heightAt(live.x, live.z)) ? Math.max(heightAt(live.x, live.z), lastGood.current.y) : lastGood.current.y;
+      live.x = lastSafeGround.current.set ? lastSafeGround.current.x : lastGood.current.x;
+      live.z = lastSafeGround.current.set ? lastSafeGround.current.z : lastGood.current.z;
+      live.y = Number.isFinite(heightAt(live.x, live.z)) ? Math.max(heightAt(live.x, live.z), lastSafeGround.current.set ? lastSafeGround.current.y : lastGood.current.y) : lastGood.current.y;
       live.speed = 0;
       live.vx = 0;
       vy.current = 0;
@@ -4889,7 +4906,7 @@ function Player({
       // rises more than 0.42 m, the roof stopped being his floor and he fell through it and off the house.
       const roofStep = perch > 0 && live.grounded && !live.climbing && perch - live.y < 1.6 ? 1.6 : 0.42;
       const terrain0 = live.realm === "crystal" ? heightAt(CRYSTAL_AT.x, CRYSTAL_AT.z) : live.realm === TREASURE_REALM ? heightAt(TREASURE_AT.x, TREASURE_AT.z) : live.house || live.dungeon || live.flat || live.realm === "waystone" || (ISLAND_ON && inWayZone(live.x, live.z)) ? heightAt(live.x, live.z) : sampleH(live.x, live.z) - grottoDrop(live.x, live.z);
-      const terrain = terrain0 + (worldId === "meadow" && !live.house && !live.dungeon ? terraceLift(live.x, live.z) + houseLift(live.x, live.z) + fieldLedgeLift(live.x, live.z) + oakHillFallCliffLift(live.x, live.z) : 0);
+      const terrain = terrain0 + (worldId === "meadow" && !live.house && !live.dungeon ? terraceLift(live.x, live.z) + houseLift(live.x, live.z) + (FIELD_LEDGES_ACTIVE ? fieldLedgeLift(live.x, live.z) : 0) + oakHillFallCliffLift(live.x, live.z) : 0);
       const logTop = worldId === "meadow" && !live.house ? creekLift(live.x, live.z) : 0;
       const ledge = worldId === "meadow" && !live.house ? ledgeLift(live.x, live.z) : 0;
       const traps = trapHeight(live.x, live.z);
@@ -6857,6 +6874,23 @@ function Player({
     }
     if (worldId === "marsh" && live.dungeon) brineCamFinal(camera.position); // Run 177 BRINE_CAM
     if (live.house && !live.shotCam) clampHouseCam(camera); // Run 395 HOUSE_CAM
+    // Run 553 NUM-90: smart 3D camera sweep against terrain, walls, roofs and cliffs (clamped >= 0.85 m outside hero head).
+    if (!live.house && !live.shotCam && !live.dungeon && !inCave) {
+      const rtcCam = puzzle.current;
+      stallCamProbe.on = true;
+      const swept = sweepCamera3D(
+        { x: live.x, y: live.y + 1.35, z: live.z },
+        camera.position,
+        heightAt,
+        (px, pz) => {
+          const hit = collideWorld(px, pz, worldId, rtcCam, null, false);
+          return Boolean(hit && (Math.abs(hit.x - px) > 0.06 || Math.abs(hit.z - pz) > 0.06));
+        },
+        worldId === "meadow" ? (px, pz) => roofAt(px, pz, worldId) : undefined,
+      );
+      stallCamProbe.on = false;
+      camera.position.set(swept.x, swept.y, swept.z);
+    }
     // Run 148 CAM_MIN: running at the camera he could outrun its lag and stop 1.2 m from it; the lens itself keeps
     // 1.8 m (xz) on foot outdoors, carried along with him so it never pops.
     if (!live.house && !live.mounted && !live.zipping && !live.swim && !lockOn && !live.dungeon) {
@@ -9100,7 +9134,7 @@ function WorldScene({
                     <Terraces />
                     <SecretCave />
                   </Near>
-                  <FieldLedges />
+                  {FIELD_LEDGES_ACTIVE ? <FieldLedges /> : null}
                   <BladeAltars />
                   <ReturnGates />
                   <Nooks />

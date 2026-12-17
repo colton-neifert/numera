@@ -9,3 +9,5 @@
  */
 export const RING_WALLS = false;
 export const CASTLE = false;
+/** Run 553 NUM-90: remove floating cliff walls and hollow flat-topped mesa caps (FieldLedges). */
+export const FIELD_LEDGES_ACTIVE = false;
