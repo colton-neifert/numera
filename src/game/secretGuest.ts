@@ -11,6 +11,33 @@ export const NUMERIA_WORD = "Numeria";
 export const SECRET_SKULL_QUEST = "secretSkull";
 export const SECRET_SKULL_ON_QUEST = "secretSkullOn";
 
+/**
+ * NUM-86 (Kal): the special-guest message waits until the main story is finished (the ending cutscene after the king
+ * is beaten; `malverakBeaten` also counts so it still unlocks when story cutscenes are switched off for QA), and it
+ * shows only ONCE per save: `secretGuestSeen` is saved the moment it appears.
+ */
+export const GUEST_SEEN_QUEST = "secretGuestSeen";
+export const STORY_ENDING_SEEN_QUEST = "sc_ending";
+export const STORY_KING_BEATEN_QUEST = "malverakBeaten";
+
+/** True once the main story / ending is finished. */
+export function mainStoryFinished(quests: Record<string, number> | null | undefined): boolean {
+  const q = quests ?? {};
+  return (q[STORY_ENDING_SEEN_QUEST] ?? 0) >= 1 || (q[STORY_KING_BEATEN_QUEST] ?? 0) >= 1;
+}
+
+/** Should the special-guest message appear now? Only for guest names, only after the main story, only once per save. */
+export function guestMessageDue(
+  heroName: string | null | undefined,
+  quests: Record<string, number> | null | undefined,
+): boolean {
+  if (!isSpecialGuest(heroName)) return false;
+  const q = quests ?? {};
+  if ((q[GUEST_SEEN_QUEST] ?? 0) > 0) return false;
+  if ((q[SECRET_SKULL_QUEST] ?? 0) > 0) return false;
+  return mainStoryFinished(q);
+}
+
 export const GUEST_SPEAKER = "From Payton";
 export function guestLines(): string[] {
   return [

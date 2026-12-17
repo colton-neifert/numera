@@ -62,3 +62,37 @@ describe("secret guest triggers", () => {
     assert.equal(inRect(150, 150, null), false);
   });
 });
+
+// NUM-86 (Kal): the special-guest message only after the main story is finished, and only once per save.
+import {
+  guestMessageDue,
+  mainStoryFinished,
+  GUEST_SEEN_QUEST,
+  STORY_ENDING_SEEN_QUEST,
+  STORY_KING_BEATEN_QUEST,
+  SECRET_SKULL_QUEST,
+} from "../src/game/secretGuest.ts";
+
+describe("NUM-86 special-guest message timing", () => {
+  it("does not trigger at the start or during the main story", () => {
+    assert.equal(guestMessageDue("Evie", {}), false);
+    assert.equal(guestMessageDue("Evie", { templePlan8: 1 }), false);
+    assert.equal(guestMessageDue("Heidi", { sc_intro: 1, sc_castle: 1, endingSeen: 1 }), false);
+    assert.equal(mainStoryFinished({ endingSeen: 1 }), false);
+  });
+  it("triggers after the main story is finished, only for guest names", () => {
+    assert.equal(guestMessageDue("Evie", { [STORY_ENDING_SEEN_QUEST]: 1 }), true);
+    assert.equal(guestMessageDue("little heidi", { [STORY_KING_BEATEN_QUEST]: 1 }), true);
+    assert.equal(guestMessageDue("Kalmar", { [STORY_ENDING_SEEN_QUEST]: 1 }), false);
+  });
+  it("never shows a second time once the saved seen flag is set (reload / rejoin)", () => {
+    const save = { [STORY_ENDING_SEEN_QUEST]: 1 };
+    assert.equal(guestMessageDue("Evie", save), true);
+    const afterShown = JSON.parse(JSON.stringify({ ...save, [GUEST_SEEN_QUEST]: 1 }));
+    assert.equal(guestMessageDue("Evie", afterShown), false);
+    assert.equal(guestMessageDue("Evie", { ...afterShown, [STORY_KING_BEATEN_QUEST]: 1 }), false);
+  });
+  it("does not show the hint when the secret mask is already owned", () => {
+    assert.equal(guestMessageDue("Evie", { [STORY_ENDING_SEEN_QUEST]: 1, [SECRET_SKULL_QUEST]: 1 }), false);
+  });
+});

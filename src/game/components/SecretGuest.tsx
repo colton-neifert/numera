@@ -18,14 +18,14 @@ import {
   TRIPLE_TAP_COUNT,
   TRIPLE_TAP_MS,
   countPress,
+  GUEST_SEEN_QUEST,
   guestLines,
+  guestMessageDue,
   inRect,
   isSpecialGuest,
 } from "../secretGuest";
 
 const RB = 5;
-/** Session only: the message shows once per page load (and again on the next load until the mask is claimed). */
-let guestShownThisLoad = false;
 
 function busy() {
   return Boolean(live.storybook || live.story || live.cine || live.talking || live.paused);
@@ -39,18 +39,34 @@ export function SecretGuest() {
   const tapTimes = useRef<number[]>([]);
   const rbTimes = useRef<number[]>([]);
 
-  // Special-guest message: after a short settle, once nothing else (storybook, cutscene, talk) is up.
+  // Special-guest message (NUM-86): only after the main story is finished, only once per save (secretGuestSeen is
+  // saved right when it appears, so rejoining / reloading never shows it again), once nothing else is up.
   useEffect(() => {
-    if (!guest || guestShownThisLoad) return;
+    if (!guest) return;
     const id = window.setInterval(() => {
-      if (guestShownThisLoad) return window.clearInterval(id);
-      const q = useGame.getState().quests ?? {};
-      if ((q[SECRET_SKULL_QUEST] ?? 0) > 0) {
-        guestShownThisLoad = true;
-        return window.clearInterval(id);
+      const st = useGame.getState();
+      const q = st.quests ?? {};
+      if ((q[GUEST_SEEN_QUEST] ?? 0) > 0) return window.clearInterval(id);
+      if (!guestMessageDue(st.heroName, q)) {
+        // Already owns the mask: never needs the hint; remember that so it stays quiet.
+        if ((q[SECRET_SKULL_QUEST] ?? 0) > 0) {
+          st.setQuest(GUEST_SEEN_QUEST, 1);
+          try {
+            writeActive();
+          } catch {
+            /* the zustand save still holds it */
+          }
+          return window.clearInterval(id);
+        }
+        return;
       }
       if (busy()) return;
-      guestShownThisLoad = true;
+      st.setQuest(GUEST_SEEN_QUEST, 1);
+      try {
+        writeActive();
+      } catch {
+        /* the zustand save still holds it */
+      }
       setMsgPage(0);
       window.clearInterval(id);
     }, 700);
