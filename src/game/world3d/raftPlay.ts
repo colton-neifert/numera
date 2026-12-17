@@ -1,0 +1,144 @@
+/**
+ * NUM-8 RAFT_SAIL (Run 532): the play side of the rafts (raftSail.ts has the rules, raft.tsx the art).
+ * WorldCanvas calls stepRaft once a frame (after movement, with the talk press) and pinHeroToRaft in its height
+ * pass, so while live.raft >= 0 the hero stands on the deck behind the mast and rides along.
+ * Controls on board: swing = fan the Gale Leaf into the sail, tilt = steer, stick forward = slow pole,
+ * Jump or Interact = hop off toward the nearest bank.
+ */
+import { live } from "./live";
+import { setHeroCue } from "./heroExpr";
+import { RAFTS, clampYaw, fanGust, fwdOf, hopDir, lakeWater, nearestRaft, onDeck, raftDeckY, riderSpot, stepRaftPhysics, type Raft } from "./raftSail";
+
+/** Sounds, set by raft.tsx from audio.ts (kept out of here so node tests can import this file). */
+export const raftSfx = { board: () => {}, fan: () => {}, bump: () => {}, hop: () => {} };
+/** Input reads, set by raft.tsx from input.ts (same reason): swing / jump presses and the stick. */
+export const raftInput = { swing: () => false, jump: () => false, axes: () => ({ steer: 0, throttle: 0 }) };
+
+const st = { cool: 0, hopT: 0, hopX: 0, hopZ: 0, bumpCd: 0, hintT: 0, simT: 0 };
+
+export function raftRidden(): Raft | null {
+  return live.raft >= 0 ? RAFTS[live.raft] ?? null : null;
+}
+
+function surfOf(r: Raft) {
+  return lakeWater(r.x, r.z)?.surf ?? 0;
+}
+
+/** Height pass: stand on the deck (or let go if something moved him away, e.g. a warp). */
+export function pinHeroToRaft(): boolean {
+  const r = raftRidden();
+  if (!r) return false;
+  const p = riderSpot(r);
+  if (live.house || live.dungeon || Math.hypot(live.x - p.x, live.z - p.z) > 6) {
+    live.raft = -1;
+    return false;
+  }
+  live.x = p.x;
+  live.z = p.z;
+  live.y = raftDeckY(r, surfOf(r), live.playT);
+  live.yaw = r.yaw;
+  live.speed = 0;
+  live.grounded = true;
+  live.swim = false;
+  return true;
+}
+
+function board(i: number) {
+  live.raft = i;
+  live.speed = 0;
+  live.swim = false;
+  st.hopT = 0;
+  raftSfx.board();
+  pinHeroToRaft();
+  if (st.hintT <= 0) {
+    live.hint = "Swing to fan the Gale Leaf into the sail! Tilt to steer. Jump to hop off.";
+    st.hintT = 40;
+  }
+}
+
+function hopOff(r: Raft) {
+  const d = hopDir(r, lakeWater);
+  live.raft = -1;
+  live.raftHop = 6.2;
+  live.yaw = Math.atan2(-d.x, -d.z);
+  st.hopT = 0.42;
+  st.hopX = d.x;
+  st.hopZ = d.z;
+  st.cool = 0.9;
+  raftSfx.hop();
+}
+
+/** Once a frame in the meadow. talk: the Interact press (free for us). Returns true when it used the talk. */
+export function stepRaft(dt: number, talk: boolean, frozen: boolean): boolean {
+  st.cool = Math.max(0, st.cool - dt);
+  st.bumpCd = Math.max(0, st.bumpCd - dt);
+  st.hintT = Math.max(0, st.hintT - dt);
+  const ridden = raftRidden();
+  // Every raft glides on (an empty one drifts to a stop); only the ridden one listens to the stick.
+  for (let i = 0; i < RAFTS.length; i++) {
+    const r = RAFTS[i];
+    if (Math.hypot(r.x - live.x, r.z - live.z) > 320 && r !== ridden) continue;
+    const mine = r === ridden && !frozen;
+    const ax = mine ? raftInput.axes() : { steer: 0, throttle: 0 };
+    const prevYaw = r.yaw;
+    const res = stepRaftPhysics(r, frozen ? 0 : dt, lakeWater, ax.steer, ax.throttle);
+    clampYaw(r, prevYaw, lakeWater);
+    if (res.bumped && st.bumpCd <= 0 && Math.hypot(r.x - live.x, r.z - live.z) < 40) {
+      st.bumpCd = 0.6;
+      raftSfx.bump();
+    }
+  }
+  // Hop-off glide: carry him clear of the deck while he is in the air.
+  if (st.hopT > 0) {
+    const k = Math.min(dt, st.hopT);
+    st.hopT -= k;
+    live.x += st.hopX * 7 * k;
+    live.z += st.hopZ * 7 * k;
+  }
+  live.nearRaft = -1;
+  if (ridden) {
+    if (frozen) {
+      pinHeroToRaft();
+      return false;
+    }
+    if (raftInput.swing() && fanGust(ridden)) {
+      raftSfx.fan();
+      live.raftFanT = 0;
+    }
+    live.raftFanT += dt;
+    if (live.raftFanT < 0.45) setHeroCue("determined", "reach", 0.2);
+    if (raftInput.jump() || talk) {
+      hopOff(ridden);
+      return talk;
+    }
+    pinHeroToRaft();
+    return false;
+  }
+  live.raftFanT = 9;
+  if (frozen || live.house || live.dungeon || live.mounted || live.climbing) return false;
+  const i = nearestRaft(RAFTS, live.x, live.z);
+  if (i < 0) return false;
+  const r = RAFTS[i];
+  // Jumped (or stepped) onto the deck: aboard.
+  const deck = raftDeckY(r, surfOf(r), live.playT);
+  if (st.cool <= 0 && onDeck(r, live.x, live.z) && live.y > deck - 0.55 && live.y < deck + 1.6) {
+    board(i);
+    return false;
+  }
+  live.nearRaft = i;
+  if (talk && st.cool <= 0) {
+    board(i);
+    return true;
+  }
+  return false;
+}
+
+/** For tests and QA: put the hero aboard raft i / read the fleet. */
+export function boardRaft(i: number) {
+  board(i);
+}
+export { RAFTS, fwdOf };
+
+if (import.meta.env?.DEV && typeof window !== "undefined") {
+  (window as unknown as { __raft?: unknown }).__raft = { rafts: RAFTS, board: boardRaft, fan: () => { const r = raftRidden(); if (r && fanGust(r)) { raftSfx.fan(); live.raftFanT = 0; } } };
+}

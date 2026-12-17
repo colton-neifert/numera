@@ -1581,6 +1581,20 @@ export const sfx = {
     window.setTimeout(() => noise(0.4, 0.03, 520), 180);
     window.setTimeout(() => noise(0.28, 0.022, 700), 360);
   },
+  /** NUM-8 RAFT_SAIL (Run 532): recorded clips only (no new credits). The Gale Leaf fan is the sword whoosh pitched
+   *  way down into a big soft leafy gust; boarding is the wooden climb grab; a bank bump is a low wooden thunk. */
+  raftFan: () => {
+    count("wind");
+    playClip("sword-swing", 0.7, { rate: 0.58 + Math.random() * 0.05 });
+  },
+  raftBoard: () => {
+    rumble(30, 0.3, 0.25);
+    playClip("climb-grab", 0.8, { rate: 0.82 });
+  },
+  raftBump: () => {
+    rumble(60, 0.45, 0.3);
+    playClip("chest-kick", 0.5, { rate: 0.72 });
+  },
   sparkle: () => {
     tone(1175, 0.07, "sine", 0.018);
     window.setTimeout(() => tone(1568, 0.1, "sine", 0.016), 50);

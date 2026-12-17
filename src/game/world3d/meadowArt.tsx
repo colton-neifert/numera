@@ -71,6 +71,7 @@ import { useDisposable } from "./useDisposable";
 import { StaticMerge } from "./staticMerge";
 import { VarietyTrees, TallGrassClumps } from "./meadowVariety";
 import { BigLakes } from "./bigLakes";
+import { RaftFleet } from "./raft";
 
 /** Run 107: a tree trunk (about 0.6 m round) would stand in a stream, creek, pond or the moat. */
 function treeWet(x: number, z: number) {
@@ -2334,6 +2335,8 @@ export function MeadowArt() {
         <MeadowPool />
         {/* Run 426 BIG_LAKES: three big turquoise lakes out in the open meadow. */}
         <BigLakes />
+        {/* NUM-8 RAFT_SAIL (Run 532): a log raft with a sail on each big lake. */}
+        <RaftFleet />
         <WildPondShore />
         <FogCull />
         <LightBudget />

@@ -15,6 +15,7 @@ import { pickupOffered, pickupPrompt } from "./groundPickup";
 export function actionLabel(): string {
   if (live.talking || live.paused) return "";
   if (sappAct.label) return sappAct.label.replace(/ · A$/, ""); // NUM-5: ring the bell / ride / land / get off
+  if (live.raft >= 0) return "Hop off"; // NUM-8 RAFT_SAIL
   if (live.potHeld) return "Throw";
   if (live.nearFish && live.swim) return "Collect";
   if (live.nearPot && !live.carry) return "Lift";
@@ -29,6 +30,7 @@ export function actionLabel(): string {
   if (live.nearHouse) return HOUSES.find((h) => h.id === live.nearHouse)?.locked ? "Knock" : "Enter";
   if (live.nearChest) return live.nearChestLocked ? "" : "Open";
   if (live.nearBike && !live.mounted) return "Mount";
+  if (live.nearRaft >= 0 && !live.mounted && !live.nearNpc) return "Board"; // NUM-8 RAFT_SAIL
   if (live.nearHorse && !live.mounted) {
     // Run 55: match what F really does here (the bottom chip used to say it; now this label is the one prompt).
     const g = useGame.getState();

@@ -63,6 +63,7 @@ import { fireHook, tickHook, HookFx, HookPosts, assistFieldRingAim } from "./hoo
 import { flightAt, landBalloon, tickBalloonHome } from "./balloonFlight";
 import { BIKE_RUN, BIKE_BURST } from "./bigDaddy";
 import { bikeHillBlocked } from "./bikeRide";
+import { pinHeroToRaft, stepRaft } from "./raftPlay";
 import { BikeNear } from "./BigDaddyBike";
 import { chartPose } from "./balloonChart";
 import { STYLE_ATMOS } from "./dungeonStyles";
@@ -4096,7 +4097,7 @@ function Player({
           else speedMag *= stamMul;
         }
       }
-      const want = (drive < 0 ? -0.62 : 1) * speedMag * (live.balloonRide ? 0 : 1) * (wading ? wadeDrag(lakeWade, live.footPhase) : ice ? 0.82 : 1) * (live.swim && !live.mounted ? 0.42 * swimSpeedMul(hasFlippers(useGame.getState().quests)) : 1) * guard; // swimming ran at full sprint speed
+      const want = (drive < 0 ? -0.62 : 1) * speedMag * (live.balloonRide || live.raft >= 0 ? 0 : 1) * (wading ? wadeDrag(lakeWade, live.footPhase) : ice ? 0.82 : 1) * (live.swim && !live.mounted ? 0.42 * swimSpeedMul(hasFlippers(useGame.getState().quests)) : 1) * guard; // swimming ran at full sprint speed
       // smoother on foot (was 62 stop / 82 go: near-instant); exp(-dt*k) keeps it frame-rate independent
       // Run 419 JUMP_FEEL: in the air he keeps his momentum (no dead stop on stick release) and steers a bit softer.
       const airborne = !live.grounded && !live.mounted && !live.swim && !live.climbing;
@@ -4592,7 +4593,7 @@ function Player({
       const mainSwim = openMeadow ? mainPondSwimY(live.x, live.z) ?? bigLakeSwimY(live.x, live.z) : null;
       const inMainLake = openMeadow && (inMainPondBasin(live.x, live.z) || inBigLake(live.x, live.z));
       swimSurf.current = mainSwim;
-      live.swim = ((inMainLake ? mainSwim != null : wet > 0.62) || inMoat || poolSwim) && !live.house && !live.mounted;
+      live.swim = ((inMainLake ? mainSwim != null : wet > 0.62) || inMoat || poolSwim) && !live.house && !live.mounted && live.raft < 0; // NUM-8: on a raft is not swimming
       // Wading in off the bank used to switch to swimming silently (only a fall splashed). Splash and ring once
       // on the way in, with a cooldown so bobbing at the edge doesn't machine-gun it.
       swimSplashCd.current = Math.max(0, swimSplashCd.current - dt);
@@ -4633,11 +4634,11 @@ function Player({
       if (live.hop || live.hopRecover > 0) consumeJump();
       // Run 419 JUMP_FEEL: a press counts for JUMP_BUFFER s (so one pressed just before landing still jumps), but a
       // stale press from mid-air no longer fires a surprise jump long after landing.
-      if (!freeze && peekJump() && live.playT - jumpPressT() > JUMP_BUFFER && !live.grounded && coyote.current <= 0 && !live.climbing && !live.zipping && !live.leap && !live.mounted && !live.swim && !live.balloonRide && live.pigRide <= 0) consumeJump();
+      if (!freeze && peekJump() && live.playT - jumpPressT() > JUMP_BUFFER && !live.grounded && coyote.current <= 0 && !live.climbing && !live.zipping && !live.leap && !live.mounted && !live.swim && !live.balloonRide && live.pigRide <= 0 && live.raft < 0) consumeJump();
       if (live.hop && (live.hop.t > 1.6 || live.climbing || live.swim || live.mounted || live.house !== null && live.hop.t > 1.2)) live.hop = null;
       if (live.grounded) coyote.current = 0.14;
       else coyote.current = Math.max(0, coyote.current - dt);
-      const canCrouch = live.grounded && !live.mounted && !live.cheatFly && !live.balloonRide && !live.climbing && !live.zipping && !live.talking && !live.swim;
+      const canCrouch = live.grounded && live.raft < 0 && !live.mounted && !live.cheatFly && !live.balloonRide && !live.climbing && !live.zipping && !live.talking && !live.swim;
       // Crouch is intentional: jump held >= 0.2 s by wall clock (see jumpHeldFor). Each frame may add at most
       // the real time the button has been down, so a hitch frame before the press cannot count.
       // Run 152 (Payton): holding jump no longer crouches (it read as a bug). canCrouch kept for the sneak rules.
@@ -4685,7 +4686,7 @@ function Player({
         live.pigRide = 0;
         vy.current = JUMP * 0.72;
         live.grounded = false;
-      } else if (!freeze && !live.balloonRide && !live.zipping && !live.crouch && live.lock && !live.hop && live.hopRecover <= 0 && live.grounded && !live.mounted && !live.swim && live.pigRide <= 0 && !live.climbing && (throttle < -0.35 || (Math.abs(steer) > 0.45 && Math.abs(throttle) < 0.45)) && consumeJump()) {
+      } else if (!freeze && live.raft < 0 && !live.balloonRide && !live.zipping && !live.crouch && live.lock && !live.hop && live.hopRecover <= 0 && live.grounded && !live.mounted && !live.swim && live.pigRide <= 0 && !live.climbing && (throttle < -0.35 || (Math.abs(steer) > 0.45 && Math.abs(throttle) < 0.45)) && consumeJump()) {
         // Brief 8: target-relative hops. Back + jump while locked = backflip; left/right + jump = side jump.
         // Each is its own ballistic arc carrying a fixed momentum until it lands (no air steering, no re-jump).
         const back = throttle < -0.35;
@@ -4714,7 +4715,7 @@ function Player({
       } else if (!freeze && onSledHill() && !live.sled && live.shieldUp && !live.mounted && !live.hop && peekJump() && trySledJump(live.speed) && consumeJump()) {
         // Run 158 b35: on Sled Hill, shield out + running downhill + jump drops him onto the shield anywhere.
         live.jumpStretch = 1;
-      } else if (!freeze && !live.sled && !live.balloonRide && !live.zipping && !live.crouch && !live.hop && consumeJump() && (live.grounded || coyote.current > 0) && !live.mounted && !live.bigDaddy && !live.swim && live.pigRide <= 0) { // Run 430 SURF_JUMP: a jump while shield surfing is the sled's own hop
+      } else if (!freeze && live.raft < 0 && !live.sled && !live.balloonRide && !live.zipping && !live.crouch && !live.hop && consumeJump() && (live.grounded || coyote.current > 0) && !live.mounted && !live.bigDaddy && !live.swim && live.pigRide <= 0) { // Run 430 SURF_JUMP: a jump while shield surfing is the sled's own hop
         vy.current = JUMP * ((live.potionJumpUntil ?? 0) > performance.now() ? 1.5 : 1);
         live.grounded = false;
         coyote.current = 0;
@@ -4818,7 +4819,15 @@ function Player({
           sfx.land?.();
         }
       } else if (!live.climbing && !live.zipping) {
-        if (live.grottoPop || live.springPop) {
+        if (live.raftHop) {
+          // NUM-8 RAFT_SAIL: hopping off the raft (raftPlay.ts carries him clear of the deck sideways).
+          vy.current = live.raftHop;
+          live.raftHop = 0;
+          live.grounded = false;
+        } else if (live.raft >= 0 && !live.house && pinHeroToRaft()) {
+          // NUM-8 RAFT_SAIL: standing on the deck, riding the raft (no gravity, no ground snap).
+          vy.current = 0;
+        } else if (live.grottoPop || live.springPop) {
           vy.current = live.springPop || live.grottoPop;
           live.grottoPop = 0;
           live.springPop = 0;
@@ -5242,7 +5251,7 @@ function Player({
           live.swingEndAt = live.playT;
         }
       }
-      let wantSwing = consumeSwing();
+      let wantSwing = live.raft >= 0 ? false : consumeSwing(); // NUM-8: on the raft the swing fans the Gale Leaf (raftPlay.ts)
       // Run 294 HEAVY_SWORD: a press late in a cut is kept and chains the next cut of the combo when this one ends.
       if (wantSwing && live.swinging && live.swingKind < 3 && live.swingU > 0.3 && heavySword()) {
         live.swingBuf = true;
@@ -5653,6 +5662,9 @@ function Player({
     if (worldId === "meadow" && Boolean(talk) && !leapTook && live.nearDiver && !dive.cur && !freeze && !live.nearNpc) startDive();
     // Run 155 SLED_HILL: the sled runs inside the freeze (like leapfrog); talk by the keeper pays for the pins.
     if (worldId === "meadow") stepSled(dt, Boolean(talk) && !leapTook && !freeze);
+    // NUM-8 RAFT_SAIL (Run 532): board / sail / hop off the big-lake rafts.
+    const raftTook = worldId === "meadow" && !live.house && !live.dungeon && stepRaft(dt, talkOn && !leapTook && !freeze && (live.raft >= 0 || !live.nearNpc), Boolean(freeze));
+    if (worldId !== "meadow" || live.house || live.dungeon) { live.raft = -1; live.nearRaft = -1; }
     stepMagic(dt);
     // Run 155 STOCKADE: the man outside, the guards, ninjas, lockup and crawl.
     if (worldId === "meadow") stepJail(dt, Boolean(talk) && !leapTook && !freeze && !live.nearDiver && !live.nearSledder);
@@ -5679,7 +5691,7 @@ function Player({
     const regionTook = worldId === "meadow" && stepRegions(talkOn && !canyonTook);
     const shopTook = worldId === "meadow" && stepCastleShop((talkOn || (Boolean(talk) && live.realm === "market")) && !regionTook && !canyonTook);
     // Brief 20 phase 4: Garrow stands in Waystone Hollow (a realm), so talk works there too.
-    if (talk && (onSurface() || live.realm === "waystone" || live.realm === "market") && !leapTook && !caveTalk && !paleTalk && !eventTalk && !canyonTook && !shopTook && !regionTook && !freeze && !live.doorMath && !live.zipping) {
+    if (talk && !raftTook && (onSurface() || live.realm === "waystone" || live.realm === "market") && !leapTook && !caveTalk && !paleTalk && !eventTalk && !canyonTook && !shopTook && !regionTook && !freeze && !live.doorMath && !live.zipping) {
       if (live.nearZip) {
         beginZip();
       } else if (live.balloonTicket) {

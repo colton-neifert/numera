@@ -60,6 +60,12 @@ export const live = {
   bikeZ: null as number | null,
   bikeYaw: 0,
   nearBike: false,
+  /** NUM-8 RAFT_SAIL (Run 532): the raft he rides (index in raftSail RAFTS, -1 = none), the one in Interact reach,
+   *  a one-shot hop-off jump speed for the height pass, and seconds since the last Gale Leaf fan. Session only. */
+  raft: -1,
+  nearRaft: -1,
+  raftHop: 0,
+  raftFanT: 9,
   bikeCall: false,
   god: false,
   showCol: false,
