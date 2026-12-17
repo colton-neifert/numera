@@ -135,7 +135,7 @@ function pushRing(x: number, z: number, cx: number, cz: number, r: number) {
 
 export type FenceSeg = { ax: number; az: number; bx: number; bz: number; gate?: { t: number; w: number } };
 
-/** Run 177 OAKSTEAD outdoor polish: MeadowFences draws the sheep pen + farmyard only (no retired-cottage runs). */
+/** Run 177 OAKSTEAD outdoor polish: MeadowFences draws the sheep pen (+ farmyard until Run 536) only (no retired-cottage runs). */
 export const FENCES_DRAWN = true;
 export function allFenceRuns(): FenceSeg[] {
   const px = PADDOCK.x;
@@ -147,16 +147,10 @@ export function allFenceRuns(): FenceSeg[] {
     { ax: px - 7.2, az: pz - 5.6, bx: px - 7.2, bz: pz + 5.6, gate: { t: 0.5, w: 1.9 } },
     { ax: px + 7.2, az: pz - 5.6, bx: px + 7.2, bz: pz + 5.6 },
   ];
-  // Bramble's farmyard around the pulled FARM lot (was hard-coded to pre-shrink 50,-98).
-  const fx = FARM_LOT.x;
-  const fz = FARM_LOT.z;
-  const farm: FenceSeg[] = [
-    { ax: fx - 6.2, az: fz - 6.4, bx: fx + 6.2, bz: fz - 6.4, gate: { t: 0.45, w: 2.4 } },
-    { ax: fx - 6.2, az: fz - 6.4, bx: fx - 6.2, bz: fz + 5.8 },
-    { ax: fx + 6.2, az: fz - 6.4, bx: fx + 6.2, bz: fz + 5.8 },
-    // Gate on the north rail, lined up with the farmhouse door.
-    { ax: fx - 6.2, az: fz + 5.8, bx: fx + 6.2, bz: fz + 5.8, gate: { t: 0.5, w: 2.4 } },
-  ];
+  // Run 536 TERRACE_STAIRS (NUM-8): Bramble's old farmyard fence moved up onto the farm terrace with the farmhouse
+  // (Run 471) and boxed it in: the side rails left no gap beside the house walls and the front rail only ~0.16 m.
+  // Removed so the terrace is open round the house. The sheep pen and the hen pen stay.
+  const farm: FenceSeg[] = [];
   // Run 502 RANCH (NUM-58): the rancher's hen pen on the green east of the sheep paddock.
   return [...pen, ...farm, ...ranchFenceRuns()];
 }

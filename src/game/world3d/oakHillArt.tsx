@@ -8,6 +8,8 @@ import { lamb } from "./mats";
 import { live } from "./live";
 import { N64Sign, N64Well } from "./actors";
 import { OAK_FIRE, OAK_HILL, OAK_SIGN, OAK_SKIRT, OAK_STAIRS, OAK_TERRACES, OAK_WALLS, OAK_WELL } from "./oakHill";
+import { TerraceStairs, type StairFlightSpec } from "./terraceStairs";
+import { OAK_STAIR_STYLE } from "./terraceStairStyles";
 
 /**
  * Run 471 OAK_HILL art (Payton t1383u): the village hill's rock-faced terrace edges, wooden stairs, well, fire pit and
@@ -55,53 +57,25 @@ function terraceRocks(): Rock[] {
 }
 
 function Stairs() {
-  const steps = useMemo(() => {
-    const out: { x: number; y: number; z: number; w: number; len: number }[] = [];
-    const posts: { x: number; y: number; z: number }[] = [];
-    const rails: { x: number; y0: number; z0: number; y1: number; z1: number }[] = [];
-    OAK_STAIRS.forEach((s) => {
-      const n = 12;
-      for (let k = 0; k < n; k++) {
-        const z = s.zPath - ((k + 0.5) / n) * (s.zPath - s.zTop);
-        out.push({ x: s.x, y: heightAt(s.x, z) + 0.05, z, w: s.half * 2 - 0.1, len: (s.zPath - s.zTop) / n - 0.06 });
-      }
-      for (const side of [-1, 1]) {
-        const x = s.x + side * (s.half + 0.12);
-        const y0 = heightAt(x, s.zPath - 0.2);
-        const y1 = heightAt(x, s.zTop + 0.2);
-        posts.push({ x, y: y0, z: s.zPath - 0.2 }, { x, y: y1, z: s.zTop + 0.2 });
-        rails.push({ x, y0: y0 + 0.95, z0: s.zPath - 0.2, y1: y1 + 0.95, z1: s.zTop + 0.2 });
-      }
-    });
-    return { out, posts, rails };
-  }, []);
-  const wood = lamb("#8a6232", { kind: "wood" });
-  const dark = lamb("#5a3d24", { kind: "wood" });
-  return (
-    <StaticMerge>
-      {steps.out.map((s, i) => (
-        <mesh key={i} position={[s.x, s.y, s.z]} castShadow receiveShadow>
-          <boxGeometry args={[s.w, 0.16, s.len]} />
-          {i % 2 ? wood : dark}
-        </mesh>
-      ))}
-      {steps.posts.map((p, i) => (
-        <mesh key={"p" + i} position={[p.x, p.y + 0.5, p.z]} castShadow>
-          <boxGeometry args={[0.14, 1.0, 0.14]} />
-          {dark}
-        </mesh>
-      ))}
-      {steps.rails.map((r, i) => {
-        const len = Math.hypot(r.z1 - r.z0, r.y1 - r.y0);
-        return (
-          <mesh key={"r" + i} position={[r.x, (r.y0 + r.y1) / 2, (r.z0 + r.z1) / 2]} rotation={[Math.atan2(r.y1 - r.y0, r.z0 - r.z1), 0, 0]} castShadow>
-            <boxGeometry args={[0.09, 0.09, len]} />
-            {wood}
-          </mesh>
-        );
-      })}
-    </StaticMerge>
+  // Run 536 TERRACE_STAIRS: every Oakstead terrace flight has its own build (timber on log stringers, split logs,
+  // fieldstone blocks, mossy flags, sandstone), see terraceStairStyles.ts.
+  const flights = useMemo<StairFlightSpec[]>(
+    () =>
+      OAK_STAIRS.map((s, i) => ({
+        style: OAK_STAIR_STYLE[s.id] ?? "timber",
+        ox: s.x,
+        oz: 0,
+        dx: 0,
+        dz: 1,
+        u0: s.zPath,
+        u1: s.zTop,
+        half: s.half,
+        n: 12,
+        seed: i + 1,
+      })),
+    [],
   );
+  return <TerraceStairs flights={flights} />;
 }
 
 function FirePit() {

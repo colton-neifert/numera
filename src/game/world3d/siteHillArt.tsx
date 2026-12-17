@@ -5,6 +5,8 @@ import { fieldRockMaterial, rockGeo } from "./rockMat";
 import { StaticMerge } from "./staticMerge";
 import { lamb } from "./mats";
 import { HILL_ORIGINS, HILL_SKIRT, HILL_STAIRS, HILL_TERRACES, HILL_WALLS, type HillKind } from "./siteHill";
+import { TerraceStairs, type StairFlightSpec } from "./terraceStairs";
+import { HILL_STAIR_STYLE } from "./terraceStairStyles";
 
 /**
  * Run 475 SITE_HILLS art: a town hill's terrace rock walls, foot boulders and wooden stairs, in world coordinates.
@@ -59,6 +61,17 @@ function BankRockFace({ kind }: { kind: HillKind }) {
   );
 }
 
+/** Run 536 TERRACE_STAIRS: each hill-town cottage stair in its own style (foot on the path at +z, top at the terrace). */
+function stairFlights(kind: HillKind): StairFlightSpec[] {
+  const out: StairFlightSpec[] = [];
+  HILL_TERRACES.forEach((t, ti) => {
+    if (t.kind !== kind) return;
+    const st = HILL_STAIRS[ti]!;
+    out.push({ style: HILL_STAIR_STYLE[kind][t.i] ?? "timber", ox: st.x, oz: 0, dx: 0, dz: 1, u0: st.zPath, u1: st.zTop, half: st.half, n: 8, seed: ti + 11 });
+  });
+  return out;
+}
+
 export function SiteHillArt({ kind }: { kind: HillKind }) {
   const data = useMemo(() => {
     const idx = HILL_TERRACES.map((t, i) => (t.kind === kind ? i : -1)).filter((i) => i >= 0);
@@ -74,7 +87,6 @@ export function SiteHillArt({ kind }: { kind: HillKind }) {
         return { p: [(w.x0 + w.x1) / 2 + jx, (top + y0) / 2, (w.z0 + w.z1) / 2 + jz] as [number, number, number], s: [w.x1 - w.x0 + 0.04, top - y0, w.z1 - w.z0] as [number, number, number] };
       });
     const rocks: { p: [number, number, number]; s: [number, number, number]; r: number; v: number }[] = [];
-    const steps: { p: [number, number, number]; s: [number, number, number]; dark: boolean }[] = [];
     let n = 0;
     for (const ti of idx) {
       const t = HILL_TERRACES[ti]!;
@@ -99,23 +111,7 @@ export function SiteHillArt({ kind }: { kind: HillKind }) {
           put(x, z, 0.75);
         }
       }
-      // Stairs: 8 treads, side posts and rails.
-      const N = 8;
-      for (let k = 0; k < N; k++) {
-        const z = st.zPath - ((k + 0.5) / N) * (st.zPath - st.zTop);
-        steps.push({ p: [st.x, heightAt(st.x, z) + 0.05, z], s: [st.half * 2 - 0.1, 0.16, (st.zPath - st.zTop) / N - 0.06], dark: k % 2 === 1 });
-      }
-      for (const side of [-1, 1]) {
-        const x = st.x + side * (st.half + 0.12);
-        const y0 = heightAt(x, st.zPath - 0.2);
-        const y1 = heightAt(x, st.zTop + 0.2);
-        steps.push({ p: [x, y0 + 0.5, st.zPath - 0.2], s: [0.14, 1.0, 0.14], dark: true });
-        steps.push({ p: [x, y1 + 0.5, st.zTop + 0.2], s: [0.14, 1.0, 0.14], dark: true });
-        const len = Math.hypot(st.zPath - st.zTop - 0.4, y1 - y0);
-        const rail = new THREE.Object3D();
-        rail.position.set(x, (y0 + y1) / 2 + 0.95, (st.zPath + st.zTop) / 2);
-        steps.push({ p: [rail.position.x, rail.position.y, rail.position.z], s: [0.1, 0.1, len], dark: false, r: Math.atan2(y1 - y0, st.zPath - st.zTop - 0.4) } as never);
-      }
+      // Run 536 TERRACE_STAIRS: drawn per house style by <TerraceStairs/> below (was one wooden flight for all).
     }
     // Run 476 TERRACE_DRESS: the bare box under each house shows as a brown dirt square. Cover it with a grass
     // apron a little bigger than the house, edged with uneven stone flags, and put small yard props (barrels, a
@@ -160,12 +156,10 @@ export function SiteHillArt({ kind }: { kind: HillKind }) {
         props.push({ kind, p: [x, top, z], r: h(ti * 7 + k, 8) * 6, s: 1.25 + h(ti * 7 + k, 9) * 0.3, tone: (ti + k) % 2 });
       });
     }
-    return { walls, rocks, steps, aprons, flags, props };
+    return { walls, rocks, aprons, flags, props };
   }, [kind]);
   const wallMat = fieldRockMaterial("#857e70");
   const rockMat = fieldRockMaterial("#8d867a");
-  const wood = lamb("#8a6232", { kind: "wood" });
-  const dark = lamb("#5a3d24", { kind: "wood" });
   const grass = lamb("#6f9444", { kind: "grass" });
   const flagMats = [lamb("#9a9284", { kind: "stone" }), lamb("#8b8478", { kind: "stone" }), lamb("#a69d8c", { kind: "stone" })];
   const barrelMat = lamb("#6a4a28", { kind: "wood" });
@@ -220,13 +214,7 @@ export function SiteHillArt({ kind }: { kind: HillKind }) {
           ),
         )}
       </StaticMerge>
-      <StaticMerge>
-        {data.steps.map((s, i) => (
-          <mesh key={i} geometry={UNIT_BOX} position={s.p} scale={s.s} rotation={[(s as { r?: number }).r ?? 0, 0, 0]} castShadow receiveShadow>
-            {s.dark ? dark : wood}
-          </mesh>
-        ))}
-      </StaticMerge>
+      <TerraceStairs flights={stairFlights(kind)} />
     </group>
   );
 }

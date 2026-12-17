@@ -6,6 +6,8 @@ import { sampleH } from "./lush/grid";
 import { live } from "./live";
 import { lamb } from "./mats";
 import { LushTree } from "./lush/trees";
+import { TerraceStairs, type StairFlightSpec } from "./terraceStairs";
+import { HEARTH_STAIR_STYLE } from "./terraceStairStyles";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
 /**
@@ -19,41 +21,8 @@ const TOP = 4.0;
 
 import { COTTAGES, WALL, WALLS, type Box } from "./terraceWalls";
 
-export { COTTAGES, WALL, WALLS };
-function clamp01(u: number) {
-  return Math.min(1, Math.max(0, u));
-}
-
-function ramp(x: number, z: number, x0: number, x1: number, z0: number, z1: number, y0: number, y1: number, along: "x" | "z") {
-  const minX = Math.min(x0, x1);
-  const maxX = Math.max(x0, x1);
-  const minZ = Math.min(z0, z1);
-  const maxZ = Math.max(z0, z1);
-  if (x < minX || x > maxX || z < minZ || z > maxZ) return 0;
-  const u = along === "x" ? (x - x0) / (x1 - x0 || 1) : (z - z0) / (z1 - z0 || 1);
-  return y0 + (y1 - y0) * clamp01(u);
-}
-
-function pad(x: number, z: number, cx: number, cz: number, hx: number, hz: number, h: number) {
-  if (Math.abs(x - cx) > hx || Math.abs(z - cz) > hz) return 0;
-  return h;
-}
-
-/** Extra metres above the lawn. Zero everywhere else. */
-export function terraceLift(x: number, z: number) {
-  if (x < -120 || x > -30 || z < -130 || z > -20) return 0;
-  let y = 0;
-  y = Math.max(y, ramp(x, z, -46, -56, -108.4, -105.2, 0, MID, "x"));
-  y = Math.max(y, pad(x, z, -66, -110, 12, 8.2, MID));
-  y = Math.max(y, ramp(x, z, -68.6, -65.2, -102, -93, MID, TOP, "z"));
-  y = Math.max(y, pad(x, z, -66, -86.5, 10, 6.2, TOP));
-  y = Math.max(y, ramp(x, z, -68, -64, -81.5, -74.5, TOP, 0, "z"));
-  y = Math.max(y, ramp(x, z, -91.3, -88.7, -78, -72.2, 0, WALL, "z"));
-  y = Math.max(y, pad(x, z, -90, -68, 0.7, 5.5, WALL));
-  y = Math.max(y, pad(x, z, -90, -46, 0.7, 5.5, WALL));
-  return y;
-}
-
+export { COTTAGES, WALL, WALLS, terraceLift };
+import { terraceLift } from "./terraceWalls";
 /** The stair runs (not the flat terraces): too steep and narrow to ride up. */
 const STAIRS: [number, number, number, number][] = [
   [-56, -46, -108.4, -105.2],
@@ -99,46 +68,6 @@ export function collideTerrace(nx: number, nz: number): { x: number; z: number }
     }
   }
   return hit ? { x, z } : null;
-}
-
-function Steps({
-  x0,
-  z0,
-  x1,
-  z1,
-  y0,
-  y1,
-  n,
-  along,
-}: {
-  x0: number;
-  z0: number;
-  x1: number;
-  z1: number;
-  y0: number;
-  y1: number;
-  n: number;
-  along: "x" | "z";
-}) {
-  const base = sampleH((x0 + x1) / 2, (z0 + z1) / 2);
-  const boxes = [];
-  for (let i = 0; i < n; i++) {
-    const a = i / n;
-    const b = (i + 1) / n;
-    const y = y0 + (y1 - y0) * b;
-    const rise = (y1 - y0) / n;
-    const x = along === "x" ? x0 + (x1 - x0) * ((a + b) / 2) : (x0 + x1) / 2;
-    const z = along === "z" ? z0 + (z1 - z0) * ((a + b) / 2) : (z0 + z1) / 2;
-    const w = along === "x" ? Math.abs(x1 - x0) / n : Math.abs(x1 - x0);
-    const d = along === "z" ? Math.abs(z1 - z0) / n : Math.abs(z1 - z0);
-    boxes.push(
-      <mesh key={i} position={[x, base + y - rise * 0.5, z]} receiveShadow castShadow>
-        <boxGeometry args={[Math.max(0.2, w), rise, Math.max(0.2, d)]} />
-        {lamb(i % 2 ? "#8d877c" : "#9a9488")}
-      </mesh>,
-    );
-  }
-  return <>{boxes}</>;
 }
 
 function Slab({ x, z, hx, hz, h }: { x: number; z: number; hx: number; hz: number; h: number }) {
@@ -282,21 +211,33 @@ function ArchStones() {
   );
 }
 
+/**
+ * Run 536 TERRACE_STAIRS: the four old Hearth terrace flights each get their own build (fieldstone, mossy flags,
+ * timber, slate). Foot = low end, top = high end. Drawn on the same smooth ramp as before.
+ */
+const HEARTH_FLIGHTS: StairFlightSpec[] = [
+  // Lower run: climbs west from the lawn onto the middle terrace.
+  { style: HEARTH_STAIR_STYLE[0]!, ox: 0, oz: (-108.4 + -105.2) / 2, dx: -1, dz: 0, u0: 46, u1: 56, half: 1.6, n: 14, seed: 41, lift: terraceLift },
+  // Middle run: climbs north onto the top terrace.
+  { style: HEARTH_STAIR_STYLE[1]!, ox: (-68.6 + -65.2) / 2, oz: 0, dx: 0, dz: 1, u0: -102, u1: -93, half: 1.7, n: 12, seed: 42, lift: terraceLift },
+  // Way down: the top terrace back to the lawn (north end low).
+  { style: HEARTH_STAIR_STYLE[2]!, ox: (-68 + -64) / 2, oz: 0, dx: 0, dz: 1, u0: -74.5, u1: -81.5, half: 2.0, n: 14, seed: 43, lift: terraceLift },
+  // Wall stair up onto the west wall walk.
+  { style: HEARTH_STAIR_STYLE[3]!, ox: (-91.3 + -88.7) / 2, oz: 0, dx: 0, dz: 1, u0: -78, u1: -72.2, half: 1.3, n: 12, seed: 44, lift: terraceLift },
+];
+
 export function Terraces() {
   // Run 122: the field arch frames the barrow cave's mouth (barrow.tsx, 7.9 m west); it stood side-on, a gate to nowhere.
   const gate = sampleH(-106, -56);
   return (
     <group>
-      <Steps x0={-46} z0={-108.4} x1={-56} z1={-105.2} y0={0.16} y1={MID} n={14} along="x" />
+      <TerraceStairs flights={HEARTH_FLIGHTS} />
       <Slab x={-66} z={-110} hx={12} hz={8.2} h={MID} />
-      <Steps x0={-68.6} z0={-102} x1={-65.2} z1={-93} y0={MID} y1={TOP} n={12} along="z" />
       <Slab x={-66} z={-86.5} hx={10} hz={6.2} h={TOP} />
-      <Steps x0={-68} z0={-81.5} x1={-64} z1={-74.5} y0={TOP} y1={0.16} n={14} along="z" />
       <Cottage x={-68.2} z={-111.2} h={MID} />
       <Cottage x={-59.4} z={-111.2} h={MID} yaw={0.04} />
       <Cottage x={-66} z={-86.2} h={TOP} yaw={Math.PI} />
       <Walls />
-      <Steps x0={-91.3} z0={-78} x1={-88.7} z1={-72.2} y0={0.12} y1={WALL} n={12} along="z" />
       <mesh position={[-90, sampleH(-90, -68) + WALL + 0.12, -68]} receiveShadow>
         <boxGeometry args={[1.5, 0.24, 11]} />
         {lamb("#6a6560")}
