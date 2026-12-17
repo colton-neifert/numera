@@ -176,7 +176,7 @@ export function KiteGlider() {
   useFrame(({ clock: clk }, dt) => {
     if (!has) return;
     const st = clock.current;
-    const want = Boolean(live.gliding);
+    const want = Boolean(live.gliding) && !live.henGlide; // Run 555: a chicken glide keeps the kite packed
     if (want && !st.was) {
       st.dir = 1;
       st.open = 0;

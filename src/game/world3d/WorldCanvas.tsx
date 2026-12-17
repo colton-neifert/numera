@@ -43,6 +43,7 @@ import { stepShirtReact } from "./shirtReact";
 import { fireRingR, stepMagic } from "../skills";
 import { glideSink, GLIDE_SPEED_MUL, kiteCanOpen, kiteStaminaCost, fallTop, landingDamage, ventTargetVy } from "./glideRules";
 import { swordLocked } from "./num95Rules";
+import { HEN_GLIDE_SPEED_RATIO, HEN_GLIDE_SINK_MUL } from "./num95a2Rules";
 import { JailInside, JailRealm, JailOutside, collideJail, collideJailGate, stepJail } from "./jailQuest";
 import { FireRing } from "./fireRing";
 import { GrowMagic } from "./growMagic";
@@ -4026,7 +4027,7 @@ function Player({
         else if (live.knock.t <= 0) live.knock = null;
       }
 
-      if (!live.climbing && !live.zipping && live.pigRide <= 0) {
+      if (!live.climbing && !live.zipping && live.pigRide <= 0 && live.wildRide < 0) {
       const shieldWant = Boolean(!live.sled && live.hasShield && (isShieldHeld() || live.holding === "shield")); // b35: not while riding it
       if (shieldWant && !live.shieldUp) live.shieldAge = 0;
       live.shieldUp = shieldWant;
@@ -4173,7 +4174,7 @@ function Player({
       else live.wetT = Math.max(0, live.wetT - dt * 2.2);
       const guard = live.shieldKneel ? 0 : live.shieldUp && live.hasShield ? (live.shieldAge < 0.34 ? 0.86 : 0.7) : 1;
       const sneaking = live.crouch && !live.mounted;
-      const glide = live.gliding ? GLIDE_SPEED_MUL : 1; // Run 340: the kite is fast now (was a slow 0.55)
+      const glide = (live.gliding ? GLIDE_SPEED_MUL : 1) * (live.henGlide ? HEN_GLIDE_SPEED_RATIO : 1); // Run 340: the kite is fast now (was a slow 0.55); Run 555: a chicken glide is a bit slower
       const stickPush = Math.min(1, Math.abs(drive));
       // Run 158 PACE (Payton: "always going too fast"): about 30% slower on foot, OoT-like. Was walk 6.4 / run 16.5.
       // NUM-85 WALK_SLOWER (Kal t1453u: "Make it a little slower ... ur walking"): the on-foot walk (gentle stick
@@ -4817,8 +4818,9 @@ function Player({
       } else if (!freeze && live.climbing && consumeJump()) {
         const Lad = fieldLadders(worldId).find((l) => l.id === live.climbing);
         if (Lad) hopOffLadder(Lad, live.climbH > Lad.h * 0.5 ? -1.4 : 1.15);
-      } else if (!freeze && live.pigRide > 0 && consumeJump()) {
+      } else if (!freeze && (live.pigRide > 0 || live.wildRide >= 0) && consumeJump()) {
         live.pigRide = 0;
+        live.wildRide = -1; // Run 555: jump off a wild horse
         vy.current = JUMP * 0.72;
         live.grounded = false;
       } else if (!freeze && live.raft < 0 && !live.balloonRide && !live.zipping && !live.crouch && live.lock && !live.hop && live.hopRecover <= 0 && live.grounded && !live.mounted && !live.swim && live.pigRide <= 0 && !live.climbing && (throttle < -0.35 || (Math.abs(steer) > 0.45 && Math.abs(throttle) < 0.45)) && consumeJump()) {
@@ -5064,6 +5066,17 @@ function Player({
               beginRoomWarp("meadow", ROOT_OUT.x, ROOT_OUT.z);
             }
           }
+        } else if (live.wildRide >= 0 && !live.house) {
+          // Run 555: on a wild horse (wildHorse.tsx moves it): sit with it, bucking hops and all.
+          live.x = live.wildX;
+          live.z = live.wildZ;
+          live.yaw = live.wildYaw;
+          live.speed = live.wildSpeed;
+          live.grounded = true;
+          live.gliding = false;
+          live.henGlide = false;
+          vy.current = 0;
+          live.y = heightAt(live.x, live.z) + live.wildHop;
         } else if (live.pigRide > 0 && !live.house) {
           live.pigRide = Math.max(0, live.pigRide - dt);
           live.x = live.pigX;
@@ -5077,8 +5090,10 @@ function Player({
         // Run 177 LEDGE_FALL (Payton): walk-off must never float up. Glider up-thrust only after a real jump
         // (jump held while airborne), never during/after an auto ledge-drop hop.
         if (live.ledgeDropT > 0) live.ledgeDropT = Math.max(0, live.ledgeDropT - dt);
+        // Run 555 (Kal): holding a chicken, it flaps you down off a hill (no kite needed, no stamina).
+        const henCarry = live.carry === "cucco";
         const canGlideBase =
-          useGame.getState().hasGlider &&
+          (useGame.getState().hasGlider || henCarry) &&
           !live.house &&
           !live.mounted &&
           !live.swim &&
@@ -5107,30 +5122,32 @@ function Player({
         const canGlide =
           canGlideBase &&
           (stayOpen ||
-            kiteCanOpen({ hasGlider: true, height: gHeight, vy: vy.current, jumpHeld: isJumpHeld(), dropAhead, updraft: live.updraft > 0, energy, spent: kiteSpent.current }));
+            kiteCanOpen({ hasGlider: true, height: gHeight, vy: vy.current, jumpHeld: isJumpHeld(), dropAhead, updraft: live.updraft > 0, energy: henCarry ? 1 : energy, spent: henCarry ? false : kiteSpent.current }));
         if (canGlide && (!live.grounded || vy.current < -0.2)) {
           live.gliding = true;
+          live.henGlide = henCarry;
           // Up-thrust only if the player is actively holding jump (an intentional hop into the glide).
-          if (isJumpHeld() && throttle > 0.15) vy.current = Math.min(3.2, vy.current + 10 * dt);
+          if (!henCarry && isJumpHeld() && throttle > 0.15) vy.current = Math.min(3.2, vy.current + 10 * dt);
           else if (throttle < -0.15) vy.current = Math.max(-7.5, vy.current - 14 * dt);
           else {
             vy.current -= 8 * dt;
-            const sinkCap = glideSink(live.raining); // Run 451: a little faster sink in the rain
+            const sinkCap = glideSink(live.raining) * (henCarry ? HEN_GLIDE_SINK_MUL : 1); // Run 451: a little faster sink in the rain; Run 555: a chicken sinks a bit faster
             if (vy.current < -sinkCap) vy.current = -sinkCap;
             if (vy.current > 0.2) vy.current *= Math.exp(-dt * 6);
           }
           // Run 340 HOT_UPDRAFT: a hot vent shoots the kite up fast, then it HOVERS at the top of the column for as
           // long as the heat lasts (the target climb fades to a tiny sink at the cap). Hot air also feeds the kite.
           if (live.updraft > 0) vy.current += (ventTargetVy(live.updraft) - vy.current) * Math.min(1, dt * 4);
-          spendStamina(heroStam, kiteStaminaCost(dt, live.updraft > 0));
+          if (!henCarry) spendStamina(heroStam, kiteStaminaCost(dt, live.updraft > 0));
           live.kite = heroStam.cur + heroStam.bonus;
-          if (live.kite <= 1e-6 && !(live.updraft > 0)) {
+          if (!henCarry && live.kite <= 1e-6 && !(live.updraft > 0)) {
             kiteSpent.current = true;
             live.hint = "Out of stamina!";
             sfx.locked();
           }
         } else {
           live.gliding = false;
+          live.henGlide = false;
           // Hops fly their own, floatier ballistic arc (backflip ~0.55 s / 1 m, side jump ~0.42 s / 0.5 m).
           vy.current -= (live.hop ? live.hop.g : GRAV) * dt;
           // Hops (backflip/side jump) are fixed arcs: releasing jump early doesn't clip them.
@@ -5418,7 +5435,7 @@ function Player({
       }
       let wantSwing = live.raft >= 0 ? false : consumeSwing(); // NUM-8: on the raft the swing fans the Gale Leaf (raftPlay.ts)
       // Run 554A (NUM-95): no sword on horseback, on the kite, on a pig, or while holding a chicken.
-      const swordLock = swordLocked({ mounted: live.mounted, gliding: live.gliding, carryHen: live.carry === "cucco", pigRide: live.pigRide, raft: live.raft });
+      const swordLock = swordLocked({ mounted: live.mounted || live.wildRide >= 0, gliding: live.gliding, carryHen: live.carry === "cucco", pigRide: live.pigRide, raft: live.raft });
       if (swordLock && (live.holding === "sword" || live.holding === "axe")) wantSwing = false;
       // Run 294 HEAVY_SWORD: a press late in a cut is kept and chains the next cut of the combo when this one ends.
       if (wantSwing && live.swinging && live.swingKind < 3 && live.swingU > 0.3 && heavySword()) {
@@ -5429,6 +5446,11 @@ function Player({
         if (live.playT - live.swingEndAt < 0.3) wantSwing = true;
       }
       let wantBomb = consumeBomb();
+      // Run 555: on a wild horse, LB / B soothes it instead of taking out a bomb.
+      if (live.wildRide >= 0) {
+        if (wantBomb) live.wildSoothe = true;
+        wantBomb = false;
+      }
       let wantThrow = consumeThrow();
       if (!live.heldRock && !live.heldWood && !live.carry) ({ wantSwing, wantBomb, wantThrow } = gateItems(dt, wantSwing, wantBomb, wantThrow));
       {
@@ -5471,7 +5493,7 @@ function Player({
       // Run 513 BOMB_BALL (NUM-54, Kal): LB / B / touch Bombs = take out a square bomb overhead, or blow up the one
       // out in the world; RB / V / touch attack = throw it; B (pad) / K = drop it at his feet. Infinite bombs.
       {
-        const bombBlocked = Boolean(live.house) || live.swim || live.mounted || Boolean(live.heldRock) || Boolean(live.heldWood) || Boolean(live.carry) || live.climbing;
+        const bombBlocked = Boolean(live.house) || live.swim || live.mounted || live.wildRide >= 0 || Boolean(live.heldRock) || Boolean(live.heldWood) || Boolean(live.carry) || live.climbing;
         if (bombBall.phase === "held" && bombBlocked) cancelHeld(bombBall);
         let lbPress = wantBomb;
         let throwPress = consumeBombThrow();

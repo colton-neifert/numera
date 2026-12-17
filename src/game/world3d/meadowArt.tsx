@@ -43,7 +43,10 @@ import { CAMPS } from "./soldiers/soldierDefs";
 import { CAMP_AT } from "./field";
 import { WAY_FIRE } from "./waystoneShape";
 import { campfireDiscs } from "./num95Rules";
-import { makeHen, stepHen } from "./henBrain";
+import { makeHen, stepHen, henChasers } from "./henBrain";
+import { HeldChicken } from "./heldChicken";
+import { HenKids } from "./henKids";
+import { WildHorses } from "./wildHorse";
 import { henStruck } from "./henFx";
 import { makeSheep, stepFlock, type Sheep as SheepBrain } from "./sheepBrain";
 import { HenFeathers, spawnFeathers } from "./henFeathers";
@@ -1041,7 +1044,7 @@ function Chicken({ x, z, seed }: { x: number; z: number; seed: number }) {
       }
       const sense = live.house ? null : { x: live.x, z: live.z, speed: live.groundSpeed, mounted: live.mounted };
       const wasFlee = h.st === "flee";
-      stepHen(h, dt, sense, henSolid);
+      stepHen(h, dt, sense, henSolid, henChasers);
       // Run 177 ANIMAL_CALM probe: expose nearest-hen chase / flee for screenshots/_r177calm.mjs
       if (typeof window !== "undefined") {
         const w = window as Window & { __henDebug?: { chased: number; st: string; d: number } };
@@ -1090,6 +1093,7 @@ function Chicken({ x, z, seed }: { x: number; z: number; seed: number }) {
   );
 }
 
+const kidYards: { x: number; z: number }[] = [];
 export function MeadowChickens() {
   const flock = useMemo(() => {
     const yards = [
@@ -1098,6 +1102,8 @@ export function MeadowChickens() {
       vWorld(24, -66),
       vWorld(-14, -74),
     ];
+    kidYards.length = 0;
+    kidYards.push(yards[0]!, yards[2]!);
     const list: { x: number; z: number; s: number }[] = [];
     let s = 1;
     for (const y of yards) {
@@ -1114,6 +1120,10 @@ export function MeadowChickens() {
         <Chicken key={c.s} x={c.x} z={c.z} seed={c.s * 2.1} />
       ))}
       <HenFeathers />
+      {/* Run 555 (Kal): the hen you carry flaps over your head; Oakstead kids chase the yard hens; wild horses on the plains. */}
+      <HeldChicken />
+      <HenKids yards={kidYards} solid={henSolid} />
+      <WildHorses />
     </group>
   );
 }

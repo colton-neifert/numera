@@ -1418,7 +1418,7 @@ export function Humanoid({
     const b = blendRef.current;
     // Run 158 SHIELD_EASE (Payton): raising and dropping the shield snapped the arm, torso and legs in one frame.
     // Guard is its own pose key now, so the shared joint blend eases both into the block and back out of it.
-    const key = live.bigDaddy ? "daddy" : live.mounted || live.mountT > 0 || live.dismountT > 0 || live.dragonRide ? "ride" : live.zipping ? "zip" : live.swim ? "swim" : live.climbing ? "climb" : live.shieldUp && live.hasShield ? (live.shieldKneel ? "kneel" : "guard") : "base";
+    const key = live.bigDaddy ? "daddy" : live.mounted || live.wildRide >= 0 || live.mountT > 0 || live.dismountT > 0 || live.dragonRide ? "ride" : live.zipping ? "zip" : live.swim ? "swim" : live.climbing ? "climb" : live.shieldUp && live.hasShield ? (live.shieldKneel ? "kneel" : "guard") : "base";
     // Leaving the guard eases out a little slower (0.4 s), so the shield comes back down rather than dropping.
     const leaveGuard = (b.key === "guard" || b.key === "kneel") && key === "base";
     if (b.key && key !== b.key) { b.t = leaveGuard ? 0.42 : 0.26; b.rate = leaveGuard ? 8 : 15; }
@@ -1503,7 +1503,7 @@ export function Humanoid({
           !live.mounted,
       );
     }
-    const riding = Boolean(hero && (live.mounted || live.zipping));
+    const riding = Boolean(hero && (live.mounted || live.wildRide >= 0 || live.zipping));
     const view = Boolean(hero && live.charView);
     const viewA = view ? live.viewerAnim : "";
     const walk =
@@ -1733,8 +1733,8 @@ export function Humanoid({
     if (hero && standLift.current) {
       // Run 147z: on the horse the lift follows the mount pose blend (0 standing beside her .. 1 seated), so the walk
       // to the stirrup and the step down stay on the ground instead of sinking 25 cm the moment the mount starts.
-      const riding = live.mounted || live.mountT > 0 || live.dismountT > 0;
-      const rideT = live.mounted ? 1 : live.dismountT > 0 ? 1 - Math.min(1, live.dismountT) : live.mountT > 0 ? Math.min(1, live.mountPose) : 0;
+      const riding = live.mounted || live.wildRide >= 0 || live.mountT > 0 || live.dismountT > 0;
+      const rideT = live.mounted || live.wildRide >= 0 ? 1 : live.dismountT > 0 ? 1 - Math.min(1, live.dismountT) : live.mountT > 0 ? Math.min(1, live.mountPose) : 0;
       const offFoot = live.zipping || live.swim || live.climbing || live.passedOut || live.reviveT > 0 || live.sit || live.bed || live.bigDaddy || live.dragonRide;
       const want = offFoot ? 0 : HERO_STAND_LIFT * (1 - rideT);
       const sl = standLift.current.position;
@@ -1987,8 +1987,8 @@ export function Humanoid({
       return;
     }
 
-    if (hero && (live.mounted || live.mountT > 0 || live.dismountT > 0) && !live.zipping && !act) {
-      const t = live.mounted ? 1 : live.dismountT > 0 ? 1 - Math.min(1, live.dismountT) : Math.min(1, live.mountPose);
+    if (hero && (live.mounted || live.wildRide >= 0 || live.mountT > 0 || live.dismountT > 0) && !live.zipping && !act) {
+      const t = live.mounted || live.wildRide >= 0 ? 1 : live.dismountT > 0 ? 1 - Math.min(1, live.dismountT) : Math.min(1, live.mountPose);
       const reach = Math.min(1, t / 0.34);
       const rise = t < 0.34 ? 0 : Math.min(1, (t - 0.34) / 0.36);
       const settle = t < 0.7 ? 0 : (t - 0.7) / 0.3;

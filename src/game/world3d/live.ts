@@ -883,6 +883,18 @@ export const live = {
   spyT: 0,
   pigZ: 0,
   pigYaw: 0,
+  /** Run 555: gliding on a held chicken (the kite stays packed). */
+  henGlide: false,
+  /** Run 555 wild horse ride: index into WILD_HERD, or -1. The hero follows wildX/Z/Yaw (+ wildHop). */
+  wildRide: -1,
+  wildX: 0,
+  wildZ: 0,
+  wildYaw: 0,
+  wildHop: 0,
+  wildSpeed: 0,
+  /** LB / B pressed while on a wild horse (WorldCanvas sets, wildHorse.tsx consumes). */
+  wildSoothe: false,
+  wildTame: 0,
   tinyT: 0,
   hat: null as null | "pumpkin" | "kite" | "mask" | "giant" | "pot" | "leaf",
   nearHat: null as null | "pumpkin" | "kite" | "mask" | "giant" | "pot" | "leaf",

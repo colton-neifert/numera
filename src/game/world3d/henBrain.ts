@@ -45,6 +45,11 @@ export type Hen = {
 };
 
 export type HeroSense = { x: number; z: number; speed: number; mounted: boolean };
+/** Run 555: village kids chasing hens (henKids.tsx writes them). A hen flees a running kid that gets close. */
+export type Chaser = { x: number; z: number; speed: number };
+export const henChasers: Chaser[] = [];
+/** A kid closer than this, running faster than kidRun m/s, sends a hen running. */
+export const KID_FLEE = { r: 2.6, run: 1.5 };
 export type Solid = (x: number, z: number) => { x: number; z: number } | null;
 
 function rand(h: Hen) {
@@ -108,7 +113,7 @@ function turnTo(h: Hen, want: number, k: number, dt: number) {
 }
 
 /** yaw convention: forward = (sin yaw, cos yaw), as the hen meshes face +z. */
-export function stepHen(h: Hen, dt: number, hero: HeroSense | null, solid: Solid | null) {
+export function stepHen(h: Hen, dt: number, hero: HeroSense | null, solid: Solid | null, chasers: readonly Chaser[] = []) {
   h.burst = 0;
   h.clock += dt;
   h.cool = Math.max(0, h.cool - dt);
@@ -131,6 +136,20 @@ export function stepHen(h: Hen, dt: number, hero: HeroSense | null, solid: Solid
       h.yaw = Math.atan2(dx, dz) + side * 1.1;
       setState(h, "sidestep", 0.55);
       h.cool = HEN.sideCool;
+    }
+  }
+  // Run 555: hens run from chasing kids too (no chase timer: a kid running at you up close is enough).
+  if (h.st !== "flee" && h.cool <= 0) {
+    for (const c of chasers) {
+      const dx = h.x - c.x;
+      const dz = h.z - c.z;
+      if (c.speed > KID_FLEE.run && dx * dx + dz * dz < KID_FLEE.r * KID_FLEE.r) {
+        h.yaw = Math.atan2(dx, dz) + (rand(h) - 0.5) * 0.7;
+        setState(h, "flee", 1.0 + rand(h) * 0.6);
+        h.cool = HEN.fleeCool;
+        h.burst = 2 + Math.floor(rand(h) * 2);
+        break;
+      }
     }
   }
   let sp = 0;
