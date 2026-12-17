@@ -15,6 +15,7 @@ import { WindWorkshop } from "./windWorkshop";
 import { ValleyMarks } from "./valleyMarks";
 import { RegionFoes } from "./regionFoes";
 import { WeatherFx } from "./weatherFx";
+import { WeatherZones } from "./weatherZones";
 import { CoastArt } from "./coastArt";
 import { MarshPuddles } from "./marshPuddles";
 import { CORE, ISLE_SPOTS, LAKES, SEA_Y, WIND_CLIFF, coastQ, coreKeep, islandMacro, islandPines, islandTallU, vnoise } from "./islandShape";
@@ -432,6 +433,7 @@ export function IslandArt() {
       <VolcanoArt />
       <VolcanoPolish />
       <WeatherFx />
+      <WeatherZones />
       <MarshPuddles />
       <Waystones />
       <RegionFoes />

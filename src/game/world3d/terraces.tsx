@@ -19,10 +19,11 @@ const MID = 2.2;
 const TOP = 4.0;
 
 
-import { COTTAGES, WALL, WALLS, type Box } from "./terraceWalls";
+// Run 538: one import + a direct re-export from the source module. The old `export { terraceLift }` of a separately
+// imported binding failed in the Vite dev server ("Export 'terraceLift' is not defined").
+import { COTTAGES, WALL, WALLS, terraceLift, type Box } from "./terraceWalls";
 
-export { COTTAGES, WALL, WALLS, terraceLift };
-import { terraceLift } from "./terraceWalls";
+export { COTTAGES, WALL, WALLS, terraceLift } from "./terraceWalls";
 /** The stair runs (not the flat terraces): too steep and narrow to ride up. */
 const STAIRS: [number, number, number, number][] = [
   [-56, -46, -108.4, -105.2],

@@ -61,6 +61,15 @@ import { collideCastleField, watchCastleField, FIELD_NAME, fieldGateOut } from "
 import { FireNear } from "./fireNear";
 import { regionEase } from "./regionGrade";
 import { climateGrade } from "./island/climate";
+import { weatherZoneAtmos } from "./island/weatherZoneRules";
+let wzLastT = 0;
+/** Run 538: seconds since the last weather-zone step (the lighting frame has no dt argument). */
+function weatherZoneDt() {
+  const now = performance.now();
+  const dt = wzLastT ? (now - wzLastT) / 1000 : 0;
+  wzLastT = now;
+  return dt;
+}
 import { collideLakeRocks, lakeWadeAt } from "./lakePool";
 import { bottleUse, ReviveHeart } from "./bottles";
 import { fireHook, tickHook, HookFx, HookPosts, assistFieldRingAim } from "./hookshot";
@@ -2297,6 +2306,8 @@ function DayNight({ worldId }: { worldId: WorldId }) {
       if (ISLAND_ON) {
         // Run 330 CLIMATE: island places shift light/fog a little (volcano haze, snow, rain, desert sun, forest shade).
         const cg = climateGrade(live.x, live.z, dayK, fogCol.current, sunCol.current, hemiSky.current, hemiGnd.current, bgCol.current);
+        // Run 538 WEATHER_ZONES: eased (~2.5 s) biome weather weights + a light extra zone tint on fog and sky.
+        weatherZoneAtmos(live.x, live.z, weatherZoneDt(), dayK, fogCol.current, bgCol.current, hemiSky.current);
         fogNear *= cg.near;
         fogFar *= cg.far;
         sunI *= cg.sun;
