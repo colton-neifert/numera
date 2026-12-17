@@ -107,7 +107,7 @@ export function ambienceScene(s: AmbScene) {
     let near = false;
     for (const id in live.chickens) {
       const c = live.chickens[id]!;
-      if (Math.hypot(c.x - live.x, c.z - live.z) < 16) {
+      if (Math.hypot(c.x - live.x, c.z - live.z) < chickenHearR(s.village)) {
         near = true;
         break;
       }
@@ -115,7 +115,7 @@ export function ambienceScene(s: AmbScene) {
     if (near) {
       if (nextChick === 0) nextChick = now + 2;
       if (now >= nextChick) {
-        nextChick = now + 7 + Math.random() * 9;
+        nextChick = now + chickenCluckGap(s.village, Math.random());
         shot("chickens", 0.55);
       }
     }
@@ -154,4 +154,15 @@ export function villagerReact(type: "kid" | "man" | "woman", vol = 0.75) {
   } catch {
     /* silence */
   }
+}
+
+/** Run 554A (NUM-95): village hens are heard across the village (16 m in the wild, up to 40 m in a village). */
+export function chickenHearR(village: number): number {
+  const v = Math.max(0, Math.min(1, Number.isFinite(village) ? village : 0));
+  return 16 + 24 * v;
+}
+/** Run 554A: livelier clucks inside a village (4-9 s) than outside (7-16 s). */
+export function chickenCluckGap(village: number, rnd: number): number {
+  const r = Math.max(0, Math.min(1, rnd));
+  return village > 0.3 ? 4 + r * 5 : 7 + r * 9;
 }

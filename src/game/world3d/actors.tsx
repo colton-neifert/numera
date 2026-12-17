@@ -83,6 +83,12 @@ import {
 } from "./heroes";
 import { npcSolidAt } from "./npcSolid";
 import { GroundBlob, lamb as matLamb } from "./mats";
+import { heroShadow, SHADOW_LIFT } from "./num95Rules";
+/** Run 554A: scratch for the world-pinned hero shadow. */
+const _shFeet = new THREE.Vector3();
+const _shPos = new THREE.Vector3();
+const _shQ = new THREE.Quaternion();
+const _shS = new THREE.Vector3();
 import { swingCurve } from "./swingCurve";
 import { heavyPose, solveTwoBone } from "./heavySword";
 import { freshVary, idleEnv, stepVary } from "./heroVary";
@@ -3951,9 +3957,14 @@ export function Humanoid({
     const lift = standLift.current?.position.y ?? 0;
     const rootY = root.current?.position.y ?? 0;
     const bob = -(rootY + lift) / 1.1;
-    const gy = heightAt(live.x, live.z);
-    const airH = live.y - gy;
-    const airborne = !live.grounded && !live.mounted && !live.swim && !live.climbing && !live.house && airH > 0.12;
+    // Run 554A (Kal t1603u): measure from this rig's own world spot (P1 or P2), and pin the shadow in WORLD space on
+    // the ground under him, so a jump or backflip (the whole rig tips and lifts) never carries it up under his feet.
+    const place = standLift.current?.parent ?? root.current?.parent?.parent ?? null;
+    if (place) place.getWorldPosition(_shFeet);
+    else _shFeet.set(live.x, live.y, live.z);
+    const gy = heightAt(_shFeet.x, _shFeet.z);
+    const airH = _shFeet.y - gy;
+    const airborne = (!live.grounded || Boolean(live.hop)) && !live.mounted && !live.swim && !live.climbing && !live.house && airH > 0.12;
     const setOp = (op: number) => {
       blob.current!.traverse((o) => {
         const mat = (o as THREE.Mesh).material;
@@ -3961,13 +3972,23 @@ export function Humanoid({
       });
     };
     if (airborne) {
-      const fade = Math.max(0, 1 - airH / 12);
-      const shrink = 1 / (1 + airH * 0.45);
-      blob.current.position.y = bob - airH / 1.1 + 0.02;
-      blob.current.rotation.set(-(root.current?.rotation.x ?? 0), 0, -(root.current?.rotation.z ?? 0));
-      blob.current.scale.setScalar(Math.max(0.12, shrink));
-      setOp(0.32 * fade * fade);
-      blob.current.visible = fade > 0.06;
+      const sh = heroShadow(gy, _shFeet.y);
+      const par = blob.current.parent;
+      if (par) {
+        par.updateWorldMatrix(true, false);
+        _shPos.set(_shFeet.x, sh.y, _shFeet.z);
+        par.worldToLocal(_shPos);
+        blob.current.position.copy(_shPos);
+        par.getWorldQuaternion(_shQ);
+        blob.current.quaternion.copy(_shQ.invert());
+        par.getWorldScale(_shS);
+        blob.current.scale.set(sh.scale / (_shS.x || 1), sh.scale / (_shS.y || 1), sh.scale / (_shS.z || 1));
+      } else {
+        blob.current.position.y = bob - airH / 1.1 + SHADOW_LIFT;
+        blob.current.scale.setScalar(sh.scale);
+      }
+      setOp(sh.opacity);
+      blob.current.visible = sh.visible;
       return;
     }
     blob.current.scale.set(1, 1, 1);

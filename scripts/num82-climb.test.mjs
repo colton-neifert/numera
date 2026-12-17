@@ -159,7 +159,7 @@ describe("NUM-82 every wall climbs", () => {
     assert.ok(res.oak.length > 5 && res.oak.every(Boolean));
   });
   it("designed wall faces climb, even the bare side", () => {
-    assert.ok(res.faces.length >= 6 && res.faces.every(Boolean));
+    assert.ok(res.faces.length >= 4 && res.faces.every(Boolean)); // Run 553 removed the two floating Field faces
   });
   it("the Ringhold ring wall climbs", () => {
     assert.ok(res.city.filter(Boolean).length >= 4, JSON.stringify(res.city));

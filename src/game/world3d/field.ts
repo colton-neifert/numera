@@ -6,7 +6,9 @@ import { inJailZone, JAIL_FLOOR } from "./jailShape";
 import { DEEP_FLOOR, ISLE_DEEP_PATH, ISLE_DEEP_PATH_HALF, inDeepZone, isleGladeLift } from "./deepShape";
 import { inMarketZone, MARKET_FLOOR } from "./marketShape";
 import { cityFlatten, CITY, CITY_R, WALL_OUT, GATE_DEPTH } from "./cityShape";
-import { ISLE_WAY_PATH, ISLE_WAY_PATH_HALF, inWayZone, wayHeight, WAY_FLOOR, WAY } from "./waystoneShape";
+import { ISLE_WAY_PATH, ISLE_WAY_PATH_HALF, inWayZone, wayHeight, WAY_FLOOR, WAY, WAY_FIRE } from "./waystoneShape";
+import { CAMPS } from "./soldiers/soldierDefs";
+import { onCampfire } from "./num95Rules";
 import { ISLE_MOUTH, ISLE_MOUTH_FLOOR, ISLE_OLDROOT_PATH, ISLE_OLDROOT_PATH_HALF, mouthLocal } from "./oldrootShape";
 import { CAVE_AT, CAVE_FLOOR } from "./realms";
 import { remapIsleSave } from "./isleSave";
@@ -2709,7 +2711,14 @@ export function rockSpots(): RockSpot[] {
     if (Math.hypot(b.x - VX, b.z - VZ) < VR + 6) continue;
     list.push({ x: b.x, z: b.z, s: b.s, r: b.r, k: 0.82 });
   }
-  return list;
+  // Run 554A (Kal t1610u): never a boulder or rock on a campfire or its log seats.
+  const fires = campfireCenters();
+  return list.filter((r) => !onCampfire(r.x, r.z, fires, rockRadius(r.s)));
+}
+
+/** Run 554A: every campfire centre (soldier camps, the village fire pit, the abandoned camp, the Waystone fire). */
+export function campfireCenters(): { x: number; z: number }[] {
+  return [...CAMPS.map((c) => ({ x: c.x, z: c.z })), vPull(VX, VZ + 8), CAMP_AT, WAY_FIRE];
 }
 
 export const ROCKS = rockSpots();

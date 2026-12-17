@@ -491,16 +491,7 @@ function LushGrassField({ low }: { low: boolean }) {
       if (fresh && !live.house && !live.dungeon && sampleGrass(sx, sz) * grassBlock(sx, sz) > 0.35) {
         spawnClippings(sx, sampleH(sx, sz) + 0.25, sz, 7);
         sfx.material("grass");
-        if (live.drops.length < 6 && Math.random() < 0.18) {
-          live.drops.push({
-            id: `cut-${live.playT.toFixed(3)}-${live.cutN}`,
-            kind: "coin", // Run 156 HEART_HUNT (Payton): hearts only from the pink heart grass and small rocks, never from any grass
-            x: sx + (Math.random() - 0.5) * 0.4,
-            y: 0.3,
-            z: sz + (Math.random() - 0.5) * 0.4,
-            n: 1,
-          });
-        }
+        // Run 554A (Kal t1604u): mowing grass never drops coins or gems, only clippings.
       }
     }
     if (!live.slash) lastSlash.current = null;

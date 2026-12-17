@@ -9,7 +9,7 @@ import { useGame } from "../store";
 
 /** Long grass you can cut: a few patches of tall tufts across Sun Meadow (one InstancedMesh, ~150 tufts, plus a
  *  pooled InstancedMesh of clippings). A sword slash or spin clips every tuft it reaches: a burst of green
- *  clippings, the tuft drops to a stubble, and it grows back after ~45 s. One tuft in eight hides a coin.
+ *  clippings, the tuft drops to a stubble, and it grows back after ~45 s. Clippings only: no coins or gems (Run 554A).
  *  The old "cutgrass" coin secret by the giant tree and the village (secrets.tsx CutGrass) is untouched. */
 const PATCHES: [number, number, number][] = [
   [24, -46, 4.5],
@@ -26,7 +26,7 @@ const CLIPS = 64;
 
 export type Tuft = { x: number; z: number; y: number; h: number; rot: number; cutAt: number; heart?: boolean };
 /** Run 152 HEART_GRASS (Payton, item G): hearts come only from this special grass (pink-tipped) and from rocks you
- *  lift and throw. Ordinary grass gives coins, never hearts. Same tufts every time (by position). */
+ *  lift and throw. Ordinary grass gives nothing but clippings (Run 554A: no coins). Same tufts every time (by position). */
 export function isHeartTuft(x: number, z: number) {
   return (Math.round(x * 7 + z * 13) & 15) === 3;
 }
@@ -147,12 +147,7 @@ export function LongGrass() {
         n++;
         dirty.current = true;
         spawnClippings(t.x, t.y + 0.35, t.z, 4, 0);
-        // One tuft in eight hides a coin (by position, so it's the same tufts every time).
-        const seed = Math.round(t.x * 7 + t.z * 13);
-        if ((seed & 7) === 0) {
-          useGame.getState().addCoins(1);
-          live.hint = "A coin in the grass.";
-        }
+        // Run 554A (Kal t1604u): cutting grass gives clippings only, never a coin or a gem.
         if (t.heart) {
           // Run 152 HEART_GRASS: the pink grass always lets a heart float out (a pickup, so a bottle can catch it).
           live.drops.push({ id: `hg-${Math.round(t.x * 10)}-${Math.round(t.z * 10)}-${Math.round(now)}`, kind: "heart", x: t.x, y: t.y + 0.4, z: t.z, n: 1 });

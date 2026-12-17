@@ -6,6 +6,9 @@ import { rockDetailMaterial, smoothByPosition } from "../rockMat";
 import { useDisposable } from "../useDisposable";
 import { registerWaterRibbon } from "../lush/waterRuns";
 import { CANYON_RIVER, LOOKOUTS, ROCK_CELL, SEA_Y, coastQ, islandMacro, islandRocksCell, type IsleRock } from "./islandShape";
+import { campfireCenters } from "../field";
+import { onCampfire } from "../num95Rules";
+const FIRES = campfireCenters();
 
 /**
  * Run 278 (Island Plan Phase 1, flag only): original rock cliffs and rock props, and the canyon river.
@@ -126,7 +129,7 @@ function IslandRocks() {
         if (S.cache.has(k)) continue;
         const cx = (ci + 0.5) * ROCK_CELL, cz = (cj + 0.5) * ROCK_CELL;
         if (Math.hypot(cx - live.x, cz - live.z) > R) continue;
-        S.cache.set(k, islandRocksCell(ci, cj, low));
+        S.cache.set(k, islandRocksCell(ci, cj, low).filter((r) => !onCampfire(r.x, r.z, FIRES))); // Run 554A: no rock on a campfire
         built++;
         S.dirty = true;
       }

@@ -25,13 +25,24 @@ import { oakCreekPath } from "./fallsMesh";
 
 // FALLS_376: keep grass off the Oakstead hill-fall pool and run so the source path is visible.
 addBareDisc(58.4, -24.8, 4.0);
+// Run 554A (NUM-95): no grass through any campfire or its log seats (soldier camps, the village fire pit, the
+// abandoned camp and the Waystone fire).
+try {
+  for (const d of campfireDiscs([...CAMPS, FIRE_PIT, CAMP_AT, WAY_FIRE])) addBareDisc(d.x, d.z, d.r);
+} catch {
+  /* an import cycle must never take the meadow down */
+}
 for (const q of oakCreekPath()) addBareDisc(q.x, q.z, q.hw * 2.0 + 0.5);
 
 import { COTTAGES as TERRACE_COTTAGES } from "./terraces";
 import { pushAabb, HOUSES, houseSize, collideHouses, houseLive } from "./house";
 import { HILL_ON } from "./townHouseList";
 import { live } from "./live";
-import { inVillage, PADDOCK, allFenceRuns, collideVillage } from "./village";
+import { inVillage, PADDOCK, allFenceRuns, collideVillage, FIRE_PIT } from "./village";
+import { CAMPS } from "./soldiers/soldierDefs";
+import { CAMP_AT } from "./field";
+import { WAY_FIRE } from "./waystoneShape";
+import { campfireDiscs } from "./num95Rules";
 import { makeHen, stepHen } from "./henBrain";
 import { henStruck } from "./henFx";
 import { makeSheep, stepFlock, type Sheep as SheepBrain } from "./sheepBrain";
@@ -1483,16 +1494,7 @@ export function MeadowTufts() {
       dummy.updateMatrix();
       mesh.current!.setMatrixAt(i, dummy.matrix);
       puffAt(b.x, b.z, heightAt(b.x, b.z) + 0.2, false);
-      if (Math.random() < 0.22) {
-        live.drops.push({
-          id: `t-${i}`,
-          kind: "coin", // Run 156 HEART_HUNT: plain tufts give coins; hearts come from the pink grass and small rocks
-          x: b.x,
-          z: b.z,
-          y: 0.3,
-          n: 1,
-        });
-      }
+      // Run 554A (Kal t1604u): cut tufts drop nothing (no coins or gems), just the puff.
       cut = true;
     });
     if (cut) {

@@ -13,16 +13,16 @@ const aBtn = readFileSync("src/game/aButton.ts", "utf8");
 
 test("kite: Run 451 made it about 1.8-2x the old forward speed (1.6 -> 3.0); Run 514 eased it to 2.3", () => {
   // Run 514 (NUM-83): Kal found 3.0 a little too fast, so it is ~23% slower now but still faster than Run 451's 1.6.
-  const ratio = GLIDE_SPEED_MUL / 1.6;
-  assert.ok(ratio >= 1.3 && ratio <= 1.6, `ratio ${ratio.toFixed(3)}`);
+  // Run 554A (NUM-95): Kal wanted it slower and easier to steer: back to about Run 340's 1.6.
+  assert.ok(GLIDE_SPEED_MUL >= 1.5 && GLIDE_SPEED_MUL <= 1.7, `mul ${GLIDE_SPEED_MUL}`);
   assert.match(canvas, /live\.gliding \? GLIDE_SPEED_MUL : 1/);
 });
 
 test("kite: rain sink is 1.3-1.5x the dry sink, dry unchanged", () => {
   assert.equal(glideSink(false), GLIDE_SINK);
-  assert.equal(GLIDE_SINK, 3.0);
+  assert.equal(GLIDE_SINK, 2.6); // Run 554A: gentler float
   assert.ok(GLIDE_RAIN_SINK_MUL >= 1.3 && GLIDE_RAIN_SINK_MUL <= 1.5);
-  assert.ok(Math.abs(glideSink(true) - 4.2) < 1e-9);
+  assert.ok(Math.abs(glideSink(true) - 2.6 * GLIDE_RAIN_SINK_MUL) < 1e-9);
   assert.match(canvas, /const sinkCap = glideSink\(live\.raining\)/);
 });
 

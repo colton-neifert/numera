@@ -16,9 +16,10 @@
  *  (run cap 10 m/s x 3.0 = 30 m/s). */
 /** Run 514 (NUM-83, Kal t1441u: "flying your kite is a little bit too fast"): 3.0 -> 2.3, about 23% slower
  *  (run cap 10 m/s x 2.3 = 23 m/s), still clearly faster than running. */
-export const GLIDE_SPEED_MUL = 2.3;
-/** Slowest sink rate while gliding (m/s). */
-export const GLIDE_SINK = 3.0;
+/** Run 554A (NUM-95, Kal): slower and easier to steer: 2.3 -> 1.6 (run cap 10 m/s x 1.6 = 16 m/s). */
+export const GLIDE_SPEED_MUL = 1.6;
+/** Slowest sink rate while gliding (m/s). Run 554A: 3.0 -> 2.6, a gentler float to go with the slower kite. */
+export const GLIDE_SINK = 2.6;
 /** Run 451 (Payton t1289u: rain = "go down more faster ... but not too much"): sink multiplier while it rains. */
 export const GLIDE_RAIN_SINK_MUL = 1.4;
 /** Slowest sink rate (m/s) while gliding, faster in the rain (dive / climb stick and hot updrafts are unchanged). */

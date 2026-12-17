@@ -5205,12 +5205,8 @@ function CutGrass() {
       c.position.y = heightAt(t.x, t.z) + 0.04;
       puffAt(t.x, t.z, heightAt(t.x, t.z) + 0.1);
       n.current += 1;
-      if (n.current <= 6) {
-        useGame.getState().addCoins(1);
-        if (n.current === 1) revealItem("coin");
-        sfx.ok();
-      } else sfx.thud();
-      if (n.current === 6 && !live.smashed.cutgrass) pay(8, "Then it was just grass.", "cutgrass");
+      // Run 554A (Kal t1604u): cutting grass never pays coins or gems.
+      sfx.thud();
     });
   });
   return (

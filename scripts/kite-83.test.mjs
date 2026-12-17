@@ -19,8 +19,9 @@ async function pureExports(src) {
 }
 
 test("kite glide: horizontal speed is 20-25% slower than the old 3.0, still faster than running", () => {
+  // Run 554A (NUM-95): eased again, 2.3 -> 1.6 (about 47% under the old 3.0).
   const cut = 1 - GLIDE_SPEED_MUL / 3.0;
-  assert.ok(cut >= 0.2 && cut <= 0.25, `cut ${(cut * 100).toFixed(1)}%`);
+  assert.ok(cut >= 0.4 && cut <= 0.5, `cut ${(cut * 100).toFixed(1)}%`);
   assert.ok(GLIDE_SPEED_MUL > 1.3, "still clearly faster than running");
   assert.match(read("src/game/world3d/WorldCanvas.tsx"), /live\.gliding \? GLIDE_SPEED_MUL : 1/);
 });

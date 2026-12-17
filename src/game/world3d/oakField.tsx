@@ -326,6 +326,12 @@ function FieldMill() {
   return (
     // Faces the village (west/south-west) so the sails read from the road.
     <group position={[MILL.x, y0, MILL.z]} rotation={[0, -2.1, 0]}>
+      {/* Run 554A (NUM-95): a buried fieldstone footing, so the far (coarser) terrain never shows a gap under the
+          mill from across the field (Kal saw it hover beside the jail). */}
+      <mesh position={[0, -1.0, 0]} name="millFooting">
+        <cylinderGeometry args={[2.5, 2.6, 2.0, 8]} />
+        {lamb("#7e7668", { kind: "stone" })}
+      </mesh>
       {/* Fieldstone base with a plinth. */}
       <mesh position={[0, 0.25, 0]} receiveShadow castShadow>
         <cylinderGeometry args={[2.35, 2.5, 0.5, 8]} />

@@ -42,6 +42,7 @@ import { stepWindWorkshop } from "./island/windWorkshop";
 import { stepShirtReact } from "./shirtReact";
 import { fireRingR, stepMagic } from "../skills";
 import { glideSink, GLIDE_SPEED_MUL, kiteCanOpen, kiteStaminaCost, fallTop, landingDamage, ventTargetVy } from "./glideRules";
+import { swordLocked } from "./num95Rules";
 import { JailInside, JailRealm, JailOutside, collideJail, collideJailGate, stepJail } from "./jailQuest";
 import { FireRing } from "./fireRing";
 import { GrowMagic } from "./growMagic";
@@ -5416,6 +5417,9 @@ function Player({
         }
       }
       let wantSwing = live.raft >= 0 ? false : consumeSwing(); // NUM-8: on the raft the swing fans the Gale Leaf (raftPlay.ts)
+      // Run 554A (NUM-95): no sword on horseback, on the kite, on a pig, or while holding a chicken.
+      const swordLock = swordLocked({ mounted: live.mounted, gliding: live.gliding, carryHen: live.carry === "cucco", pigRide: live.pigRide, raft: live.raft });
+      if (swordLock && (live.holding === "sword" || live.holding === "axe")) wantSwing = false;
       // Run 294 HEAVY_SWORD: a press late in a cut is kept and chains the next cut of the combo when this one ends.
       if (wantSwing && live.swinging && live.swingKind < 3 && live.swingU > 0.3 && heavySword()) {
         live.swingBuf = true;
@@ -5608,7 +5612,7 @@ function Player({
         bowBtn.t = 0;
       }
 
-      if (live.holding === "sword" && (g.hasSword || meleeGear())) {
+      if (live.holding === "sword" && (g.hasSword || meleeGear()) && !swordLock) {
         const spd = Math.abs(live.speed);
         if (isSwingHeld() && !live.swinging && !live.spinning && !live.itemsAway) {
           live.chargeHold += dt;

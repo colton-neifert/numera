@@ -197,7 +197,7 @@ test("Run 551: village music fades out at night (7:30-8:30 PM) and back in at da
 });
 
 test("Run 551: villagers on Oakstead's hill walk home by the stairs, open their doors, and come back down at dawn", () => {
-  assert.deepEqual(R.inV, [true, true, true, false, true]);
+  assert.deepEqual(R.inV, [true, true, false, false, true]); // Run 553 wiped Old Oakstead (0, -108) to open land
   for (const w of R.walks) {
     assert.ok(w.reached, w.id + " reaches the doorstep");
     assert.equal(w.off, 0, w.id + " never walks through a terrace wall going in");
@@ -248,3 +248,4 @@ test("Run 551: villagers vary their lines by time of day, place and repeat talks
   const d = read("src/game/dialogue.ts");
   assert.match(d, /const remark = remarkNow\(placed, ctx\.name\);/);
   assert.match(d, /return \[\.\.\.all, \{ speaker: placed\.name, text: remark \}\];/);
+});
