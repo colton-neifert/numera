@@ -73,7 +73,8 @@ import { LushTerrain } from "./lush/terrain";
 import { LowHaze } from "./lush/lowHaze";
 import { LushRiver } from "./lush/water";
 import { RIVER, STREAM } from "./lush/waterRuns";
-import { RidgeTunnel, SpringHead, MeadowFalls } from "./waterArt";
+import { RidgeTunnel, RiverEdgeReeds, SpringHead, MeadowFalls } from "./waterArt";
+import { WhitewaterStream } from "./whitewaterArt";
 import { LushGrass } from "./lush/grass";
 import { MossPatches } from "./mossPatches";
 import { LushForest, LushTreeClock, trunkRadius, type TreeSpec } from "./lush/trees";
@@ -852,6 +853,8 @@ export function MeadowRiver() {
       <RidgeTunnel pts={RIVER} half={3.5} bank={0.45} off={-12.6} />
       <RidgeTunnel pts={RIVER} half={3.5} bank={0.45} off={12.2} out />
       <MeadowFalls />
+      <WhitewaterStream />
+      <RiverEdgeReeds />
     </group>
   );
 }

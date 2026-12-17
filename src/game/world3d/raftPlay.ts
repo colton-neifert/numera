@@ -7,7 +7,13 @@
  */
 import { live } from "./live";
 import { setHeroCue } from "./heroExpr";
-import { RAFTS, clampYaw, fanGust, fwdOf, hopDir, raftWater, nearestRaft, onDeck, raftDeckY, riderSpot, stepRaftPhysics, type Raft } from "./raftSail";
+import { RAFTS, RAFT_BOARD_R, RAFT_DECK, RAFT_HERO_Z, clampYaw, fanGust, fwdOf, hopDir, raftWater, nearestRaft, onDeck, raftDeckY, riderSpot, stepRaftPhysics, type Raft } from "./raftSail";
+import { fanWhitewaterGust, hornStreamAt, makeWhitewaterRaft, stepWhitewaterRaft, type WhitewaterRaftState } from "./num95bRules";
+import { waterSurfaceAt } from "./lush/waterRuns";
+import { fieldHeight } from "./field";
+
+export const WW_RAFT_IDX = 99;
+export const WHITEWATER_RAFT: WhitewaterRaftState = makeWhitewaterRaft();
 
 /** Sounds, set by raft.tsx from audio.ts (kept out of here so node tests can import this file). */
 export const raftSfx = { board: () => {}, fan: () => {}, bump: () => {}, hop: () => {} };
@@ -26,6 +32,26 @@ function surfOf(r: Raft) {
 
 /** Height pass: stand on the deck (or let go if something moved him away, e.g. a warp). */
 export function pinHeroToRaft(): boolean {
+  if (live.raft === WW_RAFT_IDX) {
+    const r = WHITEWATER_RAFT;
+    const fx = -Math.sin(r.yaw);
+    const fz = -Math.cos(r.yaw);
+    const px = r.x - fx * RAFT_HERO_Z;
+    const pz = r.z - fz * RAFT_HERO_Z;
+    if (live.house || live.dungeon || Math.hypot(live.x - px, live.z - pz) > 8) {
+      live.raft = -1;
+      return false;
+    }
+    const surf = waterSurfaceAt(r.x, r.z) ?? fieldHeight(r.x, r.z) + 0.18;
+    live.x = px;
+    live.z = pz;
+    live.y = surf + RAFT_DECK + Math.sin(live.playT * 1.9 + r.phase) * 0.05;
+    live.yaw = r.yaw;
+    live.speed = Math.hypot(r.vx, r.vz);
+    live.grounded = true;
+    live.swim = false;
+    return true;
+  }
   const r = raftRidden();
   if (!r) return false;
   const p = riderSpot(r);
@@ -73,7 +99,23 @@ export function stepRaft(dt: number, talk: boolean, frozen: boolean): boolean {
   st.cool = Math.max(0, st.cool - dt);
   st.bumpCd = Math.max(0, st.bumpCd - dt);
   st.hintT = Math.max(0, st.hintT - dt);
+  const ridingWW = live.raft === WW_RAFT_IDX;
   const ridden = raftRidden();
+  // Step the Horn Peak east-slope whitewater raft
+  {
+    const ww = WHITEWATER_RAFT;
+    const wwDist = Math.hypot(ww.x - live.x, ww.z - live.z);
+    if (wwDist < 260 || ridingWW) {
+      const ax = ridingWW && !frozen ? raftInput.axes() : { steer: 0, throttle: 0 };
+      const res = stepWhitewaterRaft(ww, frozen ? 0 : dt, ax.steer, ax.throttle, ridingWW && !frozen, live.playT);
+      if (res.bumped && st.bumpCd <= 0 && wwDist < 40) {
+        st.bumpCd = 0.6;
+        raftSfx.bump();
+      }
+    } else if (ww.launched && Math.hypot(ww.homeX - live.x, ww.homeZ - live.z) > 65) {
+      Object.assign(ww, makeWhitewaterRaft());
+    }
+  }
   // Every raft glides on (an empty one drifts to a stop); only the ridden one listens to the stick.
   for (let i = 0; i < RAFTS.length; i++) {
     const r = RAFTS[i];
@@ -96,6 +138,33 @@ export function stepRaft(dt: number, talk: boolean, frozen: boolean): boolean {
     live.z += st.hopZ * 7 * k;
   }
   live.nearRaft = -1;
+  if (ridingWW) {
+    if (frozen) {
+      pinHeroToRaft();
+      return false;
+    }
+    if (raftInput.swing() && fanWhitewaterGust(WHITEWATER_RAFT)) {
+      raftSfx.fan();
+      live.raftFanT = 0;
+    }
+    live.raftFanT += dt;
+    if (live.raftFanT < 0.45) setHeroCue("determined", "reach", 0.2);
+    if (raftInput.jump() || talk) {
+      const s = hornStreamAt(WHITEWATER_RAFT.x, WHITEWATER_RAFT.z);
+      const side = s.signedSide >= 0 ? 1 : -1;
+      live.raft = -1;
+      live.raftHop = 6.2;
+      live.yaw = Math.atan2(-s.nx * side, -s.nz * side);
+      st.hopT = 0.42;
+      st.hopX = s.nx * side;
+      st.hopZ = s.nz * side;
+      st.cool = 0.9;
+      raftSfx.hop();
+      return talk;
+    }
+    pinHeroToRaft();
+    return false;
+  }
   if (ridden) {
     if (frozen) {
       pinHeroToRaft();
@@ -116,6 +185,36 @@ export function stepRaft(dt: number, talk: boolean, frozen: boolean): boolean {
   }
   live.raftFanT = 9;
   if (frozen || live.house || live.dungeon || live.mounted || live.climbing) return false;
+  // Check Horn Peak whitewater raft boarding too
+  {
+    const ww = WHITEWATER_RAFT;
+    const dww = Math.hypot(live.x - ww.x, live.z - ww.z);
+    if (dww < RAFT_BOARD_R) {
+      const surf = waterSurfaceAt(ww.x, ww.z) ?? fieldHeight(ww.x, ww.z) + 0.18;
+      const deck = surf + RAFT_DECK;
+      if (st.cool <= 0 && dww < 2.2 && live.y > deck - 0.55 && live.y < deck + 1.6) {
+        live.raft = WW_RAFT_IDX;
+        live.speed = 0;
+        live.swim = false;
+        st.hopT = 0;
+        raftSfx.board();
+        pinHeroToRaft();
+        return false;
+      }
+      live.nearRaft = WW_RAFT_IDX;
+      if (talk && st.cool <= 0) {
+        live.raft = WW_RAFT_IDX;
+        live.speed = 0;
+        live.swim = false;
+        st.hopT = 0;
+        raftSfx.board();
+        pinHeroToRaft();
+        live.hint = "Swing to fan the Gale Leaf and launch down the whitewater! Tilt to steer, Jump to hop off.";
+        return true;
+      }
+      return false;
+    }
+  }
   const i = nearestRaft(RAFTS, live.x, live.z);
   if (i < 0) return false;
   const r = RAFTS[i];

@@ -4732,7 +4732,8 @@ function Player({
       }
       // Dive: hold F (the use key) while swimming to go under. Pose and camera follow live.diveU; the secrets
       // under the pond and dock key off live.under (nothing ever set it, so they were unreachable).
-      const wantDive = live.swim && !live.dungeon && isTalkHeld() && !live.talking && !freeze;
+      // Run 556: surface-only swimming (no underwater diving).
+      const wantDive = false && live.swim && !live.dungeon && isTalkHeld() && !live.talking && !freeze;
       if (wantDive && !live.under) {
         sfx.splash();
         if (live.ripples.length > 14) live.ripples.shift();

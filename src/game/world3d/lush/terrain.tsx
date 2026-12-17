@@ -166,7 +166,7 @@ function groundColor(x: number, z: number, y: number, slope: number, out: THREE.
   // Run 290: river and creek banks fade through damp dark soil into the water instead of a pale sand band with a
   // hard brown edge (Payton's night shot by the east river). Wide smoothstep, no sand.
   if (!onPad) {
-    const bank = Math.max(smoothU(ru, 0.8, 1.0), smoothU(waterU(x, z, 3.2), 0.5, 0.95), smoothU(cu, 0.7, 1.0));
+    const bank = Math.max(smoothU(ru, 0.75, 1.0), smoothU(waterU(x, z, 4.2), 0.35, 0.92), smoothU(cu, 0.65, 1.0));
     if (bank > 0) out.lerp(BANK_DAMP, bank * 0.62);
   }
   const hb = hushBank(x, z);

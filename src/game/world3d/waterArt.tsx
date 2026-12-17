@@ -11,7 +11,8 @@ import { fieldHeight, pondDrainAmt, POND_DRAIN_MAX, OAK_FALL_CLIFF } from "./fie
 import { cliffMesh } from "./fieldLedgeArt";
 import type { FieldLedge } from "./fieldLedges";
 import { pondFallFlow } from "./lakeLever";
-import { registerWaterRibbon, waterCarve } from "./lush/waterRuns";
+import { registerWaterRibbon, waterCarve, WATER_RUNS, RIVER, STREAM, HORN_WHITEWATER } from "./lush/waterRuns";
+import { riverEdgeReeds } from "./num95bRules";
 import { pondDisc, waterMaterial, waterTime } from "./lush/water";
 import { lamb } from "./mats";
 import { RIDGE_RX, RIDGE_RZ, ellipseR, ridgeAngle, ridgeDist } from "./ridgeData";
@@ -81,7 +82,7 @@ export function SpringHead({ pts, half, bank = 0.45, sink = false }: { pts: [num
           {lamb(i % 3 === 0 ? "#93734f" : i % 2 ? "#9c7b54" : "#a1825f", { kind: "stone", flat: true })}
         </mesh>
       ))}
-      {[0.9, -0.9, 1.6].map((o, i) => {
+      {[1.18, -1.18, 1.48].map((o, i) => {
         const x = a[0] - uz * o * r + ux * (0.4 + i * 0.3);
         const z = a[1] + ux * o * r + uz * (0.4 + i * 0.3);
         return (
@@ -778,6 +779,67 @@ export function RidgeTunnel({ pts, half, bank = 0.45, off, out = false }: { pts:
         <planeGeometry args={[W * 0.95, 0.9]} />
         <meshBasicMaterial color="#e6f2f2" transparent opacity={0.4} depthWrite={false} />
       </mesh>
+    </group>
+  );
+}
+
+/**
+ * Run 556: neat edge-only reed & cattail clusters along the meadow rivers and Horn Peak whitewater banks.
+ * Strictly outside each water channel (never floating mid-river or blocking raft lanes).
+ */
+export function RiverEdgeReeds() {
+  const spots = useMemo(() => {
+    const all = [
+      ...riverEdgeReeds(RIVER.slice(0, 12), 3.35, 5561, 11, WATER_RUNS),
+      ...riverEdgeReeds(STREAM, 1.85, 5562, 12, WATER_RUNS),
+      ...riverEdgeReeds(HORN_WHITEWATER, 3.4, 5563, 10, WATER_RUNS),
+    ];
+    return all.map((r) => ({ ...r, y: fieldHeight(r.x, r.z) }));
+  }, []);
+  const reedRef = useRef<THREE.InstancedMesh>(null);
+  const headRef = useRef<THREE.InstancedMesh>(null);
+  const reedGeo = useDisposable(() => new THREE.ConeGeometry(0.045, 1, 4).translate(0, 0.5, 0), []);
+  const headGeo = useDisposable(() => new THREE.CylinderGeometry(0.055, 0.055, 0.2, 5).translate(0, 0.1, 0), []);
+  const heads = useMemo(() => spots.filter((s) => s.cattail), [spots]);
+  useLayoutEffect(() => {
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const e = new THREE.Euler();
+    const pos = new THREE.Vector3();
+    const sc = new THREE.Vector3();
+    const rm = reedRef.current;
+    if (rm) {
+      spots.forEach((r, i) => {
+        pos.set(r.x, r.y - 0.04, r.z);
+        e.set(0.08, r.lean, 0.06);
+        q.setFromEuler(e);
+        sc.set(1, r.h, 1);
+        rm.setMatrixAt(i, m.compose(pos, q, sc));
+      });
+      rm.instanceMatrix.needsUpdate = true;
+    }
+    const hm = headRef.current;
+    if (hm) {
+      heads.forEach((r, i) => {
+        pos.set(r.x, r.y + r.h * 0.8, r.z);
+        e.set(0.08, r.lean, 0.06);
+        q.setFromEuler(e);
+        sc.set(1, 1, 1);
+        hm.setMatrixAt(i, m.compose(pos, q, sc));
+      });
+      hm.instanceMatrix.needsUpdate = true;
+    }
+  }, [spots, heads]);
+  return (
+    <group>
+      <instancedMesh ref={reedRef} args={[reedGeo, undefined, spots.length]} frustumCulled={false}>
+        {lamb("#557d34", { kind: "leaf" })}
+      </instancedMesh>
+      {heads.length > 0 ? (
+        <instancedMesh ref={headRef} args={[headGeo, undefined, heads.length]} frustumCulled={false}>
+          {lamb("#6b4a2b", { kind: "wood" })}
+        </instancedMesh>
+      ) : null}
     </group>
   );
 }

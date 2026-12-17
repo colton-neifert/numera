@@ -1,4 +1,7 @@
 /** Surface water courses of the vale, as centre-lines. Shared by the water ribbons, the turf and the grass. */
+import { HORN_WHITEWATER_HALF, HORN_WHITEWATER_PTS, smoothBankProfile, waterFlowOnRuns } from "../num95bRules";
+
+export const HORN_WHITEWATER: [number, number][] = HORN_WHITEWATER_PTS;
 export const RIVER: [number, number][] = [
   [86, 54],
   [86, 40],
@@ -59,6 +62,7 @@ export const WATER_RUNS: { pts: [number, number][]; half: number }[] = [
   { pts: STREAM, half: 1.85 },
   { pts: TOWN_DRAIN, half: 1.25 },
   { pts: WEST_BROOK, half: 1.4 },
+  { pts: HORN_WHITEWATER, half: HORN_WHITEWATER_HALF },
 ];
 
 function distSeg(x: number, z: number, ax: number, az: number, bx: number, bz: number) {
@@ -124,13 +128,20 @@ export function creekU(x: number, z: number) {
   return Math.max(0, Math.min(1, 1 - d / pad));
 }
 
-/** How much to sink the earth so water sits in a bed, not on the grass. */
+/** How much to sink the earth so water sits in a bed, not on the grass (Run 556: softer Hermite bank slope). */
 export function waterCarve(x: number, z: number) {
-  const wu = waterU(x, z, 1.7);
-  let y = wu > 0 ? wu * wu * 1.62 : 0;
+  const wu = waterU(x, z, 2.5);
+  const ws = smoothBankProfile(wu);
+  let y = ws > 0 ? ws * 1.58 : 0;
   const cu = creekU(x, z);
-  if (cu > 0) y = Math.max(y, cu * cu * 1.35);
+  const cs = smoothBankProfile(cu);
+  if (cs > 0) y = Math.max(y, cs * 1.35);
   return y;
+}
+
+/** Run 556: downstream water flow velocity at (x, z) on any river/stream/whitewater run or the creek. */
+export function waterFlowAt(x: number, z: number) {
+  return waterFlowOnRuns(WATER_RUNS, CREEK, x, z);
 }
 
 /**

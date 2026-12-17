@@ -170,7 +170,7 @@ export function waterMaterial(kind: WaterKind = "river") {
         vec3 nightCol = mix(nightBody, nsky, clamp(fres * 1.4 + 0.05, 0.0, 0.9)) + vec3(0.75, 0.82, 1.0) * spec * 0.5;
         col = mix(col, nightCol, uNight);
         // Clear at the very edge so the ribbon melts into its bank instead of ending in a hard line.
-        float alpha = mix(0.93, 0.18, smoothstep(0.45, 1.0, shore));
+        float alpha = mix(0.93, 0.14, smoothstep(0.32, 1.0, shore));
         alpha = max(alpha, fres * 0.9 * (1.0 - smoothstep(0.85, 1.0, shore)));
         gl_FragColor = vec4(col, alpha);
         #include <tonemapping_fragment>

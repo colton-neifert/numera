@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { live } from "../world3d/live";
 import { BREATH } from "../relics";
+import { showAirMeter } from "../world3d/num95bRules";
 
-/** Breath ring above the hearts, only while it is draining or refilling. Polls live.air at 8 Hz. */
+/** Breath ring above the hearts (Run 556: hidden for surface-only swimming). */
 export function AirMeter() {
   const [a, setA] = useState(1);
   useEffect(() => {
@@ -12,7 +13,7 @@ export function AirMeter() {
     }, 125);
     return () => window.clearInterval(id);
   }, []);
-  if (a >= 1) return null;
+  if (!showAirMeter() || a >= 1) return null;
   const low = a < 0.3;
   return (
     <div className="pointer-events-none absolute left-1/2 top-24 z-30 -translate-x-1/2" data-testid="air-meter" aria-label={`Breath ${Math.round(a * 100)}%`}>
@@ -36,7 +37,7 @@ export function UnderTint() {
     }, 125);
     return () => window.clearInterval(id);
   }, []);
-  if (u <= 0) return null;
+  if (!showAirMeter() || u <= 0) return null;
   return (
     <div
       className="pointer-events-none absolute inset-0 z-20"

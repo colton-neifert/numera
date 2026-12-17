@@ -17,13 +17,13 @@ import { BIG_LAKES, bigLakeNear, lakeWob, type BigLake } from "./bigLakeData";
 import { bigLakeY, fieldHeight } from "./field";
 import { ISLAND_ON, SEA_EDGE_Q, SEA_Y, coastQ, coreKeep } from "./island/islandShape";
 
-export const RAFT_HALF_L = 1.65; // half length (bow to stern)
-export const RAFT_HALF_W = 1.1; // half width
-export const RAFT_DECK = 0.24; // deck top above the water
+export const RAFT_HALF_L = 2.05; // Run 556: bigger solid raft (4.1 m long)
+export const RAFT_HALF_W = 1.42; // Run 556: wider sturdy beam (2.84 m wide)
+export const RAFT_DECK = 0.28; // higher, drier solid deck above the water
 export const RAFT_DRAFT = 0.45; // water needed under every corner
-export const RAFT_HERO_Z = 0.8; // hero stands this far behind the centre (local +z), behind the mast
-export const RAFT_MAST_Z = -0.3;
-export const RAFT_BOARD_R = 3.1; // Interact reach (centre to hero)
+export const RAFT_HERO_Z = 0.95; // hero stands this far behind the centre (local +z), behind the mast
+export const RAFT_MAST_Z = -0.35;
+export const RAFT_BOARD_R = 3.6; // Interact reach (centre to hero)
 export const GUST_KICK = 2.7; // m/s added along the gust per fan
 export const RAFT_MAX_SPEED = 6.5;
 export const FAN_COOLDOWN = 0.42;
@@ -107,7 +107,7 @@ export function seaRaftHome() {
 /** Raft home in lake L: on the shore side facing Oakstead (the field centre), q 0.76 out, bow toward the middle. */
 export function raftHome(L: BigLake) {
   const a = Math.atan2(-L.z, -L.x);
-  const r = L.r * lakeWob(L, a) * 0.76;
+  const r = L.r * lakeWob(L, a) * 0.72;
   const x = L.x + Math.cos(a) * r;
   const z = L.z + Math.sin(a) * r;
   return { x, z, yaw: yawFor(L.x - x, L.z - z) };

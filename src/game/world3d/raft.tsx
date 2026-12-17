@@ -17,10 +17,10 @@ import { RAFTS, RAFT_DECK, RAFT_HALF_L, RAFT_HALF_W, RAFT_HERO_Z, RAFT_MAST_Z, r
  * About 4 draw calls a raft and one raft in view at a time on the iPad. Original art.
  */
 const SEE = 220;
-const SAIL_W = 1.9;
-const SAIL_H = 1.9;
-const SAIL_Y0 = 0.75; // sail foot above the deck
-const MAST_H = 3.15;
+export const SAIL_W = 2.3;
+export const SAIL_H = 2.2;
+export const SAIL_Y0 = 0.82; // sail foot above the deck
+const MAST_H = 3.5;
 const GUSTS = 14;
 
 function tint(g: THREE.BufferGeometry, hex: string, jitter = 0.06, seed = 1) {
@@ -37,36 +37,45 @@ function tint(g: THREE.BufferGeometry, hex: string, jitter = 0.06, seed = 1) {
   return g;
 }
 
-function hullGeo() {
+export function hullGeo() {
   const parts: THREE.BufferGeometry[] = [];
-  const logs = 6;
+  const logs = 8;
   const r = (RAFT_HALF_W * 2) / logs / 2;
-  const woods = ["#8a5a32", "#9a6838", "#7d522e", "#94633a", "#86592f", "#9b6a3c"];
+  const woods = ["#8a5a32", "#9a6838", "#7d522e", "#94633a", "#86592f", "#9b6a3c", "#83542d", "#936236"];
+  // Solid timber core under the logs so water never clips through gaps between logs
+  const core = new THREE.BoxGeometry(RAFT_HALF_W * 1.92, r * 1.35, RAFT_HALF_L * 1.88);
+  core.translate(0, RAFT_DECK - r * 0.92, 0);
+  parts.push(tint(core, "#5d3b1e", 0.08, 99));
   for (let i = 0; i < logs; i++) {
-    const len = RAFT_HALF_L * 2 * (i === 0 || i === logs - 1 ? 0.94 : 1) + (i % 2) * 0.1;
-    const g = new THREE.CylinderGeometry(r * 0.98, r * 1.04, len, 9, 1);
+    const len = RAFT_HALF_L * 2 * (i === 0 || i === logs - 1 ? 0.95 : 1) + (i % 2) * 0.08;
+    const g = new THREE.CylinderGeometry(r * 1.04, r * 1.08, len, 10, 1);
     g.rotateX(Math.PI / 2);
-    g.translate(-RAFT_HALF_W + r + i * r * 2, RAFT_DECK - r * 0.9, (i % 3) * 0.04 - 0.04);
-    parts.push(tint(g, woods[i], 0.12, i));
+    g.translate(-RAFT_HALF_W + r + i * r * 2, RAFT_DECK - r * 0.85, (i % 3) * 0.03 - 0.03);
+    parts.push(tint(g, woods[i]!, 0.12, i));
     // pale cut ends
     for (const s of [-1, 1]) {
-      const e = new THREE.CircleGeometry(r * 0.92, 9);
+      const e = new THREE.CircleGeometry(r * 0.96, 10);
       e.rotateY(s > 0 ? 0 : Math.PI);
-      e.translate(-RAFT_HALF_W + r + i * r * 2, RAFT_DECK - r * 0.9, s * (len / 2 + 0.003) + (i % 3) * 0.04 - 0.04);
+      e.translate(-RAFT_HALF_W + r + i * r * 2, RAFT_DECK - r * 0.85, s * (len / 2 + 0.004) + (i % 3) * 0.03 - 0.03);
       parts.push(tint(e, "#d9b27a", 0.08, i + 9));
     }
   }
-  // cross beams + rope lashings
-  for (const z of [-RAFT_HALF_L * 0.72, RAFT_HALF_L * 0.72]) {
-    const b = new THREE.BoxGeometry(RAFT_HALF_W * 2 + 0.12, 0.09, 0.2);
-    b.translate(0, RAFT_DECK + 0.02, z);
+  // Sturdy cross beams + deck planks + rope lashings + side gunwale rails
+  for (const z of [-RAFT_HALF_L * 0.72, 0.15, RAFT_HALF_L * 0.72]) {
+    const b = new THREE.BoxGeometry(RAFT_HALF_W * 2 + 0.18, 0.12, 0.24);
+    b.translate(0, RAFT_DECK + 0.01, z);
     parts.push(tint(b, "#6b4526", 0.1, z));
-    for (const x of [-RAFT_HALF_W * 0.62, RAFT_HALF_W * 0.62]) {
-      const t = new THREE.TorusGeometry(0.15, 0.03, 5, 10);
+    for (const x of [-RAFT_HALF_W * 0.65, RAFT_HALF_W * 0.65]) {
+      const t = new THREE.TorusGeometry(0.18, 0.036, 5, 10);
       t.rotateY(Math.PI / 2);
       t.translate(x, RAFT_DECK - 0.04, z);
       parts.push(tint(t, "#d6c08a", 0.08, x + z));
     }
+  }
+  for (const s of [-1, 1]) {
+    const rail = new THREE.BoxGeometry(0.14, 0.16, RAFT_HALF_L * 1.72);
+    rail.translate(s * (RAFT_HALF_W - 0.06), RAFT_DECK + 0.08, 0);
+    parts.push(tint(rail, "#734a28", 0.08, s * 17));
   }
   // mast, its foot block, the yard (top spar) and the boom (bottom spar)
   const mast = new THREE.CylinderGeometry(0.065, 0.085, MAST_H, 8);
@@ -90,7 +99,7 @@ function hullGeo() {
   return all;
 }
 
-function leafGeo() {
+export function leafGeo() {
   // A big rounded leaf (about 1.1 m) with a short stem, drawn in the XY plane, stem at the origin, tip up +y.
   const s = new THREE.Shape();
   s.moveTo(0, 0.12);

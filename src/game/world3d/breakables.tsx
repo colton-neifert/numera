@@ -4,8 +4,10 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
 import { lamb } from "./mats";
-import { LushTree } from "./lush/trees";
+import { LushTree, treeInstances } from "./lush/trees";
 import { heightAt, pondSurfaceY, pondU, vPull } from "./field";
+import { waterFlowAt, waterSurfaceAt } from "./lush/waterRuns";
+import { BUSH_REGROW_S, bushDropsCoins, stepLeafClipping } from "./num95bRules";
 import { waterEntry } from "./townPolish";
 import { isChestOpen, markChestOpen } from "./puzzles";
 import { sfx } from "../audio";
@@ -29,10 +31,15 @@ export const BREAKABLES: Spot[] = [
   { id: "c2", kind: "crate", ...vPull(9.8, -65.4), drop: "coin" },
   { id: "p4", kind: "pot", ...vPull(-6.2, -30.4), drop: "coin" },
   { id: "p5", kind: "pot", ...vPull(-5.6, -26.6), drop: "heart" },
-  { id: "b1", kind: "bush", ...vPull(6.4, -53.8), drop: "coin" },
-  { id: "b2", kind: "bush", ...vPull(6.8, -49.6), drop: "heart" },
-  { id: "b3", kind: "bush", ...vPull(22.4, -62.2), drop: "coin" },
+  { id: "b1", kind: "bush", ...vPull(6.4, -53.8), drop: "seeds" },
+  { id: "b2", kind: "bush", ...vPull(6.8, -49.6), drop: "seeds" },
+  { id: "b3", kind: "bush", ...vPull(22.4, -62.2), drop: "seeds" },
   { id: "b4", kind: "bush", ...vPull(24.6, -66.0), drop: "seeds" },
+  // Run 556: riverside bushes so sword-cut leaf clippings scatter into the river & cove and drift downstream.
+  { id: "b5", kind: "bush", x: 82.0, z: -26.0, drop: "seeds" },
+  { id: "b6", kind: "bush", x: 84.5, z: -60.0, drop: "seeds" },
+  { id: "b7", kind: "bush", x: 89.2, z: -94.0, drop: "seeds" },
+  { id: "b8", kind: "bush", x: 185.5, z: 205.0, drop: "seeds" },
   // Run 152 HEART_GRASS (item G): rocks you can lift and throw; they crack where they land. Most hide a heart.
   { id: "r1", kind: "rock", ...vPull(26.5, -43.5), drop: "heart" },
   { id: "r2", kind: "rock", x: 39.5, z: -26.0, drop: "coin" },
@@ -46,7 +53,7 @@ export const BREAKABLES: Spot[] = [
   { id: "r10", kind: "rock", ...vPull(12.0, -52.0), drop: "heart" },
 ];
 const R: Record<Kind, number> = { pot: 0.42, crate: 0.66, bush: 0, rock: 0.4 };
-const REGROW = 40;
+const REGROW = BUSH_REGROW_S;
 const saveId = (s: Spot) => `meadow:break-${s.id}`;
 const cutAt: Record<string, number> = {};
 
@@ -157,8 +164,9 @@ function giveDrop(s: Spot, x = s.x, z = s.z) {
     // Run 176: rare blue heart from a heart-marked rock.
     if (s.drop === "heart") return s.kind === "rock" ? dropAt(s, "heart", Math.random() < 0.12 ? 4 : 1) : dropAt(s, "coin", Math.random() < 0.35 ? 5 : 3);
   }
-  // Run 152 HEART_GRASS: a bush is grass too; hearts only come from the pink grass and thrown rocks.
-  if (s.drop === "heart" && s.kind !== "bush") {
+  // Run 556: cutting bushes NEVER drops coins or gems.
+  if (s.kind === "bush" && !bushDropsCoins()) return;
+  if (s.drop === "heart") {
     const before = g.hp;
     g.healGrass();
     if (useGame.getState().hp > before) {
@@ -174,22 +182,28 @@ function giveDrop(s: Spot, x = s.x, z = s.z) {
     g.addSeeds(5);
     live.hint = "Five seeds.";
   } else {
-    g.addCoins(s.kind === "bush" ? 1 : 3);
-    live.hint = s.kind === "bush" ? "A coin in the bush." : "Three coins.";
+    g.addCoins(3);
+    live.hint = "Three coins.";
   }
   sfx.coin();
 }
 
-const SHARDS = 96;
-type Shard = { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; r: number; leaf: boolean; wood?: boolean; stone?: boolean };
+const SHARDS = 144;
+type Shard = { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; r: number; leaf: boolean; floating: boolean; wood?: boolean; stone?: boolean };
+const MAX_WORLD_STUMPS = 48;
+type CutWorldBush = { key: string; x: number; y: number; z: number; s: number; cutAt: number };
 
 export function Breakables() {
   const whole = useRef<Record<string, THREE.Group | null>>({});
+  const stumps = useRef<Record<string, THREE.Group | null>>({});
+  const worldStumpMesh = useRef<THREE.InstancedMesh>(null);
+  const cutWorld = useRef<Map<string, CutWorldBush>>(new Map());
+  const zeroMat = useMemo(() => new THREE.Matrix4().makeScale(0, 0, 0), []);
   const shardMesh = useRef<THREE.InstancedMesh>(null);
   const leafMesh = useRef<THREE.InstancedMesh>(null);
   const woodMesh = useRef<THREE.InstancedMesh>(null);
   const stoneMesh = useRef<THREE.InstancedMesh>(null);
-  const shards = useRef<Shard[]>(Array.from({ length: SHARDS }, () => ({ x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, t: 9, r: 0, leaf: false })));
+  const shards = useRef<Shard[]>(Array.from({ length: SHARDS }, () => ({ x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, t: 9, r: 0, leaf: false, floating: false })));
   const next = useRef(0);
   const m4 = useMemo(() => new THREE.Matrix4(), []);
   const q = useMemo(() => new THREE.Quaternion(), []);
@@ -230,6 +244,8 @@ export function Breakables() {
       const g = whole.current[s.id];
       const isGone = gone(s);
       if (g) g.visible = show && !isGone;
+      const stg = stumps.current[s.id];
+      if (stg) stg.visible = show && isGone;
       if (g && !isGone) {
         // Held overhead, flying, or at rest.
         if (live.potHeld === s.id) {
@@ -277,13 +293,8 @@ export function Breakables() {
     });
     function shatter(s: Spot, sx: number, sy: number, sz: number) {
       if (s.kind === "bush") {
-        const first = !isChestOpen(saveId(s));
         cutAt[s.id] = live.playT;
         sfx.rustle();
-        if (first) {
-          markChestOpen(saveId(s));
-          giveDrop(s);
-        }
       } else {
         brokeAt[s.id] = live.playT;
         if (s.kind === "rock") sfx.material("stone", true);
@@ -297,10 +308,55 @@ export function Breakables() {
         next.current = (next.current + 1) % SHARDS;
         const a = Math.random() * Math.PI * 2;
         const sp = 1.2 + Math.random() * 2;
-        Object.assign(sh, { x: sx, y: sy, z: sz, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, vy: 2.4 + Math.random() * 2.2, t: 0, r: Math.random() * 6, leaf: s.kind === "bush", wood: s.kind === "crate", stone: s.kind === "rock" });
+        Object.assign(sh, { x: sx, y: sy, z: sz, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, vy: 2.4 + Math.random() * 2.2, t: 0, r: Math.random() * 6, leaf: s.kind === "bush", floating: false, wood: s.kind === "crate", stone: s.kind === "rock" });
       }
     }
-    // Shards: ballistic, bounce once, fade by shrinking (1.1 s).
+    // Run 556: world LushTrees bushes are cuttable too — leave a neat stump, scatter water-drifting leaf clippings, regrow cleanly, NO coins/gems.
+    if (show && hit) {
+      for (const [k, inst] of treeInstances) {
+        if (inst.kind !== "bush" || cutWorld.current.has(k)) continue;
+        if (Math.hypot(inst.x - hit.x, inst.z - hit.z) > hit.r + 0.95) continue;
+        inst.im.setMatrixAt(inst.i, zeroMat);
+        inst.im.instanceMatrix.needsUpdate = true;
+        const by = heightAt(inst.x, inst.z);
+        cutWorld.current.set(k, { key: k, x: inst.x, y: by, z: inst.z, s: inst.s, cutAt: live.playT });
+        sfx.rustle();
+        live.broken = (live.broken ?? 0) + 1;
+        for (let c = 0; c < 10; c++) {
+          const sh = shards.current[next.current]!;
+          next.current = (next.current + 1) % SHARDS;
+          const a = Math.random() * Math.PI * 2;
+          const sp = 1.3 + Math.random() * 2.2;
+          Object.assign(sh, { x: inst.x, y: by + 0.55, z: inst.z, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, vy: 2.2 + Math.random() * 2.0, t: 0, r: Math.random() * 6, leaf: true, floating: false, wood: false, stone: false });
+        }
+      }
+    }
+    const wsm = worldStumpMesh.current;
+    if (wsm) {
+      let wi2 = 0;
+      for (const [k, cb] of cutWorld.current) {
+        if (live.playT - cb.cutAt >= BUSH_REGROW_S) {
+          const inst = treeInstances.get(k);
+          if (inst) {
+            inst.im.setMatrixAt(inst.i, inst.m0);
+            inst.im.instanceMatrix.needsUpdate = true;
+          }
+          cutWorld.current.delete(k);
+          continue;
+        }
+        if (show && wi2 < MAX_WORLD_STUMPS) {
+          v.set(cb.x, cb.y - 0.02, cb.z);
+          e.set(0, (cb.x * 3.1 + cb.z * 1.7) % 6.28, 0);
+          q.setFromEuler(e);
+          sc.setScalar(0.85 * cb.s);
+          m4.compose(v, q, sc);
+          wsm.setMatrixAt(wi2++, m4);
+        }
+      }
+      wsm.count = wi2;
+      wsm.instanceMatrix.needsUpdate = true;
+    }
+    // Shards & leaf clippings: leaves float and drift downstream if they land in water!
     const sm = shardMesh.current;
     const lm = leafMesh.current;
     const wm = woodMesh.current;
@@ -311,12 +367,26 @@ export function Breakables() {
     let li = 0;
     let wi = 0;
     for (const sh of shards.current) {
+      if (sh.leaf) {
+        const floor = heightAt(sh.x, sh.z);
+        const wSurf = waterSurfaceAt(sh.x, sh.z) ?? (pondU(sh.x, sh.z) > 0.25 ? pondSurfaceY() : null);
+        const flow = wSurf != null ? waterFlowAt(sh.x, sh.z) : null;
+        const step = stepLeafClipping(sh, dt, floor, wSurf, flow);
+        if (!step.alive) continue;
+        e.set(sh.floating ? -Math.PI / 2 : sh.r, sh.r * 0.7, 0);
+        q.setFromEuler(e);
+        v.set(sh.x, sh.y, sh.z);
+        sc.setScalar(step.scale);
+        m4.compose(v, q, sc);
+        lm.setMatrixAt(li++, m4);
+        continue;
+      }
       if (sh.t > 1.1) continue;
       sh.t += dt;
       sh.vy -= 14 * dt;
       sh.x += sh.vx * dt;
       sh.z += sh.vz * dt;
-      sh.y += sh.vy * dt * (sh.leaf ? 0.6 : 1);
+      sh.y += sh.vy * dt;
       const floor = heightAt(sh.x, sh.z) + 0.04;
       if (sh.y < floor) {
         sh.y = floor;
@@ -331,8 +401,7 @@ export function Breakables() {
       v.set(sh.x, sh.y, sh.z);
       sc.setScalar(s);
       m4.compose(v, q, sc);
-      if (sh.leaf) lm.setMatrixAt(li++, m4);
-      else if (sh.wood) wm.setMatrixAt(wi++, m4);
+      if (sh.wood) wm.setMatrixAt(wi++, m4);
       else if (sh.stone) stm.setMatrixAt(sti++, m4);
       else sm.setMatrixAt(si++, m4);
     }
@@ -412,8 +481,35 @@ export function Breakables() {
       <instancedMesh geometry={rockGeo(0.12)} ref={stoneMesh} args={[undefined, undefined, SHARDS]} frustumCulled={false}>
         {stone}
       </instancedMesh>
+      {BREAKABLES.filter((s) => s.kind === "bush").map((s) => {
+        const idx = BREAKABLES.indexOf(s);
+        return (
+          <group key={"st-" + s.id} ref={(g) => { stumps.current[s.id] = g; }} position={[s.x, ys[idx]!, s.z]} visible={false}>
+            <mesh position={[0, 0.11, 0]} castShadow>
+              <cylinderGeometry args={[0.13, 0.2, 0.24, 7]} />
+              {woodDark}
+            </mesh>
+            <mesh position={[0, 0.23, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+              <circleGeometry args={[0.12, 7]} />
+              {lamb("#c8a878")}
+            </mesh>
+            <mesh position={[0.11, 0.18, 0.05]} rotation={[0.3, 0.2, -0.55]}>
+              <cylinderGeometry args={[0.02, 0.032, 0.18, 5]} />
+              {woodDark}
+            </mesh>
+            <mesh position={[-0.1, 0.16, -0.06]} rotation={[-0.35, 0.1, 0.6]}>
+              <cylinderGeometry args={[0.018, 0.03, 0.16, 5]} />
+              {woodDark}
+            </mesh>
+          </group>
+        );
+      })}
+      <instancedMesh ref={worldStumpMesh} args={[undefined, undefined, MAX_WORLD_STUMPS]} frustumCulled={false}>
+        <cylinderGeometry args={[0.14, 0.22, 0.24, 7]} />
+        {woodDark}
+      </instancedMesh>
       <instancedMesh ref={leafMesh} args={[undefined, undefined, SHARDS]} frustumCulled={false}>
-        <planeGeometry args={[0.16, 0.1]} />
+        <planeGeometry args={[0.18, 0.11]} />
         {lamb("#3f8a2e")}
       </instancedMesh>
     </group>

@@ -69,8 +69,8 @@ export function RelicHazards({ worldId }: { worldId: WorldId }) {
         if (!need) suitWarn.current = "";
       }
     }
-    // Breath only drains while diving (F held under the surface); swimming at the top breathes freely.
-    const under = worldId === "meadow" && live.swim && live.under && !live.house && !live.mounted;
+    // Run 556: surface-only swimming — never drains underwater breath or hurts for air.
+    const under = false;
     const b = stepBreath(live.air, dt, under, g.wearSuit === "water", breathMax(BREATH.max));
     live.air = b.air;
     if (under && g.wearSuit !== "water" && live.air <= 0) {

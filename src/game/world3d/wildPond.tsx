@@ -46,6 +46,7 @@ export function WildPondShore() {
       for (let i = 0; i < n; i++) {
         const x = p.x + (rnd() - 0.5) * 1.6;
         const z = p.z + (rnd() - 0.5) * 1.6;
+        if (wildPondQ(x, z) < 0.96) continue;
         const h = 0.9 + rnd() * 0.8;
         const y = Math.max(S - 0.1, fieldHeight(x, z)) - 0.05;
         const lean = rnd() * Math.PI * 2;
