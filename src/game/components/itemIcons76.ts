@@ -348,31 +348,277 @@ function branchStaff(): string {
   return s;
 }
 
-// ---- bows
-function bowShape(o: { c: string; hi: string; dk: string; recurve?: boolean; big?: boolean; tips?: string; triple?: boolean; flames?: boolean; stars?: boolean; wrap?: string; glow?: string }): string {
-  const [gd, f] = lin([[0, o.hi], [0.5, o.c], [1, o.dk]], "h");
+// ---- bows (NUM-84, Kal t1447u/t1448u: every bow and weapon picture must look different)
+/** Outlined limb stroke (dark cartoon outline + fill). */
+const limbO = (d: string, c: string, w: number) => stk(d, INK, w + 4.6) + stk(d, c, w);
+const STRING = "#f4ecd8";
+
+/** Starter bow: simple rustic light-wood short bow, round C curve, leather wrap, twine-tied tips. */
+function starterBow84(): string {
+  const [gd, f] = lin([[0, "#f2cf94"], [0.5, "#d8a464"], [1, "#9a6a34"]], "h");
+  const limb = "M50 22 Q16 48 50 74";
   let s = `<defs>${gd}</defs>`;
-  if (o.glow) s += ellipse(44, 48, 30, 42, o.glow, ` opacity="0.22"`);
-  const limb = o.recurve
-    ? "M40 8 Q30 14 30 24 Q14 46 30 72 Q30 82 40 88"
-    : o.big ? "M40 4 Q10 48 40 92" : "M38 10 Q14 48 38 86";
-  s += stk(limb, INK, 11) + stk(limb, f, 6.6) + stk(limb, o.hi, 1.6, ` opacity="0.6" transform="translate(-1.4 0)"`);
-  const top = o.big ? 4 : o.recurve ? 8 : 10, bot = o.big ? 92 : o.recurve ? 88 : 86;
-  const tx = o.recurve ? 40 : o.big ? 40 : 38;
-  s += stk(`M${tx} ${top} L${tx} ${bot}`, "#f4ecd8", 1.6);
-  if (o.tips) s += circle(tx, top, 3.2, o.tips, ol(1.3)) + circle(tx, bot, 3.2, o.tips, ol(1.3));
-  s += rect(tx - 7, 41, 8, 14, o.wrap ?? "#5a3a22", 2, ol(1.6));
-  if (o.triple) {
-    for (const [dy, c] of [[-7, "#e8e0cc"], [0, "#fff6dc"], [7, "#e8e0cc"]] as const) {
-      s += stk(`M${tx - 4} ${48 + dy} L74 ${48 + dy}`, "#8a6238", 2) ;
-      s += poly(`74,${45 + dy} 81,${48 + dy} 74,${51 + dy}`, c, ol(0.9));
+  s += limbO(limb, f, 6.2);
+  s += stk("M46 30 Q27 48 46 66", "#ffe6b4", 1.5, ` opacity="0.7"`);
+  // wood grain knots
+  s += ellipse(33, 36, 1.6, 2.4, "#a8743a", ` opacity="0.7"`) + ellipse(33, 60, 1.6, 2.4, "#a8743a", ` opacity="0.7"`);
+  s += stk("M50 22 L50 74", STRING, 1.6);
+  // leather wrap with cross lacing
+  s += rect(44, 40, 11, 16, "#8a5a34", 2.4, ol(1.6));
+  for (const y of [43, 48, 53]) s += stk(`M45 ${y} L54 ${y + 3}`, "#4a2c16", 1.3);
+  // twine ties at the tips
+  s += stk("M46 26 L54 24", "#efe0b8", 2) + stk("M46 70 L54 72", "#efe0b8", 2);
+  return s;
+}
+
+/** Hunter Bow: chunky dark rugged wood, pale bone/antler tips, red-and-tan grip wrap, one feathered arrow. */
+function hunterBow84(): string {
+  const [gd, f] = lin([[0, "#7a4a26"], [0.5, "#4e2e16"], [1, "#2a180a"]], "h");
+  const limb = "M44 16 Q10 48 44 80";
+  let s = `<defs>${gd}</defs>`;
+  s += limbO(limb, f, 8.4);
+  // rugged bark notches
+  for (const [x, y] of [[22, 30], [17, 48], [22, 66]] as const) s += stk(`M${x - 3} ${y - 2} L${x + 3} ${y + 2}`, "#2a180a", 1.6);
+  s += stk("M44 16 L44 80", STRING, 1.6);
+  // antler tips: forked bone points
+  const antler = (top: boolean) => {
+    const k = top ? 1 : -1, ty = top ? 16 : 80;
+    return g(`translate(0 ${top ? 0 : 96}) scale(1 ${k})`,
+      path("M40 18 L36 6 L40 9 L43 2 L45 9 L50 5 L47 18 Z", "#efe4c8", ol(1.5)) +
+      stk("M43 16 L43 6", "#c8b890", 1.1));
+  };
+  s += antler(true) + antler(false);
+  // arrow with red fletching
+  s += stk("M40 48 L72 48", "#b98a52", 2.4) + poly("72,44 80,48 72,52", "#d8dde4", ol(1));
+  s += path("M42 48 L36 43 L40 48 L36 53 Z", "#c8402a", ol(1));
+  // red wrap with tan bands
+  s += rect(37, 39, 12, 18, "#b8302a", 2.4, ol(1.6));
+  s += rect(37, 42, 12, 2.6, "#e0c08a") + rect(37, 51, 12, 2.6, "#e0c08a");
+  return s;
+}
+
+/** Ranger Bow: green leaf-shaped forest limbs, carved leaf veins, leaf sprouts at the tips. */
+function rangerBow84(): string {
+  const [gd, f] = lin([[0, "#a8dc6a"], [0.5, "#5aa03a"], [1, "#2c5a1c"]], "h");
+  let s = `<defs>${gd}</defs>`;
+  // two leaf-shaped limbs meeting at the grip
+  const top = "M40 48 Q14 40 22 22 Q26 10 40 6 Q34 20 44 34 Q46 42 40 48 Z";
+  const bot = "M40 48 Q14 56 22 74 Q26 86 40 90 Q34 76 44 62 Q46 54 40 48 Z";
+  s += path(top, f, S) + path(bot, f, S);
+  s += stk("M38 44 Q24 34 36 12", "#d8f8a0", 1.4, ` opacity="0.8"`) + stk("M38 52 Q24 62 36 84", "#d8f8a0", 1.4, ` opacity="0.8"`);
+  s += stk("M31 30 L24 28 M33 24 L28 20", "#2c5a1c", 1.1) + stk("M31 66 L24 68 M33 72 L28 76", "#2c5a1c", 1.1);
+  s += stk("M40 6 L40 90", STRING, 1.6);
+  // leaf sprouts at tips
+  s += path("M40 6 Q34 0 42 0 Q46 2 40 6 Z", "#b8ec70", ol(1.2)) + path("M40 6 Q48 0 50 4 Q46 8 40 6 Z", "#8fd050", ol(1.2));
+  s += path("M40 90 Q34 96 42 96 Q46 94 40 90 Z", "#b8ec70", ol(1.2)) + path("M40 90 Q48 96 50 92 Q46 88 40 90 Z", "#8fd050", ol(1.2));
+  // grip: woven vine
+  s += rect(35, 41, 11, 14, "#6a4a24", 2.4, ol(1.6));
+  s += stk("M36 44 L45 47 M36 49 L45 52", "#9ad46a", 1.4);
+  // small leaf on the grip
+  s += path("M46 48 Q54 42 58 46 Q52 52 46 48 Z", "#7cc44a", ol(1.1));
+  return s;
+}
+
+/** Longbow: extra-tall slender, nearly straight yew longbow, brass end-caps, gold grip ring, one long arrow. */
+function longbow84(): string {
+  const [gd, f] = lin([[0, "#f0c890"], [0.5, "#c08848"], [1, "#7a5024"]], "h");
+  const limb = "M56 3 Q36 48 56 93";
+  let s = `<defs>${gd}</defs>`;
+  s += limbO(limb, f, 4.4);
+  s += stk("M53 10 Q40 48 53 86", "#fbe2b0", 1.1, ` opacity="0.7"`);
+  s += stk("M56 3 L56 93", STRING, 1.4);
+  // brass end caps
+  s += rect(51, 1, 9, 6, "#d8a83a", 1.6, ol(1.3)) + rect(51, 89, 9, 6, "#d8a83a", 1.6, ol(1.3));
+  s += stk("M53 3 L57 3", "#fff0b0", 1.2) + stk("M53 91 L57 91", "#fff0b0", 1.2);
+  // long arrow
+  s += stk("M50 48 L80 48", "#c8a070", 2) + poly("80,45 87,48 80,51", "#e8eef4", ol(0.9));
+  s += path("M52 48 L47 44.5 L50 48 L47 51.5 Z", "#3a7a3a", ol(0.9));
+  // gold grip ring
+  s += rect(42, 38, 9, 20, "#7a4a26", 2, ol(1.5));
+  s += ellipse(46.5, 48, 7, 4.2, "none", ` stroke="${INK}" stroke-width="4.4"`) + ellipse(46.5, 48, 7, 4.2, "none", ` stroke="${GOLD}" stroke-width="2.4"`);
+  return s;
+}
+
+/** Eagle Bow: golden-brown recurve, white/gold feathered wing tips, three white-fletched arrows. */
+function eagleBow84(): string {
+  const [gd, f] = lin([[0, "#f0c070"], [0.5, "#b8762e"], [1, "#6a3e14"]], "h");
+  // recurve: tips curl back toward the string side
+  const limb = "M52 12 Q40 16 38 24 Q16 46 38 72 Q40 80 52 84";
+  let s = `<defs>${gd}</defs>`;
+  s += limbO(limb, f, 6.6);
+  s += stk("M52 12 L52 84", STRING, 1.6);
+  // wing feathers at tips
+  const wing = (top: boolean) => g(top ? "" : "translate(0 96) scale(1 -1)",
+    path("M52 12 Q44 4 34 2 Q40 8 38 12 Z", "#fffaf0", ol(1.3)) +
+    path("M52 12 Q50 2 42 -2 Q46 6 46 12 Z", "#f4ead0", ol(1.3)) +
+    path("M52 12 Q58 4 62 0 Q60 10 55 14 Z", "#ffe08a", ol(1.3)) +
+    circle(52, 13, 2.6, GOLD, ol(1.2)));
+  s += wing(true) + wing(false);
+  // three arrows with white fletching
+  for (const dy of [-8, 0, 8]) {
+    s += stk(`M46 ${48 + dy} L74 ${48 + dy}`, "#a8743a", 2.2);
+    s += poly(`74,${45 + dy} 81,${48 + dy} 74,${51 + dy}`, "#e8eef4", ol(0.9));
+    s += path(`M48 ${48 + dy} L43 ${45 + dy} L46 ${48 + dy} L43 ${51 + dy} Z`, "#fffaf0", ol(0.9));
+  }
+  s += rect(46, 41, 10, 14, "#6a3a1a", 2.2, ol(1.6));
+  s += stk("M47 45 L55 47 M47 50 L55 52", GOLD, 1.2);
+  return s;
+}
+
+/** Swift Bow: sleek teal/emerald wind-curved bow with wind-swirl tail ribbons. */
+function swiftBow84(): string {
+  const [gd, f] = lin([[0, "#9af0d0"], [0.45, "#22b89a"], [1, "#0c5a52"]], "h");
+  // asymmetric wind-swept curve: top swept back, belly pushed forward-left
+  const limb = "M46 6 Q22 10 26 26 Q8 44 24 66 Q30 80 50 90";
+  let s = `<defs>${gd}</defs>`;
+  // wind ribbons streaming from the lower tip and grip
+  s += path("M50 90 Q62 94 70 88 Q78 82 86 86 Q78 90 74 94 Q64 98 52 94 Z", "#b8f4e0", ol(1.3));
+  s += path("M46 6 Q58 2 66 8 Q72 12 80 8", "none", ` stroke="${INK}" stroke-width="5" stroke-linecap="round"`) +
+    stk("M46 6 Q58 2 66 8 Q72 12 80 8", "#d8fff0", 2.4);
+  s += stk("M40 58 Q56 66 66 60 Q74 56 82 62 Q72 64 66 70 Q54 72 44 64", "#7fe8cc", 2.6);
+  s += limbO(limb, f, 5.6);
+  s += stk("M42 12 Q26 18 26 30", "#e0fff4", 1.4, ` opacity="0.8"`);
+  s += stk("M46 6 L50 90", STRING, 1.6);
+  // wind swirl emblem on the grip
+  s += ellipse(34, 48, 6, 8, "#0e6a5e", ol(1.6));
+  s += stk("M31 50 Q36 52 37 47 Q37 44 34 45", "#d8fff0", 1.5);
+  // sleek arrow with teal fletching
+  s += stk("M36 48 L72 48", "#d8fff0", 1.8) + poly("72,45 80,48 72,51", "#eafff8", ol(0.9));
+  s += path("M38 48 L33 44 L36 48 L33 52 Z", "#22b89a", ol(0.9));
+  return s;
+}
+
+/** Sky Bow: bright sky-blue and silver, cloud-curved (bumpy) limbs, little cloud and wing flourishes. */
+function skyBow84(): string {
+  const [gd, f] = lin([[0, "#e8f8ff"], [0.45, "#5ab8f0"], [1, "#1e5aa0"]], "h");
+  let s = `<defs>${gd}</defs>`;
+  s += ellipse(46, 48, 34, 44, "#8fd8ff", ` opacity="0.2"`);
+  // cloud-bumped outer edge
+  const limb = "M50 12 C40 8 32 14 34 20 C24 20 22 30 28 34 C16 40 16 56 28 62 C22 66 24 76 34 76 C32 82 40 88 50 84";
+  s += limbO(limb, f, 6.4);
+  s += stk("M50 12 L50 84", "#f4fbff", 1.6);
+  // silver tips
+  s += circle(50, 12, 3.4, "#e8eef6", ol(1.3)) + circle(50, 84, 3.4, "#e8eef6", ol(1.3));
+  s += gloss(49, 11, 1.4, 1, -30, 0.9);
+  // little wing flourish at the grip, pointing right
+  s += path("M52 44 Q62 36 74 38 Q66 42 70 44 Q62 44 66 47 Q58 46 54 50 Z", "#f4fbff", ol(1.3));
+  s += path("M52 52 Q62 60 74 58 Q66 54 70 52 Q62 52 66 49 Q58 50 54 46 Z", "#d8ecfa", ol(1.3));
+  // small cloud puff near the lower limb
+  s += path("M62 74 Q60 68 66 68 Q68 63 74 66 Q80 65 80 71 Q84 72 82 76 L62 76 Z", "#ffffff", ol(1.2));
+  s += rect(45, 41, 10, 14, "#dfe8f2", 2.2, ol(1.6));
+  s += stk("M46 45 L54 47 M46 50 L54 52", "#5ab8f0", 1.2);
+  return s;
+}
+
+/** Starforged Bow: deep cosmic indigo/violet crescent (filled moon shape), golden star tips, starry aura. */
+function starforgedBow84(): string {
+  const [gd, f] = lin([[0, "#8a6ad8"], [0.5, "#4a2e8a"], [1, "#1e1248"]], "h");
+  let s = `<defs>${gd}</defs>`;
+  s += ellipse(44, 48, 36, 44, "#a880ff", ` opacity="0.22"`);
+  // crescent moon body
+  const moon = "M50 6 Q4 48 50 90 Q26 70 26 48 Q26 26 50 6 Z";
+  s += path(moon, f, S);
+  s += stk("M46 12 Q14 48 46 84", "#c8b0ff", 1.6, ` opacity="0.55"`);
+  // tiny stars set into the crescent
+  s += sparkle(24, 36, 2.6, "#fff4c8") + sparkle(20, 56, 2.2, "#ffffff") + sparkle(30, 68, 2, "#fff4c8");
+  s += stk("M50 6 L50 90", "#f0e8ff", 1.6);
+  // golden star tips
+  const star = (cx: number, cy: number, r: number) => {
+    let p = "";
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? r * 0.45 : r;
+      p += `${i ? " " : ""}${(cx + Math.cos(a) * rr).toFixed(1)},${(cy + Math.sin(a) * rr).toFixed(1)}`;
     }
-  }
-  if (o.flames) {
-    s += path("M26 22 Q18 14 26 4 Q27 10 30 8 Q34 14 31 22 Z", "#ff7a1e", ol(1.1)) + path("M26 74 Q18 82 26 92 Q27 86 30 88 Q34 82 31 74 Z", "#ff7a1e", ol(1.1));
-    s += path("M27 70 Q22 60 28 54 Q32 62 30 70 Z", "#ff8a2a", ` opacity="0.9"`) + path("M27 26 Q22 36 28 42 Q32 34 30 26 Z", "#ff8a2a", ` opacity="0.9"`);
-  }
-  if (o.stars) s += sparkle(64, 22, 6, "#f0dcff") + sparkle(72, 70, 4.5, "#f0dcff") + sparkle(58, 80, 3, "#ffffff", 0.9);
+    return poly(p, GOLD_HI, ol(1.3));
+  };
+  s += star(50, 7, 6.5) + star(50, 89, 6.5);
+  // starry aura
+  s += sparkle(72, 22, 6, "#f0dcff") + sparkle(80, 62, 4.5, "#fff4c8") + sparkle(64, 78, 3.2, "#ffffff", 0.9) + sparkle(70, 44, 2.6, "#ffffff", 0.8);
+  // star gem grip
+  s += circle(34, 48, 5.5, "#2a1a5a", ol(1.6)) + sparkle(34, 48, 4, GOLD_HI);
+  return s;
+}
+
+/** Inferno Bow: flame-orange recurve with licking flame tips and fire along the limbs. */
+function infernoBow84(): string {
+  const [gd, f] = lin([[0, "#ffb050"], [0.5, "#e04a1a"], [1, "#6a1a08"]], "h");
+  const limb = "M44 14 Q32 18 32 26 Q14 46 32 70 Q32 78 44 82";
+  let s = `<defs>${gd}</defs>`;
+  s += ellipse(44, 48, 34, 44, "#ff6a2a", ` opacity="0.2"`);
+  // big flames at the tips
+  s += path("M44 16 Q34 8 40 -2 Q42 6 47 2 Q52 -4 54 4 Q60 0 58 10 Q54 18 46 18 Z", "#ff7a1e", ol(1.3));
+  s += path("M44 80 Q34 88 40 98 Q42 90 47 94 Q52 100 54 92 Q60 96 58 86 Q54 78 46 78 Z", "#ff7a1e", ol(1.3));
+  s += path("M45 14 Q42 8 46 4 Q49 9 50 6 Q52 12 48 16 Z", "#ffe27a") + path("M45 82 Q42 88 46 92 Q49 87 50 90 Q52 84 48 80 Z", "#ffe27a");
+  s += limbO(limb, f, 7);
+  // flames licking off the belly
+  s += path("M24 34 Q14 30 16 20 Q20 26 22 22 Q28 28 27 36 Z", "#ff9a2a", ol(1.1)) + path("M24 62 Q14 66 16 76 Q20 70 22 74 Q28 68 27 60 Z", "#ff9a2a", ol(1.1));
+  s += stk("M44 14 L44 82", STRING, 1.6);
+  // fiery arrow
+  s += stk("M38 48 L70 48", "#3a2a24", 2.2) + path("M70 43 Q80 46 82 48 Q80 50 70 53 Z", "#ffb040", ol(1));
+  s += rect(37, 40, 11, 16, "#2e1e1a", 2.2, ol(1.6));
+  s += stk("M38 44 L47 46 M38 50 L47 52", "#ff8a3a", 1.2);
+  return s;
+}
+
+/** Desert Bow: sandy-gold bone recurve made of two curved horns, blue wraps, turquoise beads. */
+function desertBow84(): string {
+  const [gd, f] = lin([[0, "#fff2c8"], [0.5, "#e0c080"], [1, "#9a7438"]], "h");
+  let s = `<defs>${gd}</defs>`;
+  // horn shapes: thick at the grip, tapering to curled tips
+  const top = "M40 48 Q18 44 18 28 Q20 14 34 6 Q30 2 26 4 Q12 12 12 30 Q14 48 40 54 Z";
+  const bot = "M40 48 Q18 52 18 68 Q20 82 34 90 Q30 94 26 92 Q12 84 12 66 Q14 48 40 42 Z";
+  s += path(top, f, S) + path(bot, f, S);
+  // bone ridges
+  s += stk("M20 26 Q24 18 30 12", "#fff8e0", 1.4, ` opacity="0.8"`) + stk("M20 70 Q24 78 30 84", "#fff8e0", 1.4, ` opacity="0.8"`);
+  s += stk("M34 6 L34 90", STRING, 1.6);
+  // turquoise beads at the horn tips
+  s += circle(31, 5, 3.2, "#2ab0c8", ol(1.3)) + circle(31, 91, 3.2, "#2ab0c8", ol(1.3));
+  s += gloss(30, 4, 1.2, 0.9, -30, 0.9);
+  // blue wraps
+  s += rect(34, 39, 12, 18, "#2a6ab0", 2.2, ol(1.6));
+  s += stk("M35 43 L45 46 M35 49 L45 52", "#f0dca0", 1.3);
+  // hanging turquoise charm
+  s += stk("M46 56 L50 64", "#8a5a2a", 1.2) + circle(50, 67, 3, "#2ab0c8", ol(1.2));
+  return s;
+}
+
+/** Tusk Blade: broad curved ivory tusk blade with a jagged bone notch and a leather-wrapped grip. */
+function tuskBlade84(): string {
+  const [gd, f] = lin([[0, "#fffdf4"], [0.5, "#ece0c0"], [1, "#a89878"]], "h");
+  let s = `<defs>${gd}</defs>`;
+  // broad tusk: wide root at the bottom, curving to a point at the top right
+  const tusk = "M34 64 Q28 40 40 22 Q50 8 68 6 Q58 18 56 32 Q54 46 56 64 Z";
+  s += path(tusk, f, S);
+  s += stk("M38 58 Q34 40 44 24 Q50 16 60 11", "#ffffff", 2, ` opacity="0.8"`);
+  s += stk("M52 60 Q50 44 53 32", "#b8a888", 1.6, ` opacity="0.7"`);
+  // jagged bone notches on the inner edge
+  s += poly("55,28 47,30 55,35 48,39 54,44", "#fffdf4", ol(1.2));
+  // bone root collar
+  s += path("M32 62 L58 62 L56 68 L34 68 Z", "#c8b890", ol(1.6));
+  // leather-wrapped grip
+  s += path("M36 68 L54 68 L52 88 L38 88 Z", "#6a4226", ol(1.8));
+  for (const y of [72, 77, 82]) s += stk(`M37 ${y} L53 ${y + 2}`, "#3a2212", 1.4);
+  s += rect(37, 87, 16, 5, "#d8c8a0", 2, ol(1.5));
+  return s;
+}
+
+/** Knight Sword: classic polished steel straight broadsword, wide royal blue-and-gold crossguard. */
+function knightSword84(): string {
+  const [bg, bfill] = lin([[0, "#ffffff"], [0.45, "#c8d4e0"], [1, "#6a7686"]], "h");
+  let s = `<defs>${bg}</defs>`;
+  // broad straight blade with a fuller
+  s += path("M40 62 L40 20 L48 8 L56 20 L56 62 Z", bfill, S);
+  s += path("M42 60 L42 21 L46 15 L45 60 Z", "#ffffff", ` opacity="0.85"`);
+  s += rect(46.8, 22, 2.4, 36, "#7a8696", 1.2, ` opacity="0.8"`);
+  // royal blue crossguard with gold curled ends
+  s += path("M26 60 Q48 64 70 60 L70 67 Q48 71 26 67 Z", "#2448a8", S);
+  s += stk("M29 63.5 Q48 67 67 63.5", "#5a80e0", 1.4);
+  s += circle(26, 63.5, 4, GOLD, ol(1.5)) + circle(70, 63.5, 4, GOLD, ol(1.5));
+  // blue grip with gold bands
+  s += rect(44.5, 68, 7, 16, "#1e3a8a", 2, ol(1.6));
+  s += rect(44.5, 72, 7, 1.8, GOLD) + rect(44.5, 78, 7, 1.8, GOLD);
+  // gold round pommel with a blue gem
+  s += circle(48, 87, 4.6, GOLD, S) + circle(48, 87, 2, "#3a6ae0", ol(0.9));
   return s;
 }
 
@@ -404,23 +650,22 @@ function gearDraw(x: Gear): { draw: string; bg: string } {
     case "charred_axe": d = axeHead({ p: { dark: "#1e1a18", mid: "#4a403a", light: "#7a6a60" }, charred: true, handleC: "#2e241e" }); break;
     case "flame_whip": d = whip({ c: "#c8481a", hi: "#ffb060", flame: true }); bg = "#2a1610"; break;
     case "blazing_hammer": d = hammer({ p: { dark: "#3a1a10", mid: "#7a3020", light: "#c8603a" }, flame: true, band: "#ff9a3a", hw: 44 }); bg = "#2a1610"; break;
-    case "inferno_bow": d = bowShape({ c: "#a8321a", hi: "#ff8a3a", dk: "#4a1408", flames: true, tips: "#ffb040" }); bg = "#2a1610"; break;
+    case "inferno_bow": d = infernoBow84(); bg = "#2a1610"; break;
     // dunejackal
     case "sand_scimitar": d = scimitar({ p: P_SAND }); break;
     case "hook_blade": d = hookBlade(); break;
     case "raider_spear": d = spear({ p: P_STEEL, head: "pike", banner: "#c8402a" }); break;
     case "scorpion_whip": d = whip({ c: "#8a5a2a", hi: "#d8a860", scorpion: true }); break;
-    case "desert_bow": d = bowShape({ c: "#c8a060", hi: "#f0dca0", dk: "#7a5a28", recurve: true, tips: "#3a8ac8" }); break;
+    case "desert_bow": d = desertBow84(); break;
     case "bandit_dagger": d = dagger({ p: P_STEEL }); break;
     // frostmaw
     case "ice_fang": d = dagger({ p: P_ICE, icy: true }); bg = "#141c26"; break;
     case "glacier_hammer": d = hammer({ p: P_ICE, icy: true }); bg = "#141c26"; break;
     case "frost_spear": d = spear({ p: P_ICE, head: "pike", icy: true, shaft: "#4a6a8a" }); bg = "#141c26"; break;
     case "frozen_club": d = club({ p: { dark: "#3a5a7a", mid: "#7aa8cc", light: "#d8f0ff" }, icy: true }); bg = "#141c26"; break;
-    case "tusk_blade": d = swordShape({ dark: "#8a8068", mid: "#e0d6b8", light: "#fffaf0", curve: 6, guard: "#6a8aaa", grip: "#3a4a5a", w: 7 }) +
-      poly("40,30 34,26 40,36", "#dff6ff", ol(1)); bg = "#141c26"; break;
+    case "tusk_blade": d = tuskBlade84(); bg = "#141c26"; break;
     // hollowknight
-    case "knight_sword": d = swordShape({ dark: "#5e6a78", mid: STEEL, light: STEEL_HI, guardW: 18, grip: "#2a3a6a" }); break;
+    case "knight_sword": d = knightSword84(); break;
     case "lance": d = spear({ p: P_STEEL, head: "pike", shaft: "#d8d0c0", pennant: "#3a5ac8" }) + poly("40,38 56,38 48,46", "#c8d0d8", ol(1.4)); break;
     case "royal_halberd": d = halberd(); break;
     case "holy_blade": d = swordShape({ dark: "#b8903c", mid: "#f0d878", light: "#fff6c8", guard: "#f4f0e0", grip: "#f4f0e0", full: "#ffffff" }) +
@@ -445,15 +690,15 @@ function gearDraw(x: Gear): { draw: string; bg: string } {
     case "dragons_bane": d = glowBg("#ff4a3a") + scimitar({ p: { dark: "#6a1010", mid: "#d83a2a", light: "#ffb090" }, guard: "#f0c040", grip: "#2a1a1a" }) +
       path("M62 6 Q70 0 76 6 Q70 8 68 12 Z", "#ffd060", ol(1.2)) + sparkle(30, 30, 4, "#ffd0a0"); break;
     // bows
-    case "hunter_bow": d = bowShape({ c: "#8a5a30", hi: "#c8955a", dk: "#4e3018" }); break;
-    case "ranger_bow": d = bowShape({ c: "#5a7a3a", hi: "#9ab86a", dk: "#344a20", recurve: true, wrap: "#3a4a22" }); break;
-    case "eagle_bow": d = bowShape({ c: "#7a4a2a", hi: "#c08858", dk: "#44281a", triple: true, tips: "#f0e8d0" }); break;
-    case "swift_bow": d = bowShape({ c: "#5a4a9a", hi: "#a898e0", dk: "#302860", recurve: true, triple: true, tips: "#e0d8ff" }); break;
-    case "longbow": d = bowShape({ c: "#a8703a", hi: "#e0b070", dk: "#5a3a1c", big: true, tips: GOLD }); break;
-    case "sky_bow": d = bowShape({ c: "#4a90c8", hi: "#bfe8ff", dk: "#2a5080", recurve: true, triple: true, tips: "#ffffff", glow: "#8fd8ff" }); bg = "#141c2a"; break;
-    case "starforged_bow": d = bowShape({ c: "#6a4aa8", hi: "#c8a8ff", dk: "#34245a", recurve: true, triple: true, stars: true, tips: "#ffe9a0", glow: "#c8a0ff" }); bg = "#1c1628"; break;
+    case "hunter_bow": d = hunterBow84(); break;
+    case "ranger_bow": d = rangerBow84(); break;
+    case "eagle_bow": d = eagleBow84(); break;
+    case "swift_bow": d = swiftBow84(); break;
+    case "longbow": d = longbow84(); break;
+    case "sky_bow": d = skyBow84(); bg = "#141c2a"; break;
+    case "starforged_bow": d = starforgedBow84(); bg = "#1c1628"; break;
     default:
-      d = x.kind === "bow" ? bowShape({ c: WOOD, hi: WOOD_HI, dk: WOOD_DK }) : x.heavy ? axeHead({ p: P_STEEL }) : swordShape({ dark: "#6d7a88", mid: STEEL, light: STEEL_HI });
+      d = x.kind === "bow" ? starterBow84() : x.heavy ? axeHead({ p: P_STEEL }) : swordShape({ dark: "#6d7a88", mid: STEEL, light: STEEL_HI });
   }
   const heavyish = x.kind === "bow" || ["lifebringer"].includes(x.id);
   void heavyish;
@@ -529,7 +774,7 @@ function shieldDragon(): string {
 }
 
 function heroBow(): string {
-  return shadow(48, 88, 22, 4) + bowShape({ c: "#9a6434", hi: "#d8a464", dk: "#54341a", recurve: true, tips: GOLD, wrap: "#3a6a3a" });
+  return shadow(48, 88, 22, 4) + starterBow84();
 }
 
 function arrowBundle(fire = false): string {
