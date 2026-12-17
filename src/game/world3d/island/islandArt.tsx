@@ -9,6 +9,7 @@ import { sampleH } from "../lush/grid";
 import { useDisposable } from "../useDisposable";
 import { IslandRockArt } from "./islandRocks";
 import { VolcanoArt } from "./volcanoArt";
+import { VolcanoPolish } from "./volcanoPolish";
 import { Waystones } from "./waystones";
 import { WindWorkshop } from "./windWorkshop";
 import { ValleyMarks } from "./valleyMarks";
@@ -429,6 +430,7 @@ export function IslandArt() {
       <ValleyMarks />
       <IslandRockArt />
       <VolcanoArt />
+      <VolcanoPolish />
       <WeatherFx />
       <MarshPuddles />
       <Waystones />

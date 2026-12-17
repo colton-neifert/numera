@@ -9,6 +9,7 @@ import { tickFast, MEAL, KNOCK_R, DOWN_S } from "./folkRules";
 import { folkFoeSpots, folkDown, folkPhase } from "./folkSites";
 import { CORE as ISLE_CORE, ISLAND_ON, collideVolcanoCrags, islandStep } from "./island/islandShape";
 import { collideValleyMarks } from "./island/valleyMarkRules";
+import { collideVolcanoPolish } from "./island/volcanoPolishRules";
 import { remapIsleSave } from "./isleSave";
 import { GOGGLES_QUEST, goggleView, hasGoggles } from "../goggles";
 import { hasTimeFreezer, TF_QUEST } from "../timeFreeze";
@@ -1442,6 +1443,13 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
     if (colTrace.on) colTrace.tags.push("valleyMark");
     x = vmark.x;
     z = vmark.z;
+  }
+  // NUM-8 VOLCANO_CORNER (Run 537): basalt column clumps, big charred boulders, the Basalt Arch legs and Cinder Cairn.
+  const vpol = ISLAND_ON && worldId === "meadow" ? collideVolcanoPolish(x, z) : null;
+  if (vpol) {
+    if (colTrace.on) colTrace.tags.push("volcanoPolish");
+    x = vpol.x;
+    z = vpol.z;
   }
   const crag = worldId === "meadow" ? collideArchCrags(x, z) : null;
   if (crag) {

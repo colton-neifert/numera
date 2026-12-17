@@ -11,6 +11,7 @@ import { useDisposable } from "../useDisposable";
 import { LAVA_FLOWS, LAVA_POOLS, VOLCANO, VENT_CAP_CRATER, VENT_CAP_POOL, craterLakeY, islandMacro, poolSurfY, lavaAt, lavaFlowAngle, lavaFlowHalf, lavaFlowStart, lavaDripLips, ventLift, volcanoCrags } from "./islandShape";
 import { rockDetailMaterial } from "../rockMat";
 import { LAVA_BURN_EVERY, SINK_TOTAL, lavaBurnStep, sinkFeetBelow } from "../glideRules";
+import { lavaBounceTarget, onBasaltBridge } from "./volcanoPolishRules";
 
 /**
  * Run 330 VOLCANO art + play (island only): raised glowing lava flows down Ember Peak's gullies, a crater lava lake,
@@ -851,9 +852,13 @@ function VolcanoPlay() {
   const burnT = useRef(LAVA_BURN_EVERY);
   const told = useRef(0);
   const blip = useRef(0);
+  // NUM-8 VOLCANO_CORNER (Run 537): last safe footing, for the lava-edge bounce-back.
+  const safe = useRef<{ x: number; z: number; ok: boolean }>({ x: 0, z: 0, ok: false });
+  const bounceCd = useRef(0);
   useFrame((_, raw) => {
     const dt = Math.min(0.05, raw);
     live.updraft = 0;
+    bounceCd.current = Math.max(0, bounceCd.current - dt);
     const sk = live.lavaSink;
     if (sk) {
       // Frozen in the lava (WorldCanvas freezes the controls while lavaSink is set).
@@ -894,6 +899,31 @@ function VolcanoPlay() {
       live.hint = useGame.getState().hasGlider ? "Hot air rising! Jump and open your kite over the lava to ride it up." : "Hot air is rising off the lava. A kite could ride it up.";
     }
     const lava = lavaAt(live.x, live.z);
+    if (!lava || onBasaltBridge(live.x, live.z)) {
+      if (!lava) safe.current = { x: live.x, z: live.z, ok: true };
+    } else if (!lava.deep && bounceCd.current <= 0 && !live.lavaSink && live.grounded && !live.gliding && !live.cheatFly && !live.god && !live.balloonRide && !live.zipping) {
+      // Shallow lava at the edge: pop him back onto the bank he came from (never into deep lava).
+      const sy0 = lava.flow ? islandMacro(live.x, live.z) + 0.5 : poolSurf(lava.x, lava.z);
+      if (live.y <= sy0 + 0.6) {
+        const to = lavaBounceTarget(live.x, live.z, safe.current.ok ? safe.current.x : live.x, safe.current.ok ? safe.current.z : live.z);
+        if (to && !lavaAt(to.x, to.z)?.deep) {
+          live.x = to.x;
+          live.z = to.z;
+          live.y = islandMacro(to.x, to.z);
+          live.speed = 0;
+          bounceCd.current = 0.6;
+          live.heroFlash = 0.8;
+          live.trauma = Math.min(1, live.trauma + 0.1);
+          sfx.sizzle();
+          puffAt(live.x, live.z, live.y + 0.3, true);
+          if (told.current < 2) {
+            told.current = 2;
+            live.hint = "Hot! The lava popped you back. Cross on the basalt stepping bridges!";
+          }
+          return;
+        }
+      }
+    }
     if (!lava || live.cheatFly || live.god || live.balloonRide || live.zipping) {
       burnT.current = Math.min(burnT.current, LAVA_BURN_EVERY * 0.5);
       return;

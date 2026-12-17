@@ -1,5 +1,6 @@
 import { ISLE_SLED_PATH, ISLE_SLED_PATH_HALF, inSledZone, sledHeight } from "./sledShape";
 import { WAYSTONES } from "./island/waystoneRules";
+import { basaltBridgeDeck } from "./island/volcanoPolishRules";
 import { ISLAND_ON, islandHeight, vnoise, coastQ, coreKeep, islandBiome, LOOKOUTS, WIND_CLIFF, VOLCANO, SEA_Y, LAKES } from "./island/islandShape";
 import { inJailZone, JAIL_FLOOR } from "./jailShape";
 import { DEEP_FLOOR, ISLE_DEEP_PATH, ISLE_DEEP_PATH_HALF, inDeepZone, isleGladeLift } from "./deepShape";
@@ -1319,6 +1320,11 @@ export function heightAt(x: number, z: number): number {
     const bank = fieldHeight(FOOT.x, FOOT.z);
     const deck = onSparkShelf(x, z) ? bank + SHELF_H + 0.08 : sparkStairY(bank, z);
     if (!live.swim || live.y > deck - 0.35) return Math.max(ground, deck);
+  }
+  // NUM-8 VOLCANO_CORNER (Run 537): basalt stepping bridges over Ember Peak's lava rivers are solid deck.
+  if (ISLAND_ON) {
+    const bd = basaltBridgeDeck(x, z);
+    if (bd != null && bd > ground && (!live.swim || live.y > bd - 0.35)) return bd;
   }
   const deck = live.deck;
   if (live.chainY != null) return Math.max(ground, live.chainY);
