@@ -3,6 +3,7 @@
  * No boxGeometry or sphereGeometry.
  */
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 export function taperSweep(
   pts: THREE.Vector3[],
@@ -64,60 +65,147 @@ export function geoTris(g: THREE.BufferGeometry) {
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
-/** Hips through the S-curved neck (head is a separate wedge). Tail is onyxTailPts. */
+/**
+ * Hips through the neck (head is a separate piece). NUM-87 SCULPT (Kal t1459u: the neck was a flat angular zigzag):
+ * one smooth, rising swan curve instead of up-down-up control points, so the neck flows out of the chest and lifts
+ * the head. Tail is onyxTailPts.
+ */
 export function onyxBodyPts() {
   return [
     V(0, 0.00, -1.35),
-    V(0, -0.03, -0.45),
-    V(0, 0.06,  0.35),
-    V(0, 0.10,  0.85),
-    V(0, 0.30,  1.28),
-    V(0, 0.08,  1.70),
-    V(0, 0.34,  2.12),
-    V(0, 0.42,  2.42),
+    V(0, -0.02, -0.55),
+    V(0, 0.03,  0.20),
+    V(0, 0.12,  0.80),
+    V(0, 0.28,  1.30),
+    V(0, 0.46,  1.78),
+    V(0, 0.58,  2.18),
+    V(0, 0.62,  2.44),
   ];
 }
 
 export function onyxBodyRadii() {
-  return [0.30, 0.38, 0.42, 0.30, 0.18, 0.145, 0.135, 0.16];
+  return [0.30, 0.39, 0.43, 0.34, 0.22, 0.17, 0.15, 0.155];
+}
+
+/** Where the neck ends: the head (and its neck-turn pivot) sits exactly here, so the head never floats off the neck. */
+export const ONYX_HEAD_AT: [number, number, number] = [0, 0.62, 2.44];
+
+/** Same curve taperSweep builds (catmullrom, tension 0.22). */
+export function sweepCurve(pts: THREE.Vector3[], curveType: THREE.CurveType = "catmullrom") {
+  return new THREE.CatmullRomCurve3(pts, false, curveType, 0.22);
+}
+
+/** Same radius lerp taperSweep uses. */
+export function sweepRadius(radius: number[], t: number) {
+  if (radius.length === 1) return radius[0]!;
+  const x = Math.max(0, Math.min(1, t)) * (radius.length - 1);
+  const i = Math.min(radius.length - 2, Math.floor(x));
+  const f = x - i;
+  return radius[i]! * (1 - f) + radius[i + 1]! * f;
+}
+
+/** Strip to position + normal (non-indexed) and merge, so a whole rigid part is one draw call. */
+export function mergeParts(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const clean = parts.map((g) => {
+    const n = g.index ? g.toNonIndexed() : g.clone();
+    if (!n.getAttribute("normal")) n.computeVertexNormals();
+    for (const k of Object.keys(n.attributes)) if (k !== "position" && k !== "normal") n.deleteAttribute(k);
+    return n;
+  });
+  const m = mergeGeometries(clean, false)!;
+  clean.forEach((g) => g.dispose());
+  m.computeBoundingSphere();
+  return m;
+}
+
+/** One back spine: a thick-rooted, side-flattened hooked spike (local: root at origin, rises +Y, hooks back -Z). */
+export function onyxSpineGeo(size: number) {
+  const g = taperSweep(
+    [V(0, -0.05 * size, 0.04 * size), V(0, 0.10 * size, -0.02 * size), V(0, 0.2 * size, -0.12 * size), V(0, 0.26 * size, -0.27 * size)],
+    [0.075 * size, 0.05 * size, 0.024 * size, 0.004],
+    6,
+    5,
+    "centripetal",
+  );
+  g.scale(0.62, 1, 1); // a blade, thinner side to side than front to back
+  return g;
+}
+
+/**
+ * NUM-87 SCULPT: the back ridge. Spines sampled on the real swept curve (not the control points), their roots sunk
+ * well inside the skin (rootIn x radius above the centre line), leaning back along the curve, sized by size(t).
+ */
+export function onyxRidgeGeo(
+  pts: THREE.Vector3[],
+  radii: number[],
+  count: number,
+  t0: number,
+  t1: number,
+  size: (t: number) => number,
+  rootIn = 0.7,
+): THREE.BufferGeometry {
+  const curve = sweepCurve(pts);
+  const parts: THREE.BufferGeometry[] = [];
+  const up = new THREE.Vector3();
+  const m = new THREE.Matrix4();
+  for (let i = 0; i < count; i++) {
+    const t = t0 + ((t1 - t0) * (i + 0.5)) / count;
+    const p = curve.getPointAt(t);
+    const tan = curve.getTangentAt(t).normalize();
+    up.set(0, 1, 0).addScaledVector(tan, -tan.y).normalize();
+    const back = tan.clone().negate();
+    const side = new THREE.Vector3().crossVectors(up, back).normalize();
+    // local +Y = up off the back, local -Z = back along the curve
+    m.makeBasis(side, up, back.clone().negate());
+    const r = sweepRadius(radii, t);
+    const root = p.clone().addScaledVector(up, r * rootIn);
+    m.setPosition(root);
+    const g = onyxSpineGeo(size(t));
+    g.applyMatrix4(m);
+    parts.push(g);
+  }
+  return mergeParts(parts);
+}
+
+/** Root point of each ridge spine (for the connected-geometry tests). */
+export function onyxRidgeRoots(pts: THREE.Vector3[], radii: number[], count: number, t0: number, t1: number, rootIn = 0.7) {
+  const curve = sweepCurve(pts);
+  const out: { t: number; root: THREE.Vector3; centre: THREE.Vector3; r: number }[] = [];
+  for (let i = 0; i < count; i++) {
+    const t = t0 + ((t1 - t0) * (i + 0.5)) / count;
+    const p = curve.getPointAt(t);
+    const tan = curve.getTangentAt(t).normalize();
+    const up = new THREE.Vector3(0, 1, 0).addScaledVector(tan, -tan.y).normalize();
+    const r = sweepRadius(radii, t);
+    out.push({ t, root: p.clone().addScaledVector(up, r * rootIn), centre: p, r });
+  }
+  return out;
 }
 
 /** Local to the hip hinge at (0, 0, -1.35). Curves up so the tip stays above a perch. */
 export function onyxTailPts() {
   return [
     V(0, 0.00, 0),
-    V(0, 0.10, -0.95),
-    V(0, 0.46, -2.35),
+    V(0, 0.08, -0.95),
+    V(0, 0.30, -2.05),
+    V(0, 0.34, -2.95),
     V(0, 0.18, -3.70),
   ];
 }
 
 export function onyxTailRadii() {
-  return [0.30, 0.16, 0.09, 0.035];
+  return [0.30, 0.19, 0.12, 0.075, 0.035];
 }
 
-/** Wedge skull + upper snout, facing +Z, hinge at the origin of head space. */
-export function onyxSkullGeo(): THREE.BufferGeometry {
-  // rings along +Z: [z, yOff, rx, ry]
-  const rings: [number, number, number, number][] = [
-    [-0.18, 0.04, 0.22, 0.18],
-    [0.02, 0.08, 0.26, 0.22],
-    [0.22, 0.06, 0.24, 0.18],
-    [0.42, 0.02, 0.16, 0.13],
-    [0.68, -0.01, 0.09, 0.08],
-    [0.92, 0.00, 0.035, 0.04],
-  ];
-  const radial = 8;
+/** Loft rings [z, yCentre, rx, ryTop, ryBottom] into a closed smooth shell (capped both ends). */
+function loftRings(rings: [number, number, number, number, number][], radial: number, tipZ: number, backZ: number) {
   const pos: number[] = [];
   const idx: number[] = [];
-  for (const [z, y, rx, ry] of rings) {
+  for (const [z, y, rx, ryT, ryB] of rings) {
     for (let j = 0; j <= radial; j++) {
       const a = (j / radial) * Math.PI * 2;
-      // flatten the underside a little so the jaw can sit under it
-      const s = Math.sin(a);
-      const c = Math.cos(a);
-      const yy = s < 0 ? s * ry * 0.55 : s * ry;
-      pos.push(c * rx, y + yy, z);
+      const c = Math.cos(a), sn = Math.sin(a);
+      pos.push(c * rx, y + sn * (sn >= 0 ? ryT : ryB), z);
     }
   }
   const cols = radial + 1;
@@ -128,14 +216,13 @@ export function onyxSkullGeo(): THREE.BufferGeometry {
       idx.push(a, b, a + 1, a + 1, b, b + 1);
     }
   }
-  // cap the snout
+  const lastR = rings[rings.length - 1]!;
   const last = (rings.length - 1) * cols;
   const tip = pos.length / 3;
-  pos.push(0, rings[rings.length - 1]![1], rings[rings.length - 1]![0] + 0.06);
+  pos.push(0, lastR[1], tipZ);
   for (let j = 0; j < radial; j++) idx.push(last + j, tip, last + j + 1);
-  // cap the back
   const back = pos.length / 3;
-  pos.push(0, rings[0]![1], rings[0]![0] - 0.04);
+  pos.push(0, rings[0]![1], backZ);
   for (let j = 0; j < radial; j++) idx.push(j, j + 1, back);
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
@@ -145,40 +232,93 @@ export function onyxSkullGeo(): THREE.BufferGeometry {
   return g;
 }
 
-export function onyxJawGeo(): THREE.BufferGeometry {
-  const rings: [number, number, number, number][] = [
-    [0.00, 0.00, 0.13, 0.06],
-    [0.28, -0.02, 0.11, 0.05],
-    [0.58, -0.01, 0.06, 0.035],
-    [0.82, 0.00, 0.025, 0.02],
+/**
+ * NUM-87 SCULPT: the skull. A rounded cranium that grows out of the neck, a heavy brow ridge over the eyes, a long
+ * tapering muzzle with flared nostrils, and a flat palate underneath that the jaw closes flush against.
+ * Head space: +Z forward, the neck joins at the origin, jaw hinge at ONYX_JAW_HINGE.
+ */
+export function onyxSkullGeo(): THREE.BufferGeometry {
+  // [z, yCentre, rx, ryTop, ryBottom]
+  const rings: [number, number, number, number, number][] = [
+    [-0.20, 0.02, 0.17, 0.16, 0.12],
+    [-0.08, 0.05, 0.23, 0.2, 0.1],
+    [0.06, 0.07, 0.25, 0.21, 0.08],
+    [0.20, 0.08, 0.24, 0.2, 0.07], // brow ridge
+    [0.32, 0.06, 0.2, 0.15, 0.07],
+    [0.46, 0.03, 0.16, 0.12, 0.065],
+    [0.62, 0.015, 0.13, 0.1, 0.06],
+    [0.78, 0.01, 0.11, 0.09, 0.055],
+    [0.9, 0.02, 0.115, 0.095, 0.05], // nostril flare
+    [0.98, 0.015, 0.08, 0.065, 0.04],
   ];
-  const radial = 7;
-  const pos: number[] = [];
-  const idx: number[] = [];
-  for (const [z, y, rx, ry] of rings) {
-    for (let j = 0; j <= radial; j++) {
-      const a = (j / radial) * Math.PI * 2;
-      pos.push(Math.cos(a) * rx, y + Math.sin(a) * ry, z);
-    }
+  return loftRings(rings, 12, 1.03, -0.27);
+}
+
+/** Jaw hinge in head space: at the back of the skull, so the open jaw stays joined at the cheek. */
+export const ONYX_JAW_HINGE: [number, number, number] = [0, -0.035, -0.1];
+/** Most the jaw opens (radians), so the mouth reads open without tearing away from the head. */
+export const ONYX_JAW_MAX = 0.42;
+
+/**
+ * Lower jaw in jaw space (hinge at the origin, +Z forward). Wide at the hinge (tucked up inside the cheeks), tapering
+ * to the chin, plus a dark throat wedge behind the teeth that fills the back of the mouth as it opens, so you never see
+ * sky between jaw and head.
+ */
+export function onyxJawGeo(): THREE.BufferGeometry {
+  const jaw = loftRings(
+    [
+      [-0.06, 0.01, 0.16, 0.08, 0.07],
+      [0.12, -0.01, 0.17, 0.05, 0.07],
+      [0.36, -0.02, 0.14, 0.04, 0.06],
+      [0.6, -0.015, 0.11, 0.035, 0.05],
+      [0.84, -0.005, 0.085, 0.03, 0.04],
+      [0.98, 0.0, 0.06, 0.025, 0.03],
+    ],
+    10,
+    1.03,
+    -0.11,
+  );
+  // Throat wedge: from the hinge up into the skull, thinning toward the front of the mouth.
+  const th = new THREE.BufferGeometry();
+  const w = 0.11;
+  const P = [
+    [-w, 0.0, -0.06], [w, 0.0, -0.06], [w, 0.2, -0.06], [-w, 0.2, -0.06], // back
+    [-w * 0.7, 0.0, 0.5], [w * 0.7, 0.0, 0.5], [w * 0.7, 0.03, 0.5], [-w * 0.7, 0.03, 0.5], // front
+  ];
+  const F = [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 3, 7, 6, 3, 6, 2, 0, 4, 7, 0, 7, 3, 1, 2, 6, 1, 6, 5];
+  th.setAttribute("position", new THREE.Float32BufferAttribute(P.flat(), 3));
+  th.setIndex(F);
+  th.computeVertexNormals();
+  const m = mergeParts([jaw, th]);
+  jaw.dispose();
+  th.dispose();
+  return m;
+}
+
+/** Brow-to-back swept horns plus two small cheek spikes, one merged piece (head space). */
+export function onyxHornsGeo(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  for (const s of [-1, 1]) {
+    parts.push(
+      taperSweep(
+        [V(0.1 * s, 0.17, 0.16), V(0.15 * s, 0.3, -0.02), V(0.19 * s, 0.38, -0.26), V(0.2 * s, 0.37, -0.5), V(0.17 * s, 0.3, -0.66)],
+        [0.06, 0.045, 0.03, 0.016, 0.004],
+        10,
+        6,
+        "centripetal",
+      ),
+    );
+    parts.push(
+      taperSweep(
+        [V(0.2 * s, 0.0, -0.02), V(0.27 * s, 0.01, -0.16), V(0.31 * s, 0.03, -0.3)],
+        [0.035, 0.018, 0.003],
+        5,
+        5,
+        "centripetal",
+      ),
+    );
   }
-  const cols = radial + 1;
-  for (let i = 0; i < rings.length - 1; i++) {
-    for (let j = 0; j < radial; j++) {
-      const a = i * cols + j;
-      const b = a + cols;
-      idx.push(a, b, a + 1, a + 1, b, b + 1);
-    }
-  }
-  const tip = pos.length / 3;
-  const last = (rings.length - 1) * cols;
-  pos.push(0, 0, 0.90);
-  for (let j = 0; j < radial; j++) idx.push(last + j, tip, last + j + 1);
-  const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.setIndex(idx);
-  g.computeVertexNormals();
-  g.computeBoundingSphere();
-  return g;
+  return mergeParts(parts);
 }
 
 function lerp3(a: [number, number, number], b: [number, number, number], t: number): [number, number, number] {
@@ -341,38 +481,85 @@ export function countOnyxTris(geos: THREE.BufferGeometry[]) {
   return geos.reduce((n, g) => n + geoTris(g), 0);
 }
 
-/** Representative tri count for one Onyx (body, tail, head, wings, spikes, bones, legs, eyes). */
+/** Everything one Onyx builds (onyx.tsx uses exactly these), for the tri budget and the connected-geometry tests. */
+export function buildOnyxGeos() {
+  const bodyPts = onyxBodyPts();
+  const bodyRad = onyxBodyRadii();
+  const tailPts = onyxTailPts();
+  const tailRad = onyxTailRadii();
+  // Back ridge: bigger over the shoulders, smaller up the neck; then a smaller row down the tail.
+  const ridgeSize = (t: number) => 0.55 + 0.6 * Math.sin(Math.min(1, t / 0.55) * Math.PI * 0.5) * (1 - Math.max(0, t - 0.55) * 1.3);
+  const bodyBare = taperSweep(bodyPts, bodyRad, 30, 10);
+  const ridge = onyxRidgeGeo(bodyPts, bodyRad, 9, 0.08, 0.9, ridgeSize, 0.72);
+  const body = mergeParts([bodyBare, ridge]);
+  const tailBare = taperSweep(tailPts, tailRad, 20, 8);
+  const tailRidge = onyxRidgeGeo(tailPts, tailRad, 5, 0.06, 0.8, (t) => 0.5 - t * 0.35, 0.7);
+  const spade = onyxSpadeGeo();
+  spade.translate(0, 0.06, -3.7);
+  const tail = mergeParts([tailBare, tailRidge, spade]);
+  // A chunkier, fiercer head (taller cranium and brow), jaw scaled to match so it still closes flush.
+  const skullBare = onyxSkullGeo().scale(1.12, 1.2, 1);
+  const horns = onyxHornsGeo();
+  const skull = mergeParts([skullBare, horns]);
+  const jawGeo = onyxJawGeo().scale(1.12, 1.2, 1);
+  const eyeOne = new THREE.LatheGeometry(
+    [new THREE.Vector2(0.0, -0.03), new THREE.Vector2(0.045, -0.02), new THREE.Vector2(0.05, 0), new THREE.Vector2(0.02, 0.03), new THREE.Vector2(0, 0.035)],
+    8,
+  );
+  // Eyes sit in the skull under the brow ridge (slanted, fierce), one merged piece.
+  const eyeL = eyeOne.clone().applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(-0.19, 0.15, 0.3), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -0.5, 0.35)), new THREE.Vector3(1.35, 0.85, 1.6)));
+  const eyeR = eyeOne.clone().applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(0.19, 0.15, 0.3), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0.5, -0.35)), new THREE.Vector3(1.35, 0.85, 1.6)));
+  const eyes = mergeParts([eyeL, eyeR]);
+  [bodyBare, ridge, tailBare, tailRidge, spade, skullBare, horns, eyeOne, eyeL, eyeR].forEach((g) => g.dispose());
+  const memL = onyxWingMembrane(-1);
+  const memR = onyxWingMembrane(1);
+  const trailL = onyxWingTrail(-1);
+  const trailR = onyxWingTrail(1);
+  // One leg (thigh, shin, three claws) as one piece in hip space.
+  const legParts: THREE.BufferGeometry[] = [];
+  const thigh = new THREE.CylinderGeometry(0.05, 0.085, 0.44, 7, 1, false);
+  thigh.translate(0, -0.18, 0);
+  const shin = new THREE.CylinderGeometry(0.03, 0.052, 0.38, 7, 1, false);
+  shin.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(0, -0.48, 0.04), new THREE.Quaternion().setFromEuler(new THREE.Euler(0.35, 0, 0)), new THREE.Vector3(1, 1, 1)));
+  legParts.push(thigh, shin);
+  for (const cx of [-0.045, 0, 0.045]) {
+    const c = new THREE.ConeGeometry(0.022, 0.12, 5);
+    c.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(cx, -0.68, 0.1), new THREE.Quaternion().setFromEuler(new THREE.Euler(1.1, 0, 0)), new THREE.Vector3(1, 1, 1)));
+    legParts.push(c);
+  }
+  const leg = mergeParts(legParts);
+  legParts.forEach((g) => g.dispose());
+  return { body, tail, skull, jawGeo, eyes, memL, memR, trailL, trailR, leg };
+}
+
+/** Wing bones for one side, merged: inner (arm + leading finger) and outer (the 4 other fingers) pieces. */
+export function onyxWingBoneGeos(side: 1 | -1) {
+  const make = (list: [number, number, number][][], first: number) =>
+    mergeParts(
+      list.map(([a, b], k) => {
+        const i = first + k;
+        const from = new THREE.Vector3(a![0]! * side, a![1]!, a![2]!);
+        const to = new THREE.Vector3(b![0]! * side, b![1]!, b![2]!);
+        const d = to.clone().sub(from);
+        const len = d.length() || 1;
+        const g = boneGeo(len, i === 0 ? 0.085 : 0.07, i === 0 ? 0.045 : 0.028);
+        g.applyMatrix4(new THREE.Matrix4().compose(from, new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), d.normalize()), new THREE.Vector3(1, 1, 1)));
+        return g;
+      }),
+    );
+  return { inner: make(ONYX_WING_BONES.slice(0, 2), 0), outer: make(ONYX_WING_BONES.slice(2), 2) };
+}
+
+/** Representative tri count for one Onyx (body + ridge, tail + ridge + spade, head, jaw, eyes, wings, bones, legs). */
 export function measureOnyxTris() {
-  const geos: THREE.BufferGeometry[] = [
-    taperSweep(onyxBodyPts(), onyxBodyRadii(), 20, 7),
-    taperSweep(onyxTailPts(), onyxTailRadii(), 14, 6),
-    onyxSkullGeo(),
-    onyxJawGeo(),
-    taperSweep([V(-0.08, 0.16, 0.02), V(-0.14, 0.34, -0.12), V(-0.16, 0.48, -0.32)], [0.04, 0.025, 0.008], 7, 5),
-    taperSweep([V(0.08, 0.16, 0.02), V(0.14, 0.34, -0.12), V(0.16, 0.48, -0.32)], [0.04, 0.025, 0.008], 7, 5),
-    onyxSpadeGeo(),
-    onyxWingMembrane(-1),
-    onyxWingMembrane(1),
-    onyxWingTrail(-1),
-    onyxWingTrail(1),
-  ];
-  for (let i = 0; i < 6; i++) geos.push(onyxSpikeGeo());
-  for (const side of [-1, 1] as const) {
-    for (const [a, b] of ONYX_WING_BONES) {
-      const dx = (b![0]! - a![0]!) * side, dy = b![1]! - a![1]!, dz = b![2]! - a![2]!;
-      geos.push(boneGeo(Math.hypot(dx, dy, dz) || 1, 0.032, 0.014));
-    }
-  }
-  geos.push(new THREE.LatheGeometry([new THREE.Vector2(0, -0.03), new THREE.Vector2(0.05, 0), new THREE.Vector2(0, 0.035)], 8));
-  geos.push(new THREE.LatheGeometry([new THREE.Vector2(0, -0.03), new THREE.Vector2(0.05, 0), new THREE.Vector2(0, 0.035)], 8));
-  for (let i = 0; i < 4; i++) {
-    geos.push(new THREE.CylinderGeometry(0.05, 0.08, 0.42, 6, 1, false));
-    geos.push(new THREE.CylinderGeometry(0.03, 0.05, 0.36, 6, 1, false));
-    geos.push(new THREE.ConeGeometry(0.02, 0.1, 5));
-    geos.push(new THREE.ConeGeometry(0.02, 0.1, 5));
-    geos.push(new THREE.ConeGeometry(0.02, 0.1, 5));
-  }
+  const g = buildOnyxGeos();
+  const geos: THREE.BufferGeometry[] = [g.body, g.tail, g.skull, g.jawGeo, g.eyes, g.memL, g.memR, g.trailL, g.trailR, g.leg, g.leg, g.leg, g.leg];
+  const bl = onyxWingBoneGeos(-1), br = onyxWingBoneGeos(1);
+  geos.push(bl.inner, bl.outer, br.inner, br.outer);
   const n = countOnyxTris(geos);
-  geos.forEach((g) => g.dispose());
+  new Set(geos).forEach((x) => x.dispose());
   return n;
 }
+
+/** Draw calls one Onyx makes (onyx.tsx meshes): body, tail, skull, jaw, eyes, 2 x (inner bones, outer bones, membrane, rim), 4 legs. */
+export const ONYX_DRAWS = 5 + 2 * 4 + 4;

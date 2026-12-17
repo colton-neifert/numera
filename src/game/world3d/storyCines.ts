@@ -64,6 +64,11 @@ export type StoryCine = {
   alsoSeen?: (s: StoryState) => string[];
   /** Early beats are the only ones used for screenshots / pictures to Payton (no late-story spoilers). */
   early?: boolean;
+  /**
+   * NUM-87 OPENING: play this cutscene with the hero standing at a real scenic spot (Field surface only). He is put back
+   * exactly where he was when it ends or is skipped.
+   */
+  stage?: { x: number; z: number; yaw: number };
   shots: Shot[];
 };
 
@@ -98,20 +103,31 @@ const LIGHT = "The Light";
 const templesDone = (s: StoryState) => PLAN_TEMPLES.filter((t) => s.cleared.includes(t)).length;
 
 // ------------------------------------------------------------------------------------------------ early story
+/**
+ * NUM-87 OPENING (Kal t1457u-t1459u): the ONE opening story. The old brick-wall "Three Jewels" title text and the 2D
+ * stick-figure storybook are gone from a new game; this live 3D cutscene tells the whole start (the Elderlight, the
+ * king, the shadow dragon, Pip's note) while the hero stands at a real, sunny spot in Numeria: the grassy hilltop
+ * south of Oakstead (INTRO_STAGE), looking north over the valley to the village. When it ends he is back where his
+ * game starts.
+ */
+export const INTRO_STAGE = { x: -12, z: -20, yaw: 0 } as const;
 const INTRO: StoryCine = {
   id: "intro",
   kind: "intro",
-  title: "A Morning in Oakstead",
+  title: "A Morning in Numeria",
   early: true,
+  stage: INTRO_STAGE,
   when: (s) => s.surface && !s.house && s.world === "meadow" && templesDone(s) === 0 && !(s.quests.magic >= 1),
   shots: [
-    { dur: 5.2, ...orb(PI * 0.15, PI * 0.45, 14, 7.5, 1.4, 11, 5.5), fade: "in", title: { kicker: "Numeria", name: "Oakstead" }, say: "Long ago, the First Ones found a warm, golden energy flowing through the whole world. They called it Elderlight." },
-    { dur: 5.0, ...orb(PI * 0.45, PI * 0.7, 6.2, 2.4, 1.3, 5.4, 2.0), say: "It made the forests tall, the rivers sing, and the fields grow gold. Then the First Ones were gone, and only their ruins were left." },
+    { dur: 5.6, ...orb(PI * 0.82, PI * 1.12, 16, 8.5, 1.6, 12, 6.5), fade: "in", title: { kicker: "The Legend of", name: "Numeria" }, say: "Long ago, the First Ones found a warm, golden light flowing through all of Numeria. They called it Elderlight." },
+    { dur: 5.0, ...orb(PI * 1.12, PI * 1.32, 7, 2.6, 1.4, 6, 2.2), say: "It made the forests tall, the rivers sing, and the fields grow gold." },
     { dur: 5.2, focus: "castle", from: { a: 0, r: 4.5, h: 2.4, ly: 14 }, to: { a: 0.25, r: 5.5, h: 2.8, ly: 16 }, act: "look", say: "Now a king named Malverak sits in the castle. He was a good king once. But he wanted more. And more. And MORE." },
     { dur: 5.0, focus: "castle", from: { a: 0.25, r: 5.5, h: 2.8, ly: 16 }, to: { a: 0.1, r: 3.6, h: 2.0, ly: 15 }, fx: "dark", say: "He built tall dark Drain Spires that pull the Elderlight out of the land and send it all to him." },
-    { dur: 4.6, ...push(PI * 0.2, 6.5, 3.4, 2.2, 1.7, 1.3), act: "lookabout", say: "The flowers are fading. The animals are grumpy. And the old stories say the light needs a helper." },
-    { dur: 4.4, ...orb(-PI * 0.2, PI * 0.1, 4.2, 1.8, 1.35), act: "kick", who: HERO, say: "Huh. Somebody should really do something about that." },
-    { dur: 4.4, ...orb(PI * 0.1, PI * 0.9, 5, 2.4, 1.2, 9, 4.5), act: "tug", say: "Nobody guessed that somebody would be an ordinary kid from Oakstead. Your adventure starts now!" },
+    { dur: 5.0, focus: "tower", from: { a: 0, r: 4.6, h: 2.3, ly: 9 }, to: { a: 0.22, r: 5.6, h: 2.7, ly: 11 }, act: "look", fx: "wind", say: "And far out in the West woods, a great shadow dragon named Onyx guards the Far Tower. Nobody goes near it." },
+    { dur: 4.6, ...push(PI * 0.2, 6.5, 3.4, 2.2, 1.7, 1.3), act: "lookabout", say: "This morning, your best friend Pip went exploring alone. He left you a note..." },
+    { dur: 4.4, ...orb(-PI * 0.18, PI * 0.08, 3.2, 1.7, 1.35), who: "Pip's note", say: "“Gone to see the strange light! Back soon. - Pip”" },
+    { dur: 4.0, ...orb(PI * 0.08, PI * 0.2, 4.2, 1.8, 1.35), act: "kick", who: HERO, say: "Pip went alone? Hang on, Pip. I'm coming!" },
+    { dur: 4.8, ...orb(PI * 0.85, PI * 1.15, 6, 2.6, 1.3, 12, 6), act: "tug", fade: "out", say: "Nobody guessed the hero would be an ordinary kid from Oakstead. Your adventure starts now!" },
   ],
 };
 

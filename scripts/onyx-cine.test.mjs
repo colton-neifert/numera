@@ -109,14 +109,15 @@ test("Onyx wings have five finger bones and a half-head tail spade", async () =>
   // shoulder, wrist, first tip, then 4*8 + 6 scallop samples
   assert.ok(outline.length >= 3 + 8 * 4 + 6);
   const tsx = readFileSync(new URL("../src/game/world3d/onyx.tsx", import.meta.url), "utf8");
-  assert.match(tsx, /spade.*scale=\{\[1, 1, 1\]\}/);
+  // NUM-87 SCULPT: the spade is merged into the tail piece at its tip (one draw call), same size.
   const geo = readFileSync(new URL("../src/game/world3d/onyxGeo.ts", import.meta.url), "utf8");
+  assert.match(geo, /spade\.translate\(0, 0\.06, -3\.7\)/);
   assert.match(geo, /quadraticCurveTo\(-0\.08, 0\.17, 0, 0\.24\)/);
 });
 
 test("dark fire starts in the open jaw and arcs forward then up", () => {
   const tsx = readFileSync(new URL("../src/game/world3d/onyx.tsx", import.meta.url), "utf8");
-  assert.match(tsx, /mouthRef.*position=\{\[0, 0\.05, 0\.70\]\}/);
+  assert.match(tsx, /mouthRef\} position=\{\[0, 0\.05, 0\.78\]\}/); // NUM-87: the longer sculpted jaw
   const fire = readFileSync(new URL("../src/game/world3d/onyxFieldCine.tsx", import.meta.url), "utf8");
   assert.match(fire, /0, 0\.12 \+ u \* 0\.85, 1/);
   assert.match(fire, /firePoint/);

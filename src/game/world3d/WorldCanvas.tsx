@@ -202,6 +202,8 @@ import {
   clampHouseCam,
 } from "./house";
 import { camPitchCap, camWall } from "./camTerrain";
+import { clampPitch, elevOf, lookUpExtra, pitchPos, tiltUp } from "./camLookUp";
+import { sunDirAt } from "./sunPath";
 import {
   Village,
   DungeonMouths,
@@ -1946,8 +1948,13 @@ function mixHex(a: string, b: string, t: number): string {
   return "#" + new THREE.Color(a).lerp(new THREE.Color(b), Math.max(0, Math.min(1, t))).getHexString();
 }
 
+/** NUM-87: low/iPad sun shadow map size and half-width (m) of its box around the hero. */
+const LOW_SHADOW_MAP = 1024;
+const LOW_SHADOW_SPAN = 18;
+
 function DayNight({ worldId }: { worldId: WorldId }) {
   const sun = useRef<THREE.DirectionalLight>(null);
+  const lowShadowTick = useRef(0);
   const fill = useRef<THREE.DirectionalLight>(null);
   const rim = useRef<THREE.DirectionalLight>(null);
   const hemi = useRef<THREE.HemisphereLight>(null);
@@ -2359,12 +2366,15 @@ function DayNight({ worldId }: { worldId: WorldId }) {
         } else {
           // Low sun behind-left. Snap the shadow volume so the map does not swim.
           // At golden hour the sun sinks low (~8°) so shadows stretch long across the field.
-          const lift = (0.34 + Math.max(0, elev) * 0.1) * (1 - atmo.glow * 0.6);
+          // NUM-87 SUN_PATH (Kal): the key light follows the real sun arc (sunPath.ts): east at sunrise, high in the
+          // south at noon, west at sunset. The sky's sun disc reads atmo.sunDir (set from this light below), so the
+          // disc and every shadow agree. Snap the shadow volume so the map does not swim.
+          const sd = sunDirAt(hr);
           const snap = 6;
           const sx = Math.round(px / snap) * snap;
           const sy = Math.round(py / snap) * snap;
           const sz = Math.round(pz / snap) * snap;
-          sun.current.position.set(sx - 0.52 * 140, sy + lift * 140, sz + 0.78 * 140);
+          sun.current.position.set(sx + sd.x * 140, sy + sd.y * 140, sz + sd.z * 140);
           sun.current.target.position.set(sx, sy, sz);
         }
       } else if (studio) {
@@ -2377,17 +2387,29 @@ function DayNight({ worldId }: { worldId: WorldId }) {
       sun.current.intensity = sunI;
       sun.current.color.copy(sunCol.current);
       sun.current.target.updateMatrixWorld();
-      sun.current.castShadow = hi;
-      if (hi) {
-        const res = qualitySettings().shadowMapSize;
+      // NUM-87 SUN_PATH (Kal: real shadows on people and houses): low/iPad now casts sun shadows too, outdoors on the
+      // Field only, from a tight 2 x 18 m box around the hero (casters outside it are culled from the shadow pass).
+      // The frame governor (lush/post.tsx) still turns shadows off on a slow device.
+      const lowShadow = !hi && worldId === "meadow" && !studio && !live.house && !live.dungeon;
+      sun.current.castShadow = hi || lowShadow;
+      // Low/iPad: redraw the shadow map every 3rd frame only (the sun box snaps every 6 m and the sun moves slowly), so
+      // the shadow pass costs about a third of its draw calls on average.
+      if (lowShadow) {
+        gl.shadowMap.autoUpdate = false;
+        lowShadowTick.current = (lowShadowTick.current + 1) % 3;
+        if (lowShadowTick.current === 0) gl.shadowMap.needsUpdate = true;
+      } else gl.shadowMap.autoUpdate = true;
+      if (hi || lowShadow) {
+        const res = hi ? qualitySettings().shadowMapSize : LOW_SHADOW_MAP;
         if (sun.current.shadow.mapSize.x !== res) {
           sun.current.shadow.mapSize.set(res, res);
           sun.current.shadow.map?.dispose();
           sun.current.shadow.map = null;
         }
-        sun.current.shadow.camera.near = 4;
-        sun.current.shadow.camera.far = 320;
-        const span = 40;
+        // Low: a thin slab around the hero (the light sits 140 m out), so only nearby casters are drawn into the map.
+        sun.current.shadow.camera.near = hi ? 4 : 110;
+        sun.current.shadow.camera.far = hi ? 320 : 175;
+        const span = hi ? 40 : LOW_SHADOW_SPAN;
         sun.current.shadow.camera.left = -span;
         sun.current.shadow.camera.right = span;
         sun.current.shadow.camera.top = span;
@@ -2395,7 +2417,7 @@ function DayNight({ worldId }: { worldId: WorldId }) {
         sun.current.shadow.camera.updateProjectionMatrix();
         sun.current.shadow.bias = -0.0002;
         sun.current.shadow.normalBias = 0.06;
-        sun.current.shadow.radius = 3;
+        sun.current.shadow.radius = hi ? 3 : 1;
       }
       atmo.sunDir.copy(sun.current.position).sub(sun.current.target.position).normalize();
     }
@@ -2730,6 +2752,7 @@ function Player({
   const camFollowIdle = useRef(99); // Run 498 CAMERA_BEHIND: seconds since the last manual camera input
   const mktCam = useRef(false); // Run 158 b18: fountain camera held last frame
   const camPitch = useRef(0);
+  const lookBaseElev = useRef(0); // NUM-87 LOOK_UP: view elevation the boom alone gives (for the straight-up stop)
   const camDist = useRef(5.8);
   const exploreW = useRef(0);
   const gateTilt = useRef(0);
@@ -6440,7 +6463,7 @@ function Player({
       orbit.current = 0; // Run 341: the drag and Q / T turned the aim already (see bowRoot)
     } else {
       orbit.current += lookAmt * dt * 1.6 + lookDrag.x;
-      camPitch.current = Math.max(-0.55, Math.min(0.85, camPitch.current + lookDrag.y));
+      camPitch.current = clampPitch(camPitch.current + lookDrag.y, lookBaseElev.current); // NUM-87 LOOK_UP: all the way up
     }
     lookDrag.x = 0;
     lookDrag.y = 0;
@@ -6499,7 +6522,7 @@ function Player({
       !live.mounted && !live.bigDaddy && !live.zipping && !live.house && !live.rolling && !live.swim && live.grounded && live.groundSpeed > 5.2
         ? (1 - Math.abs(Math.cos(live.footPhase))) * Math.min(1, (live.groundSpeed - 5.2) / 6) * 0.085
         : 0;
-    desired.set(live.x + fx * -dist + fx * lead, live.y + height - gateTilt.current * 0.55 + camPitch.current * 1.6 + (live.rolling ? 1.15 : 0) + runBob, live.z + fz * -dist + fz * lead);
+    desired.set(live.x + fx * -dist + fx * lead, live.y + height - gateTilt.current * 0.55 + pitchPos(camPitch.current) * 1.6 + (live.rolling ? 1.15 : 0) + runBob, live.z + fz * -dist + fz * lead);
     if (live.rolling) {
       desired.x -= fx * 1.6;
       desired.z -= fz * 1.6;
@@ -6814,7 +6837,7 @@ function Player({
     } else if (lockOn && live.lock) {
       camera.lookAt((live.x + live.lock.x) * 0.5, live.y + 1.12, (live.z + live.lock.z) * 0.5);
     } else {
-      const lookT = live.y + 1.32 + exploreW.current * 0.2 + gateTilt.current * 1.7 - camPitch.current * 2.4 + (worldId === "marsh" ? brineCamLook.y : 0);
+      const lookT = live.y + 1.32 + exploreW.current * 0.2 + gateTilt.current * 1.7 - pitchPos(camPitch.current) * 2.4 + (worldId === "marsh" ? brineCamLook.y : 0);
       if (!Number.isFinite(camLookY.current) || Math.abs(lookT - camLookY.current) > 2.5) camLookY.current = lookT;
       else {
         // Soft for small steps (stairs, curbs), firm for real motion (a fall), so the hero never leaves frame.
@@ -6824,6 +6847,16 @@ function Player({
       // Run 112: riding, aim at the horse's shoulders (1.5 m ahead of the saddle) so her head and neck are in frame.
       const ahead = live.mounted ? 1.5 : exploreW.current * 1.3;
       camera.lookAt(live.x + fx * ahead, camLookY.current, live.z + fz * ahead);
+      {
+        // NUM-87 LOOK_UP (Kal): past the boom's end the view tilts up, to nearly straight up at the sky and sun.
+        const ltx = live.x + fx * ahead, ltz = live.z + fz * ahead;
+        const ex = lookUpExtra(camPitch.current);
+        lookBaseElev.current = elevOf(camera.position, ltx, camLookY.current, ltz);
+        if (ex > 1e-4) {
+          const tl = tiltUp(camera.position, { x: ltx, y: camLookY.current, z: ltz }, ex);
+          camera.lookAt(tl.x, tl.y, tl.z);
+        }
+      }
     }
     // Listener heading for stereo panning of world sounds (unit xz forward of the camera).
     {
@@ -9246,8 +9279,8 @@ export function WorldCanvas({
         const hi = gfxLevel(gl) === "high";
         live.quality = hi ? "high" : "low";
         const s = qualitySettings();
-        gl.shadowMap.enabled = hi;
-        gl.shadowMap.type = hi ? THREE.PCFSoftShadowMap : THREE.BasicShadowMap;
+        gl.shadowMap.enabled = true; // NUM-87: low/iPad gets light sun shadows too (DayNight LOW_SHADOW_*)
+        gl.shadowMap.type = hi ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
         gl.outputColorSpace = THREE.SRGBColorSpace;
         if (!hi) gl.toneMapping = THREE.NoToneMapping;
         state.setDpr(s.pixelRatio);

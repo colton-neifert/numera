@@ -786,7 +786,7 @@ export function LushTerrain() {
           geoCache.set(k, geo);
         }
         const mesh = new THREE.Mesh(geo, mats[li]);
-        mesh.receiveShadow = !cheap;
+        mesh.receiveShadow = !cheap || lod.id === "n"; // NUM-87: low/iPad near ground takes the sun shadows too
         mesh.matrixAutoUpdate = false;
         g.add(mesh);
         chunks.current.set(k, { mesh, cx: w.cx, cz: w.cz, lod });

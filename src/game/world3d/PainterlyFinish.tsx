@@ -21,17 +21,9 @@ function tile(kind: "finish" | "weave", size: number, grain: number): string {
   if (!g) return "";
   const rnd = paintRng(kind === "finish" ? 67 : 167);
   if (kind === "finish") {
-    // Gouache mottling: a few broad, very faint warm and cool dabs, so flat colour reads as painted, not printed.
-    for (let i = 0; i < 26; i++) {
-      const x = rnd() * size, y = rnd() * size, r = 10 + rnd() * 26;
-      const warm = rnd() > 0.45;
-      const grd = g.createRadialGradient(x, y, 0, x, y, r);
-      grd.addColorStop(0, warm ? "rgba(120,70,30,0.035)" : "rgba(255,244,220,0.04)");
-      grd.addColorStop(1, "rgba(0,0,0,0)");
-      g.fillStyle = grd;
-      // drawn at the 9 wrapped offsets so the tile repeats seamlessly
-      for (const ox of [-size, 0, size]) for (const oy of [-size, 0, size]) g.fillRect(x + ox - r, y + oy - r, r * 2, r * 2);
-    }
+    // NUM-87 SKY_SEAMS (Kal t1459u / t1462u): the old gouache mottling (26 broad soft dabs in a 160 px tile) repeated
+    // every tile across the whole screen and showed as a square grid of blotches over the sky and clouds. It is gone;
+    // only the fine paper specks stay (single pixels, so their repeat cannot be seen).
     // Paper tooth: fine umber and cream specks.
     for (let i = 0; i < size * size * 0.06; i++) {
       const a = (grain * (0.4 + rnd())).toFixed(3);

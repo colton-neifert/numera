@@ -3,6 +3,7 @@
  * Played-once via pipSapphireCine. Far Tower / hero mesh not touched.
  */
 import { useEffect, useMemo, useRef } from "react";
+import { bubbleFit } from "./bubbleFit";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
@@ -46,10 +47,15 @@ function bubbleTex(text: string) {
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = "#2a2018";
-  ctx.font = "600 34px Georgia, serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(text, 256, 64);
+  // NUM-87 BUBBLE_FIT: the words always fit inside the bubble (smaller font, or two lines, never over the border).
+  const fit = bubbleFit(text, (font) => {
+    ctx.font = font;
+    return (s: string) => ctx.measureText(s);
+  });
+  ctx.font = fit.font;
+  fit.lines.forEach((ln, i) => ctx.fillText(ln, 256, 65 + (i - (fit.lines.length - 1) / 2) * fit.lineH));
   const t = new THREE.CanvasTexture(c);
   t.needsUpdate = true;
   return t;

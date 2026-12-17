@@ -10,11 +10,7 @@
 import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import {
-  taperSweep, onyxBodyPts, onyxBodyRadii, onyxTailPts, onyxTailRadii,
-  onyxSkullGeo, onyxJawGeo, onyxWingMembrane, onyxWingTrail, ONYX_WING_BONES,
-  boneGeo, onyxSpadeGeo, onyxSpikeGeo,
-} from "./onyxGeo";
+import { buildOnyxGeos, onyxWingBoneGeos, ONYX_HEAD_AT, ONYX_JAW_HINGE, ONYX_JAW_MAX } from "./onyxGeo";
 
 export type OnyxGlow = "purple" | "gold" | "teal";
 export type OnyxPose = "fly" | "perch" | "sleep";
@@ -121,49 +117,12 @@ export function Onyx({
   if (!jawProp) jawLocal.current = jaw;
   if (!poseProp) poseLocal.current = pose;
 
-  const geos = useMemo(() => {
-    const body = taperSweep(onyxBodyPts(), onyxBodyRadii(), 20, 7);
-    const tailGeo = taperSweep(onyxTailPts(), onyxTailRadii(), 14, 6);
-    const skull = onyxSkullGeo();
-    const jawGeo = onyxJawGeo();
-    const hornL = taperSweep(
-      [new THREE.Vector3(-0.08, 0.16, 0.02), new THREE.Vector3(-0.14, 0.34, -0.12), new THREE.Vector3(-0.16, 0.48, -0.32)],
-      [0.04, 0.025, 0.008],
-      7,
-      5,
-    );
-    const hornR = taperSweep(
-      [new THREE.Vector3(0.08, 0.16, 0.02), new THREE.Vector3(0.14, 0.34, -0.12), new THREE.Vector3(0.16, 0.48, -0.32)],
-      [0.04, 0.025, 0.008],
-      7,
-      5,
-    );
-    const spade = onyxSpadeGeo();
-    const memL = onyxWingMembrane(-1);
-    const memR = onyxWingMembrane(1);
-    const trailL = onyxWingTrail(-1);
-    const trailR = onyxWingTrail(1);
-    const spike = onyxSpikeGeo();
-    const bodyPts = onyxBodyPts();
-    const bodyRad = onyxBodyRadii();
-    const spikeAt = bodyPts.slice(1, 7).map((p, i) => ({
-      x: 0,
-      y: p.y + (bodyRad[i + 1] ?? 0.2) * 0.92,
-      z: p.z,
-    }));
-    const eye = new THREE.LatheGeometry(
-      [new THREE.Vector2(0.0, -0.03), new THREE.Vector2(0.045, -0.02), new THREE.Vector2(0.05, 0), new THREE.Vector2(0.02, 0.03), new THREE.Vector2(0, 0.035)],
-      8,
-    );
-    const thigh = new THREE.CylinderGeometry(0.05, 0.08, 0.42, 6, 1, false);
-    const shin = new THREE.CylinderGeometry(0.03, 0.05, 0.36, 6, 1, false);
-    const claw = new THREE.ConeGeometry(0.02, 0.1, 5);
-    return { body, tailGeo, skull, jawGeo, hornL, hornR, spade, memL, memR, trailL, trailR, spike, spikeAt, eye, thigh, shin, claw };
-  }, []);
+  // NUM-87 SCULPT (Kal t1459u): one cohesive sculpt. Rigid parts are merged (body + back ridge, tail + tail ridge +
+  // spade, skull + horns, both eyes, each leg, each wing's bones), so the whole dragon is ~17 draw calls, not ~50.
+  const geos = useMemo(() => buildOnyxGeos(), []);
 
   useEffect(() => () => {
-    const { spikeAt: _ignore, ...rest } = geos;
-    Object.values(rest).forEach((g) => g.dispose());
+    Object.values(geos).forEach((g) => g.dispose());
   }, [geos]);
 
   const mat = useMemo(() => onyxMat(glow), [glow]);
@@ -194,7 +153,7 @@ export function Onyx({
     if (rWing.current) rWing.current.rotation.z = -flapAng;
     if (lOut.current) lOut.current.rotation.z = outer;
     if (rOut.current) rOut.current.rotation.z = -outer;
-    if (jawG.current) jawG.current.rotation.x = sleep ? 0.04 : jawRef.current * 0.55;
+    if (jawG.current) jawG.current.rotation.x = sleep ? 0.02 : Math.min(ONYX_JAW_MAX, Math.max(0, jawRef.current) * 0.5);
     if (neck.current) {
       neck.current.rotation.x = sleep ? 0.55 + Math.sin(t * 1.15) * 0.02 : Math.sin(t * 0.7) * (fly ? 0.06 : 0.03);
       neck.current.rotation.y = sleep ? 0.85 : Math.sin(t * 0.45) * (fly ? 0.05 : 0.02);
@@ -224,27 +183,21 @@ export function Onyx({
     >
       <group ref={bob}>
         <mesh geometry={geos.body} material={skin} frustumCulled={false} />
-        {geos.spikeAt.map((p, i) => (
-          <mesh key={`sp${i}`} geometry={geos.spike} material={skin} position={[p.x, p.y, p.z]} frustumCulled={false} />
-        ))}
 
-        <group ref={neck} scale={cute ? 1.28 : 1}>
-          <group position={[0, 0.42, 2.42]}>
+        {/* The head turns at the tip of the neck (not around the body's middle), so it never swings off the neck. */}
+        <group ref={neck} position={ONYX_HEAD_AT}>
+          <group scale={cute ? 1.28 : 1}>
             <mesh geometry={geos.skull} material={skin} frustumCulled={false} />
-            <mesh geometry={geos.hornL} material={skin} frustumCulled={false} />
-            <mesh geometry={geos.hornR} material={skin} frustumCulled={false} />
-            <mesh geometry={geos.eye} material={eye} position={[-0.14, 0.10, 0.36]} rotation={[0, -0.35, 0]} frustumCulled={false} />
-            <mesh geometry={geos.eye} material={eye} position={[0.14, 0.10, 0.36]} rotation={[0, 0.35, 0]} frustumCulled={false} />
-            <group ref={jawG} position={[0, -0.06, 0.08]}>
+            <mesh geometry={geos.eyes} material={eye} frustumCulled={false} />
+            <group ref={jawG} position={ONYX_JAW_HINGE}>
               <mesh geometry={geos.jawGeo} material={skin} frustumCulled={false} />
-              <group ref={mouthRef} position={[0, 0.05, 0.70]} />
+              <group ref={mouthRef} position={[0, 0.05, 0.78]} />
             </group>
           </group>
         </group>
 
         <group ref={tail} position={[0, 0.00, -1.35]}>
-          <mesh geometry={geos.tailGeo} material={skin} frustumCulled={false} />
-          <mesh geometry={geos.spade} material={skin} position={[0, 0.06, -3.70]} scale={[1, 1, 1]} frustumCulled={false} />
+          <mesh geometry={geos.tail} material={skin} frustumCulled={false} />
         </group>
 
         <Wing side={-1} grp={lWing} outer={lOut} geos={geos} skin={skin} wingSkin={wingSkin} rim={rim} />
@@ -272,29 +225,13 @@ function Wing({
   wingSkin: THREE.Material;
   rim: THREE.Material;
 }) {
-  const bones = useMemo(() => {
-    return ONYX_WING_BONES.map(([a, b], i) => {
-      const from: [number, number, number] = [a![0]! * side, a![1]!, a![2]!];
-      const to: [number, number, number] = [b![0]! * side, b![1]!, b![2]!];
-      const dx = to[0] - from[0], dy = to[1] - from[1], dz = to[2] - from[2];
-      const len = Math.hypot(dx, dy, dz) || 1;
-      const q = new THREE.Quaternion().setFromUnitVectors(
-        new THREE.Vector3(0, 0, 1),
-        new THREE.Vector3(dx / len, dy / len, dz / len),
-      );
-      return { from, q, len, geo: boneGeo(len, i === 0 ? 0.085 : 0.07, i === 0 ? 0.045 : 0.028) };
-    });
-  }, [side]);
-  useEffect(() => () => { bones.forEach((b) => b.geo.dispose()); }, [bones]);
+  const bones = useMemo(() => onyxWingBoneGeos(side), [side]);
+  useEffect(() => () => { bones.inner.dispose(); bones.outer.dispose(); }, [bones]);
   return (
-    <group ref={grp} position={[0.22 * side, 0.22, 0.12]} rotation={[0.12, side * 0.12, 0]}>
-      {bones.slice(0, 2).map((b, i) => (
-        <mesh key={`b${i}`} geometry={b.geo} material={skin} position={b.from} quaternion={b.q} frustumCulled={false} />
-      ))}
+    <group ref={grp} position={[0.22 * side, 0.26, 0.2]} rotation={[0.12, side * 0.12, 0]}>
+      <mesh geometry={bones.inner} material={skin} frustumCulled={false} />
       <group ref={outer}>
-        {bones.slice(2).map((b, i) => (
-          <mesh key={`o${i}`} geometry={b.geo} material={skin} position={b.from} quaternion={b.q} frustumCulled={false} />
-        ))}
+        <mesh geometry={bones.outer} material={skin} frustumCulled={false} />
         <mesh geometry={side < 0 ? geos.memL : geos.memR} material={wingSkin} frustumCulled={false} />
         <mesh geometry={side < 0 ? geos.trailL : geos.trailR} material={rim} frustumCulled={false} />
       </group>
@@ -305,7 +242,7 @@ function Wing({
 function Leg({
   geos, skin, side, fore, poseRef,
 }: {
-  geos: { thigh: THREE.BufferGeometry; shin: THREE.BufferGeometry; claw: THREE.BufferGeometry };
+  geos: { leg: THREE.BufferGeometry };
   skin: THREE.Material;
   side: 1 | -1;
   fore: boolean;
@@ -318,16 +255,12 @@ function Leg({
     // Fold at the hip so shins tuck along the belly, never over the spine.
     hip.current.rotation.x = fly ? (fore ? 1.05 : 1.2) : 0.18;
   });
-  const x = 0.22 * side;
+  const x = 0.24 * side;
   const z = fore ? 0.18 : -1.15;
-  const y = fore ? -0.14 : -0.10;
+  const y = fore ? -0.16 : -0.10;
   return (
     <group ref={hip} position={[x, y, z]} rotation={[0.15, 0, side * 0.12]}>
-      <mesh geometry={geos.thigh} material={skin} position={[0, -0.18, 0]} frustumCulled={false} />
-      <mesh geometry={geos.shin} material={skin} position={[0, -0.48, 0.04]} rotation={[0.35, 0, 0]} frustumCulled={false} />
-      {[-0.04, 0, 0.04].map((cx, i) => (
-        <mesh key={i} geometry={geos.claw} material={skin} position={[cx, -0.68, 0.10]} rotation={[1.1, 0, 0]} frustumCulled={false} />
-      ))}
+      <mesh geometry={geos.leg} material={skin} frustumCulled={false} />
     </group>
   );
 }

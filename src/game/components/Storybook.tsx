@@ -7,6 +7,7 @@ import { live } from "../world3d/live";
 import { useGame } from "../store";
 import { STORYBOOK_PAGES, STORYBOOK_QUEST, ENDING_PAGES, ENDING_QUEST, storybookShouldOpen, type StoryPic } from "../storybookPages";
 import { towerOutSpot } from "../world3d/farDoor";
+import { playStoryCine } from "../world3d/StoryCine";
 
 const INK = "#3b2a1a";
 const k = { stroke: INK, strokeWidth: 3, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
@@ -232,8 +233,19 @@ export function Storybook() {
       const flag = live.storybook;
       if (!flag) return;
       live.storybook = null;
+      // NUM-87 OPENING (Kal): no more 2D stick-figure book at the start. A new game marks it read (the live 3D opening
+      // cutscene, storyCines.ts INTRO, tells the story at a real spot in Numeria); "watch the story again" from the
+      // menu replays that 3D opening. Only the ending book still opens here.
+      if (flag === "new") {
+        useGame.getState().setQuest(STORYBOOK_QUEST, 1);
+        return;
+      }
+      if (flag === "replay") {
+        playStoryCine("intro");
+        return;
+      }
       if (!storybookShouldOpen(flag, useGame.getState().quests)) return;
-      setReplay(flag === "replay");
+      setReplay(false);
       setEnding(flag === "ending");
       setPage(0);
       setOpen(true);

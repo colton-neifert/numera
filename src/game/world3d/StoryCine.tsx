@@ -81,11 +81,33 @@ export function heroFree() {
   );
 }
 
+/** NUM-87 OPENING: where the hero was before a staged cutscene moved him to its scenic spot. */
+let stageBack: { x: number; y: number; z: number; yaw: number } | null = null;
+function enterStage(c: Cine) {
+  if (!c.stage || stageBack || !onSurface() || (useGame.getState().currentWorld ?? "meadow") !== "meadow") return;
+  stageBack = { x: live.x, y: live.y, z: live.z, yaw: live.yaw };
+  live.x = c.stage.x;
+  live.z = c.stage.z;
+  live.y = heightAt(c.stage.x, c.stage.z);
+  live.yaw = c.stage.yaw;
+  live.speed = 0;
+}
+function leaveStage() {
+  if (!stageBack) return;
+  live.x = stageBack.x;
+  live.y = stageBack.y;
+  live.z = stageBack.z;
+  live.yaw = stageBack.yaw;
+  live.speed = 0;
+  stageBack = null;
+}
+
 function begin(c: Cine) {
   const g = useGame.getState();
   g.setQuest(storyKey(c.id), 1);
   const st = storyState();
   for (const k of c.alsoSeen?.(st) ?? []) g.setQuest(k, 1);
+  enterStage(c);
   live.cine = { kind: "story", phase: "pose", t: 0, short: false, name: c.id };
   baseYaw = live.yaw;
   lastShot = -1;
@@ -110,6 +132,7 @@ export function tryStartMeetCine(npc: string) {
 export function playStoryCine(id: string) {
   const c = STORY_BY_ID[id];
   if (!c || live.cine) return false;
+  enterStage(c);
   live.cine = { kind: "story", phase: "pose", t: 0, short: false, name: c.id };
   if (c.npc) live.storyNpc = c.npc;
   baseYaw = live.yaw;
@@ -177,6 +200,7 @@ function shotStart(c: Cine, index: number) {
 }
 
 function finish() {
+  leaveStage();
   stopCineMusic();
   clearNpcMood();
   rocks.length = 0;

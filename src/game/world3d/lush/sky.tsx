@@ -153,7 +153,9 @@ const CLOUDS = (oct: number) => /* glsl */ `
   }
   float fbm(vec2 p){
     float v = 0.0; float a = 0.5;
-    for (int i = 0; i < ${oct}; i++) { v += a * noise(p); p = p * 2.03 + vec2(17.0, 9.0); a *= 0.5; }
+    // NUM-87 SKY_SEAMS: each octave is turned ~37 deg (and shifted) so the value-noise lattice never lines up into squares.
+    const mat2 R = mat2(0.8, 0.6, -0.6, 0.8);
+    for (int i = 0; i < ${oct}; i++) { v += a * noise(p); p = R * p * 2.03 + vec2(17.0, 9.0); a *= 0.5; }
     return v;
   }
   // Look pass 2: big soft cumulus. Broad billows with a lumpy top, bright sunlit side, cool blue-grey underside.

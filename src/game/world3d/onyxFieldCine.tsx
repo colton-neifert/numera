@@ -17,6 +17,7 @@ import { playOnyxFire, playOnyxMumble, playOnyxRoar } from "./onyxCineAudio";
 import {
   ONYX_QUEST, ONYX_PERCH_LOCAL_Y, ONYX_TIMING, onyxPhaseAt, onyxU, canSkipOnyx, onyxRealmOk, clampWorldToView,
 } from "./onyxCine";
+import { bubbleFit } from "./bubbleFit";
 import { Onyx, ONYX_PERCH_CHEST, ONYX_SCALE, type OnyxPose } from "./onyx";
 
 function perchY() {
@@ -92,10 +93,16 @@ function bubbleTex(text: string) {
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = "#2a2018";
-  ctx.font = "600 34px Georgia, serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(text, 256, 64);
+  // NUM-87 BUBBLE_FIT (Kal t1461u: "A shadow falls over the Field." ran over both edges): the words always fit inside
+  // the bubble with room to spare. bubbleFit shrinks the font (and wraps to two lines if it must) to the inner box.
+  const fit = bubbleFit(text, (font) => {
+    ctx.font = font;
+    return (s: string) => ctx.measureText(s);
+  });
+  ctx.font = fit.font;
+  fit.lines.forEach((ln, i) => ctx.fillText(ln, 256, 65 + (i - (fit.lines.length - 1) / 2) * fit.lineH));
   const t = new THREE.CanvasTexture(c);
   t.needsUpdate = true;
   return t;
@@ -215,10 +222,21 @@ function camAt(t: number, p: Pose, landY: number) {
   };
 }
 
+function introDoneOrOff() {
+  if ((useGame.getState().quests ?? {}).sc_intro === 1 || live.storyOff) return true;
+  try {
+    return /[?&]nostory/.test(window.location.search) || localStorage.getItem("numera.storyOff") === "1";
+  } catch {
+    return true;
+  }
+}
+
 function canStart() {
   if ((useGame.getState().quests ?? {})[ONYX_QUEST] === 1) return false;
   if (live.cine) return false;
   if (live.storyOpen || live.storybook) return false;
+  // NUM-87 OPENING: the opening story (sc_intro) comes first on a new game; then Onyx swoops over the Field.
+  if (!introDoneOrOff()) return false;
   if (!onyxRealmOk(live.realm)) return false;
   if (live.house || live.dungeon || live.warp || live.roomWarp || live.realmWarp) return false;
   return true;

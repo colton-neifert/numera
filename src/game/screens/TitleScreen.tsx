@@ -276,7 +276,7 @@ export function TitleScreen() {
     if (!readSlots()[i]?.empty) return;
     setFile(i);
     setBeat(0);
-    setPhase("story");
+    setPhase("hero"); // NUM-87 OPENING: no brick-wall title text; the 3D opening plays in the game
   }, []);
   const [kind, setKind] = useState<"boy" | "girl">("boy");
   const story = phase === "story";
@@ -312,8 +312,11 @@ export function TitleScreen() {
       /* ignore */
     }
     if (s.empty) {
+      // NUM-87 OPENING (Kal t1457u/t1458u): the old text-over-pictures prologue ("The Three Jewels" over a brick wall)
+      // is gone. An empty file goes straight to making the hero; the one opening story then plays live in the game
+      // at a real spot in Numeria (storyCines.ts INTRO).
       setBeat(0);
-      setPhase("story");
+      setPhase("hero");
       return;
     }
     try {
