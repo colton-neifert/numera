@@ -1,3 +1,4 @@
+import { oakArchBlock } from "../oakHill";
 import { JAIL_Z, KEEP_Z, TERRAIN_REV, VX, VZ, VR, fieldHeight, housePads, onStreamBridge, pathU, pondU, ROCKS, rockRadius, rockGone, treeSolids } from "../field";
 import { ISLAND_ON, coreKeep, duneSand, islandLush } from "../island/islandShape";
 import { isleSledCover } from "../sledShape";
@@ -244,6 +245,8 @@ export function grassBlock(x: number, z: number) {
   if (bare) for (const b of bare) if (Math.abs(x - b.x) < b.hx && Math.abs(z - b.z) < b.hz) return 0;
   for (const d of bareDiscs) if ((x - d.x) ** 2 + (z - d.z) ** 2 < d.r * d.r) return 0;
   if (rockOcc.size && rockOcc.has(`${Math.floor(x)},${Math.floor(z)}`)) return 0;
+  // Run 551 GRASS_VETO: no blade through Oakstead's stairs, porches, doorways, house floors or its dirt path.
+  if (oakArchBlock(x, z)) return 0;
   // Run 222: fully exclude grass/flowers from Pip's hideout footprint.
   if (hideoutFootprint(x, z)) return 0;
   if (inDashPit(x, z)) return 0;

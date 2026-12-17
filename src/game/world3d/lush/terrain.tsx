@@ -7,6 +7,7 @@ import { riverU } from "../lands";
 import { live } from "../live";
 import { waterU, creekU } from "./waterRuns";
 import { CELL, gridH, keepRoadU, landMul } from "./grid";
+import { oakStairSink } from "../oakHill";
 import { GROUND, NIGHT_DESAT, NIGHT_DESAT_GLSL, groundShade, turfColor, turfTint } from "./palette";
 import { atmo } from "./atmo";
 import { ISLAND_ON, VOLCANO, duneSand, islandPaint, vnoise } from "../island/islandShape";
@@ -335,7 +336,8 @@ function buildChunk(cx: number, cz: number, lod: Lod) {
       const hz = hp(i, j + 1) - hp(i, j - 1);
       const k = (j * side + i) * 3;
       pos[k] = x;
-      pos[k + 1] = y;
+      // Run 551 SOLID_STAIRS: sink the coarse ground under Oakstead's solid stair flights so the steps show.
+      pos[k + 1] = oakStairSink(x, z) ? y - 2.2 : y;
       pos[k + 2] = z;
       let nx = -hx / (2 * d);
       let nz = -hz / (2 * d);

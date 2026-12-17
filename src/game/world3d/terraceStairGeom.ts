@@ -21,6 +21,12 @@ export type StairFlightSpec = {
   seed: number;
   /** Optional extra ground lift at (x, z): the old Hearth terraces add terraceLift on top of the terrain. */
   lift?: (x: number, z: number) => number;
+  /**
+   * Run 551 SOLID_STAIRS (NUM-92): the ground under the flight is stepped (oakHill oakStairLift), so draw each step as a
+   * closed solid block from below the foot up to its tread (closed riser, no grass showing under it), stepped side
+   * stringers that run into the ground, treads flush with the walking surface, and no stringer log under the treads.
+   */
+  solid?: boolean;
 };
 
 export type StairPiece = {
@@ -66,21 +72,39 @@ export function stairPieces(f: StairFlightSpec): StairPiece[] {
     const [x, z] = at(u, v);
     out.push({ shape, p: [x, y, z], s, r: [rx, yaw + ry, rz], c, wood });
   };
+  // Solid flights: the stepped ground's riser takes the first ~18% of each cell; the tread covers the whole cell, so the
+  // riser face of each block meets the tread above it (the tread centre is on the flat part, flush with the ground).
   const treadU = (k: number) => f.u0 + dir * ((k + 0.5) * step);
   const tone = (k: number) => P.a[Math.floor(h(f.seed * 17 + k, 3) * P.a.length)]!;
+  const footY = gy(f.u0 - dir * 0.3);
+  /** Tread depth along the climb: a solid flight's tread covers the flat part of its cell. */
+  const tread = f.solid ? step + 0.02 : step;
+
+  if (f.solid) {
+    for (let k = 0; k < n; k++) {
+      const u0 = f.u0 + dir * (k * step);
+      const top = gy(treadU(k));
+      const bot = Math.min(footY, gy(u0 - dir * 0.05)) - 0.45;
+      const uc = u0 + dir * (step / 2);
+      // The step body: a closed block from the ground to just under the tread, full flight width, riser face included.
+      put("box", uc, (top - 0.1 + bot) / 2, 0, [W + 0.02, top - 0.1 - bot, step + 0.02], k % 2 ? P.b : P.side);
+      // Stepped stringers (cheeks) each side, a hand above the tread and down into the ground.
+      for (const sv of [-1, 1]) put("box", uc, (top + 0.12 + bot) / 2, sv * (f.half + 0.09), [0.18, top + 0.12 - bot, step + 0.02], P.side);
+    }
+  }
 
   for (let k = 0; k < n; k++) {
     const u = treadU(k);
-    const g = gy(u);
+    const g = gy(u) - (f.solid ? 0.09 : 0);
     const sd = f.seed * 31 + k;
     switch (f.style) {
       case "timber":
         // One plank per tread (slightly proud of the ramp, like the old planks).
-        put("box", u, g + 0.05, 0, [W - 0.1, 0.16, step * 0.96], k % 2 ? P.a[1]! : P.a[0]!);
+        put("box", u, g + 0.05, 0, [W - 0.1, 0.16, tread * 0.96], k % 2 ? P.a[1]! : P.a[0]!);
         break;
       case "logs": {
         // Split logs laid across the flight, slightly uneven.
-        const r = Math.min(0.17, step * 0.46);
+        const r = Math.min(0.17, tread * 0.46);
         put("log", u, g + 0.13 - r, 0, [r, W - 0.06, r], k % 2 ? P.a[1]! : P.a[0]!, 0, (h(sd, 4) - 0.5) * 0.05, Math.PI / 2);
         break;
       }
@@ -92,25 +116,25 @@ export function stairPieces(f: StairFlightSpec): StairPiece[] {
         cuts.push(W / 2);
         for (let j = 0; j < m; j++) {
           const a = cuts[j]! + 0.025, b = cuts[j + 1]! - 0.025;
-          put("box", u + (h(sd, 7 + j) - 0.5) * 0.05, g + 0.055, (a + b) / 2, [b - a, 0.17, step * 0.94], tone(sd + j), 0, (h(sd, 9 + j) - 0.5) * 0.06);
+          put("box", u + (h(sd, 7 + j) - 0.5) * 0.05, g + 0.055, (a + b) / 2, [b - a, 0.17, tread * 0.94], tone(sd + j), 0, (h(sd, 9 + j) - 0.5) * 0.06);
         }
         break;
       }
       case "mossflag": {
-        put("box", u, g + 0.05, (h(sd, 2) - 0.5) * 0.08, [W - 0.04, 0.14, step * 0.92], tone(sd), 0, (h(sd, 5) - 0.5) * 0.05);
+        put("box", u, g + 0.05, (h(sd, 2) - 0.5) * 0.08, [W - 0.04, 0.14, tread * 0.92], tone(sd), 0, (h(sd, 5) - 0.5) * 0.05);
         // Moss creeping in from the edges.
         const s = h(sd, 6) < 0.5 ? -1 : 1;
-        put("box", u + dir * step * 0.3, g + 0.125, s * (W / 2 - 0.22 - h(sd, 8) * 0.2), [0.34 + h(sd, 9) * 0.2, 0.025, step * 0.3], P.extra!, 0, h(sd, 10));
-        if (h(sd, 11) < 0.45) put("box", u - dir * step * 0.25, g + 0.125, -s * (W / 2 - 0.18), [0.26, 0.025, step * 0.26], P.extra!, 0, h(sd, 12));
+        put("box", u + dir * tread * 0.3, g + 0.125, s * (W / 2 - 0.22 - h(sd, 8) * 0.2), [0.34 + h(sd, 9) * 0.2, 0.025, tread * 0.3], P.extra!, 0, h(sd, 10));
+        if (h(sd, 11) < 0.45) put("box", u - dir * tread * 0.25, g + 0.125, -s * (W / 2 - 0.18), [0.26, 0.025, tread * 0.26], P.extra!, 0, h(sd, 12));
         break;
       }
       case "sandstone":
-        put("box", u, g + 0.06, 0, [W + 0.06, 0.18, step * 0.97], tone(sd));
+        put("box", u, g + 0.06, 0, [W + 0.06, 0.18, tread * 0.97], tone(sd));
         break;
       case "slate": {
-        put("box", u, g + 0.045, (h(sd, 2) - 0.5) * 0.06, [W - 0.02, 0.12, step * 0.9], tone(sd), 0, (h(sd, 5) - 0.5) * 0.04);
+        put("box", u, g + 0.045, (h(sd, 2) - 0.5) * 0.06, [W - 0.02, 0.12, tread * 0.9], tone(sd), 0, (h(sd, 5) - 0.5) * 0.04);
         // A dusting of snow along the back edge of some treads.
-        if (h(sd, 6) < 0.7) put("box", u - dir * step * 0.3, g + 0.115, (h(sd, 7) - 0.5) * 0.3, [W * (0.55 + h(sd, 8) * 0.35), 0.03, step * 0.26], P.extra!);
+        if (h(sd, 6) < 0.7) put("box", u - dir * tread * 0.3, g + 0.115, (h(sd, 7) - 0.5) * 0.3, [W * (0.55 + h(sd, 8) * 0.35), 0.03, tread * 0.26], P.extra!);
         break;
       }
     }
@@ -123,7 +147,7 @@ export function stairPieces(f: StairFlightSpec): StairPiece[] {
   const sideLen = Math.hypot(L + 0.2, yB - yA);
   for (const s of [-1, 1]) {
     const v = s * (f.half + 0.12);
-    if (f.style === "timber" || f.style === "logs") {
+    if ((f.style === "timber" || f.style === "logs") && !f.solid) {
       // Log stringer under the tread ends.
       const r = f.style === "logs" ? 0.15 : 0.12;
       put("log", (uA + uB) / 2, (yA + yB) / 2 - r + 0.06, s * (f.half + 0.02), [r, sideLen, r], P.side, Math.PI / 2 - pitch, 0, 0);

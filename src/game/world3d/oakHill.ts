@@ -47,20 +47,29 @@ export const OAK_PATH: [number, number][] = [
   [92, -402],
 ];
 
-/** House sizes must match houseSize() in house.tsx for these ids. */
+/**
+ * House sizes must match houseSize() in house.tsx for these ids (house.tsx reads OAK_HOUSE_SIZE).
+ * Run 551 OAK_VILLAGE (NUM-92, Kal): roomier, varied houses (wide farmhouse, deep tall cottage, long cabin...). Each
+ * terrace is sized to its house and stays well clear of the next path up (deepest back edge ~23 m behind its path,
+ * the next path is 32 m away).
+ */
 const LOTS: { id: string; seg: number; x: number; w: number; d: number; ext?: number }[] = [
-  { id: "farm", seg: 0, x: 74, w: 10.8, d: 9.6, ext: 12 },
-  { id: "shop", seg: 0, x: 150, w: 14.8, d: 13.2 },
-  { id: "oak0", seg: 1, x: 100, w: 9.2, d: 8.4 },
-  { id: "ash", seg: 1, x: 164, w: 16.4, d: 14.6 },
-  { id: "home", seg: 2, x: 98, w: 10.8, d: 9.6 },
-  { id: "cabin", seg: 2, x: 160, w: 10.8, d: 9.6 },
-  { id: "oak1", seg: 3, x: 146, w: 9.2, d: 8.4 },
+  { id: "farm", seg: 0, x: 74, w: 13.2, d: 11.2, ext: 11 },
+  { id: "shop", seg: 0, x: 150, w: 17.0, d: 14.4 },
+  { id: "oak0", seg: 1, x: 100, w: 11.6, d: 10.2 },
+  { id: "ash", seg: 1, x: 164, w: 17.2, d: 15.2 },
+  { id: "home", seg: 2, x: 98, w: 12.8, d: 11.0 },
+  { id: "cabin", seg: 2, x: 160, w: 13.6, d: 10.0 },
+  { id: "oak1", seg: 3, x: 146, w: 10.6, d: 11.4 },
 ];
+/** Oakstead house footprints by id (w along x, d along z), for house.tsx's list and the grass veto. */
+export const OAK_HOUSE_SIZE: Record<string, { w: number; d: number }> = Object.fromEntries(LOTS.map((l) => [l.id, { w: l.w, d: l.d }]));
+/** Level dooryard between a house's front wall and its terrace edge (porch, flower boxes, the top of the stairs). */
+export const OAK_DOORYARD = 2.2;
 
 export const OAK_TERRACES: Terrace[] = LOTS.map((l) => {
   const front = SEG_Z[l.seg]! - OAK_PATH_HALF - STAIR_RUN;
-  const z = front - 1.6 - l.d / 2;
+  const z = front - OAK_DOORYARD - l.d / 2;
   const x0 = l.x - l.w / 2 - 2.4;
   const x1 = l.x + l.w / 2 + 2.4 + (l.ext ?? 0);
   const z0 = z - l.d / 2 - 2.0;
@@ -68,6 +77,22 @@ export const OAK_TERRACES: Terrace[] = LOTS.map((l) => {
 });
 
 export const OAK_STAIRS: Stair[] = OAK_TERRACES.map((t) => ({ id: t.id, x: t.x, zPath: SEG_Z[t.seg]! - OAK_PATH_HALF + 0.2, zTop: t.z1, half: 1.25 }));
+
+/**
+ * Run 551 SOLID_STAIRS (NUM-92): the ground under every Oakstead flight is a real staircase, not a ramp. OAK_STAIR_STEPS
+ * treads; each tread is level and its riser is a short steep rise at the downhill edge of its cell, so the drawn solid
+ * steps (terraceStairGeom solid mode) sit exactly on the ground and boots stand flat on every step.
+ */
+export const OAK_STAIR_STEPS = 12;
+/** Riser share of each step cell (the rest is the flat tread). */
+export const OAK_RISER = 0.18;
+/** 0..1 stepped lift along a flight (u: 0 at the foot, 1 at the top). */
+export function oakStairLift(u: number, n = OAK_STAIR_STEPS) {
+  const c = Math.max(0, Math.min(1, u)) * n;
+  const k = Math.min(n - 1, Math.floor(c));
+  const f = c - k;
+  return (k + sm(0, OAK_RISER, f)) / n;
+}
 
 /**
  * Run 475 STONE_WALLS fix: solid rock wall blocks round each terrace front and sides. Each block covers the rock skirt
@@ -181,9 +206,10 @@ export function oakHillGround(x: number, z: number, y: number, nat: (x: number, 
     const T = oakTerraceY(i, nat, rev);
     const s = OAK_STAIRS[i]!;
     if (Math.abs(x - s.x) <= s.half + 0.4 && z <= s.zPath + 0.6 && z >= s.zTop - 0.2) {
-      const py = y + oakHillLift(s.x, s.zPath + OAK_PATH_HALF - 0.2);
+      // Run 551: the foot level is fixed per flight (natural ground at the foot), so every tread is truly level.
+      const py = nat(s.x, s.zPath + OAK_PATH_HALF - 0.2) + oakHillLift(s.x, s.zPath + OAK_PATH_HALF - 0.2);
       const u = Math.max(0, Math.min(1, (s.zPath - z) / (s.zPath - s.zTop)));
-      const sy = py + (T - py) * u;
+      const sy = py + (T - py) * oakStairLift(u);
       const side = 1 - sm(s.half, s.half + 0.4, Math.abs(x - s.x));
       out = out + (sy - out) * side;
       continue;
@@ -196,6 +222,20 @@ export function oakHillGround(x: number, z: number, y: number, nat: (x: number, 
     out = out + (T - out) * k;
   }
   return out;
+}
+
+/**
+ * Run 551 GRASS_VETO (NUM-92): true on Oakstead's built ground, where no grass blade may stand: every stair flight (and
+ * its cheeks), each house footprint plus its porch / doorway / flower-box strip, and the dirt village path.
+ */
+export function oakArchBlock(x: number, z: number): boolean {
+  if (x < -6 || x > 240 || z > -290 || z < -440) return false;
+  for (const s of OAK_STAIRS) if (Math.abs(x - s.x) < s.half + 0.55 && z <= s.zPath + 1.0 && z >= s.zTop - 0.5) return true;
+  for (const t of OAK_TERRACES) {
+    const sz = OAK_HOUSE_SIZE[t.id]!;
+    if (Math.abs(x - t.x) < sz.w / 2 + 0.9 && z > t.z - sz.d / 2 - 0.6 && z < t.z1 + 0.2) return true;
+  }
+  return oakPathNear(x, z).d < OAK_PATH_HALF + 0.35;
 }
 
 /** Where the old green's outdoor folk stand now: along the downhill edge of the path, a few metres apart. */
@@ -263,3 +303,14 @@ export const OAK_SIGN = { x: 14, z: -296.6 };
 export const OAK_PADDOCK = { x: 44, z: -268 };
 /** The "oakstead" teleport stone, at the foot of the hill beside the path's first corner. */
 export const OAK_WAYSTONE = { x: 26, z: -293.5 };
+
+/**
+ * Run 551 SOLID_STAIRS: the drawn ground is a 1.5 m grid, so over a flight it interpolates into a smooth ramp that
+ * buries the solid steps (up to ~0.3 m above them). Terrain vertices inside a flight (plus one grid cell, so every
+ * triangle crossing it drops) sink well below the steps; the closed step blocks and their side boards fill the gap.
+ */
+export function oakStairSink(x: number, z: number): boolean {
+  if (x < -6 || x > 240 || z > -295 || z < -415) return false;
+  for (const s of OAK_STAIRS) if (Math.abs(x - s.x) <= s.half + 0.2 + 1.5 && z <= s.zPath + 0.4 + 1.5 && z >= s.zTop - 0.3 - 1.5) return true;
+  return false;
+}

@@ -55,6 +55,22 @@ export function villageAmount(w: VillageWhere) {
   return best;
 }
 
+/**
+ * Run 551 QUIET_NIGHT (NUM-92, Kal t1520u: "there should be no music for villages when it's night time"): the village tune
+ * fades out between 7:30 and 8:30 PM game time and back in between 5:30 and 6:30 AM, so night villages are peaceful.
+ * Hours are the game clock (0..24). 1 = full village music, 0 = silent.
+ */
+export const VILLAGE_NIGHT = { outA: 19.5, outB: 20.5, inA: 5.5, inB: 6.5 };
+export function villageNightLevel(hour: number) {
+  if (!Number.isFinite(hour)) return 1;
+  const h = ((hour % 24) + 24) % 24;
+  const N = VILLAGE_NIGHT;
+  if (h >= N.inB && h <= N.outA) return 1;
+  if (h > N.outA && h < N.outB) return 1 - smooth01((h - N.outA) / (N.outB - N.outA));
+  if (h > N.inA && h < N.inB) return smooth01((h - N.inA) / (N.inB - N.inA));
+  return 0;
+}
+
 export type Bed = "boss" | "battle" | "shop";
 export type BedInput = { boss: boolean; combat: boolean; shop: boolean };
 export type BedState = { bed: Bed | null; lastCombatAt: number };

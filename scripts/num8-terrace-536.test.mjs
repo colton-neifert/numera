@@ -120,7 +120,9 @@ out.pockets = [
 ];
 {
   const fx = O.OAK_HOUSE_AT.farm.x, fz = O.OAK_HOUSE_AT.farm.z;
-  out.farmSides = [-1, 1].map((s) => !farmSolids.some((w) => fx + s * 6.0 > w.x0 && fx + s * 6.0 < w.x1 && fz > w.z0 && fz < w.z1));
+  // Run 551: the farmhouse is wider now; probe 0.6 m past its side walls (was a fixed 6.0 m for the 10.8 m house).
+  const fo = O.OAK_HOUSE_SIZE.farm.w / 2 + 0.6;
+  out.farmSides = [-1, 1].map((s) => !farmSolids.some((w) => fx + s * fo > w.x0 && fx + s * fo < w.x1 && fz > w.z0 && fz < w.z1));
 }
 console.log(JSON.stringify(out));
 `;

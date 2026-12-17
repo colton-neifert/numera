@@ -7,7 +7,7 @@ import { StaticMerge } from "./staticMerge";
 import { lamb } from "./mats";
 import { live } from "./live";
 import { N64Sign, N64Well } from "./actors";
-import { OAK_FIRE, OAK_HILL, OAK_SIGN, OAK_SKIRT, OAK_STAIRS, OAK_TERRACES, OAK_WALLS, OAK_WELL } from "./oakHill";
+import { OAK_FIRE, OAK_HILL, OAK_SIGN, OAK_SKIRT, OAK_STAIR_STEPS, OAK_STAIRS, OAK_TERRACES, OAK_WALLS, OAK_WELL } from "./oakHill";
 import { TerraceStairs, type StairFlightSpec } from "./terraceStairs";
 import { OAK_STAIR_STYLE } from "./terraceStairStyles";
 
@@ -70,8 +70,10 @@ function Stairs() {
         u0: s.zPath,
         u1: s.zTop,
         half: s.half,
-        n: 12,
+        n: OAK_STAIR_STEPS,
         seed: i + 1,
+        // Run 551 SOLID_STAIRS: closed step blocks on the stepped ground (oakHillGround).
+        solid: true,
       })),
     [],
   );

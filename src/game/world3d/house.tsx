@@ -1,6 +1,8 @@
 // @ts-nocheck
-import { OAK_HOUSE_AT } from "./oakHill";
-import { HOUSE_LOOKS, HouseExtras } from "./houseLook";
+import { OAK_HOUSE_AT, OAK_HOUSE_SIZE } from "./oakHill";
+import { npcDoorOpen } from "./villageNight";
+import { FlowerBox } from "./flowerBox";
+import { HOUSE_LOOKS, HouseExtras, houseTallOf } from "./houseLook";
 import { allTemplesClear } from "../templePlan";
 import { StyleExtras } from "./interiorExtras";
 import { CandleClock, CandleHolder, IronLantern, WallSconce } from "./candleProps";
@@ -281,7 +283,8 @@ const OAKSTEAD_HOUSES = OAKSTEAD_HOUSES_AT_GREEN.map((h) => {
 	const to = OAK_HOUSE_AT[h.id];
 	if (!to) return h;
 	OAK_MOVED[h.id] = { dx: to.x - h.x, dz: to.z - h.z };
-	return { ...h, x: to.x, z: to.z };
+	// Run 551 OAK_VILLAGE: roomier, varied footprints (oakHill.ts LOTS; terraces are sized to match).
+	return { ...h, x: to.x, z: to.z, ...(OAK_HOUSE_SIZE[h.id] ?? {}) };
 });
 export const HOUSES: {
 	id: string;
@@ -831,7 +834,8 @@ export function roofStandY(h, px, pz) {
 	const { d } = houseSize(h);
 	const { half, yE, yR } = roofDims(d);
 	const u = Math.min(1, Math.abs(pz - h.z) / Math.max(0.25, half * 0.85));
-	return heightAt(h.x, h.z) + yR + (yE - yR) * u + 0.15;
+	// Run 551: taller houses (houseTallOf) stand their roof higher.
+	return heightAt(h.x, h.z) + (yR + (yE - yR) * u) * houseTallOf(h.id) + 0.15;
 }
 export function roofLift(h) {
 	if (h.kind === "mill") return 4.2;
@@ -896,7 +900,7 @@ export function zipClearY(x, z) {
 		const hw = (h.kind === "mill" ? 4.2 : w * 0.72);
 		const hd = (h.kind === "mill" ? 3.8 : d * 0.72);
 		if (Math.abs(x - h.x) > hw || Math.abs(z - h.z) > hd) continue;
-		y = Math.max(y, heightAt(h.x, h.z) + roofLift(h) + 4.2);
+		y = Math.max(y, heightAt(h.x, h.z) + roofLift(h) * houseTallOf(h.id) + 4.2);
 	}
 	return y;
 }
@@ -1614,9 +1618,9 @@ function RoleDress({ id, w, d }) {
 	}
 	if (id === "farm") {
 		return _jsxs(_Fragment, { children: [
-			_jsxs("mesh", { position: [-1.4, 0.45, z + 1.2], castShadow: true, children: [_jsx("cylinderGeometry", { args: [0.55, 0.6, 0.7, 8] }), _jsx("meshStandardMaterial", { color: "#c9a24a" })] }),
-			_jsxs("mesh", { position: [1.5, 0.7, z + 1.5], castShadow: true, children: [_jsx("cylinderGeometry", { args: [0.48, 0.52, 0.55, 8] }), _jsx("meshStandardMaterial", { color: "#d2ae52" })] }),
-			_jsxs("mesh", { position: [0, 0.55, z + 2.2], castShadow: true, children: [_jsx("boxGeometry", { args: [3.4, 0.1, 0.1] }), _jsx("meshStandardMaterial", { color: wood })] })
+			// Run 551: hay bales sit to either side of the door (they and a rail stood in the doorway, past the terrace edge).
+			_jsxs("mesh", { position: [-w * 0.3, 0.38, z + 0.9], castShadow: true, children: [_jsx("cylinderGeometry", { args: [0.55, 0.6, 0.7, 8] }), _jsx("meshStandardMaterial", { color: "#c9a24a" })] }),
+			_jsxs("mesh", { position: [w * 0.3, 0.3, z + 0.9], castShadow: true, children: [_jsx("cylinderGeometry", { args: [0.48, 0.52, 0.55, 8] }), _jsx("meshStandardMaterial", { color: "#d2ae52" })] })
 		] });
 	}
 	if (id === "manor") {
@@ -1626,10 +1630,9 @@ function RoleDress({ id, w, d }) {
 		] });
 	}
 	const side = id.charCodeAt(id.length - 1) % 2 === 0 ? -1 : 1;
-	return _jsxs(_Fragment, { children: [
-		_jsxs("mesh", { position: [side * w * 0.28, 1.15, z], children: [_jsx("boxGeometry", { args: [0.9, 0.12, 0.22] }), _jsx("meshStandardMaterial", { color: wood })] }),
-		_jsxs("mesh", { position: [side * w * 0.28, 1.28, z + 0.04], children: [_jsx("sphereGeometry", { args: [0.1, 6, 5] }), _jsx("meshStandardMaterial", { color: side < 0 ? "#c45c68" : "#e8d48a" })] })
-	] });
+	// Run 551: hill houses get their window boxes from houseLook.tsx; the rest get a sculpted box of flowers (was a plank and a ball).
+	if (HOUSE_LOOKS[id]) return null;
+	return _jsx(FlowerBox, { position: [side * w * 0.28, 1.08, z + 0.13], w: 0.95, wood, blooms: side < 0 ? ["#c45c68", "#f6f0e8"] : ["#e8d48a", "#f0a040"], seed: id.length * 7 + side });
 }
 function Hut({ id, x, z, warm, chimney, brick, logs, w = HOUSE_W, d = HOUSE_D }) {
 	const y = heightAt(x, z);
@@ -1643,6 +1646,8 @@ function Hut({ id, x, z, warm, chimney, brick, logs, w = HOUSE_W, d = HOUSE_D })
 		const call = live.doorCall;
 		const use = live.doorUse?.id === id ? live.doorUse : null;
 		let want = call?.house === id && call.phase === "talk" ? 1 : 0;
+		// Run 551 NIGHT_HOMES: a villager at the doorstep going in at dusk (or out at dawn) swings the door open.
+		if (npcDoorOpen(id, _.clock.elapsedTime)) want = 1;
 		if (use) {
 			if (use.dir === "in") want = use.t > .32 && use.t < 1.9 ? 1 : 0;
 			else want = use.t > .12 && use.t < 1.45 ? 1 : 0;
@@ -1695,6 +1700,8 @@ function Hut({ id, x, z, warm, chimney, brick, logs, w = HOUSE_W, d = HOUSE_D })
 			y,
 			z
 		],
+		// Run 551 OAK_VILLAGE: each hill house stands its own height (walls, door, windows and roof together).
+		scale: [1, houseTallOf(id), 1],
 		children: [_jsxs(StaticMerge, { children: [
 			_jsxs("mesh", {
 				position: [
@@ -2588,8 +2595,8 @@ function RoomTrim326({ H, S = 1, sty = null }) {
 			// Run 329: curtains either side, a sill and a pot of greenery.
 			...[-.66, .66].map((dz) => _jsxs("mesh", { position: [-.1 * sg, -.05, dz], children: [_jsx("boxGeometry", { args: [.06, 1.12, .3] }), _jsx("meshStandardMaterial", { color: curtainCol })] }, dz)),
 			_jsxs("mesh", { position: [-.14 * sg, -.6, 0], children: [_jsx("boxGeometry", { args: [.24, .07, 1.4] }), _jsx("meshStandardMaterial", { color: "#6a4a28" })] }),
-			_jsxs("mesh", { position: [-.16 * sg, -.45, .3], children: [_jsx("sphereGeometry", { args: [.14, 8, 6] }), _jsx("meshStandardMaterial", { color: "#3d8a58" })] }),
-			_jsxs("mesh", { position: [-.16 * sg, -.54, .3], children: [_jsx("cylinderGeometry", { args: [.08, .06, .12, 8] }), _jsx("meshStandardMaterial", { color: "#a8603a" })] }),
+			// Run 551: a little wooden flower box on the sill (was a green ball in a pot).
+			_jsx(FlowerBox, { position: [-.16 * sg, -.565, 0], rotation: [0, Math.PI / 2, 0], w: .9, wood: "#6a4a28", blooms: sg > 0 ? ["#e0508a", "#f6f0e8"] : ["#f0c040", "#9a70d0"], seed: sg > 0 ? 3 : 4 }),
 		] }, wx)),
 		// Run 329: herb bundles + iron pot hung on the back wall, a hanging lantern with a warm glow over the rug.
 		...[-3.2, -2.7, -2.2].map((x, i) => _jsxs("group", { position: [x * S, 2.2, -zIn + .12], children: [

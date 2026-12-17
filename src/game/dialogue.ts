@@ -21,6 +21,7 @@ import { nextTemple, TEMPLE_NAME, TEMPLE_WHERE } from "./templePlan";
 import { tagMood, type Mood } from "./babble";
 import { sceneNpcs } from "./sceneFolk";
 import { errandTalk } from "./errands";
+import { gameDay, remarkNow, tibbyLines, wimLines, talkTurn } from "./villagerTalk";
 
 export type TalkPick = { label: string; say: TalkLine[]; act?: string };
 /** Run 430: `mood` sets the babble chunk for the line (babble.ts); unset lines get a mood from their words. */
@@ -40,6 +41,10 @@ export type NpcDef = {
   kid?: boolean;
   stay?: boolean;
   worldAt?: boolean;
+  /** Run 551 RUNNERS: runs (real running stride) instead of strolling. */
+  runs?: boolean;
+  /** Run 551 RUNNERS: a closed loop of points this villager runs round (actors N64Person stroll). */
+  route?: { x: number; z: number }[];
   lines: (ctx: TalkCtx) => TalkLine[];
 };
 
@@ -1959,7 +1964,13 @@ function decorate(placed: NpcDef): NpcDef {
       const out = addHeart(placed, ctx, weaveLife(placed, ctx, merged));
       // Run 436 ERRANDS: Oakstead villagers with a mini-quest (errands.ts) open with it.
       const errand = errandTalk(placed.id, ctx.name);
-      return errand ? [...errand, ...out] : out;
+      const all = errand ? [...errand, ...out] : out;
+      // Run 551 LIVING_TALK (Kal t1546u): a short living remark that changes with the time of day, where they are and
+      // how often you've talked, so nobody says exactly the same thing every time.
+      if (!all.length || placed.world !== "meadow") return all;
+      const remark = remarkNow(placed, ctx.name);
+      if (!remark || all.some((l) => l.text === remark)) return all;
+      return [...all, { speaker: placed.name, text: remark }];
     },
   };
 }
@@ -2075,6 +2086,38 @@ export const NPCS: NpcDef[] = distinctLooks([...NPCS_RAW, ...sceneNpcs(L)]).map(
   const d = decorate(placed);
   return { ...d, lines: (ctx: TalkCtx) => tagLines(d.lines(ctx)) };
 }).concat([
+  {
+    // Run 551 RUNNERS (NUM-92, Kal t1520u): not everyone strolls slowly. Tibby races up and down Oakstead's lowest path
+    // (past the stall and the farm stairs) and blurts out her big news when you stop her.
+    id: "tibby",
+    name: "Tibby",
+    world: "meadow",
+    worldAt: true,
+    kid: true,
+    runs: true,
+    x: 64,
+    z: -299.3,
+    facing: Math.PI / 2,
+    route: [{ x: 64, z: -299.3 }, { x: 118, z: -299.0 }, { x: 184, z: -299.4 }, { x: 122, z: -300.3 }],
+    look: L("#e86a8a", "#f0c040", { hair: "#c07a3a", hairStyle: "pigtails", kit: "dress", shirt: "#f6e6d0", mouth: "grin", build: "slim", size: 0.84, nose: "button", face: "round", eyes: "#4a6a9a", eyeShape: "wide", skin: "#f0c8a4", boots: "#a84a3a", blush: "#f09a9a" }),
+    // Run 551: her birthday is one day in thirty; the day after she says so; other days she has playful lines.
+    lines: ({ name }) => tibbyLines(name, gameDay(), talkTurn("tibby", Boolean(live.talking), live.talkNpc)),
+  },
+  {
+    // Run 551 RUNNERS: Wim gallops along the second switchback, being a horse.
+    id: "wim",
+    name: "Wim",
+    world: "meadow",
+    worldAt: true,
+    kid: true,
+    runs: true,
+    x: 84,
+    z: -333.3,
+    facing: Math.PI / 2,
+    route: [{ x: 84, z: -333.3 }, { x: 140, z: -333.0 }, { x: 196, z: -333.4 }, { x: 140, z: -334.5 }],
+    look: L("#4a7ac0", "#c9a227", { hair: "#3a2a1c", hairStyle: "messy", kit: "overalls", shirt: "#efe0c4", pants: "#5a4a3a", mouth: "grin", build: "slim", size: 0.9, nose: "button", face: "round", eyes: "#5a3a22", eyeShape: "round", skin: "#c8946c", boots: "#3a2820" }),
+    lines: () => wimLines(gameDay(), talkTurn("wim", Boolean(live.talking), live.talkNpc)),
+  },
   {
     // Brief 20 phase 4: Garrow the Waykeeper keeps the Waystone in Waystone Hollow (waystone.tsx). An older traveller
     // on the real villager rig: grey beard, long brown travelling coat, green scarf, walking staff. Until the walk-in

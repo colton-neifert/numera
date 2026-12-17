@@ -1,8 +1,8 @@
-import { live } from "./world3d/live";
+import { gameClock, live } from "./world3d/live";
 import { ScorePlayer } from "./score/engine";
 import { themeForBed } from "./score/score";
 import { clipMusicScene, clipMusicTick, clipWindScene, stopClipMusic } from "./clipMusic";
-import { villageAmount } from "./musicMix";
+import { villageAmount, villageNightLevel } from "./musicMix";
 import { alertedSoldiers } from "./world3d/soldiers/soldierAlert";
 import { useGame } from "./store";
 import { ambienceScene } from "./ambience";
@@ -1099,7 +1099,8 @@ function villageHere() {
   let place: "meadow" | "market" | "other" = "other";
   if (realm === "market") place = "market";
   else if (realm === "surface" && (!w || w === "meadow") && !clipDungeon) place = "meadow";
-  return villageAmount({ x: live.x, z: live.z, place, house: false });
+  // Run 551 QUIET_NIGHT: no village tune after dark (fades out 7:30-8:30 PM, back in 5:30-6:30 AM).
+  return villageAmount({ x: live.x, z: live.z, place, house: false }) * villageNightLevel(gameClock().t);
 }
 
 /** Shop music: inside a shop house (same rule as the scene: bed "shop" and indoors). Read fresh, no 2.5 s lag. */

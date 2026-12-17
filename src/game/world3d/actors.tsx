@@ -45,6 +45,7 @@ import { heroGaze } from "./heroFace";
 import { npcErrand } from "./npcLife";
 import { npcBody, npcFace } from "./npcBody";
 import { collideHouses, collideSheep, doorOutSpot, HOUSES, houseLive, interiorHalf } from "./house";
+import { homeRoute, homeStep, inVillage, openNpcDoor, type HomeRoute } from "./villageNight";
 import { collideVillage } from "./village";
 import { gaitFor, hoofHits } from "../sfxSched";
 import { sfx, blockCount } from "../audio";
@@ -3517,7 +3518,8 @@ export function Humanoid({
     if (rLeg.current) rLeg.current.position.set(0.15, 0.52, walk ? -ce * 0.04 : 0);
     const gaitSpd = hero ? heroMove() : 0;
     const sprinting = walk && (viewA === "sprint" || (hero && (live.sprintBoost || gaitSpd > 13))); // Run 294: the hero's sprint is the LB / Shift dash now (a plain run is a run)
-    const running = walk && (sprinting || viewA === "run" || (hero && gaitSpd > 5.4));
+    // Run 551 RUNNERS: a villager moving at a run (the running kids) uses the real running stride too.
+    const running = walk && (sprinting || viewA === "run" || (hero && gaitSpd > 5.4) || (!hero && npcV > 3.3));
     // Run 177 RUN_LEAN: forward-biased stride (strong reach, soft trail) so feet don't kick up behind; natural knee cycle.
     const stride = walk ? (kid ? 0.4 : 0.55) * (sprinting ? 1.55 : running ? 1.28 : 1) * gStride : 0;
     const kneeLift = walk ? (sprinting ? 1.05 : running ? 0.78 : kid ? 0.58 : 0.66) + surfKnee : 0;
@@ -5273,8 +5275,10 @@ export function N64Hero({ act, look: lookOver, gender: genderOver, preview }: { 
 }
 
 
-/** Run 436 NIGHT_VILLAGE: Oakstead centre and each villager's home door (nearest live Oakstead house). */
-const VX0 = 0, VZ0 = -108;
+/**
+ * Run 436 NIGHT_VILLAGE: each villager's home door (nearest live village house). Run 551 NIGHT_HOMES: the village test
+ * is villageNight.inVillage (Oakstead's hill, the old green, Hearth town, Oddwick), not 70 m round the old green.
+ */
 function bedHash(id: string) {
   let h = 2166136261;
   for (let i = 0; i < id.length; i++) {
@@ -5283,22 +5287,24 @@ function bedHash(id: string) {
   }
   return (h >>> 0) / 4294967295;
 }
-const bedHomes = new Map<string, { x: number; z: number }>();
-function bedHome(id: string, x: number, z: number) {
+const bedHomes = new Map<string, HomeRoute>();
+function bedHome(id: string, x: number, z: number): HomeRoute {
   const hit = bedHomes.get(id);
   if (hit) return hit;
-  let best: { x: number; z: number } | null = null, bd = Infinity;
+  let best: HomeRoute | null = null, bd = Infinity;
   for (const h of HOUSES) {
     if (h.world && h.world !== "meadow") continue;
-    if (!houseLive(h) || h.id === "yours") continue;
+    if (!houseLive(h) || h.id === "yours" || h.kind === "keep" || h.kind === "shrine" || h.locked) continue;
     const d = Math.hypot(h.x - x, h.z - z);
     if (d < bd) {
       bd = d;
       const door = doorOutSpot(h);
-      best = { x: door.x, z: door.z };
+      // Just inside the doorway: from the doorstep toward the house middle, past the door face.
+      const ix = h.x - door.x, iz = h.z - door.z, il = Math.hypot(ix, iz) || 1;
+      best = homeRoute(h.id, { x: door.x, z: door.z }, { x: door.x + (ix / il) * 2.1, z: door.z + (iz / il) * 2.1 });
     }
   }
-  const out = best ?? { x, z };
+  const out = best ?? homeRoute("", { x, z }, { x, z });
   bedHomes.set(id, out);
   return out;
 }
@@ -5319,6 +5325,7 @@ export function N64Person({
   holdTray,
   stroll,
   strollAt: strollAtProp,
+  runs,
   children,
 }: {
   look: HumanLook;
@@ -5338,6 +5345,8 @@ export function N64Person({
   stroll?: { x: number; z: number }[];
   /** Optional shared index so a remount (or a long trade route) keeps its place on the loop. */
   strollAt?: { current: number };
+  /** Run 551 RUNNERS (Kal t1520u): this villager runs (real running stride) instead of strolling. */
+  runs?: boolean;
   children?: ReactNode;
 }) {
   const root = useRef<THREE.Group>(null);
@@ -5367,6 +5376,8 @@ export function N64Person({
   const sitPose = useRef(Boolean(sit));
   const seenBoom = useRef<object | null>(null);
   const bedT = useRef(0);
+  /** Run 551: 0..1.6 s through the doorway (door swings open, step inside, gone); counts back down at dawn. */
+  const inT = useRef(0);
   const flinch = useRef({ x: 0, z: 0, t: 0 });
   const moodHold = useRef(0);
   const warm = useRef(false);
@@ -5400,7 +5411,9 @@ export function N64Person({
     const bedStay = stay && bedT.current <= 0;
     let px = bedStay ? x : pos.current.x;
     let pz = bedStay ? z : pos.current.z;
-    if (stroll && stroll.length > 1 && !talking) {
+    const px0 = px, pz0 = pz;
+    const runK = runs ? 3.0 : 1;
+    if (stroll && stroll.length > 1 && !talking && bedT.current <= 0 && inT.current <= 0) {
       // Run 329 ROUND_CITY: a townsperson strolling a loop round the streets.
       const tgt = stroll[strollAt.current % stroll.length]!;
       const dx = tgt.x - px;
@@ -5408,7 +5421,7 @@ export function N64Person({
       const d = Math.hypot(dx, dz);
       if (d < 0.6) strollAt.current = (strollAt.current + 1) % stroll.length;
       else {
-        const sp = 1.25 * body.pace * dt;
+        const sp = 1.25 * runK * body.pace * dt;
         px += (dx / d) * Math.min(d, sp);
         pz += (dz / d) * Math.min(d, sp);
         yaw.current = Math.atan2(-dx, -dz);
@@ -5472,7 +5485,7 @@ export function N64Person({
         const d = Math.hypot(dx, dz);
         if (d > 0.9) {
           const elder = id === "oak4" || id === "oak5" || id === "nell" || id === "gran";
-          const sp = (kid ? 2.35 : elder ? 1.15 : 1.85) * body.pace * dt;
+          const sp = (kid ? 2.35 : elder ? 1.15 : 1.85) * runK * body.pace * dt;
           const step = Math.min(d, sp);
           const nx = px + (dx / d) * step;
           const nz = pz + (dz / d) * step;
@@ -5571,7 +5584,7 @@ export function N64Person({
         else delete npcGoal[id];
       }
       if (d > 0.35) {
-        const sp = 1.35 * body.pace * dt;
+        const sp = 1.35 * runK * body.pace * dt;
         px += (dx / d) * sp;
         pz += (dz / d) * sp;
         const hit = blockNpc(px, pz, id);
@@ -5923,7 +5936,10 @@ export function N64Person({
     // inside, so the village empties; at dawn they come back out. Not while talking to them or in a lineup.
     let bedHide = false;
     let bedMoved = false;
-    if (id && !lined && !(live.talking && live.talkNpc === id) && live.carryKid !== id && Math.hypot(x - VX0, z - VZ0) < 70) {
+    // Run 551 NIGHT_HOMES (Kal t1520u): in every village (Oakstead's hill too, villageNight.inVillage) they walk home by
+    // the stairs (path -> stair foot -> stair top -> doorstep), the door swings open, they step inside and are gone; at
+    // dawn the door opens again, they step out and walk back down the stairs to their day.
+    if (id && !lined && !(live.talking && live.talkNpc === id) && live.carryKid !== id && !live.house && inVillage(x, z)) {
       const dusk = live.dusk;
       const hr = gameClock().t;
       const morning = hr >= 3 && hr < 12;
@@ -5931,17 +5947,50 @@ export function N64Person({
       const want = morning ? dusk > at - 0.1 : dusk > at;
       const bed = bedT.current;
       bedT.current = Math.max(0, Math.min(1, bed + (want ? dt : -dt) * 0.5));
-      if (bedT.current > 0) {
-        const home = bedHome(id, x, z);
-        const hx = home.x - px, hz = home.z - pz, hd = Math.hypot(hx, hz);
-        if (hd > 0.9) {
-          const sp = Math.min(hd, 1.7 * dt * Math.min(1, 0.5 + bedT.current * 2)); // Run 443: a steady walk (was a slow creep)
+      const home = bedHome(id, x, z);
+      const now = st.clock.elapsedTime;
+      const walkTo = (tx: number, tz: number, speed: number) => {
+        px = px0;
+        pz = pz0;
+        const hx = tx - px, hz = tz - pz, hd = Math.hypot(hx, hz);
+        if (hd > 0.05) {
+          const sp = Math.min(hd, speed * dt);
           px += (hx / hd) * sp;
           pz += (hz / hd) * sp;
-          bedMoved = true;
           yaw.current = Math.atan2(-hx, -hz);
-          gait.current = true;
-        } else bedHide = bedT.current > 0.5;
+        }
+        gait.current = hd > 0.05;
+        bedMoved = true;
+        return hd;
+      };
+      if (want && bedT.current > 0) {
+        const atDoor = inT.current > 0 || Math.hypot(home.door.x - px0, home.door.z - pz0) < 0.7;
+        if (!atDoor) {
+          const tgt = homeStep(px0, pz0, home, "in") ?? home.door;
+          walkTo(tgt.x, tgt.z, (runs ? 3.4 : 1.7) * Math.min(1, 0.5 + bedT.current * 2)); // Run 443: a steady walk
+        } else {
+          // At the doorstep: the door swings open, a beat, then in through the doorway and gone.
+          inT.current = Math.min(1.6, inT.current + dt);
+          if (inT.current < 1.45) openNpcDoor(home.id, now);
+          const tgt = inT.current < 0.45 ? home.door : home.inside;
+          walkTo(tgt.x, tgt.z, 1.5);
+          if (inT.current < 0.45) yaw.current = Math.atan2(-(home.inside.x - px), -(home.inside.z - pz));
+          bedHide = inT.current > 1.15;
+        }
+      } else if (inT.current > 0) {
+        // Morning: the door opens and they step back out onto the doorstep.
+        inT.current = Math.max(0, inT.current - dt);
+        openNpcDoor(home.id, now);
+        if (inT.current > 1.15) {
+          px = home.inside.x;
+          pz = home.inside.z;
+          bedMoved = true;
+          bedHide = true;
+        } else walkTo(home.door.x, home.door.z, 1.5);
+      } else if (!talking) {
+        // Still on their own terrace or stairs: down the stairs first, never off the terrace wall.
+        const out = homeStep(px0, pz0, home, "out");
+        if (out) walkTo(out.x, out.z, runs ? 3.4 : 1.7);
       }
     }
     // Run 440: remember where the walk home took them, or next frame's start position undid the step.

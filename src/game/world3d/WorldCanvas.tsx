@@ -8804,6 +8804,8 @@ function FieldNpcs({ worldId }: { worldId: WorldId }) {
             facing={n.facing}
             chore={n.chore ?? (n.id === "shopkeep" ? "wipe" : n.id === "mill-man" ? "hammer" : undefined)}
             kid={n.kid}
+            runs={n.runs}
+            stroll={n.route}
             stay={Boolean(n.indoor) || n.stay || n.id === "mira"}
             floorY={n.indoor === "yours" ? plat : TALK_LIFT[n.id] ? heightAt(n.x, n.z) + TALK_LIFT[n.id]! : undefined}
           />
