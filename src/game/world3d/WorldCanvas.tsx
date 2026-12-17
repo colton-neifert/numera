@@ -340,6 +340,25 @@ import { wearHit, swordHitMult, shieldBlocked, heroShieldIsMetal, shieldBurnedUp
 import { GEAR, bowShot, TRIPLE_SPREAD, DRAGON_RE, CHEST_GEAR, addGear, type GearPower } from "../heroGear";
 import { playerMaxHp } from "../content";
 import { setShieldBlockHook } from "../audio";
+import { rumbleKind } from "../audio";
+import { playBabble, type Voice } from "../babble";
+import {
+  MALV,
+  MALV_ID,
+  MALV_INTRO,
+  MALV_TALK_NEAR,
+  MALV_VOICE,
+  HEAVY_REACH,
+  SLAM_R,
+  damageMult,
+  hittable,
+  heavyBlocked,
+  newFight,
+  ringCrosses,
+  stepFight,
+  volleyCount,
+} from "./malverakPhases";
+import { MalverakGhostFx } from "./malverakBoss";
 import { BreakShards } from "./BreakShards";
 import { StormRain } from "./StormRain";
 import { REACH_BACK_S } from "./reachBack";
@@ -929,6 +948,9 @@ function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: n
   const g = useGame.getState();
   if ((g.defeated[worldId] ?? []).includes(id)) return false;
   if (!secondTick && live.playT - (live.foeHitT[id] ?? -9) < 0.42) return false;
+  // NUM-61: no hits while King Malverak talks; double damage while he is out of breath (malverakPhases.ts).
+  if (id === MALV_ID && MALV.fight && !hittable(MALV.fight.state)) return false;
+  if (id === MALV_ID && MALV.fight) mult *= damageMult(MALV.fight.state, MALV.fight.staggerT > 0);
   const bonus = elementBonus(kind, element);
   const max = fieldHits(kind);
   mult *= bladeMult(element); // Run 229: Nightfall hits twice as hard
@@ -3719,6 +3741,7 @@ function Player({
       Boolean(live.townBack) ||
       Boolean(live.cine) ||
       live.dragonRide || // NUM-5: Sapphire flies him (sapphireBellArt.tsx)
+      live.malverakTalk || // NUM-61: the hero waits while King Malverak talks
       Boolean(live.swirl) ||
       Boolean(live.tunnel) ||
       Boolean(live.flyover) ||
@@ -7446,6 +7469,177 @@ function FolkFoes({ defeated, hooks, paused }: { defeated: string[]; hooks: Worl
   );
 }
 
+/** NUM-61: King Malverak's low, slow babble voice. */
+const MALV_BABBLE: Voice = { type: MALV_VOICE.type, pitch: MALV_VOICE.pitch, rate: MALV_VOICE.rate };
+let malvRing0 = -1;
+let malvRingHit = false;
+/**
+ * NUM-61 MALVERAK_PHASES: runs King Malverak's phase clock (malverakPhases.ts) every fight frame and plays its
+ * events here (sounds, rumble, words, the ghost's powers, block checks). Returns true while the phase owns his
+ * movement and pose (talk, ghost, rest); false in his short greatsword bouts, which use the shared warden rules.
+ */
+function stepMalverakFight(
+  dt: number,
+  d: number,
+  dx: number,
+  dz: number,
+  hpNow: number,
+  p: { x: number; z: number },
+  yaw: { current: number },
+  poseRef: { current: FangPose },
+  hopY: { current: number },
+  worldId: WorldId,
+): boolean {
+  const max = fieldHits("warden");
+  if (import.meta.env.DEV) (window as unknown as { __malv?: typeof MALV }).__malv = MALV;
+  if (!MALV.fight) MALV.fight = newFight(MALV.introSeen);
+  let f = MALV.fight;
+  // Walked out mid-fight (or fell and came back): start over, without the talk once he has had his say.
+  if (f.state !== "intro" && d > 40) {
+    f = MALV.fight = newFight(true);
+    live.malverakTalk = false;
+    return false;
+  }
+  const ground = heightAt(p.x, p.z);
+  MALV.now = live.playT;
+  MALV.x = p.x;
+  MALV.z = p.z;
+  MALV.y = ground;
+  MALV.yaw = yaw.current;
+  MALV.hitT = live.foeHitT[MALV_ID] ?? -9;
+  if (MALV.glint > 0) MALV.glint = Math.max(0, MALV.glint - dt * 1.4);
+  const ev = stepFight(f, dt, { near: d < MALV_TALK_NEAR, hpFrac: Math.max(0, hpNow) / max });
+  const heroDown = live.y < heightAt(live.x, live.z) + 0.45;
+  for (const e of ev) {
+    if (e.e === "talk") {
+      const line = MALV_INTRO[e.i]!;
+      MALV.words = line.text;
+      playBabble(MALV_BABBLE, line.mood, 0.8);
+      if (e.i === 0) sfx.thud();
+    } else if (e.e === "talkDone") {
+      MALV.introSeen = true;
+      MALV.words = "";
+      sfx.bossRoar();
+      rumbleKind("land");
+    } else if (e.e === "rise") {
+      playClip("enemy-dust", 0.95, { rate: 0.7 });
+      sfx.bossRoar();
+      rumbleKind("bigImpact");
+      puffAt(p.x, p.z, undefined, true);
+      sparkAt(p.x, ground + 1.2, p.z, 14);
+      live.hint = "He turned into a giant dust ghost! You can still hit him.";
+    } else if (e.e === "wind") {
+      if (e.move === "heavy") {
+        MALV.glint = 1;
+        sfx.tell();
+        rumbleKind("tick");
+        live.hint = "His claw flashed! Hold your shield up!";
+      } else if (e.move === "slam") {
+        f.slam = { x: live.x, z: live.z };
+        sfx.thud();
+        live.hint = "Step out of the purple circle!";
+      } else if (e.move === "sweep") {
+        sfx.thud();
+        live.hint = "A dust wave! Jump over it or block it!";
+      } else sfx.hiss();
+    } else if (e.e === "strike") {
+      if (e.move === "heavy") {
+        sfx.claw();
+        if (d < HEAVY_REACH && touchingHero()) {
+          if (shieldCovers(p.x, p.z)) {
+            sfx.block();
+            playClip("sword-clang", 0.95, { rate: 0.85 });
+            rumbleKind("block");
+            live.blockFlash = 1;
+            live.hitStop = Math.max(live.hitStop, 0.12);
+            heroShieldSpark(live.x - (dx / (d || 1)) * 0.45, live.y + 0.95, live.z - (dz / (d || 1)) * 0.45, -dx, -dz);
+            sparkAt(live.x, live.y + 1.1, live.z, 16);
+            heavyBlocked(f);
+            live.hint = "CLANG! You blocked it and he stumbled!";
+            if (d > 0.001) live.knock = { vx: (dx / d) * 4, vz: (dz / d) * 4, t: 0.14 };
+          } else if (!live.god && live.heroFlash < 0.22) {
+            useGame.getState().hurtField(3, false, p);
+            rumbleKind("bigImpact");
+            if (d > 0.001) live.knock = { vx: (dx / d) * 12, vz: (dz / d) * 12, t: 0.3 };
+            live.hint = "Ouch! When his claw flashes, hold your shield up.";
+          }
+        }
+      } else if (e.move === "volley") {
+        const n = volleyCount(f.phase);
+        const base = Math.atan2(dx, dz);
+        for (let i = 0; i < n && live.foeShots.length < 12; i++) {
+          const a = base + (i - (n - 1) / 2) * 0.22;
+          live.foeShots.push({ x: p.x + Math.sin(a) * 1.6, y: ground + 1.4, z: p.z + Math.cos(a) * 1.6, vx: Math.sin(a) * 8.2, vz: Math.cos(a) * 8.2, age: 0 });
+        }
+        playClip("enemy-dust", 0.6, { rate: 1.25 });
+      } else if (e.move === "sweep") {
+        malvRing0 = 0;
+        malvRingHit = false;
+        rumbleKind("land");
+        puffAt(p.x, p.z, undefined, true);
+      } else if (e.move === "slam" && f.slam) {
+        const s = f.slam;
+        puffAt(s.x, s.z, undefined, true);
+        crackAt(s.x, s.z);
+        sfx.thud();
+        rumbleKind("bigImpact");
+        live.stompT = 0.4;
+        if (Math.hypot(live.x - s.x, live.z - s.z) < SLAM_R && touchingHero()) {
+          if (shieldCovers(s.x, s.z)) {
+            sfx.block();
+            live.blockFlash = 1;
+          } else if (!live.god && live.heroFlash < 0.22) {
+            useGame.getState().hurtField(3, false, s);
+            const n = Math.hypot(live.x - s.x, live.z - s.z) || 1;
+            live.knock = { vx: ((live.x - s.x) / n) * 10, vz: ((live.z - s.z) / n) * 10, t: 0.26 };
+          }
+        }
+      }
+    } else if (e.e === "fall") {
+      playClip("enemy-dust", 0.8, { rate: 0.85 });
+      rumbleKind("land");
+      puffAt(p.x, p.z, undefined, true);
+    } else if (e.e === "breather") {
+      live.hint = "He is out of breath! Hit him now!";
+      sfx.thud();
+    } else if (e.e === "recover") {
+      sfx.bossRoar();
+      live.hint = "He is getting back up!";
+    }
+  }
+  // The sweeping dust wave: once per sweep, when its edge passes you on the ground (jump it, or block it).
+  if (f.ringR >= 0) {
+    if (!malvRingHit && heroDown && ringCrosses(malvRing0, f.ringR, d)) {
+      malvRingHit = true;
+      if (shieldCovers(p.x, p.z)) {
+        sfx.block();
+        live.blockFlash = 1;
+      } else if (!live.god && live.heroFlash < 0.22) {
+        useGame.getState().hurtField(2, false, p);
+        if (d > 0.001) live.knock = { vx: (dx / d) * 8, vz: (dz / d) * 8, t: 0.2 };
+      }
+    }
+    malvRing0 = f.ringR;
+  } else malvRing0 = -1;
+  live.malverakTalk = f.state === "intro" && f.introI >= 0;
+  MALV.wordsA = live.malverakTalk ? 1 : Math.max(0, MALV.wordsA - dt * 3);
+  if (f.state === "person") return false;
+  yaw.current = Math.atan2(-dx, -dz);
+  hopY.current *= Math.max(0, 1 - dt * 8);
+  if (f.state === "ghost" && f.staggerT <= 0) {
+    // Looms in slowly when you are far; never backs off, so you can always walk up and hit him.
+    const want = Math.max(0, d - 4.5);
+    const sp = 1.7 * Math.min(1, want);
+    p.x += (dx / (d || 1)) * sp * dt;
+    p.z += (dz / (d || 1)) * sp * dt;
+    const q = collideFoe(p.x, p.z, worldId);
+    p.x = q.x;
+    p.z = q.z;
+  }
+  poseRef.current = f.state === "intro" ? "idle" : f.state === "breather" ? "idle" : f.state === "ghost" ? "walk" : "yell";
+  return true;
+}
+
 function FoeBody({
   spot,
   worldId,
@@ -7648,6 +7842,8 @@ function FoeBody({
         live.bossMax = fieldHits(spot.kind);
         live.bossHp = live.foeHp[spot.id] ?? live.bossMax;
       }
+      // NUM-61 MALVERAK_PHASES: the keep king talks, turns into a giant dust ghost, makes you block, then rests.
+      const malvOwn = worldId === "keep" && spot.id === MALV_ID ? stepMalverakFight(dt, d, dx, dz, hpNow, pos.current, yaw, poseRef, hopY, worldId) : false;
       const hitAgo = live.playT - (live.foeHitT[spot.id] ?? -9);
       const frozen = (live.foeFreeze[spot.id] ?? -9) > live.playT; // Run 229: Shiny Magic Sword
       if (frozen) wind.current = 0;
@@ -7739,7 +7935,7 @@ function FoeBody({
         const charge = spot.kind === "plusling" || spot.kind === "nag" || isWolfishFoe(spot.kind);
         const hop = spot.kind === "driplet";
         const hide = spot.kind === "glyphite";
-        const spitKind = spot.kind === "emberling" || hop || circle || (boss && (live.foeHp[spot.id] ?? 6) <= 4);
+        const spitKind = spot.kind === "emberling" || hop || circle || (boss && !malvOwn && (live.foeHp[spot.id] ?? 6) <= 4);
         // Brief 9/10: the timesprout is the ranged one. It plants, glows and rears for 0.55 s before each shot.
         let aiming = false;
         if (hide) {
@@ -7783,7 +7979,9 @@ function FoeBody({
             poseRef.current = "hiss";
           }
         }
-        if (boss && recoverT.current > 0) {
+        if (malvOwn) {
+          // NUM-61: stepMalverakFight moved him and set his pose this frame.
+        } else if (boss && recoverT.current > 0) {
           // Vulnerable window: winded after the lunge, crouched and still, guard down.
           recoverT.current -= dt;
           poseRef.current = "sit";
@@ -8223,7 +8421,10 @@ function FoeBody({
   });
   if (!show || dead) return null;
   const hurt = live.playT - (live.foeHitT[spot.id] ?? -9) < 0.38;
+  const malvFx = worldId === "keep" && spot.id === MALV_ID;
   return (
+    <>
+    {malvFx ? <MalverakGhostFx /> : null}
     <group ref={root}>
       {isTempleBoss(worldId, spot.kind) ? (
         <TempleBossBody worldId={worldId} seed={seed} poseRef={poseRef} act={hurt ? "hurt" : undefined} />
@@ -8232,6 +8433,7 @@ function FoeBody({
       )}
       {/* Run 423 HIT_SPARKS: the static pale octahedron on a hurt foe is gone; the pooled hit-spark flash replaces it. */}
     </group>
+    </>
   );
 }
 
