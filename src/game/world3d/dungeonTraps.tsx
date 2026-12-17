@@ -107,7 +107,10 @@ export function DungeonTraps({ worldId }: { worldId: WorldId }) {
       <TrapBegin />
       {kind === "water" ? <WaterSpikeLog worldId={worldId} /> : null}
       {kind === "rope" ? <RopePlank worldId={worldId} /> : null}
-      {kind === "fire" ? <FireAndBucket worldId={worldId} /> : null}
+      {/* Run 542 CINDER_FIREWALL: the old wall of fire (z -18) stood right before the Cinder Pit's tutorial
+          lava-stream bridge (z -22) and knocked the hero back, so he could never reach Stone Crossing. The Cinder Pit
+          no longer has it; hollow keeps its fire-and-bucket trap. */}
+      {kind === "fire" && worldId !== "crater" ? <FireAndBucket worldId={worldId} /> : null}
       {kind === "ice" ? <IceHall /> : null}
       {worldId === "cavern" ? <CrateLedge z={roomZ(3)} /> : null}
       {worldId === "marsh" ? <CrateLedge z={roomZ(2)} /> : null}
