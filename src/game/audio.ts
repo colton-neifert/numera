@@ -2524,7 +2524,7 @@ export function replayOcarinaSong(notes: string[], freqs: Record<string, number>
 const clipBufs = new Map<string, Promise<AudioBuffer | null>>();
 const clipLive = new Set<AudioBufferSourceNode>();
 /** Run 503: replaced clips whose file name stayed the same get a version query, so a CDN/browser copy of the old file (cached up to 4 h) is not reused. */
-const CLIP_VER: Record<string, string> = { "hero-swing-1": "?v=503", "hero-swing-2": "?v=503" };
+const CLIP_VER: Record<string, string> = { "hero-swing-1": "?v=503", "hero-swing-2": "?v=503", "music-village": "?v=549", "music-battle": "?v=549" };
 export function loadClip(name: string) {
   const audio = ac();
   if (!audio) return Promise.resolve(null);

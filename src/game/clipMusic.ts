@@ -15,7 +15,7 @@
  * (piano-moment-1..3: two chords played twice, then a gentle tag of single notes), ducking the wind a little. When music
  * starts the piano stops and the wind fades down; both come back after the music ends. Piano clips load on first use.
  *
- * Run 515 VILLAGE_FADE + ENEMY_MUSIC (NUM-77, Kal t1437u): a warm village tune (music-village, round 5 M2) follows the
+ * Run 515 VILLAGE_FADE + ENEMY_MUSIC (NUM-77, Kal t1437u): a warm village tune (music-village, round 5 M2; Run 549 NUM-91: new piano + acoustic guitar loop, 48.0 s) follows the
  * hero's distance to the nearest village (musicMix.ts villageAmount): silent far away, fading in as he walks closer, full
  * inside the village, fading out as he leaves. Its level is set every 250 ms from the hero's position and glides with a
  * 0.45 s time constant. Boss / enemy (battle) / shop music take priority: the village tune fades out under them and comes
@@ -35,7 +35,7 @@ export type ClipBed = "shop" | "battle" | "boss";
 /** len = exact loop length in seconds of the file (the mp3 may carry encoder padding after it). */
 const BEDS: Record<ClipBed, { file: string; len: number; vol: number; fadeIn: number; fadeOut: number }> = {
   shop: { file: "music-shop", len: 38.789, vol: 0.62, fadeIn: 1.2, fadeOut: 1.6 },
-  battle: { file: "music-battle", len: 21.337, vol: 0.55, fadeIn: 2.2, fadeOut: 2.6 },
+  battle: { file: "music-battle", len: 38.4026, vol: 0.55, fadeIn: 2.2, fadeOut: 2.6 },
   boss: { file: "music-boss", len: 39.857, vol: 0.66, fadeIn: 1.0, fadeOut: 2.2 },
 };
 
@@ -69,7 +69,7 @@ let bedOnChange: (() => void) | null = null;
 const bedState = newBedState();
 
 // ---- Village tune: one looping voice whose level follows distance. ----
-const VILLAGE = { file: "music-village", len: 38.368, vol: 0.56 };
+const VILLAGE = { file: "music-village", len: 47.9843, vol: 0.56 };
 const VILLAGE_TC = 0.45;
 let villageVoice: Voice | null = null;
 let villageLevel = 0;
