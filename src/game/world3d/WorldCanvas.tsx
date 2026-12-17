@@ -407,6 +407,7 @@ import { PainterlyFinish } from "./PainterlyFinish";
 import { getQuality, noteFpsSample, subscribeQuality } from "../quality";
 import { sampleH } from "./lush/grid";
 import { Near } from "./nearMount";
+import { PerfDistanceCull } from "./perfCull";
 import { GeoSweep } from "./geoSweep";
 import { WonderPack } from "./wonderPack";
 import { CountStones } from "./countStones";
@@ -8956,6 +8957,7 @@ function WorldScene({
       <FrozenFoes />
       <StaffHeal />
       {worldId === "meadow" && !inside ? <FieldSpots /> : null}
+      <PerfDistanceCull />
       <Player worldId={worldId} spawn={spawn} hooks={hooks} paused={paused} puzzle={puzzle} />
       <LockReticle />
       <FlyingArrows worldId={worldId} paused={paused} puzzle={puzzle} hooks={hooks} />

@@ -717,6 +717,33 @@ export function islandRocksCell(ci: number, cj: number, lite: boolean): IsleRock
     }
   }
   keepRocksOffWaystones(out);
+  // Run 541 IPAD_PERF: drop cliff rocks that hang off a near-vertical face. On a steep footprint (4 cardinal samples
+  // at 0.7 s differ by more than 0.8 s) whose underside sits more than 1 m above the ground 1.25 s downhill, the rock
+  // sticks out of the rendered face and reads as floating (e.g. the low-tier Wind Cliff boulder at 487.4, 695.9).
+  // Kept inline so this file stays import-free (some tests copy it alone into /tmp). Same rule as perfCullRules.ts.
+  {
+    let w = 0;
+    for (let i = 0; i < out.length; i++) {
+      const r = out[i]!;
+      let drop = false;
+      if (r.kind === 0) {
+        const e = r.s * 0.7;
+        const a = islandMacro(r.x + e, r.z), b = islandMacro(r.x - e, r.z), c = islandMacro(r.x, r.z + e), d = islandMacro(r.x, r.z - e);
+        if (Math.max(a, b, c, d) - Math.min(a, b, c, d) > r.s * 0.8) {
+          const gx = islandMacro(r.x + 3, r.z) - islandMacro(r.x - 3, r.z);
+          const gz = islandMacro(r.x, r.z + 3) - islandMacro(r.x, r.z - 3);
+          const gl = Math.hypot(gx, gz);
+          if (gl > 1e-6) {
+            const R = r.s * 1.25;
+            const edge = islandMacro(r.x - (gx / gl) * R, r.z - (gz / gl) * R);
+            drop = r.y - 0.42 * r.s * r.sy - edge > 1.0;
+          }
+        }
+      }
+      if (!drop) out[w++] = r;
+    }
+    out.length = w;
+  }
   return out;
 }
 
