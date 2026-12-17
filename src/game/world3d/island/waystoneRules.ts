@@ -26,6 +26,9 @@ export const WAYSTONES: readonly Waystone[] = [
   { id: "savanna", name: "Far Savanna", x: 3400, z: -1900, yaw: -Math.PI / 2 },
   { id: "frostreach", name: "Frostreach", x: -150, z: 2450, yaw: Math.PI },
   { id: "whitehollow", name: "White Hollow", x: -700, z: 3100, yaw: Math.PI },
+  // Run 539 WAYSTONE_CHECKPOINTS: the two big regions that had no discoverable stone of their own.
+  { id: "hushwood", name: "Hush Wood", x: -295, z: -220, yaw: 0 },
+  { id: "canyon", name: "Redrock Canyon", x: 978, z: 477, yaw: 0.35 },
 ];
 
 export const WAY_TOUCH_R = 3.2;

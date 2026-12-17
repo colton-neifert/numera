@@ -161,7 +161,13 @@ function runeFacesGeo() {
 
 let faceTex: THREE.CanvasTexture | null = null;
 let discTex: THREE.CanvasTexture | null = null;
-const TEAL = "#8ff6e6";
+// Run 539 WAYSTONE_CHECKPOINTS: the rune art is drawn in white, so each stone can tint it: dim slate while it sleeps,
+// warm gold once it is woken. (It was a fixed teal before.)
+const TEAL = "#ffffff";
+const RUNE_SLEEP = "#9aa6ad";
+const RUNE_WOKE = "#ffc45a";
+const RING_WOKE = "#ffb347";
+const GEM_WOKE = "#ffd27a";
 
 /** A column of three original glyphs: a sun-and-dot, stacked hills, and three waves. */
 function runeFaceTex() {
@@ -275,9 +281,85 @@ function runeDiscTex() {
   return discTex;
 }
 
+/**
+ * Run 539: a floating sparkle ring round a woken stone: little four-point stars on a circle, merged into ONE mesh.
+ * Each star carries its angle in aStar so the vertex shader can bob and twinkle it. One extra draw call per stone.
+ */
+const SPARK_N = 14;
+const SPARK_R = 2.15;
+function sparkleRingGeo() {
+  const pos: number[] = [];
+  const star: number[] = [];
+  const idx: number[] = [];
+  for (let k = 0; k < SPARK_N; k++) {
+    const a = (k / SPARK_N) * Math.PI * 2;
+    const cx = Math.cos(a) * SPARK_R;
+    const cz = Math.sin(a) * SPARK_R;
+    const cy = 1.35 + (k % 2) * 0.55;
+    const L = 0.2 + (k % 3) * 0.04;
+    const W = L * 0.34;
+    const base = pos.length / 3;
+    const tx = -Math.sin(a), tz = Math.cos(a);
+    const pts: [number, number, number][] = [
+      [cx, cy, cz],
+      [cx, cy + L, cz],
+      [cx + tx * W, cy, cz + tz * W],
+      [cx, cy - L, cz],
+      [cx - tx * W, cy, cz - tz * W],
+      [cx + Math.cos(a) * W, cy, cz + Math.sin(a) * W],
+      [cx - Math.cos(a) * W, cy, cz - Math.sin(a) * W],
+    ];
+    for (const q of pts) {
+      pos.push(q[0], q[1], q[2]);
+      star.push(a);
+    }
+    for (const [i, j] of [[1, 2], [2, 3], [3, 4], [4, 1], [1, 5], [5, 3], [3, 6], [6, 1]] as [number, number][]) {
+      idx.push(base, base + i, base + j);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("aStar", new THREE.Float32BufferAttribute(star, 1));
+  g.setIndex(idx);
+  return g;
+}
+
+/** Per-stone sparkle material: additive warm stars that bob and twinkle. Own program cache key. */
+function sparkleMat() {
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uOn: { value: 0 }, uColor: { value: new THREE.Color("#ffe2a0") } },
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    fog: false,
+    vertexShader: [
+      "attribute float aStar;",
+      "uniform float uTime;",
+      "varying float vTw;",
+      "void main() {",
+      "  vec3 p = position;",
+      "  p.y += sin(uTime * 1.9 + aStar * 3.0) * 0.16;",
+      "  vTw = 0.55 + 0.45 * sin(uTime * 3.1 + aStar * 5.0);",
+      "  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);",
+      "}",
+    ].join("\n"),
+    fragmentShader: [
+      "uniform float uOn;",
+      "uniform vec3 uColor;",
+      "varying float vTw;",
+      "void main() {",
+      "  gl_FragColor = vec4(uColor * (0.8 + 0.5 * vTw), uOn * vTw);",
+      "}",
+    ].join("\n"),
+  });
+  m.customProgramCacheKey = () => "waystone-sparkle-539";
+  return m;
+}
+
 // ------------------------------------------------------------------------------------------------------- stone
 
-function OneStone({ w, gem, ring, runes }: { w: Waystone; gem: THREE.BufferGeometry; ring: THREE.BufferGeometry; runes: THREE.BufferGeometry }) {
+function OneStone({ w, gem, ring, runes, sparks }: { w: Waystone; gem: THREE.BufferGeometry; ring: THREE.BufferGeometry; runes: THREE.BufferGeometry; sparks: THREE.BufferGeometry }) {
   const y = useMemo(() => fieldHeight(w.x, w.z), [w.x, w.z]);
   const stone = useDisposable(() => circleGeo(w, y), [w.x, w.z, w.yaw, y]);
   // The rune ring follows the ground (a flat ring sank into sloped spots).
@@ -300,7 +382,7 @@ function OneStone({ w, gem, ring, runes }: { w: Waystone; gem: THREE.BufferGeome
   const halo = useRef<THREE.Sprite>(null);
   const stoneMat = useDisposable(() => new THREE.MeshLambertMaterial({ vertexColors: true, emissive: "#1d1a12" }), []);
   const gemMat = useDisposable(() => new THREE.MeshLambertMaterial({ color: "#8fa0a8", emissive: "#1a2a30" }), []);
-  const ringMat = useDisposable(() => new THREE.MeshBasicMaterial({ color: "#5fe0d0", transparent: true, opacity: 0.0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), []);
+  const ringMat = useDisposable(() => new THREE.MeshBasicMaterial({ color: "#8a949a", transparent: true, opacity: 0.0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), []);
   const runeMat = useDisposable(
     () => new THREE.MeshBasicMaterial({ map: runeFaceTex(), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     [],
@@ -310,6 +392,8 @@ function OneStone({ w, gem, ring, runes }: { w: Waystone; gem: THREE.BufferGeome
     [],
   );
   const haloMat = useDisposable(() => new THREE.SpriteMaterial({ map: hazeTex(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0, color: "#7ff0e0", fog: false }), []);
+  const sparkMat = useDisposable(() => sparkleMat(), []);
+  const sparkRef = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
     const g = root.current;
     if (!g) return;
@@ -322,13 +406,23 @@ function OneStone({ w, gem, ring, runes }: { w: Waystone; gem: THREE.BufferGeome
       gemRef.current.rotation.y = t * (woke ? 1.2 : 0.3);
       if (halo.current) halo.current.position.y = gemRef.current.position.y;
     }
-    gemMat.color.set(woke ? "#7ff0e0" : "#8fa0a8");
-    gemMat.emissive.set(woke ? "#2fb8a8" : "#1a2a30");
+    gemMat.color.set(woke ? GEM_WOKE : "#8fa0a8");
+    gemMat.emissive.set(woke ? "#c27a1c" : "#1a2a30");
+    runeMat.color.set(woke ? RUNE_WOKE : RUNE_SLEEP);
+    discMat.color.set(woke ? RUNE_WOKE : RUNE_SLEEP);
+    ringMat.color.set(woke ? RING_WOKE : "#8a949a");
+    haloMat.color.set(woke ? "#ffcf80" : "#9fb4bc");
     const breathe = 0.5 + 0.5 * Math.sin(t * 1.7 + w.z * 0.01);
     ringMat.opacity = woke ? 0.4 + 0.18 * breathe : 0.1;
     runeMat.opacity = woke ? 0.78 + 0.2 * breathe : 0.2;
     discMat.opacity = woke ? 0.75 + 0.2 * breathe : 0.16;
-    haloMat.opacity = woke ? 0.26 + 0.1 * breathe : 0.05;
+    haloMat.opacity = woke ? 0.34 + 0.12 * breathe : 0.05;
+    sparkMat.uniforms.uTime!.value = t;
+    sparkMat.uniforms.uOn!.value = woke ? 0.85 + 0.15 * breathe : 0;
+    if (sparkRef.current) {
+      sparkRef.current.visible = woke;
+      sparkRef.current.rotation.y = t * 0.35;
+    }
   });
   // noCull: fogCull took the freshly mounted stone off layer 0 even up close; the stone hides itself past 320 m instead.
   return (
@@ -343,6 +437,10 @@ function OneStone({ w, gem, ring, runes }: { w: Waystone; gem: THREE.BufferGeome
       <mesh ref={gemRef} geometry={gem} material={gemMat} position={[0, 4.85, 0]} scale={1.05} />
       <sprite ref={halo} material={haloMat} position={[0, 4.85, 0]} scale={[2.0, 2.0, 1]} renderOrder={6} />
       <mesh geometry={ringFit} material={ringMat} />
+      {/* Run 539: floating sparkle ring, only while the stone is woken */}
+      <group ref={sparkRef} visible={false}>
+        <mesh geometry={sparks} material={sparkMat} frustumCulled={false} renderOrder={7} />
+      </group>
     </group>
   );
 }
@@ -356,6 +454,7 @@ export function Waystones() {
   const gem = useDisposable(() => gemGeo(), []);
   const ring = useDisposable(() => ringGeo(), []);
   const runes = useDisposable(() => runeFacesGeo(), []);
+  const sparks = useDisposable(() => sparkleRingGeo(), []);
   const tick = useRef(0);
   useEffect(() => () => void (wayState.near = null), []);
   useFrame((_, dt) => {
@@ -375,13 +474,13 @@ export function Waystones() {
     g.setQuest(wayKey(touch.id), 1);
     sfx.chime();
     puffAt(touch.x, touch.z, undefined, true);
-    live.hint = `Waystone woken: ${touch.name}! Stand by any woken waystone and tap Travel.`;
+    live.hint = `Waystone lit: ${touch.name}! Stand by any lit waystone and tap Travel, or pick one on your map.`;
     startWakeCine(touch.x, touch.z);
   });
   return (
     <>
       {WAYSTONES.map((w) => (
-        <OneStone key={w.id} w={w} gem={gem} ring={ring} runes={runes} />
+        <OneStone key={w.id} w={w} gem={gem} ring={ring} runes={runes} sparks={sparks} />
       ))}
     </>
   );
