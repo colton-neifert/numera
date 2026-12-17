@@ -7,8 +7,8 @@ import { live } from "./live";
 
 /**
  * Run 426 BIG_LAKES (Payton): the art for the three big meadow lakes. Per lake: one turquoise water disc (deep
- * middle to bright shallows, vertex colours), one InstancedMesh of chunky rounded grey-blue cobbles in three rows
- * stepping down to the water, and one InstancedMesh of bright grass lips draping over the top row. Each lake only
+ * middle to bright shallows, vertex colours), one InstancedMesh of a few warm stones on the muddy bank (Run 531
+ * LAKE_DITCH: the old full cobble ring is gone; the lake sits down in a ditch), and one InstancedMesh of grass tufts. Each lake only
  * draws while the hero is within SEE m (3 draw calls), so the iPad pays for at most one or two lakes at a time.
  */
 const SEE = 280;
@@ -26,15 +26,17 @@ function waterGeo(L: BigLake) {
   const deep = new THREE.Color("#1593a6");
   const mid = new THREE.Color("#2cc3c4");
   const shallow = new THREE.Color("#7fe6d6");
+  // Run 531 LAKE_DITCH: rgba vertex colours; the water fades out over the last shallow band so its edge on the muddy
+  // bank is soft (no stair-step outline where the 1.5 m ground grid crosses the surface; the cobbles used to hide it).
   const pos: number[] = [0, 0, 0];
-  const col: number[] = [deep.r, deep.g, deep.b];
-  const rings: [number, THREE.Color][] = [[0.55, deep], [0.86, mid], [1.03, shallow]];
-  for (const [q, c] of rings)
+  const col: number[] = [deep.r, deep.g, deep.b, 0.9];
+  const rings: [number, THREE.Color, number][] = [[0.55, deep, 0.9], [0.84, mid, 0.88], [0.93, shallow, 0.62], [1.03, shallow, 0]];
+  for (const [q, c, al] of rings)
     for (let i = 0; i < N; i++) {
       const a = (i / N) * Math.PI * 2;
       const r = L.r * lakeWob(L, a) * q;
       pos.push(Math.cos(a) * r, 0, Math.sin(a) * r);
-      col.push(c.r, c.g, c.b);
+      col.push(c.r, c.g, c.b, al);
     }
   const idx: number[] = [];
   for (let i = 0; i < N; i++) idx.push(0, 1 + ((i + 1) % N), 1 + i);
@@ -48,7 +50,7 @@ function waterGeo(L: BigLake) {
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 4));
   g.setIndex(idx);
   g.computeVertexNormals();
   return g;
@@ -144,54 +146,54 @@ function drapeGeo() {
   return g;
 }
 
-const STONE_TINTS = ["#93a6bb", "#8499b0", "#a4b4c4", "#7a8ea6", "#b0bccb", "#8b9db0"].map((c) => new THREE.Color(c));
-const ROWS = [
-  { q: 0.985, dy: -0.14, s: 0.78 },
-  { q: 1.04, dy: 0.12, s: 0.95 },
-  { q: 1.1, dy: 0.38, s: 1.1 },
-];
+// Run 531 LAKE_DITCH: warm grey-brown river stones (no blue-grey cobble ring).
+const STONE_TINTS = ["#8c8172", "#7a6e60", "#9a8f7e", "#6f6457", "#a39784", "#85796a"].map((c) => new THREE.Color(c));
 
-function lakeLayout(L: BigLake, S: number) {
+/**
+ * Run 531 LAKE_DITCH (Kal: "only a few rocks, not rocks all around"): a sparse scatter of stones on the muddy bank
+ * (about one per 2 m of radius, some in pairs, some half sunk, a couple at the water's edge), and sparse grass tufts
+ * rooted on the bank top leaning over the slope. Exported for the test.
+ */
+export function lakeLayout(L: BigLake, S: number) {
   const stones: THREE.Matrix4[] = [];
   const tints: THREE.Color[] = [];
   const drapes: THREE.Matrix4[] = [];
   const m = new THREE.Matrix4();
   const qt = new THREE.Quaternion();
   const e = new THREE.Euler();
-  ROWS.forEach((row, ri) => {
-    const circ = Math.PI * 2 * L.r * row.q * 1.04;
-    const n = Math.floor(circ / (1.45 * row.s));
-    for (let i = 0; i < n; i++) {
-      const h = hash(i + ri * 997, L.x);
-      const a = ((i + h * 0.7 + ri * 0.33) / n) * Math.PI * 2;
-      const p = shore(L, a, row.q + (hash(i, ri + L.z) - 0.5) * 0.02);
-      const g = fieldHeight(p.x, p.z);
-      // Run 428: stone sizes vary more (about 0.6x to 1.55x), and about a third sit a bit sunk into the ground.
-      const hk = hash(i * 3 + ri, L.r);
-      const s = row.s * (0.62 + hk * hk * 0.95 + hash(i, ri + 53) * 0.12);
-      const sink = hash(i + ri * 7, L.x + 3) < 0.34 ? 0.12 + hash(i, ri + 61) * 0.16 : 0;
-      let y = Math.max(S + row.dy, Math.min(g - 0.05, S + row.dy + 0.25)) - sink;
-      e.set((hash(i, 5 + ri) - 0.5) * 0.4, hash(i, 9 + ri) * Math.PI * 2, (hash(i, 13 + ri) - 0.5) * 0.4);
-      qt.setFromEuler(e);
-      m.compose(new THREE.Vector3(p.x, y, p.z), qt, new THREE.Vector3(s * (0.9 + hash(i, 17) * 0.35), s * (0.5 + hash(i, 19) * 0.18), s * (0.85 + hash(i, 23) * 0.3)));
-      stones.push(m.clone());
-      tints.push(STONE_TINTS[Math.floor(hash(i + ri * 31, L.z) * STONE_TINTS.length)]!);
-    }
-  });
-  // grass lips over the top row (about two in three spots, so some cobbles still show)
-  const circ = Math.PI * 2 * L.r * 1.13;
-  const n = Math.floor(circ / 0.72);
+  const n = Math.round(L.r * 0.5);
+  const put = (a: number, q: number, s: number, k: number) => {
+    const p = shore(L, a, q);
+    const g = fieldHeight(p.x, p.z);
+    const sink = 0.18 + hash(k, 61) * 0.3; // half buried in the mud
+    const y = Math.max(S - 0.25, g) - s * sink;
+    e.set((hash(k, 5) - 0.5) * 0.5, hash(k, 9) * Math.PI * 2, (hash(k, 13) - 0.5) * 0.5);
+    qt.setFromEuler(e);
+    m.compose(new THREE.Vector3(p.x, y, p.z), qt, new THREE.Vector3(s * (0.9 + hash(k, 17) * 0.4), s * (0.55 + hash(k, 19) * 0.2), s * (0.85 + hash(k, 23) * 0.35)));
+    stones.push(m.clone());
+    tints.push(STONE_TINTS[Math.floor(hash(k * 3 + 1, L.z) * STONE_TINTS.length)]!);
+  };
   for (let i = 0; i < n; i++) {
-    if (hash(i, L.r + 77) > 0.7) continue;
-    const a = ((i + hash(i, 41) * 0.8) / n) * Math.PI * 2;
-    const p = shore(L, a, 1.1 + (hash(i, 45) - 0.5) * 0.04);
+    const k = i + Math.round(L.x);
+    const a = ((i + (hash(k, 3) - 0.5) * 0.8) / n) * Math.PI * 2;
+    const q = 0.99 + hash(k, 7) * 0.36;
+    const s = 0.45 + Math.pow(hash(k, 11), 2) * 0.85;
+    put(a, q, s, k);
+    if (hash(k, 29) < 0.3) put(a + 0.035 + hash(k, 31) * 0.03, q + 0.03, s * 0.55, k + 500); // a small buddy stone
+  }
+  // sparse grass tufts on the bank top, leaning down the slope (about one spot in three)
+  const circ = Math.PI * 2 * L.r * 1.47;
+  const t = Math.floor(circ / 0.8);
+  for (let i = 0; i < t; i++) {
+    if (hash(i, L.r + 77) > 0.36) continue;
+    const a = ((i + hash(i, 41) * 0.8) / t) * Math.PI * 2;
+    const p = shore(L, a, 1.47 + (hash(i, 45) - 0.5) * 0.08);
     const inward = Math.atan2(L.x - p.x, L.z - p.z); // yaw that turns local +Z toward the centre
     e.set(0, inward + Math.PI, 0); // local -Z faces the lake
     qt.setFromEuler(e);
-    const s = 1.35 + hash(i, 43) * 0.55;
-    // rooted on the meadow right behind the top cobbles
+    const sc = 0.95 + hash(i, 43) * 0.4;
     const y = fieldHeight(p.x, p.z) + 0.01;
-    m.compose(new THREE.Vector3(p.x, y, p.z), qt, new THREE.Vector3(s, s * (0.9 + hash(i, 47) * 0.35), s));
+    m.compose(new THREE.Vector3(p.x, y, p.z), qt, new THREE.Vector3(sc, sc * (0.9 + hash(i, 47) * 0.35), sc));
     drapes.push(m.clone());
   }
   return { stones, tints, drapes };
@@ -231,7 +233,7 @@ function BigLakeOne({ L, cobble, drape, stoneMat, drapeMat }: { L: BigLake; cobb
   return (
     <group ref={grp}>
       <mesh ref={water} geometry={geo} position={[L.x, S, L.z]} renderOrder={2}>
-        <meshLambertMaterial vertexColors transparent opacity={0.86} emissive="#0d4a52" emissiveIntensity={0.35} depthWrite={false} />
+        <meshLambertMaterial vertexColors transparent opacity={0.96} emissive="#0d4a52" emissiveIntensity={0.35} depthWrite={false} />
       </mesh>
       <primitive object={stones} />
       <primitive object={drapes} />

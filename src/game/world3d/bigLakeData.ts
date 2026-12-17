@@ -29,6 +29,24 @@ export function bigLakeNear(x: number, z: number, pad = 1.6): { L: BigLake; q: n
   }
   return null;
 }
+/**
+ * Run 531 LAKE_DITCH (NUM-8, Kal 2026-12-09: "lakes sit down in a ditch, water lower than the ground, sides sloping up
+ * in a muddy brown colour with only a few rocks, not rocks all around"). The water line is q 1; the muddy bank slopes
+ * up from it to the meadow at q BANK_TOP_Q, sitting LAKE_DITCH_DEPTH m below the bank top; the raised ground eases back
+ * to the natural meadow by q BANK_OUT_Q. All maths lives here and in field.ts bigLakeBasin.
+ */
+export const BANK_TOP_Q = 1.45;
+export const BANK_OUT_Q = 2.2;
+export const LAKE_DITCH_DEPTH = 1.6;
+/** Muddy-bank paint: u 0..1 (1 from the bed up the slope, fading out just past the top), wet 1 at the water line. */
+export function bigLakeBank(x: number, z: number): { u: number; wet: number } {
+  const n = bigLakeNear(x, z, 1.7);
+  if (!n) return { u: 0, wet: 0 };
+  const q = n.q + 0.05 * Math.sin(Math.atan2(z - n.L.z, x - n.L.x) * 7 + n.L.ph * 3); // ragged top edge, not a ring
+  const u = q < 1.34 ? 1 : Math.max(0, 1 - (q - 1.34) / 0.2);
+  const wet = q < 1.02 ? 1 : Math.max(0, 1 - (q - 1.02) / 0.12);
+  return { u, wet };
+}
 /** pondU-style wetness: 0 past the stone rim (q 1.25), ~0.4 on the water line, 1 by q 0.65 (swim water). */
 export function bigLakeU(x: number, z: number) {
   const n = bigLakeNear(x, z, 1.25);

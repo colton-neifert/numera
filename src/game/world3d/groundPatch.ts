@@ -13,6 +13,7 @@ import { reliefFeatLook, reliefNoise as vn, ramp } from "./groundRelief";
 import { ISLAND_ON, coreKeep, islandBiome, regionBare } from "./island/islandShape";
 import { landW } from "./lands";
 import { keepBrookU } from "./keepBrook";
+import { bigLakeBank } from "./bigLakeData";
 
 export type Patch = { rock: number; dirt: number; litter: number; moss: number; grass: number };
 
@@ -62,6 +63,12 @@ export function groundPatch(x: number, z: number, slope: number, into: Patch = O
     const bank = Math.min(1, bu * 1.5);
     dirt = Math.max(dirt, bank * 0.9);
     rock = Math.max(rock, bank * (0.45 + 0.4 * vn(x * 0.4, z * 0.4)));
+  }
+  // Run 531 LAKE_DITCH: the big lakes' sloping banks are bare muddy earth (no grass blades), with only a few rocks.
+  const lb = bigLakeBank(x, z).u;
+  if (lb > 0.01) {
+    dirt = Math.max(dirt, lb * 0.96);
+    rock *= 1 - lb * 0.85;
   }
   // Stone beats dirt where both want the same ground.
   dirt *= 1 - rock * 0.85;

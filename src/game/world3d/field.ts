@@ -28,7 +28,7 @@ import { canyonBankLift, canyonLift } from "./canyonData";
 import { enemiesOn } from "../foesSwitch";
 import * as SELF from "./field";
 import { keepBrookCarve, keepBrookU, keepBrookZ, KEEP_BROOK, KEEP_BRIDGE, onKeepBridge } from "./keepBrook";
-import { bigLakeNear, bigLakeU, lakeWob, type BigLake } from "./bigLakeData";
+import { bigLakeNear, bigLakeU, lakeWob, BANK_TOP_Q, BANK_OUT_Q, LAKE_DITCH_DEPTH, type BigLake } from "./bigLakeData";
 import { featOfCell, reliefFeat, reliefRoll, reliefSwell, ramp as reliefRamp } from "./groundRelief";
 import { dashGapCut, dashPlankDeckY, onDashPlank } from "./dashRules";
 import { FOOT, SHELF_H, onSparkShelf, onSparkStairs, sparkStairY } from "./sparkRules";
@@ -608,7 +608,8 @@ function wildBumpMask(x: number, z: number): number {
   if (cu > 0.01) w = Math.min(w, 1 - Math.min(1, cu * 4));
   const pu = pondU(x, z);
   if (pu > 0.001) w = Math.min(w, 1 - Math.min(1, pu * 6));
-  for (const L of BIG_LAKES) w = Math.min(w, reliefRamp(L.r + 3, L.r + 14, Math.hypot(x - L.x, z - L.z)));
+  // Run 531 LAKE_DITCH: no wild knobs on the muddy bank slope (it reaches out to about 1.45 r).
+  for (const L of BIG_LAKES) w = Math.min(w, reliefRamp(L.r * 1.45, L.r * 1.45 + 14, Math.hypot(x - L.x, z - L.z)));
   w = Math.min(w, reliefRamp(POND.r + 3, POND.r + 14, Math.hypot(x - POND.x, z - POND.z)));
   w = Math.min(w, reliefRamp(WILD_POND.r + 3, WILD_POND.r + 14, Math.hypot(x - WILD_POND.x, z - WILD_POND.z)));
   w = Math.min(w, reliefRamp(WALL_OUT + GATE_DEPTH + 3, WALL_OUT + GATE_DEPTH + 22, Math.hypot(x - CITY.x, z - CITY.z)));
@@ -1622,7 +1623,8 @@ export function bigLakeY(L: BigLake) {
     const r = L.r * lakeWob(L, a) * 1.15;
     lo = Math.min(lo, fieldHeightPre(L.x + Math.cos(a) * r, L.z + Math.sin(a) * r));
   }
-  const y = lo - 0.35;
+  // Run 531 LAKE_DITCH: a touch lower (was lo - 0.35); the bank round it is raised to S + LAKE_DITCH_DEPTH.
+  const y = lo - 0.55;
   lakeSurf.set(L.id, y);
   return y;
 }
@@ -1630,10 +1632,14 @@ const lsm = (v: number) => {
   const k = Math.max(0, Math.min(1, v));
   return k * k * (3 - 2 * k);
 };
-/** Big-lake ground profile: deep bed, a wading shelf, a bank under the cobbles, then back to the meadow by q 1.6. */
+/**
+ * Big-lake ground profile: deep bed, a wading shelf, then (Run 531 LAKE_DITCH) a smooth muddy bank sloping up from
+ * the water line to the bank top at q BANK_TOP_Q, at least LAKE_DITCH_DEPTH m above the water; the ground round the
+ * lake is lifted to that height and eases back to the natural meadow by q BANK_OUT_Q. No ledge, so he walks out.
+ */
 export const BIG_LAKE_DEPTH = 2.5;
 function bigLakeBasin(x: number, z: number, y: number) {
-  const n = bigLakeNear(x, z, 1.6);
+  const n = bigLakeNear(x, z, BANK_OUT_Q);
   if (!n) return y;
   const S = bigLakeY(n.L);
   const q = n.q;
@@ -1644,8 +1650,11 @@ function bigLakeBasin(x: number, z: number, y: number) {
     const deep = Math.min(BIG_LAKE_DEPTH, S + 1.7);
     return S - 0.3 - (deep - 0.3) * lsm((0.92 - q) / 0.32);
   }
-  if (q < 1.12) return S + 0.12 + 0.38 * lsm((q - 1) / 0.12);
-  return S + 0.5 + (y - S - 0.5) * lsm((q - 1.12) / 0.48);
+  const top = S + LAKE_DITCH_DEPTH;
+  const lift = Math.max(0, top - y) * (q < BANK_TOP_Q ? 1 : 1 - lsm((q - BANK_TOP_Q) / (BANK_OUT_Q - BANK_TOP_Q)));
+  const g = y + lift;
+  if (q < BANK_TOP_Q) return S + 0.12 + (g - S - 0.12) * lsm((q - 1) / (BANK_TOP_Q - 1));
+  return g;
 }
 /** Surface height when (x, z) is in big-lake water deep enough to swim (else null). */
 export function bigLakeSwimY(x: number, z: number): number | null {

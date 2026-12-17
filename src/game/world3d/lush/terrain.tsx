@@ -15,6 +15,7 @@ import { groundPatch, type Patch } from "../groundPatch";
 import { isleSledCover } from "../sledShape";
 import { isleDeepCover } from "../deepShape";
 import { dashGapCover } from "../dashRules";
+import { bigLakeBank } from "../bigLakeData";
 
 /**
  * Chunked terrain that actually follows `heightAt`.
@@ -106,6 +107,9 @@ const PATCH_COL = {
   moss: new THREE.Color("#3d5a2b"),
 };
 const _patch: Patch = { rock: 0, dirt: 0, litter: 0, moss: 0, grass: 1 };
+const BANK_MUD = new THREE.Color("#7d5c3b");
+const BANK_MUD_DARK = new THREE.Color("#5e432a");
+const BANK_MUD_WET = new THREE.Color("#3f2e1f");
 const _pc = new THREE.Color();
 const _pitRock = new THREE.Color("#3a3832");
 const _pitWet = new THREE.Color("#1c2830");
@@ -197,6 +201,17 @@ function groundColor(x: number, z: number, y: number, slope: number, out: THREE.
     if (u > 0.36) out.lerp(lakeWet, Math.min(1, (u - 0.36) / 0.32));
   }
   if (ISLAND_ON) islandColor(x, z, y, slope, out);
+  // Run 531 LAKE_DITCH: big-lake banks read as muddy brown slopes (darker and wetter at the water line), painted last
+  // so no land or island tint turns them back into grass.
+  if (!onPad) {
+    const lb = bigLakeBank(x, z);
+    if (lb.u > 0.01) {
+      const n = vnoise(x * 0.31 - 2.7, z * 0.31 + 6.3);
+      _pc.copy(BANK_MUD_DARK).lerp(BANK_MUD, 0.3 + n * 0.7);
+      out.lerp(_pc, Math.min(1, lb.u) * 0.93);
+      if (lb.wet > 0.01) out.lerp(BANK_MUD_WET, lb.wet * 0.7);
+    }
+  }
   return out;
 }
 
