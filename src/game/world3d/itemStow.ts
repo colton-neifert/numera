@@ -54,9 +54,11 @@ export function gateItems(dt: number, wantSwing: boolean, wantBomb: boolean, wan
     if (press) {
       drawItem();
       // Run 341 BOW_AIM_PLAY: the bow and slingshot come out AND start the tap-to-pull in the same press (tap pulls it out, tap again fires).
-      if (hold === "sword" || hold === "bow" || hold === "sling") return { wantSwing, wantBomb: false, wantThrow };
+      // Run 543 TOUCH_BOMB_DRAW: the Bombs C button (LB) is not the held item, so a stowed sword must not eat its press;
+      // the bomb is taken out on the first tap even while the sword is put away.
+      if (hold === "sword" || hold === "bow" || hold === "sling") return { wantSwing, wantBomb, wantThrow };
       live.itemLatch = isSwingHeld();
-      return { wantSwing: false, wantBomb: false, wantThrow: hold === "boom" ? false : wantThrow };
+      return { wantSwing: false, wantBomb, wantThrow: hold === "boom" ? false : wantThrow }; // Run 543: keep the Bombs press
     }
     return { wantSwing: false, wantBomb: false, wantThrow: hold === "boom" ? false : wantThrow };
   }

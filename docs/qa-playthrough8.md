@@ -75,6 +75,32 @@ Script: `scripts/qa-playthrough8-gaps.mjs --seg=rooms --room=<list>` (logs in `q
 | Clock Tower clock walk (clock) | pass | north door shut before; pads 1-2-3-4 walked; door chime; walked through |
 | Cinder Pit Stone Crossing / Green Forest room 0 | pass | Runs 407-409 |
 
+## Run 543 (NUM-38, Thu Dec 17 2026): iPad touch Grapple Hook + Bombs, and the VITE_STORE_BUILD=1 store build
+
+Touch QA at an iPad viewport (1180x820, hasTouch, CDP/Playwright touch taps), Low quality, SwiftShader.
+
+| Check | Result | Notes |
+|---|---|---|
+| Grapple Hook via touch, Reed Crypt hook room | pass | hero warped to the south bank (0, -336.3) facing the rings; C tap drew the hook; the aim already named the centre gold ring (17.1 m), so no nudges were needed; second C tap fired, hook went out>pull on the ring and pulled the hero over the moat to z -353.05 (far bank past z -351.5) |
+| Bombs via touch: draw | **bug found, fixed, verified** | with the sword put away (itemsAway after idle), the first Bombs C tap did nothing and the bomb came out only on the second tap: the item-stow draw in gateItems (itemStow.ts) cleared wantBomb for the press that redrew the stowed item. **TOUCH_BOMB_DRAW (Run 543)**: the Bombs press now passes through the stow draw. After the fix the first tap takes the bomb out (held overhead) |
+| Bombs via touch: throw, detonate, cleanup | pass | B tap threw the held bomb 4.5 m forward (forward dot 1.00); C tap blew it up; after the short post-blast cooldown the state is idle with no bombs left |
+| Bombs via touch: place, detonate, cleanup | pass | C tap took a bomb out, second C tap placed it 0.8 m from the hero, next C tap blew it up and cleaned up (idle) |
+| HUD control overlaps while hook/bomb are used | pass | 0 overlaps in every layout (base, equipped, marsh, hook drawn/after, bomb held, bomb in world, after bombs); 13-14 controls. The earlier "stick x Cheats" overlap was the dev-only Cheats button, hidden with noshot; the B/A double count in the check was fixed |
+| Page/console errors | pass | 0 |
+
+Store build: VITE_STORE_BUILD=1 VITE_AUTH_ENABLED=false npm run build, served with vite preview, checked in headless Chrome at 1180x820 with ?dev=1 and wand=1:
+
+| Store-build check | Result |
+|---|---|
+| Title screen has no Sign in button/link | pass |
+| 5 quick taps top-left do not open the dev wand | pass |
+| F2 / backquote do not open the dev panel | pass |
+| No Cheats button even with ?dev=1 | pass |
+| Post-story live iPad HUD (stick, B, A, C diamond, menu, minimap): 0 control overlaps, 13 controls, no Cheats | pass |
+| Clean boot, 0 page/console errors | pass |
+
+Regression test: scripts/num38-touch-store-543.test.mjs.
+
 ## Not covered (honest gaps)
 - Long walks between places (puzzle rooms: all listed rooms pass as of Run 412).
-- Real fights for the other temple bosses; touch input for the hook and bomb draws; real iPad hardware (SwiftShader at Low quality only).
+- Real fights for the other temple bosses; real iPad hardware (SwiftShader at Low quality only).
