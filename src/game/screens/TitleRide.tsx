@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { playTheme, unlockAudio } from "../audio";
+import { TitlePeakScene } from "./TitlePeak";
 
 /**
  * Run 152 TITLE (Payton): the title.
@@ -8,6 +9,9 @@ import { playTheme, unlockAudio } from "../audio";
  * (an original oil-style painting, public/game/title/peak-opening.jpg). A slow push-in runs for a few seconds, then
  * the NUMERIA logo rises in. A tap, any key or the controller's A skips straight to the logo; the next tap starts.
  * - Left alone for 30 s, the attract video plays (real game footage); any tap goes back to the title.
+ * NUM-63 TITLE_PEAK (Kal t1284u-t1295u): the painting is replaced by the REAL 3D hero on the island's real highest
+ * summit at a warm painted sunset (TitlePeak.tsx / world3d/titlePeak.ts), same pose and framing, logo still in the
+ * upper-right sky. The painting stays only as the fallback when the device has no WebGL (or ?paintedtitle).
  */
 /** Seconds of slow push-in before the logo rises on its own. */
 export const PEAK_CINE_S = 7;
@@ -15,6 +19,18 @@ export const PEAK_SRC = "/game/title/peak-opening.jpg";
 const IDLE = 30;
 export const ATTRACT_SRC = "/game/attract/attract.mp4";
 const ATTRACT_ON_IDLE = false;
+
+/** NUM-63: the live 3D peak shows unless WebGL is missing (or ?paintedtitle asks for the old painting). */
+export function liveTitleOk(): boolean {
+  if (typeof window === "undefined" || typeof document === "undefined") return false;
+  if (new URLSearchParams(window.location.search).has("paintedtitle")) return false;
+  try {
+    const c = document.createElement("canvas");
+    return Boolean(c.getContext("webgl2") || c.getContext("webgl"));
+  } catch {
+    return false;
+  }
+}
 
 export function NumeriaLogo({ className = "" }: { className?: string }) {
   return (
@@ -47,6 +63,8 @@ export function TitleRide({ onStart }: { onStart: () => void }) {
   const [mode, setMode] = useState<"dusk" | "title" | "attract">("dusk");
   const idle = useRef(0);
   const vid = useRef<HTMLVideoElement>(null);
+  const [live3d] = useState(liveTitleOk);
+  const [peakReady, setPeakReady] = useState(false);
 
   useEffect(() => {
     const w = window as Window & { __titleMode?: (m: string) => void };
@@ -126,7 +144,15 @@ export function TitleRide({ onStart }: { onStart: () => void }) {
     <div className="absolute inset-0 z-20" data-testid="title-ride" data-mode={mode}>
       {mode !== "attract" ? (
         <div className="peak-open absolute inset-0 overflow-hidden bg-[#2a1a2a]" data-testid="peak-opening">
-          <img src={PEAK_SRC} alt="" draggable={false} className="peak-open-img absolute inset-0 size-full object-cover" />
+          {live3d ? (
+            <>
+              <TitlePeakScene onReady={() => setPeakReady(true)} />
+              {/* Black until the first frames are drawn, then the sunset fades in. */}
+              <div className={`pointer-events-none absolute inset-0 bg-black transition-opacity duration-[1400ms] ${peakReady ? "opacity-0" : "opacity-100"}`} />
+            </>
+          ) : (
+            <img src={PEAK_SRC} alt="" draggable={false} className="peak-open-img absolute inset-0 size-full object-cover" />
+          )}
           {/* Soft shade in the top middle so the logo reads over the bright sunset sky. */}
           <div className={`pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_55%_45%_at_50%_45%,rgba(20,8,16,0.42)_0%,rgba(20,8,16,0)_100%)] transition-opacity duration-[1200ms] ${mode === "title" ? "opacity-100" : "opacity-0"}`} />
         </div>

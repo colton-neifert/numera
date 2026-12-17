@@ -209,6 +209,8 @@ export const live = {
   climbing: null as string | null,
   /** Run 488 REACH_BACK: play time when the empty-handed confused reach-back started (-99 = none). */
   reachBackAt: -99,
+  /** NUM-63 TITLE_PEAK: the title is showing him on the mountain top (summit pose, titlePeak.ts). */
+  titlePose: false,
   /** Run 175 LEDGE_CLIMB: an automatic hop / mantle / grab-and-pull climb in progress (ledgeClimb.ts). */
   ledge: null as import("./ledgeClimb").LedgeClimb | null,
   ledgeHold: null as number | null,

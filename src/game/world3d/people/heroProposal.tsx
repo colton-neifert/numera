@@ -7,6 +7,7 @@ import { solveTwoBone } from "../heavySword";
 import { live } from "../live";
 import { reachBackPose } from "../reachBack";
 import { climbLimbs, climbState } from "../climbLimbs";
+import { applySummitPose } from "../titlePeak";
 import { KitSlot, usePal } from "./heroOutfitKit";
 import { HERO_EAR, HERO_EAR_ROT, heroEarGeo } from "./heroEar";
 import { SecretSkullMask } from "../secretSkullMask";
@@ -1489,6 +1490,8 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
     if (J.torso.current && (live.climbing === "cliff" || climbState.active)) {
       climbLimbs({ torso: J.torso.current, root: root.current, lArm: J.arm[0]!.current, rArm: J.arm[1]!.current, lFore: J.fore[0]!.current, rFore: J.fore[1]!.current, lHand: J.hand[0]!.current, rHand: J.hand[1]!.current, lLeg: J.leg[0]!.current, rLeg: J.leg[1]!.current, lShin: J.shin[0]!.current, rShin: J.shin[1]!.current, lBoot: J.boot[0]!.current, rBoot: J.boot[1]!.current }, dtFrame);
     }
+    // NUM-63 TITLE_PEAK: on the title's mountain top he holds the summit pose (foot up on the rock, sword out).
+    if (live.titlePose) applySummitPose(J, dtFrame);
     // Fists: the right hand closes whenever it holds something; the left on the hilt or the shield strap.
     // Run 488 REACH_BACK: empty hands + Y (not climbing): right hand reaches back over the shoulder for the sword,
     // pats the empty spot, head turns to look behind, a small confused shrug, then back to normal.
