@@ -9,6 +9,7 @@ import { reachBackPose } from "../reachBack";
 import { climbLimbs, climbState } from "../climbLimbs";
 import { KitSlot, usePal } from "./heroOutfitKit";
 import { HERO_EAR, HERO_EAR_ROT, heroEarGeo } from "./heroEar";
+import { SecretSkullMask } from "../secretSkullMask";
 
 /**
  * Run 292 HERO_PROPOSAL (Payton: painterly-real; now the default in-game hero): a teen adventurer sculpted from
@@ -1028,6 +1029,8 @@ function HeadPart({ G }: { G: Geos }) {
         <mesh geometry={mouth} material={plain("#8a4a42")} />
         <mesh geometry={noseLine} material={plain("#d09a84")} />
         <KitSlot slot="head" B={KIT_NONE} />
+        {/* Run 520 NUM-46: the secret open-face Skull Mask lives in his own head space (shown only with the secret). */}
+        <SecretSkullMask />
         <mesh geometry={G.hair.shell} material={hairShellMat} castShadow renderOrder={0} />
         {G.hair.locks.map((g, i) => (
           <mesh key={i} geometry={g} material={hairMat} renderOrder={1} />

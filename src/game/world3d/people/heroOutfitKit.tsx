@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { useMemo } from "react";
 import { useGame } from "../../store";
 import { V, cloth, leather, mat, patch, sm, sweep, lath, weaveTex } from "./heroProposal";
+import { MASK_DEBUG } from "../secretSkullMask";
 
 /**
  * Run 333 HERO_OUTFITS_NEW_RIG (Payton: "the different suits on this guy don't work"). The ten backpack outfits and the
@@ -321,17 +322,8 @@ function torsoParts(id: string): Parts {
     return s;
   };
   const cape = (col: string, col2: string, top: number, hem: number, w0: number, w1: number, out0 = 0.0) => {
-    const rows: Row[] = [];
-    const n = 10;
-    for (let i = 0; i <= n; i++) {
-      const u = i / n;
-      const y = top + (hem - top) * u;
-      const z = interp(T_B, Math.min(1.3, y)) + 0.012 + 0.07 * sm(0.0, 0.55, u) + 0.04 * u + out0;
-      rows.push({ y, a: w0 + (w1 - w0) * Math.pow(u, 0.8), f: -z + 0.02, b: z });
-    }
-    // a back-only drape: front value unused because we only take the back half-arc
-    const g = loft(rows, { n: 18, p0: Math.PI * 0.62, p1: Math.PI * 1.38, pw: 2.0 });
-    out.push(P(g, clothD(col)));
+    // a back-only drape (Run 520: shared with the upgrade layer's capes and trims, and kept clear of his sides)
+    out.push(P(capeGeo(top, hem, w0, w1, out0), clothD(col)));
     void col2;
   };
   switch (id) {
@@ -563,7 +555,7 @@ function armParts(id: string, c: Ctx): Parts {
     case "iron": out.push(cuffAt(0.62, 0.02, metal("#4a4f58"))); break;
     case "fire": {
       out.push(P(dome(V(sd * 0.2, 1.205, 0), 0.058, 0.044, sd), metal("#2c2a30", true)));
-      out.push(P(ring(sd * 0.2, 0, 1.17, 0.056, 0.012, 0.005), glow("#ff7a22")));
+      out.push(P(domeRim(V(sd * 0.2, 1.205, 0), 0.058, sd, 0.008), glow("#ff7a22")));
       break;
     }
     case "jungle": {
@@ -604,7 +596,7 @@ function armParts(id: string, c: Ctx): Parts {
     }
     case "royal": {
       out.push(P(dome(V(sd * 0.198, 1.208, 0), 0.056, 0.04, sd), metal(GOLD)));
-      out.push(P(ring(sd * 0.2, 0, 1.17, 0.056, 0.01, 0.004), metal("#f0d070")));
+      out.push(P(domeRim(V(sd * 0.198, 1.208, 0), 0.056, sd, 0.008), metal("#f0d070")));
       out.push(cuffAt(0.9, 0.018, metal(GOLD), 0.004));
       break;
     }
@@ -870,6 +862,420 @@ function backParts(_id: string): Parts {
   return [];
 }
 
+
+/* ------------------------------------------------------------------ Run 520 NUM-46 suit upgrade layer */
+/**
+ * Kal (NUM-46): "redo all the suits and make them be better and cooler". Each outfit keeps its own idea and colours but
+ * gains a second layer of detail fitted to his body: armour plates / tassets hanging from the belt, rolled metal or
+ * cloth trims along plate edges and hems, buckles and rivets, capes / cloaks where they fit the outfit, layered
+ * shoulder pieces, and a thin glow line where the suit is magic (fire, heat, water, skull). Everything is built from
+ * the same body measurements as the base kit (torso ellipses, shoulder domes, limb lines), reuses the outfit's
+ * materials where it can (few draw calls) and is merged per material per joint like the rest of the kit.
+ */
+const PI = Math.PI;
+/** A point on the torso shell at angle ph (0 = front, ±π = back), height y, d off the body; matches loft (pw 2.6). */
+function shellPt(ph: number, y: number, d: number, pw = 2.6) {
+  const s = Math.sin(ph), c = Math.cos(ph);
+  const a = interp(T_A, y) + d, f = interp(T_F, y) + d, b = interp(T_B, y) + d;
+  return V(a * Math.sign(s) * Math.pow(Math.abs(s), 2 / pw), y, c >= 0 ? -f * Math.pow(c, 2 / pw) : b * Math.pow(-c, 2 / pw));
+}
+/** A rolled trim tube following the torso shell at height y from ph0 to ph1. */
+function hoop(y: number, d: number, ph0: number, ph1: number, r: number, n = 40) {
+  const full = Math.abs(ph1 - ph0 - PI * 2) < 1e-3;
+  const pts = Array.from({ length: full ? n : n + 1 }, (_, i) => shellPt(ph0 + ((ph1 - ph0) * i) / n, y, d));
+  return sweep(pts, () => r, full ? { closed: true, segs: n * 2, n: 7, up: V(0, 1, 0) } : { segs: n * 2, n: 7, capStart: true, capEnd: true, up: V(0, 1, 0) });
+}
+/** Cape rows, same drape as the base kit's cape (back-only, flaring out and down). */
+function capeRow(top: number, hem: number, w0: number, w1: number, out0: number, u: number) {
+  const y = top + (hem - top) * u;
+  const z = interp(T_B, Math.min(1.3, y)) + 0.012 + 0.07 * sm(0.0, 0.55, u) + 0.04 * u + out0;
+  // Run 520: the side edges never cut into his flanks (they wrap just outside his widest point)
+  const a = Math.max(w0 + (w1 - w0) * Math.pow(u, 0.8), interp(T_A, y) * 1.07);
+  return { y, a, f: -z + 0.02, b: z };
+}
+const CAPE_P0 = PI * 0.62, CAPE_P1 = PI * 1.38;
+function capeGeo(top: number, hem: number, w0: number, w1: number, out0 = 0) {
+  const rows: Row[] = Array.from({ length: 11 }, (_, i) => capeRow(top, hem, w0, w1, out0, i / 10));
+  return loft(rows, { n: 18, p0: CAPE_P0, p1: CAPE_P1, pw: 2.0 });
+}
+/** A point on the cape at row u (0 top, 1 hem) and across t (0..1), pushed d out of the cloth. */
+function capePt(top: number, hem: number, w0: number, w1: number, out0: number, u: number, t: number, d = 0) {
+  const r = capeRow(top, hem, w0, w1, out0, u);
+  const ph = CAPE_P0 + (CAPE_P1 - CAPE_P0) * t;
+  const s = Math.sin(ph), c = Math.cos(ph);
+  return V((r.a + d) * s, r.y, (r.b + d) * -c);
+}
+/** Trim along the cape hem and up both sides. */
+function capeTrim(top: number, hem: number, w0: number, w1: number, out0: number, r: number, sides = true) {
+  const gs: THREE.BufferGeometry[] = [];
+  gs.push(sweep(Array.from({ length: 19 }, (_, i) => capePt(top, hem, w0, w1, out0, 1, i / 18, 0.002)), () => r, { segs: 36, n: 7, capStart: true, capEnd: true, up: V(0, 1, 0) }));
+  if (sides)
+    for (const t of [0, 1]) gs.push(sweep(Array.from({ length: 11 }, (_, i) => capePt(top, hem, w0, w1, out0, 0.08 + (0.92 * i) / 10, t, 0.002)), () => r * 0.8, { segs: 20, n: 7, capStart: true, capEnd: true, up: V(0, 0, 1) }));
+  return merge(gs);
+}
+/** Pointed tatters / scallops hanging under the cape hem. */
+function capeHemLeaves(top: number, hem: number, w0: number, w1: number, out0: number, n: number, w: number, L: number, lean = 0.1) {
+  const gs: THREE.BufferGeometry[] = [];
+  for (let k = 0; k < n; k++) {
+    const t = (k + 0.5) / n;
+    const p = capePt(top, hem, w0, w1, out0, 1, t, 0.001);
+    const ph = CAPE_P0 + (CAPE_P1 - CAPE_P0) * t;
+    gs.push(leaf(w * (k % 2 ? 0.85 : 1), L * (k % 2 ? 0.8 : 1), V(p.x, p.y + 0.012, p.z), ph, lean, 0.003));
+  }
+  return merge(gs);
+}
+/** Tasset plates hanging from the belt at the given angles (0 front), each a rounded leaf plate, leaning out. */
+function tassets(as: number[], y: number, w: number, L: number, lean = 0.32, d = 0.02, th = 0.005) {
+  return merge(as.map((a) => leaf(w, L, ringPt(a, y, d), a, lean, th)));
+}
+function starShape(r0: number, r1: number, n = 5) {
+  const s = new THREE.Shape();
+  for (let k = 0; k <= n * 2; k++) {
+    const a = (k / (n * 2)) * PI * 2, r = k % 2 ? r1 : r0;
+    if (k === 0) s.moveTo(Math.sin(a) * r, Math.cos(a) * r);
+    else s.lineTo(Math.sin(a) * r, Math.cos(a) * r);
+  }
+  return s;
+}
+/** A flat plate (shape) standing on the front of the body at (x, y, z), facing −z. */
+function frontPlate(s: THREE.Shape, depth: number, x: number, y: number, z: number, rx = 0) {
+  const g = extrude(s, depth, 0.0018);
+  g.rotateX(rx);
+  return mv(g, x, y, z);
+}
+/** A small dome rivet on the torso shell. */
+function rivet(ph: number, y: number, d: number, r = 0.0055) {
+  const q = shellPt(ph, y, d);
+  const g = lath([[0.0006, r * 0.75], [r * 0.85, r * 0.5], [r, 0], [0.0006, -r * 0.2]], 8);
+  g.rotateX(PI / 2);
+  g.rotateY(-ph);
+  return mv(g, q.x, q.y, q.z);
+}
+/** A buckle frame (rounded rectangle ring) on the belt front, facing −z. */
+function buckle(w: number, h: number, y: number, z: number, bar = 0.005) {
+  const rr = (sh: THREE.Shape | THREE.Path, W: number, H: number, R: number) => {
+    sh.moveTo(-W + R, -H);
+    sh.lineTo(W - R, -H);
+    sh.quadraticCurveTo(W, -H, W, -H + R);
+    sh.lineTo(W, H - R);
+    sh.quadraticCurveTo(W, H, W - R, H);
+    sh.lineTo(-W + R, H);
+    sh.quadraticCurveTo(-W, H, -W, H - R);
+    sh.lineTo(-W, -H + R);
+    sh.quadraticCurveTo(-W, -H, -W + R, -H);
+  };
+  const o = new THREE.Shape();
+  rr(o, w, h, 0.006);
+  const hole = new THREE.Path();
+  rr(hole, w - bar, h - bar, 0.004);
+  o.holes.push(hole);
+  return frontPlate(o, 0.005, 0, y, z);
+}
+/** Rivets around the rim of a shoulder dome. */
+function domeRivets(c: THREE.Vector3, r: number, sd: number, n: number, tilt = 0.18) {
+  const gs: THREE.BufferGeometry[] = [];
+  for (let k = 0; k < n; k++) {
+    const a = (k / n) * PI * 2;
+    const g = lath([[0.0006, 0.004], [0.0045, 0.0025], [0.005, 0], [0.0006, -0.001]], 7);
+    g.rotateZ(-PI / 2);
+    g.rotateY(-a + PI / 2);
+    g.translate(Math.sin(a) * (r + 0.001), 0.006, -Math.cos(a) * (r + 0.001) * 0.95);
+    g.rotateZ(-sd * tilt);
+    gs.push(mv(g, c.x, c.y, c.z));
+  }
+  return merge(gs);
+}
+const BRASS = "#c08a3a";
+/** A rolled band on the rim of a shoulder dome (same centre / tilt as dome()), so trims hug the plate edge. */
+function domeRim(c: THREE.Vector3, r: number, sd: number, h = 0.007, tilt = 0.18) {
+  const g = lath([[r + 0.0015, h / 2], [r + 0.0045, h * 0.2], [r + 0.0045, -h * 0.2], [r + 0.0015, -h / 2]], 22, { sz: 0.95 });
+  g.rotateZ(-sd * tilt);
+  return mv(g, c.x, c.y, c.z);
+}
+
+function torsoExtras(id: string): Parts {
+  const out: Parts = [];
+  switch (id) {
+    case "iron": {
+      // brass-rimmed ballast belt, a brass buckle, riveted iron tassets at the hips
+      out.push(P(hoop(0.93, 0.017, -PI, PI, 0.0042), metal(BRASS)));
+      out.push(P(hoop(0.86, 0.017, -PI, PI, 0.0042), metal(BRASS)));
+      out.push(P(buckle(0.03, 0.03, 0.895, -interp(T_F, 0.895) - 0.022), metal(BRASS)));
+      out.push(P(tassets([-1.25, -1.85, 1.25, 1.85, PI], 0.862, 0.032, 0.09, 0.3, 0.022), metal("#4a4f58", true)));
+      for (const a of [-1.25, 1.25, -1.85, 1.85]) out.push(P(rivet(a, 0.84, 0.03, 0.0045), metal(BRASS)));
+      break;
+    }
+    case "fire": {
+      // ember seams round the heat plate, flame-tipped tassets, and a short scorched half-cape with a glowing hem
+      out.push(P(hoop(0.99, 0.016, -0.86, 0.86, 0.0032, 24), glow("#ff7a22")));
+      out.push(P(hoop(1.235, 0.016, -0.86, 0.86, 0.0032, 24), glow("#ff9a3a")));
+      out.push(P(tassets([-0.55, 0.55, -1.35, 1.35, PI - 0.5, PI + 0.5], 0.866, 0.03, 0.085, 0.3), metal("#2c2a30", true)));
+      out.push(P(tassets([-0.55, 0.55, -1.35, 1.35, PI - 0.5, PI + 0.5], 0.80, 0.012, 0.03, 0.5, 0.034, 0.003), glow("#ff7a22")));
+      out.push(P(capeGeo(1.25, 0.66, 0.13, 0.18), clothD("#3a2420")));
+      out.push(P(capeTrim(1.25, 0.66, 0.13, 0.18, 0, 0.004, false), glow("#ff7a22")));
+      out.push(P(capeHemLeaves(1.25, 0.66, 0.13, 0.18, 0, 9, 0.016, 0.05), clothD("#3a2420")));
+      break;
+    }
+    case "jungle": {
+      // a layered leaf cloak down his back and a leaf skirt round the belt (open at the front for his stride)
+      for (const [y, n, L] of [[1.22, 7, 0.12], [1.1, 8, 0.12], [0.98, 9, 0.13]] as const)
+        for (let k = 0; k < n; k++) {
+          const a = PI + (k / (n - 1) - 0.5) * 1.7 + (y < 1.0 ? 0.0 : 0.05);
+          out.push(P(leaf(0.034, L, ringPt(a, y, 0.028 + (1.22 - y) * 0.08), a, 0.28), cloth(k % 2 ? "#4a8a34" : "#5f9a3c")));
+        }
+      const skirt = [-0.75, -1.1, -1.45, -1.8, -2.2, -2.6, PI, 2.6, 2.2, 1.8, 1.45, 1.1, 0.75];
+      out.push(P(merge(skirt.map((a) => leaf(0.03, 0.1, ringPt(a, 0.87, 0.02), a, 0.3))), cloth("#4a8a34")));
+      out.push(P(buckle(0.022, 0.02, 0.892, -interp(T_F, 0.892) - 0.017), leather("#8a6a3a")));
+      break;
+    }
+    case "skull": {
+      // bone ribs across the chest, glowing eyes in the skull clasp, a purple glow trim on the belt, a tattered cloak hem
+      for (const [y, w] of [[1.13, 0.78], [1.075, 0.82], [1.02, 0.84]] as const) out.push(P(hoop(y, 0.012, -w, w, 0.0048, 20), metal(BONE)));
+      out.push(P(sweep([V(0, 1.15, -0.149), V(0, 1.08, -0.152), V(0, 1.0, -0.146)], () => 0.0055, { segs: 8, n: 7, capStart: true, capEnd: true, up: V(1, 0, 0) }), metal(BONE)));
+      for (const sx of [-1, 1]) {
+        const e = new THREE.Shape();
+        e.absellipse(0, 0, 0.0085, 0.0105, 0, PI * 2, false, 0);
+        out.push(P(frontPlate(e, 0.002, sx * 0.0135, 1.178, -0.1335), glow("#b46aff")));
+      }
+      out.push(P(hoop(0.909, 0.013, -PI, PI, 0.0028), glow("#9a5ae0")));
+      out.push(P(capeHemLeaves(1.255, 0.5, 0.15, 0.2, 0, 11, 0.02, 0.07, 0.08), clothD("#241a30")));
+      break;
+    }
+    case "heavy": {
+      // gold-trimmed breastplate edges with rivets, a crimson cloth skirt under the lames
+      out.push(P(hoop(0.958, 0.02, -1.2, 1.2, 0.0042, 28), metal(GOLD)));
+      out.push(P(hoop(1.252, 0.02, -1.2, 1.2, 0.0042, 28), metal(GOLD)));
+      for (const a of [-1.05, -0.7, 0.7, 1.05]) for (const y of [1.0, 1.2]) out.push(P(rivet(a, y, 0.02), metal(STEEL_LT)));
+      for (const k of [0, 1, 2]) out.push(P(hoop(0.9 - k * 0.05 - 0.046, 0.028 + k * 0.012, -PI, PI, 0.003), metal(GOLD)));
+      const skirt = (front: boolean) =>
+        loft(
+          Array.from({ length: 6 }, (_, i) => {
+            const u = i / 5, y = 0.86 - 0.21 * u;
+            return { y, a: 0.1 + 0.03 * u, f: interp(T_F, y) + 0.06 + 0.04 * u, b: interp(T_B, y) + 0.06 + 0.04 * u };
+          }),
+          front ? { n: 8, p0: -0.4, p1: 0.4, pw: 2.0 } : { n: 8, p0: PI - 0.45, p1: PI + 0.45, pw: 2.0 },
+        );
+      out.push(P(skirt(true), clothD("#8a2a26")));
+      out.push(P(skirt(false), clothD("#8a2a26")));
+      break;
+    }
+    case "cliff": {
+      // a coiled rope at the back hip, a steel climbing ring on the chest strap, a padded harness yoke
+      for (let k = 0; k < 3; k++) {
+        const pts = Array.from({ length: 24 }, (_, i) => {
+          const t = (i / 24) * PI * 2;
+          return V(0.09 + Math.cos(t) * 0.055, 0.86 + Math.sin(t) * 0.055 + k * 0.004, 0.15 + k * 0.012);
+        });
+        out.push(P(sweep(pts, () => 0.0075, { closed: true, segs: 48, n: 7, up: V(0, 0, 1) }), cloth("#d8c690")));
+      }
+      const ring = Array.from({ length: 16 }, (_, i) => {
+        const t = (i / 16) * PI * 2;
+        return V(-0.045 + Math.cos(t) * 0.016, 1.08 + Math.sin(t) * 0.022, -0.158);
+      });
+      out.push(P(sweep(ring, () => 0.0035, { closed: true, segs: 32, n: 7, up: V(0, 0, 1) }), metal("#b8c0c8")));
+      out.push(P(loft(torsoRows(1.2, 1.262, 3, 0.016, 0.016), { n: 30 }), leatherD("#6a5a3a")));
+      break;
+    }
+    case "snow": {
+      // a quilted puffer vest (puffy bands), pom-poms on the scarf ends, a buckle
+      for (let k = 0; k < 4; k++) {
+        const y0 = 0.94 + k * 0.07;
+        const rows: Row[] = Array.from({ length: 5 }, (_, i) => {
+          const u = i / 4, y = y0 + 0.07 * u, puff = 0.016 + 0.012 * Math.sin(u * PI);
+          return { y, a: interp(T_A, y) + puff, f: interp(T_F, y) + puff, b: interp(T_B, y) + puff };
+        });
+        out.push(P(loft(rows, { n: 32, p0: -PI, p1: PI }), clothD("#5a86c0")));
+      }
+      for (const p of [V(0.055, 0.972, -0.15), V(-0.075, 1.072, -0.15)])
+        for (let k = 0; k < 10; k++) {
+          const a = (k / 10) * PI * 2;
+          out.push(P(tuft(p, V(Math.sin(a), Math.cos(a), -0.4), 0.022, 0.01), cloth("#c0392b")));
+        }
+      out.push(P(buckle(0.022, 0.02, 0.892, -interp(T_F, 0.892) - 0.017), metal("#8a949e")));
+      break;
+    }
+    case "royal": {
+      // gold edges on the tabard and cape, a star crest with a blue gem, gold trim on the cape
+      for (const sx of [-1, 1])
+        for (const front of [true, false]) {
+          const pts = Array.from({ length: 9 }, (_, i) => {
+            const u = i / 8, y = 1.232 - 0.68 * u;
+            const a = 0.1 + 0.02 * u, f = interp(T_F, y) + 0.024 + 0.05 * u * u, b = interp(T_B, y) + 0.024 + 0.05 * u * u;
+            const ph = front ? sx * 0.36 : PI + sx * 0.36;
+            return V(a * Math.sin(ph), y, front ? -f * Math.cos(ph) : b * -Math.cos(ph));
+          });
+          out.push(P(sweep(pts, () => 0.0042, { segs: 16, n: 7, capStart: true, capEnd: true, up: V(0, 0, 1) }), metal(GOLD)));
+        }
+      for (const front of [true, false]) {
+        const y = 0.552;
+        const a = 0.12, f = interp(T_F, y) + 0.074, b = interp(T_B, y) + 0.074;
+        const pts = Array.from({ length: 9 }, (_, i) => {
+          const ph = (front ? 0 : PI) - 0.36 + (0.72 * i) / 8;
+          return V(a * Math.sin(ph), y, front ? -f * Math.cos(ph) : b * -Math.cos(ph));
+        });
+        out.push(P(sweep(pts, () => 0.0045, { segs: 16, n: 7, capStart: true, capEnd: true, up: V(0, 1, 0) }), metal(GOLD)));
+      }
+      out.push(P(frontPlate(starShape(0.03, 0.013), 0.005, 0, 1.0, -0.169), metal("#f0d070")));
+      const gem = new THREE.Shape();
+      gem.absellipse(0, 0, 0.009, 0.009, 0, PI * 2, false, 0);
+      out.push(P(frontPlate(gem, 0.004, 0, 1.0, -0.175), glow("#5ab0ff")));
+      out.push(P(capeTrim(1.26, 0.56, 0.13, 0.19, 0, 0.0055), metal(GOLD)));
+      break;
+    }
+    case "sky": {
+      // a short feathered glider cape (three rows of white / sky feathers) on glider straps with a brass buckle
+      for (const [y, n, L, col] of [[1.22, 6, 0.13, "#f4efe0"], [1.11, 7, 0.14, "#9ad0ee"], [0.99, 8, 0.15, "#3a86c8"]] as const)
+        for (let k = 0; k < n; k++) {
+          const a = PI + (k / (n - 1) - 0.5) * 1.6;
+          out.push(P(leaf(0.028, L, ringPt(a, y, 0.028 + (1.22 - y) * 0.06), a, 0.3), cloth(col)));
+        }
+      for (const sx of [-1, 1]) out.push(P(sweep([V(sx * 0.1, 1.262, -0.03), V(sx * 0.105, 1.22, -0.13), V(sx * 0.075, 1.08, -0.162), V(sx * 0.04, 0.93, -0.156)], () => 0.0085, { segs: 18, n: 7, flat: 2.6, capStart: true, capEnd: true, up: V(0, 0, 1) }), leather("#6a4326")));
+      out.push(P(buckle(0.024, 0.022, 0.892, -interp(T_F, 0.892) - 0.018), metal("#c9a24a")));
+      break;
+    }
+    case "desert": {
+      // a light sand shawl-cape with a red hem and tassels, gold coins along the sash
+      out.push(P(capeGeo(1.27, 0.6, 0.14, 0.2, 0.01), clothD("#e8d8a8")));
+      out.push(P(capeTrim(1.27, 0.6, 0.14, 0.2, 0.01, 0.0045, false), clothD("#b6402e")));
+      for (let k = 0; k < 9; k++) {
+        const p = capePt(1.27, 0.6, 0.14, 0.2, 0.01, 1, (k + 0.5) / 9, 0.001);
+        out.push(P(tuft(V(p.x, p.y + 0.005, p.z), V(0, -1, 0.15), 0.03, 0.006), cloth("#b6402e")));
+      }
+      for (let k = 0; k < 11; k++) {
+        const a = -PI * 0.7 + (k / 10) * PI * 1.4;
+        const q = ringPt(a, 0.9, 0.021);
+        const g = lath([[0.0006, 0.002], [0.0085, 0.0016], [0.009, -0.0016], [0.0006, -0.002]], 10);
+        g.rotateX(PI / 2);
+        g.rotateY(-a);
+        out.push(P(mv(g, q.x, q.y, q.z), metal(GOLD)));
+      }
+      break;
+    }
+    case "water": {
+      // a flowing fin cape with a scalloped scale hem, a glowing aqua collar line and a pearl clasp
+      out.push(P(capeGeo(1.255, 0.58, 0.13, 0.2), clothD("#1c6474")));
+      out.push(P(capeHemLeaves(1.255, 0.58, 0.13, 0.2, 0, 10, 0.022, 0.05), cloth("#6ad0c8")));
+      out.push(P(hoop(1.24, 0.026, -PI, PI, 0.003), glow("#6ff0e0")));
+      const pearl = lath([[0.0006, 0.012], [0.009, 0.009], [0.012, 0], [0.009, -0.009], [0.0006, -0.012]], 12);
+      out.push(P(mv(pearl, 0, 0.89, -interp(T_F, 0.89) - 0.026), metal("#f2ece0")));
+      break;
+    }
+    case "heat": {
+      // glowing ember vents on the chest, a soot-grey cloak with an ember hem, leather tassets
+      for (const sx of [-1, 1])
+        for (let k = 0; k < 3; k++) {
+          const y = 1.06 + k * 0.035;
+          out.push(P(sweep([shellPt(sx * 0.35, y, 0.012), shellPt(sx * 0.7, y - 0.012, 0.012)], () => 0.0035, { segs: 6, n: 6, flat: 2, capStart: true, capEnd: true, up: V(0, 1, 0) }), glow("#ff9a3a")));
+        }
+      out.push(P(capeGeo(1.255, 0.6, 0.13, 0.19), clothD("#4a4440")));
+      out.push(P(capeTrim(1.255, 0.6, 0.13, 0.19, 0, 0.0045, false), glow("#f09a48")));
+      out.push(P(tassets([-1.3, 1.3, -1.9, 1.9], 0.868, 0.03, 0.08, 0.3), leatherD("#3a2a22")));
+      break;
+    }
+    default:
+  }
+  return out;
+}
+
+function armExtras(id: string, c: Ctx): Parts {
+  const { sd } = c;
+  const out: Parts = [];
+  const D = (x: number, y: number) => V(sd * x, y, 0);
+  switch (id) {
+    case "iron": out.push(P(dome(D(0.2, 1.206), 0.056, 0.04, sd), metal("#4a4f58", true)), P(domeRim(D(0.2, 1.206), 0.056, sd, 0.008), metal(BRASS)), P(domeRivets(D(0.2, 1.192), 0.054, sd, 7), metal(BRASS))); break;
+    case "fire": out.push(P(domeRivets(D(0.2, 1.19), 0.056, sd, 7), metal("#6a5a46"))); break;
+    case "jungle": for (let k = 0; k < 5; k++) { const a = (k / 4 - 0.5) * 2.2; out.push(P(leaf(0.026, 0.085, V(sd * 0.2 + Math.sin(a) * 0.03 * sd, 1.25, (k - 2) * 0.022), sd * PI / 2, 0.5), cloth(k % 2 ? "#4a8a34" : "#5f9a3c"))); } break;
+    case "skull": out.push(P(domeRim(D(0.198, 1.206), 0.056, sd, 0.006), glow("#9a5ae0"))); break;
+    case "heavy": out.push(P(domeRim(D(0.206, 1.15), 0.057, sd, 0.008, 0.2), metal(GOLD)), P(domeRivets(D(0.196, 1.2), 0.052, sd, 8, 0.2), metal(STEEL_LT))); break;
+    case "cliff": out.push(P(dome(D(0.2, 1.206), 0.054, 0.036, sd), leather("#6a5a3a"))); break;
+    case "snow": for (let k = 0; k < 16; k++) { const a = (k / 16) * PI * 2; out.push(P(tuft(V(sd * 0.2 + Math.sin(a) * 0.045, 1.22, Math.cos(a) * 0.045), V(Math.sin(a), 0.6, Math.cos(a)), 0.026, 0.011), cloth("#f4f8fb"))); } break;
+    case "royal": for (let k = 0; k < 11; k++) { const a = (k / 11) * PI * 2; out.push(P(tuft(V(sd * 0.198 + Math.sin(a) * 0.057, 1.206 - sd * Math.sin(a) * 0.057 * Math.sin(0.18), Math.cos(a) * 0.054), V(Math.sin(a) * 0.2, -1, Math.cos(a) * 0.2), 0.036, 0.006), metal(GOLD))); } break;
+    case "sky": out.push(P(domeRim(D(0.198, 1.206), 0.052, sd, 0.008), metal("#c9a24a"))); break;
+    case "desert": out.push(P(dome(D(0.2, 1.21), 0.054, 0.038, sd), clothD("#e8d8a8")), P(domeRim(D(0.2, 1.21), 0.054, sd, 0.008), clothD("#b6402e"))); break;
+    case "water": out.push(P(domeRim(D(0.198, 1.208), 0.052, sd, 0.005), glow("#6ff0e0"))); break;
+    case "heat": out.push(P(domeRim(D(0.198, 1.208), 0.056, sd, 0.006), glow("#f09a48"))); break;
+    default:
+  }
+  return out;
+}
+
+function foreExtras(id: string, c: Ctx): Parts {
+  const A = c.arm!;
+  const at = (t: number) => lerpV(A.el, A.wr, t);
+  const rad = (t: number) => 0.04 - 0.008 * t; // forearm radius, as in foreParts
+  const out: Parts = [];
+  /** A thin band hugging what is already at t (radius r), dy along the arm. */
+  const band = (t: number, r: number, h: number, m: THREE.Material, dy = 0) => { const p = at(t); out.push(P(ring(p.x, p.z, p.y + dy, r, h, 0.002), m)); };
+  switch (id) {
+    case "iron": band(0.75, rad(0.75) + 0.012, 0.006, metal(BRASS), 0.02); band(0.75, rad(0.75) + 0.012, 0.006, metal(BRASS), -0.02); break;
+    case "fire": band(0.78, 0.054, 0.006, glow("#ff7a22"), 0.058); break;
+    case "jungle": out.push(P(leaf(0.02, 0.07, V(at(0.55).x + c.sd * 0.035, at(0.55).y + 0.03, at(0.55).z), c.sd * PI / 2, 0.9), cloth("#5f9a3c"))); break;
+    case "skull": band(0.74, 0.054, 0.005, glow("#9a5ae0"), 0.058); break;
+    case "heavy": band(0.62, 0.0485 - 0.008 * 0.55 + 0.002, 0.008, metal(GOLD)); break;
+    case "royal": band(0.88, rad(0.88) + 0.01, 0.006, metal(GOLD), 0.018); break;
+    case "sky": band(0.85, 0.0435, 0.012, metal("#c9a24a")); break;
+    case "desert": band(0.96, rad(0.96) + 0.007, 0.008, metal(GOLD)); break;
+    case "water": band(0.92, rad(0.92) + 0.009, 0.005, glow("#6ff0e0"), 0.016); break;
+    case "heat": band(0.9, rad(0.9) + 0.01, 0.006, glow("#ff9a3a"), 0.021); break;
+    default:
+  }
+  return out;
+}
+
+function shinExtras(id: string, c: Ctx): Parts {
+  const ank = c.leg!.ank;
+  const out: Parts = [];
+  const band = (y: number, r: number, h: number, m: THREE.Material) => out.push(P(ring(ank.x, ank.z, y, r, h, 0.003), m));
+  switch (id) {
+    case "heavy": band(0.303, 0.067, 0.008, metal(GOLD)); break;
+    case "royal": band(0.382, 0.058, 0.006, metal(GOLD)); break;
+    case "skull": band(0.33, 0.066, 0.005, glow("#9a5ae0")); break;
+    case "water": band(0.33, 0.068, 0.005, glow("#6ff0e0")); break;
+    case "heat": band(0.325, 0.066, 0.006, glow("#ff9a3a")); break;
+    case "desert": band(0.39, 0.06, 0.006, metal(GOLD)); break;
+    default:
+  }
+  return out;
+}
+
+/** Every slot's parts for one outfit (base kit + the Run 520 upgrade layer). Pure: used by the mount and the tests. */
+export function kitParts(slot: Slot, id: string, i: number, B: KitBody): Parts {
+  const sd = i === 0 ? -1 : 1;
+  const c: Ctx = { sd, arm: B.arms[i], leg: B.legs[i] };
+  const k = kitKey(id);
+  switch (slot) {
+    case "head": return headParts(k);
+    case "torso": return [...torsoParts(k), ...torsoExtras(k)];
+    case "back": return backParts(k);
+    case "arm": return c.arm ? [...armParts(k, c), ...armExtras(k, c)] : [];
+    case "fore": return c.arm ? [...foreParts(k, c), ...foreExtras(k, c)] : [];
+    case "thigh": return c.leg ? thighParts(k, c) : [];
+    case "shin": return c.leg ? [...shinParts(k, c), ...shinExtras(k, c)] : [];
+    default: return c.leg ? footParts(k, c) : [];
+  }
+}
+/** Only the Run 520 upgrade layer for one slot (tests check that every new piece hugs the body). */
+export function kitExtraParts(slot: Slot, id: string, i: number, B: KitBody): Parts {
+  const sd = i === 0 ? -1 : 1;
+  const c: Ctx = { sd, arm: B.arms[i], leg: B.legs[i] };
+  const k = kitKey(id);
+  if (slot === "torso") return torsoExtras(k);
+  if (slot === "arm" && c.arm) return armExtras(k, c);
+  if (slot === "fore" && c.arm) return foreExtras(k, c);
+  if (slot === "shin" && c.leg) return shinExtras(k, c);
+  return [];
+}
+/** How far a point is inside (+) or outside (−) the kit's torso shell at its height (metres, approx.). */
+export function torsoDepth(x: number, y: number, z: number) {
+  const a = interp(T_A, y), d = z <= 0 ? interp(T_F, y) : interp(T_B, y);
+  const v = Math.pow(Math.pow(Math.abs(x) / a, 2.6) + Math.pow(Math.abs(z) / d, 2.6), 1 / 2.6);
+  return (1 - v) * Math.min(a, d);
+}
+/** Every outfit id the kit dresses (ten backpack outfits + the two temple suits). */
+export const KIT_IDS = ["iron", "fire", "jungle", "skull", "heavy", "cliff", "snow", "royal", "sky", "desert", "suit-water", "suit-heat"] as const;
+export const KIT_SLOTS: Slot[] = ["head", "torso", "arm", "fore", "thigh", "shin", "foot"];
+export { bake as bakeKitParts };
+
 /* ------------------------------------------------------------------ mount */
 const CACHE = new Map<string, { m: THREE.Material; g: THREE.BufferGeometry }[]>();
 export type KitBody = { arms: Limb[]; legs: Leg[] };
@@ -877,12 +1283,7 @@ function build(slot: Slot, id: string, i: number, B: KitBody) {
   const key = `${slot}|${id}|${i}`;
   let r = CACHE.get(key);
   if (r) return r;
-  const sd = i === 0 ? -1 : 1;
-  const c: Ctx = { sd, arm: B.arms[i], leg: B.legs[i] };
-  const k = kitKey(id);
-  const parts =
-    slot === "head" ? headParts(k) : slot === "torso" ? torsoParts(k) : slot === "back" ? backParts(k) : slot === "arm" ? armParts(k, c) : slot === "fore" ? foreParts(k, c) : slot === "thigh" ? thighParts(k, c) : slot === "shin" ? shinParts(k, c) : footParts(k, c);
-  r = bake(parts);
+  r = bake(kitParts(slot, id, i, B));
   CACHE.set(key, r);
   return r;
 }
@@ -890,8 +1291,10 @@ function build(slot: Slot, id: string, i: number, B: KitBody) {
 /** Mounts one slot's gear inside a joint group whose parent already applies the body's own space (head, torso squash, leg stretch). */
 export function KitSlot({ slot, i = 0, B }: { slot: Slot; i?: number; B: KitBody }) {
   const id = useKitId();
+  // Run 520 NUM-46: the secret Skull Mask sits where hats / circlets / goggles go, so head gear steps aside while it is worn.
+  const maskOn = useGame((s) => MASK_DEBUG || ((s.quests?.secretSkull ?? 0) > 0 && (s.quests?.secretSkullOn ?? 0) === 1));
   const baked = useMemo(() => (id ? build(slot, id, i, B) : []), [slot, id, i, B]);
-  if (!baked.length) return null;
+  if (!baked.length || (slot === "head" && maskOn)) return null;
   return (
     <>
       {baked.map((b, k) => (

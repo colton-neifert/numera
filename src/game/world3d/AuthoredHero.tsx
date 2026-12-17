@@ -21,7 +21,6 @@ import {
 import { HookModel } from "./hookshot";
 import { ShinySword, NightfallSword } from "./treasureModels";
 import { HeroCrown } from "./lakeTreasureArt";
-import { SecretSkullMask } from "./secretSkullMask";
 import { GroundBlob } from "./mats";
 import { HeroProposalRig } from "./people/heroProposal";
 import { KiteGlider } from "./kiteGlider";
@@ -244,7 +243,6 @@ export function AuthoredHeroPart({ refs, legacy }: Props) {
                 <HeroFlute ref={legacy.flute} />
               </group>
               <HeroCrown />
-              <SecretSkullMask />
             </group>
             {([-1, 1] as const).map((side) => (
               <group
