@@ -46,6 +46,10 @@ export const live = {
   mealFastLeft: 0,
   potionJumpUntil: 0,
   cheatFly: false,
+  /** NUM-5: on Sapphire's back (flying or landed). The hero controller freezes; sapphireBellArt.tsx moves him. Session only. */
+  dragonRide: false,
+  /** NUM-5: seconds since the giant bell was rung (the wake sequence), or null. Session only. */
+  sappWake: null as null | { t: number },
   /** Run 308 leftover: no longer set by the Big Daddy button (old float). Session only. */
   bigDaddy: false,
   /** Run 315 BIG_DADDY_BIKE: which mount you're on; session only, not saved. */

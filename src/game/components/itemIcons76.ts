@@ -508,6 +508,26 @@ function shieldSteel(): string {
   return s;
 }
 
+/** NUM-5: Sapphire's Dragon-Scale Shield: blue overlapping scales, silver-blue rim, crystal boss. */
+function shieldDragon(): string {
+  const [rg, rf] = lin([[0, "#7fd0ff"], [0.5, "#2a6ad0"], [1, "#0c2a64"]], "d");
+  let s = "<defs>" + rg + "</defs>" + shadow(48, 88, 26, 4);
+  s += path("M48 8 L80 16 Q82 54 48 88 Q14 54 16 16 Z", "#9fc4e0", S);
+  s += path("M48 13 L75 20 Q77 52 48 82 Q19 52 21 20 Z", rf, ol(1.4));
+  for (let row = 0; row < 6; row++) {
+    const y = 22 + row * 10;
+    for (let c = -3; c <= 3; c++) {
+      const x = 48 + c * 9 + (row % 2 ? 4.5 : 0);
+      const span = 26 - row * 3.2;
+      if (Math.abs(x - 48) > span) continue;
+      s += path("M" + (x - 5) + " " + y + " Q" + (x - 5) + " " + (y + 7) + " " + x + " " + (y + 8) + " Q" + (x + 5) + " " + (y + 7) + " " + (x + 5) + " " + y, "none", ' stroke="#bfe8ff" stroke-width="1.3" opacity="0.7"');
+    }
+  }
+  s += circle(48, 40, 7, "#7fe6ff", S) + sparkle(48, 40, 4, "#ffffff");
+  s += gloss(34, 26, 6, 2.6, -35, 0.55);
+  return s;
+}
+
 function heroBow(): string {
   return shadow(48, 88, 22, 4) + bowShape({ c: "#9a6434", hi: "#d8a464", dk: "#54341a", recurve: true, tips: GOLD, wrap: "#3a6a3a" });
 }
@@ -576,6 +596,7 @@ function bombSquare(): string {
 
 add("shield", shieldWood());
 add("shieldSteel", shieldSteel(), "#1c2028");
+add("shieldDragon", shieldDragon(), "#101c30");
 add("bow", heroBow());
 add("arrows", arrowBundle(false));
 add("fireArrows", arrowBundle(true), "#2a1610");
@@ -981,7 +1002,8 @@ for (const o of HERO_OUTFITS) add("outfit-" + o.id, tunicArt(o.tunic, o.sash, o.
  * The picture a Backpack square shows for an entry id. Gear entries ("gear-<id>") already have their own pictures;
  * a couple of entries borrow one; the carried steel shield shows the steel kite shield.
  */
-export function packArtId(id: string, steelShield = false): string {
+export function packArtId(id: string, steelShield = false, dragonShield = false): string {
+  if (id === "shield" && dragonShield) return "shieldDragon";
   if (id === "mixer") return "stew";
   if (id === "drinkBottle") return "emptyDrinkBottle";
   if (id === "shield" && steelShield) return "shieldSteel";

@@ -8,6 +8,8 @@ import { live } from "./live";
 import { useGame } from "../store";
 import { OakMark } from "./oakMark";
 import { DekuShield } from "./dekuShield";
+import { DragonScaleShield } from "./dragonShield";
+import { carriedShield } from "../shieldDurability";
 import { pleat } from "./clothFx";
 
 type HairLook = {
@@ -506,6 +508,13 @@ export function HeroShield({ scale = 1, burnable = false, metal }: { scale?: num
   // Run 158 b17: once the Market's steel shield is bought (quests.metalShield) he carries that one instead.
   // Run 502: the steel shield only while it isn't broken (a broken one falls back to the wooden shield).
   const owned = useGame((s) => Boolean(s.quests?.metalShield) && !((s.quests?.dur_shield_metal ?? 1) <= 0));
+  // NUM-5: Sapphire's Dragon-Scale Shield is carried first while it lasts.
+  const dragon = useGame((s) => carriedShield({ hasShield: true, quests: s.quests }) === "dragon");
+  if (dragon && metal == null) return (
+    <group scale={scale}>
+      <DragonScaleShield />
+    </group>
+  );
   return (
     <group scale={scale}>
       <DekuShield metal={metal ?? owned} burnable={burnable} />

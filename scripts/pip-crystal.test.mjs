@@ -120,7 +120,8 @@ test("Sapphire is a dedicated baby dragon, not a scaled Onyx, and stays on the g
   const art = readFileSync("src/game/world3d/pipCrystalArt.tsx", "utf8");
   const sap = readFileSync("src/game/world3d/sapphire.tsx", "utf8");
   assert.equal(/<Onyx /.test(art), false);
-  assert.match(art, /<Sapphire pose="sleep"/);
+  // NUM-5: the cave Sapphire is now drawn by sapphireBellArt (bell wake + ride).
+  assert.match(readFileSync("src/game/world3d/sapphireBellArt.tsx", "utf8"), /<Sapphire pose="sleep"/);
   assert.match(sap, /export function Sapphire/);
   assert.match(sap, /SapphirePose = "sleep" \| "stand" \| "float"/);
   assert.match(sap, /chubbyBody|LatheGeometry/);

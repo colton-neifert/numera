@@ -1400,7 +1400,7 @@ export function Humanoid({
     const b = blendRef.current;
     // Run 158 SHIELD_EASE (Payton): raising and dropping the shield snapped the arm, torso and legs in one frame.
     // Guard is its own pose key now, so the shared joint blend eases both into the block and back out of it.
-    const key = live.bigDaddy ? "daddy" : live.mounted || live.mountT > 0 || live.dismountT > 0 ? "ride" : live.zipping ? "zip" : live.swim ? "swim" : live.climbing ? "climb" : live.shieldUp && live.hasShield ? (live.shieldKneel ? "kneel" : "guard") : "base";
+    const key = live.bigDaddy ? "daddy" : live.mounted || live.mountT > 0 || live.dismountT > 0 || live.dragonRide ? "ride" : live.zipping ? "zip" : live.swim ? "swim" : live.climbing ? "climb" : live.shieldUp && live.hasShield ? (live.shieldKneel ? "kneel" : "guard") : "base";
     // Leaving the guard eases out a little slower (0.4 s), so the shield comes back down rather than dropping.
     const leaveGuard = (b.key === "guard" || b.key === "kneel") && key === "base";
     if (b.key && key !== b.key) { b.t = leaveGuard ? 0.42 : 0.26; b.rate = leaveGuard ? 8 : 15; }
@@ -1717,7 +1717,7 @@ export function Humanoid({
       // to the stirrup and the step down stay on the ground instead of sinking 25 cm the moment the mount starts.
       const riding = live.mounted || live.mountT > 0 || live.dismountT > 0;
       const rideT = live.mounted ? 1 : live.dismountT > 0 ? 1 - Math.min(1, live.dismountT) : live.mountT > 0 ? Math.min(1, live.mountPose) : 0;
-      const offFoot = live.zipping || live.swim || live.climbing || live.passedOut || live.reviveT > 0 || live.sit || live.bed || live.bigDaddy;
+      const offFoot = live.zipping || live.swim || live.climbing || live.passedOut || live.reviveT > 0 || live.sit || live.bed || live.bigDaddy || live.dragonRide;
       const want = offFoot ? 0 : HERO_STAND_LIFT * (1 - rideT);
       const sl = standLift.current.position;
       if (riding && !offFoot) sl.y = want;
@@ -1938,6 +1938,34 @@ export function Humanoid({
       // Rigid follow of the saddle: rotate about the same rear axle the bike uses during a wheelie.
       root.current.position.y = pivY + (baseY - pivY) * c - (baseZ - pivZ) * s;
       root.current.position.z = pivZ + (baseY - pivY) * s + (baseZ - pivZ) * c;
+      return;
+    }
+
+    if (hero && live.dragonRide && !act) {
+      // NUM-5: astride Sapphire's neck: thighs out round her shoulders, shins down her sides, both hands forward on
+      // her neck ridge, leaning in a little; a slow sway with her wing beats.
+      const sway = Math.sin(live.playT * 3.4) * 0.03;
+      setArms(0.95, -0.12, 0.18, 0.95, 0.12, -0.18);
+      if (lFore.current) lFore.current.rotation.set(0.55, 0, 0.08);
+      if (rFore.current) rFore.current.rotation.set(0.55, 0, -0.08);
+      if (lLeg.current) {
+        lLeg.current.position.set(-0.24, 0.46, 0.02);
+        lLeg.current.rotation.set(1.05, 0.1, -0.55);
+      }
+      if (rLeg.current) {
+        rLeg.current.position.set(0.24, 0.46, 0.02);
+        rLeg.current.rotation.set(1.05, -0.1, 0.55);
+      }
+      if (lShin.current) lShin.current.rotation.x = -1.25;
+      if (rShin.current) rShin.current.rotation.x = -1.25;
+      if (torso.current) {
+        torso.current.position.y = 0.58;
+        torso.current.rotation.set(0.32 + sway, 0, 0);
+      }
+      if (head.current) head.current.rotation.set(0.3, 0, 0);
+      root.current.rotation.set(0.04, 0, 0);
+      root.current.position.y = 0.21 + sway;
+      root.current.position.z = 0;
       return;
     }
 

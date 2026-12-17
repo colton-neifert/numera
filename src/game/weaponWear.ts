@@ -4,7 +4,7 @@ import {
   BLADES, type BladeId, heroSwordReturns, isBroken, isLow, nextUsableBlade, restore, usesLeft, warnText, wearOnce,
 } from "./durability";
 import {
-  type ShieldId, carriedShield, otherShield, restoreShield, shieldBroken, shieldLow, shieldOwned, shieldWarnText, wearShieldOnce,
+  type ShieldId, SHIELD_NAME, carriedShield, otherShield, restoreShield, shieldBroken, shieldLow, shieldOwned, shieldWarnText, wearShieldOnce,
 } from "./shieldDurability";
 import { bladeLastHitsMult, lastHitsMult } from "./lastHits";
 import { GEAR, equippedGear, gearUsesLeft, setEquipped, wearGearOnce, type GearKind } from "./heroGear";
@@ -159,10 +159,10 @@ function putShieldAway() {
 }
 
 function breakShield(s: ShieldId) {
-  wearState.brokeAt = { blade: s, kind: s, t: live.playT };
+  wearState.brokeAt = { blade: s, kind: s === "dragon" ? "glass" : s, t: live.playT }; // NUM-5: dragon scales shatter like crystal
   const next = otherShield(game(), s);
   if (next) {
-    live.hint = next === "wood" ? "Your steel shield broke! You take out your Hero’s Shield." : "Your Hero’s Shield broke! You take out your steel shield.";
+    live.hint = "Your " + SHIELD_NAME[s] + " broke! You take out your " + SHIELD_NAME[next] + ".";
   } else {
     putShieldAway();
     live.hint = "Your shield broke! The Market sells another.";
@@ -180,14 +180,14 @@ export function shieldTick() {
   const g = game();
   const q = g.quests ?? {};
   // a wooden shield he carries (and the steel one isn't bought) is remembered as owned
-  if (g.hasShield && !((q.metalShield ?? 0) > 0) && !((q.shieldWood ?? 0) > 0)) {
+  if (g.hasShield && !((q.metalShield ?? 0) > 0) && !((q.dragonShield ?? 0) > 0) && !((q.shieldWood ?? 0) > 0)) {
     const qq = quests();
     qq.shieldWood = 1;
     useGame.setState({ quests: { ...qq } });
   }
   const q2 = game().quests ?? {};
   const anyLeft =
-    (shieldOwned(game(), "metal") && !shieldBroken(q2, "metal")) || (shieldOwned(game(), "wood") && !shieldBroken(q2, "wood"));
+    (shieldOwned(game(), "metal") && !shieldBroken(q2, "metal")) || (shieldOwned(game(), "wood") && !shieldBroken(q2, "wood")) || (shieldOwned(game(), "dragon") && !shieldBroken(q2, "dragon"));
   if (game().hasShield && !anyLeft) putShieldAway();
 }
 

@@ -6,11 +6,13 @@
  */
 import { WARN_AT, type WearResult } from "./durability";
 
-export type ShieldId = "wood" | "metal";
-export const SHIELDS: readonly ShieldId[] = ["wood", "metal"];
-export const SHIELD_NAME: Record<ShieldId, string> = { wood: "Hero’s Shield", metal: "steel shield" };
+export type ShieldId = "wood" | "metal" | "dragon";
+export const SHIELDS: readonly ShieldId[] = ["wood", "metal", "dragon"];
+export const SHIELD_NAME: Record<ShieldId, string> = { wood: "Hero’s Shield", metal: "steel shield", dragon: "Dragon-Scale Shield" };
+/** NUM-5: hits that get past the shield (not blocked) are cut to this share while it is carried. */
+export const SHIELD_GUARD: Record<ShieldId, number> = { wood: 0.55, metal: 0.55, dragon: 0.4 };
 /** Blocks before it breaks, by tier: the steel shield lasts longer. */
-export const SHIELD_USES: Record<ShieldId, number> = { wood: 50, metal: 100 };
+export const SHIELD_USES: Record<ShieldId, number> = { wood: 50, metal: 100, dragon: 300 };
 
 export const shieldDurKey = (s: ShieldId) => "dur_shield_" + s;
 export const shieldWarnKey = (s: ShieldId) => "durwarn_shield_" + s;
@@ -28,14 +30,16 @@ export const shieldLow = (q: Q, s: ShieldId) => !shieldBroken(q, s) && shieldUse
 export function shieldOwned(g: G, s: ShieldId): boolean {
   const q = g?.quests ?? {};
   if (s === "metal") return (q.metalShield ?? 0) > 0;
+  if (s === "dragon") return (q.dragonShield ?? 0) > 0;
   if ((q.shieldWood ?? 0) > 0 || (q.shieldGift ?? 0) > 0) return true;
-  return Boolean(g?.hasShield) && !((q.metalShield ?? 0) > 0);
+  return Boolean(g?.hasShield) && !((q.metalShield ?? 0) > 0) && !((q.dragonShield ?? 0) > 0);
 }
 
 /** The shield he carries: the steel one while it lasts, otherwise the wooden one; null = none left. */
 export function carriedShield(g: G): ShieldId | null {
   if (!g?.hasShield) return null;
   const q = g.quests ?? {};
+  if (shieldOwned(g, "dragon") && !shieldBroken(q, "dragon")) return "dragon"; // NUM-5: Sapphire's gift, the best one
   if (shieldOwned(g, "metal") && !shieldBroken(q, "metal")) return "metal";
   if (shieldOwned(g, "wood") && !shieldBroken(q, "wood")) return "wood";
   return null;
@@ -44,6 +48,12 @@ export function carriedShield(g: G): ShieldId | null {
 export function otherShield(g: G, except: ShieldId): ShieldId | null {
   for (const s of SHIELDS) if (s !== except && shieldOwned(g, s) && !shieldBroken(g?.quests, s)) return s;
   return null;
+}
+
+/** NUM-5: damage that gets past the carried shield (unblocked hit). */
+export function guardedDamage(n: number, s: ShieldId | null): number {
+  if (!s) return n;
+  return Math.max(1, Math.round(n * SHIELD_GUARD[s]));
 }
 
 /** One blocked hit on shield s. warn = crossed into 20% or less and the warning was not shown for this wear yet. */

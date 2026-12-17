@@ -13,7 +13,6 @@ import { useGame } from "../store";
 import { consumeTalkOrSpare } from "../input";
 import { setMusicDuck } from "../audio";
 import { revealItem } from "../items";
-import { Sapphire } from "./sapphire";
 import { startSapphireCine } from "./pipCrystalCine";
 import { exitCrystal } from "./pipCrystalEnter";
 import {
@@ -443,15 +442,16 @@ export function CrystalCave() {
     const dD = Math.hypot(live.x - d.x, live.z - d.z);
     const dE = Math.hypot(live.x - ex.x, live.z - ex.z);
 
-    if (dS < 2.4) live.hint = SAPP_HINT;
+    const sappAwake = (useGame.getState().quests?.sappWoke ?? 0) >= 1 || Boolean(live.sappWake); // NUM-5: sapphireBellArt.tsx takes over
+    if (dS < 2.4 && !sappAwake) live.hint = SAPP_HINT;
     else if (dC < 1.5) live.hint = opened ? "The chest is empty." : CHEST_HINT;
     else if (dD < 1.45) live.hint = DRAW_HINT;
     else if (dE < 1.5) live.hint = EXIT_HINT;
 
     // Run 228: only take a talk press when something is in reach (do not swallow presses meant for others).
-    if (!(dS < 2.5 || dC < 1.6 || dD < 1.55 || dE < 1.6)) return;
+    if (!((dS < 2.5 && !sappAwake) || dC < 1.6 || dD < 1.55 || dE < 1.6)) return;
     if (!consumeTalkOrSpare()) return;
-    if (dS < 2.5) {
+    if (dS < 2.5 && !sappAwake) {
       live.banner = SAPP_SLEEP_NOTE;
       live.bannerMs = 2400;
       return;
@@ -479,8 +479,6 @@ export function CrystalCave() {
     }
     if (dE < 1.6) exitCrystal();
   });
-
-  const sapp = sappAt();
 
   return (
     <group ref={root} visible={false} name="crystalCave" position={[CRYSTAL_AT.x, ground, CRYSTAL_AT.z]} userData={{ noCull: true, noCamHit: true, noCamFade: true }}>
@@ -569,10 +567,7 @@ export function CrystalCave() {
         </mesh>
       </group>
 
-      {/* Sapphire: dedicated baby dragon, curled on the ground like a sleeping puppy. */}
-      <group position={[sapp.x - CRYSTAL_AT.x, 0.0, sapp.z - CRYSTAL_AT.z]} rotation={[0, -0.7, 0]}>
-        <Sapphire pose="sleep" />
-      </group>
+      {/* Sapphire (curled up asleep, then the bell wake) is drawn by sapphireBellArt.tsx (NUM-5). */}
     </group>
   );
 }

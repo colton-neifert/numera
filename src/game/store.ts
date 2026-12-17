@@ -20,6 +20,7 @@ import { COOKS, PANTRY, normPantry, type PantryId, type RawFood } from "./pantry
 import { LOOT_MAX, normParts, type PartId } from "./loot";
 import { planMix } from "./mixes";
 import { normalizeLook } from "./saveRules";
+import { carriedShield, guardedDamage } from "./shieldDurability";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import {
@@ -832,7 +833,7 @@ export const useGame = create<GameStore>()(
       hurtField: (n, raw = false, from) => {
         if (live.god) return;
         // Run 148 HERO_ALOFT (Payton): nothing can hurt him in the balloon, on a zip line or flying.
-        if (live.balloonRide || live.zipping || live.cheatFly) return;
+        if (live.balloonRide || live.zipping || live.cheatFly || live.dragonRide) return; // NUM-5: or on Sapphire's back
         if (!raw && live.watch > 0) {
           live.watch = 0;
           sfx.block(false);
@@ -845,6 +846,7 @@ export const useGame = create<GameStore>()(
           sfx.block();
           return;
         }
+        if (!raw && get().hasShield && carriedShield(get()) === "dragon") n = guardedDamage(n, "dragon"); // NUM-5: the Dragon-Scale Shield softens hits that get past it
         live.heroFlash = 1;
         live.hurtT = 0.35;
         live.trauma = Math.min(1, live.trauma + 0.55);
@@ -1565,7 +1567,7 @@ export const useGame = create<GameStore>()(
             tag = "dodge";
             live.fight.tag = "dodge";
           }
-        } else if (get().hasShield) incoming = Math.max(1, Math.round(incoming * 0.55));
+        } else if (get().hasShield) incoming = guardedDamage(incoming, carriedShield(get()) ?? "wood");
         const playerHp = Math.max(0, combat.playerHp - incoming);
         const log = `${combat.log} ${enemy.name} scratches for ${incoming}.${extra}`;
 

@@ -35,7 +35,7 @@ test("Pip's hideout and crystal cave no longer swallow every talk press", () => 
   assert.match(pip, /if \(!tapped && !inReach\) return;/);
   assert.match(pip, /const press = tapped \|\| consumeTalkOrSpare\(\);/);
   const cry = readFileSync("src/game/world3d/pipCrystalArt.tsx", "utf8");
-  assert.match(cry, /if \(!\(dS < 2\.5 \|\| dC < 1\.6 \|\| dD < 1\.55 \|\| dE < 1\.6\)\) return;/);
+  assert.match(cry, /if \(!\(\(dS < 2\.5 && !sappAwake\) \|\| dC < 1\.6 \|\| dD < 1\.55 \|\| dE < 1\.6\)\) return;/);
 });
 
 test("Run 232: second lantern + moss in the grotto, treasure hints hold briefly (no blink)", () => {

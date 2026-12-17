@@ -95,7 +95,7 @@ test("NUM-76: Quick-Select shows the same upgraded pictures", () => {
   const qs = readFileSync("src/game/components/QuickSelect.tsx", "utf8");
   assert.match(qs, /<ItemIcon id=\{e\.icon\}/);
   const bp = readFileSync("src/game/components/Backpack.tsx", "utf8");
-  assert.match(bp, /<ItemArt id=\{packArtId\(it\.id, it\.id === "shield" && heroShield\(\) === "metal"\)\}/);
+  assert.match(bp, /<ItemArt id=\{packArtId\(it\.id, it\.id === "shield" && heroShield\(\) === "metal", it\.id === "shield" && heroShield\(\) === "dragon"\)\}/);
   const art = readFileSync("src/game/components/ItemArt.tsx", "utf8");
   assert.match(art, /Object\.assign\(ITEMS, ITEM_ICONS_76\)/);
 });

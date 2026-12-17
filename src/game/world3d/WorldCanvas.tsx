@@ -28,6 +28,8 @@ import { StoryCine } from "./StoryCine";
 import { HorseDust } from "./horseDust";
 import { HideCine } from "./pipHideoutCine";
 import { SapphireCine } from "./pipCrystalCine";
+import { SapphireBell } from "./sapphireBellArt";
+import { flyAxes } from "./sapphireBell";
 import { LakeLever } from "./lakeLeverArt";
 import { CrystalCave } from "./pipCrystalArt";
 import { collideCrystal, CRYSTAL_AT } from "./pipCrystal";
@@ -3716,6 +3718,7 @@ function Player({
       Boolean(live.gateCross) ||
       Boolean(live.townBack) ||
       Boolean(live.cine) ||
+      live.dragonRide || // NUM-5: Sapphire flies him (sapphireBellArt.tsx)
       Boolean(live.swirl) ||
       Boolean(live.tunnel) ||
       Boolean(live.flyover) ||
@@ -3747,6 +3750,8 @@ function Player({
       }
     }
     let axes = moveAxes();
+    flyAxes.steer = axes.steer; // NUM-5: Sapphire's flight reads the same stick
+    flyAxes.throttle = axes.throttle;
     // Run 341 BOW_AIM_PLAY: a drawn bow roots the hero. The move stick / keys / touch stick (and a finger drag or the
     // pad's look stick) turn and tilt the aim instead of walking. Gliding on the kite keeps flying straight ahead.
     const bowRoot = !freeze && aiming() && !live.climbing && !live.balloonRide && !live.zipping && !live.cine && !live.shotCam;
@@ -4796,6 +4801,10 @@ function Player({
           live.y = ground + 0.35;
         } else if (live.cheatFly && !live.house && !live.balloonRide) {
           if (isJumpHeld()) live.y += 9.5 * dt;
+          vy.current = 0;
+          live.grounded = false;
+        } else if (live.dragonRide) {
+          // NUM-5: on Sapphire's back: sapphireBellArt.tsx sets his height; no gravity, no ground snap.
           vy.current = 0;
           live.grounded = false;
         } else if (live.balloonRide && !live.house) {
@@ -5976,7 +5985,7 @@ function Player({
     // Run 277 CAM_SAFETY (Payton: "I can move but I can't see myself"): a cutscene shot camera left behind with no
     // cutscene running froze the view far from the hero. Outside a cutscene, a shot camera that sits far from him
     // (or that he has walked well away from) is dropped and the chase camera snaps back behind him.
-    if (live.shotCam && !live.cine) {
+    if (live.shotCam && !live.cine && !live.dragonRide) {
       const sc = live.shotCam;
       const far = Math.hypot(sc.x - live.x, sc.y - live.y, sc.z - live.z) > STALE_SHOT_FAR;
       // Wall-clock seconds, so a slow or hitched device (clamped frame dt) still recovers promptly.
@@ -7577,7 +7586,7 @@ function FoeBody({
         if (!seesYou && !hearsYou) aggroR = 0;
       }
       // Run 148 HERO_ALOFT (Payton): up in the balloon, on a zip line or flying, foes don't notice or chase him.
-      if (live.balloonRide || live.zipping || live.cheatFly) aggroR = 0;
+      if (live.balloonRide || live.zipping || live.cheatFly || live.dragonRide) aggroR = 0;
       // Run 52: line of sight. A foe only notices you if nothing solid stands between you (walls, houses,
       // trunks: the same solids that stop its feet), unless you're within earshot (2.2 m) or just hit it.
       // Once it has you it keeps chasing while you stay in range, so ducking behind a tree can lose a fresh
@@ -8681,6 +8690,7 @@ function WorldScene({
       {worldId === "meadow" && !inside ? <MossCine /> : null}
       {worldId === "meadow" && !inside ? <HideCine /> : null}
       {worldId === "meadow" && !inside ? <SapphireCine /> : null}
+      {worldId === "meadow" && !inside ? <SapphireBell /> : null}
       {worldId === "meadow" && !inside ? <CrystalCave /> : null}
       {worldId === "meadow" && !inside ? <LakeLever /> : null}
       {worldId === "meadow" && !inside ? <TreasureRoom /> : null}

@@ -260,8 +260,8 @@ function useOwned(): PackEntry[] {
   if (g.hasShield)
     list.push({
       id: "shield",
-      name: heroShield() === "metal" ? "Steel Shield" : "Hero’s Shield",
-      blurb: "Raises to block scratches. Equip it to keep it ready.",
+      name: heroShield() === "dragon" ? "Dragon-Scale Shield" : heroShield() === "metal" ? "Steel Shield" : "Hero’s Shield",
+      blurb: heroShield() === "dragon" ? "Sapphire's gift: shining blue dragon scales. Blocks hits, lasts a long time, and softens the hits that get past it." : "Raises to block scratches. Equip it to keep it ready.",
       action: "equip",
       hold: "shield",
       equipped: holding === "shield" || live.shieldUp,
@@ -1114,7 +1114,7 @@ export function Backpack({ onClose }: { onClose: () => void }) {
     if (cur.id === "nightfall") attackStat(cur.id, NIGHTFALL_DMG);
     if (cur.id === "shield") {
       const sh = heroShield();
-      stats.push({ k: "Defense", v: "Blocks hits" });
+      stats.push({ k: "Defense", v: sh === "dragon" ? "Blocks hits, softens the rest" : "Blocks hits" });
       if (sh) stats.push({ k: "Blocks left", v: shieldUsesLeft(useGame.getState().quests, sh) + " / " + SHIELD_USES[sh] });
     }
     if (cur.id.startsWith("outfit-")) {
@@ -1160,7 +1160,7 @@ export function Backpack({ onClose }: { onClose: () => void }) {
           select(i);
         }}
       >
-        <ItemArt id={packArtId(it.id, it.id === "shield" && heroShield() === "metal")} className="absolute inset-[6%] h-[88%] w-[88%]" />
+        <ItemArt id={packArtId(it.id, it.id === "shield" && heroShield() === "metal", it.id === "shield" && heroShield() === "dragon")} className="absolute inset-[6%] h-[88%] w-[88%]" />
         {it.tint ? <span className="pointer-events-none absolute inset-x-1 bottom-0.5 h-1 rounded-full" style={{ background: it.tint }} /> : null}
         {it.count != null ? (
           <span className="pack-count absolute right-1 bottom-0.5 rounded bg-black/55 px-1 text-[11px] leading-4 font-bold text-[#fff6dc] sm:text-xs">x{it.count}</span>

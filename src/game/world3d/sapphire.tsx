@@ -264,6 +264,50 @@ function lidTex() {
   return t;
 }
 
+
+/** NUM-5: bright open eyes once she is awake (big round blue iris, two shines). */
+function openEyeTex() {
+  const c = document.createElement("canvas");
+  c.width = 160;
+  c.height = 100;
+  const ctx = c.getContext("2d")!;
+  ctx.clearRect(0, 0, 160, 100);
+  ctx.fillStyle = "#fbfdff";
+  ctx.beginPath();
+  ctx.ellipse(80, 52, 62, 42, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const g = ctx.createRadialGradient(84, 46, 4, 84, 54, 36);
+  g.addColorStop(0, "#9ff0ff");
+  g.addColorStop(0.55, "#2a9ae0");
+  g.addColorStop(1, "#0c3a7a");
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(84, 54, 33, 37, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#081a30";
+  ctx.beginPath();
+  ctx.ellipse(84, 56, 15, 19, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.arc(94, 42, 9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(74, 68, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#163848";
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.ellipse(80, 52, 62, 42, 0, Math.PI * 1.08, Math.PI * 1.92);
+  ctx.stroke();
+  const t = new THREE.CanvasTexture(c);
+  t.needsUpdate = true;
+  return t;
+}
+
+/** NUM-5: what the wake / flight code drives on her (all 0..1). Missing = the old fixed poses. */
+export type SappDrive = { awake: number; yawn: number; stretch: number; eyes: number; flap: number; fly: number };
+
 function mouthTex() {
   const c = document.createElement("canvas");
   c.width = 128;
@@ -299,14 +343,15 @@ function zTex() {
   return t;
 }
 
-function SleepZs({ map, visible }: { map: THREE.CanvasTexture; visible: boolean }) {
+function SleepZs({ map, visible, live: on }: { map: THREE.CanvasTexture; visible: boolean; live?: { current: boolean } }) {
   const g = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
     const root = g.current;
     if (!root) return;
-    root.visible = visible;
-    if (!visible) return;
+    const vis = on ? on.current : visible;
+    root.visible = vis;
+    if (!vis) return;
     root.children.forEach((ch, i) => {
       const u = (t * 0.35 + i * 0.33) % 1;
       ch.position.set(0.12 + i * 0.14 + Math.sin(t * 0.8 + i) * 0.06, 0.35 + u * 0.85, 0.1);
@@ -329,10 +374,18 @@ function SleepZs({ map, visible }: { map: THREE.CanvasTexture; visible: boolean 
 export function Sapphire({
   pose = "sleep",
   scale = 1,
+  drive,
 }: {
   pose?: SapphirePose;
   scale?: number;
+  drive?: { current: SappDrive };
 }) {
+  const head = useRef<THREE.Group>(null);
+  const yawnM = useRef<THREE.Mesh>(null);
+  const shut = useRef<THREE.Group>(null);
+  const open = useRef<THREE.Group>(null);
+  const zs = useRef(pose === "sleep");
+  const disc = useRef<THREE.Mesh>(null);
   const bob = useRef<THREE.Group>(null);
   const neck = useRef<THREE.Group>(null);
   const tail = useRef<THREE.Group>(null);
@@ -361,6 +414,7 @@ export function Sapphire({
     tail: tailSweep(),
   }), []);
   const lid = useMemo(() => lidTex(), []);
+  const openEye = useMemo(() => openEyeTex(), []);
   const mouth = useMemo(() => mouthTex(), []);
   const zz = useMemo(() => zTex(), []);
   const skin = useMemo(() => bodyMat(BODY, 0.16), []);
@@ -372,6 +426,7 @@ export function Sapphire({
   useEffect(() => () => {
     Object.values(geos).forEach((g) => g.dispose());
     lid.dispose();
+    openEye.dispose();
     mouth.dispose();
     zz.dispose();
     skin.dispose();
@@ -379,7 +434,7 @@ export function Sapphire({
     wingMat.dispose();
     memMat.dispose();
     darkMat.dispose();
-  }, [geos, lid, mouth, zz, skin, pale, wingMat, memMat, darkMat]);
+  }, [geos, lid, openEye, mouth, zz, skin, pale, wingMat, memMat, darkMat]);
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
@@ -410,6 +465,42 @@ export function Sapphire({
     const earTwitch = Math.max(0, Math.sin(t * 0.41 + 1.2) - 0.84) * 2;
     if (lEar.current) lEar.current.rotation.z = 0.15 + earTwitch * 0.4;
     if (rEar.current) rEar.current.rotation.z = -0.15 - earTwitch * 0.4;
+    // NUM-5: the bell wake and the ride drive her on top of the fixed poses.
+    const d = drive?.current;
+    zs.current = d ? d.awake < 0.1 : sleep;
+    if (shut.current) shut.current.visible = d ? d.eyes < 0.5 : true;
+    if (open.current) open.current.visible = d ? d.eyes >= 0.5 : false;
+    if (disc.current) disc.current.visible = !d || d.fly < 0.1; // no glow disc under her in the air
+    if (!d) return;
+    const aw = d.awake;
+    if (bob.current) {
+      bob.current.position.y = d.fly * (0.3 + Math.sin(t * 0.9) * 0.05) + d.stretch * 0.08;
+      bob.current.scale.set(1 + d.stretch * 0.06, breath * (1 + d.stretch * 0.08), 1 + d.stretch * 0.18);
+    }
+    if (neck.current) {
+      neck.current.rotation.x = 0.28 * (1 - aw) - 0.12 * aw - d.yawn * 0.55 - d.stretch * 0.25;
+      neck.current.rotation.y = 0.55 * (1 - aw) + Math.sin(t * 0.7) * 0.06 * aw * (1 - d.fly);
+      neck.current.rotation.z = 0.08 * (1 - aw);
+    }
+    if (head.current) head.current.rotation.x = 0.15 - d.yawn * 0.35;
+    if (yawnM.current) {
+      yawnM.current.visible = d.yawn > 0.04;
+      yawnM.current.scale.set(0.6 + d.yawn * 0.5, 0.2 + d.yawn * 1.25, 1);
+    }
+    if (tail.current) {
+      tail.current.rotation.y = 0.35 * aw + Math.sin(t * 1.3) * 0.18 * aw * (1 - d.fly);
+      tail.current.rotation.x = -0.15 * aw - d.stretch * 0.3 + d.fly * 0.2;
+    }
+    // wings: folded on her back -> spread out sideways and beating slow and big while she flies
+    const spread = Math.max(d.fly, d.stretch * 0.8);
+    const beat = d.fly > 0 ? d.flap : 0;
+    const ws = 1 + spread * 0.85;
+    for (const [w, side] of [[lWing.current, 1], [rWing.current, -1]] as [THREE.Group | null, number][]) {
+      if (!w) continue;
+      w.scale.setScalar(ws);
+      w.rotation.x = -1.15 + spread * 0.85;
+      w.rotation.z = side * (0.28 + spread * (-0.15 + beat * 1.25));
+    }
   });
 
   const eyes = (
@@ -430,7 +521,7 @@ export function Sapphire({
       frustumCulled={false}
       userData={{ noCull: true, noCamHit: true, noCamFade: true }}
     >
-      <mesh position={[0.05, 0.01, 0.08]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh ref={disc} position={[0.05, 0.01, 0.08]} rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[0.85, 20]} />
         <meshBasicMaterial color="#4ad0e8" transparent opacity={0.28} toneMapped={false} depthWrite={false} />
       </mesh>
@@ -454,7 +545,7 @@ export function Sapphire({
 
         <group ref={neck} position={[0, 0.34, 0.46]}>
           <mesh geometry={geos.neck} material={skin} position={[0, 0.02, 0.04]} rotation={[1.05, 0, 0]} frustumCulled={false} />
-          <group position={[0, 0.16, 0.18]} rotation={[0.15, 0, 0]}>
+          <group ref={head} position={[0, 0.16, 0.18]} rotation={[0.15, 0, 0]}>
             <mesh geometry={geos.head} material={skin} scale={[1.08, 1.08, 1.08]} frustumCulled={false} />
             <mesh geometry={geos.snout} material={pale} position={[0, -0.04, 0.22]} rotation={[1.15, 0, 0]} scale={[1.05, 0.9, 1]} frustumCulled={false} />
             {/* two nostrils */}
@@ -477,7 +568,20 @@ export function Sapphire({
             <group ref={rEar} position={[0.16, 0.08, -0.04]} rotation={[0.15, 0.5, -0.7]} scale={[-1, 1, 1]}>
               <mesh geometry={geos.ear} material={skin} frustumCulled={false} />
             </group>
-            {eyes}
+            <group ref={shut}>{eyes}</group>
+            <group ref={open} visible={false}>
+              {([-1, 1] as const).map((side, i) => (
+                <mesh key={i} position={[side * 0.13, 0.06, 0.145]} rotation={[-0.15, side * 0.42, 0]}>
+                  <planeGeometry args={[0.2, 0.15]} />
+                  <meshBasicMaterial map={openEye} transparent toneMapped={false} side={THREE.DoubleSide} />
+                </mesh>
+              ))}
+            </group>
+            {/* NUM-5: the big funny yawn: a round open mouth under the snout */}
+            <mesh ref={yawnM} visible={false} position={[0, -0.1, 0.27]} rotation={[1.2, 0, 0]}>
+              <circleGeometry args={[0.07, 14]} />
+              <meshBasicMaterial color="#7a2440" toneMapped={false} side={THREE.DoubleSide} />
+            </mesh>
           </group>
         </group>
 
@@ -509,7 +613,7 @@ export function Sapphire({
           </group>
         ))}
 
-        <SleepZs map={zz} visible={pose === "sleep"} />
+        <SleepZs map={zz} visible={pose === "sleep"} live={zs} />
       </group>
     </group>
   );

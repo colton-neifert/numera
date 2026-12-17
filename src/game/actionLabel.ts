@@ -4,6 +4,7 @@
  * would do nothing. Only lists actions the talk key really performs in that spot.
  */
 import { live } from "./world3d/live";
+import { sappAct } from "./world3d/sapphireBell";
 import { HOUSES } from "./world3d/house";
 import { npcById } from "./dialogue";
 import { useGame } from "./store";
@@ -13,6 +14,7 @@ import { pickupOffered, pickupPrompt } from "./groundPickup";
 
 export function actionLabel(): string {
   if (live.talking || live.paused) return "";
+  if (sappAct.label) return sappAct.label.replace(/ · A$/, ""); // NUM-5: ring the bell / ride / land / get off
   if (live.potHeld) return "Throw";
   if (live.nearFish && live.swim) return "Collect";
   if (live.nearPot && !live.carry) return "Lift";
