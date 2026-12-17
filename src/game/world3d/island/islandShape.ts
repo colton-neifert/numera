@@ -612,6 +612,33 @@ export function islandTallU(x: number, z: number, y: number) {
  * - kind 1 "boulder": loose rocks on the mountains, the mesa and the dry badlands, and a few on the beaches.
  * Nothing inside the heartland (coreKeep > 0) and nothing in the sea.
  */
+/**
+ * Run 540 IPAD_PERF: island cliff rocks / boulders that landed inside a waystone's standing-stone circle are nudged
+ * straight out from the stone until their edge clears the ring (Wind Cliff had a slab 3.4 m from its stone). Pure data,
+ * mirrored from waystoneRules WAYSTONES (islandShape stays import-free); the test checks the two lists match.
+ */
+export const ROCK_WAYSTONE_SPOTS: readonly (readonly [number, number])[] = [
+  [26, -293.5], [500, -60], [470, 520], [-164, 899], [-680, 820], [-1000, -100], [-820, -820], [900, -420], [-40, -1335],
+  [-1900, -250], [-2700, -450], [-4000, -300], [2400, -1250], [3400, -1900], [-150, 2450], [-700, 3100], [-295, -220], [978, 477],
+];
+/** Clear distance from a waystone centre for a rock of size s: ring outer edge (~3.6 m) + the rock's reach + a gap. */
+export const rockWayClear = (s: number) => 4.0 + s * 1.35;
+function keepRocksOffWaystones(out: IsleRock[]) {
+  for (const r of out) {
+    for (const [wx, wz] of ROCK_WAYSTONE_SPOTS) {
+      const dx = r.x - wx, dz = r.z - wz;
+      const d = Math.hypot(dx, dz);
+      const need = rockWayClear(r.s);
+      if (d >= need || d > 20) continue;
+      const ux = d > 0.01 ? dx / d : 1, uz = d > 0.01 ? dz / d : 0;
+      const nx = wx + ux * need, nz = wz + uz * need;
+      r.y += islandMacro(nx, nz) - islandMacro(r.x, r.z);
+      r.x = nx;
+      r.z = nz;
+    }
+  }
+}
+
 export const ROCK_CELL = 160;
 export type IsleRock = { x: number; y: number; z: number; s: number; sy: number; yaw: number; tilt: number; kind: 0 | 1; tone: number };
 export function islandRocksCell(ci: number, cj: number, lite: boolean): IsleRock[] {
@@ -689,6 +716,7 @@ export function islandRocksCell(ci: number, cj: number, lite: boolean): IsleRock
       out.push({ x, y: y - s * 0.15, z, s, sy: 0.7 + r1 * 0.5, yaw: r2 * Math.PI * 2, tilt: (r1 - 0.5) * 0.25, kind: 1, tone: r4 });
     }
   }
+  keepRocksOffWaystones(out);
   return out;
 }
 

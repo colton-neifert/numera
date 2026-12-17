@@ -351,6 +351,7 @@ function IslandTallGrass() {
 /** The reserved Workshop spot on the Wind Cliff: just a tall mast with a long pennant snapping in the wind. */
 function WindCliffPennant() {
   const flag = useRef<THREE.Mesh>(null);
+  const root = useRef<THREE.Group>(null);
   const y = useMemo(() => fieldHeight(WIND_CLIFF.x, WIND_CLIFF.z), []);
   const flagGeo = useDisposable(() => {
     const g = new THREE.PlaneGeometry(5.2, 0.9, 12, 2);
@@ -361,7 +362,10 @@ function WindCliffPennant() {
   const poleGeo = useDisposable(() => new THREE.CylinderGeometry(0.09, 0.16, 10, 7), []);
   useFrame(({ clock }) => {
     const m = flag.current;
-    if (!m || Math.hypot(live.x - WIND_CLIFF.x, live.z - WIND_CLIFF.z) > 420) return;
+    const d = Math.hypot(live.x - WIND_CLIFF.x, live.z - WIND_CLIFF.z);
+    // Run 540 IPAD_PERF: the pennant (2 draws) hides past 420 m, where its wave is already frozen anyway.
+    if (root.current) root.current.visible = d <= 420 && !live.house && !live.dungeon && (!live.realm || live.realm === "surface");
+    if (!m || d > 420) return;
     const p = m.geometry.getAttribute("position") as THREE.BufferAttribute;
     const t = clock.elapsedTime;
     for (let i = 0; i < p.count; i++) {
@@ -373,7 +377,7 @@ function WindCliffPennant() {
     p.needsUpdate = true;
   });
   return (
-    <group position={[WIND_CLIFF.x - 6, y, WIND_CLIFF.z - 12]} rotation={[0, 0.6, 0]}>
+    <group ref={root} position={[WIND_CLIFF.x - 6, y, WIND_CLIFF.z - 12]} rotation={[0, 0.6, 0]}>
       <mesh geometry={poleGeo} position={[0, 5, 0]}>
         <meshLambertMaterial color="#7a5a3a" />
       </mesh>

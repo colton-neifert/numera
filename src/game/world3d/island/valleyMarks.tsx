@@ -5,7 +5,7 @@
  * VALLEY_DRAW_R, no shadows, no textures, no lights, no new sounds (0 ElevenLabs credits). Original painterly shapes.
  */
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { sfx } from "../../audio";
 import { useGame } from "../../store";
@@ -239,6 +239,14 @@ export function ValleyMarks() {
     };
   }, [y0s]);
   const mats = useMemo(() => ({ solid: makeMat("solid"), glow: makeMat("glow", true), rupee: new THREE.MeshLambertMaterial({ color: "#3fcf72", emissive: "#145c2c", flatShading: true }) }), []);
+  // Run 540 IPAD_PERF: free the baked landmark geometries and materials when the island art unmounts.
+  useEffect(
+    () => () => {
+      for (const g of Object.values(geos)) g.dispose();
+      for (const m of Object.values(mats)) m.dispose();
+    },
+    [geos, mats],
+  );
   const groups = useRef<(THREE.Group | null)[]>([]);
   const glow = useRef<THREE.Mesh>(null);
   const rupee = useRef<THREE.Mesh>(null);

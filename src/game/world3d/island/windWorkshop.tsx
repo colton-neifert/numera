@@ -12,7 +12,7 @@
  * when you first step onto the top.
  */
 import { useFrame, useThree } from "@react-three/fiber";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { playClip } from "../../audio";
 import { useGame } from "../../store";
@@ -528,6 +528,16 @@ export function WindWorkshop() {
       bells: [0, 1, 2, 3].map((i) => makeMat("bell" + i)),
     }),
     [],
+  );
+  // Run 540 IPAD_PERF: free the baked workshop geometries and materials when the island art unmounts.
+  useEffect(
+    () => () => {
+      for (const g of Object.values(geos)) g.dispose();
+      mats.solid.dispose();
+      mats.cloth.dispose();
+      for (const m of mats.bells) m.dispose();
+    },
+    [geos, mats],
   );
   const near = useRef<THREE.Group>(null);
   const wreck = useRef<THREE.Group>(null);

@@ -137,7 +137,8 @@ function IslandRocks() {
     S.laidZ = live.z;
     const n = [0, 0, 0, 0];
     for (const [k, rocks] of S.cache) {
-      const [ci, cj] = k.split(",").map(Number) as [number, number];
+      const sep = k.indexOf(",");
+      const ci = Number(k.slice(0, sep)), cj = Number(k.slice(sep + 1));
       const cx = (ci + 0.5) * ROCK_CELL, cz = (cj + 0.5) * ROCK_CELL;
       if (Math.hypot(cx - live.x, cz - live.z) > R + ROCK_CELL) continue;
       for (let r = 0; r < rocks.length; r++) {
