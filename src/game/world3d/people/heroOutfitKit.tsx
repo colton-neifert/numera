@@ -37,7 +37,10 @@ const PAL: Record<string, Partial<Pal>> = {
 /** Which outfit the hero shows: a temple suit wins over a backpack outfit. */
 export function useKitId(): string {
   const fresh = useFreshHero();
+  // NUM-93: the plain look (customizer, title, Player 2) never wears the saved outfit kit.
+  const plainLook = Boolean(useHeroLookCtx()?.plainLook);
   return useGame((s) => {
+    if (plainLook) return "";
     const w = heroWearShown(s, fresh);
     return w.wearSuit ? `suit-${w.wearSuit}` : w.heroOutfit;
   });

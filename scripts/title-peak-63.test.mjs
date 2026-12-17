@@ -102,7 +102,7 @@ describe("NUM-63 summit pose: one foot up on a rock, sword out", () => {
     assert.match(rig, /if \(live\.titlePose\) applySummitPose\(J, dtFrame\);/);
     assert.match(read("src/game/world3d/live.ts"), /titlePose: false,/);
     const scene = read("src/game/screens/TitlePeak.tsx");
-    assert.match(scene, /<N64Hero \/>/);
+    assert.match(scene, /<N64Hero preview \/>/); // NUM-93: own hero, classic outfit
     assert.match(scene, /live\.holding = "sword";/);
     assert.match(scene, /live\.titlePose = false;/);
     assert.match(scene, /<FootRock \/>/);

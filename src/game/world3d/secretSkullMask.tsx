@@ -16,6 +16,7 @@ import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useGame } from "../store";
+import { useHeroLookCtx } from "./heroLookCtx";
 // heroProposal mounts this mask inside his own head group, so these imports are only read inside functions (no
 // module-load access: the two files import each other).
 import { HEAD_C, EYE_Y, BROW_Y } from "./people/heroProposal";
@@ -243,12 +244,14 @@ let MAT: THREE.Material | null = null;
 /** Mounted by heroProposal's HeadPart in his own head space (face −z), so it fits his head exactly and turns with it. */
 export function SecretSkullMask() {
   const g = useRef<THREE.Mesh>(null);
+  // NUM-93: never on the plain look (customizer preview, title screen, Player 2).
+  const plainLook = Boolean(useHeroLookCtx()?.plainLook);
   const geo = useMemo(() => (GEO ??= skullMaskGeo()), []);
   const mat = useMemo(() => (MAT ??= new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), []);
   useFrame(() => {
     if (!g.current) return;
     const q = useGame.getState().quests ?? {};
-    g.current.visible = MASK_DEBUG || ((q.secretSkull ?? 0) > 0 && (q.secretSkullOn ?? 0) === 1);
+    g.current.visible = !plainLook && (MASK_DEBUG || ((q.secretSkull ?? 0) > 0 && (q.secretSkullOn ?? 0) === 1));
   });
   return <mesh ref={g} name="secretSkullMask" visible={false} geometry={geo} material={mat} castShadow renderOrder={2} />;
 }

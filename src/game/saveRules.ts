@@ -6,6 +6,7 @@
  */
 import {
   BROWS,
+  clampLegH,
   EYE_SHAPES,
   HAIR_STYLES,
   LASHES,
@@ -51,6 +52,8 @@ export function normalizeLook(saved: Partial<HeroLookPick> | null | undefined, g
     // Run 547 CUSTOMIZER: saves from before the customizer have neither, so both stay off (look unchanged).
     freckles: typeof s.freckles === "boolean" ? s.freckles : base.freckles,
     blushOn: typeof s.blushOn === "boolean" ? s.blushOn : base.blushOn,
+    // NUM-93: Leg Height slider (old saves: 1, the designed legs).
+    legH: clampLegH(s.legH),
   };
 }
 

@@ -5238,7 +5238,7 @@ export function N64Hero({ act, look: lookOver, gender: genderOver, preview }: { 
     boots: suit?.boots ?? pick?.boots ?? base.boots,
   };
   return (
-    <HeroLookCtx.Provider value={{ look: ctxLook, gender }}>
+    <HeroLookCtx.Provider value={{ look: ctxLook, gender, plainLook: Boolean(preview) }}>
       <Humanoid
         look={{
           tunic: suit?.tunic ?? pick?.tunic ?? base.tunic,

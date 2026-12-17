@@ -489,7 +489,10 @@ export type Viewport = { x: number; y: number; w: number; h: number; aspect: num
 
 /** Landscape screens split side by side, portrait screens stack (P1 on top). */
 export function pickLayout(w: number, h: number): SplitLayout {
-  return w >= h ? "side" : "stack";
+  // NUM-93 (Kal t1515u): always top / bottom (Player 1 on top), so both players get the wide left-to-right view.
+  void w;
+  void h;
+  return "stack";
 }
 
 /**

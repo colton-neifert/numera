@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { sfx } from "../audio";
-import { CUSTOM_OPTS, HERO_EYE_SHAPES, hairsFor, type HeroLookPick } from "../looks";
+import { CUSTOM_OPTS, HERO_EYE_SHAPES, LEG_H_MAX, LEG_H_MIN, clampLegH, hairsFor, type HeroLookPick } from "../looks";
 import { LookCanvas } from "./LookCanvas";
 
 /**
@@ -189,9 +189,30 @@ export function CharacterCustomizer({
               </div>
             </>
           ) : (
-            <div>
-              <Label>Tunic color</Label>
-              <Swatches opts={CUSTOM_OPTS.tunic} value={look.tunic} onPick={(hex) => pick({ tunic: hex })} testid="tunic-colors" />
+            <div className="space-y-4">
+              <div>
+                <Label>Tunic color</Label>
+                <Swatches opts={CUSTOM_OPTS.tunic} value={look.tunic} onPick={(hex) => pick({ tunic: hex })} testid="tunic-colors" />
+              </div>
+              {/* NUM-93 (Kal t1496u): a smooth drag slider (not left/right steppers), a subtle natural range. */}
+              <div>
+                <Label>Leg height</Label>
+                <div className="mt-2 flex items-center gap-3">
+                  <span className="text-xs font-semibold text-[#5a4a2a]/70">Shorter</span>
+                  <input
+                    type="range"
+                    min={LEG_H_MIN}
+                    max={LEG_H_MAX}
+                    step={0.005}
+                    value={clampLegH(look.legH)}
+                    onChange={(e) => onLook({ legH: clampLegH(Number(e.target.value)) })}
+                    aria-label="Leg height"
+                    data-testid="leg-height"
+                    className="h-3 w-full cursor-pointer accent-[#f2b632]"
+                  />
+                  <span className="text-xs font-semibold text-[#5a4a2a]/70">Longer</span>
+                </div>
+              </div>
             </div>
           )}
         </div>

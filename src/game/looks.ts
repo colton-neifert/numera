@@ -46,6 +46,8 @@ export type HeroLookPick = {
   freckles: boolean;
   /** Run 547 CUSTOMIZER: soft warm cheek blush on the hero's face (the official looks keep it off). */
   blushOn: boolean;
+  /** NUM-93 (Kal t1496u): Leg Height slider, a subtle 0.90–1.10 leg-length scale (1 = as designed). */
+  legH: number;
 };
 
 /** Official boy hero — Run 177 HERO_FID (Payton concept): blond messy bangs, moderately sized BROWN almond eyes, forest tunic, dark trousers, cream shirt, brown boots. */
@@ -67,6 +69,7 @@ export const BOY_LOOK: HeroLookPick = {
   hairStyle: "parted",
   freckles: false,
   blushOn: false,
+  legH: 1,
 };
 
 /** Official girl hero from the character sheet — dirty-blond braid, no hat, blue tunic, rust scarf. */
@@ -88,9 +91,17 @@ export const GIRL_LOOK: HeroLookPick = {
   hairStyle: "braid",
   freckles: false,
   blushOn: false,
+  legH: 1,
 };
 
 export const DEFAULT_LOOK: HeroLookPick = { ...BOY_LOOK };
+
+/** NUM-93: Leg Height slider range (subtle: never a stilt or a stump). */
+export const LEG_H_MIN = 0.9;
+export const LEG_H_MAX = 1.1;
+export function clampLegH(v: unknown): number {
+  return typeof v === "number" && Number.isFinite(v) ? Math.max(LEG_H_MIN, Math.min(LEG_H_MAX, v)) : 1;
+}
 
 export function lookForGender(g: "boy" | "girl"): HeroLookPick {
   return g === "girl" ? { ...GIRL_LOOK } : { ...BOY_LOOK };

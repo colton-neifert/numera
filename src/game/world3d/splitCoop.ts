@@ -8,7 +8,7 @@ export type SplitStats = { p1Calls: number; p2Calls: number; frames: number };
 
 export const splitCoop = {
   on: false,
-  layout: "side" as SplitLayout,
+  layout: "stack" as SplitLayout, // NUM-93: top / bottom
   p2: freshP2(0, 0, 0) as P2State,
   cam2: { yaw: 0, pitch: 0.32 },
   /** Player 2 camera world position (for tests / overlay). */

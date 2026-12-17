@@ -37,7 +37,8 @@ test("customizer: 5 boy + 5 girl hair shapes, all real distinct styles known to 
   for (const id of ["crop", "curly", "lowpony", "twins", "bob"]) assert.match(heroes, new RegExp(`style === "${id}"`));
   assert.match(heroes, /swept: "parted"/);
   assert.match(heroes, /style !== "swept"/);
-  assert.match(src("src/game/world3d/people/heroProposal.tsx"), /<CustomHair color=\{hairC\} style=\{lk!\.hairStyle\}/);
+  // NUM-93: the non-spike styles are now sculpted on his own head.
+  assert.match(src("src/game/world3d/people/heroProposal.tsx"), /<StyleHair shell=\{H\.shell\} style=\{lk!\.hairStyle\}/);
 });
 
 test("customizer: 4 eye shapes, eye colours, hair colours, 8+ tunic colours, skin tones", () => {
@@ -108,7 +109,7 @@ test("customizer wiring: New Game opens it, P2 has its own, the new hero rig wea
   assert.match(title, /startNew\(file, cleanName\(draft\), g, st\.heroGender === "girl" \? "girl" : "boy", st\.heroLook\)/);
   assert.match(src("src/game/components/SettingsPanel.tsx"), /data-testid="p2-look-open"/);
   assert.match(src("src/game/world3d/coopBuddy.tsx"), /<LookHead look=\{look\} girl=\{gender === "girl"\} \/>/);
-  assert.match(src("src/game/world3d/actors.tsx"), /<HeroLookCtx\.Provider value=\{\{ look: ctxLook, gender \}\}>/);
+  assert.match(src("src/game/world3d/actors.tsx"), /<HeroLookCtx\.Provider value=\{\{ look: ctxLook, gender, plainLook: Boolean\(preview\) \}\}>/);
   const kit = src("src/game/world3d/people/heroOutfitKit.tsx");
   assert.match(kit, /overalls: dye/);
   const canvas = src("src/game/screens/LookCanvas.tsx");

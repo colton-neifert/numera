@@ -2600,6 +2600,26 @@ function NightStars() {
   useFrame(({ camera, clock }) => {
     if (!ref.current) return;
     ref.current.position.copy(camera.position);
+    // NUM-93 SPLIT_SKY: stars and moon follow whichever camera draws them (each split-screen half).
+    if (!ref.current.userData.obr) {
+      const st = ref.current;
+      st.userData.obr = 1;
+      st.onBeforeRender = (_r, _s, cam) => {
+        st.position.copy(cam.position);
+        st.updateMatrixWorld();
+      };
+    }
+    if (moon.current && !moon.current.userData.obr) {
+      const mn = moon.current;
+      mn.userData.obr = 1;
+      mn.traverse((o) => {
+        if ((o as THREE.Mesh).isMesh || (o as THREE.Sprite).isSprite)
+          o.onBeforeRender = (_r, _s, cam) => {
+            mn.position.copy(cam.position);
+            mn.updateMatrixWorld(true);
+          };
+      });
+    }
     const mat = ref.current.material as THREE.PointsMaterial;
     mat.opacity = Math.max(0, (live.dusk - 0.38) * 1.7);
     ref.current.visible = live.dusk > 0.36;

@@ -18,6 +18,8 @@ import { sfx } from "../audio";
 import { useGame } from "../store";
 import { distinctP2Look, type HeroLookPick } from "../looks";
 import { LookHead } from "./heroes";
+import { HeroProposalRig, type HeroRigRefs, type HeroRigGear } from "./people/heroProposal";
+import { HeroLookCtx } from "./heroLookCtx";
 import { splitCoop, readP2Pad } from "./splitCoop";
 import { cam2 } from "./splitCoopRender";
 import { clampHouseCam } from "./house";
@@ -33,7 +35,6 @@ import {
   type Water,
   freshP2,
   keysToInput,
-  leash,
   mergeInput,
   needsResync,
   roomKey,
@@ -168,20 +169,33 @@ export function BuddyModel({ refs, look, gender }: { look: HeroLookPick; gender:
 }
 
 const P2_HEAD_K = 0.7;
+/** NUM-93: Player 1 / Player 2 bump radius (m). */
+export const P2_BUMP_R = 0.72;
 const _dir = new THREE.Vector3();
 
 export function CoopP2({ worldId, collide, paused }: { worldId: string; collide: Collide; paused: boolean }) {
   const { camera } = useThree();
   const p2 = useP2Look();
   const root = useRef<THREE.Group>(null);
+  // NUM-93 P2_HERO (Kal t1486u): the pose is solved on plain (unrendered) groups as before, then copied onto the anchors
+  // the real full-height hero rig (HeroProposalRig, puppet mode) rides, wearing Player 2's own customized look.
   const refs = {
-    lLeg: useRef<THREE.Group>(null),
-    rLeg: useRef<THREE.Group>(null),
-    lArm: useRef<THREE.Group>(null),
-    rArm: useRef<THREE.Group>(null),
-    body: useRef<THREE.Group>(null),
+    lLeg: useRef<THREE.Group>(new THREE.Group()),
+    rLeg: useRef<THREE.Group>(new THREE.Group()),
+    lArm: useRef<THREE.Group>(new THREE.Group()),
+    rArm: useRef<THREE.Group>(new THREE.Group()),
+    body: useRef<THREE.Group>(new THREE.Group()),
     gem: useRef<THREE.Mesh>(null),
   };
+  const anchors = useMemo<HeroRigRefs>(() => {
+    const g = () => ({ current: new THREE.Group() as THREE.Group | null });
+    const a = { root: g(), torso: g(), head: g(), lArm: g(), rArm: g(), lFore: g(), rFore: g(), lHand: g(), rHand: g(), lLeg: g(), rLeg: g(), lShin: g(), rShin: g(), lBoot: g(), rBoot: g() };
+    a.torso.current!.position.y = 0.58;
+    return a as unknown as HeroRigRefs;
+  }, []);
+  const handHold = useRef<THREE.Group>(null);
+  const swordG = useRef<THREE.Group>(null);
+  const gear = useMemo(() => ({ hand: handHold, bowHand: { current: null }, blade: swordG, shieldUp: { current: null }, shield: { current: null }, sheath: { current: null } }) as unknown as HeroRigGear, []);
   const floorY = useRef(0);
   const t = useRef(0);
   const ground = useMemo(() => (x: number, z: number) => (live.house || !onSurface() ? floorY.current : heightAt(x, z)), []);
@@ -214,7 +228,8 @@ export function CoopP2({ worldId, collide, paused }: { worldId: string; collide:
     const key = roomKey(worldId, live.house, live.realm);
     const p1 = { x: live.x, z: live.z, yaw: live.yaw };
     let snap = false;
-    if (needsResync(splitCoop.room, key, p1, splitCoop.p2)) {
+    // NUM-93 (Kal t1514u): no distance limit: only a room change (house, realm, world) brings Player 2 over.
+    if (needsResync(splitCoop.room, key, p1, splitCoop.p2, Infinity)) {
       floorY.current = live.y;
       const sp = spawnBeside(p1);
       const c = collide(sp.x, sp.z) ?? sp;
@@ -231,10 +246,15 @@ export function CoopP2({ worldId, collide, paused }: { worldId: string; collide:
     splitCoop.lastInput = inp;
     const prev = splitCoop.p2;
     let next = stepP2(prev, inp, splitCoop.cam2.yaw, dt, ground, collide, P2_TUNE, water);
-    const l = leash(p1, next);
-    if (l.pulled) {
-      const c = collide(l.x, l.z) ?? l;
-      next = { ...next, x: c.x, z: c.z, y: Math.max(next.y, ground(c.x, c.z)) };
+    // NUM-93 (Kal t1514u): the distance leash is gone, the players roam freely. (Kal t1507u) Players are solid: a
+    // soft cylinder push keeps Player 2 from walking through Player 1.
+    {
+      const dx = next.x - p1.x, dz = next.z - p1.z, d = Math.hypot(dx, dz);
+      if (d < P2_BUMP_R && Math.abs(next.y - live.y) < 1.6) {
+        const ux = d > 1e-4 ? dx / d : Math.sin(next.yaw), uz = d > 1e-4 ? dz / d : Math.cos(next.yaw);
+        const c = collide(p1.x + ux * P2_BUMP_R, p1.z + uz * P2_BUMP_R) ?? { x: p1.x + ux * P2_BUMP_R, z: p1.z + uz * P2_BUMP_R };
+        next = { ...next, x: c.x, z: c.z };
+      }
     }
     if (next.swings > prev.swings) sfx.swing();
     if (next.swim && !prev.swim && !snap) sfx.splash();
@@ -288,17 +308,57 @@ export function CoopP2({ worldId, collide, paused }: { worldId: string; collide:
     }
     if (refs.body.current) refs.body.current.position.y = next.grounded ? Math.abs(Math.cos(next.walkPhase)) * 0.04 * run : 0;
     }
+    // copy the solved pose onto the hero rig's anchors (the rig faces -Z: forward swings flip sign)
+    {
+      const A = anchors;
+      A.lLeg.current!.rotation.x = -refs.lLeg.current!.rotation.x;
+      A.rLeg.current!.rotation.x = -refs.rLeg.current!.rotation.x;
+      A.lArm.current!.rotation.set(-refs.lArm.current!.rotation.x, 0, -0.26);
+      A.rArm.current!.rotation.set(-refs.rArm.current!.rotation.x, 0, 0.26);
+      A.lFore.current!.rotation.x = 0.22;
+      A.rFore.current!.rotation.x = 0.3;
+      A.torso.current!.position.y = 0.58 + refs.body.current!.position.y;
+    }
     if (refs.gem.current) {
-      refs.gem.current.position.y = 2.0 + Math.sin(t.current * 2.4) * 0.06;
+      refs.gem.current.position.y = 2.15 + Math.sin(t.current * 2.4) * 0.06;
       refs.gem.current.rotation.y = t.current * 1.6;
     }
   });
   return (
     <group ref={root} name="coopP2-nhRoot" userData={{ noCull: true }}>
-      {/* sized to stand about as tall as Player 1's hero */}
-      <group scale={0.84}>
-        <BuddyModel refs={refs} look={p2.look} gender={p2.gender} />
+      {/* NUM-93: the same full-height hero as Player 1 (soles at 0: stand lift 0.165, root 1.1, body lift 0.04), turned
+          to face +Z like the rest of Player 2's rules, in Player 2's look with the clean starting outfit + sword. */}
+      <group rotation={[0, Math.PI, 0]}>
+        <group position={[0, 0.165, 0]}>
+          <group scale={1.1}>
+            <group position={[0, 0.04, 0]}>
+              <HeroLookCtx.Provider value={{ look: p2.look, gender: p2.gender, plainLook: true }}>
+                <HeroProposalRig refs={anchors} gear={gear} puppet />
+              </HeroLookCtx.Provider>
+              <group ref={handHold}>
+                <group ref={swordG} position={[0, -0.06, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={0.8}>
+                  <mesh castShadow>
+                    <cylinderGeometry args={[0.022, 0.022, 0.16, 6]} />
+                    <meshLambertMaterial color="#6b4226" />
+                  </mesh>
+                  <mesh position={[0, 0.09, 0]} castShadow>
+                    <boxGeometry args={[0.2, 0.035, 0.05]} />
+                    <meshLambertMaterial color="#c9a24a" />
+                  </mesh>
+                  <mesh position={[0, 0.41, 0]} castShadow>
+                    <boxGeometry args={[0.06, 0.62, 0.018]} />
+                    <meshLambertMaterial color="#dfe7ef" />
+                  </mesh>
+                </group>
+              </group>
+            </group>
+          </group>
+        </group>
       </group>
+      <mesh ref={refs.gem} position={[0, 2.15, 0]}>
+        <octahedronGeometry args={[0.11, 0]} />
+        <meshBasicMaterial color={P2_COLORS.gem} />
+      </mesh>
     </group>
   );
 }

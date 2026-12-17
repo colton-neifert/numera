@@ -416,9 +416,10 @@ export function TitlePeakScene({ onReady }: { onReady?: () => void }) {
         <Lights />
         <Land low={low} />
         <group rotation={[0, yawForCompass(TITLE_VIEW.hero), 0]}>
-          {/* NUM-88: the title always shows the clean starting outfit, never the last file's outfits, goggles or masks */}
+          {/* NUM-88: the title always shows the clean starting outfit, never the last file's outfits, goggles or masks.
+              NUM-93 (Kal t1504u): and always the player's own hero look (preview = plain look) with the normal sword */}
           <FreshHero value={true}>
-            <N64Hero />
+            <N64Hero preview />
           </FreshHero>
         </group>
         <FootRock />
@@ -426,6 +427,9 @@ export function TitlePeakScene({ onReady }: { onReady?: () => void }) {
         <Aim onReady={onReady} />
       </Canvas>
       <PainterlyFinish tier={low ? "low" : "high"} dungeon={false} />
+      {/* NUM-93 TITLE_STORYBOOK (Kal t1504u): a warm golden storybook wash with a soft umber edge and a fine brush grain. */}
+      <div aria-hidden data-testid="title-storybook-wash" className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(ellipse at 50% 38%, rgba(255,228,168,0.22) 0%, rgba(255,198,130,0.1) 46%, rgba(86,48,18,0.34) 100%)", mixBlendMode: "soft-light" }} />
+      <div aria-hidden data-testid="title-brush-grain" className="pointer-events-none absolute inset-0" style={{ backgroundImage: "repeating-linear-gradient(118deg, rgba(255,238,205,0.06) 0 2px, rgba(110,70,30,0.05) 2px 5px), repeating-linear-gradient(28deg, rgba(255,250,235,0.04) 0 3px, rgba(90,60,30,0.035) 3px 7px)", mixBlendMode: "overlay" }} />
     </div>
   );
 }

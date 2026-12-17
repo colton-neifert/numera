@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
+import { splitCoop } from "./splitCoop";
+import { cam2 } from "./splitCoopRender";
 import { useGame } from "../store";
 import { touchState } from "../input";
 import {
@@ -96,6 +98,9 @@ function drawWheel(g: CanvasRenderingContext2D, s: Stamina, flashOn: boolean) {
   }
 }
 
+/** NUM-93: the other player sees the stamina wheel only within this distance (m). */
+export const STAM_NEAR_M = 13;
+
 /** The wheel floats beside the hero (screen-right of him, at shoulder height) and only shows while it matters. */
 export function StaminaWheel() {
   const { tex, ctx } = useMemo(() => {
@@ -132,6 +137,15 @@ export function StaminaWheel() {
       tex.needsUpdate = true;
     }
     mat.opacity = Math.min(1, show);
+    // NUM-93 (Kal t1514u): in split screen Player 2's half only shows Player 1's wheel when the two are close.
+    sp.userData.op = mat.opacity;
+    if (!sp.userData.obr) {
+      sp.userData.obr = 1;
+      sp.onBeforeRender = (_r, _s, cam) => {
+        const far = splitCoop.on && Math.hypot(splitCoop.p2.x - live.x, splitCoop.p2.z - live.z) > STAM_NEAR_M;
+        mat.opacity = cam === cam2 && far ? 0 : (sp.userData.op as number) ?? 1;
+      };
+    }
     right.setFromMatrixColumn(camera.matrixWorld, 0);
     sp.position.set(live.x + right.x * 0.78, live.y + 1.35, live.z + right.z * 0.78);
     const sc = 0.165 * (0.85 + 0.15 * Math.min(1, show));

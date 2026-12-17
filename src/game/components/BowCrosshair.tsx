@@ -4,6 +4,7 @@ import { aiming } from "../world3d/aimReticle";
 import { useGame } from "../store";
 import { crosshairGap, CROSSHAIR_GAP_LOOSE } from "../bowAim";
 import { arrowsAreFire } from "../world3d/grassFire";
+import { splitCoop } from "../world3d/splitCoop";
 
 /**
  * Run 342 CROSSHAIR (Payton, age 11): while the bow or slingshot is out and aiming, three thin white lines (up, left, right; Run 430) sit around the
@@ -24,10 +25,18 @@ export function BowCrosshair() {
     let lastN = -1;
     let lastFire = false;
     let lastKind: "bow" | "sling" | "" = "";
+    let topHalf = false;
     const tick = () => {
       raf = requestAnimationFrame(tick);
       const r = root.current;
       if (!r) return;
+      // NUM-93 (Kal t1519u): in the 2P top / bottom split the box covers only P1's top half, so the mark sits at top 25%, left 50%.
+      const half = splitCoop.on && splitCoop.layout === "stack";
+      if (half !== topHalf) {
+        topHalf = half;
+        r.style.bottom = half ? "50%" : "0px";
+        r.dataset.half = half ? "top" : "";
+      }
       // Run 424 (Payton): the grapple shows only its laser, no crosshair.
       const on = aiming() && live.holding !== "hook" && !live.shotCam && !live.cine && !live.paused && !live.talking;
       if (on !== shown) {

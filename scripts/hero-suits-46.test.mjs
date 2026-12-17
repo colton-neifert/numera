@@ -179,7 +179,7 @@ test("Skull Mask horns start at the bottom of the mask, run close to the chin an
 
 test("mask is mounted in his own head space and head gear steps aside while it is worn", () => {
   const hp = read("src/game/world3d/people/heroProposal.tsx");
-  const head = hp.slice(hp.indexOf("function HeadPart("), hp.indexOf("function HeadPart(") + 4000);
+  const head = hp.slice(hp.indexOf("function HeadPart("), hp.indexOf("function HeadPart(") + 7000);
   assert.match(head, /<SecretSkullMask \/>/);
   assert.doesNotMatch(read("src/game/world3d/AuthoredHero.tsx"), /SecretSkullMask/);
   const kit = read("src/game/world3d/people/heroOutfitKit.tsx");

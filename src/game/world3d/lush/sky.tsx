@@ -342,6 +342,18 @@ export function LushSky() {
   );
   useFrame(({ camera, clock }) => {
     if (mesh.current) mesh.current.position.copy(camera.position);
+    // NUM-93 SPLIT_SKY (Kal t1487u): centre the dome and set the view matrices per draw from whichever camera is
+    // rendering, so one player turning never spins the other split-screen half's sky.
+    const dome = mesh.current;
+    if (dome && dome.userData.obr !== mat) {
+      dome.userData.obr = mat;
+      dome.onBeforeRender = (_r, _s, cam) => {
+        dome.position.copy(cam.position);
+        dome.updateMatrixWorld();
+        mat.uniforms.uInvProj.value.copy(cam.projectionMatrixInverse);
+        mat.uniforms.uInvView.value.copy(cam.matrixWorld);
+      };
+    }
     mat.uniforms.uTime.value = clock.elapsedTime;
     mat.uniforms.uDusk.value = atmo.dusk;
     mat.uniforms.uStorm.value = stormLook.k;

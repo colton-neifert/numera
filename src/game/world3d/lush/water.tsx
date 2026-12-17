@@ -194,6 +194,17 @@ export function LushWaterClock() {
   return null;
 }
 
+/** NUM-93: smooth a river's surface heights along its length (5-tap, 4 passes), never more than 2 cm above the
+ *  per-sample bank-limited level: no stair-steps and no water over the grass. */
+export function smoothRiverY(raw: number[]): number[] {
+  let ys = raw.slice();
+  for (let pass = 0; pass < 4; pass++) {
+    const at = (i: number) => ys[Math.max(0, Math.min(ys.length - 1, i))]!;
+    ys = ys.map((_, i) => (at(i - 2) + at(i - 1) + 2 * at(i) + at(i + 1) + at(i + 2)) / 6);
+  }
+  return ys.map((y, i) => Math.min(y, raw[i]! + 0.02));
+}
+
 /** One continuous river surface draped along a polyline, sitting in the carved bed — never on the grass. */
 /**
  * `bank`: sit the surface `bank` metres under the lower uncarved bank instead of a hair above the bed.
@@ -215,25 +226,26 @@ export function LushRiver({
   join?: boolean;
 }) {
   const geo = useDisposable(() => {
+    // NUM-93 SMOOTH_RIVERS (Kal t1486u): a dense Catmull-Rom curve through the course points (no straight chords
+    // meeting at sharp corners), heights smoothed along the river (no stair-steps), never above the bank-limited
+    // level, and both rims sunk under the banks so no flat corner floats on the grass.
     const path: { x: number; z: number }[] = [];
+    const CP = (i: number) => pts[Math.max(0, Math.min(pts.length - 1, i))]!;
     for (let i = 0; i < pts.length - 1; i++) {
-      const a = pts[i]!;
-      const b = pts[i + 1]!;
-      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      const n = Math.max(1, Math.round(len / 7));
-      for (let k = 0; k < n; k++) path.push({ x: a[0] + ((b[0] - a[0]) * k) / n, z: a[1] + ((b[1] - a[1]) * k) / n });
+      const p0 = CP(i - 1), p1 = CP(i), p2 = CP(i + 1), p3 = CP(i + 2);
+      const n = Math.max(2, Math.round(Math.hypot(p2[0] - p1[0], p2[1] - p1[1]) / 2));
+      for (let k = 0; k < n; k++) {
+        const t = k / n, t2 = t * t, t3 = t2 * t;
+        const f = (a: number, b: number, c: number, d: number) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+        path.push({ x: f(p0[0], p1[0], p2[0], p3[0]), z: f(p0[1], p1[1], p2[1], p3[1]) });
+      }
     }
     const last = pts[pts.length - 1]!;
     path.push({ x: last[0], z: last[1] });
-    for (let pass = 0; pass < 3; pass++) {
-      for (let i = 1; i < path.length - 1; i++) {
-        path[i] = { x: (path[i - 1]!.x + path[i]!.x * 2 + path[i + 1]!.x) / 4, z: (path[i - 1]!.z + path[i]!.z * 2 + path[i + 1]!.z) / 4 };
-      }
-    }
     const pos: number[] = [];
     const edge: number[] = [];
     const idx: number[] = [];
-    path.forEach((p, i) => {
+    const fr = path.map((p, i) => {
       const q = path[Math.min(path.length - 1, i + 1)]!;
       const o = path[Math.max(0, i - 1)]!;
       const tx = q.x - o.x;
@@ -241,7 +253,7 @@ export function LushRiver({
       const tl = Math.hypot(tx, tz) || 1;
       const nx = -tz / tl;
       const nz = tx / tl;
-      const half = (w / 2) * (1 + 0.08 * Math.sin(i * 0.37));
+      const half = (w / 2) * (1 + 0.08 * Math.sin(i * 0.12));
       const yC = fieldHeight(p.x, p.z);
       let y: number;
       if (bank != null) {
@@ -259,13 +271,17 @@ export function LushRiver({
         const toEnd = Math.hypot(last[0] - p.x, last[1] - p.z);
         if (toEnd < 9) y -= 0.22 * (1 - toEnd / 9);
       }
-      pos.push(p.x - nx * half, y, p.z - nz * half, p.x, y, p.z, p.x + nx * half, y, p.z + nz * half);
-      // A joining tail loses its bank foam where it runs into the bigger water.
+      return { p, nx, nz, half, y };
+    });
+    const ys = smoothRiverY(fr.map((f) => f.y));
+    fr.forEach(({ p, nx, nz, half }, i) => {
+      const y = ys[i]!;
+      const ey = y - 0.12; // the rims tuck under the bank slope
+      pos.push(p.x - nx * half, ey, p.z - nz * half, p.x, y, p.z, p.x + nx * half, ey, p.z + nz * half);
       const e = join ? Math.min(1, Math.hypot(last[0] - p.x, last[1] - p.z) / 6) : 1;
       edge.push(e, 0, e);
       if (i < path.length - 1) {
         const a = i * 3;
-        // Counter-clockwise seen from above. The old order faced down, so every ribbon was back-face culled.
         idx.push(a, a + 1, a + 3, a + 1, a + 4, a + 3, a + 1, a + 2, a + 4, a + 2, a + 5, a + 4);
       }
     });

@@ -5,6 +5,11 @@ import { live } from "./live";
 
 /** Run 150 SPIN_LEVELS: the world dims while charging. Run 158: the glow itself is on the blade now (actors.tsx BLADE_GLOW). */
 export function SpinGlow() {
+  // NUM-93 (Kal t1487u): charging a spin no longer darkens the screen (the blade's own glow and sparks stay).
+  return null;
+}
+/** Old charge veil, no longer mounted. */
+export function OldSpinVeil() {
   const dim = useRef<THREE.Mesh>(null);
   const dimMat = useRef<THREE.MeshBasicMaterial>(null);
   const dimNow = useRef(0);
@@ -32,5 +37,7 @@ export function SpinGlow() {
 
 /** Screen dim while charging (the world darkens around the glowing sword). DOM overlay, reads `live` each frame. */
 export function chargeDim() {
-  return live.charging ? [0, 0.2, 0.33, 0.45][live.chargeLvl] ?? 0 : 0;
+  // NUM-93: no screen dim while charging.
+  void live;
+  return 0;
 }

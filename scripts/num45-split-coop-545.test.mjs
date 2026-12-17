@@ -124,14 +124,14 @@ const pose = R.cam2Pose({ x: 0, y: 0, z: 0 }, 0, 0.3);
 assert.ok(pose.z < 0 && pose.y > 0, "camera sits behind P2 and above");
 
 // --- viewports
-assert.equal(R.pickLayout(1280, 720), "side");
+assert.equal(R.pickLayout(1280, 720), "stack"); // NUM-93 (Kal t1515u): always top / bottom
 assert.equal(R.pickLayout(820, 1180), "stack");
 const [a, b] = R.splitViewports(1280, 720);
-assert.deepEqual([a.x, a.y, a.w, a.h], [0, 0, 640, 720]);
-assert.deepEqual([b.x, b.y, b.w, b.h], [640, 0, 640, 720]);
-assert.ok(Math.abs(a.aspect - 640 / 720) < 1e-9);
-const [o1, o2] = R.splitViewports(1281, 720);
-assert.equal(o1.w + o2.w, 1281); assert.equal(o2.x, o1.w);
+assert.deepEqual([a.x, a.y, a.w, a.h], [0, 360, 1280, 360]); // NUM-93: P1 on top
+assert.deepEqual([b.x, b.y, b.w, b.h], [0, 0, 1280, 360]); // P2 on the bottom
+assert.ok(Math.abs(a.aspect - 1280 / 360) < 1e-9);
+const [o1, o2] = R.splitViewports(1280, 721);
+assert.equal(o1.h + o2.h, 721); assert.equal(o1.y, o2.h);
 const [t1, t2] = R.splitViewports(800, 1200);
 assert.equal(t1.y, t2.h); assert.equal(t1.h + t2.h, 1200); assert.equal(t2.y, 0);
 

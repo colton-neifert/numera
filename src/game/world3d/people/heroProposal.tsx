@@ -19,7 +19,7 @@ import { useFreshHero } from "../freshHero";
 import { buildFor, heroAgeOf, heroLie, TEEN_HAIR_LOCKS, TEEN_BANG_DROP, TEEN_SPIKE_K } from "../../timeSkip";
 import { useHeroLookCtx } from "../heroLookCtx";
 import { HeroStyleHair } from "../heroHairStyles";
-import { BOY_LOOK, GIRL_LOOK } from "../../looks";
+import { BOY_LOOK, GIRL_LOOK, clampLegH } from "../../looks";
 
 /**
  * Run 292 HERO_PROPOSAL (Payton: painterly-real; now the default in-game hero): a teen adventurer sculpted from
@@ -193,16 +193,141 @@ function customEyeMat(side: "R" | "L", hex: string) {
   return m;
 }
 
-/** Run 547: eye card scale per picked shape (x, y). Classic (sharp) = as painted. */
+/** NUM-93 EYE_SHAPES (Kal t1501u): eye card scale per picked shape (x, y), on a parent group so the blink scale
+ *  (applyHeroFace) never wipes it out. Classic (sharp) = as painted. */
 const EYE_SHAPE_SCALE: Record<string, [number, number]> = {
   sharp: [1, 1],
-  wide: [1.1, 1.2],
-  narrow: [1.04, 0.74],
-  round: [0.96, 1.24],
+  wide: [1.2, 1.3],
+  narrow: [1.08, 0.74],
+  round: [1.16, 1.22],
 };
 
-/** Run 547: freckles and blush decals in his head space (face toward -Z). */
-function faceSpot(x: number, y: number) {
+/** NUM-93: what makes each eye shape unmistakable, riding on the eye card (so it blinks with it). Bright: big round
+ *  open eyes with two crisp catchlights. Calm: a relaxed, gently lowered skin lid with a soft lash line. Sparkly: a
+ *  white four-point star sparkle, a second sparkle dot and two little lash flicks at the outer corner. */
+function EyeExtras({ shape, k, skin }: { shape: string; k: number; skin: string }) {
+  const Wd = EYE_TEX_W, Hd = EYE_TEX_H, out = k === 0 ? -1 : 1;
+  const white = mat("eyeSpark93", () => new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.96, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+  const ink = mat("eyeInk93", () => new THREE.MeshBasicMaterial({ color: "#2a1a12", side: THREE.DoubleSide, toneMapped: false }));
+  if (shape === "wide")
+    return (
+      <>
+        <mesh position={[-0.1 * Wd, 0.16 * Hd, -0.0009]} material={white} renderOrder={4}>
+          <circleGeometry args={[0.075 * Wd, 14]} />
+        </mesh>
+        <mesh position={[0.12 * Wd, -0.12 * Hd, -0.0009]} material={white} renderOrder={4}>
+          <circleGeometry args={[0.04 * Wd, 10]} />
+        </mesh>
+      </>
+    );
+  if (shape === "narrow") {
+    const lid = mat("eyeLid93" + skin, () => patch(new THREE.MeshLambertMaterial({ color: skin, side: THREE.DoubleSide }), "pro-skin", new THREE.Color(skin).lerp(new THREE.Color("#d8452e"), 0.5)));
+    return (
+      <group rotation={[0, 0, -out * 0.1]}>
+        <mesh position={[0, 0.36 * Hd, -0.001]} material={lid} renderOrder={4}>
+          <planeGeometry args={[1.2 * Wd, 0.44 * Hd]} />
+        </mesh>
+        <mesh position={[0, 0.15 * Hd, -0.0012]} material={ink} renderOrder={5}>
+          <planeGeometry args={[0.98 * Wd, 0.05 * Hd]} />
+        </mesh>
+      </group>
+    );
+  }
+  if (shape === "round")
+    return (
+      <>
+        <group position={[-0.12 * Wd, 0.14 * Hd, -0.001]}>
+          <mesh material={white} renderOrder={4}>
+            <planeGeometry args={[0.28 * Wd, 0.045 * Wd]} />
+          </mesh>
+          <mesh material={white} rotation={[0, 0, Math.PI / 2]} renderOrder={4}>
+            <planeGeometry args={[0.28 * Wd, 0.045 * Wd]} />
+          </mesh>
+          <mesh material={white} renderOrder={4}>
+            <circleGeometry args={[0.05 * Wd, 10]} />
+          </mesh>
+        </group>
+        <mesh position={[0.13 * Wd, -0.1 * Hd, -0.001]} material={white} renderOrder={4}>
+          <circleGeometry args={[0.045 * Wd, 10]} />
+        </mesh>
+        <mesh position={[out * 0.46 * Wd, 0.3 * Hd, -0.0008]} rotation={[0, 0, out * 0.6]} material={ink} renderOrder={5}>
+          <planeGeometry args={[0.16 * Wd, 0.035 * Wd]} />
+        </mesh>
+        <mesh position={[out * 0.4 * Wd, 0.42 * Hd, -0.0008]} rotation={[0, 0, out * 0.95]} material={ink} renderOrder={5}>
+          <planeGeometry args={[0.13 * Wd, 0.03 * Wd]} />
+        </mesh>
+      </>
+    );
+  return null;
+}
+
+/** NUM-93 SKIN_MARKS (Kal t1491u-t1495u): blush and freckles are painted INTO the head's skin (a multiply map on his
+ *  own head UVs), never floating shapes: the cheeks warm softly and tiny freckles sit in the skin at any angle. */
+function headUV(hx: number, hy: number): [number, number] {
+  const hz = -Math.sqrt(Math.max(0.02, 1 - hx * hx - hy * hy));
+  const th = Math.acos(Math.max(-1, Math.min(1, hy)));
+  let ph = Math.atan2(-hz, -hx);
+  if (ph < 0) ph += Math.PI * 2;
+  return [ph / (Math.PI * 2), th / Math.PI];
+}
+const faceMapCache = new Map<string, THREE.CanvasTexture | null>();
+export function faceSkinMap(blush: boolean, freckles: boolean, blushHex: string) {
+  const key = (blush ? "b" : "") + (freckles ? "f" : "") + blushHex;
+  const hit = faceMapCache.get(key);
+  if (hit !== undefined) return hit;
+  if (typeof document === "undefined") return null;
+  const Wc = 1024, Hc = 512;
+  const c = document.createElement("canvas");
+  c.width = Wc;
+  c.height = Hc;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "#ffffff";
+  g.fillRect(0, 0, Wc, Hc);
+  if (blush) {
+    const t = new THREE.Color(1, 1, 1).lerp(new THREE.Color(blushHex || "#e89088"), 0.6);
+    const rgb = Math.round(t.r * 255) + "," + Math.round(t.g * 255) + "," + Math.round(t.b * 255);
+    for (const sd of [-1, 1]) {
+      const [u, v] = headUV(sd * 0.46, -0.2);
+      g.save();
+      g.translate(u * Wc, v * Hc);
+      g.scale(1.35, 1);
+      const grd = g.createRadialGradient(0, 0, 0, 0, 0, 30);
+      grd.addColorStop(0, "rgba(" + rgb + ",0.55)");
+      grd.addColorStop(0.55, "rgba(" + rgb + ",0.28)");
+      grd.addColorStop(1, "rgba(" + rgb + ",0)");
+      g.fillStyle = grd;
+      g.beginPath();
+      g.arc(0, 0, 30, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+    }
+  }
+  if (freckles) {
+    let s = 7;
+    const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const spots: [number, number][] = [];
+    for (const sd of [-1, 1]) for (let i = 0; i < 8; i++) spots.push([sd * (0.28 + 0.34 * rnd()), -0.16 - 0.16 * rnd()]);
+    for (let i = 0; i < 4; i++) spots.push([(rnd() - 0.5) * 0.18, -0.2 - 0.07 * rnd()]);
+    for (const [x, y] of spots) {
+      const [u, v] = headUV(x, y);
+      g.fillStyle = "rgba(150,92,62," + (0.45 + 0.25 * rnd()).toFixed(2) + ")";
+      g.beginPath();
+      g.arc(u * Wc, v * Hc, 1.3 + 1.1 * rnd(), 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  faceMapCache.set(key, tex);
+  return tex;
+}
+function faceSkinMat(tint: string | undefined, freckles: boolean, blush: boolean, blushHex: string) {
+  const col = tint ?? C.skin;
+  return mat("sm93" + col + freckles + blush + blushHex, () => patch(new THREE.MeshLambertMaterial({ color: col, vertexColors: true, map: faceSkinMap(blush, freckles, blushHex) }), "pro-skin-map", new THREE.Color(col).lerp(new THREE.Color("#d8452e"), 0.5)));
+}
+
+/** Old (Run 547) floating decals, no longer mounted. */
+export function faceSpot(x: number, y: number) {
   const nx = x / HEAD_R.x, ny = (y - HEAD_C.y) / HEAD_R.y;
   const z = HEAD_C.z - HEAD_R.z * Math.sqrt(Math.max(0.05, 1 - nx * nx - ny * ny)) - 0.0025;
   return [x, y, z] as [number, number, number];
@@ -211,7 +336,7 @@ const FRECKLES: [number, number][] = [
   [-0.046, 1.372], [-0.056, 1.366], [-0.036, 1.364], [-0.05, 1.358], [-0.064, 1.374], [-0.04, 1.378], [-0.058, 1.352],
   [-0.012, 1.372], [0.0, 1.366], [0.012, 1.372],
 ];
-function FaceMarks({ freckles, blush, skin }: { freckles: boolean; blush: boolean; skin: string }) {
+export function FaceMarks({ freckles, blush, skin }: { freckles: boolean; blush: boolean; skin: string }) {
   const fr = useMemo(() => `#${new THREE.Color(skin).lerp(new THREE.Color("#7a3a1a"), 0.62).getHexString()}`, [skin]);
   if (!freckles && !blush) return null;
   return (
@@ -240,7 +365,7 @@ function FaceMarks({ freckles, blush, skin }: { freckles: boolean; blush: boolea
 
 /** Run 547: the picked 3D hair fitted onto his head (old hero hair space -> his head space). */
 const HAIR_FIT = 0.42;
-function CustomHair({ color, style }: { color: string; style: string }) {
+export function CustomHair({ color, style }: { color: string; style: string }) {
   return (
     <group position={[HEAD_C.x, HEAD_C.y - 0.8 * HAIR_FIT, HEAD_C.z - 0.02 * HAIR_FIT]} scale={HAIR_FIT}>
       <HeroStyleHair color={color} style={style} />
@@ -897,6 +1022,170 @@ function hairGeos(teen = false) {
   return { shell, locks, hiLocks };
 }
 
+/* ------------------------------------------------------- NUM-93 sculpted hair styles (Kal t1499u / t1502u) */
+// Every style except his own "parted" Hero spikes (untouched) is sculpted on HIS head: the same smooth crown cap as
+// the spikes, a full crown of soft locks, bangs framing the forehead (never a bare forehead) and smooth tapered
+// swept locks for the sides, back, ponytails and braids (no flat planks).
+const HDEG = Math.PI / 180;
+const hDir = (a: number, e: number) => V(Math.sin(a * HDEG) * Math.cos(e * HDEG), Math.sin(e * HDEG), -Math.cos(a * HDEG) * Math.cos(e * HDEG));
+const onH = (a: number, e: number, l: number) => {
+  const p = headPoint(hDir(a, e));
+  return p.addScaledVector(p.clone().sub(HEAD_C).normalize(), l);
+};
+const styleCache = new Map<string, { locks: THREE.BufferGeometry[]; ties: THREE.BufferGeometry[] }>();
+export const SCULPTED_STYLES = ["swept", "curly", "crop", "lowpony", "braid", "twins", "long", "pony", "bob"] as const;
+export function styleHairGeos(style: string) {
+  const hit = styleCache.get(style);
+  if (hit) return hit;
+  const locks: THREE.BufferGeometry[] = [];
+  const ties: THREE.BufferGeometry[] = [];
+  const jit = (n: number) => Math.sin(n * 12.9898) * 0.5 + Math.sin(n * 4.1414) * 0.5;
+  const tube = (pts: THREE.Vector3[], r0: number, flat = 0.36, rootIn = true, tip = 0.88) =>
+    locks.push(sweep(pts, (t) => r0 * (rootIn ? 0.35 + 0.65 * sm(0, 0.25, t) : 1) * (1 - tip * Math.pow(t, 1.5)) + 0.0006, { segs: 16, n: 14, flat, capEnd: true, capStart: true }));
+  const lay = (a0: number, e0: number, a1: number, e1: number, l0: number, l1: number, r0: number, flat = 0.36, extra: THREE.Vector3[] = []) => {
+    const pts = [0, 0.25, 0.5, 0.75, 1].map((u) => onH(a0 + (a1 - a0) * u, e0 + (e1 - e0) * u, l0 + (l1 - l0) * u + 0.006 * Math.sin(Math.PI * u)));
+    tube([...pts, ...extra], r0, flat);
+  };
+  const tieAt = (p: THREE.Vector3, tilt: number) => {
+    const g = new THREE.TorusGeometry(0.02, 0.008, 8, 16);
+    g.rotateX(tilt);
+    g.translate(p.x, p.y, p.z);
+    ties.push(g);
+  };
+  const braid = (from: THREE.Vector3, n: number, back: number) => {
+    for (let k = 0; k < n; k++) {
+      const g = new THREE.SphereGeometry(0.02 - k * 0.0012, 12, 10);
+      g.scale(1, 1.3, 0.85);
+      g.rotateZ((k % 2 ? 1 : -1) * 0.35);
+      g.translate(from.x + (k % 2 ? 0.007 : -0.007), from.y - 0.026 - k * 0.03, from.z + back * (0.02 + 0.005 * k));
+      locks.push(g);
+    }
+    const end = V(from.x, from.y - 0.03 - n * 0.03, from.z + back * (0.022 + 0.005 * n));
+    tieAt(end, 0.2);
+    tube([end, end.clone().add(V(0, -0.025, 0.004 * back)), end.clone().add(V(0, -0.05, 0.006 * back))], 0.014, 0.5, false, 0.8);
+  };
+  // a full rounded crown for every style
+  for (let i = 0; i < 14; i++) {
+    const a = -165 + i * 25 + jit(i) * 4;
+    if (Math.abs(a) < 20) continue;
+    lay(a * 0.3, 82, a, 52, 0.024, 0.026, 0.03, 0.34);
+  }
+  const bang = (n: number, spread: number, endE: (i: number) => number, swing: number, part = 0) => {
+    for (let i = 0; i < n; i++) {
+      const u = n === 1 ? 0.5 : i / (n - 1);
+      const a = -spread + 2 * spread * u;
+      const sd = a === 0 ? 1 : Math.sign(a);
+      lay(a * 0.6 + (part ? sd * 6 : 0), 66, a + swing + (part ? sd * part : 0), endE(i), 0.026, 0.03, 0.022, 0.3);
+    }
+  };
+  const sides = (endE: (a: number) => number, l1 = 0.02, r0 = 0.026, extra?: (a: number) => THREE.Vector3[]) => {
+    for (let i = 0; i < 16; i++) {
+      const a = -170 + i * 22.5 + jit(i + 30) * 3;
+      if (Math.abs(a) < 48) continue;
+      lay(a, 60, a + jit(i) * 5, endE(a), 0.018, l1, r0, 0.36, extra ? extra(a) : []);
+    }
+  };
+  const gather = (tgt: (a: number) => [number, number], fromE = 60) => {
+    for (let i = 0; i < 14; i++) {
+      const a = -165 + (i * 330) / 13;
+      if (Math.abs(a) < 50) continue;
+      const [ta, te] = tgt(a);
+      lay(a, fromE, ta, te, 0.018, 0.014, 0.026, 0.36);
+    }
+  };
+  const down = (a: number, e: number, l: number, drop: number, flare: number) => {
+    const p = onH(a, e, l);
+    const o = p.clone().sub(HEAD_C).setY(0).normalize();
+    return [p.clone().add(V(0, -drop * 0.5, 0)).addScaledVector(o, flare * 0.5), p.clone().add(V(0, -drop, 0)).addScaledVector(o, flare)];
+  };
+  switch (style) {
+    case "swept":
+      bang(9, 50, (i) => 12 + i * 1.5, 16);
+      sides((a) => (Math.abs(a) > 100 ? -18 : 8));
+      break;
+    case "crop":
+      bang(9, 46, (i) => 22 + (i % 2) * 3, 4);
+      sides((a) => (Math.abs(a) > 100 ? -4 : 16), 0.014, 0.022);
+      break;
+    case "curly":
+      bang(9, 48, (i) => 16 + (i % 3) * 3, 0);
+      sides((a) => (Math.abs(a) > 100 ? -14 : 6), 0.024, 0.028);
+      for (let j = 0; j < 4; j++)
+        for (let i = 0; i < 12; i++) {
+          const a = -180 + i * 30 + j * 12 + jit(i * 7 + j) * 5;
+          const e = 24 + j * 16;
+          if (Math.abs(a) < 40 && e < 40) continue;
+          tube([onH(a, e + 8, 0.022), onH(a + 8, e + 2, 0.04), onH(a + 4, e - 6, 0.042), onH(a - 4, e - 3, 0.03)], 0.016, 0.7, true, 0.6);
+        }
+      for (let i = 0; i < 7; i++) {
+        const a = -36 + i * 12;
+        tube([onH(a, 30, 0.026), onH(a + 5, 22, 0.036), onH(a + 2, 15, 0.034), onH(a - 3, 18, 0.026)], 0.014, 0.7, true, 0.6);
+      }
+      break;
+    case "lowpony":
+    case "braid": {
+      bang(8, 44, (i) => 14 + Math.abs(i - 3.5) * 1.6, 0, 14);
+      gather((a) => [Math.sign(a) * (168 + 10 * (Math.abs(a) / 180)), -30]);
+      const tie = onH(180, -34, 0.022);
+      tieAt(tie, 0.6);
+      if (style === "lowpony") tube([tie, tie.clone().add(V(0, -0.03, 0.035)), tie.clone().add(V(0, -0.09, 0.05)), tie.clone().add(V(0, -0.16, 0.045)), tie.clone().add(V(0, -0.21, 0.03))], 0.03, 0.75, false, 0.85);
+      else braid(tie, 6, 1);
+      break;
+    }
+    case "twins": {
+      bang(8, 44, (i) => 14 + Math.abs(i - 3.5) * 1.6, 0, 14);
+      gather((a) => [Math.sign(a) * 112, -18]);
+      for (const sd of [-1, 1]) {
+        const tie = onH(sd * 112, -22, 0.022);
+        tieAt(tie, 0.3);
+        braid(tie, 5, 0.6);
+      }
+      break;
+    }
+    case "long":
+      bang(9, 46, (i) => 13 + (i % 2) * 3, 0, 8);
+      sides(() => -38, 0.024, 0.028, (a) => down(a, -38, 0.024, 0.17, 0.02));
+      for (const sd of [-1, 1]) lay(sd * 48, 50, sd * 54, -50, 0.02, 0.022, 0.024, 0.34, down(sd * 54, -50, 0.022, 0.1, 0.01));
+      break;
+    case "pony": {
+      bang(9, 46, (i) => 14 + (i % 2) * 3, 0);
+      gather((a) => [Math.sign(a) * 170, 36], 4);
+      const tie = onH(180, 40, 0.024);
+      tieAt(tie, -0.6);
+      tube([tie, tie.clone().add(V(0, 0.035, 0.045)), tie.clone().add(V(0, 0.01, 0.1)), tie.clone().add(V(0, -0.07, 0.125)), tie.clone().add(V(0, -0.16, 0.11)), tie.clone().add(V(0, -0.23, 0.08))], 0.034, 0.75, false, 0.85);
+      break;
+    }
+    case "bob":
+      bang(11, 54, (i) => 15 + (i % 2) * 2, 0);
+      sides(() => -42, 0.026, 0.03, (a) => {
+        const e = onH(a, -42, 0.026);
+        return [e.clone().add(V(0, -0.03, 0)).addScaledVector(HEAD_C.clone().sub(e).setY(0).normalize(), 0.012)];
+      });
+      for (const sd of [-1, 1]) lay(sd * 46, 50, sd * 52, -40, 0.022, 0.026, 0.026, 0.34);
+      break;
+    default:
+      bang(9, 48, (i) => 14 + (i % 2) * 3, 0);
+      sides((a) => (Math.abs(a) > 100 ? -16 : 6));
+  }
+  const out = { locks, ties };
+  styleCache.set(style, out);
+  return out;
+}
+function StyleHair({ shell, style, shellMat, lockMat }: { shell: THREE.BufferGeometry; style: string; shellMat: THREE.Material; lockMat: THREE.Material }) {
+  const geo = useMemo(() => styleHairGeos(style), [style]);
+  return (
+    <group name={"nhStyleHair-" + style}>
+      <mesh geometry={shell} material={shellMat} castShadow renderOrder={0} />
+      {geo.locks.map((g, i) => (
+        <mesh key={i} geometry={g} material={lockMat} castShadow renderOrder={1} />
+      ))}
+      {geo.ties.map((g, i) => (
+        <mesh key={"t" + i} geometry={g} material={leather("#7a3a2a")} />
+      ))}
+    </group>
+  );
+}
+
 /** Hip height (proposal units). Run 379 (Payton): torso a little longer (~8%), legs a tiny bit shorter (~3.5%);
  *  TORSO_K keeps the neck top at ≈1.29 so overall height (head, camera, collision) stays the same. Was LEG_K 1.05. */
 export const HIP_Y = 0.84;
@@ -983,7 +1272,8 @@ function bodyGeos(straight = false) {
     const a = (i / 16) * Math.PI * 2;
     return V(Math.sin(a) * 0.155, 0.9 - 0.008 * Math.cos(a), Math.cos(a) * 0.094);
   }), () => 0.013, { closed: true, segs: 40, n: 8, flat: 0.36, up: V(0, 1, 0) });
-  const strap = sweep([V(0.12, 1.24, -0.06), V(0.05, 1.12, -0.122), V(-0.07, 0.98, -0.108), V(-0.16, 0.9, -0.04), V(-0.14, 0.95, 0.08), V(0.03, 1.12, 0.12), V(0.12, 1.24, 0.06)], () => 0.012, { closed: true, segs: 50, n: 6, flat: 0.25, up: V(0, 0, 1) });
+  // NUM-93 (Kal t1505u): the front run rides OUT over the bib and pocket (z -0.146 / -0.143), never through them.
+  const strap = sweep([V(0.12, 1.24, -0.07), V(0.05, 1.12, -0.146), V(-0.07, 0.98, -0.143), V(-0.165, 0.9, -0.05), V(-0.14, 0.95, 0.08), V(0.03, 1.12, 0.12), V(0.12, 1.24, 0.06)], () => 0.012, { closed: true, segs: 50, n: 6, flat: 0.25, up: V(0, 0, 1) });
   const buckleShape = new THREE.Shape();
   const bw = 0.024, bh = 0.02, br = 0.006;
   buckleShape.moveTo(-bw + br, -bh);
@@ -1351,7 +1641,7 @@ function HeadPart({ G, face }: { G: Geos; face?: FaceRig }) {
   return (
     <group position={[0, HEAD_PIVOT_Y, 0]} scale={HEAD_K}>
       <group position={[0, -HEAD_PIVOT_Y, 0]}>
-        <mesh geometry={G.head} material={skin} castShadow receiveShadow />
+        <mesh geometry={G.head} material={lk && (lk.freckles || lk.blushOn) ? faceSkinMat(tint, Boolean(lk.freckles), Boolean(lk.blushOn), lk.blush || "#e89088") : skin} castShadow receiveShadow />
         {/* NUM-67 PAINTED_EARS (Kal t1297u): rounded human ears as in the peak painting, low on the head and partly under
             the hair, one soft mesh each on the face's own skin material (vertex-coloured bowl and rim). He faces -Z in
             code, so the opening turns out and toward -Z; the right ear mirrors the left. */}
@@ -1362,7 +1652,11 @@ function HeadPart({ G, face }: { G: Geos; face?: FaceRig }) {
         ))}
         {[eyeL, eyeR].map((p, k) => (
           <group key={k} position={[p.x, p.y, p.z]} quaternion={eyeOrients[k]}>
-            <mesh ref={F.eye[k]} geometry={G.eyeCard} material={eyeCol ? customEyeMat(k === 0 ? "L" : "R", eyeCol) : heroEyeMat(k === 0 ? "L" : "R")} position={[0, 0, EYE_Z]} scale={[eyeScale[0], eyeScale[1], 1]} renderOrder={2} />
+            <group scale={[eyeScale[0], eyeScale[1], 1]}>
+              <mesh ref={F.eye[k]} geometry={G.eyeCard} material={eyeCol ? customEyeMat(k === 0 ? "L" : "R", eyeCol) : heroEyeMat(k === 0 ? "L" : "R")} position={[0, 0, EYE_Z]} renderOrder={2}>
+                <EyeExtras shape={eyeShape} k={k} skin={tint ?? C.skin} />
+              </mesh>
+            </group>
           </group>
         ))}
         {[browL, browR].map((p, k) => (
@@ -1378,7 +1672,6 @@ function HeadPart({ G, face }: { G: Geos; face?: FaceRig }) {
         <KitSlot slot="head" B={KIT_NONE} />
         {/* Run 520 NUM-46: the secret open-face Skull Mask lives in his own head space (shown only with the secret). */}
         <SecretSkullMask />
-        {lk ? <FaceMarks freckles={Boolean(lk.freckles)} blush={Boolean(lk.blushOn)} skin={tint ?? C.skin} /> : null}
         {ownHair ? (
           <>
             <mesh geometry={H.shell} material={hairShellMat} castShadow renderOrder={0} />
@@ -1390,7 +1683,7 @@ function HeadPart({ G, face }: { G: Geos; face?: FaceRig }) {
             ))}
           </>
         ) : (
-          <CustomHair color={hairC} style={lk!.hairStyle} />
+          <StyleHair shell={H.shell} style={lk!.hairStyle} shellMat={hairShellMat} lockMat={hairMat} />
         )}
       </group>
     </group>
@@ -1707,7 +2000,11 @@ const X_AXIS = V(1, 0, 0);
  * that joint's local rotation from the live rig every frame, so every existing animation (idle, walk, run, sprint,
  * sword) drives him without any change to the animation code. Positions stay the proposal's own (his proportions).
  */
-export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: HeroRigGear }) {
+const liveOf = () => live;
+/** NUM-93: a puppet rig (Player 2) reads none of Player 1's live state: neutral sword-carrying stand-in values. */
+const PUPPET_LIVE = { holding: "sword", blade: "steel", swinging: false, swingKind: 0, swingU: 0, qaSwing: null, shieldUp: false, bigDaddy: false, mounted: false, rideKind: "", itemsAway: false, climbing: null, titlePose: false, playT: 0, reachBackAt: -99, gliding: false } as unknown as typeof live;
+
+export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigRefs; gear?: HeroRigGear; puppet?: boolean }) {
   const G = useMemo(() => (GEOS ??= build()), []);
   const B = G.bodyRig;
   // NUM-59: the 15-year-old is a little taller and broader (timeSkip.ts AGE_BUILD); the young build is all 1.
@@ -1734,13 +2031,18 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
     const legLen = P_len(leg[0]!.hip, leg[0]!.knee) + P_len(leg[0]!.knee, leg[0]!.ank);
     return { waist, neck, arm, leg, la, lb, ga, legLen };
   }, [B, AB]);
+  // NUM-93 LEG_HEIGHT (Kal t1496u): the picked leg length scales each leg about its hip and lifts the body by the
+  // same amount, so the boots stay planted on the ground.
+  const legH = clampLegH(useHeroLookCtx()?.look.legH);
+  const legLift = (legH - 1) * P.leg[0]!.hip.y;
+  const mHead = useRef<THREE.Group>(null);
   const root = useRef<THREE.Group>(null);
   // NUM-59: knocked flat on his back / lying in bed (timeSkipLive drives heroLie). He faces -Z: +x turns his face up.
   const lieG = useRef<THREE.Group>(null);
   useFrame(() => {
     const g = lieG.current;
     if (!g) return;
-    const k = heroLie.k;
+    const k = puppet ? 0 : heroLie.k;
     g.rotation.x = (k * Math.PI) / 2;
     g.position.y = k * heroLie.y;
   });
@@ -1761,6 +2063,9 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
       if (!moved.current.has(o)) moved.current.set(o, o.parent);
       to.add(o);
     };
+    // NUM-93 HEAD_LOCK (Kal t1507u): whatever rides the live head anchor (crown, flute) goes onto his own animated head.
+    const hd0 = refs.head.current;
+    if (hd0 && mHead.current) for (const c of [...hd0.children]) move(c, mHead.current);
     const h = gear.hand.current;
     if (h) for (const c of [...h.children]) move(c, mHand.current);
     // Run 357: the longbow lives on the left hand; move it onto his visible left fist (the live skeleton is hidden).
@@ -1817,9 +2122,13 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
   const exprIn = useMemo(newInputs, []);
   const kneeOn = useRef(false);
   useFrame((_, dtFrame) => {
-    readHeroExprInputs(exprIn, dtFrame, useGame.getState().currentWorld ?? null);
-    stepHeroFace(heroFace, exprIn, dtFrame);
-    applyHeroFace(faceRig, heroFace.face);
+    // NUM-93: a puppet (Player 2) never steps Player 1's face or reads Player 1's live state.
+    const live = puppet ? PUPPET_LIVE : liveOf();
+    if (!puppet) {
+      readHeroExprInputs(exprIn, dtFrame, useGame.getState().currentWorld ?? null);
+      stepHeroFace(heroFace, exprIn, dtFrame);
+      applyHeroFace(faceRig, heroFace.face);
+    }
     const qa = live.qaSwing;
     const heavy = Boolean(live.holding === "sword" && live.blade !== "knife" && ((live.swinging && live.swingKind <= 3) || qa));
     stowShield.current = heavy && !live.shieldUp;
@@ -1830,7 +2139,7 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
     const t = refs.torso.current;
     if (J.torso.current && t) {
       J.torso.current.quaternion.copy(t.quaternion);
-      J.torso.current.position.set(P.waist.x + t.position.x / RIG_K, P.waist.y + (t.position.y - RIG_TORSO_Y) / RIG_K, P.waist.z + t.position.z / RIG_K);
+      J.torso.current.position.set(P.waist.x + t.position.x / RIG_K, P.waist.y + legLift + (t.position.y - RIG_TORSO_Y) / RIG_K, P.waist.z + t.position.z / RIG_K);
     }
     cp(J.head.current, refs.head.current);
     const side = [
@@ -1843,6 +2152,11 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
       cp(J.fore[i]!.current, f.current);
       cp(J.hand[i]!.current, h.current);
       cp(J.leg[i]!.current, l.current);
+      const lg = J.leg[i]!.current;
+      if (lg) {
+        lg.scale.set(1, legH, 1);
+        lg.position.y = P.leg[i]!.hip.y + legLift;
+      }
       cp(J.shin[i]!.current, s.current);
       cp(J.boot[i]!.current, b.current);
     }
@@ -1916,7 +2230,7 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
     // Run 449 (dev only, QA): every rig registers its hand joints so a probe can measure hand-to-knob distance.
     if (import.meta.env?.DEV && typeof window !== "undefined") { const w = window as any; (w.__hands ??= new Set()).add(J.hand[0]!.current); w.__hands.add(J.hand[1]!.current); }
     // Run 423 CLIMB_SPIDER: on a rock face each hand and foot is planted on a hold and solved here, on his own joints.
-    if (J.torso.current && (live.climbing === "cliff" || climbState.active)) {
+    if (J.torso.current && (live.climbing === "cliff" || (!puppet && climbState.active))) {
       climbLimbs({ torso: J.torso.current, root: root.current, lArm: J.arm[0]!.current, rArm: J.arm[1]!.current, lFore: J.fore[0]!.current, rFore: J.fore[1]!.current, lHand: J.hand[0]!.current, rHand: J.hand[1]!.current, lLeg: J.leg[0]!.current, rLeg: J.leg[1]!.current, lShin: J.shin[0]!.current, rShin: J.shin[1]!.current, lBoot: J.boot[0]!.current, rBoot: J.boot[1]!.current }, dtFrame);
     }
     // NUM-63 TITLE_PEAK: on the title's mountain top he holds the summit pose (foot up on the rock, sword out).
@@ -1949,7 +2263,7 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
     // NUM-57 HAND_GESTURES + TALL_GRASS_SHIELD: blend every active gesture's arm targets, solve once per arm and ease
     // in from the animated pose by the total weight (busy arms already zeroed the gameplay weights in heroExpr).
     // On the title's mountain top (NUM-63) the summit pose owns his arms, head and legs: no gesture overlay there.
-    if (J.torso.current && !live.titlePose) {
+    if (J.torso.current && !live.titlePose && !puppet) {
       for (let i = 0; i < 2; i++) {
         let tw = 0;
         _gt.set(0, 0, 0);
@@ -2021,7 +2335,7 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
       // Run 309: Big Daddy rests both hands on his knees in the "inner peace" circle (nothing is held then).
       const zen = live.bigDaddy && !on;
       // NUM-57: the fists gesture closes empty hands.
-      const fistG = !on && !live.titlePose && gestureW(heroFace, "fists") > 0.5;
+      const fistG = !on && !live.titlePose && !puppet && gestureW(heroFace, "fists") > 0.5;
       if (o && f) {
         o.visible = !on && !zen && !fistG;
         f.visible = on || fistG;
@@ -2051,9 +2365,10 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
           <group ref={mSheath} position={[MOUNT.sheath.x, MOUNT.sheath.y, MOUNT.sheath.z]} />
         </group>
         <group ref={J.head} position={[P.neck.x - P.waist.x, P.neck.y - P.waist.y + UPPER_DROP, P.neck.z - P.waist.z]}>
+          <group ref={mHead} name="nhHeadMount" position={[0, (RIG_TORSO_Y - RIG_Y) / RIG_K - (P.neck.y + UPPER_DROP), 0]} scale={1 / RIG_K} />
           <group scale={AB.head}>
           <group position={back(P.neck)}>
-            <HeadPart G={G} face={faceRig} />
+            <HeadPart G={G} face={puppet ? undefined : faceRig} />
           </group>
           </group>
         </group>
