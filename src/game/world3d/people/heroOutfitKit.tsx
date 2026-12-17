@@ -46,6 +46,11 @@ export function useKitId(): string {
   });
 }
 const kitKey = (id: string) => (id.startsWith("suit-") ? (id === "suit-water" ? "water" : "heat") : id);
+/** NUM-89 Run 552 HAIR_TUCK: outfits whose head gear (band, circlet, goggles, ear-muff band) tucks the tall top spikes. */
+const TUCK_KITS = new Set(["fire", "sky", "jungle", "cliff", "desert", "snow", "water", "heavy", "royal"]);
+export function kitTucksHair(id: string) {
+  return Boolean(id) && TUCK_KITS.has(kitKey(id));
+}
 export function usePal(): Pal {
   const id = useKitId();
   // Run 547 CUSTOMIZER: with no suit / outfit on, a picked tunic colour dyes his overalls (bib, straps, legs). The
@@ -85,7 +90,8 @@ function ring(cx: number, cz: number, y: number, r: number, h: number, bulge = 0
 }
 /** A flared collar / cuff lathe: top (rt, yt) to bottom (rb, yb) with a rolled edge. */
 function flare(cx: number, cz: number, yt: number, yb: number, rt: number, rb: number, n = 20, sx = 1, sz = 1) {
-  const g = lath([[rt + 0.004, yt], [rt + 0.007, yt - 0.004], [rt + (rb - rt) * 0.4 + 0.004, yt + (yb - yt) * 0.4], [rb + 0.004, yb + 0.004], [rb, yb]], n, { sx, sz });
+  // NUM-89 Run 552 BOOT_RIM (Kal t1489u): an inner lip closes the top rim (no open hollow ring round the leg).
+  const g = lath([[rt * 0.72, yt - 0.002], [rt + 0.004, yt], [rt + 0.007, yt - 0.004], [rt + (rb - rt) * 0.4 + 0.004, yt + (yb - yt) * 0.4], [rb + 0.004, yb + 0.004], [rb, yb]], n, { sx, sz });
   return mv(g, cx, 0, cz);
 }
 function interp(T: [number, number][], y: number) {
@@ -765,7 +771,7 @@ function shinParts(id: string, c: Ctx): Parts {
   switch (id) {
     case "iron": {
       // the iron boot: a heavy riveted shell over the leather shaft, a flared iron cuff, weighted band
-      const shell = lath([[0.071, 0.43], [0.075, 0.415], [0.066, 0.39], [0.063, 0.3], [0.063, 0.2], [0.068, 0.1], [0.07, 0.05], [0.001, 0.045]], 22, { ripple: (th, y) => 0.0012 * Math.sin(th * 7) * sm(0.2, 0.3, y) });
+      const shell = lath([[0.05, 0.428], [0.071, 0.43], [0.075, 0.415], [0.066, 0.39], [0.063, 0.3], [0.063, 0.2], [0.068, 0.1], [0.07, 0.05], [0.001, 0.045]], 22, { ripple: (th, y) => 0.0012 * Math.sin(th * 7) * sm(0.2, 0.3, y) });
       out.push(P(mv(shell, ank.x, 0, ank.z), metal("#4a4f58", false)));
       out.push(bootRing(0.405, 0.075, 0.03, metal("#6a717b"), 0.006));
       out.push(bootRing(0.26, 0.066, 0.016, metal("#6a717b"), 0.004));

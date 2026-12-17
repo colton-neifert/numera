@@ -11,7 +11,7 @@ import { consumeTalk } from "../input";
 import { GRAB_T } from "./grabPose";
 import { chipAt, puffAt } from "./fx";
 import { setTreeInstanceMatrix } from "./lush/trees";
-import { BUNDLE_LEN, BUNDLE_R, TIMES, bundles, chopEvents, chops, dropBundle, type Bundle, type ChopTree } from "./treeChop";
+import { BUNDLE_LEN, BUNDLE_R, TIMES, bundles, chopEvents, chopFx, chops, dropBundle, type Bundle, type ChopTree } from "./treeChop";
 import { TeepeeFx } from "./teepee";
 
 /**
@@ -165,6 +165,11 @@ export const BUNDLE_GEO = bundleGeo;
 const MAX_B = 40;
 export function TreeChopFx() {
   const group = useRef<THREE.Group>(null);
+  // NUM-89: tells the apple grove its felled trees can drop bundles here (the pickup below).
+  useEffect(() => {
+    chopFx.mounted++;
+    return () => void chopFx.mounted--;
+  }, []);
   const bundleMesh = useRef<THREE.InstancedMesh>(null);
   const vis = useRef(new Map<string, { notch: THREE.Mesh | null; stump: THREE.Group | null; shaking: boolean }>());
   const geo = useMemo(() => bundleGeo(), []);

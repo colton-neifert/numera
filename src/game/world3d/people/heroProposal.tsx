@@ -8,7 +8,7 @@ import { live } from "../live";
 import { reachBackPose } from "../reachBack";
 import { climbLimbs, climbState } from "../climbLimbs";
 import { applySummitPose } from "../titlePeak";
-import { KitSlot, usePal } from "./heroOutfitKit";
+import { kitTucksHair, useKitId, KitSlot, usePal } from "./heroOutfitKit";
 import { HERO_EAR, HERO_EAR_ROT, heroEarGeo } from "./heroEar";
 import { SecretSkullMask } from "../secretSkullMask";
 import { EXPR_POSES, HERO_GESTURES, gestureW, headTurn, heroFace, kneeBend, newInputs, stepHeroFace, type FacePose } from "../heroExpr";
@@ -1313,7 +1313,9 @@ function bodyGeos(straight = false) {
     // The top of the sweep is pre-stretched in Y so the torso squash keeps a visible slope.
     const upper = sweep(
       [V(sd * 0.10, 1.228, 0), V(sd * 0.142, 1.215, 0), V(sd * 0.175, 1.195, 0), sh, el],
-      (t, th) => (0.034 - 0.008 * t) * (1 + 0.024 * Math.sin(th * 3 + t * 9) * sm(0.55, 1, t)),
+      // NUM-89 Run 552 SLEEVE_SEAM (Kal t1496u): a touch fuller where the sleeve grows out of the shoulder so it overlaps
+      // the shirt instead of showing a seam line when the arm swings.
+      (t, th) => (0.034 - 0.008 * t + 0.0035 * (1 - sm(0, 0.3, t))) * (1 + 0.024 * Math.sin(th * 3 + t * 9) * sm(0.55, 1, t)),
       { segs: 20, n: 18, capStart: false, up: V(0, 0, 1) },
     );
     {
@@ -1349,7 +1351,9 @@ function bodyGeos(straight = false) {
     const trousersLo = sweep([knee.clone().lerp(hip, 0.14), knee, knee.clone().lerp(ank, 0.5), ank], (t, th) => tr(0.44 + t * 0.56, th) * (1 - 0.04 * (1 - t)), { segs: 20, n: 20, capStart: false, up: V(0, 0, 1) });
     const shaft = lath([[0.05, 0.36], [0.049, 0.3], [0.046, 0.2], [0.048, 0.1], [0.05, 0.05], [0.001, 0.04]], 18, { ripple: (th, y) => 0.0025 * Math.sin(th * 5 + y * 40) * sm(0.32, 0.18, y) });
     shaft.translate(ank.x, 0, ank.z);
-    const cuff = lath([[0.054, 0.375], [0.058, 0.35], [0.057, 0.318], [0.052, 0.312], [0.049, 0.34]], 18);
+    // NUM-89 Run 552 BOOT_RIM (Kal t1489u): the turned-down cuff's top is closed by an inner lip down to the trouser
+    // leg (it was an open hollow rim you could see into from above).
+    const cuff = lath([[0.034, 0.371], [0.046, 0.374], [0.054, 0.375], [0.058, 0.35], [0.057, 0.318], [0.052, 0.312], [0.049, 0.34]], 18);
     cuff.translate(ank.x, 0, ank.z);
     const foot = sweep([V(ank.x, 0.048, ank.z + 0.042), V(ank.x, 0.05, ank.z - 0.02), V(ank.x + sd * 0.004, 0.038, ank.z - 0.1), V(ank.x + sd * 0.006, 0.03, ank.z - 0.13)], (t) => 0.046 - 0.012 * t * t, { segs: 14, n: 14, flat: 0.62, capEnd: true, capStart: true, up: V(0, 1, 0) });
     const sole = sweep([V(ank.x, 0.014, ank.z + 0.046), V(ank.x + sd * 0.004, 0.012, ank.z - 0.06), V(ank.x + sd * 0.006, 0.012, ank.z - 0.142)], (t) => 0.044 - 0.006 * t, { segs: 10, n: 12, flat: 0.28, capEnd: true, capStart: true, up: V(0, 1, 0) });
@@ -1636,6 +1640,7 @@ function HeadPart({ G, face }: { G: Geos; face?: FaceRig }) {
   const eyeCol = lk?.eyes && lk.eyes.toLowerCase() !== official.eyes.toLowerCase() ? lk.eyes.toLowerCase() : "";
   // His own painted spikes are the boy's "Hero spikes" (parted). The girl default (braid) is a custom 3D shape.
   const ownHair = !lk || lk.hairStyle === "parted";
+  const tuckHair = kitTucksHair(useKitId());
   const hairMat = hairPaint(hairC, false, true); // Run 295: offset locks in front of the cap; no self-shadow blotches
   const hairShellMat = hairPaint(hairC, true);
   return (
@@ -1678,9 +1683,12 @@ function HeadPart({ G, face }: { G: Geos; face?: FaceRig }) {
             {H.locks.map((g, i) => (
               <mesh key={i} geometry={g} material={hairMat} renderOrder={1} />
             ))}
-            {H.hiLocks.map((g, i) => (
-              <mesh key={`h${i}`} geometry={g} material={hairMat} renderOrder={1} />
-            ))}
+            {/* NUM-89 Run 552 HAIR_TUCK: under a headband / helm / goggles the tall top spikes tuck away (no strays poke out). */}
+            {tuckHair
+              ? null
+              : H.hiLocks.map((g, i) => (
+                  <mesh key={`h${i}`} geometry={g} material={hairMat} renderOrder={1} />
+                ))}
           </>
         ) : (
           <StyleHair shell={H.shell} style={lk!.hairStyle} shellMat={hairShellMat} lockMat={hairMat} />

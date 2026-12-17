@@ -1825,13 +1825,10 @@ export function BroadTrees() {
     });
     return list;
   }, []);
-  // Trunks are solid (base radius x scale); saplings and bushes under 0.3 m stay walk-through.
-  useEffect(() => {
-    treeSolids.set("broad", spots.map((t) => ({ x: t.x, z: t.z, r: trunkRadius(t.kind) * t.s * 1.15 })).filter((t) => t.r >= 0.3));
-    return () => void treeSolids.delete("broad");
-  }, [spots]);
+  // Trunks are solid (base radius x scale); saplings and bushes under 0.3 m stay walk-through. NUM-89: LushForest
+  // registers them itself under "broad" (one list, no double count; a felled tree's solid is parked by treeChop).
   // One instanced draw per silhouette variant instead of a mesh per tree.
-  return <LushForest spots={spots} castShadow={live.quality === "high"} />;
+  return <LushForest spots={spots} castShadow={live.quality === "high"} solidKey="broad" solidMin={0.3} solidK={1.15} />;
 }
 
 function GableWall({ x, y, width, height, color }: { x: number; y: number; width: number; height: number; color: string }) {

@@ -307,8 +307,8 @@ export function CharLab() {
           <circleGeometry args={[60, 48]} />
           <meshStandardMaterial color="#5c9230" roughness={0.96} />
         </mesh>
-        <LushTree kind="oak" variant={1} position={[-5.5, -0.1, 7]} scale={1.2} />
-        <LushTree kind="pine" variant={2} position={[6.5, -0.1, 9]} scale={1.1} />
+        <LushTree solid={false} kind="oak" variant={1} position={[-5.5, -0.1, 7]} scale={1.2} />
+        <LushTree solid={false} kind="pine" variant={2} position={[6.5, -0.1, 9]} scale={1.1} />
         {shown.map((c, i) => (
           <group key={c.key} position={[(i - (shown.length - 1) / 2) * -1.7, 0, 0]}>
             {c.node}

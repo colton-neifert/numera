@@ -104,7 +104,7 @@ export function TowerClearing() {
     return [...map.entries()];
   }, [moss]);
   useEffect(() => {
-    treeSolids.set("towerClearing", clearingSolids(trees, ruins));
+    treeSolids.set("towerClearing", clearingSolids([], ruins)); // NUM-89: the trunks are registered by TowerClearingTrees' LushForest
     return () => {
       treeSolids.delete("towerClearing");
       stone.dispose();
@@ -154,5 +154,5 @@ export function TowerClearingTrees() {
     () => clearingTrees().map((t) => ({ ...t, y: heightAt(t.x, t.z) - 0.05 })),
     [],
   );
-  return <LushForest spots={spots} castShadow={live.quality === "high"} />;
+  return <LushForest spots={spots} castShadow={live.quality === "high"} solidKey="towerClearingTrees" solidMin={0.3} solidK={1.15} />;
 }

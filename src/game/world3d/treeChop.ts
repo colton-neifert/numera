@@ -42,6 +42,8 @@ export type ChopTree = {
 export const chops = new Map<string, ChopTree>();
 if (typeof window !== "undefined") (window as unknown as { __treeChops?: typeof chops }).__treeChops ??= chops; // QA probes
 export const chopEvents = { landed: 0, hits: 0, felled: 0 };
+/** NUM-89: how many TreeChopFx are drawn (the bundle pickup). The grove drops bundles only when one is. */
+export const chopFx = { mounted: 0 };
 
 function hashN(x: number, z: number) {
   const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453;

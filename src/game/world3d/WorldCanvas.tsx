@@ -41,7 +41,7 @@ import { ForageWorld, stepForage } from "./forage";
 import { stepWindWorkshop } from "./island/windWorkshop";
 import { stepShirtReact } from "./shirtReact";
 import { fireRingR, stepMagic } from "../skills";
-import { glideSink, GLIDE_SPEED_MUL, kiteCanOpen, kiteDrain, kiteRefill, fallTop, landingDamage, ventTargetVy } from "./glideRules";
+import { glideSink, GLIDE_SPEED_MUL, kiteCanOpen, kiteStaminaCost, fallTop, landingDamage, ventTargetVy } from "./glideRules";
 import { JailInside, JailRealm, JailOutside, collideJail, collideJailGate, stepJail } from "./jailQuest";
 import { FireRing } from "./fireRing";
 import { GrowMagic } from "./growMagic";
@@ -149,7 +149,7 @@ import { rankTargets, nextTarget, TARGET_BREAK, type TargetCand, type TargetKind
 import { HeroBoom, HeroBomb, SquareBomb, ThrowKnife } from "./heroes";
 import { GetItemAloft } from "./getItemAloft";
 import { getStoryEnv, RIM_AMOUNT } from "./mats";
-import { heightAt, pondU, pondWetU, mainPondSwimY, bigLakeSwimY, inBigLake, seaSwimY, inIslandSea, inMainPondBasin, MAIN_SWIM_SINK, standingInWater, footKind, footCall, spawnOnField, fieldActors, isDungeon, WORLD_TINT, treeSolids, ROCKS, rockGone, rockRadius, climbOnRocks, grottoDrop, TREE_HOME, TREE_HOUSE_H, TREE_HW, TREE_HD, VX, VZ, VR, POND, DOCK, KEEP_Z, inCastleField, castleFieldD, CASTLE_FIELD, JAIL_Z, SNOW_AT, moatRing, onDrawbridge, drawbridgeDeckY, onStreamBridge, streamBridgeDeck, onKeepBridge, keepBridgeDeck, moatGate, vPull, oakHillFallCliffLift } from "./field";
+import { heightAt, pondU, pondWetU, mainPondSwimY, bigLakeSwimY, inBigLake, seaSwimY, inIslandSea, inMainPondBasin, MAIN_SWIM_SINK, standingInWater, footKind, footCall, spawnOnField, fieldActors, isDungeon, WORLD_TINT, treeSolids, treeBranchPerch, ROCKS, rockGone, rockRadius, climbOnRocks, grottoDrop, TREE_HOME, TREE_HOUSE_H, TREE_HW, TREE_HD, VX, VZ, VR, POND, DOCK, KEEP_Z, inCastleField, castleFieldD, CASTLE_FIELD, JAIL_Z, SNOW_AT, moatRing, onDrawbridge, drawbridgeDeckY, onStreamBridge, streamBridgeDeck, onKeepBridge, keepBridgeDeck, moatGate, vPull, oakHillFallCliffLift } from "./field";
 import { GrassTerrain } from "./painted";
 import { N64Grove, N64Foe, foeRand, FallingApples, fallenTrees, treeKey, type FangPose } from "./n64";
 import { bounce, bouncePlan, bounceStep, bounceReset, BLADE_REACH } from "./swordBounce"; // Run 451 SWORD_BOUNCE
@@ -440,7 +440,11 @@ import { collideHidden, hiddenMood } from "./hidden";
 import { useDisposable } from "./useDisposable";
 import { StaminaWheel, SweatDrops, tickHeroStamina } from "./staminaPlay";
 import { dropCliff, maybeStartCliff, maybeStartSolid, propPerch, tickCliff } from "./cliffPlay";
-import { WALK_GRADE } from "./cliffClimb";
+import { cliffNow } from "./cliffPlay"; // NUM-89
+import { WALK_GRADE, DROP_PUSH, gradeAt, slopeSlide } from "./cliffClimb";
+import { npcPushOut, NPC_BUMP_R } from "./splitCoopRules";
+import { heroStam } from "./staminaPlay";
+import { spend as spendStamina } from "../stamina";
 import { keepPlantedDownhill, steepAhead } from "./slopeMove";
 import { freshSit, stepSit } from "./groundSit";
 import {
@@ -1414,6 +1418,12 @@ function wadeDrag(lake: boolean, footPhase: number) {
 
 /** Run 156 WALL_AUDIT (dev): names of the colliders that moved the last probed step. */
 const colTrace = { on: false, tags: [] as string[] };
+/** NUM-89 Run 552 TREE_CLIMB: the branch-ring floor (only from its own level, like the prop tops), else lo. */
+function branchFloor(x: number, z: number, y: number, lo: number) {
+  const b = treeBranchPerch(x, z);
+  return b > 0 && y > b - 0.3 ? b : lo;
+}
+
 function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntime, skipBlock?: string | null, people = true) {
   // Overworld-only colliders (village props, keep, temple gate rock, finds): their meadow coordinates overlap the
   // temple floors, e.g. a village prop sat across the Sun Hollow hub at x~11-15 and walled off the east wing.
@@ -4749,11 +4759,22 @@ function Player({
           dropWall();
           vy.current = 0;
         } else if (live.climbing) {
+          // NUM-89 Run 552 STEEP_DROP (Kal): on a steep / sheer face, letting go pushes him clear of the wall so he
+          // falls instead of standing on the vertical face.
+          if (live.climbing === "cliff") {
+            // NUM-89 STEEP_DROP: read the face before letting go, then push him clear of it.
+            const c = cliffNow();
+            const ux = live.solidWall?.ux ?? c?.ux ?? 0;
+            const uz = live.solidWall?.uz ?? c?.uz ?? 0;
+            live.x -= ux * DROP_PUSH;
+            live.z -= uz * DROP_PUSH;
+            live.cliffDrops = (live.cliffDrops ?? 0) + 1;
+          }
           if (live.climbing === "cliff") dropCliff(); // Run 487: also clears the solid/cliff state and live.solidWall
           live.climbing = null;
           live.climbH = 0;
           live.climbV = 0;
-          live.climbCool = 0.5;
+          live.climbCool = 0.75;
           vy.current = 0;
           live.grounded = false;
         }
@@ -4835,6 +4856,30 @@ function Player({
       }
     }
 
+    // NUM-89 Run 552 SOLID_NPCS (Kal): villagers are solid even when he stands still or creeps: a cylinder push-out
+    // every frame (the step collision only runs while moving), a little wider than the step's 0.46 m.
+    if (!isDungeon(worldId) && !live.house && !live.mounted && !live.climbing && !live.zipping && !live.cine) {
+      const o = npcPushOut(live.x, live.z, Object.values(live.npcPos), NPC_BUMP_R);
+      if (o.pushed) {
+        live.x = o.x;
+        live.z = o.z;
+      }
+    }
+    // NUM-89 Run 552 STEEP_SLIDE: standing on raw ground steeper than ~52 deg (after letting go of a face, or landing on
+    // one), he slides down off it instead of standing on the slope.
+    if (worldId === "meadow" && !live.house && !live.dungeon && !live.flat && live.grounded && !live.climbing && !live.mounted && !live.swim && !live.sled && !live.zipping && !live.balloonRide && live.raft < 0) {
+      const gH = sampleH(live.x, live.z);
+      if (Math.abs(live.y - gH) < 0.2 && propPerch(live.x, live.z) <= 0 && treeBranchPerch(live.x, live.z) <= 0) {
+        const gr = gradeAt(sampleH, live.x, live.z);
+        const sl = slopeSlide(gr.g, gr.ux, gr.uz, dt);
+        if (sl.dx || sl.dz) {
+          const c = collideWorld(live.x + sl.dx, live.z + sl.dz, worldId, rt);
+          live.x = c.x;
+          live.z = c.z;
+          live.slopeSlides = (live.slopeSlides ?? 0) + dt;
+        }
+      }
+    }
     {
       // Roof perches are for the outside. Indoors (except the tree house, whose floor *is* that perch) they
       // lifted you to the roof line, so shops and cottages showed a floating hero and a camera above the walls.
@@ -4863,6 +4908,8 @@ function Player({
           worldId === "meadow" && !live.house && onStreamBridge(live.x, live.z) && live.y > streamBridgeDeck(live.x) - 0.42 ? streamBridgeDeck(live.x) : lo,
           // Run 490 PROP_TOPOUT: the top of a crate, the abandoned cart or the hay stack is a floor once he is up on it.
           worldId === "meadow" && !live.house && propPerch(live.x, live.z) > 0 && live.y > propPerch(live.x, live.z) - 0.3 ? propPerch(live.x, live.z) : lo,
+          // NUM-89 Run 552 TREE_CLIMB: a drawn tree's branch ring is a floor once he has climbed up onto it.
+          !isDungeon(worldId) && !live.house && live.y > terrain + 1 ? branchFloor(live.x, live.z, live.y, lo) : lo,
           // Run 331 KEEP_BROOK: the plank bridge over the keep-road brook (same rule: a floor only from its own level).
           worldId === "meadow" && !live.house && onKeepBridge(live.x, live.z) && live.y > keepBridgeDeck(live.z) - 0.42 ? keepBridgeDeck(live.z) : lo,
           worldId === "meadow" && !live.house ? ladderDeckFloor(live.x, live.z, live.y) : lo,
@@ -5035,8 +5082,9 @@ function Player({
           const ga = heightAt(live.x - Math.sin(live.yaw) * 4, live.z - Math.cos(live.yaw) * 4);
           if (Number.isFinite(ga) && Number.isFinite(ground)) dropAhead = ground - ga;
         }
-        if (!live.gliding && (live.grounded || live.swim)) live.kite = kiteRefill(live.kite ?? 1, dt, true);
-        const energy = live.kite ?? 1;
+        // NUM-89 Run 552 KITE_STAMINA (Kal): the kite uses the normal green stamina wheel (no separate kite bar).
+        live.kite = heroStam.cur + heroStam.bonus;
+        const energy = live.kite;
         const stayOpen = live.gliding && !kiteSpent.current && (energy > 1e-6 || live.updraft > 0) && gHeight > 0.05;
         const canGlide =
           canGlideBase &&
@@ -5056,10 +5104,11 @@ function Player({
           // Run 340 HOT_UPDRAFT: a hot vent shoots the kite up fast, then it HOVERS at the top of the column for as
           // long as the heat lasts (the target climb fades to a tiny sink at the cap). Hot air also feeds the kite.
           if (live.updraft > 0) vy.current += (ventTargetVy(live.updraft) - vy.current) * Math.min(1, dt * 4);
-          live.kite = kiteDrain(live.kite ?? 1, dt, live.updraft > 0);
-          if ((live.kite ?? 0) <= 1e-6 && !(live.updraft > 0)) {
+          spendStamina(heroStam, kiteStaminaCost(dt, live.updraft > 0));
+          live.kite = heroStam.cur + heroStam.bonus;
+          if (live.kite <= 1e-6 && !(live.updraft > 0)) {
             kiteSpent.current = true;
-            live.hint = "The kite is out of energy!";
+            live.hint = "Out of stamina!";
             sfx.locked();
           }
         } else {

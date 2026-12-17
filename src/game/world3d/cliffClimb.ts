@@ -21,8 +21,32 @@ export const CLIFF_UP = 0.85;
 export const CLIFF_SIDE = 0.95;
 // Run 423 CLIMB_SPIDER (Payton 12/8: "slow uses energy slow, but if you jump it uses a bunch all at once"): a slow climb
 // is about 0.05 wheel/s (~20 s of climbing per wheel); a leap is one big flat bite, LEAP_COST of a wheel (three empty it).
-export const DRAIN_PER_M = 0.045;
-export const DRAIN_HANG = 0.012;
+// NUM-89 Run 552 (Kal: climbing should be fun, not a stamina race): about 40% cheaper per metre and while hanging.
+export const DRAIN_PER_M = 0.028;
+export const DRAIN_HANG = 0.006;
+/**
+ * NUM-89 Run 552 CLIMB_HYSTERESIS (Kal: slopes flicker between walking and climbing): a face must be a little steeper
+ * than WALK_GRADE to grab (CLIMB_ENTER_K), and a climb only ends where the ground is clearly walkable again
+ * (CLIMB_EXIT_K of WALK_GRADE, was 0.92), so a slope near the limit never toggles frame to frame.
+ */
+export const CLIMB_ENTER_K = 1.0; // grab as soon as walking is refused (no stuck band between the two)
+export const CLIMB_EXIT_K = 0.75;
+/** Stick push (0..1) and how long (s) he must keep pushing into a face before he grabs it. */
+export const CLIMB_PUSH_MIN = 0.45;
+export const CLIMB_PUSH_S = 0.24;
+/** Seconds after letting go (A, the top, a fall) before he can grab a face again. */
+export const CLIMB_REGRAB_S = 0.7;
+/** Released on (or standing on) ground steeper than this (about 52 deg), he slides / drops off instead of standing on it. */
+export const SLIDE_GRADE = Math.tan((52 * Math.PI) / 180);
+export const SLIDE_SPEED = 3.4;
+/** How far (m) letting go of a steep face pushes him out from it, so he falls clear instead of standing on the wall. */
+export const DROP_PUSH = 0.45;
+/** One frame of sliding off a too-steep slope: the downhill step (ux, uz is the uphill unit). Zero on walkable ground. */
+export function slopeSlide(grade: number, ux: number, uz: number, dt: number): { dx: number; dz: number } {
+  if (!(grade > SLIDE_GRADE) || !(dt > 0)) return { dx: 0, dz: 0 };
+  const k = Math.min(1.6, 0.6 + (grade - SLIDE_GRADE));
+  return { dx: -ux * SLIDE_SPEED * k * dt, dz: -uz * SLIDE_SPEED * k * dt };
+}
 export const LEAP_UP = 1.7;
 export const LEAP_SIDE = 1.6;
 export const LEAP_MUL = 1.3;
@@ -84,7 +108,7 @@ export function startCliff(h: HeightFn, x: number, z: number, y: number, yaw: nu
     sz = pz;
   }
   const at = gradeAt(h, sx, sz);
-  if (at.g <= WALK_GRADE) return null;
+  if (at.g <= WALK_GRADE * CLIMB_ENTER_K) return null;
   return { sx, sz, ux: at.ux, uz: at.uz, grade: at.g, phase: 0, leap: null };
 }
 
@@ -110,7 +134,7 @@ export function cliffLean(c: Cliff) {
 function settle(h: HeightFn, c: Cliff, nx: number, nz: number, up: number): CliffStep {
   const moved = 0;
   const at = gradeAt(h, nx, nz);
-  if (at.g <= WALK_GRADE * 0.92) {
+  if (at.g <= WALK_GRADE * CLIMB_EXIT_K) {
     // Walkable again: the crest (going up) or the foot (going down).
     const dir = up >= 0 ? 1 : -1;
     c.sx = nx;

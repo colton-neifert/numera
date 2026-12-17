@@ -221,6 +221,35 @@ export function p2SwimFloor(surface: number | null | undefined, bed: number, sin
  * jump on a fresh A press, gravity, the same world collision as Player 1 (collide), and the ground clamp: never
  * below the ground, and a ledge higher than stepUp blocks the walk unless Player 2 is in the air above it.
  */
+/** NUM-89 Run 552 SOLID_NPCS (Kal): villagers' bump radius (m), for both players, wider than the step collision's 0.46. */
+export const NPC_BUMP_R = 0.62;
+/**
+ * Cylinder push-out of a player at (x, z) from every villager in npcs (radius r). Runs every frame, so a player standing
+ * still or creeping is pushed clear too (the step collision only ran when the step itself overlapped).
+ */
+export function npcPushOut(x: number, z: number, npcs: Iterable<{ x: number; z: number } | null | undefined>, r = NPC_BUMP_R): { x: number; z: number; pushed: boolean } {
+  let pushed = false;
+  for (let pass = 0; pass < 2; pass++) {
+    let moved = false;
+    for (const p of npcs) {
+      if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.z)) continue;
+      const dx = x - p.x;
+      const dz = z - p.z;
+      if (Math.abs(dx) >= r || Math.abs(dz) >= r) continue;
+      const d2 = dx * dx + dz * dz;
+      if (d2 >= r * r) continue;
+      const d = Math.sqrt(d2);
+      const ux = d > 1e-4 ? dx / d : 1;
+      const uz = d > 1e-4 ? dz / d : 0;
+      x = p.x + ux * r;
+      z = p.z + uz * r;
+      moved = pushed = true;
+    }
+    if (!moved) break;
+  }
+  return { x, z, pushed };
+}
+
 export function stepP2(s: P2State, inp: CoopInput, camYaw: number, dt: number, ground: Ground, collide: Collide, t = P2_TUNE, water?: Water): P2State {
   const n: P2State = { ...s };
   dt = Math.max(0, Math.min(0.1, dt));
@@ -536,4 +565,13 @@ export function splitPerf(level: "high" | "low", on: boolean): SplitPerf {
   if (!on) return { farScale: 1, cullPxMul: 1, grassCap: 1, shadows: true };
   if (level === "low") return { farScale: 0.7, cullPxMul: 1.8, grassCap: 0.3, shadows: false };
   return { farScale: 0.8, cullPxMul: 1.4, grassCap: 0.6, shadows: false };
+}
+
+/** NUM-89 SOLID_NPCS: Player 2 bumps round villagers every frame too (standing still or walking slowly). */
+export function pushP2FromNpcs<T extends { x: number; z: number }>(n: T, npcs: readonly ({ x: number; z: number } | null | undefined)[], collide?: (x: number, z: number) => { x: number; z: number } | null | undefined): T {
+  if (!npcs.length) return n;
+  const o = npcPushOut(n.x, n.z, npcs);
+  if (!o.pushed) return n;
+  const c = collide ? collide(o.x, o.z) : null;
+  return { ...n, x: c ? c.x : o.x, z: c ? c.z : o.z };
 }

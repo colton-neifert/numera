@@ -23,7 +23,7 @@ import { payOnce, secretFound } from "./discovery";
 import { useGame } from "../store";
 import { sampleH } from "./lush/grid";
 import { hideoutFootprint } from "./pipHideout";
-import { LushTree } from "./lush/trees";
+import { treeTop, LushTree } from "./lush/trees";
 
 
 function canPlant(x: number, z: number) {
@@ -784,13 +784,13 @@ const ANCIENT: { x: number; z: number; s: number; kind: "tall" | "oak"; v: numbe
 export function AncientTrees() {
   const spots = useMemo(() => ANCIENT.map((t) => ({ ...t, y: heightAt(t.x, t.z) })), []);
   useEffect(() => {
-    treeSolids.set("ancientTrees", spots.map((t) => ({ x: t.x, z: t.z, r: (t.kind === "tall" ? 0.44 : 0.4) * t.s * 1.05 })));
+    treeSolids.set("ancientTrees", spots.map((t) => ({ x: t.x, z: t.z, r: (t.kind === "tall" ? 0.44 : 0.4) * t.s * 1.05, h: treeTop(t.kind, t.v) * t.s - 0.1 }))); // NUM-89: real height for the climb
     return () => void treeSolids.delete("ancientTrees");
   }, [spots]);
   return (
     <group name="ancientTrees">
       {spots.map((t, i) => (
-        <LushTree key={i} kind={t.kind} variant={t.v} scale={t.s} position={[t.x, t.y - 0.1, t.z]} rotation={[0, i * 1.9, 0]} />
+        <LushTree key={i} solid={false} kind={t.kind} variant={t.v} scale={t.s} position={[t.x, t.y - 0.1, t.z]} rotation={[0, i * 1.9, 0]} />
       ))}
     </group>
   );

@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useId, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { fieldHeight } from "../field";
+import { fieldHeight, treeSolids, type SolidTree } from "../field";
 import { live } from "../live";
 import { atmo, NIGHT_COOL } from "./atmo";
 import { seeded } from "./grid";
@@ -224,8 +224,28 @@ const CELL = 320;
 const WHITE = new THREE.Color(1, 1, 1);
 
 /** A whole forest in a handful of draw calls: instanced per variant, bucketed so far cells cull. */
-export function LushForest({ spots, castShadow = true }: { spots: TreeSpec[]; castShadow?: boolean }) {
+/**
+ * NUM-89 Run 552 SOLID_TRUNKS (Kal): every LushForest registers its own drawn trunks in treeSolids (base radius x the
+ * instance's real width, the drawn height for the climb / branch perch). solidKey names the list (the chop rules look
+ * for "broad" and "varietyTrees"); false switches it off for a caller that registers its own. Bushes and trunks under
+ * solidMin stay walk-through.
+ */
+export function LushForest({
+  spots,
+  castShadow = true,
+  solidKey,
+  solidMin = 0.3,
+  solidK = 1.15,
+}: {
+  spots: TreeSpec[];
+  castShadow?: boolean;
+  solidKey?: string | false;
+  solidMin?: number;
+  solidK?: number;
+}) {
   const group = useRef<THREE.Group>(null);
+  const autoKey = "lush:" + useId();
+  const key = solidKey === false ? null : solidKey ?? autoKey;
   // Leafy trees shed the odd leaf near the hero (ambientLife); pines and bushes don't.
   useEffect(() => {
     const offs: (() => void)[] = [];
@@ -318,6 +338,7 @@ export function LushForest({ spots, castShadow = true }: { spots: TreeSpec[]; ca
     const g = group.current;
     if (!g) return;
     const keys: string[] = [];
+    const solidList: SolidTree[] | null = key ? [] : null;
     for (const m of meshes) {
       g.add(m);
       const items = m.userData.treeItems as TreeSpec[] | undefined;
@@ -330,16 +351,26 @@ export function LushForest({ spots, castShadow = true }: { spots: TreeSpec[]; ca
         if (m.instanceColor) m.getColorAt(i, tint);
         treeInstances.set(key, { im: m, i, kind: t.kind, variant: m.userData.treeVariant as number, x: t.x, z: t.z, s: t.s, m0, tint });
         keys.push(key);
+        if (solidList) {
+          const tr = trunkRadius(t.kind);
+          if (tr > 0) {
+            m0.decompose(_sp, _sq, _ss);
+            const r = tr * _ss.x * solidK;
+            if (r >= solidMin) solidList.push({ x: t.x, z: t.z, r, h: treeTop(t.kind, m.userData.treeVariant as number) * _ss.y + (_sp.y - fieldHeight(t.x, t.z)) });
+          }
+        }
       });
     }
+    if (solidList && key) treeSolids.set(key, solidList);
     return () => {
+      if (key) treeSolids.delete(key);
       for (const k of keys) treeInstances.delete(k);
       for (const m of meshes) {
         g.remove(m);
         m.dispose();
       }
     };
-  }, [meshes]);
+  }, [meshes, key, solidMin, solidK]);
 
   useFrame(({ camera }) => {
     const high = live.quality === "high";
@@ -354,18 +385,59 @@ export function LushForest({ spots, castShadow = true }: { spots: TreeSpec[]; ca
   return <group ref={group} />;
 }
 
-/** A single lush tree, for the places that still want one tree as a component. */
+const _sp = new THREE.Vector3();
+const _sq = new THREE.Quaternion();
+const _ss = new THREE.Vector3();
+const topCache = new Map<string, number>();
+/** NUM-89: the drawn tree's top (geometry space, m above its foot) for the climb height / branch perch. */
+export function treeTop(kind: TreeKind, variant: number) {
+  const k = kind + variant;
+  let v = topCache.get(k);
+  if (v == null) {
+    const g = treeGeo(kind, variant);
+    if (!g.boundingBox) g.computeBoundingBox();
+    v = Math.max(0.5, g.boundingBox!.max.y);
+    topCache.set(k, v);
+  }
+  return v;
+}
+
+/**
+ * A single lush tree, for the places that still want one tree as a component. NUM-89 Run 552 SOLID_TRUNKS: its trunk is
+ * solid too (registered in treeSolids from its world matrix on the first frame); solid={false} for callers that already
+ * register it (or draw it somewhere that is not the walkable world).
+ */
 export function LushTree({
   kind = "oak",
   variant = 0,
   scale = 1,
+  solid = true,
   ...rest
-}: { kind?: TreeKind; variant?: number; scale?: number | [number, number, number] } & Omit<
+}: { kind?: TreeKind; variant?: number; scale?: number | [number, number, number]; solid?: boolean } & Omit<
   React.ComponentProps<"mesh">,
   "scale"
 >) {
   const nVar = kind === "pine" ? PINE_VARIANTS : kind === "bush" ? BUSH_VARIANTS : kind === "oak" ? OAK_VARIANTS : SHAPE_VARIANTS;
-  return <mesh geometry={treeGeo(kind, Math.abs(variant) % nVar)} material={treeMaterial()} scale={scale} castShadow receiveShadow {...rest} />;
+  const v = Math.abs(variant) % nVar;
+  const ref = useRef<THREE.Mesh>(null);
+  const key = "lushTree:" + useId();
+  const done = useRef(false);
+  useEffect(() => {
+    done.current = false;
+    return () => void treeSolids.delete(key);
+  }, [key, kind, v, solid]);
+  useFrame(() => {
+    if (done.current || !solid || !ref.current) return;
+    done.current = true;
+    const tr = trunkRadius(kind);
+    if (tr <= 0) return;
+    ref.current.updateWorldMatrix(true, false);
+    ref.current.matrixWorld.decompose(_sp, _sq, _ss);
+    const r = tr * _ss.x * 1.1;
+    if (r < 0.3) return;
+    treeSolids.set(key, [{ x: _sp.x, z: _sp.z, r, h: treeTop(kind, v) * _ss.y + (_sp.y - fieldHeight(_sp.x, _sp.z)) }]);
+  });
+  return <mesh ref={ref} geometry={treeGeo(kind, v)} material={treeMaterial()} scale={scale} castShadow receiveShadow {...rest} />;
 }
 
 export type PineSpot = { x: number; y: number; z: number; s: number; sy?: number; ry: number; tint?: string };

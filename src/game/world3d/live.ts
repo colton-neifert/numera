@@ -237,8 +237,14 @@ export const live = {
   solidWall: null as null | { ux: number; uz: number; fx: number; fz: number },
   cliffLeap: 0,
   cliffClimbs: 0,
+  /** NUM-89 TREE_CLIMB: times he stepped up onto a tree's branch ring. */
+  treePerches: 0,
   cliffLeaps: 0,
   cliffFalls: 0,
+  /** NUM-89: A-releases off a face (each pushed him clear of the wall). */
+  cliffDrops: 0,
+  /** NUM-89: seconds spent sliding off too-steep ground. */
+  slopeSlides: 0,
   restLedges: 0,
   /** Run 419 HERO_IDLES QA: dust kicks raised. */
   idleKicks: 0,

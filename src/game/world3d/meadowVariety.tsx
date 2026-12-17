@@ -63,11 +63,8 @@ export function treeSpotsVariety(): TreeSpec[] {
 
 export function VarietyTrees() {
   const spots = useMemo(treeSpotsVariety, []);
-  useEffect(() => {
-    treeSolids.set("varietyTrees", spots.map((t) => ({ x: t.x, z: t.z, r: trunkRadius(t.kind) * t.s * 1.05 })));
-    return () => void treeSolids.delete("varietyTrees");
-  }, [spots]);
-  return <LushForest spots={spots} castShadow={live.quality === "high"} />;
+  // NUM-89: LushForest registers these trunks itself under "varietyTrees" (the chop rules' key).
+  return <LushForest spots={spots} castShadow={live.quality === "high"} solidKey="varietyTrees" solidMin={0} solidK={1.05} />;
 }
 
 type Clump = { x: number; z: number; y: number; s: number; ry: number };

@@ -3,9 +3,9 @@ import { sampleH } from "./lush/grid";
 import { heroStam, tickHeroStamina } from "./staminaPlay";
 import { spend } from "../stamina";
 import { sfx } from "../audio";
-import { CLIFF_UP, cliffCost, cliffLean, cliffPose, leapCost, startCliff, stepCliff, type Cliff } from "./cliffClimb";
+import { CLIMB_PUSH_MIN, CLIMB_PUSH_S, CLIMB_REGRAB_S, CLIFF_UP, cliffCost, cliffLean, cliffPose, leapCost, startCliff, stepCliff, type Cliff } from "./cliffClimb";
 import { ledgeInReach, ledgeLocal } from "./restLedgeRules";
-import { heightAt, ROCKS, rockGone, rockHeight, rockRadius, treeSolids, WOW_CART } from "./field";
+import { heightAt, ROCKS, rockGone, rockHeight, rockRadius, treeSolids, treeBranchTop, BRANCH_IN, BRANCH_OUT, WOW_CART, type SolidTree } from "./field";
 import { BREAKABLES, breakableGone } from "./breakables";
 import { doorPos } from "./townHouseList";
 import { allFenceRuns, FENCES_DRAWN } from "./village";
@@ -33,6 +33,8 @@ type Solid = {
   tick: number;
   /** Run 487 SOLID_LUNGE: a climb-jump in progress (seconds in), or 0. */
   leapT: number;
+  /** NUM-89 TREE_CLIMB: the trunk being climbed (its real height and branch ring). */
+  tree?: SolidTree | null;
 };
 let solid: Solid | null = null;
 /** Run 487 SOLID_LUNGE: the climb-jump on a wall / trunk / rock lifts him this far over LUNGE_T seconds. */
@@ -84,7 +86,7 @@ function end() {
   solid = null;
   live.solidWall = null;
   live.climbing = null;
-  live.climbCool = 0.45;
+  live.climbCool = CLIMB_REGRAB_S;
   live.climbV = 0;
   live.cliffLean = 0;
   live.cliffLeap = 0;
@@ -94,12 +96,12 @@ function end() {
 
 /** Pushing into a too-steep face for a moment grabs on (if there is stamina to climb with). */
 export function maybeStartCliff(dt: number, steep: boolean, throttle: number): boolean {
-  if (!steep || throttle < 0.3 || live.climbCool > 0 || heroStam.winded || stamLeft() < 0.05 || live.climbing) {
+  if (!steep || throttle < CLIMB_PUSH_MIN || live.climbCool > 0 || heroStam.winded || stamLeft() < 0.05 || live.climbing) {
     push = 0;
     return false;
   }
   push += dt;
-  if (push < 0.16) return false;
+  if (push < CLIMB_PUSH_S) return false;
   push = 0;
   const c = startCliff(H, live.x, live.z, live.y, live.yaw);
   if (!c) return false;
@@ -271,7 +273,10 @@ export function propPerch(x: number, z: number) {
 /** Run 447: how far ahead the wall face is (metres along his push), so the climb hangs him a fixed gap off the real face. */
 let lastFace: number | null = null;
 
+/** NUM-89: the trunk classifySolid last named (read right after a "tree" answer). */
+let lastTree: SolidTree | null = null;
 function classifySolid(x: number, z: number, hx = x, hz = z, ux = 0, uz = 0): { top: number; kind: Solid["kind"] } | null {
+  lastTree = null;
   lastFace = null;
   softPropAhead = false;
   let best: (typeof HOUSES)[number] | null = null;
@@ -305,7 +310,9 @@ function classifySolid(x: number, z: number, hx = x, hz = z, ux = 0, uz = 0): { 
           const disc = b * b - cc;
           if (disc >= 0) lastFace = Math.max(0, -b - Math.sqrt(disc));
         }
-        return { top: heightAt(t.x, t.z) + 4.2, kind: "tree" };
+        // NUM-89 Run 552 TREE_CLIMB (Kal): the trunk's own height (to its branch ring), not a fixed 4.2 m.
+        lastTree = t;
+        return { top: treeBranchTop(t), kind: "tree" };
       }
     }
   }
@@ -378,7 +385,7 @@ export function maybeStartSolid(dt: number, blocked: boolean, throttle: number, 
   const c = classifySolid(live.x + ux * 0.6, live.z + uz * 0.6, live.x, live.z, ux, uz);
   if (!c) return false; // not something we can name as climbable (gate, door, boundary, prop): never climbed
   if (c.top < live.y + 0.5) return false; // low enough to be a curb: nothing to climb
-  solid = { ux, uz, top: c.top, kind: c.kind, baseY: live.y, wet: 0, wetLimit: WET_MIN + WET_VAR * Math.random(), slideT: 0, tick: 0, leapT: 0 };
+  solid = { ux, uz, top: c.top, kind: c.kind, baseY: live.y, wet: 0, wetLimit: WET_MIN + WET_VAR * Math.random(), slideT: 0, tick: 0, leapT: 0, tree: c.kind === "tree" ? lastTree : null };
   hangOffFace(ux, uz);
   cliff = null;
   live.climbing = "cliff";
@@ -488,8 +495,26 @@ function tickSolid(dt: number, throttle: number, jump: boolean): "climb" | "off"
   // went through the roof overhang).
   const topAt = S.kind === "house" ? S.top - EAVE_REACH : S.top - 0.01;
   if (live.y >= topAt && (throttle > 0.2 || S.leapT > 0)) {
-    // The top: onto the roof, over a fence or a low rock; a tree trunk he just clings to.
-    if (S.kind === "tree") return "climb";
+    // The top: onto the roof, over a fence or a low rock. NUM-89 TREE_CLIMB: a drawn tree's trunk ends at its branch
+    // ring and he steps up onto the branches (a walkable perch, WorldCanvas treeBranchPerch); a signpost he clings to.
+    if (S.kind === "tree") {
+      const t = S.tree;
+      if (!t || !t.h || t.h <= 0) return "climb";
+      const top = S.top;
+      end();
+      const ox = live.x - t.x;
+      const oz = live.z - t.z;
+      const ol = Math.hypot(ox, oz) || 1;
+      const d = t.r + BRANCH_IN + Math.min(0.55, (BRANCH_OUT - BRANCH_IN) * 0.45);
+      live.x = t.x + (ox / ol) * d;
+      live.z = t.z + (oz / ol) * d;
+      live.y = top + 0.02;
+      live.grounded = true;
+      live.crestT = 0.45;
+      live.treePerches = (live.treePerches ?? 0) + 1;
+      sfx.thud();
+      return "off";
+    }
     const ux = S.ux;
     const uz = S.uz;
     const kind = S.kind;

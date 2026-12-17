@@ -2581,7 +2581,40 @@ export const TREES = treeSpots();
  * TREES has 445 spots but the grove draws 28, so 417 invisible 1-2 m posts used to stop the hero in open grass.
  * r is the trunk's base radius (not the canopy), so only trunks are solid; saplings and bushes (r < 0.3) aren't.
  */
-export type SolidTree = { x: number; z: number; r: number; k?: string };
+export type SolidTree = { x: number; z: number; r: number; k?: string; h?: number };
+/**
+ * NUM-89 Run 552 TREE_CLIMB (Kal): a tree's walkable branch ring. A climbed trunk ends at its real height (h, the drawn
+ * tree's top above its foot; set by LushForest / LushTree / N64Grove), not a fixed 4.2 m: he mantles onto the branches
+ * at BRANCH_K of that height and can stand on a ring BRANCH_IN..BRANCH_OUT metres out from the trunk.
+ */
+export const BRANCH_K = 0.52;
+export const BRANCH_IN = 0.18;
+export const BRANCH_OUT = 1.25;
+/** Fallback trunk top (m above its foot) for solids with no drawn height (signposts, old registrations). */
+export const TRUNK_TOP_FALLBACK = 4.2;
+/** Where the climb on this trunk tops out (world y): the branch ring of a drawn tree, or the old fallback. */
+export function treeBranchTop(t: SolidTree) {
+  const h = t.h;
+  return heightAt(t.x, t.z) + (h == null ? TRUNK_TOP_FALLBACK : Math.max(0, h * BRANCH_K));
+}
+/** Branch-ring floor height at (x, z), or 0 when not over a drawn tree's branches (felled trees have h 0). */
+export function treeBranchPerch(x: number, z: number) {
+  let best = 0;
+  for (const list of treeSolids.values()) {
+    for (const t of list) {
+      if (!t.h || t.h <= 0) continue;
+      const dx = x - t.x;
+      const dz = z - t.z;
+      const out = t.r + BRANCH_OUT;
+      if (Math.abs(dx) > out || Math.abs(dz) > out) continue;
+      const d = Math.hypot(dx, dz);
+      if (d < t.r + BRANCH_IN || d > out) continue;
+      const y = heightAt(t.x, t.z) + t.h * BRANCH_K;
+      if (y > best) best = y;
+    }
+  }
+  return best;
+}
 export const treeSolids = new Map<string, SolidTree[]>();
 if (typeof window !== "undefined") (window as unknown as { __treeSolids?: typeof treeSolids }).__treeSolids ??= treeSolids; // QA probes
 

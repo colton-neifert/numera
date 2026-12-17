@@ -52,7 +52,8 @@ test("kite: slowly drains its own energy, closes when empty, and cannot reopen u
   assert.equal(G.kiteDrain(0.5, 1, true), 0.5, "no drain while a hot updraft lifts it");
   assert.equal(G.kiteDrain(0.5, 0, false), 0.5);
   assert.match(canvas, /kiteSpent\.current = true/);
-  assert.match(canvas, /live\.kite = kiteDrain\(/);
+  // NUM-89 Run 552 KITE_STAMINA: gliding spends the green stamina wheel instead of its own kite bar.
+  assert.match(canvas, /spendStamina\(heroStam, kiteStaminaCost\(/);
   assert.doesNotMatch(canvas, /live\.mp = kiteDrain\(/);
   assert.doesNotMatch(canvas, /The first kite flight switches the green bar on/);
 });
@@ -90,8 +91,9 @@ test("kite: energy is separate from magic, and refills smoothly on the ground", 
   assert.equal(G.kiteRefill(1, 2, true), 1, "never overfills");
   assert.ok(G.kiteCanOpen({ ...base, height: 30, energy: G.GLIDE_MIN_ENERGY }), "just enough to open");
   assert.equal(G.kiteCanOpen({ ...base, height: 30, energy: G.GLIDE_MIN_ENERGY - 0.001 }), false);
-  assert.match(canvas, /kiteRefill\(/);
-  assert.match(readFileSync("src/game/screens/OverworldScreen.tsx", "utf8"), /data-testid="kite-meter"/);
+  // NUM-89 Run 552 KITE_STAMINA: no separate kite bar or kite refill; the stamina wheel refills on its own.
+  assert.match(canvas, /live\.kite = heroStam\.cur \+ heroStam\.bonus/);
+  assert.doesNotMatch(readFileSync("src/game/screens/OverworldScreen.tsx", "utf8"), /data-testid="kite-meter"/);
   assert.match(readFileSync("src/styles.css", "utf8"), /\.oot-kite /);
   assert.match(readFileSync("src/game/world3d/live.ts", "utf8"), /kite: 1/);
   assert.match(readFileSync("src/game/world3d/timeScaleLoop.ts", "utf8"), /live\.mp/, "bow slow-mo still uses magic");

@@ -100,6 +100,22 @@ const _rq = new THREE.Quaternion();
 const _body = new THREE.Vector3();
 let heroGroup: Obj | null = null;
 const LEN = [0, 0, 0, 0].map(() => [0, 0]);
+/**
+ * NUM-89 Run 552 CLEAN_CLIMB_RIG (Kal: arms and legs twist / splay while climbing): each limb's elbow / knee pole is
+ * smoothed over time (it used to flip the frame the body crossed a hold, twisting the shoulder and wrist), and the
+ * reach target is kept just short of a locked-straight limb so the joints stay connected.
+ */
+export const POLE_SMOOTH = 10;
+export const REACH_K = 0.96;
+const POLE = [0, 1, 2, 3].map(() => new THREE.Vector3());
+const poleSet = [false, false, false, false];
+/** Ease a limb's pole toward its target this frame (exponential, frame-rate independent); returns the smoothed unit pole. */
+export function smoothPole(cur: THREE.Vector3, want: THREE.Vector3, dt: number, fresh: boolean) {
+  if (fresh || cur.lengthSq() < 1e-8) cur.copy(want);
+  else cur.lerp(want, 1 - Math.exp(-dt * POLE_SMOOTH));
+  if (cur.lengthSq() < 1e-8) cur.copy(want);
+  return cur.normalize();
+}
 
 /** Wall point at height y reached by marching along (ux, uz) from (x, z). Writes P (surface) and N (outward normal). */
 function wallPoint(x: number, y: number, z: number, ux: number, uz: number, P: THREE.Vector3, N: THREE.Vector3) {
@@ -219,6 +235,7 @@ export function climbLimbs(P: ClimbParts, dtIn: number): boolean {
       S.planted = false;
       S.hadPrev = false;
       S.w = 0;
+      poleSet.fill(false);
     }
     return false;
   }
@@ -377,7 +394,14 @@ export function climbLimbs(P: ClimbParts, dtIn: number): boolean {
       else if (hand) _pole.set(0, -1, 0).addScaledVector(_l, out * 0.4).addScaledVector(_u, -0.15);
       else if (live.solidWall) _pole.copy(_u).multiplyScalar(0.6).addScaledVector(_l, out * 0.75).addScaledVector(_up, 0.1);
       else _pole.copy(_u).addScaledVector(_l, out * 0.45).addScaledVector(_up, 0.15);
-      solve(J[i], S.pos[i], LEN[i][0], LEN[i][1], _pole, M[i], W[i]);
+      smoothPole(POLE[i], _pole.normalize(), dt, !poleSet[i]);
+      poleSet[i] = true;
+      // Keep the target inside REACH_K of full reach (no locked, popping limb).
+      _c.copy(S.pos[i]).sub(J[i]);
+      const lim = (LEN[i][0] + LEN[i][1]) * REACH_K;
+      if (_c.length() > lim) _c.setLength(lim);
+      _c.add(J[i]);
+      solve(J[i], _c, LEN[i][0], LEN[i][1], POLE[i], M[i], W[i]);
       const top = hand ? arms[s] : legs[s];
       const mid = hand ? fores[s] : shins[s];
       const end = hand ? hands[s] : boots[s];

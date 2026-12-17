@@ -214,7 +214,7 @@ function Lookout() {
       <mesh geometry={bench} position={[BENCH.x, heightAt(BENCH.x, BENCH.z), BENCH.z]} rotation={[0, benchYaw, 0]} castShadow receiveShadow>
         <meshLambertMaterial color="#7a5a3a" />
       </mesh>
-      <LushTree kind="oak" variant={5} scale={1.6} position={[LOOK_OAK.x, heightAt(LOOK_OAK.x, LOOK_OAK.z) - 0.2, LOOK_OAK.z]} />
+      <LushTree solid={false} kind="oak" variant={5} scale={1.6} position={[LOOK_OAK.x, heightAt(LOOK_OAK.x, LOOK_OAK.z) - 0.2, LOOK_OAK.z]} />
     </group>
   );
 }
@@ -254,7 +254,7 @@ function HollowOak() {
         <meshLambertMaterial color="#5e4630" flatShading />
       </mesh>
       {/* Its crown: an oak grown on the old trunk, so the big trunk hides the small one. */}
-      <LushTree kind="oak" variant={2} scale={1.75} position={[0, 2.5, 0]} />
+      <LushTree solid={false} kind="oak" variant={2} scale={1.75} position={[0, 2.5, 0]} />
       <group rotation={[0, face, 0]}>
         {/* The hollow: a dark oval set into the trunk face, with a lip of lighter bark round it. */}
         <mesh position={[0, 1.15, 0.98]} scale={[0.5, 0.78, 0.2]}>

@@ -197,7 +197,7 @@ function BananaPlant({ x, z, yaw, i }: { x: number; z: number; yaw: number; i: n
   if (i === VILLAGE_BANANA) {
     return (
       <group position={[x, y, z]} rotation={[0, yaw, 0]} name="villageBananaTree">
-        <LushTree kind="oak" variant={3} position={[0, -0.1, 0]} scale={1.0} />
+        <LushTree kind="oak" variant={3} solid={false} position={[0, -0.1, 0]} scale={1.0} />
         <group ref={bunch} position={[0.62, 2.3, 0.18]}>
           {/* NUM-88: curved bananas hanging from the low branch */}
           <mesh geometry={VBUNCH} material={m.fruit} castShadow />

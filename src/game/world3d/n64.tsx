@@ -2,7 +2,8 @@ import { payOnce } from "./discovery";
 import { useEffect, useMemo, useRef, useState, type MutableRefObject, type RefObject } from "react";
 import { useEasedJoints } from "./lush/motion";
 import { LizardArm, LizardHead, LizardKit, LizardLeg, LizardSpear, LizardTail, LizardTorso } from "./lush/lizard";
-import { LushTree, trunkRadius, type TreeKind } from "./lush/trees";
+import { LushTree, trunkRadius, treeTop, PINE_VARIANTS, BUSH_VARIANTS, OAK_VARIANTS, SHAPE_VARIANTS, type TreeKind } from "./lush/trees";
+import { chopFx, dropBundle } from "./treeChop";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt, ROCKS, TREES, vWorld, rockGone, blownRocks, type TreeSpot, treeSolids } from "./field";
@@ -1779,12 +1780,43 @@ function groveKind(t: TreeSpot): TreeKind {
 function groveFit(k: TreeKind) {
   return k === "tall" ? 0.78 : k === "short" ? 1.5 : k === "wide" ? 1.2 : k === "pine" ? 0.95 : 1;
 }
+function groveVariants(k: TreeKind) {
+  return k === "pine" ? PINE_VARIANTS : k === "bush" ? BUSH_VARIANTS : k === "oak" ? OAK_VARIANTS : SHAPE_VARIANTS;
+}
 export function groveScale(t: TreeSpot) {
   const grow = APPLE_KEYS.has(treeKey(t.x, t.z)) ? 3.15 : 2.45;
   return ((3.4 * t.s * t.h * grow) / 3.4) * 0.8 * groveFit(groveKind(t));
 }
 
-function SculptTree({ t }: { t: TreeSpot; leaf: string }) {
+/**
+ * NUM-89 Run 552 GROVE_FALL (Kal): a chopped grove tree no longer snaps flat in one frame. It shudders, tips over slowly
+ * away from the hero, bounces as it lands, lies a moment, sinks away and leaves a stump and two wood bundles (picked
+ * up like the forest's; TreeChopFx). State per felled tree, keyed like fallenTrees.
+ */
+export const GROVE_FALL = { creak: 0.55, fall: 2.3, bounce: 0.4, lie: 3.0, sink: 1.5 };
+export type GroveFall = { t: number; dx: number; dz: number; landed: boolean; bundled: boolean };
+export const groveFalls = new Map<string, GroveFall>();
+if (typeof window !== "undefined") (window as unknown as { __groveFalls?: typeof groveFalls }).__groveFalls ??= groveFalls; // QA probes
+/** Tip angle (rad from upright), sink (0..1) and whether the trunk is gone, at t seconds after the last hit. */
+export function groveFallPose(t: number): { tip: number; sink: number; landed: boolean; gone: boolean } {
+  const F = GROVE_FALL;
+  const flat = Math.PI / 2 - 0.08;
+  if (t < F.creak) return { tip: 0.035 * Math.sin(t * 38) * (t / F.creak), sink: 0, landed: false, gone: false };
+  const tf = t - F.creak;
+  if (tf < F.fall) {
+    const u = tf / F.fall;
+    return { tip: flat * u * u * (0.35 + 0.65 * u), sink: 0, landed: false, gone: false };
+  }
+  const tb = tf - F.fall;
+  if (tb < F.bounce) return { tip: flat - 0.09 * Math.sin((tb / F.bounce) * Math.PI), sink: 0, landed: true, gone: false };
+  const tl = tb - F.bounce;
+  if (tl < F.lie) return { tip: flat, sink: 0, landed: true, gone: false };
+  const s = Math.min(1, (tl - F.lie) / F.sink);
+  return { tip: flat, sink: s, landed: true, gone: s >= 1 };
+}
+const _fallAxis = new THREE.Vector3();
+
+function SculptTree({ t, rev }: { t: TreeSpot; leaf: string; rev: number }) {
   const k = treeKey(t.x, t.z);
   const down = fallenTrees.has(k);
   const dent = treeChops.get(k) ?? 0;
@@ -1792,16 +1824,52 @@ function SculptTree({ t }: { t: TreeSpot; leaf: string }) {
   const apple = APPLE_KEYS.has(k);
   const grow = apple ? 3.15 : 2.45;
   const h = 3.4 * t.s * t.h * grow;
+  const pivot = useRef<THREE.Group>(null);
+  useFrame(() => {
+    const g = pivot.current;
+    if (!g) return;
+    const f = groveFalls.get(k);
+    if (!f) {
+      g.visible = !fallenTrees.has(k);
+      g.quaternion.identity();
+      g.position.y = 0;
+      g.scale.setScalar(1);
+      return;
+    }
+    const p = groveFallPose(f.t);
+    g.visible = !p.gone;
+    _fallAxis.set(f.dz, 0, -f.dx).normalize();
+    g.quaternion.setFromAxisAngle(_fallAxis, p.tip);
+    g.position.y = -p.sink * 0.9;
+    g.scale.setScalar(1 - p.sink * 0.35);
+  });
+  const stumpR = trunkRadius(groveKind(t)) * groveScale(t) * 1.02;
   return (
-    <group position={[t.x, y - 0.22, t.z]} rotation={[down ? 1.42 : 0, t.r, down ? 0.18 : 0]}>
-      <LushTree kind={groveKind(t)} variant={Math.round(Math.abs(t.x * 3 + t.z * 5))} scale={(h / 3.4) * 0.8 * groveFit(groveKind(t))} />
-      {dent >= 2 && !down ? (
-        <mesh position={[0, 0.9, 0.34 * (h / 3.4)]} rotation={[0.3, 0, 0]}>
-          <boxGeometry args={[0.5 * t.s, 0.34, 0.2]} />
-          {lamb("#e2c48a")}
-        </mesh>
+    <group position={[t.x, y - 0.22, t.z]}>
+      <group ref={pivot} position={[0, 0, 0]}>
+        <group rotation={[0, t.r, 0]}>
+          <LushTree solid={false} kind={groveKind(t)} variant={Math.round(Math.abs(t.x * 3 + t.z * 5))} scale={(h / 3.4) * 0.8 * groveFit(groveKind(t))} />
+          {dent >= 2 && !down ? (
+            <mesh position={[0, 0.9, 0.34 * (h / 3.4)]} rotation={[0.3, 0, 0]}>
+              <boxGeometry args={[0.5 * t.s, 0.34, 0.2]} />
+              {lamb("#e2c48a")}
+            </mesh>
+          ) : null}
+          {apple && !down ? <TreeApples k={k} y={h * 1.0} s={t.s * grow * 2.3} /> : null}
+        </group>
+      </group>
+      {down ? (
+        <group key={rev} name="groveStump">
+          <mesh position={[0, 0.42, 0]} castShadow receiveShadow>
+            <cylinderGeometry args={[stumpR * 0.92, stumpR * 1.12, 0.6, 12]} />
+            {lamb("#6a4a30")}
+          </mesh>
+          <mesh position={[0, 0.725, 0]} rotation={[0, t.r, 0]}>
+            <cylinderGeometry args={[stumpR * 0.86, stumpR * 0.9, 0.02, 12]} />
+            {lamb("#e2c48a")}
+          </mesh>
+        </group>
       ) : null}
-      {apple && !down ? <TreeApples k={k} y={h * 1.0} s={t.s * grow * 2.3} /> : null}
     </group>
   );
 }
@@ -1811,15 +1879,50 @@ export function N64Grove({ denser, leaf, skipValley }: { denser: boolean; leaf: 
     return groveSpots(denser, skipValley);
   }, [denser, skipValley]);
   useEffect(() => {
-    treeSolids.set("grove", spots.map((t) => ({ x: t.x, z: t.z, r: trunkRadius(groveKind(t)) * groveScale(t) * 1.15, k: treeKey(t.x, t.z) })));
+    // NUM-89: h is the drawn tree's top, for the full-height climb and the branch perch (0 once it is felled).
+    treeSolids.set("grove", spots.map((t) => ({ x: t.x, z: t.z, r: trunkRadius(groveKind(t)) * groveScale(t) * 1.15, k: treeKey(t.x, t.z), h: fallenTrees.has(treeKey(t.x, t.z)) ? 0 : treeTop(groveKind(t), Math.round(Math.abs(t.x * 3 + t.z * 5)) % groveVariants(groveKind(t))) * groveScale(t) - 0.22 })));
     return () => void treeSolids.delete("grove");
   }, [spots]);
   const [rev, setRev] = useState(0);
   const last = useRef(0);
   const chopLatch = useRef(false);
-  useFrame(() => {
+  useFrame((_, dtRaw) => {
+    const dt = Math.min(0.1, Math.max(0, dtRaw));
     let n = fallenTrees.size;
     for (const v of treeChops.values()) n += v;
+    // NUM-89 GROVE_FALL: run the tip-and-fall clocks; on landing, two wood bundles roll off the trunk.
+    for (const [k, f] of groveFalls) {
+      f.t += dt;
+      const p = groveFallPose(f.t);
+      if (p.landed && !f.landed) {
+        f.landed = true;
+        sfx.chop();
+      }
+      if (p.landed && !f.bundled) {
+        f.bundled = true;
+        const t = spots.find((s) => treeKey(s.x, s.z) === k);
+        if (t) {
+          const len = treeTop(groveKind(t), 0) * groveScale(t);
+          if (chopFx.mounted > 0) {
+            for (const a of [0.32, 0.58]) {
+              const bx = t.x + f.dx * len * a;
+              const bz = t.z + f.dz * len * a;
+              dropBundle(bx, bz, heightAt(bx, bz) + 0.7, -f.dz * 1.2 * (a < 0.5 ? 1 : -1), f.dx * 1.2 * (a < 0.5 ? 1 : -1), 2.6);
+            }
+          } else {
+            // No bundle pickup drawn in this world: the wood goes straight into the bag, as before.
+            const g = useGame.getState();
+            const had = g.wood ?? 0;
+            g.addWood(2);
+            if (had === 0) revealItem("wood", true);
+          }
+        }
+      }
+      if (p.gone) {
+        // Done: only the stump is left (fallenTrees keeps it felled and walk-through).
+        groveFalls.delete(k);
+      }
+    }
     if (!live.swinging) chopLatch.current = false;
     else if (!chopLatch.current && live.slash && live.holding === "axe" && useGame.getState().hasAxe && !live.house) {
       for (const t of spots) {
@@ -1831,11 +1934,14 @@ export function N64Grove({ denser, leaf, skipValley }: { denser: boolean; leaf: 
           treeChops.set(k, c);
           sfx.chop();
           if (c >= 3) {
+            // NUM-89 GROVE_FALL: it tips over away from the hero instead of snapping flat; the wood drops on landing.
             fallenTrees.add(k);
-            const g = useGame.getState();
-            const had = g.wood ?? 0;
-            g.addWood(1);
-            if (had === 0) revealItem("wood", true);
+            const dx = t.x - live.x;
+            const dz = t.z - live.z;
+            const dl = Math.hypot(dx, dz) || 1;
+            groveFalls.set(k, { t: 0, dx: dx / dl, dz: dz / dl, landed: false, bundled: false });
+            const sol = treeSolids.get("grove")?.find((s) => s.k === k);
+            if (sol) sol.h = 0; // no branch perch on a felled tree
           }
           break;
         }
@@ -1849,7 +1955,7 @@ export function N64Grove({ denser, leaf, skipValley }: { denser: boolean; leaf: 
   return (
     <group>
       {spots.map((t, i) => (
-        <SculptTree key={`${i}-${rev}`} t={t} leaf={leaf} />
+        <SculptTree key={i} rev={rev} t={t} leaf={leaf} />
       ))}
       <FallingLeaves leaf={leaf} />
     </group>

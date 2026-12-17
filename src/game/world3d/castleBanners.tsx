@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
-import { CASTLE_FIELD, castleFieldD } from "./field";
+import { CASTLE_FIELD, castleFieldD, heightAt } from "./field";
 
 /**
  * Run 120: the castle's banners were two small flags on poles by the moat; walking up, nothing on the walls said
@@ -10,13 +10,23 @@ import { CASTLE_FIELD, castleFieldD } from "./field";
  * higher and bigger on the keep's facade behind, deep red with a gold border and a gold crown, swallowtail hem,
  * swaying slowly. 4 meshes sharing one material and texture (drawn once on a canvas); shown within 260 m.
  */
-type B = { x: number; z: number; top: number; w: number; h: number; phase: number };
-const BANNERS: B[] = [
-  { x: -7.6, z: 67.0, top: 12.8, w: 2.6, h: 7.0, phase: 0 },
-  { x: 7.6, z: 67.0, top: 12.8, w: 2.6, h: 7.0, phase: 1.7 },
-  { x: -6.4, z: 93.0, top: 22.2, w: 2.8, h: 8.6, phase: 0.9 },
-  { x: 6.4, z: 93.0, top: 22.2, w: 2.8, h: 8.6, phase: 2.6 },
+type B = { x: number; z: number; w: number; h: number; pole: number; phase: number };
+/**
+ * NUM-89 Run 552 GROUNDED_BANNERS (Kal): the four crown banners hung at fixed heights (12.8 m / 22.2 m) where the
+ * ground is about 4.4 m, so they floated in the air with nothing holding them. Each now hangs from the crossbar of its
+ * own wooden pole, rooted in the ground under it (heightAt), and they are scaled to a pole-sized banner.
+ */
+export const BANNER_POLE_SINK = 0.45;
+export const BANNERS: B[] = [
+  { x: -7.6, z: 67.0, w: 1.35, h: 3.3, pole: 5.0, phase: 0 },
+  { x: 7.6, z: 67.0, w: 1.35, h: 3.3, pole: 5.0, phase: 1.7 },
+  { x: -6.4, z: 93.0, w: 1.5, h: 3.8, pole: 5.6, phase: 0.9 },
+  { x: 6.4, z: 93.0, w: 1.5, h: 3.8, pole: 5.6, phase: 2.6 },
 ];
+/** World y of a banner's crossbar (its top edge): the pole's foot on the ground plus the pole height. */
+export function bannerTop(b: B) {
+  return heightAt(b.x, b.z) + b.pole;
+}
 
 function bannerTexture() {
   const c = document.createElement("canvas");
@@ -64,7 +74,7 @@ function bannerGeo() {
 }
 
 export function CastleBanners() {
-  const { geo, mat, uni, rod } = useMemo(() => {
+  const { geo, mat, uni, rod, post } = useMemo(() => {
     const uni = { uTime: { value: 0 } };
     const mat = new THREE.MeshLambertMaterial({ map: bannerTexture(), side: THREE.DoubleSide });
     mat.onBeforeCompile = (sh) => {
@@ -78,16 +88,17 @@ export function CastleBanners() {
         );
     };
     mat.customProgramCacheKey = () => "castleBanner";
-    return { geo: bannerGeo(), mat, uni, rod: new THREE.CylinderGeometry(0.07, 0.07, 1, 6).rotateZ(Math.PI / 2) };
+    return { geo: bannerGeo(), mat, uni, rod: new THREE.CylinderGeometry(0.07, 0.07, 1, 6).rotateZ(Math.PI / 2), post: new THREE.CylinderGeometry(0.075, 0.1, 1, 8).translate(0, 0.5, 0) };
   }, []);
   useEffect(
     () => () => {
       geo.dispose();
       rod.dispose();
+      post.dispose();
       mat.map?.dispose();
       mat.dispose();
     },
-    [geo, rod, mat],
+    [geo, rod, post, mat],
   );
   const group = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
@@ -97,15 +108,29 @@ export function CastleBanners() {
   });
   return (
     <group ref={group}>
-      {BANNERS.map((b, i) => (
-        // Faces south (toward the approach): the plane's front is +z, so turn it round.
-        <group key={i} position={[b.x, b.top, b.z]} rotation={[0, Math.PI, 0]}>
-          <mesh geometry={geo} material={mat} scale={[b.w, b.h, 1]} castShadow />
-          <mesh geometry={rod} scale={[b.w + 0.5, 1, 1]} position={[0, 0.02, 0.06]}>
-            <meshLambertMaterial color="#c79a3a" />
-          </mesh>
-        </group>
-      ))}
+      {BANNERS.map((b, i) => {
+        const gy = heightAt(b.x, b.z);
+        const top = gy + b.pole;
+        return (
+          // Faces south (toward the approach): the plane's front is +z, so turn it round.
+          <group key={i} position={[b.x, 0, b.z]} rotation={[0, Math.PI, 0]}>
+            {/* the pole, rooted into the ground, with an iron cap */}
+            <mesh geometry={post} position={[0, gy - BANNER_POLE_SINK, 0.12]} scale={[1, b.pole + BANNER_POLE_SINK + 0.25, 1]} castShadow receiveShadow>
+              <meshLambertMaterial color="#6a4a2e" />
+            </mesh>
+            <mesh position={[0, top + 0.32, 0.12]} castShadow>
+              <sphereGeometry args={[0.13, 10, 8]} />
+              <meshLambertMaterial color="#3a3a40" />
+            </mesh>
+            <group position={[0, top, 0]}>
+              <mesh geometry={geo} material={mat} scale={[b.w, b.h, 1]} castShadow />
+              <mesh geometry={rod} scale={[b.w + 0.3, 1, 1]} position={[0, 0.02, 0.06]}>
+                <meshLambertMaterial color="#c79a3a" />
+              </mesh>
+            </group>
+          </group>
+        );
+      })}
     </group>
   );
 }

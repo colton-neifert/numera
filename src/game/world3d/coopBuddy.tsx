@@ -23,7 +23,7 @@ import { HeroLookCtx } from "./heroLookCtx";
 import { splitCoop, readP2Pad } from "./splitCoop";
 import { cam2 } from "./splitCoopRender";
 import { clampHouseCam } from "./house";
-import {
+import { pushP2FromNpcs,
   NO_INPUT,
   P2_TUNE,
   cam2Clamp,
@@ -246,6 +246,8 @@ export function CoopP2({ worldId, collide, paused }: { worldId: string; collide:
     splitCoop.lastInput = inp;
     const prev = splitCoop.p2;
     let next = stepP2(prev, inp, splitCoop.cam2.yaw, dt, ground, collide, P2_TUNE, water);
+    // NUM-89 SOLID_NPCS: Player 2 is pushed clear of villagers every frame (standing still or walking slowly).
+    if (!live.house) next = pushP2FromNpcs(next, Object.values(live.npcPos), collide);
     // NUM-93 (Kal t1514u): the distance leash is gone, the players roam freely. (Kal t1507u) Players are solid: a
     // soft cylinder push keeps Player 2 from walking through Player 1.
     {
