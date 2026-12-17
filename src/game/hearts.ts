@@ -1,8 +1,8 @@
 /**
  * Run 32 character hearts: for each major villager a personality, a dream and a fear (the writers' bible), and an
  * optional "About you?" pick whose last line remembers how far the hero has come. Canon kept: the Oak, the three
- * jewels, Veyr the remainder, Rook, and the three-year skip (quests.years >= 3), after which the villagers talk
- * as people three years older.
+ * jewels, Veyr the remainder, Rook, and the time skip (quests.years >= 3; NUM-59: seven years, after the knockout), after which the villagers talk
+ * as people seven years older.
  */
 import type { TalkCtx, TalkLine, TalkPick } from "./dialogue";
 import { useGame } from "./store";
@@ -44,7 +44,7 @@ export const HEARTS: Record<string, Heart> = {
     ],
     remember: (p, name) =>
       p.years
-        ? `Three years, ${name}, and the leaf is still green. I stopped checking every morning. Only most mornings.`
+        ? `Seven years, ${name}, and the leaf is still green. I stopped checking every morning. Only most mornings.`
         : p.gems >= 3
           ? "All three jewels. The leaf looked greener today. I counted it twice to be sure."
           : p.gems > 0
@@ -78,7 +78,7 @@ export const HEARTS: Record<string, Heart> = {
     ],
     remember: (p, name) =>
       p.years
-        ? `You still walk my errands three years on, ${name}. I wrote that down too.`
+        ? `You still walk my errands seven years on, ${name}. I wrote that down too.`
         : p.horse
           ? "You have a horse now. That means my errands get done twice as fast. I am already thinking of new ones."
           : "You still have not run out of my errands. Good. Neither have I.",
@@ -124,7 +124,7 @@ export const HEARTS: Record<string, Heart> = {
     ],
     remember: (p, name) =>
       p.years
-        ? `Three years, ${name}. Bram can reach the high shelf now. Sela reads to me. Every chair has been full at least once.`
+        ? `Seven years, ${name}. Bram can reach the high shelf now. Sela reads to me. Every chair has been full at least once.`
         : p.cleared >= 2
           ? "You keep coming back. Every time you do, I put one less worry in the soup."
           : "Come back for supper. That is not a question. I already counted your bowl.",
@@ -156,7 +156,7 @@ export const HEARTS: Record<string, Heart> = {
     ],
     remember: (p, name) =>
       p.years
-        ? `My map has three years of paths now, ${name}. Yours are the dotted ones. They go everywhere.`
+        ? `My map has seven years of paths now, ${name}. Yours are the dotted ones. They go everywhere.`
         : p.cleared > 0
           ? `I drew the place you cleared, ${name}. I guessed the corners. Tell me if I am wrong.`
           : "Tell me where you go. I will put it on my map before I forget the way you said it.",

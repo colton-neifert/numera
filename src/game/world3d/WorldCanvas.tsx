@@ -3383,10 +3383,8 @@ function Player({
         live.day = MORNING_8;
         useGame.getState().healAll();
         const woke = useGame.getState();
-        if ((woke.quests?.planted ?? 0) > 0 && (woke.quests?.years ?? 0) < 3 && live.house === "yours") {
-          woke.setQuest("years", 3);
-          live.hint = "Nana is here. You're awake. Three years.";
-        }
+        // NUM-59 (Kal): the years no longer pass by sleeping; the one seven-year skip is the knockout (timeSkipLive.ts).
+        void woke;
         sfx.ok();
       }
     } else if (live.sleepPhase === "hold") {

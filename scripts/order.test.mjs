@@ -124,7 +124,7 @@ test("phase 13 old-save matrix: field open / dungeons shut until Waystone; bombR
 
 test("phase 13 old-save: time skip untouched — Garrow uses his three-years line", () => {
   const dlg = readFileSync("src/game/dialogue.ts", "utf8");
-  assert.match(dlg, /quests\?\.years \?\? 0\) >= 3 \? `There you are, \$\{name\}\. Three years/);
+  assert.match(dlg, /quests\?\.years \?\? 0\) >= 3 \? `There you are, \$\{name\}\. Seven years/);
 });
 
 test("phase 13: owned temple chests pay rupees (source) and grantChestItem never re-grants", () => {

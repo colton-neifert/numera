@@ -1,4 +1,5 @@
 import { grantedMax, normStaminaMax } from "./stamina";
+import { skipArm, yearsGone } from "./timeSkip";
 import { drinkFast, isDrink } from "./world3d/ranchRules";
 import { isJewelWorld, jewelOpen } from "./order";
 import { allTemplesClear, isPlanTemple, migrateTemplePlan8, templeOpen } from "./templePlan";
@@ -852,6 +853,12 @@ export const useGame = create<GameStore>()(
         live.trauma = Math.min(1, live.trauma + 0.55);
         live.hitStop = Math.max(live.hitStop, 0.08); // Run 157 HIT_FEEL: 80 ms freeze on every hit taken
         const hp = Math.max(0, get().hp - n);
+        // NUM-59: an armed knockout fight ends in the seven-year time skip instead of a faint (timeSkipLive.ts).
+        if (hp <= 0 && skipArm.on && !yearsGone(get().quests)) {
+          set({ hp: 1 });
+          skipArm.request = true;
+          return;
+        }
         if (hp <= 0 && ((get().quests?.bottleIn ?? 0) === 3 || (get().quests?.bottleIn ?? 0) === 4)) {
           // Run 151 BOTTLE: a bottled heart catches the fall, fairy-style (WorldCanvas plays the revive).
           set({ hp: 1, quests: { ...(get().quests ?? {}), bottleIn: 0 } });

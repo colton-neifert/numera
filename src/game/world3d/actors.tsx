@@ -1,4 +1,5 @@
 import { bombBall } from "../bombBall";
+import { kidScale } from "../timeSkip";
 import { heroOutfitById } from "../heroOutfits";
 import { HeldGear } from "./HeldGear";
 import { equippedGear } from "../heroGear";
@@ -5316,6 +5317,8 @@ export function N64Person({
   const wasLined = useRef(false);
   const climbDown = useRef(0); // Run 148 MIRA_CLIMB
   const body = useMemo(() => npcBody(kid ? undefined : id, look), [id, kid, look]);
+  // NUM-59: seven years on, the village kids are taller (visual only, so their games still work).
+  const grownK = useGame((s) => kidScale(s.quests, Boolean(kid)));
   const shownLook = useMemo(() => {
     // Run 46: a look built from HERO_LOOK (e.g. the years kid) keeps the hero's cream undershirt as `shirt`, which a
     // villager wears as its body colour, so the tunic colour was lost. Such a look wears its tunic and its own trousers.
@@ -5951,6 +5954,7 @@ export function N64Person({
   });
   return (
     <group ref={root} name={id ? `npc-${id}` : undefined} userData={{ noCamHit: true, noCamFade: true }}> {/* Run 452: no camera fade on villagers */}
+      <group scale={grownK}>
       <Humanoid
         look={shownLook}
         kid={kid}
@@ -5965,6 +5969,7 @@ export function N64Person({
         moodId={id}
         holdTray={holdTray}
       />
+      </group>
       {children}
     </group>
   );

@@ -1,3 +1,4 @@
+import { heroClipFor, heroAgeNow } from "./timeSkip";
 import {
   playTheme as playScore,
   setMusicMix as mixMusic,
@@ -2524,8 +2525,9 @@ export function loadClip(name: string) {
   return p;
 }
 /** Run 154: optional stereo pan (-1..1), playback rate (pitch variety) and looping (the battle beds). */
-export function playClip(name: string, vol = 1, opt?: { pan?: number; rate?: number; loop?: boolean }) {
+export function playClip(nameIn: string, vol = 1, opt?: { pan?: number; rate?: number; loop?: boolean }) {
   if (muted) return;
+  const name = heroClipFor(nameIn, heroAgeNow.age); // NUM-59: the 15-year-old's lower voice
   const audio = ac();
   if (!audio) return;
   void loadClip(name).then((buf) => {
@@ -2570,7 +2572,8 @@ export function heroVoice(kind: "jump" | "swing", vol = 0.55) {
 }
 
 /** Run 424: a one-shot clip you can cut short (the grapple chain stops when the hook lands). Silent if it fails to load. */
-export function playClipHandle(name: string, vol = 1, rate = 1, loop = false) {
+export function playClipHandle(nameIn: string, vol = 1, rate = 1, loop = false) {
+  const name = heroClipFor(nameIn, heroAgeNow.age); // NUM-59
   const audio = ac();
   let src: AudioBufferSourceNode | null = null;
   let g: GainNode | null = null;

@@ -14,6 +14,7 @@ import { SecretSkullMask } from "../secretSkullMask";
 import { EXPR_POSES, HERO_GESTURES, gestureW, headTurn, heroFace, kneeBend, newInputs, stepHeroFace, type FacePose } from "../heroExpr";
 import { readHeroExprInputs } from "../heroExprLive";
 import { useGame } from "../../store";
+import { buildFor, heroAgeOf, heroLie, TEEN_HAIR_LOCKS, TEEN_BANG_DROP, TEEN_SPIKE_K } from "../../timeSkip";
 
 /**
  * Run 292 HERO_PROPOSAL (Payton: painterly-real; now the default in-game hero): a teen adventurer sculpted from
@@ -582,7 +583,7 @@ function eyeParts() {
 }
 
 /* ---------------------------------------------------------------- hair */
-function hairGeos() {
+function hairGeos(teen = false) {
   // Shell over the skull from a hairline to the crown, thick on top. Run 294: smooth painted surface (no ridges).
   const cols = 48, rows = 14;
   const pos: number[] = [];
@@ -717,6 +718,7 @@ function hairGeos() {
   // Run 297 (Payton: "curl a little, not just straight out, and pointier"): height comes on by mid-length, then the
   // tip hooks back and slightly sideways; a sharper taper to a fine point. Same 7 placements, no mirrored cat-ears.
   SPIKES.forEach(([a, e, lift, r0, bk], k) => {
+    lift *= teen ? TEEN_SPIKE_K : 1; // NUM-59: the 15-year-old's longer hair lies flatter
     const s0 = 0.42; // Run 295: start further from the pole so the front crown stays a smooth cap
     const side = a === 0 ? 1 : Math.sign(a);
     const pts = [0, 0.18, 0.36, 0.55, 0.74, 0.88, 1].map((w) => {
@@ -749,8 +751,11 @@ function hairGeos() {
     const swing = (i % 2 ? -1 : 1) * (4 + 4 * Math.abs(jit(n + 5)));
     // Run 295: sit off the cap, staggered lift, roots start lower and more spread so they don't pinch a crease in the front crown.
     const liftK = i % 2 ? 0.005 : 0;
-    lay(a * 0.7, 64, a + swing, BANG_E[i], 0.028 + liftK, 0.032 + liftK, 0.022, 0.3, false, true);
+    lay(a * 0.7, 64, a + swing, BANG_E[i]! - (teen ? TEEN_BANG_DROP : 0), 0.028 + liftK, 0.032 + liftK, 0.022, 0.3, false, true);
   }
+  // NUM-59 (Kal): the 15-year-old's grown-out hair: locks in front of the ears down to the jaw, a longer layer over
+  // and behind the ears, and the nape down over the neck (timeSkip.ts TEEN_HAIR_LOCKS). Roots tucked into the cap.
+  if (teen) TEEN_HAIR_LOCKS.forEach((L, k) => lay(L.a0, L.e0, L.a1, L.e1, L.l0, L.l1, L.r, L.front ? 0.3 : 0.34, k % 2 === 0, true));
   return { shell, locks, hiLocks };
 }
 
@@ -996,7 +1001,7 @@ export function heroGeos() {
 }
 let GEOS: ReturnType<typeof build> | null = null;
 function build() {
-  return { head: headGeoPro(), eyeCard: eyeCardGeo(), browCard: browCardGeo(), hair: hairGeos(), body: bodyGeos(), bodyRig: bodyGeos(true), ear: earGeo(), heroEar: heroEarGeo(C.skin), hand: [handGeo(-1, true, true), handGeo(1, true, true)] as const, nail: [handNailGeo(-1, true), handNailGeo(1, true)] as const, fist: [handGeo(-1, true, true, true), handGeo(1, true, true, true)] as const, fistNail: [handNailGeo(-1, true, true), handNailGeo(1, true, true)] as const, mudra: [handGeo(-1, true, true, false, true), handGeo(1, true, true, false, true)] as const, mudraNail: [handNailGeo(-1, true, false, true), handNailGeo(1, true, false, true)] as const, cuff: lath([[0.001, 0.09], [0.03, 0.09], [0.033, 0.084], [0.033, 0.03], [0.031, 0.012], [0.027, 0.006], [0.001, 0.006]], 20, { sz: 0.82, ripple: (th, y) => 0.0012 * Math.sin(th * 6 + y * 80) }) };
+  return { head: headGeoPro(), eyeCard: eyeCardGeo(), browCard: browCardGeo(), hair: hairGeos(), hairTeen: hairGeos(true), body: bodyGeos(), bodyRig: bodyGeos(true), ear: earGeo(), heroEar: heroEarGeo(C.skin), hand: [handGeo(-1, true, true), handGeo(1, true, true)] as const, nail: [handNailGeo(-1, true), handNailGeo(1, true)] as const, fist: [handGeo(-1, true, true, true), handGeo(1, true, true, true)] as const, fistNail: [handNailGeo(-1, true, true), handNailGeo(1, true, true)] as const, mudra: [handGeo(-1, true, true, false, true), handGeo(1, true, true, false, true)] as const, mudraNail: [handNailGeo(-1, true, false, true), handNailGeo(1, true, false, true)] as const, cuff: lath([[0.001, 0.09], [0.03, 0.09], [0.033, 0.084], [0.033, 0.03], [0.031, 0.012], [0.027, 0.006], [0.001, 0.006]], 20, { sz: 0.82, ripple: (th, y) => 0.0012 * Math.sin(th * 6 + y * 80) }) };
 }
 
 export const HEAD_K = 1.2; // Run 293b: head a bit bigger again (was 1.12)
@@ -1187,8 +1192,12 @@ function HeadPart({ G, face }: { G: Geos; face?: FaceRig }) {
   useLayoutEffect(() => {
     if (!face) applyHeroFace(own, EXPR_POSES.neutral);
   });
-  const hairMat = hairPaint(C.hair, false, true); // Run 295: offset locks in front of the cap; no self-shadow blotches
-  const hairShellMat = hairPaint(C.hair, true);
+  // NUM-59: the 15-year-old's longer, slightly darker hair (one cached geometry set per age).
+  const age = useGame((s) => heroAgeOf(s.quests));
+  const H = age === "teen" ? G.hairTeen : G.hair;
+  const hairC = buildFor(age).hairColor;
+  const hairMat = hairPaint(hairC, false, true); // Run 295: offset locks in front of the cap; no self-shadow blotches
+  const hairShellMat = hairPaint(hairC, true);
   return (
     <group position={[0, HEAD_PIVOT_Y, 0]} scale={HEAD_K}>
       <group position={[0, -HEAD_PIVOT_Y, 0]}>
@@ -1219,11 +1228,11 @@ function HeadPart({ G, face }: { G: Geos; face?: FaceRig }) {
         <KitSlot slot="head" B={KIT_NONE} />
         {/* Run 520 NUM-46: the secret open-face Skull Mask lives in his own head space (shown only with the secret). */}
         <SecretSkullMask />
-        <mesh geometry={G.hair.shell} material={hairShellMat} castShadow renderOrder={0} />
-        {G.hair.locks.map((g, i) => (
+        <mesh geometry={H.shell} material={hairShellMat} castShadow renderOrder={0} />
+        {H.locks.map((g, i) => (
           <mesh key={i} geometry={g} material={hairMat} renderOrder={1} />
         ))}
-        {G.hair.hiLocks.map((g, i) => (
+        {H.hiLocks.map((g, i) => (
           <mesh key={`h${i}`} geometry={g} material={hairMat} renderOrder={1} />
         ))}
       </group>
@@ -1543,11 +1552,21 @@ const X_AXIS = V(1, 0, 0);
 export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: HeroRigGear }) {
   const G = useMemo(() => (GEOS ??= build()), []);
   const B = G.bodyRig;
+  // NUM-59: the 15-year-old is a little taller and broader (timeSkip.ts AGE_BUILD); the young build is all 1.
+  const AB = buildFor(useGame((s) => heroAgeOf(s.quests)));
   const P = useMemo(() => {
     const waist = V(0, HIP_Y * LEG_K + 0.04, 0);
     const neck = V(0, HEAD_PIVOT_Y, 0);
-    const arm = B.arms.map((a) => ({ sh: torsoPt(a.sh), el: torsoPt(a.el), wr: torsoPt(a.wr) }));
-    const leg = B.legs.map((l) => ({ hip: legPt(l.hip), knee: legPt(l.knee), ank: legPt(l.ank) }));
+    const arm = B.arms.map((a) => {
+      const dx = torsoPt(a.sh).x * (AB.shoulder - 1);
+      const m = (q: THREE.Vector3) => torsoPt(q).add(V(dx, 0, 0));
+      return { sh: m(a.sh), el: m(a.el), wr: m(a.wr) };
+    });
+    const leg = B.legs.map((l) => {
+      const dx = legPt(l.hip).x * (AB.hip - 1);
+      const m = (q: THREE.Vector3) => legPt(q).add(V(dx, 0, 0));
+      return { hip: m(l.hip), knee: m(l.knee), ank: m(l.ank) };
+    });
     // Left arm lengths for the two-handed grip: shoulder→elbow, elbow→grip (wrist + the fist below it).
     const la = P_len(arm[0]!.sh, arm[0]!.el);
     const lb = P_len(arm[0]!.el, arm[0]!.wr) + 0.058;
@@ -1555,8 +1574,17 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
     const ga = arm.map((a) => [P_len(a.sh, a.el), P_len(a.el, a.wr)] as const);
     const legLen = P_len(leg[0]!.hip, leg[0]!.knee) + P_len(leg[0]!.knee, leg[0]!.ank);
     return { waist, neck, arm, leg, la, lb, ga, legLen };
-  }, [B]);
+  }, [B, AB]);
   const root = useRef<THREE.Group>(null);
+  // NUM-59: knocked flat on his back / lying in bed (timeSkipLive drives heroLie). He faces -Z: +x turns his face up.
+  const lieG = useRef<THREE.Group>(null);
+  useFrame(() => {
+    const g = lieG.current;
+    if (!g) return;
+    const k = heroLie.k;
+    g.rotation.x = (k * Math.PI) / 2;
+    g.position.y = k * heroLie.y;
+  });
   const mHand = useRef<THREE.Group>(null);
   const mBow = useRef<THREE.Group>(null);
   const mFore = useRef<THREE.Group>(null);
@@ -1848,21 +1876,26 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
   const backY = (RIG_TORSO_Y - (P.waist.y * RIG_K + RIG_Y)) / RIG_K;
   return (
     <group position={[0, RIG_Y, 0]}>
+    <group ref={lieG}>
     <group ref={scab} visible={false}>
       <Scabbard g={scabG} />
     </group>
-    <group ref={root} name="nhRoot" scale={RIG_K}>
+    <group ref={root} name="nhRoot" scale={RIG_K * AB.tall}>
       <group ref={J.torso} name="nhTorso" position={at(P.waist)}>
+        <group scale={[AB.chest, 1, AB.chestDepth]}>
         <group position={back(P.waist)}>
           <TorsoPart B={B} />
+        </group>
         </group>
         <group ref={mBack} position={[0, backY + MOUNT.backDy, MOUNT.backDz]} scale={1 / RIG_K}>
           <group ref={mStow} matrixAutoUpdate={false} matrix={STOW} />
           <group ref={mSheath} position={[MOUNT.sheath.x, MOUNT.sheath.y, MOUNT.sheath.z]} />
         </group>
         <group ref={J.head} position={[P.neck.x - P.waist.x, P.neck.y - P.waist.y + UPPER_DROP, P.neck.z - P.waist.z]}>
+          <group scale={AB.head}>
           <group position={back(P.neck)}>
             <HeadPart G={G} face={faceRig} />
+          </group>
           </group>
         </group>
         {[0, 1].map((i) => {
@@ -1879,12 +1912,16 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
           const A = P.arm[i]!;
           return (
             <group key={i} ref={J.arm[i]} name={`nhArm${i}`} position={at(A.sh, P.waist)}>
+              <group scale={[AB.arm, 1, AB.arm]}>
               <group position={back(A.sh)}>
                 <UpperArmPart B={B} i={i} cap={false} />
               </group>
+              </group>
               <group ref={J.fore[i]} name={`nhFore${i}`} position={at(A.el, A.sh)}>
+                <group scale={[AB.arm, 1, AB.arm]}>
                 <group position={back(A.el)}>
                   <ForeArmPart B={B} i={i} />
+                </group>
                 </group>
                 {i === 0 ? <group ref={mFore} position={[MOUNT.fore.x, MOUNT.fore.y, MOUNT.fore.z]} scale={1 / RIG_K} /> : null}
                 <group ref={J.hand[i]} name={`nhHand${i}`} position={at(A.wr, A.el)}>
@@ -1904,12 +1941,16 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
         const L = P.leg[i]!;
         return (
           <group key={i} ref={J.leg[i]} name={`nhLeg${i}`} position={at(L.hip)}>
+            <group scale={[AB.leg, 1, AB.leg]}>
             <group position={back(L.hip)}>
               <ThighPart B={B} i={i} />
             </group>
+            </group>
             <group ref={J.shin[i]} name={`nhShin${i}`} position={at(L.knee, L.hip)}>
+              <group scale={[AB.leg, 1, AB.leg]}>
               <group position={back(L.knee)}>
                 <ShinPart B={B} i={i} />
+              </group>
               </group>
               <group ref={J.boot[i]} name={`nhBoot${i}`} position={at(L.ank, L.knee)}>
                 <group position={back(L.ank)}>
@@ -1920,6 +1961,7 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
           </group>
         );
       })}
+    </group>
     </group>
     </group>
   );

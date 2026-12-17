@@ -8,6 +8,7 @@ import { touchState } from "../input";
 import { live } from "./live";
 import { N64Person, HERO_LOOK } from "./actors";
 import { heightAt, POND, setPondFrozen, VX, VZ, vPull } from "./field";
+import { TimeSkipGarden } from "./timeSkipGarden";
 
 const KID_LOOK = { ...HERO_LOOK, tunic: "#6a8f62", sash: "#8a6230", hair: "#5a3a20" };
 
@@ -312,6 +313,8 @@ export function YearsMark() {
 
   return (
     <group>
+      {/* NUM-59: planting patches (grown after the seven years) and Oakstead's new folk. */}
+      <TimeSkipGarden />
       {/* Run 45: a real villager kid (shared N64Person) instead of two green boxes; grown up after the years pass. */}
       <N64Person
         key={grown ? "grown" : "kid"}

@@ -1981,7 +1981,7 @@ export function garrowLines({ name, met, gems, quests }: TalkCtx): TalkLine[] {
   }
   if (!met.includes("garrow")) {
     return [
-      G((quests?.years ?? 0) >= 3 ? `There you are, ${name}. Three years, and look how tall you got.` : `There you are, ${name}. Sword on your back. Shield on your arm. Good.`),
+      G((quests?.years ?? 0) >= 3 ? `There you are, ${name}. Seven years, and look how tall you got.` : `There you are, ${name}. Sword on your back. Shield on your arm. Good.`),
       G("I'm Garrow. I keep the Waystone."),
       G("See the three empty rings? Long ago, three jewels sat in them. Sun. Fire. Water."),
       G("Together they are a lock. They keep the door under the castle asleep."),

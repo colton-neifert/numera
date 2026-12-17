@@ -74,6 +74,7 @@ import { HudIcon } from "../components/ItemArt";
 import { BreakBar } from "../components/BreakBar";
 import { PickupLabels } from "../components/PickupLabels";
 import { GroundPickupPrompt } from "../components/GroundPickupPrompt";
+import { TimeSkipOverlay } from "../components/TimeSkipOverlay";
 
 /** Stable empty list for store selectors: zustand 5 re-renders forever ("Maximum update depth exceeded") when a
  * selector returns a fresh [] on every call (a world with nothing defeated/collected yet). */
@@ -1713,6 +1714,7 @@ export function OverworldScreen() {
       <SlowmoFx />
       <LockBlur />
       <BowCrosshair />
+      <TimeSkipOverlay />
       {wakeFade > 0.02 ? (
         <div
           className="pointer-events-none absolute inset-0 z-50 bg-black"
