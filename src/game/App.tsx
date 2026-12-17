@@ -1,3 +1,4 @@
+import "./world3d/painterlyWorld"; // NUM-88: install the painterly world shading before any material compiles
 import { bottleUse } from "./world3d/bottles";
 import { fieldRings, hookAim } from "./world3d/hookshot";
 import { dive } from "./world3d/gemDive";

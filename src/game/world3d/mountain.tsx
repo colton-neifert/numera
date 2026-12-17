@@ -7,7 +7,7 @@ import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferG
  * faceted range: a broken main peak with jagged ridgelines, two shoulder peaks, darker rock faces and a snow cap.
  * Unit size (radius 1, height 1, base at y 0); scale it. Cached per seed; vertex colours, flat shaded.
  */
-const cache = new Map<string, THREE.BufferGeometry>();
+const cache = new Map<string, THREE.BufferGeometry>(); // NUM-88 shape: rounded painterly peaks
 function rnd(n: number) {
   const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return s - Math.floor(s);
@@ -55,17 +55,24 @@ function peak(seed: number, r: number, h: number, ox: number, oz: number, rock: 
     const t = (y + h / 2) / h; // 0 base .. 1 tip
     const rad = Math.hypot(x, z);
     if (rad < 1e-4) {
-      p.setXYZ(i, ox, h * (0.97 + (hash3(seed, 1, 2) - 0.5) * 0.04), oz);
+      // NUM-88: a soft rounded summit, not a needle tip.
+      p.setXYZ(i, ox, h * (0.9 + (hash3(seed, 1, 2) - 0.5) * 0.03), oz);
       continue;
     }
     const nx = x / rad, nz = z / rad;
     // Concave profile: steep upper faces, a long apron at the foot.
-    const prof = r * Math.pow(1 - t, 1.25) * (1 + 0.12 * (1 - t));
+    // NUM-88 PAINTERLY_PEAKS (Kal t1472u: sharp pointy cone mountains): rounded summits and shoulders. The upper
+    // part follows a dome (sqrt) profile so the top is broad and soft, easing into the old concave apron lower down;
+    // long layered ridges run down the slopes instead of jagged spikes.
+    const dome = r * Math.sqrt(Math.max(0, 1 - t * t)) * 0.92;
+    const cone = r * Math.pow(1 - t, 1.25) * (1 + 0.12 * (1 - t));
+    const prof = Math.max(cone, dome * (0.55 + 0.45 * t) + cone * 0.35) * (t > 0.55 ? 1 : 1);
+    const ridge = Math.sin(Math.atan2(nz, nx) * 3.0 + so) * 0.06 * Math.sin(t * Math.PI);
     const q = 2.2 / Math.max(r, 0.2);
     const n = ridged(nx * 1.6 + so, t * 2.4, nz * 1.6 - so);
     const d = 1 + (n - 0.45) * 0.55 * (0.35 + (1 - t) * 0.65) + (vnoise(x * q * 3 + so, y * q * 3, z * q * 3) - 0.5) * 0.12;
     const yy = y + h / 2 + (vnoise(nx * 3 + so, t * 5, nz * 3) - 0.5) * h * 0.05 * Math.sin(t * Math.PI);
-    p.setXYZ(i, nx * prof * d + ox, yy, nz * prof * d + oz);
+    p.setXYZ(i, nx * prof * (d + ridge) + ox, yy, nz * prof * (d + ridge) + oz);
   }
   m.computeVertexNormals();
   const nrm = m.getAttribute("normal");
@@ -79,7 +86,12 @@ function peak(seed: number, r: number, h: number, ox: number, oz: number, rock: 
     c.copy(rock).multiplyScalar(0.74 + band * 0.22 + (up - 0.5) * 0.28);
     if (t < 0.2) c.lerp(GRASS, (0.2 - t) / 0.2 * Math.max(0, up));
     const sl = snowLine * (0.9 + vnoise(p.getX(i) * 1.3 + so, 0, p.getZ(i) * 1.3) * 0.2);
-    if (t > sl && up > 0.35) c.lerp(snow, Math.min(1, (t - sl) * 12) * Math.min(1, (up - 0.35) * 3));
+    // NUM-88: snow lies in soft blended patches that follow the slope, with a feathered lower edge (no sharp white cap).
+    const snowPatch = 0.75 + vnoise(p.getX(i) * 2.1 + so, p.getZ(i) * 2.1 - so, t * 1.5) * 0.5;
+    if (t > sl - 0.08 && up > 0.22) {
+      const sk = Math.min(1, Math.max(0, (t - sl + 0.08) * 4.5)) * Math.min(1, (up - 0.22) * 2.2) * Math.min(1, snowPatch);
+      c.lerp(snow, sk * 0.92);
+    }
     col.set([c.r, c.g, c.b], i * 3);
   }
   m.setAttribute("color", new THREE.BufferAttribute(col, 3));

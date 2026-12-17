@@ -179,7 +179,12 @@ float lushN(vec2 p) { vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2
           vec3 moonT = mix(diffuseColor.rgb, vec3(lumT) * vec3(0.62, 0.8, 1.0), 0.55);
           float top = clamp(nW.y * 0.5 + 0.5, 0.0, 1.0);
           float leafK = vBark.z < 0.5 ? 1.0 : 0.5;
-          totalEmissiveRadiance += moonT * (0.1 + 0.32 * top * top) * uNightCool * leafK;
+          // NUM-88 (Kal t1473u: pine needles stay bright daytime green at night): the moon glow grew with the leaf's own
+          // colour, so the bright yellow-green pine needles glowed. It now follows a capped brightness and pines are
+          // pulled down toward the dark night-blue of the ground and the other trees.
+          float pineN = vLushLeaf * smoothstep(0.2, 0.42, diffuseColor.g - diffuseColor.b) * smoothstep(0.02, 0.12, diffuseColor.g - diffuseColor.r);
+          moonT *= min(1.0, 0.2 / max(lumT, 0.001)) * (1.0 - 0.35 * pineN);
+          totalEmissiveRadiance += moonT * (0.08 + 0.22 * top * top) * uNightCool * leafK;
         }`,
       );
   };

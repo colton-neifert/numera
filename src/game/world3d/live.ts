@@ -154,7 +154,7 @@ export const live = {
   axeSpin: 0,
   axeSlam: false,
   slamU: 0,
-  holding: "sword" as "sword" | "axe" | "axes" | "bow" | "sling" | "boom" | "bomb" | "shield" | "pole" | "bottle" | "hook" | "none",
+  holding: "sword" as "sword" | "axe" | "bow" | "sling" | "boom" | "bomb" | "shield" | "pole" | "bottle" | "hook" | "none",
   blade: "steel" as "steel" | "fire" | "ice" | "knife" | "shiny" | "nightfall",
   /** Run 229: Shiny Magic Sword freeze — foe id -> playT it thaws. Session only. */
   foeFreeze: {} as Record<string, number>,
@@ -162,7 +162,6 @@ export const live = {
   /** Run 330: hot-vent lift (m/s^2) under the hero this frame (volcano pools / crater); 0 elsewhere. */
   updraft: 0,
   secretGot: 0,
-  axes: [] as { x: number; y: number; z: number; vx: number; vy: number; vz: number; age: number; yaw: number; stuck: boolean }[],
   slingU: 0,
   slingPull: 0,
   /** Run 341 BOW_AIM_PLAY: a quick tap pulled the bow out and it waits for the second tap (string full, hero rooted). */

@@ -35,7 +35,7 @@ const BOW_GEAR2 = "ranger_bow";
 
 function reset() {
   const q = { knives: 1, [H.gearCountKey(MELEE_GEAR)]: 1, [H.gearCountKey(MELEE_GEAR2)]: 1, [H.gearCountKey(BOW_GEAR)]: 1, [H.gearCountKey(BOW_GEAR2)]: 1 };
-  S.useGame.setState({ hasSword: true, hasAxe: true, hasThrowAxes: true, hasBow: true, hasSling: true, quests: q, holding: "none" });
+  S.useGame.setState({ hasSword: true, hasAxe: true, hasBow: true, hasSling: true, quests: q, holding: "none" });
   L.live.holding = "none";
   L.live.blade = "steel";
   L.live.paused = false;
@@ -71,7 +71,6 @@ function packEquipped() {
     if (on) out.push("gear-" + gg.id);
   }
   if (holding === "axe") out.push("axe");
-  if (holding === "axes") out.push("axes");
   if (!bg && holding === "bow") out.push("bow");
   if (holding === "sling") out.push("sling");
   return out;
@@ -115,13 +114,6 @@ test("quick-select melee: sword <-> gear <-> knives <-> axe, only one equipped a
   hold("sword");
   L.live.blade = "steel";
   checkOne("sword after axe", "sword", "melee", "blade-steel");
-
-  quickPick("melee", "gear-" + MELEE_GEAR);
-  // throwing axes take the melee slot too
-  hold("axes");
-  W.syncGearSlots();
-  assert.deepEqual(packEquipped(), ["axes"]);
-  assert.equal(storedMelee(), null, "throwing axes put the gear weapon away");
 
   quickPick("melee", "axe");
   quickPick("melee", "blade-steel");
@@ -167,7 +159,7 @@ test("C buttons: the axe and slingshot put stored gear away", () => {
   assert.equal(storedBow(), null, "C slingshot puts the gear bow away");
 });
 
-test("slot sync catches any path that puts the axe, throwing axes or slingshot in hand (grants, chests)", () => {
+test("slot sync catches any path that puts the axe or slingshot in hand (grants, chests)", () => {
   reset();
   W.selectWeapon("melee", MELEE_GEAR);
   S.useGame.setState({ holding: "axe" }); // e.g. grantAxe from a chest
@@ -187,7 +179,7 @@ test("slot sync catches any path that puts the axe, throwing axes or slingshot i
 
 test("every equip path is wired to put the other weapon away", () => {
   const bp = read("src/game/components/Backpack.tsx");
-  assert.ok(bp.includes('if (cur.hold === "sword" || cur.hold === "axe" || cur.hold === "axes") putAwayGear("melee");'));
+  assert.ok(bp.includes('if (cur.hold === "sword" || cur.hold === "axe") putAwayGear("melee");'));
   assert.ok(bp.includes('if (cur.id === "bow" || cur.id === "sling") putAwayGear("bow");'));
   assert.ok(bp.includes('if (!gg || !equipGear(gg.kind, gg.id)) {'));
   const qs = read("src/game/quickSelect.ts");

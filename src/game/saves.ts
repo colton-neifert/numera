@@ -10,6 +10,8 @@ import type { GradeBand, OutfitId, WeaponId, WorldId } from "./types";
 import { startRung, clampRung } from "./math";
 import { rollMystery, hashSeed, setMystery, type MysteryState } from "./mystery";
 import { live } from "./world3d/live";
+import { freshStateFrom, scrubRemovedGear, standY } from "./freshStart";
+import type { HeroOutfitId } from "./heroOutfits";
 import { forgetRuntimes } from "./world3d/puzzles";
 import { safeFromRing } from "./world3d/castleField";
 import { horseSpotIsSafe, normalizeLook, placeIsSafe } from "./saveRules";
@@ -18,7 +20,7 @@ import { GLADES, inDeepZone } from "./world3d/deepShape";
 import { inMarketZone } from "./world3d/marketShape";
 import { remapIsleSave } from "./world3d/isleSave";
 import { ISLAND_ON } from "./world3d/island/islandShape";
-import { RIDE_AT, clampPlayable, moatRing, onDrawbridge, standingInWater, vPull } from "./world3d/field";
+import { RIDE_AT, clampPlayable, heightAt, moatRing, onDrawbridge, spawnOnField, standingInWater, vPull } from "./world3d/field";
 
 export type SaveData = {
   grade: GradeBand;
@@ -41,8 +43,15 @@ export type SaveData = {
   metNpcs: string[];
   hasSword: boolean;
   hasAxe: boolean;
+  /** NUM-88: throwing axes were removed from the game; old saves may still carry this, it is ignored on load. */
   hasThrowAxes?: boolean;
   hasGlider?: boolean;
+  /** NUM-88: kept per file so another slot can never lend its extra hearts / outfit / rod to this one. */
+  hasPole?: boolean;
+  heartsExtra?: number;
+  heartsFrom?: string[];
+  heroOutfit?: HeroOutfitId | "";
+  shirtOff?: boolean;
   hasBow: boolean;
   hasShield: boolean;
   hasSling?: boolean;
@@ -50,7 +59,7 @@ export type SaveData = {
   hasBombs?: boolean;
   wood: number;
   houseWood?: number;
-  holding: "sword" | "axe" | "axes" | "bow" | "sling" | "boom" | "bomb" | "shield" | "pole" | "none";
+  holding: "sword" | "axe" | "bow" | "sling" | "boom" | "bomb" | "shield" | "pole" | "none";
   mushrooms: number;
   apples: number;
   rocks: number;
@@ -294,8 +303,12 @@ export function snapshotSave(): SaveData {
     metNpcs: s.metNpcs,
     hasSword: s.hasSword,
     hasAxe: s.hasAxe,
-    hasThrowAxes: Boolean(s.hasThrowAxes),
     hasGlider: Boolean(s.hasGlider),
+    hasPole: Boolean(s.hasPole),
+    heartsExtra: s.heartsExtra ?? 0,
+    heartsFrom: s.heartsFrom ?? [],
+    heroOutfit: s.heroOutfit ?? "",
+    shirtOff: Boolean(s.shirtOff),
     hasBow: Boolean(s.hasBow),
     hasShield: Boolean(s.hasShield),
     hasSling: Boolean(s.hasSling),
@@ -303,7 +316,7 @@ export function snapshotSave(): SaveData {
     hasBombs: Boolean(s.hasBombs),
     wood: s.wood,
     houseWood: s.houseWood ?? 0,
-    holding: s.holding === "bottle" || s.holding === "hook" ? "none" : s.holding,
+    holding: s.holding === "bottle" || s.holding === "hook" || (s.holding as string) === "axes" ? "none" : s.holding,
     mushrooms: s.mushrooms,
     apples: s.apples,
     rocks: s.rocks,
@@ -424,7 +437,7 @@ export function loadSlot(i: number) {
   setActiveSlot(i);
   sessionSlot = i;
   const slot = readSlots()[i];
-  const data = !slot || slot.empty || !slot.data ? emptySave() : slot.data;
+  const data = scrubRemovedGear(!slot || slot.empty || !slot.data ? emptySave() : slot.data);
   forgetRuntimes();
   useGame.setState({
     ...data,
@@ -517,7 +530,7 @@ export function continueSlot() {
     useGame.setState({ screen: "title" });
     return;
   }
-  const data = slot.data;
+  const data = scrubRemovedGear(slot.data);
   useGame.setState({
     ...data,
     heroGender: data.heroGender === "girl" ? "girl" : "boy",
@@ -588,7 +601,10 @@ export function startNew(i: number, name: string, grade: GradeBand, gender: "boy
   data.heroGender = gender;
   data.heroLook = normalizeLook(look ?? null, gender);
   // Run 153 (queued bug): a new file goes straight into play after the opening, not to the stats page first.
+  // NUM-88 FRESH_START: start from the store's clean creation state first, so nothing outside SaveData (extra hearts,
+  // outfits, glider, rod, ...) can leak in from the file that was open before.
   useGame.setState({
+    ...(freshStateFrom(useGame.getInitialState()) as Partial<ReturnType<typeof useGame.getState>>),
     ...data,
     screen: "overworld",
     currentWorld: "meadow",
@@ -598,6 +614,24 @@ export function startNew(i: number, name: string, grade: GradeBand, gender: "boy
   });
   live.place = null;
   live.lastExit = null;
+  live.hat = null;
+  live.flowerHat = false;
+  live.blade = "steel";
+  live.holding = "none";
+  // NUM-88: stand him on the new-game spawn right away. Until the world's spawn effect ran (a second or two while the
+  // meadow loads) he was drawn at live's default spot, 9 m under the hill: "you always start in the ground".
+  {
+    const sp = spawnOnField("meadow", null);
+    live.house = null;
+    live.dungeon = false;
+    live.flat = false;
+    live.x = sp.x;
+    live.z = sp.z;
+    live.y = standY(heightAt, sp.x, sp.z);
+    live.yaw = Math.PI;
+    live.grounded = true;
+    live.speed = 0;
+  }
   restoreHorse(null);
   restoreBalloon(null);
   live.bossTitle = null;

@@ -29,7 +29,6 @@ export function testGearPatch() {
     hasBombs: true,
     hasPole: true,
     // Run 154 KIT_AUDIT: every other has* switch in the save (types/store) too.
-    hasThrowAxes: true,
     hasGlider: true,
     hasHorse: true,
     hasOcarina: true,
@@ -165,6 +164,6 @@ export function kitExtrasPatch(g: {
     songs: uniq(g.songs, SONGS.map((s) => s.id)),
     ownedWeapons: uniq(g.ownedWeapons, WEAPONS.map((w) => w.id)) as WeaponId[],
     ownedOutfits: uniq(g.ownedOutfits, OUTFITS.map((o) => o.id)) as OutfitId[],
-    seenItems: uniq(g.seenItems, ["sword", "axe", "axes", "bow", "shield", "sling", "boom", "bombs", "ocarina", "compass", "pole", "horse", "hook", "bottle", "glider", "lantern", "watersuit", "heatsuit"]),
+    seenItems: uniq(g.seenItems, ["sword", "axe", "bow", "shield", "sling", "boom", "bombs", "ocarina", "compass", "pole", "horse", "hook", "bottle", "glider", "lantern", "watersuit", "heatsuit"]),
   };
 }

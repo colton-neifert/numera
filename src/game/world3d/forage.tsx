@@ -8,6 +8,7 @@
 import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { palmTrunkGeo, palmFrondsGeo, bananaBunchGeo } from "./bananaPalm";
 import { sfx } from "../audio";
 import { useGame } from "../store";
 import { offerPickup } from "../groundPickup";
@@ -20,6 +21,35 @@ import { NIGHT_DESAT, NIGHT_DESAT_GLSL } from "./lush/palette";
 import { FORAGE, forageNear, forageRipe, forageState, nearestForage, stepForageTimers, takeForage, type ForageKind, type ForageSpot } from "./forageRules";
 
 type Part = { geo: THREE.BufferGeometry; color: string; at?: [number, number, number]; rot?: [number, number, number]; sc?: [number, number, number] };
+
+/** NUM-88: non-indexed copy that keeps a sculpted part's own vertex colours (white if it has none), optionally moved. */
+function tinted(src: THREE.BufferGeometry, at: [number, number, number] = [0, 0, 0]): THREE.BufferGeometry {
+  const g = src.index ? src.toNonIndexed() : src.clone();
+  g.translate(at[0], at[1], at[2]);
+  g.computeVertexNormals();
+  if (!g.getAttribute("color")) {
+    const n = g.getAttribute("position").count;
+    const col = new Float32Array(n * 3).fill(1);
+    g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  }
+  return g;
+}
+function mergeParts(gs: THREE.BufferGeometry[]): THREE.BufferGeometry {
+  const pos: number[] = [], col: number[] = [];
+  for (const src of gs) {
+    const g = src.index ? src.toNonIndexed() : src;
+    const a = g.getAttribute("position"), c = g.getAttribute("color");
+    for (let i = 0; i < a.count; i++) {
+      pos.push(a.getX(i), a.getY(i), a.getZ(i));
+      col.push(c.getX(i), c.getY(i), c.getZ(i));
+    }
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  out.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  out.computeVertexNormals();
+  return out;
+}
 
 /** Bake primitives into one non-indexed geometry with a vertex colour per part. */
 function bake(parts: Part[]): THREE.BufferGeometry {
@@ -191,14 +221,9 @@ function makeGeos(): Record<MeshKey, THREE.BufferGeometry> {
       { geo: cyl(0.008, 0.01, 0.05, 4), color: "#5a3a1e", at: [0, 0.17, 0] },
       { geo: leaf(0.07, 0.035), color: "#5fb040", at: [0.03, 0.17, 0], rot: [0.3, 0.6, 0.4] },
     ]),
-    bananaPlant: bake([
-      { geo: cyl(0.11, 0.17, 1.5, 7), color: "#7a6a3a", at: [0, 0.75, 0] },
-      ...[0, 1.25, 2.5, 3.75, 5.0].map((a, k): Part => ({ geo: new THREE.BoxGeometry(0.5, 0.03, 1.4), color: k % 2 ? "#3f7430" : "#4f8a3a", at: [Math.sin(a) * 0.6, 1.62, Math.cos(a) * 0.6], rot: [-0.5 - (k % 2) * 0.2, a, 0] })),
-    ]),
-    bananaBunch: bake([
-      { geo: cyl(0.03, 0.03, 0.3, 5), color: "#5a4a22", at: [0.2, 1.3, 0] },
-      ...[0, 1, 2, 3, 4].map((k): Part => ({ geo: new THREE.CapsuleGeometry(0.045, 0.22, 2, 5), color: "#f0cc3a", at: [0.2 + Math.cos(k * 1.26) * 0.1, 1.12 - (k % 2) * 0.08, Math.sin(k * 1.26) * 0.1], rot: [0.5 * Math.sin(k * 1.26), 0, 0.5 * Math.cos(k * 1.26) + 0.3] })),
-    ]),
+    // NUM-88 BANANA_PALM (Kal): sculpted curved trunk + arched fronds, and a curved banana bunch (bananaPalm.ts).
+    bananaPlant: tinted(mergeParts([palmTrunkGeo(), palmFrondsGeo()])),
+    bananaBunch: tinted(bananaBunchGeo(), [0, -0.55, 0]),
   };
 }
 

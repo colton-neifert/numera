@@ -14,6 +14,8 @@ import { SecretSkullMask } from "../secretSkullMask";
 import { EXPR_POSES, HERO_GESTURES, gestureW, headTurn, heroFace, kneeBend, newInputs, stepHeroFace, type FacePose } from "../heroExpr";
 import { readHeroExprInputs } from "../heroExprLive";
 import { useGame } from "../../store";
+import { heroWearShown } from "../../freshStart";
+import { useFreshHero } from "../freshHero";
 import { buildFor, heroAgeOf, heroLie, TEEN_HAIR_LOCKS, TEEN_BANG_DROP, TEEN_SPIKE_K } from "../../timeSkip";
 import { useHeroLookCtx } from "../heroLookCtx";
 import { HeroStyleHair } from "../heroHairStyles";
@@ -1329,7 +1331,8 @@ function HeadPart({ G, face }: { G: Geos; face?: FaceRig }) {
     if (!face) applyHeroFace(own, EXPR_POSES.neutral);
   });
   // NUM-59: the 15-year-old's longer, slightly darker hair (one cached geometry set per age).
-  const age = useGame((s) => heroAgeOf(s.quests));
+  const fresh = useFreshHero();
+  const age = useGame((s) => heroAgeOf(heroWearShown(s, fresh).quests));
   const H = age === "teen" ? G.hairTeen : G.hair;
   const ctx = useHeroLookCtx();
   const lk = ctx?.look;
@@ -1708,7 +1711,8 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
   const G = useMemo(() => (GEOS ??= build()), []);
   const B = G.bodyRig;
   // NUM-59: the 15-year-old is a little taller and broader (timeSkip.ts AGE_BUILD); the young build is all 1.
-  const AB = buildFor(useGame((s) => heroAgeOf(s.quests)));
+  const fresh = useFreshHero();
+  const AB = buildFor(useGame((s) => heroAgeOf(heroWearShown(s, fresh).quests)));
   const P = useMemo(() => {
     const waist = V(0, HIP_Y * LEG_K + 0.04, 0);
     const neck = V(0, HEAD_PIVOT_Y, 0);

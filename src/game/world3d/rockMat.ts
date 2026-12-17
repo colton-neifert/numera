@@ -207,7 +207,7 @@ const ROCK_BODY = /* glsl */ `
   d *= mix(1.0, 0.3, crack * (0.4 + steep * 0.6) * k);
   d *= mix(1.0, 0.36, seam * k);
   d *= mix(1.0, 0.7, under * (1.0 - sf) * 3.0 * k);
-  d *= mix(1.0, 1.12, lip * k);
+  d *= mix(1.0, 1.04, lip * k); // NUM-88: soft painted ledge lip, not a thin bright line
   d *= 1.0 - 0.2 * stain * k;
   d *= mix(1.0, 0.72, crack2 * steep * k);
   // under-ledge occlusion

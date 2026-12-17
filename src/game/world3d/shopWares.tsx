@@ -81,34 +81,6 @@ function Quiver({ gold = false }: { gold?: boolean }) {
   );
 }
 
-function HandAxe({ flip = 1 }: { flip?: number }) {
-  return (
-    <group rotation={[0, 0, flip * 0.5]}>
-      <mesh position={[0, 0.2, 0]}>
-        <cylinderGeometry args={[0.018, 0.022, 0.4, 5]} />
-        {lamb(WOOD, { kind: "wood" })}
-      </mesh>
-      <mesh position={[flip * 0.06, 0.36, 0]} rotation={[0, 0, flip * 0.1]}>
-        <boxGeometry args={[0.13, 0.1, 0.02]} />
-        {lamb("#b8c0c8", { kind: "metal", flat: true })}
-      </mesh>
-    </group>
-  );
-}
-
-function Axes() {
-  return (
-    <group>
-      <HandAxe flip={1} />
-      <HandAxe flip={-1} />
-      <mesh position={[0, 0.02, 0]}>
-        <boxGeometry args={[0.32, 0.04, 0.16]} />
-        {lamb(DARK, { kind: "wood" })}
-      </mesh>
-    </group>
-  );
-}
-
 function Shield({ metal = false }: { metal?: boolean }) {
   // Run 158 b17: the real heater shield (plank or steel) propped on a little stand, not a round placeholder.
   return (
@@ -414,7 +386,6 @@ export type WareKind =
   | "arrows"
   | "quiver"
   | "goldQuiver"
-  | "axes"
   | "shield"
   | "steel"
   | "bombs"
@@ -446,9 +417,6 @@ export function Ware({ kind, position, rotation, scale }: { kind: WareKind | str
       break;
     case "goldQuiver":
       body = <Quiver gold />;
-      break;
-    case "axes":
-      body = <Axes />;
       break;
     case "shield":
       body = <Shield />;

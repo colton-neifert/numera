@@ -398,9 +398,12 @@ function ForestSide() {
   return (
     <group position={[-6, y, 248]}>
       {/* Pass 6: lush pines (were cone-on-a-box toys) */}
-      {[0, 1, 2, 3].map((i) => (
-        <LushTree key={i} kind="pine" variant={i} scale={0.6 + (i % 2) * 0.15} rotation={[0, i * 1.7, 0]} position={[Math.cos(i) * 8, 0, -4 + (i % 2) * 3]} />
-      ))}
+      {[0, 1, 2, 3].map((i) => {
+        // NUM-88 (Kal t1473u: pines floating in midair): each pine stands on the ground under ITS OWN spot, not on the
+        // one height sampled at the group's centre 8 m away.
+        const lx = Math.cos(i) * 8, lz = -4 + (i % 2) * 3;
+        return <LushTree key={i} kind="pine" variant={i} scale={0.6 + (i % 2) * 0.15} rotation={[0, i * 1.7, 0]} position={[lx, heightAt(-6 + lx, 248 + lz) - y - 0.1, lz]} />;
+      })}
       {[0, 1, 2, 3, 4].map((i) => (
         <mesh key={i} position={[4 + i, 0.2, 2]}>
           <coneGeometry args={[0.14, 0.32, 5]} />

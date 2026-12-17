@@ -5342,9 +5342,9 @@ function Player({
       let wantThrow = consumeThrow();
       if (!live.heldRock && !live.heldWood && !live.carry) ({ wantSwing, wantBomb, wantThrow } = gateItems(dt, wantSwing, wantBomb, wantThrow));
       {
-        // Brief 8: an item that can't work here says so (indoors: no bombs/arrows/boomerang/axes; swimming: no
+        // Brief 8: an item that can't work here says so (indoors: no bombs/arrows/boomerang; swimming: no
         // items at all; on horseback: no bombs or boomerang) instead of firing anyway or doing nothing.
-        const ranged = live.holding === "bomb" || live.holding === "bow" || live.holding === "sling" || live.holding === "boom" || live.holding === "axes";
+        const ranged = live.holding === "bomb" || live.holding === "bow" || live.holding === "sling" || live.holding === "boom";
         const blocked = ranged && (Boolean(live.house) || live.swim || (live.mounted && (live.holding === "bomb" || live.holding === "boom")));
         if (blocked && (wantSwing || wantBomb || (wantThrow && live.holding === "boom") || isSwingHeld())) {
           if (wantSwing || wantBomb || wantThrow) {
@@ -5371,25 +5371,6 @@ function Player({
         wantSwing = false;
       }
       if (live.climbing || live.holding !== "none") live.reachBackAt = -99;
-
-      if (live.holding === "axes" && g.hasThrowAxes && wantSwing) {
-        const h = handPos();
-        const fx = -Math.sin(live.yaw);
-        const fz = -Math.cos(live.yaw);
-        live.axes.push({
-          x: h.x,
-          y: h.y + 0.2,
-          z: h.z,
-          vx: fx * 18 + live.speed * 0.25,
-          vy: 3.4,
-          vz: fz * 18 + live.speed * 0.25,
-          age: 0,
-          yaw: live.yaw,
-          stuck: false,
-        });
-        if (live.axes.length > 14) live.axes.splice(0, live.axes.length - 14);
-        sfx.throw();
-      }
 
       if (live.holding === "bottle" && wantSwing) bottleUse();
       if (live.holding === "hook" && wantSwing && !live.mounted && !live.swim) fireHook();
@@ -6012,10 +5993,13 @@ function Player({
       const z = lastRoomZ(worldId);
       if (Math.abs(live.x) < 3.2 && Math.abs(live.z - z) < 2.6 && !live.secretGot) {
         const gg = useGame.getState();
-        if (worldId === "grove" && !gg.hasThrowAxes) {
-          gg.grantThrowAxes();
+        if (worldId === "grove" && !((gg.quests?.groveSecretPurse ?? 0) > 0)) {
+          // NUM-88 (Kal: "I don't like throwing axes. I completely take them from the game."): the Grove's hidden
+          // prize is a coin purse now, given once per file.
+          gg.setQuest("groveSecretPurse", 1);
+          gg.addCoins(50);
           live.secretGot = 4;
-          live.hint = "Throwing axes. Equip them. V throws. They stick.";
+          live.hint = "A hidden coin purse! 50 coins.";
           sfx.chime();
         } else if (worldId === "ridge" && !gg.hasGlider) {
           gg.grantGlider();
@@ -7208,26 +7192,6 @@ function FlyingArrows({
         if (b.age > 6.5) {
           live.booms.splice(i, 1);
           sfx.ok();
-        }
-      }
-
-      for (let i = live.axes.length - 1; i >= 0; i--) {
-        const a = live.axes[i]!;
-        if (a.stuck) continue;
-        a.age += dt;
-        a.x += a.vx * dt;
-        a.z += a.vz * dt;
-        a.y += a.vy * dt;
-        a.vy -= 14 * dt;
-        const gy = heightAt(a.x, a.z) + 0.18;
-        const hit = hitFoe(a.x, a.z, 0.75);
-        if (a.y <= gy || hit || a.age > 3.2) {
-          a.stuck = true;
-          a.vx = 0;
-          a.vy = 0;
-          a.vz = 0;
-          a.y = hit ? Math.max(gy + 0.35, Math.min(a.y, gy + 1.15)) : gy + 0.1;
-          if (hit) puffAt(a.x, a.z, a.y, false);
         }
       }
 
@@ -8906,44 +8870,6 @@ function SleepVeil() {
   );
 }
 
-function ThrownAxes() {
-  const g = useRef<THREE.Group>(null);
-  useFrame(() => {
-    const root = g.current;
-    if (!root) return;
-    while (root.children.length < live.axes.length) {
-      const axe = new THREE.Group();
-      const handle = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.022, 0.028, 0.56, 6),
-        new THREE.MeshLambertMaterial({ color: "#8a5a32" }),
-      );
-      const head = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.015, 0.15, 0.26, 4),
-        new THREE.MeshLambertMaterial({ color: "#c8ced6" }),
-      );
-      head.rotation.z = Math.PI / 2;
-      head.position.y = 0.3;
-      const edge = new THREE.Mesh(
-        new THREE.BoxGeometry(0.03, 0.22, 0.012),
-        new THREE.MeshLambertMaterial({ color: "#f2f4f6" }),
-      );
-      edge.position.set(0.14, 0.3, 0);
-      axe.add(handle, head, edge);
-      root.add(axe);
-    }
-    for (let i = 0; i < root.children.length; i++) {
-      const c = root.children[i]!;
-      const a = live.axes[i];
-      c.visible = Boolean(a);
-      if (!a) continue;
-      c.position.set(a.x, a.y, a.z);
-      const inBody = a.y > heightAt(a.x, a.z) + 0.5;
-      c.rotation.set(a.stuck ? (inBody ? 1.25 : Math.PI * 0.92) : a.age * 16, a.yaw, a.stuck ? 0.2 : 0);
-    }
-  });
-  return <group ref={g} />;
-}
-
 function WorldScene({
   worldId,
   defeated,
@@ -9150,7 +9076,6 @@ function WorldScene({
           {enemiesOn() ? <Foes worldId={worldId} defeated={defeated} hooks={hooks} paused={paused} /> : worldId === "meadow" ? <FolkFoes defeated={defeated} hooks={hooks} paused={paused} /> : null}
           {worldId === "meadow" ? <FolkLife /> : null}
           {enemiesOn() ? <FoeShots paused={paused} worldId={worldId} /> : null}
-          <ThrownAxes />
           <GetItemAloft />
           <SwordTrail />{/* Run 158 SWING_TRAIL: replaces the pale torus SlashArc */}
           <BallTrail />{/* Run 500 BALL_TRAIL (NUM-66): streak trail on the held / thrown bomb ball */}
@@ -9260,7 +9185,10 @@ export function WorldCanvas({
     <Canvas
       key={`gfx-${tier}`}
       className={`h-full w-full ${paused ? "pointer-events-none" : ""}`}
-      shadows={false}
+      // NUM-88 (Kal: "Fix shadows too"): this was shadows={false}, and react-three-fiber re-applies the Canvas
+      // "shadows" prop (gl.shadowMap.enabled = !!shadows) whenever it reconfigures, undoing onCreated's enable. So
+      // low/iPad lost its sun shadows again right after load. The prop now asks for shadows itself.
+      shadows={tier === "high" ? "soft" : "percentage"}
       camera={{ fov: 50, near: 0.2, far: qs.drawDistance, position: [14, 8, -48] }}
       dpr={qs.pixelRatio}
       gl={{

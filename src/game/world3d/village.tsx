@@ -1,4 +1,5 @@
 import { OAK_HILL, OLD_GREEN_DRESS, OAK_HOUSE_AT, OAK_PADDOCK } from "./oakHill";
+import { AshHallGuide } from "./ashHallGuide";
 import { ranchFenceRuns } from "./ranchRules";
 import { collideOakHill } from "./oakHillCollide";
 import { allTemplesClear } from "../templePlan";
@@ -1239,6 +1240,7 @@ export function Village({ worldId }: { worldId: WorldId }) {
   if (!OLD_GREEN_DRESS)
     return (
       <group>
+        <AshHallGuide />
         <ForestSkirt />
         <WoodArch />
         <DungeonBeacons />
@@ -1248,6 +1250,7 @@ export function Village({ worldId }: { worldId: WorldId }) {
     <group>
       <VillageFire />
       <TownSigns />
+      <AshHallGuide />
       <ForestSkirt />
       <WoodArch />
       <OakFountain />

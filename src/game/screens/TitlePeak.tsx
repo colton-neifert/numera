@@ -14,6 +14,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { N64Hero } from "../world3d/actors";
+import { FreshHero } from "../world3d/freshHero";
 import { live } from "../world3d/live";
 import { PainterlyFinish } from "../world3d/PainterlyFinish";
 import { PAINT_GRADE } from "../world3d/painterly";
@@ -277,7 +278,7 @@ function FootRock() {
 /** Keep the shared hero state in the summit pose while the title shows (restored on leaving). */
 function HeroState() {
   useEffect(() => {
-    const keep = { holding: live.holding, hasSword: live.hasSword, hasShield: live.hasShield, itemsAway: live.itemsAway };
+    const keep = { holding: live.holding, hasSword: live.hasSword, hasShield: live.hasShield, itemsAway: live.itemsAway, hat: live.hat, flowerHat: live.flowerHat, blade: live.blade };
     live.titlePose = true;
     return () => {
       live.titlePose = false;
@@ -285,6 +286,9 @@ function HeroState() {
       live.hasSword = keep.hasSword;
       live.hasShield = keep.hasShield;
       live.itemsAway = keep.itemsAway;
+      live.hat = keep.hat;
+      live.flowerHat = keep.flowerHat;
+      live.blade = keep.blade;
     };
   }, []);
   useFrame(() => {
@@ -303,6 +307,10 @@ function HeroState() {
     live.hasShield = false;
     live.holding = "sword";
     live.itemsAway = false;
+    // NUM-88: plain starting sword, no festival hat / mask from the last file
+    live.hat = null;
+    live.flowerHat = false;
+    live.blade = "steel";
   });
   return null;
 }
@@ -408,7 +416,10 @@ export function TitlePeakScene({ onReady }: { onReady?: () => void }) {
         <Lights />
         <Land low={low} />
         <group rotation={[0, yawForCompass(TITLE_VIEW.hero), 0]}>
-          <N64Hero />
+          {/* NUM-88: the title always shows the clean starting outfit, never the last file's outfits, goggles or masks */}
+          <FreshHero value={true}>
+            <N64Hero />
+          </FreshHero>
         </group>
         <FootRock />
         <HeroState />

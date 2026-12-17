@@ -467,8 +467,8 @@ function SiteView({ s }: { s: Site }) {
           <group position={[0, 0, -0.4]} scale={0.7}>
             <TownHouse w={4.4} d={3.2} h={4.4} i={2} plaster="#efe4cc" />
           </group>
-          <LushTree kind="bush" variant={1} scale={0.9} position={[-3.2, 0, 1]} />
-          <LushTree kind="bush" variant={3} scale={0.75} position={[3.0, 0, 1.2]} />
+          <LushTree kind="bush" variant={1} scale={0.9} position={[-3.2, heightAt(s.x - 3.2, s.z + 1) - y - 0.05, 1]} />
+          <LushTree kind="bush" variant={3} scale={0.75} position={[3.0, heightAt(s.x + 3.0, s.z + 1.2) - y - 0.05, 1.2]} />
           <SBox p={[2.2, 0.7, -1]} a={[1.1, 1.4, 1.1]} c="#6a5340" />
         </>
       ) : null}
@@ -476,7 +476,7 @@ function SiteView({ s }: { s: Site }) {
         <>
           {/* Pass 6: real lush trees (were cone-on-a-stick toys) */}
           {[0, 1, 2, 3, 4].map((i) => (
-            <LushTree key={i} kind={i % 2 ? "pine" : "oak"} variant={i} scale={i % 2 ? 0.85 + (i % 3) * 0.12 : 0.9} rotation={[0, i * 1.3, 0]} position={[Math.cos(i) * 3.6, 0, Math.sin(i) * 2.8]} />
+            <LushTree key={i} kind={i % 2 ? "pine" : "oak"} variant={i} scale={i % 2 ? 0.85 + (i % 3) * 0.12 : 0.9} rotation={[0, i * 1.3, 0]} position={[Math.cos(i) * 3.6, heightAt(s.x + Math.cos(i) * 3.6, s.z + Math.sin(i) * 2.8) - y - 0.1, Math.sin(i) * 2.8]} />
           ))}
         </>
       ) : null}

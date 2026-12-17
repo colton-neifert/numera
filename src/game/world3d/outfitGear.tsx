@@ -8,6 +8,8 @@ import { useEffect, useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
 import type { HeroOutfitId } from "../heroOutfits";
 import { useGame } from "../store";
+import { heroWearShown } from "../freshStart";
+import { useFreshHero } from "./freshHero";
 import { live } from "./live";
 import { lamb } from "./mats";
 import { StaticMerge } from "./staticMerge";
@@ -16,8 +18,9 @@ export type GearSlot = "head" | "chest" | "back" | "arm" | "fore" | "hand" | "th
 
 /** Which outfit the hero shows gear for (none while a temple suit is worn). */
 export function useOutfit(): HeroOutfitId | "" {
-  const id = useGame((s) => s.heroOutfit) as HeroOutfitId | "" | undefined;
-  const suit = useGame((s) => s.wearSuit);
+  const fresh = useFreshHero();
+  const id = useGame((s) => heroWearShown(s, fresh).heroOutfit) as HeroOutfitId | "" | undefined;
+  const suit = useGame((s) => heroWearShown(s, fresh).wearSuit);
   return suit ? "" : id || "";
 }
 /**

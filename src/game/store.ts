@@ -115,7 +115,6 @@ type GameStore = {
   metNpcs: string[];
   hasSword: boolean;
   hasAxe: boolean;
-  hasThrowAxes: boolean;
   hasGlider: boolean;
   hasBow: boolean;
   hasShield: boolean;
@@ -124,7 +123,7 @@ type GameStore = {
   hasBombs: boolean;
   wood: number;
   houseWood: number;
-  holding: "sword" | "axe" | "axes" | "bow" | "sling" | "boom" | "bomb" | "shield" | "pole" | "bottle" | "hook" | "none";
+  holding: "sword" | "axe" | "bow" | "sling" | "boom" | "bomb" | "shield" | "pole" | "bottle" | "hook" | "none";
   mushrooms: number;
   apples: number;
   rocks: number;
@@ -192,7 +191,6 @@ type GameStore = {
   openChest: (id: string) => boolean;
   grantSword: () => void;
   grantAxe: () => void;
-  grantThrowAxes: () => void;
   grantGlider: () => void;
   grantBow: () => void;
   grantSling: () => void;
@@ -223,7 +221,7 @@ type GameStore = {
   buyHorseFeed: () => boolean;
   sellGood: (kind: "apple" | "mushroom" | "wood" | "fish" | "cooked" | "seeds" | "rocks", all?: boolean) => number;
   addWood: (n?: number) => void;
-  holdTool: (id: "sword" | "axe" | "axes" | "bow" | "sling" | "boom" | "bomb" | "shield" | "pole") => void;
+  holdTool: (id: "sword" | "axe" | "bow" | "sling" | "boom" | "bomb" | "shield" | "pole") => void;
   healGrass: () => void;
   healAll: () => void;
   /** `from`: where the hit came from; a raised shield blocks it only from the front (~140 deg). */
@@ -433,7 +431,6 @@ export const useGame = create<GameStore>()(
       metNpcs: [],
       hasSword: false,
       hasAxe: false,
-      hasThrowAxes: false,
       hasGlider: false,
       hasBow: false,
       hasShield: false,
@@ -571,7 +568,6 @@ export const useGame = create<GameStore>()(
       },
       grantSword: () => set({ hasSword: true, holding: "sword" }),
       grantAxe: () => set({ hasAxe: true, holding: "axe" }),
-      grantThrowAxes: () => set({ hasThrowAxes: true, holding: "axes" }),
       grantGlider: () => set({ hasGlider: true }),
       grantBow: () =>
         set({
@@ -852,7 +848,6 @@ export const useGame = create<GameStore>()(
       holdTool: (id) => {
         if (id === "sword" && !get().hasSword) return;
         if (id === "axe" && !get().hasAxe) return;
-        if (id === "axes" && !get().hasThrowAxes) return;
         if (id === "bow" && !get().hasBow) return;
         if (id === "sling" && !get().hasSling) return;
         if (id === "boom" && !get().hasBoom) return;
@@ -1730,7 +1725,6 @@ export const useGame = create<GameStore>()(
         metNpcs: s.metNpcs,
         hasSword: s.hasSword,
         hasAxe: s.hasAxe,
-        hasThrowAxes: s.hasThrowAxes,
         hasGlider: s.hasGlider,
         hasBow: s.hasBow,
         hasShield: s.hasShield,

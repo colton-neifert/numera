@@ -15,6 +15,7 @@ import { Flame } from "./actors";
 import { sparkAt, sparkSpots } from "./fx";
 import { FIRE_PIT } from "./village";
 import { LushTree } from "./lush/trees";
+import { palmTrunkGeo, palmFrondsGeo, bananaBunchGeo, trunkAt } from "./bananaPalm";
 import { FOREST } from "./forestPocket";
 import { RUIN_TOWER } from "./landmarks";
 import { HOLLOW_OAK, LOOKOUT } from "./northFields";
@@ -176,6 +177,11 @@ export function stepPantry(dt: number, talk: boolean) {
 }
 
 const mat = (c: string) => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
+// NUM-88: shared sculpted banana-palm parts (bananaPalm.ts), smooth-shaded with vertex colours.
+const PTRUNK = palmTrunkGeo();
+const PFRONDS = palmFrondsGeo();
+const PBUNCH = bananaBunchGeo();
+const VBUNCH = bananaBunchGeo();
 
 /** NUM-11 (Kal): the little village gets no weird banana plant. Its banana spot grows a normal leafy village
  *  tree instead, with the banana bunch hanging from a low branch (still picked the same way). */
@@ -184,49 +190,29 @@ export const VILLAGE_BANANA = 2;
 function BananaPlant({ x, z, yaw, i }: { x: number; z: number; yaw: number; i: number }) {
   const y = heightAt(x, z);
   const bunch = useRef<THREE.Group>(null);
-  const m = useMemo(() => ({ trunk: mat("#7a6a3a"), leaf: mat("#4f8a3a"), leaf2: mat("#3f7430"), fruit: mat("#f0cc3a"), stem: mat("#5a4a22") }), []);
+  const m = useMemo(() => ({ trunk: mat("#7a6a3a"), leaf: mat("#4f8a3a"), leaf2: mat("#3f7430"), fruit: mat("#f0cc3a"), stem: mat("#5a4a22"), palm: new THREE.MeshLambertMaterial({ vertexColors: true }) }), []);
   useFrame(() => {
     if (bunch.current) bunch.current.visible = pantryState.banana[i] === 0;
   });
-  const leaves = [0, 1.25, 2.5, 3.75, 5.0];
   if (i === VILLAGE_BANANA) {
     return (
       <group position={[x, y, z]} rotation={[0, yaw, 0]} name="villageBananaTree">
         <LushTree kind="oak" variant={3} position={[0, -0.1, 0]} scale={1.0} />
-        <group ref={bunch} position={[0.62, 2.15, 0.18]}>
-          <mesh position={[0, 0.34, 0]} material={m.stem}>
-            <cylinderGeometry args={[0.035, 0.035, 0.62, 5]} />
-          </mesh>
-          {[0, 1, 2, 3, 4].map((k) => (
-            <mesh key={k} position={[Math.cos(k * 1.26) * 0.14, -0.05 - (k % 2) * 0.12, Math.sin(k * 1.26) * 0.14]} rotation={[0.5 * Math.sin(k * 1.26), 0, 0.5 * Math.cos(k * 1.26) + 0.3]} material={m.fruit} castShadow>
-              <capsuleGeometry args={[0.06, 0.32, 2, 5]} />
-            </mesh>
-          ))}
+        <group ref={bunch} position={[0.62, 2.3, 0.18]}>
+          {/* NUM-88: curved bananas hanging from the low branch */}
+          <mesh geometry={VBUNCH} material={m.fruit} castShadow />
         </group>
       </group>
     );
   }
+  const top = trunkAt(1);
   return (
-    <group position={[x, y, z]} rotation={[0, yaw, 0]}>
-      <mesh position={[0, 1.3, 0]} material={m.trunk} castShadow>
-        <cylinderGeometry args={[0.16, 0.24, 2.6, 7]} />
-      </mesh>
-      {leaves.map((a, k) => (
-        <group key={k} position={[0, 2.55, 0]} rotation={[0, a, 0]}>
-          <mesh position={[0, 0.25, 0.95]} rotation={[-0.55 - (k % 2) * 0.25, 0, 0]} material={k % 2 ? m.leaf2 : m.leaf} castShadow>
-            <boxGeometry args={[0.7, 0.04, 2.0]} />
-          </mesh>
-        </group>
-      ))}
-      <group ref={bunch} position={[0.32, 2.05, 0]}>
-        <mesh position={[0, 0.3, 0]} material={m.stem}>
-          <cylinderGeometry args={[0.04, 0.04, 0.5, 5]} />
-        </mesh>
-        {[0, 1, 2, 3, 4].map((k) => (
-          <mesh key={k} position={[Math.cos(k * 1.26) * 0.14, -0.05 - (k % 2) * 0.12, Math.sin(k * 1.26) * 0.14]} rotation={[0.5 * Math.sin(k * 1.26), 0, 0.5 * Math.cos(k * 1.26) + 0.3]} material={m.fruit} castShadow>
-            <capsuleGeometry args={[0.06, 0.32, 2, 5]} />
-          </mesh>
-        ))}
+    <group position={[x, y, z]} rotation={[0, yaw, 0]} name="bananaPalm">
+      {/* NUM-88 BANANA_PALM (Kal): curved tapered trunk, arched feathered fronds, curved banana bunch */}
+      <mesh geometry={PTRUNK} material={m.palm} castShadow receiveShadow />
+      <mesh geometry={PFRONDS} material={m.palm} castShadow />
+      <group ref={bunch} position={[top[0] + 0.22, top[1] - 0.02, top[2] + 0.05]}>
+        <mesh geometry={PBUNCH} material={m.palm} castShadow />
       </group>
     </group>
   );

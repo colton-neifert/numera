@@ -1,5 +1,6 @@
 import { HudIcon } from "./ItemArt";
-import { useEffect, useRef, useId, useState, memo } from "react";
+import { useEffect, useLayoutEffect, useRef, useId, useState, memo } from "react";
+import { toastMaxWidth, toastShiftX } from "../toastFit";
 import type { GemId } from "../content";
 import { GEM_META, GEM_ORDER } from "../content";
 import { live } from "../world3d/live";
@@ -235,11 +236,33 @@ export function FairyHint({ text }: { text: string }) {
 }
 
 export function QuestWhisper({ text }: { text: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  // NUM-88: measure after layout and slide the box back inside the screen if any edge would clip (any width, iPad or Mac).
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el || !text || typeof window === "undefined") return;
+    const fit = () => {
+      el.style.transform = "";
+      el.style.maxWidth = toastMaxWidth(window.innerWidth) + "px";
+      const r = el.getBoundingClientRect();
+      const dx = toastShiftX(r.left, r.right, window.innerWidth);
+      if (dx) el.style.transform = "translateX(" + dx + "px)";
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [text]);
   if (!text) return null;
   return (
     // Run 135: 16 px on touch (14 px read small over the field on iPad), a little wider so a tip stays two lines.
-    <div className="pointer-events-none max-w-xs rounded-lg border-0 bg-[#120e0a]/80 px-3 py-2 text-sm text-[#f6f1e6] shadow-[0_2px_8px_rgba(0,0,0,0.45)] [@media(pointer:coarse)]:max-w-sm [@media(pointer:coarse)]:text-base">
-      <p>{text}</p>
+    // NUM-88: always wraps (break-words, normal white-space) and never wider than the screen minus its margins.
+    <div
+      ref={box}
+      data-testid="quest-whisper"
+      style={{ maxWidth: "min(21.25rem, calc(100vw - 24px))" }}
+      className="pointer-events-none w-max rounded-lg border-0 bg-[#120e0a]/80 px-3 py-2 text-sm break-words whitespace-normal text-[#f6f1e6] shadow-[0_2px_8px_rgba(0,0,0,0.45)] [@media(pointer:coarse)]:text-base"
+    >
+      <p className="break-words whitespace-normal">{text}</p>
     </div>
   );
 }

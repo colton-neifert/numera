@@ -213,7 +213,6 @@ const SHOPS: Shop[] = [
     tunic: "#6a3030",
     items: [
       { id: "arrows", name: "Arrow bundle", blurb: "Ten arrows for the bow.", price: 15, tint: "#c4a060" },
-      { id: "axes", name: "Throwing axes", blurb: "They fly, stick, and you can pick them up.", price: 60, tint: "#8a8a90" },
       { id: "shield", name: "Oak shield", blurb: "Hold it up. Hits land softer. Fire can burn it.", price: 80, tint: "#2f6a38" },
     ],
   },
@@ -350,13 +349,6 @@ function grant(id: string): string {
     if (!got) return "Your seed pouch is full.";
     pay(10);
     return "Eight seeds.";
-  }
-  if (id === "axes") {
-    if (g.hasThrowAxes) return "You already carry these.";
-    if (g.coins < 60) return "You cannot afford that.";
-    if (!pay(60)) return "You cannot afford that.";
-    g.grantThrowAxes();
-    return "Throwing axes. Equip them.";
   }
   if (id === "steel") {
     // Run 502: remember a wooden shield he has now, so a broken steel one can fall back to it
@@ -561,7 +553,7 @@ const STALL_D = 2.0;
 
 
 const SHELF: Record<string, string[]> = {
-  arms: ["shield", "arrows", "axes", "arrows"],
+  arms: ["shield", "arrows", "shield", "arrows"],
   shields: ["shield", "linen", "shield"],
   adventure: ["bombBag", "quiver", "seedBag", "bombs"],
   food: ["bread", "apples", "stew", "jar"],

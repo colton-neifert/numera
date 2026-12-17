@@ -68,17 +68,21 @@ export function LushRender() {
     }
     if (hitch) return;
     if (fps < 28) {
-      if (gl.shadowMap.enabled) {
-        gl.shadowMap.enabled = false;
-        g.cool = 2;
-        return;
-      }
-      // Look pass 3f: step grass down, never off (high: floor 0.6, the field must stay full on the Mac;
-      // low/iPad: a thin 0.15 floor).
+      // NUM-88 (Kal: "Fix shadows too"): sun shadows used to be the FIRST thing dropped on a slow second, so low/iPad
+      // (and every software-rendered check) lost its directional shadows and only the round blob stayed. Now grass thins
+      // first, and shadows only go when the device is truly struggling (under 18 fps).
       const floor = high ? 0.6 : 0.15;
       if (atmo.grass > floor) {
         atmo.grass = Math.max(floor, atmo.grass - 0.2);
         g.cool = 1;
+        return;
+      }
+      // Never under automation: the box's software renderer runs at a few fps, and NUM-87's low-tier check lost its
+      // shadows exactly this way. ?noshadow turns them off for comparisons.
+      if (fps < 18 && gl.shadowMap.enabled && !AUTOMATED && !NO_SHADOWS) {
+        gl.shadowMap.enabled = false;
+        g.cool = 2;
+        return;
       }
     }
     if (!high) {
@@ -148,6 +152,7 @@ const LOW_STEPS: { px: number; dpr: number }[] = [
   { px: 2.4, dpr: 0.8 },
 ];
 const AUTOMATED = typeof navigator !== "undefined" && !!navigator.webdriver;
+const NO_SHADOWS = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("noshadow");
 
 type Low = { level: number; slow: number; fast: number; recovered: boolean; locked: boolean };
 function lowLadder(L: Low, fps: number) {

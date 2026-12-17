@@ -1,5 +1,7 @@
 import * as THREE from "three";
 import { useGame } from "../store";
+import { heroWearShown } from "../freshStart";
+import { useFreshHero } from "./freshHero";
 import { GEAR, equippedGear } from "../heroGear";
 import { FOE_MAT } from "./compendium/foeMats";
 import { weaponModel } from "./soldiers/soldierWeaponModels";
@@ -10,7 +12,8 @@ import { weaponModel } from "./soldiers/soldierWeaponModels";
  * and stowing all apply. Legendaries get a soft additive glow shell in their colour (no lights, iPad-safe).
  */
 export function HeldGear() {
-  const id = useGame((s) => equippedGear(s.quests, "melee"));
+  const fresh = useFreshHero();
+  const id = useGame((s) => equippedGear(heroWearShown(s, fresh).quests, "melee"));
   const g = id ? GEAR[id] : null;
   if (!g) return null;
   const m = weaponModel(g.model);

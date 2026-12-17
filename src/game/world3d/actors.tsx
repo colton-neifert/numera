@@ -1,6 +1,8 @@
 import { bombBall } from "../bombBall";
 import { kidScale } from "../timeSkip";
 import { heroOutfitById } from "../heroOutfits";
+import { heroWearShown } from "../freshStart";
+import { useFreshHero } from "./freshHero";
 import { HeldGear } from "./HeldGear";
 import { equippedGear } from "../heroGear";
 import { OutfitGear, outfitHidesBoot, outfitHidesHair, outfitSkirt } from "./outfitGear";
@@ -1265,7 +1267,11 @@ export function Humanoid({
     const kit = roleKit(moodId, lookIn, npcRole(moodId, lookIn, kid)) as HumanLook["kit"];
     return kit ? { ...lookIn, kit } : lookIn;
   }, [lookIn, hero, kid, moodId]);
-  const heroOutfitNow = useGame((s) => (hero && !s.wearSuit ? s.heroOutfit || "" : ""));
+  const freshHero = useFreshHero();
+  const heroOutfitNow = useGame((s) => {
+    const w = heroWearShown(s, freshHero);
+    return hero && !w.wearSuit ? w.heroOutfit : "";
+  });
   const root = useRef<THREE.Group>(null);
   const standLift = useRef<THREE.Group>(null);
   const bodyLift = useRef<THREE.Group>(null);
@@ -5215,11 +5221,12 @@ export function N64Hero({ act, look: lookOver, gender: genderOver, preview }: { 
   // Every field falls back to the official look for the chosen gender (dirty-blond boy, honey-blond girl),
   // the same values the creator starts from, so world and creator always agree; a picked colour wins.
   const base = gender === "girl" ? GIRL_LOOK : BOY_LOOK;
-  const wear = useGame((s) => (preview ? "" : s.wearSuit));
-  const shirtOff = useGame((s) => s.shirtOff) && gender === "boy" && !wear && !preview;
+  const fresh = useFreshHero() || Boolean(preview); // NUM-88: the title screen (and Run 547 customizer preview) always shows the clean starting outfit
+  const wear = useGame((s) => heroWearShown(s, fresh).wearSuit);
+  const shirtOff = useGame((s) => heroWearShown(s, fresh).shirtOff) && gender === "boy" && !wear;
   // Temple suits recolour the whole outfit so they read at a glance: Water Suit blue-green with a pale
   // sea-foam sash, Heat Suit brick red with an ember-orange sash. The hero's own colours come back when taken off.
-  const outfitId = useGame((s) => (preview ? "" : s.heroOutfit));
+  const outfitId = useGame((s) => heroWearShown(s, fresh).heroOutfit) as Parameters<typeof heroOutfitById>[0];
   // Run 158 b36: a picked outfit recolours the same real hero model (face, hair and body stay his own).
   const suit = wear === "water" ? SUIT_LOOK.water : wear === "heat" ? SUIT_LOOK.heat : heroOutfitById(outfitId);
   // Run 547 CUSTOMIZER: the new hero rig reads the picked look (own tunic colour unless a suit / outfit is worn).

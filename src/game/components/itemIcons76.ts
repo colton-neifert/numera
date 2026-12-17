@@ -82,12 +82,6 @@ add("axe", (() => {
     `<path d="M79 19 Q82 33 79 47" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" opacity="0.8"/>` +
     rect(41, 80, 14, 6, GOLD, 2, S));
 })());
-add("axes", (() => {
-  const one = (dx: number, deg: number) => g(`translate(${48 + dx} 52) rotate(${deg}) translate(-48 -50)`,
-    rect(45, 16, 6, 68, WOOD, 2, S) + rect(43.5, 76, 9, 5, GOLD, 1.5, ol(1.2)) + path("M50 20 Q60 12 70 14 Q66 24 70 34 Q72 42 70 48 Q62 44 50 40 Z", STEEL, S) + `<path d="M67 18 Q64 30 68 44" fill="none" stroke="#ffffff" stroke-width="2.4" opacity="0.8"/>`);
-  return shadow(48, 86, 28, 4) + one(-12, -26) + one(12, 26);
-})());
-
 export const ITEM_ICONS_76 = ICONS;
 export const gearIconId = (id: string) => "gear-" + id;
 export const GEAR_ICON_IDS = ALL_GEAR.map((x) => gearIconId(x.id));

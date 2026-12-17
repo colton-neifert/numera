@@ -11,6 +11,8 @@ import { memo, useEffect, useRef } from "react";
 import { live } from "../world3d/live";
 import { fieldHeight, pathU, standingInWater, VX, VZ, VR } from "../world3d/field";
 import { HUB_EXITS, hubSignSpot } from "../world3d/fieldHub";
+import { useGame } from "../store";
+import { ASH_HALL, ashHallGuideOn } from "../townKit";
 import { CITY, CITY_R, CITY_NAME, GATES, PLAZA_R } from "../world3d/cityShape";
 import { SEA_Y, coastQ } from "../world3d/island/islandShape";
 
@@ -401,6 +403,42 @@ function drawMap(g: CanvasRenderingContext2D, s: number) {
       g.stroke();
       const label = e.name.replace(/^The\s+/, "").split(" ")[0]!.slice(0, 6);
       drawLabel(g, s, label, mx, mz - s * 0.06, 0.95);
+    }
+  }
+  // NUM-88: until he has the sword AND the shield, Ash's Hall is a gold pin (or a rim arrow pointing to it).
+  if (surface && ashHallGuideOn(useGame.getState())) {
+    const mx = s / 2 + (ASH_HALL.x - px) * sc;
+    const mz = s / 2 + (ASH_HALL.z - pz) * sc;
+    const dx = mx - s / 2, dz = mz - s / 2;
+    const rim = s / 2 - 12;
+    const d = Math.hypot(dx, dz);
+    g.fillStyle = "#ffcf4a";
+    g.strokeStyle = "rgba(40, 26, 6, 0.9)";
+    g.lineWidth = 1.6;
+    if (d <= rim) {
+      const r = Math.max(3.2, s * 0.028);
+      g.beginPath();
+      for (let k = 0; k < 10; k++) {
+        const a = -Math.PI / 2 + (k * Math.PI) / 5;
+        const rr = k % 2 ? r * 0.45 : r;
+        g.lineTo(mx + Math.cos(a) * rr, mz + Math.sin(a) * rr);
+      }
+      g.closePath();
+      g.fill();
+      g.stroke();
+      g.font = "bold " + Math.max(9, Math.round(s * 0.06)) + "px sans-serif";
+      drawLabel(g, s, "Ash", mx, mz - s * 0.065, 0.98);
+    } else {
+      const ux = dx / d, uz = dz / d;
+      const ax = s / 2 + ux * rim, az = s / 2 + uz * rim;
+      const r = Math.max(5, s * 0.045);
+      g.beginPath();
+      g.moveTo(ax + ux * r, az + uz * r);
+      g.lineTo(ax - uz * r * 0.6 - ux * r * 0.4, az + ux * r * 0.6 - uz * r * 0.4);
+      g.lineTo(ax + uz * r * 0.6 - ux * r * 0.4, az - ux * r * 0.6 - uz * r * 0.4);
+      g.closePath();
+      g.fill();
+      g.stroke();
     }
   }
   if (cityLabel) {

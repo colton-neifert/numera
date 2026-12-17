@@ -43,7 +43,7 @@ import { shieldUsesLeft, SHIELD_USES } from "../shieldDurability";
  */
 const EMPTY_CLEARED: string[] = [];
 const EMPTY_QUESTS: Record<string, number> = {};
-const WEAPON_IDS = new Set<string>(["sword", "fire", "ice", "shiny", "nightfall", "knife", "axe", "axes", "boom", "bomb"]);
+const WEAPON_IDS = new Set<string>(["sword", "fire", "ice", "shiny", "nightfall", "knife", "axe", "boom", "bomb"]);
 const BOW_IDS = new Set<string>(["bow", "sling", "arrows"]);
 const MATERIAL_IDS = new Set<string>(["wood", "rock", ...PART_IDS]);
 const KEY_IDS = new Set<string>(["key", "map", "compass", "whistle", "flute", "secretMap", "staff", "emerald", "ruby", "sapphire"]);
@@ -121,7 +121,6 @@ export type PackId =
   | "mixer"
   | "shield"
   | "axe"
-  | "axes"
   | "bow"
   | "arrows"
   | "sling"
@@ -162,7 +161,7 @@ type PackEntry = {
   name: string;
   blurb: string;
   action: "equip" | "use" | "info";
-  hold?: "sword" | "axe" | "axes" | "bow" | "sling" | "boom" | "bomb" | "shield" | "pole";
+  hold?: "sword" | "axe" | "bow" | "sling" | "boom" | "bomb" | "shield" | "pole";
   count?: number;
   max?: number;
   equipped?: boolean;
@@ -274,15 +273,6 @@ function useOwned(): PackEntry[] {
       action: "equip",
       hold: "axe",
       equipped: holding === "axe",
-    });
-  if (g.hasThrowAxes)
-    list.push({
-      id: "axes",
-      name: "Throwing Axes",
-      blurb: pad ? "Equip them, then tap Sword. They stick where they land." : "Equip them, then press V. They stick in the ground.",
-      action: "equip",
-      hold: "axes",
-      equipped: holding === "axes",
     });
   if (g.hasBow)
     list.push({
@@ -751,8 +741,8 @@ export function Backpack({ onClose }: { onClose: () => void }) {
       bump((n) => n + 1);
       return;
     }
-    // NUM-78 EQUIP_ONE: any normal melee weapon (swords, knives, axe, throwing axes) puts the gear weapon away
-    if (cur.hold === "sword" || cur.hold === "axe" || cur.hold === "axes") putAwayGear("melee");
+    // NUM-78 EQUIP_ONE: any normal melee weapon (swords, knives, axe) puts the gear weapon away
+    if (cur.hold === "sword" || cur.hold === "axe") putAwayGear("melee");
     if (cur.id === "bow" || cur.id === "sling") putAwayGear("bow"); // the Hero's Bow / slingshot puts the gear bow away
     // Run 488 DURABILITY: a broken sword can't be equipped; a worn one shows its warning briefly.
     if (cur.hold === "shield") equipShieldCheck(); // Run 502: a worn shield shows its warning briefly

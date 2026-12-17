@@ -685,7 +685,7 @@ const ITEMS: Record<string, { bg: string; draw: string }> = {
 };
 
 /** Shop ware id → portrait id, so the stall panel shows the same thing that sits on the counter. */
-// Fire/Ice Sword, Throwing Knives and Throwing Axes had no portrait and fell back to the grey rock blob.
+// Fire/Ice Sword, Throwing Knives had no portrait and fell back to the grey rock blob.
 const SWORD_DRAW = ITEMS.sword!.draw;
 ITEMS.fire = {
   bg: "#2a1610",
@@ -703,13 +703,6 @@ ITEMS.knife = {
     .map(([dx, rot]) => `<g transform="translate(${48 + dx},50) rotate(${rot})"><polygon points="0,-34 5,-24 4,6 -4,6 -5,-24" fill="#c8d0d8"/><polygon points="0,-32 2,-24 1,4 -1,4" fill="#f0f6fa"/><polygon points="-9,6 9,6 8,11 -8,11" fill="#c9a227"/><polygon points="-3,11 3,11 3,32 -3,32" fill="#6a4a28"/></g>`)
     .join(""),
 };
-ITEMS.axes = {
-  bg: "#2a2218",
-  draw: [[-22, "-28"], [22, "28"]]
-    .map(([dx, rot]) => `<g transform="translate(${48 + Number(dx) * 0.4},52) rotate(${rot})"><polygon points="-3,-30 3,-30 4,34 -4,34" fill="#8a6238"/><polygon points="3,-28 24,-34 26,-12 3,-8" fill="#8a9098"/><polygon points="3,-26 18,-30 19,-18 3,-15" fill="#d8e0ea"/></g>`)
-    .join(""),
-};
-
 // Run 229: treasure under the lake.
 ITEMS.shiny = {
   bg: "#18202c",
@@ -783,7 +776,6 @@ ITEMS.secretMap = {
 
 export const WARE_ART: Record<string, string> = {
   arrows: "arrows",
-  axes: "axe",
   shield: "shield",
   hearts: "heart",
   linen: "heart",

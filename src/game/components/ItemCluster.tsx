@@ -151,7 +151,7 @@ type Props = {
   ammo?: Partial<Record<CItem, number>>;
 };
 
-const NAME: Record<string, string> = { sword: "Sword", axe: "Axe", axes: "Axe", bow: "Bow", sling: "Sling", boom: "Boomerang", bomb: "Bombs", shield: "Shield", pole: "Rod", none: "Empty" };
+const NAME: Record<string, string> = { sword: "Sword", axe: "Axe", bow: "Bow", sling: "Sling", boom: "Boomerang", bomb: "Bombs", shield: "Shield", pole: "Rod", none: "Empty" };
 
 function Btn({ color, icon, label, sub, keyName, dim, size = "md" }: { color: "green" | "blue" | "yellow" | "steel"; icon: ReactNode; label: string; sub?: string; keyName?: string; dim?: boolean; size?: "sm" | "md" | "lg" }) {
   const ring =
@@ -227,7 +227,7 @@ function usePadA(pad: boolean) {
 
 export function ItemCluster(p: Props) {
   const padOn = usePadOn();
-  const blade = p.holding === "axe" || p.holding === "axes" ? "axe" : "sword";
+  const blade = p.holding === "axe" ? "axe" : "sword";
   const low = p.hp <= Math.max(1, p.maxHp * 0.25);
   const sm = useSmallScreen() && p.pad;
   const actKey = useActionLabel();

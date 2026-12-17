@@ -2,7 +2,7 @@
 // out past TOWN_EXIT_R turns the hero round and walks him a few steps back in, with Ash calling after him. It is not
 // a wall: there is nothing to bump into, the game just takes the stick for a moment, the way OoT's Kokiri boy does.
 import { useGame } from "../store";
-import { blockLine, mayLeaveTown, TOWN, TOWN_EXIT_R, TOWN_FAR_R, townD } from "../townKit";
+import { blockLine, mayLeaveTown, TOWN_FAR_OUT, townOut } from "../townKit";
 import { heightAt } from "./field";
 import { live } from "./live";
 
@@ -15,7 +15,8 @@ export function resetTownEdge() {
 /** Called every frame on the meadow once the spawn has placed the hero. */
 export function watchTownEdge(dt: number, freeze: boolean) {
   const g = useGame.getState();
-  const d = townD(live.x, live.z);
+  // NUM-88: town is the old green + home wood, the south road and the Oakstead hill (townKit TOWN_ZONES).
+  const o = townOut(live.x, live.z);
   const tb = live.townBack;
   if (tb) {
     tb.t += dt;
@@ -44,25 +45,22 @@ export function watchTownEdge(dt: number, freeze: boolean) {
     loadChecked = true;
     if (live.realm !== "surface" || live.house || live.grottoIdx >= 0) return;
     // An old save that resumes outside Oakstead is already past the opening.
-    if (d > TOWN_EXIT_R - 2 && !mayLeaveTown(g)) g.setQuest("leftTown", 1);
+    if (o.out > -2 && !mayLeaveTown(g)) g.setQuest("leftTown", 1);
     return;
   }
   // Realms (the woods pockets, Sled Hill...) and grottos sit far off the map: being there is not "out of town".
   if (freeze || live.house || live.mounted || live.realm !== "surface" || live.grottoIdx >= 0) return;
-  if (d <= TOWN_EXIT_R) return;
+  if (o.out <= 0) return;
   if (mayLeaveTown(g)) {
     if ((g.quests?.leftTown ?? 0) < 1) g.setQuest("leftTown", 1);
     return;
   }
-  if (d > TOWN_FAR_R) {
+  if (o.out > TOWN_FAR_OUT) {
     // Only a warp gets you this far out: don't drag him back across the field.
     g.setQuest("leftTown", 1);
     return;
   }
-  const back = TOWN_EXIT_R - 4.5;
-  const ux = (live.x - TOWN.x) / d;
-  const uz = (live.z - TOWN.z) / d;
-  live.townBack = { t: 0, x: TOWN.x + ux * back, z: TOWN.z + uz * back };
+  live.townBack = { t: 0, x: o.bx, z: o.bz };
   live.speed = 0;
   live.hint = blockLine(g.heroName, g);
 }

@@ -312,7 +312,7 @@ export function wearGear(kind: GearKind) {
 /**
  * NUM-78 EQUIP_ONE (Kal: "if you equipped a weapon, it should automatically unequip the other weapon").
  * One melee slot and one bow slot. A gear weapon is only "in hand" while he holds the sword / the bow, so when a
- * normal melee weapon takes over (a sword, the knives, the axe, the throwing axes, an auto-equip pickup) the stored
+ * normal melee weapon takes over (a sword, the knives, the axe, an auto-equip pickup) the stored
  * gear weapon is put away, and when the slingshot is in hand the stored gear bow is put away. Otherwise the old gear
  * would come back the next time the sword / bow is drawn (key 1, RT, C buttons).
  */
@@ -329,7 +329,7 @@ export const normalMeleeEquipped = () => putAwayGear("melee");
 export function syncGearSlots() {
   const a = live.holding as string;
   const b = useGame.getState().holding as string;
-  if (a === "axe" || a === "axes" || b === "axe" || b === "axes") putAwayGear("melee");
+  if (a === "axe" || b === "axe") putAwayGear("melee");
   if (a === "sling" || b === "sling") putAwayGear("bow");
 }
 

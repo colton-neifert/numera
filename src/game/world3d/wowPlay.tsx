@@ -169,18 +169,11 @@ function HornPeak() {
     <group position={[HORN_PEAK.x, y, HORN_PEAK.z]}>
       {/* Run 158 BUG19: the main horn was a bare 7-sided cone; now a faceted, ridged peak with a snow cap. */}
       <Mountain seed={41} r={22} h={46} position={[0, -4, 0]} rock="#6a7a68" />
-      <mesh position={[-7.4, 28, -4.2]} rotation={[0, 0.4, -0.18]} castShadow>
-        <coneGeometry args={[7.4, 26, 6]} />
-        {lamb("#5a6e62")}
-      </mesh>
-      <mesh position={[6.2, 24, 3.4]} rotation={[0.08, -0.3, 0.22]} castShadow>
-        <coneGeometry args={[6.2, 18, 6]} />
-        {lamb("#748878")}
-      </mesh>
-      <mesh position={[-2, 38, -1]} rotation={[0.15, 0.2, -0.12]}>
-        <coneGeometry args={[3.4, 10, 5]} />
-        {lamb("#e8ecec")}
-      </mesh>
+      {/* NUM-88 (Kal t1472u): the two bare 6-sided cones and the sharp white 5-sided tip are gone; soft rounded
+          shoulder peaks with blended snow sit beside the main rounded summit, layered like a painted ridge. */}
+      <Mountain seed={46} r={13} h={27} position={[-9.5, -2, -4.2]} rotation={0.4} rock="#5f7466" snow="#e6ebe6" />
+      <Mountain seed={53} r={12} h={21} position={[9.2, -2, 3.4]} rotation={-0.3} rock="#6d8274" snow="#e6ebe6" />
+      <Mountain seed={59} r={15} h={15} position={[-19, -3, 3]} rotation={1.1} rock="#66796a" snow="#e6ebe6" />
     </group>
   );
 }

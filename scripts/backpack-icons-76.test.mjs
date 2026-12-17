@@ -31,7 +31,7 @@ const mixes = await import(pathToFileURL(join(dir, "mixes.mjs")).href);
 const ICONS = icons.ITEM_ICONS_76;
 
 const PACK_IDS = [
-  "sword", "fire", "ice", "knife", "shiny", "nightfall", "staff", "crown", "secretSkull", "secretMap", "shield", "axe", "axes",
+  "sword", "fire", "ice", "knife", "shiny", "nightfall", "staff", "crown", "secretSkull", "secretMap", "shield", "axe",
   "bow", "arrows", "sling", "boom", "bomb", "pole", "flute", "whistle", "compass", "key", "emerald", "ruby", "sapphire",
   "apple", "mushroom", "fish", "cooked", "wood", "rock", "rupee", "lantern", "flippers", "goggles", "freeze", "waterSuit",
   "heatSuit", "bottle", "tunic", "mixer", "drinkBottle",

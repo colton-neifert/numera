@@ -3,6 +3,8 @@ import { useMemo } from "react";
 import { useGame } from "../../store";
 import { useHeroLookCtx } from "../heroLookCtx";
 import { BOY_LOOK, GIRL_LOOK } from "../../looks";
+import { heroWearShown } from "../../freshStart";
+import { useFreshHero } from "../freshHero";
 import { V, cloth, leather, mat, patch, sm, sweep, lath, weaveTex } from "./heroProposal";
 import { MASK_DEBUG } from "../secretSkullMask";
 
@@ -34,7 +36,11 @@ const PAL: Record<string, Partial<Pal>> = {
 };
 /** Which outfit the hero shows: a temple suit wins over a backpack outfit. */
 export function useKitId(): string {
-  return useGame((s) => (s.wearSuit ? `suit-${s.wearSuit}` : s.heroOutfit || ""));
+  const fresh = useFreshHero();
+  return useGame((s) => {
+    const w = heroWearShown(s, fresh);
+    return w.wearSuit ? `suit-${w.wearSuit}` : w.heroOutfit;
+  });
 }
 const kitKey = (id: string) => (id.startsWith("suit-") ? (id === "suit-water" ? "water" : "heat") : id);
 export function usePal(): Pal {
@@ -1303,7 +1309,11 @@ function build(slot: Slot, id: string, i: number, B: KitBody) {
 export function KitSlot({ slot, i = 0, B }: { slot: Slot; i?: number; B: KitBody }) {
   const id = useKitId();
   // Run 520 NUM-46: the secret Skull Mask sits where hats / circlets / goggles go, so head gear steps aside while it is worn.
-  const maskOn = useGame((s) => MASK_DEBUG || ((s.quests?.secretSkull ?? 0) > 0 && (s.quests?.secretSkullOn ?? 0) === 1));
+  const fresh = useFreshHero();
+  const maskOn = useGame((s) => {
+    const q = heroWearShown(s, fresh).quests;
+    return MASK_DEBUG || ((q.secretSkull ?? 0) > 0 && (q.secretSkullOn ?? 0) === 1);
+  });
   const baked = useMemo(() => (id ? build(slot, id, i, B) : []), [slot, id, i, B]);
   if (!baked.length || (slot === "head" && maskOn)) return null;
   return (

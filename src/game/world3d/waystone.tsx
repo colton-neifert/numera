@@ -770,6 +770,70 @@ function Camp() {
   );
 }
 
+
+/**
+ * NUM-88 (Kal: Waystone Hollow was pitch black): warm waystone / crystal glow, a soft cool-warm cave fill and
+ * lantern light at the camp and both slots, so the path, cliff walls, props and puzzles read clearly day or night,
+ * with or without goggles or a lantern. Each light fades in only while the hero is in (or near) the Hollow, so the
+ * rest of the island is unchanged. No shadows from these lights (cheap on iPad).
+ */
+export const WAY_LIGHTS = {
+  fillSky: "#cfe0ff",
+  fillGround: "#a07a4c",
+  fill: 0.85,
+  crystal: "#9fe8ff",
+  crystalWarm: "#ffd58a",
+  lantern: "#ffb45a",
+} as const;
+
+function WaystoneLights() {
+  const fill = useRef<THREE.HemisphereLight>(null);
+  const stone = useRef<THREE.PointLight>(null);
+  const fire = useRef<THREE.PointLight>(null);
+  const south = useRef<THREE.PointLight>(null);
+  const north = useRef<THREE.PointLight>(null);
+  const gems = useRef<THREE.Group>(null);
+  useFrame((_, dt) => {
+    const d = Math.hypot(live.x - WAY.x, live.z - WAY.z);
+    const inside = live.realm === "waystone" || d < WAY_R + 10;
+    const k = inside ? 1 - THREE.MathUtils.smoothstep(d, WAY_R + 4, WAY_R + 10) : 0;
+    const t = 1 - Math.exp(-Math.min(dt, 0.1) * 4);
+    const set = (l: THREE.Light | null, target: number) => {
+      if (!l) return;
+      l.intensity += (target - l.intensity) * t;
+      l.visible = l.intensity > 0.01;
+    };
+    set(fill.current, WAY_LIGHTS.fill * k);
+    set(stone.current, 26 * k);
+    set(fire.current, 18 * k);
+    set(south.current, 14 * k);
+    set(north.current, 12 * k);
+    if (gems.current && gems.current.visible !== k > 0.01) gems.current.visible = k > 0.01;
+  });
+  const F = WAY_FLOOR;
+  return (
+    <group name="waystone-lights">
+      <hemisphereLight ref={fill} args={[WAY_LIGHTS.fillSky, WAY_LIGHTS.fillGround, 0]} />
+      <pointLight ref={stone} position={[WAY_STONE.x, F + 4.2, WAY_STONE.z]} color={WAY_LIGHTS.crystalWarm} intensity={0} distance={30} decay={1.4} />
+      <pointLight ref={fire} position={[WAY_FIRE.x, F + 1.6, WAY_FIRE.z]} color={WAY_LIGHTS.lantern} intensity={0} distance={20} decay={1.5} />
+      <pointLight ref={south} position={[WAY.x, F + 3.2, WAY.z - WAY_R + 2.5]} color={WAY_LIGHTS.lantern} intensity={0} distance={20} decay={1.5} />
+      <pointLight ref={north} position={[WAY.x, F + 3.2, WAY.z + WAY_R - 2.5]} color={WAY_LIGHTS.crystal} intensity={0} distance={20} decay={1.5} />
+      <group ref={gems}>
+        {[0, 1, 2, 3, 4, 5].map((i) => {
+          const a = (i / 6) * Math.PI * 2 + 0.4;
+          const rr = WAY_R - 1.2;
+          return (
+            <mesh key={i} position={[WAY.x + Math.sin(a) * rr, F + 2.6 + (i % 2) * 1.1, WAY.z + Math.cos(a) * rr]} rotation={[0.3, a, 0.2]}>
+              <octahedronGeometry args={[0.42, 0]} />
+              <meshBasicMaterial color={i % 2 ? WAY_LIGHTS.crystal : WAY_LIGHTS.crystalWarm} toneMapped={false} fog={false} />
+            </mesh>
+          );
+        })}
+      </group>
+    </group>
+  );
+}
+
 function Hollow() {
   const cliff = useMemo(cliffGeo, []);
   const floor = useMemo(floorGeo, []);
@@ -802,6 +866,7 @@ function Hollow() {
       ))}
       <Campfire />
       <Camp />
+      <WaystoneLights />
     </group>
   );
 }

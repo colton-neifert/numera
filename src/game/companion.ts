@@ -106,7 +106,6 @@ const HELP: Record<string, string> = {
   "Hit him or F. Prove the number. R holds your shield.": "Hit him, or press F to answer. Hold R to use your shield.",
   "Ash: This is yours. Hit V. That’s a slash.": "Ash: This is yours. Press V to swing it.",
   "Ash: Wrong. Hold V — a big spin.": "Ash: Now hold V for a big spin.",
-  "Throwing axes. Equip them. V throws. They stick.": "Throwing axes! Pick them in the Backpack. Press V to throw.",
   "A wind cloth. Jump off something high. Up goes up. Down goes down.": "A wind cloth! Jump off something high to glide.",
   "This wall looks weak. A bomb might do it.": "This wall has cracks. Try a bomb.",
   "The water drags at your legs. Hold Shift to push through.": "Deep water is slow. Hold Shift to push through.",
