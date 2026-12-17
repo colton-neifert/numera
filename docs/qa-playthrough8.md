@@ -101,6 +101,25 @@ Store build: VITE_STORE_BUILD=1 VITE_AUTH_ENABLED=false npm run build, served wi
 
 Regression test: scripts/num38-touch-store-543.test.mjs.
 
+## Run 544 (NUM-38, Thu Dec 17 2026 ~9:15-10:15 AM CT): real boss fights with enemies on, the last six temples
+
+Script: `node scripts/qa-playthrough8.mjs --only=<world> --pre=<N-1> --enemies=1` (dev server, Chrome + SwiftShader, `?quality=low&enemies=1`), one temple per run, one Chrome at a time. Real keys: Z lock-on, V sword, C-key tools (hook rings for Brinecoil). Same helps as Run 407: walks warped, hp topped up when under 20, Thornmantis eye shot placed (seed).
+
+| Temple | Boss | Result | Boss fight | Whole run |
+|---|---|---|---|---|
+| 1 Green Forest (`grove`, pre 0) | guardian | pass, cleared by the game | 196 s | 6.9 min |
+| 2 Sun Hollow (`cavern`, pre 1) | Thornmantis | pass, Sun Jewel taken, cleared | 130 s | 4.9 min |
+| 4 Reed Crypt (`marsh`, pre 3) | Brinecoil | pass, jewel taken, cleared | 199 s | 6.6 min |
+| 5 Cinder Pit (`crater`, pre 4) | Ashmaw | pass, Fire Jewel taken, cleared | 207 s | 5.1 min |
+| 7 High Ridge (`ridge`, pre 6) | guardian | pass, altar, cleared | 178 s | 4.5 min |
+| 8 Clock Tower (`spire`, pre 7) | guardian | pass, chest -> Time Freezer, altar, cleared | 229 s | 6.0 min |
+
+Every run: **RESULT ok, 0 page/console errors**, no soft-lock, no stuck phase, reward/clear given by the game. With Night Grave, Blue Lake (Run 407) and Onyx, every boss has now been beaten in a real fight.
+
+Reed Crypt hook-room toast (from Run 543): "Ouch! You need the Iron Boots." is not a hook-room or far-bank hazard. It is the whole-temple outfit rule (Run 158 b37, `PLACE_OUTFIT.marsh = "iron"`): inside the Reed Crypt without the Iron Boots (or the Water Suit) the hero loses half a heart every 3 s, never the last heart, anywhere in the temple. The rule reads no position; the Run 543 touch test simply wore no outfit, and the 3 s tick happened to land with the hook pull. All outfits are free to wear from the Backpack (Clothes), and entering shows "This place hurts! Wear the Iron Boots". Not a bug; no change.
+
+Regression test: scripts/num38-bosses-544.test.mjs.
+
 ## Not covered (honest gaps)
 - Long walks between places (puzzle rooms: all listed rooms pass as of Run 412).
-- Real fights for the other temple bosses; real iPad hardware (SwiftShader at Low quality only).
+- Real iPad hardware (SwiftShader at Low quality only).
