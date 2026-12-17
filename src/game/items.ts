@@ -2,7 +2,7 @@ import { playFanfare } from "./audio";
 import { useGame } from "./store";
 import { live } from "./world3d/live";
 
-export type GetId = "sword" | "heart" | "container" | "mushroom" | "apple" | "rock" | "key" | "crystal" | "horse" | "axe" | "wood" | "coin" | "ocarina" | "bow" | "sling" | "boom" | "bombs" | "arrow" | "seed" | "emerald" | "ruby" | "sapphire" | "compass" | "pole" | "fish" | "cooked" | "tonic" | "waterSuit" | "heatSuit" | "lantern" | "hook" | "shield" | "treasure" | "shiny" | "nightfall" | "staff" | "crown" | "flippers" | "goggles" | "freeze" | "dragonShield";
+export type GetId = "sword" | "heart" | "container" | "mushroom" | "apple" | "rock" | "key" | "crystal" | "horse" | "axe" | "wood" | "coin" | "ocarina" | "bow" | "sling" | "boom" | "bombs" | "arrow" | "seed" | "emerald" | "ruby" | "sapphire" | "compass" | "pole" | "fish" | "cooked" | "tonic" | "waterSuit" | "heatSuit" | "lantern" | "hook" | "shield" | "treasure" | "shiny" | "nightfall" | "staff" | "crown" | "flippers" | "goggles" | "freeze" | "dragonShield" | "kite";
 
 export const GETS: Record<GetId, { title: string; blurb: string }> = {
   waterSuit: { title: "You got the Water Suit!", blurb: "Blue-green scales. Swim as deep and as long as you like." },
@@ -45,6 +45,7 @@ export const GETS: Record<GetId, { title: string; blurb: string }> = {
   goggles: { title: "You got the Dark Goggles!", blurb: "They go on by themselves in dark places. The dark gets lighter, and hidden stones show from far away." },
   freeze: { title: "You got the Time Freezer!", blurb: "A little brass clock. It is on a C button. Press it and time stops around you for a moment. Then it winds up again." },
   dragonShield: { title: "You got the Dragon-Scale Shield!", blurb: "Sapphire gave you a shield of her own blue scales. It blocks hits, lasts a long time, and softens the hits that get past it." },
+  kite: { title: "You got the Wind Kite!", blurb: "The old flyer’s kite. Run off a high edge and it pops open by itself. Steer with the stick, hold Jump to float, push down to dive." },
   tonic: { title: "You got Nana’s Drink!", blurb: "Drink it from the backpack. Every heart fills. Nana refills it for ten rupees." },
 };
 
@@ -57,7 +58,7 @@ export function revealItem(id: GetId, fromChest = false): boolean {
   else if (id === "ruby") playFanfare("fire");
   else if (id === "sapphire") playFanfare("water");
   else if (id === "treasure" || id === "shiny" || id === "nightfall" || id === "staff" || id === "crown") playFanfare("full");
-  else if (id === "sword" || id === "shield" || id === "dragonShield" || id === "bow" || id === "boom" || id === "bombs" || id === "ocarina" || id === "flippers" || id === "goggles" || id === "freeze" || id === "container" || id === "horse" || id === "key") playFanfare("full");
+  else if (id === "sword" || id === "shield" || id === "dragonShield" || id === "bow" || id === "boom" || id === "bombs" || id === "ocarina" || id === "flippers" || id === "goggles" || id === "freeze" || id === "kite" || id === "container" || id === "horse" || id === "key") playFanfare("full");
   else playFanfare("short");
   return true;
 }

@@ -36,6 +36,7 @@ import { collideCrystal, CRYSTAL_AT } from "./pipCrystal";
 import { GemDive, dive, startDive } from "./gemDive";
 import { PantryWorld, stepPantry } from "./pantryPlay";
 import { ForageWorld, stepForage } from "./forage";
+import { stepWindWorkshop } from "./island/windWorkshop";
 import { stepShirtReact } from "./shirtReact";
 import { fireRingR, stepMagic } from "../skills";
 import { glideSink, GLIDE_SPEED_MUL, kiteCanOpen, kiteDrain, kiteRefill, fallTop, landingDamage, ventTargetVy } from "./glideRules";
@@ -5681,6 +5682,8 @@ function Player({
     stepShirtReact(dt, Boolean(freeze) || Boolean(live.talking) || Boolean(live.leap));
     // NUM-8 FORAGE: wild mushrooms, flowers, herbs, berries, apples, bananas, acorns and pinecones all over the island.
     if (worldId === "meadow") stepForage(dt);
+    // NUM-8 Phase 4: the Workshop on the Wind Cliff (gear lock, wind bells, the flyer's chest).
+    if (worldId === "meadow" && ISLAND_ON) stepWindWorkshop(dt);
     if (worldId === "meadow") stepPantry(dt, Boolean(talk) && !leapTook && !freeze && !live.nearDiver && !live.nearSledder && !live.nearJailMan && !live.nearDeepChest);
     else {
       live.nearPick = null;
@@ -5942,6 +5945,12 @@ function Player({
           gg.grantGlider();
           live.secretGot = 4;
           live.hint = "A wind cloth. Jump off something high. Up goes up. Down goes down.";
+          sfx.chime();
+        } else if (worldId === "ridge" && (gg.quests?.wsChest ?? 0) > 0 && gg.grantHeartContainer("ridgeKiteSpare")) {
+          // NUM-8 Phase 4: the Wind Cliff workshop already gave this file the kite, so the ridge prize is a heart.
+          live.secretGot = 4;
+          revealItem("container", true);
+          live.hint = "You already have a kite, so the wind left you a Heart Container.";
           sfx.chime();
         }
       }

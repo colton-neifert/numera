@@ -10,6 +10,7 @@ import { HeroSword, FireSword, IceSword, HeroBoom, HeroSling, HeroShield, lamb }
 import { RupeeMesh } from "./actors";
 import { LushGem } from "./lush/gems";
 import { DragonScaleShield } from "./dragonShield";
+import { AloftKite } from "./island/aloftKite";
 
 /**
  * The item held up over the hero's head while `live.getItem` is set (chest loot, heart containers, jewels).
@@ -379,6 +380,7 @@ function Model({ id }: { id: string }) {
     case "sling": return <HeroSling />;
     case "shield": return <HeroShield />;
     case "dragonShield": return <DragonScaleShield />;
+    case "kite": return <AloftKite />;
     case "coin": return <RupeeMesh />;
     case "emerald": return <LushGem color="#e07a28" />;
     case "ruby": return <LushGem color="#c42828" />;

@@ -10,6 +10,7 @@ import { useDisposable } from "../useDisposable";
 import { IslandRockArt } from "./islandRocks";
 import { VolcanoArt } from "./volcanoArt";
 import { Waystones } from "./waystones";
+import { WindWorkshop } from "./windWorkshop";
 import { RegionFoes } from "./regionFoes";
 import { WeatherFx } from "./weatherFx";
 import { CoastArt } from "./coastArt";
@@ -423,6 +424,7 @@ export function IslandArt() {
       <IslandPines />
       <IslandTallGrass />
       <WindCliffPennant />
+      <WindWorkshop />
       <IslandRockArt />
       <VolcanoArt />
       <WeatherFx />
