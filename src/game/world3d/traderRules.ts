@@ -97,6 +97,11 @@ export const SELL_PRICES: Record<SellId, number> = {
   horn: 8,
   tooth: 7,
   scale: 12,
+  sunblossom: 3,
+  skybell: 4,
+  mint: 3,
+  acorn: 2,
+  pinecone: 2,
 };
 
 export const SELL_LABELS: Record<SellId, string> = {
@@ -106,6 +111,11 @@ export const SELL_LABELS: Record<SellId, string> = {
   horn: "Curved Horn",
   tooth: "Sharp Tooth",
   scale: "Bog Scale",
+  sunblossom: "Sunblossom",
+  skybell: "Skybell Flower",
+  mint: "Meadow Mint",
+  acorn: "Acorn",
+  pinecone: "Pinecone",
 };
 
 export const BUY_WARES: { id: BuyId; name: string; blurb: string; price: number; count?: number }[] = [

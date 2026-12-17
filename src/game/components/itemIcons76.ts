@@ -1243,6 +1243,126 @@ add("waterSuit", tunicArt("#2a9a9a", "#1a5a6a", "#1e6a7a", "#1a3a4a"), "#142024"
 add("heatSuit", tunicArt("#c8301e", "#5a2a1a", "#8a2a1a", "#3a2a24"), "#2a1610");
 for (const o of HERO_OUTFITS) add("outfit-" + o.id, tunicArt(o.tunic, o.sash, o.pants, o.boots));
 
+
+// ---------------------------------------------------------------- NUM-8 FORAGE: wild foods and materials
+function morel(): string {
+  let s = shadow(48, 88, 20, 4);
+  s += blob("M40 62 Q38 76 37 86 Q48 90 59 86 Q58 76 56 62 Z", "#fff6e2", "#e8d6b0", "#a8906a");
+  s += blob("M30 64 Q26 40 36 22 Q44 10 48 10 Q52 10 60 22 Q70 40 66 64 Q48 70 30 64 Z", "#ffe7a0", "#d9a23a", "#7a4e12");
+  for (const [x, y, w, h] of [[38, 28, 5, 6], [50, 22, 5, 6], [44, 38, 6, 6], [56, 36, 5, 7], [36, 48, 6, 6], [50, 50, 6, 7], [60, 52, 4, 6], [42, 58, 5, 4]] as const)
+    s += ellipse(x, y, w, h, "#6a400e", ' opacity="0.75"') + ellipse(x - 1, y - 1, w * 0.55, h * 0.5, "#a8701e", ' opacity="0.8"');
+  s += gloss(38, 30, 4, 9, 15, 0.5);
+  return s;
+}
+function glowshroom(): string {
+  let s = circle(48, 50, 40, "#5ad8ff", ' opacity="0.16"') + circle(48, 44, 28, "#a8f0ff", ' opacity="0.14"') + shadow(48, 88, 18, 4);
+  s += blob("M44 50 Q42 70 40 86 Q48 90 56 86 Q54 70 52 50 Z", "#f0fcff", "#bfe4ee", "#6a9aa8");
+  s += blob("M20 52 Q22 26 48 22 Q74 26 76 52 Q62 46 48 48 Q34 46 20 52 Z", "#d8fbff", "#3cc8f0", "#0e4a7a");
+  for (const [x, y] of [[34, 38], [48, 31], [62, 39], [42, 44], [56, 45]] as const) s += circle(x, y, 2.6, "#f4ffb8", ' opacity="0.95"');
+  s += sparkle(74, 22, 4, "#e8fbff") + sparkle(22, 70, 3, "#e8fbff");
+  return s;
+}
+function puffball(): string {
+  let s = shadow(48, 86, 26, 5);
+  s += blob("M18 66 Q14 36 48 30 Q82 36 78 66 Q70 82 48 82 Q26 82 18 66 Z", "#ffffff", "#f1ece0", "#a89e88");
+  s += ellipse(62, 70, 9, 6, "#e2d8c2", ' opacity="0.8"') + circle(30, 58, 1.8, "#c8bca4") + circle(44, 46, 1.6, "#c8bca4") + circle(58, 52, 1.8, "#c8bca4") + circle(66, 42, 1.4, "#c8bca4") + circle(38, 68, 1.5, "#c8bca4");
+  s += path("M22 80 Q30 74 36 82 Z M60 82 Q68 74 76 80 Z", "#5fb040", ol(1.3));
+  s += gloss(34, 42, 9, 5, -25, 0.8);
+  return s;
+}
+function berries(l: string, m: string, dk: string, leaf: string, frost: boolean): string {
+  let s = shadow(48, 86, 28, 5);
+  s += path("M18 52 Q30 30 48 44 Q38 58 18 52 Z", leaf, ol(1.4)) + path("M78 50 Q66 28 50 42 Q60 56 78 50 Z", leaf, ol(1.4));
+  s += stk("M48 44 Q48 30 54 20", "#6a4a22", 3);
+  for (const [x, y, r] of [[36, 62, 11], [58, 62, 11], [47, 74, 11], [47, 52, 10], [30, 76, 8], [66, 76, 8]] as const) s += ball(x, y, r, l, m, dk);
+  if (frost) s += sparkle(70, 30, 5, "#ffffff") + sparkle(26, 40, 3.5, "#ffffff") + stk("M30 58 l3 -3 M54 58 l3 -3 M44 70 l3 -3", "#ffffff", 1.6, ' opacity="0.85"');
+  return s;
+}
+function honeycomb(): string {
+  let s = shadow(48, 86, 28, 5);
+  const hex = (cx: number, cy: number, r: number) => {
+    const p: string[] = [];
+    for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3; p.push((cx + Math.cos(a) * r).toFixed(1) + "," + (cy + Math.sin(a) * r).toFixed(1)); }
+    return p.join(" ");
+  };
+  s += blob("M16 40 Q20 22 48 20 Q78 22 82 42 Q84 70 60 80 Q36 84 20 70 Q12 56 16 40 Z", "#ffe48a", "#f0a81c", "#8a520a");
+  for (const [x, y] of [[34, 36], [50, 36], [66, 38], [26, 52], [42, 52], [58, 52], [72, 54], [34, 68], [50, 68], [64, 68]] as const)
+    s += poly(hex(x, y, 7), "#c87810", ol(1.4)) + poly(hex(x - 0.8, y - 0.8, 4.2), "#ffcf4a", ' opacity="0.9"');
+  s += path("M60 78 Q62 88 58 92 Q54 88 56 80 Z", "#f4b028", ol(1.2));
+  s += gloss(30, 30, 8, 3.5, -20, 0.7);
+  return s;
+}
+function sunblossom(): string {
+  let s = shadow(48, 88, 18, 4);
+  s += stk("M48 54 Q50 72 47 88", INK, 6.4) + stk("M48 54 Q50 72 47 88", "#4f9a38", 3);
+  s += path("M49 74 Q62 64 70 70 Q62 80 49 78 Z", "#5fb040", ol(1.3));
+  for (let i = 0; i < 12; i++) {
+    const a = (i * 30) * Math.PI / 180;
+    s += rot(i * 30, 48, 36, path("M48 36 Q43 22 48 10 Q53 22 48 36 Z", i % 2 ? "#ffd23a" : "#ffb21c", ol(1.2)));
+
+  }
+  s += ball(48, 36, 10, "#c8803a", "#8a4a14", "#3a1a04");
+  for (const [x, y] of [[45, 33], [51, 35], [47, 39], [52, 30]] as const) s += circle(x, y, 1.2, "#ffd890", ' opacity="0.8"');
+  return s;
+}
+function skybell(): string {
+  let s = shadow(48, 88, 18, 4);
+  s += stk("M40 88 Q38 50 50 22 Q60 14 72 20", INK, 6) + stk("M40 88 Q38 50 50 22 Q60 14 72 20", "#4f9a38", 2.8);
+  s += path("M39 70 Q26 62 22 70 Q30 78 39 74 Z", "#5fb040", ol(1.3));
+  const bell = (x: number, y: number, k: number) =>
+    stk("M" + x + " " + (y - 10) + " l0 6", "#4f9a38", 2) +
+    blob("M" + (x - 9) + " " + (y + 10) + " Q" + (x - 9) + " " + (y - 6) + " " + x + " " + (y - 6) + " Q" + (x + 9) + " " + (y - 6) + " " + (x + 9) + " " + (y + 10) + " L" + (x + 5) + " " + (y + 7) + " L" + x + " " + (y + 11) + " L" + (x - 5) + " " + (y + 7) + " Z", "#d8e8ff", k ? "#5a7ef0" : "#4a64d8", "#1a2a7a");
+  s += bell(70, 34, 0) + bell(52, 36, 1) + bell(42, 52, 0);
+  s += sparkle(26, 30, 3.5, "#dfe8ff");
+  return s;
+}
+function mint(): string {
+  let s = shadow(48, 88, 22, 4);
+  s += stk("M48 88 L48 26", INK, 6) + stk("M48 88 L48 26", "#3f8a3a", 2.8);
+  const leaf = (y: number, side: 1 | -1, w: number) => {
+    const x2 = 48 + side * w;
+    return blob("M48 " + y + " Q" + (48 + side * w * 0.5) + " " + (y - 14) + " " + x2 + " " + (y - 6) + " Q" + (48 + side * w * 0.7) + " " + (y + 8) + " 48 " + y + " Z", "#c8f8a0", "#4cc04a", "#1e6a28") +
+      stk("M48 " + y + " Q" + (48 + side * w * 0.5) + " " + (y - 5) + " " + (x2 - side * 4) + " " + (y - 6), "#e8ffd0", 1.2, ' opacity="0.8"');
+  };
+  s += leaf(80, -1, 30) + leaf(80, 1, 30) + leaf(62, -1, 26) + leaf(62, 1, 26) + leaf(44, -1, 20) + leaf(44, 1, 20) + leaf(30, -1, 12) + leaf(30, 1, 12);
+  s += sparkle(74, 24, 3.5, "#e8fff0");
+  return s;
+}
+function acorn(): string {
+  let s = shadow(48, 86, 20, 4);
+  s += blob("M30 46 Q28 72 48 84 Q68 72 66 46 Z", "#f2b878", "#b8682a", "#5a2a0a");
+  s += blob("M24 48 Q24 28 48 26 Q72 28 72 48 Q48 54 24 48 Z", "#d8b27a", "#8a6234", "#3a240c");
+  for (const x of [32, 40, 48, 56, 64]) s += stk("M" + x + " 32 l-3 14", "#3a240c", 1.3, ' opacity="0.6"');
+  s += stk("M48 27 Q50 18 56 14", "#4a2e12", 4);
+  s += gloss(38, 60, 4, 9, 10, 0.55);
+  return s;
+}
+function pinecone(): string {
+  let s = shadow(48, 88, 20, 4);
+  s += blob("M48 12 Q70 26 68 54 Q66 78 48 86 Q30 78 28 54 Q26 26 48 12 Z", "#c89a5a", "#8a5a2a", "#3a2008");
+  for (let r = 0; r < 6; r++) {
+    const y = 22 + r * 11, half = 8 + Math.sin((r + 1) / 7 * Math.PI) * 10;
+    for (let c = -1; c <= 1; c++) {
+      const x = 48 + c * half * 0.9;
+      s += path("M" + (x - 7).toFixed(1) + " " + y + " Q" + x.toFixed(1) + " " + (y + 10) + " " + (x + 7).toFixed(1) + " " + y + " Q" + x.toFixed(1) + " " + (y + 4) + " " + (x - 7).toFixed(1) + " " + y + " Z", "#b07a3a", ol(1.2)) +
+        stk("M" + (x - 4).toFixed(1) + " " + (y + 2) + " Q" + x.toFixed(1) + " " + (y + 6) + " " + (x + 4).toFixed(1) + " " + (y + 2), "#e8c088", 1.1, ' opacity="0.7"');
+    }
+  }
+  s += stk("M48 12 L48 6", "#5a3a1a", 3);
+  return s;
+}
+add("morel", morel());
+add("glowshroom", glowshroom(), "#14202a");
+add("puffball", puffball());
+add("wildberry", berries("#ffb0c0", "#d8203a", "#6a0a18", "#5fb040", false));
+add("frostberry", berries("#e8faff", "#5ab0f0", "#123a7a", "#7ab8a0", true), "#141c26");
+add("honeycomb", honeycomb());
+add("sunblossom", sunblossom());
+add("skybell", skybell(), "#181c2a");
+add("mint", mint(), "#142418");
+add("acorn", acorn());
+add("pinecone", pinecone());
+
 /**
  * The picture a Backpack square shows for an entry id. Gear entries ("gear-<id>") already have their own pictures;
  * a couple of entries borrow one; the carried steel shield shows the steel kite shield.

@@ -35,6 +35,7 @@ import { CrystalCave } from "./pipCrystalArt";
 import { collideCrystal, CRYSTAL_AT } from "./pipCrystal";
 import { GemDive, dive, startDive } from "./gemDive";
 import { PantryWorld, stepPantry } from "./pantryPlay";
+import { ForageWorld, stepForage } from "./forage";
 import { stepShirtReact } from "./shirtReact";
 import { fireRingR, stepMagic } from "../skills";
 import { glideSink, GLIDE_SPEED_MUL, kiteCanOpen, kiteDrain, kiteRefill, fallTop, landingDamage, ventTargetVy } from "./glideRules";
@@ -5678,6 +5679,8 @@ function Player({
     // Run 157 PANTRY: pick bananas / flowers, open the cook fire.
     // Run 161 SHIRT_OFF: villagers remark on the bare-chested hero.
     stepShirtReact(dt, Boolean(freeze) || Boolean(live.talking) || Boolean(live.leap));
+    // NUM-8 FORAGE: wild mushrooms, flowers, herbs, berries, apples, bananas, acorns and pinecones all over the island.
+    if (worldId === "meadow") stepForage(dt);
     if (worldId === "meadow") stepPantry(dt, Boolean(talk) && !leapTook && !freeze && !live.nearDiver && !live.nearSledder && !live.nearJailMan && !live.nearDeepChest);
     else {
       live.nearPick = null;
@@ -8884,6 +8887,7 @@ function WorldScene({
       {worldId === "meadow" && !inside ? <LeapfrogBoy /> : null}
       {worldId === "meadow" && !inside ? <GemDive /> : null}
       {worldId === "meadow" && !inside ? <PantryWorld /> : null}
+        {worldId === "meadow" && !inside ? <ForageWorld /> : null}
       {worldId === "meadow" && !inside ? <SledGate /> : null}
       {worldId === "meadow" && !inside ? <SledHill /> : null}
       {worldId === "meadow" && !inside ? <JailOutside /> : null}

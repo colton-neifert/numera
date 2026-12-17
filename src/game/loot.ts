@@ -3,15 +3,25 @@
  * Normal animals drop raw meat (cooks at a fire for more hearts). Gross / bog critters drop a clean creature
  * part (bone, horn, tooth or scale) instead of meat — never guts. Part ids sell to traveling traders who walk the island with a big backpack.
  */
-export const PART_IDS = ["bone", "horn", "tooth", "scale"] as const;
+// NUM-8 FORAGE: wildflowers, herbs, acorns and pinecones picked off the ground are Materials too (traders buy them).
+export const FORAGE_PART_IDS = ["sunblossom", "skybell", "mint", "acorn", "pinecone"] as const;
+export const CREATURE_PART_IDS = ["bone", "horn", "tooth", "scale"] as const;
+export const PART_IDS = [...CREATURE_PART_IDS, ...FORAGE_PART_IDS] as const;
 export type PartId = (typeof PART_IDS)[number];
-export type LootKind = "meat" | PartId;
+/** Only creature parts drop from critters (forage materials are picked off the ground). */
+export type CreaturePartId = (typeof CREATURE_PART_IDS)[number];
+export type LootKind = "meat" | CreaturePartId;
 
 export const PARTS: Record<PartId, { name: string; blurb: string }> = {
   bone: { name: "Old Bone", blurb: "A clean bone from a creature. A traveling trader will buy this." },
   horn: { name: "Curved Horn", blurb: "A hard little horn. A traveling trader will buy this." },
   tooth: { name: "Sharp Tooth", blurb: "A pointy tooth. A traveling trader will buy this." },
   scale: { name: "Bog Scale", blurb: "A slick green scale. A traveling trader will buy this." },
+  sunblossom: { name: "Sunblossom", blurb: "A big sunny yellow wildflower from the meadows. Traders buy them for dyes." },
+  skybell: { name: "Skybell Flower", blurb: "Little blue bells on a bent stem. They grow on hillsides and by the water. Traders buy them." },
+  mint: { name: "Meadow Mint", blurb: "A fresh green herb that grows near lakes and in the grass. It smells cool. Traders buy it." },
+  acorn: { name: "Acorn", blurb: "A shiny brown acorn with a little cap, from under the oaks. Traders buy them." },
+  pinecone: { name: "Pinecone", blurb: "A woody pinecone from the pine forests. Traders buy them for kindling." },
 };
 
 export const LOOT_MAX = 99;
@@ -34,7 +44,7 @@ export function isPartId(id: string): id is PartId {
 }
 
 export function isLootKind(id: string): id is LootKind {
-  return id === "meat" || isPartId(id);
+  return id === "meat" || (CREATURE_PART_IDS as readonly string[]).includes(id);
 }
 
 export function lootName(kind: LootKind) {

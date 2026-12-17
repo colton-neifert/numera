@@ -24,7 +24,10 @@ test("Run 337: animal hoppers drop meat; the Bog Hopper drops a scale, never gut
   assert.equal(L.foeDrop("pine"), "meat");
   assert.equal(L.foeDrop("marsh"), "scale");
   assert.ok(!L.PART_IDS.includes("guts"));
-  assert.deepEqual([...L.PART_IDS].sort(), ["bone", "horn", "scale", "tooth"].sort());
+  assert.deepEqual([...L.CREATURE_PART_IDS].sort(), ["bone", "horn", "scale", "tooth"].sort());
+  // NUM-8 FORAGE: picked wildflowers, herbs, acorns and pinecones are Materials parts too, but never critter drops.
+  assert.deepEqual([...L.PART_IDS].sort(), ["bone", "horn", "scale", "tooth", "sunblossom", "skybell", "mint", "acorn", "pinecone"].sort());
+  assert.ok(!L.isLootKind("sunblossom") && L.isLootKind("scale"));
   assert.equal(L.lootName("meat"), "Raw Meat");
   assert.equal(L.lootName("scale"), "Bog Scale");
 });

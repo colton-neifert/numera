@@ -4,7 +4,7 @@
 
 import { MIX_DEFS, mixHp, type MixId } from "./mixes";
 
-export type PantryId = MixId | "banana" | "flower" | "heartfruit" | "bakedApple" | "roastBanana" | "skewer" | "flowerTea" | "meat" | "roastMeat" | "stew" | "egg" | "friedEgg" | "milk" | "bottleTea";
+export type PantryId = MixId | "banana" | "flower" | "heartfruit" | "bakedApple" | "roastBanana" | "skewer" | "flowerTea" | "meat" | "roastMeat" | "stew" | "egg" | "friedEgg" | "milk" | "bottleTea" | "morel" | "glowshroom" | "puffball" | "wildberry" | "frostberry" | "honeycomb";
 export type RawFood = "fish" | "apple" | "mushroom" | "banana" | "flower" | "meat" | "egg";
 
 export const PANTRY: Record<PantryId, { name: string; hp: number; blurb: string }> = {
@@ -23,6 +23,13 @@ export const PANTRY: Record<PantryId, { name: string; hp: number; blurb: string 
   friedEgg: { name: "Fried Egg", hp: 6, blurb: "Cooked at a fire. One and a half hearts." },
   milk: { name: "Bottle of Milk", hp: 8, blurb: "From the rancher. Each drink fills two hearts and gives speedy feet for a little while. A bottle holds two drinks." },
   bottleTea: { name: "Bottle of Tea", hp: 6, blurb: "Warm tea. Fills one and a half hearts and gives speedy feet for a little while." },
+  // NUM-8 FORAGE (Kal 2026-12-09: "fill the world with forageables"): picked wild all over the island (world3d/forage.tsx).
+  morel: { name: "Golden Morel", hp: 8, blurb: "A wrinkly golden mushroom from the forest edge, by rocks and logs. Two hearts." },
+  glowshroom: { name: "Glowshroom", hp: 6, blurb: "A little blue mushroom that glows in shady, rocky places. One and a half hearts." },
+  puffball: { name: "Puffball", hp: 2, blurb: "A round white mushroom from the forest floor. Half a heart." },
+  wildberry: { name: "Wildberries", hp: 2, blurb: "A handful of sweet red berries from a wild bush. Half a heart. The bush grows more." },
+  frostberry: { name: "Frostberries", hp: 4, blurb: "Icy blue berries from bushes in the cold hills. One heart." },
+  honeycomb: { name: "Honeycomb", hp: 8, blurb: "A golden chunk of wild honeycomb from a hive stump in the flowers. Two hearts." },
   stew: { name: "Home-Cooked Stew", hp: 40, blurb: "A thank-you from a villager you saved. Eat it to fill all your hearts and get speedy feet for 5 minutes." },
   ...(Object.fromEntries(
     MIX_DEFS.map((d) => [d.id, { name: d.name, hp: mixHp(d.id), blurb: d.cooked ? "A cooked mix. Fills extra hearts." : "A mix of foods. Fills a bit more than each on its own." }]),
