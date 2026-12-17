@@ -5,7 +5,7 @@
  * (the pond, the moat) and waits on the bank instead of swimming.
  * Pure helpers only (the scene code lives in actors.tsx / shortCine.tsx / horseDust.tsx).
  */
-import { heightAt, pondWetU, moatRing, onDrawbridge, footKind, standingInWater, mainPondSwimY, bigLakeSwimY } from "./field";
+import { heightAt, pondWetU, moatRing, onDrawbridge, footKind, standingInWater, mainPondSwimY, bigLakeSwimY, seaSwimY } from "./field";
 import { trotInStart as trotInStartWith, type HoofGround } from "./horseCallMath";
 
 export { HORSE_CINE_S, HORSE_CINE_FROM, callSpeed, horseDustRate, turnToward, type HoofGround } from "./horseCallMath";
@@ -13,7 +13,7 @@ export { HORSE_CINE_S, HORSE_CINE_FROM, callSpeed, horseDustRate, turnToward, ty
 /** Deep water a called horse will not walk into (shallow puddles, fords and streams are fine). */
 export function deepForHorse(x: number, z: number): boolean {
   // Anywhere the hero would have to swim: the main lake by its real depth (pondWetU alone let her wade 6 m in).
-  return mainPondSwimY(x, z) != null || bigLakeSwimY(x, z) != null || pondWetU(x, z) > 0.62 || (moatRing(x, z) > 0.42 && !onDrawbridge(x, z));
+  return mainPondSwimY(x, z) != null || bigLakeSwimY(x, z) != null || seaSwimY(x, z) != null || pondWetU(x, z) > 0.62 || (moatRing(x, z) > 0.42 && !onDrawbridge(x, z));
 }
 
 /** What her hooves land on. A steep grassy slope reads as bare rock (Payton's rocky hills). */

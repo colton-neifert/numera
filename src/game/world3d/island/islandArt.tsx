@@ -11,6 +11,7 @@ import { IslandRockArt } from "./islandRocks";
 import { VolcanoArt } from "./volcanoArt";
 import { Waystones } from "./waystones";
 import { WindWorkshop } from "./windWorkshop";
+import { ValleyMarks } from "./valleyMarks";
 import { RegionFoes } from "./regionFoes";
 import { WeatherFx } from "./weatherFx";
 import { CoastArt } from "./coastArt";
@@ -425,6 +426,7 @@ export function IslandArt() {
       <IslandTallGrass />
       <WindCliffPennant />
       <WindWorkshop />
+      <ValleyMarks />
       <IslandRockArt />
       <VolcanoArt />
       <WeatherFx />

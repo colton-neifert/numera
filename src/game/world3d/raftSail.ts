@@ -15,6 +15,7 @@
  */
 import { BIG_LAKES, bigLakeNear, lakeWob, type BigLake } from "./bigLakeData";
 import { bigLakeY, fieldHeight } from "./field";
+import { ISLAND_ON, SEA_EDGE_Q, SEA_Y, coastQ, coreKeep } from "./island/islandShape";
 
 export const RAFT_HALF_L = 1.65; // half length (bow to stern)
 export const RAFT_HALF_W = 1.1; // half width
@@ -57,13 +58,51 @@ export const rightOf = (yaw: number) => ({ x: Math.cos(yaw), z: -Math.sin(yaw) }
 export const yawFor = (fx: number, fz: number) => Math.atan2(-fx, -fz);
 
 /** Water at (x, z): the still surface and the depth under it, or null on land / outside a big lake. */
-export type WaterFn = (x: number, z: number) => { surf: number; depth: number } | null;
+/** edge: past the outer sea ring (deep water, but a soft wall: never floats, never a hop-off target). */
+export type WaterFn = (x: number, z: number) => { surf: number; depth: number; edge?: boolean } | null;
 export const lakeWater: WaterFn = (x, z) => {
   const n = bigLakeNear(x, z, 1.0);
   if (!n) return null;
   const surf = bigLakeY(n.L);
   return { surf, depth: surf - fieldHeight(x, z) };
 };
+
+/**
+ * NUM-8 COAST (Run 535): the island sea, for the coastal raft. Null on land (and in the heartland); past the outer
+ * ring SEA_EDGE_Q it reports an edge (no float), so the hull bumps and slides along the ring like a lake bank.
+ */
+export const seaWater: WaterFn = (x, z) => {
+  if (!ISLAND_ON || coreKeep(x, z) > 0.5) return null;
+  const depth = SEA_Y - fieldHeight(x, z);
+  if (!(depth > 0)) return null;
+  if (coastQ(x, z) > SEA_EDGE_Q) return { surf: SEA_Y, depth: -1, edge: true };
+  return { surf: SEA_Y, depth };
+};
+/** Any raft water: a big lake first, else the island sea. */
+export const raftWater: WaterFn = (x, z) => lakeWater(x, z) ?? seaWater(x, z);
+
+/** The south beach bay where the coastal raft waits (straight down the beach trail from the Beach waystone). */
+export const SEA_RAFT_X = -40;
+/** Wading depth wanted under the shallowest hull point at the coastal raft's home (he can wade out to it). */
+export const SEA_RAFT_MOOR_DEPTH = 0.7;
+/** Coastal raft home: off the south beach, bow out to sea (south, -z), in water he can still wade into. */
+export function seaRaftHome() {
+  const yaw = 0;
+  for (let z = -1560; z > -1800; z -= 0.5) {
+    let min = Infinity;
+    let ok = true;
+    for (const p of hullPoints(SEA_RAFT_X, z, yaw)) {
+      const w = seaWater(p.x, p.z);
+      if (!w || w.edge) {
+        ok = false;
+        break;
+      }
+      min = Math.min(min, w.depth);
+    }
+    if (ok && min >= SEA_RAFT_MOOR_DEPTH) return { x: SEA_RAFT_X, z, yaw };
+  }
+  return { x: SEA_RAFT_X, z: -1705, yaw };
+}
 
 /** Raft home in lake L: on the shore side facing Oakstead (the field centre), q 0.76 out, bow toward the middle. */
 export function raftHome(L: BigLake) {
@@ -75,10 +114,16 @@ export function raftHome(L: BigLake) {
 }
 
 export function makeRafts(): Raft[] {
-  return BIG_LAKES.map((L, i) => {
+  const out: Raft[] = BIG_LAKES.map((L, i) => {
     const h = raftHome(L);
     return { id: "raft-" + L.id, lake: L.id, x: h.x, z: h.z, yaw: h.yaw, vx: 0, vz: 0, fill: 0, fanT: 9, fanCd: 0, bump: 0, phase: i * 1.7, homeX: h.x, homeZ: h.z, homeYaw: h.yaw };
   });
+  // NUM-8 COAST (Run 535): one more raft on the sea off the south beach (island only).
+  if (ISLAND_ON) {
+    const h = seaRaftHome();
+    out.push({ id: "raft-sea-south", lake: "sea", x: h.x, z: h.z, yaw: h.yaw, vx: 0, vz: 0, fill: 0, fanT: 9, fanCd: 0, bump: 0, phase: 5.3, homeX: h.x, homeZ: h.z, homeYaw: h.yaw });
+  }
+  return out;
 }
 export const RAFTS: Raft[] = makeRafts();
 
@@ -163,6 +208,18 @@ export function stepRaftPhysics(r: Raft, dt: number, water: WaterFn, steer = 0, 
     return { moved: d, bumped: false };
   }
   const hard = Math.hypot(r.vx, r.vz) > 1.2;
+  // NUM-8 COAST (Run 535): a hull stopped by the outer sea ring is pushed back toward the island, even when one axis
+  // "slides" only because it did not move at all (sailing straight out, that axis stays put and would swallow the push).
+  if (hullPoints(nx, nz, r.yaw).some((pt) => water(pt.x, pt.z)?.edge)) {
+    r.vx = 0;
+    r.vz = 0;
+    r.fill *= 0.5;
+    if (hard) r.bump = 1;
+    const n = seaInward(r.x, r.z);
+    r.vx = n.x * RING_PUSH;
+    r.vz = n.z * RING_PUSH;
+    return { moved: 0, bumped: hard };
+  }
   if (hullFloats(water, nx, r.z, r.yaw)) {
     const d = Math.abs(nx - r.x);
     r.x = nx;
@@ -181,7 +238,25 @@ export function stepRaftPhysics(r: Raft, dt: number, water: WaterFn, steer = 0, 
   r.vz = 0;
   r.fill *= 0.5;
   if (hard) r.bump = 1;
+  // NUM-8 COAST (Run 535): at the outer sea ring the swell pushes the raft gently back toward the island.
+  const ring = hullPoints(nx, nz, r.yaw).some((p) => water(p.x, p.z)?.edge);
+  if (ring) {
+    const n = seaInward(r.x, r.z);
+    r.vx = n.x * RING_PUSH;
+    r.vz = n.z * RING_PUSH;
+  }
   return { moved: 0, bumped: hard };
+}
+
+/** Speed of the push back from the outer sea ring (m/s). */
+export const RING_PUSH = 0.9;
+/** Unit direction toward the island (down the coastQ slope) at (x, z). */
+export function seaInward(x: number, z: number) {
+  const e = 4;
+  const gx = coastQ(x + e, z) - coastQ(x - e, z);
+  const gz = coastQ(x, z + e) - coastQ(x, z - e);
+  const l = Math.hypot(gx, gz) || 1;
+  return { x: -gx / l, z: -gz / l };
 }
 
 /** Turning on the spot into a bank is refused too (the stern would swing onto the mud). */
@@ -220,6 +295,7 @@ export function hopDir(r: Raft, water: WaterFn) {
     const px = r.x + f.x * 3.2;
     const pz = r.z + f.z * 3.2;
     const w = water(px, pz);
+    if (w?.edge) continue; // never hop out past the sea ring
     const score = (w ? Math.max(0, w.depth) : -1) + (k === 0 ? -0.05 : 0);
     if (score < best.score) best = { x: f.x, z: f.z, score };
   }

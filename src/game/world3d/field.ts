@@ -1,6 +1,6 @@
 import { ISLE_SLED_PATH, ISLE_SLED_PATH_HALF, inSledZone, sledHeight } from "./sledShape";
 import { WAYSTONES } from "./island/waystoneRules";
-import { ISLAND_ON, islandHeight, vnoise, coastQ, coreKeep, islandBiome, LOOKOUTS, WIND_CLIFF, VOLCANO } from "./island/islandShape";
+import { ISLAND_ON, islandHeight, vnoise, coastQ, coreKeep, islandBiome, LOOKOUTS, WIND_CLIFF, VOLCANO, SEA_Y, LAKES } from "./island/islandShape";
 import { inJailZone, JAIL_FLOOR } from "./jailShape";
 import { DEEP_FLOOR, ISLE_DEEP_PATH, ISLE_DEEP_PATH_HALF, inDeepZone, isleGladeLift } from "./deepShape";
 import { inMarketZone, MARKET_FLOOR } from "./marketShape";
@@ -1664,6 +1664,25 @@ export function bigLakeSwimY(x: number, z: number): number | null {
   return S - fieldHeight(x, z) > MAIN_SWIM_DEPTH ? S : null;
 }
 /** Inside a big lake's water line (a hair past it). */
+/**
+ * NUM-8 COAST (Run 535): the island sea (and anything else whose bed dips under the sea plane, like Mirrormere's bowl)
+ * is real water. Before, the hero's floor never went under 0 outside a big lake, so out past the beach he walked on an
+ * invisible floor about 2 m over the sea and could never swim. inIslandSea: out of the heartland with the ground under
+ * (or just over) the sea plane, so the bed is his floor. seaSwimY: the sea surface when it is deep enough to swim.
+ */
+function seaZone(x: number, z: number) {
+  if (!ISLAND_ON || coreKeep(x, z) >= 0.5) return false;
+  if (coastQ(x, z) > 0.93) return true;
+  for (const L of LAKES) if (Math.hypot(x - L.x, z - L.z) < L.r * 1.25) return true;
+  return false;
+}
+export function inIslandSea(x: number, z: number) {
+  return seaZone(x, z) && fieldHeight(x, z) < SEA_Y + 0.3;
+}
+export function seaSwimY(x: number, z: number): number | null {
+  if (!seaZone(x, z)) return null;
+  return SEA_Y - fieldHeight(x, z) > MAIN_SWIM_DEPTH ? SEA_Y : null;
+}
 export function inBigLake(x: number, z: number) {
   return bigLakeNear(x, z, 1.03) != null;
 }

@@ -413,6 +413,17 @@ export function lookoutAt(id: string) {
   return { ...LOOKOUTS[i]!, y: lookoutY(i) };
 }
 
+/**
+ * NUM-8 COAST (Run 535): the outer sea ring. Swimming and sailing are allowed out to coastQ SEA_EDGE_Q (about 60 m off
+ * the south beach); past it the water is a soft wall that pushes him (and the coastal raft) back toward the island.
+ */
+export const SEA_EDGE_Q = 1.036;
+/** Deep water at (x, z) is open: inside the sea ring, or no farther out than where he already is (heading home). */
+export function seaOpen(x: number, z: number, fromQ = Infinity) {
+  const q = coastQ(x, z);
+  return q <= SEA_EDGE_Q || q <= fromQ - 1e-6;
+}
+
 /** Debug spawn spots for ?isle= (looking at the island). yaw 0 faces -Z (south). */
 export const ISLE_SPOTS: Record<string, { x: number; z: number; yaw: number }> = {
   beach: { x: -40, z: -1335, yaw: Math.PI },
@@ -437,9 +448,12 @@ export const ISLE_SPOTS: Record<string, { x: number; z: number; yaw: number }> =
  */
 export function islandStep(fx: number, fz: number, tx: number, tz: number, ground: (x: number, z: number) => number, airborne: boolean) {
   if (coreKeep(tx, tz) > 0.5) return null;
+  const q0 = coastQ(fx, fz);
   const ok = (x: number, z: number) => {
     const h = ground(x, z);
-    if (h < SEA_Y - 1.05) return false;
+    // NUM-8 COAST (Run 535): the sea is swimmable now, out to the SEA_EDGE_Q ring (a soft wall in the water);
+    // a step that heads back toward land is always allowed, so nobody gets stuck past the ring.
+    if (h < SEA_Y - 1.05 && !seaOpen(x, z, q0)) return false;
     if (airborne) return true;
     const s = Math.hypot(x - fx, z - fz);
     const rise = h - ground(fx, fz);

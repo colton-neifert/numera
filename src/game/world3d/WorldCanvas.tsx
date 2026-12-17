@@ -8,6 +8,7 @@ import { FolkLife } from "./folkLife";
 import { tickFast, MEAL, KNOCK_R, DOWN_S } from "./folkRules";
 import { folkFoeSpots, folkDown, folkPhase } from "./folkSites";
 import { CORE as ISLE_CORE, ISLAND_ON, collideVolcanoCrags, islandStep } from "./island/islandShape";
+import { collideValleyMarks } from "./island/valleyMarkRules";
 import { remapIsleSave } from "./isleSave";
 import { GOGGLES_QUEST, goggleView, hasGoggles } from "../goggles";
 import { hasTimeFreezer, TF_QUEST } from "../timeFreeze";
@@ -138,7 +139,7 @@ import { rankTargets, nextTarget, TARGET_BREAK, type TargetCand, type TargetKind
 import { HeroBoom, HeroBomb, SquareBomb, ThrowKnife } from "./heroes";
 import { GetItemAloft } from "./getItemAloft";
 import { getStoryEnv, RIM_AMOUNT } from "./mats";
-import { heightAt, pondU, pondWetU, mainPondSwimY, bigLakeSwimY, inBigLake, inMainPondBasin, MAIN_SWIM_SINK, standingInWater, footKind, footCall, spawnOnField, fieldActors, isDungeon, WORLD_TINT, treeSolids, ROCKS, rockGone, rockRadius, climbOnRocks, grottoDrop, TREE_HOME, TREE_HOUSE_H, TREE_HW, TREE_HD, VX, VZ, VR, POND, DOCK, KEEP_Z, inCastleField, castleFieldD, CASTLE_FIELD, JAIL_Z, SNOW_AT, moatRing, onDrawbridge, drawbridgeDeckY, onStreamBridge, streamBridgeDeck, onKeepBridge, keepBridgeDeck, moatGate, vPull, oakHillFallCliffLift } from "./field";
+import { heightAt, pondU, pondWetU, mainPondSwimY, bigLakeSwimY, inBigLake, seaSwimY, inIslandSea, inMainPondBasin, MAIN_SWIM_SINK, standingInWater, footKind, footCall, spawnOnField, fieldActors, isDungeon, WORLD_TINT, treeSolids, ROCKS, rockGone, rockRadius, climbOnRocks, grottoDrop, TREE_HOME, TREE_HOUSE_H, TREE_HW, TREE_HD, VX, VZ, VR, POND, DOCK, KEEP_Z, inCastleField, castleFieldD, CASTLE_FIELD, JAIL_Z, SNOW_AT, moatRing, onDrawbridge, drawbridgeDeckY, onStreamBridge, streamBridgeDeck, onKeepBridge, keepBridgeDeck, moatGate, vPull, oakHillFallCliffLift } from "./field";
 import { GrassTerrain } from "./painted";
 import { N64Grove, N64Foe, foeRand, FallingApples, fallenTrees, treeKey, type FangPose } from "./n64";
 import { bounce, bouncePlan, bounceStep, bounceReset, BLADE_REACH } from "./swordBounce"; // Run 451 SWORD_BOUNCE
@@ -1434,6 +1435,13 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
     if (colTrace.on) colTrace.tags.push("sledGate");
     x = sledGate.x;
     z = sledGate.z;
+  }
+  // NUM-8 VALLEY_MARKS (Run 535): the island landmarks' arch legs, standing stones, cairn, fire ring and lean-to.
+  const vmark = ISLAND_ON && worldId === "meadow" ? collideValleyMarks(x, z) : null;
+  if (vmark) {
+    if (colTrace.on) colTrace.tags.push("valleyMark");
+    x = vmark.x;
+    z = vmark.z;
   }
   const crag = worldId === "meadow" ? collideArchCrags(x, z) : null;
   if (crag) {
@@ -4592,8 +4600,9 @@ function Player({
       // Run 249: in the deep woods lake he swims at the surface (mainPondSwimY), not along the bed.
       // Run 426 BIG_LAKES: the big meadow lakes swim at their surface the same way.
       const openMeadow = worldId === "meadow" && !live.dungeon && !live.house;
-      const mainSwim = openMeadow ? mainPondSwimY(live.x, live.z) ?? bigLakeSwimY(live.x, live.z) : null;
-      const inMainLake = openMeadow && (inMainPondBasin(live.x, live.z) || inBigLake(live.x, live.z));
+      // NUM-8 COAST (Run 535): the island sea swims at its surface the same way.
+      const mainSwim = openMeadow ? mainPondSwimY(live.x, live.z) ?? bigLakeSwimY(live.x, live.z) ?? seaSwimY(live.x, live.z) : null;
+      const inMainLake = openMeadow && (inMainPondBasin(live.x, live.z) || inBigLake(live.x, live.z) || inIslandSea(live.x, live.z));
       swimSurf.current = mainSwim;
       live.swim = ((inMainLake ? mainSwim != null : wet > 0.62) || inMoat || poolSwim) && !live.house && !live.mounted && live.raft < 0; // NUM-8: on a raft is not swimming
       // Wading in off the bank used to switch to swimming silently (only a fall splashed). Splash and ring once
@@ -4777,6 +4786,8 @@ function Player({
         ) + sink;
       // Run 426 BIG_LAKES: the big lakes' beds dip under 0 (no decks or ledges there), so the bed is the floor, not 0.
       if (worldId === "meadow" && !live.house && !live.dungeon && inBigLake(live.x, live.z)) ground = terrain + sink;
+      // NUM-8 COAST (Run 535): the same out past the island beach, so he wades down into the sea instead of walking on air.
+      if (worldId === "meadow" && !live.house && !live.dungeon && inIslandSea(live.x, live.z)) ground = terrain + sink;
       // Run 158 NO_LAUNCH (Payton: "random spots near the woods fling me up"): walking into a floor that is suddenly
       // much higher (a big rock's top, a roof edge, a ledge or log lift overlapping the slope) used to snap the hero
       // straight up onto it in one frame, which read as a launch and let him onto cliff tops. More than a step up

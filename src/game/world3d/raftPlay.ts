@@ -7,7 +7,7 @@
  */
 import { live } from "./live";
 import { setHeroCue } from "./heroExpr";
-import { RAFTS, clampYaw, fanGust, fwdOf, hopDir, lakeWater, nearestRaft, onDeck, raftDeckY, riderSpot, stepRaftPhysics, type Raft } from "./raftSail";
+import { RAFTS, clampYaw, fanGust, fwdOf, hopDir, raftWater, nearestRaft, onDeck, raftDeckY, riderSpot, stepRaftPhysics, type Raft } from "./raftSail";
 
 /** Sounds, set by raft.tsx from audio.ts (kept out of here so node tests can import this file). */
 export const raftSfx = { board: () => {}, fan: () => {}, bump: () => {}, hop: () => {} };
@@ -21,7 +21,7 @@ export function raftRidden(): Raft | null {
 }
 
 function surfOf(r: Raft) {
-  return lakeWater(r.x, r.z)?.surf ?? 0;
+  return raftWater(r.x, r.z)?.surf ?? 0;
 }
 
 /** Height pass: stand on the deck (or let go if something moved him away, e.g. a warp). */
@@ -57,7 +57,7 @@ function board(i: number) {
 }
 
 function hopOff(r: Raft) {
-  const d = hopDir(r, lakeWater);
+  const d = hopDir(r, raftWater);
   live.raft = -1;
   live.raftHop = 6.2;
   live.yaw = Math.atan2(-d.x, -d.z);
@@ -81,8 +81,8 @@ export function stepRaft(dt: number, talk: boolean, frozen: boolean): boolean {
     const mine = r === ridden && !frozen;
     const ax = mine ? raftInput.axes() : { steer: 0, throttle: 0 };
     const prevYaw = r.yaw;
-    const res = stepRaftPhysics(r, frozen ? 0 : dt, lakeWater, ax.steer, ax.throttle);
-    clampYaw(r, prevYaw, lakeWater);
+    const res = stepRaftPhysics(r, frozen ? 0 : dt, raftWater, ax.steer, ax.throttle);
+    clampYaw(r, prevYaw, raftWater);
     if (res.bumped && st.bumpCd <= 0 && Math.hypot(r.x - live.x, r.z - live.z) < 40) {
       st.bumpCd = 0.6;
       raftSfx.bump();

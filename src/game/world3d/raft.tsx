@@ -6,7 +6,7 @@ import { live } from "./live";
 import { sfx } from "../audio";
 import { consumeJump, consumeSwing, moveAxes } from "../input";
 import { raftInput, raftSfx } from "./raftPlay";
-import { RAFTS, RAFT_DECK, RAFT_HALF_L, RAFT_HALF_W, RAFT_HERO_Z, RAFT_MAST_Z, lakeWater, sailPuff, type Raft } from "./raftSail";
+import { RAFTS, RAFT_DECK, RAFT_HALF_L, RAFT_HALF_W, RAFT_HERO_Z, RAFT_MAST_Z, raftWater, sailPuff, type Raft } from "./raftSail";
 
 /**
  * NUM-8 RAFT_SAIL (Run 532): the art for the big-lake rafts. Per raft (only within SEE m of the hero):
@@ -146,7 +146,7 @@ function RaftOne({ r, hull, hullMat, sailMat, leaf, leafMat, gustMat }: { r: Raf
     g.visible = near;
     if (!near) return;
     const t = live.playT;
-    const surf = lakeWater(r.x, r.z)?.surf ?? 0;
+    const surf = raftWater(r.x, r.z)?.surf ?? 0;
     const rideMe = live.raft >= 0 && RAFTS[live.raft] === r;
     g.position.set(r.x, surf + Math.sin(t * 1.3 + r.phase) * 0.045 - r.bump * 0.05, r.z);
     g.rotation.set(Math.sin(t * 1.1 + r.phase) * 0.025 + r.bump * 0.05, r.yaw, Math.sin(t * 0.9 + r.phase * 2) * 0.03, "YXZ");
