@@ -1135,6 +1135,8 @@ function grantChestGear(chestId: string | undefined) {
 
 /** Unused leftovers (pre-Run 158). Foot speed uses walkCap 4.6 / runCap 11.5 below — leave those alone unless re-probing. */
 const WALK = 14.2;
+/** NUM-85 WALK_SLOWER (Kal t1453u): top of the on-foot walk, m/s (was 4.6). */
+const HERO_WALK_CAP = 3.8;
 const RUN = 21;
 const GRAV = 48;
 // Run 430 JUMP_HIGHER (Payton t1246u): jump about 15-20% higher (height ~ v^2, so v x1.085 ~ +18%).
@@ -4052,7 +4054,9 @@ function Player({
       const glide = live.gliding ? GLIDE_SPEED_MUL : 1; // Run 340: the kite is fast now (was a slow 0.55)
       const stickPush = Math.min(1, Math.abs(drive));
       // Run 158 PACE (Payton: "always going too fast"): about 30% slower on foot, OoT-like. Was walk 6.4 / run 16.5.
-      const walkCap = sneaking ? 2.6 : 4.6;
+      // NUM-85 WALK_SLOWER (Kal t1453u: "Make it a little slower ... ur walking"): the on-foot walk (gentle stick
+      // tilt, below 0.45) is about 17% slower, 4.6 -> 3.8 m/s. Sneaking and ridden mounts keep their pace.
+      const walkCap = sneaking ? 2.6 : live.mounted ? 4.6 : HERO_WALK_CAP;
       const chargeCrawl = live.charging && !live.mounted; // Run 150: sword held back = a very slow walk
       const runCap = (live.mounted ? (live.rideKind === "bike" ? BIKE_BURST : 20) : 10.0 * runScale(live.blade, live.holding)) * (live.cheatFast ? 3.4 : 1) * glide;
       let speedMag = 0;
