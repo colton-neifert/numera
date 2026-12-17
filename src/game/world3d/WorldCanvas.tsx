@@ -367,6 +367,8 @@ import { LushRender } from "./lush/post";
 import { LowPolyClouds, LushSky } from "./lush/sky";
 import { GEM_TINTS, LushGem } from "./lush/gems";
 import { atmo, gfxLevel, NIGHT_COOL, qualitySettings } from "./lush/atmo";
+import { PAINT_GRADE, painterlyWarmth } from "./painterly";
+import { PainterlyFinish } from "./PainterlyFinish";
 import { getQuality, noteFpsSample, subscribeQuality } from "../quality";
 import { sampleH } from "./lush/grid";
 import { Near } from "./nearMount";
@@ -2368,17 +2370,30 @@ function DayNight({ worldId }: { worldId: WorldId }) {
         ambI *= 0.56;
       }
     }
+    // NUM-67 PAINTERLY (Kal t1297u, the peak-opening painting): on the open Field, pull the light toward the painting's
+    // warm gouache: honey key, warm sky fill and brown-olive bounce, peach / dusty-rose haze over the cool aerial blue.
+    // Colours only (uniforms): same cost on High and Low; fades out toward night so moonlight stays cool.
+    const paintK = worldId === "meadow" && !studio && !live.house && !live.dungeon && !live.charView ? painterlyWarmth(dusk, live.raining) : 0;
+    if (paintK > 0.001) {
+      sunCol.current.lerp(tmpA.current.set(PAINT_GRADE.sun), PAINT_GRADE.sunK * paintK);
+      // The golden hour is already warm: pull the sky fill, haze and background less so its orange keeps its punch.
+      const paintGold = Math.max(0, 1 - 4 * atmo.glow);
+      hemiSky.current.lerp(tmpA.current.set(PAINT_GRADE.sky), PAINT_GRADE.skyK * paintK * (1 - atmo.glow));
+      hemiGnd.current.lerp(tmpA.current.set(PAINT_GRADE.gnd), PAINT_GRADE.gndK * paintK);
+      fogCol.current.lerp(tmpA.current.set(PAINT_GRADE.haze), PAINT_GRADE.hazeK * paintK * paintGold * (live.inForest ? 0.3 : 1));
+      bgCol.current.lerp(tmpA.current.set(PAINT_GRADE.bg), PAINT_GRADE.bgK * paintK * paintGold);
+    }
     atmo.horizon.copy(fogCol.current);
     {
       // Run 76: a blue-hour step (dusk 0.4-0.8) between the sunset and night skies.
       const blue = dusk >= 0.4 && dusk < 0.8;
       const eve = gameClock().t >= 12 && !studio;
-      const zen = dusk <= 0 ? "#3380e2" : dusk < 0.4 ? (eve ? "#365888" : "#6a84c0") : blue ? "#26246a" : "#0a0a2a";
+      const zen = dusk <= 0 ? (paintK > 0.001 ? PAINT_GRADE.zenithDay : "#3380e2") : dusk < 0.4 ? (eve ? "#365888" : "#6a84c0") : blue ? "#26246a" : "#0a0a2a";
       tmpA.current.set(zen);
       atmo.zenith.lerp(tmpA.current, 0.08);
       tmpA.current.set(dusk <= 0.05 ? "#fff0d8" : dusk < 0.4 ? (eve ? "#ffa64a" : "#ffd8b8") : blue ? "#c8a0c0" : "#46507a");
       atmo.cloud.lerp(tmpA.current, 0.08);
-      tmpA.current.set(dusk <= 0.05 ? "#c3a491" : dusk < 0.4 ? (eve ? "#a85a32" : "#c8a0a0") : blue ? "#4a4478" : "#1c2440");
+      tmpA.current.set(dusk <= 0.05 ? "#c3a491" : dusk < 0.4 ? (eve ? (paintK > 0.001 ? PAINT_GRADE.cloudShadeEve : "#a85a32") : "#c8a0a0") : blue ? "#4a4478" : "#1c2440");
       atmo.cloudShade.lerp(tmpA.current, 0.08);
     }
     if (fill.current) {
@@ -2388,6 +2403,7 @@ function DayNight({ worldId }: { worldId: WorldId }) {
         // Run 149 FOREST_CLEAN: the bounce and rim lights dim under the home-wood canopy too (they kept it bright).
         fill.current.intensity = (live.night ? 0.36 : 0.74) * (live.inForest && !live.house ? 0.55 : 1);
         fill.current.color.set(live.night ? "#7088c4" : "#cfe0f6");
+        if (paintK > 0.001) fill.current.color.lerp(tmpA.current.set(PAINT_GRADE.fill), PAINT_GRADE.fillK * paintK); // NUM-67
       } else {
         fill.current.position.set(px - 28, py + 18, pz + 22);
         fill.current.intensity = (live.night ? 0.48 : 0.42) + (studio === "shade" ? 0.2 : 0);
@@ -8866,6 +8882,7 @@ export function WorldCanvas({
     [],
   );
   return (
+    <>
     <Canvas
       key={`gfx-${tier}`}
       className={`h-full w-full ${paused ? "pointer-events-none" : ""}`}
@@ -8909,6 +8926,9 @@ export function WorldCanvas({
         paused={paused}
       /> : null}
     </Canvas>
+    {/* NUM-67 PAINTERLY: still paper / gouache finish over the frame (one plain layer on Low / iPad). */}
+    {gfxReady ? <PainterlyFinish tier={tier === "high" ? "high" : "low"} dungeon={isDungeon(worldId)} /> : null}
+    </>
   );
 }
 

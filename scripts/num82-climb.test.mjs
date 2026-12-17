@@ -134,12 +134,12 @@ describe("NUM-82 downhill stays planted", () => {
 
 describe("NUM-82 every wall climbs", () => {
   const res = probe(`
-    const cp = await import("/tmp/num82-climb/src/game/world3d/wallSolids.ts");
-    const { WALLS } = await import("/tmp/num82-climb/src/game/world3d/terraceWalls.ts");
-    const { HILL_WALLS } = await import("/tmp/num82-climb/src/game/world3d/siteHill.ts");
-    const { OAK_WALLS } = await import("/tmp/num82-climb/src/game/world3d/oakHill.ts");
-    const { FACES } = await import("/tmp/num82-climb/src/game/world3d/wallFaces.ts");
-    const { CITY, CITY_R } = await import("/tmp/num82-climb/src/game/world3d/cityShape.ts");
+    const cp = await import("./src/game/world3d/wallSolids.ts");
+    const { WALLS } = await import("./src/game/world3d/terraceWalls.ts");
+    const { HILL_WALLS } = await import("./src/game/world3d/siteHill.ts");
+    const { OAK_WALLS } = await import("./src/game/world3d/oakHill.ts");
+    const { FACES } = await import("./src/game/world3d/wallFaces.ts");
+    const { CITY, CITY_R } = await import("./src/game/world3d/cityShape.ts");
     const out = { terrace: [], hill: [], oak: [], faces: [], city: [] };
     for (const b of WALLS) out.terrace.push(cp.wallSolidTop(b.x, b.z + b.hz + 0.5) != null && cp.wallSolidTop(b.x + b.hx + 0.5, b.z) != null);
     for (const w of HILL_WALLS) out.hill.push(cp.wallSolidTop((w.x0 + w.x1) / 2, (w.z0 + w.z1) / 2) != null);

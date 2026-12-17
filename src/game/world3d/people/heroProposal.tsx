@@ -8,6 +8,7 @@ import { live } from "../live";
 import { reachBackPose } from "../reachBack";
 import { climbLimbs, climbState } from "../climbLimbs";
 import { KitSlot, usePal } from "./heroOutfitKit";
+import { HERO_EAR, HERO_EAR_ROT, heroEarGeo } from "./heroEar";
 
 /**
  * Run 292 HERO_PROPOSAL (Payton: painterly-real; now the default in-game hero): a teen adventurer sculpted from
@@ -949,7 +950,7 @@ export function heroGeos() {
 }
 let GEOS: ReturnType<typeof build> | null = null;
 function build() {
-  return { head: headGeoPro(), eyeCard: eyeCardGeo(), browCard: browCardGeo(), hair: hairGeos(), body: bodyGeos(), bodyRig: bodyGeos(true), ear: earGeo(), hand: [handGeo(-1, true, true), handGeo(1, true, true)] as const, nail: [handNailGeo(-1, true), handNailGeo(1, true)] as const, fist: [handGeo(-1, true, true, true), handGeo(1, true, true, true)] as const, fistNail: [handNailGeo(-1, true, true), handNailGeo(1, true, true)] as const, mudra: [handGeo(-1, true, true, false, true), handGeo(1, true, true, false, true)] as const, mudraNail: [handNailGeo(-1, true, false, true), handNailGeo(1, true, false, true)] as const, cuff: lath([[0.001, 0.09], [0.03, 0.09], [0.033, 0.084], [0.033, 0.03], [0.031, 0.012], [0.027, 0.006], [0.001, 0.006]], 20, { sz: 0.82, ripple: (th, y) => 0.0012 * Math.sin(th * 6 + y * 80) }) };
+  return { head: headGeoPro(), eyeCard: eyeCardGeo(), browCard: browCardGeo(), hair: hairGeos(), body: bodyGeos(), bodyRig: bodyGeos(true), ear: earGeo(), heroEar: heroEarGeo(C.skin), hand: [handGeo(-1, true, true), handGeo(1, true, true)] as const, nail: [handNailGeo(-1, true), handNailGeo(1, true)] as const, fist: [handGeo(-1, true, true, true), handGeo(1, true, true, true)] as const, fistNail: [handNailGeo(-1, true, true), handNailGeo(1, true, true)] as const, mudra: [handGeo(-1, true, true, false, true), handGeo(1, true, true, false, true)] as const, mudraNail: [handNailGeo(-1, true, false, true), handNailGeo(1, true, false, true)] as const, cuff: lath([[0.001, 0.09], [0.03, 0.09], [0.033, 0.084], [0.033, 0.03], [0.031, 0.012], [0.027, 0.006], [0.001, 0.006]], 20, { sz: 0.82, ripple: (th, y) => 0.0012 * Math.sin(th * 6 + y * 80) }) };
 }
 
 export const HEAD_K = 1.2; // Run 293b: head a bit bigger again (was 1.12)
@@ -1006,11 +1007,12 @@ function HeadPart({ G }: { G: Geos }) {
     <group position={[0, HEAD_PIVOT_Y, 0]} scale={HEAD_K}>
       <group position={[0, -HEAD_PIVOT_Y, 0]}>
         <mesh geometry={G.head} material={skinMat(true)} castShadow receiveShadow />
+        {/* NUM-67 PAINTED_EARS (Kal t1297u): rounded human ears as in the peak painting, low on the head and partly under
+            the hair, one soft mesh each on the face's own skin material (vertex-coloured bowl and rim). He faces -Z in
+            code, so the opening turns out and toward -Z; the right ear mirrors the left. */}
         {[-1, 1].map((sd) => (
-          <group key={sd} position={[sd * 0.079, 1.392, 0.012]} rotation={[0, sd * (Math.PI / 2 - 0.25), 0]} scale={[sd, 1, 1]}>
-            <mesh geometry={G.ear.body} material={skinMat()} castShadow />
-            <mesh geometry={G.ear.inner} material={plain("#d99c84")} />
-            <mesh geometry={G.ear.rim} material={skinMat()} castShadow />
+          <group key={sd} scale={[-sd, 1, 1]}>
+            <mesh geometry={G.heroEar} material={skinMat(true)} position={[-HERO_EAR.x, HERO_EAR.y, HERO_EAR.z]} rotation={HERO_EAR_ROT} castShadow />
           </group>
         ))}
         {[eyeL, eyeR].map((p, k) => (
