@@ -1,4 +1,6 @@
 import { closeWorldMap, openWorldMap, worldMap } from "./worldMap"; // NUM-54 View map
+import { splitCoop, p1PadIndex } from "./world3d/splitCoop";
+import type { SplitTestApi } from "./world3d/splitCoopTest";
 import { STORE_BUILD } from "./storeBuild";
 import { selectWeapon } from "./weaponWear";
 import { equippedGear, nextMelee, ownedGear } from "./heroGear";
@@ -201,7 +203,10 @@ let padASprintHeld = false;
 /** Left stick pushed on a connected pad (read straight from the browser so it works before moveAxes runs). */
 function padMoveNow(): boolean {
   if (typeof navigator === "undefined" || !navigator.getGamepads) return false;
+  // NUM-45 SPLIT_COOP: with split screen on only Player 1's pad counts (Player 2's stick must not make Player 1 sprint).
+  const own = splitCoop.on ? p1PadIndex() : null;
   for (const p of navigator.getGamepads() ?? []) {
+    if (own !== null && p && p.index !== own) continue;
     if (p && p.connected && Math.hypot(p.axes[0] ?? 0, p.axes[1] ?? 0) > 0.35) return true;
   }
   return false;
@@ -255,7 +260,8 @@ export function consumeSlide(): boolean {
 }
 
 export function isSprintHeld(): boolean {
-  return touchState.sprintHeld || touchState.sprintToggle || padASprintHeld || isHeld("ShiftLeft") || isHeld("ShiftRight");
+  // NUM-45 SPLIT_COOP: Right Shift is Player 2's jump while split screen is on.
+  return touchState.sprintHeld || touchState.sprintToggle || padASprintHeld || isHeld("ShiftLeft") || (!splitCoop.on && isHeld("ShiftRight"));
 }
 
 /**
@@ -408,10 +414,12 @@ export function moveAxes(): { steer: number; throttle: number } {
   else if (live.bazaar) touchState.stickX = -tick.move.steer;
   let steer = 0;
   let throttle = 0;
-  if (isHeld("KeyA") || isHeld("ArrowLeft") || touchState.left) steer += 1;
-  if (isHeld("KeyD") || isHeld("ArrowRight") || touchState.right) steer -= 1;
-  if (isHeld("KeyW") || isHeld("ArrowUp") || touchState.forward) throttle += 1;
-  if (isHeld("KeyS") || isHeld("ArrowDown") || touchState.back) throttle -= 1;
+  // NUM-45 SPLIT_COOP: with 2-player split screen on, the Arrow keys drive Player 2 (Player 1 keeps WASD).
+  const arrows = !splitCoop.on;
+  if (isHeld("KeyA") || (arrows && isHeld("ArrowLeft")) || touchState.left) steer += 1;
+  if (isHeld("KeyD") || (arrows && isHeld("ArrowRight")) || touchState.right) steer -= 1;
+  if (isHeld("KeyW") || (arrows && isHeld("ArrowUp")) || touchState.forward) throttle += 1;
+  if (isHeld("KeyS") || (arrows && isHeld("ArrowDown")) || touchState.back) throttle -= 1;
   const mag = Math.hypot(touchState.stickX, touchState.stickY);
   if (mag > 0.1 && !live.bazaar) {
     const n = Math.min(1, mag);
@@ -898,6 +906,8 @@ declare global {
       resume?: (i?: number) => void;
       state?: () => Record<string, unknown>;
       hookPeek?: () => { rings: string[]; aim: unknown };
+      /** NUM-45 SPLIT_COOP test hook: toggle 2-player split screen, read both players, drive Player 2. */
+      split?: SplitTestApi;
       /** TEST ONLY: QA hook to start a solid-climb without input. */
       startSolidClimb?: (x: number, z: number, dirX: number, dirZ: number) => Promise<string>;
     };

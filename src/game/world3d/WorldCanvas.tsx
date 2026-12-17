@@ -80,7 +80,7 @@ import { pinHeroToRaft, stepRaft } from "./raftPlay";
 import { BikeNear } from "./BigDaddyBike";
 import { chartPose } from "./balloonChart";
 import { STYLE_ATMOS } from "./dungeonStyles";
-import { memo, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { installTimeScale } from "./timeScaleLoop";
 import { arrowTimeMul } from "../timeScale";
@@ -408,6 +408,9 @@ import { getQuality, noteFpsSample, subscribeQuality } from "../quality";
 import { sampleH } from "./lush/grid";
 import { Near } from "./nearMount";
 import { PerfDistanceCull } from "./perfCull";
+import { CoopP2 } from "./coopBuddy";
+import { splitCoop, subscribeSplit } from "./splitCoop";
+import { SplitCoopOverlay } from "../components/SplitCoopOverlay";
 import { GeoSweep } from "./geoSweep";
 import { WonderPack } from "./wonderPack";
 import { CountStones } from "./countStones";
@@ -8959,6 +8962,7 @@ function WorldScene({
       {worldId === "meadow" && !inside ? <FieldSpots /> : null}
       <PerfDistanceCull />
       <Player worldId={worldId} spawn={spawn} hooks={hooks} paused={paused} puzzle={puzzle} />
+      <SplitCoopHost worldId={worldId} puzzle={puzzle} paused={paused} />
       <LockReticle />
       <FlyingArrows worldId={worldId} paused={paused} puzzle={puzzle} hooks={hooks} />
       {inside ? (
@@ -9093,6 +9097,18 @@ function WorldScene({
 
 const WorldSceneMemo = memo(WorldScene);
 
+/**
+ * NUM-45 SPLIT_COOP (Run 545): Player 2 mounts only while 2-player split screen is on (off by default), so 1-player
+ * mode renders exactly what it did. Player 2 collides with the same world as Player 1 (people don't block, like the
+ * camera probe) and follows Player 1 into the same world / house / realm.
+ */
+function SplitCoopHost({ worldId, puzzle, paused }: { worldId: WorldId; puzzle: { current: PuzzleRuntime }; paused: boolean }) {
+  const [on, setOn] = useState(splitCoop.on);
+  useEffect(() => subscribeSplit(() => setOn(splitCoop.on)), []);
+  const collide = useCallback((x: number, z: number) => collideWorld(x, z, worldId, puzzle.current, null, false), [worldId, puzzle]);
+  return on ? <CoopP2 worldId={worldId} collide={collide} paused={paused} /> : null;
+}
+
 
 function QualityFpsProbe() {
   const acc = useRef({ t: 0, n: 0 });
@@ -9199,6 +9215,7 @@ export function WorldCanvas({
     </Canvas>
     {/* NUM-67 PAINTERLY: still paper / gouache finish over the frame (one plain layer on Low / iPad). */}
     {gfxReady ? <PainterlyFinish tier={tier === "high" ? "high" : "low"} dungeon={isDungeon(worldId)} /> : null}
+    <SplitCoopOverlay />
     </>
   );
 }

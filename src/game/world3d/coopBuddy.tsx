@@ -1,0 +1,223 @@
+/**
+ * NUM-45 SPLIT_COOP (Run 545): Player 2 in the world. A friendly companion hero in an emerald-teal tunic with a warm
+ * amber scarf (so the two players can tell themselves apart at a glance), a little teal gem floating over the head
+ * (easy to spot in Player 1's view), and a wooden-hilted sword. Original, low-poly, about 20 draw calls.
+ *
+ * Mounted only while split screen is on. It steps Player 2 with the pure rules in splitCoopRules (same collision and
+ * ground as Player 1, passed in from WorldCanvas), keeps Player 2 near Player 1 and in the same room, and flies
+ * Player 2's camera (splitCoopRender.cam2) behind them.
+ */
+import { useMemo, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import * as THREE from "three";
+import { live } from "./live";
+import { heightAt } from "./field";
+import { onSurface } from "./realms";
+import { isHeld } from "../input";
+import { sfx } from "../audio";
+import { splitCoop, readP2Pad } from "./splitCoop";
+import { cam2 } from "./splitCoopRender";
+import {
+  NO_INPUT,
+  cam2Pose,
+  freshP2,
+  keysToInput,
+  leash,
+  mergeInput,
+  needsResync,
+  roomKey,
+  spawnBeside,
+  stepCam2,
+  stepP2,
+  type Collide,
+} from "./splitCoopRules";
+
+export const P2_COLORS = {
+  tunic: "#1f9d85",
+  tunicDark: "#167566",
+  scarf: "#f0a43a",
+  belt: "#6b4226",
+  buckle: "#f2c94c",
+  pants: "#4a3a5c",
+  boot: "#5a3b22",
+  skin: "#f1c9a5",
+  hair: "#7a4526",
+  eye: "#24345e",
+  blade: "#dfe7ef",
+  gem: "#3fe0c0",
+} as const;
+
+type Mats = Record<keyof typeof P2_COLORS, THREE.Material>;
+let mats: Mats | null = null;
+function getMats(): Mats {
+  if (mats) return mats;
+  const m = {} as Mats;
+  for (const k of Object.keys(P2_COLORS) as (keyof typeof P2_COLORS)[]) {
+    m[k] =
+      k === "gem"
+        ? new THREE.MeshBasicMaterial({ color: P2_COLORS[k] })
+        : new THREE.MeshLambertMaterial({ color: P2_COLORS[k], emissive: k === "eye" ? "#000000" : P2_COLORS[k], emissiveIntensity: k === "eye" ? 0 : 0.08 });
+  }
+  mats = m;
+  return m;
+}
+
+/** The companion hero. Built facing +z (its forward), so rotation.y = yaw points it along (sin yaw, cos yaw). */
+function BuddyModel({ refs }: { refs: { lLeg: React.RefObject<THREE.Group | null>; rLeg: React.RefObject<THREE.Group | null>; lArm: React.RefObject<THREE.Group | null>; rArm: React.RefObject<THREE.Group | null>; body: React.RefObject<THREE.Group | null>; gem: React.RefObject<THREE.Mesh | null> } }) {
+  const m = getMats();
+  const g = useMemo(
+    () => ({
+      limb: new THREE.CapsuleGeometry(0.068, 0.36, 4, 8),
+      arm: new THREE.CapsuleGeometry(0.056, 0.32, 4, 8),
+      hand: new THREE.SphereGeometry(0.065, 10, 8),
+      boot: new THREE.BoxGeometry(0.15, 0.12, 0.24),
+      torso: new THREE.CylinderGeometry(0.19, 0.25, 0.5, 12),
+      skirt: new THREE.CylinderGeometry(0.25, 0.31, 0.2, 12, 1, true),
+      belt: new THREE.TorusGeometry(0.235, 0.035, 6, 16),
+      buckle: new THREE.BoxGeometry(0.08, 0.07, 0.03),
+      scarf: new THREE.TorusGeometry(0.16, 0.055, 8, 16),
+      head: new THREE.SphereGeometry(0.19, 18, 14),
+      hair: new THREE.SphereGeometry(0.215, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55),
+      tail: new THREE.SphereGeometry(0.09, 10, 8),
+      eye: new THREE.SphereGeometry(0.03, 8, 6),
+      grip: new THREE.CylinderGeometry(0.022, 0.022, 0.16, 6),
+      guard: new THREE.BoxGeometry(0.2, 0.035, 0.05),
+      blade: new THREE.BoxGeometry(0.06, 0.62, 0.018),
+      gem: new THREE.OctahedronGeometry(0.11, 0),
+    }),
+    [],
+  );
+  return (
+    <group ref={refs.body}>
+      {/* legs (pivot at the hip) */}
+      {([[-0.1, refs.lLeg], [0.1, refs.rLeg]] as const).map(([x, r], i) => (
+        <group key={i} ref={r} position={[x, 0.74, 0]}>
+          <mesh geometry={g.limb} material={m.pants} position={[0, -0.3, 0]} />
+          <mesh geometry={g.boot} material={m.boot} position={[0, -0.66, 0.04]} />
+        </group>
+      ))}
+      {/* tunic, skirt, belt, scarf */}
+      <mesh geometry={g.torso} material={m.tunic} position={[0, 1.0, 0]} />
+      <mesh geometry={g.skirt} material={m.tunicDark} position={[0, 0.7, 0]} />
+      <mesh geometry={g.belt} material={m.belt} position={[0, 0.8, 0]} rotation={[Math.PI / 2, 0, 0]} />
+      <mesh geometry={g.buckle} material={m.buckle} position={[0, 0.8, 0.255]} />
+      <mesh geometry={g.scarf} material={m.scarf} position={[0, 1.24, 0]} rotation={[Math.PI / 2, 0, 0]} />
+      {/* arms (pivot at the shoulder); the right hand holds the sword */}
+      <group ref={refs.lArm} position={[-0.25, 1.18, 0]}>
+        <mesh geometry={g.arm} material={m.tunic} position={[0, -0.22, 0]} />
+        <mesh geometry={g.hand} material={m.skin} position={[0, -0.46, 0]} />
+      </group>
+      <group ref={refs.rArm} position={[0.25, 1.18, 0]}>
+        <mesh geometry={g.arm} material={m.tunic} position={[0, -0.22, 0]} />
+        <mesh geometry={g.hand} material={m.skin} position={[0, -0.46, 0]} />
+        <group position={[0, -0.48, 0.05]} rotation={[Math.PI / 2, 0, 0]}>
+          <mesh geometry={g.grip} material={m.belt} />
+          <mesh geometry={g.guard} material={m.buckle} position={[0, 0.09, 0]} />
+          <mesh geometry={g.blade} material={m.blade} position={[0, 0.41, 0]} />
+        </group>
+      </group>
+      {/* head, hair with a little ponytail, eyes */}
+      <mesh geometry={g.head} material={m.skin} position={[0, 1.47, 0]} />
+      <mesh geometry={g.hair} material={m.hair} position={[0, 1.5, -0.02]} rotation={[-0.35, 0, 0]} />
+      <mesh geometry={g.tail} material={m.hair} position={[0, 1.5, -0.24]} />
+      <mesh geometry={g.eye} material={m.eye} position={[-0.07, 1.48, 0.185]} />
+      <mesh geometry={g.eye} material={m.eye} position={[0.07, 1.48, 0.185]} />
+      {/* Player 2 marker gem */}
+      <mesh ref={refs.gem} geometry={g.gem} material={m.gem} position={[0, 2.0, 0]} />
+      {/* soft ground shadow */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]} renderOrder={-1}>
+        <circleGeometry args={[0.4, 14]} />
+        <meshBasicMaterial color="#1a140c" transparent opacity={0.28} depthWrite={false} />
+      </mesh>
+    </group>
+  );
+}
+
+const _dir = new THREE.Vector3();
+
+export function CoopP2({ worldId, collide, paused }: { worldId: string; collide: Collide; paused: boolean }) {
+  const { camera } = useThree();
+  const root = useRef<THREE.Group>(null);
+  const refs = {
+    lLeg: useRef<THREE.Group>(null),
+    rLeg: useRef<THREE.Group>(null),
+    lArm: useRef<THREE.Group>(null),
+    rArm: useRef<THREE.Group>(null),
+    body: useRef<THREE.Group>(null),
+    gem: useRef<THREE.Mesh>(null),
+  };
+  const floorY = useRef(0);
+  const t = useRef(0);
+  const ground = useMemo(() => (x: number, z: number) => (live.house || !onSurface() ? floorY.current : heightAt(x, z)), []);
+  useFrame((_, rawDt) => {
+    if (!splitCoop.on) return;
+    const dt = Math.min(0.05, Math.max(0, rawDt));
+    t.current += dt;
+    const key = roomKey(worldId, live.house, live.realm);
+    const p1 = { x: live.x, z: live.z, yaw: live.yaw };
+    let snap = false;
+    if (needsResync(splitCoop.room, key, p1, splitCoop.p2)) {
+      floorY.current = live.y;
+      const sp = spawnBeside(p1);
+      const c = collide(sp.x, sp.z) ?? sp;
+      camera.getWorldDirection(_dir);
+      const yaw = Math.atan2(_dir.x, _dir.z);
+      splitCoop.p2 = freshP2(c.x, ground(c.x, c.z), c.z, yaw);
+      splitCoop.cam2 = { yaw, pitch: 0.32 };
+      splitCoop.room = key;
+      splitCoop.syncs += 1;
+      snap = true;
+    }
+    const frozen = paused || live.paused || Boolean(live.cine) || Boolean(live.talking);
+    const inp = frozen ? NO_INPUT : mergeInput(readP2Pad(), keysToInput(isHeld), splitCoop.testInput);
+    splitCoop.lastInput = inp;
+    const prev = splitCoop.p2;
+    let next = stepP2(prev, inp, splitCoop.cam2.yaw, dt, ground, collide);
+    const l = leash(p1, next);
+    if (l.pulled) {
+      const c = collide(l.x, l.z) ?? l;
+      next = { ...next, x: c.x, z: c.z, y: Math.max(next.y, ground(c.x, c.z)) };
+    }
+    if (next.swings > prev.swings) sfx.swing();
+    splitCoop.p2 = next;
+    splitCoop.cam2 = stepCam2(splitCoop.cam2, inp, next.yaw, next.speed > 0.3, dt);
+    // camera
+    const pose = cam2Pose(next, splitCoop.cam2.yaw, splitCoop.cam2.pitch);
+    const gy = ground(pose.x, pose.z) + 0.6;
+    const cy = Math.max(pose.y, gy);
+    const k = snap ? 1 : 1 - Math.exp(-9 * dt);
+    cam2.position.set(cam2.position.x + (pose.x - cam2.position.x) * k, cam2.position.y + (cy - cam2.position.y) * k, cam2.position.z + (pose.z - cam2.position.z) * k);
+    cam2.lookAt(pose.lx, pose.ly, pose.lz);
+    splitCoop.cam2Pos = { x: cam2.position.x, y: cam2.position.y, z: cam2.position.z };
+    // model
+    const r = root.current;
+    if (!r) return;
+    r.position.set(next.x, next.y, next.z);
+    r.rotation.y = next.yaw;
+    const run = Math.min(1, next.speed / 3.8);
+    const sw = Math.sin(next.walkPhase) * 0.65 * run;
+    const air = next.grounded ? 0 : 1;
+    if (refs.lLeg.current) refs.lLeg.current.rotation.x = air ? -0.5 : sw;
+    if (refs.rLeg.current) refs.rLeg.current.rotation.x = air ? 0.3 : -sw;
+    if (refs.lArm.current) refs.lArm.current.rotation.x = next.guard ? -1.3 : -sw * 0.8 - air * 0.6;
+    if (refs.rArm.current) {
+      if (next.swingT > 0) {
+        const u = 1 - next.swingT / 0.34;
+        refs.rArm.current.rotation.x = -2.6 + u * 2.3;
+      } else refs.rArm.current.rotation.x = sw * 0.8 - air * 0.6;
+    }
+    if (refs.body.current) refs.body.current.position.y = next.grounded ? Math.abs(Math.cos(next.walkPhase)) * 0.04 * run : 0;
+    if (refs.gem.current) {
+      refs.gem.current.position.y = 2.0 + Math.sin(t.current * 2.4) * 0.06;
+      refs.gem.current.rotation.y = t.current * 1.6;
+    }
+  });
+  return (
+    <group ref={root} name="coopP2-nhRoot" userData={{ noCull: true }}>
+      {/* sized to stand about as tall as Player 1's hero */}
+      <group scale={0.84}>
+        <BuddyModel refs={refs} />
+      </group>
+    </group>
+  );
+}

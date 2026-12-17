@@ -14,10 +14,12 @@ import {
   type QualityChoice,
 } from "../quality";
 import { sfx } from "../audio";
+import { splitCoop, subscribeSplit, toggleSplitScreen } from "../world3d/splitCoop";
 
 export function SettingsPanel({ onClose }: { onClose?: () => void }) {
   const [, bump] = useState(0);
   useEffect(() => subscribeQuality(() => bump((n) => n + 1)), []);
+  useEffect(() => subscribeSplit(() => bump((n) => n + 1)), []);
   const choice = getQualityChoice();
   const now = getQuality();
   const s = qualitySettings();
@@ -62,6 +64,28 @@ export function SettingsPanel({ onClose }: { onClose?: () => void }) {
           {s.pixelRatio} · grass hook {s.grassDensity}
         </p>
       ) : null}
+      {/* NUM-45 SPLIT_COOP (Run 545): local 2-player split screen, off by default. */}
+      <p className="mt-3 text-xs tracking-[0.16em] text-[#e8d48a] uppercase">2 Players</p>
+      <button
+        type="button"
+        data-pad-focus="1"
+        data-testid="split-toggle"
+        aria-pressed={splitCoop.on}
+        className={
+          "mt-1.5 min-h-11 rounded-md border px-3 text-sm font-semibold " +
+          (splitCoop.on ? "border-[#3fe0c0] bg-[#3fe0c0]/20 text-[#f6f1e6]" : "border-[#8a6a38] bg-[#1a1410] text-[#d8c8a8]")
+        }
+        onClick={() => {
+          sfx.select();
+          toggleSplitScreen();
+        }}
+      >
+        2-Player Split Screen: {splitCoop.on ? "On" : "Off"}
+      </button>
+      <p className="mt-1.5 text-xs leading-relaxed text-[#a89878]">
+        Play together! Player 2 (teal tunic) uses a second Xbox controller, or the Arrow keys to walk, Right Shift to
+        jump and the . key to swing.
+      </p>
       {onClose ? (
         <button
           type="button"

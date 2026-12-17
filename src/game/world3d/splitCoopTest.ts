@@ -1,0 +1,35 @@
+/**
+ * NUM-45 SPLIT_COOP (Run 545): window.__gameTest.split — QA hook to toggle 2-player split screen, read both players
+ * and cameras, drive Player 2 without a second controller, and read the per-view draw calls.
+ */
+import { live } from "./live";
+import { splitCoop, setSplitScreen } from "./splitCoop";
+import { isPerfTrimmed } from "./splitCoopRender";
+import { NO_INPUT, type CoopInput } from "./splitCoopRules";
+
+export type SplitTestApi = {
+  on: (v: boolean) => void;
+  get: () => Record<string, unknown>;
+  input: (p: Partial<CoopInput> | null) => void;
+};
+
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+export const splitTestApi: SplitTestApi = {
+  on: (v) => setSplitScreen(v),
+  input: (p) => {
+    splitCoop.testInput = p ? { ...NO_INPUT, ...p } : null;
+  },
+  get: () => ({
+    on: splitCoop.on,
+    layout: splitCoop.layout,
+    trimmed: isPerfTrimmed(),
+    p1: { x: r2(live.x), y: r2(live.y), z: r2(live.z) },
+    p2: { x: r2(splitCoop.p2.x), y: r2(splitCoop.p2.y), z: r2(splitCoop.p2.z), yaw: r2(splitCoop.p2.yaw), grounded: splitCoop.p2.grounded, swings: splitCoop.p2.swings, jumps: splitCoop.p2.jumps },
+    cam2: { x: r2(splitCoop.cam2Pos.x), y: r2(splitCoop.cam2Pos.y), z: r2(splitCoop.cam2Pos.z), yaw: r2(splitCoop.cam2.yaw), pitch: r2(splitCoop.cam2.pitch) },
+    room: splitCoop.room,
+    syncs: splitCoop.syncs,
+    p2Pad: splitCoop.p2Pad,
+    calls: { ...splitCoop.stats, total: splitCoop.stats.p1Calls + splitCoop.stats.p2Calls },
+  }),
+};

@@ -18,6 +18,7 @@ import { useGame } from "./store";
 import { MysteryBoot } from "./world3d/mysteryLayer";
 import { live } from "./world3d/live";
 import { PadFocusHost } from "./components/PadFocusHost";
+import { splitTestApi } from "./world3d/splitCoopTest";
 
 const CLOUD_PULL = false as boolean;
 
@@ -125,6 +126,8 @@ export function GameApp() {
       state: () => useGame.getState() as unknown as Record<string, unknown>,
       // Run 235: QA peek at the Field hook rings (Far Tower high door) and the current hook aim.
       hookPeek: () => ({ rings: fieldRings().map((r) => r.id), aim: hookAim() }),
+      // NUM-45 SPLIT_COOP (Run 545): 2-player split screen QA hook.
+      split: splitTestApi,
     };
     return () => {
       window.removeEventListener("pointerdown", unlock);

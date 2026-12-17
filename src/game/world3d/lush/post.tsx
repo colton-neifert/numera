@@ -4,6 +4,7 @@ import { fieldHeight } from "../field";
 import { live } from "../live";
 import { atmo, gfxLevel } from "./atmo";
 import { cullPx } from "../fogCull";
+import { renderSplit, splitCullMul } from "../splitCoopRender";
 
 /**
  * Owns the frame (other systems use positive-priority useFrame, which turns off r3f's auto-render).
@@ -112,7 +113,7 @@ export function LushRender() {
       const L = low.current;
       const lv = L.forced >= 0 ? L.forced : L.level;
       const st = LOW_STEPS[Math.min(lv, LOW_STEPS.length - 1)]!;
-      cullPx.scale = st.px;
+      cullPx.scale = st.px * splitCullMul(); // NUM-45 SPLIT_COOP: 1 unless split screen is on
       // Resolution is a share of whatever pixel ratio the tier started with (the Canvas prop wins over onCreated, so it is 1).
       if (!L.base) L.base = gl.getPixelRatio();
       if (st.dpr !== L.dpr && !live.shotCam) {
@@ -120,7 +121,8 @@ export function LushRender() {
         state.setDpr(L.base * st.dpr);
       }
     }
-    gl.render(scene, camera);
+    // NUM-45 SPLIT_COOP: two viewports while 2-player split screen is on; otherwise the usual single frame.
+    if (!renderSplit(gl, scene, camera, high ? "high" : "low")) gl.render(scene, camera);
   }, 1000);
 
   return null;
