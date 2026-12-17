@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { useMemo } from "react";
 import { useGame } from "../../store";
+import { useHeroLookCtx } from "../heroLookCtx";
+import { BOY_LOOK, GIRL_LOOK } from "../../looks";
 import { V, cloth, leather, mat, patch, sm, sweep, lath, weaveTex } from "./heroProposal";
 import { MASK_DEBUG } from "../secretSkullMask";
 
@@ -37,7 +39,16 @@ export function useKitId(): string {
 const kitKey = (id: string) => (id.startsWith("suit-") ? (id === "suit-water" ? "water" : "heat") : id);
 export function usePal(): Pal {
   const id = useKitId();
-  return useMemo(() => ({ ...DEFAULT_PAL, ...(PAL[kitKey(id)] ?? {}) }), [id]);
+  // Run 547 CUSTOMIZER: with no suit / outfit on, a picked tunic colour dyes his overalls (bib, straps, legs). The
+  // official tunic of each gender keeps the official dark overalls, so default heroes and old saves look unchanged.
+  const ctx = useHeroLookCtx();
+  const tunic = ctx?.look.tunic ?? "";
+  const official = ctx ? (ctx.gender === "girl" ? GIRL_LOOK.tunic : BOY_LOOK.tunic) : "";
+  const dye = !id && tunic && tunic.toLowerCase() !== official.toLowerCase() ? tunic.toLowerCase() : "";
+  return useMemo(() => {
+    const pal = { ...DEFAULT_PAL, ...(PAL[kitKey(id)] ?? {}) };
+    return dye ? { ...pal, overalls: dye } : pal;
+  }, [id, dye]);
 }
 
 /* ------------------------------------------------------------------ materials */

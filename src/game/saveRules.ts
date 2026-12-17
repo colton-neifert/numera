@@ -48,6 +48,9 @@ export function normalizeLook(saved: Partial<HeroLookPick> | null | undefined, g
     // No hats in the creator; a stale cap from an old build stays off.
     cap: "",
     hairStyle: pickId(s.hairStyle, HAIR_STYLES, base.hairStyle),
+    // Run 547 CUSTOMIZER: saves from before the customizer have neither, so both stay off (look unchanged).
+    freckles: typeof s.freckles === "boolean" ? s.freckles : base.freckles,
+    blushOn: typeof s.blushOn === "boolean" ? s.blushOn : base.blushOn,
   };
 }
 

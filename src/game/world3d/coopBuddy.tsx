@@ -7,7 +7,7 @@
  * ground as Player 1, passed in from WorldCanvas), keeps Player 2 near Player 1 and in the same room, and flies
  * Player 2's camera (splitCoopRender.cam2) behind them.
  */
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
@@ -15,6 +15,9 @@ import { heightAt, mainPondSwimY, bigLakeSwimY, seaSwimY, pondWetU, standingInWa
 import { onSurface } from "./realms";
 import { isHeld } from "../input";
 import { sfx } from "../audio";
+import { useGame } from "../store";
+import { distinctP2Look, type HeroLookPick } from "../looks";
+import { LookHead } from "./heroes";
 import { splitCoop, readP2Pad } from "./splitCoop";
 import { cam2 } from "./splitCoopRender";
 import { clampHouseCam } from "./house";
@@ -56,23 +59,50 @@ export const P2_COLORS = {
 } as const;
 
 type Mats = Record<keyof typeof P2_COLORS, THREE.Material>;
-let mats: Mats | null = null;
-function getMats(): Mats {
-  if (mats) return mats;
+function darker(hex: string, k: number) {
+  return `#${new THREE.Color(hex).multiplyScalar(k).getHexString()}`;
+}
+/**
+ * NUM-45 Run 547 CUSTOMIZER: Player 2's colours come from Player 2's own customized look (tunic, trousers, boots,
+ * skin, hair, eyes); the scarf, belt, blade and marker gem stay Player 2's.
+ */
+export function p2Colors(look: HeroLookPick): Record<keyof typeof P2_COLORS, string> {
+  return {
+    ...P2_COLORS,
+    tunic: look.tunic,
+    tunicDark: darker(look.tunic, 0.76),
+    pants: look.pants,
+    boot: look.boots,
+    skin: look.skin,
+    hair: look.hair,
+    eye: look.eyes,
+  };
+}
+function makeMats(cols: Record<keyof typeof P2_COLORS, string>): Mats {
   const m = {} as Mats;
-  for (const k of Object.keys(P2_COLORS) as (keyof typeof P2_COLORS)[]) {
+  for (const k of Object.keys(cols) as (keyof typeof P2_COLORS)[]) {
     m[k] =
       k === "gem"
-        ? new THREE.MeshBasicMaterial({ color: P2_COLORS[k] })
-        : new THREE.MeshLambertMaterial({ color: P2_COLORS[k], emissive: k === "eye" ? "#000000" : P2_COLORS[k], emissiveIntensity: k === "eye" ? 0 : 0.08 });
+        ? new THREE.MeshBasicMaterial({ color: cols[k] })
+        : new THREE.MeshLambertMaterial({ color: cols[k], emissive: k === "eye" ? "#000000" : cols[k], emissiveIntensity: k === "eye" ? 0 : 0.08 });
   }
-  mats = m;
   return m;
 }
 
+/** Player 2's look as worn in the world: their own pick, never a twin of Player 1. */
+export function useP2Look() {
+  const p1 = useGame((s) => s.heroLook);
+  const p2 = useGame((s) => s.p2Look);
+  const gender = useGame((s) => s.p2Gender);
+  const picked = useGame((s) => s.p2Picked);
+  const look = useMemo(() => (picked ? p2 : distinctP2Look(p1, p2)), [p1, p2, picked]);
+  return { look, gender };
+}
+
 /** The companion hero. Built facing +z (its forward), so rotation.y = yaw points it along (sin yaw, cos yaw). */
-function BuddyModel({ refs }: { refs: { lLeg: React.RefObject<THREE.Group | null>; rLeg: React.RefObject<THREE.Group | null>; lArm: React.RefObject<THREE.Group | null>; rArm: React.RefObject<THREE.Group | null>; body: React.RefObject<THREE.Group | null>; gem: React.RefObject<THREE.Mesh | null> } }) {
-  const m = getMats();
+export function BuddyModel({ refs, look, gender }: { look: HeroLookPick; gender: "boy" | "girl"; refs: { lLeg: React.RefObject<THREE.Group | null>; rLeg: React.RefObject<THREE.Group | null>; lArm: React.RefObject<THREE.Group | null>; rArm: React.RefObject<THREE.Group | null>; body: React.RefObject<THREE.Group | null>; gem: React.RefObject<THREE.Mesh | null> } }) {
+  const m = useMemo(() => makeMats(p2Colors(look)), [look]);
+  useEffect(() => () => Object.values(m).forEach((x) => x.dispose()), [m]);
   const g = useMemo(
     () => ({
       limb: new THREE.CapsuleGeometry(0.068, 0.36, 4, 8),
@@ -84,10 +114,6 @@ function BuddyModel({ refs }: { refs: { lLeg: React.RefObject<THREE.Group | null
       belt: new THREE.TorusGeometry(0.235, 0.035, 6, 16),
       buckle: new THREE.BoxGeometry(0.08, 0.07, 0.03),
       scarf: new THREE.TorusGeometry(0.16, 0.055, 8, 16),
-      head: new THREE.SphereGeometry(0.19, 18, 14),
-      hair: new THREE.SphereGeometry(0.215, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.55),
-      tail: new THREE.SphereGeometry(0.09, 10, 8),
-      eye: new THREE.SphereGeometry(0.03, 8, 6),
       grip: new THREE.CylinderGeometry(0.022, 0.022, 0.16, 6),
       guard: new THREE.BoxGeometry(0.2, 0.035, 0.05),
       blade: new THREE.BoxGeometry(0.06, 0.62, 0.018),
@@ -124,12 +150,12 @@ function BuddyModel({ refs }: { refs: { lLeg: React.RefObject<THREE.Group | null
           <mesh geometry={g.blade} material={m.blade} position={[0, 0.41, 0]} />
         </group>
       </group>
-      {/* head, hair with a little ponytail, eyes */}
-      <mesh geometry={g.head} material={m.skin} position={[0, 1.47, 0]} />
-      <mesh geometry={g.hair} material={m.hair} position={[0, 1.5, -0.02]} rotation={[-0.35, 0, 0]} />
-      <mesh geometry={g.tail} material={m.hair} position={[0, 1.5, -0.24]} />
-      <mesh geometry={g.eye} material={m.eye} position={[-0.07, 1.48, 0.185]} />
-      <mesh geometry={g.eye} material={m.eye} position={[0.07, 1.48, 0.185]} />
+      {/* Run 547: Player 2's real customized head (sculpted face, eye shape, freckles, blush and 3D hair). Head space
+          faces -Z with the skull centre at (0, 0.8, 0.02); the buddy faces +Z, so it is turned round and sized onto
+          the neck. */}
+      <group position={[0, 1.47 - 0.8 * P2_HEAD_K, 0]} rotation={[0, Math.PI, 0]} scale={P2_HEAD_K}>
+        <LookHead look={look} girl={gender === "girl"} />
+      </group>
       {/* Player 2 marker gem */}
       <mesh ref={refs.gem} geometry={g.gem} material={m.gem} position={[0, 2.0, 0]} />
       {/* soft ground shadow */}
@@ -141,10 +167,12 @@ function BuddyModel({ refs }: { refs: { lLeg: React.RefObject<THREE.Group | null
   );
 }
 
+const P2_HEAD_K = 0.7;
 const _dir = new THREE.Vector3();
 
 export function CoopP2({ worldId, collide, paused }: { worldId: string; collide: Collide; paused: boolean }) {
   const { camera } = useThree();
+  const p2 = useP2Look();
   const root = useRef<THREE.Group>(null);
   const refs = {
     lLeg: useRef<THREE.Group>(null),
@@ -269,7 +297,7 @@ export function CoopP2({ worldId, collide, paused }: { worldId: string; collide:
     <group ref={root} name="coopP2-nhRoot" userData={{ noCull: true }}>
       {/* sized to stand about as tall as Player 1's hero */}
       <group scale={0.84}>
-        <BuddyModel refs={refs} />
+        <BuddyModel refs={refs} look={p2.look} gender={p2.gender} />
       </group>
     </group>
   );

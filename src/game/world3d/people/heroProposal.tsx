@@ -15,6 +15,9 @@ import { EXPR_POSES, HERO_GESTURES, gestureW, headTurn, heroFace, kneeBend, newI
 import { readHeroExprInputs } from "../heroExprLive";
 import { useGame } from "../../store";
 import { buildFor, heroAgeOf, heroLie, TEEN_HAIR_LOCKS, TEEN_BANG_DROP, TEEN_SPIKE_K } from "../../timeSkip";
+import { useHeroLookCtx } from "../heroLookCtx";
+import { HeroStyleHair } from "../heroHairStyles";
+import { BOY_LOOK, GIRL_LOOK } from "../../looks";
 
 /**
  * Run 292 HERO_PROPOSAL (Payton: painterly-real; now the default in-game hero): a teen adventurer sculpted from
@@ -107,8 +110,141 @@ export function mat(key: string, make: () => THREE.Material) {
 }
 export const cloth = (c: string) => mat(`c${c}`, () => patch(new THREE.MeshLambertMaterial({ color: c, map: weaveTex() }), "pro-cloth", null));
 export const leather = (c: string) => mat(`l${c}`, () => patch(new THREE.MeshLambertMaterial({ color: c }), "pro-cloth", null));
-const skinMat = (vc = false) =>
-  mat(`s${vc}`, () => patch(new THREE.MeshLambertMaterial({ color: C.skin, vertexColors: vc }), "pro-skin", new THREE.Color(C.skin).lerp(new THREE.Color("#d8452e"), 0.5)));
+const skinMat = (vc = false, tint?: string) =>
+  mat(`s${vc}${tint ?? ""}`, () => patch(new THREE.MeshLambertMaterial({ color: tint ?? C.skin, vertexColors: vc }), "pro-skin", new THREE.Color(tint ?? C.skin).lerp(new THREE.Color("#d8452e"), 0.5)));
+
+/**
+ * Run 547 CUSTOMIZER: a chosen skin tone recolours his skin, keeping the official tone's brightness pattern
+ * (official look tone #e8b898 = his painted skin, unchanged).
+ */
+/** Run 547: the picked skin tone for body parts (neck, hands), undefined for the official tone. */
+function useBodySkinTint() {
+  const ctx = useHeroLookCtx();
+  if (!ctx) return undefined;
+  return skinTint(ctx.look.skin, ctx.gender === "girl" ? GIRL_LOOK.skin : BOY_LOOK.skin);
+}
+
+function skinTint(pick: string | undefined, official: string) {
+  if (!pick || pick.toLowerCase() === official.toLowerCase()) return undefined;
+  const a = new THREE.Color(official), b = new THREE.Color(pick), base = new THREE.Color(C.skin);
+  const k = (x: number, y: number) => Math.max(0.25, Math.min(1.6, x / Math.max(0.01, y)));
+  return `#${new THREE.Color(base.r * k(b.r, a.r), base.g * k(b.g, a.g), base.b * k(b.b, a.b)).getHexString()}`;
+}
+
+/** Run 547: recoloured copies of the painted eye decals (iris pixels shifted to the picked colour, highlights kept). */
+const eyeTintCache = new Map<string, THREE.Texture | null>();
+function tintedEyeMap(side: "R" | "L", hex: string) {
+  const key = side + hex;
+  const hit = eyeTintCache.get(key);
+  if (hit !== undefined) return hit;
+  const src = heroEyeMap(side);
+  if (!src || typeof document === "undefined") return src;
+  const c = document.createElement("canvas");
+  c.width = IRIS_PX.w;
+  c.height = IRIS_PX.h;
+  const g = c.getContext("2d")!;
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const paint = () => {
+    const img = src.image as CanvasImageSource | undefined;
+    if (!img) return;
+    g.clearRect(0, 0, c.width, c.height);
+    g.drawImage(img, 0, 0, c.width, c.height);
+    const d = g.getImageData(0, 0, c.width, c.height);
+    const t = new THREE.Color(hex);
+    const px = d.data;
+    for (let i = 0; i < px.length; i += 4) {
+      if (px[i + 3] < 8) continue;
+      const r = px[i] / 255, gg = px[i + 1] / 255, b = px[i + 2] / 255;
+      const lum = 0.3 * r + 0.59 * gg + 0.11 * b;
+      // iris: dark, slightly blue-slate; skip the warm brown lid line and the bright catchlight
+      if (lum < 0.3 && b >= r - 0.01) {
+        const k = 0.35 + lum * 2.6;
+        px[i] = Math.min(255, t.r * 255 * k);
+        px[i + 1] = Math.min(255, t.g * 255 * k);
+        px[i + 2] = Math.min(255, t.b * 255 * k);
+      }
+    }
+    g.putImageData(d, 0, 0);
+    tex.needsUpdate = true;
+  };
+  if ((src.image as HTMLImageElement | undefined)?.width) paint();
+  // TextureLoader fires no event on the texture; poll a few times until the image is decoded.
+  let tries = 0;
+  const wait = () => {
+    if ((src.image as HTMLImageElement | undefined)?.width) paint();
+    else if (tries++ < 80) setTimeout(wait, 100);
+  };
+  wait();
+  eyeTintCache.set(key, tex);
+  return tex;
+}
+const eyeMatCache = new Map<string, THREE.MeshBasicMaterial>();
+function customEyeMat(side: "R" | "L", hex: string) {
+  const key = side + hex;
+  let m = eyeMatCache.get(key);
+  if (m) return m;
+  m = (heroEyeMat(side) as THREE.MeshBasicMaterial).clone();
+  m.map = tintedEyeMap(side, hex);
+  m.needsUpdate = true;
+  eyeMatCache.set(key, m);
+  return m;
+}
+
+/** Run 547: eye card scale per picked shape (x, y). Classic (sharp) = as painted. */
+const EYE_SHAPE_SCALE: Record<string, [number, number]> = {
+  sharp: [1, 1],
+  wide: [1.1, 1.2],
+  narrow: [1.04, 0.74],
+  round: [0.96, 1.24],
+};
+
+/** Run 547: freckles and blush decals in his head space (face toward -Z). */
+function faceSpot(x: number, y: number) {
+  const nx = x / HEAD_R.x, ny = (y - HEAD_C.y) / HEAD_R.y;
+  const z = HEAD_C.z - HEAD_R.z * Math.sqrt(Math.max(0.05, 1 - nx * nx - ny * ny)) - 0.0025;
+  return [x, y, z] as [number, number, number];
+}
+const FRECKLES: [number, number][] = [
+  [-0.046, 1.372], [-0.056, 1.366], [-0.036, 1.364], [-0.05, 1.358], [-0.064, 1.374], [-0.04, 1.378], [-0.058, 1.352],
+  [-0.012, 1.372], [0.0, 1.366], [0.012, 1.372],
+];
+function FaceMarks({ freckles, blush, skin }: { freckles: boolean; blush: boolean; skin: string }) {
+  const fr = useMemo(() => `#${new THREE.Color(skin).lerp(new THREE.Color("#7a3a1a"), 0.62).getHexString()}`, [skin]);
+  if (!freckles && !blush) return null;
+  return (
+    <group>
+      {blush
+        ? [-1, 1].map((sd) => (
+            <mesh key={`bl${sd}`} position={faceSpot(sd * 0.052, 1.372)} scale={[1.6, 0.9, 1]} renderOrder={2}>
+              <circleGeometry args={[0.013, 18]} />
+              <meshBasicMaterial side={THREE.DoubleSide} color="#e8787a" transparent opacity={0.42} depthWrite={false} toneMapped={false} polygonOffset polygonOffsetFactor={-3} polygonOffsetUnits={-3} />
+            </mesh>
+          ))
+        : null}
+      {freckles
+        ? [-1, 1].flatMap((sd) =>
+            FRECKLES.filter(([x]) => (sd < 0 ? x <= 0 : x > 0)).map(([x, y], i) => (
+              <mesh key={`fr${sd}${i}`} position={faceSpot(sd < 0 ? x : -x, y)} renderOrder={3}>
+                <circleGeometry args={[i % 3 === 0 ? 0.0032 : 0.0026, 8]} />
+                <meshBasicMaterial side={THREE.DoubleSide} color={fr} transparent opacity={0.85} depthWrite={false} toneMapped={false} polygonOffset polygonOffsetFactor={-4} polygonOffsetUnits={-4} />
+              </mesh>
+            )),
+          )
+        : null}
+    </group>
+  );
+}
+
+/** Run 547: the picked 3D hair fitted onto his head (old hero hair space -> his head space). */
+const HAIR_FIT = 0.42;
+function CustomHair({ color, style }: { color: string; style: string }) {
+  return (
+    <group position={[HEAD_C.x, HEAD_C.y - 0.8 * HAIR_FIT, HEAD_C.z - 0.02 * HAIR_FIT]} scale={HAIR_FIT}>
+      <HeroStyleHair color={color} style={style} />
+    </group>
+  );
+}
 export const plain = (c: string, shiny = false) =>
   mat(`p${c}${shiny}`, () => (shiny ? new THREE.MeshPhongMaterial({ color: c, shininess: 80, specular: "#ffffff" }) : new THREE.MeshLambertMaterial({ color: c })));
 
@@ -1195,24 +1331,35 @@ function HeadPart({ G, face }: { G: Geos; face?: FaceRig }) {
   // NUM-59: the 15-year-old's longer, slightly darker hair (one cached geometry set per age).
   const age = useGame((s) => heroAgeOf(s.quests));
   const H = age === "teen" ? G.hairTeen : G.hair;
-  const hairC = buildFor(age).hairColor;
+  const ctx = useHeroLookCtx();
+  const lk = ctx?.look;
+  const official = ctx?.gender === "girl" ? GIRL_LOOK : BOY_LOOK;
+  // Run 547 CUSTOMIZER: picked hair colour (the official hair colour keeps his painted brown), skin tone, eyes.
+  const hairC = lk && lk.hair && lk.hair.toLowerCase() !== official.hair.toLowerCase() ? lk.hair : buildFor(age).hairColor;
+  const tint = lk ? skinTint(lk.skin, official.skin) : undefined;
+  const skin = skinMat(true, tint);
+  const eyeShape = lk?.eyeShape ?? "sharp";
+  const eyeScale = EYE_SHAPE_SCALE[eyeShape] ?? EYE_SHAPE_SCALE.sharp!;
+  const eyeCol = lk?.eyes && lk.eyes.toLowerCase() !== official.eyes.toLowerCase() ? lk.eyes.toLowerCase() : "";
+  // His own painted spikes are the boy's "Hero spikes" (parted). The girl default (braid) is a custom 3D shape.
+  const ownHair = !lk || lk.hairStyle === "parted";
   const hairMat = hairPaint(hairC, false, true); // Run 295: offset locks in front of the cap; no self-shadow blotches
   const hairShellMat = hairPaint(hairC, true);
   return (
     <group position={[0, HEAD_PIVOT_Y, 0]} scale={HEAD_K}>
       <group position={[0, -HEAD_PIVOT_Y, 0]}>
-        <mesh geometry={G.head} material={skinMat(true)} castShadow receiveShadow />
+        <mesh geometry={G.head} material={skin} castShadow receiveShadow />
         {/* NUM-67 PAINTED_EARS (Kal t1297u): rounded human ears as in the peak painting, low on the head and partly under
             the hair, one soft mesh each on the face's own skin material (vertex-coloured bowl and rim). He faces -Z in
             code, so the opening turns out and toward -Z; the right ear mirrors the left. */}
         {[-1, 1].map((sd) => (
           <group key={sd} scale={[-sd, 1, 1]}>
-            <mesh geometry={G.heroEar} material={skinMat(true)} position={[-HERO_EAR.x, HERO_EAR.y, HERO_EAR.z]} rotation={HERO_EAR_ROT} castShadow />
+            <mesh geometry={G.heroEar} material={skin} position={[-HERO_EAR.x, HERO_EAR.y, HERO_EAR.z]} rotation={HERO_EAR_ROT} castShadow />
           </group>
         ))}
         {[eyeL, eyeR].map((p, k) => (
           <group key={k} position={[p.x, p.y, p.z]} quaternion={eyeOrients[k]}>
-            <mesh ref={F.eye[k]} geometry={G.eyeCard} material={heroEyeMat(k === 0 ? "L" : "R")} position={[0, 0, EYE_Z]} renderOrder={2} />
+            <mesh ref={F.eye[k]} geometry={G.eyeCard} material={eyeCol ? customEyeMat(k === 0 ? "L" : "R", eyeCol) : heroEyeMat(k === 0 ? "L" : "R")} position={[0, 0, EYE_Z]} scale={[eyeScale[0], eyeScale[1], 1]} renderOrder={2} />
           </group>
         ))}
         {[browL, browR].map((p, k) => (
@@ -1228,13 +1375,20 @@ function HeadPart({ G, face }: { G: Geos; face?: FaceRig }) {
         <KitSlot slot="head" B={KIT_NONE} />
         {/* Run 520 NUM-46: the secret open-face Skull Mask lives in his own head space (shown only with the secret). */}
         <SecretSkullMask />
-        <mesh geometry={H.shell} material={hairShellMat} castShadow renderOrder={0} />
-        {H.locks.map((g, i) => (
-          <mesh key={i} geometry={g} material={hairMat} renderOrder={1} />
-        ))}
-        {H.hiLocks.map((g, i) => (
-          <mesh key={`h${i}`} geometry={g} material={hairMat} renderOrder={1} />
-        ))}
+        {lk ? <FaceMarks freckles={Boolean(lk.freckles)} blush={Boolean(lk.blushOn)} skin={tint ?? C.skin} /> : null}
+        {ownHair ? (
+          <>
+            <mesh geometry={H.shell} material={hairShellMat} castShadow renderOrder={0} />
+            {H.locks.map((g, i) => (
+              <mesh key={i} geometry={g} material={hairMat} renderOrder={1} />
+            ))}
+            {H.hiLocks.map((g, i) => (
+              <mesh key={`h${i}`} geometry={g} material={hairMat} renderOrder={1} />
+            ))}
+          </>
+        ) : (
+          <CustomHair color={hairC} style={lk!.hairStyle} />
+        )}
       </group>
     </group>
   );
@@ -1254,10 +1408,11 @@ function LegSpace({ children }: { children: ReactNode }) {
 
 function TorsoPart({ B }: { B: Body }) {
   const pal = usePal();
+  const skinT = useBodySkinTint();
   const ov = cloth(pal.overalls);
   return (
     <TorsoSpace>
-      <mesh geometry={B.neck} material={skinMat()} castShadow />
+      <mesh geometry={B.neck} material={skinMat(false, skinT)} castShadow />
       <mesh geometry={B.torso} material={cloth(pal.shirt)} castShadow />
       <mesh geometry={B.collar} material={cloth(pal.shirt)} castShadow />
       <mesh geometry={B.bib} material={ov} castShadow />
@@ -1340,25 +1495,25 @@ function ForeArmPart({ B, i }: { B: Body; i: number }) {
 }
 /** Hand at the wrist (not squashed, so the fingers keep their real shape). */
 function HandPart({ G, B, i, tilt, open, fist, mudra }: { G: Geos; B: Body; i: number; tilt: number; open?: RefObject<THREE.Group | null>; fist?: RefObject<THREE.Group | null>; mudra?: RefObject<THREE.Group | null> }) {
-  const pal = usePal();
+  const skinT = useBodySkinTint();  const pal = usePal();
   const w = torsoPt(B.arms[i]!.wr);
   return (
     <group position={[w.x, w.y + 0.03, w.z]} rotation={[tilt, 0, 0]}>
       <group ref={open}>
-        <mesh geometry={G.hand[i]} material={skinMat()} castShadow />
+        <mesh geometry={G.hand[i]} material={skinMat(false, skinT)} castShadow />
         <mesh geometry={G.nail[i]} material={plain("#f2c8b8")} />
       </group>
       {/* Run 293c: a closed fist, shown (rig only) while the hand holds the sword, an item or the shield strap. */}
       {fist ? (
         <group ref={fist} name="nhFist" visible={false}>
-          <mesh geometry={G.fist[i]} material={skinMat()} castShadow />
+          <mesh geometry={G.fist[i]} material={skinMat(false, skinT)} castShadow />
           <mesh geometry={G.fistNail[i]} material={plain("#f2c8b8")} />
         </group>
       ) : null}
       {/* Run 309 BIG_DADDY_POSE: the "inner peace" hand (thumb and index tip touching in a circle), Big Daddy only. */}
       {mudra ? (
         <group ref={mudra} name="nhMudra" visible={false}>
-          <mesh geometry={G.mudra[i]} material={skinMat()} castShadow />
+          <mesh geometry={G.mudra[i]} material={skinMat(false, skinT)} castShadow />
           <mesh geometry={G.mudraNail[i]} material={plain("#f2c8b8")} />
         </group>
       ) : null}

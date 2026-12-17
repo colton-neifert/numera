@@ -24,9 +24,14 @@ test("the hero's eye design and head scale stay exactly as they were", () => {
   assert.match(heroes, /export const HERO_HEAD_SCALE: \[number, number, number\] = \[0\.96, 0\.92, 0\.94\]/);
   assert.match(heroes, /export const HERO_HAIR_VOL: \[number, number, number\] = \[0\.96, 1\.02, 0\.98\]/);
   // Hero eye width is still the Run 177 value; villager scale is on the other branch.
-  assert.match(heroes, /const wide = heroFace\s*\n\s*\? 1\.1/);
-  // Run 291 REAL_FOLK: villagers now wrap npcEyes in realEyes (almond, natural size); the hero branch is unchanged.
-  assert.match(heroes, /heroFace \? HERO_EYES : realEyes\(npcEyes\(/);
+  // Run 547 CUSTOMIZER: the hero's width/design now come from the picked eye shape; the default ("sharp", or
+  // unset / unknown) is still exactly the Run 177 width 1.1 and HERO_EYES design.
+  assert.match(heroes, /const wide = heroFace\s*\n\s*\? heroEye\.wide/);
+  assert.match(heroes, /const heroEye = heroEyeFor\(look\.eyeShape\);/);
+  assert.match(heroes, /sharp: \{ wide: 1\.1, style: HERO_EYES \},/);
+  assert.match(heroes, /return HERO_EYE_SET\[shape \?\? "sharp"\] \?\? HERO_EYE_SET\.sharp!;/);
+  // Run 291 REAL_FOLK: villagers now wrap npcEyes in realEyes (almond, natural size); the hero branch uses his own design.
+  assert.match(heroes, /heroFace \? heroEye\.style : realEyes\(npcEyes\(/);
   assert.match(face, /gaze\s*\n\s*\? heroLash\(/);
 });
 

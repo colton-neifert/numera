@@ -4,7 +4,27 @@ export type BrowId = "none" | "neutral" | "mad" | "sad" | "worried" | "raised";
 export type NoseId = "pointy" | "round" | "line";
 export type LashId = "none" | "short" | "long" | "curly" | "thick" | "star";
 
-export type HairStyleId = "parted" | "wavy" | "fluffy" | "spiky" | "short" | "messy" | "bowl" | "long" | "braid" | "pony";
+/**
+ * Old ids (parted … pony) stay valid so every save from before the Character Customizer loads unchanged.
+ * NUM-45 Run 547 CUSTOMIZER adds real 3D styles: swept, curly, crop, lowpony (boys) and twins, bob (girls).
+ */
+export type HairStyleId =
+  | "parted"
+  | "wavy"
+  | "fluffy"
+  | "spiky"
+  | "short"
+  | "messy"
+  | "bowl"
+  | "long"
+  | "braid"
+  | "pony"
+  | "swept"
+  | "curly"
+  | "crop"
+  | "lowpony"
+  | "twins"
+  | "bob";
 
 export type HeroLookPick = {
   hair: string;
@@ -22,6 +42,10 @@ export type HeroLookPick = {
   boots: string;
   cap: string;
   hairStyle: HairStyleId;
+  /** Run 547 CUSTOMIZER: cute freckles across the cheeks and nose. */
+  freckles: boolean;
+  /** Run 547 CUSTOMIZER: soft warm cheek blush on the hero's face (the official looks keep it off). */
+  blushOn: boolean;
 };
 
 /** Official boy hero — Run 177 HERO_FID (Payton concept): blond messy bangs, moderately sized BROWN almond eyes, forest tunic, dark trousers, cream shirt, brown boots. */
@@ -41,6 +65,8 @@ export const BOY_LOOK: HeroLookPick = {
   boots: "#5a3a22",
   cap: "",
   hairStyle: "parted",
+  freckles: false,
+  blushOn: false,
 };
 
 /** Official girl hero from the character sheet — dirty-blond braid, no hat, blue tunic, rust scarf. */
@@ -60,6 +86,8 @@ export const GIRL_LOOK: HeroLookPick = {
   boots: "#6a4228",
   cap: "",
   hairStyle: "braid",
+  freckles: false,
+  blushOn: false,
 };
 
 export const DEFAULT_LOOK: HeroLookPick = { ...BOY_LOOK };
@@ -79,7 +107,114 @@ export const HAIR_STYLES: { id: HairStyleId; name: string }[] = [
   { id: "long", name: "Long" },
   { id: "braid", name: "Braid" },
   { id: "pony", name: "Pony" },
+  { id: "swept", name: "Side swept" },
+  { id: "curly", name: "Curly" },
+  { id: "crop", name: "Short crop" },
+  { id: "lowpony", name: "Low ponytail" },
+  { id: "twins", name: "Twin braids" },
+  { id: "bob", name: "Cute bob" },
 ];
+
+/** Run 547 CUSTOMIZER (Kal): five real 3D hair shapes for boys and five for girls (not colour swaps). */
+export const BOY_HAIRS: { id: HairStyleId; name: string }[] = [
+  { id: "parted", name: "Hero spikes" },
+  { id: "swept", name: "Side swept" },
+  { id: "curly", name: "Curly" },
+  { id: "crop", name: "Short crop" },
+  { id: "lowpony", name: "Low ponytail" },
+];
+export const GIRL_HAIRS: { id: HairStyleId; name: string }[] = [
+  { id: "braid", name: "Braid" },
+  { id: "twins", name: "Twin braids" },
+  { id: "long", name: "Long flowing" },
+  { id: "pony", name: "High ponytail" },
+  { id: "bob", name: "Cute bob" },
+];
+export function hairsFor(g: "boy" | "girl") {
+  return g === "girl" ? GIRL_HAIRS : BOY_HAIRS;
+}
+
+/** Run 547 CUSTOMIZER: the four eye shapes the hero can wear (ids shared with old saves). */
+export const HERO_EYE_SHAPES: { id: EyeShape; name: string }[] = [
+  { id: "sharp", name: "Classic" },
+  { id: "wide", name: "Bright" },
+  { id: "narrow", name: "Calm" },
+  { id: "round", name: "Sparkly" },
+];
+
+/** Run 547 CUSTOMIZER palettes (official default colours included so they show as picked). */
+export const CUSTOM_OPTS = {
+  hair: [
+    { name: "Golden blond", hex: "#d5ae6d" },
+    { name: "Honey", hex: "#c8b070" },
+    { name: "Chestnut", hex: "#8a4a26" },
+    { name: "Dark brown", hex: "#4a2e1a" },
+    { name: "Black", hex: "#1a1410" },
+    { name: "Ginger", hex: "#c4622a" },
+    { name: "Auburn", hex: "#8a3220" },
+    { name: "Strawberry", hex: "#d88a6a" },
+    { name: "Silver", hex: "#c8ccd2" },
+  ],
+  eyes: [
+    { name: "Dark brown", hex: "#4a2e18" },
+    { name: "Warm brown", hex: "#6a3a18" },
+    { name: "Hazel", hex: "#a8742a" },
+    { name: "Emerald", hex: "#2e8a4a" },
+    { name: "Dark blue", hex: "#24345e" },
+    { name: "Sky blue", hex: "#4a90d0" },
+    { name: "Violet", hex: "#7a4ab0" },
+  ],
+  tunic: [
+    { name: "Olive", hex: "#4e5c36" },
+    { name: "Forest green", hex: "#2f7a38" },
+    { name: "Royal blue", hex: "#2f4fa8" },
+    { name: "Crimson", hex: "#a82838" },
+    { name: "Amber gold", hex: "#d49a2a" },
+    { name: "Teal", hex: "#2f8aa0" },
+    { name: "Lavender", hex: "#9a82c8" },
+    { name: "Rose", hex: "#d0647e" },
+    { name: "Charcoal", hex: "#3a3a42" },
+  ],
+  skin: [
+    { name: "Fair", hex: "#f4d2b8" },
+    { name: "Light", hex: "#f0c8a8" },
+    { name: "Tan", hex: "#e8b898" },
+    { name: "Warm", hex: "#c48a62" },
+    { name: "Brown", hex: "#9a6440" },
+    { name: "Deep", hex: "#6a4028" },
+  ],
+} as const;
+
+/**
+ * Run 547: Player 2's own default look (chestnut low ponytail, dark blue eyes, teal tunic, like the old P2 buddy),
+ * so two players never start as twins.
+ */
+export const P2_LOOK: HeroLookPick = {
+  ...BOY_LOOK,
+  hair: "#8a4a26",
+  skin: "#f0c8a8",
+  eyes: "#24345e",
+  eyeShape: "round",
+  tunic: "#2f8aa0",
+  pants: "#4a3a5c",
+  boots: "#5a3b22",
+  hairStyle: "lowpony",
+  freckles: true,
+};
+
+/** Player 2's look, nudged so it never matches Player 1's tunic or hair (same colour and style). */
+export function distinctP2Look(p1: HeroLookPick, p2: HeroLookPick): HeroLookPick {
+  const out = { ...p2 };
+  const tunics = CUSTOM_OPTS.tunic.map((o) => o.hex as string);
+  if (out.tunic.toLowerCase() === p1.tunic.toLowerCase()) {
+    out.tunic = tunics.find((t) => t.toLowerCase() !== p1.tunic.toLowerCase() && t !== "#4e5c36") ?? "#2f8aa0";
+  }
+  if (out.hair.toLowerCase() === p1.hair.toLowerCase() && out.hairStyle === p1.hairStyle) {
+    const hairs = CUSTOM_OPTS.hair.map((o) => o.hex as string);
+    out.hair = hairs.find((h) => h.toLowerCase() !== p1.hair.toLowerCase()) ?? "#8a4a26";
+  }
+  return out;
+}
 
 export const EYE_SHAPES: { id: EyeShape; name: string }[] = [
   { id: "round", name: "Round" },

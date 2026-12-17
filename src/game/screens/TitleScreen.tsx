@@ -14,8 +14,7 @@ import { ForgeCinema } from "../intro/ForgeCinema";
 import { StoryShot, shotFromVid } from "../intro/StoryShot";
 import { eraseSlot, enterSavedPlace, loadSlot, patchSlotHero, readSlots, startNew, type FileSlot } from "../saves";
 import { useGame } from "../store";
-import { BOY_LOOK, GIRL_LOOK, BROWS, EYE_SHAPES, HAIR_STYLES, LASHES, LOOK_OPTS, MOUTHS, NOSES } from "../looks";
-import { LookCanvas } from "./LookCanvas";
+import { CharacterCustomizer } from "./CharacterCustomizer";
 import { TitleRide } from "./TitleRide";
 import type { GradeBand } from "../types";
 
@@ -25,231 +24,6 @@ const BEATS = PROLOGUE;
 const STILL_BEATS = new Set([0, 1, 3]);
 // Run 150 STORY_STILLS re-shoot: real in-game renders in the current look (one still picture each).
 const STILL_IMG: Record<number, string> = { 0: "/game/story/stills/vale.jpg", 1: "/game/story/stills/jewels.jpg", 3: "/game/story/stills/night.jpg", 5: "/game/story/stills/you.jpg" };
-
-function LookPickers() {
-  const heroLook = useGame((s) => s.heroLook);
-  const setHeroLook = useGame((s) => s.setHeroLook);
-  const girl = useGame((s) => s.heroGender) === "girl";
-  return (
-    <div className="mt-4 space-y-3 pr-1">
-      {(
-        [
-          ["hair", "Hair"],
-          ["skin", "Skin"],
-          ["eyes", "Eyes"],
-          ["tunic", "Clothes"],
-          ["pants", "Pants"],
-          ["boots", "Boots"],
-        ] as const
-      ).map(([key, label]) => (
-        <div key={key}>
-          <p className="text-[11px] tracking-[0.16em] text-white/45 uppercase">{label}</p>
-          <div className="mt-1.5 flex flex-wrap gap-2">
-            {LOOK_OPTS[key].map((opt) => {
-              const on = (heroLook?.[key] ?? "") === opt.hex;
-              return (
-                <button
-                  key={opt.name}
-                  type="button"
-                  title={opt.name}
-                  onClick={() => {
-                    sfx.select();
-                    setHeroLook({ [key]: opt.hex });
-                  }}
-                  className={`size-10 rounded-full border-2 ${on ? "border-white" : "border-white/20"}`}
-                  style={{ background: opt.hex }}
-                />
-              );
-            })}
-          </div>
-        </div>
-      ))}
-      <div>
-        <p className="text-[11px] tracking-[0.16em] text-white/45 uppercase">Hair style</p>
-        <div className="mt-1.5 flex flex-wrap gap-2">
-          {HAIR_STYLES.map((opt) => {
-            const on = (heroLook?.hairStyle ?? (useGame.getState().heroGender === "girl" ? GIRL_LOOK : BOY_LOOK).hairStyle) === opt.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => {
-                  sfx.select();
-                  setHeroLook({ hairStyle: opt.id });
-                }}
-                className={`rounded-md border px-3 py-1.5 text-sm ${
-                  on ? "border-white bg-white/15 text-white" : "border-white/20 bg-white/5 text-white/70"
-                }`}
-              >
-                {opt.name}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      <div>
-        <p className="text-[11px] tracking-[0.16em] text-white/45 uppercase">Eye shape</p>
-        <div className="mt-1.5 flex flex-wrap gap-2">
-          {EYE_SHAPES.map((opt) => {
-            const on = (heroLook?.eyeShape ?? "round") === opt.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => {
-                  sfx.select();
-                  setHeroLook({ eyeShape: opt.id });
-                }}
-                className={`rounded-md border px-3 py-1.5 text-sm ${
-                  on ? "border-white bg-white/15 text-white" : "border-white/20 bg-white/5 text-white/70"
-                }`}
-              >
-                {opt.name}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      {girl ? (
-        <div>
-          <p className="text-[11px] tracking-[0.16em] text-white/45 uppercase">Eyelashes</p>
-          <div className="mt-1.5 flex flex-wrap gap-2">
-            {LASHES.map((opt) => {
-              const on = (heroLook?.lashes ?? "long") === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => {
-                    sfx.select();
-                    setHeroLook({ lashes: opt.id });
-                  }}
-                  className={`rounded-md border px-3 py-1.5 text-sm ${
-                    on ? "border-white bg-white/15 text-white" : "border-white/20 bg-white/5 text-white/70"
-                  }`}
-                >
-                  {opt.name}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      ) : null}
-      <div>
-        <p className="text-[11px] tracking-[0.16em] text-white/45 uppercase">Eyebrows</p>
-        <div className="mt-1.5 flex flex-wrap gap-2">
-          {BROWS.map((opt) => {
-            const on = (heroLook?.brows ?? "neutral") === opt.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => {
-                  sfx.select();
-                  setHeroLook({ brows: opt.id });
-                }}
-                className={`rounded-md border px-3 py-1.5 text-sm ${
-                  on ? "border-white bg-white/15 text-white" : "border-white/20 bg-white/5 text-white/70"
-                }`}
-              >
-                {opt.name}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      <div>
-        <p className="text-[11px] tracking-[0.16em] text-white/45 uppercase">Nose</p>
-        <div className="mt-1.5 flex flex-wrap gap-2">
-          {NOSES.map((opt) => {
-            const on = (heroLook?.nose ?? "round") === opt.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => {
-                  sfx.select();
-                  setHeroLook({ nose: opt.id });
-                }}
-                className={`rounded-md border px-3 py-1.5 text-sm ${
-                  on ? "border-white bg-white/15 text-white" : "border-white/20 bg-white/5 text-white/70"
-                }`}
-              >
-                {opt.name}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      <div>
-        <p className="text-[11px] tracking-[0.16em] text-white/45 uppercase">Mouth</p>
-        <div className="mt-1.5 flex flex-wrap gap-2">
-          {MOUTHS.map((opt) => {
-            const on = (heroLook?.mouth ?? "line") === opt.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => {
-                  sfx.select();
-                  setHeroLook({ mouth: opt.id });
-                }}
-                className={`rounded-md border px-3 py-1.5 text-sm ${
-                  on ? "border-white bg-white/15 text-white" : "border-white/20 bg-white/5 text-white/70"
-                }`}
-              >
-                {opt.name}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      <div>
-        <p className="text-[11px] tracking-[0.16em] text-white/45 uppercase">Blush</p>
-        <div className="mt-1.5 flex flex-wrap gap-2">
-          {LOOK_OPTS.blush.map((opt) => {
-            const on = (heroLook?.blush ?? "") === opt.hex;
-            return (
-              <button
-                key={opt.name}
-                type="button"
-                title={opt.name}
-                onClick={() => {
-                  sfx.select();
-                  setHeroLook({
-                    blush: opt.hex,
-                    blushAmt: opt.hex ? heroLook?.blushAmt || 0.72 : 0,
-                  });
-                }}
-                className={`size-8 rounded-full border-2 ${on ? "border-white" : "border-white/20"} ${
-                  opt.hex ? "" : "bg-white/10"
-                }`}
-                style={opt.hex ? { background: opt.hex } : undefined}
-              />
-            );
-          })}
-        </div>
-        {heroLook?.blush ? (
-          <label className="mt-3 block">
-            <span className="text-[11px] tracking-[0.16em] text-white/45 uppercase">How dark</span>
-            <input
-              type="range"
-              min={0}
-              max={100}
-              value={Math.round((heroLook.blushAmt ?? 0.72) * 100)}
-              onChange={(e) => setHeroLook({ blushAmt: Number(e.target.value) / 100 })}
-              className="mt-2 h-3 w-full max-w-sm cursor-pointer accent-[#c45c68]"
-            />
-            <span className="mt-1 flex max-w-sm justify-between text-[10px] tracking-wide text-white/40 uppercase">
-              <span>Light</span>
-              <span>Dark</span>
-            </span>
-          </label>
-        ) : null}
-      </div>
-    </div>
-  );
-}
 
 export function TitleScreen() {
   const grade = useGame((s) => s.grade);
@@ -262,7 +36,7 @@ export function TitleScreen() {
   const { isPending } = useCurrentUserState();
   const [beat, setBeat] = useState(0);
   // Run 451 (Payton 12/10): the dad battle is cut from the opening; the old ?dad=1 QA link just shows the title.
-  const [phase, setPhase] = useState<"story" | "cinema" | "nag" | "ride" | "files" | "hero" | "look" | "year" | "edit">("ride");
+  const [phase, setPhase] = useState<"story" | "cinema" | "nag" | "ride" | "files" | "hero" | "look" | "year" | "edit" | "editlook">("ride");
   const [fade, setFade] = useState(true);
   const [draft, setDraft] = useState(heroName);
   const [slots, setSlots] = useState<FileSlot[]>([{ empty: true }, { empty: true }, { empty: true }]);
@@ -279,6 +53,13 @@ export function TitleScreen() {
     setPhase("hero"); // NUM-87 OPENING: no brick-wall title text; the 3D opening plays in the game
   }, []);
   const [kind, setKind] = useState<"boy" | "girl">("boy");
+  /** Run 547: a New Game always starts the customizer from the fresh official look (no clothes from an old file). */
+  const freshDone = useRef(false);
+  const freshHero = (g: "boy" | "girl") => {
+    setKind(g);
+    setHeroGender(g);
+    useGame.setState({ heroOutfit: "", wearSuit: "", shirtOff: false });
+  };
   const story = phase === "story";
   const started = useRef(false);
   const fileLock = useRef(false);
@@ -315,6 +96,7 @@ export function TitleScreen() {
       // NUM-87 OPENING (Kal t1457u/t1458u): the old text-over-pictures prologue ("The Three Jewels" over a brick wall)
       // is gone. An empty file goes straight to making the hero; the one opening story then plays live in the game
       // at a real spot in Numeria (storyCines.ts INTRO).
+      freshDone.current = false;
       setBeat(0);
       setPhase("hero");
       return;
@@ -377,7 +159,7 @@ export function TitleScreen() {
   useEffect(() => () => stopTitleSong(2), []);
 
   useEffect(() => {
-    if (phase === "hero" || phase === "look" || phase === "year" || phase === "edit") playTheme("files");
+    if (phase === "hero" || phase === "look" || phase === "year" || phase === "edit" || phase === "editlook") playTheme("files");
     else if (phase === "nag" || phase === "story") playTheme("none"); // Run 150: no music under the story text
     else playTheme("chamber");
     return () => playTheme("none");
@@ -591,11 +373,11 @@ export function TitleScreen() {
                 e.stopPropagation();
                 const name = cleanName(draft);
                 setHeroName(name);
-                setHeroGender("boy");
-                setHeroLook(BOY_LOOK);
+                if (!freshDone.current) freshHero(kind);
+                freshDone.current = true;
                 try {
                   sfx.select();
-                  setPhase("year");
+                  setPhase("look");
                 } catch (err) {
                   console.warn("start failed", err);
                 }
@@ -604,10 +386,10 @@ export function TitleScreen() {
                 e.preventDefault();
                 const name = cleanName(draft);
                 setHeroName(name);
-                setHeroGender("boy");
-                setHeroLook(BOY_LOOK);
+                if (!freshDone.current) freshHero(kind);
+                freshDone.current = true;
                 try {
-                  setPhase("year");
+                  setPhase("look");
                 } catch (err) {
                   console.warn("start failed", err);
                 }
@@ -617,30 +399,47 @@ export function TitleScreen() {
             </Button>
           </div>
         </div>
-      ) : phase === "look" ? (
-        <div className="relative z-10 mx-auto flex w-full max-w-3xl flex-1 flex-col justify-start overflow-y-auto px-5 pt-6 pb-8">
-          <p className="text-[11px] tracking-[0.22em] text-white/50 uppercase">How you look</p>
-          <h1 className="title-gold font-display mt-2 text-4xl leading-none font-semibold tracking-tight">
-            Pick your look
-          </h1>
-          <div className="mt-4 min-h-80 overflow-hidden rounded-lg border border-white/15">
-            <LookCanvas />
-          </div>
-          <LookPickers />
-          <div className="mt-6">
-            <Button
-              size="xl"
-              variant="primary"
-              className="min-w-44"
-              onClick={() => {
-                sfx.select();
-                setPhase("year");
-              }}
-            >
-              Continue
-            </Button>
-          </div>
-        </div>
+      ) : phase === "look" || phase === "editlook" ? (
+        // NUM-45 Run 547 CHARACTER CUSTOMIZER (Kal): pick Boy or Girl, hair, eyes, freckles, blush and tunic with a live
+        // 3D preview, or go straight on with the fresh default look.
+        <CharacterCustomizer
+          look={heroLook}
+          gender={kind}
+          kicker={phase === "look" ? cleanName(draft) || "Scholar" : `File ${file + 1}`}
+          title="Make your hero"
+          onLook={(p) => setHeroLook(p)}
+          onGender={(g) => {
+            setKind(g);
+            setHeroGender(g);
+          }}
+          footer={
+            <div className="flex gap-2">
+              <Button
+                size="xl"
+                variant="ghost"
+                className="min-h-14 text-[#5a4a2a]"
+                onClick={() => {
+                  sfx.select();
+                  setPhase(phase === "look" ? "hero" : "edit");
+                }}
+              >
+                Back
+              </Button>
+              <Button
+                size="xl"
+                variant="primary"
+                className="min-h-14 flex-1"
+                data-testid="customizer-done"
+                onClick={() => {
+                  sfx.select();
+                  setPhase(phase === "look" ? "year" : "edit");
+                }}
+              >
+                {phase === "look" ? "Start Adventure" : "Done"}
+              </Button>
+            </div>
+          }
+        />
       ) : phase === "edit" ? (
         <div className="relative z-10 mx-auto flex w-full max-w-3xl flex-1 flex-col justify-start overflow-y-auto px-5 pt-6 pb-8">
           <p className="text-[11px] tracking-[0.22em] text-white/50 uppercase">File {file + 1}</p>
@@ -667,13 +466,23 @@ export function TitleScreen() {
                 const name = cleanName(draft);
                 sfx.open();
                 setHeroName(name);
-                setHeroGender("boy");
-                patchSlotHero(file, name, "boy", BOY_LOOK);
+                // Run 547: keep (or save the newly customized) look; this used to reset every file to the boy hero.
+                patchSlotHero(file, name, kind, useGame.getState().heroLook);
                 setSlots(readSlots());
                 setPhase("files");
               }}
             >
               Save
+            </Button>
+            <Button
+              size="xl"
+              variant="ghost"
+              onClick={() => {
+                sfx.select();
+                setPhase("editlook");
+              }}
+            >
+              Change look
             </Button>
             <Button
               size="xl"
@@ -734,9 +543,9 @@ export function TitleScreen() {
                 sfx.open();
                 const g = useGame.getState().grade;
                 setHeroName(cleanName(draft));
-                setHeroGender("boy");
-                setHeroLook(BOY_LOOK);
-                startNew(file, cleanName(draft), g, "boy", BOY_LOOK);
+                // Run 547: start the file with the hero just made in the Character Customizer.
+                const st = useGame.getState();
+                startNew(file, cleanName(draft), g, st.heroGender === "girl" ? "girl" : "boy", st.heroLook);
                 live.storybook = "new";
               }}
             >

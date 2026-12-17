@@ -16,7 +16,7 @@ export function applyVol(v?: { music: number; sfx: number; talk: number; amb: nu
   setTalkMix(v.talk);
   setAmbMix(v.amb);
 }
-import { DEFAULT_LOOK, lookForGender, type HeroLookPick } from "./looks";
+import { DEFAULT_LOOK, P2_LOOK, lookForGender, type HeroLookPick } from "./looks";
 import { COOKS, PANTRY, normPantry, type PantryId, type RawFood } from "./pantry";
 import { LOOT_MAX, normParts, type PartId } from "./loot";
 import { planMix } from "./mixes";
@@ -105,6 +105,11 @@ type GameStore = {
   heroName: string;
   heroGender: "boy" | "girl";
   heroLook: HeroLookPick;
+  /** NUM-45 Run 547 CUSTOMIZER: Player 2's own hero (split screen / future online), kept on this device. */
+  p2Gender: "boy" | "girl";
+  p2Look: HeroLookPick;
+  /** Player 2 has picked their own look (until then the default is nudged away from Player 1's). */
+  p2Picked: boolean;
   /** The finished-game/dev kit has been granted to this file (see saveRules.entryKit). */
   kitGiven?: boolean;
   metNpcs: string[];
@@ -181,6 +186,8 @@ type GameStore = {
   setHeroName: (name: string) => void;
   setHeroGender: (g: "boy" | "girl") => void;
   setHeroLook: (look: Partial<HeroLookPick>) => void;
+  setP2Gender: (g: "boy" | "girl") => void;
+  setP2Look: (look: Partial<HeroLookPick>) => void;
   markMetNpc: (id: string) => void;
   openChest: (id: string) => boolean;
   grantSword: () => void;
@@ -336,6 +343,29 @@ export function normMathSpots(v: unknown): MathSpotsSave {
   return { signs: ids(o.signs), doors: ids(o.doors), at };
 }
 
+/** Run 547: Player 2's look lives on this device (localStorage), not in a save file. */
+const P2_KEY = "numera.p2look";
+function readP2(): { p2Gender: "boy" | "girl"; p2Look: HeroLookPick; p2Picked: boolean } {
+  try {
+    const raw = typeof localStorage !== "undefined" ? localStorage.getItem(P2_KEY) : null;
+    if (raw) {
+      const o = JSON.parse(raw) as { gender?: string; look?: Partial<HeroLookPick> };
+      const g = o.gender === "girl" ? "girl" : "boy";
+      return { p2Gender: g, p2Look: normalizeLook(o.look, g), p2Picked: true };
+    }
+  } catch {
+    /* fall back to the default Player 2 */
+  }
+  return { p2Gender: "boy", p2Look: { ...P2_LOOK }, p2Picked: false };
+}
+function writeP2(gender: "boy" | "girl", look: HeroLookPick) {
+  try {
+    localStorage.setItem(P2_KEY, JSON.stringify({ gender, look }));
+  } catch {
+    /* private mode: keep it for this session only */
+  }
+}
+
 export const useGame = create<GameStore>()(
   persist(
     (set, get) => ({
@@ -398,6 +428,7 @@ export const useGame = create<GameStore>()(
       heroName: "",
       heroGender: "boy",
       heroLook: { ...DEFAULT_LOOK },
+      ...readP2(),
       kitGiven: false,
       metNpcs: [],
       hasSword: false,
@@ -511,6 +542,16 @@ export const useGame = create<GameStore>()(
       setHeroName: (name) => set({ heroName: name.trim().slice(0, 12) }),
       setHeroGender: (g) => set({ heroGender: g, heroLook: lookForGender(g) }),
       setHeroLook: (look) => set({ heroLook: { ...get().heroLook, ...look } }),
+      setP2Gender: (g) => {
+        const p2Look = g === "boy" ? { ...P2_LOOK } : { ...lookForGender("girl"), hair: "#8a4a26", eyes: "#24345e", tunic: "#9a82c8", hairStyle: "twins" as const, freckles: true };
+        set({ p2Gender: g, p2Look, p2Picked: true });
+        writeP2(g, p2Look);
+      },
+      setP2Look: (look) => {
+        const p2Look = normalizeLook({ ...get().p2Look, ...look }, get().p2Gender);
+        set({ p2Look, p2Picked: true });
+        writeP2(get().p2Gender, p2Look);
+      },
       markMetNpc: (id) => {
         const met = get().metNpcs;
         const quests = { ...(get().quests ?? {}) };

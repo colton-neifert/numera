@@ -38,6 +38,9 @@ type HairLook = {
   face?: string;
   brows?: string;
   bushyBrows?: boolean;
+  /** Run 547 CUSTOMIZER (hero only): freckles and the cheek-blush toggle. */
+  freckles?: boolean;
+  blushOn?: boolean;
 };
 
 import { HAIR_WIND, lamb as matLamb } from "./mats";
@@ -50,7 +53,7 @@ import * as LiveFace from "./lush/faceLive";
 import { faceFor } from "./people/facePresets";
 import { NEW_FACES } from "./people/peopleSwitch";
 // Run 293 PEOPLE_SWITCH: the friendly-face pass only with ?faces=new; otherwise the live face, exactly as deployed.
-const { FRIENDLY_EYE_RY, LushBlush, LushBrows, LushEyes, LushLids, LushMouth, LushSkull, SoftBrows, SoftEyes, SoftMouth, SoftShut } = (NEW_FACES ? NewFace : { ...NewFace, ...LiveFace }) as typeof NewFace;
+const { FRIENDLY_EYE_RY, LushBlush, LushBrows, LushEyes, LushFreckles, LushLids, LushMouth, LushSkull, SoftBrows, SoftEyes, SoftMouth, SoftShut } = (NEW_FACES ? NewFace : { ...NewFace, ...LiveFace }) as typeof NewFace;
 import { useDisposable } from "./useDisposable";
 import { updateHeroFace } from "./heroFace";
 
@@ -1148,6 +1151,42 @@ function realEyes(st: EyeStyle, kid: boolean): EyeStyle {
   return { ...st, sy: st.sy * (kid ? 0.74 : 0.62), tilt: st.tilt * 0.5, pupil: st.pupil * 0.86, iris: st.iris * 0.96, spark2: false, hl: (st.hl ?? 1) * 0.7 };
 }
 
+/**
+ * NUM-45 Run 547 CUSTOMIZER: the hero's four eye shapes. "sharp" (Classic) is the official almond, exactly as before;
+ * Bright is bigger and rounder, Calm a soft half-lidded almond, Sparkly round with big highlights.
+ */
+const HERO_EYE_SET: Record<string, { wide: number; style: EyeStyle }> = {
+  sharp: { wide: 1.1, style: HERO_EYES },
+  wide: { wide: 1.2, style: { sx: 1.02, sy: 0.78, tilt: 0.02, pupil: 1.06, iris: 1.1, spark2: true, hl: 1.3 } },
+  narrow: { wide: 1.04, style: { sx: 1.0, sy: 0.44, tilt: -0.04, pupil: 0.92, iris: 1.0, spark2: false, hl: 0.95 } },
+  round: { wide: 1.14, style: { sx: 0.9, sy: 0.84, tilt: 0.08, pupil: 0.9, iris: 1.12, spark2: true, hl: 1.7 } },
+};
+export function heroEyeFor(shape: string | undefined) {
+  return HERO_EYE_SET[shape ?? "sharp"] ?? HERO_EYE_SET.sharp!;
+}
+
+/**
+ * Run 547: a full customized hero head (skull, eyes, brows, mouth, blush, freckles and the picked 3D hair) with no
+ * link to Player 1's live face, so Player 2 and previews can wear their own look. Head space (face toward -Z).
+ */
+export function LookHead({ look, girl }: { look: HairLook; girl: boolean }) {
+  const eye = heroEyeFor(look.eyeShape);
+  const showLashes = look.lashes ? look.lashes !== "none" : girl;
+  return (
+    <group>
+      <group scale={HERO_HEAD_SCALE}>
+        <LushSkull skin={look.skin} nose="hero" human={false} />
+        {look.blushOn ? <LushBlush seed="" color={look.blush || "#e89088"} amount={1} /> : null}
+        {look.freckles ? <LushFreckles skin={look.skin} /> : null}
+        <LushEyes color={look.eyes ?? "#4a2e18"} wide={eye.wide} lashes={showLashes} mode="open" style={eye.style} skin={look.skin} />
+        <LushBrows kind={look.brows ?? "neutral"} girl={girl} hero color={shade(look.hair ?? "#3a2416", -0.3)} eyeTop={0.074 * eye.wide * eye.style.sy} />
+        <LushMouth kind={look.mouth ?? "cat"} skin={look.skin} />
+      </group>
+      <HeroStyleHair color={look.hair} style={look.hairStyle || (girl ? "braid" : "parted")} />
+    </group>
+  );
+}
+
 export function HeroHead({
   look,
   girl,
@@ -1173,10 +1212,11 @@ export function HeroHead({
   };
 }) {
   const heroFace = !npc;
+  const heroEye = heroEyeFor(look.eyeShape);
   // Run NUM-3: villager eye scale follows the authored shape (round/wide/keen/narrow/sharp) and sits in the
   // hero's cute anime size range. The hero's 1.1 wide is unchanged.
   const wide = heroFace
-    ? 1.1
+    ? heroEye.wide
     : (look.eyeShape === "wide"
         ? 1.16
         : look.eyeShape === "narrow"
@@ -1211,7 +1251,7 @@ export function HeroHead({
   });
   const asleep = mood.brows === "none" && mood.mouth === "line";
   // Run 291 REAL_FOLK: villager eyes are almond (wider than tall), not tall anime ovals.
-  const eyeStyle = heroFace ? HERO_EYES : realEyes(npcEyes(npc?.moodId, look.eyeShape), Boolean(npc?.kid));
+  const eyeStyle = heroFace ? heroEye.style : realEyes(npcEyes(npc?.moodId, look.eyeShape), Boolean(npc?.kid));
   const eyeMode = mood.eyes ?? "open";
   const nf = npcFace(npc?.moodId, look.nose, look.face);
   // Run 293 FRIENDLY_FACE: eyes, mouth and nose are named presets (people/facePresets.ts), one pick per villager.
@@ -1219,6 +1259,8 @@ export function HeroHead({
   return (
     <group scale={heroFace ? HERO_HEAD_SCALE : nf.head}>
       <LushSkull skin={look.skin} nose={heroFace ? "hero" : NEW_FACES ? fp.nose.kind : nf.nose} human={!heroFace} noseScale={NEW_FACES ? fp.nose.scale : undefined} />
+      {heroFace && look.blushOn ? <LushBlush seed="" color={look.blush || "#e89088"} amount={Math.max(1, mood.blush ?? 0)} /> : null}
+      {heroFace && look.freckles ? <LushFreckles skin={look.skin} /> : null}
       <LushBlush seed={heroFace ? "hero" : npc?.moodId ?? look.skin} color={look.blush || "#e89088"} amount={Math.max(mood.blush ?? 0, heroFace ? 0 : (NEW_FACES ? Math.max(0.3, Math.min(0.5, look.blushAmt ?? 0.3)) : Math.min(0.4, look.blushAmt ?? 0.2)))} soft={!heroFace} />
       <group ref={whites}>
         <group visible={!asleep}>
@@ -1276,91 +1318,13 @@ export function HeroHead({
 }
 
 /** The hero's skull is stretched a touch taller than villagers'; hair and hats must wear the same fit. */
+// Run 547: hair constants + shapes live in heroHairStyles.tsx (re-exported so existing imports keep working).
+/** The hero's skull is stretched a touch taller than villagers'; hair and hats must wear the same fit. */
 export const HERO_HAIR_VOL: [number, number, number] = [0.96, 1.02, 0.98]; // Run 177 HERO_BODY: with HEAD_K 0.62
 export const HERO_HEAD_SCALE: [number, number, number] = [0.96, 0.92, 0.94]; // Run 177 HERO_BODY
-
-export function HeroPartedHair({ color, hero }: { color: string; hero?: boolean }) {
-  return <HeroHair color={color} style="parted" hero={hero} />;
-}
-
-const HAIR_STYLES: Record<string, HairStyle> = {
-  wavy: "wavy",
-  messy: "messy",
-  parted: "parted",
-  long: "long",
-  pony: "pony",
-  ponytail: "pony",
-  braid: "braid",
-};
-
-/**
- * Chunky low-poly locks laid on the skull (see hairLocks.ts): crown whorl, side and nape tiers, sideburns, and
- * a swept fringe that stops above the brows. One merged mesh per shade, cached per style, so a crowd of
- * villagers costs five draw calls a head.
- */
-export function HeroHair({ color, style, hero, under }: { color: string; style?: string; hero?: boolean; under?: boolean }) {
-  const base: HairStyle = HAIR_STYLES[style ?? "wavy"] ?? "wavy";
-  // Run 147: the hero's "parted" look is Payton's Link-style center part (villagers keep the side part).
-  const id: HairStyle = hero && base === "parted" ? "center" : base;
-  const g = hairGeos(id, under);
-  // Run 161 HAIR_WIND: every mounted head ticks the one shared hair clock (cheap: a float write).
-  useFrame(({ clock }) => {
-    HAIR_WIND.t.value = clock.elapsedTime;
-  });
-  const cols = useMemo(() => {
-    // Highlights go warm (sunlit), never toward white, so brown hair does not turn grey.
-    const lit = new THREE.Color(color).lerp(new THREE.Color(hero ? "#e8c470" : "#e0a860"), 0.24); // Run 147z7: hero highlight golden, not orange
-    return { scalp: shade(color, -0.36), dark: shade(color, -0.24), mid: shade(color, -0.1), base: color, lit: `#${lit.getHexString()}` };
-  }, [color]);
-  const tieAt = useMemo(() => {
-    if (id === "pony") return scalpAt(180, 30).toArray();
-    if (id === "braid") return scalpAt(180, -4).toArray();
-    return null;
-  }, [id]);
-  return (
-    <group scale={hero ? HERO_HEAD_SCALE : undefined}>
-      {/* Run 147n: the hero's hair has the ref's volume - grown about the skull centre (0, 0.8, 0.02). */}
-      <group position={id === "center" ? [0, 0.8 * (1 - HERO_HAIR_VOL[1]), 0.02 * (1 - HERO_HAIR_VOL[2])] : undefined} scale={id === "center" ? HERO_HAIR_VOL : undefined}>
-      <mesh geometry={g.scalp}>{lamb(cols.scalp, { kind: "hair", flat: true })}</mesh>
-      {(["dark", "mid", "base", "lit"] as const).map((k) => (
-        <mesh key={k} geometry={g[k]} castShadow>
-          {id === "center" && hero
-            ? lamb(cols[k], { kind: "hair", flat: true, emissive: "#dcb860", emit: 0.07 }) /* Run 147z7: a soft golden self-light so the shaded back reads golden like the ref, not orange */
-            : lamb(cols[k], { kind: "hair", flat: true })}
-        </mesh>
-      ))}
-      {id === "center" && hero && !under && !heroLab.noCap ? (
-        // Run 147t: the hero's green cap (ref), over the custom hair rather than swapping it for the villager set.
-        <mesh geometry={HERO_CAP_GEO} castShadow>
-          {lamb("#3f8a3a", { kind: "cloth", flat: true, side: THREE.DoubleSide })}
-        </mesh>
-      ) : null}
-      {tieAt ? (
-        <mesh position={[tieAt[0], tieAt[1] - 0.02, tieAt[2] + 0.03]} rotation={[0.5, 0, 0]} castShadow>
-          <cylinderGeometry args={[0.05, 0.05, 0.05, 6]} />
-          {lamb(id === "braid" ? GOLD : "#a8323a", { kind: id === "braid" ? "metal" : "cloth", flat: true })}
-        </mesh>
-      ) : null}
-      {id === "braid"
-        ? [0, 1, 2, 3].map((k) => (
-            <mesh key={k} position={[0, (tieAt?.[1] ?? 0.78) - 0.1 - k * 0.085, (tieAt?.[2] ?? 0.32) + 0.05 + k * 0.006]} rotation={[0.1, 0, k % 2 ? 0.5 : -0.5]} castShadow>
-              <boxGeometry args={[0.09 - k * 0.008, 0.08, 0.07]} />
-              {lamb(k % 2 ? shade(color, -0.1) : color, { kind: "hair", flat: true })}
-            </mesh>
-          ))
-        : null}
-      </group>
-    </group>
-  );
-}
-
-export function BoyHair({ color }: { color: string }) {
-  return <HeroHair color={color} style="wavy" />;
-}
-
-export function GirlHair({ color, hero }: { color: string; hero?: boolean }) {
-  return <HeroHair color={color} style="long" hero={hero} />;
-}
+// Run 547: the hair shapes live in heroHairStyles.tsx (re-exported so existing imports keep working).
+export { HeroPartedHair, HeroHair, BoyHair, GirlHair, HeroStyleHair } from "./heroHairStyles";
+import { HeroStyleHair } from "./heroHairStyles";
 
 function paintFace(look: HairLook, girl: boolean) {
   const c = document.createElement("canvas");

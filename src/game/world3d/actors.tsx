@@ -19,7 +19,7 @@ import { StaticMerge } from "./staticMerge";
 import { pleat } from "./clothFx";
 import { npcRole, roleHair, roleHat, roleKit } from "./roleStyle";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
-import { BOY_LOOK, GIRL_LOOK } from "../looks";
+import { BOY_LOOK, GIRL_LOOK, type HeroLookPick } from "../looks";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { softSkinMat } from "./people/softSkin";
@@ -27,6 +27,7 @@ import { SoftHand, drapeGeo, sleeveFolds } from "./people/softBody";
 import { legwearFor } from "./people/legwear";
 import { NEW_FACES } from "./people/peopleSwitch";
 import { useGame } from "../store";
+import { HeroLookCtx } from "./heroLookCtx";
 import { HookModel } from "./hookshot";
 import { callSpeed, deepForHorse, horseGround } from "./horseCall";
 import { heightAt, SNOW_AT, vWorld, VX, VZ, ORCHARD_TREE, ORCHARD_LADDER, ORCHARD_LADDER_YAW, ORCHARD_STAND, pondU, BELL_AT, TREE_TRUNK, footKind, standingInWater } from "./field";
@@ -49,7 +50,7 @@ import { revealItem } from "../items";
 import { HP_PER_HEART } from "../components/Hud";
 import { puffAt, splashAt } from "./fx";
 import {
-  HeroHair as StoryHair,
+  HeroStyleHair,
   HandFingers,
   HeroBelt,
   HeroPendant,
@@ -238,6 +239,9 @@ export type HumanLook = {
   legwear?: string;
   apron?: string;
   hairStyle?: string;
+  /** Run 547 CUSTOMIZER (hero): freckles and the cheek-blush toggle. */
+  freckles?: boolean;
+  blushOn?: boolean;
   /** The girl hero: girl face, scarf and satchel, her own long hairstyle, but tunic and trousers (not a dress). */
   heroGirl?: boolean;
   kit?: "apron" | "overalls" | "vest" | "robe" | "cloak" | "guard" | "pinafore" | "dress" | "scholar" | "coat" | "smock" | "sweater" | "cape" | "tunic" | "suspenders";
@@ -4642,7 +4646,7 @@ export function Humanoid({
               <group position={HAIR_PIVOT}>
                 <group ref={hairSwing} name={hero ? "heroHair" : undefined} visible={!outfitHidesHair(heroOutfitNow)}>
                   <group position={[-HAIR_PIVOT[0], -HAIR_PIVOT[1], -HAIR_PIVOT[2]]}>
-                    <StoryHair hero color={look.hair} style={look.hairStyle || (girl ? "braid" : "wavy")} />
+                    <HeroStyleHair color={look.hair} style={look.hairStyle || (girl ? "braid" : "wavy")} />
                   </group>
                 </group>
               </group>
@@ -5199,47 +5203,65 @@ export const SUIT_LOOK = {
   heat: { tunic: "#b0302a", sash: "#f09a48", pants: "#4a1812", boots: "#2a1a14" },
 };
 
-export function N64Hero({ act }: { act?: FighterAct } = {}) {
-  const pick = useGame((s) => s.heroLook);
-  const gender = useGame((s) => s.heroGender) === "girl" ? "girl" : "boy";
+/**
+ * The player's hero. NUM-45 Run 547 CUSTOMIZER: `look` / `gender` override the store pick (Player 2's preview),
+ * and `preview` shows the plain customized clothes (no temple suit or outfit from an old file).
+ */
+export function N64Hero({ act, look: lookOver, gender: genderOver, preview }: { act?: FighterAct; look?: HeroLookPick; gender?: "boy" | "girl"; preview?: boolean } = {}) {
+  const storePick = useGame((s) => s.heroLook);
+  const storeGender = useGame((s) => s.heroGender) === "girl" ? "girl" : "boy";
+  const pick = lookOver ?? storePick;
+  const gender = genderOver ?? storeGender;
   // Every field falls back to the official look for the chosen gender (dirty-blond boy, honey-blond girl),
   // the same values the creator starts from, so world and creator always agree; a picked colour wins.
   const base = gender === "girl" ? GIRL_LOOK : BOY_LOOK;
-  const wear = useGame((s) => s.wearSuit);
-  const shirtOff = useGame((s) => s.shirtOff) && gender === "boy" && !wear;
+  const wear = useGame((s) => (preview ? "" : s.wearSuit));
+  const shirtOff = useGame((s) => s.shirtOff) && gender === "boy" && !wear && !preview;
   // Temple suits recolour the whole outfit so they read at a glance: Water Suit blue-green with a pale
   // sea-foam sash, Heat Suit brick red with an ember-orange sash. The hero's own colours come back when taken off.
-  const outfitId = useGame((s) => s.heroOutfit);
+  const outfitId = useGame((s) => (preview ? "" : s.heroOutfit));
   // Run 158 b36: a picked outfit recolours the same real hero model (face, hair and body stay his own).
   const suit = wear === "water" ? SUIT_LOOK.water : wear === "heat" ? SUIT_LOOK.heat : heroOutfitById(outfitId);
+  // Run 547 CUSTOMIZER: the new hero rig reads the picked look (own tunic colour unless a suit / outfit is worn).
+  const ctxLook: HeroLookPick = {
+    ...base,
+    ...(pick ?? {}),
+    tunic: suit?.tunic ?? pick?.tunic ?? base.tunic,
+    pants: suit?.pants ?? pick?.pants ?? base.pants,
+    boots: suit?.boots ?? pick?.boots ?? base.boots,
+  };
   return (
-    <Humanoid
-      look={{
-        tunic: suit?.tunic ?? pick?.tunic ?? base.tunic,
-        sash: suit?.sash ?? (gender === "girl" ? "#c45c38" : "#c9a227"),
-        cap: undefined,
-        hair: pick?.hair || base.hair,
-        skin: pick?.skin ?? base.skin,
-        boots: suit?.boots ?? pick?.boots ?? base.boots,
-        pants: suit?.pants ?? pick?.pants ?? base.pants,
-        shirt: "#e8dcc4", /* Run 177 HERO_BODY: cream sleeves */
-        longHair: false,
-        heroGirl: gender === "girl",
-        eyes: pick?.eyes ?? base.eyes,
-        eyeShape: pick?.eyeShape ?? base.eyeShape,
-        lashes: pick?.lashes ?? base.lashes,
-        mouth: pick?.mouth ?? base.mouth,
-        nose: pick?.nose ?? base.nose,
-        brows: pick?.brows ?? base.brows,
-        blush: pick?.blush ?? base.blush,
-        blushAmt: pick?.blushAmt ?? 0.16,
-        hairStyle: pick?.hairStyle ?? base.hairStyle,
-        bare: shirtOff,
-      }}
-      hero
-      moodId="hero"
-      act={act}
-    />
+    <HeroLookCtx.Provider value={{ look: ctxLook, gender }}>
+      <Humanoid
+        look={{
+          tunic: suit?.tunic ?? pick?.tunic ?? base.tunic,
+          sash: suit?.sash ?? (gender === "girl" ? "#c45c38" : "#c9a227"),
+          cap: undefined,
+          hair: pick?.hair || base.hair,
+          skin: pick?.skin ?? base.skin,
+          boots: suit?.boots ?? pick?.boots ?? base.boots,
+          pants: suit?.pants ?? pick?.pants ?? base.pants,
+          shirt: "#e8dcc4", /* Run 177 HERO_BODY: cream sleeves */
+          longHair: false,
+          heroGirl: gender === "girl",
+          eyes: pick?.eyes ?? base.eyes,
+          eyeShape: pick?.eyeShape ?? base.eyeShape,
+          lashes: pick?.lashes ?? base.lashes,
+          mouth: pick?.mouth ?? base.mouth,
+          nose: pick?.nose ?? base.nose,
+          brows: pick?.brows ?? base.brows,
+          blush: pick?.blush ?? base.blush,
+          blushAmt: pick?.blushAmt ?? 0.16,
+          hairStyle: pick?.hairStyle ?? base.hairStyle,
+          freckles: Boolean(pick?.freckles),
+          blushOn: Boolean(pick?.blushOn),
+          bare: shirtOff,
+        }}
+        hero
+        moodId="hero"
+        act={act}
+      />
+    </HeroLookCtx.Provider>
   );
 }
 

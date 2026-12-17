@@ -4,6 +4,10 @@
  * qualitySettings() / live.quality; this panel only changes the choice.
  */
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { useGame } from "../store";
+import { CharacterCustomizer } from "../screens/CharacterCustomizer";
+import { distinctP2Look } from "../looks";
 import {
   getQuality,
   getQualityChoice,
@@ -20,6 +24,7 @@ export function SettingsPanel({ onClose }: { onClose?: () => void }) {
   const [, bump] = useState(0);
   useEffect(() => subscribeQuality(() => bump((n) => n + 1)), []);
   useEffect(() => subscribeSplit(() => bump((n) => n + 1)), []);
+  const [p2Open, setP2Open] = useState(false);
   const choice = getQualityChoice();
   const now = getQuality();
   const s = qualitySettings();
@@ -82,8 +87,25 @@ export function SettingsPanel({ onClose }: { onClose?: () => void }) {
       >
         2-Player Split Screen: {splitCoop.on ? "On" : "Off"}
       </button>
+      {/* NUM-45 Run 547 CUSTOMIZER: Player 2 makes their own hero (defaults to a different look from Player 1). */}
+      <button
+        type="button"
+        data-pad-focus="1"
+        data-testid="p2-look-open"
+        className="mt-1.5 ml-2 min-h-11 rounded-md border border-[#8a6a38] bg-[#1a1410] px-3 text-sm font-semibold text-[#d8c8a8]"
+        onClick={() => {
+          sfx.select();
+          // First visit: start Player 2 from their own default, nudged away from Player 1's look.
+          const st = useGame.getState();
+          if (!st.p2Picked) st.setP2Look(distinctP2Look(st.heroLook, st.p2Look));
+          setP2Open(true);
+        }}
+      >
+        Player 2 Look
+      </button>
+      {p2Open && typeof document !== "undefined" ? createPortal(<P2Customizer onClose={() => setP2Open(false)} />, document.body) : null}
       <p className="mt-1.5 text-xs leading-relaxed text-[#a89878]">
-        Play together! Player 2 (teal tunic) uses a second Xbox controller, or the Arrow keys to walk, Right Shift to
+        Play together! Player 2 (their own look) uses a second Xbox controller, or the Arrow keys to walk, Right Shift to
         jump and the . key to swing.
       </p>
       {onClose ? (
@@ -104,4 +126,38 @@ export function useQualityTick() {
   const [q, setQ] = useState(getQuality);
   useEffect(() => subscribeQuality((next) => setQ(next)), []);
   return q;
+}
+
+/** Run 547: Player 2's Character Customizer, full screen over the game (bright backdrop, live 3D preview). */
+function P2Customizer({ onClose }: { onClose: () => void }) {
+  const look = useGame((s) => s.p2Look);
+  const gender = useGame((s) => s.p2Gender);
+  const setP2Look = useGame((s) => s.setP2Look);
+  const setP2Gender = useGame((s) => s.setP2Gender);
+  return (
+    <div className="fixed inset-0 z-[400] flex flex-col bg-gradient-to-b from-[#9fd0f2] to-[#fbf1d6] pt-4" data-testid="p2-customizer" onPointerDown={(e) => e.stopPropagation()}>
+      <CharacterCustomizer
+        look={look}
+        gender={gender}
+        kicker="Split screen"
+        title="Player 2's hero"
+        onLook={(p) => setP2Look(p)}
+        onGender={(g) => setP2Gender(g)}
+        footer={
+          <button
+            type="button"
+            data-pad-focus="1"
+            data-testid="p2-look-done"
+            className="min-h-14 w-full rounded-xl bg-[#3a6ab0] text-lg font-bold text-white"
+            onClick={() => {
+              sfx.select();
+              onClose();
+            }}
+          >
+            Done
+          </button>
+        }
+      />
+    </div>
+  );
 }

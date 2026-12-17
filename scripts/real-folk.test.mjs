@@ -18,7 +18,11 @@ test("villager heads are natural size and legs are longer; the hero rig is untou
 
 test("villager faces: almond eyes and human ears; the hero keeps his own", () => {
   const h = read("src/game/world3d/heroes.tsx");
-  assert.match(h, /heroFace \? HERO_EYES : realEyes\(/);
+  // Run 547 CUSTOMIZER: the hero's eye design comes from the picked shape; the default stays HERO_EYES.
+  assert.match(h, /heroFace \? heroEye\.style : realEyes\(/);
+  assert.match(h, /const heroEye = heroEyeFor\(look\.eyeShape\);/);
+  assert.match(h, /sharp: \{ wide: 1\.1, style: HERO_EYES \},/);
+  assert.match(h, /return HERO_EYE_SET\[shape \?\? "sharp"\] \?\? HERO_EYE_SET\.sharp!;/);
   assert.match(h, /human=\{!heroFace\}/);
   const f = read("src/game/world3d/lush/face.tsx");
   assert.match(f, /function HumanEars/);

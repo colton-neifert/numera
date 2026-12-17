@@ -88,7 +88,10 @@ describe("NUM-67 hero ears: rounded human ears like the painting", () => {
 
   it("HeadPart draws one ear mesh per side on the head's skin material (no separate inner material)", () => {
     const head = hp.slice(hp.indexOf("function HeadPart"), hp.indexOf("function HeadPart") + 2500);
-    assert.match(head, /geometry=\{G\.heroEar\} material=\{skinMat\(true\)\}/);
+    // Run 547 CUSTOMIZER: the head's skin material can take the picked skin tone (skinMat(true, tint)); the ears still
+    // share that one head skin material (no separate inner material).
+    assert.match(head, /const skin = skinMat\(true, tint\);/);
+    assert.match(head, /geometry=\{G\.heroEar\} material=\{skin\}/);
     assert.match(head, /scale=\{\[-sd, 1, 1\]\}/);
     assert.ok(!/G\.ear\./.test(head), "old three-part ear gone from the hero");
     assert.ok(!/plain\("#d99c84"\)/.test(head));

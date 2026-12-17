@@ -665,6 +665,27 @@ export function LushBlush({ color, amount, seed = "", soft }: { color: string; a
   );
 }
 
+/**
+ * NUM-45 Run 547 CUSTOMIZER: cute freckles, a scatter of little warm dots across both cheeks and over the nose
+ * bridge (face space like the blush, a layer above it so blush never hides them).
+ */
+const FRECKLE_DOTS: [number, number, number][] = [
+  [0.118, 0.738, 0.0085], [0.142, 0.726, 0.0075], [0.168, 0.742, 0.008], [0.192, 0.728, 0.007], [0.152, 0.708, 0.0065],
+  [0.182, 0.704, 0.006], [0.128, 0.712, 0.006], [0.206, 0.716, 0.0055], [0.03, 0.75, 0.0055], [0.052, 0.742, 0.006],
+];
+export function LushFreckles({ skin }: { skin: string }) {
+  const col = tone(skin || "#e8b898", -0.62);
+  return (
+    <group>
+      {[-1, 1].map((sd) =>
+        FRECKLE_DOTS.map(([x, y, r], i) => (
+          <Ink key={`fr${sd}${i}`} geo={ellipse(sd * x, y, r, r * 0.86, 0, MM * 3, 10, 1)} color={col} layer={3} opacity={0.82} />
+        )),
+      )}
+    </group>
+  );
+}
+
 function tone(hex: string, amt: number) {
   const c = new THREE.Color(hex);
   c.lerp(new THREE.Color(amt >= 0 ? "#ffffff" : "#5a2a1a"), Math.abs(amt));
