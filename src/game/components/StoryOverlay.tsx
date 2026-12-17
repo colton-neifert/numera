@@ -8,6 +8,7 @@ import { live } from "../world3d/live";
 import { storyTap, storyView } from "../world3d/StoryCine";
 import { speakerName } from "../world3d/storyCines";
 import { useGame } from "../store";
+import { StoryPlates } from "./StoryPlates";
 
 type View = NonNullable<ReturnType<typeof storyView>>;
 
@@ -56,6 +57,8 @@ export function StoryOverlay() {
   const narr = !who;
   return (
     <div className="story-ov pointer-events-none absolute inset-0 z-[41]" data-story={v.id}>
+      {/* NUM-56: drawn storybook plates while a villager tells a story, dissolving back into the live 3D scene. */}
+      <StoryPlates book={v.book} />
       <div className="absolute inset-x-0 top-0 bg-black" style={{ height: bar }} />
       <div className="absolute inset-x-0 bottom-0 bg-black" style={{ height: bar }} />
       {v.fade > 0.01 ? <div className="absolute inset-0 bg-black" style={{ opacity: v.fade }} /> : null}

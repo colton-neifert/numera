@@ -34,6 +34,12 @@ export type Shot = {
   /** NUM-57: the hero's face (and arm gesture) for this shot; see heroExpr.ts. act "cheer" shows "happy" by default. */
   expr?: import("./heroExpr").HeroExprName;
   gesture?: import("./heroExpr").HeroGesture;
+  /** NUM-56: show this drawn storybook plate over the screen (storybookCine.ts); the next non-book shot dissolves back to 3D. */
+  book?: import("./storybookCine").PlateId;
+  /** NUM-56: earthquake strength 0..1 (camera shake). The first quake shot drops rocks, rumbles and plays the quake SFX. */
+  quake?: number;
+  /** NUM-56: the villager's mood in this shot (scared / surprised body, laugh...). */
+  npcMood?: "scared" | "surprised" | "laugh" | "worried" | "happy";
 };
 export type StoryKind = "intro" | "spark" | "power" | "region" | "spire" | "meet" | "castle" | "ending";
 export type StoryState = {
@@ -391,11 +397,22 @@ const MEETS: StoryCine[] = [
     kind: "meet",
     title: "Flint the Miner",
     npc: "flint",
+    // NUM-56 (Kal): Flint tells the story of the day the mountain woke up (storybook plates), then the ground REALLY shakes:
+    // an earthquake hits mid-cutscene, rocks crash and roll around, both look about scared (knees bent, hands out) and
+    // Flint keeps talking the hero through it.
     shots: [
       { dur: 4.2, focus: "npc", from: { a: -0.6, r: 7, h: 3, ly: 1.5 }, to: { a: -0.3, r: 5, h: 2.2, ly: 1.5 }, fade: "in", act: "face", say: "Clink. Clink. CLONK. A dusty miner wipes his forehead and grins." },
       { dur: 4.6, focus: "npc", from: { a: 0.35, r: 4, h: 1.8, ly: 1.6 }, to: { a: 0.5, r: 3.6, h: 1.75, ly: 1.6 }, act: "face", who: "Flint", say: "Flint's my name, rocks are my game. Did you know the First Ones carved their roads right out of mountains?" },
-      { dur: 4.0, focus: "npc", from: { a: -0.45, r: 3.8, h: 1.7, ly: 1.4 }, to: { a: -0.6, r: 3.4, h: 1.7, ly: 1.4 }, act: "face", who: HERO, say: "Right out of the mountains? With what, giant spoons?" },
-      { dur: 4.8, focus: "npc", from: { a: 0, r: 5, h: 2.3, ly: 1.6 }, to: { a: 0.25, r: 4.6, h: 2.1, ly: 1.6 }, act: "face", who: "Flint", say: "Ha! With Elderlight, kid. Bring me good rocks and I'll make you something special." },
+      { dur: 4.0, focus: "npc", from: { a: -0.45, r: 3.8, h: 1.7, ly: 1.4 }, to: { a: -0.6, r: 3.4, h: 1.7, ly: 1.4 }, act: "face", who: HERO, expr: "surprised", say: "Right out of the mountains? With what, giant spoons?" },
+      { dur: 4.4, focus: "npc", from: { a: 0, r: 5, h: 2.3, ly: 1.6 }, to: { a: 0.25, r: 4.6, h: 2.1, ly: 1.6 }, act: "face", who: "Flint", npcMood: "laugh", say: "Ha! With Elderlight, kid. Sit down. Let me tell you about the day the mountain woke up." },
+      { dur: 5.2, focus: "npc", from: { a: 0.1, r: 5.5, h: 2.4, ly: 1.6 }, act: "face", book: "mineRoad", who: "Flint", say: "Long ago, the First Ones carved a road deep into the mountain, all the way down to the warm, glowing rock." },
+      { dur: 5.2, focus: "npc", from: { a: 0.1, r: 5.5, h: 2.4, ly: 1.6 }, act: "face", book: "mineShake", who: "Flint", say: "When I was a young miner, the whole mountain shook. Rocks came tumbling down. BOOM! BOOM! BOOM!" },
+      { dur: 5.2, focus: "npc", from: { a: 0.1, r: 5.5, h: 2.4, ly: 1.6 }, act: "face", book: "mineGlow", who: "Flint", say: "When the dust cleared, the cracked wall was glowing gold. The shake had opened a whole vein of Elderlight!" },
+      { dur: 4.6, focus: "npc", from: { a: 0.1, r: 5.5, h: 2.4, ly: 1.6 }, to: { a: 0.35, r: 4.2, h: 1.9, ly: 1.6 }, act: "face", who: "Flint", say: "These old mountains still grumble now and then. Why, some days the ground goes..." },
+      { dur: 4.2, ...orb(PI * 0.15, PI * 0.4, 5.2, 2.4, 1.2, 4.4, 2.0), quake: 1, expr: "scared", gesture: "handsOut", npcMood: "scared", act: "lookabout", who: HERO, say: "Whoa, whoa, WHOA! The ground is moving!" },
+      { dur: 4.6, focus: "npc", from: { a: -0.2, r: 6, h: 2.6, ly: 1.5 }, to: { a: 0.1, r: 5.2, h: 2.3, ly: 1.5 }, quake: 0.8, expr: "scared", gesture: "handsOut", npcMood: "scared", who: "Flint", say: "Easy, kid! Stay clear of the rolling rocks! Knees bent, arms out, like you're riding a wobbly log!" },
+      { dur: 4.0, ...push(PI * 0.1, 3.6, 2.8, 1.6, 1.45, 1.3), quake: 0.35, expr: "surprised", gesture: "handsOut", npcMood: "surprised", who: HERO, say: "Is it... is it stopping?" },
+      { dur: 4.8, focus: "npc", from: { a: 0, r: 5, h: 2.3, ly: 1.6 }, to: { a: 0.25, r: 4.6, h: 2.1, ly: 1.6 }, act: "face", expr: "happy", npcMood: "laugh", who: "Flint", say: "Ha! See? Just the mountain clearing its throat. Bring me good rocks and I'll make you something special." },
     ],
   },
   {
@@ -416,11 +433,16 @@ const MEETS: StoryCine[] = [
     title: "Mira in the Orchard",
     npc: "mira",
     early: true,
+    // NUM-56 (Kal): Mira tells Gran's story of the golden orchard as storybook plates, then back to the live orchard.
     shots: [
       { dur: 4.2, focus: "npc", from: { a: -0.5, r: 7, h: 2.8, ly: 1.5 }, to: { a: -0.25, r: 5, h: 2.0, ly: 1.5 }, fade: "in", act: "face", say: "Mira is picking apples, but there are fewer apples every week." },
       { dur: 4.6, focus: "npc", from: { a: 0.35, r: 3.8, h: 1.7, ly: 1.5 }, to: { a: 0.5, r: 3.4, h: 1.65, ly: 1.5 }, act: "face", who: "Mira", say: "Hi, {name}! Look at this apple. It's tiny! Last year they were as big as my fist." },
       { dur: 4.0, focus: "npc", from: { a: -0.4, r: 3.8, h: 1.7, ly: 1.4 }, to: { a: -0.55, r: 3.4, h: 1.65, ly: 1.4 }, act: "face", who: HERO, say: "Is that because of the... light stuff? The Drain stuff?" },
-      { dur: 4.8, focus: "npc", from: { a: 0.05, r: 5, h: 2.2, ly: 1.5 }, to: { a: 0.25, r: 4.5, h: 2.0, ly: 1.5 }, act: "face", who: "Mira", say: "Gran says so. She says somebody brave will fix it. I hope they hurry. I'm hungry!" },
+      { dur: 4.2, focus: "npc", from: { a: 0.05, r: 5, h: 2.2, ly: 1.5 }, act: "face", who: "Mira", say: "Gran has a story about that. She tells it every night. Want to hear it?" },
+      { dur: 5.0, focus: "npc", from: { a: 0.05, r: 5, h: 2.2, ly: 1.5 }, act: "face", book: "orchardGold", who: "Mira", say: "When Gran was little, this whole orchard was gold. The apples were as big as pumpkins!" },
+      { dur: 5.0, focus: "npc", from: { a: 0.05, r: 5, h: 2.2, ly: 1.5 }, act: "face", book: "orchardGlow", who: "Mira", say: "At night the trees glowed, soft and warm, like they were full of sunshine. Gran says that was the Elderlight." },
+      { dur: 5.0, focus: "npc", from: { a: 0.05, r: 5, h: 2.2, ly: 1.5 }, act: "face", book: "orchardGrey", who: "Mira", say: "Then the light started drifting away, a little more every year. And the apples got smaller and smaller." },
+      { dur: 4.8, focus: "npc", from: { a: 0.05, r: 5, h: 2.2, ly: 1.5 }, to: { a: 0.25, r: 4.5, h: 2.0, ly: 1.5 }, act: "face", who: "Mira", say: "Gran says somebody brave will fix it. I hope they hurry. I'm hungry!" },
     ],
   },
 ];

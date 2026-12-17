@@ -12,7 +12,11 @@ import { setHeroCue } from "./heroExpr";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { useGame } from "../store";
-import { sfx } from "../audio";
+import { sfx, playClip, playClipHandle, rumbleKind } from "../audio";
+import {
+  bookView, quakeAmp, quakeShake, quakeStarts, quakeRockSeeds, spawnRock, rockStep, voiceFor, musicCue,
+  QUAKE_ROCKS, QUAKE_SFX, BOOK_MUSIC, TENSE_MUSIC, NO_BOOK, HERO_GASP, type Rock,
+} from "./storybookCine";
 import { live } from "./live";
 import { heightAt, KEEP_Z } from "./field";
 import { onSurface } from "./realms";
@@ -114,7 +118,68 @@ export function playStoryCine(id: string) {
   return true;
 }
 
+/** NUM-56: cutscene music handles (storybook piano, quake bed), the falling rocks and the villager's mood. */
+type ClipH = ReturnType<typeof playClipHandle>;
+const cineMusic: { book: ClipH | null; tense: ClipH | null } = { book: null, tense: null };
+const rocks: Rock[] = [];
+let rockHitAt = -1;
+let moodNpc: string | null = null;
+let bookPick = 0;
+function stopCineMusic(fade = 1.2) {
+  cineMusic.book?.stop(fade);
+  cineMusic.tense?.stop(fade);
+  cineMusic.book = null;
+  cineMusic.tense = null;
+}
+function clearNpcMood() {
+  if (moodNpc) delete live.npcMood[moodNpc];
+  moodNpc = null;
+}
+/** Ground under (x, z) for the rocks: the terrain on the surface (same offset as his feet), else his floor. */
+function rockGround(x: number, z: number) {
+  const hy = floorY();
+  if (!(onSurface() && !live.dungeon)) return hy;
+  return heightAt(x, z) - (heightAt(live.x, live.z) - hy);
+}
+/** The earthquake hits: rumble SFX, a big controller rumble and rocks dropped in a ring around the hero. */
+function quakeHit() {
+  playClip(QUAKE_SFX.rumble, 0.9);
+  rumbleKind("bigImpact");
+  rumbleKind("rockFall");
+  rocks.length = 0;
+  rockHitAt = -1;
+  for (const s of quakeRockSeeds(QUAKE_ROCKS)) {
+    const dx = Math.sin(s.ang), dz = Math.cos(s.ang);
+    rocks.push(spawnRock(s, live.x, live.z, rockGround(live.x + dx * s.dist, live.z + dz * s.dist)));
+  }
+  window.setTimeout(() => playClip(QUAKE_SFX.fall, 0.85), 450);
+}
+/** Shot start: the speaker's voice, music cues and the quake. */
+function shotStart(c: Cine, index: number) {
+  const s = c.shots[index]!;
+  const v = voiceFor(s, Math.random());
+  if (v) playClip(v.clip, v.clip === HERO_GASP ? 0.75 : 0.6, { rate: v.rate });
+  const m = musicCue(c.shots, index);
+  if (m === "book") {
+    cineMusic.book?.stop(0.3);
+    cineMusic.book = playClipHandle(BOOK_MUSIC[bookPick++ % BOOK_MUSIC.length]!, 0.5);
+  } else if (m === "bookEnd") {
+    cineMusic.book?.stop(2.2);
+    cineMusic.book = null;
+  } else if (m === "tense") {
+    cineMusic.tense?.stop(0.2);
+    cineMusic.tense = playClipHandle(TENSE_MUSIC, 0.32, 0.94, true);
+  } else if (m === "tenseEnd") {
+    cineMusic.tense?.stop(2.6);
+    cineMusic.tense = null;
+  }
+  if (quakeStarts(c.shots, index)) quakeHit();
+}
+
 function finish() {
+  stopCineMusic();
+  clearNpcMood();
+  rocks.length = 0;
   live.cine = null;
   live.shotCam = null;
   live.storyNpc = null;
@@ -164,6 +229,7 @@ export function storyView() {
     shot: at.index,
     shots: s.shots.length,
     fade: Math.max(firstFade, lastFade),
+    book: s.shots.some((x) => x.book) ? bookView(s.shots, at.index, tIn, d) : NO_BOOK,
     bars: Math.min(1, c.t / 0.5) * Math.min(1, Math.max(0, total - c.t) / 0.5),
   };
 }
@@ -333,6 +399,9 @@ const FX_COLOR: Record<Fx, string> = {
   glow: "#ffd98a", spark: "#9fd8ff", dark: "#6a3a8a", beam: "#fff0b8", fire: "#ff9a4a", leaf: "#9ae070", light: "#fffbe8", wind: "#c8f0ff",
 };
 const MOTES = 48;
+const DUST_PER = 5;
+/** NUM-56: a few warm stone tones so the falling rocks are not all one grey. */
+const ROCK_TONES = [new THREE.Color("#a08a70"), new THREE.Color("#8a7660"), new THREE.Color("#b49c7c"), new THREE.Color("#7a6a58")];
 
 export function StoryCine() {
   const core = useRef<THREE.Sprite>(null);
@@ -348,6 +417,74 @@ export function StoryCine() {
     return g;
   }, []);
   const col = useMemo(() => new THREE.Color(), []);
+
+  // NUM-56: the quake rocks (one instanced mesh, one material) and their dust puffs (one points cloud).
+  const rockMesh = useRef<THREE.InstancedMesh>(null);
+  const dust = useRef<THREE.Points>(null);
+  const dustGeo = useMemo(() => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(QUAKE_ROCKS * DUST_PER * 3), 3));
+    return g;
+  }, []);
+  const dustT = useMemo(() => new Float32Array(QUAKE_ROCKS).fill(-1), []);
+  const tmp = useMemo(() => ({ m: new THREE.Matrix4(), q: new THREE.Quaternion(), e: new THREE.Euler(), v: new THREE.Vector3(), s: new THREE.Vector3() }), []);
+  const stepRocks = (dt: number, t: number) => {
+    const im = rockMesh.current;
+    if (!im) return;
+    if (rocks.length === 0) dustT.fill(-1);
+    let shown = 0;
+    for (let i = 0; i < rocks.length; i++) {
+      const r = rocks[i]!;
+      const ev = rockStep(r, dt, rockGround(r.x, r.z));
+      if (ev === "hit") {
+        dustT[i] = 0;
+        if (t - rockHitAt > 0.3) {
+          rockHitAt = t;
+          playClip(QUAKE_SFX.hit, 0.55, { rate: 0.7 + (i % 3) * 0.1 });
+          rumbleKind("bigImpact");
+        }
+      } else if (ev === "roll" && i % 4 === 0) playClip(QUAKE_SFX.roll, 0.5, { rate: 0.9 + (i % 3) * 0.08 });
+      if (r.wait > 0) continue;
+      tmp.e.set(r.rx, 0, r.rz);
+      tmp.q.setFromEuler(tmp.e);
+      tmp.v.set(r.x, r.y, r.z);
+      tmp.s.setScalar(r.size);
+      tmp.m.compose(tmp.v, tmp.q, tmp.s);
+      im.setColorAt(shown, ROCK_TONES[i % ROCK_TONES.length]!);
+      im.setMatrixAt(shown++, tmp.m);
+    }
+    im.count = shown;
+    im.visible = shown > 0;
+    im.instanceMatrix.needsUpdate = true;
+    if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    // Dust: a few puffs spread out from each hard landing and fade (0.9 s).
+    const d = dust.current;
+    if (d) {
+      const arr = (dustGeo.getAttribute("position") as THREE.BufferAttribute).array as Float32Array;
+      let any = false;
+      for (let i = 0; i < QUAKE_ROCKS; i++) {
+        const r = rocks[i];
+        if (dustT[i]! >= 0) dustT[i] = dustT[i]! + dt;
+        const dt0 = dustT[i]!;
+        const on = Boolean(r) && dt0 >= 0 && dt0 < 0.9;
+        for (let j = 0; j < DUST_PER; j++) {
+          const o = (i * DUST_PER + j) * 3;
+          if (!on || !r) {
+            arr[o] = live.x; arr[o + 1] = -9999; arr[o + 2] = live.z;
+            continue;
+          }
+          any = true;
+          const a = (j / DUST_PER) * Math.PI * 2 + i;
+          const k = dt0 * 1.6;
+          arr[o] = r.x + Math.cos(a) * (0.25 + k);
+          arr[o + 1] = rockGround(r.x, r.z) + 0.15 + k * 0.35;
+          arr[o + 2] = r.z + Math.sin(a) * (0.25 + k);
+        }
+      }
+      d.visible = any;
+      if (any) dustGeo.getAttribute("position").needsUpdate = true;
+    }
+  };
 
   const scene = useThree((st) => st.scene);
   useFrame((_, rawDt) => {
@@ -379,6 +516,8 @@ export function StoryCine() {
       if (beam.current) beam.current.visible = false;
       if (pts.current) pts.current.visible = false;
       if (light.current) { light.current.visible = false; light.current.intensity = 0; }
+      if (rockMesh.current) rockMesh.current.visible = false;
+      if (dust.current) dust.current.visible = false;
       return;
     }
     if (c.skip) {
@@ -402,6 +541,21 @@ export function StoryCine() {
     shotCam(at.shot, at.u);
     act(at.shot, first, dt);
     live.speed = 0;
+    if (first) shotStart(s, at.index);
+    // NUM-56: the villager's mood for this shot (scared body when the ground shakes, a laugh after).
+    if (live.storyNpc && at.shot.npcMood) {
+      live.npcMood[live.storyNpc] = at.shot.npcMood;
+      moodNpc = live.storyNpc;
+    } else if (moodNpc) clearNpcMood();
+    // NUM-56: earthquake camera shake.
+    {
+      const amp = quakeAmp(s.shots, at.index, c.t - at.start);
+      if (amp > 0 && live.shotCam) {
+        const o = quakeShake(c.t, amp);
+        live.shotCam = { ...live.shotCam, x: live.shotCam.x + o.x, y: live.shotCam.y + o.y, z: live.shotCam.z + o.z, ly: live.shotCam.ly + o.y * 0.6 };
+      }
+    }
+    stepRocks(dt, c.t);
 
     // FX around the hero.
     const fx = at.shot.fx;
@@ -477,11 +631,18 @@ export function StoryCine() {
         <pointsMaterial map={softDot()} size={0.2} color="#ffd98a" transparent opacity={0.9} depthWrite={false} sizeAttenuation />
       </points>
       <pointLight ref={light} intensity={0} distance={9} visible={false} />
+      <instancedMesh ref={rockMesh} args={[undefined, undefined, QUAKE_ROCKS]} visible={false} frustumCulled={false}>
+        <dodecahedronGeometry args={[1, 0]} />
+        <meshStandardMaterial color="#ffffff" roughness={1} flatShading />
+      </instancedMesh>
+      <points ref={dust} geometry={dustGeo} visible={false} frustumCulled={false}>
+        <pointsMaterial map={softDot()} size={1.1} color="#d8c6a4" transparent opacity={0.7} depthWrite={false} sizeAttenuation />
+      </points>
       <HandGlow />
     </group>
   );
 }
 
 if (typeof window !== "undefined") {
-  (window as unknown as { __story?: unknown }).__story = { camLog, playStoryCine, storyView, storyTap, heroFree, isStoryCine };
+  (window as unknown as { __story?: unknown }).__story = { camLog, playStoryCine, storyView, storyTap, heroFree, isStoryCine, rocks };
 }
