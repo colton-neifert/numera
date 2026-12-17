@@ -31,6 +31,9 @@ export type Shot = {
   fade?: "in" | "out";
   /** Run 420 polish: hold his right hand up in front of him, glowing (First Spark, new powers). */
   hand?: boolean;
+  /** NUM-57: the hero's face (and arm gesture) for this shot; see heroExpr.ts. act "cheer" shows "happy" by default. */
+  expr?: import("./heroExpr").HeroExprName;
+  gesture?: import("./heroExpr").HeroGesture;
 };
 export type StoryKind = "intro" | "spark" | "power" | "region" | "spire" | "meet" | "castle" | "ending";
 export type StoryState = {

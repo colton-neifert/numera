@@ -8,6 +8,7 @@
  * The words, letterbox, fades and Skip are DOM (StoryOverlay.tsx).
  */
 import { useMemo, useRef } from "react";
+import { setHeroCue } from "./heroExpr";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { useGame } from "../store";
@@ -310,6 +311,9 @@ let frameDt = 0.016;
 
 function act(s: Shot, first: boolean, dt: number) {
   const a = s.act;
+  // NUM-57: the shot's hero expression / gesture, held while the shot runs (the cue lapses a moment after it ends).
+  const ex = s.expr ?? (a === "cheer" ? "happy" : "");
+  if (ex || s.gesture) setHeroCue(ex, s.gesture ?? "none", 0.2);
   if (first) {
     if (a === "cheer") live.cheerT = 0.9;
     if (a === "kick" || a === "tug" || a === "lookabout" || a === "sneeze") idleCue.kind = a;

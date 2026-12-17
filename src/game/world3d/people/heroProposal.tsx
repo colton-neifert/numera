@@ -11,6 +11,9 @@ import { applySummitPose } from "../titlePeak";
 import { KitSlot, usePal } from "./heroOutfitKit";
 import { HERO_EAR, HERO_EAR_ROT, heroEarGeo } from "./heroEar";
 import { SecretSkullMask } from "../secretSkullMask";
+import { EXPR_POSES, HERO_GESTURES, gestureW, headTurn, heroFace, kneeBend, newInputs, stepHeroFace, type FacePose } from "../heroExpr";
+import { readHeroExprInputs } from "../heroExprLive";
+import { useGame } from "../../store";
 
 /**
  * Run 292 HERO_PROPOSAL (Payton: painterly-real; now the default in-game hero): a teen adventurer sculpted from
@@ -409,10 +412,49 @@ export function heroEyeMap(side: "R" | "L") {
   return tex;
 }
 
+/** NUM-57: iris size uniform per eye material (1 = as painted). The painted iris circle (texture pixels, 1024x778):
+ *  centre (430, 418) on the viewer's-right eye, mirrored on the left; radius ~256 px. */
+export const IRIS_PX = { cx: 430, cy: 418, r: 256, w: 1024, h: 778 } as const;
+export const eyeIris = { R: { value: 1 }, L: { value: 1 } };
+/** Shrinks the painted iris toward its centre (its catchlight and pupil shrink with it) and fills the ring it leaves
+ *  with the eye white, only where the texel is the dark slate iris (the brown lid line and lashes are left alone). */
+function irisShader(m: THREE.MeshBasicMaterial, side: "R" | "L") {
+  const cx = side === "L" ? IRIS_PX.w - IRIS_PX.cx : IRIS_PX.cx;
+  m.customProgramCacheKey = () => "hero-eye-iris";
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uIris = eyeIris[side];
+    sh.uniforms.uIrisC = { value: new THREE.Vector2(cx / IRIS_PX.w, 1 - IRIS_PX.cy / IRIS_PX.h) };
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform float uIris; uniform vec2 uIrisC;")
+      .replace(
+        "#include <map_fragment>",
+        `#ifdef USE_MAP
+  vec4 sampledDiffuseColor = texture2D( map, vMapUv );
+  if ( uIris < 0.995 ) {
+    vec2 PX = vec2( ${IRIS_PX.w.toFixed(1)}, ${IRIS_PX.h.toFixed(1)} );
+    vec2 dp = ( vMapUv - uIrisC ) * PX;
+    float d = length( dp );
+    float R = ${IRIS_PX.r.toFixed(1)};
+    vec3 c0 = sampledDiffuseColor.rgb;
+    float irisK = ( 1.0 - smoothstep( 0.03, 0.06, dot( c0, vec3( 0.3, 0.59, 0.11 ) ) ) ) * smoothstep( -0.006, 0.0, c0.b - c0.r ) * step( d, R + 8.0 );
+    if ( irisK > 0.0 ) {
+      vec4 s2 = texture2D( map, uIrisC + dp / ( uIris * PX ) );
+      float inK = 1.0 - smoothstep( R * uIris - 5.0, R * uIris + 5.0, d );
+      vec3 white = vec3( 0.80, 0.68, 0.55 );
+      vec3 iris = mix( vec3( 0.012, 0.012, 0.015 ), s2.rgb, step( 0.5, s2.a ) );
+      sampledDiffuseColor.rgb = mix( c0, mix( white, iris, inK ), irisK );
+    }
+  }
+  diffuseColor *= sampledDiffuseColor;
+#endif`,
+      );
+  };
+}
+
 function heroEyeMat(side: "R" | "L") {
   return mat(`hero-eye-decal-${side}`, () => {
     const map = heroEyeMap(side);
-    return new THREE.MeshBasicMaterial({
+    const m = new THREE.MeshBasicMaterial({
       map: map ?? undefined,
       color: "#ffffff",
       transparent: true,
@@ -425,6 +467,8 @@ function heroEyeMat(side: "R" | "L") {
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -2,
     });
+    irisShader(m, side);
+    return m;
   });
 }
 
@@ -964,25 +1008,153 @@ export const legPt = (p: THREE.Vector3) => V(p.x, p.y * LEG_K, p.z);
 type Geos = ReturnType<typeof build>;
 type Body = Geos["body"];
 
+/* ---------------------------------------------------------------- NUM-57 expressions: mouth shapes */
+/** Lip-line centre height (head space): the Run 293 calm straight mouth. */
+const MOUTH_Y = HEAD_C.y - 0.6 * HEAD_R.y;
+type LipShape = { w: number; f: (u: number) => number };
+/** Lip line shapes (same sweep topology, so they morph): neutral, smile, frown, narrow (top of an "o"), wide flat. */
+export const LIP_SHAPES: LipShape[] = [
+  { w: 0.024, f: (u) => -u * u * 0.002 },
+  { w: 0.028, f: (u) => u * u * 0.016 - 0.0012 },
+  { w: 0.022, f: (u) => -u * u * 0.014 + 0.0008 },
+  { w: 0.011, f: (u) => 0.0009 - u * u * 0.008 },
+  { w: 0.03, f: (u) => 0.0006 - u * u * 0.003 },
+];
+function lipGeo(sh: LipShape) {
+  return sweep(
+    Array.from({ length: 9 }, (_, i) => {
+      const u = i / 8 - 0.5;
+      return faceAt(u * sh.w, MOUTH_Y + sh.f(u)).add(V(0, 0, -0.0009));
+    }),
+    (t) => 0.0005 + 0.0007 * Math.sin(Math.PI * t),
+    { segs: 12, n: 6, flat: 0.5, capEnd: true, capStart: true },
+  );
+}
+/** Open-mouth shapes, each a lens between a top and a bottom curve over x in [-hw, hw] (xn = x / hw):
+ *  closed sliver (base), round "o", open smile (top follows the smile line), clenched wide grimace. */
+type OpenShape = { hw: number; top: (xn: number) => number; depth: (xn: number) => number };
+const circ = (xn: number) => Math.sqrt(Math.max(0, 1 - xn * xn));
+export const OPEN_SHAPES: OpenShape[] = [
+  { hw: 0.006, top: () => MOUTH_Y - 0.0002, depth: (xn) => 0.0002 * circ(xn) },
+  { hw: 0.0062, top: (xn) => MOUTH_Y + 0.0009 - 0.0002 - (0.0124 * (1 - circ(xn))) / 2, depth: (xn) => 0.0124 * circ(xn) },
+  { hw: 0.0118, top: (xn) => MOUTH_Y + 0.016 * ((xn * 0.0118) / 0.028) ** 2 - 0.0016, depth: (xn) => 0.0084 * circ(xn) },
+  { hw: 0.0135, top: (xn) => MOUTH_Y + 0.0003 - 0.0005 * xn * xn, depth: (xn) => 0.0052 * Math.sqrt(Math.max(0, 1 - xn ** 4)) },
+];
+const OPEN_RINGS = 4;
+const OPEN_SEGS = 20;
+function openGeo(sh: OpenShape, colors: boolean) {
+  const pos: number[] = [];
+  const col: number[] = [];
+  const idx: number[] = [];
+  const lip = new THREE.Color("#3b1512");
+  const tongue = new THREE.Color("#9a4a44");
+  const c = new THREE.Color();
+  const put = (r: number, th: number) => {
+    const xn = r * Math.cos(th);
+    const v = r * Math.sin(th); // -1 bottom .. 1 top
+    const top = sh.top(xn);
+    const d = sh.depth(xn);
+    const y = top - d * (1 - v) * 0.5;
+    const p = faceAt(xn * sh.hw, y).add(V(0, 0, -0.0005));
+    pos.push(p.x, p.y, p.z);
+    if (colors) {
+      c.copy(lip).lerp(tongue, Math.max(0, Math.min(1, (-v - 0.25) / 0.75)) * 0.85);
+      col.push(c.r, c.g, c.b);
+    }
+  };
+  put(0, 0);
+  for (let k = 1; k <= OPEN_RINGS; k++) for (let j = 0; j < OPEN_SEGS; j++) put(k / OPEN_RINGS, (j / OPEN_SEGS) * Math.PI * 2);
+  for (let j = 0; j < OPEN_SEGS; j++) idx.push(0, 1 + ((j + 1) % OPEN_SEGS), 1 + j);
+  for (let k = 1; k < OPEN_RINGS; k++) {
+    const a0 = 1 + (k - 1) * OPEN_SEGS, a1 = 1 + k * OPEN_SEGS;
+    for (let j = 0; j < OPEN_SEGS; j++) {
+      const j1 = (j + 1) % OPEN_SEGS;
+      idx.push(a0 + j, a0 + j1, a1 + j, a0 + j1, a1 + j1, a1 + j);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  if (colors) g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+/** One lip-line mesh with 4 morph targets and one open-mouth mesh with 3 (one draw call each; the open mouth is
+ *  hidden while closed). Built once and shared. */
+let MOUTH: { lip: THREE.BufferGeometry; open: THREE.BufferGeometry } | null = null;
+export function heroMouthGeos() {
+  if (MOUTH) return MOUTH;
+  const lips = LIP_SHAPES.map(lipGeo);
+  const lip = lips[0]!;
+  lip.morphAttributes.position = lips.slice(1).map((g) => g.getAttribute("position") as THREE.BufferAttribute);
+  const opens = OPEN_SHAPES.map((sh, i) => openGeo(sh, i === 0));
+  const open = opens[0]!;
+  open.morphAttributes.position = opens.slice(1).map((g) => g.getAttribute("position") as THREE.BufferAttribute);
+  open.computeBoundingSphere();
+  open.boundingSphere!.radius += 0.02;
+  lip.computeBoundingSphere();
+  lip.boundingSphere!.radius += 0.02;
+  return (MOUTH = { lip, open });
+}
+function mouthInMat() {
+  return mat("hero-mouth-in", () => new THREE.MeshLambertMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }));
+}
+
+/** Face parts an expression moves (set once a frame by applyHeroFace). */
+export type FaceRig = {
+  eye: [RefObject<THREE.Mesh | null>, RefObject<THREE.Mesh | null>];
+  brow: [RefObject<THREE.Group | null>, RefObject<THREE.Group | null>];
+  lip: RefObject<THREE.Mesh | null>;
+  open: RefObject<THREE.Mesh | null>;
+};
+const EYE_Z = -0.0036;
+/** Pose the face parts from a blended FacePose. No allocation. */
+export function applyHeroFace(r: FaceRig, f: Readonly<FacePose>) {
+  for (let k = 0; k < 2; k++) {
+    const e = r.eye[k]!.current;
+    if (e) {
+      e.scale.set(f.eyeWide, f.eyeOpen, 1);
+      // The upper lid travels further than the lower: a closing eye settles a little low, a wide one rises.
+      e.position.set(0, -(1 - f.eyeOpen) * EYE_TEX_H * 0.16, EYE_Z);
+    }
+    const b = r.brow[k]!.current;
+    if (b) {
+      b.position.set(0, f.browY, 0);
+      b.rotation.set(0, 0, f.browTilt);
+    }
+  }
+  eyeIris.L.value = f.iris;
+  eyeIris.R.value = f.iris;
+  const lip = r.lip.current;
+  if (lip?.morphTargetInfluences) {
+    const m = lip.morphTargetInfluences;
+    const a = f.smile + 0.4 * f.grin, b = f.frown * (1 - Math.min(1, f.smile)), c = f.mouthO, d = f.grimace;
+    const k = Math.max(1, a + b + c + d);
+    m[0] = a / k;
+    m[1] = b / k;
+    m[2] = c / k;
+    m[3] = d / k;
+  }
+  const op = r.open.current;
+  if (op?.morphTargetInfluences) {
+    const m = op.morphTargetInfluences;
+    const a = f.mouthO, b = f.grin, c = f.grimace;
+    const sum = a + b + c;
+    const k = Math.max(1, sum);
+    m[0] = a / k;
+    m[1] = b / k;
+    m[2] = c / k;
+    op.visible = sum > 0.03;
+  }
+}
+
 function useFace() {
   const eyeL = useMemo(() => faceAt(-EYE_X, EYE_Y), []);
   const eyeR = useMemo(() => faceAt(EYE_X, EYE_Y), []);
   const browL = useMemo(() => faceAt(-BROW_X, BROW_Y), []);
   const browR = useMemo(() => faceAt(BROW_X, BROW_Y), []);
   const browOrients = useMemo(() => [eyeOrient(browL), eyeOrient(browR)] as const, [browL, browR]);
-  // A small straight calm mouth.
-  const mouth = useMemo(
-    () =>
-      sweep(
-        Array.from({ length: 7 }, (_, i) => {
-          const u = i / 6 - 0.5;
-          return faceAt(u * 0.024, HEAD_C.y - 0.6 * HEAD_R.y - u * u * 0.002).add(V(0, 0, -0.0009));
-        }),
-        (t) => 0.0005 + 0.0007 * Math.sin(Math.PI * t),
-        { segs: 12, n: 6, flat: 0.5, capEnd: true, capStart: true },
-      ),
-    [],
-  );
+  // The small straight calm mouth (NUM-57: now heroMouthGeos, a lip line that morphs between expression shapes).
   // Run 293: the nose is a little line: a short soft stroke down the side of the tip (light from his right).
   const noseLine = useMemo(
     () =>
@@ -997,12 +1169,24 @@ function useFace() {
     [],
   );
   const eyeOrients = useMemo(() => [eyeOrient(eyeL), eyeOrient(eyeR)] as const, [eyeL, eyeR]);
-  return { eyeL, eyeR, eyeOrients, browL, browR, browOrients, mouth, noseLine };
+  return { eyeL, eyeR, eyeOrients, browL, browR, browOrients, noseLine };
 }
 
-/** Head, face and hair (proposal space), grown about the chin. */
-function HeadPart({ G }: { G: Geos }) {
-  const { eyeL, eyeR, eyeOrients, browL, browR, browOrients, mouth, noseLine } = useFace();
+/** Head, face and hair (proposal space), grown about the chin. NUM-57: pass face to drive the expression parts
+ *  (the live rig does); without it the face holds the neutral pose. */
+function HeadPart({ G, face }: { G: Geos; face?: FaceRig }) {
+  const { eyeL, eyeR, eyeOrients, browL, browR, browOrients, noseLine } = useFace();
+  const M = useMemo(heroMouthGeos, []);
+  const own: FaceRig = {
+    eye: [useRef<THREE.Mesh>(null), useRef<THREE.Mesh>(null)],
+    brow: [useRef<THREE.Group>(null), useRef<THREE.Group>(null)],
+    lip: useRef<THREE.Mesh>(null),
+    open: useRef<THREE.Mesh>(null),
+  };
+  const F = face ?? own;
+  useLayoutEffect(() => {
+    if (!face) applyHeroFace(own, EXPR_POSES.neutral);
+  });
   const hairMat = hairPaint(C.hair, false, true); // Run 295: offset locks in front of the cap; no self-shadow blotches
   const hairShellMat = hairPaint(C.hair, true);
   return (
@@ -1019,15 +1203,18 @@ function HeadPart({ G }: { G: Geos }) {
         ))}
         {[eyeL, eyeR].map((p, k) => (
           <group key={k} position={[p.x, p.y, p.z]} quaternion={eyeOrients[k]}>
-            <mesh geometry={G.eyeCard} material={heroEyeMat(k === 0 ? "L" : "R")} position={[0, 0, -0.0036]} renderOrder={2} />
+            <mesh ref={F.eye[k]} geometry={G.eyeCard} material={heroEyeMat(k === 0 ? "L" : "R")} position={[0, 0, EYE_Z]} renderOrder={2} />
           </group>
         ))}
         {[browL, browR].map((p, k) => (
           <group key={`b${k}`} position={[p.x, p.y, p.z]} quaternion={browOrients[k]} scale={[k === 0 ? -1 : 1, 1, 1]}>
-            <mesh geometry={G.browCard} material={heroBrowMat()} position={[0, 0, -0.0038]} renderOrder={3} />
+            <group ref={F.brow[k]}>
+              <mesh geometry={G.browCard} material={heroBrowMat()} position={[0, 0, -0.0038]} renderOrder={3} />
+            </group>
           </group>
         ))}
-        <mesh geometry={mouth} material={plain("#8a4a42")} />
+        <mesh ref={F.lip} geometry={M.lip} material={plain("#8a4a42")} morphTargetInfluences={[0, 0, 0, 0]} />
+        <mesh ref={F.open} geometry={M.open} material={mouthInMat()} morphTargetInfluences={[0, 0, 0]} visible={false} renderOrder={1} />
         <mesh geometry={noseLine} material={plain("#d09a84")} />
         <KitSlot slot="head" B={KIT_NONE} />
         {/* Run 520 NUM-46: the secret open-face Skull Mask lives in his own head space (shown only with the secret). */}
@@ -1308,6 +1495,46 @@ const _fc = V(0, 0, 0);
 const FIST_C = V(0, -0.065, -0.018);
 
 /**
+ * NUM-57 HAND_GESTURES: each gesture is a wrist target, an elbow pole and a wrist turn per arm (left = index 0, at -X;
+ * he faces -Z), in torso space (origin at the waist joint; shoulders at (∓0.188, 0.30, 0), eyes at y ≈ 0.52,
+ * face front z ≈ -0.11). Arms the gesture doesn't use are null. The rig blends every active gesture's targets by
+ * weight, solves the two-bone arm once and slerps from the animated pose by the total weight.
+ */
+type ArmGesture = { t: THREE.Vector3; pole: THREE.Vector3; hand: THREE.Quaternion } | null;
+const hq = (x: number, y: number, z: number) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z));
+export const GESTURE_ARMS: Record<(typeof HERO_GESTURES)[number], readonly [ArmGesture, ArmGesture]> = {
+  // Open hand up beside the head, palm forward (the forearm sways from the elbow).
+  wave: [null, { t: V(0.32, 0.54, -0.07), pole: V(0.7, -0.7, 0.2), hand: hq(0, -1.4, 0) }],
+  // Right arm out in front at chest height, open hand reaching.
+  reach: [null, { t: V(0.13, 0.27, -0.45), pole: V(0.6, -0.8, 0.2), hand: hq(0.25, -1.4, 0) }],
+  // Both fists up in front of the belly, elbows bent back.
+  fists: [
+    { t: V(-0.15, 0.13, -0.17), pole: V(-0.4, -0.6, 0.6), hand: hq(0, 0, 0) },
+    { t: V(0.15, 0.13, -0.17), pole: V(0.4, -0.6, 0.6), hand: hq(0, 0, 0) },
+  ],
+  // Surprised: both hands thrown out to the sides and a little forward, palms out (with the knees bent).
+  handsOut: [
+    { t: V(-0.42, 0.14, -0.18), pole: V(-0.3, -0.9, 0.3), hand: hq(0.3, 0.9, 0) },
+    { t: V(0.42, 0.14, -0.18), pole: V(0.3, -0.9, 0.3), hand: hq(0.3, -0.9, 0) },
+  ],
+  // Tall grass: the left hand comes up in front of his face, palm toward it, fingers up, shading the eyes.
+  shieldFace: [{ t: V(-0.06, 0.43, -0.2), pole: V(-0.85, -0.45, 0.1), hand: hq(-0.15, 1.35, 0.1) }, null],
+  // Scared: both forearms up over the face.
+  cower: [
+    { t: V(-0.05, 0.42, -0.21), pole: V(-0.85, -0.45, 0.1), hand: hq(-0.15, 1.35, 0.1) },
+    { t: V(0.07, 0.37, -0.23), pole: V(0.85, -0.45, 0.1), hand: hq(-0.15, -1.35, -0.1) },
+  ],
+};
+const _gt = V(0, 0, 0);
+const _gp = V(0, 0, 0);
+const _gq = new THREE.Quaternion();
+const _gqa = new THREE.Quaternion();
+const _gqf = new THREE.Quaternion();
+const _gE = new THREE.Euler();
+const _turn = { x: 0, y: 0, z: 0 };
+const X_AXIS = V(1, 0, 0);
+
+/**
  * Run 293c NEW_HERO_RIG (default in-game hero; ?oldhero=1 restores the previous mesh): the new hero's parts ride the live hero's joints. Each part sits
  * in its own joint group at the proposal's pivot (shoulder, elbow, wrist, hip, knee, ankle, neck, waist) and copies
  * that joint's local rotation from the live rig every frame, so every existing animation (idle, walk, run, sprint,
@@ -1324,7 +1551,10 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
     // Left arm lengths for the two-handed grip: shoulder→elbow, elbow→grip (wrist + the fist below it).
     const la = P_len(arm[0]!.sh, arm[0]!.el);
     const lb = P_len(arm[0]!.el, arm[0]!.wr) + 0.058;
-    return { waist, neck, arm, leg, la, lb };
+    // NUM-57: open-hand gesture reach (shoulder→elbow, elbow→wrist) per arm, and the leg lengths for the knee bend.
+    const ga = arm.map((a) => [P_len(a.sh, a.el), P_len(a.el, a.wr)] as const);
+    const legLen = P_len(leg[0]!.hip, leg[0]!.knee) + P_len(leg[0]!.knee, leg[0]!.ank);
+    return { waist, neck, arm, leg, la, lb, ga, legLen };
   }, [B]);
   const root = useRef<THREE.Group>(null);
   const mHand = useRef<THREE.Group>(null);
@@ -1390,7 +1620,19 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
   };
   const scabG = useMemo(() => (SCAB ??= scabbardGeos()), []);
   const scab = useRef<THREE.Group>(null);
+  // NUM-57: his face parts, the expression inputs (filled from live each frame) and whether the knees were bent.
+  const faceRig: FaceRig = {
+    eye: [useRef<THREE.Mesh>(null), useRef<THREE.Mesh>(null)],
+    brow: [useRef<THREE.Group>(null), useRef<THREE.Group>(null)],
+    lip: useRef<THREE.Mesh>(null),
+    open: useRef<THREE.Mesh>(null),
+  };
+  const exprIn = useMemo(newInputs, []);
+  const kneeOn = useRef(false);
   useFrame((_, dtFrame) => {
+    readHeroExprInputs(exprIn, dtFrame, useGame.getState().currentWorld ?? null);
+    stepHeroFace(heroFace, exprIn, dtFrame);
+    applyHeroFace(faceRig, heroFace.face);
     const qa = live.qaSwing;
     const heavy = Boolean(live.holding === "sword" && live.blade !== "knife" && ((live.swinging && live.swingKind <= 3) || qa));
     stowShield.current = heavy && !live.shieldUp;
@@ -1517,6 +1759,59 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
         if (tor && rb.shrug > 0.001) tor.rotation.z += 0.05 * rb.shrug;
       }
     }
+    // NUM-57 HAND_GESTURES + TALL_GRASS_SHIELD: blend every active gesture's arm targets, solve once per arm and ease
+    // in from the animated pose by the total weight (busy arms already zeroed the gameplay weights in heroExpr).
+    // On the title's mountain top (NUM-63) the summit pose owns his arms, head and legs: no gesture overlay there.
+    if (J.torso.current && !live.titlePose) {
+      for (let i = 0; i < 2; i++) {
+        let tw = 0;
+        _gt.set(0, 0, 0);
+        _gp.set(0, 0, 0);
+        _gq.set(0, 0, 0, 0);
+        for (const g of HERO_GESTURES) {
+          const w = gestureW(heroFace, g);
+          const spec = w > 0 ? GESTURE_ARMS[g][i] : null;
+          if (!spec) continue;
+          _gt.addScaledVector(spec.t, w);
+          _gp.addScaledVector(spec.pole, w);
+          // Quaternion average (same hemisphere): fine for these few nearby wrist turns.
+          const sgn = _gq.dot(spec.hand) < 0 ? -1 : 1;
+          _gq.set(_gq.x + spec.hand.x * w * sgn, _gq.y + spec.hand.y * w * sgn, _gq.z + spec.hand.z * w * sgn, _gq.w + spec.hand.w * w * sgn);
+          tw += w;
+        }
+        if (tw < 0.002) continue;
+        _gt.divideScalar(tw);
+        _gq.normalize();
+        const waveW = gestureW(heroFace, "wave");
+        if (i === 1 && waveW > 0) _gt.x += (Math.sin(heroFace.t * 9) * 0.06 * waveW) / tw;
+        const a = J.arm[i]!.current, f = J.fore[i]!.current, h = J.hand[i]!.current;
+        if (!a || !f || !h) continue;
+        const k = Math.min(1, tw);
+        _gqa.copy(a.quaternion);
+        _gqf.copy(f.quaternion);
+        const L = P.ga[i]!;
+        solveTwoBone(a, f, _gt, L[0], L[1], _gp);
+        a.quaternion.copy(_qa.copy(_gqa).slerp(a.quaternion, k));
+        f.quaternion.copy(_qf.copy(_gqf).slerp(f.quaternion, k));
+        h.quaternion.slerp(_gq, k);
+      }
+      // Head: tips back and turns away from the raised hand (shield), tucks for a cower.
+      const hd = J.head.current;
+      headTurn(heroFace, _turn);
+      if (hd && (_turn.x !== 0 || _turn.y !== 0 || _turn.z !== 0)) hd.quaternion.multiply(_gq.setFromEuler(_gE.set(_turn.x, _turn.y, _turn.z)));
+      // Knees: surprised / cowering crouch a little (feet stay put: thigh forward, shin back, foot level, body lowered).
+      const kb = exprIn.legsFree ? kneeBend(heroFace) : 0;
+      if (root.current && (kb > 0.001 || kneeOn.current)) {
+        const ang = 0.42 * kb;
+        for (let i = 0; i < 2; i++) {
+          J.leg[i]!.current?.quaternion.multiply(_gq.setFromAxisAngle(X_AXIS, ang));
+          J.shin[i]!.current?.quaternion.multiply(_gq.setFromAxisAngle(X_AXIS, -2 * ang));
+          J.boot[i]!.current?.quaternion.multiply(_gq.setFromAxisAngle(X_AXIS, ang));
+        }
+        root.current.position.y = -P.legLen * (1 - Math.cos(ang)) * RIG_K;
+        kneeOn.current = kb > 0.001;
+      }
+    }
     // Shoulder caps follow half of each arm's final turn (after the idle roll and the grip IK).
     for (let i = 0; i < 2; i++) {
       const c = J.cap[i]!.current;
@@ -1538,9 +1833,11 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
       const m = J.mudra[k]!.current;
       // Run 309: Big Daddy rests both hands on his knees in the "inner peace" circle (nothing is held then).
       const zen = live.bigDaddy && !on;
+      // NUM-57: the fists gesture closes empty hands.
+      const fistG = !on && !live.titlePose && gestureW(heroFace, "fists") > 0.5;
       if (o && f) {
-        o.visible = !on && !zen;
-        f.visible = on;
+        o.visible = !on && !zen && !fistG;
+        f.visible = on || fistG;
       }
       if (m) m.visible = zen;
     }
@@ -1565,7 +1862,7 @@ export function HeroProposalRig({ refs, gear }: { refs: HeroRigRefs; gear?: Hero
         </group>
         <group ref={J.head} position={[P.neck.x - P.waist.x, P.neck.y - P.waist.y + UPPER_DROP, P.neck.z - P.waist.z]}>
           <group position={back(P.neck)}>
-            <HeadPart G={G} />
+            <HeadPart G={G} face={faceRig} />
           </group>
         </group>
         {[0, 1].map((i) => {
