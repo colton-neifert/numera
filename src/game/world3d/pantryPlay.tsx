@@ -14,6 +14,7 @@ import { Near } from "./nearMount";
 import { Flame } from "./actors";
 import { sparkAt, sparkSpots } from "./fx";
 import { FIRE_PIT } from "./village";
+import { LushTree } from "./lush/trees";
 import { FOREST } from "./forestPocket";
 import { RUIN_TOWER } from "./landmarks";
 import { HOLLOW_OAK, LOOKOUT } from "./northFields";
@@ -176,6 +177,10 @@ export function stepPantry(dt: number, talk: boolean) {
 
 const mat = (c: string) => new THREE.MeshLambertMaterial({ color: c, flatShading: true });
 
+/** NUM-11 (Kal): the little village gets no weird banana plant. Its banana spot grows a normal leafy village
+ *  tree instead, with the banana bunch hanging from a low branch (still picked the same way). */
+export const VILLAGE_BANANA = 2;
+
 function BananaPlant({ x, z, yaw, i }: { x: number; z: number; yaw: number; i: number }) {
   const y = heightAt(x, z);
   const bunch = useRef<THREE.Group>(null);
@@ -184,6 +189,23 @@ function BananaPlant({ x, z, yaw, i }: { x: number; z: number; yaw: number; i: n
     if (bunch.current) bunch.current.visible = pantryState.banana[i] === 0;
   });
   const leaves = [0, 1.25, 2.5, 3.75, 5.0];
+  if (i === VILLAGE_BANANA) {
+    return (
+      <group position={[x, y, z]} rotation={[0, yaw, 0]} name="villageBananaTree">
+        <LushTree kind="oak" variant={3} position={[0, -0.1, 0]} scale={1.0} />
+        <group ref={bunch} position={[0.62, 2.15, 0.18]}>
+          <mesh position={[0, 0.34, 0]} material={m.stem}>
+            <cylinderGeometry args={[0.035, 0.035, 0.62, 5]} />
+          </mesh>
+          {[0, 1, 2, 3, 4].map((k) => (
+            <mesh key={k} position={[Math.cos(k * 1.26) * 0.14, -0.05 - (k % 2) * 0.12, Math.sin(k * 1.26) * 0.14]} rotation={[0.5 * Math.sin(k * 1.26), 0, 0.5 * Math.cos(k * 1.26) + 0.3]} material={m.fruit} castShadow>
+              <capsuleGeometry args={[0.06, 0.32, 2, 5]} />
+            </mesh>
+          ))}
+        </group>
+      </group>
+    );
+  }
   return (
     <group position={[x, y, z]} rotation={[0, yaw, 0]}>
       <mesh position={[0, 1.3, 0]} material={m.trunk} castShadow>
