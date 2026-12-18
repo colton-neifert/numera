@@ -54,7 +54,7 @@ export function openWorldMap() {
   refreshHover(questsNow());
   live.paused = true;
   try {
-    sfx.packOpen();
+    sfx.mapOpen();
   } catch {
     /* ignore */
   }
@@ -67,7 +67,7 @@ export function closeWorldMap() {
   worldMap.hover = null;
   live.paused = false;
   try {
-    sfx.packClose();
+    sfx.mapClose();
   } catch {
     /* ignore */
   }

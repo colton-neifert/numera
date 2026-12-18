@@ -687,6 +687,15 @@ export const sfx = {
   /** Run 457 ROUND13 door open / close clips. */
   doorOpen: () => playClip("door-open", 0.9),
   doorClose: () => playClip("door-close", 0.9),
+  /** NUM-102 MAP_SFX: the paper-map rustle when the world map opens / closes (round 13 MAPOPEN 3 / MAPCLOSE 2). */
+  mapOpen: () => {
+    count("mapOpen");
+    playClip("map-open", 0.9);
+  },
+  mapClose: () => {
+    count("mapClose");
+    playClip("map-close", 0.9);
+  },
   /** Run 457 ROUND13 bomb fuse hiss: one ~2.5 s clip, re-armed every 2.2 s while the fuse burns. */
   fuseHiss: () => {
     const now = typeof performance !== "undefined" ? performance.now() : Date.now();
