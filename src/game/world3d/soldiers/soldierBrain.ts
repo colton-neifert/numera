@@ -158,7 +158,7 @@ export type SoldierEvent =
   | { k: "hurtHero"; n: number; fromX: number; fromZ: number }
   | { k: "blockedByHero" }
   | { k: "guard" }
-  | { k: "struck"; dmg: number; /** Run 557: a strong knockback hit (sneak strike, spin, finisher, jump slam) */ strong?: boolean }
+  | { k: "struck"; dmg: number; /** Run 557: a strong knockback hit (sneak strike, spin, finisher, jump slam) */ strong?: boolean; /** split-screen: Player 2's sword did it */ byP2?: boolean }
   | { k: "died" }
   | { k: "crumble" }
   | { k: "gone" }
@@ -943,4 +943,50 @@ export function rollSoldierDrop(s: Soldier, u1: number, u2: number): { weapon: F
 export function stunSoldier(s: Soldier, t: number) {
   if (isDead(s) || s.hp <= 0 || s.st === "sit" || s.st === "sleep") return;
   set(s, "stagger", t);
+}
+
+/**
+ * NUM-45 split-screen: Player 2's sword lands on a camp soldier. Same rules as Player 1's slash in stepSoldier
+ * (dodge roll slips under it, a shield in front may block, damage, hit cooldown, knockback + stagger away from the
+ * attacker, defeat), but measured from Player 2 (px, pz) and without Player 1's sword wear / sneak / spin.
+ * The caller decides reach and once-per-swing (p2SlashHits). Returns the events like stepSoldier.
+ */
+export function hitSoldierFrom(s: Soldier, px: number, pz: number, dmg: number): SoldierEvent[] {
+  const ev: SoldierEvent[] = [];
+  if (isDead(s) || s.hitCool > 0) return ev;
+  if (s.st === "roll" && s.age < ROLL_S * 0.75) return ev;
+  const def = kindOf(s.kind);
+  const mul = TIER_MUL[s.tier]!;
+  const dx = px - s.x, dz = pz - s.z;
+  const d = Math.hypot(dx, dz);
+  const fromFront = facingDot(s, px, pz) > 0.35;
+  const canBlock = (s.st === "chase" || s.st === "block" || s.st === "backoff" || (s.st === "recover" && s.age > 0.35)) && fromFront && s.blockStreak < 2;
+  if (canBlock && rnd(s) < Math.min(0.8, def.block + mul.block)) {
+    s.blockStreak++;
+    s.hitCool = 0.4;
+    set(s, "block", BLOCK_S);
+    ev.push({ k: "guard" });
+    alert(s, ev);
+    return ev;
+  }
+  s.blockStreak = 0;
+  s.hp -= dmg;
+  s.hitCool = 0.38;
+  s.engaged = true;
+  ev.push({ k: "struck", dmg });
+  const was = s.st;
+  alert(s, ev);
+  if (s.hp <= 0) {
+    s.hp = 0;
+    set(s, "fall", FALL_S);
+    ev.push({ k: "died" });
+    return ev;
+  }
+  if (was !== "swing") {
+    const kd = Math.max(0.3, d);
+    s.kx = (-dx / kd) * 2.6;
+    s.kz = (-dz / kd) * 2.6;
+    set(s, "stagger", STAGGER_S);
+  }
+  return ev;
 }

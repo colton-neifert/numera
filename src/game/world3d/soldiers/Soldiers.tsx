@@ -28,7 +28,9 @@ import { blob, lathe, merge, paint, paint2, petal, surf } from "../compendium/fo
 import { CAMPS, kindOf, type Camp } from "./soldierDefs";
 import { publishSoldierCamps } from "./soldierAlert";
 
-import { stunSoldier } from "./soldierBrain";
+import { stunSoldier, hitSoldierFrom } from "./soldierBrain";
+import { splitCoop } from "../splitCoop";
+import { p2SlashHits } from "../splitCoopRules";
 import { HOP_S, ROLL_S, SIGHT_MAX } from "./soldierBrain";
 import { CHAR_S, FALL_S, RISE_S, isDead, makeSoldier, soldierScale, rollSoldierDrop, stepCamp, takeLaidWeapon, ROCK_DMG, HURL_S, type Soldier, type SoldierHero } from "./soldierBrain";
 import { FOE_WEAPONS, gearKey, type FoeWeaponId } from "./foeWeapons";
@@ -1121,6 +1123,21 @@ export function Soldiers() {
           views.set(s, { ...hero, sneak: Boolean(live.sneakStrike) && live.sneakTargetId === s.id, shot, dmgMult: (hero.dmgMult ?? 1) * bane, shieldBlocks: Boolean(gs.hasShield) && live.shieldUp && shieldFacing(s.x, s.z), los: live.playT < live.shadowT ? false : unitSight(u, live.x, live.z, live.y, t) });
         }
         const evs = stepCampWith(list, dt, views, hero);
+        // NUM-45 split-screen: Player 2's sword hits camp soldiers too (p2Slash is always null in 1-player).
+        const s2 = splitCoop.p2Slash;
+        if (s2) {
+          const p2 = splitCoop.p2;
+          c.units.forEach((u, i) => {
+            const s = u.s;
+            if (isDead(s)) return;
+            const id = "sol-" + s.id;
+            if (!p2SlashHits(s2, id, s.x, s.z, kindOf(s.kind).r * soldierScale(s), live.playT, splitCoop.p2FoeHitT)) return;
+            const ev2 = hitSoldierFrom(s, p2.x, p2.z, 1 /* P2_SLASH.dmg: steel damage */);
+            if (!ev2.length) return;
+            if (ev2.some((e) => e.k === "struck")) splitCoop.p2Hits += 1;
+            (evs[i] ??= []).push(...ev2.map((e) => (e.k === "struck" ? { ...e, byP2: true } : e)));
+          });
+        }
         // Run 515: each soldier's own voice pitch, so a camp never sounds like one recording
         c.units.forEach((u, i) => {
           const s = u.s;
@@ -1177,9 +1194,9 @@ export function Soldiers() {
               {
                 // Run 503 HERO_GEAR: legendary power on a sword hit (read before the hit wears the weapon)
                 const pw = live.holding === "sword" ? (GEAR[meleeGear() ?? ""]?.power ?? null) : null;
-                if (pw) soldierPower(pw, s, list);
+                if (pw && !e.byP2) soldierPower(pw, s, list);
               }
-              wearHit(); // Run 488 DURABILITY
+              if (!e.byP2) wearHit(); // Run 488 DURABILITY (Player 2's hits never wear Player 1's sword)
               u.flash = 0.12;
               {
                 const snd = soundsOf(s.kind);
