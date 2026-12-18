@@ -13,7 +13,7 @@ type G = THREE.BufferGeometry;
 /** Ellipsoid the spikes grow out of, in body space (body pivot = hips). */
 const SHELL = {
   rustback: { c: [0, 0.33, -0.07] as const, r: [0.45, 0.46, 0.43] as const, n: 150, len: 0.17, w: 0.046 },
-  frostmaw: { c: [0, 0.4, -0.08] as const, r: [0.66, 0.52, 0.54] as const, n: 190, len: 0.19, w: 0.052 },
+  frostmaw: { c: [0, 0.4, -0.08] as const, r: [0.57, 0.52, 0.52] as const, n: 190, len: 0.19, w: 0.052 },
 };
 
 const fract = (v: number) => v - Math.floor(v);

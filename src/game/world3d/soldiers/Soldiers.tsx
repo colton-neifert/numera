@@ -389,9 +389,10 @@ function pose(u: Unit, t: number) {
     }
     case "hop": {
       const k = Math.sin(Math.min(1, s.age / HOP_S) * Math.PI);
-      lLx = -0.7 * k; lRx = -0.4 * k;
-      aRx = -0.9 - 0.5 * k; aLx = -1.2;
-      bodyX = -0.18 * k;
+      const spring = s.kind === "cinderjaw" ? 1.35 : 1;
+      lLx = -0.75 * spring * k; lRx = -0.55 * spring * k;
+      aRx = -0.9 - 0.65 * spring * k; aLx = -1.25 - 0.3 * (spring - 1) * k;
+      bodyX = (s.kind === "cinderjaw" ? 0.24 : -0.18) * k;
       break;
     }
     case "roll": {
@@ -459,7 +460,8 @@ function pose(u: Unit, t: number) {
     scatter(u, topple, s.st === "fall" ? smooth(s.age / (FALL_S * 0.55)) : 1);
     return;
   }
-  p.inner.rotation.x = -topple * 1.45;
+  const knockTilt = s.knockY > 0.04 ? Math.min(0.5, s.knockY * 0.45) : 0;
+  p.inner.rotation.x = -topple * 1.45 - knockTilt;
   p.inner.position.y = lift + topple * 0.22;
   p.inner.position.z = 0;
   if (rollK >= 0) {
@@ -1231,7 +1233,7 @@ export function Soldiers() {
               if (Math.random() < (s.variant ? RARE_DROP_CHANCE.variant : RARE_DROP_CHANCE.normal)) {
                 const gid = pickRareDrop(useGame.getState().quests, Math.random());
                 const gg = GEAR[gid]!;
-                const lw: GroundWeapon = { key: s.id + stamp + "-leg", id: gg.model, gear: gid, x: s.x - Math.sin(s.yaw) * 0.9, z: s.z - Math.cos(s.yaw) * 0.9, yaw: s.yaw + 1, t: live.playT };
+                const lw: GroundWeapon = { key: s.id + stamp + "-leg", id: gg.model as FoeWeaponId, gear: gid, x: s.x - Math.sin(s.yaw) * 0.9, z: s.z - Math.cos(s.yaw) * 0.9, yaw: s.yaw + 1, t: live.playT };
                 setGround((g) => [...g, lw]);
               }
             } else if (e.k === "gaveUp") soldierStats.gaveUp++;
@@ -1256,9 +1258,10 @@ export function Soldiers() {
           u.trail.step(dt);
           continue;
         }
-        // Run 515: the jump back lifts the whole body along a short arc
-        const hopY = s.st === "hop" ? Math.sin(Math.min(1, s.age / HOP_S) * Math.PI) * 0.55 * soldierScale(s) : 0;
-        g.position.set(s.x, heightAt(s.x, s.z) + hopY, s.z);
+        // Run 515 + NUM-96: hop arc (Cinderjaw lizards spring noticeably higher) + knockback air-pop arc (s.knockY)
+        const hopMul = s.kind === "cinderjaw" ? 1.55 : 1;
+        const hopY = s.st === "hop" ? Math.sin(Math.min(1, s.age / HOP_S) * Math.PI) * 0.55 * hopMul * soldierScale(s) : 0;
+        g.position.set(s.x, heightAt(s.x, s.z) + hopY + s.knockY, s.z);
         g.rotation.y = s.yaw;
         pose(u, t);
         u.flash = Math.max(0, u.flash - real);
@@ -1411,7 +1414,7 @@ export function Soldiers() {
       for (const L of LEGEND_CAMPS) {
         if (q[campLegendFlag(L.camp.kind)]) continue;
         const x = L.camp.x + Math.cos(L.camp.tentA + Math.PI) * 1.7, z = L.camp.z + Math.sin(L.camp.tentA + Math.PI) * 1.7;
-        const gw: GroundWeapon = { key: "legend-" + L.camp.id, id: GEAR[L.gear]!.model, gear: L.gear, x, z, yaw: L.camp.tentA, t: -10 };
+        const gw: GroundWeapon = { key: "legend-" + L.camp.id, id: GEAR[L.gear]!.model as FoeWeaponId, gear: L.gear, x, z, yaw: L.camp.tentA, t: -10 };
         show.push(gw);
         if (Math.hypot(x - live.x, z - live.z) < 1.7) {
           const LL = L;

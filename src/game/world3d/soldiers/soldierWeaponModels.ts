@@ -7,6 +7,7 @@
 import * as THREE from "three";
 import { blob, horn, lathe, merge, paint, petal, surf } from "../compendium/foeGeo";
 import type { FoeWeaponId } from "./foeWeapons";
+export type WeaponModelId = FoeWeaponId | "fallen_stick";
 
 type G = THREE.BufferGeometry;
 const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
@@ -41,7 +42,7 @@ function spikes(n: number, r: number, y: number, len: number, col = IRON): G[] {
 
 export type WeaponModel = { geo: G; len: number };
 
-function build(id: FoeWeaponId): WeaponModel {
+function build(id: WeaponModelId): WeaponModel {
   switch (id) {
     case "rusty_cleaver": {
       const blade = surf(paint(T(box(0.3, 0.46, 0.035), 0.12, 0.62, 0), RUST, 0.18, 21), "rust");
@@ -243,6 +244,14 @@ function build(id: FoeWeaponId): WeaponModel {
       return { geo: merge([...handle(0.85, 0.04, "#2a1e1a"), head, ...faces, band, crown]), len: 1.0 };
     }
     // ---- Run 472 THORNKIN weapons (living wood, thorns, leaves) ----
+    case "fallen_stick": {
+      // NUM-96: rare fallen wooden stick/twig found tucked beneath oak trees (gnarled bark + 2 snapped offshoots)
+      const shaft = surf(paint(T(R(cyl(0.018, 0.032, 0.9, 6), 0, 0, 0.03), 0, 0.44, 0), "#6b4728", 0.14, 961), "wood");
+      const stub1 = surf(paint(T(R(cyl(0.009, 0.016, 0.22, 5), 0.15, 0, 0.62), 0.08, 0.56, 0.02), "#5c3b20", 0.12, 962), "wood");
+      const stub2 = surf(paint(T(R(cyl(0.008, 0.014, 0.18, 5), -0.1, 0, -0.55), -0.06, 0.74, -0.01), "#785130", 0.12, 963), "wood");
+      const tip = surf(paint(T(cyl(0.007, 0.017, 0.14, 5), 0.02, 0.93, 0), "#8a623c", 0.1, 964), "wood");
+      return { geo: merge([shaft, stub1, stub2, tip]), len: 0.96 };
+    }
     case "living_branch": {
       const shaft = surf(paint(T(cyl(0.03, 0.055, 0.95, 7), 0, 0.36, 0), BARK, 0.14, 111), "wood");
       const twigs: G[] = [[0.45, 0.6], [0.7, -0.7], [0.82, 0.4]].map(([y, a], k) => surf(paint(T(R(cyl(0.012, 0.02, 0.2, 5), 0, 0, a!), Math.sin(a!) * -0.09, y!, 0), BARK, 0.1, 112 + k), "wood"));
@@ -382,8 +391,8 @@ export function frostShield(tier: number): G {
   return g;
 }
 
-const cache = new Map<FoeWeaponId, WeaponModel>();
-export function weaponModel(id: FoeWeaponId): WeaponModel {
+const cache = new Map<WeaponModelId, WeaponModel>();
+export function weaponModel(id: WeaponModelId): WeaponModel {
   let m = cache.get(id);
   if (!m) {
     m = build(id);

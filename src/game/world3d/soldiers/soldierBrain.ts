@@ -77,9 +77,11 @@ export type Soldier = {
   /** walk cycle distance (m) and current ground speed (m/s), read by the pose */
   stride: number;
   spd: number;
-  /** knockback velocity */
+  /** knockback velocity (horizontal + NUM-96 vertical air-pop arc) */
   kx: number;
   kz: number;
+  ky: number;
+  knockY: number;
   /** which way it topples (+1 / -1) */
   fallSide: number;
   /** did this swing already test its hit */
@@ -105,6 +107,10 @@ export type Soldier = {
   rollAge: number;
   rollX: number;
   rollZ: number;
+  /** NUM-96: combat hop cooldown and direction (Cinderjaw lizards hop & pounce springily in combat) */
+  hopCd: number;
+  hopX: number;
+  hopZ: number;
   /** -1 = none; 0 = the lean-in taunt, 1 = weapon pump, 2 = jeering hop, 3 = shrug and walk off */
   taunt: number;
   tauntDelay: number;
@@ -180,6 +186,10 @@ export const OPEN_S = 1.0; // stagger after the hero's shield stops a swing
 /** Run 515 timings */
 export const HOP_S = 0.45;
 export const ROLL_S = 0.55;
+/** NUM-96: vertical knockback air-pop physics on strong sword hits (arcs up in slow-mo and drops cleanly). */
+export const KNOCK_G = 14;
+export const KNOCK_POP_V = 4.2;
+export const SNEAK_POP_V = 4.8;
 /** the meter at which an awake soldier stands up and walks over to look ("?" search) */
 export const SEARCH_M = 0.4;
 /** sight reaches this far (metres) at most; the line-of-sight check covers it */
@@ -217,9 +227,9 @@ export function makeSoldier(camp: Camp, i: number, seed = 1): Soldier {
     laidX: seat.x + Math.cos(seat.yaw + 0.9) * 1.15 * (camp.variants?.[i] === "giant" ? 1.6 : 1),
     aimX: 0, aimY: 0, aimZ: 0,
     laidZ: seat.z - Math.sin(seat.yaw + 0.9) * 1.15 * (camp.variants?.[i] === "giant" ? 1.6 : 1),
-    weapon: pool[0]!, seed: Math.floor(seed * 7919 + i * 131) || 1, stride: 0, spd: 0, kx: 0, kz: 0, fallSide: 1, swung: false,
+    weapon: pool[0]!, seed: Math.floor(seed * 7919 + i * 131) || 1, stride: 0, spd: 0, kx: 0, kz: 0, ky: 0, knockY: 0, fallSide: 1, swung: false,
     lastX: seat.x, lastZ: seat.z, wasSeated: false, lookYaw: seat.yaw, lookT: 0,
-    pace: 1, flank: 0, aggro: 1, bored: 6, circle: 1, circleT: 0, rollCd: 0, rollAge: 99, rollX: 0, rollZ: 0, taunt: -1, tauntDelay: 0, acted: false,
+    pace: 1, flank: 0, aggro: 1, bored: 6, circle: 1, circleT: 0, rollCd: 0, rollAge: 99, rollX: 0, rollZ: 0, hopCd: 0.8, hopX: 0, hopZ: 0, taunt: -1, tauntDelay: 0, acted: false,
   };
   s.weapon = pool[Math.floor(rnd(s) * pool.length) % pool.length]!;
   s.maxHp = s.hp = Math.round(def.hp * TIER_MUL[tier]!.hp * (s.variant ? VARIANT_MUL[s.variant].hp : 1));
@@ -231,6 +241,7 @@ export function makeSoldier(camp: Camp, i: number, seed = 1): Soldier {
   s.bored = 5 + rnd(s) * 3.5;
   s.circle = rnd(s) < 0.5 ? -1 : 1;
   s.rollCd = 1 + rnd(s) * 3;
+  s.hopCd = s.kind === "cinderjaw" ? 0.6 + rnd(s) * 0.9 : 2 + rnd(s) * 2;
   return s;
 }
 
@@ -413,11 +424,22 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
   s.atkCd = Math.max(0, s.atkCd - dt);
   s.calm = Math.max(0, s.calm - dt);
   s.rollCd = Math.max(0, s.rollCd - dt);
+  s.hopCd = Math.max(0, s.hopCd - dt);
   s.rollAge += dt;
+  if (s.knockY > 0 || s.ky !== 0) {
+    s.knockY += s.ky * dt;
+    s.ky -= KNOCK_G * dt;
+    if (s.knockY <= 0) { s.knockY = 0; s.ky = 0; }
+  }
   s.spd = 0;
 
   // ---- defeat sequence ----
   if (s.st === "fall") {
+    if (Math.abs(s.kx) + Math.abs(s.kz) > 0.01) {
+      moveBy(s, s.kx * dt, s.kz * dt, ctx.solid);
+      const k = Math.max(0, 1 - dt * 5.5);
+      s.kx *= k; s.kz *= k;
+    }
     if (s.t <= 0) set(s, "char", CHAR_S);
     return ev;
   }
@@ -465,6 +487,13 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
     ev.push(strong ? { k: "struck", dmg, strong: true } : { k: "struck", dmg });
     const was = s.st;
     alert(s, ev);
+    const kd = Math.max(0.3, d);
+    const kb = sneak ? 5.4 : strong ? 3.9 : 2.6; // Run 557 + NUM-96: strong hits knock back harder & pop airborne
+    if (strong) {
+      s.ky = Math.max(s.ky, sneak ? SNEAK_POP_V : KNOCK_POP_V);
+      s.kx = (-dx / kd) * kb;
+      s.kz = (-dz / kd) * kb;
+    }
     if (s.hp <= 0) {
       s.hp = 0;
       set(s, "fall", FALL_S);
@@ -472,8 +501,6 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
       return;
     }
     if (was !== "swing") {
-      const kd = Math.max(0.3, d);
-      const kb = sneak ? 5.2 : strong ? 3.6 : 2.6; // Run 557: strong hits knock back harder
       s.kx = (-dx / kd) * kb;
       s.kz = (-dz / kd) * kb;
       set(s, "stagger", STAGGER_S);
@@ -635,6 +662,8 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
           s.rollCd = 4.5 + rnd(s) * 4;
           s.rollAge = 0;
           if (!canRollKind(s.kind)) {
+            if (s.kind === "hollowknight") break; // Hollow Knights hold ground behind their tower shield
+            s.hopX = rx; s.hopZ = rz;
             set(s, "hop", HOP_S);
             ev.push({ k: "hop" });
             break;
@@ -646,6 +675,20 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
           break;
         }
       }
+      // NUM-96: Cinderjaw lizards are noticeably jumpy & springy in combat — frequent agile hops & pouncing leaps
+      if (s.kind === "cinderjaw" && hero.alive && s.hopCd <= 0 && d > 1.3 && d < 9.5) {
+        const ux = dx / d, uz = dz / d;
+        const side = rnd(s) < 0.5 ? -1 : 1;
+        // leap forward-diagonal (pounce) when closing in, or springy side-hop when close
+        const fwd = d > reach + 0.8 ? 0.82 : 0.2;
+        let hx = ux * fwd + uz * side * 0.72, hz = uz * fwd - ux * side * 0.72;
+        const hl = Math.hypot(hx, hz) || 1;
+        s.hopX = hx / hl; s.hopZ = hz / hl;
+        s.hopCd = 1.15 + rnd(s) * 1.15;
+        set(s, "hop", HOP_S * 0.95);
+        ev.push({ k: "hop" });
+        break;
+      }
       // two attackers at a time; the rest hang back with shields up and circle (each its own side and speed)
       const want = ctx.canAttack ? reach * 0.78 : reach + 1.4 + (s.flank + 0.8) * 0.6;
       turnTo(s, toHero, 6, dt);
@@ -655,19 +698,21 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
         const c = Math.cos(bend), sn = Math.sin(bend);
         const ux = dx / d, uz = dz / d;
         const mx = ux * c + uz * sn, mz = -ux * sn + uz * c;
-        const sp = (d > want + 3 ? def.run : def.run * 0.55) * sp0;
+        const dashMul = s.kind === "dunejackal" && d > want + 1.5 ? 1.22 : s.kind === "hollowknight" ? 0.88 : 1;
+        const sp = (d > want + 3 ? def.run : def.run * 0.55) * sp0 * dashMul;
         const m = Math.min(sp * dt, d - want);
         s.spd = moveBy(s, mx * m, mz * m, ctx.solid) / Math.max(dt, 1e-4);
       } else if (!ctx.canAttack) {
         s.circleT -= dt;
         if (s.circleT <= 0) {
-          s.circleT = 1.4 + rnd(s) * 2.4;
-          if (rnd(s) < 0.45) s.circle = -s.circle;
+          s.circleT = s.kind === "thornkin" ? 0.65 + rnd(s) * 0.9 : 1.4 + rnd(s) * 2.4;
+          if (rnd(s) < (s.kind === "thornkin" ? 0.75 : 0.45)) s.circle = -s.circle;
         }
         const ux = dx / d, uz = dz / d;
-        let mx = uz * s.circle * 0.7, mz = -ux * s.circle * 0.7;
+        const strafe = s.kind === "thornkin" ? 1.05 : 0.7;
+        let mx = uz * s.circle * strafe, mz = -ux * s.circle * strafe;
         if (d < want - 0.5) { mx -= ux * 0.7; mz -= uz * 0.7; }
-        if (s.circleT > 0.5) s.spd = moveBy(s, mx * def.walk * sp0 * dt, mz * def.walk * sp0 * dt, ctx.solid) / Math.max(dt, 1e-4);
+        if (s.circleT > 0.35) s.spd = moveBy(s, mx * def.walk * sp0 * dt, mz * def.walk * sp0 * dt, ctx.solid) / Math.max(dt, 1e-4);
       }
       if (ctx.canAttack && d < reach + 0.3 && s.atkCd <= 0 && hero.alive) {
         set(s, "windup", 0.62 * mul.windup * (s.variant ? VARIANT_MUL[s.variant].windup : 1) * (0.88 + rnd(s) * 0.26));
@@ -704,7 +749,9 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
       if (s.t <= 0) {
         // Run 515: after a swing some step back, some jump back, some hold their ground
         const r = rnd(s);
-        if (r < 0.3) {
+        const hopP = s.kind === "cinderjaw" ? 0.72 : s.kind === "hollowknight" ? 0.0 : 0.3;
+        if (r < hopP) {
+          s.hopX = 0; s.hopZ = 0;
           set(s, "hop", HOP_S);
           ev.push({ k: "hop" });
         } else if (r < 0.68) set(s, "backoff", 0.7 + rnd(s) * 0.8);
@@ -724,14 +771,17 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
       break;
     }
     case "hop": {
-      // a quick jump backwards (Soldiers.tsx lifts the body along an arc)
-      turnTo(s, toHero, 4, dt);
+      // a quick jump / springy leap (Soldiers.tsx lifts the body along an arc; Cinderjaw lizards hop higher & springier)
+      turnTo(s, toHero, s.kind === "cinderjaw" ? 7 : 4, dt);
       if (d > 0.1) {
         const k = Math.max(0, 1 - s.age / HOP_S);
-        const sp = 4.6 * vSpeed(s) * (0.4 + 0.6 * k) * dt;
-        s.spd = moveBy(s, (-dx / d) * sp, (-dz / d) * sp, ctx.solid) / Math.max(dt, 1e-4);
+        const burst = s.kind === "cinderjaw" ? 5.6 : 4.6;
+        const sp = burst * vSpeed(s) * (0.4 + 0.6 * k) * dt;
+        const mx = s.hopX || s.hopZ ? s.hopX : -dx / d;
+        const mz = s.hopX || s.hopZ ? s.hopZ : -dz / d;
+        s.spd = moveBy(s, mx * sp, mz * sp, ctx.solid) / Math.max(dt, 1e-4);
       }
-      if (s.t <= 0) set(s, "chase");
+      if (s.t <= 0) { s.hopX = 0; s.hopZ = 0; set(s, "chase"); }
       break;
     }
     case "roll": {

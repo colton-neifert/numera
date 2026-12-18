@@ -74,6 +74,7 @@ import { HudIcon } from "../components/ItemArt";
 import { BreakBar } from "../components/BreakBar";
 import { PickupLabels } from "../components/PickupLabels";
 import { GroundPickupPrompt } from "../components/GroundPickupPrompt";
+import { SneakStrikePrompt } from "../components/SneakStrikePrompt";
 import { TimeSkipOverlay } from "../components/TimeSkipOverlay";
 
 /** Stable empty list for store selectors: zustand 5 re-renders forever ("Maximum update depth exceeded") when a
@@ -1855,6 +1856,7 @@ export function OverworldScreen() {
       <BreakBar />
       <PickupLabels />
       <GroundPickupPrompt />
+      <SneakStrikePrompt />
 
       {banner ? (
         <div className="pointer-events-none absolute inset-x-0 top-20 z-40 flex justify-center px-6 text-center">

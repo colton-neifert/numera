@@ -43,7 +43,8 @@ import { stepShirtReact } from "./shirtReact";
 import { fireRingR, stepMagic } from "../skills";
 import { glideSink, GLIDE_SPEED_MUL, kiteCanOpen, kiteStaminaCost, fallTop, landingDamage, ventTargetVy } from "./glideRules";
 import { swordLocked } from "./num95Rules";
-import { sneakTarget, dramaSlowmo } from "./combatFeel557";
+import { sneakTarget, dramaSlowmo, sneakSwingStep, updateSneakPrompt, consumeSneakStrikeTap } from "./combatFeel557";
+import { FallenSticks } from "./FallenSticks";
 import { HEN_GLIDE_SPEED_RATIO, HEN_GLIDE_SINK_MUL } from "./num95a2Rules";
 import { JailInside, JailRealm, JailOutside, collideJail, collideJailGate, stepJail } from "./jailQuest";
 import { FireRing } from "./fireRing";
@@ -5355,7 +5356,7 @@ function Player({
         (px, pz) => hardAt(px, pz, worldId, rt),
       );
       if (live.swinging) {
-        live.swingU += dt * (live.sneakStrike ? 3.1 : live.swingKind === 3 ? 3.2 : heavySword() ? HEAVY_RATE[live.swingKind] ?? 3 : 4.8) * swingRate(live.blade); // Run 229: Nightfall swings slow // Run 294: heavy two-handed cuts
+        live.swingU = live.sneakStrike ? sneakSwingStep(live.swingU, dt) : live.swingU + dt * (live.swingKind === 3 ? 3.2 : heavySword() ? HEAVY_RATE[live.swingKind] ?? 3 : 4.8) * swingRate(live.blade); // Run 229: Nightfall swings slow // Run 294: heavy two-handed cuts
         if (bounce.on) {
           const bo = bounceStep(dt, live.swingU);
           live.swingU = bo.swingU;
@@ -5396,8 +5397,7 @@ function Player({
               live.swingEndAt = live.playT;
             }
           } else slamAirT.current = 0;
-          // Run 557 SNEAK_STRIKE: on the ground the chop starts at once; the hit lands a little later, on the enemy.
-          if (live.sneakStrike && live.swingU > 0.5 && slamCue.current < 2) slamCue.current = 2;
+          // Run 557 + NUM-96 SNEAK_STRIKE: slow overhead raise (0..0.45), then heavy slam (> 0.55)
           if (live.swingU > 0.34 && slamCue.current < 1) {
             slamCue.current = 1;
             sfx.swing(true);
@@ -5439,7 +5439,21 @@ function Player({
           live.sneakTargetId = null;
         }
       }
+      // NUM-96 SNEAK_STRIKE: publish "Hit X for Sneak Strike" prompt when close to an unaware/sleeping enemy,
+      // and let pressing X or tapping the prompt trigger the overhead Sneak Strike directly.
+      const sneakCan =
+        !live.paused && !live.talking && !live.cine && live.grounded && !live.swim && !live.climbing && !live.mounted && !live.spinning && !live.swinging &&
+        (g.hasSword || Boolean(meleeGear())) &&
+        !swordLocked({ mounted: live.mounted || live.wildRide >= 0, gliding: live.gliding, carryHen: live.carry === "cucco", pigRide: live.pigRide, raft: live.raft });
+      const sneakCand = sneakCan ? sneakTarget(live.x, live.z, live.yaw) : null;
+      updateSneakPrompt(sneakCand);
+      const sneakTapped = consumeSneakStrikeTap() && Boolean(sneakCand);
+      if (sneakTapped && live.holding !== "sword") {
+        live.holding = "sword";
+        live.shieldUp = false;
+      }
       let wantSwing = live.raft >= 0 ? false : consumeSwing(); // NUM-8: on the raft the swing fans the Gale Leaf (raftPlay.ts)
+      if (sneakTapped && live.raft < 0) wantSwing = true;
       // Run 554A (NUM-95): no sword on horseback, on the kite, on a pig, or while holding a chicken.
       const swordLock = swordLocked({ mounted: live.mounted || live.wildRide >= 0, gliding: live.gliding, carryHen: live.carry === "cucco", pigRide: live.pigRide, raft: live.raft });
       if (swordLock && (live.holding === "sword" || live.holding === "axe")) wantSwing = false;
@@ -5713,7 +5727,7 @@ function Player({
           // Run 557 SNEAK_STRIKE (Kal ~t1627): the attack button next to an unaware / sleeping enemy is a two-handed
           // overhead slam (the jump slam's chop, on the ground) for about 3x damage.
           live.sneakStrike = false;
-          const sneak = !airSlam && heavy && live.grounded && !live.swim && !live.climbing && !live.mounted && !live.spinning ? sneakTarget(live.x, live.z, live.yaw) : null;
+          const sneak = !airSlam && (heavy || Boolean(meleeGear())) && live.grounded && !live.swim && !live.climbing && !live.mounted && !live.spinning ? sneakTarget(live.x, live.z, live.yaw) : null;
           if (sneak) {
             live.swingKind = 3;
             live.sneakStrike = true;
@@ -9094,6 +9108,7 @@ function WorldScene({
       {worldId === "meadow" && !inside ? <GemDive /> : null}
       {worldId === "meadow" && !inside ? <PantryWorld /> : null}
         {worldId === "meadow" && !inside ? <ForageWorld /> : null}
+      {worldId === "meadow" && !inside ? <FallenSticks /> : null}
       {worldId === "meadow" && !inside ? <SledGate /> : null}
       {worldId === "meadow" && !inside ? <SledHill /> : null}
       {worldId === "meadow" && !inside ? <JailOutside /> : null}

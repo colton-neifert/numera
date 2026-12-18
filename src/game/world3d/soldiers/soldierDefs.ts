@@ -51,8 +51,8 @@ export const VARIANT_MUL: Record<Variant, { scale: number; hp: number; dmg: numb
 /** Tougher tiers: more hits to defeat, a little more damage, quicker windups, better blocks. */
 export const TIER_MUL: { hp: number; dmg: number; windup: number; block: number }[] = [
   { hp: 1, dmg: 0, windup: 1, block: 0 },
-  { hp: 1.5, dmg: 2, windup: 0.9, block: 0.12 },
-  { hp: 2.1, dmg: 4, windup: 0.8, block: 0.22 },
+  { hp: 1.85, dmg: 2, windup: 0.88, block: 0.14 },
+  { hp: 2.8, dmg: 4, windup: 0.78, block: 0.24 },
 ];
 
 export const SOLDIER_KINDS: Partial<Record<SoldierKindId, SoldierKind>> = {
@@ -60,7 +60,7 @@ export const SOLDIER_KINDS: Partial<Record<SoldierKindId, SoldierKind>> = {
     id: "rustback",
     name: "Rustback",
     tip: "Rustbacks! They hit really hard. Raise your shield when the club goes up, then strike while they wobble.",
-    hp: 10,
+    hp: 7,
     dmg: 20,
     sight: 20 * FT,
     walk: 1.5,
@@ -74,7 +74,7 @@ export const SOLDIER_KINDS: Partial<Record<SoldierKindId, SoldierKind>> = {
     tiers: [
       { armor: "#7a5434", trim: "#4a301c", cloth: "#a8342a" },
       { armor: "#4c5c6c", trim: "#2c3440", cloth: "#2f5f9a" },
-      { armor: "#3a2a26", trim: "#1c1412", cloth: "#b8352a" }, // Run 557: was gold cloth; non-gold tier colours (Kal)
+      { armor: "#2f2523", trim: "#1a1312", cloth: "#b82e24" }, // NUM-96: dark charcoal & crimson (non-gold)
     ],
   },
   /** Run 472 THORNKIN: small quick twig goblins of the Ancient Forest. Lighter hits than Rustbacks (3-4 hearts) but faster,
@@ -83,7 +83,7 @@ export const SOLDIER_KINDS: Partial<Record<SoldierKindId, SoldierKind>> = {
     id: "thornkin",
     name: "Thornkin",
     tip: "Thornkin! Small and quick. Back away when the branch goes up, then strike - they break easily.",
-    hp: 7,
+    hp: 5,
     dmg: 12,
     sight: 24 * FT,
     walk: 1.8,
@@ -96,8 +96,8 @@ export const SOLDIER_KINDS: Partial<Record<SoldierKindId, SoldierKind>> = {
     weaponDrop: 0.45,
     tiers: [
       { armor: "#7a5a36", trim: "#4f7a2c", cloth: "#5ea83c" },
-      { armor: "#6a4a30", trim: "#76702a", cloth: "#d8862a" },
-      { armor: "#45302a", trim: "#3c4a2a", cloth: "#a8283a" },
+      { armor: "#5e432c", trim: "#5c6a2c", cloth: "#c45a28" },
+      { armor: "#3b2826", trim: "#2f4028", cloth: "#9e2438" },
     ],
   },
   /** Run 473 CINDERJAWS: red lizard warriors of the Ember Mountains with glowing hot weapons. Heavier hitters than Thornkin
@@ -107,8 +107,8 @@ export const SOLDIER_KINDS: Partial<Record<SoldierKindId, SoldierKind>> = {
     id: "cinderjaw",
     name: "Cinderjaw",
     tip: "Cinderjaws! Their weapons burn hot. Step away when the axe goes up, then hit them while it cools.",
-    hp: 9,
-    dmg: 18,
+    hp: 6,
+    dmg: 16,
     sight: 22 * FT,
     walk: 1.6,
     run: 4.1,
@@ -119,9 +119,9 @@ export const SOLDIER_KINDS: Partial<Record<SoldierKindId, SoldierKind>> = {
     shields: ["iron_shield", "iron_shield", "spiked_shield"],
     weaponDrop: 0.45,
     tiers: [
-      { armor: "#b8321e", trim: "#3a2a28", cloth: "#ff9a2a" },
-      { armor: "#d8741e", trim: "#4a2a1a", cloth: "#ffd24a" },
-      { armor: "#3a2e38", trim: "#8a2a1a", cloth: "#ff4a1a" },
+      { armor: "#b8321e", trim: "#3a2a28", cloth: "#e85d22" },
+      { armor: "#8f3b1e", trim: "#3b2620", cloth: "#e05828" }, // NUM-96: burnt rust (no gold/yellow)
+      { armor: "#2e2630", trim: "#7a241a", cloth: "#ff3c18" },
     ],
   },
   /** Run 474 DUNE JACKALS: fast, sharp-eyed jackal raiders of the Golden Sands with curved blades and blue scarves. Light hitters
@@ -131,7 +131,7 @@ export const SOLDIER_KINDS: Partial<Record<SoldierKindId, SoldierKind>> = {
     id: "dunejackal",
     name: "Dune Jackal",
     tip: "Dune Jackals! They are fast and sneaky. Block the slash, step aside from the dash, then strike back.",
-    hp: 7,
+    hp: 5,
     dmg: 14,
     sight: 26 * FT,
     walk: 2.0,
@@ -143,9 +143,9 @@ export const SOLDIER_KINDS: Partial<Record<SoldierKindId, SoldierKind>> = {
     shields: ["wooden_shield", "wooden_shield", "iron_shield"],
     weaponDrop: 0.45,
     tiers: [
-      { armor: "#a8743e", trim: "#6a3e22", cloth: "#2f6fe0" }, // Run 557: was sand gold; warm brown (Kal: non-gold tiers)
-      { armor: "#9a9aa0", trim: "#5a4a3a", cloth: "#1f8fd0" },
-      { armor: "#34303a", trim: "#6a5030", cloth: "#3a4fd8" },
+      { armor: "#9c6b3b", trim: "#5c361e", cloth: "#2f6fe0" }, // NUM-96: warm desert umber (non-gold)
+      { armor: "#7a7e88", trim: "#473b32", cloth: "#1d86c4" },
+      { armor: "#2b2833", trim: "#5c3424", cloth: "#6a3ad8" },
     ],
   },
   /** Run 475 FROSTMAWS: walrus-men of the Frostlands in shaggy fur with ice crystals, tusks, and ice hammers. Slow but hit very hard
@@ -155,8 +155,8 @@ export const SOLDIER_KINDS: Partial<Record<SoldierKindId, SoldierKind>> = {
     id: "frostmaw",
     name: "Frostmaw",
     tip: "Frostmaws! Big, slow and they hit hard. Raise your shield when the hammer lifts, then slip in behind it.",
-    hp: 10,
-    dmg: 19,
+    hp: 7,
+    dmg: 18,
     sight: 20 * FT,
     walk: 1.4,
     run: 3.6,
@@ -168,8 +168,8 @@ export const SOLDIER_KINDS: Partial<Record<SoldierKindId, SoldierKind>> = {
     weaponDrop: 0.45,
     tiers: [
       { armor: "#6e6258", trim: "#3e3128", cloth: "#7fd0f0" },
-      { armor: "#7e8286", trim: "#3a4450", cloth: "#a8ecff" },
-      { armor: "#4e5a6e", trim: "#222c3c", cloth: "#58e0ff" },
+      { armor: "#747c84", trim: "#36404c", cloth: "#a8ecff" },
+      { armor: "#39485e", trim: "#1c2636", cloth: "#4cd8ff" },
     ],
   },
   /** Run 475 HOLLOW KNIGHTS: empty living armour with a ghost-lit visor, sword and a tower shield with a cross. Steady and
@@ -179,7 +179,7 @@ export const SOLDIER_KINDS: Partial<Record<SoldierKindId, SoldierKind>> = {
     id: "hollowknight",
     name: "Hollow Knight",
     tip: "Hollow Knights! Empty armor that fights alone. They block a lot, so wait until they swing, then hit them.",
-    hp: 11,
+    hp: 8,
     dmg: 16,
     sight: 22 * FT,
     walk: 1.5,
@@ -191,9 +191,9 @@ export const SOLDIER_KINDS: Partial<Record<SoldierKindId, SoldierKind>> = {
     shields: ["tower_shield", "tower_shield", "tower_shield"],
     weaponDrop: 0.45,
     tiers: [
-      { armor: "#8e9aaa", trim: "#4a5260", cloth: "#58e0ff" },
-      { armor: "#8e3a34", trim: "#4a2222", cloth: "#ff8a5a" }, // Run 557: was gilded gold; crimson armour (Kal: non-gold tiers)
-      { armor: "#3a3646", trim: "#241f30", cloth: "#c070ff" },
+      { armor: "#8a96a6", trim: "#464e5c", cloth: "#58e0ff" },
+      { armor: "#8a3630", trim: "#462020", cloth: "#ff6e4a" }, // NUM-96: crimson iron (non-gold)
+      { armor: "#343040", trim: "#201b2c", cloth: "#b868ff" },
     ],
   },
 };

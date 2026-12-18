@@ -22,6 +22,9 @@ const TUSK = "#f2ead0", DARK = "#14100e", CLAW = "#2a2220";
 const HIDE: readonly [number, number, number] = [0.72, 0, 0];
 const GLOW: readonly [number, number, number] = [1, 0, 2.2];
 
+/** NUM-96: slight horizontal slimming of the Frostmaw torso/belly so it never clips through the arms. */
+export const SLIM_X = 0.86;
+
 function build(tier: number): SoldierRig {
   const t = kindOf("frostmaw").tiers[tier] ?? kindOf("frostmaw").tiers[0]!;
   const { armor: hide, trim, cloth: ice } = t;
@@ -35,29 +38,30 @@ function build(tier: number): SoldierRig {
 
   // ---- body (pivot at the hips): broad chest tapering to the waist, crease bands, hide vest, fur cape, thick neck ----
   const torso = surf(bandPaint(lathe([[0.0, -0.14], [0.32, -0.12], [0.37, 0.02], [0.4, 0.2], [0.52, 0.46], [0.62, 0.64], [0.54, 0.78], [0.32, 0.86], [0.0, 0.88]], 14), hide, crease, 1, 0.13, 0.16, 2), HIDE);
-  torso.scale(1, 1, 0.78);
+  torso.scale(SLIM_X, 1, 0.78);
   const neck = surf(bandPaint(lathe([[0.0, 0], [0.27, 0], [0.26, 0.16], [0.24, 0.28]], 12), hide, crease, 1, 0.08, 0.2, 3), HIDE);
   neck.scale(1, 1, 0.9);
   neck.translate(0, 0.78, 0.02);
   const folds: G[] = [0.08, 0.3, 0.5].map((y, k) => {
     const f = surf(paint(T(R(new THREE.TorusGeometry(0.4 + k * 0.04, 0.018, 4, 16), Math.PI / 2, 0, 0), 0, y, 0), crease, 0.04, 5 + k), HIDE);
-    f.scale(1, 1, 0.8);
+    f.scale(SLIM_X, 1, 0.8);
     return f;
   });
   // hide vest: open at the front in a V, over the belly
   const vestG = surf(paint2(lathe([[0.4, 0.0], [0.47, 0.12], [0.55, 0.44], [0.58, 0.6], [0.5, 0.72]], 14), vestD, vest, 0.0, 0.7, 8), "leather");
-  vestG.scale(1.03, 1, 0.82);
+  vestG.scale(1.03 * SLIM_X, 1, 0.82);
   const vestEdge = surf(paint(T(new THREE.BoxGeometry(0.05, 0.56, 0.03), 0, 0.36, 0.41), darker(vest, 0.16), 0.04, 9), "leather");
   const vestL = surf(paint(T(R(new THREE.BoxGeometry(0.05, 0.36, 0.03), 0, 0, 0.55), -0.14, 0.5, 0.4), darker(vest, 0.16), 0.04, 10), "leather");
   const vestR = surf(paint(T(R(new THREE.BoxGeometry(0.05, 0.36, 0.03), 0, 0, -0.55), 0.14, 0.5, 0.4), darker(vest, 0.16), 0.04, 10), "leather");
   const beltB = surf(paint(lathe([[0.44, -0.02], [0.47, 0.06], [0.44, 0.09]], 14), darker(vest, 0.18), 0.05, 11), "leather");
-  beltB.scale(1, 1, 0.82);
+  beltB.scale(SLIM_X, 1, 0.82);
   const buckle = surf(paint(T(new THREE.BoxGeometry(0.12, 0.1, 0.04), 0, 0.03, 0.39), "#c8b070", 0.04, 12), "metal");
   // fur cape over the back and shoulders
   const cape = surf(bandPaint(new THREE.CylinderGeometry(0.56, 0.62, 0.86, 12, 3, true, Math.PI * 0.55, Math.PI * 0.9), furCape, furCapeL, 0, 0.5, 0.5, 13), "fur");
+  cape.scale(SLIM_X, 1, 1);
   cape.translate(0, 0.36, 0);
   const capeTop = surf(bandPaint(lathe([[0.3, 0.86], [0.5, 0.84], [0.62, 0.76], [0.6, 0.68], [0.44, 0.72]], 14), furCape, furCapeL, 1, 0.1, 0.3, 14), "fur");
-  capeTop.scale(1, 1, 0.86);
+  capeTop.scale(SLIM_X, 1, 0.86);
   const capeFringe: G[] = [];
   for (let i = 0; i < 7; i++) {
     const a = Math.PI + (i - 3) * 0.36;

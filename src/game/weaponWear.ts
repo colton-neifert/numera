@@ -223,6 +223,7 @@ export { restoreShield };
 export function swordHitMult(): number {
   // Run 503 HERO_GEAR: a held gear weapon uses its own uses left (and its attack, see gearAttackMult)
   const mg = live.holding === "sword" ? meleeGear() : null;
+  if (mg === "fallen_stick") return 1;
   if (mg) return lastHitsMult(gearUsesLeft(useGame.getState().quests, mg));
   if (live.holding !== "sword" || !useGame.getState().hasSword) return 1;
   const b = (live.blade || "steel") as BladeId;
@@ -285,8 +286,11 @@ export function wearGear(kind: GearKind) {
   const name = GEAR[id]!.name;
   if (r.warn) showBreakBar("Your " + name + " is about to break!", 3200);
   if (r.broke) {
-    wearState.brokeAt = { blade: "steel", kind: "glass", t: live.playT };
-    live.hint = r.copiesLeft > 0 ? "Your " + name + " broke! You take out another one." : "Your " + name + " broke!";
+    const isStick = id === "fallen_stick";
+    wearState.brokeAt = { blade: "steel", kind: isStick ? "wood" : "glass", t: live.playT };
+    live.hint = isStick
+      ? (r.copiesLeft > 0 ? "Your Fallen Stick snapped! You pull out another one." : "Your Fallen Stick snapped!")
+      : (r.copiesLeft > 0 ? "Your " + name + " broke! You take out another one." : "Your " + name + " broke!");
     if (kind === "melee" && r.copiesLeft <= 0) {
       live.swinging = false;
       live.slash = null;

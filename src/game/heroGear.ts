@@ -11,6 +11,7 @@
  * "Relic Gear" is never used.
  */
 import { FOE_WEAPONS, rarityOf, type FoeWeaponId, type FoeWeaponType, type Rarity } from "./world3d/soldiers/foeWeapons";
+import type { WeaponModelId } from "./world3d/soldiers/soldierWeaponModels";
 import { WARN_AT, type WearResult } from "./durability";
 
 export type { Rarity };
@@ -36,8 +37,8 @@ export type Gear = {
   attack: number;
   uses: number;
   heavy: boolean;
-  /** model to borrow from the soldier weapon models (foeWeapons ids) */
-  model: FoeWeaponId;
+  /** model to borrow from the soldier weapon models (foeWeapons ids + secret fallen_stick) */
+  model: WeaponModelId;
   power?: GearPower;
   powerText?: string;
   /** bows: arrows per shot and arrows used per shot */
@@ -115,7 +116,23 @@ export const FOE_GEAR: Gear[] = (Object.keys(FOE_WEAPONS) as FoeWeaponId[])
   // the sheet's legendary enemy bows are triple bows too (fire 3, use 1)
   .map((g) => (g.kind === "bow" && (g.rarity === "legendary" || g.rarity === "mythical") ? { ...g, shots: 3, cost: 1 } : g));
 
-export const ALL_GEAR: Gear[] = [...FOE_GEAR, ...LEGENDARY, ...BOWS];
+/** NUM-96: rare secret world weapons (only 2 fallen wooden sticks tucked beneath trees in the entire world). */
+export const SECRET_GEAR: Gear[] = [
+  {
+    id: "fallen_stick",
+    name: "Fallen Stick",
+    kind: "melee",
+    type: "club",
+    rarity: "common",
+    attack: 0.5,
+    uses: 6,
+    heavy: false,
+    model: "fallen_stick",
+    powerText: "A rare fallen twig from under a tree. Half sword damage; snaps after 6 hits.",
+  },
+];
+
+export const ALL_GEAR: Gear[] = [...FOE_GEAR, ...LEGENDARY, ...BOWS, ...SECRET_GEAR];
 export const GEAR: Record<string, Gear> = Object.fromEntries(ALL_GEAR.map((g) => [g.id, g]));
 export const GEAR_IDS: string[] = ALL_GEAR.map((g) => g.id);
 

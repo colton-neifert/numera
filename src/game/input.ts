@@ -5,6 +5,7 @@ import { STORE_BUILD } from "./storeBuild";
 import { selectWeapon } from "./weaponWear";
 import { equippedGear, nextMelee, ownedGear } from "./heroGear";
 import { live } from "./world3d/live";
+import { sneakPrompt, tapSneakStrike } from "./world3d/combatFeel557";
 import { bombBall } from "./bombBall";
 import { sfx, startOcarina, stopOcarina, setMusicDuck } from "./audio";
 import { useGame } from "./store";
@@ -727,6 +728,11 @@ export function bindGameKeys(): () => void {
       }
       if (e.code === "KeyK" && !e.repeat && bombBall.phase === "held") {
         touchState.bombDropQueued = true;
+      }
+      // NUM-96 SNEAK_STRIKE: pressing X when "Hit X for Sneak Strike" is up triggers the overhead Sneak Strike
+      if (e.code === "KeyX" && !e.repeat && sneakPrompt()) {
+        tapSneakStrike();
+        queueSwing();
       }
       if (e.code === "KeyV") {
         queueSwing();
