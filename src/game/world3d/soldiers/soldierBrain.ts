@@ -10,6 +10,9 @@
  * front than from behind; sleepers only hear, and much less (a bit more from the front, where their ears face).
  * Crouched behind one = not noticed; in front while loud = noticed. The meter fills 0 -> 1 (the "?"), full = "!".
  */
+/** Run 557 (kept local so tests that transpile this file alone still load): sneak strike multiplier, and which kinds may roll. */
+const SNEAK_MULT = 3;
+const canRollKind = (kind: string) => kind === "rustback" || kind === "frostmaw";
 import { kindOf, TIER_MUL, VARIANT_MUL, LEASH_R, CALL_R, SEAT_R, type Camp, type Tier, type Variant, type SoldierKindId } from "./soldierDefs";
 import type { FoeWeaponId } from "./foeWeapons";
 
@@ -132,6 +135,10 @@ export type SoldierHero = {
   alive: boolean;
   /** Run 515: the hero is swinging his sword right now (a nearby soldier may dodge-roll) */
   swinging?: boolean;
+  /** Run 557 SNEAK_STRIKE: this slash is a sneak strike on an unaware / sleeping soldier (about 3x damage, heavy knockback). */
+  sneak?: boolean;
+  /** Run 557: this slash is a jump slam (strong knockback). */
+  slam?: boolean;
 };
 
 export type SoldierEvent =
@@ -145,7 +152,7 @@ export type SoldierEvent =
   | { k: "hurtHero"; n: number; fromX: number; fromZ: number }
   | { k: "blockedByHero" }
   | { k: "guard" }
-  | { k: "struck"; dmg: number }
+  | { k: "struck"; dmg: number; /** Run 557: a strong knockback hit (sneak strike, spin, finisher, jump slam) */ strong?: boolean }
   | { k: "died" }
   | { k: "crumble" }
   | { k: "gone" }
@@ -447,10 +454,15 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
       return;
     }
     s.blockStreak = 0;
+    // Run 557 SNEAK_STRIKE (Kal ~t1627): about 3x damage on an unaware / sleeping soldier
+    // (the target is locked when the swing starts, so a campmate's shout during the wind-up does not spoil it)
+    const sneak = Boolean(hero.sneak) && !arrow;
+    if (sneak) dmg *= SNEAK_MULT;
     s.hp -= dmg;
     s.hitCool = 0.38;
     s.engaged = true;
-    ev.push({ k: "struck", dmg });
+    const strong = sneak || Boolean(hero.spin) || Boolean(hero.slam) || (!arrow && hero.power >= 0.5);
+    ev.push(strong ? { k: "struck", dmg, strong: true } : { k: "struck", dmg });
     const was = s.st;
     alert(s, ev);
     if (s.hp <= 0) {
@@ -461,8 +473,9 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
     }
     if (was !== "swing") {
       const kd = Math.max(0.3, d);
-      s.kx = (-dx / kd) * 2.6;
-      s.kz = (-dz / kd) * 2.6;
+      const kb = sneak ? 5.2 : strong ? 3.6 : 2.6; // Run 557: strong hits knock back harder
+      s.kx = (-dx / kd) * kb;
+      s.kz = (-dz / kd) * kb;
       set(s, "stagger", STAGGER_S);
     }
   };
@@ -610,6 +623,7 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
       }
       // Run 515 DODGE_ROLL (Kal t1438u): now and then (more often while the hero swings close by) roll aside;
       // a per-soldier cooldown and the camp gate (ctx.canRoll) keep it rare and never two at once
+      // Run 557 (Kal ~t1627): only the big heavy furry beasts dodge-roll; the others hop back aside instead.
       if (hero.alive && s.rollCd <= 0 && ctx.canRoll !== false && d < 4.5 && d > 0.6) {
         const rate = hero.swinging && d < reach + 2 ? 1.6 : 0.12;
         if (chance(s, rate, dt)) {
@@ -618,10 +632,15 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
           let rx = uz * side * 0.85 - ux * 0.5, rz = -ux * side * 0.85 - uz * 0.5;
           const rl = Math.hypot(rx, rz) || 1;
           rx /= rl; rz /= rl;
-          s.rollX = rx; s.rollZ = rz;
-          s.yaw = Math.atan2(rx, rz);
           s.rollCd = 4.5 + rnd(s) * 4;
           s.rollAge = 0;
+          if (!canRollKind(s.kind)) {
+            set(s, "hop", HOP_S);
+            ev.push({ k: "hop" });
+            break;
+          }
+          s.rollX = rx; s.rollZ = rz;
+          s.yaw = Math.atan2(rx, rz);
           set(s, "roll", ROLL_S);
           ev.push({ k: "roll" });
           break;

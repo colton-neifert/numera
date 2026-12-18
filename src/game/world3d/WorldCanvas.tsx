@@ -43,6 +43,7 @@ import { stepShirtReact } from "./shirtReact";
 import { fireRingR, stepMagic } from "../skills";
 import { glideSink, GLIDE_SPEED_MUL, kiteCanOpen, kiteStaminaCost, fallTop, landingDamage, ventTargetVy } from "./glideRules";
 import { swordLocked } from "./num95Rules";
+import { sneakTarget, dramaSlowmo } from "./combatFeel557";
 import { HEN_GLIDE_SPEED_RATIO, HEN_GLIDE_SINK_MUL } from "./num95a2Rules";
 import { JailInside, JailRealm, JailOutside, collideJail, collideJailGate, stepJail } from "./jailQuest";
 import { FireRing } from "./fireRing";
@@ -5354,7 +5355,7 @@ function Player({
         (px, pz) => hardAt(px, pz, worldId, rt),
       );
       if (live.swinging) {
-        live.swingU += dt * (live.swingKind === 3 ? 2.8 : heavySword() ? HEAVY_RATE[live.swingKind] ?? 3 : 4.1) * swingRate(live.blade); // Run 229: Nightfall swings slow // Run 294: heavy two-handed cuts
+        live.swingU += dt * (live.sneakStrike ? 3.1 : live.swingKind === 3 ? 3.2 : heavySword() ? HEAVY_RATE[live.swingKind] ?? 3 : 4.8) * swingRate(live.blade); // Run 229: Nightfall swings slow // Run 294: heavy two-handed cuts
         if (bounce.on) {
           const bo = bounceStep(dt, live.swingU);
           live.swingU = bo.swingU;
@@ -5395,6 +5396,8 @@ function Player({
               live.swingEndAt = live.playT;
             }
           } else slamAirT.current = 0;
+          // Run 557 SNEAK_STRIKE: on the ground the chop starts at once; the hit lands a little later, on the enemy.
+          if (live.sneakStrike && live.swingU > 0.5 && slamCue.current < 2) slamCue.current = 2;
           if (live.swingU > 0.34 && slamCue.current < 1) {
             slamCue.current = 1;
             sfx.swing(true);
@@ -5432,6 +5435,8 @@ function Player({
           live.swinging = false;
           live.swingU = 0;
           live.swingEndAt = live.playT;
+          live.sneakStrike = false; // Run 557
+          live.sneakTargetId = null;
         }
       }
       let wantSwing = live.raft >= 0 ? false : consumeSwing(); // NUM-8: on the raft the swing fans the Gale Leaf (raftPlay.ts)
@@ -5705,6 +5710,19 @@ function Player({
           // Run 427 JUMP_SLAM: a swing pressed while airborne (a jump, then the sword button) is the two-handed slam.
           const airSlam = heavy && live.blade !== "knife" && live.holding === "sword" && !live.grounded && !live.swim && !live.climbing && !live.mounted && !live.hop && live.y - heightAt(live.x, live.z) > 0.15;
           live.swingKind = airSlam ? 3 : heavy ? step : spd > 1.6 ? 1 : live.combo;
+          // Run 557 SNEAK_STRIKE (Kal ~t1627): the attack button next to an unaware / sleeping enemy is a two-handed
+          // overhead slam (the jump slam's chop, on the ground) for about 3x damage.
+          live.sneakStrike = false;
+          const sneak = !airSlam && heavy && live.grounded && !live.swim && !live.climbing && !live.mounted && !live.spinning ? sneakTarget(live.x, live.z, live.yaw) : null;
+          if (sneak) {
+            live.swingKind = 3;
+            live.sneakStrike = true;
+            live.sneakTargetId = sneak.id;
+            live.yaw = Math.atan2(-(sneak.x - live.x), -(sneak.z - live.z));
+            slamCue.current = 0;
+            slamAirT.current = 0;
+            playSlot("jumpSlashYell");
+          }
           if (airSlam) {
             playSlot("jumpSlashYell");
             slamCue.current = 0;

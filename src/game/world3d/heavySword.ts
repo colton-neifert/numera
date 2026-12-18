@@ -88,7 +88,8 @@ const CUT3: Key[] = [
 export const HEAVY_CUTS = [CUT1, CUT2, CUT3];
 
 /** Speed of each cut (swingU per second): the finisher is the slowest and heaviest. */
-export const HEAVY_RATE = [3.0, 3.25, 2.45];
+// Run 557 (Kal ~t1627 "snappier fights"): cuts about 15% quicker (was [3.0, 3.25, 2.45]).
+export const HEAVY_RATE = [3.45, 3.7, 2.85];
 
 const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
 const smooth = (u: number) => u * u * (3 - 2 * u);

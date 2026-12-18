@@ -10,6 +10,7 @@ import { useGame } from "../store";
 import { hasMagic } from "../skills";
 import { sfx } from "../audio";
 import { freshSlowmo, inAirAim, stepSlowmo, type SlowmoIn } from "../timeScale";
+import { stepDrama } from "./combatFeel557";
 
 export const slowmo = freshSlowmo();
 
@@ -53,9 +54,11 @@ export function tickTimeScale(realDt: number): number {
     slowmo.justEnded = false;
     sfx.slowOut();
   }
-  live.timeScale = slowmo.scale;
-  live.slowmoU = slowmo.u;
-  return slowmo.scale;
+  // Run 557 (Kal ~t1627): a brief dramatic slow-mo on strong knockback hits, on top of the bow slow-mo.
+  const dramaK = stepDrama(realDt);
+  live.timeScale = slowmo.scale * dramaK;
+  live.slowmoU = Math.max(slowmo.u, dramaK < 1 ? (1 - dramaK) * 0.7 : 0);
+  return live.timeScale;
 }
 
 type PatchedClock = Clock & { __scaled?: boolean };

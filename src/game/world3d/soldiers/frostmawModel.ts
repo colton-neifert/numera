@@ -13,6 +13,7 @@ import { blob, lathe, limb, merge, paint, paint2, petal, surf } from "../compend
 import { kindOf } from "./soldierDefs";
 import { bandPaint, darker, lighter } from "./soldierPaint";
 import type { SoldierRig } from "./rustbackModel";
+import { furTufts } from "./furTufts557";
 
 type G = THREE.BufferGeometry;
 const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
@@ -136,6 +137,7 @@ function build(tier: number): SoldierRig {
   };
   return {
     body, head, armL: arm(-1), armR: arm(1), legL: leg(-1), legR: leg(1),
+    fur: furTufts("frostmaw", kindOf("frostmaw").tiers[tier]?.armor ?? "#6e6258")[0], // Run 557
     at: { body: [0, 0.66, 0], head: [0, 0.98, 0.04], armL: [0.6, 0.7, 0], armR: [-0.6, 0.7, 0], legL: [0.24, 0.64, 0], legR: [-0.24, 0.64, 0] },
     handR: [0, -0.74, 0.05],
     handL: [0.1, -0.5, 0.08],

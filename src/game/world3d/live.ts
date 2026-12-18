@@ -294,6 +294,10 @@ export const live = {
   sitAt: null as { x: number; z: number; yaw: number; warm?: boolean } | null,
   sitFresh: 0,
   slash: null as { x: number; z: number; r?: number } | null,
+  /** Run 557 SNEAK_STRIKE: the current swing is a sneak strike overhead slam (about 3x damage). */
+  sneakStrike: false,
+  /** Run 557: the soldier id the sneak strike was aimed at (it keeps the 3x even if a campmate wakes it mid-swing). */
+  sneakTargetId: null as string | null,
   bladeTrail: [] as { x: number; y: number; z: number }[],
   nearHorse: false,
   nameHorse: false,

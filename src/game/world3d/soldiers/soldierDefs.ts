@@ -74,7 +74,7 @@ export const SOLDIER_KINDS: Partial<Record<SoldierKindId, SoldierKind>> = {
     tiers: [
       { armor: "#7a5434", trim: "#4a301c", cloth: "#a8342a" },
       { armor: "#4c5c6c", trim: "#2c3440", cloth: "#2f5f9a" },
-      { armor: "#3a2a26", trim: "#1c1412", cloth: "#d0a020" },
+      { armor: "#3a2a26", trim: "#1c1412", cloth: "#b8352a" }, // Run 557: was gold cloth; non-gold tier colours (Kal)
     ],
   },
   /** Run 472 THORNKIN: small quick twig goblins of the Ancient Forest. Lighter hits than Rustbacks (3-4 hearts) but faster,
@@ -143,7 +143,7 @@ export const SOLDIER_KINDS: Partial<Record<SoldierKindId, SoldierKind>> = {
     shields: ["wooden_shield", "wooden_shield", "iron_shield"],
     weaponDrop: 0.45,
     tiers: [
-      { armor: "#c9a05a", trim: "#7a4a2a", cloth: "#2f6fe0" },
+      { armor: "#a8743e", trim: "#6a3e22", cloth: "#2f6fe0" }, // Run 557: was sand gold; warm brown (Kal: non-gold tiers)
       { armor: "#9a9aa0", trim: "#5a4a3a", cloth: "#1f8fd0" },
       { armor: "#34303a", trim: "#6a5030", cloth: "#3a4fd8" },
     ],
@@ -192,7 +192,7 @@ export const SOLDIER_KINDS: Partial<Record<SoldierKindId, SoldierKind>> = {
     weaponDrop: 0.45,
     tiers: [
       { armor: "#8e9aaa", trim: "#4a5260", cloth: "#58e0ff" },
-      { armor: "#c9ad62", trim: "#6a5430", cloth: "#ffd860" },
+      { armor: "#8e3a34", trim: "#4a2222", cloth: "#ff8a5a" }, // Run 557: was gilded gold; crimson armour (Kal: non-gold tiers)
       { armor: "#3a3646", trim: "#241f30", cloth: "#c070ff" },
     ],
   },

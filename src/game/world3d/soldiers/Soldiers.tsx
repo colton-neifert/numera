@@ -17,6 +17,7 @@ import * as THREE from "three";
 import { useGame, shieldFacing } from "../../store";
 import { sfx, playClip } from "../../audio";
 import { live } from "../live";
+import { sneakFoes, soldierUnaware, dramaSlowmo, canRollKind } from "../combatFeel557";
 import { offerPickup, autoEquipIfHandsEmpty } from "../../groundPickup";
 import { heightAt, standingInWater } from "../field";
 import { sparkAt, puffAt, heroShieldSpark } from "../fx";
@@ -69,7 +70,7 @@ export function soldiersOn(): boolean {
 const lockId = (s: Soldier) => "cf-rb-" + s.id;
 
 type Parts = { inner?: THREE.Group; body?: THREE.Group; head?: THREE.Group; armL?: THREE.Group; armR?: THREE.Group; legL?: THREE.Group; legR?: THREE.Group; weapon?: THREE.Group; badge?: THREE.Sprite; bar?: THREE.Group; barFill?: THREE.Mesh };
-type Unit = { s: Soldier; root: THREE.Group | null; p: Parts; mat: THREE.MeshStandardMaterial; flash: number; trail: SwipeTrail; goneT: number; seed: number; voiceT?: number; snoreT?: number; losT?: number; los?: boolean };
+type Unit = { fur?: { mat: THREE.MeshStandardMaterial; u: { t: { value: number }; sway: { value: number } } }; s: Soldier; root: THREE.Group | null; p: Parts; mat: THREE.MeshStandardMaterial; flash: number; trail: SwipeTrail; goneT: number; seed: number; voiceT?: number; snoreT?: number; losT?: number; los?: boolean };
 type CampRt = { camp: Camp; units: Unit[]; active: boolean };
 type GroundWeapon = { key: string; id: FoeWeaponId; x: number; z: number; yaw: number; t: number; /** Run 503: a hero gear id (legendary, bow) shown with the id's model */ gear?: string };
 
@@ -134,6 +135,29 @@ function soldierMat(): THREE.MeshStandardMaterial {
   return m;
 }
 
+/** Run 557 FUR_TUFTS: one material per furry beast whose vertex shader sways the spike tips (tuftW) with time and motion. */
+function furMat(base: THREE.MeshStandardMaterial): { mat: THREE.MeshStandardMaterial; u: { t: { value: number }; sway: { value: number } } } {
+  const mat = base.clone();
+  const u = { t: { value: 0 }, sway: { value: 0.3 } };
+  mat.onBeforeCompile = (sh) => {
+    FOE_MAT.onBeforeCompile(sh, null as unknown as THREE.WebGLRenderer);
+    sh.uniforms.uTuftT = u.t;
+    sh.uniforms.uTuftSway = u.sway;
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute float tuftW;\nuniform float uTuftT;\nuniform float uTuftSway;")
+      .replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+        float tw = tuftW * tuftW;
+        transformed.x += sin(uTuftT * 7.0 + position.y * 9.0 + position.z * 5.0) * 0.05 * tw * uTuftSway;
+        transformed.z += cos(uTuftT * 5.3 + position.x * 8.0 + position.y * 6.0) * 0.04 * tw * uTuftSway;
+        transformed.y -= abs(sin(uTuftT * 6.1 + position.x * 7.0)) * 0.015 * tw * uTuftSway;`,
+      );
+  };
+  mat.customProgramCacheKey = () => "foe-pbr-furtufts";
+  return { mat, u };
+}
+
 /** Run 477 VARIANTS: golden rigs = the same geometry with gold trim: bright / saturated parts (trim, cloth, shields,
  * weapons) turn rich gold, the body takes a warm golden tint. One cached copy per kind + tier, no extra draw calls. */
 const goldCache = new Map<string, SoldierRig>();
@@ -169,7 +193,7 @@ function goldenRig(s: Soldier): SoldierRig {
   let r = goldCache.get(key);
   if (!r) {
     const b = baseRig(s);
-    r = { ...b, body: goldGeo(b.body), head: goldGeo(b.head), armL: goldGeo(b.armL), armR: goldGeo(b.armR), legL: goldGeo(b.legL), legR: goldGeo(b.legR) };
+    r = { ...b, body: goldGeo(b.body), head: goldGeo(b.head), armL: goldGeo(b.armL), armR: goldGeo(b.armR), legL: goldGeo(b.legL), legR: goldGeo(b.legR), fur: b.fur ? goldGeo(b.fur) : undefined };
     goldCache.set(key, r);
   }
   return r;
@@ -264,6 +288,8 @@ function pose(u: Unit, t: number) {
   aRx += -walk * 0.25 * moving;
   aLx += walk * 0.15 * moving;
   let lift = Math.abs(Math.sin(s.stride * 2.6)) * 0.05 * moving;
+  // Run 557 (Kal ~t1627): jumpy lizards. Cinderjaws bound along with springy hops instead of a flat walk.
+  if (s.kind === "cinderjaw" && moving > 0) lift = Math.abs(Math.sin(s.stride * 2.6)) ** 0.7 * 0.3 * moving;
   switch (s.st) {
     case "windup": {
       const k = smooth(s.age / Math.max(0.1, s.age + s.t));
@@ -480,6 +506,9 @@ function SoldierView({ u, scene }: { u: Unit; scene: THREE.Scene }) {
     if (o) (u.p as Record<string, THREE.Object3D>)[k] = o;
   };
   const m = u.mat;
+  const fm = useMemo(() => (rig.fur ? furMat(u.mat) : null), [rig, u.mat]);
+  const fur = rig.fur && fm ? { geo: rig.fur, fm } : null;
+  u.fur = fm ?? undefined;
   return (
     <group ref={(g) => { u.root = g; }} visible={false} name={"soldier-" + u.s.id}>
       <group ref={ref("inner")} scale={soldierScale(u.s)}>
@@ -487,6 +516,7 @@ function SoldierView({ u, scene }: { u: Unit; scene: THREE.Scene }) {
         <group position={rig.at.legR} ref={ref("legR")}><mesh geometry={rig.legR} material={m} castShadow /></group>
         <group position={rig.at.body} ref={ref("body")}>
           <mesh geometry={rig.body} material={m} castShadow />
+          {fur ? <mesh geometry={fur.geo} material={fur.fm.mat} castShadow /> : null}
           <group position={rig.at.head} ref={ref("head")}><mesh geometry={rig.head} material={m} castShadow /></group>
           <group position={rig.at.armR} ref={ref("armR")}>
             <mesh geometry={rig.armR} material={m} castShadow />
@@ -999,7 +1029,7 @@ export function Soldiers() {
       scene.remove(dust.points);
       delete w.__soldiers;
       publishSoldierCamps(null);
-      for (const c of camps) for (const u of c.units) delete live.foeTrack[lockId(u.s)];
+      for (const c of camps) for (const u of c.units) { delete live.foeTrack[lockId(u.s)]; sneakFoes.delete(u.s.id); }
     };
   }, [camps, dust, scene]);
 
@@ -1028,6 +1058,7 @@ export function Soldiers() {
           // walked away: the camp settles back down round its fire
           for (const u of c.units) {
             delete live.foeTrack[lockId(u.s)];
+            sneakFoes.delete(u.s.id); // Run 557
             if (!isDead(u.s)) Object.assign(u.s, makeSoldier(c.camp, c.units.indexOf(u), u.seed));
           }
         }
@@ -1061,6 +1092,7 @@ export function Soldiers() {
           spin: Boolean(live.spinning),
           alive,
           swinging: Boolean(live.swinging),
+          slam: Boolean(live.jumpAtk) && !live.sneakStrike, // Run 557
         };
         // per-soldier inputs (shield facing, arrows) differ, so step the camp with a per-soldier hero view
         const list = c.units.map((u) => u.s);
@@ -1084,7 +1116,7 @@ export function Soldiers() {
           }
           // Run 503: Dragon's Bane hits giants three times as hard; Shadowfang hides him (no line of sight)
           const bane = live.holding === "sword" && GEAR[meleeGear() ?? ""]?.power === "dragon" && s.variant === "giant" ? 3 : 1;
-          views.set(s, { ...hero, shot, dmgMult: (hero.dmgMult ?? 1) * bane, shieldBlocks: Boolean(gs.hasShield) && live.shieldUp && shieldFacing(s.x, s.z), los: live.playT < live.shadowT ? false : unitSight(u, live.x, live.z, live.y, t) });
+          views.set(s, { ...hero, sneak: Boolean(live.sneakStrike) && live.sneakTargetId === s.id, shot, dmgMult: (hero.dmgMult ?? 1) * bane, shieldBlocks: Boolean(gs.hasShield) && live.shieldUp && shieldFacing(s.x, s.z), los: live.playT < live.shadowT ? false : unitSight(u, live.x, live.z, live.y, t) });
         }
         const evs = stepCampWith(list, dt, views, hero);
         // Run 515: each soldier's own voice pitch, so a camp never sounds like one recording
@@ -1157,6 +1189,16 @@ export function Soldiers() {
               }
               live.hitStop = Math.max(live.hitStop, 0.05);
               sparkAt(s.x - Math.sin(s.yaw) * 0.1, heightAt(s.x, s.z) + 1.0, s.z, 12, s.x - live.x, s.z - live.z);
+              if (e.strong || (live.sneakStrike && live.slash)) {
+                // Run 557 (Kal ~t1627): brief dramatic slow-mo on strong knockback hits
+                dramaSlowmo();
+                live.trauma = Math.min(1, live.trauma + 0.3);
+                if (live.sneakStrike) {
+                  live.hitStop = Math.max(live.hitStop, 0.11);
+                  sparkAt(s.x, heightAt(s.x, s.z) + 1.2, s.z, 22, s.x - live.x, s.z - live.z);
+                  puffAt(s.x, s.z, heightAt(s.x, s.z) + 0.1, true);
+                }
+              }
             } else if (e.k === "died") {
               soldierStats.defeated++;
               // Run 477: each kind's own defeat sound (falls back to the shared one)
@@ -1224,6 +1266,15 @@ export function Soldiers() {
         u.mat.color.copy(WHITE).lerp(BLACK, charK);
         u.mat.emissive.setScalar(u.flash > 0 ? 1 : 0);
         u.mat.emissiveIntensity = u.flash > 0 ? 0.55 : 1;
+        if (u.fur) {
+          // Run 557 FUR_TUFTS: sway with time, faster and wider while moving / rolling
+          u.fur.u.t.value = t + u.seed;
+          const mv = Math.min(1, s.spd / 3);
+          u.fur.u.sway.value = 0.35 + mv * 1.1 + (s.st === "roll" ? 1.2 : 0) + Math.abs(Math.sin(t * 1.7 + u.seed)) * 0.15;
+          u.fur.mat.color.copy(u.mat.color);
+          u.fur.mat.emissive.copy(u.mat.emissive);
+          u.fur.mat.emissiveIntensity = u.mat.emissiveIntensity;
+        }
         // awareness badge: "?" filling red, then "!" for a moment
         const b = u.p.badge;
         if (b) {
@@ -1265,6 +1316,9 @@ export function Soldiers() {
           u.trail.push(v1, v2);
         }
         u.trail.step(dt);
+        // Run 557 SNEAK_STRIKE: publish who is unaware / sleeping so the attack button can pick a sneak strike
+        if (!isDead(s)) sneakFoes.set(s.id, { id: s.id, x: s.x, z: s.z, unaware: soldierUnaware(s), dead: false });
+        else sneakFoes.delete(s.id);
         if (!isDead(s) && Math.hypot(s.x - live.x, s.z - live.z) < TRACK_R) {
           live.foeTrack[lockId(s)] = { x: s.x, z: s.z };
           live.foeHp[lockId(s)] = s.hp;
