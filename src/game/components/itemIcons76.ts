@@ -616,6 +616,24 @@ function knightSword84(): string {
   return s;
 }
 
+/** NUM-96: rare Fallen Stick — a slim gnarled twig with bark lines, two snapped-off side twigs and a pale broken tip. */
+function fallenStick96(): string {
+  const [gd, f] = grad(P_WOODP);
+  let s = `<defs>${gd}</defs>`;
+  s += shadow(48, 88, 16, 3.2);
+  s += path("M44.5 88 Q43.5 64 45.5 42 Q46.5 22 50 8 Q54.5 21 53 43 Q52.5 66 52 88 Q48.3 90.5 44.5 88 Z", f, S);
+  s += stk("M47 80 Q46 60 48 40 Q48.8 26 50.6 14", P_WOODP.light, 1.5, ` opacity="0.6"`);
+  for (const d of ["M46 70 q2.5 2 4.5 0", "M46.5 52 q2.5 2 4.5 0", "M47.5 32 q2 1.8 3.6 0"]) s += stk(d, P_WOODP.dark, 1.2, ` opacity="0.75"`);
+  s += ellipse(49.5, 61, 1.8, 2.4, P_WOODP.dark, ol(1));
+  s += path("M52 50 L64 40 L67.5 42.5 L54 55 Z", P_WOODP.mid, S);
+  s += ellipse(66, 41.2, 2.2, 1.6, "#e8cfa0", `${ol(1.1)} transform="rotate(-38 66 41.2)"`);
+  s += path("M46 34 L35 26 L33 29 L45 39 Z", "#785130", S);
+  s += ellipse(34, 27.5, 1.9, 1.4, "#e8cfa0", `${ol(1.1)} transform="rotate(40 34 27.5)"`);
+  s += path("M49.4 10.5 L50 8 L52.6 12.5 L51.5 14 L49.8 13 Z", "#e8cfa0", ol(1.1));
+  s += path("M52.5 74 Q60 72 62 66 Q55 67 52.5 74 Z", "#b88a3a", ol(1.2));
+  return s;
+}
+
 function gearDraw(x: Gear): { draw: string; bg: string } {
   let d = "";
   let bg = BG;
@@ -691,6 +709,8 @@ function gearDraw(x: Gear): { draw: string; bg: string } {
     case "longbow": d = longbow84(); break;
     case "sky_bow": d = skyBow84(); bg = "#141c2a"; break;
     case "starforged_bow": d = starforgedBow84(); bg = "#1c1628"; break;
+    // NUM-96: the rare Fallen Stick is a thin wooden twig, not a steel sword
+    case "fallen_stick": d = fallenStick96(); break;
     default:
       d = x.kind === "bow" ? starterBow84() : x.heavy ? axeHead({ p: P_STEEL }) : swordShape({ dark: "#6d7a88", mid: STEEL, light: STEEL_HI });
   }
