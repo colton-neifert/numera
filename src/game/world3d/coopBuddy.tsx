@@ -17,7 +17,7 @@ import { roofAt } from "./house";
 import { heightAt, mainPondSwimY, bigLakeSwimY, seaSwimY, pondWetU, standingInWater } from "./field";
 import { onSurface } from "./realms";
 import { isHeld } from "../input";
-import { sfx } from "../audio";
+import { sfx, heroVoice } from "../audio";
 import { useGame } from "../store";
 import { distinctP2Look, type HeroLookPick } from "../looks";
 import { LookHead } from "./heroes";
@@ -354,7 +354,11 @@ export function CoopP2({ worldId, collide, paused }: { worldId: string; collide:
         next = { ...next, x: c.x, z: c.z };
       }
     }
-    if (next.swings > prev.swings) sfx.swing();
+    if (next.swings > prev.swings) {
+      sfx.swing();
+      heroVoice("swing", 0.55, 2); // NUM-99: Player 2's own swing voice (p2Gender + age)
+    }
+    if (next.jumps > prev.jumps && !snap) heroVoice("jump", 0.55, 2); // NUM-99: Player 2's jump voice
     if (next.swim && !prev.swim && !snap) sfx.splash();
     // Run 553 NUM-90: ironclad endless-fall rescue floor for Player 2.
     if (!live.house && !live.dungeon && (!live.realm || live.realm === "surface")) {

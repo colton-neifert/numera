@@ -175,12 +175,13 @@ test("every speaker has their own voice cue; the scared hero gasps when the quak
   assert.equal(b.voiceFor(fl, 0.5).clip, "flint-babble");
   assert.equal(b.voiceFor(flint.shots[0], 0.5), null, "narration has no voice");
   const hero = mira.shots.find((x) => x.who === "{name}");
-  assert.equal(b.voiceFor(hero, 0.1).clip, "hero-babble");
+  // NUM-99 (Kal, 12/21): no gibberish babble for the hero in cutscenes; real spoken words come separately.
+  assert.equal(b.voiceFor(hero, 0.1), null, "the hero does not babble in cutscenes");
   const m = mira.shots.find((x) => x.who === "Mira");
   assert.ok(b.voiceFor(m, 0).clip.startsWith("villager-mumble-kid"));
   assert.notEqual(b.voiceFor(m, 0).clip, b.voiceFor(m, 0.99).clip, "Mira has two takes");
   // every speaking villager in a meet cutscene has a voice, with distinct pitches
-  for (const c of s.STORY_CINES.filter((x) => x.kind === "meet")) for (const x of c.shots) if (x.who && x.say) assert.ok(b.voiceFor(x, 0.5), c.id + ": " + x.who);
+  for (const c of s.STORY_CINES.filter((x) => x.kind === "meet")) for (const x of c.shots) if (x.who && x.say && x.who !== "{name}") assert.ok(b.voiceFor(x, 0.5), c.id + ": " + x.who);
   const clips = new Set([...Object.values(b.CINE_VOICE).flat(), b.HERO_GASP, ...Object.values(b.QUAKE_SFX), ...b.BOOK_MUSIC, b.TENSE_MUSIC]);
   for (const c of clips) {
     const f = "public/game/sfx/" + c + ".mp3";

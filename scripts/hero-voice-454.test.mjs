@@ -12,9 +12,13 @@ test("hero voice clips shipped", () => {
 });
 test("heroVoice: random, no repeat, 0.25 s throttle, silent on failure", () => {
   const a = readFileSync(new URL("src/game/audio.ts", root), "utf8");
-  const fn = a.slice(a.indexOf("export function heroVoice"));
-  assert.match(fn, /< 250\) return/);
-  assert.match(fn, /i === heroVoiceLast\[kind\]/);
+  // NUM-99: the 0.25 s throttle lives in playHeroVocal (default gap 250 ms), shared by every hero vocal action.
+  const fn = a.slice(a.indexOf("export function heroVoice("));
+  const pv = a.slice(a.indexOf("export function playHeroVocal"), a.indexOf("export function isHeroBabble"));
+  assert.match(pv, /gapMs = 250/);
+  assert.match(pv, /< gapMs\) return/);
+  assert.match(fn, /playHeroVocal\(kind, player, i, vol\)/);
+  assert.match(fn, /i === last/);
   assert.match(fn, /catch/);
 });
 test("hero jump and sword swing trigger the voice", () => {

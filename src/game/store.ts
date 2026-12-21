@@ -8,7 +8,8 @@ import { live, parseDinnerInvite, formatHour, afterMeal, blankDine } from "./wor
 import { splitCoop, damageSplit } from "./world3d/splitCoop";
 import { resetCornMazeRun } from "./world3d/cornMazeActs";
 import { beginDoorUse } from "./world3d/shopDoorStart";
-import { sfx, setMusicMix, setSfxMix, setTalkMix, setAmbMix } from "./audio";
+import { sfx, setMusicMix, setSfxMix, setTalkMix, setAmbMix, playHeroVocal } from "./audio";
+import { heroVoiceWho } from "./heroVoices";
 
 /** Push saved mixer levels into the audio graph (safe before the AudioContext exists). */
 export function applyVol(v?: { music: number; sfx: number; talk: number; amb: number }) {
@@ -889,6 +890,7 @@ export const useGame = create<GameStore>()(
         }
         if (!raw && get().hasShield && carriedShield(get()) === "dragon") n = guardedDamage(n, "dragon"); // NUM-5: the Dragon-Scale Shield softens hits that get past it
         live.heroFlash = 1;
+        playHeroVocal("hurt", 1, 1, 0.6, 400); // NUM-99: the hero's hurt yelp, in his gender + age voice
         live.hurtT = 0.35;
         live.trauma = Math.min(1, live.trauma + 0.55);
         live.hitStop = Math.max(live.hitStop, 0.08); // Run 157 HIT_FEEL: 80 ms freeze on every hit taken
@@ -1842,3 +1844,11 @@ export function worldUnlocked(
   if (idx <= 0) return true;
   return cleared.includes(WORLD_ORDER[idx - 1]!);
 }
+
+// NUM-99: keep the hero voice genders (Player 1 and Player 2) in step with the store for audio.ts.
+heroVoiceWho.gender = useGame.getState().heroGender === "girl" ? "girl" : "boy";
+heroVoiceWho.p2Gender = useGame.getState().p2Gender === "girl" ? "girl" : "boy";
+useGame.subscribe((st) => {
+  heroVoiceWho.gender = st.heroGender === "girl" ? "girl" : "boy";
+  heroVoiceWho.p2Gender = st.p2Gender === "girl" ? "girl" : "boy";
+});

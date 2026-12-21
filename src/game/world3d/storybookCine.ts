@@ -206,6 +206,8 @@ export const HERO_GASP = "hero-gasp";
 export function voiceFor(s: Shot, r = 0): { clip: string; rate: number } | null {
   if (!s.who || !s.say) return null;
   if (s.who === HERO_WHO && (s.expr === "scared" || s.expr === "surprised") && (s.quake ?? 0) > 0) return { clip: HERO_GASP, rate: 1 };
+  // NUM-99 (Kal, 12/21): the hero does not babble gibberish in cutscenes; cutscene talk will be real words.
+  if (s.who === HERO_WHO) return null;
   const list = CINE_VOICE[s.who];
   if (!list || !list.length) return null;
   const clip = list[Math.min(list.length - 1, Math.floor(clamp01(r) * list.length))]!;

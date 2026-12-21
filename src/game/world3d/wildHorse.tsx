@@ -10,7 +10,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
 import { heightAt } from "./field";
-import { sfx } from "../audio";
+import { sfx, playHeroVocal } from "../audio";
 import { useGame } from "../store";
 import { consumeTalkOrSpare } from "../input";
 import { lamb as matLamb } from "./mats";
@@ -64,6 +64,7 @@ function Horse({ idx, tint }: { idx: number; tint: string }) {
         live.listen = "“Whoa, whoa!”";
         sparkAt(H.x, heightAt(H.x, H.z) + 1.9, H.z, 10);
         sfx.chime();
+        playHeroVocal("soothe", 1, 1, 0.7, 500); // NUM-99: the hero says "Whoa, whoa!" in his gender + age voice
       }
       if (r.tamed) {
         live.listen = "It's calm now. The wild horse trusts you!";

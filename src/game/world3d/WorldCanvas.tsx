@@ -98,7 +98,7 @@ import { revealItem } from "../items";
 import { chestItemAlreadyOwned, OWNED_CHEST_RUPEES } from "../relics";
 import { footContacts } from "../sfxSched";
 import { soundCue } from "./heroFace";
-import { sfx, playClip, heroVoice, setShieldMetalProbe, sparkHitSfx } from "../audio";
+import { sfx, playClip, heroVoice, playHeroVocal, setShieldMetalProbe, sparkHitSfx } from "../audio";
 import { npcsIn, npcById, passerBy } from "../dialogue";
 import {
   bindGameKeys,
@@ -5021,6 +5021,7 @@ function Player({
             live.yaw = Math.atan2(-(c.x1 - c.x0), -(c.z1 - c.z0));
             live.speed = 0;
             sfx.jump();
+            playHeroVocal("effort", 1, 1, 0.45, 600); // NUM-99: ledge hop / mantle / pull-up effort
           } else live.speed *= 0.3;
           ground = Math.min(ground, live.y);
         } else if (ct > 0) ground = Math.max(ground, ct);

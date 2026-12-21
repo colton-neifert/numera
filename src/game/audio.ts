@@ -1,4 +1,5 @@
 import { heroClipFor, heroAgeNow } from "./timeSkip";
+import { heroVocalClip, heroVoiceWho, heroProfileFiles, HERO_VOICE_PROFILES, type HeroVocalAction } from "./heroVoices";
 import {
   playTheme as playScore,
   setMusicMix as mixMusic,
@@ -532,11 +533,12 @@ function battleCry(mode: "spin" | "jump", high = false) {
 }
 
 let yellVar = 0;
-/** Run 158 SWING_YELL: the hero's swing voice is a synthesized young "hya!" (sfxVoices.kidYell); variants rotate. */
+/** Run 158 SWING_YELL / NUM-99: the hero's swing / spin / waystone yell is his recorded voice for his gender and age
+ * (was the synthesized sfxVoices.kidYell). high = the stronger two-syllable "hup-pah!". */
 function yah(high = false) {
   if (muted) return;
-  yellVar = (yellVar + 1 + Math.floor(Math.random() * 2)) % 3;
-  onBus((a, out, t) => V.kidYell(a, out, t, high ? 3 : yellVar));
+  yellVar = (yellVar + 1) % 2;
+  playHeroVocal("yell", 1, high ? 2 : 1 + yellVar, 0.6);
 }
 
 function shing() {
@@ -548,11 +550,7 @@ function shing() {
 
 function hyah() {
   if (muted) return;
-  // two syllables, "hy-AH", for the jump attack
-  onBus((a, out, t) => {
-    V.kidYell(a, out, t, 1);
-    V.kidYell(a, out, t + 0.11, 3);
-  });
+  playHeroVocal("yell", 1, 2, 0.6);
 }
 
 
@@ -1020,6 +1018,7 @@ export const sfx = {
     window.setTimeout(() => tone(659, 0.08, "triangle", 0.02), 38);
   },
   roll: () => {
+    playHeroVocal("effort", 1, 1, 0.45, 600); // NUM-99: roll effort grunt
     rumble(70, 0.55, 0.3);
     noise(0.1, 0.018, 700);
   },
@@ -1466,7 +1465,10 @@ export const sfx = {
     onBus((a, out, t) => V.chestLid(a, out, t));
     window.setTimeout(() => numeriaChest("common"), 380);
   },
-  climb: (wood = true) => playClip("climb-grab", 0.8, { rate: (wood ? 1 : 0.94) * (0.95 + Math.random() * 0.1) }), // Run 457 ROUND13
+  climb: (wood = true) => {
+    if (Math.random() < 0.34) playHeroVocal("effort", 1, 1, 0.35, 1400); // NUM-99: occasional climb effort
+    playClip("climb-grab", 0.8, { rate: (wood ? 1 : 0.94) * (0.95 + Math.random() * 0.1) });
+  }, // Run 457 ROUND13
   // Run 49: rare chests creak their hinge too (they used to skip the lid sound and only play the jingle).
   chestRare: () => {
     onBus((a, out, t) => V.chestLid(a, out, t));
@@ -2550,7 +2552,8 @@ export function loadClip(name: string) {
 /** Run 154: optional stereo pan (-1..1), playback rate (pitch variety) and looping (the battle beds). */
 export function playClip(nameIn: string, vol = 1, opt?: { pan?: number; rate?: number; loop?: boolean }) {
   if (muted) return;
-  const name = heroClipFor(nameIn, heroAgeNow.age); // NUM-59: the 15-year-old's lower voice
+  if (isHeroBabble(nameIn)) return; // NUM-99 (Kal): no gibberish babble for the hero in cutscenes
+  const name = heroGaspClip(nameIn) ?? heroClipFor(nameIn, heroAgeNow.age); // NUM-59: the 15-year-old's lower voice
   const audio = ac();
   if (!audio) return;
   void loadClip(name).then((buf) => {
@@ -2574,21 +2577,51 @@ export function playClip(nameIn: string, vol = 1, opt?: { pan?: number; rate?: n
 /** Run 454 HERO_VOICE (Payton t1317u, t1320u): his picked hero voice clips (round 11: round 7 takes, -1 semitone, cleaned up)
  * on the hero's own jumps and sword swings. Random pick, never the same clip twice in a row, at most one voice per 0.25 s
  * per kind. Silent if a clip fails to load (playClip ignores load failures). */
-const heroVoiceLast: Record<"jump" | "swing", number> = { jump: 0, swing: 0 };
-const heroVoiceAt: Record<"jump" | "swing", number> = { jump: -1e9, swing: -1e9 };
-export function heroVoice(kind: "jump" | "swing", vol = 0.55) {
+const heroVoiceLast: Record<string, number> = {};
+const heroVoiceAt: Record<string, number> = {};
+/** NUM-99: play one hero vocal action with the unified gender + age profile. player 2 uses p2Gender (same age). */
+export function playHeroVocal(action: HeroVocalAction, player: 1 | 2 = 1, variant = 1, vol = 0.55, gapMs = 250) {
   try {
+    const key = player + ":" + action;
     const now = typeof performance !== "undefined" ? performance.now() : Date.now();
-    if (now - heroVoiceAt[kind] < 250) return;
-    heroVoiceAt[kind] = now;
-    // Run 455 (Payton): jumps always use hero-jump-3 (his pick); swings still pick at random, never the same twice.
+    if (now - (heroVoiceAt[key] ?? -1e9) < gapMs) return;
+    heroVoiceAt[key] = now;
+    const gender = player === 2 ? heroVoiceWho.p2Gender : heroVoiceWho.gender;
+    playClip(heroVocalClip(action, variant, gender, heroAgeNow.age), vol);
+  } catch {
+    /* stay silent */
+  }
+}
+/** Old cutscene babble clip names for the hero: never played now (Kal wants real words in cutscenes). */
+export function isHeroBabble(name: string) {
+  return name === "hero-babble" || name === "hero-teen-babble";
+}
+/** The cutscene surprised gasp, in the hero's own gender + age voice. */
+export function heroGaspClip(name: string): string | null {
+  if (name !== "hero-gasp" && name !== "hero-teen-gasp") return null;
+  return heroVocalClip("gasp", 1, heroVoiceWho.gender, heroAgeNow.age);
+}
+let heroVoicesPreloaded = false;
+function preloadHeroVoices() {
+  if (heroVoicesPreloaded) return;
+  heroVoicesPreloaded = true;
+  for (const p of HERO_VOICE_PROFILES) for (const f of heroProfileFiles(p)) void loadClip(f);
+}
+/** Run 454 HERO_VOICE (Payton t1317u, t1320u): the hero's voice on his own jumps and sword swings.
+ * NUM-99: the clip comes from the hero's gender + age profile. Jumps always use jump-3 (Payton's pick); swings pick
+ * at random, never the same twice. At most one voice per 0.25 s per kind. Silent if a clip fails to load. */
+export function heroVoice(kind: "jump" | "swing", vol = 0.55, player: 1 | 2 = 1) {
+  try {
+    preloadHeroVoices();
+    const key = player + ":" + kind;
     let i = kind === "jump" ? 3 : 1 + Math.floor(Math.random() * 3);
     if (kind !== "jump") {
-      if (i === heroVoiceLast[kind]) i = (i % 3) + 1;
-      if (i === heroVoiceLast[kind]) i = (i % 3) + 1;
+      const last = heroVoiceLast[key] ?? 0;
+      if (i === last) i = (i % 3) + 1;
+      if (i === last) i = (i % 3) + 1;
     }
-    heroVoiceLast[kind] = i;
-    playClip(`hero-${kind}-${i}`, vol);
+    heroVoiceLast[key] = i;
+    playHeroVocal(kind, player, i, vol);
   } catch {
     /* stay silent */
   }
@@ -2596,7 +2629,7 @@ export function heroVoice(kind: "jump" | "swing", vol = 0.55) {
 
 /** Run 424: a one-shot clip you can cut short (the grapple chain stops when the hook lands). Silent if it fails to load. */
 export function playClipHandle(nameIn: string, vol = 1, rate = 1, loop = false) {
-  const name = heroClipFor(nameIn, heroAgeNow.age); // NUM-59
+  const name = heroGaspClip(nameIn) ?? heroClipFor(nameIn, heroAgeNow.age); // NUM-59
   const audio = ac();
   let src: AudioBufferSourceNode | null = null;
   let g: GainNode | null = null;
