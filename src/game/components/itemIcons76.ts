@@ -642,6 +642,22 @@ function crimsonTriBow104(): string {
   return s;
 }
 
+/** NUM-97: Giant Glowing Sword — wide radiant golden greatsword with luminous core, winged crossguard & sparkles. */
+function giantGlowingSword97(): string {
+  const [gd, f] = grad({ dark: "#b87a14", mid: "#ffd84a", light: "#fffbe0" });
+  let s = "<defs>" + gd + "</defs>";
+  s += path("M48 4 L60 19 L58 63 L38 63 L36 19 Z", "#fff49e", " opacity=\"0.45\"");
+  s += poly("48,6 57,19 55.5,63 40.5,63 39,19", f, S);
+  s += poly("48,10 52,20 51,58 45,58 44,20", "#fffce6", " opacity=\"0.9\"");
+  s += path("M27 62 Q36 58 48 61 Q60 58 69 62 L65 68 Q56 65 48 67 Q40 65 31 68 Z", "#f6c22e", S);
+  s += circle(48, 64, 3.6, "#fffbe0", ol(1.1));
+  s += rect(44.2, 67, 7.6, 17, "#5a3216", 2, ol(1.5));
+  s += rect(44.2, 71, 7.6, 2, "#ffd84a") + rect(44.2, 77, 7.6, 2, "#ffd84a");
+  s += circle(48, 87, 5, "#ffe45a", S) + circle(48, 87, 2.3, "#ffffff");
+  s += sparkle(30, 24, 5, "#fff7b0") + sparkle(67, 34, 4.5, "#fff7b0") + sparkle(34, 48, 3.5, "#ffe45a");
+  return s;
+}
+
 /** NUM-96: rare Fallen Stick — a slim gnarled twig with bark lines, two snapped-off side twigs and a pale broken tip. */
 function fallenStick96(): string {
   const [gd, f] = grad(P_WOODP);
@@ -739,6 +755,8 @@ function gearDraw(x: Gear): { draw: string; bg: string } {
     case "fallen_stick": d = fallenStick96(); break;
     // NUM-104: the Crimson Tri-Bow dropped by the disguised Malverak travelers
     case "crimson_tri_bow": d = crimsonTriBow104(); bg = "#26121a"; break;
+    // NUM-97: Farmer Barnaby's Golden Corn Maze prize — Giant Glowing Sword
+    case "giant_glowing_sword": d = glowBg("#ffe45a") + giantGlowingSword97(); bg = "#2a2210"; break;
     default:
       d = x.kind === "bow" ? starterBow84() : x.heavy ? axeHead({ p: P_STEEL }) : swordShape({ dark: "#6d7a88", mid: STEEL, light: STEEL_HI });
   }

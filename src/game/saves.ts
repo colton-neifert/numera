@@ -10,6 +10,7 @@ import type { GradeBand, OutfitId, WeaponId, WorldId } from "./types";
 import { startRung, clampRung } from "./math";
 import { rollMystery, hashSeed, setMystery, type MysteryState } from "./mystery";
 import { live } from "./world3d/live";
+import { resetCornMazeRun } from "./world3d/cornMazeActs";
 import { freshStateFrom, scrubRemovedGear, standY } from "./freshStart";
 import type { HeroOutfitId } from "./heroOutfits";
 import { forgetRuntimes } from "./world3d/puzzles";
@@ -493,6 +494,7 @@ export function loadSlot(i: number) {
   restoreHorse(data.horse);
   restoreBalloon(data.balloon);
   live.mealFastLeft = 0; // NUM-106: a loaded / new game starts with no speedy-food timer
+  resetCornMazeRun(); // NUM-97: loaded / new game clears any active corn maze run
   live.bossTitle = null;
   live.bossTitleT = 0;
   live.bossHp = 0;
@@ -636,6 +638,7 @@ export function startNew(i: number, name: string, grade: GradeBand, gender: "boy
   restoreHorse(null);
   restoreBalloon(null);
   live.mealFastLeft = 0; // NUM-106: a loaded / new game starts with no speedy-food timer
+  resetCornMazeRun(); // NUM-97: loaded / new game clears any active corn maze run
   live.bossTitle = null;
   live.bossTitleT = 0;
   live.bossHp = 0;

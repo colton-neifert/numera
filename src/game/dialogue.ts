@@ -4,6 +4,7 @@ import { ambushLines, isAmbushId } from "./world3d/malverakAmbush104";
 import type { WorldId } from "./types";
 import type { HumanLook } from "./world3d/actors";
 import { live, gameClock } from "./world3d/live";
+import { FARMER_AT } from "./world3d/cornMazeRules";
 import { inVillage } from "./world3d/village";
 import { houseLive } from "./world3d/house";
 import { oakMoveNpc, OAK_HOUSE_AT } from "./world3d/oakHill";
@@ -2186,7 +2187,58 @@ export const NPCS: NpcDef[] = distinctLooks([...NPCS_RAW, ...sceneNpcs(L)]).map(
     },
   },
   {
-    // Run 502 RANCH (NUM-58): the tea seller on the west side of the green fills an empty bottle with tea.
+    // NUM-97 CORN_MAZE: Friendly straw-hat Farmer Barnaby outside the Golden Corn Maze Start Arch.
+    id: "corn_farmer",
+    name: "Farmer Barnaby",
+    world: "meadow",
+    worldAt: true,
+    stay: true,
+    x: FARMER_AT.x,
+    z: FARMER_AT.z,
+    facing: FARMER_AT.facing,
+    look: L("#6a4e26", "#e4b84a", { hair: "#8a6234", hairStyle: "short", kit: "overalls", shirt: "#f4e6be", pants: "#566a38", hat: "straw", mouth: "smile", build: "heavy", size: 1.06, nose: "button", eyes: "#3f5a32", eyeShape: "round", skin: "#dfa97e", boots: "#4a301c" }),
+    lines: ({ name, quests }) => {
+      const won = (quests?.cornMazeWon ?? 0) >= 1;
+      const bestMs = quests?.cornMazeBestMs ?? 0;
+      const bestText = bestMs > 0 ? ` (Your best: ${(bestMs / 1000).toFixed(1)}s)` : "";
+      if (live.cornMazeActive) {
+        return [
+          {
+            speaker: "Farmer Barnaby",
+            text: "The clock's still ticking, " + name + "! Want to restart from the Start Arch?",
+            picks: [
+              { label: "Restart the 30-second run!", say: [{ speaker: "Farmer Barnaby", text: "Fresh clock! Dash to the glowing golden Finish Arch!" }], act: "corn-maze-start" },
+              { label: "Keep going!", say: [{ speaker: "Farmer Barnaby", text: "Go, go, go!" }] },
+            ],
+          },
+        ];
+      }
+      if (won) {
+        return [
+          {
+            speaker: "Farmer Barnaby",
+            text: "Howdy, " + name + "! You blazed through my golden corn maze!" + bestText + " Hope that Giant Glowing Sword serves you well. Want to run the maze again for fun?",
+            picks: [
+              { label: "Let's race my best time!", say: [{ speaker: "Farmer Barnaby", text: "That's the spirit! On your mark — go!" }], act: "corn-maze-start" },
+              { label: "Just visiting.", say: [{ speaker: "Farmer Barnaby", text: "My golden stalks are always open for a friendly sprint!" }] },
+            ],
+          },
+        ];
+      }
+      return [
+        {
+          speaker: "Farmer Barnaby",
+          text: "If you can make it through my corn maze in under 30 seconds, I'll give you something special!",
+          picks: [
+            { label: "I'm ready — start the 30s timer!", say: [{ speaker: "Farmer Barnaby", text: "Step right under the Start Arch and sprint for the glowing golden Finish Arch on the north side. On foot only — good luck!" }], act: "corn-maze-start" },
+            { label: "Maybe in a minute.", say: [{ speaker: "Farmer Barnaby", text: "Take your time, " + name + ". I'll be right here with the stopwatch!" }] },
+          ],
+        },
+      ];
+    },
+  },
+  {
+        // Run 502 RANCH (NUM-58): the tea seller on the west side of the green fills an empty bottle with tea.
     id: "teaseller",
     name: "Tilly",
     world: "meadow",

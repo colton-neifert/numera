@@ -17,13 +17,20 @@ export function HeldGear() {
   const g = id ? GEAR[id] : null;
   if (!g) return null;
   const m = weaponModel(g.model);
-  const k = Math.min(1.1, 1.05 / Math.max(0.5, m.len));
+  // NUM-97: Giant Glowing Sword stays noticeably larger than standard swords with a radiant double-layer golden aura.
+  const isGiant = g.id === "giant_glowing_sword";
+  const k = isGiant ? 1.06 : Math.min(1.1, 1.05 / Math.max(0.5, m.len));
   return (
     <group scale={k}>
       <mesh geometry={m.geo} material={FOE_MAT} castShadow />
       {g.glow ? (
-        <mesh geometry={m.geo} scale={1.06}>
-          <meshBasicMaterial color={g.glow} transparent opacity={0.28} depthWrite={false} blending={THREE.AdditiveBlending} />
+        <mesh geometry={m.geo} scale={isGiant ? 1.08 : 1.06}>
+          <meshBasicMaterial color={g.glow} transparent opacity={isGiant ? 0.36 : 0.28} depthWrite={false} blending={THREE.AdditiveBlending} />
+        </mesh>
+      ) : null}
+      {isGiant ? (
+        <mesh geometry={m.geo} scale={1.16}>
+          <meshBasicMaterial color="#fff3a0" transparent opacity={0.18} depthWrite={false} blending={THREE.AdditiveBlending} />
         </mesh>
       ) : null}
     </group>

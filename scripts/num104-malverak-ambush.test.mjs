@@ -141,8 +141,9 @@ test("NUM-104: Crimson Tri-Bow fires 3 arrows for 1, appended at end of gear lis
   assert.equal(P.shot.shots, 3);
   assert.equal(P.shot.cost, 1);
   assert.ok(P.spread > 0);
-  assert.equal(P.gearIds[P.gearIds.length - 1], "crimson_tri_bow", "appended at the end");
-  assert.equal(P.gearIds[P.gearIds.length - 2], "fallen_stick", "earlier indices unchanged");
+  const triIdx = P.gearIds.indexOf("crimson_tri_bow");
+  assert.ok(triIdx > 0, "crimson_tri_bow is in GEAR_IDS");
+  assert.equal(P.gearIds[triIdx - 1], "fallen_stick", "appended right after fallen_stick; earlier indices unchanged");
   assert.equal(P.equipped, "crimson_tri_bow");
   const ic = read("src/game/components/itemIcons76.ts");
   assert.match(ic, /case "crimson_tri_bow": d = crimsonTriBow104\(\);/);

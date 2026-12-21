@@ -140,8 +140,25 @@ export const AMBUSH_GEAR: Gear[] = [
   }),
 ];
 
-// NUM-104: new gear is appended at the END so saved gearMelee / gearBow indices never shift.
-export const ALL_GEAR: Gear[] = [...FOE_GEAR, ...LEGENDARY, ...BOWS, ...SECRET_GEAR, ...AMBUSH_GEAR];
+/** NUM-97 CORN_MAZE: Farmer Barnaby's 30-second Golden Corn Maze prize. */
+export const CORN_MAZE_GEAR: Gear[] = [
+  {
+    id: "giant_glowing_sword",
+    name: "Giant Glowing Sword",
+    kind: "melee",
+    type: "sword",
+    rarity: "mythical",
+    attack: 4,
+    uses: 220,
+    heavy: true,
+    model: "giant_glowing_sword",
+    glow: "#ffe45a",
+    powerText: "Won from Farmer Barnaby's Golden Corn Maze. A huge radiant golden greatsword with wider swing reach.",
+  },
+];
+
+// NUM-104 / NUM-97: new gear is ALWAYS appended at the END so saved gearMelee / gearBow indices never shift.
+export const ALL_GEAR: Gear[] = [...FOE_GEAR, ...LEGENDARY, ...BOWS, ...SECRET_GEAR, ...AMBUSH_GEAR, ...CORN_MAZE_GEAR];
 export const GEAR: Record<string, Gear> = Object.fromEntries(ALL_GEAR.map((g) => [g.id, g]));
 export const GEAR_IDS: string[] = ALL_GEAR.map((g) => g.id);
 

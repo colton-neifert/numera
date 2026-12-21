@@ -7,7 +7,7 @@
 import * as THREE from "three";
 import { blob, horn, lathe, merge, paint, petal, surf } from "../compendium/foeGeo";
 import type { FoeWeaponId } from "./foeWeapons";
-export type WeaponModelId = FoeWeaponId | "fallen_stick";
+export type WeaponModelId = FoeWeaponId | "fallen_stick" | "giant_glowing_sword";
 
 type G = THREE.BufferGeometry;
 const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
@@ -244,6 +244,22 @@ function build(id: WeaponModelId): WeaponModel {
       return { geo: merge([...handle(0.85, 0.04, "#2a1e1a"), head, ...faces, band, crown]), len: 1.0 };
     }
     // ---- Run 472 THORNKIN weapons (living wood, thorns, leaves) ----
+    case "giant_glowing_sword": {
+      // NUM-97: Farmer Barnaby's Corn Maze prize — a noticeably larger, radiant golden greatsword with glowing edges.
+      const grip = surf(paint(T(cyl(0.036, 0.042, 0.34), 0, 0.02, 0), "#4a2a14", 0.08, 971), "leather");
+      const wrap = surf(paint(T(cyl(0.045, 0.045, 0.18), 0, 0.02, 0), "#d8a832", 0.05, 972), "metal");
+      const pommel = surf(paint(T(blob(0.075, 0.075, 0.075, 973, 0, 8, 6), 0, -0.18, 0), "#fff08a", 0.03, 973), GLOWK);
+      const guard = surf(paint(T(box(0.46, 0.085, 0.1), 0, 0.22, 0), "#e8b838", 0.05, 974), "metal");
+      const wingL = surf(paint(T(R(new THREE.ConeGeometry(0.055, 0.2, 5), 0, 0, Math.PI * 0.42), -0.26, 0.25, 0), "#ffe26a", 0.04, 975), GLOWK);
+      const wingR = surf(paint(T(R(new THREE.ConeGeometry(0.055, 0.2, 5), 0, 0, -Math.PI * 0.42), 0.26, 0.25, 0), "#ffe26a", 0.04, 976), GLOWK);
+      const bladeCore = surf(paint(T(box(0.16, 1.12, 0.042), 0, 0.82, 0), "#f6cf4e", 0.04, 977), "metal");
+      const edgeL = surf(paint(T(box(0.045, 1.12, 0.05), -0.095, 0.82, 0), "#fff49e", 0.02, 978), GLOWK);
+      const edgeR = surf(paint(T(box(0.045, 1.12, 0.05), 0.095, 0.82, 0), "#fff49e", 0.02, 979), GLOWK);
+      const fuller = surf(paint(T(box(0.045, 0.86, 0.056), 0, 0.78, 0), "#ffffff", 0.01, 980), GLOWK);
+      const tip = surf(paint(T(new THREE.ConeGeometry(0.14, 0.34, 4), 0, 1.54, 0), "#fff49e", 0.02, 981), GLOWK);
+      const gem = surf(paint(T(blob(0.055, 0.07, 0.06, 982, 0, 6, 5), 0, 0.22, 0.055), "#fffbe0", 0.02, 982), GLOWK);
+      return { geo: merge([grip, wrap, pommel, guard, wingL, wingR, bladeCore, edgeL, edgeR, fuller, tip, gem]), len: 1.65 };
+    }
     case "fallen_stick": {
       // NUM-96: rare fallen wooden stick/twig found tucked beneath oak trees (gnarled bark + 2 snapped offshoots)
       const shaft = surf(paint(T(R(cyl(0.018, 0.032, 0.9, 6), 0, 0, 0.03), 0, 0.44, 0), "#6b4728", 0.14, 961), "wood");

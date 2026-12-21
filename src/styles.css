@@ -1449,3 +1449,27 @@ body.cine .z-20 *, body.cine .z-30 * { pointer-events: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .peak-open-img { animation: none; }
 }
+
+/* NUM-97 CORN_MAZE: top-center golden countdown chip & celebratory banner (clear of top-left hearts & top-right MealBuff/menu). */
+.corn-maze-timer {
+  position: fixed;
+  z-index: 35;
+  top: max(0.75rem, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+}
+.corn-maze-urgent {
+  animation: cornMazePulse 0.65s ease-in-out infinite alternate;
+}
+.corn-maze-banner {
+  position: fixed;
+  z-index: 42;
+  top: calc(max(0.75rem, env(safe-area-inset-top)) + 3.4rem);
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(90vw, 28rem);
+}
+@keyframes cornMazePulse {
+  from { transform: translateX(-50%) scale(1); }
+  to { transform: translateX(-50%) scale(1.07); }
+}

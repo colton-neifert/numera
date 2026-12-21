@@ -5,6 +5,7 @@ import { isJewelWorld, jewelOpen } from "./order";
 import { allTemplesClear, isPlanTemple, migrateTemplePlan8, templeOpen } from "./templePlan";
 import { normHeroOutfit, type HeroOutfitId } from "./heroOutfits";
 import { live, parseDinnerInvite, formatHour, afterMeal, blankDine } from "./world3d/live";
+import { resetCornMazeRun } from "./world3d/cornMazeActs";
 import { beginDoorUse } from "./world3d/shopDoorStart";
 import { sfx, setMusicMix, setSfxMix, setTalkMix, setAmbMix } from "./audio";
 
@@ -329,6 +330,7 @@ function sendHomeFromDeath() {
   live.cave = false;
   live.pit = 0;
   live.mealFastLeft = 0; // NUM-106: dying ends any speedy-food timer
+  resetCornMazeRun(); // NUM-97: dying cancels any active corn maze run
   sfx.over();
 }
 

@@ -23,7 +23,7 @@ import { Button } from "@/components/ui/button";
 import { TouchPad } from "../components/TouchPad";
 import { WORLD_META, cleanName, gemForWorld, playerMaxHp, talk } from "../content";
 import { FRIEND_NAME, OPENING_GOAL, RESCUE_STEPS, entranceLine, foundLine, foundSteps, gateTease, rescueDone } from "../rescue";
-import { GemRow, HeartGain, Hearts, MealBuff, QuestWhisper } from "../components/Hud";
+import { CornMazeHud, GemRow, HeartGain, Hearts, MealBuff, QuestWhisper } from "../components/Hud";
 import { CollectPopup } from "../components/CollectPopup";
 import { DevPanel } from "../components/DevPanel";
 import { CharViewer } from "./CharViewer";
@@ -1852,6 +1852,7 @@ export function OverworldScreen() {
         </div>
         {/* NUM-106 (Kal): speedy-food countdown, fixed top-right, just left of the touch menu button. */}
         <MealBuff touch={padUi} hidden={Boolean(pack || cineKind === "story" || cineKind === "teleport")} />
+        <CornMazeHud hidden={Boolean(pack || cineKind === "story" || cineKind === "teleport")} />
       </div>
       {/* Run 430 HUD_CLEAN (Payton): the compass rose is gone from the play HUD; the corner minimap now carries N/E/S/W. */}
       {/* Run 380 HUD_MAP (Payton): the map sits in the true bottom-right corner like the picture (inside the safe area:

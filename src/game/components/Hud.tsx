@@ -488,3 +488,86 @@ export function MealBuff({ touch = false, hidden = false }: { touch?: boolean; h
     </div>
   );
 }
+
+/** NUM-97 CORN_MAZE: top-center golden 30-second countdown chip (pulses under 8s) + golden finish/unlock banner. */
+export function CornMazeHud({ hidden = false }: { hidden?: boolean } = {}) {
+  const [snap, setSnap] = useState<{
+    active: boolean;
+    left: number;
+    banner: null | { kind: "start" | "win" | "timeout"; text: string; sub?: string };
+  }>({ active: false, left: 0, banner: null });
+
+  useEffect(() => {
+    const read = () => {
+      const now = performance.now();
+      const b = live.cornMazeBanner && now < live.cornMazeBanner.until ? live.cornMazeBanner : null;
+      setSnap({
+        active: Boolean(live.cornMazeActive),
+        left: Math.max(0, live.cornMazeLeft ?? 0),
+        banner: b ? { kind: b.kind, text: b.text, sub: b.sub } : null,
+      });
+    };
+    read();
+    const t = window.setInterval(read, 80);
+    return () => window.clearInterval(t);
+  }, []);
+
+  if (hidden) return null;
+  if (!snap.active && !snap.banner) return null;
+  const urgent = snap.active && snap.left <= 8;
+
+  return (
+    <>
+      {snap.active ? (
+        <div
+          data-testid="corn-maze-timer"
+          className={urgent ? "corn-maze-timer corn-maze-urgent" : "corn-maze-timer"}
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 8,
+            padding: "5px 14px",
+            borderRadius: 999,
+            background: urgent ? "rgba(74,24,10,0.88)" : "rgba(44,30,10,0.84)",
+            border: urgent ? "2px solid #ff9442" : "2px solid #f2c84b",
+            boxShadow: urgent ? "0 0 14px rgba(255,148,66,0.55)" : "0 2px 10px rgba(0,0,0,0.45)",
+            color: urgent ? "#fff0d6" : "#fff2b2",
+            font: "800 16px/1.2 'Trebuchet MS', sans-serif",
+            pointerEvents: "none",
+          }}
+        >
+          <span aria-hidden="true" style={{ fontSize: 16 }}>🌽</span>
+          <span style={{ fontSize: 12, letterSpacing: "0.06em", textTransform: "uppercase", color: "#ffd866" }}>Maze</span>
+          <span style={{ fontVariantNumeric: "tabular-nums", minWidth: 46, textAlign: "right" }}>
+            {snap.left.toFixed(1)}s
+          </span>
+        </div>
+      ) : null}
+      {snap.banner ? (
+        <div
+          data-testid="corn-maze-banner"
+          className="corn-maze-banner"
+          style={{
+            padding: "10px 20px",
+            borderRadius: 16,
+            background: snap.banner.kind === "win" ? "linear-gradient(135deg, rgba(64,42,8,0.94), rgba(112,74,14,0.92))" : "rgba(38,26,12,0.88)",
+            border: snap.banner.kind === "win" ? "2px solid #ffe45a" : "1.5px solid #d8a642",
+            boxShadow: snap.banner.kind === "win" ? "0 0 24px rgba(255,224,90,0.5)" : "0 4px 16px rgba(0,0,0,0.45)",
+            color: "#fff7cc",
+            textAlign: "center",
+            pointerEvents: "none",
+          }}
+        >
+          <div style={{ font: "800 18px/1.25 'Trebuchet MS', sans-serif", letterSpacing: "0.03em", color: snap.banner.kind === "win" ? "#ffe978" : "#ffe6a8" }}>
+            {snap.banner.kind === "win" ? "✨ " : ""}{snap.banner.text}{snap.banner.kind === "win" ? " ✨" : ""}
+          </div>
+          {snap.banner.sub ? (
+            <div style={{ marginTop: 3, font: "700 13px/1.3 'Trebuchet MS', sans-serif", color: "#fff8e0" }}>
+              {snap.banner.sub}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </>
+  );
+}

@@ -237,6 +237,9 @@ import { TownLife, PondLife } from "./townLife";
 import { Ranch } from "./ranch";
 import { HenFx } from "./henFx";
 import { RANCH } from "./ranchRules";
+import { CornMaze } from "./CornMaze";
+import { CORN_MAZE_CENTER, collideCornMaze } from "./cornMazeRules";
+import { isCornMazeActive, stepCornMazeRun } from "./cornMazeActs";
 import { QuietReturn } from "./quietReturn";
 import { lastRoomZ } from "./dungeonLayout";
 import { Ashmaw } from "./ashmaw";
@@ -1475,6 +1478,12 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
       x = isle.x;
       z = isle.z;
     }
+  }
+  const cornWall = worldId === "meadow" ? collideCornMaze(x, z) : null;
+  if (cornWall) {
+    if (colTrace.on) colTrace.tags.push("cornMaze");
+    x = cornWall.x;
+    z = cornWall.z;
   }
   const jailGate = worldId === "meadow" ? collideJailGate(x, z) : null;
   if (jailGate) {
@@ -5146,7 +5155,7 @@ function Player({
           canGlideBase &&
           (stayOpen ||
             kiteCanOpen({ hasGlider: true, height: gHeight, vy: vy.current, jumpHeld: isJumpHeld(), dropAhead, updraft: live.updraft > 0, energy: henCarry ? 1 : energy, spent: henCarry ? false : kiteSpent.current }));
-        if (canGlide && (!live.grounded || vy.current < -0.2)) {
+        if (canGlide && !isCornMazeActive() && (!live.grounded || vy.current < -0.2)) {
           live.gliding = true;
           live.henGlide = henCarry;
           // Up-thrust only if the player is actively holding jump (an intentional hop into the glide).
@@ -5713,7 +5722,8 @@ function Player({
         }
         if (live.spinning) {
           live.spinU += dt * 1.15;
-          live.slash = { x: live.x, z: live.z, r: 2.0 + live.spinLvl * 0.9 }; // Run 150: a big circle, bigger per level
+          const giantReach = live.holding === "sword" && meleeGear() === "giant_glowing_sword" ? 0.65 : 0;
+          live.slash = { x: live.x, z: live.z, r: 2.0 + live.spinLvl * 0.9 + giantReach }; // Run 150 + NUM-97 Giant Glowing Sword reach
           if (live.spinU >= 1) {
             live.spinning = false;
             live.spinU = 0;
@@ -5791,10 +5801,11 @@ function Player({
           const fx = -Math.sin(live.yaw);
           const fz = -Math.cos(live.yaw);
           const spin = live.spinning;
+          const giantReach = live.holding === "sword" && meleeGear() === "giant_glowing_sword" ? 0.65 : 0;
           live.slash = {
-            x: live.x + fx * (spin ? 0.35 : 1.55),
-            z: live.z + fz * (spin ? 0.35 : 1.55),
-            r: live.blade === "knife" ? 0.35 : spin ? 2.5 : 2.25,
+            x: live.x + fx * (spin ? 0.35 : 1.55 + giantReach * 0.45),
+            z: live.z + fz * (spin ? 0.35 : 1.55 + giantReach * 0.45),
+            r: (live.blade === "knife" ? 0.35 : spin ? 2.5 : 2.25) + giantReach,
           };
           // Run 427 JUMP_SLAM: only the landing chop hits, as a small circle round the blade's point of impact.
           if (live.swingKind === 3) {
@@ -5893,6 +5904,7 @@ function Player({
     const raftTook = worldId === "meadow" && !live.house && !live.dungeon && stepRaft(dt, talkOn && !leapTook && !freeze && (live.raft >= 0 || !live.nearNpc), Boolean(freeze));
     if (worldId !== "meadow" || live.house || live.dungeon) { live.raft = -1; live.nearRaft = -1; }
     stepMagic(dt);
+    stepCornMazeRun(dt, worldId);
     // Run 155 STOCKADE: the man outside, the guards, ninjas, lockup and crawl.
     if (worldId === "meadow") stepJail(dt, Boolean(talk) && !leapTook && !freeze && !live.nearDiver && !live.nearSledder);
     // Run 156 DEEPWOOD: the glades' logs, heart mushrooms and the stump chest.
@@ -9196,6 +9208,10 @@ function WorldScene({
                   </Near>
                   <Near {...vPull(VX, VZ)} r={78}>
                     <TownLife />
+                  </Near>
+                  {/* NUM-97 CORN_MAZE: Farmer Barnaby's 30-second Golden Corn Maze & Cozy Farmstead. */}
+                  <Near x={CORN_MAZE_CENTER.x} z={CORN_MAZE_CENTER.z} r={145}>
+                    <CornMaze />
                   </Near>
                   {/* Run 502 RANCH + HEN_FX (NUM-58): the rancher's pen hens, eggs and the chicken swarm. */}
                   <Near x={RANCH.x} z={RANCH.z} r={95}>

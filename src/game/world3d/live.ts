@@ -44,6 +44,11 @@ export const live = {
   potionFastUntil: 0,
   /** Run 416 ALIVE_FOLK: seconds of play left on the home-cooked meal's quick feet. */
   mealFastLeft: 0,
+  /** NUM-97 CORN_MAZE: active 30-second Farmer Barnaby maze run state (session only, reset on death/new/load). */
+  cornMazeActive: false,
+  cornMazeLeft: 0,
+  cornMazeElapsed: 0,
+  cornMazeBanner: null as null | { kind: "start" | "win" | "timeout"; text: string; sub?: string; until: number },
   potionJumpUntil: 0,
   cheatFly: false,
   /** NUM-5: on Sapphire's back (flying or landed). The hero controller freezes; sapphireBellArt.tsx moves him. Session only. */
