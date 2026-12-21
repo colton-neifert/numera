@@ -12,7 +12,9 @@ import { heightAt, POND, POND_FALL, POND_FULL_Y, POND_DRAIN_MAX, setPondDrain, p
 import { useGame } from "../store";
 import { sfx } from "../audio";
 import { consumeTalkOrSpare } from "../input";
-import { playOnyxMumble } from "./onyxCineAudio";
+import { heroAgeNow } from "../timeSkip";
+import { heroCutsceneRate, miniHeroClip } from "./cutsceneVoices";
+import { playCutsceneVoice, stopCutsceneVoice } from "./cutsceneVoicePlayer";
 import { clampWorldToView } from "./onyxCine";
 import {
   DRAIN_QUEST, DRAIN_CINE_QUEST, DRAIN_TIMING,
@@ -90,6 +92,7 @@ function finishDrainCine() {
   useGame.getState().setQuest(DRAIN_CINE_QUEST, 1);
   useGame.getState().setQuest(DRAIN_QUEST, 1);
   setPondDrain(POND_DRAIN_MAX);
+  stopCutsceneVoice(0.08);
   live.cine = null;
   live.shotCam = null;
 }
@@ -365,7 +368,7 @@ function DrainCine() {
     if (c.t < 0.8) didMumble.current = false;
     if (c.t >= 0.8 && !didMumble.current) {
       didMumble.current = true;
-      playOnyxMumble();
+      { const g = useGame.getState().heroGender === "girl" ? "girl" : "boy"; playCutsceneVoice(miniHeroClip("lakeDrain", g), { vol: 0.94, rate: heroCutsceneRate(g, heroAgeNow.age) }); }
     }
     if (bubble.current) {
       const text = c.t >= 0.8 ? DRAIN_LINE : "";
@@ -434,6 +437,7 @@ function finishDoorCine() {
   const g = useGame.getState();
   g.setQuest(DOOR_OPEN_QUEST, 1);
   g.setQuest(DOOR_CINE_QUEST, 1);
+  stopCutsceneVoice(0.08);
   live.cine = null;
   live.shotCam = null;
   live.banner = "The door is open!";
@@ -470,11 +474,11 @@ function DoorCine() {
     live.shotCam = doorCam(c.t, ground);
     if (c.t >= 0.8 && said.current < 1) {
       said.current = 1;
-      playOnyxMumble();
+      { const g = useGame.getState().heroGender === "girl" ? "girl" : "boy"; playCutsceneVoice(miniHeroClip("lakeDoor0", g), { vol: 0.94, rate: heroCutsceneRate(g, heroAgeNow.age) }); }
     }
     if (c.t >= DOOR_TIMING.line2 && said.current < 2) {
       said.current = 2;
-      playOnyxMumble();
+      { const g = useGame.getState().heroGender === "girl" ? "girl" : "boy"; playCutsceneVoice(miniHeroClip("lakeDoor1", g), { vol: 0.94, rate: heroCutsceneRate(g, heroAgeNow.age) }); }
     }
     if (c.t >= DOOR_TIMING.sinkFrom && !rumbled.current) {
       rumbled.current = true;

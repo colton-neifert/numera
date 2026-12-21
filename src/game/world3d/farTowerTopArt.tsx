@@ -13,7 +13,8 @@ import { heightAt } from "./field";
 import { lastRoomZ } from "./dungeonLayout";
 import { HERO_LOOK, Humanoid, type HumanLook } from "./actors";
 import { bubbleTex } from "./lakeLeverArt";
-import { playOnyxMumble } from "./onyxCineAudio";
+import { MINI_CINE_CLIPS } from "./cutsceneVoices";
+import { playCutsceneVoice } from "./cutsceneVoicePlayer";
 import {
   TOP, PIP_LINE, PIP_LINE2, QUEST_PIP_SAID, QUEST_CRYSTAL,
   onyxBeaten, pipShouldGreet, crystalTakeable, endingQuests,
@@ -104,7 +105,7 @@ export function FarTowerTop() {
       g.setQuest(QUEST_PIP_SAID, 1);
       sayT.current = 0;
       camT.current = 2.6;
-      playOnyxMumble();
+      playCutsceneVoice(MINI_CINE_CLIPS.farTowerPip0, { vol: 0.94 });
       sfx.chime();
       live.hint = PIP_LINE;
     }
@@ -118,6 +119,7 @@ export function FarTowerTop() {
     }
     if (said && !told.current && sayT.current > 3.2) {
       told.current = true;
+      playCutsceneVoice(MINI_CINE_CLIPS.farTowerPip1, { vol: 0.94 });
       live.hint = PIP_LINE2;
     }
     // Take the crystal -> the ending book.

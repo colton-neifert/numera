@@ -154,7 +154,7 @@ test("wired into the keep fight without touching the story cutscene files", () =
   assert.match(wc, /if \(id === MALV_ID && MALV\.fight && !hittable\(MALV\.fight\.state\)\) return false;/);
   assert.match(wc, /mult \*= damageMult\(MALV\.fight\.state/);
   assert.match(wc, /live\.malverakTalk \|\| \/\/ NUM-61/);
-  assert.match(wc, /playBabble\(MALV_BABBLE, line\.mood/);
+  assert.match(wc, /playCutsceneVoice\(clip, \{ vol: 0\.95, rate: 0\.92 \}\)/);
   assert.match(wc, /\{malvFx \? <MalverakGhostFx \/> : null\}/);
   assert.match(read("src/game/world3d/live.ts"), /malverakTalk: false/);
   assert.match(read("src/game/world3d/malverakBoss.tsx"), /setThinWords\(words\.current, MALV\.words/);

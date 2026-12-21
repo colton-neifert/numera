@@ -11,7 +11,9 @@ import * as THREE from "three";
 import { live } from "./live";
 import { heightAt } from "./field";
 import { useGame } from "../store";
-import { playOnyxMumble } from "./onyxCineAudio";
+import { heroAgeNow } from "../timeSkip";
+import { heroCutsceneRate, miniHeroClip } from "./cutsceneVoices";
+import { playCutsceneVoice, stopCutsceneVoice } from "./cutsceneVoicePlayer";
 import { clampWorldToView } from "./onyxCine";
 import { TREE_AT } from "./darkWoodsData";
 import {
@@ -85,6 +87,7 @@ export function startHideCine() {
 
 function finishHide() {
   useGame.getState().setQuest(HIDE_CINE_QUEST, 1);
+  stopCutsceneVoice(0.08);
   live.cine = null;
   live.shotCam = null;
   live.hideHold = false;
@@ -124,7 +127,8 @@ export function HideCine() {
     if (c.t < HIDE_TIMING.bubble) didMumble.current = false;
     if (c.t >= HIDE_TIMING.bubble && !didMumble.current) {
       didMumble.current = true;
-      playOnyxMumble();
+      const g = useGame.getState().heroGender === "girl" ? "girl" : "boy";
+      playCutsceneVoice(miniHeroClip("pipHideout", g), { vol: 0.94, rate: heroCutsceneRate(g, heroAgeNow.age) });
     }
     if (bubble.current) {
       const text = c.t >= HIDE_TIMING.bubble ? HIDE_LINE : "";

@@ -9,7 +9,7 @@
  *    ("what actually happened"), with a slow push on each plate.
  * 2. Earthquake: a shot with "quake" (0..1) shakes the camera; the first quake shot starts the earthquake: rumble SFX,
  *    strong controller rumble, rocks tumble from the sky around the hero, bounce, crash and roll away from him.
- * 3. Voices: every spoken line gets its speaker's own voice cue (a short babble clip), the hero gasps when a quake hits.
+ * 3. Voices: every spoken line gets its real spoken dialogue clip (NUM-112, no gibberish/babble); hero gasps only if a quake shot has no spoken line.
  * 4. Music: a soft piano moment under the storybook, a tense orchestral bed under the quake, faded out after.
  */
 import type { Shot } from "./storyCines";
@@ -188,30 +188,29 @@ export function rockStep(r: Rock, dt: number, groundY: number): "" | "hit" | "ro
 // ---------------------------------------------------------------------------------------------------- voices + music
 /** The hero speaker tag (storyCines HERO). */
 export const HERO_WHO = "{name}";
-/** Each speaker's own voice cue: short babble clips in public/game/sfx (a random pick per line). */
-export const CINE_VOICE: Record<string, readonly string[]> = {
-  [HERO_WHO]: ["hero-babble"],
-  Flint: ["flint-babble"],
-  Gale: ["villager-mumble-woman-1"],
-  Juniper: ["villager-mumble-woman-2"],
-  Mira: ["villager-mumble-kid-1", "villager-mumble-kid-2"],
-  Rook: ["villager-mumble-man-2"],
-};
-/** Per speaker pitch, so the two kid voices and the two women do not sound the same. */
-export const CINE_VOICE_RATE: Record<string, number> = { [HERO_WHO]: 1.0, Flint: 0.96, Gale: 1.02, Juniper: 1.1, Mira: 1.12, Rook: 0.9 };
-/** The scared hero gasps instead of babbling. */
+/** NUM-112: legacy babble table emptied — cutscenes now use real spoken dialogue clips in cutsceneVoices.ts. */
+export const CINE_VOICE: Record<string, readonly string[]> = {};
+export const CINE_VOICE_RATE: Record<string, number> = {};
+/** The scared hero gasps on a wordless quake shot. */
 export const HERO_GASP = "hero-gasp";
 
-/** Which clip to play when this shot's line starts (null = narration / no voice). r picks among a speaker's clips. */
-export function voiceFor(s: Shot, r = 0): { clip: string; rate: number } | null {
-  if (!s.who || !s.say) return null;
+export type VoiceCtx = { cineId: string; index: number; gender?: "boy" | "girl"; age?: "young" | "teen" };
+
+/** Which real spoken clip to play when this shot's line starts (NUM-112: never returns gibberish/babble). */
+export function voiceFor(s: Shot, _r = 0, ctx?: VoiceCtx): { clip: string; rate: number } | null {
+  if (!ctx) {
+    if (!s.say && s.who === HERO_WHO && (s.expr === "scared" || s.expr === "surprised") && (s.quake ?? 0) > 0) return { clip: HERO_GASP, rate: 1 };
+    if (s.who === HERO_WHO) return null;
+    return null;
+  }
+  if (s.say && s.say.trim()) {
+    const g = ctx.gender === "girl" ? "girl" : "boy";
+    const clip = s.who === HERO_WHO ? `cutscenes/${ctx.cineId}-${ctx.index}-${g}` : `cutscenes/${ctx.cineId}-${ctx.index}`;
+    const rate = s.who === HERO_WHO && ctx.age === "teen" ? (g === "girl" ? 0.95 : 0.9) : 1;
+    return { clip, rate };
+  }
   if (s.who === HERO_WHO && (s.expr === "scared" || s.expr === "surprised") && (s.quake ?? 0) > 0) return { clip: HERO_GASP, rate: 1 };
-  // NUM-99 (Kal, 12/21): the hero does not babble gibberish in cutscenes; cutscene talk will be real words.
-  if (s.who === HERO_WHO) return null;
-  const list = CINE_VOICE[s.who];
-  if (!list || !list.length) return null;
-  const clip = list[Math.min(list.length - 1, Math.floor(clamp01(r) * list.length))]!;
-  return { clip, rate: CINE_VOICE_RATE[s.who] ?? 1 };
+  return null;
 }
 
 export const QUAKE_SFX = { rumble: "quake-rumble", fall: "rocks-fall", roll: "rock-roll", hit: "hit-rock" } as const;

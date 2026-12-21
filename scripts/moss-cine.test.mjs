@@ -56,7 +56,7 @@ test("first Mossbeard talk starts the cine instead of opening the box", () => {
   const cine = readFileSync(new URL("../src/game/world3d/mossMeetCine.tsx", import.meta.url), "utf8");
   assert.match(cine, /pendingTalk = "mossbeard"/);
   assert.match(cine, /setQuest\(MOSS_QUEST, 1\)/);
-  assert.match(cine, /playOnyxMumble/);
+  assert.match(cine, /playCutsceneVoice\(MINI_CINE_CLIPS\.mossMeet/);
 });
 
 test("moss cine files stay free of box, sphere, and Nintendo names", () => {

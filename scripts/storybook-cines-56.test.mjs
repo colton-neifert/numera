@@ -167,22 +167,28 @@ test("rocks fall around the hero, crash, then roll AWAY from him and come to res
   }
 });
 
-test("every speaker has their own voice cue; the scared hero gasps when the quake hits", () => {
+test("every spoken cutscene shot maps to a real spoken clip (NUM-112: no gibberish/babble)", () => {
   const qi = flint.shots.findIndex((x) => (x.quake ?? 0) > 0);
-  const hit = b.voiceFor(flint.shots[qi], 0.3);
-  assert.equal(hit.clip, b.HERO_GASP);
-  const fl = flint.shots.find((x) => x.who === "Flint");
-  assert.equal(b.voiceFor(fl, 0.5).clip, "flint-babble");
-  assert.equal(b.voiceFor(flint.shots[0], 0.5), null, "narration has no voice");
-  const hero = mira.shots.find((x) => x.who === "{name}");
-  // NUM-99 (Kal, 12/21): no gibberish babble for the hero in cutscenes; real spoken words come separately.
-  assert.equal(b.voiceFor(hero, 0.1), null, "the hero does not babble in cutscenes");
-  const m = mira.shots.find((x) => x.who === "Mira");
-  assert.ok(b.voiceFor(m, 0).clip.startsWith("villager-mumble-kid"));
-  assert.notEqual(b.voiceFor(m, 0).clip, b.voiceFor(m, 0.99).clip, "Mira has two takes");
-  // every speaking villager in a meet cutscene has a voice, with distinct pitches
-  for (const c of s.STORY_CINES.filter((x) => x.kind === "meet")) for (const x of c.shots) if (x.who && x.say && x.who !== "{name}") assert.ok(b.voiceFor(x, 0.5), c.id + ": " + x.who);
-  const clips = new Set([...Object.values(b.CINE_VOICE).flat(), b.HERO_GASP, ...Object.values(b.QUAKE_SFX), ...b.BOOK_MUSIC, b.TENSE_MUSIC]);
+  const hit = b.voiceFor(flint.shots[qi], 0.3, { cineId: flint.id, index: qi, gender: "boy", age: "young" });
+  assert.ok(hit && hit.clip.startsWith("cutscenes/"), "quake shot with dialogue plays real spoken clip");
+  const flIdx = flint.shots.findIndex((x) => x.who === "Flint");
+  const flVoice = b.voiceFor(flint.shots[flIdx], 0.5, { cineId: flint.id, index: flIdx });
+  assert.equal(flVoice.clip, "cutscenes/meet_flint-" + flIdx);
+  const narVoice = b.voiceFor(flint.shots[0], 0.5, { cineId: flint.id, index: 0 });
+  assert.equal(narVoice.clip, "cutscenes/meet_flint-0", "narration has real spoken voice");
+  const heroIdx = mira.shots.findIndex((x) => x.who === "{name}");
+  assert.equal(b.voiceFor(mira.shots[heroIdx], 0.1, { cineId: mira.id, index: heroIdx, gender: "boy" }).clip, "cutscenes/meet_mira-" + heroIdx + "-boy");
+  assert.equal(b.voiceFor(mira.shots[heroIdx], 0.1, { cineId: mira.id, index: heroIdx, gender: "girl" }).clip, "cutscenes/meet_mira-" + heroIdx + "-girl");
+  // every speaking villager in a meet cutscene has a real spoken clip (never babble/mumble)
+  for (const c of s.STORY_CINES.filter((x) => x.kind === "meet")) {
+    c.shots.forEach((x, idx) => {
+      if (x.say) {
+        const v = b.voiceFor(x, 0.5, { cineId: c.id, index: idx });
+        assert.ok(v && v.clip.startsWith("cutscenes/"), c.id + "[" + idx + "]: " + (x.who ?? "narrator"));
+      }
+    });
+  }
+  const clips = new Set([b.HERO_GASP, ...Object.values(b.QUAKE_SFX), ...b.BOOK_MUSIC, b.TENSE_MUSIC]);
   for (const c of clips) {
     const f = "public/game/sfx/" + c + ".mp3";
     assert.ok(existsSync(f), f);

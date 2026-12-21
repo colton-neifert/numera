@@ -371,7 +371,8 @@ import { GEAR, bowShot, TRIPLE_SPREAD, DRAGON_RE, CHEST_GEAR, addGear, type Gear
 import { playerMaxHp } from "../content";
 import { setShieldBlockHook } from "../audio";
 import { rumbleKind } from "../audio";
-import { playBabble, type Voice } from "../babble";
+import { MALV_INTRO_CLIPS } from "./cutsceneVoices";
+import { playCutsceneVoice, preloadCutsceneVoice, stopCutsceneVoice } from "./cutsceneVoicePlayer";
 import {
   MALV,
   MALV_ID,
@@ -7791,8 +7792,7 @@ function FolkFoes({ defeated, hooks, paused }: { defeated: string[]; hooks: Worl
   );
 }
 
-/** NUM-61: King Malverak's low, slow babble voice. */
-const MALV_BABBLE: Voice = { type: MALV_VOICE.type, pitch: MALV_VOICE.pitch, rate: MALV_VOICE.rate };
+/** NUM-112: King Malverak speaks real voice lines in his boss intro (cutsceneVoices.ts MALV_INTRO_CLIPS). */
 let malvRing0 = -1;
 let malvRingHit = false;
 /**
@@ -7818,6 +7818,7 @@ function stepMalverakFight(
   let f = MALV.fight;
   // Walked out mid-fight (or fell and came back): start over, without the talk once he has had his say.
   if (f.state !== "intro" && d > 40) {
+    stopCutsceneVoice(0.08);
     f = MALV.fight = newFight(true);
     live.malverakTalk = false;
     return false;
@@ -7836,9 +7837,12 @@ function stepMalverakFight(
     if (e.e === "talk") {
       const line = MALV_INTRO[e.i]!;
       MALV.words = line.text;
-      playBabble(MALV_BABBLE, line.mood, 0.8);
+      const clip = MALV_INTRO_CLIPS[e.i];
+      if (clip) playCutsceneVoice(clip, { vol: 0.95, rate: 0.92 });
+      preloadCutsceneVoice(MALV_INTRO_CLIPS[e.i + 1]);
       if (e.i === 0) sfx.thud();
     } else if (e.e === "talkDone") {
+      stopCutsceneVoice(0.08);
       MALV.introSeen = true;
       MALV.words = "";
       sfx.bossRoar();

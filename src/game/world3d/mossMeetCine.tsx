@@ -11,7 +11,8 @@ import * as THREE from "three";
 import { live } from "./live";
 import { heightAt } from "./field";
 import { useGame } from "../store";
-import { playOnyxMumble } from "./onyxCineAudio";
+import { MINI_CINE_CLIPS } from "./cutsceneVoices";
+import { playCutsceneVoice, stopCutsceneVoice } from "./cutsceneVoicePlayer";
 import { clampWorldToView } from "./onyxCine";
 import {
   MOSS_QUEST, MOSS_LINE, MOSS_HOUSE, MOSS_AT, MOSS_TIMING, canSkipMoss, mossCam, mossPark,
@@ -64,6 +65,7 @@ function bubbleTex(text: string) {
 
 function finishMoss(openTalk: boolean) {
   useGame.getState().setQuest(MOSS_QUEST, 1);
+  stopCutsceneVoice(0.08);
   live.cine = null;
   live.shotCam = null;
   live.banner = "";
@@ -108,7 +110,7 @@ export function MossCine() {
     if (c.t < MOSS_TIMING.bubble) didMumble.current = false;
     if (c.t >= MOSS_TIMING.bubble && !didMumble.current) {
       didMumble.current = true;
-      playOnyxMumble();
+      playCutsceneVoice(MINI_CINE_CLIPS.mossMeet, { vol: 0.94 });
     }
     if (bubble.current) {
       const text = c.t >= MOSS_TIMING.bubble ? MOSS_LINE : "";

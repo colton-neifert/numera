@@ -13,7 +13,9 @@ import { heightAt } from "./field";
 import { FAR_TOWER } from "./fieldLife";
 import { useGame } from "../store";
 import { QUEST_ONYX_GOOD } from "../farTowerTop";
-import { playOnyxFire, playOnyxMumble, playOnyxRoar } from "./onyxCineAudio";
+import { playOnyxFire, playOnyxRoar } from "./onyxCineAudio";
+import { MINI_CINE_CLIPS } from "./cutsceneVoices";
+import { playCutsceneVoice, stopCutsceneVoice } from "./cutsceneVoicePlayer";
 import {
   ONYX_QUEST, ONYX_PERCH_LOCAL_Y, ONYX_TIMING, onyxPhaseAt, onyxU, canSkipOnyx, onyxRealmOk, clampWorldToView,
 } from "./onyxCine";
@@ -244,7 +246,8 @@ function canStart() {
 
 function finishCine() {
   useGame.getState().setQuest(ONYX_QUEST, 1);
-  live.cine = null;
+  stopCutsceneVoice(0.08);
+      live.cine = null;
   live.shotCam = null;
   live.banner = "";
 }
@@ -403,7 +406,7 @@ export function OnyxCine() {
         if (ph === "roar" && !didRoar.current) {
           didRoar.current = true;
           playOnyxRoar();
-          playOnyxMumble();
+          playCutsceneVoice(MINI_CINE_CLIPS.onyxRoar, { vol: 0.94 });
         }
         if (ph === "fire" && !didFire.current) {
           didFire.current = true;
@@ -411,7 +414,7 @@ export function OnyxCine() {
         }
         if (ph === "swoop" && c.t > 0.8 && !didMumble.current) {
           didMumble.current = true;
-          playOnyxMumble();
+          playCutsceneVoice(MINI_CINE_CLIPS.onyxShadow, { vol: 0.94 });
         }
       }
     }

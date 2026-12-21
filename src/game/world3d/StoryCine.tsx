@@ -13,6 +13,8 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { useGame } from "../store";
 import { sfx, playClip, playClipHandle, rumbleKind } from "../audio";
+import { heroAgeNow } from "../timeSkip";
+import { playCutsceneVoice, preloadCutsceneVoice, stopCutsceneVoice } from "./cutsceneVoicePlayer";
 import {
   bookView, quakeAmp, quakeShake, quakeStarts, quakeRockSeeds, spawnRock, rockStep, voiceFor, musicCue,
   QUAKE_ROCKS, QUAKE_SFX, BOOK_MUSIC, TENSE_MUSIC, NO_BOOK, HERO_GASP, type Rock,
@@ -177,11 +179,19 @@ function quakeHit() {
   }
   window.setTimeout(() => playClip(QUAKE_SFX.fall, 0.85), 450);
 }
-/** Shot start: the speaker's voice, music cues and the quake. */
+/** Shot start: the speaker's real spoken line, music cues and the quake. */
 function shotStart(c: Cine, index: number) {
   const s = c.shots[index]!;
-  const v = voiceFor(s, Math.random());
-  if (v) playClip(v.clip, v.clip === HERO_GASP ? 0.75 : 0.6, { rate: v.rate });
+  const gender = useGame.getState().heroGender === "girl" ? "girl" : "boy";
+  const age = heroAgeNow.age;
+  stopCutsceneVoice(0.05);
+  const v = voiceFor(s, 0, { cineId: c.id, index, gender, age });
+  if (v) playCutsceneVoice(v.clip, { vol: v.clip === HERO_GASP ? 0.75 : 0.94, rate: v.rate });
+  const nextShot = c.shots[index + 1];
+  if (nextShot) {
+    const nv = voiceFor(nextShot, 0, { cineId: c.id, index: index + 1, gender, age });
+    if (nv) preloadCutsceneVoice(nv.clip);
+  }
   const m = musicCue(c.shots, index);
   if (m === "book") {
     cineMusic.book?.stop(0.3);
@@ -201,6 +211,7 @@ function shotStart(c: Cine, index: number) {
 
 function finish() {
   leaveStage();
+  stopCutsceneVoice(0.08);
   stopCineMusic();
   clearNpcMood();
   rocks.length = 0;

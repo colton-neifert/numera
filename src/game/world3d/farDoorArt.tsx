@@ -10,7 +10,8 @@ import { live } from "./live";
 import { heightAt } from "./field";
 import { useGame } from "../store";
 import { sfx } from "../audio";
-import { playOnyxMumble } from "./onyxCineAudio";
+import { MINI_CINE_CLIPS } from "./cutsceneVoices";
+import { playCutsceneVoice, stopCutsceneVoice } from "./cutsceneVoicePlayer";
 import { clampWorldToView } from "./onyxCine";
 import { bubbleTex } from "./lakeLeverArt";
 import { setFieldRing } from "./hookshot";
@@ -44,6 +45,7 @@ function finishFarDoorCine() {
   const cleared = g.worldsCleared ?? [];
   g.setQuest(FD_SEEN_QUEST, 1);
   if (doorOpens(cleared)) g.setQuest(FD_OPEN_QUEST, 1);
+  stopCutsceneVoice(0.08);
   live.cine = null;
   live.shotCam = null;
   if (farDoorEnters(cleared)) {
@@ -208,7 +210,7 @@ function DoorCine() {
     }
     if (c.t >= FD_TIMING.line && said.current < 1) {
       said.current = 1;
-      playOnyxMumble();
+      playCutsceneVoice(doorOpens(useGame.getState().worldsCleared ?? []) ? MINI_CINE_CLIPS.farDoorOpen : MINI_CINE_CLIPS.farDoorLocked, { vol: 0.94 });
       if (doorOpens(useGame.getState().worldsCleared ?? [])) {
         sfx.ok();
         live.trauma = Math.min(1, live.trauma + 0.25);
