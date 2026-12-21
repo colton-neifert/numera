@@ -1421,7 +1421,21 @@ add("sunblossom", sunblossom());
 add("skybell", skybell(), "#181c2a");
 add("mint", mint(), "#142418");
 add("acorn", acorn());
+function firefly(): string {
+  let s = shadow(48, 86, 18, 4);
+  s += circle(50, 66, 22, "#d8ff5a", ' opacity="0.18"') + circle(50, 66, 14, "#eaff7a", ' opacity="0.28"');
+  s += path("M40 44 Q22 36 20 56 Q30 62 42 54 Z", "#dff4ff", ol(1.4) + ' opacity="0.8"');
+  s += path("M56 44 Q76 34 78 54 Q66 62 54 54 Z", "#dff4ff", ol(1.4) + ' opacity="0.8"');
+  s += blob("M48 30 Q60 32 58 46 Q56 56 48 58 Q40 56 38 46 Q36 32 48 30 Z", "#6a4a2a", "#3e2a16", "#1e1208");
+  s += blob("M50 56 Q60 58 58 72 Q56 82 50 82 Q44 82 42 72 Q40 58 50 56 Z", "#f6ff8a", "#d8f040", "#7a8a10");
+  s += circle(50, 69, 5, "#ffffff", ' opacity="0.75"');
+  s += circle(45, 30, 2.6, "#1e1208") + circle(51, 30, 2.6, "#1e1208");
+  s += stk("M44 26 Q40 18 36 16", "#2a1a0a", 1.6) + stk("M52 26 Q56 18 60 16", "#2a1a0a", 1.6);
+  s += sparkle(24, 26, 5) + sparkle(74, 76, 4.5) + sparkle(72, 20, 3.5);
+  return s;
+}
 add("pinecone", pinecone());
+add("firefly", firefly(), "#101a12");
 
 // ---------------------------------------------------------------- NUM-106 COOKING: the 12 new wild foods
 function chanterelle(): string {

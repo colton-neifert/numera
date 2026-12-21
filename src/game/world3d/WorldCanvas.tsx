@@ -238,6 +238,8 @@ import { Ranch } from "./ranch";
 import { HenFx } from "./henFx";
 import { RANCH } from "./ranchRules";
 import { CornMaze } from "./CornMaze";
+import { DarkGroves108 } from "./DarkGroves108";
+import { woodsShadeEase, woodsShadeGrade, regionMoodEase, regionMoodGrade } from "./darkGroves108";
 import { CORN_MAZE_CENTER, collideCornMaze } from "./cornMazeRules";
 import { isCornMazeActive, stepCornMazeRun } from "./cornMazeActs";
 import { QuietReturn } from "./quietReturn";
@@ -2370,6 +2372,19 @@ function DayNight({ worldId }: { worldId: WorldId }) {
         sunI *= cg.sun;
         ambI += cg.amb;
       }
+      // NUM-108 REGION MOODS: every place feels different (sunny meadow, golden farmland, desert, snow, lakes/coast,
+      // town, castle, dark woods); eased so moods blend smoothly as the hero travels.
+      const mg = regionMoodGrade(regionMoodEase(live.x, live.z), dayK, fogCol.current, sunCol.current, hemiSky.current, hemiGnd.current, bgCol.current, tmpA.current);
+      sunI *= mg.sun;
+      ambI += mg.amb;
+      fogFar *= mg.fogFar;
+      // NUM-108 WOODS SHADE: inside any woods (old or new tall groves) the light, fog and ambient go darker and cooler.
+      const ws = woodsShadeGrade(woodsShadeEase(live.x, live.z), dayK, fogCol.current, sunCol.current, hemiSky.current, hemiGnd.current, bgCol.current, tmpA.current);
+      sunI *= ws.sun;
+      ambI += ws.amb;
+      hemiI *= ws.hemi;
+      fogNear *= ws.fogNear;
+      fogFar *= ws.fogFar;
     }
 
     const px = live.charView ? 0 : live.x;
@@ -9214,6 +9229,8 @@ function WorldScene({
                   <Near x={CORN_MAZE_CENTER.x} z={CORN_MAZE_CENTER.z} r={145}>
                     <CornMaze />
                   </Near>
+                  {/* NUM-108 DARK WOODS: tall dark-green groves + glowing / catchable fireflies. */}
+                  <DarkGroves108 />
                   {/* Run 502 RANCH + HEN_FX (NUM-58): the rancher's pen hens, eggs and the chicken swarm. */}
                   <Near x={RANCH.x} z={RANCH.z} r={95}>
                     <Ranch />

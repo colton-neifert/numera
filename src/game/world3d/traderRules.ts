@@ -102,6 +102,7 @@ export const SELL_PRICES: Record<SellId, number> = {
   mint: 3,
   acorn: 2,
   pinecone: 2,
+  firefly: 6,
 };
 
 export const SELL_LABELS: Record<SellId, string> = {
@@ -116,6 +117,7 @@ export const SELL_LABELS: Record<SellId, string> = {
   mint: "Meadow Mint",
   acorn: "Acorn",
   pinecone: "Pinecone",
+  firefly: "Firefly",
 };
 
 export const BUY_WARES: { id: BuyId; name: string; blurb: string; price: number; count?: number }[] = [
