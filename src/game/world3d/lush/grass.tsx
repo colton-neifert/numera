@@ -12,7 +12,10 @@ import { wildflowerPlantGeo } from "../wildflowers";
 import { GroundScatter } from "./scatter";
 import { GROUND, NIGHT_DESAT, NIGHT_DESAT_GLSL, groundShade, turfColor, turfTint, turfWarm, turfDry } from "./palette";
 import { treeSolids } from "../field";
-import { BLADE_HEIGHT_K, BLADE_WIDTH_K, GRASS_TRIM, applyDarkPatch } from "../grassFoliage105";
+import { BLADE_HEIGHT_K, BLADE_WIDTH_K_PREV, BLADE_WIDTH_THIN, GRASS_DENSITY_K, GRASS_TRIM, applyDarkPatch } from "../grassFoliage105";
+
+/** NUM-105 follow-up (Kal t1786u "thinner"): 0.64 x 0.70 = 0.448 of the original blade width. */
+const BLADE_WIDTH_K = BLADE_WIDTH_K_PREV * BLADE_WIDTH_THIN;
 import { MeadowFoliage105 } from "../meadowFoliage105";
 
 /**
@@ -50,16 +53,16 @@ type Tier = {
 // next and the last into the grass-coloured ground, so there is no ring edge.
 const TIERS_HIGH: Tier[] = [
   // NUM-105 (Kal t1772u/t1777u): shorter + thinner blades (BLADE_HEIGHT_K / BLADE_WIDTH_K of the old sizes).
-  { id: "a", tile: 12, radius: 36, density: 16, fadeIn: [-2, -1], fadeOut: [26, 36], blades: 6, width: 0.045 * BLADE_WIDTH_K, height: 0.44 * BLADE_HEIGHT_K, spread: 0.13, segs: 3 },
-  { id: "b", tile: 20, radius: 80, density: 3.0, fadeIn: [22, 30], fadeOut: [62, 80], blades: 8, width: 0.075 * BLADE_WIDTH_K, height: 0.52 * BLADE_HEIGHT_K, spread: 0.24, segs: 2 },
-  { id: "c", tile: 24, radius: 115, density: 0.9, fadeIn: [56, 68], fadeOut: [92, 115], blades: 9, width: 0.12 * BLADE_WIDTH_K, height: 0.6 * BLADE_HEIGHT_K, spread: 0.42, segs: 1 },
+  { id: "a", tile: 12, radius: 36, density: 16 * GRASS_DENSITY_K.high, fadeIn: [-2, -1], fadeOut: [26, 36], blades: 6, width: 0.045 * BLADE_WIDTH_K, height: 0.44 * BLADE_HEIGHT_K, spread: 0.13, segs: 3 },
+  { id: "b", tile: 20, radius: 80, density: 3.0 * GRASS_DENSITY_K.high, fadeIn: [22, 30], fadeOut: [62, 80], blades: 8, width: 0.075 * BLADE_WIDTH_K, height: 0.52 * BLADE_HEIGHT_K, spread: 0.24, segs: 2 },
+  { id: "c", tile: 24, radius: 115, density: 0.9 * GRASS_DENSITY_K.high, fadeIn: [56, 68], fadeOut: [92, 115], blades: 9, width: 0.12 * BLADE_WIDTH_K, height: 0.6 * BLADE_HEIGHT_K, spread: 0.42, segs: 1 },
   { id: "f", tile: 20, radius: 50, density: 0.06, fadeIn: [-2, -1], fadeOut: [38, 50], blades: 1, width: 0.16, height: 0.5, spread: 0, segs: 1, flower: true },
 ];
 
 /** iPad / software path: the same look with fewer, slightly wider blades and shorter reach. */
 const TIERS_LOW: Tier[] = [
-  { id: "a", tile: 14, radius: 18, density: 9, fadeIn: [-2, -1], fadeOut: [13, 18], blades: 5, width: 0.055 * BLADE_WIDTH_K, height: 0.38 * BLADE_HEIGHT_K, spread: 0.13, segs: 2 },
-  { id: "b", tile: 20, radius: 34, density: 1.4, fadeIn: [11, 16], fadeOut: [26, 34], blades: 6, width: 0.085 * BLADE_WIDTH_K, height: 0.46 * BLADE_HEIGHT_K, spread: 0.22, segs: 1 },
+  { id: "a", tile: 14, radius: 18, density: 9 * GRASS_DENSITY_K.low, fadeIn: [-2, -1], fadeOut: [13, 18], blades: 5, width: 0.055 * BLADE_WIDTH_K, height: 0.38 * BLADE_HEIGHT_K, spread: 0.13, segs: 2 },
+  { id: "b", tile: 20, radius: 34, density: 1.4 * GRASS_DENSITY_K.low, fadeIn: [11, 16], fadeOut: [26, 34], blades: 6, width: 0.085 * BLADE_WIDTH_K, height: 0.46 * BLADE_HEIGHT_K, spread: 0.22, segs: 1 },
   { id: "f", tile: 18, radius: 22, density: 0.05, fadeIn: [-2, -1], fadeOut: [15, 22], blades: 1, width: 0.16, height: 0.5, spread: 0, segs: 1, flower: true },
 ];
 
@@ -216,11 +219,11 @@ function grassMaterial(t: Tier, u: Uniforms) {
         vec3 lushTipCol = mix(uTip, uDry, smoothstep(0.25, 0.9, vLushWarm) * 0.55);
         lushTipCol = mix(vLushRoot * 1.35, lushTipCol, 0.5);
         // NUM-105: brighter, fresher lush tips (was 0.34, 0.52, 0.28).
-        lushTipCol = mix(lushTipCol, vec3(0.40, 0.64, 0.28), (1.0 - smoothstep(0.08, 0.42, vLushWarm)) * 0.4);
+        lushTipCol = mix(lushTipCol, vec3(0.46, 0.72, 0.26), (1.0 - smoothstep(0.08, 0.42, vLushWarm)) * 0.4);
         lushTipCol = mix(lushTipCol, vec3(0.78, 0.70, 0.42), smoothstep(0.45, 0.9, vLushWarm) * 0.28);
         // Look pass 2: dark, shaded roots rising to lit tips (blades come out of the ground, not sit on it).
         // NUM-105: roots a touch less dark so the shorter lawn reads bright and neat.
-        vec3 lushCol = mix(vLushRoot * 0.66, lushTipCol, smoothstep(0.0, 0.85, vLushH));
+        vec3 lushCol = mix(vLushRoot * 0.78, lushTipCol, smoothstep(0.0, 0.85, vLushH));
         // Soft value jitter only, so a lawn is not one flat sheet and not a random-colour patchwork.
         lushCol *= 0.9 + vLushRnd * 0.18;
         #if LUSH_FLOWER == 1
@@ -309,7 +312,8 @@ function buildTile(t: Tier, base: THREE.BufferGeometry, tx: number, tz: number) 
       m *= Math.max(Math.max(0, (drift - 0.48) * 3.2), 0.07 + sunny * 2.4) * (0.3 + inPatch * 0.7);
     } else {
       // Look pass 2: open lawn is covered; patches only vary it a little (was 0.35 + 0.65).
-      m *= 0.72 + inPatch * 0.28;
+      // NUM-105 follow-up: open lawn is covered almost evenly (was 0.72 + 0.28), so fewer thin gaps.
+      m *= 0.9 + inPatch * 0.1;
     }
     if (r1 >= m) continue;
     const y = sampleH(x, z);

@@ -9,6 +9,16 @@ import { landW } from "./lands";
 /** Blade shape multipliers vs the old look (height 0.66x, width 0.64x). */
 export const BLADE_HEIGHT_K = 0.66;
 export const BLADE_WIDTH_K = 0.64;
+// NUM-105 follow-up (Kal, Dec 21 t1784u-t1787u): "more grass like every place thats not rocky", "brighter to",
+// "thinner", "every thing brighter pls!". Blades are ~0.70x of the previous width again (0.64 x 0.70 = 0.45 of the
+// original), and dirt / earth patches on non-rocky ground grow grass again (rock, water banks, roads, snow, desert
+// stay as they were).
+export const BLADE_WIDTH_K_PREV = 0.64;
+export const BLADE_WIDTH_THIN = 0.7;
+/** Density multiplier for the blade tiers (desktop / iPad). */
+export const GRASS_DENSITY_K = { high: 1.35, low: 1.15 } as const;
+/** Previous sunlit greens (NUM-105 first pass), kept for tests. */
+export const PREV_GREENS = { dark: "#477a2c", base: "#6faa36", light: "#a8cc46", sun: "#c2d24c", tip: "#d2dc5e" } as const;
 
 /** Old tier sizes, kept so tests can prove the new blades are shorter and thinner. */
 export const OLD_TIERS = {
@@ -38,7 +48,7 @@ export const GRASS_TRIM = {
 
 /** Brighter, livelier sunlit greens (old -> new), shared by the ground turf and the blade roots. */
 export const OLD_GREENS = { dark: "#3b6428", base: "#5f8a34", light: "#9aaf42", sun: "#b3b84a", tip: "#c4c85a" } as const;
-export const BRIGHT_GREENS = { dark: "#477a2c", base: "#6faa36", light: "#a8cc46", sun: "#c2d24c", tip: "#d2dc5e" } as const;
+export const BRIGHT_GREENS = { dark: "#549129", base: "#7cbb34", light: "#b6da45", sun: "#d0e04e", tip: "#e0ea62" } as const;
 
 /** Richer, slightly darker green for patches round trees and in meadow/woodland spots. */
 export const DARK_PATCH_GREEN: [number, number, number] = [0.2, 0.43, 0.15];

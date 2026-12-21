@@ -52,9 +52,14 @@ test("NUM-105: grass blades are shorter and thinner on every tier (desktop + iPa
   const s = read("src/game/world3d/lush/grass.tsx");
   const f = read("src/game/world3d/grassFoliage105.ts");
   const hk = +/BLADE_HEIGHT_K = ([0-9.]+)/.exec(f)[1];
-  const wk = +/BLADE_WIDTH_K = ([0-9.]+)/.exec(f)[1];
+  const wkPrev = +/BLADE_WIDTH_K_PREV = ([0-9.]+)/.exec(f)[1];
+  const thin = +/BLADE_WIDTH_THIN = ([0-9.]+)/.exec(f)[1];
+  // Follow-up (Kal t1786u "thinner"): 0.64 x 0.70 = 0.448 of the original width.
+  const wk = wkPrev * thin;
   assert.ok(hk <= 0.75 && hk >= 0.5, "noticeably shorter, still visible: " + hk);
-  assert.ok(wk <= 0.75 && wk >= 0.5, "noticeably thinner, still visible: " + wk);
+  assert.ok(thin <= 0.75 && thin >= 0.65, "about 0.70x the previous width: " + thin);
+  assert.ok(wk <= 0.47 && wk >= 0.4, "thinner again, still visible: " + wk);
+  assert.match(s, /const BLADE_WIDTH_K = BLADE_WIDTH_K_PREV \* BLADE_WIDTH_THIN;/);
   const tiers = [...s.matchAll(/width: ([0-9.]+)( \* BLADE_WIDTH_K)?, height: ([0-9.]+)( \* BLADE_HEIGHT_K)?,[^\n]*flower: true/g)];
   const blades = [...s.matchAll(/blades: \d+, width: ([0-9.]+)( \* BLADE_WIDTH_K)?, height: ([0-9.]+)( \* BLADE_HEIGHT_K)?/g)];
   const flowerLines = s.split("\n").filter((l) => l.includes("flower: true") && l.includes("width:"));
@@ -83,8 +88,15 @@ test("NUM-105: brighter sunlit grass palette shared by ground turf and blades", 
     assert.match(read("src/game/world3d/lush/palette.ts"), new RegExp(k + ": new THREE\\.Color\\(BRIGHT_GREENS\\." + k + "\\)"));
   }
   const g = read("src/game/world3d/lush/grass.tsx");
-  assert.match(g, /mix\(vLushRoot \* 0\.66, lushTipCol/, "roots less dark");
-  assert.match(g, /vec3\(0\.40, 0\.64, 0\.28\)/, "fresher lush tips");
+  assert.match(g, /mix\(vLushRoot \* 0\.78, lushTipCol/, "roots less dark");
+  assert.match(g, /vec3\(0\.46, 0\.72, 0\.26\)/, "fresher lush tips");
+  // Follow-up (Kal t1785u "brighter to"): brighter than the first-pass sunlit greens.
+  const prevBlk = f.slice(f.indexOf("PREV_GREENS = {"), f.indexOf("} as const", f.indexOf("PREV_GREENS = {")));
+  for (const k of ["dark", "base", "light", "sun", "tip"]) {
+    const p = new RegExp(k + ': "(#[0-9a-f]{6})"').exec(prevBlk)[1];
+    const n = new RegExp(k + ': "(#[0-9a-f]{6})"').exec(newBlk)[1];
+    assert.ok(lum(n) > lum(p) + 0.02, k + " brighter than first pass: " + p + " -> " + n);
+  }
 });
 
 test("NUM-105: sword swings only trim a small neat bit", () => {
@@ -133,4 +145,64 @@ test("NUM-105: scattered wildflowers in sunny grassy spots", () => {
   assert.ok(kinds.size >= 3, "a few harmonious colours");
   for (const id of ["snow", "desert", "mount"]) assert.equal(P.lands[id].flowers, 0, id + " keeps its own look");
   assert.match(read("src/game/world3d/lush/grass.tsx"), /<MeadowFoliage105 \/>/);
+});
+
+// ---- NUM-105 follow-up (Kal, Dec 21 t1784u-t1787u): more grass everywhere not rocky, brighter, thinner ----
+const fillProbe = `
+const K = await import("./src/game/world3d/grassFill105.ts");
+const F = await import("./src/game/world3d/grassFoliage105.ts");
+console.log(JSON.stringify({
+  gentleFlat: K.gentle105(0.1), gentleHill: K.gentle105(0.6), steep: K.gentle105(0.85), cliff: K.gentle105(1.1),
+  rockHill: K.grassFill105(0.05, 0.95, 0, 0.5, 0),
+  rockSteep: K.grassFill105(0.05, 0.95, 0, 0.95, 0),
+  rockSnow: K.grassFill105(0.05, 0.95, 0, 0.3, 1),
+  bank: K.grassFill105(0.05, 0.2, 0.5, 0.1, 0),
+  dirt: K.grassFill105(0.1, 0, 0, 0.1, 0),
+  snowKeep: K.keepBare105(-50, 1580, 0),
+  density: F.GRASS_DENSITY_K,
+}));
+`;
+const FP = JSON.parse(
+  execFileSync(process.execPath, ["--import", "./scripts/_tsregister.mjs", "--input-type=module", "-e", fillProbe], {
+    cwd: new URL("..", import.meta.url).pathname,
+    encoding: "utf8",
+    maxBuffer: 1 << 24,
+  }).trim().split("\n").pop(),
+);
+
+test("NUM-105 follow-up: thinner blades are denser so lawns stay full (desktop + iPad)", () => {
+  assert.ok(FP.density.high >= 1.25 && FP.density.low >= 1.1, "denser tiers: " + JSON.stringify(FP.density));
+  const s = read("src/game/world3d/lush/grass.tsx");
+  const dens = [...s.matchAll(/density: ([0-9.]+) \* GRASS_DENSITY_K\.(high|low)/g)];
+  assert.equal(dens.length, 5, "all 5 blade tiers use the density boost");
+  assert.match(s, /m \*= 0\.9 \+ inPatch \* 0\.1;/, "open lawn covered almost evenly");
+});
+
+test("NUM-105 follow-up: gentle slopes tagged rock grow lush grass; cliffs, banks and snow/desert stay bare", () => {
+  assert.equal(FP.gentleFlat, 1);
+  assert.equal(FP.gentleHill, 1, "gentle brown hills (slope ~0.4-0.65) count as gentle");
+  assert.equal(FP.steep, 0, "steep slopes / cliffs stay rocky");
+  assert.equal(FP.cliff, 0);
+  assert.ok(FP.rockHill > 0.85, "rock-tagged gentle hill grows grass: " + FP.rockHill);
+  assert.ok(FP.rockSteep < 0.1, "rock on steep ground stays bare: " + FP.rockSteep);
+  assert.ok(FP.rockSnow < 0.1, "snow / desert / mountain keep their ground: " + FP.rockSnow);
+  assert.equal(FP.bank, 0.05, "water banks keep their wet mud");
+  assert.ok(FP.dirt > 0.85, "dirt patches grow grass: " + FP.dirt);
+  assert.ok(FP.snowKeep > 0.5, "snow land is kept bare: " + FP.snowKeep);
+  const grid = read("src/game/world3d/lush/grid.ts");
+  assert.match(grid, /grassFill105\(gp\.grass, gp\.rock, bank, slope, keepBare105\(/);
+  const terr = read("src/game/world3d/lush/terrain.tsx");
+  assert.match(terr, /ROCK_GREEN_K \* g \* \(1 - _keepBare\)/, "gentle rock-tagged ground turns back to green turf");
+  assert.match(terr, /gnd\[\(j \* side \+ i\) \* 3\] = _patch\.rock \* _rockKeep;/, "pebble detail drops on grassy hills");
+});
+
+test("NUM-105 follow-up: brighter daytime lighting and exposure, night / dungeons unchanged", () => {
+  const w = read("src/game/world3d/WorldCanvas.tsx");
+  assert.match(w, /let dSun = 1\.2 \+ Math\.max\(0, elev\) \* 0\.55;/);
+  assert.match(w, /let dHemi = 0\.72 \+ Math\.max\(0, elev\) \* 0\.22;/);
+  assert.match(w, /let dAmb = 0\.34 \+ Math\.max\(0, elev\) \* 0\.12;/);
+  assert.match(w, /const brightDay = !live\.night && !live\.house;/);
+  assert.match(w, /live\.night\s*\?\s*1\.06/, "night exposure unchanged");
+  assert.ok(w.includes("? 1.13") && w.includes("? 1.2"), "daytime exposure lifted");
+  assert.ok(w.includes(": 1.02") && w.includes(": 1.12"), "old exposure kept for night / indoors");
 });

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { KEEP_Z, PATH_RUNS, TERRAIN_REV, TREES, VZ, housePads, pondU, pathU, inMainPondBasin } from "../field";
+import { KEEP_Z, PATH_RUNS, TERRAIN_REV, TREES, VZ, housePads, pondU, pathU, inMainPondBasin, fieldHeight } from "../field";
 import { hushBank } from "../hidden";
 import { riverU } from "../lands";
 import { live } from "../live";
@@ -15,6 +15,16 @@ import { atmo } from "./atmo";
 import { ISLAND_ON, VOLCANO, duneSand, islandPaint, vnoise } from "../island/islandShape";
 import { regionGround } from "../island/regionGround";
 import { groundPatch, type Patch } from "../groundPatch";
+import { keepBrookU } from "../keepBrook";
+import { bank105, gentle105, keepBare105, rockKeep105 } from "../grassFill105";
+
+/** How far non-rocky dirt patches are pulled back to green turf (NUM-105 follow-up). */
+const DIRT_GREEN_K = 0.82;
+/** How far gentle "rock"-tagged ground is pulled back to fresh green turf. */
+const ROCK_GREEN_K = 0.9;
+/** Share of the old rock tag that stays on this terrain vertex (1 = unchanged), set by patchTint. */
+let _rockKeep = 1;
+const _turf = new THREE.Color();
 import { isleSledCover } from "../sledShape";
 import { isleDeepCover } from "../deepShape";
 import { dashGapCover } from "../dashRules";
@@ -116,8 +126,25 @@ const BANK_MUD_WET = new THREE.Color("#3f2e1f");
 const _pc = new THREE.Color();
 const _pitRock = new THREE.Color("#3a3832");
 const _pitWet = new THREE.Color("#1c2830");
+/** Share of the old "rock" tag kept at this point (0 = gentle grassy hill, 1 = real rock / banks / snow...). */
+function _gentleRockKeep(x: number, z: number, slope: number) {
+  if (gentle105(slope) <= 0) return 1;
+  _keepBare = keepBare105(x, z, fieldHeight(x, z));
+  return rockKeep105(slope, _keepBare);
+}
+let _keepBare = 0;
+
 function patchTint(x: number, z: number, slope: number, out: THREE.Color) {
   groundPatch(x, z, slope, _patch);
+  _rockKeep = 1;
+  if (_patch.rock > 0.02 || _patch.dirt > 0.02) {
+    const bank = bank105(keepBrookU(x, z), bigLakeBank(x, z).u, pondU(x, z), riverU(x, z), waterU(x, z, 4.2), creekU(x, z));
+    _keepBare = 0;
+    if (bank <= 0.01) {
+      _rockKeep = _gentleRockKeep(x, z, slope);
+      _rockKeep = 1 - (1 - _rockKeep) * (1 - _keepBare);
+    }
+  }
   const n = vnoise(x * 0.23 + 4.4, z * 0.23 - 9.1);
   if (_patch.litter > 0.02) {
     _pc.copy(PATCH_COL.litterDark).lerp(PATCH_COL.litter, n);
@@ -127,10 +154,29 @@ function patchTint(x: number, z: number, slope: number, out: THREE.Color) {
   if (_patch.dirt > 0.02) {
     _pc.copy(PATCH_COL.dirtDark).lerp(PATCH_COL.dirt, 0.25 + n * 0.75);
     out.lerp(_pc, Math.min(1, _patch.dirt) * 0.95);
+    // NUM-105 follow-up (Kal t1785u "brighter to"): non-rocky earth patches now grow grass, so their ground turns
+    // back to the green turf (leaving a faint warm trace). Rocky ground and brook / lake banks stay as authored.
+    const bank = bank105(keepBrookU(x, z), bigLakeBank(x, z).u, pondU(x, z), riverU(x, z), waterU(x, z, 4.2), creekU(x, z));
+    if (bank <= 0.01) {
+      const green = DIRT_GREEN_K * (1 - Math.min(1, _patch.rock) * _gentleRockKeep(x, z, slope)) * (1 - _keepBare);
+      turfTint(x, z, turfColor(groundShade(x, z), _turf));
+      out.lerp(_turf, Math.min(1, _patch.dirt) * 0.95 * green);
+    }
   }
   if (_patch.rock > 0.02) {
     _pc.copy(PATCH_COL.rockDark).lerp(PATCH_COL.rock, 0.2 + n * 0.8);
     out.lerp(_pc, Math.min(1, _patch.rock) * 0.95);
+    // NUM-105 follow-up (gentle brown hills): gentle slopes (slope < 0.8) that the old noise layer tagged "rock"
+    // now grow lush grass, so their ground turns back to fresh green turf. Steep slopes / cliffs, snow, desert,
+    // mountains, high rock, beaches and water banks keep their rock colour.
+    const bank = bank105(keepBrookU(x, z), bigLakeBank(x, z).u, pondU(x, z), riverU(x, z), waterU(x, z, 4.2), creekU(x, z));
+    if (bank <= 0.01) {
+      const g = 1 - _gentleRockKeep(x, z, slope);
+      if (g > 0.01) {
+        turfTint(x, z, turfColor(groundShade(x, z), _turf));
+        out.lerp(_turf, Math.min(1, _patch.rock) * 0.95 * ROCK_GREEN_K * g * (1 - _keepBare));
+      }
+    }
   }
 }
 
@@ -185,6 +231,7 @@ function groundColor(x: number, z: number, y: number, slope: number, out: THREE.
   }
   if (onPad) {
     _patch.rock = _patch.dirt = _patch.litter = _patch.moss = 0;
+    _rockKeep = 1;
     _patch.grass = 1;
   } else {
     patchTint(x, z, slope, out);
@@ -375,8 +422,9 @@ function buildChunk(cx: number, cz: number, lod: Lod) {
       clf[c2] = Math.max(sAvg, steep * 0.6 + sAvg * 0.4);
       clf[c2 + 1] = foot;
       groundColor(x, z, y, Math.hypot(hx, hz) / (2 * d), _c);
-      gnd[(j * side + i) * 3] = _patch.rock;
-      gnd[(j * side + i) * 3 + 1] = _patch.dirt;
+      // NUM-105 follow-up: gentle grassy hills drop the stony pebble / dirt-clod detail too.
+      gnd[(j * side + i) * 3] = _patch.rock * _rockKeep;
+      gnd[(j * side + i) * 3 + 1] = _patch.dirt * _rockKeep;
       gnd[(j * side + i) * 3 + 2] = _patch.litter;
       col[k] = _c.r;
       col[k + 1] = _c.g;

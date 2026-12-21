@@ -2028,9 +2028,10 @@ function DayNight({ worldId }: { worldId: WorldId }) {
     live.night = dusk > 0.62;
 
     const daySky = `rgb(${Math.round(tint.sky[0] * 2.4 + 80)}, ${Math.round(tint.sky[1] * 2.2 + 90)}, ${Math.round(tint.sky[2] * 2 + 110)})`;
-    let dSun = 1.05 + Math.max(0, elev) * 0.55;
-    let dHemi = 0.62 + Math.max(0, elev) * 0.22;
-    let dAmb = 0.28 + Math.max(0, elev) * 0.12;
+    // NUM-105 follow-up (Kal t1787u "every thing brighter pls!"): brighter, sunnier daytime (was 1.05 / 0.62 / 0.28).
+    let dSun = 1.2 + Math.max(0, elev) * 0.55;
+    let dHemi = 0.72 + Math.max(0, elev) * 0.22;
+    let dAmb = 0.34 + Math.max(0, elev) * 0.12;
     let dSunC = "#fff1d0";
     let dSky = "#d8ecff";
     let dGnd = "#6a7a48";
@@ -2049,9 +2050,10 @@ function DayNight({ worldId }: { worldId: WorldId }) {
       dGnd = "#5e6a34";
       dFog = "#b4cae2";
       dBg = "#8fb6e2";
-      dSun = 1.75 + Math.max(0, elev) * 0.2;
-      dHemi = 0.52;
-      dAmb = 0.22;
+      // NUM-105 follow-up (Kal t1787u): sunnier Field day (was sun 1.75, hemi 0.52, amb 0.22).
+      dSun = 1.98 + Math.max(0, elev) * 0.2;
+      dHemi = 0.64;
+      dAmb = 0.3;
       dNear = 140;
       dFar = 760;
     }
@@ -2584,13 +2586,20 @@ function DayNight({ worldId }: { worldId: WorldId }) {
         fog.color.lerp(tmpA.current.set(sigAtmos.tint), sigAtmos.k);
       }
     }
+    // NUM-105 follow-up (Kal t1787u "every thing brighter pls!"): daytime overworld exposure lifted (was 1.02 on the
+    // Field, 1.12 elsewhere). Night, dungeons and house interiors keep their old exposure.
+    const brightDay = !live.night && !live.house;
     gl.toneMappingExposure = isDungeon(worldId)
       ? 0.92
       : live.night
         ? 1.06
         : worldId === "meadow"
-          ? 1.02
-          : 1.12;
+          ? brightDay
+            ? 1.13
+            : 1.02
+          : brightDay
+            ? 1.2
+            : 1.12;
   });
   return (
     <>

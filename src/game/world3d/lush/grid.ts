@@ -6,7 +6,10 @@ import { RIDGE_C, RIDGE_RX, RIDGE_RZ, ellipseR } from "../ridgeData";
 import { LANDS, landW, riverU } from "../lands";
 import { cityGroundCut } from "../cityShape";
 import { waterU, creekU, waterSurfaceAt } from "./waterRuns";
-import { groundPatch } from "../groundPatch";
+import { groundPatch, type Patch } from "../groundPatch";
+import { bank105, grassFill105, keepBare105 } from "../grassFill105";
+import { keepBrookU } from "../keepBrook";
+import { bigLakeBank } from "../bigLakeData";
 import { hideoutFootprint } from "../pipHideout";
 import { inDashPit } from "../dashRules";
 
@@ -121,6 +124,8 @@ export function setBareBoxes(list: { x: number; z: number; hx: number; hz: numbe
   gCache.clear();
 }
 
+const _gp: Patch = { rock: 0, dirt: 0, litter: 0, moss: 0, grass: 1 };
+
 /** 0 … 1 — how much grass may grow at a point. */
 export function grassAt(x: number, z: number) {
   let m = lushness(x, z);
@@ -136,7 +141,15 @@ export function grassAt(x: number, z: number) {
   if (inDashPit(x, z)) return 0;
   if (m <= 0.02) return 0;
   // Run 331 GROUND_VARIETY: bare earth, stony ground and the forest floor keep their blades thin or off entirely.
-  m *= groundPatch(x, z, 0).grass;
+  {
+    // NUM-105 follow-up (Kal t1784u): dirt patches on non-rocky ground grow grass again.
+    const gp = groundPatch(x, z, 0, _gp);
+    // Gentle slopes (slope < 0.8) tagged "rock" by the old noise layer grow lush grass again, except snow, desert,
+    // mountains, high rock, beaches and water banks; steep slopes / cliffs stay bare.
+    const slope = Math.hypot(fieldHeight(x + 1.5, z) - fieldHeight(x - 1.5, z), fieldHeight(x, z + 1.5) - fieldHeight(x, z - 1.5)) / 3;
+    const bank = bank105(keepBrookU(x, z), bigLakeBank(x, z).u, pondU(x, z), riverU(x, z), waterU(x, z, 1.2), creekU(x, z));
+    m *= grassFill105(gp.grass, gp.rock, bank, slope, keepBare105(x, z, fieldHeight(x, z)));
+  }
   if (m <= 0.02) return 0;
   const p = pathU(x, z);
   if (p > 0) m *= 1 - smooth(0.02, 0.4, p);
