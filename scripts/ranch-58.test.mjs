@@ -46,7 +46,7 @@ test("eggs: raw and cooked, through the existing pantry, cook fire and eating", 
   assert.match(pantry, /friedEgg: [{] name: "Fried Egg", hp: 6/);
   assert.match(pantry, /milk: [{] name: "Bottle of Milk"/);
   assert.match(pantry, /bottleTea: [{] name: "Bottle of Tea"/);
-  for (const f of ["src/game/components/CookPanel.tsx", "src/game/components/MixBox.tsx"]) assert.match(readFileSync(f, "utf8"), /egg: g\.pantry\?\.egg/, f);
+  for (const f of ["src/game/components/CookPanel.tsx", "src/game/components/MixBox.tsx"]) assert.match(readFileSync(f, "utf8"), /g\.pantry\?\.\[r\]/, f);
 });
 
 test("hens: two sword hits lay eggs, the third crows", () => {

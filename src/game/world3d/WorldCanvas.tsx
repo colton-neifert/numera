@@ -78,6 +78,7 @@ import { collideLakeRocks, lakeWadeAt } from "./lakePool";
 import { bottleUse, ReviveHeart } from "./bottles";
 import { fireHook, tickHook, HookFx, HookPosts, assistFieldRingAim } from "./hookshot";
 import { flightAt, landBalloon, tickBalloonHome } from "./balloonFlight";
+import { fillRed, healRed, keepYellow } from "../kitchen106";
 import { BIKE_RUN, BIKE_BURST } from "./bigDaddy";
 import { bikeHillBlocked } from "./bikeRide";
 import { pinHeroToRaft, stepRaft } from "./raftPlay";
@@ -1150,7 +1151,7 @@ function gearPowerHit(pw: GearPower, worldId: WorldId, id: string, x: number, z:
       const g = useGame.getState();
       const max = playerMaxHp(g.xp, g.outfit, g.heartsExtra ?? 0);
       if (g.hp < max) {
-        useGame.setState({ hp: Math.min(max, g.hp + 1) });
+        useGame.setState({ hp: healRed(g.hp, max, 1) });
         live.hint = "Lifebringer heals you!";
         playClip("heart-pick", 0.7);
       }

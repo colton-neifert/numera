@@ -8,6 +8,7 @@ import { useGame } from "../store";
 import { sfx, playTheme, playFanfare, playCeremony, playCue, BEDS } from "../audio";
 import { testGearPatch } from "../kit";
 import { writeActive } from "../saves";
+import { fillRed, healRed, keepYellow } from "../kitchen106";
 
 const SPOTS: { label: string; x: number; z: number }[] = [
   { label: "Oakstead", x: VX, z: VZ + 8 },
@@ -178,7 +179,7 @@ export function DevPanel() {
           type="button"
           className="min-h-9 rounded-md border border-[#6ad0e8]/30 bg-[#102028] px-2 text-xs"
           onClick={() => {
-            useGame.setState({ hp: playerMaxHp(g.xp, g.outfit, g.heartsExtra ?? 0) });
+            useGame.setState({ hp: fillRed(g.hp, playerMaxHp(g.xp, g.outfit, g.heartsExtra ?? 0)) });
             sfx.heart();
             live.hint = "Hearts full.";
           }}

@@ -345,7 +345,7 @@ export function snapshotSave(): SaveData {
     quests: s.quests ?? {},
     fish: s.fish ?? 0,
     cooked: s.cooked ?? 0,
-    pantry: { ...(s.pantry ?? {}) },
+    pantry: { ...(s.pantry ?? {}) } as Record<string, number>,
     parts: { ...(s.parts ?? {}) },
     mailGot: s.mailGot ?? [],
     mailSent: s.mailSent ?? [],
@@ -492,6 +492,7 @@ export function loadSlot(i: number) {
   live.lastExit = data.lastExit ?? null;
   restoreHorse(data.horse);
   restoreBalloon(data.balloon);
+  live.mealFastLeft = 0; // NUM-106: a loaded / new game starts with no speedy-food timer
   live.bossTitle = null;
   live.bossTitleT = 0;
   live.bossHp = 0;
@@ -634,6 +635,7 @@ export function startNew(i: number, name: string, grade: GradeBand, gender: "boy
   }
   restoreHorse(null);
   restoreBalloon(null);
+  live.mealFastLeft = 0; // NUM-106: a loaded / new game starts with no speedy-food timer
   live.bossTitle = null;
   live.bossTitleT = 0;
   live.bossHp = 0;

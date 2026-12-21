@@ -17,7 +17,8 @@ export function applyVol(v?: { music: number; sfx: number; talk: number; amb: nu
   setAmbMix(v.amb);
 }
 import { DEFAULT_LOOK, P2_LOOK, lookForGender, type HeroLookPick } from "./looks";
-import { COOKS, PANTRY, normPantry, type PantryId, type RawFood } from "./pantry";
+import { COOKS, PANTRY, normPantry, type CookRaw, type DishIng, type PantryId, type RawFood } from "./pantry";
+import { SPEED_FOOD_S, addYellow, dishInfo, fillRed, foodEffects, healRed, keepYellow, planDish } from "./kitchen106";
 import { LOOT_MAX, normParts, type PartId } from "./loot";
 import { planMix } from "./mixes";
 import { normalizeLook } from "./saveRules";
@@ -206,9 +207,9 @@ type GameStore = {
   eatPantry: (id: PantryId) => boolean;
   addPart: (id: PartId, n?: number) => void;
   /** Run 157 MIXES: use one of each picked food to make a mixed dish (cooked on a fire or not). Returns its name. */
-  mixFoods: (ings: RawFood[], cooked: boolean) => string;
+  mixFoods: (ings: readonly DishIng[], cooked: boolean) => string;
   /** Cook one raw food on a fire; returns the cooked name or "" if you had none. */
-  cookFood: (raw: RawFood) => string;
+  cookFood: (raw: CookRaw) => string;
   rentInn: (kind: "hard" | "comfy" | "plush") => boolean;
   eatMeal: (kind: "sandwich" | "stew" | "fish" | "cooked" | "steak" | "eggs") => boolean;
   buyShield: () => boolean;
@@ -327,6 +328,7 @@ function sendHomeFromDeath() {
   live.sit = false;
   live.cave = false;
   live.pit = 0;
+  live.mealFastLeft = 0; // NUM-106: dying ends any speedy-food timer
   sfx.over();
 }
 
@@ -606,7 +608,7 @@ export const useGame = create<GameStore>()(
         if (fish < 1) return;
         const { hp, xp, outfit } = get();
         const max = playerMaxHp(xp, outfit, get().heartsExtra ?? 0);
-        set({ fish: fish - 1, hp: Math.min(max, hp + 4) });
+        set({ fish: fish - 1, hp: healRed(hp, max,  4) });
         afterMeal();
       },
       eatCooked: () => {
@@ -614,7 +616,7 @@ export const useGame = create<GameStore>()(
         if (cooked < 1) return;
         const { hp, xp, outfit } = get();
         const max = playerMaxHp(xp, outfit, get().heartsExtra ?? 0);
-        set({ cooked: cooked - 1, hp: Math.min(max, hp + 8) });
+        set({ cooked: cooked - 1, hp: healRed(hp, max,  8) });
         afterMeal();
       },
       addPantry: (id, n = 1) => {
@@ -638,16 +640,21 @@ export const useGame = create<GameStore>()(
         if (id === "stew") live.mealFastLeft = 300;
         // Run 502 RANCH: milk and tea give a short burst of speedy feet (never shorter than one already running).
         if (isDrink(id)) live.mealFastLeft = drinkFast(live.mealFastLeft ?? 0, id);
-        set({ pantry: p, hp: id === "stew" ? max : Math.min(max, hp + PANTRY[id].hp) });
+        // NUM-106: speed foods (Swift Mint, Wild Sage, and dishes made with them) give 5 minutes of speedy feet.
+        const fx = foodEffects(id);
+        if (fx.speedS > 0) live.mealFastLeft = Math.max(live.mealFastLeft ?? 0, fx.speedS);
+        // NUM-106: hearty dishes fill every red heart and add yellow bonus hearts on top.
+        const nextHp = fx.yellow > 0 ? addYellow(hp, max, fx.yellow) : id === "stew" ? fillRed(hp, max) : healRed(hp, max, PANTRY[id].hp);
+        set({ pantry: p, hp: nextHp });
         afterMeal();
         return true;
       },
-      mixFoods: (ings, cooked) => {
-        const plan = planMix(ings, cooked);
+      mixFoods: (ings: readonly DishIng[], cooked: boolean) => {
+        const plan = planDish(ings, cooked);
         if (!plan) return "";
         const g = get();
         const p = { ...(g.pantry ?? {}) };
-        const have = (r: RawFood) => (r === "fish" ? g.fish ?? 0 : r === "apple" ? g.apples ?? 0 : r === "mushroom" ? g.mushrooms ?? 0 : p[r] ?? 0);
+        const have = (r: DishIng) => (r === "fish" ? g.fish ?? 0 : r === "apple" ? g.apples ?? 0 : r === "mushroom" ? g.mushrooms ?? 0 : p[r] ?? 0);
         if (ings.some((r) => have(r) < ings.filter((x) => x === r).length)) return "";
         let { fish, apples, mushrooms } = g;
         for (const r of ings) {
@@ -659,11 +666,11 @@ export const useGame = create<GameStore>()(
             if (!p[r]) delete p[r];
           }
         }
-        p[plan.id] = Math.min(99, (p[plan.id] ?? 0) + 1);
+        p[plan.id as PantryId] = Math.min(99, (p[plan.id as PantryId] ?? 0) + 1);
         set({ fish, apples, mushrooms, pantry: p });
         return plan.name;
       },
-      cookFood: (raw) => {
+      cookFood: (raw: CookRaw) => {
         const g = get();
         const c = COOKS[raw];
         if (raw === "fish") {
@@ -679,9 +686,9 @@ export const useGame = create<GameStore>()(
           set({ mushrooms: g.mushrooms - 1 });
         } else {
           const p = { ...(g.pantry ?? {}) };
-          if ((p[raw] ?? 0) < 1) return "";
-          p[raw] = (p[raw] ?? 0) - 1;
-          if (!p[raw]) delete p[raw];
+          if ((p[raw as PantryId] ?? 0) < 1) return "";
+          p[raw as PantryId] = (p[raw as PantryId] ?? 0) - 1;
+          if (!p[raw as PantryId]) delete p[raw as PantryId];
           set({ pantry: p });
         }
         get().addPantry(c.to as PantryId);
@@ -701,25 +708,25 @@ export const useGame = create<GameStore>()(
         const max = playerMaxHp(xp, outfit, get().heartsExtra ?? 0);
         if (kind === "sandwich") {
           if (coins < 10) return false;
-          set({ coins: coins - 10, hp: Math.min(max, hp + 4) });
+          set({ coins: coins - 10, hp: healRed(hp, max,  4) });
           afterMeal();
           return true;
         }
         if (kind === "stew") {
           if (coins < 18) return false;
-          set({ coins: coins - 18, hp: Math.min(max, hp + 8) });
+          set({ coins: coins - 18, hp: healRed(hp, max,  8) });
           afterMeal();
           return true;
         }
         if (kind === "steak") {
           if (coins < 24) return false;
-          set({ coins: coins - 24, hp: Math.min(max, hp + 12) });
+          set({ coins: coins - 24, hp: healRed(hp, max,  12) });
           afterMeal();
           return true;
         }
         if (kind === "eggs") {
           if (coins < 16) return false;
-          set({ coins: coins - 16, hp: Math.min(max, hp + 8) });
+          set({ coins: coins - 16, hp: healRed(hp, max,  8) });
           afterMeal();
           return true;
         }
@@ -744,7 +751,7 @@ export const useGame = create<GameStore>()(
         if (coins < 20) return false;
         const max = playerMaxHp(xp, outfit, get().heartsExtra ?? 0);
         if (hp >= max) return false;
-        set({ coins: coins - 20, hp: Math.min(max, hp + 4) });
+        set({ coins: coins - 20, hp: healRed(hp, max,  4) });
         return true;
       },
       buyQuiver: () => {
@@ -860,12 +867,12 @@ export const useGame = create<GameStore>()(
         const { hp, xp, outfit } = get();
         const max = playerMaxHp(xp, outfit, get().heartsExtra ?? 0);
         if (hp >= max) return;
-        set({ hp: Math.min(max, hp + 4) });
+        set({ hp: healRed(hp, max,  4) });
       },
       healAll: () => {
         const { xp, outfit } = get();
         const max = playerMaxHp(xp, outfit, get().heartsExtra ?? 0);
-        set({ hp: max });
+        set({ hp: fillRed(get().hp, max) });
       },
       hurtField: (n, raw = false, from) => {
         if (live.god) return;
@@ -917,7 +924,7 @@ export const useGame = create<GameStore>()(
         const max = playerMaxHp(xp, outfit, get().heartsExtra ?? 0);
         set({
           mushrooms: mushrooms - 1,
-          hp: Math.min(max, hp + 4),
+          hp: healRed(hp, max,  4),
         });
         afterMeal();
       },
@@ -928,7 +935,7 @@ export const useGame = create<GameStore>()(
         const max = playerMaxHp(xp, outfit, get().heartsExtra ?? 0);
         set({
           apples: apples - 1,
-          hp: Math.min(max, hp + 4),
+          hp: healRed(hp, max,  4),
         });
         afterMeal();
         live.appleAte += 1;
@@ -1029,7 +1036,7 @@ export const useGame = create<GameStore>()(
         const after = 1 + Math.floor(xp / 360);
         const extra = get().heartsExtra ?? 0;
         const max = playerMaxHp(xp, get().outfit, extra);
-        set({ gems, xp, hp: after > before ? max : Math.min(get().hp, max) });
+        set({ gems, xp, hp: after > before ? fillRed(get().hp, max) : get().hp });
         if (after > before) {
           live.hint = "A new heart.";
           sfx.heal();
@@ -1043,14 +1050,15 @@ export const useGame = create<GameStore>()(
         set({
           heartsFrom: [...from, id],
           heartsExtra: extra,
-          hp: max,
+          // NUM-106: the new heart fills the red hearts; yellow bonus hearts stay.
+          hp: fillRed(get().hp, max),
         });
         return true;
       },
       drinkTonic: () => {
         if ((get().quests?.tonic ?? 0) !== 2) return false;
         const max = playerMaxHp(get().xp, get().outfit, get().heartsExtra ?? 0);
-        set({ hp: max, quests: { ...(get().quests ?? {}), tonic: 1 } });
+        set({ hp: fillRed(get().hp, max), quests: { ...(get().quests ?? {}), tonic: 1 } });
         return true;
       },
       refillTonic: () => {
@@ -1178,7 +1186,7 @@ export const useGame = create<GameStore>()(
             live.paused = false;
             const { hp, xp, outfit } = get();
             const max = playerMaxHp(xp, outfit, get().heartsExtra ?? 0);
-            set({ doorQuiz: null, hp: Math.min(max, hp + 4) });
+            set({ doorQuiz: null, hp: healRed(hp, max,  4) });
             live.hint = "A heart returns.";
             sfx.heart();
           } else {
@@ -1443,7 +1451,7 @@ export const useGame = create<GameStore>()(
         collected[world] = [...list];
         const xp = get().xp + 6;
         const maxHp = playerMaxHp(xp, get().outfit, get().heartsExtra ?? 0);
-        set({ collected, xp, hp: Math.min(maxHp, get().hp + 2), coins: Math.min(get().coinsMax ?? 100, get().coins + 2) });
+        set({ collected, xp, hp: healRed(get().hp, maxHp, 2), coins: Math.min(get().coinsMax ?? 100, get().coins + 2) });
       },
       markDefeated: (world, id) => {
         const defeated = { ...get().defeated };
@@ -1550,7 +1558,7 @@ export const useGame = create<GameStore>()(
           }
           set({
             xp: nextXp,
-            hp: after > before ? maxHp : Math.min(maxHp, combat.playerHp),
+            hp: after > before ? fillRed(combat.playerHp, maxHp) : combat.playerHp,
             coins: Math.min(get().coinsMax ?? 100, get().coins + loot),
             lastResult: "win",
             combat: {
@@ -1657,7 +1665,8 @@ export const useGame = create<GameStore>()(
         });
       },
       healAtHub: () => {
-        set({ hp: playerMaxHp(get().xp, get().outfit, get().heartsExtra ?? 0) });
+        // NUM-106: rest fills the red hearts only; yellow bonus hearts are kept, never refilled.
+        set({ hp: fillRed(get().hp, playerMaxHp(get().xp, get().outfit, get().heartsExtra ?? 0)) });
       },
       buyWeapon: (id) => {
         const item = weaponById(id);
@@ -1674,7 +1683,10 @@ export const useGame = create<GameStore>()(
         const item = outfitById(id);
         const { coins, ownedOutfits, xp, hp } = get();
         if (ownedOutfits.includes(id) || coins < item.price) return false;
-        const nextHp = Math.min(playerMaxHp(xp, id, get().heartsExtra ?? 0), hp + item.hp);
+        // NUM-106: keep yellow bonus hearts across the outfit's new maximum; the outfit's heal fills red hearts only.
+        const oldMax = playerMaxHp(xp, get().outfit, get().heartsExtra ?? 0);
+        const newMax = playerMaxHp(xp, id, get().heartsExtra ?? 0);
+        const nextHp = healRed(keepYellow(hp, oldMax, newMax), newMax, item.hp);
         set({
           coins: coins - item.price,
           ownedOutfits: [...ownedOutfits, id],
@@ -1690,7 +1702,8 @@ export const useGame = create<GameStore>()(
       equipOutfit: (id) => {
         if (!get().ownedOutfits.includes(id)) return;
         const max = playerMaxHp(get().xp, id, get().heartsExtra ?? 0);
-        set({ outfit: id, hp: Math.min(get().hp, max) });
+        const oldMax = playerMaxHp(get().xp, get().outfit, get().heartsExtra ?? 0);
+        set({ outfit: id, hp: keepYellow(get().hp, oldMax, max) });
       },
       toggleMute: () => set({ muted: !get().muted }),
       setVol: (k, v) => {

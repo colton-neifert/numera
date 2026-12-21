@@ -12,6 +12,7 @@ import { useGame } from "../store";
 import { playerMaxHp } from "../content";
 import { revealItem } from "../items";
 import { consumeTalk } from "../input";
+import { fillRed, healRed, keepYellow } from "../kitchen106";
 
 /**
  * Small things in the walkable world. Most are easy to pass.
@@ -155,7 +156,7 @@ function pay(n: Nook) {
     sfx.purse();
   } else if (n.pay === "heal") {
     const max = playerMaxHp(g.xp, g.outfit, g.heartsExtra ?? 0);
-    useGame.setState({ hp: max });
+    useGame.setState({ hp: fillRed(g.hp, max) });
     sfx.heart();
   } else if (n.pay === "piece") {
     if (g.grantHeartContainer(Q(n.id))) {

@@ -14,7 +14,7 @@ export const HP_PER_HEART = 4;
 
 export function Hearts({ hp, max, size = 15 }: { hp: number; max: number; size?: number; extra?: number }) {
   const total = Math.max(1, Math.min(24, Math.round(max / HP_PER_HEART)));
-  const fill = hp / HP_PER_HEART;
+  const fill = Math.min(hp, max) / HP_PER_HEART;
   const states = Array.from({ length: total }, (_, i) => {
     const left = fill - i;
     return left >= 0.99 ? "full" : left >= 0.4 ? "half" : "empty";
@@ -23,10 +23,16 @@ export function Hearts({ hp, max, size = 15 }: { hp: number; max: number; size?:
   // only, so it stays on the compositor on iPad). It moves as health changes.
   let beat = -1;
   for (let i = states.length - 1; i >= 0; i--) if (states[i] !== "empty") { beat = i; break; }
+  // NUM-106 (Kal): yellow bonus hearts from hearty dishes sit right after the red hearts, bright golden-yellow.
+  const yellow = Math.max(0, hp - max) / HP_PER_HEART;
+  const yellowStates = Array.from({ length: Math.min(8, Math.ceil(yellow - 1e-6)) }, (_, i) => (yellow - i >= 0.99 ? "full" : "half")) as ("full" | "half")[];
   return (
-    <div className="heart-row" aria-label={`${hp} of ${max} health`}>
+    <div className="heart-row" aria-label={yellowStates.length ? `${Math.min(hp, max)} of ${max} health, ${Math.round(yellow * 4) / 4} yellow bonus hearts` : `${Math.min(hp, max)} of ${max} health`}>
       {states.map((state, i) => (
         <HeartIcon key={i} state={state} size={size} beat={i === beat} />
+      ))}
+      {yellowStates.map((state, i) => (
+        <HeartIcon key={`y${i}`} state={state} size={size} yellow />
       ))}
     </div>
   );
@@ -54,7 +60,7 @@ export function HeartGain({ hp, label, size = 14, className = "" }: { hp?: numbe
   );
 }
 
-export function HeartIcon({ state, size, beat = false }: { state: "full" | "half" | "empty"; size: number; beat?: boolean }) {
+export function HeartIcon({ state, size, beat = false, yellow = false }: { state: "full" | "half" | "empty"; size: number; beat?: boolean; yellow?: boolean }) {
   const gid = useId().replace(/:/g, "");
   // Run 430 HUD_CLEAN (Payton): plain solid red hearts with a gold outline, no shiny highlight, no gradient.
   return (
@@ -62,7 +68,7 @@ export function HeartIcon({ state, size, beat = false }: { state: "full" | "half
       width={size}
       height={size}
       viewBox="0 0 24 24"
-      className={`heart-icon ${state}${beat ? " heart-beat" : ""}`}
+      className={`heart-icon ${state}${beat ? " heart-beat" : ""}${yellow ? " heart-yellow" : ""}`}
       aria-hidden
     >
       {state === "half" ? (
@@ -460,19 +466,21 @@ export function SecretToast() {
 }
 
 /** Run 416 ALIVE_FOLK: the home-cooked meal's quick-feet chip under the hearts (shown only while it lasts). */
-export function MealBuff() {
+export function MealBuff({ touch = false, hidden = false }: { touch?: boolean; hidden?: boolean } = {}) {
   const [left, setLeft] = useState(0);
   useEffect(() => {
     const t = window.setInterval(() => setLeft(Math.ceil(live.mealFastLeft ?? 0)), 500);
     return () => window.clearInterval(t);
   }, []);
-  if (left <= 0) return null;
+  if (left <= 0 || hidden) return null;
   const label = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
   return (
     <div
       data-testid="meal-buff"
-      title="Home-cooked meal: quick feet"
-      style={{ display: "inline-flex", alignItems: "center", gap: 6, marginTop: 4, padding: "2px 10px 2px 6px", borderRadius: 999, background: "rgba(40,26,12,0.72)", border: "1px solid #d8b048", color: "#ffe9a8", font: "700 13px/1.4 'Trebuchet MS', sans-serif", pointerEvents: "none" }}
+      data-corner="top-right"
+      className={touch ? "meal-buff-tr meal-buff-touch" : "meal-buff-tr"}
+      title="Speedy feet from food"
+      style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "2px 10px 2px 6px", borderRadius: 999, background: "rgba(40,26,12,0.72)", border: "1px solid #d8b048", color: "#ffe9a8", font: "700 13px/1.4 'Trebuchet MS', sans-serif", pointerEvents: "none" }}
     >
       <HudIcon id="stew" className="size-5" />
       <span>Speedy</span>

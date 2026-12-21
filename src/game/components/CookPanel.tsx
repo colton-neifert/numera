@@ -5,25 +5,19 @@ import { Button } from "@/components/ui/button";
 import { sfx } from "../audio";
 import { useGame } from "../store";
 import { live } from "../world3d/live";
-import { COOKS, RAW_ORDER, heartsLabel, PANTRY, type RawFood } from "../pantry";
+import { COOKS, COOK_ORDER, heartsLabel, PANTRY, type CookRaw } from "../pantry";
+import { dishInfo } from "../kitchen106";
+import { ING } from "../kitchen106";
 import { ItemArt } from "./ItemArt";
 import { MixBox } from "./MixBox";
 
-const RAW_NAME: Record<RawFood, string> = { fish: "Fish", apple: "Apple", mushroom: "Heart Mushroom", banana: "Banana", flower: "Sweet Flower", meat: "Raw Meat", egg: "Egg" };
+const RAW_NAME = Object.fromEntries(COOK_ORDER.map((r) => [r, ING[r].name])) as Record<CookRaw, string>;
 
 export function CookPanel({ onClose }: { onClose: () => void }) {
   const g = useGame();
-  const have: Record<RawFood, number> = {
-    fish: g.fish ?? 0,
-    apple: g.apples ?? 0,
-    mushroom: g.mushrooms ?? 0,
-    banana: g.pantry?.banana ?? 0,
-    flower: g.pantry?.flower ?? 0,
-    meat: g.pantry?.meat ?? 0,
-    egg: g.pantry?.egg ?? 0,
-  };
-  const rows = RAW_ORDER.filter((r) => have[r] > 0);
-  const cook = (r: RawFood) => {
+  const have = Object.fromEntries(COOK_ORDER.map((r) => [r, r === "fish" ? g.fish ?? 0 : r === "apple" ? g.apples ?? 0 : r === "mushroom" ? g.mushrooms ?? 0 : g.pantry?.[r] ?? 0])) as Record<CookRaw, number>;
+  const rows = COOK_ORDER.filter((r) => have[r] > 0);
+  const cook = (r: CookRaw) => {
     const name = useGame.getState().cookFood(r);
     if (!name) return sfx.miss();
     sfx.sizzle();
@@ -39,7 +33,7 @@ export function CookPanel({ onClose }: { onClose: () => void }) {
             ✕
           </button>
         </div>
-        <p className="mt-1 text-sm text-muted">{rows.length ? "Cooked food fills more hearts." : "Nothing to cook. Find fish, apples, bananas, flowers, heart mushrooms or meat."}</p>
+        <p className="mt-1 text-sm text-muted">{rows.length ? "Cooked food fills more hearts." : "Nothing to cook. Find fish, apples, berries, mushrooms, pumpkins or other wild foods."}</p>
         <div className="mt-3 flex flex-col gap-2">
           {rows.map((r) => {
             const c = COOKS[r];
@@ -51,10 +45,13 @@ export function CookPanel({ onClose }: { onClose: () => void }) {
                   {RAW_NAME[r]} ×{have[r]} → {outName}
                 </span>
                 <span className="font-bold text-[#ff8a9a]"><HeartGain hp={c.hp} size={13} /></span>
+                {(dishInfo(c.to)?.yellow ?? 0) > 0 ? <span className="text-xs font-bold text-[#ffd23a]">+{dishInfo(c.to)!.yellow} yellow</span> : null}
+                {(dishInfo(c.to)?.speedS ?? 0) > 0 ? <span className="text-xs font-bold text-[#7cf0b0]">speedy 5:00</span> : null}
               </Button>
             );
           })}
-          {rows.length >= 2 || rows.some((r) => have[r] >= 2) ? <MixBox cooked /> : null}
+          {rows.length >= 1 ? <MixBox cooked /> : null}
+          {rows.some((r) => have[r] >= 2) ? <p className="text-xs text-[#d8c8a8]">Tip: cook 2 or more of the same food together in the mix to get double, triple... hearts!</p> : null}
           <Button size="sm" variant="ghost" onClick={onClose}>
             Done
           </Button>

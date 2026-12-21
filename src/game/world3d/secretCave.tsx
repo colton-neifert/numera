@@ -9,6 +9,7 @@ import { sfx } from "../audio";
 import { useGame } from "../store";
 import { playerMaxHp } from "../content";
 import { revealItem } from "../items";
+import { fillRed, healRed, keepYellow } from "../kitchen106";
 
 /** A cracked rock west of the field arch. A bomb opens the cave behind it. */
 const ROCK = { x: -113.2, z: -56 };
@@ -136,7 +137,7 @@ export function SecretCave() {
       writeFlag(HEART_KEY);
       const g = useGame.getState();
       const max = playerMaxHp(g.xp, g.outfit, g.heartsExtra ?? 0);
-      useGame.setState({ hp: max });
+      useGame.setState({ hp: fillRed(g.hp, max) });
       sfx.heart();
       revealItem("heart", true);
       live.listen = "A whole heart. The ache is gone.";

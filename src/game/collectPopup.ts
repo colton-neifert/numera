@@ -3,6 +3,7 @@
  * Pure helpers: stack/queue, rolling counters, spend vs gain, and head projection.
  */
 import { PANTRY, PANTRY_IDS, type PantryId } from "./pantry";
+import { isDishId } from "./kitchen106";
 
 export const HP_PER_HEART = 4;
 export const FISH_MAX = 12;
@@ -125,6 +126,8 @@ export function collectSnapshot(s: CollectState, keys = 0): CollectSnap {
     heartsExtra: s.heartsExtra ?? 0,
   };
   for (const id of PANTRY_IDS) snap[`pantry:${id}`] = s.pantry?.[id] ?? 0;
+  // NUM-106: new dishes ("dish:...") pop up with their own dish name too.
+  for (const id of Object.keys(s.pantry ?? {})) if (isDishId(id)) snap[`pantry:${id}`] = s.pantry?.[id] ?? 0;
   return snap;
 }
 
@@ -263,11 +266,12 @@ export function diffCollects(prev: CollectSnap, next: CollectSnap, s: CollectSta
     if (b > a) evs.push(stackEvent(id, b, b - a, s, "up"));
     else if (b < a && id === "coins") evs.push(stackEvent(id, b, a - b, s, "down"));
   }
-  for (const id of PANTRY_IDS) {
+  const pantryIds = new Set<string>([...PANTRY_IDS, ...Object.keys(prev), ...Object.keys(next)].map((k) => (k.startsWith("pantry:") ? k.slice(7) : "")).filter((k) => k && ((PANTRY_IDS as string[]).includes(k) || isDishId(k))));
+  for (const id of pantryIds) {
     const k = `pantry:${id}`;
     const a = prev[k] ?? 0;
     const b = next[k] ?? 0;
-    if (b > a) evs.push(pantryEvent(id, b, b - a));
+    if (b > a) evs.push(pantryEvent(id as PantryId, b, b - a));
   }
   if ((next.keys ?? 0) > (prev.keys ?? 0)) evs.push(keyEvent(next.keys ?? 0, (next.keys ?? 0) - (prev.keys ?? 0)));
   return evs;

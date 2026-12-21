@@ -1,7 +1,8 @@
 import { HERO_OUTFITS, type HeroOutfitId } from "../heroOutfits";
 import { emptyBottles } from "../world3d/ranchRules";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { PANTRY, PANTRY_IDS, heartsLabel, type PantryId } from "../pantry";
+import { PANTRY, PANTRY_IDS, heartsLabel, pantryKeysOf, type PantryId } from "../pantry";
+import { dishInfo, isDishId } from "../kitchen106";
 import { PART_IDS, PARTS, type PartId } from "../loot";
 import { PACK_COLS, PACK_SORTS, PACK_TABS, layoutGrid, moveInGrid, nextSort, padSlots, sortPackItems, stepTab, type PackDir, type PackSort, type PackTabId } from "../packTabs";
 import { packPad } from "../packPad";
@@ -49,6 +50,9 @@ const MATERIAL_IDS = new Set<string>(["wood", "rock", ...PART_IDS]);
 const KEY_IDS = new Set<string>(["key", "map", "compass", "whistle", "flute", "secretMap", "staff", "emerald", "ruby", "sapphire"]);
 const OUTFIT_IDS = new Set<string>(["tunic", "waterSuit", "heatSuit", "crown", "secretSkull"]);
 const FOOD_IDS = new Set<string>(["apple", "mushroom", "fish", "cooked", "bottle", "mixer", ...(PANTRY_IDS as string[])]);
+/** NUM-106: new dishes ("dish:...") are foods too. */
+const isFoodId = (id: string) => FOOD_IDS.has(id) || isDishId(id);
+const isPantryId = (id: string) => (PANTRY_IDS as string[]).includes(id) || isDishId(id);
 /** Which tab an item lives on. Rupees show in the corner instead of a square. */
 function tabOf(id: string): PackTabId | "hidden" {
   if (id === "rupee") return "hidden";
@@ -59,7 +63,7 @@ function tabOf(id: string): PackTabId | "hidden" {
   if (OUTFIT_IDS.has(id) || id.startsWith("outfit-")) return "outfits";
   if (MATERIAL_IDS.has(id)) return "materials";
   if (KEY_IDS.has(id)) return "key";
-  if (FOOD_IDS.has(id)) return "food";
+  if (isFoodId(id)) return "food";
   return "gear";
 }
 const TAB_ICON: Record<PackTabId, string> = {
@@ -85,7 +89,7 @@ const EMPTY_TEXT: Record<PackTabId, string> = {
   system: "",
 };
 /** Items you can throw away one at a time (never story things). */
-const isDroppable = (id: string) => FOOD_IDS.has(id) && id !== "mixer" && id !== "stew" && id !== "bottle" || id === "wood" || id === "rock" || (PART_IDS as readonly string[]).includes(id);
+const isDroppable = (id: string) => isFoodId(id) && id !== "mixer" && id !== "stew" && id !== "bottle" || id === "wood" || id === "rock" || (PART_IDS as readonly string[]).includes(id);
 const SPARKS = [
   { x: 58, y: 26, s: 20, d: 0, c: "#fff2a8" },
   { x: 74, y: 18, s: 14, d: 90, c: "#ffd1e0" },
@@ -513,7 +517,7 @@ function useOwned(): PackEntry[] {
       action: "use",
       count: g.cooked,
     });
-  for (const id of PANTRY_IDS) {
+  for (const id of pantryKeysOf(g.pantry)) {
     const c = g.pantry?.[id] ?? 0;
     if (c > 0) list.push({ id, name: PANTRY[id].name, blurb: PANTRY[id].blurb, action: "use", count: c, max: PANTRY_MAX });
   }
@@ -802,7 +806,7 @@ export function Backpack({ onClose }: { onClose: () => void }) {
       sfx.heart();
       return;
     }
-    if ((PANTRY_IDS as string[]).includes(cur.id)) {
+    if (isPantryId(cur.id)) {
       if (useGame.getState().eatPantry(cur.id as PantryId)) {
         ate(cur.id);
         sfx.heart();
@@ -886,7 +890,7 @@ export function Backpack({ onClose }: { onClose: () => void }) {
       const p = { ...(st.parts ?? {}) };
       p[id as PartId] = Math.max(0, (p[id as PartId] ?? 0) - 1);
       useGame.setState({ parts: p });
-    } else if ((PANTRY_IDS as string[]).includes(id)) {
+    } else if ((PANTRY_IDS as string[]).includes(id) || isDishId(id)) {
       const p = { ...(st.pantry ?? {}) };
       p[id as PantryId] = Math.max(0, (p[id as PantryId] ?? 0) - 1);
       useGame.setState({ pantry: p });
@@ -903,7 +907,7 @@ export function Backpack({ onClose }: { onClose: () => void }) {
     if (it.id === "wood") return "Light a fire";
     if (it.id === "whistle") return "Blow";
     if (it.id === "flute") return "Play";
-    if (FOOD_IDS.has(it.id)) return "Eat";
+    if (isFoodId(it.id)) return "Eat";
     if (it.equipped !== undefined) return it.equipped ? "Take off" : "Wear";
     return "Use";
   };

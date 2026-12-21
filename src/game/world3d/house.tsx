@@ -50,6 +50,7 @@ import {
 	doorInWalk as doorInWalkOf,
 } from "./townHouseList";
 import { hookOverhangDeckAt } from "./fieldLedges";
+import { fillRed, healRed, keepYellow } from "../kitchen106";
 
 const OAKSTEAD_HOUSES_AT_GREEN = [
 	{
@@ -4334,7 +4335,7 @@ function EateryInterior({ hut, y }) {
 					const g = useGame.getState();
 					const add = d.food === "steak" ? 12 : 8;
 					const max = playerMaxHp(g.xp, g.outfit, g.heartsExtra ?? 0);
-					useGame.setState({ hp: Math.min(max, (g.hp ?? 4) + add) });
+					useGame.setState({ hp: healRed(g.hp ?? 4, max, add) });
 					sfx.heal();
 					live.hint = "A good meal. You walk a little faster today.";
 					if ((d.guests ?? []).includes("ash")) {

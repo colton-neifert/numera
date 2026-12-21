@@ -60,7 +60,7 @@ test("416: wiring: folk foes spawn even with monsters off, talk lines, prize onc
   assert.match(wc, /folkDown\[spot\.prey!\] = DOWN_S;/);
   assert.match(dlg, /const folk = folkById\(id\);/);
   assert.match(ow, /const gift = claimFolk\(whoId\);/);
-  assert.match(ow, /<MealBuff \/>/);
+  assert.match(ow, /<MealBuff [\s\S]*?\/>/);
   // once only: the claim checks the saved quest and the "saved" phase before giving anything
   assert.match(claim, /folkPhase\[id\] !== "saved" \|\| folkClaimed\(id\)\) return "";/);
   assert.match(claim, /g\.setQuest\(`folk-\$\{id\}`, 1\);/);

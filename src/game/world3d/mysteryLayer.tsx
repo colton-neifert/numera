@@ -14,6 +14,8 @@ import { puffAt } from "./fx";
 import type { WorldId } from "../types";
 import { useDisposable } from "./useDisposable";
 import { softDot } from "./softDot";
+import { fillRed, healRed, keepYellow } from "../kitchen106";
+import { playerMaxHp } from "../content";
 
 const CHESTS = [
   { ...vPull(VX + 18, VZ - 22) },
@@ -154,7 +156,7 @@ function SecretPickup({
       const got = useGame.getState().addCoins(n);
       if (got > 0) revealItem("coin");
     } else {
-      useGame.setState({ hp: Math.min(useGame.getState().hp + 4, 80) });
+      useGame.setState((st) => ({ hp: healRed(st.hp, playerMaxHp(st.xp, st.outfit, st.heartsExtra ?? 0), 4) }));
       revealItem("heart");
     }
     live.hint = hint;

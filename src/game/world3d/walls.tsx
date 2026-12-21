@@ -12,6 +12,7 @@ import { playerMaxHp } from "../content";
 import { revealItem } from "../items";
 
 import { FACES, type Face } from "./wallFaces";
+import { fillRed, healRed, keepYellow } from "../kitchen106";
 
 export { FACES, type Face };
 
@@ -130,7 +131,7 @@ function pay(f: Face) {
     }
   } else if (f.prize === "heal") {
     const max = playerMaxHp(g.xp, g.outfit, g.heartsExtra ?? 0);
-    useGame.setState({ hp: max });
+    useGame.setState({ hp: fillRed(g.hp, max) });
     sfx.heart();
   } else if (f.prize === "arrows") {
     const n = g.addArrows(f.n ?? 6);

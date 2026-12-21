@@ -15,11 +15,14 @@ const mixesJs = ts.transpileModule(readFileSync("src/game/mixes.ts", "utf8"), {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020, importsNotUsedAsValues: "remove" },
 }).outputText.replace(/^import .* from "\.\/pantry";\n/m, "");
 writeFileSync(join(dir, "mixes.mjs"), mixesJs);
-writeFileSync(join(dir, "pantry.mjs"), pantryJs.replace(/from "\.\/mixes"/g, 'from "./mixes.mjs"'));
+writeFileSync(join(dir, "kitchen106.mjs"), ts.transpileModule(readFileSync("src/game/kitchen106.ts", "utf8"), {
+  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
+}).outputText.replace(/from "\.\/mixes"/g, 'from "./mixes.mjs"'));
+writeFileSync(join(dir, "pantry.mjs"), pantryJs.replace(/from "\.\/mixes"/g, 'from "./mixes.mjs"').replace(/from "\.\/kitchen106"/g, 'from "./kitchen106.mjs"'));
 const popJs = ts.transpileModule(readFileSync("src/game/collectPopup.ts", "utf8"), {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
 }).outputText;
-writeFileSync(join(dir, "collectPopup.mjs"), popJs.replace(/from "\.\/pantry"/g, 'from "./pantry.mjs"'));
+writeFileSync(join(dir, "collectPopup.mjs"), popJs.replace(/from "\.\/pantry"/g, 'from "./pantry.mjs"').replace(/from "\.\/kitchen106"/g, 'from "./kitchen106.mjs"'));
 const C = await import(pathToFileURL(join(dir, "collectPopup.mjs")).href);
 
 const base = () => ({

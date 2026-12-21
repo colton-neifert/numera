@@ -7,6 +7,7 @@ import { lamb } from "./mats";
 import { sfx } from "../audio";
 import { useGame } from "../store";
 import { playerMaxHp } from "../content";
+import { fillRed, healRed, keepYellow } from "../kitchen106";
 
 /** North gap in the Numeria Field wall. Fire, then a knife, then ice. */
 const GATE = { x: -62, z: -36.4 };
@@ -116,7 +117,7 @@ export function ReturnGates() {
       mark("ashprize");
       const g = useGame.getState();
       const max = playerMaxHp(g.xp, g.outfit, g.heartsExtra ?? 0);
-      useGame.setState({ hp: max, coinsMax: Math.min(300, (g.coinsMax ?? 100) + 50) });
+      useGame.setState({ hp: fillRed(g.hp, max), coinsMax: Math.min(300, (g.coinsMax ?? 100) + 50) });
       sfx.heart();
       sfx.purse();
       live.listen = "Your health fills, and your purse can hold fifty more.";

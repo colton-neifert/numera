@@ -24,6 +24,7 @@ import {
 } from "./lakeTreasure";
 import { TREASURE_DOOR } from "./lakeLever";
 import { ShinySword, NightfallSword, WizardStaff, GoldCrown, RUPEE_GEO, RUPEE_COLS } from "./treasureModels";
+import { fillRed, healRed, keepYellow } from "../kitchen106";
 
 let glow: THREE.CanvasTexture | null = null;
 function glowTex() {
@@ -393,7 +394,7 @@ export function StaffHeal() {
     }
     const r = staffTick(acc.current, Math.min(dt, 0.1));
     acc.current = r.acc;
-    if (r.heal > 0) useGame.setState({ hp: Math.min(max, g.hp + r.heal) });
+    if (r.heal > 0) useGame.setState({ hp: healRed(g.hp, max, r.heal) });
   });
   return null;
 }

@@ -1,6 +1,7 @@
 import { HERO_OUTFITS } from "../heroOutfits";
 import { MIX_DEFS, mixArt } from "../mixes";
 import { ITEM_ICONS_76 } from "./itemIcons76";
+import { pantryArt } from "../pantry";
 /** Faceted polygon item portraits — readable silhouettes with marks, not baby toys. */
 
 const ITEMS: Record<string, { bg: string; draw: string }> = {
@@ -973,7 +974,7 @@ ITEMS.secretMap = {
 Object.assign(ITEMS, ITEM_ICONS_76);
 
 export function ItemArt({ id, className = "" }: { id: string; className?: string }) {
-  const art = ITEMS[id] ?? ITEMS.rock!;
+  const art = ITEMS[id] ?? pantryArt(id) ?? ITEMS.rock!;
   return (
     <svg viewBox="0 0 96 96" className={className} aria-hidden>
       <rect width="96" height="96" rx="12" fill={art.bg} />
@@ -984,7 +985,7 @@ export function ItemArt({ id, className = "" }: { id: string; className?: string
 
 /** NUM-76: the same picture as ItemArt without the dark tile (Quick-Select squares). */
 export function ItemIcon({ id, className = "" }: { id: string; className?: string }) {
-  const art = ITEMS[id] ?? ITEMS.rock!;
+  const art = ITEMS[id] ?? pantryArt(id) ?? ITEMS.rock!;
   return (
     <svg viewBox="0 0 96 96" className={className} aria-hidden data-itemicon={id}>
       <g dangerouslySetInnerHTML={{ __html: art.draw }} />

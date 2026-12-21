@@ -287,6 +287,33 @@ button:focus-visible {
   fill: #e3122b;
   stroke: none;
 }
+/* NUM-106 (Kal): yellow bonus hearts, bright golden-yellow with a warm glow. */
+.heart-icon.heart-yellow .heart-fill {
+  fill: #ffd21f;
+}
+.heart-icon.heart-yellow .heart-empty {
+  fill: #3a2c10;
+}
+.heart-icon.heart-yellow .heart-rim {
+  stroke: #fff1a0;
+}
+.heart-icon.heart-yellow {
+  filter: drop-shadow(0 0 3px rgb(255 200 40 / 0.75)) drop-shadow(0 1px 2px rgb(0 0 0 / 0.55));
+}
+
+/* NUM-106 (Kal): the speedy-food countdown sits top-right, just left of the touch menu button (desktop hides it). */
+.meal-buff-tr {
+  position: fixed;
+  z-index: 30;
+  top: max(0.75rem, env(safe-area-inset-top));
+  right: max(0.75rem, env(safe-area-inset-right));
+}
+.meal-buff-tr.meal-buff-touch {
+    top: max(0.9rem, env(safe-area-inset-top));
+    right: calc(max(0.5rem, env(safe-area-inset-right)) + 3.9rem);
+  }
+
+
 .heart-icon .heart-rim {
   fill: none;
   stroke: #f0c33c;

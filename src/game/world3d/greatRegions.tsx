@@ -26,6 +26,7 @@ import { HERO_LOOK, Humanoid, type HumanLook } from "./actors";
 import { N64Foe } from "./n64";
 import { SheepModel } from "./sheepModel";
 import { ChickenModel, type HenPose } from "./chickenModel";
+import { fillRed, healRed, keepYellow } from "../kitchen106";
 
 function site(id: Kind) {
   return SITES.find((s) => s.id === id)!;
@@ -60,7 +61,7 @@ function grantPrize(s: Site) {
     live.banner = `${s.name}: a hidden cache. +14 rupees.`;
   } else if (s.prize === "heart") {
     payOnce(`greatRegions#2:${s.id}`, 4);
-    useGame.setState({ hp: playerMaxHp(g.xp, g.outfit, g.heartsExtra ?? 0) });
+    useGame.setState({ hp: fillRed(g.hp, playerMaxHp(g.xp, g.outfit, g.heartsExtra ?? 0)) });
     live.banner = `${s.name}: a healing spring. Hearts refilled, +4 rupees.`;
     sfx.heal();
   } else {

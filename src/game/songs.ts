@@ -5,6 +5,7 @@ import { live } from "./world3d/live";
 import { CLOCK_WOOD } from "./world3d/field";
 import { TEMPLE_GATES, noFieldArch } from "./world3d/village";
 import { openShrine } from "./world3d/puzzles";
+import { fillRed, healRed, keepYellow } from "./kitchen106";
 
 export const NOTE_LETTER: Record<string, string> = {
   KeyA: "A",
@@ -98,7 +99,7 @@ export function completeSong(id: SongId) {
 function fillHearts() {
   const g = useGame.getState();
   const max = playerMaxHp(g.xp, g.outfit, g.heartsExtra ?? 0);
-  useGame.setState({ hp: max });
+  useGame.setState({ hp: fillRed(g.hp, max) });
 }
 
 const SHRINE = { x: -82, z: 12 };

@@ -46,6 +46,10 @@ test("Run 337: raw meat fills one heart, roast meat fills two, and a fire cooks 
     compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
   }).outputText;
   pantry = pantry.replace("./mixes", "./mixes.mjs");
+  writeFileSync(join(dir, "kitchen106.mjs"), ts.transpileModule(readFileSync("src/game/kitchen106.ts", "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
+  }).outputText.replace(/from "\.\/mixes"/g, 'from "./mixes.mjs"'));
+  pantry = pantry.replace("./kitchen106", "./kitchen106.mjs");
   writeFileSync(join(dir, "pantry.mjs"), pantry);
   const P = await import(pathToFileURL(join(dir, "pantry.mjs")).href);
   assert.equal(P.PANTRY.meat.hp, 4);

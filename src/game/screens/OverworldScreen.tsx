@@ -78,6 +78,7 @@ import { PickupLabels } from "../components/PickupLabels";
 import { GroundPickupPrompt } from "../components/GroundPickupPrompt";
 import { SneakStrikePrompt } from "../components/SneakStrikePrompt";
 import { TimeSkipOverlay } from "../components/TimeSkipOverlay";
+import { fillRed, healRed, keepYellow } from "../kitchen106";
 
 /** Stable empty list for store selectors: zustand 5 re-renders forever ("Maximum update depth exceeded") when a
  * selector returns a fresh [] on every call (a world with nothing defeated/collected yet). */
@@ -459,7 +460,7 @@ export function OverworldScreen() {
         useGame.setState(extra);
         if (kit?.first) {
           const st = useGame.getState();
-          useGame.setState({ hp: playerMaxHp(st.xp, st.outfit, st.heartsExtra) });
+          useGame.setState({ hp: fillRed(st.hp, playerMaxHp(st.xp, st.outfit, st.heartsExtra)) });
         }
         live.balloonTicket = true; // the balloon ride (a per-session ticket, not saved)
       }
@@ -1748,7 +1749,6 @@ export function OverworldScreen() {
           >
             <Hearts hp={hp} max={maxHp} extra={heartsExtra} size={hudOpen ? 28 : smUi ? 18 : padUi ? 27 : 22} />
           </div>
-          <MealBuff />
           {/* Run 274 Phase A: show the magic bar only once magic exists, and only when it is not full
               or was just used, so a full bar does not sit on the screen all the time. */}
           {showMagic ? (
@@ -1850,6 +1850,8 @@ export function OverworldScreen() {
             </div>
           )}
         </div>
+        {/* NUM-106 (Kal): speedy-food countdown, fixed top-right, just left of the touch menu button. */}
+        <MealBuff touch={padUi} hidden={Boolean(pack || cineKind === "story" || cineKind === "teleport")} />
       </div>
       {/* Run 430 HUD_CLEAN (Payton): the compass rose is gone from the play HUD; the corner minimap now carries N/E/S/W. */}
       {/* Run 380 HUD_MAP (Payton): the map sits in the true bottom-right corner like the picture (inside the safe area:
@@ -3196,7 +3198,7 @@ export function OverworldScreen() {
               </button>
               <button type="button" className="talk-pick" onClick={() => {
                 const g = useGame.getState();
-                useGame.setState({ hp: playerMaxHp(g.xp, g.outfit, g.heartsExtra ?? 0) });
+                useGame.setState({ hp: fillRed(g.hp, playerMaxHp(g.xp, g.outfit, g.heartsExtra ?? 0)) });
                 sfx.ok();
               }}>
                 Full hearts

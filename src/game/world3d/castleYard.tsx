@@ -14,6 +14,7 @@ import { sfx } from "../audio";
 import { GoldPick, Ware } from "./shopWares";
 import { StaticMerge } from "./staticMerge";
 import { MARKET, MARKET_FLOOR } from "./marketShape";
+import { fillRed, healRed, keepYellow } from "../kitchen106";
 
 const GAP = 0.13;
 
@@ -320,7 +321,7 @@ function pay(price: number) {
 function heal(amount: number, full = false) {
   const g = useGame.getState();
   const max = playerMaxHp(g.xp, g.outfit, g.heartsExtra ?? 0);
-  const hp = full ? max : Math.min(max, g.hp + amount);
+  const hp = full ? fillRed(g.hp, max) : healRed(g.hp, max, amount);
   useGame.setState({ hp });
 }
 

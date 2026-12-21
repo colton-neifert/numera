@@ -16,17 +16,22 @@
  */
 import { VX, VZ, VR, WATER_Y, heightAt, inCastleField } from "./field";
 import { grassBlock, sampleH } from "./lush/grid";
-import { waterSurfaceAt } from "./lush/waterRuns";
+import { runNear, waterSurfaceAt } from "./lush/waterRuns";
 import { groundPatch, type Patch } from "./groundPatch";
 import { ISLAND_ON, SEA_Y, coastQ, islandBiome, snowW, volcanoW } from "./island/islandShape";
 import { inTowerClearing } from "./towerClearing";
 import type { PantryId } from "../pantry";
+
+/** NUM-106 new wild foods. */
+export const NEW106_KINDS = ["chanterelle", "sunberry", "swiftMint", "honeyroot", "emberPepper", "meadowTruffle", "frostPlum", "riverTrout", "cloudberry", "sweetAcorn", "hearthPumpkin", "wildSage"] as const;
 import type { PartId } from "../loot";
 
 export type ForageKind =
   | "heartShroom" | "morel" | "glowshroom" | "puffball"
   | "wildberry" | "frostberry" | "honeycomb" | "apple" | "banana"
-  | "sunblossom" | "skybell" | "mint" | "acorn" | "pinecone";
+  | "sunblossom" | "skybell" | "mint" | "acorn" | "pinecone"
+  // NUM-106: 12 new wild foods
+  | (typeof NEW106_KINDS)[number];
 
 export type ForageGive = { pantry?: PantryId; part?: PartId; apple?: true; mushroom?: true };
 export type ForageMeta = {
@@ -61,6 +66,19 @@ export const FORAGE: Record<ForageKind, ForageMeta> = {
   mint: { name: "Meadow Mint", tab: "materials", give: { part: "mint" }, n: 1, regrow: 160, r: 1.2, cluster: [3, 5], spread: 1.8, say: "Meadow Mint! It smells cool." },
   acorn: { name: "Acorns", tab: "materials", give: { part: "acorn" }, n: 2, regrow: 200, r: 1.2, cluster: [2, 4], spread: 1.6, say: "2 Acorns! They went in Materials." },
   pinecone: { name: "Pinecone", tab: "materials", give: { part: "pinecone" }, n: 1, regrow: 200, r: 1.2, cluster: [2, 4], spread: 1.8, say: "A Pinecone! It went in Materials." },
+  // NUM-106 COOKING: 12 new wild foods (Kal t1774u: "tons of different foods").
+  chanterelle: { name: "Golden Chanterelle", tab: "food", give: { pantry: "chanterelle" }, n: 1, regrow: 280, r: 1.25, cluster: [1, 3], spread: 1.3, say: "A Golden Chanterelle! Cook it for more." },
+  sunberry: { name: "Sunberries", tab: "food", give: { pantry: "sunberry" }, n: 2, regrow: 210, r: 1.6, cluster: [1, 3], spread: 2.4, say: "2 Sunberries! Sweet and sunny." },
+  swiftMint: { name: "Swift Mint", tab: "food", give: { pantry: "swiftMint" }, n: 1, regrow: 180, r: 1.2, cluster: [2, 4], spread: 1.6, say: "Swift Mint! Speedy feet for 5 minutes." },
+  honeyroot: { name: "Honeyroot", tab: "food", give: { pantry: "honeyroot" }, n: 1, regrow: 260, r: 1.25, cluster: [1, 3], spread: 1.4, say: "A Honeyroot! Sweet and golden." },
+  emberPepper: { name: "Ember Pepper", tab: "food", give: { pantry: "emberPepper" }, n: 1, regrow: 240, r: 1.25, cluster: [1, 3], spread: 1.5, say: "An Ember Pepper! Hot, hot!" },
+  meadowTruffle: { name: "Meadow Truffle", tab: "food", give: { pantry: "meadowTruffle" }, n: 1, regrow: 600, r: 1.25, cluster: [1, 1], spread: 0, say: "A Meadow Truffle! Very hearty." },
+  frostPlum: { name: "Frost Plum", tab: "food", give: { pantry: "frostPlum" }, n: 1, regrow: 260, r: 1.3, cluster: [1, 3], spread: 1.6, say: "A Frost Plum! Chilly and sweet." },
+  riverTrout: { name: "River Trout", tab: "food", give: { pantry: "riverTrout" }, n: 1, regrow: 300, r: 1.3, cluster: [1, 2], spread: 1.2, say: "A River Trout! Cook it for more." },
+  cloudberry: { name: "Cloudberries", tab: "food", give: { pantry: "cloudberry" }, n: 2, regrow: 220, r: 1.5, cluster: [1, 3], spread: 2.0, say: "2 Cloudberries! Soft and golden." },
+  sweetAcorn: { name: "Sweet Acorn", tab: "food", give: { pantry: "sweetAcorn" }, n: 1, regrow: 220, r: 1.25, cluster: [2, 3], spread: 1.4, say: "A Sweet Acorn! Tasty." },
+  hearthPumpkin: { name: "Hearth Pumpkin", tab: "food", give: { pantry: "hearthPumpkin" }, n: 1, regrow: 320, r: 1.4, cluster: [1, 3], spread: 1.8, say: "A Hearth Pumpkin! Great in soup." },
+  wildSage: { name: "Wild Sage", tab: "food", give: { pantry: "wildSage" }, n: 1, regrow: 190, r: 1.2, cluster: [2, 4], spread: 1.6, say: "Wild Sage! Speedy feet for 5 minutes." },
 };
 export const FORAGE_KINDS = Object.keys(FORAGE) as ForageKind[];
 
@@ -124,7 +142,7 @@ export function forageGround(x: number, z: number): ForageGround {
 export function forageWeights(gr: ForageGround): Record<ForageKind, number> {
   const { forest, pine, rocky, meadow, dry, snow, lake, coast } = gr;
   if (snow > 0.35)
-    return { heartShroom: 0, morel: 0, glowshroom: 1, puffball: 0, wildberry: 0, frostberry: 4, honeycomb: 0, apple: 0, banana: 0, sunblossom: 0, skybell: 0.4, mint: 0, acorn: 0, pinecone: 2 };
+    return { heartShroom: 0, morel: 0, glowshroom: 1, puffball: 0, wildberry: 0, frostberry: 4, honeycomb: 0, apple: 0, banana: 0, sunblossom: 0, skybell: 0.4, mint: 0, acorn: 0, pinecone: 2, chanterelle: 0, sunberry: 0, swiftMint: 0, honeyroot: 0, emberPepper: 0, meadowTruffle: 0, frostPlum: 0, riverTrout: 0, cloudberry: 0, sweetAcorn: 0, hearthPumpkin: 0, wildSage: 0 };
   const broad = Math.max(0, forest - pine);
   return {
     heartShroom: forest * 2.6 + meadow * 0.35,
@@ -141,7 +159,7 @@ export function forageWeights(gr: ForageGround): Record<ForageKind, number> {
     apple: meadow * 1.1 + broad * 0.7,
     banana: dry * 2.4 + coast * 2.2,
     honeycomb: meadow * 0.35 + dry * 0.25,
-  };
+    chanterelle: 0, sunberry: 0, swiftMint: 0, honeyroot: 0, emberPepper: 0, meadowTruffle: 0, frostPlum: 0, riverTrout: 0, cloudberry: 0, sweetAcorn: 0, hearthPumpkin: 0, wildSage: 0 };
 }
 
 function pickKind(w: Record<ForageKind, number>, u: number): ForageKind | null {
@@ -190,8 +208,61 @@ export function forageCell(ci: number, cj: number): ForageSpot[] {
       out.push({ id: ci + "," + cj + "," + (c * 10 + k), kind, x, y: sampleH(x, z), z, yaw: hash(ci, cj, 60 + k + c * 40) * Math.PI * 2, s: 0.85 + hash(ci, cj, 70 + k + c * 40) * 0.35 });
     }
   }
+  // NUM-106: some cells also hold a cluster of one of the 12 new wild foods, picked by the ground there.
+  // Separate hashes, so every old cluster stays exactly where it was.
+  if (hash(ci, cj, 101) <= NEW106_P) {
+    const cx = (ci + 0.18 + hash(ci, cj, 102) * 0.64) * FORAGE_CELL;
+    const cz = (cj + 0.18 + hash(ci, cj, 103) * 0.64) * FORAGE_CELL;
+    // NUM-106: near water = the drawn water surface (in play) or the river / stream paths (also known headless),
+    // so River Trout and Swift Mint grow by rivers and lakes both in the game and in tests. Old clusters untouched.
+    const gr106 = forageGround(cx, cz);
+    if (gr106.lake < 1 && runNear(cx, cz, 26).u > 0) gr106.lake = 1;
+    const kind = forageBlocked(cx, cz) ? null : pickKind(new106Weights(gr106), hash(ci, cj, 104));
+    if (kind) {
+      const m = FORAGE[kind];
+      const n = m.cluster[0] + Math.floor(hash(ci, cj, 105) * (m.cluster[1] - m.cluster[0] + 1));
+      for (let k = 0; k < n; k++) {
+        const a = hash(ci, cj, 120 + k) * Math.PI * 2;
+        const d = k === 0 ? 0 : m.spread * (0.55 + hash(ci, cj, 130 + k) * 0.7);
+        const x = cx + Math.cos(a) * d;
+        const z = cz + Math.sin(a) * d;
+        if (k > 0 && forageBlocked(x, z)) continue;
+        if (out.some((o) => Math.hypot(o.x - x, o.z - z) < 0.9)) continue;
+        out.push({ id: ci + "," + cj + ",n" + k, kind, x, y: sampleH(x, z), z, yaw: hash(ci, cj, 160 + k) * Math.PI * 2, s: 0.85 + hash(ci, cj, 170 + k) * 0.35 });
+      }
+    }
+  }
   cellCache.set(key, out);
   return out;
+}
+
+/** Chance a cell holds a NUM-106 food cluster. */
+export const NEW106_P = 0.42;
+
+/** NUM-106 kind weights by ground: forest floors, meadows, dry land, cold hills, lakesides. */
+export function new106Weights(gr: ForageGround): Record<ForageKind, number> {
+  const w = Object.fromEntries(FORAGE_KINDS.map((k) => [k, 0])) as Record<ForageKind, number>;
+  const { forest, pine, rocky, meadow, dry, snow, lake } = gr;
+  if (snow > 0.35) {
+    Object.assign(w, { frostPlum: 3, cloudberry: 1.2 });
+    return w;
+  }
+  const broad = Math.max(0, forest - pine);
+  Object.assign(w, {
+    chanterelle: forest * 2.4 + pine * 1.2,
+    sunberry: meadow * 2.2,
+    swiftMint: meadow * 0.8 + lake * 3,
+    honeyroot: meadow * 1.8,
+    emberPepper: dry * 2.6 + rocky * 0.4,
+    meadowTruffle: meadow * 0.45 + broad * 0.5,
+    frostPlum: rocky * 0.6,
+    riverTrout: lake * 9,
+    cloudberry: rocky * 2.2,
+    sweetAcorn: broad * 2.2 + meadow * 0.3,
+    hearthPumpkin: meadow * 1.4 + dry * 0.8,
+    wildSage: dry * 1.6 + rocky * 1.2 + meadow * 0.3,
+  });
+  return w;
 }
 
 /** Every spot in cells touching a disc. */

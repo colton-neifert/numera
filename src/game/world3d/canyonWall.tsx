@@ -10,6 +10,7 @@ import { useGame } from "../store";
 import { playerMaxHp } from "../content";
 import { lamb } from "./mats";
 import { rockDetailMaterial, smoothByPosition, subdivideRock } from "./rockMat";
+import { fillRed, healRed, keepYellow } from "../kitchen106";
 
 /**
  * Run 158 CANYON_WALL (Payton, OoT reference): Oakstead Field's border was three rows of stacked pine cones and a
@@ -382,7 +383,7 @@ function NookView({ n }: { n: Nook }) {
       if (Math.hypot(dx, dz) < 1.6) {
         markChestOpen(prizeFlag(n));
         const st = useGame.getState();
-        if (n.prize === "heart") useGame.setState({ hp: playerMaxHp(st.xp, st.outfit, st.heartsExtra ?? 0), coins: st.coins + n.coins });
+        if (n.prize === "heart") useGame.setState({ hp: fillRed(st.hp, playerMaxHp(st.xp, st.outfit, st.heartsExtra ?? 0)), coins: st.coins + n.coins });
         else useGame.setState({ coins: st.coins + n.coins });
         sfx.secretFound();
         live.banner =

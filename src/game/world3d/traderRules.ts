@@ -243,7 +243,7 @@ export function applyBuy(bag: TradeBag, id: BuyId): TradeResult {
   };
   if (id === "arrows") next.arrows = Math.min(bag.arrowsMax ?? 30, (bag.arrows ?? 0) + (w.count ?? 5));
   if (id === "bombs") next.bombs = Math.min(bag.bombsMax ?? 20, (bag.bombs ?? 0) + (w.count ?? 3));
-  if (id === "red") next.hp = Math.min(bag.hpMax, bag.hp + 8);
+  if (id === "red") next.hp = bag.hp >= bag.hpMax ? bag.hp : Math.min(bag.hpMax, bag.hp + 8); // NUM-106: never wipes yellow bonus hearts
   const note =
     id === "red" ? "The red potion warms you. Two hearts filled." :
     id === "blue" ? "The blue potion makes your feet feel light and quick!" :

@@ -32,6 +32,7 @@ import { QuestPlay } from "./questPlay";
 import { SavePlay } from "./savePlay";
 import { FishPlay } from "./fishPlay";
 import { LushPond, pondLevel } from "./lush/water";
+import { fillRed, healRed, keepYellow } from "../kitchen106";
 
 /** Stable empty list for store selectors: zustand 5 re-renders forever ("Maximum update depth exceeded") when a
  * selector returns a fresh [] on every call (a world with nothing defeated/collected yet). */
@@ -992,7 +993,7 @@ function RookLoot() {
     g.grantHeartContainer("rook-boss");
     const now = useGame.getState();
     const max = playerMaxHp(now.xp, now.outfit, now.heartsExtra ?? 0);
-    useGame.setState({ hp: max });
+    useGame.setState({ hp: fillRed(now.hp, max) });
     live.getItem = "container";
     now.discover("container");
     sfx.get();
@@ -1099,7 +1100,7 @@ function QuestWatch() {
         paid.current.add("nana-broth");
         g.setQuest("nana-broth", 2);
         const max = playerMaxHp(g.xp, g.outfit, g.heartsExtra ?? 0);
-        useGame.setState({ mushrooms: Math.max(0, (g.mushrooms ?? 0) - 3), hp: max });
+        useGame.setState({ mushrooms: Math.max(0, (g.mushrooms ?? 0) - 3), hp: fillRed(g.hp, max) });
         payOnce("secrets#19", 15);
         revealItem("coin");
         live.hint = "Nana took three mushrooms. Your hearts filled.";

@@ -52,7 +52,7 @@ out.meta = Object.fromEntries(F.FORAGE_KINDS.map((k) => [k, F.FORAGE[k]]));
 out.pantryIds = P.PANTRY_IDS;
 out.partIds = L.PART_IDS;
 out.pantryHp = Object.fromEntries(P.PANTRY_IDS.map((id) => [id, P.PANTRY[id].hp]));
-out.normPantry = P.normPantry({ morel: 2, glowshroom: 1, puffball: 3, wildberry: 6, frostberry: 3, honeycomb: 1 });
+out.normPantry = P.normPantry({ morel: 2, glowshroom: 1, puffball: 3, wildberry: 6, frostberry: 3, honeycomb: 1, chanterelle: 1, sunberry: 1, swiftMint: 1, honeyroot: 1, emberPepper: 1, meadowTruffle: 1, frostPlum: 1, riverTrout: 1, cloudberry: 1, sweetAcorn: 1, hearthPumpkin: 1, wildSage: 1 });
 out.normParts = L.normParts({ sunblossom: 4, skybell: 2, mint: 1, acorn: 6, pinecone: 2 });
 out.loot = { sun: L.isLootKind("sunblossom"), bone: L.isLootKind("bone") };
 out.sell = T.SELL_PRICES;
@@ -61,7 +61,7 @@ console.log(JSON.stringify(out));
 const raw = execFileSync(process.execPath, ["--import", "./scripts/_tsregister.mjs", "--input-type=module", "-e", probe], { cwd: root, encoding: "utf8", maxBuffer: 1 << 26 });
 const R = JSON.parse(raw.trim().split("\n").pop());
 
-const FOOD = ["morel", "glowshroom", "puffball", "wildberry", "frostberry", "honeycomb"];
+const FOOD = ["morel", "glowshroom", "puffball", "wildberry", "frostberry", "honeycomb", "chanterelle", "sunberry", "swiftMint", "honeyroot", "emberPepper", "meadowTruffle", "frostPlum", "riverTrout", "cloudberry", "sweetAcorn", "hearthPumpkin", "wildSage"]; // NUM-106 adds 12 more wild foods
 const MATS = ["sunblossom", "skybell", "mint", "acorn", "pinecone"];
 
 test("NUM-8 forage: every kind grows somewhere on the island, lots of them", () => {

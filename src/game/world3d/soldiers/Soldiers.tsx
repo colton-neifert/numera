@@ -47,6 +47,7 @@ import { hollowknightRig } from "./hollowknightModel";
 import { bandPaint } from "./soldierPaint";
 import { barkShield, frostShield, weaponModel } from "./soldierWeaponModels";
 import { DustPool, SwipeTrail, badgeIndex, badgeTextures, samplePoints } from "./soldierFx";
+import { fillRed, healRed, keepYellow } from "../../kitchen106";
 
 const ACTIVE_R = 72;
 /** Run 506 LAZY_CAMPS: soldier models mount within this distance of their camp (see Soldiers). */
@@ -123,7 +124,7 @@ function soldierPower(pw: GearPower, s: Soldier, all: Soldier[]) {
     if (soldierLifeHits % 3 === 0) {
       const g = useGame.getState();
       const max = playerMaxHp(g.xp, g.outfit, g.heartsExtra ?? 0);
-      if (g.hp < max) { useGame.setState({ hp: Math.min(max, g.hp + 1) }); live.hint = "Lifebringer heals you!"; playClip("heart-pick", 0.7); }
+      if (g.hp < max) { useGame.setState({ hp: healRed(g.hp, max, 1) }); live.hint = "Lifebringer heals you!"; playClip("heart-pick", 0.7); }
     }
   } else if (pw === "shadow") {
     if (live.playT > live.shadowT + 6) { live.shadowT = live.playT + 4; puffAt(live.x, live.z, live.y + 0.8, false); live.hint = "Shadowfang hides you from enemy eyes!"; }

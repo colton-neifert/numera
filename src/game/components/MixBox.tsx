@@ -4,19 +4,20 @@ import { useState } from "react";
 import { sfx } from "../audio";
 import { useGame } from "../store";
 import { live } from "../world3d/live";
-import { RAW_ORDER, type RawFood } from "../pantry";
-import { planMix } from "../mixes";
+import { MIX_ORDER, PANTRY, type DishIng } from "../pantry";
+import { ING, dishInfo } from "../kitchen106";
+import { planDish } from "../kitchen106";
 import { ItemArt } from "./ItemArt";
 import { HeartGain } from "./Hud";
 
-const RAW_NAME: Record<RawFood, string> = { fish: "Fish", apple: "Apple", mushroom: "Heart Mushroom", banana: "Banana", flower: "Sweet Flower", meat: "Raw Meat", egg: "Egg" };
+const RAW_NAME = Object.fromEntries(MIX_ORDER.map((r) => [r, ING[r].name])) as Record<DishIng, string>;
 
 export function MixBox({ cooked, onMade }: { cooked: boolean; onMade?: (name: string) => void }) {
   const g = useGame();
-  const [picked, setPicked] = useState<RawFood[]>([]);
-  const have: Record<RawFood, number> = { fish: g.fish ?? 0, apple: g.apples ?? 0, mushroom: g.mushrooms ?? 0, banana: g.pantry?.banana ?? 0, flower: g.pantry?.flower ?? 0, meat: g.pantry?.meat ?? 0, egg: g.pantry?.egg ?? 0 };
-  const left = (r: RawFood) => have[r] - picked.filter((x) => x === r).length;
-  const plan = planMix(picked, cooked);
+  const [picked, setPicked] = useState<DishIng[]>([]);
+  const have = Object.fromEntries(MIX_ORDER.map((r) => [r, r === "fish" ? g.fish ?? 0 : r === "apple" ? g.apples ?? 0 : r === "mushroom" ? g.mushrooms ?? 0 : g.pantry?.[r] ?? 0])) as Record<DishIng, number>;
+  const left = (r: DishIng) => have[r] - picked.filter((x) => x === r).length;
+  const plan = planDish(picked, cooked);
   const make = () => {
     const name = useGame.getState().mixFoods(picked, cooked);
     if (!name) return sfx.miss();
@@ -27,7 +28,7 @@ export function MixBox({ cooked, onMade }: { cooked: boolean; onMade?: (name: st
     live.bannerMs = 2400;
     onMade?.(name);
   };
-  const rows = RAW_ORDER.filter((r) => have[r] > 0);
+  const rows = MIX_ORDER.filter((r) => have[r] > 0);
   if (rows.length === 0 && picked.length === 0) return <p className="text-sm text-[#d8c8a8]">Find a few foods to mix.</p>;
   return (
     <div className="rounded-lg border border-[#6a5030] bg-[#1c140e] p-2" aria-label={cooked ? "Cook a mix" : "Mix foods"}>
@@ -59,6 +60,8 @@ export function MixBox({ cooked, onMade }: { cooked: boolean; onMade?: (name: st
             <ItemArt id={plan.id} className="h-10 w-10" />
             <span className="flex-1 text-sm text-[#f6f1e6]">{plan.name}</span>
             <span className="text-[#ff8a9a]"><HeartGain hp={plan.hp} size={13} /></span>
+            {plan.yellow > 0 ? <span className="text-xs font-bold text-[#ffd23a]" aria-label={plan.yellow + " yellow bonus hearts"}>+{plan.yellow} yellow</span> : null}
+            {plan.speedS > 0 ? <span className="text-xs font-bold text-[#7cf0b0]" aria-label="Speedy feet for 5 minutes">speedy 5:00</span> : null}
           </>
         ) : (
           <span className="text-xs text-[#d8c8a8]">{picked.length ? "Add one more." : ""}</span>
