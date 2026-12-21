@@ -10,12 +10,25 @@ export function SlowmoFx() {
   const root = useRef<HTMLDivElement>(null);
   const blur = useRef<HTMLDivElement>(null);
   const vig = useRef<HTMLDivElement>(null);
+  const cine = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let raf = 0;
     let shown = false;
     const tick = () => {
       raf = requestAnimationFrame(tick);
       const u = live.slowmoU;
+      // NUM-96 Slow-Mo V2: subtle cinematic soft-focus + vignette for the dramatic combat slow-mo (CSS only, iPad-safe)
+      const b = live.paused ? 0 : live.dramaBlur || 0;
+      if (cine.current) {
+        const on = b > 0.01;
+        cine.current.style.display = on ? "block" : "none";
+        if (on) {
+          cine.current.style.opacity = b.toFixed(3);
+          const px = (1.6 * b).toFixed(2) + "px";
+          cine.current.style.backdropFilter = "blur(" + px + ")";
+          cine.current.style.setProperty("-webkit-backdrop-filter", "blur(" + px + ")");
+        }
+      }
       const r = root.current;
       if (!r) return;
       if (u < 0.01) {
@@ -37,7 +50,22 @@ export function SlowmoFx() {
     return () => cancelAnimationFrame(raf);
   }, []);
   const mask = "radial-gradient(ellipse at 50% 52%, transparent 38%, #000 100%)";
+  const cineMask = "radial-gradient(ellipse at 50% 50%, transparent 45%, #000 100%)";
   return (
+    <>
+    <div
+      ref={cine}
+      className="pointer-events-none absolute inset-0 z-[25]"
+      data-testid="drama-blur-fx"
+      aria-hidden
+      style={{
+        display: "none",
+        opacity: 0,
+        maskImage: cineMask,
+        WebkitMaskImage: cineMask,
+        background: "radial-gradient(ellipse at 50% 50%, rgba(20,16,30,0) 50%, rgba(12,8,20,0.28) 100%)",
+      }}
+    />
     <div ref={root} className="pointer-events-none absolute inset-0 z-[26]" style={{ display: "none" }} data-testid="slowmo-fx" aria-hidden>
       <div
         ref={blur}
@@ -50,5 +78,6 @@ export function SlowmoFx() {
         style={{ background: "radial-gradient(ellipse at 50% 52%, rgba(40,70,120,0) 34%, rgba(18,34,70,0.5) 70%, rgba(8,16,40,0.82) 100%)" }}
       />
     </div>
+    </>
   );
 }

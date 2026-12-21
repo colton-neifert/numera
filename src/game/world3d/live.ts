@@ -513,6 +513,8 @@ export const live = {
   realDt: 0,
   /** 0..1 how much bow slow-mo is showing (blur / vignette). */
   slowmoU: 0,
+  /** NUM-96 Slow-Mo V2: 0..1 subtle cinematic blur during the dramatic combat slow-mo */
+  dramaBlur: 0,
   fireRing: null as null | { x: number; z: number; y: number; t: number },
   /** Run 398: the Fire Ring's lingering wall of flame (cosmetic; the burst above does the damage). */
   fireWall: null as null | { x: number; z: number; y: number; t: number },

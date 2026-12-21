@@ -82,6 +82,20 @@ export type Soldier = {
   kz: number;
   ky: number;
   knockY: number;
+  /** NUM-96 Slow-Mo V2: big-hit knockdown cycle 0 none, 1 airborne, 2 ground tumble/roll, 3 getting back up */
+  kbPhase: number;
+  /** seconds spent in the current knockdown phase */
+  kbT: number;
+  /** visible tumble spin angle (radians, pitch) and side roll */
+  kbSpin: number;
+  kbSide: number;
+  /** per-hit varied tumble / get-up durations (s) and spin rate (rad/s) */
+  kbTumbleS: number;
+  kbGetupS: number;
+  kbSpinRate: number;
+  /** horizontal tumble direction */
+  kbDx: number;
+  kbDz: number;
   /** which way it topples (+1 / -1) */
   fallSide: number;
   /** did this swing already test its hit */
@@ -160,6 +174,8 @@ export type SoldierEvent =
   | { k: "guard" }
   | { k: "struck"; dmg: number; /** Run 557: a strong knockback hit (sneak strike, spin, finisher, jump slam) */ strong?: boolean; /** split-screen: Player 2's sword did it */ byP2?: boolean }
   | { k: "died" }
+  /** NUM-96 Slow-Mo V2: a launched enemy landed and started tumbling (dust puff) */
+  | { k: "tumbleLand" }
   | { k: "crumble" }
   | { k: "gone" }
   | { k: "gaveUp" }
@@ -190,6 +206,24 @@ export const ROLL_S = 0.55;
 export const KNOCK_G = 14;
 export const KNOCK_POP_V = 4.2;
 export const SNEAK_POP_V = 4.8;
+/**
+ * NUM-96 Slow-Mo V2: big hits launch enemies noticeably high, they fall, tumble/roll along the ground, then get back up
+ * and run back. Each big hit varies a little (seeded from the soldier's own RNG so tests stay deterministic).
+ */
+export const LAUNCH_V_MIN = 6.3;
+export const LAUNCH_V_MAX = 7.5;
+export const SNEAK_LAUNCH_BONUS = 0.5;
+export const TUMBLE_S_MIN = 0.45;
+export const TUMBLE_S_MAX = 0.8;
+export const GETUP_S_MIN = 0.38;
+export const GETUP_S_MAX = 0.58;
+export const SPIN_RATE_MIN = 8;
+export const SPIN_RATE_MAX = 13;
+export const ARC_JITTER = 0.28; // radians either side of straight away from the hero
+export const KB_JITTER_MIN = 0.85;
+export const KB_JITTER_MAX = 1.2;
+/** Hard cap on the whole knockdown so nobody stays down forever. */
+export const KB_MAX_S = 4;
 /** the meter at which an awake soldier stands up and walks over to look ("?" search) */
 export const SEARCH_M = 0.4;
 /** sight reaches this far (metres) at most; the line-of-sight check covers it */
@@ -227,7 +261,7 @@ export function makeSoldier(camp: Camp, i: number, seed = 1): Soldier {
     laidX: seat.x + Math.cos(seat.yaw + 0.9) * 1.15 * (camp.variants?.[i] === "giant" ? 1.6 : 1),
     aimX: 0, aimY: 0, aimZ: 0,
     laidZ: seat.z - Math.sin(seat.yaw + 0.9) * 1.15 * (camp.variants?.[i] === "giant" ? 1.6 : 1),
-    weapon: pool[0]!, seed: Math.floor(seed * 7919 + i * 131) || 1, stride: 0, spd: 0, kx: 0, kz: 0, ky: 0, knockY: 0, fallSide: 1, swung: false,
+    weapon: pool[0]!, seed: Math.floor(seed * 7919 + i * 131) || 1, stride: 0, spd: 0, kx: 0, kz: 0, ky: 0, knockY: 0, kbPhase: 0, kbT: 0, kbSpin: 0, kbSide: 0, kbTumbleS: 0.6, kbGetupS: 0.45, kbSpinRate: 10, kbDx: 0, kbDz: 1, fallSide: 1, swung: false,
     lastX: seat.x, lastZ: seat.z, wasSeated: false, lookYaw: seat.yaw, lookT: 0,
     pace: 1, flank: 0, aggro: 1, bored: 6, circle: 1, circleT: 0, rollCd: 0, rollAge: 99, rollX: 0, rollZ: 0, hopCd: 0.8, hopX: 0, hopZ: 0, taunt: -1, tauntDelay: 0, acted: false,
   };
@@ -411,6 +445,80 @@ export function startTaunt(s: Soldier, role: number, delay: number) {
 }
 const FIGHT_STATES: ReadonlySet<SoldierSt> = new Set<SoldierSt>(["chase", "windup", "swing", "dig", "hurl", "fetch", "recover", "block", "stagger", "backoff", "hop", "roll"]);
 
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+/** Clear the big-hit knockdown cycle (keeps vertical arc physics alone). */
+export function clearKnockCycle(s: Soldier) {
+  s.kbPhase = 0;
+  s.kbT = 0;
+  s.kbSpin = 0;
+  s.kbSide = 0;
+}
+
+/** Launch a surviving enemy from a big hit, with small per-hit variation. (dx, dz) points away from the hero. */
+export function launchBig(s: Soldier, dx: number, dz: number, kb: number, sneak: boolean) {
+  const vUp = lerp(LAUNCH_V_MIN, LAUNCH_V_MAX, rnd(s)) + (sneak ? SNEAK_LAUNCH_BONUS : 0);
+  const kbMul = lerp(KB_JITTER_MIN, KB_JITTER_MAX, rnd(s));
+  const ang = (rnd(s) * 2 - 1) * ARC_JITTER;
+  const ca = Math.cos(ang), sa = Math.sin(ang);
+  let ax = dx * ca - dz * sa, az = dx * sa + dz * ca;
+  const al = Math.hypot(ax, az);
+  if (!(al > 1e-6) || !Number.isFinite(al)) { ax = 0; az = 1; } else { ax /= al; az /= al; }
+  s.ky = Math.max(s.ky, vUp);
+  s.kx = ax * kb * kbMul;
+  s.kz = az * kb * kbMul;
+  s.kbPhase = 1;
+  s.kbT = 0;
+  s.kbSpin = 0;
+  s.kbSide = rnd(s) < 0.5 ? -1 : 1;
+  s.kbDx = ax;
+  s.kbDz = az;
+  s.kbTumbleS = lerp(TUMBLE_S_MIN, TUMBLE_S_MAX, rnd(s));
+  s.kbGetupS = lerp(GETUP_S_MIN, GETUP_S_MAX, rnd(s));
+  s.kbSpinRate = lerp(SPIN_RATE_MIN, SPIN_RATE_MAX, rnd(s));
+  // stay down (no attacking) through the air, the tumble and the get-up
+  const airS = (2 * s.ky) / KNOCK_G;
+  set(s, "stagger", Math.min(KB_MAX_S, airS + s.kbTumbleS + s.kbGetupS + 0.1));
+}
+
+/** Airborne -> land & tumble -> get up -> chase. Runs every frame; safe against death, NaN and stuck states. */
+function stepKnockCycle(s: Soldier, dt: number, ev: SoldierEvent[]) {
+  if (!s.kbPhase) return;
+  if (isDead(s)) { clearKnockCycle(s); return; }
+  // knocked into another reaction (blocked, opened...)? the knockdown owns the body until it gets up
+  if (s.st !== "stagger") set(s, "stagger", 0.2);
+  s.kbT += dt;
+  if (s.kbPhase === 1) {
+    s.kbSpin += s.kbSpinRate * 0.35 * dt; // slow tumble in the air
+    if (s.knockY <= 0 && s.ky <= 0) {
+      s.kbPhase = 2;
+      s.kbT = 0;
+      // keep rolling along the ground in the launch direction
+      const sp = Math.hypot(s.kx, s.kz);
+      if (sp < 2.2) { s.kx = s.kbDx * 2.6; s.kz = s.kbDz * 2.6; }
+      ev.push({ k: "tumbleLand" });
+    } else if (s.kbT > 2.5) { s.knockY = 0; s.ky = 0; }
+    return;
+  }
+  if (s.kbPhase === 2) {
+    s.kbSpin += s.kbSpinRate * dt;
+    if (s.kbT >= s.kbTumbleS) {
+      s.kbPhase = 3;
+      s.kbT = 0;
+      s.kx = 0;
+      s.kz = 0;
+      // settle the spin onto a whole turn so the get-up starts from lying flat
+      s.kbSpin = Math.round(s.kbSpin / (Math.PI * 2)) * Math.PI * 2 || Math.PI * 2;
+    }
+    return;
+  }
+  // get up
+  if (s.kbT >= s.kbGetupS || s.kbT > KB_MAX_S) {
+    clearKnockCycle(s);
+    if (s.st === "stagger") set(s, "chase");
+  }
+}
+
 /** One frame for one soldier. */
 export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: StepCtx): SoldierEvent[] {
   const ev: SoldierEvent[] = [];
@@ -426,11 +534,15 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
   s.rollCd = Math.max(0, s.rollCd - dt);
   s.hopCd = Math.max(0, s.hopCd - dt);
   s.rollAge += dt;
+  if (!Number.isFinite(s.knockY) || !Number.isFinite(s.ky)) { s.knockY = 0; s.ky = 0; }
+  if (!Number.isFinite(s.kx)) s.kx = 0;
+  if (!Number.isFinite(s.kz)) s.kz = 0;
   if (s.knockY > 0 || s.ky !== 0) {
     s.knockY += s.ky * dt;
     s.ky -= KNOCK_G * dt;
     if (s.knockY <= 0) { s.knockY = 0; s.ky = 0; }
   }
+  stepKnockCycle(s, dt, ev);
   s.spd = 0;
 
   // ---- defeat sequence ----
@@ -490,9 +602,7 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
     const kd = Math.max(0.3, d);
     const kb = sneak ? 5.4 : strong ? 3.9 : 2.6; // Run 557 + NUM-96: strong hits knock back harder & pop airborne
     if (strong) {
-      s.ky = Math.max(s.ky, sneak ? SNEAK_POP_V : KNOCK_POP_V);
-      s.kx = (-dx / kd) * kb;
-      s.kz = (-dz / kd) * kb;
+      launchBig(s, -dx / kd, -dz / kd, kb, sneak);
     }
     if (s.hp <= 0) {
       s.hp = 0;
@@ -500,7 +610,7 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
       ev.push({ k: "died" });
       return;
     }
-    if (was !== "swing") {
+    if (was !== "swing" && !strong) {
       s.kx = (-dx / kd) * kb;
       s.kz = (-dz / kd) * kb;
       set(s, "stagger", STAGGER_S);
@@ -845,7 +955,10 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
     case "block":
     case "stagger": {
       if (s.st !== "stagger") turnTo(s, toHero, 3, dt);
-      if (s.t <= 0) set(s, "chase");
+      if (s.st === "stagger" && s.kbPhase) {
+        // NUM-96 Slow-Mo V2: stay down until the tumble + get-up finish (the cycle ends it)
+        if (s.t <= 0) s.t = 0.05;
+      } else if (s.t <= 0) set(s, "chase");
       break;
     }
     case "home": {

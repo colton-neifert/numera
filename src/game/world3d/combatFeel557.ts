@@ -85,14 +85,29 @@ export function consumeSneakStrikeTap(): boolean {
 export const canRollKind = (kind: string) => kind === "rustback" || kind === "frostmaw";
 
 // ---- dramatic slow-mo on strong knockback hits ----
-/** Real seconds the dramatic slow-mo lasts. */
-export const DRAMA_S = 0.42;
-/** Time scale at the bottom of the dramatic slow-mo. */
-export const DRAMA_SCALE = 0.3;
+/** Real seconds the dramatic slow-mo lasts (NUM-96 Slow-Mo V2: long enough to cover the rest of a mid-swing). */
+export const DRAMA_S = 1.05;
+/** Time scale at the bottom of the dramatic slow-mo (genuinely super slow). */
+export const DRAMA_SCALE = 0.15;
 /** Real seconds before another dramatic slow-mo may start (no strobing in a combo). */
 export const DRAMA_GAP_S = 1.6;
+/** Peak strength of the subtle cinematic blur / radial focus during the dramatic slow-mo. */
+export const DRAMA_BLUR_MAX = 0.85;
 
-const drama = { t: 0, gap: 0 };
+const drama = { t: 0, gap: 0, k: 1 };
+
+const smooth01 = (x: number) => {
+  const c = Math.max(0, Math.min(1, x));
+  return c * c * (3 - 2 * c);
+};
+
+/** Curve of the dramatic slow-mo: u = 0 at the start .. 1 at the end. Returns 0 (normal) .. 1 (deepest). */
+export function dramaCurve(u: number): number {
+  if (!(u > 0) || u >= 1) return 0;
+  if (u < 0.2) return smooth01(u / 0.2); // quick but smooth drop
+  if (u < 0.5) return 1; // hold super slow
+  return 1 - smooth01((u - 0.5) / 0.5); // smooth ease back to normal
+}
 
 /** Start a brief dramatic slow-mo (ignored while one is running or cooling down, or while paused / in a cutscene). */
 export function dramaSlowmo(): boolean {
@@ -106,18 +121,38 @@ export function dramaSlowmo(): boolean {
 /** Advance by real seconds and return the time-scale multiplier for this frame (1 = no dramatic slow-mo). */
 export function stepDrama(realDt: number): number {
   const dt = Math.max(0, Math.min(realDt, 0.25));
+  if (live.paused) {
+    // Pause / menu: drop the dramatic slow-mo (and its blur) at once so nothing lingers.
+    drama.t = 0;
+    drama.k = 1;
+    return 1;
+  }
   drama.gap = Math.max(0, drama.gap - dt);
-  if (drama.t <= 0) return 1;
+  if (drama.t <= 0) {
+    drama.k = 1;
+    return 1;
+  }
   drama.t = Math.max(0, drama.t - dt);
-  if (drama.t <= 0) return 1;
-  const u = 1 - drama.t / DRAMA_S; // 0 at the start .. 1 at the end
-  // snap down, hold, ease back out
-  const k = u < 0.12 ? u / 0.12 : u < 0.55 ? 1 : 1 - (u - 0.55) / 0.45;
-  return 1 - (1 - DRAMA_SCALE) * Math.max(0, Math.min(1, k));
+  if (drama.t <= 0) {
+    drama.k = 1;
+    return 1;
+  }
+  const u = 1 - drama.t / DRAMA_S;
+  const k = dramaCurve(u);
+  drama.k = 1 - (1 - DRAMA_SCALE) * k;
+  return drama.k;
+}
+
+/** 0..1 intensity of the subtle cinematic blur, tied to how deep the dramatic slow-mo is. 0 when off or paused. */
+export function dramaBlurU(): number {
+  if (live.paused || drama.t <= 0) return 0;
+  const depth = (1 - drama.k) / (1 - DRAMA_SCALE);
+  return Math.max(0, Math.min(1, depth)) * DRAMA_BLUR_MAX;
 }
 
 export const dramaActive = () => drama.t > 0;
 export function resetDrama() {
   drama.t = 0;
   drama.gap = 0;
+  drama.k = 1;
 }

@@ -170,7 +170,7 @@ test("1. Dramatic slow-mo knockback: strong hit pops enemy airborne and arcs cle
   assert.ok(o.knock.maxKnockY > 0.35, "maxKnockY=" + o.knock.maxKnockY);
   assert.equal(o.knock.endKnockY, 0);
   assert.equal(o.knock.dramaStart, true);
-  assert.ok(o.knock.minScale < 0.4 && o.knock.minScale >= 0.25, "minScale=" + o.knock.minScale);
+  assert.ok(o.knock.minScale < 0.2 && o.knock.minScale >= 0.1, "minScale=" + o.knock.minScale); // V2 depth ~0.15x
   assert.equal(o.knock.afterSpike, 1);
   assert.equal(o.knock.dramaActive, false);
 });

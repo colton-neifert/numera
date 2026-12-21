@@ -74,7 +74,7 @@ out.rolls = Object.fromEntries(Object.keys(D.SOLDIER_KINDS).map((k) => [k, rollC
 C.resetDrama();
 out.dramaStart = C.dramaSlowmo();
 const ks = [];
-for (let i = 0; i < 40; i++) ks.push(C.stepDrama(1 / 60));
+for (let i = 0; i < 80; i++) ks.push(C.stepDrama(1 / 60)); // NUM-96 Slow-Mo V2 lasts 1.05s
 out.dramaMin = Math.min(...ks);
 out.dramaEnd = ks[ks.length - 1];
 out.dramaAgainSoon = C.dramaSlowmo();
@@ -129,7 +129,7 @@ test("only the big heavy furry beasts (rustback, frostmaw) dodge-roll", () => {
 
 test("dramatic slow-mo dips briefly and returns to normal", () => {
   assert.equal(o.dramaStart, true);
-  assert.ok(o.dramaMin < 0.4 && o.dramaMin > 0.2, "min " + o.dramaMin);
+  assert.ok(o.dramaMin < 0.2 && o.dramaMin > 0.1, "min " + o.dramaMin); // V2 depth ~0.15x
   assert.equal(o.dramaEnd, 1);
   assert.equal(o.dramaAgainSoon, false);
 });

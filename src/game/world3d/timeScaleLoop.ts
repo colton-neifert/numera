@@ -10,7 +10,7 @@ import { useGame } from "../store";
 import { hasMagic } from "../skills";
 import { sfx } from "../audio";
 import { freshSlowmo, inAirAim, stepSlowmo, type SlowmoIn } from "../timeScale";
-import { stepDrama } from "./combatFeel557";
+import { dramaBlurU, stepDrama } from "./combatFeel557";
 
 export const slowmo = freshSlowmo();
 
@@ -58,6 +58,8 @@ export function tickTimeScale(realDt: number): number {
   const dramaK = stepDrama(realDt);
   live.timeScale = slowmo.scale * dramaK;
   live.slowmoU = Math.max(slowmo.u, dramaK < 1 ? (1 - dramaK) * 0.7 : 0);
+  // NUM-96 Slow-Mo V2: subtle cinematic blur follows the dramatic slow-mo depth (0 when off / paused).
+  live.dramaBlur = dramaBlurU();
   return live.timeScale;
 }
 
@@ -88,5 +90,6 @@ export function installTimeScale(clock: Clock): () => void {
     c.__scaled = false;
     live.timeScale = 1;
     live.slowmoU = 0;
+    live.dramaBlur = 0;
   };
 }

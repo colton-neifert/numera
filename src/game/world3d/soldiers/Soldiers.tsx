@@ -464,8 +464,23 @@ function pose(u: Unit, t: number) {
   }
   const knockTilt = s.knockY > 0.04 ? Math.min(0.5, s.knockY * 0.45) : 0;
   p.inner.rotation.x = -topple * 1.45 - knockTilt;
+  p.inner.rotation.z = 0;
   p.inner.position.y = lift + topple * 0.22;
   p.inner.position.z = 0;
+  if (s.kbPhase && topple === 0) {
+    // NUM-96 Slow-Mo V2: launched -> spinning tumble in the air, rolling along the ground, then pushing back up
+    const h = rigFor(s).height * 0.3 * soldierScale(s);
+    let spin = s.kbSpin;
+    let side = s.kbSide * 0.35;
+    if (s.kbPhase === 3) {
+      const k = smooth(Math.min(1, s.kbT / Math.max(0.05, s.kbGetupS)));
+      spin = s.kbSpin * (1 - k);
+      side = s.kbSide * 0.35 * (1 - k);
+    }
+    p.inner.rotation.x = -spin - (s.kbPhase === 1 ? knockTilt : 0);
+    p.inner.rotation.z = side * Math.sin(Math.min(spin, Math.PI));
+    p.inner.position.y = h * (1 - Math.cos(spin)) * 0.6 + (s.kbPhase === 3 ? 0 : 0.05);
+  }
   if (rollK >= 0) {
     // Run 515 DODGE_ROLL: a forward tuck roll round the body's middle (it faces the roll direction)
     const th = smooth(rollK) * Math.PI * 2;
@@ -1039,7 +1054,7 @@ export function Soldiers() {
 
   useFrame(({ camera, clock }, raw) => {
     const real = Math.min(0.05, raw);
-    const dt = real * (live.timeScale ?? 1);
+    const dt = real; // NUM-96 Slow-Mo V2: raw is the shared clock delta, already scaled by live.timeScale (no double-scaling)
     const t = clock.elapsedTime;
     dust.step(dt);
     const frozen = live.paused || Boolean(live.cine) || Boolean(live.house) || Boolean(live.dungeon);
@@ -1208,7 +1223,8 @@ export function Soldiers() {
               }
               live.hitStop = Math.max(live.hitStop, 0.05);
               sparkAt(s.x - Math.sin(s.yaw) * 0.1, heightAt(s.x, s.z) + 1.0, s.z, 12, s.x - live.x, s.z - live.z);
-              if (e.strong || (live.sneakStrike && live.slash)) {
+              if (e.strong || (live.sneakStrike && live.slash) || (evs[i] ?? []).some((x) => x.k === "died")) {
+                // finishing blows get the dramatic slow-mo too
                 // Run 557 (Kal ~t1627): brief dramatic slow-mo on strong knockback hits
                 dramaSlowmo();
                 live.trauma = Math.min(1, live.trauma + 0.3);
@@ -1218,6 +1234,9 @@ export function Soldiers() {
                   puffAt(s.x, s.z, heightAt(s.x, s.z) + 0.1, true);
                 }
               }
+            } else if (e.k === "tumbleLand") {
+              // NUM-96 Slow-Mo V2: dust puff as the launched enemy hits the ground and starts rolling
+              puffAt(s.x, s.z, heightAt(s.x, s.z) + 0.1, true);
             } else if (e.k === "died") {
               soldierStats.defeated++;
               // Run 477: each kind's own defeat sound (falls back to the shared one)
