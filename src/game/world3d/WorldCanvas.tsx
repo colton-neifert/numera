@@ -270,6 +270,7 @@ import {
 import { HiddenSecrets, RainFall, TreasureChest } from "./secrets";
 import { PuzzleLayer } from "./puzzleLayer";
 import { DungeonTraps, trapHeight, trapSink, onIce } from "./dungeonTraps";
+import { DebrisBursts } from "./debrisBurst";
 import { sigAtmos } from "./templeSig";
 import { MysteryLayer } from "./mysteryLayer";
 import { AmbientBugs } from "./ambientBugs";
@@ -9279,6 +9280,8 @@ function WorldScene({
           {isDungeon(worldId) ? <DungeonGem worldId={worldId} /> : null}
           {isDungeon(worldId) || worldId === "keep" ? <StoryPickup key={worldId} worldId={worldId} /> : null}
           <DungeonTraps worldId={worldId} />
+          {/* NUM-110: shared shaped debris bursts (bottle glass shards, dungeon pot sherds, barrel-smashed crate planks). */}
+          <DebrisBursts />
           {enemiesOn() ? <Foes worldId={worldId} defeated={defeated} hooks={hooks} paused={paused} /> : worldId === "meadow" ? <FolkFoes defeated={defeated} hooks={hooks} paused={paused} /> : null}
           {worldId === "meadow" ? <FolkLife /> : null}
           {enemiesOn() ? <FoeShots paused={paused} worldId={worldId} /> : null}

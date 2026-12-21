@@ -6,6 +6,7 @@ import { sampleGrass } from "./lush/grid";
 import { live } from "./live";
 import { sfx } from "../audio";
 import { useGame } from "../store";
+import { debrisGeo } from "./debrisShapes";
 
 /** Long grass you can cut: a few patches of tall tufts across Sun Meadow (one InstancedMesh, ~150 tufts, plus a
  *  pooled InstancedMesh of clippings). A sword slash or spin clips every tuft it reaches: a burst of green
@@ -23,6 +24,8 @@ const PATCHES: [number, number, number][] = [
 ];
 const REGROW = 45;
 const CLIPS = 64;
+/** NUM-110: world length (m) of a grass-blade clipping sliver. */
+const CLIP_SIZE = 0.22;
 
 export type Tuft = { x: number; z: number; y: number; h: number; rot: number; cutAt: number; heart?: boolean };
 /** Run 152 HEART_GRASS (Payton, item G): hearts come only from this special grass (pink-tipped) and from rocks you
@@ -199,8 +202,11 @@ export function LongGrass() {
         }
         const on = c.t < 1.1;
         _p.set(c.x, on ? Math.max(c.y, heightAt(c.x, c.z) + 0.03) : -999, c.z);
-        _q.setFromEuler(_e.set(c.r, c.r * 0.7, 0));
-        _s.setScalar(on ? 1 - c.t * 0.5 : 0.001);
+        // NUM-110: slivers tumble gently end over end and flutter (wobble) instead of spinning like blocks.
+        _q.setFromEuler(_e.set(c.r * 0.55 + Math.sin(c.t * 11 + c.r) * 0.45, c.r * 0.4, Math.sin(c.t * 8 + c.r * 1.7) * 0.6));
+        // shrink away cleanly over the last third so nothing lingers on the ground
+        const fade = c.t < 0.72 ? 1 : Math.max(0, 1 - (c.t - 0.72) / 0.38);
+        _s.setScalar(on ? CLIP_SIZE * fade : 0.001);
         cm.setMatrixAt(i, _m.compose(_p, _q, _s));
       }
       if (any || cm.userData.any) cm.instanceMatrix.needsUpdate = true;
@@ -212,9 +218,9 @@ export function LongGrass() {
       <instancedMesh ref={mesh} args={[geo, undefined, tufts.length]} frustumCulled={false} castShadow={false}>
         <meshLambertMaterial color="#ffffff" vertexColors side={THREE.DoubleSide} />
       </instancedMesh>
-      <instancedMesh ref={clipMesh} args={[undefined, undefined, CLIPS]} frustumCulled={false}>
-        <planeGeometry args={[0.07, 0.16]} />
-        <meshLambertMaterial color="#5aa64a" side={THREE.DoubleSide} />
+      {/* NUM-110 (Kal): cut grass throws slender tapered, curved grass-blade slivers, not little squares. */}
+      <instancedMesh ref={clipMesh} args={[debrisGeo("blade"), undefined, CLIPS]} frustumCulled={false}>
+        <meshLambertMaterial color="#86cc4e" vertexColors side={THREE.DoubleSide} />
       </instancedMesh>
     </>
   );

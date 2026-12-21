@@ -13,6 +13,7 @@ import { playerMaxHp } from "../content";
 import { revealItem } from "../items";
 import { consumeTalk } from "../input";
 import { fillRed, healRed, keepYellow } from "../kitchen106";
+import { burstDebris } from "./debrisBurst";
 
 /**
  * Small things in the walkable world. Most are easy to pass.
@@ -425,6 +426,11 @@ export function Nooks() {
       }
       useGame.getState().setQuest(id, 1);
       secretFound(id);
+      // NUM-110 (Kal): the bottle on the post bursts into jagged glass shards, not squares.
+      if (n.id === "bottle") {
+        const by = sampleH(n.x, n.z);
+        burstDebris("bottle", n.x, by + 0.3, n.z, by);
+      }
       pay(n);
       bump((v) => v + 1);
       break;

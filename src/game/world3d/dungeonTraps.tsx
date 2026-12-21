@@ -12,6 +12,7 @@ import { consumeTalk as consumeTalkRaw, consumeTalkOrSpare } from "../input";
 import { roomZ, dungeonRoomCount } from "./dungeonLayout";
 import { CavernCombine, FarGap } from "./cavernDungeon";
 import { puffAt } from "./fx";
+import { burstDebris } from "./debrisBurst";
 import { useDisposable } from "./useDisposable";
 import { sig } from "./templeSig";
 
@@ -736,6 +737,7 @@ function ClayPot({ id, x, z }: { id: string; x: number; z: number }) {
     }
     live.smashed[`pot-${id}`] = true;
     puffAt(x, z, 0.4, true);
+    burstDebris("pot", x, 0.35, z, 0); // NUM-110: dungeon pots burst into curved clay potsherds
     sfx.smash();
     const rollLoot = Math.random();
     if (rollLoot > 0.14) {

@@ -24,6 +24,7 @@ import { npcsIn } from "../dialogue";
 import type { WorldId } from "../types";
 import { N64Person, RupeeMesh, HeartContainerMesh, HERO_LOOK, N64Sign } from "./actors";
 import { puffAt, splashAt } from "./fx";
+import { burstDebris } from "./debrisBurst";
 import { consumeTalkOrSpare as consumeTalkRaw } from "../input";
 import { addTrapSpot } from "./dungeonTraps";
 import { FamilyPlay } from "./familyPlay";
@@ -2909,6 +2910,7 @@ function CrateStack() {
     if (smash) {
       broke.current = true;
       puffAt(x, z, y + 0.5, true);
+      burstDebris("crate", x, y + 0.55, z, y); // NUM-110: smashed crate stack bursts into planks + splinters
       sfx.smash();
       if (!live.smashed.cratebreak) {
         live.smashed.cratebreak = true;

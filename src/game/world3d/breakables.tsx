@@ -14,6 +14,7 @@ import { sfx } from "../audio";
 import { useGame } from "../store";
 import { playerMaxHp } from "../content";
 import { consumeTalkOrSpare } from "../input";
+import { debrisGeo, woodDebrisShape } from "./debrisShapes";
 
 /**
  * Brief 9: breakable pots and crates, cuttable bushes (meadow, around the spawn path and the village edge).
@@ -189,7 +190,7 @@ function giveDrop(s: Spot, x = s.x, z = s.z) {
 }
 
 const SHARDS = 144;
-type Shard = { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; r: number; leaf: boolean; floating: boolean; wood?: boolean; stone?: boolean };
+type Shard = { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number; r: number; leaf: boolean; floating: boolean; wood?: boolean; stone?: boolean; /** NUM-110: crate debris alternates planks and splinters */ splinter?: boolean };
 const MAX_WORLD_STUMPS = 48;
 type CutWorldBush = { key: string; x: number; y: number; z: number; s: number; cutAt: number };
 
@@ -202,6 +203,7 @@ export function Breakables() {
   const shardMesh = useRef<THREE.InstancedMesh>(null);
   const leafMesh = useRef<THREE.InstancedMesh>(null);
   const woodMesh = useRef<THREE.InstancedMesh>(null);
+  const splinterMesh = useRef<THREE.InstancedMesh>(null);
   const stoneMesh = useRef<THREE.InstancedMesh>(null);
   const shards = useRef<Shard[]>(Array.from({ length: SHARDS }, () => ({ x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, t: 9, r: 0, leaf: false, floating: false })));
   const next = useRef(0);
@@ -308,7 +310,7 @@ export function Breakables() {
         next.current = (next.current + 1) % SHARDS;
         const a = Math.random() * Math.PI * 2;
         const sp = 1.2 + Math.random() * 2;
-        Object.assign(sh, { x: sx, y: sy, z: sz, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, vy: 2.4 + Math.random() * 2.2, t: 0, r: Math.random() * 6, leaf: s.kind === "bush", floating: false, wood: s.kind === "crate", stone: s.kind === "rock" });
+        Object.assign(sh, { x: sx, y: sy, z: sz, vx: Math.cos(a) * sp, vz: Math.sin(a) * sp, vy: 2.4 + Math.random() * 2.2, t: 0, r: Math.random() * 6, leaf: s.kind === "bush", floating: false, wood: s.kind === "crate", stone: s.kind === "rock", splinter: s.kind === "crate" && woodDebrisShape(k) === "splinter" });
       }
     }
     // Run 556: world LushTrees bushes are cuttable too — leave a neat stump, scatter water-drifting leaf clippings, regrow cleanly, NO coins/gems.
@@ -360,12 +362,14 @@ export function Breakables() {
     const sm = shardMesh.current;
     const lm = leafMesh.current;
     const wm = woodMesh.current;
+    const spm = splinterMesh.current;
     const stm = stoneMesh.current;
-    if (!sm || !lm || !wm || !stm) return;
+    if (!sm || !lm || !wm || !spm || !stm) return;
     let sti = 0;
     let si = 0;
     let li = 0;
     let wi = 0;
+    let spi = 0;
     for (const sh of shards.current) {
       if (sh.leaf) {
         const floor = heightAt(sh.x, sh.z);
@@ -373,10 +377,11 @@ export function Breakables() {
         const flow = wSurf != null ? waterFlowAt(sh.x, sh.z) : null;
         const step = stepLeafClipping(sh, dt, floor, wSurf, flow);
         if (!step.alive) continue;
-        e.set(sh.floating ? -Math.PI / 2 : sh.r, sh.r * 0.7, 0);
+        // NUM-110: leaves flutter as they fall (gentle wobble), lie flat when floating.
+        e.set(sh.floating ? -Math.PI / 2 : sh.r * 0.6 + Math.sin(sh.t * 9 + sh.r) * 0.5, sh.r * 0.7, Math.sin(sh.t * 7 + sh.r) * 0.5);
         q.setFromEuler(e);
         v.set(sh.x, sh.y, sh.z);
-        sc.setScalar(step.scale);
+        sc.setScalar(step.scale * 0.24);
         m4.compose(v, q, sc);
         lm.setMatrixAt(li++, m4);
         continue;
@@ -396,18 +401,24 @@ export function Breakables() {
       }
       sh.r += dt * 8;
       const s = Math.max(0, 1 - Math.max(0, sh.t - 0.6) / 0.5);
-      e.set(sh.r, sh.r * 0.7, 0);
+      // NUM-110: pieces tumble along their own shape (planks spin end over end, sherds flip), sized per shape.
+      if (sh.wood) e.set(sh.r * 0.8, sh.r * 0.35, sh.r * 0.5);
+      else e.set(sh.r * 0.7, sh.r * 0.5, sh.r * 0.3);
       q.setFromEuler(e);
       v.set(sh.x, sh.y, sh.z);
-      sc.setScalar(s);
+      const size = sh.wood ? (sh.splinter ? 0.3 : 0.42) : sh.stone ? 0.2 : 0.3;
+      sc.setScalar(s * size);
       m4.compose(v, q, sc);
-      if (sh.wood) wm.setMatrixAt(wi++, m4);
+      if (sh.wood && sh.splinter) spm.setMatrixAt(spi++, m4);
+      else if (sh.wood) wm.setMatrixAt(wi++, m4);
       else if (sh.stone) stm.setMatrixAt(sti++, m4);
       else sm.setMatrixAt(si++, m4);
     }
     sm.count = si;
     lm.count = li;
     wm.count = wi;
+    spm.count = spi;
+    spm.instanceMatrix.needsUpdate = true;
     stm.count = sti;
     stm.instanceMatrix.needsUpdate = true;
     sm.instanceMatrix.needsUpdate = true;
@@ -469,17 +480,21 @@ export function Breakables() {
           )}
         </group>
       ))}
-      <instancedMesh ref={shardMesh} args={[undefined, undefined, SHARDS]} frustumCulled={false}>
-        <tetrahedronGeometry args={[0.13, 0]} />
-        {clay}
+      {/* NUM-110 (Kal): broken clay jars / pots burst into curved terracotta potsherds, not blocky bits. */}
+      <instancedMesh ref={shardMesh} args={[debrisGeo("clay"), undefined, SHARDS]} frustumCulled={false}>
+        <meshLambertMaterial color="#c0703f" vertexColors side={THREE.DoubleSide} />
       </instancedMesh>
       {/* Run 94: a crate breaks into wooden planks, not clay bits. */}
-      <instancedMesh ref={woodMesh} args={[undefined, undefined, SHARDS]} frustumCulled={false}>
-        <boxGeometry args={[0.34, 0.06, 0.12]} />
-        {wood}
+      {/* NUM-110: crates / boxes break into long thin planks with splintered ends plus jagged splinters, not boxes. */}
+      <instancedMesh ref={woodMesh} args={[debrisGeo("plank"), undefined, SHARDS]} frustumCulled={false}>
+        <meshLambertMaterial color="#a8703a" vertexColors side={THREE.DoubleSide} />
       </instancedMesh>
-      <instancedMesh geometry={rockGeo(0.12)} ref={stoneMesh} args={[undefined, undefined, SHARDS]} frustumCulled={false}>
-        {stone}
+      <instancedMesh ref={splinterMesh} args={[debrisGeo("splinter"), undefined, SHARDS]} frustumCulled={false}>
+        <meshLambertMaterial color="#c08a4a" vertexColors side={THREE.DoubleSide} />
+      </instancedMesh>
+      {/* NUM-110: thrown rocks crack into faceted irregular stone chips. */}
+      <instancedMesh geometry={debrisGeo("chip")} ref={stoneMesh} args={[undefined, undefined, SHARDS]} frustumCulled={false}>
+        <meshLambertMaterial color="#8e8e88" vertexColors flatShading />
       </instancedMesh>
       {BREAKABLES.filter((s) => s.kind === "bush").map((s) => {
         const idx = BREAKABLES.indexOf(s);
@@ -508,9 +523,9 @@ export function Breakables() {
         <cylinderGeometry args={[0.14, 0.22, 0.24, 7]} />
         {woodDark}
       </instancedMesh>
-      <instancedMesh ref={leafMesh} args={[undefined, undefined, SHARDS]} frustumCulled={false}>
-        <planeGeometry args={[0.18, 0.11]} />
-        {lamb("#3f8a2e")}
+      {/* NUM-110: cut bushes scatter pointed leaves, not little rectangles. */}
+      <instancedMesh ref={leafMesh} args={[debrisGeo("leaf"), undefined, SHARDS]} frustumCulled={false}>
+        <meshLambertMaterial color="#4f9a34" vertexColors side={THREE.DoubleSide} />
       </instancedMesh>
     </group>
   );

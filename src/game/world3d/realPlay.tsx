@@ -12,6 +12,7 @@ import { revealItem } from "../items";
 import { addTrapSpot, beginTrapFrame } from "./dungeonTraps";
 import { consumeTalk as consumeTalkRaw, consumeJump, consumeTalkOrSpare } from "../input";
 import type { Ladder } from "./climb";
+import { burstDebris } from "./debrisBurst";
 
 /**
  * Real-life toys around home and town. Things a person would try:
@@ -419,6 +420,9 @@ function KickBarrel() {
       b.vx = 0;
       b.vz = 0;
       sfx.smash();
+      // NUM-110: the barrel-smashed crate bursts into splintered planks + splinters (and the barrel too), not squares.
+      burstDebris("crate", crate.x, cy + 0.45, crate.z, cy);
+      burstDebris("barrel", b.x, gy, b.z, gy - 0.42, 8);
       pay(12, "barrelcrate");
     }
     if (d < 1.8 && !b.broke) live.listen = live.listen || "A barrel. It rolls if you bump it. You can also get in.";
