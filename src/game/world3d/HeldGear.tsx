@@ -21,7 +21,11 @@ export function HeldGear() {
   const isGiant = g.id === "giant_glowing_sword";
   const k = isGiant ? 1.06 : Math.min(1.1, 1.05 / Math.max(0.5, m.len));
   return (
-    <group scale={k}>
+    // NUM-107: soldier weapon models run up +Y from the grip, but the hero's own swords (steel, fire, ice, shiny,
+    // nightfall) run down -Y from the grip inside heroBlade. Turn the held gear half a turn about X so its blade
+    // points the same way as the steel sword (forward/down, never backward) and its grip stays in the fist at the
+    // origin. HeldGear only renders the hand-held melee gear, so bows, shields and back-sheathed gear are untouched.
+    <group scale={k} rotation={[Math.PI, 0, 0]}>
       <mesh geometry={m.geo} material={FOE_MAT} castShadow />
       {g.glow ? (
         <mesh geometry={m.geo} scale={isGiant ? 1.08 : 1.06}>
