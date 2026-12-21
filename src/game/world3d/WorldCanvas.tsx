@@ -41,7 +41,7 @@ import { ForageWorld, stepForage } from "./forage";
 import { stepWindWorkshop } from "./island/windWorkshop";
 import { stepShirtReact } from "./shirtReact";
 import { fireRingR, stepMagic } from "../skills";
-import { glideSink, GLIDE_SPEED_MUL, kiteCanOpen, kiteStaminaCost, fallTop, landingDamage, ventTargetVy } from "./glideRules";
+import { glideSink, GLIDE_SPEED_MUL, kiteCanOpen, kiteStaminaCost, kiteBlocked, fallTop, landingDamage, ventTargetVy } from "./glideRules";
 import { swordLocked } from "./num95Rules";
 import { sneakTarget, dramaSlowmo, sneakSwingStep, updateSneakPrompt, consumeSneakStrikeTap } from "./combatFeel557";
 import { FallenSticks } from "./FallenSticks";
@@ -5095,6 +5095,23 @@ function Player({
         if (live.ledgeDropT > 0) live.ledgeDropT = Math.max(0, live.ledgeDropT - dt);
         // Run 555 (Kal): holding a chicken, it flaps you down off a hill (no kite needed, no stamina).
         const henCarry = live.carry === "cucco";
+        // NUM-103: the kite can't open (and closes) on a raft, a horse, in water, climbing, carrying a chicken, after a
+        // hit / knockback, or while out of breath. A held chicken's own flap-glide is left alone.
+        const kiteOff =
+          !henCarry &&
+          kiteBlocked({
+            raft: live.raft,
+            mounted: Boolean(live.mounted),
+            wildRide: live.wildRide ?? -1,
+            swim: Boolean(live.swim),
+            climbing: live.climbing,
+            ledge: live.ledge,
+            carry: live.carry,
+            hurtT: live.hurtT ?? 0,
+            knock: live.knock,
+            winded: Boolean(heroStam.winded),
+            stamina: heroStam.cur + heroStam.bonus,
+          });
         const canGlideBase =
           (useGame.getState().hasGlider || henCarry) &&
           !live.house &&
@@ -5105,6 +5122,7 @@ function Player({
           !live.climbing &&
           !live.zipping &&
           !live.cine && // Brief 20 phase 5: no gliding out of the Waystone fall
+          !kiteOff &&
           live.ledgeDropT <= 0;
         // Run 340 KITE_PLAY / 385 KITE_ENERGY: opens from low heights, drains its own kite energy (not magic), and
         // closes when that energy is empty (the fall then hurts by height; see landingDamage below).
@@ -5145,6 +5163,9 @@ function Player({
           live.kite = heroStam.cur + heroStam.bonus;
           if (!henCarry && live.kite <= 1e-6 && !(live.updraft > 0)) {
             kiteSpent.current = true;
+            // NUM-103: out of stamina closes the kite in this same frame, so he falls (winded) instead of gliding on.
+            live.gliding = false;
+            live.henGlide = false;
             live.hint = "Out of stamina!";
             sfx.locked();
           }

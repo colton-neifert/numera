@@ -12,8 +12,21 @@ export function resetTownEdge() {
   loadChecked = false;
 }
 
+/**
+ * NUM-103 (Kal): the old Oakstead starting area is open completely. The friendly turn-back blocker is off, so a new
+ * hero (even without sword and shield) can walk anywhere and is never turned round or walked back in.
+ */
+export const TOWN_EDGE_BLOCKER_ON = false;
+
 /** Called every frame on the meadow once the spawn has placed the hero. */
 export function watchTownEdge(dt: number, freeze: boolean) {
+  if (!TOWN_EDGE_BLOCKER_ON) {
+    if (live.townBack) {
+      live.townBack = null;
+      live.speed = 0;
+    }
+    return;
+  }
   const g = useGame.getState();
   // NUM-88: town is the old green + home wood, the south road and the Oakstead hill (townKit TOWN_ZONES).
   const o = townOut(live.x, live.z);

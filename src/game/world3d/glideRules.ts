@@ -169,3 +169,41 @@ export function ventTargetVy(lift: number): number {
   if (!(lift > 0)) return 0;
   return Math.min(VENT_CLIMB_MAX, lift * 0.45) - 0.6;
 }
+
+/* ---------------- NUM-103: kite / state-overlap rules ---------------- */
+
+/** What the hero is doing, for deciding whether the kite may be open. */
+export type GlideBlockIn = {
+  raft: number;
+  mounted: boolean;
+  wildRide: number;
+  swim: boolean;
+  climbing: unknown;
+  ledge: unknown;
+  carry: string | null;
+  hurtT: number;
+  knock: unknown;
+  winded: boolean;
+  stamina: number;
+};
+
+/**
+ * NUM-103: true when the kite must stay packed (and an open kite closes): on a raft (or fanning its Gale Leaf),
+ * riding a horse, swimming, climbing or on a ledge, carrying a chicken, right after a hit / knockback, or out of
+ * breath (winded) / no stamina left.
+ */
+export function kiteBlocked(i: GlideBlockIn): boolean {
+  if (i.raft >= 0) return true;
+  if (i.mounted || i.wildRide >= 0) return true;
+  if (i.swim) return true;
+  if (i.climbing || i.ledge) return true;
+  if (i.carry === "cucco") return true;
+  if (i.hurtT > 0 || i.knock) return true;
+  if (i.winded || !(i.stamina > 1e-6)) return true;
+  return false;
+}
+
+/** NUM-103: stamina never refills while the kite is open (gliding spends it until it closes or lands). */
+export function staminaHoldsWhileGliding(gliding: boolean, henGlide: boolean): boolean {
+  return gliding && !henGlide;
+}

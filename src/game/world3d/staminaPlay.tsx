@@ -16,6 +16,7 @@ import {
   wheelRings,
   type Stamina,
 } from "../stamina";
+import { staminaHoldsWhileGliding } from "./glideRules";
 
 /**
  * Run 294 STAMINA (Payton): the hero's stamina wheel, sprint bookkeeping and sweat drips.
@@ -28,6 +29,9 @@ let idleT = 0;
 export function tickHeroStamina(dt: number, wantSprint: boolean, moving: boolean): number {
   setStaminaMax(heroStam, useGame.getState().staminaMax ?? 1);
   const sprinting = wantSprint && moving && canSprint(heroStam);
+  // NUM-103: no refill while the kite is open. Gliding drains stamina every frame, and the rest delay (0.55 s) is
+  // longer than one frame, so holding the delay at 0 means the wheel can never refill mid-glide.
+  if (staminaHoldsWhileGliding(Boolean(live.gliding), Boolean(live.henGlide))) heroStam.rest = 0;
   stepStamina(heroStam, dt, sprinting, !moving);
   // The iPad Sprint toggle lets go by itself when he is winded or has stopped for a moment.
   idleT = moving ? 0 : idleT + dt;

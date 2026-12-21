@@ -435,14 +435,11 @@ export function stepForest() {
     live.tunnel = { t: 0, phase: "walk", tx: GATE_DEEP.x, tz: GATE_DEEP.z, ex: LOG_IN.x - dir.x * 2.8, ez: LOG_IN.z - dir.z * 2.8, fy: Math.atan2(dir.x, dir.z) };
     return;
   }
-  // The wall.
-  if (inside && d > FOREST.r - 0.7) {
-    live.x = FOREST.x + ux * (FOREST.r - 0.7);
-    live.z = FOREST.z + uz * (FOREST.r - 0.7);
-  } else if (!inside && d < FOREST.r + 6.2) {
-    live.x = FOREST.x + ux * (FOREST.r + 6.2);
-    live.z = FOREST.z + uz * (FOREST.r + 6.2);
-  }
+  // NUM-103 (Kal): the home wood is open. The old invisible ring that held new games inside (and pushed them
+  // out of the band outside the wall) is gone; the trees, rocks and hollow logs stay as scenery. The single
+  // trunks and the field-side outcrop are still solid, and the logs still fade him through as before.
+  void ux;
+  void uz;
   if (!inside) {
     // The outcrop is solid except its log mouth.
     const gx = live.x - FOREST_GATE.x;

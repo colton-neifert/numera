@@ -33,6 +33,7 @@ function surfOf(r: Raft) {
 /** Height pass: stand on the deck (or let go if something moved him away, e.g. a warp). */
 export function pinHeroToRaft(): boolean {
   if (live.raft === WW_RAFT_IDX) {
+    if (live.gliding) packKite();
     const r = WHITEWATER_RAFT;
     const fx = -Math.sin(r.yaw);
     const fz = -Math.cos(r.yaw);
@@ -54,6 +55,7 @@ export function pinHeroToRaft(): boolean {
   }
   const r = raftRidden();
   if (!r) return false;
+  if (live.gliding) packKite();
   const p = riderSpot(r);
   if (live.house || live.dungeon || Math.hypot(live.x - p.x, live.z - p.z) > 6) {
     live.raft = -1;
@@ -69,8 +71,15 @@ export function pinHeroToRaft(): boolean {
   return true;
 }
 
+/** NUM-103: on a raft (or fanning its Gale Leaf) the kite is always packed. */
+function packKite() {
+  live.gliding = false;
+  live.henGlide = false;
+}
+
 function board(i: number) {
   live.raft = i;
+  packKite();
   live.speed = 0;
   live.swim = false;
   st.hopT = 0;
@@ -99,6 +108,12 @@ export function stepRaft(dt: number, talk: boolean, frozen: boolean): boolean {
   st.cool = Math.max(0, st.cool - dt);
   st.bumpCd = Math.max(0, st.bumpCd - dt);
   st.hintT = Math.max(0, st.hintT - dt);
+  // NUM-103: a hit / knockback knocks him off the raft (and the kite stays packed).
+  if (live.raft >= 0 && (live.knock || (live.hurtT ?? 0) > 0)) {
+    live.raft = -1;
+    st.cool = Math.max(st.cool, 0.9);
+    packKite();
+  }
   const ridingWW = live.raft === WW_RAFT_IDX;
   const ridden = raftRidden();
   // Step the Horn Peak east-slope whitewater raft
@@ -194,6 +209,7 @@ export function stepRaft(dt: number, talk: boolean, frozen: boolean): boolean {
       const deck = surf + RAFT_DECK;
       if (st.cool <= 0 && dww < 2.2 && live.y > deck - 0.55 && live.y < deck + 1.6) {
         live.raft = WW_RAFT_IDX;
+        packKite();
         live.speed = 0;
         live.swim = false;
         st.hopT = 0;
@@ -204,6 +220,7 @@ export function stepRaft(dt: number, talk: boolean, frozen: boolean): boolean {
       live.nearRaft = WW_RAFT_IDX;
       if (talk && st.cool <= 0) {
         live.raft = WW_RAFT_IDX;
+        packKite();
         live.speed = 0;
         live.swim = false;
         st.hopT = 0;
