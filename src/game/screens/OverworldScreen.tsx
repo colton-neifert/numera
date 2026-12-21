@@ -67,6 +67,7 @@ import { WorldCanvas, type WorldHooks } from "../world3d/WorldCanvas";
 import { FightOverlay } from "./FightOverlay";
 import { StoryShot, shotFromVid } from "../intro/StoryShot";
 import { Backpack } from "../components/Backpack";
+import { splitCoop, subscribeSplit } from "../world3d/splitCoop";
 import { WaystoneTravel } from "../components/WaystoneTravel";
 import { Minimap } from "../components/Minimap";
 import { SecretGuest } from "../components/SecretGuest";
@@ -277,6 +278,8 @@ export function OverworldScreen() {
   const combat = useGame((s) => s.combat);
   const doorQuiz = useGame((s) => s.doorQuiz);
   const [pack, setPack] = useState(false);
+  const [splitOn, setSplitOn] = useState(splitCoop.on);
+  useEffect(() => subscribeSplit(() => setSplitOn(splitCoop.on)), []);
   const packOpen = useRef(false);
   const [coach, setCoach] = useState(false);
   const [sfxVol, setSfxVol] = useState(getSfxMix);
@@ -791,7 +794,7 @@ export function OverworldScreen() {
       }
       if (live.openPack) {
         live.openPack = false;
-        live.paused = true;
+        if (!splitCoop.on) live.paused = true;
         setPack(true);
         clearQueuedInput();
       }
@@ -1608,7 +1611,7 @@ export function OverworldScreen() {
           collected={collected}
           spawn={resumeAt}
           hooks={hooks}
-          paused={pack || Boolean(reel) || coach || Boolean(talkId)}
+          paused={(!splitOn && pack) || Boolean(reel) || coach || Boolean(talkId)}
         />
         </WorldBoundary>
       ) : null}
@@ -1897,8 +1900,9 @@ export function OverworldScreen() {
       {!pack ? <WaystoneTravel /> : null}
       {pack ? (
         <Backpack
+          splitHalf={splitOn ? "p1" : null}
           onClose={() => {
-            live.paused = false;
+            if (!splitCoop.on) live.paused = false;
             clearQueuedInput();
             setPack(false);
           }}

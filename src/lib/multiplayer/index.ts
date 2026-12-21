@@ -7,3 +7,11 @@ export type {
   SignalRow,
   RtcPollResponse,
 } from "./p2p";
+
+export {
+  emoteFromPacket,
+  emoteToPacket,
+  type PartnerEmoteId,
+  type PartnerEmotePacket,
+  type TagModePacket,
+} from "../../game/world3d/partnerTagRules";

@@ -5,6 +5,7 @@ import { isJewelWorld, jewelOpen } from "./order";
 import { allTemplesClear, isPlanTemple, migrateTemplePlan8, templeOpen } from "./templePlan";
 import { normHeroOutfit, type HeroOutfitId } from "./heroOutfits";
 import { live, parseDinnerInvite, formatHour, afterMeal, blankDine } from "./world3d/live";
+import { splitCoop, damageSplit } from "./world3d/splitCoop";
 import { resetCornMazeRun } from "./world3d/cornMazeActs";
 import { beginDoorUse } from "./world3d/shopDoorStart";
 import { sfx, setMusicMix, setSfxMix, setTalkMix, setAmbMix } from "./audio";
@@ -905,6 +906,12 @@ export const useGame = create<GameStore>()(
           return;
         }
         if (hp <= 0) {
+          if (splitCoop.on) {
+            damageSplit("p1", 9999);
+            sfx.over();
+            set({ hp: 0, combat: null, doorQuiz: null });
+            return;
+          }
           sendHomeFromDeath();
           set({ hp: 0, combat: null, doorQuiz: null });
           return;

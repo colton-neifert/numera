@@ -23,7 +23,18 @@ import { distinctP2Look, type HeroLookPick } from "../looks";
 import { LookHead } from "./heroes";
 import { HeroProposalRig, type HeroRigRefs, type HeroRigGear } from "./people/heroProposal";
 import { HeroLookCtx } from "./heroLookCtx";
-import { splitCoop, readP2Pad } from "./splitCoop";
+import { splitCoop, readP2Pad, notifySplit } from "./splitCoop";
+import {
+  canOfferPartnerEmote,
+  isPlayerInputBlocked,
+  isPlayerTagFrozen,
+  partnerEmoteDef,
+  samplePartnerEmotePoses,
+  stepPartnerEmote,
+  stepSplitRespawn,
+  stepTagMode,
+  tagFreezeCountdown,
+} from "./partnerTagRules";
 import { cam2 } from "./splitCoopRender";
 import { clampHouseCam } from "./house";
 import { pushP2FromNpcs,
@@ -43,6 +54,7 @@ import { pushP2FromNpcs,
   roomKey,
   spawnBeside,
   stepCam2,
+  sanitizeP2Transform,
   stepP2,
   type Collide,
 } from "./splitCoopRules";
@@ -99,8 +111,9 @@ export function useP2Look() {
   const p2 = useGame((s) => s.p2Look);
   const gender = useGame((s) => s.p2Gender);
   const picked = useGame((s) => s.p2Picked);
-  const look = useMemo(() => (picked ? p2 : distinctP2Look(p1, p2)), [p1, p2, picked]);
-  return { look, gender };
+  const prof = splitCoop.p2Profile;
+  const look = useMemo(() => (prof ? prof.heroLook : picked ? p2 : distinctP2Look(p1, p2)), [prof, p1, p2, picked]);
+  return { look, gender: prof ? prof.heroGender : gender };
 }
 
 /** The companion hero. Built facing +z (its forward), so rotation.y = yaw points it along (sin yaw, cos yaw). */
@@ -176,6 +189,59 @@ const P2_HEAD_K = 0.7;
 export const P2_BUMP_R = 0.72;
 const _dir = new THREE.Vector3();
 
+
+/** NUM-94: Joyful 3D sparkle burst at the midpoint of an active partner emote (16 tiny diamonds, 1 draw-light group). */
+function PartnerEmoteFx() {
+  const g = useRef<THREE.Group>(null);
+  const items = useMemo(
+    () =>
+      Array.from({ length: 16 }, (_, i) => ({
+        ang: (i / 16) * Math.PI * 2,
+        speed: 0.9 + (i % 3) * 0.45,
+        lift: 0.8 + (i % 4) * 0.32,
+        phase: (i * 0.37) % 1,
+      })),
+    [],
+  );
+  const mat = useMemo(() => new THREE.MeshBasicMaterial({ color: "#ffd54a", toneMapped: false, transparent: true, opacity: 0.92 }), []);
+  useEffect(() => () => mat.dispose(), [mat]);
+  useFrame(() => {
+    const grp = g.current;
+    if (!grp) return;
+    const em = splitCoop.emote;
+    if (!em || !em.active) {
+      grp.visible = false;
+      return;
+    }
+    grp.visible = true;
+    const def = partnerEmoteDef(em.id);
+    mat.color.set(def.accent);
+    const u = Math.max(0, Math.min(1, em.elapsed / Math.max(0.01, em.duration)));
+    grp.position.set(em.midX, em.midY + 1.15, em.midZ);
+    mat.opacity = Math.sin(u * Math.PI) * 0.95;
+    grp.children.forEach((child, i) => {
+      const it = items[i]!;
+      const wave = (u * 1.4 + it.phase) % 1;
+      const r = 0.25 + wave * 1.35 * it.speed;
+      const a = it.ang + u * 4.5;
+      child.position.set(Math.cos(a) * r, Math.sin(wave * Math.PI) * it.lift, Math.sin(a) * r);
+      const sc = Math.max(0.01, Math.sin(wave * Math.PI) * 0.14);
+      child.scale.setScalar(sc);
+      child.rotation.y = a * 2;
+      child.rotation.x = wave * Math.PI * 2;
+    });
+  });
+  return (
+    <group ref={g} visible={false} name="partner-emote-fx">
+      {items.map((_, i) => (
+        <mesh key={i} material={mat}>
+          <octahedronGeometry args={[1, 0]} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 export function CoopP2({ worldId, collide, paused }: { worldId: string; collide: Collide; paused: boolean }) {
   const { camera } = useThree();
   const p2 = useP2Look();
@@ -201,6 +267,8 @@ export function CoopP2({ worldId, collide, paused }: { worldId: string; collide:
   const gear = useMemo(() => ({ hand: handHold, bowHand: { current: null }, blade: swordG, shieldUp: { current: null }, shield: { current: null }, sheath: { current: null } }) as unknown as HeroRigGear, []);
   const floorY = useRef(0);
   const t = useRef(0);
+  const lastTagSec = useRef(0);
+  const lastRespSec = useRef("");
   const p2Safe = useRef(makeSafeSpot(0, 0, 0));
   const ground = useMemo(() => (x: number, z: number) => (live.house || !onSurface() ? floorY.current : heightAt(x, z)), []);
   // Run 546: the same water Player 1 swims in: the woods lake, the big lakes and the island sea (open meadow), and the
@@ -242,10 +310,34 @@ export function CoopP2({ worldId, collide, paused }: { worldId: string; collide:
       splitCoop.p2 = freshP2(c.x, ground(c.x, c.z), c.z, yaw);
       splitCoop.cam2 = { yaw, pitch: 0.32 };
       splitCoop.room = key;
+      splitCoop.p2Synced = true;
       splitCoop.syncs += 1;
       snap = true;
     }
-    const frozen = paused || live.paused || Boolean(live.cine) || Boolean(live.talking);
+    // NUM-94: Independent per-player death/respawn timer stepping (never pauses the other player)
+    {
+      const resp = stepSplitRespawn(splitCoop.ui, dt);
+      if (resp.state !== splitCoop.ui) {
+        splitCoop.ui = resp.state;
+        if (resp.respawned.includes("p1")) splitCoop.p1NeedRespawnWarp = true;
+        if (resp.respawned.includes("p2")) splitCoop.p2NeedRespawnWarp = true;
+        const rk = `${Math.ceil(resp.state.p1.respawnTimer)}:${Math.ceil(resp.state.p2.respawnTimer)}:${resp.state.p1.dead}:${resp.state.p2.dead}`;
+        if (rk !== lastRespSec.current || resp.respawned.length > 0) {
+          lastRespSec.current = rk;
+          notifySplit();
+        }
+      }
+      if (splitCoop.p2NeedRespawnWarp) {
+        splitCoop.p2NeedRespawnWarp = false;
+        const sp = spawnBeside(p1);
+        const c = collide(sp.x, sp.z) ?? sp;
+        splitCoop.p2 = freshP2(c.x, ground(c.x, c.z), c.z, splitCoop.cam2.yaw);
+        sfx.respawn();
+        snap = true;
+      }
+    }
+    const p2Blocked = isPlayerInputBlocked(splitCoop.ui, "p2") || isPlayerTagFrozen(splitCoop.tag, "p2") || Boolean(splitCoop.emote);
+    const frozen = paused || live.paused || Boolean(live.cine) || Boolean(live.talking) || p2Blocked;
     const inp = frozen ? NO_INPUT : mergeInput(readP2Pad(), keysToInput(isHeld), splitCoop.testInput);
     splitCoop.lastInput = inp;
     const prev = splitCoop.p2;
@@ -271,7 +363,57 @@ export function CoopP2({ worldId, collide, paused }: { worldId: string; collide:
       const r2 = checkFallRescue(next, g2, p2Safe.current, ground);
       if (r2) next = { ...next, x: r2.x, y: r2.y, z: r2.z, vy: 0, grounded: true };
     }
+    // NUM-94 Part 5: sanitize P2 transform so NaN/runaway values can never place P2 onto P1's near plane
+    {
+      const safe = sanitizeP2Transform(next, { x: p1.x + 1.5, y: live.y, z: p1.z, yaw: 0 });
+      if (safe.x !== next.x || safe.y !== next.y || safe.z !== next.z || safe.yaw !== next.yaw) {
+        next = { ...next, x: safe.x, y: safe.y, z: safe.z, yaw: safe.yaw };
+      }
+    }
     splitCoop.p2 = next;
+    // NUM-94 Part 4: Tag Mode stepping (touch transfers glowing red eyes + 5s freeze countdown)
+    if (splitCoop.tag.active && !splitCoop.ui.p1.dead && !splitCoop.ui.p2.dead) {
+      const tr = stepTagMode(
+        splitCoop.tag,
+        { p1: { x: live.x, y: live.y, z: live.z }, p2: { x: next.x, y: next.y, z: next.z } },
+        dt,
+      );
+      if (tr.state !== splitCoop.tag) {
+        splitCoop.tag = tr.state;
+        const sec = tagFreezeCountdown(tr.state, tr.state.frozenPlayer ?? "");
+        if (tr.tagged || sec !== lastTagSec.current) {
+          lastTagSec.current = sec;
+          if (tr.tagged) {
+            try { sfx.hit(); sfx.ok(); } catch { /* ignore */ }
+          }
+          notifySplit();
+        }
+      }
+    }
+    // NUM-94 Part 3: Partner Emote proximity + synced animation stepping
+    {
+      const near = canOfferPartnerEmote(
+        { x: live.x, y: live.y, z: live.z },
+        { x: next.x, y: next.y, z: next.z },
+        { aDead: splitCoop.ui.p1.dead, bDead: splitCoop.ui.p2.dead, activeEmote: Boolean(splitCoop.emote) },
+      );
+      if (near !== splitCoop.emoteNear) {
+        splitCoop.emoteNear = near;
+        notifySplit();
+      }
+      if (splitCoop.emote) {
+        const er = stepPartnerEmote(splitCoop.emote, dt);
+        splitCoop.emote = er.session;
+        if (er.burstEvent) {
+          try {
+            if (er.burstEvent === "highfive") sfx.ok();
+            else if (er.burstEvent === "backflip_over") sfx.jump();
+            else sfx.collect();
+          } catch { /* ignore */ }
+        }
+        if (er.completed) notifySplit();
+      }
+    }
     // Run 546: Player 2's sword hit circle (FoeBody reads it; once per swing per foe).
     splitCoop.p2Slash = frozen ? null : p2SlashAt(next, splitCoop.p2Slash);
     splitCoop.cam2 = stepCam2(splitCoop.cam2, inp, next.yaw, next.speed > 0.3, dt);
@@ -305,6 +447,27 @@ export function CoopP2({ worldId, collide, paused }: { worldId: string; collide:
     // model
     const r = root.current;
     if (!r) return;
+    r.visible = splitCoop.p2Synced && !splitCoop.ui.p2.dead;
+    if (splitCoop.emote) {
+      const ep = samplePartnerEmotePoses(splitCoop.emote);
+      const mine = splitCoop.emote.initiator === "p2" ? ep.a : ep.b;
+      r.position.set(mine.x, mine.y, mine.z);
+      r.rotation.y = mine.yaw;
+      r.rotation.x = mine.pitch;
+      const A = anchors;
+      A.lLeg.current!.rotation.x = -mine.lLegX;
+      A.rLeg.current!.rotation.x = -mine.rLegX;
+      A.lArm.current!.rotation.set(-mine.lArmX, 0, mine.lArmZ);
+      A.rArm.current!.rotation.set(-mine.rArmX, 0, mine.rArmZ);
+      A.lFore.current!.rotation.x = 0.22;
+      A.rFore.current!.rotation.x = 0.22;
+      A.torso.current!.position.y = 0.58 + mine.torsoBob;
+      if (refs.gem.current) {
+        refs.gem.current.position.y = 2.15 + Math.sin(t.current * 2.4) * 0.06;
+        refs.gem.current.rotation.y = t.current * 1.6;
+      }
+      return;
+    }
     // Run 546: swimming, the body floats chest-deep at the surface with a gentle bob, tipped forward into a stroke.
     const swimLift = next.swim ? 0.62 + Math.sin(t.current * 2.2) * 0.05 : 0;
     r.position.set(next.x, next.y + swimLift, next.z);
@@ -350,7 +513,9 @@ export function CoopP2({ worldId, collide, paused }: { worldId: string; collide:
     }
   });
   return (
-    <group ref={root} name="coopP2-nhRoot" userData={{ noCull: true }}>
+    <>
+    <PartnerEmoteFx />
+    <group ref={root} name="coopP2-nhRoot" visible={false} userData={{ noCull: true }}>
       {/* NUM-93: the same full-height hero as Player 1 (soles at 0: stand lift 0.165, root 1.1, body lift 0.04), turned
           to face +Z like the rest of Player 2's rules, in Player 2's look with the clean starting outfit + sword. */}
       <group rotation={[0, Math.PI, 0]}>
@@ -385,5 +550,6 @@ export function CoopP2({ worldId, collide, paused }: { worldId: string; collide:
         <meshBasicMaterial color={P2_COLORS.gem} />
       </mesh>
     </group>
+    </>
   );
 }

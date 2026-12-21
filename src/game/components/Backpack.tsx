@@ -12,6 +12,8 @@ import { XboxGlyph } from "./XboxGlyph";
 import { sfx, setSfxMix, getSfxMix, setTalkMix, getTalkMix, setAmbMix, getAmbMix, setMuted } from "../audio";
 import { useGame } from "../store";
 import { live } from "../world3d/live";
+import { splitCoop, setSplitBackpack } from "../world3d/splitCoop";
+import { halfViewportBox, type SplitPlayerId } from "../world3d/partnerTagRules";
 import { toggleBigDaddy } from "../world3d/bigDaddy";
 import { writeActive } from "../saves";
 import { SONGS, completeSong } from "../songs";
@@ -567,7 +569,7 @@ function PipTrail() {
   );
 }
 
-export function Backpack({ onClose }: { onClose: () => void }) {
+export function Backpack({ onClose, splitHalf = null }: { onClose: () => void; splitHalf?: SplitPlayerId | null }) {
   const items = useOwned();
   const holdTool = useGame((s) => s.holdTool);
   const eatApple = useGame((s) => s.eatApple);
@@ -638,10 +640,18 @@ export function Backpack({ onClose }: { onClose: () => void }) {
     } catch {
       /* ignore */
     }
-    live.paused = true;
+    if (splitHalf) {
+      setSplitBackpack(splitHalf, true);
+    } else {
+      live.paused = true;
+    }
     document.querySelectorAll("[data-pad-focused]").forEach((n) => n.removeAttribute("data-pad-focused"));
     return () => {
-      live.paused = false;
+      if (splitHalf) {
+        setSplitBackpack(splitHalf, false);
+      } else {
+        live.paused = false;
+      }
       try {
         sfx.packClose();
       } catch {
@@ -1169,7 +1179,14 @@ export function Backpack({ onClose }: { onClose: () => void }) {
   const slotCount = padSlots(tabItems.length);
 
   return (
-    <div className="pack-panel pointer-events-auto absolute inset-0 z-40 flex flex-col text-[#f3ecdc]" style={{ background: "rgb(5 9 14 / 0.86)" }} data-testid="backpack">
+    <div
+      className={"pack-panel pointer-events-auto absolute z-40 flex flex-col overflow-y-auto text-[#f3ecdc] " + (splitHalf ? "border-b-2 border-[#e8d48a]/70" : "inset-0")}
+      style={{
+        background: "rgb(5 9 14 / 0.88)",
+        ...(splitHalf ? halfViewportBox(splitHalf, splitCoop.layout) : {}),
+      }}
+      data-testid={splitHalf ? "backpack-" + splitHalf : "backpack"}
+    >
       <style>{"@keyframes packGlow { 0%,100% { opacity: .45 } 50% { opacity: 1 } } @keyframes packEat { 0% { transform: translateY(10px) scale(.6); opacity: 0 } 15% { transform: none; opacity: 1 } 70% { transform: translate(-14px, 6px) scale(.8); opacity: 1 } 100% { transform: translate(-22px, 8px) scale(.2); opacity: 0 } } @keyframes packGain { 0% { transform: translateY(8px); opacity: 0 } 20% { opacity: 1 } 100% { transform: translateY(-18px); opacity: 0 } } @keyframes packSpark { 0% { transform: scale(.2) rotate(0deg); opacity: 0 } 25% { transform: scale(1.15) rotate(40deg); opacity: 1 } 100% { transform: translateY(-22px) scale(.3) rotate(120deg); opacity: 0 } } @keyframes packRing { 0%,100% { box-shadow: 0 0 10px 2px rgb(255 224 138 / .45) } 50% { box-shadow: 0 0 18px 5px rgb(255 224 138 / .85) } } .pack-on { animation: packRing 1.4s ease-in-out infinite }"}</style>
 
       {/* Category tabs across the top: tap one, or LB / RB / Q / E. */}

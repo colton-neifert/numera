@@ -726,3 +726,39 @@ export function enterSavedPlace() {
   live.bossMax = 0;
   useGame.getState().enterWorld("meadow");
 }
+
+/** NUM-94: Create a brand-new real save profile in an empty slot for Player 2 without changing Player 1's active slot. */
+export function createP2SaveSlot(
+  slotIndex: number,
+  name: string,
+  gender: "boy" | "girl",
+  look: HeroLookPick,
+): FileSlot {
+  const slots = readSlots();
+  const idx = Math.max(0, Math.min(COUNT - 1, Math.floor(slotIndex)));
+  const clean = name.trim() || "Player 2";
+  const data: SaveData = {
+    ...emptySave(clean),
+    heroName: clean,
+    heroGender: gender,
+    heroLook: normalizeLook(look, gender),
+    hasSword: true,
+    holding: "sword",
+    apples: 2,
+  };
+  const slot = metaFrom(data);
+  slots[idx] = slot;
+  writeSlots(slots);
+  return slot;
+}
+
+/** NUM-94: Persist Player 2's profile updates (e.g. eating food / HP / coins in P2 backpack) back to P2's save slot. */
+export function updateP2SaveSlot(slotIndex: number, patch: Partial<SaveData>): void {
+  if (typeof localStorage === "undefined") return;
+  const slots = readSlots();
+  const cur = slots[slotIndex];
+  if (!cur || cur.empty) return;
+  const nextData: SaveData = { ...cur.data, ...patch };
+  slots[slotIndex] = metaFrom(nextData);
+  writeSlots(slots);
+}

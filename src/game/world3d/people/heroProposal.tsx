@@ -20,6 +20,8 @@ import { buildFor, heroAgeOf, heroLie, TEEN_HAIR_LOCKS, TEEN_BANG_DROP, TEEN_SPI
 import { useHeroLookCtx } from "../heroLookCtx";
 import { HeroStyleHair } from "../heroHairStyles";
 import { BOY_LOOK, GIRL_LOOK, clampLegH } from "../../looks";
+import { splitCoop } from "../splitCoop";
+import { isPlayerTagger, samplePartnerEmotePoses } from "../partnerTagRules";
 
 /**
  * Run 292 HERO_PROPOSAL (Payton: painterly-real; now the default in-game hero): a teen adventurer sculpted from
@@ -1611,7 +1613,7 @@ function useFace() {
 
 /** Head, face and hair (proposal space), grown about the chin. NUM-57: pass face to drive the expression parts
  *  (the live rig does); without it the face holds the neutral pose. */
-function HeadPart({ G, face }: { G: Geos; face?: FaceRig }) {
+function HeadPart({ G, face, puppet = false }: { G: Geos; face?: FaceRig; puppet?: boolean }) {
   const { eyeL, eyeR, eyeOrients, browL, browR, browOrients, noseLine } = useFace();
   const M = useMemo(heroMouthGeos, []);
   const own: FaceRig = {
@@ -1621,8 +1623,20 @@ function HeadPart({ G, face }: { G: Geos; face?: FaceRig }) {
     open: useRef<THREE.Mesh>(null),
   };
   const F = face ?? own;
+  const tagEyeL = useRef<THREE.Group>(null);
+  const tagEyeR = useRef<THREE.Group>(null);
+  const tagEyes = [tagEyeL, tagEyeR];
   useLayoutEffect(() => {
     if (!face) applyHeroFace(own, EXPR_POSES.neutral);
+  });
+  useFrame(({ clock }) => {
+    const on = isPlayerTagger(splitCoop.tag, puppet ? "p2" : "p1");
+    const pulse = on ? 1 + Math.sin(clock.elapsedTime * 9) * 0.14 : 1;
+    for (const ref of tagEyes) {
+      if (!ref.current) continue;
+      ref.current.visible = on;
+      if (on) ref.current.scale.setScalar(pulse);
+    }
   });
   // NUM-59: the 15-year-old's longer, slightly darker hair (one cached geometry set per age).
   const fresh = useFreshHero();
@@ -1661,6 +1675,17 @@ function HeadPart({ G, face }: { G: Geos; face?: FaceRig }) {
               <mesh ref={F.eye[k]} geometry={G.eyeCard} material={eyeCol ? customEyeMat(k === 0 ? "L" : "R", eyeCol) : heroEyeMat(k === 0 ? "L" : "R")} position={[0, 0, EYE_Z]} renderOrder={2}>
                 <EyeExtras shape={eyeShape} k={k} skin={tint ?? C.skin} />
               </mesh>
+              {/* NUM-94 TAG MODE: unmistakable emissive glowing red eyes on whoever is "It" */}
+              <group ref={tagEyes[k]} position={[0, 0, EYE_Z - 0.0022]} visible={false}>
+                <mesh renderOrder={6}>
+                  <circleGeometry args={[0.022, 16]} />
+                  <meshBasicMaterial color="#ff1818" toneMapped={false} />
+                </mesh>
+                <mesh position={[0, 0, -0.001]} renderOrder={7}>
+                  <circleGeometry args={[0.036, 16]} />
+                  <meshBasicMaterial color="#ff2a1a" transparent opacity={0.55} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+                </mesh>
+              </group>
             </group>
           </group>
         ))}
@@ -2050,6 +2075,17 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
   useFrame(() => {
     const g = lieG.current;
     if (!g) return;
+    if (!puppet && splitCoop.on && splitCoop.emote) {
+      const ep = samplePartnerEmotePoses(splitCoop.emote);
+      const mine = splitCoop.emote.initiator === "p1" ? ep.a : ep.b;
+      g.rotation.x = mine.pitch;
+      g.position.y = mine.torsoBob;
+      if (J.arm[0]?.current) J.arm[0].current.rotation.set(-mine.lArmX, 0, mine.lArmZ);
+      if (J.arm[1]?.current) J.arm[1].current.rotation.set(-mine.rArmX, 0, mine.rArmZ);
+      if (J.leg[0]?.current) J.leg[0].current.rotation.set(-mine.lLegX, 0, 0);
+      if (J.leg[1]?.current) J.leg[1].current.rotation.set(-mine.rLegX, 0, 0);
+      return;
+    }
     const k = puppet ? 0 : heroLie.k;
     g.rotation.x = (k * Math.PI) / 2;
     g.position.y = k * heroLie.y;
@@ -2376,7 +2412,7 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
           <group ref={mHead} name="nhHeadMount" position={[0, (RIG_TORSO_Y - RIG_Y) / RIG_K - (P.neck.y + UPPER_DROP), 0]} scale={1 / RIG_K} />
           <group scale={AB.head}>
           <group position={back(P.neck)}>
-            <HeadPart G={G} face={puppet ? undefined : faceRig} />
+            <HeadPart G={G} face={puppet ? undefined : faceRig} puppet={puppet} />
           </group>
           </group>
         </group>

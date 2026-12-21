@@ -18,13 +18,15 @@ import {
   type QualityChoice,
 } from "../quality";
 import { sfx } from "../audio";
-import { splitCoop, subscribeSplit, toggleSplitScreen } from "../world3d/splitCoop";
+import { splitCoop, subscribeSplit, setSplitScreen, setTagMode } from "../world3d/splitCoop";
+import { P2ProfilePicker } from "./P2ProfilePicker";
 
 export function SettingsPanel({ onClose }: { onClose?: () => void }) {
   const [, bump] = useState(0);
   useEffect(() => subscribeQuality(() => bump((n) => n + 1)), []);
   useEffect(() => subscribeSplit(() => bump((n) => n + 1)), []);
   const [p2Open, setP2Open] = useState(false);
+  const [p2Picker, setP2Picker] = useState(false);
   const choice = getQualityChoice();
   const now = getQuality();
   const s = qualitySettings();
@@ -82,11 +84,30 @@ export function SettingsPanel({ onClose }: { onClose?: () => void }) {
         }
         onClick={() => {
           sfx.select();
-          toggleSplitScreen();
+          if (splitCoop.on) setSplitScreen(false);
+          else setP2Picker(true);
         }}
       >
         2-Player Split Screen: {splitCoop.on ? "On" : "Off"}
       </button>
+      {splitCoop.on ? (
+        <button
+          type="button"
+          data-pad-focus="1"
+          data-testid="settings-tag-toggle"
+          aria-pressed={splitCoop.tag.active}
+          className={
+            "mt-1.5 ml-2 min-h-11 rounded-md border px-3 text-sm font-semibold " +
+            (splitCoop.tag.active ? "border-red-400 bg-red-600/25 text-red-100" : "border-[#8a6a38] bg-[#1a1410] text-[#d8c8a8]")
+          }
+          onClick={() => {
+            sfx.select();
+            setTagMode(!splitCoop.tag.active, "p1");
+          }}
+        >
+          🔴 Tag Mode: {splitCoop.tag.active ? "On" : "Off"}
+        </button>
+      ) : null}
       {/* NUM-45 Run 547 CUSTOMIZER: Player 2 makes their own hero (defaults to a different look from Player 1). */}
       <button
         type="button"

@@ -575,3 +575,47 @@ export function pushP2FromNpcs<T extends { x: number; z: number }>(n: T, npcs: r
   const c = collide ? collide(o.x, o.z) : null;
   return { ...n, x: c ? c.x : o.x, z: c ? c.z : o.z };
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// NUM-94: Split-screen projection / viewport isolation (prevents ultra-wide edge stretch & P2 viewport leak)
+
+export const MAX_SPLIT_HFOV_DEG = 92;
+
+/**
+ * Computes a safe vertical FOV for a split-screen pane so an ultra-wide stacked pane (aspect ~3.2-3.6)
+ * never stretches edge objects into giant distorted silhouettes on the far-left / far-right edges.
+ */
+export function splitCameraFov(baseFovDeg: number, paneAspect: number, maxHfovDeg = MAX_SPLIT_HFOV_DEG): number {
+  const base = Number.isFinite(baseFovDeg) && baseFovDeg > 10 ? baseFovDeg : 50;
+  const aspect = Number.isFinite(paneAspect) && paneAspect > 0.1 ? paneAspect : 1;
+  const halfBaseRad = (base * Math.PI) / 360;
+  const maxHalfHRad = (maxHfovDeg * Math.PI) / 360;
+  const maxHalfVRad = Math.atan(Math.tan(maxHalfHRad) / aspect);
+  const clampedVRad = Math.min(halfBaseRad, maxHalfVRad);
+  return Math.max(24, Math.min(base, (clampedVRad * 360) / Math.PI));
+}
+
+/** Verifies the two split viewports have strictly non-overlapping integer scissor rects inside [0..w, 0..h]. */
+export function viewportsDisjoint(v1: Viewport, v2: Viewport, w: number, h: number): boolean {
+  const W = Math.max(2, Math.floor(w));
+  const H = Math.max(2, Math.floor(h));
+  const inBounds = (v: Viewport) => v.x >= 0 && v.y >= 0 && v.w > 0 && v.h > 0 && v.x + v.w <= W && v.y + v.h <= H;
+  if (!inBounds(v1) || !inBounds(v2)) return false;
+  const sepX = v1.x + v1.w <= v2.x || v2.x + v2.w <= v1.x;
+  const sepY = v1.y + v1.h <= v2.y || v2.y + v2.h <= v1.y;
+  return sepX || sepY;
+}
+
+/** Guards Player 2's world transform against NaN / Infinity / runaway coordinates so P2 never snaps onto P1's near plane. */
+export function sanitizeP2Transform(
+  pos: { x: number; y: number; z: number; yaw: number },
+  fallback: { x: number; y: number; z: number; yaw: number },
+): { x: number; y: number; z: number; yaw: number } {
+  const ok = (n: number) => Number.isFinite(n) && Math.abs(n) < 10000;
+  return {
+    x: ok(pos.x) ? pos.x : fallback.x,
+    y: ok(pos.y) ? pos.y : fallback.y,
+    z: ok(pos.z) ? pos.z : fallback.z,
+    yaw: Number.isFinite(pos.yaw) ? pos.yaw : fallback.yaw,
+  };
+}

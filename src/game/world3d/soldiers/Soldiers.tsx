@@ -29,7 +29,7 @@ import { CAMPS, kindOf, type Camp } from "./soldierDefs";
 import { publishSoldierCamps } from "./soldierAlert";
 
 import { stunSoldier, hitSoldierFrom } from "./soldierBrain";
-import { splitCoop } from "../splitCoop";
+import { splitCoop, damageSplit } from "../splitCoop";
 import { p2SlashHits } from "../splitCoopRules";
 import { HOP_S, ROLL_S, SIGHT_MAX } from "./soldierBrain";
 import { CHAR_S, FALL_S, RISE_S, isDead, makeSoldier, soldierScale, rollSoldierDrop, stepCamp, takeLaidWeapon, ROCK_DMG, HURL_S, type Soldier, type SoldierHero } from "./soldierBrain";
@@ -1143,6 +1143,21 @@ export function Soldiers() {
           views.set(s, { ...hero, sneak: Boolean(live.sneakStrike) && live.sneakTargetId === s.id, shot, dmgMult: (hero.dmgMult ?? 1) * bane, shieldBlocks: Boolean(gs.hasShield) && live.shieldUp && shieldFacing(s.x, s.z), los: live.playT < live.shadowT ? false : unitSight(u, live.x, live.z, live.y, t) });
         }
         const evs = stepCampWith(list, dt, views, hero);
+        // NUM-94: active camp soldiers can also hurt Player 2 independently in 2P split-screen (with invuln window).
+        if (splitCoop.on && splitCoop.p2Synced && !splitCoop.ui.p2.dead && !splitCoop.emote && live.playT - splitCoop.p2HurtT > 1.4) {
+          const p2 = splitCoop.p2;
+          for (const u of c.units) {
+            const s = u.s;
+            if (isDead(s) || s.st !== "swing") continue;
+            const d = Math.hypot(s.x - p2.x, s.z - p2.z);
+            if (d < kindOf(s.kind).r * soldierScale(s) + 1.05 && Math.abs(p2.y - live.y) < 2.2) {
+              splitCoop.p2HurtT = live.playT;
+              damageSplit("p2", 2);
+              sfx.hit();
+              break;
+            }
+          }
+        }
         // NUM-45 split-screen: Player 2's sword hits camp soldiers too (p2Slash is always null in 1-player).
         const s2 = splitCoop.p2Slash;
         if (s2) {

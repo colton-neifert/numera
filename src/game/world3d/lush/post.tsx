@@ -24,7 +24,7 @@ export function LushRender() {
     w.__groundAt = fieldHeight;
     w.__gfx = gfxLevel(gl);
     w.__shot = (type = "image/jpeg", q = 0.92) => {
-      gl.render(scene, camera);
+      if (!renderSplit(gl, scene, camera, high ? "high" : "low")) gl.render(scene, camera);
       return gl.domElement.toDataURL(type, q);
     };
     return () => {
