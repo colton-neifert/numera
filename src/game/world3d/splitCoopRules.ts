@@ -30,6 +30,10 @@ export type CoopInput = {
   swing: boolean;
   guard: boolean;
   dash: boolean;
+  /** NUM-114: rechargeable bomb (spawn -> throw -> detonate), bow arrow shot, dodge roll. */
+  bomb?: boolean;
+  bow?: boolean;
+  roll?: boolean;
 };
 
 export const NO_INPUT: Readonly<CoopInput> = Object.freeze({
@@ -41,10 +45,13 @@ export const NO_INPUT: Readonly<CoopInput> = Object.freeze({
   swing: false,
   guard: false,
   dash: false,
+  bomb: false,
+  bow: false,
+  roll: false,
 });
 
 /** Standard (Xbox) layout indices. */
-export const COOP_PAD = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5 } as const;
+export const COOP_PAD = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7 } as const;
 export const STICK_DEAD = 0.18;
 
 function dead(x: number, y: number): [number, number] {
@@ -69,6 +76,9 @@ export function padToInput(sample: { buttons: readonly boolean[]; axes: readonly
     swing: Boolean(b[COOP_PAD.X] || b[COOP_PAD.B]),
     guard: Boolean(b[COOP_PAD.LB]),
     dash: Boolean(b[COOP_PAD.RB]),
+    bomb: Boolean(b[COOP_PAD.Y]),
+    roll: Boolean(b[COOP_PAD.LT]),
+    bow: Boolean(b[COOP_PAD.RT]),
   };
 }
 
@@ -86,6 +96,9 @@ export const P2_KEYS = {
   swing: ["Period", "NumpadDecimal"],
   guard: ["Comma"],
   dash: ["Quote"],
+  bomb: ["Semicolon", "Numpad1"],
+  bow: ["Equal", "Numpad3"],
+  roll: ["Minus", "Numpad7"],
   lookLeft: ["BracketLeft"],
   lookRight: ["BracketRight"],
 } as const;
@@ -104,6 +117,9 @@ export function keysToInput(held: (code: string) => boolean): CoopInput {
     swing: any(P2_KEYS.swing),
     guard: any(P2_KEYS.guard),
     dash: any(P2_KEYS.dash),
+    bomb: any(P2_KEYS.bomb),
+    bow: any(P2_KEYS.bow),
+    roll: any(P2_KEYS.roll),
   };
 }
 
@@ -122,6 +138,9 @@ export function mergeInput(...parts: readonly (CoopInput | null | undefined)[]):
     o.swing ||= p.swing;
     o.guard ||= p.guard;
     o.dash ||= p.dash;
+    o.bomb ||= Boolean(p.bomb);
+    o.bow ||= Boolean(p.bow);
+    o.roll ||= Boolean(p.roll);
   }
   const m = Math.hypot(o.moveX, o.moveY);
   if (m > 1) {
@@ -136,20 +155,36 @@ export function mergeInput(...parts: readonly (CoopInput | null | undefined)[]):
 // ---------------------------------------------------------------------------------------------------------------------
 // Player 2 movement
 
-/** Tuned to match Player 1 on foot (HERO_WALK_CAP 3.8 m/s, JUMP 11.3, GRAV 48 in WorldCanvas). */
+/**
+ * NUM-114: Full P1-parity on-foot tuning matching WorldCanvas.tsx + stamina.ts:
+ * - gentle stick (<0.45) walks up to HERO_WALK_CAP (3.8 m/s)
+ * - full stick / keyboard runs at P1's runCap (10.0 m/s)
+ * - sprint/dash hits P1's runCap * SPRINT_SPEED_MUL (13.8 m/s)
+ * - snappy 3-hit sword combo (0.24 s swing), crisp dodge roll, jump buffer & coyote time!
+ */
 export const P2_TUNE = {
-  walk: 3.8,
-  dash: 7.2,
-  guardWalk: 1.6,
-  accel: 10,
-  turn: 12,
+  walkCap: 3.8,
+  walk: 10.0,
+  dash: 13.8,
+  guardWalk: 4.5,
+  accel: 22,
+  stopAccel: 30,
+  airAccel: 15,
+  turn: 26,
   jump: 11.3,
   grav: 48,
+  fallGravMul: 1.38,
+  coyoteS: 0.12,
+  jumpBufS: 0.16,
   /** Highest ledge Player 2 walks up without jumping (m); higher ground blocks the step. */
   stepUp: 0.75,
-  swingS: 0.34,
-  swingSlow: 0.45,
-  /** Run 546: swimming speed is this fraction of walking (Player 1 swims at 0.42 of his run). */
+  swingS: 0.24,
+  swingSlow: 0.65,
+  comboWindowS: 0.75,
+  rollS: 0.34,
+  rollSpeed: 12.5,
+  rollCoolS: 0.45,
+  /** Run 546: swimming speed is this fraction of running (Player 1 swims at 0.42 of his run). */
   swimMul: 0.42,
   /** Run 546: wading through shallow water slows the walk this much. */
   wadeMul: 0.7,
@@ -176,10 +211,29 @@ export type P2State = {
   swim: boolean;
   /** Run 546: in shallow water (slower walk). */
   wade: boolean;
+  /** NUM-114: 3-hit sword combo step (0, 1, 2) & time since last swing ended. */
+  combo: number;
+  swingEndT: number;
+  /** NUM-114: dodge roll timer & cooldown. */
+  rollT: number;
+  rollCool: number;
+  rollWas: boolean;
+  /** NUM-114: coyote time & jump buffer for responsive jumping like P1. */
+  coyoteT: number;
+  jumpBufT: number;
+  /** NUM-114: edge-triggered bomb / bow states. */
+  bombWas: boolean;
+  bowWas: boolean;
+  bowCool: number;
 };
 
 export function freshP2(x: number, y: number, z: number, yaw = 0): P2State {
-  return { x, y, z, yaw, vy: 0, speed: 0, grounded: true, swingT: 0, swings: 0, jumps: 0, guard: false, walkPhase: 0, jumpWas: false, swingWas: false, swim: false, wade: false };
+  return {
+    x, y, z, yaw, vy: 0, speed: 0, grounded: true, swingT: 0, swings: 0, jumps: 0,
+    guard: false, walkPhase: 0, jumpWas: false, swingWas: false, swim: false, wade: false,
+    combo: 0, swingEndT: 9, rollT: 0, rollCool: 0, rollWas: false, coyoteT: 0, jumpBufT: 0,
+    bombWas: false, bowWas: false, bowCool: 0,
+  };
 }
 
 /** Camera-relative stick to a world direction. camYaw is where the camera looks: forward (sin, cos), right (-cos, sin). */
@@ -254,22 +308,58 @@ export function stepP2(s: P2State, inp: CoopInput, camYaw: number, dt: number, g
   const n: P2State = { ...s };
   dt = Math.max(0, Math.min(0.1, dt));
   const mag = Math.min(1, Math.hypot(inp.moveX, inp.moveY));
-  n.guard = inp.guard;
-  // sword: fresh press starts a swing
-  if (inp.swing && !s.swingWas && n.swingT <= 0) {
+  n.guard = inp.guard && n.rollT <= 0;
+  if (n.rollCool > 0) n.rollCool = Math.max(0, n.rollCool - dt);
+  if (n.bowCool > 0) n.bowCool = Math.max(0, n.bowCool - dt);
+
+  // NUM-114: Dodge roll (ground only, not swimming)
+  const wantRoll = Boolean(inp.roll) && !s.rollWas;
+  n.rollWas = Boolean(inp.roll);
+  if (wantRoll && n.rollT <= 0 && n.rollCool <= 0 && s.grounded && !s.swim) {
+    n.rollT = t.rollS;
+    n.rollCool = t.rollS + t.rollCoolS;
+    n.guard = false;
+    if (mag > 0.05) {
+      const d = camRelative(inp.moveX, inp.moveY, camYaw);
+      n.yaw = Math.atan2(d.dx, d.dz);
+    }
+  }
+  if (n.rollT > 0) n.rollT = Math.max(0, n.rollT - dt);
+
+  // NUM-114: Snappy 3-hit sword combo (matches P1's 0.75 s combo reset window)
+  if (n.swingT <= 0) {
+    n.swingEndT = (s.swingEndT ?? 9) + dt;
+  }
+  if (inp.swing && !s.swingWas && n.swingT <= 0 && n.rollT <= 0) {
+    n.combo = n.swingEndT > t.comboWindowS ? 0 : ((s.combo ?? 0) + 1) % 3;
     n.swingT = t.swingS;
+    n.swingEndT = 0;
     n.swings += 1;
   }
   n.swingWas = inp.swing;
   if (n.swingT > 0) n.swingT = Math.max(0, n.swingT - dt);
+
+  // NUM-114: P1-parity stick curve (gentle tilt walks up to 3.8 m/s; full stick/keyboard runs at 10.0 m/s; dash hits 13.8 m/s)
   let top: number = inp.dash ? t.dash : t.walk;
-  if (inp.guard) top = t.guardWalk;
+  if (n.guard) top = t.guardWalk;
   if (n.swingT > 0) top *= t.swingSlow;
   if (s.swim) top *= t.swimMul;
   else if (s.wade) top *= t.wadeMul;
-  const target = mag * top;
-  n.speed += (target - n.speed) * (1 - Math.exp(-t.accel * dt));
-  if (mag > 0.05) {
+
+  let target = 0;
+  if (n.rollT > 0) {
+    target = t.rollSpeed;
+  } else if (mag > 0.1) {
+    const walkCap = Math.min(t.walkCap, top);
+    if (mag < 0.45) {
+      target = walkCap * ((mag - 0.1) / 0.35);
+    } else {
+      target = walkCap + (top - walkCap) * Math.min(1, (mag - 0.45) / 0.55);
+    }
+  }
+  const accelRate = n.rollT > 0 ? 32 : !s.grounded && !s.swim ? t.airAccel : mag < 0.04 ? t.stopAccel : t.accel;
+  n.speed += (target - n.speed) * (1 - Math.exp(-accelRate * dt));
+  if (mag > 0.05 && n.rollT <= 0) {
     const d = camRelative(inp.moveX, inp.moveY, camYaw);
     const want = Math.atan2(d.dx, d.dz);
     n.yaw = s.yaw + angDiff(s.yaw, want) * (1 - Math.exp(-t.turn * dt));
@@ -288,18 +378,27 @@ export function stepP2(s: P2State, inp: CoopInput, camYaw: number, dt: number, g
     } else {
       n.speed *= 0.3;
     }
-    n.walkPhase = (s.walkPhase + n.speed * dt * 2.1) % (Math.PI * 2);
+    n.walkPhase = (s.walkPhase + n.speed * dt * 1.65) % (Math.PI * 2);
   }
-  // jump + gravity + ground clamp
-  if (inp.jump && !s.jumpWas && s.grounded && !s.swim) {
-    n.vy = t.jump;
-    n.grounded = false;
-    n.jumps += 1;
+
+  // NUM-114: Coyote time + jump buffer + P1's crisp falling gravity
+  n.coyoteT = s.grounded && !s.swim ? t.coyoteS : Math.max(0, (s.coyoteT ?? 0) - dt);
+  if (inp.jump && !s.jumpWas) {
+    n.jumpBufT = t.jumpBufS;
+  } else {
+    n.jumpBufT = Math.max(0, (s.jumpBufT ?? 0) - dt);
   }
   n.jumpWas = inp.jump;
+  if (n.jumpBufT > 0 && (s.grounded || n.coyoteT > 0) && !s.swim) {
+    n.vy = t.jump;
+    n.grounded = false;
+    n.coyoteT = 0;
+    n.jumpBufT = 0;
+    n.rollT = 0;
+    n.jumps += 1;
+  }
+
   const g = ground(n.x, n.z);
-  // Run 546: water. Deep enough to swim, Player 2 floats at the surface (rising smoothly off the bed after wading
-  // in, or catching a fall at the surface) instead of walking along the lake or sea bottom.
   const w = water ? water(n.x, n.z) : null;
   const sy = w ? w.swimY : null;
   n.wade = Boolean(w && w.wade && sy == null);
@@ -307,6 +406,7 @@ export function stepP2(s: P2State, inp: CoopInput, camYaw: number, dt: number, g
     n.swim = true;
     n.vy = 0;
     n.grounded = true;
+    n.rollT = 0;
     n.y = n.y < sy ? n.y + (sy - n.y) * (1 - Math.exp(-t.swimRise * dt)) : sy;
     if (sy - n.y < 0.01) n.y = sy;
     n.y = Math.max(n.y, g);
@@ -314,11 +414,11 @@ export function stepP2(s: P2State, inp: CoopInput, camYaw: number, dt: number, g
   }
   n.swim = false;
   if (n.grounded && n.vy <= 0 && n.y - g <= 0.6) {
-    // walking: stick to the ground (down slopes too)
     n.y = g;
     n.vy = 0;
   } else {
-    n.vy -= t.grav * dt;
+    const fallMul = n.vy < 0 ? t.fallGravMul : 1;
+    n.vy -= t.grav * fallMul * dt;
     n.y += n.vy * dt;
     n.grounded = false;
     if (n.y <= g) {
@@ -360,6 +460,127 @@ export function leash(p1: { x: number; z: number }, p2: { x: number; z: number }
   const d = Math.hypot(dx, dz);
   if (d <= max || d === 0) return { x: p2.x, z: p2.z, pulled: false };
   return { x: p1.x + (dx / d) * max, z: p1.z + (dz / d) * max, pulled: true };
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// NUM-114: Smooth Co-op Distance Pull Tether (Kal t1804u)
+
+export const COOP_TETHER = {
+  /** Free exploration radius (m): zero pull inside this distance. */
+  softRadius: 45,
+  /** Hard safety catch-up radius (m): smoothly warps/glides P2 onto safe ground near P1 beyond this distance. */
+  hardRadius: 85,
+  /** Generous radii during Tag Mode so chases feel great without letting either player cross the whole map. */
+  tagSoftRadius: 56,
+  tagHardRadius: 95,
+  /** Pull speed (m/s) scales smoothly from minPullSpeed at softRadius to maxPullSpeed near hardRadius. */
+  minPullSpeed: 6,
+  maxPullSpeed: 24,
+  /** Distance from P1 where a hard-leash catch-up places P2 on safe ground. */
+  warpDropDist: 4.5,
+} as const;
+
+export type CoopTetherSample = {
+  dist: number;
+  active: boolean;
+  /** 0 inside softRadius, ramping smoothly 0..1 toward hardRadius. */
+  strength: number;
+  pullSpeed: number;
+  /** Unit vector pointing from P2 toward P1. */
+  dirX: number;
+  dirZ: number;
+  /** True when beyond hardRadius and P2 should safely catch up near P1. */
+  needsWarp: boolean;
+};
+
+export function computeCoopTether(
+  p1: { x: number; z: number },
+  p2: { x: number; z: number },
+  opts?: { tagActive?: boolean },
+  cfg = COOP_TETHER,
+): CoopTetherSample {
+  const dx = p1.x - p2.x;
+  const dz = p1.z - p2.z;
+  const dist = Math.hypot(dx, dz);
+  const soft = opts?.tagActive ? cfg.tagSoftRadius : cfg.softRadius;
+  const hard = opts?.tagActive ? cfg.tagHardRadius : cfg.hardRadius;
+  if (!Number.isFinite(dist) || dist <= soft || dist < 1e-4) {
+    return { dist: Number.isFinite(dist) ? dist : 0, active: false, strength: 0, pullSpeed: 0, dirX: 0, dirZ: 0, needsWarp: false };
+  }
+  const dirX = dx / dist;
+  const dirZ = dz / dist;
+  const span = Math.max(1, hard - soft);
+  const strength = Math.min(1, (dist - soft) / span);
+  const pullSpeed = cfg.minPullSpeed + strength * (cfg.maxPullSpeed - cfg.minPullSpeed);
+  return {
+    dist,
+    active: true,
+    strength,
+    pullSpeed,
+    dirX,
+    dirZ,
+    needsWarp: dist >= hard,
+  };
+}
+
+/**
+ * Apply one frame of the smooth co-op distance pull tether to P2:
+ * - Inside softRadius: untouched.
+ * - Between softRadius & hardRadius: smoothly drags P2 toward P1 along the terrain, gliding past obstacles when pull is strong.
+ * - Beyond hardRadius: safely places P2 on dry ground beside P1 so P2 can never get stranded out of range.
+ */
+export function stepCoopTether(
+  p1: { x: number; y: number; z: number; yaw: number },
+  p2: P2State,
+  dt: number,
+  ground: Ground,
+  collide: Collide,
+  opts?: { tagActive?: boolean; water?: Water },
+  cfg = COOP_TETHER,
+): { state: P2State; tether: CoopTetherSample; warped: boolean } {
+  const tether = computeCoopTether(p1, p2, opts, cfg);
+  if (!tether.active) return { state: p2, tether, warped: false };
+
+  if (tether.needsWarp) {
+    const angles = [p1.yaw + Math.PI * 0.5, p1.yaw - Math.PI * 0.5, p1.yaw + Math.PI, p1.yaw];
+    let bestX = p1.x + Math.cos(p1.yaw) * cfg.warpDropDist;
+    let bestZ = p1.z - Math.sin(p1.yaw) * cfg.warpDropDist;
+    for (const a of angles) {
+      const tx = p1.x + Math.sin(a) * cfg.warpDropDist;
+      const tz = p1.z + Math.cos(a) * cfg.warpDropDist;
+      const hit = collide(tx, tz);
+      const cx = hit ? hit.x : tx;
+      const cz = hit ? hit.z : tz;
+      const w = opts?.water ? opts.water(cx, cz) : null;
+      if (!w?.swimY) {
+        bestX = cx;
+        bestZ = cz;
+        break;
+      }
+    }
+    const gy = ground(bestX, bestZ);
+    return {
+      state: { ...p2, x: bestX, y: Math.max(gy, p1.y - 1), z: bestZ, vy: 0, grounded: true, swim: false, rollT: 0 },
+      tether,
+      warped: true,
+    };
+  }
+
+  const step = Math.min(tether.dist - (opts?.tagActive ? cfg.tagSoftRadius : cfg.softRadius) + 0.25, tether.pullSpeed * Math.max(0, Math.min(0.1, dt)));
+  const rawX = p2.x + tether.dirX * step;
+  const rawZ = p2.z + tether.dirZ * step;
+  const hit = tether.strength > 0.35 ? null : collide(rawX, rawZ);
+  const nx = hit ? hit.x : rawX;
+  const nz = hit ? hit.z : rawZ;
+  const g = ground(nx, nz);
+  const w = opts?.water ? opts.water(nx, nz) : null;
+  const sy = w?.swimY ?? null;
+  const ny = sy != null && sy > g ? Math.max(p2.y, sy) : Math.max(g, p2.grounded ? g : p2.y);
+  return {
+    state: { ...p2, x: nx, y: ny, z: nz, swim: sy != null && sy > g },
+    tether,
+    warped: false,
+  };
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -447,7 +668,7 @@ export function cam2Clamp(p: { x: number; y: number; z: number }, pose: { x: num
 // Run 546: Player 2 sword hits
 
 /** Player 2's blade: hits during this part of the swing (0..1), in a circle this far in front, this big. */
-export const P2_SLASH = { from: 0.4, to: 0.85, ahead: 1.3, r: 1.5, cooldown: 0.42, dmg: 1 } as const;
+export const P2_SLASH = { from: 0.25, to: 0.85, ahead: 1.55, r: 2.15, cooldown: 0.26, dmg: 1 } as const;
 
 export type P2Slash = { x: number; z: number; r: number; swing: number; hit: string[] };
 

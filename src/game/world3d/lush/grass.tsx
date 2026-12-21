@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "../live";
+import { splitCoop } from "../splitCoop";
 import { sfx } from "../../audio";
 import { spawnClippings } from "../longGrass";
 import { grassBurns } from "../grassBurnUniform";
@@ -497,22 +498,23 @@ function LushGrassField({ low }: { low: boolean }) {
     uniforms.uHero.value.set(live.x, live.y, live.z);
     uniforms.uBack.value = Math.max(0, 1 - atmo.dusk * 1.3) * Math.min(1.4, atmo.sunI);
 
-    // Sword swings trim a small neat bit (NUM-105); it grows back over a minute.
-    if (live.slash && live.slash !== lastSlash.current) {
-      // Run 94: live.slash is renewed every frame of a swing; the bits, sound and prize roll happen once per swing.
+    // Sword swings trim a small neat bit (NUM-105 + NUM-114 P2 sword); it grows back over a minute.
+    const activeSlash = live.slash ?? splitCoop.p2Slash;
+    if (activeSlash && activeSlash !== lastSlash.current) {
+      // Run 94: slash is renewed every frame of a swing; the bits, sound and prize roll happen once per swing.
       const fresh = lastSlash.current === null;
-      lastSlash.current = live.slash;
-      cuts.current.push({ x: live.slash.x, z: live.slash.z, t: 1 });
+      lastSlash.current = activeSlash;
+      cuts.current.push({ x: activeSlash.x, z: activeSlash.z, t: 1 });
       if (cuts.current.length > MAX_CUTS) cuts.current.shift();
       live.cutN += 1;
-      const { x: sx, z: sz } = live.slash;
+      const { x: sx, z: sz } = activeSlash;
       if (fresh && !live.house && !live.dungeon && sampleGrass(sx, sz) * grassBlock(sx, sz) > 0.35) {
         spawnClippings(sx, sampleH(sx, sz) + 0.25, sz, GRASS_TRIM.clippings);
         sfx.material("grass");
         // Run 554A (Kal t1604u): mowing grass never drops coins or gems, only clippings.
       }
     }
-    if (!live.slash) lastSlash.current = null;
+    if (!activeSlash) lastSlash.current = null;
     for (const c of cuts.current) c.t = Math.max(0, c.t - dt / 70);
     cuts.current = cuts.current.filter((c) => c.t > 0);
     uniforms.uCuts.value.forEach((v, i) => {

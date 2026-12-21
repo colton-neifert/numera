@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { heightAt, pondU, VX, VZ, VR } from "./field";
 import { sampleGrass } from "./lush/grid";
 import { live } from "./live";
+import { splitCoop } from "./splitCoop";
 import { sfx } from "../audio";
 import { useGame } from "../store";
 import { debrisGeo } from "./debrisShapes";
@@ -137,11 +138,12 @@ export function LongGrass() {
     }
     im.visible = true;
     const now = live.playT;
-    const hit = live.slash || live.spinning;
+    const p2s = splitCoop.p2Slash;
+    const hit = live.slash || live.spinning || p2s;
     if (hit) {
-      const sx = live.spinning ? live.x : live.slash!.x;
-      const sz = live.spinning ? live.z : live.slash!.z;
-      const r = live.spinning ? (live.slash?.r ?? 2.3) : Math.min(1.9, (live.slash?.r ?? 1.2) + 0.2);
+      const sx = live.spinning ? live.x : live.slash ? live.slash.x : p2s!.x;
+      const sz = live.spinning ? live.z : live.slash ? live.slash.z : p2s!.z;
+      const r = live.spinning ? (live.slash?.r ?? 2.3) : live.slash ? Math.min(1.9, (live.slash.r ?? 1.2) + 0.2) : Math.min(1.9, p2s!.r);
       let n = 0;
       for (const t of tufts) {
         if (now - t.cutAt < REGROW) continue;

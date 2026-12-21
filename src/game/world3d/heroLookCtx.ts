@@ -11,6 +11,8 @@ export type HeroLookCtxValue = {
   /** NUM-93 plainLook (Kal t1499u/t1504u): the clean starting outfit + normal sword (customizer preview, title
    *  screen, Player 2): no saved outfit kit, gloves, Skull Mask or crown. */
   plainLook?: boolean;
+  /** NUM-114: explicit outfit kit ID override for Player 2 (e.g. "royal", "fire", "suit-water", or "" for tunic). */
+  outfitOverride?: string;
 } | null;
 export const HeroLookCtx = createContext<HeroLookCtxValue>(null);
 export function useHeroLookCtx() {

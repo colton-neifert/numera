@@ -32,13 +32,27 @@ export type SaveDataLike = {
   heroGender?: "boy" | "girl";
   heroLook?: HeroLookPick;
   weapon?: WeaponId;
+  ownedWeapons?: WeaponId[];
   outfit?: OutfitId;
+  ownedOutfits?: OutfitId[];
   heroOutfit?: HeroOutfitId | "";
+  wearSuit?: "" | "water" | "heat";
   hasSword?: boolean;
   hasShield?: boolean;
   hasBow?: boolean;
   hasAxe?: boolean;
+  hasBombs?: boolean;
   hasGlider?: boolean;
+  hasWaterSuit?: boolean;
+  hasHeatSuit?: boolean;
+  arrows?: number;
+  arrowsMax?: number;
+  holding?: string;
+  quests?: Record<string, number>;
+  wood?: number;
+  rocks?: number;
+  parts?: Record<string, number>;
+  pantry?: Record<string, number>;
   apples?: number;
   mushrooms?: number;
   fish?: number;
@@ -59,12 +73,26 @@ export type P2ProfileInfo = {
   heroGender: "boy" | "girl";
   heroLook: HeroLookPick;
   weapon: WeaponId;
+  ownedWeapons: WeaponId[];
   outfit: OutfitId;
+  ownedOutfits: OutfitId[];
   heroOutfit: HeroOutfitId | "";
+  wearSuit: "" | "water" | "heat";
   hasSword: boolean;
   hasShield: boolean;
   hasBow: boolean;
   hasAxe: boolean;
+  hasBombs: boolean;
+  hasWaterSuit: boolean;
+  hasHeatSuit: boolean;
+  arrows: number;
+  arrowsMax: number;
+  holding: "none" | "sword" | "bow" | "axe";
+  quests: Record<string, number>;
+  wood: number;
+  rocks: number;
+  parts: Record<string, number>;
+  pantry: Record<string, number>;
   apples: number;
   mushrooms: number;
   fish: number;
@@ -84,18 +112,41 @@ export function profileFromSaveData(slotIndex: number, data: SaveDataLike): P2Pr
   const fallbackLook = gender === "girl" ? FALLBACK_GIRL_LOOK : FALLBACK_BOY_LOOK;
   const maxHp = profileMaxHp(data);
   const rawHp = typeof data.hp === "number" && Number.isFinite(data.hp) && data.hp > 0 ? data.hp : maxHp;
+  const rawHold = data.holding;
+  const holding: P2ProfileInfo["holding"] =
+    rawHold === "sword" || rawHold === "bow" || rawHold === "axe" || rawHold === "none"
+      ? rawHold
+      : data.hasSword !== false
+        ? "sword"
+        : "none";
+  const wearSuit: "" | "water" | "heat" =
+    data.wearSuit === "water" || data.wearSuit === "heat" ? data.wearSuit : "";
   return {
     slotIndex,
     heroName: (data.heroName || "Player 2").trim() || "Player 2",
     heroGender: gender,
     heroLook: data.heroLook ? { ...fallbackLook, ...data.heroLook } : { ...fallbackLook },
     weapon: data.weapon ?? FALLBACK_WEAPON,
+    ownedWeapons: Array.isArray(data.ownedWeapons) && data.ownedWeapons.length ? [...data.ownedWeapons] : [data.weapon ?? FALLBACK_WEAPON],
     outfit: data.outfit ?? FALLBACK_OUTFIT,
+    ownedOutfits: Array.isArray(data.ownedOutfits) && data.ownedOutfits.length ? [...data.ownedOutfits] : [data.outfit ?? FALLBACK_OUTFIT],
     heroOutfit: data.heroOutfit ?? "",
+    wearSuit,
     hasSword: Boolean(data.hasSword),
     hasShield: Boolean(data.hasShield),
     hasBow: Boolean(data.hasBow),
     hasAxe: Boolean(data.hasAxe),
+    hasBombs: data.hasBombs !== false,
+    hasWaterSuit: Boolean(data.hasWaterSuit),
+    hasHeatSuit: Boolean(data.hasHeatSuit),
+    arrows: Math.max(0, Math.floor(data.arrows ?? 0)),
+    arrowsMax: Math.max(30, Math.floor(data.arrowsMax ?? 30)),
+    holding,
+    quests: data.quests ? { ...data.quests } : {},
+    wood: Math.max(0, Math.floor(data.wood ?? 0)),
+    rocks: Math.max(0, Math.floor(data.rocks ?? 0)),
+    parts: data.parts ? { ...data.parts } : {},
+    pantry: data.pantry ? { ...data.pantry } : {},
     apples: Math.max(0, Math.floor(data.apples ?? 0)),
     mushrooms: Math.max(0, Math.floor(data.mushrooms ?? 0)),
     fish: Math.max(0, Math.floor(data.fish ?? 0)),
@@ -104,6 +155,55 @@ export function profileFromSaveData(slotIndex: number, data: SaveDataLike): P2Pr
     maxHp,
     coins: Math.max(0, Math.floor(data.coins ?? 0)),
   };
+}
+
+/** NUM-114: Resolve the outfit kit string for HeroLookCtx.outfitOverride ("suit-water" | "suit-heat" | HeroOutfitId | ""). */
+export function p2VisualOutfitId(profile: P2ProfileInfo | null | undefined): string {
+  if (!profile) return "";
+  if (profile.wearSuit) return `suit-${profile.wearSuit}`;
+  return profile.heroOutfit || "";
+}
+
+/** NUM-114: Equip a hero outfit or temple suit on P2 and return the updated profile + save patch. */
+export function equipP2Outfit(
+  profile: P2ProfileInfo,
+  heroOutfit: HeroOutfitId | "",
+  wearSuit: "" | "water" | "heat" = "",
+): { profile: P2ProfileInfo; patch: Partial<SaveDataLike> } {
+  const next: P2ProfileInfo = { ...profile, heroOutfit, wearSuit };
+  return { profile: next, patch: { heroOutfit, wearSuit } };
+}
+
+export type P2FoodKind = "apples" | "mushrooms" | "fish" | "cooked";
+export const P2_FOOD_HEAL: Record<P2FoodKind, number> = { apples: 4, mushrooms: 4, fish: 6, cooked: 12 };
+
+/** NUM-114: Eat one food item from P2's backpack, healing HP and returning the updated profile + save patch. */
+export function eatP2Food(
+  profile: P2ProfileInfo,
+  kind: P2FoodKind,
+  currentHp: number,
+  maxHp: number,
+): { ok: boolean; profile: P2ProfileInfo; nextHp: number; patch: Partial<SaveDataLike> } {
+  const count = profile[kind] ?? 0;
+  if (count <= 0) return { ok: false, profile, nextHp: currentHp, patch: {} };
+  const nextCount = Math.max(0, count - 1);
+  const nextHp = Math.min(maxHp, currentHp + P2_FOOD_HEAL[kind]);
+  const next: P2ProfileInfo = { ...profile, [kind]: nextCount, hp: nextHp };
+  return { ok: true, profile: next, nextHp, patch: { [kind]: nextCount, hp: nextHp } };
+}
+
+/** NUM-114: Spend arrows when P2 fires their bow, returning the updated profile + save patch. */
+export function consumeP2Arrow(
+  profile: P2ProfileInfo,
+  cost = 1,
+): { ok: boolean; profile: P2ProfileInfo; patch: Partial<SaveDataLike> } {
+  const need = Math.max(1, Math.floor(cost));
+  if (!profile.hasBow || profile.arrows < need) {
+    return { ok: false, profile, patch: {} };
+  }
+  const nextArrows = Math.max(0, profile.arrows - need);
+  const next: P2ProfileInfo = { ...profile, arrows: nextArrows };
+  return { ok: true, profile: next, patch: { arrows: nextArrows } };
 }
 
 export type EligibleP2Slots = {

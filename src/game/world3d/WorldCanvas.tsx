@@ -429,6 +429,7 @@ import { CoopP2 } from "./coopBuddy";
 import { splitCoop, subscribeSplit } from "./splitCoop";
 import { isPlayerInputBlocked, isPlayerTagFrozen, samplePartnerEmotePoses } from "./partnerTagRules";
 import { awayFrom, p2SlashHits, projectP1Split } from "./splitCoopRules";
+import { p2AttackPower } from "./p2GearRules";
 import { SplitCoopOverlay } from "../components/SplitCoopOverlay";
 import { GeoSweep } from "./geoSweep";
 import { WonderPack } from "./wonderPack";
@@ -986,7 +987,8 @@ function strikeFoeP2(worldId: WorldId, id: string, kind: string, x: number, z: n
   p2Strike = { x: splitCoop.p2.x, z: splitCoop.p2.z };
   try {
     // secondTick: Player 2 has its own per-foe cooldown (p2SlashHits), so Player 1's 0.42 s gate doesn't apply.
-    return strikeFoe(worldId, id, kind, 1, x, z, "steel", 1, true);
+    const dmg = Math.max(1, p2AttackPower(splitCoop.p2Profile));
+    return strikeFoe(worldId, id, kind, dmg, x, z, "steel", 1, true);
   } finally {
     p2Strike = null;
   }
@@ -1301,6 +1303,7 @@ function bombBallBlast(at: { x: number; y: number; z: number }) {
   live.bombs.push(obj);
   bombBallSpent = { obj, until: live.playT + 0.3 };
 }
+splitCoop.p2BlastCb = (x, y, z) => bombBallBlast({ x, y, z });
 
 function explodeAt(x: number, y: number, z: number) {
   puffAt(x, z, y, true);

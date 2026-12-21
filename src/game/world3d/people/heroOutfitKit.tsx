@@ -37,9 +37,13 @@ const PAL: Record<string, Partial<Pal>> = {
 /** Which outfit the hero shows: a temple suit wins over a backpack outfit. */
 export function useKitId(): string {
   const fresh = useFreshHero();
-  // NUM-93: the plain look (customizer, title, Player 2) never wears the saved outfit kit.
-  const plainLook = Boolean(useHeroLookCtx()?.plainLook);
+  // NUM-93: the plain look (customizer, title, Player 2) never wears P1's saved outfit kit.
+  // NUM-114: Player 2 can pass an explicit outfitOverride from P2's own real save file.
+  const ctx = useHeroLookCtx();
+  const outfitOverride = ctx?.outfitOverride;
+  const plainLook = Boolean(ctx?.plainLook);
   return useGame((s) => {
+    if (outfitOverride !== undefined) return outfitOverride;
     if (plainLook) return "";
     const w = heroWearShown(s, fresh);
     return w.wearSuit ? `suit-${w.wearSuit}` : w.heroOutfit;

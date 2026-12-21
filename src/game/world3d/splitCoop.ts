@@ -4,6 +4,7 @@
  * cheaply. Split screen is OFF by default and is not saved: a fresh load is always 1-player.
  */
 import { NO_INPUT, freshP2, padSlots, padToInput, type CoopInput, type P2Slash, type P2State, type SplitLayout } from "./splitCoopRules";
+import { freshBombBall, type BombBallState } from "../bombBall";
 import {
   createSplitUiState,
   createTagModeState,
@@ -66,6 +67,12 @@ export const splitCoop = {
   p2Hits: 0,
   /** Run 546: smoothed fraction of Player 2's camera distance kept clear of walls / cliffs (QA). */
   cam2Keep: 1,
+  /** NUM-114: Player 2's own rechargeable square bomb state (1.2s cooldown, infinite bombs, no count). */
+  p2Bomb: freshBombBall() as BombBallState,
+  /** NUM-114: Callback registered by WorldCanvas so P2's bomb detonations trigger full world explosions + foe damage. */
+  p2BlastCb: null as ((x: number, y: number, z: number) => void) | null,
+  /** NUM-114: Live co-op distance pull tether status for 3D visual tether & HUD pill. */
+  tether: { active: false, dist: 0, strength: 0 },
 };
 
 const listeners = new Set<() => void>();
@@ -149,6 +156,8 @@ export function setSplitScreen(on: boolean, profile?: P2ProfileInfo | null) {
   splitCoop.p2Slash = null;
   splitCoop.p2FoeHitT = {};
   splitCoop.cam2Keep = 1;
+  splitCoop.p2Bomb = freshBombBall();
+  splitCoop.tether = { active: false, dist: 0, strength: 0 };
   splitCoop.emote = null;
   splitCoop.emoteNear = false;
   splitCoop.p1NeedRespawnWarp = false;

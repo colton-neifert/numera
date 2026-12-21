@@ -23,91 +23,315 @@ import {
   isPlayerTagFrozen,
   partnerEmoteDef,
   tagFreezeCountdown,
+  equipP2Outfit,
+  eatP2Food,
+  type P2FoodKind,
   type PartnerEmoteId,
   type SplitPlayerId,
 } from "../world3d/partnerTagRules";
+import { BOMB_COOLDOWN } from "../bombBall";
+import { p2EquippedMelee, p2EquippedBow, equipP2Melee, equipP2Bow } from "../world3d/p2GearRules";
+import { ownedGear, RARITY_COLOR, attackText } from "../heroGear";
+import { HERO_OUTFITS, type HeroOutfitId } from "../heroOutfits";
 import { live } from "../world3d/live";
 import { useGame } from "../store";
 import { sfx } from "../audio";
 import { updateP2SaveSlot } from "../saves";
 
+type P2PackTab = "gear" | "outfits" | "food" | "items";
+
 function P2BackpackPanel() {
   const [, bump] = useState(0);
+  const [tab, setTab] = useState<P2PackTab>("gear");
   const prof = splitCoop.p2Profile;
   const ui = splitCoop.ui.p2;
   const box = halfViewportBox("p2", splitCoop.layout);
 
-  const eatFood = (kind: "apples" | "mushrooms" | "fish" | "cooked", heal: number) => {
-    if (!prof || prof[kind] <= 0) return;
-    prof[kind] = Math.max(0, prof[kind] - 1);
-    const nextHp = Math.min(ui.maxHp, ui.hp + heal);
-    splitCoop.ui = { ...splitCoop.ui, p2: { ...ui, hp: nextHp } };
-    prof.hp = nextHp;
-    updateP2SaveSlot(prof.slotIndex, { [kind]: prof[kind], hp: nextHp });
+  const eqMelee = p2EquippedMelee(prof);
+  const eqBow = p2EquippedBow(prof);
+  const meleeOwned = prof ? ownedGear(prof.quests, "melee") : [];
+  const bowOwned = prof ? ownedGear(prof.quests, "bow") : [];
+
+  const onEquipMelee = (gearId: string | null) => {
+    if (!prof) return;
+    const res = equipP2Melee(prof, gearId);
+    splitCoop.p2Profile = res.profile;
+    updateP2SaveSlot(prof.slotIndex, res.patch as Parameters<typeof updateP2SaveSlot>[1]);
+    try { sfx.ok(); } catch { /* ignore */ }
+    notifySplit();
+    bump((n) => n + 1);
+  };
+
+  const onEquipBow = (gearId: string | null) => {
+    if (!prof) return;
+    const res = equipP2Bow(prof, gearId);
+    splitCoop.p2Profile = res.profile;
+    updateP2SaveSlot(prof.slotIndex, res.patch as Parameters<typeof updateP2SaveSlot>[1]);
+    try { sfx.ok(); } catch { /* ignore */ }
+    notifySplit();
+    bump((n) => n + 1);
+  };
+
+  const onEquipOutfit = (heroOutfit: HeroOutfitId | "", wearSuit: "" | "water" | "heat" = "") => {
+    if (!prof) return;
+    const res = equipP2Outfit(prof, heroOutfit, wearSuit);
+    splitCoop.p2Profile = res.profile;
+    updateP2SaveSlot(prof.slotIndex, res.patch as Parameters<typeof updateP2SaveSlot>[1]);
+    try { sfx.ok(); } catch { /* ignore */ }
+    notifySplit();
+    bump((n) => n + 1);
+  };
+
+  const eatFood = (kind: P2FoodKind) => {
+    if (!prof) return;
+    const res = eatP2Food(prof, kind, ui.hp, ui.maxHp);
+    if (!res.ok) return;
+    splitCoop.p2Profile = res.profile;
+    splitCoop.ui = { ...splitCoop.ui, p2: { ...ui, hp: res.nextHp } };
+    updateP2SaveSlot(prof.slotIndex, res.patch as Parameters<typeof updateP2SaveSlot>[1]);
     try { sfx.munch(); } catch { /* ignore */ }
     notifySplit();
     bump((n) => n + 1);
   };
 
+  const tabBtn = (id: P2PackTab, label: string) => (
+    <button
+      key={id}
+      type="button"
+      data-testid={"p2-pack-tab-" + id}
+      onClick={() => setTab(id)}
+      className={
+        "rounded-lg px-2.5 py-1 text-xs font-bold transition " +
+        (tab === id
+          ? "bg-[#3fe0c0] text-[#0c2a24] shadow"
+          : "border border-white/15 bg-white/5 text-[#f3ecdc]/80 hover:bg-white/15")
+      }
+    >
+      {label}
+    </button>
+  );
+
+  const partEntries = prof ? Object.entries(prof.parts).filter(([, n]) => n > 0) : [];
+  const pantryEntries = prof ? Object.entries(prof.pantry).filter(([, n]) => n > 0) : [];
+
   return (
     <div
-      className="pointer-events-auto absolute z-40 flex flex-col overflow-y-auto border-t-2 border-[#3fe0c0]/70 bg-[#071316]/90 px-4 py-3 text-[#f3ecdc]"
+      className="pointer-events-auto absolute z-40 flex flex-col overflow-y-auto border-t-2 border-[#3fe0c0]/70 bg-[#071316]/92 px-4 py-3 text-[#f3ecdc]"
       style={box}
       data-testid="backpack-p2"
     >
-      <div className="flex items-center justify-between gap-2 border-b border-white/15 pb-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-2">
         <div className="flex items-center gap-2">
           <span className="rounded bg-[#3fe0c0] px-1.5 py-0.5 text-[11px] font-black text-[#0c2a24]">P2</span>
           <span className="font-display text-lg font-bold text-[#3fe0c0]">
             {prof ? prof.heroName + "’s Backpack" : "Player 2 Backpack"}
           </span>
-          <span className="ml-2 text-xs text-white/75">
+          <span className="ml-1 text-xs text-white/80">
             ❤️ {Math.ceil(ui.hp / 4)} / {Math.ceil(ui.maxHp / 4)}
           </span>
           {prof ? <span className="text-xs text-amber-300">🪙 {prof.coins}</span> : null}
+          {prof?.hasBow ? <span className="text-xs text-sky-300">🏹 {prof.arrows}/{prof.arrowsMax}</span> : null}
         </div>
-        <button
-          type="button"
-          data-testid="p2-pack-close"
-          onClick={() => setSplitBackpack("p2", false)}
-          className="rounded-lg border border-white/25 bg-white/10 px-3 py-1 text-xs font-bold text-white hover:bg-white/20"
-        >
-          Close (\)
-        </button>
+        <div className="flex items-center gap-1.5">
+          {tabBtn("gear", "⚔️ Gear")}
+          {tabBtn("outfits", "🧥 Outfits")}
+          {tabBtn("food", "🍎 Food")}
+          {tabBtn("items", "🪵 Items")}
+          <button
+            type="button"
+            data-testid="p2-pack-close"
+            onClick={() => setSplitBackpack("p2", false)}
+            className="ml-1 rounded-lg border border-white/25 bg-white/10 px-3 py-1 text-xs font-bold text-white hover:bg-white/20"
+          >
+            Close (\)
+          </button>
+        </div>
       </div>
 
-      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div className="rounded-xl border border-white/15 bg-black/30 p-3">
-          <div className="text-xs font-bold uppercase tracking-wider text-[#3fe0c0]">Gear</div>
-          <div className="mt-2 flex flex-wrap gap-2 text-xs">
-            <span className="rounded-lg border border-white/15 bg-white/10 px-2.5 py-1">⚔️ {prof?.hasSword !== false ? "Sword Ready" : "No Sword"}</span>
-            {prof?.hasShield ? <span className="rounded-lg border border-white/15 bg-white/10 px-2.5 py-1">🛡️ Shield</span> : null}
-            {prof?.hasBow ? <span className="rounded-lg border border-white/15 bg-white/10 px-2.5 py-1">🏹 Bow</span> : null}
-            {prof?.hasAxe ? <span className="rounded-lg border border-white/15 bg-white/10 px-2.5 py-1">🪓 Axe</span> : null}
+      {tab === "gear" ? (
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="rounded-xl border border-white/15 bg-black/30 p-3">
+            <div className="text-xs font-bold uppercase tracking-wider text-[#3fe0c0]">Swords &amp; Weapons</div>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {prof?.hasSword !== false ? (
+                <button
+                  type="button"
+                  data-testid="p2-equip-hero-sword"
+                  onClick={() => onEquipMelee(null)}
+                  className={
+                    "rounded-lg border px-2.5 py-1.5 text-xs font-bold " +
+                    (!eqMelee
+                      ? "border-[#3fe0c0] bg-[#3fe0c0]/25 text-white"
+                      : "border-white/15 bg-white/5 text-white/80 hover:bg-white/15")
+                  }
+                >
+                  ⚔️ Hero’s Sword (ATK 1){!eqMelee ? " ✓" : ""}
+                </button>
+              ) : null}
+              {meleeOwned.map((g) => {
+                const active = eqMelee?.id === g.id;
+                return (
+                  <button
+                    key={g.id}
+                    type="button"
+                    data-testid={"p2-equip-gear-" + g.id}
+                    onClick={() => onEquipMelee(g.id)}
+                    style={{ borderColor: active ? "#3fe0c0" : RARITY_COLOR[g.rarity] }}
+                    className={
+                      "rounded-lg border px-2.5 py-1.5 text-xs font-bold " +
+                      (active ? "bg-[#3fe0c0]/25 text-white" : "bg-white/5 text-white/85 hover:bg-white/15")
+                    }
+                  >
+                    ⚔️ {g.name} (ATK {attackText(g.attack)}){active ? " ✓" : ""}
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <p className="mt-2 text-[11px] text-white/60">Player 1 keeps playing in the top half while your backpack is open.</p>
-        </div>
 
-        <div className="rounded-xl border border-white/15 bg-black/30 p-3">
+          <div className="rounded-xl border border-white/15 bg-black/30 p-3">
+            <div className="text-xs font-bold uppercase tracking-wider text-[#ffd54a]">Bows, Shield &amp; Bombs</div>
+            <div className="mt-2 flex flex-wrap gap-2 text-xs">
+              {prof?.hasBow ? (
+                <button
+                  type="button"
+                  data-testid="p2-equip-std-bow"
+                  onClick={() => onEquipBow(null)}
+                  className={
+                    "rounded-lg border px-2.5 py-1.5 font-bold " +
+                    (!eqBow
+                      ? "border-[#3fe0c0] bg-[#3fe0c0]/25 text-white"
+                      : "border-white/15 bg-white/5 text-white/80 hover:bg-white/15")
+                  }
+                >
+                  🏹 Bow ({prof.arrows} arrows){!eqBow ? " ✓" : ""}
+                </button>
+              ) : (
+                <span className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-white/45">🏹 No Bow</span>
+              )}
+              {bowOwned.map((g) => {
+                const active = eqBow?.id === g.id;
+                return (
+                  <button
+                    key={g.id}
+                    type="button"
+                    data-testid={"p2-equip-bow-" + g.id}
+                    onClick={() => onEquipBow(g.id)}
+                    style={{ borderColor: active ? "#3fe0c0" : RARITY_COLOR[g.rarity] }}
+                    className={
+                      "rounded-lg border px-2.5 py-1.5 font-bold " +
+                      (active ? "bg-[#3fe0c0]/25 text-white" : "bg-white/5 text-white/85 hover:bg-white/15")
+                    }
+                  >
+                    🏹 {g.name}{active ? " ✓" : ""}
+                  </button>
+                );
+              })}
+              {prof?.hasShield ? (
+                <span className="rounded-lg border border-sky-400/50 bg-sky-400/15 px-2.5 py-1.5 font-bold text-sky-200">
+                  🛡️ Shield Equipped
+                </span>
+              ) : null}
+              <span className="rounded-lg border border-cyan-400/50 bg-cyan-400/15 px-2.5 py-1.5 font-bold text-cyan-200">
+                💣 Rechargeable Bombs (1.2s)
+              </span>
+            </div>
+            <p className="mt-2 text-[11px] text-white/60">
+              Player 1 keeps playing in the top half while your backpack is open. Changes save right to your file!
+            </p>
+          </div>
+        </div>
+      ) : null}
+
+      {tab === "outfits" ? (
+        <div className="mt-3 rounded-xl border border-white/15 bg-black/30 p-3">
+          <div className="text-xs font-bold uppercase tracking-wider text-[#3fe0c0]">Outfits &amp; Suits</div>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <button
+              type="button"
+              data-testid="p2-outfit-default"
+              onClick={() => onEquipOutfit("", "")}
+              className={
+                "rounded-lg border px-2.5 py-1.5 text-xs font-bold " +
+                (!prof?.heroOutfit && !prof?.wearSuit
+                  ? "border-[#3fe0c0] bg-[#3fe0c0]/25 text-white"
+                  : "border-white/15 bg-white/5 text-white/80 hover:bg-white/15")
+              }
+            >
+              👕 Hero Tunic{!prof?.heroOutfit && !prof?.wearSuit ? " ✓" : ""}
+            </button>
+            {HERO_OUTFITS.map((o) => {
+              const active = prof?.heroOutfit === o.id && !prof?.wearSuit;
+              return (
+                <button
+                  key={o.id}
+                  type="button"
+                  data-testid={"p2-outfit-" + o.id}
+                  onClick={() => onEquipOutfit(o.id, "")}
+                  className={
+                    "rounded-lg border px-2.5 py-1.5 text-xs font-bold " +
+                    (active
+                      ? "border-[#3fe0c0] bg-[#3fe0c0]/25 text-white"
+                      : "border-white/15 bg-white/5 text-white/80 hover:bg-white/15")
+                  }
+                >
+                  <span className="mr-1.5 inline-block h-2.5 w-2.5 rounded-full align-middle" style={{ background: o.tunic }} />
+                  {o.name}{active ? " ✓" : ""}
+                </button>
+              );
+            })}
+            {prof?.hasWaterSuit ? (
+              <button
+                type="button"
+                data-testid="p2-outfit-suit-water"
+                onClick={() => onEquipOutfit(prof.heroOutfit, "water")}
+                className={
+                  "rounded-lg border px-2.5 py-1.5 text-xs font-bold " +
+                  (prof.wearSuit === "water" ? "border-[#3fe0c0] bg-[#3fe0c0]/25 text-white" : "border-white/15 bg-white/5 text-white/80")
+                }
+              >
+                🌊 Water Suit{prof.wearSuit === "water" ? " ✓" : ""}
+              </button>
+            ) : null}
+            {prof?.hasHeatSuit ? (
+              <button
+                type="button"
+                data-testid="p2-outfit-suit-heat"
+                onClick={() => onEquipOutfit(prof.heroOutfit, "heat")}
+                className={
+                  "rounded-lg border px-2.5 py-1.5 text-xs font-bold " +
+                  (prof.wearSuit === "heat" ? "border-[#3fe0c0] bg-[#3fe0c0]/25 text-white" : "border-white/15 bg-white/5 text-white/80")
+                }
+              >
+                🔥 Heat Suit{prof.wearSuit === "heat" ? " ✓" : ""}
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      {tab === "food" ? (
+        <div className="mt-3 rounded-xl border border-white/15 bg-black/30 p-3">
           <div className="text-xs font-bold uppercase tracking-wider text-[#ffd54a]">Food (Eat to Heal)</div>
           <div className="mt-2 flex flex-wrap gap-2">
             {(
               [
-                ["apples", "🍎 Apple", 4],
-                ["mushrooms", "🍄 Mushroom", 4],
-                ["fish", "🐟 Fish", 6],
-                ["cooked", "🍲 Meal", 12],
+                ["apples", "🍎 Apple (+1❤️)"],
+                ["mushrooms", "🍄 Mushroom (+1❤️)"],
+                ["fish", "🐟 Fish (+1.5❤️)"],
+                ["cooked", "🍲 Meal (+3❤️)"],
               ] as const
-            ).map(([key, label, heal]) => {
+            ).map(([key, label]) => {
               const count = prof ? prof[key] : 0;
               return (
                 <button
                   key={key}
                   type="button"
+                  data-testid={"p2-eat-" + key}
                   disabled={count <= 0}
-                  onClick={() => eatFood(key, heal)}
+                  onClick={() => eatFood(key)}
                   className={
-                    "rounded-lg border px-2.5 py-1.5 text-xs font-bold " +
+                    "rounded-lg border px-3 py-1.5 text-xs font-bold " +
                     (count > 0
                       ? "border-[#ffd54a]/60 bg-[#ffd54a]/15 text-[#fff6dc] hover:bg-[#ffd54a]/30"
                       : "border-white/10 bg-white/5 text-white/35")
@@ -119,7 +343,37 @@ function P2BackpackPanel() {
             })}
           </div>
         </div>
-      </div>
+      ) : null}
+
+      {tab === "items" ? (
+        <div className="mt-3 rounded-xl border border-white/15 bg-black/30 p-3">
+          <div className="text-xs font-bold uppercase tracking-wider text-[#3fe0c0]">Materials &amp; Pouch</div>
+          <div className="mt-2 flex flex-wrap gap-2 text-xs">
+            <span className="rounded-lg border border-amber-400/40 bg-amber-400/10 px-2.5 py-1 font-bold text-amber-200">
+              🪙 Coins: {prof?.coins ?? 0}
+            </span>
+            <span className="rounded-lg border border-sky-400/40 bg-sky-400/10 px-2.5 py-1 font-bold text-sky-200">
+              🏹 Arrows: {prof?.arrows ?? 0} / {prof?.arrowsMax ?? 30}
+            </span>
+            <span className="rounded-lg border border-white/15 bg-white/10 px-2.5 py-1">
+              🪵 Wood: {prof?.wood ?? 0}
+            </span>
+            <span className="rounded-lg border border-white/15 bg-white/10 px-2.5 py-1">
+              🪨 Rocks: {prof?.rocks ?? 0}
+            </span>
+            {partEntries.map(([k, n]) => (
+              <span key={"part-" + k} className="rounded-lg border border-purple-400/30 bg-purple-400/10 px-2.5 py-1">
+                ✨ {k}: ×{n}
+              </span>
+            ))}
+            {pantryEntries.map(([k, n]) => (
+              <span key={"pan-" + k} className="rounded-lg border border-emerald-400/30 bg-emerald-400/10 px-2.5 py-1">
+                🧺 {k}: ×{n}
+              </span>
+            ))}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -285,6 +539,38 @@ export function SplitCoopOverlay() {
             >
               🎒 Pack
             </button>
+            <span
+              data-testid="p2-bomb-badge"
+              className={
+                "rounded-md px-2 py-0.5 text-[11px] font-bold shadow " +
+                (splitCoop.p2Bomb.phase === "cooldown"
+                  ? "bg-slate-800/85 text-cyan-200"
+                  : splitCoop.p2Bomb.phase === "held" || splitCoop.p2Bomb.phase === "world"
+                    ? "bg-cyan-500/90 text-[#062229]"
+                    : "bg-[#0d2420]/85 text-cyan-300")
+              }
+            >
+              {splitCoop.p2Bomb.phase === "cooldown"
+                ? `💣 ${Math.max(0, Math.round((1 - splitCoop.p2Bomb.cool / BOMB_COOLDOWN) * 100))}%`
+                : splitCoop.p2Bomb.phase === "held"
+                  ? "💣 Throw!"
+                  : splitCoop.p2Bomb.phase === "world"
+                    ? "💣 Detonate!"
+                    : "💣 Ready"}
+            </span>
+            {splitCoop.p2Profile?.hasBow ? (
+              <span className="rounded-md bg-black/60 px-2 py-0.5 text-[11px] font-bold text-sky-200 shadow" data-testid="p2-arrows">
+                🏹 {splitCoop.p2Profile.arrows}
+              </span>
+            ) : null}
+            {splitCoop.tether.active ? (
+              <span
+                data-testid="p2-tether-badge"
+                className="animate-pulse rounded-md bg-[#3fe0c0]/90 px-2 py-0.5 text-[11px] font-black text-[#0c2a24] shadow"
+              >
+                🧲 Pulling to P1 · {Math.round(splitCoop.tether.dist)}m
+              </span>
+            ) : null}
             {tag.active ? (
               <span
                 data-testid="tag-badge-p2"
@@ -391,6 +677,18 @@ export function SplitCoopOverlay() {
       {/* Independent per-half Death / Respawn screens */}
       {on ? <HalfDeathCard player="p1" /> : null}
       {on ? <HalfDeathCard player="p2" /> : null}
+
+      {/* Compact P2 controls hint strip in bottom-right of P2's half */}
+      {on && !splitCoop.ui.p2.backpackOpen && !splitCoop.ui.p2.dead ? (
+        <div
+          data-testid="p2-controls-hint"
+          className="pointer-events-none absolute right-2 bottom-2 rounded-lg bg-black/55 px-2.5 py-1 text-[10px] font-semibold text-[#f6f1e6]/85 shadow"
+        >
+          {splitCoop.p2Pad !== null
+            ? "P2 Pad: Stick Move · A Jump · X/B Sword · Y Bomb · LB Shield · RB Sprint · LT Roll · RT Bow"
+            : "P2 Keys: Arrows Move · RShift Jump · . Sword · ; Bomb · , Shield · ' Sprint · - Roll · = Bow · \\ Pack"}
+        </div>
+      ) : null}
 
       {toast ? (
         <div className={badge + " top-14 left-1/2 -translate-x-1/2 bg-black/65 px-3 py-1.5 text-sm font-semibold text-[#f6f1e6]"}>

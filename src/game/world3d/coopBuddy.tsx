@@ -7,7 +7,7 @@
  * ground as Player 1, passed in from WorldCanvas), keeps Player 2 near Player 1 and in the same room, and flies
  * Player 2's camera (splitCoopRender.cam2) behind them.
  */
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
@@ -23,7 +23,14 @@ import { distinctP2Look, type HeroLookPick } from "../looks";
 import { LookHead } from "./heroes";
 import { HeroProposalRig, type HeroRigRefs, type HeroRigGear } from "./people/heroProposal";
 import { HeroLookCtx } from "./heroLookCtx";
-import { splitCoop, readP2Pad, notifySplit } from "./splitCoop";
+import { splitCoop, readP2Pad, notifySplit, subscribeSplit } from "./splitCoop";
+import { p2EquippedMelee, p2EquippedBow } from "./p2GearRules";
+import { applyBombCmd, bounceSolid, cancelHeld, stepBombBall, BOMB_HALF } from "../bombBall";
+import { bowShot, TRIPLE_SPREAD } from "../heroGear";
+import { FOE_MAT } from "./compendium/foeMats";
+import { weaponModel } from "./soldiers/soldierWeaponModels";
+import { sparkAt } from "./fx";
+import { updateP2SaveSlot } from "../saves";
 import {
   canOfferPartnerEmote,
   isPlayerInputBlocked,
@@ -34,6 +41,8 @@ import {
   stepSplitRespawn,
   stepTagMode,
   tagFreezeCountdown,
+  p2VisualOutfitId,
+  consumeP2Arrow,
 } from "./partnerTagRules";
 import { cam2 } from "./splitCoopRender";
 import { clampHouseCam } from "./house";
@@ -56,6 +65,7 @@ import { pushP2FromNpcs,
   stepCam2,
   sanitizeP2Transform,
   stepP2,
+  stepCoopTether,
   type Collide,
 } from "./splitCoopRules";
 
@@ -242,8 +252,146 @@ function PartnerEmoteFx() {
   );
 }
 
+/** NUM-114: Player 2's own rechargeable square bomb in 3D (held overhead or tumbling in the world). */
+function P2BombMesh() {
+  const g = useRef<THREE.Group>(null);
+  const pulseMat = useMemo(() => new THREE.MeshBasicMaterial({ color: "#4af0ff", toneMapped: false }), []);
+  useEffect(() => () => pulseMat.dispose(), [pulseMat]);
+  useFrame(({ clock }) => {
+    const grp = g.current;
+    if (!grp) return;
+    const bs = splitCoop.p2Bomb;
+    if (!splitCoop.on || (bs.phase !== "held" && bs.phase !== "world")) {
+      grp.visible = false;
+      return;
+    }
+    grp.visible = true;
+    const pulse = 0.5 + 0.5 * Math.sin(clock.elapsedTime * 11);
+    pulseMat.color.setRGB(0.2 + pulse * 0.45, 0.85 + pulse * 0.15, 1.0);
+    if (bs.phase === "held") {
+      const p2 = splitCoop.p2;
+      grp.position.set(p2.x, p2.y + 2.05, p2.z);
+      grp.rotation.set(0, p2.yaw + clock.elapsedTime * 1.4, 0);
+    } else if (bs.bomb) {
+      grp.position.set(bs.bomb.x, bs.bomb.y, bs.bomb.z);
+      grp.rotation.set(bs.bomb.rx, bs.bomb.ry, bs.bomb.rz);
+    }
+  });
+  const s = BOMB_HALF * 2;
+  return (
+    <group ref={g} visible={false} name="p2-bomb-cube">
+      <mesh castShadow>
+        <boxGeometry args={[s, s, s]} />
+        <meshLambertMaterial color="#1f4c7a" emissive="#12385c" emissiveIntensity={0.35} />
+      </mesh>
+      <mesh material={pulseMat}>
+        <boxGeometry args={[s * 1.04, s * 0.18, s * 1.04]} />
+      </mesh>
+      <mesh material={pulseMat}>
+        <boxGeometry args={[s * 0.18, s * 1.04, s * 1.04]} />
+      </mesh>
+    </group>
+  );
+}
+
+/** NUM-114: Subtle glowing co-op tether beam between P1 and P2 when P2 is being pulled back toward P1. */
+function CoopTetherBeam() {
+  const m = useRef<THREE.Mesh>(null);
+  const mat = useMemo(
+    () => new THREE.MeshBasicMaterial({ color: "#5ef2d6", transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending }),
+    [],
+  );
+  useEffect(() => () => mat.dispose(), [mat]);
+  useFrame(({ clock }) => {
+    const mesh = m.current;
+    if (!mesh) return;
+    if (!splitCoop.on || !splitCoop.tether.active) {
+      mesh.visible = false;
+      return;
+    }
+    const p1x = live.x, p1y = live.y + 1.0, p1z = live.z;
+    const p2x = splitCoop.p2.x, p2y = splitCoop.p2.y + 1.0, p2z = splitCoop.p2.z;
+    const dx = p1x - p2x, dy = p1y - p2y, dz = p1z - p2z;
+    const len = Math.hypot(dx, dy, dz);
+    if (len < 0.5) {
+      mesh.visible = false;
+      return;
+    }
+    mesh.visible = true;
+    mesh.position.set((p1x + p2x) * 0.5, (p1y + p2y) * 0.5, (p1z + p2z) * 0.5);
+    mesh.scale.set(0.06 + splitCoop.tether.strength * 0.08, 0.06 + splitCoop.tether.strength * 0.08, len);
+    mesh.lookAt(p1x, p1y, p1z);
+    mat.opacity = (0.22 + splitCoop.tether.strength * 0.42) * (0.8 + 0.2 * Math.sin(clock.elapsedTime * 8));
+  });
+  return (
+    <mesh ref={m} visible={false} material={mat} name="coop-tether-beam">
+      <boxGeometry args={[1, 1, 1]} />
+    </mesh>
+  );
+}
+
+/** NUM-114: Player 2's real equipped melee gear weapon (or standard Hero's Sword). */
+function P2HeldWeapon({ swordG }: { swordG: React.RefObject<THREE.Group | null> }) {
+  const prof = splitCoop.p2Profile;
+  const equipped = p2EquippedMelee(prof);
+  if (prof && !prof.hasSword && !equipped) return null;
+  if (equipped) {
+    const m = weaponModel(equipped.model);
+    const isGiant = equipped.id === "giant_glowing_sword";
+    const k = isGiant ? 1.06 : Math.min(1.1, 1.05 / Math.max(0.5, m.len));
+    return (
+      <group ref={swordG} position={[0, -0.04, 0]} rotation={[Math.PI / 2, 0, 0]} scale={k}>
+        <mesh geometry={m.geo} material={FOE_MAT} castShadow />
+        {equipped.glow ? (
+          <mesh geometry={m.geo} scale={isGiant ? 1.08 : 1.06}>
+            <meshBasicMaterial color={equipped.glow} transparent opacity={isGiant ? 0.36 : 0.28} depthWrite={false} blending={THREE.AdditiveBlending} />
+          </mesh>
+        ) : null}
+      </group>
+    );
+  }
+  return (
+    <group ref={swordG} position={[0, -0.06, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={0.92}>
+      <mesh castShadow>
+        <cylinderGeometry args={[0.024, 0.024, 0.18, 6]} />
+        <meshLambertMaterial color="#5c381f" />
+      </mesh>
+      <mesh position={[0, 0.1, 0]} castShadow>
+        <boxGeometry args={[0.24, 0.04, 0.055]} />
+        <meshLambertMaterial color="#d4ae4e" />
+      </mesh>
+      <mesh position={[0, 0.48, 0]} castShadow>
+        <boxGeometry args={[0.068, 0.72, 0.02]} />
+        <meshLambertMaterial color="#e6eef6" />
+      </mesh>
+    </group>
+  );
+}
+
+/** NUM-114: Player 2's real equipped shield (mounted on forearm while guarding, stowed on back otherwise). */
+function P2ShieldMesh() {
+  return (
+    <group scale={0.78}>
+      <mesh castShadow>
+        <boxGeometry args={[0.42, 0.52, 0.06]} />
+        <meshLambertMaterial color="#275e96" />
+      </mesh>
+      <mesh position={[0, 0, 0.036]}>
+        <boxGeometry args={[0.46, 0.56, 0.02]} />
+        <meshLambertMaterial color="#c9a24a" />
+      </mesh>
+      <mesh position={[0, 0, 0.05]}>
+        <octahedronGeometry args={[0.1, 0]} />
+        <meshLambertMaterial color="#ffd866" />
+      </mesh>
+    </group>
+  );
+}
+
 export function CoopP2({ worldId, collide, paused }: { worldId: string; collide: Collide; paused: boolean }) {
   const { camera } = useThree();
+  const [, setSplitRev] = useState(0);
+  useEffect(() => subscribeSplit(() => setSplitRev((n) => n + 1)), []);
   const p2 = useP2Look();
   const root = useRef<THREE.Group>(null);
   // NUM-93 P2_HERO (Kal t1486u): the pose is solved on plain (unrendered) groups as before, then copied onto the anchors
@@ -264,11 +412,18 @@ export function CoopP2({ worldId, collide, paused }: { worldId: string; collide:
   }, []);
   const handHold = useRef<THREE.Group>(null);
   const swordG = useRef<THREE.Group>(null);
-  const gear = useMemo(() => ({ hand: handHold, bowHand: { current: null }, blade: swordG, shieldUp: { current: null }, shield: { current: null }, sheath: { current: null } }) as unknown as HeroRigGear, []);
+  const shieldUpRef = useRef<THREE.Group>(null);
+  const shieldBackRef = useRef<THREE.Group>(null);
+  const gear = useMemo(
+    () => ({ hand: handHold, bowHand: { current: null }, blade: swordG, shieldUp: shieldUpRef, shield: shieldBackRef, sheath: { current: null } }) as unknown as HeroRigGear,
+    [],
+  );
   const floorY = useRef(0);
   const t = useRef(0);
   const lastTagSec = useRef(0);
   const lastRespSec = useRef("");
+  const lastTetherKey = useRef("");
+  const lastBombPhase = useRef("");
   const p2Safe = useRef(makeSafeSpot(0, 0, 0));
   const ground = useMemo(() => (x: number, z: number) => (live.house || !onSurface() ? floorY.current : heightAt(x, z)), []);
   // Run 546: the same water Player 1 swims in: the woods lake, the big lakes and the island sea (open meadow), and the
@@ -357,9 +512,122 @@ export function CoopP2({ worldId, collide, paused }: { worldId: string; collide:
     if (next.swings > prev.swings) {
       sfx.swing();
       heroVoice("swing", 0.55, 2); // NUM-99: Player 2's own swing voice (p2Gender + age)
+      // NUM-114: crisp hit-spark shimmer at blade arc on heavy/combo finisher
+      if (next.combo === 2) {
+        sparkAt(next.x + Math.sin(next.yaw) * 1.1, next.y + 1.0, next.z + Math.cos(next.yaw) * 1.1, 6, Math.sin(next.yaw), Math.cos(next.yaw));
+      }
+    }
+    if (next.rollT > 0 && prev.rollT <= 0 && !snap) {
+      sfx.jump();
+      heroVoice("jump", 0.45, 2);
     }
     if (next.jumps > prev.jumps && !snap) heroVoice("jump", 0.55, 2); // NUM-99: Player 2's jump voice
     if (next.swim && !prev.swim && !snap) sfx.splash();
+
+    // NUM-114: Player 2 rechargeable square bombs (1.2s cooldown, infinite, NO numeric bomb count)
+    {
+      const bs = splitCoop.p2Bomb;
+      const bombBlocked = Boolean(live.house) || next.swim;
+      if (bs.phase === "held" && bombBlocked) cancelHeld(bs);
+      const bombPress = Boolean(inp.bomb) && !prev.bombWas;
+      next.bombWas = Boolean(inp.bomb);
+      // Note: bombBall.heroForward(yaw) uses (-sin, -cos), while P2 faces (+sin, +cos), so pass yaw + PI
+      const p2BombPose = { x: next.x, y: next.y, z: next.z, yaw: next.yaw + Math.PI, speed: next.speed };
+      if (!frozen && !bombBlocked && (splitCoop.p2Profile?.hasBombs !== false)) {
+        if (bombPress) {
+          const cmd = bs.phase === "held" ? "throw" : "lb";
+          const res = applyBombCmd(bs, cmd, p2BombPose, ground);
+          if (res.event === "spawn") sfx.pick();
+          else if (res.event === "throw") sfx.throw();
+          else if (res.event === "detonate" && res.blast) {
+            splitCoop.p2BlastCb?.(res.blast.x, res.blast.y, res.blast.z);
+          }
+        } else if (bs.phase === "held" && next.swings > prev.swings) {
+          if (applyBombCmd(bs, "throw", p2BombPose, ground).event === "throw") sfx.throw();
+        }
+      }
+      stepBombBall(bs, dt, ground);
+      if (bs.phase === "world" && bs.bomb) {
+        const h = collide(bs.bomb.x, bs.bomb.z);
+        if (h) {
+          bs.bomb.x = h.x;
+          bs.bomb.z = h.z;
+          bounceSolid(bs.bomb);
+        }
+      }
+      const bk = `${bs.phase}:${Math.ceil(bs.cool * 10)}`;
+      if (bk !== lastBombPhase.current) {
+        lastBombPhase.current = bk;
+        notifySplit();
+      }
+    }
+
+    // NUM-114: Player 2 real Bow & Arrows (uses P2's own save arrow count & equipped bow gear)
+    {
+      const bowPress = Boolean(inp.bow) && !prev.bowWas;
+      next.bowWas = Boolean(inp.bow);
+      const prof = splitCoop.p2Profile;
+      if (!frozen && bowPress && prof && prof.hasBow && next.bowCool <= 0) {
+        const eqBow = p2EquippedBow(prof);
+        const shotSpec = bowShot(eqBow?.id ?? null);
+        const spent = consumeP2Arrow(prof, shotSpec.cost);
+        if (spent.ok) {
+          splitCoop.p2Profile = spent.profile;
+          updateP2SaveSlot(spent.profile.slotIndex, { arrows: spent.profile.arrows });
+          const fx = Math.sin(next.yaw);
+          const fz = Math.cos(next.yaw);
+          const count = shotSpec.shots;
+          for (let si = 0; si < count; si++) {
+            const ang = next.yaw + (si - (count - 1) * 0.5) * TRIPLE_SPREAD;
+            const ax = Math.sin(ang);
+            const az = Math.cos(ang);
+            live.arrows.push({
+              x: next.x + fx * 0.65,
+              y: next.y + 1.25,
+              z: next.z + fz * 0.65,
+              vx: ax * 26,
+              vy: 1.8,
+              vz: az * 26,
+              age: 0,
+              kind: "arrow",
+              dmg: shotSpec.dmg,
+            });
+          }
+          next.bowCool = 0.35;
+          sfx.throw();
+          notifySplit();
+        } else {
+          sfx.miss();
+        }
+      }
+    }
+
+    // NUM-114: Smooth Co-op Distance Pull Tether (Kal t1804u) — pulls P2 toward P1 beyond ~45m, safe catch-up beyond ~85m
+    if (!live.house && !splitCoop.emote && !splitCoop.ui.p2.dead) {
+      const tr = stepCoopTether(
+        { x: live.x, y: live.y, z: live.z, yaw: live.yaw },
+        next,
+        dt,
+        ground,
+        collide,
+        { tagActive: splitCoop.tag.active, water },
+      );
+      next = tr.state;
+      if (tr.warped) {
+        snap = true;
+        sfx.ok();
+      }
+      splitCoop.tether = { active: tr.tether.active, dist: tr.tether.dist, strength: tr.tether.strength };
+      const tk = tr.tether.active ? `1:${Math.round(tr.tether.dist)}` : "0";
+      if (tk !== lastTetherKey.current) {
+        lastTetherKey.current = tk;
+        notifySplit();
+      }
+    } else if (splitCoop.tether.active) {
+      splitCoop.tether = { active: false, dist: 0, strength: 0 };
+      lastTetherKey.current = "0";
+      notifySplit();
+    }
     // Run 553 NUM-90: ironclad endless-fall rescue floor for Player 2.
     if (!live.house && !live.dungeon && (!live.realm || live.realm === "surface")) {
       const g2 = ground(next.x, next.z);
@@ -420,6 +688,9 @@ export function CoopP2({ worldId, collide, paused }: { worldId: string; collide:
     }
     // Run 546: Player 2's sword hit circle (FoeBody reads it; once per swing per foe).
     splitCoop.p2Slash = frozen ? null : p2SlashAt(next, splitCoop.p2Slash);
+    if (splitCoop.p2Slash && p2EquippedMelee(splitCoop.p2Profile)?.id === "giant_glowing_sword") {
+      splitCoop.p2Slash.r += 0.65;
+    }
     splitCoop.cam2 = stepCam2(splitCoop.cam2, inp, next.yaw, next.speed > 0.3, dt);
     // camera
     const pose = cam2Pose(next, splitCoop.cam2.yaw, splitCoop.cam2.pitch);
@@ -476,74 +747,93 @@ export function CoopP2({ worldId, collide, paused }: { worldId: string; collide:
     const swimLift = next.swim ? 0.62 + Math.sin(t.current * 2.2) * 0.05 : 0;
     r.position.set(next.x, next.y + swimLift, next.z);
     r.rotation.y = next.yaw;
-    r.rotation.x = next.swim ? Math.min(1, next.speed / 1.6) * 0.75 : 0;
-    const run = Math.min(1, next.speed / 3.8);
-    const sw = Math.sin(next.walkPhase) * 0.65 * run;
+    const rolling = next.rollT > 0;
+    const rollU = rolling ? 1 - next.rollT / P2_TUNE.rollS : 0;
+    r.rotation.x = rolling ? rollU * Math.PI * 2 : next.swim ? Math.min(1, next.speed / 1.6) * 0.75 : 0;
+    const run = Math.min(1, next.speed / P2_TUNE.walk);
+    const sw = Math.sin(next.walkPhase) * 0.78 * run;
     const air = next.grounded ? 0 : 1;
+    const holdingBomb = splitCoop.p2Bomb.phase === "held";
     if (next.swim) {
       // flutter kick + overhead stroke
       const st = t.current * (2.4 + run * 2.6);
       if (refs.lLeg.current) refs.lLeg.current.rotation.x = Math.sin(st * 2) * 0.35;
       if (refs.rLeg.current) refs.rLeg.current.rotation.x = -Math.sin(st * 2) * 0.35;
       if (refs.lArm.current) refs.lArm.current.rotation.x = -1.6 + Math.sin(st) * 1.1;
-      if (refs.rArm.current) refs.rArm.current.rotation.x = next.swingT > 0 ? -2.6 + (1 - next.swingT / 0.34) * 2.3 : -1.6 - Math.sin(st) * 1.1;
+      if (refs.rArm.current) refs.rArm.current.rotation.x = -1.6 - Math.sin(st) * 1.1;
       if (refs.body.current) refs.body.current.position.y = 0;
     } else {
-    if (refs.lLeg.current) refs.lLeg.current.rotation.x = air ? -0.5 : sw;
-    if (refs.rLeg.current) refs.rLeg.current.rotation.x = air ? 0.3 : -sw;
-    if (refs.lArm.current) refs.lArm.current.rotation.x = next.guard ? -1.3 : -sw * 0.8 - air * 0.6;
-    if (refs.rArm.current) {
-      if (next.swingT > 0) {
-        const u = 1 - next.swingT / 0.34;
-        refs.rArm.current.rotation.x = -2.6 + u * 2.3;
-      } else refs.rArm.current.rotation.x = sw * 0.8 - air * 0.6;
+      if (refs.lLeg.current) refs.lLeg.current.rotation.x = rolling ? -0.9 : air ? -0.55 : sw;
+      if (refs.rLeg.current) refs.rLeg.current.rotation.x = rolling ? -0.9 : air ? 0.35 : -sw;
+      if (refs.lArm.current) refs.lArm.current.rotation.x = holdingBomb ? -2.9 : next.guard ? -1.45 : -sw * 0.85 - air * 0.55;
+      if (refs.rArm.current) refs.rArm.current.rotation.x = holdingBomb ? -2.9 : sw * 0.85 - air * 0.55;
+      if (refs.body.current) refs.body.current.position.y = next.grounded && !rolling ? Math.abs(Math.cos(next.walkPhase)) * 0.055 * run : 0;
     }
-    if (refs.body.current) refs.body.current.position.y = next.grounded ? Math.abs(Math.cos(next.walkPhase)) * 0.04 * run : 0;
-    }
-    // copy the solved pose onto the hero rig's anchors (the rig faces -Z: forward swings flip sign)
+    // NUM-114: Copy solved pose onto HeroProposalRig anchors (rig faces -Z: +rotX = forward/up, -rotX = back)
     {
       const A = anchors;
       A.lLeg.current!.rotation.x = -refs.lLeg.current!.rotation.x;
       A.rLeg.current!.rotation.x = -refs.rLeg.current!.rotation.x;
-      A.lArm.current!.rotation.set(-refs.lArm.current!.rotation.x, 0, -0.26);
-      A.rArm.current!.rotation.set(-refs.rArm.current!.rotation.x, 0, 0.26);
-      A.lFore.current!.rotation.x = 0.22;
-      A.rFore.current!.rotation.x = 0.3;
+      A.lArm.current!.rotation.set(-refs.lArm.current!.rotation.x, next.guard ? 0.45 : 0, next.guard ? 0.2 : -0.26);
+      A.lFore.current!.rotation.x = next.guard ? 0.95 : 0.26;
       A.torso.current!.position.y = 0.58 + refs.body.current!.position.y;
+      A.torso.current!.rotation.set(0, 0, 0);
+      if (next.swingT > 0 && !holdingBomb) {
+        // Fast snappy 3-hit forward sword combo (diagonal cut -> backhand -> overhead chop)
+        const u = Math.max(0, Math.min(1, 1 - next.swingT / P2_TUNE.swingS));
+        const e = u < 0.22 ? u / 0.22 : 1; // crisp windup, explosive slash
+        const s = u < 0.22 ? 0 : (u - 0.22) / 0.78;
+        if (next.combo === 0) {
+          A.rArm.current!.rotation.set(2.05 - s * 1.45, -0.9 + s * 1.75, 0.35 - s * 0.55);
+          A.rFore.current!.rotation.x = 0.22 + (1 - s) * 0.35;
+          A.torso.current!.rotation.y = 0.34 - s * 0.68;
+        } else if (next.combo === 1) {
+          A.rArm.current!.rotation.set(1.6 - s * 0.95, 0.9 - s * 1.75, -0.2 + s * 0.55);
+          A.rFore.current!.rotation.x = 0.25 + e * 0.2;
+          A.torso.current!.rotation.y = -0.34 + s * 0.68;
+        } else {
+          // Overhead finisher chop straight forward-down
+          A.rArm.current!.rotation.set(2.7 - s * 2.25, 0, 0.12);
+          A.rFore.current!.rotation.x = 0.18 + (1 - s) * 0.4;
+          A.torso.current!.rotation.x = -0.1 + s * 0.32;
+        }
+      } else {
+        A.rArm.current!.rotation.set(-refs.rArm.current!.rotation.x, 0, 0.26);
+        A.rFore.current!.rotation.x = 0.3;
+      }
     }
+    // Toggle P2's shield between forearm (guarding) and back (stowed)
+    const hasSh = Boolean(splitCoop.p2Profile?.hasShield);
+    if (shieldUpRef.current) shieldUpRef.current.visible = hasSh && next.guard;
+    if (shieldBackRef.current) shieldBackRef.current.visible = hasSh && !next.guard;
     if (refs.gem.current) {
       refs.gem.current.position.y = 2.15 + Math.sin(t.current * 2.4) * 0.06;
       refs.gem.current.rotation.y = t.current * 1.6;
     }
   });
+  const p2OutfitOverride = p2VisualOutfitId(splitCoop.p2Profile);
   return (
     <>
     <PartnerEmoteFx />
+    <P2BombMesh />
+    <CoopTetherBeam />
     <group ref={root} name="coopP2-nhRoot" visible={false} userData={{ noCull: true }}>
-      {/* NUM-93: the same full-height hero as Player 1 (soles at 0: stand lift 0.165, root 1.1, body lift 0.04), turned
-          to face +Z like the rest of Player 2's rules, in Player 2's look with the clean starting outfit + sword. */}
+      {/* NUM-93 + NUM-114: Full-height hero rig wearing P2's own customized look, real equipped outfit, real sword/gear, and shield. */}
       <group rotation={[0, Math.PI, 0]}>
         <group position={[0, 0.165, 0]}>
           <group scale={1.1}>
             <group position={[0, 0.04, 0]}>
-              <HeroLookCtx.Provider value={{ look: p2.look, gender: p2.gender, plainLook: true }}>
+              <HeroLookCtx.Provider value={{ look: p2.look, gender: p2.gender, plainLook: true, outfitOverride: p2OutfitOverride }}>
                 <HeroProposalRig refs={anchors} gear={gear} puppet />
               </HeroLookCtx.Provider>
               <group ref={handHold}>
-                <group ref={swordG} position={[0, -0.06, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={0.8}>
-                  <mesh castShadow>
-                    <cylinderGeometry args={[0.022, 0.022, 0.16, 6]} />
-                    <meshLambertMaterial color="#6b4226" />
-                  </mesh>
-                  <mesh position={[0, 0.09, 0]} castShadow>
-                    <boxGeometry args={[0.2, 0.035, 0.05]} />
-                    <meshLambertMaterial color="#c9a24a" />
-                  </mesh>
-                  <mesh position={[0, 0.41, 0]} castShadow>
-                    <boxGeometry args={[0.06, 0.62, 0.018]} />
-                    <meshLambertMaterial color="#dfe7ef" />
-                  </mesh>
-                </group>
+                <P2HeldWeapon swordG={swordG} />
+              </group>
+              <group ref={shieldUpRef} visible={false}>
+                <P2ShieldMesh />
+              </group>
+              <group ref={shieldBackRef} visible={false}>
+                <P2ShieldMesh />
               </group>
             </group>
           </group>

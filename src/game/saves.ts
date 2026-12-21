@@ -743,8 +743,15 @@ export function createP2SaveSlot(
     heroGender: gender,
     heroLook: normalizeLook(look, gender),
     hasSword: true,
+    hasShield: true,
+    hasBow: true,
+    hasBombs: true,
+    arrows: 20,
+    arrowsMax: 30,
     holding: "sword",
-    apples: 2,
+    apples: 3,
+    mushrooms: 2,
+    coins: 25,
   };
   const slot = metaFrom(data);
   slots[idx] = slot;

@@ -3,6 +3,7 @@ import { rockGeo } from "./rockMat";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
+import { splitCoop } from "./splitCoop";
 import { lamb } from "./mats";
 import { LushTree, treeInstances } from "./lush/trees";
 import { heightAt, pondSurfaceY, pondU, vPull } from "./field";
@@ -241,7 +242,7 @@ export function Breakables() {
       }
     } else live.nearPot = false;
     if (live.potThrowT > 0) live.potThrowT = Math.max(0, live.potThrowT - dt);
-    const hit = live.slash || live.spinning ? { x: live.spinning ? live.x : live.slash!.x, z: live.spinning ? live.z : live.slash!.z, r: live.spinning ? (live.slash?.r ?? 2.3) : (live.slash?.r ?? 1.2) } : null;
+    const hit = live.slash || live.spinning ? { x: live.spinning ? live.x : live.slash!.x, z: live.spinning ? live.z : live.slash!.z, r: live.spinning ? (live.slash?.r ?? 2.3) : (live.slash?.r ?? 1.2) } : splitCoop.p2Slash ? { x: splitCoop.p2Slash.x, z: splitCoop.p2Slash.z, r: splitCoop.p2Slash.r } : null;
     BREAKABLES.forEach((s, i) => {
       const g = whole.current[s.id];
       const isGone = gone(s);
