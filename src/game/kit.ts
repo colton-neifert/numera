@@ -39,8 +39,6 @@ export function testGearPatch() {
     holding: "sword" as const,
     arrows: 30,
     arrowsMax: 30,
-    bombs: 30,
-    bombsMax: 30,
     seeds: 30,
     seedsMax: 30,
   };
@@ -157,7 +155,6 @@ export function kitExtrasPatch(g: {
   return {
     quests: q,
     arrowsMax: Math.max(g.arrowsMax ?? 0, 80),
-    bombsMax: Math.max(g.bombsMax ?? 0, 50),
     seedsMax: Math.max(g.seedsMax ?? 0, 50),
     coinsMax: Math.max(g.coinsMax ?? 0, 999),
     heartsExtra: Math.max(g.heartsExtra ?? 0, 10),

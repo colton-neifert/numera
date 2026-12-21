@@ -33,8 +33,6 @@ function asState(s: ReturnType<typeof useGame.getState>): CollectState {
     coinsMax: s.coinsMax,
     arrows: s.arrows,
     arrowsMax: s.arrowsMax,
-    bombs: s.bombs,
-    bombsMax: s.bombsMax,
     seeds: s.seeds,
     seedsMax: s.seedsMax,
     apples: s.apples,

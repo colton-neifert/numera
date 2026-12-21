@@ -148,7 +148,7 @@ export function dropPrompt(kind: string, n: number): { verb: string; name: strin
     return { verb: "Pick up", name: (n || 1) === 1 ? t + " Rupee" : (n || 1) + " " + t + " Rupees" };
   }
   if (kind === "arrow") return { verb: "Pick up", name: "Arrows" };
-  if (kind === "bomb") return { verb: "Pick up", name: "Bomb" };
+  if (kind === "bomb") return { verb: "Pick up", name: "Arrows" }; // NUM-109: a stray bomb pickup turns into arrows
   if (kind === "meat") return { verb: "Pick up", name: "Raw Meat" };
   const parts: Record<string, string> = { bone: "Old Bone", horn: "Curved Horn", tooth: "Sharp Tooth", scale: "Bog Scale" };
   return { verb: "Pick up", name: parts[kind] ?? "Item" };

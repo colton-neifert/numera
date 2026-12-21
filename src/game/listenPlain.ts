@@ -31,8 +31,8 @@ export const LISTEN_PLAIN: Record<string, string> = {
     "The tree broke. Just one coin inside.",
   "Most trees are just trees.":
     "This is just a normal tree.",
-  "The ice gives up. Bombs, and a few coins, were frozen inside.":
-    "The ice melted. Bombs and coins were frozen inside!",
+  "The ice gives up. Arrows, and a few coins, were frozen inside.":
+    "The ice melted. Arrows and coins were frozen inside!",
   "The cold holds. You can cross.":
     "The ice is solid now. You can walk across.",
   "Mushrooms in a circle. Nothing else happens. It is still a nice circle.":

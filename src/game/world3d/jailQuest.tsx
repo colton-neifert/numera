@@ -194,7 +194,7 @@ export function stepJail(dt: number, talk: boolean) {
   // Hacking at the wall when you have no bombs.
   if (inLock && !wallOpen()) {
     const g = useGame.getState();
-    const noBombs = !g.hasBombs || (g.bombs ?? 0) < 1;
+    const noBombs = !g.hasBombs; // NUM-109: bombs are infinite, only the unlock matters
     const w = W(LOCK.x0, LOCK.wallZ);
     const s = live.slash;
     if (noBombs && s && Math.hypot(s.x - w.x, s.z - w.z) < 1.8) {

@@ -130,9 +130,9 @@ export function YearsMark() {
       cool.current = 1.5;
       g.setQuest("housechest", 1);
       payOnce("years#1", 20);
-      const st = useGame.getState();
-      if (st.hasBombs) useGame.setState({ bombs: Math.min(st.bombsMax ?? 20, (st.bombs ?? 0) + 3) });
-      live.hint = "The chest had coins. And a few bombs.";
+      // NUM-109: no bomb ammo in chests any more; a few arrows instead.
+      useGame.getState().addArrows(5);
+      live.hint = "The chest had coins. And a few arrows.";
       sfx.ok();
     }
     const door = Math.abs(ox) < 0.7 && oz > 0;

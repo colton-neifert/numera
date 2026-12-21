@@ -1,5 +1,5 @@
 // Run 157 WAND_COMMANDS (Payton): type or say a command in the Wand. Plain keyword matching on the device, no AI
-// and no network: "take me to the haunted house", "go to jail", "give 10 bombs", "heal", "make it night", "horse".
+// and no network: "take me to the haunted house", "go to jail", "give bombs", "heal", "make it night", "horse".
 import { live } from "./world3d/live";
 import { fireState } from "./world3d/grassFireRules";
 import { useGame } from "./store";
@@ -43,7 +43,7 @@ export const PLACES: Place[] = [
 
 const ITEMS: Record<string, string> = { bow: "bow", arrows: "bow", boomerang: "boom", boom: "boom", sling: "sling", slingshot: "sling", compass: "compass", hook: "hook", grapple: "hook", hookshot: "hook" };
 const TIMES: Record<string, number> = { morning: 0.06, sunrise: 0.02, dawn: 0.02, day: 0.2, noon: 0.25, afternoon: 0.38, evening: 0.52, sunset: 0.55, dusk: 0.58, night: 0.72, midnight: 0.8 };
-export const EXAMPLES = ["take me to the haunted house", "go to jail", "give 10 bombs", "give 100 coins", "give bow", "heal", "make it night", "horse", "big daddy"];
+export const EXAMPLES = ["take me to the haunted house", "go to jail", "give bombs", "give 100 coins", "give bow", "heal", "make it night", "horse", "big daddy"];
 
 function placeScore(p: Place, ws: string[]) {
   let s = 0;
@@ -104,9 +104,9 @@ export function runWand(text: string): WandResult {
       return { ok: true, msg: `+${n} coins` };
     }
     if (has("bomb", "bombs")) {
-      const n = Number.isFinite(num) ? Math.min(99, num) : 10;
-      g.addBombs(n);
-      return { ok: true, msg: `+${n} bombs` };
+      // NUM-109: bombs are an infinite tool; the wand unlocks them instead of adding ammo.
+      g.grantBombs();
+      return { ok: true, msg: "Bombs unlocked (infinite, short cooldown)" };
     }
     if (has("heartfruit", "fruit")) {
       g.addPantry("heartfruit", Number.isFinite(num) ? Math.min(9, num) : 1);

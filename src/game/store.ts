@@ -588,12 +588,11 @@ export const useGame = create<GameStore>()(
           seedsMax: get().seedsMax ?? 20,
         }),
       grantBoom: () => set({ hasBoom: true, holding: "boom" }),
+      // NUM-109: Bombs are an infinite reusable tool (short cooldown), so unlocking gives no ammo.
       grantBombs: () =>
         set({
           hasBombs: true,
           holding: "bomb",
-          bombs: Math.max(get().bombs ?? 0, 10),
-          bombsMax: get().bombsMax ?? 20,
         }),
       grantCompass: () => set({ hasCompass: true }),
       grantPole: () => set({ hasPole: true }),
@@ -763,13 +762,8 @@ export const useGame = create<GameStore>()(
         set({ coins: coins - 50, arrowsMax: cap + 20 });
         return true;
       },
-      buyBombBag: () => {
-        const { coins, hasBombs, bombsMax } = get();
-        const cap = bombsMax ?? 20;
-        if (!hasBombs || coins < 50 || cap >= 80) return false;
-        set({ coins: coins - 50, bombsMax: cap + 20 });
-        return true;
-      },
+      // NUM-109: there is no bomb bag capacity any more (infinite bombs); never charges.
+      buyBombBag: () => false,
       buySeedBag: () => {
         const { coins, hasSling, seedsMax } = get();
         const cap = seedsMax ?? 20;
@@ -970,13 +964,8 @@ export const useGame = create<GameStore>()(
         set({ arrows: next });
         return next - cur;
       },
-      addBombs: (n) => {
-        const cur = get().bombs ?? 0;
-        const max = get().bombsMax ?? 20;
-        const next = Math.min(max, cur + Math.max(0, n));
-        set({ bombs: next });
-        return next - cur;
-      },
+      // NUM-109: bomb ammo no longer exists; collecting never adds a count.
+      addBombs: (_n) => 0,
       addSeeds: (n) => {
         const cur = get().seeds ?? 0;
         const max = get().seedsMax ?? 20;
@@ -990,12 +979,8 @@ export const useGame = create<GameStore>()(
         set({ arrows: n - 1 });
         return true;
       },
-      spendBomb: () => {
-        const n = get().bombs ?? 0;
-        if (n < 1) return false;
-        set({ bombs: n - 1 });
-        return true;
-      },
+      // NUM-109: infinite bombs (the short cooldown after a blast is the only limit).
+      spendBomb: () => Boolean(get().hasBombs),
       spendSeed: () => {
         const n = get().seeds ?? 0;
         if (n < 1) return false;

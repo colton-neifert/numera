@@ -10,7 +10,7 @@ export const PICKUP_ITEMS: readonly { key: string; name: string }[] = [
   { key: "rocks", name: "Rock" },
   { key: "wood", name: "Wood" },
   { key: "arrows", name: "Arrow" },
-  { key: "bombs", name: "Bomb" },
+  // NUM-109: no "Bomb x30" label; bombs are infinite with a short cooldown.
   { key: "seeds", name: "Seed" },
   { key: "fish", name: "Fish" },
   { key: "cooked", name: "Cooked Meal" },

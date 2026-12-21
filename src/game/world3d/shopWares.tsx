@@ -575,7 +575,8 @@ export function WareRack({
 }
 
 /** Bess's stall stock, in the order the board lists it. */
-export const OAK_STOCK = ["hearts", "shield", "quiver", "goldQuiver", "bombBag", "seedBag", "oats"] as const;
+// NUM-109: the "Bigger bomb bag" is gone (infinite square bombs), so it is no longer on the counter.
+export const OAK_STOCK = ["hearts", "shield", "quiver", "goldQuiver", "seedBag", "oats"] as const;
 
 /**
  * Oakstead stall counter display: one of each ware on the counter, the one you're pointing at on the board

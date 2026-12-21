@@ -1363,7 +1363,7 @@ function grantChestItem(item: string | undefined, coins: number, chestId?: strin
     } else {
       g.grantBombs();
       revealItem("bombs", true);
-      live.hint = "The Bomb Bag! Pick bombs in the Backpack. Cracked walls hate them.";
+      live.hint = "Square bombs! Press B to take one out. As many as you like. Cracked walls hate them.";
     }
   } else if (item === "hook") {
     if (chestItemAlreadyOwned("hook", { hasHook: (g.quests?.hook ?? 0) >= 1 })) {
@@ -9000,7 +9000,7 @@ function Drops() {
             }
           }
           else if (d.kind === "arrow") g.addArrows(d.n || 3);
-          else if (d.kind === "bomb") g.addBombs(d.n || 1);
+          else if (d.kind === "bomb") g.addArrows(d.n || 3); // NUM-109: a stray bomb pickup turns into arrows (no bomb ammo)
           else if (d.kind === "meat") {
             g.addPantry("meat");
             live.hint = "Raw Meat! Eat it for a little heart, or cook it at a fire for more.";

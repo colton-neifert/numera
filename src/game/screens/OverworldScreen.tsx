@@ -73,6 +73,8 @@ import { SecretGuest } from "../components/SecretGuest";
 import { CookPanel } from "../components/CookPanel";
 import { companion, companionLine, listenLine, HELP_GAP_MS, HELP_REPEAT_MS } from "../companion";
 import { HudIcon } from "../components/ItemArt";
+import { BombRechargeBadge } from "../components/BombCooldown";
+import { cSlots } from "../cButtons";
 import { BreakBar } from "../components/BreakBar";
 import { PickupLabels } from "../components/PickupLabels";
 import { GroundPickupPrompt } from "../components/GroundPickupPrompt";
@@ -236,7 +238,6 @@ export function OverworldScreen() {
   const buyHearts = useGame((s) => s.buyHearts);
   const buyShield = useGame((s) => s.buyShield);
   const buyQuiver = useGame((s) => s.buyQuiver);
-  const buyBombBag = useGame((s) => s.buyBombBag);
   const buySeedBag = useGame((s) => s.buySeedBag);
   const buyGoldQuiver = useGame((s) => s.buyGoldQuiver);
   const buyWallet = useGame((s) => s.buyWallet);
@@ -250,8 +251,6 @@ export function OverworldScreen() {
   const apples = useGame((s) => s.apples);
   const arrows = useGame((s) => s.arrows);
   const arrowsMax = useGame((s) => s.arrowsMax);
-  const bombs = useGame((s) => s.bombs);
-  const bombsMax = useGame((s) => s.bombsMax);
   const seeds = useGame((s) => s.seeds);
   const seedsMax = useGame((s) => s.seedsMax);
   const coinsMax = useGame((s) => s.coinsMax);
@@ -1509,20 +1508,7 @@ export function OverworldScreen() {
           },
         ]
       : []),
-    ...(hasBombs
-      ? [
-          {
-            id: "bombBag",
-            label: (bombsMax ?? 20) >= 80 ? "Bomb bag · max" : `Bigger bomb bag · now ${bombsMax ?? 20}`,
-            price: (bombsMax ?? 20) >= 80 ? "—" : "50",
-            disabled: (bombsMax ?? 20) >= 80,
-            buy: () => {
-              if (buyBombBag()) sfx.ok();
-              else sfx.miss();
-            },
-          },
-        ]
-      : []),
+      // NUM-109: no "Bigger bomb bag" upgrade; square bombs are infinite with a short cooldown.
     ...(hasSling
       ? [
           {
@@ -1787,8 +1773,8 @@ export function OverworldScreen() {
             hasSword={Boolean(hasSword)}
             hasShield={Boolean(hasShield)}
             hasOcarina={Boolean(hasOcarina)}
-            ammo={{ bow: arrows ?? 0, sling: seeds ?? 0, bomb: bombs ?? 0 }}
-            count={holding === "bow" ? { n: arrows ?? 0, max: arrowsMax ?? 30 } : holding === "sling" ? { n: seeds ?? 0, max: seedsMax ?? 20 } : holding === "bomb" ? { n: bombs ?? 0, max: bombsMax ?? 20 } : null}
+            ammo={{ bow: arrows ?? 0, sling: seeds ?? 0 }}
+            count={holding === "bow" ? { n: arrows ?? 0, max: arrowsMax ?? 30 } : holding === "sling" ? { n: seeds ?? 0, max: seedsMax ?? 20 } : null}
             keys={keys}
             inDungeon={Boolean(worldId && isDungeon(worldId))}
             riding={riding}
@@ -1799,6 +1785,10 @@ export function OverworldScreen() {
             pad={padUi}
           />
           </div>
+          {/* NUM-109: bomb recharge ring where the touch Bombs button is not on screen (desktop, or Bombs not on a C button). */}
+          {hasBombs && (!padUi || !cSlots(useGame.getState()).includes("bomb")) ? (
+            <BombRechargeBadge hidden={Boolean(pack || cineKind === "story" || cineKind === "teleport")} />
+          ) : null}
           {(
             // Run 158 b34 (Payton): the ☰ menu on every screen, wide desktop too (no separate Backpack / Map buttons).
             // Run 158 MOBILE_HUD (Payton): on touch one small ☰ button opens Backpack and the rarely used extras

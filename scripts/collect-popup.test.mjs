@@ -86,7 +86,6 @@ test("every stackable kind, including pantry food and keys, can raise a popup", 
   assert.deepEqual(ids, [
     "apples",
     "arrows",
-    "bombs",
     "cooked",
     "fish",
     "keys",
@@ -122,7 +121,7 @@ test("rapid grabs of the same item refresh one card; different items stack, then
   assert.equal(cards[0].from, 12);
   assert.equal(cards[0].until, 200 + 4 * C.TICK_MS + C.HOLD_MS);
 
-  const kinds = ["arrows", "bombs", "seeds", "apples"].map((id, i) => {
+  const kinds = ["arrows", "rocks", "seeds", "apples"].map((id, i) => {
     const before = C.collectSnapshot(s, 0);
     const afterS = { ...s, [id]: (s[id] ?? 0) + 1 };
     return C.diffCollects(before, C.collectSnapshot(afterS, 0), afterS)[0];
@@ -137,7 +136,7 @@ test("rapid grabs of the same item refresh one card; different items stack, then
 test("a fading card is replaced from the queue after it times out", () => {
   C.resetCollectKeys();
   const s = base();
-  const evs = ["coins", "arrows", "bombs", "seeds"].map((id) => {
+  const evs = ["coins", "arrows", "rocks", "seeds"].map((id) => {
     const afterS = { ...s, [id]: (s[id] ?? 0) + 1 };
     return C.diffCollects(C.collectSnapshot(s, 0), C.collectSnapshot(afterS, 0), afterS)[0];
   });

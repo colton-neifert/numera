@@ -240,7 +240,7 @@ const SHOPS: Shop[] = [
     awning: "#c47a28",
     tunic: "#a86830",
     items: [
-      { id: "bombs", name: "Bomb bundle", blurb: "Five bombs.", price: 12, tint: "#4a4a48" },
+      // NUM-109: no bomb ammo for sale; square bombs are infinite with a short cooldown.
       { id: "arrows", name: "Arrow bundle", blurb: "Ten arrows.", price: 15, tint: "#c4a060" },
       { id: "seeds", name: "Seed pouch", blurb: "Eight seeds for the sling.", price: 10, tint: "#6a8a40" },
     ],
@@ -335,14 +335,7 @@ function grant(id: string): string {
     pay(15);
     return "Ten arrows.";
   }
-  if (id === "bombs") {
-    if (!g.hasBombs) return "You need a bomb bag first.";
-    if (g.coins < 12) return "You cannot afford that.";
-    const got = g.addBombs(5);
-    if (!got) return "Your bomb bag is full.";
-    pay(12);
-    return "Five bombs.";
-  }
+  // NUM-109: bomb ammo is never sold (square bombs are infinite with a short cooldown).
   if (id === "seeds") {
     if (!g.hasSling) return "You need the sling first.";
     if (g.coins < 10) return "You cannot afford that.";
@@ -556,7 +549,7 @@ const STALL_D = 2.0;
 const SHELF: Record<string, string[]> = {
   arms: ["shield", "arrows", "shield", "arrows"],
   shields: ["shield", "linen", "shield"],
-  adventure: ["bombBag", "quiver", "seedBag", "bombs"],
+  adventure: ["quiver", "seedBag", "arrows", "seeds"],
   food: ["bread", "apples", "stew", "jar"],
   potion: ["red", "full", "jarRed", "red", "full"],
   odd: ["jar", "marble", "wallet", "jarRed"],

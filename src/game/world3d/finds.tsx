@@ -132,10 +132,11 @@ export function Finds() {
 
     if (!q("find-ice") && live.blade === "fire" && live.slash && Math.hypot(live.slash.x - ICE.x, live.slash.z - ICE.z) < 2.2) {
       mark("find-ice");
-      useGame.getState().addBombs(3);
+      // NUM-109: no bomb ammo any more (infinite square bombs); the ice hides arrows and coins instead.
+      useGame.getState().addArrows(5);
       payOnce("finds#4", 8);
       sfx.secret();
-      live.listen = "The ice gives up. Bombs, and a few coins, were frozen inside.";
+      live.listen = "The ice gives up. Arrows, and a few coins, were frozen inside.";
     } else if (!q("find-ice") && Math.hypot(live.x - ICE.x, live.z - ICE.z) < 2.4 && !live.listen && !live.talking) {
       live.hint = "A block of ice. Steel will not move it.";
     }

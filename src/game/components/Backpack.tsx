@@ -324,11 +324,12 @@ function useOwned(): PackEntry[] {
     list.push({
       id: "bomb",
       name: "Bombs",
-      blurb: pad ? "Sword throws. They bounce, then burst." : "V throws. They bounce, then burst.",
+      // NUM-109: square bombs are infinite with a short cooldown after each blast; never a counted item.
+      blurb: pad
+        ? "LB takes out a square bomb, RB throws it, B drops it. LB again blows it up. As many as you like; a short wait after each blast."
+        : "B takes out a square bomb, V throws it, K drops it. B again blows it up. As many as you like; a short wait after each blast.",
       action: "equip",
       hold: "bomb",
-      count: g.bombs ?? 0,
-      max: g.bombsMax ?? 20,
       equipped: holding === "bomb",
     });
   if ((g.quests?.tonic ?? 0) >= 1)

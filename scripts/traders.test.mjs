@@ -99,10 +99,12 @@ test("Run 339: buying arrows, bombs and potions checks bow/bag, room, hearts and
   assert.equal(a.ok, true);
   assert.equal(a.bag.arrows, 7);
   assert.equal(a.bag.coins, 30);
+  // NUM-109: traders never sell bomb ammo (square bombs are infinite with a short cooldown).
+  assert.equal(T.BUY_WARES.some((w) => w.id === "bombs"), false);
   const b = T.applyBuy(a.bag, "bombs");
-  assert.equal(b.ok, true);
-  assert.equal(b.bag.bombs, 4);
-  const r = T.applyBuy(b.bag, "red");
+  assert.equal(b.ok, false);
+  assert.equal(b.bag, undefined);
+  const r = T.applyBuy(a.bag, "red");
   assert.equal(r.ok, true);
   assert.equal(r.bag.hp, 12);
   assert.equal(T.applyBuy(r.bag, "red").ok, false);

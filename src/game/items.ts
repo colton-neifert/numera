@@ -25,7 +25,7 @@ export const GETS: Record<GetId, { title: string; blurb: string }> = {
   bow: { title: "You got the Hero’s Bow!", blurb: "Lock, then Sword to shoot. Arrows run out. Cut grass for more." },
   sling: { title: "You got the Slingshot!", blurb: "Sword shoots a seed. Cut grass for seeds. Hold it from the backpack." },
   boom: { title: "You got the Boomerang!", blurb: "Sword throws it. It comes back. Use Lock to aim." },
-  bombs: { title: "You got Bombs!", blurb: "Hold them from the backpack. Sword throws. Tess in Oakstead plays skip for more." },
+  bombs: { title: "You got Bombs!", blurb: "Press B to take out a square bomb. Throw it or drop it, then blow it up. As many as you like!" },
   arrow: { title: "You got Arrows!", blurb: "For the Hero’s Bow. You can only carry so many." },
   seed: { title: "You got Deku Seeds!", blurb: "For the slingshot." },
   emerald: { title: "You got the Sun Jewel!", blurb: "The orange jewel. One of three. Take it to the old stone door on the hill." },

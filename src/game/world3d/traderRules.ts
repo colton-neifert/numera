@@ -120,7 +120,7 @@ export const SELL_LABELS: Record<SellId, string> = {
 
 export const BUY_WARES: { id: BuyId; name: string; blurb: string; price: number; count?: number }[] = [
   { id: "arrows", name: "5 Arrows", blurb: "A small bundle of arrows.", price: 10, count: 5 },
-  { id: "bombs", name: "3 Bombs", blurb: "Three packed bombs.", price: 12, count: 3 },
+  // NUM-109: traders no longer sell bomb ammo; square bombs are infinite with a short cooldown.
   { id: "red", name: "Red Potion", blurb: "Warms you. Fills two hearts.", price: 16 },
   { id: "blue", name: "Blue Potion", blurb: "Swift feet for a little while.", price: 20 },
   { id: "green", name: "Green Potion", blurb: "High jumps for a little while.", price: 20 },
@@ -222,10 +222,6 @@ export function buyReason(bag: TradeBag, id: BuyId): string {
     if (!bag.hasBow) return "You'll need a bow first.";
     if ((bag.arrows ?? 0) >= (bag.arrowsMax ?? 30)) return "Your quiver is full.";
   }
-  if (id === "bombs") {
-    if (!bag.hasBombs) return "You'll need a bomb bag first.";
-    if ((bag.bombs ?? 0) >= (bag.bombsMax ?? 20)) return "Your bomb bag is full.";
-  }
   if (id === "red" && (bag.hp ?? 0) >= (bag.hpMax ?? 0)) return "Your hearts are already full.";
   return "";
 }
@@ -242,7 +238,6 @@ export function applyBuy(bag: TradeBag, id: BuyId): TradeResult {
     pantry: { ...bag.pantry },
   };
   if (id === "arrows") next.arrows = Math.min(bag.arrowsMax ?? 30, (bag.arrows ?? 0) + (w.count ?? 5));
-  if (id === "bombs") next.bombs = Math.min(bag.bombsMax ?? 20, (bag.bombs ?? 0) + (w.count ?? 3));
   if (id === "red") next.hp = bag.hp >= bag.hpMax ? bag.hp : Math.min(bag.hpMax, bag.hp + 8); // NUM-106: never wipes yellow bonus hearts
   const note =
     id === "red" ? "The red potion warms you. Two hearts filled." :

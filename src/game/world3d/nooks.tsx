@@ -199,8 +199,9 @@ function pay(n: Nook) {
     live.vx = 0;
     sfx.secret();
   } else if (n.pay === "bombs") {
-    if (g.hasBombs) useGame.setState({ bombs: Math.min(g.bombsMax ?? 20, (g.bombs ?? 0) + 3) });
-    else payOnce(`nooks#5:${n.id}`, 8);
+    // NUM-109: no bomb ammo rewards any more; arrows instead.
+    const gotA = g.addArrows(5);
+    if (!gotA) payOnce(`nooks#5:${n.id}`, 8);
     sfx.chest();
   } else {
     sfx.chime();

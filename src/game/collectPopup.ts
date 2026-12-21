@@ -18,10 +18,10 @@ export const HEAD_UP = 0.02;
 export const HEAD_RIGHT = 0.14;
 export const CAM_FOV = 50;
 
+// NUM-109: bombs are an infinite tool with a short cooldown, never a counted pickup, so they are not tracked here.
 export const STACK_IDS = [
   "coins",
   "arrows",
-  "bombs",
   "seeds",
   "apples",
   "mushrooms",
@@ -42,8 +42,6 @@ export type CollectState = {
   coinsMax?: number;
   arrows?: number;
   arrowsMax?: number;
-  bombs?: number;
-  bombsMax?: number;
   seeds?: number;
   seedsMax?: number;
   apples?: number;
@@ -88,7 +86,6 @@ export type Vec3 = { x: number; y: number; z: number };
 const STACK_META: Record<StackId, { name: string; art: string }> = {
   coins: { name: "Rupees", art: "rupee" },
   arrows: { name: "Arrows", art: "arrows" },
-  bombs: { name: "Bombs", art: "bomb" },
   seeds: { name: "Seeds", art: "seed" },
   apples: { name: "Apples", art: "apple" },
   mushrooms: { name: "Heart Mushrooms", art: "mushroom" },
@@ -103,7 +100,6 @@ const FOOD_KEYS = new Set<string>(["apples", "mushrooms", "fish", "cooked", ...P
 export function stackMax(id: StackId, s: CollectState): number | null {
   if (id === "coins") return s.coinsMax ?? 100;
   if (id === "arrows") return s.arrowsMax ?? 30;
-  if (id === "bombs") return s.bombsMax ?? 20;
   if (id === "seeds") return s.seedsMax ?? 20;
   if (id === "fish") return FISH_MAX;
   return null;
@@ -113,7 +109,6 @@ export function collectSnapshot(s: CollectState, keys = 0): CollectSnap {
   const snap: CollectSnap = {
     coins: s.coins ?? 0,
     arrows: s.arrows ?? 0,
-    bombs: s.bombs ?? 0,
     seeds: s.seeds ?? 0,
     apples: s.apples ?? 0,
     mushrooms: s.mushrooms ?? 0,
