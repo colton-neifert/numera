@@ -8,7 +8,7 @@ import { sfx } from "../audio";
 import { LushWaterClock } from "./lush/water";
 import { RockFootClock } from "./lush/rockFoot";
 import { atmo } from "./lush/atmo";
-import { sparkBurst, sparkAlpha, type SparkStyle } from "./sparkLook";
+import { sparkBurst, sparkAlpha, starScale, SPARK_ARC_GRAVITY, type SparkStyle } from "./sparkLook";
 import { WaterFxPools, HeroWaterFx } from "./waterFx";
 import { AmbientLife } from "./ambientLife";
 import { useDisposable } from "./useDisposable";
@@ -105,7 +105,7 @@ function DustPuffs() {
 
 type HitSpark = { x: number; y: number; z: number; t: number; vx: number; vy: number; vz: number; life?: number; kind?: 0 | 1 | 2 | 3; len?: number; w?: number; b?: number };
 
-const SPARK_POOL = 192; // Run 499: metal-shield bursts are 34 streaks
+const SPARK_POOL = 320; // Run 499: metal-shield bursts are 34 streaks; NUM-111: heavy bursts are 48 streaks + a star
 const SPARK_STREAK_LIFE = 0.34;
 const SPARK_FLASH_LIFE = 0.13;
 const SPARK_RAY_LIFE = 0.12;
@@ -139,8 +139,43 @@ function takeSpark(): HitSpark {
 function streakGeo() {
   // Run 499 SIMPLE_SPARKS: one thin quad along +Y (tail -0.5, head +0.5), turned to face the camera each frame.
   // A single flat streak, not crossed quads, so it never reads as a cross.
+  // NUM-111: tapered: a pointed tail (-Y) widening to the glowing head (+Y, the flight direction).
   const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3));
+  const tail = 0.06, head = 0.5;
+  g.setAttribute("position", new THREE.Float32BufferAttribute([
+    -tail, -0.5, 0, tail, -0.5, 0, head, 0.5, 0,
+    -tail, -0.5, 0, head, 0.5, 0, -head, 0.5, 0,
+  ], 3));
+  return g;
+}
+
+/** NUM-111: a crisp 6-point impact star (camera-facing), added over a soft warm glow disc. */
+function impactStarGeo() {
+  const pts = 6;
+  const pos: number[] = [];
+  for (let i = 0; i < pts * 2; i++) {
+    const a0 = (i / (pts * 2)) * Math.PI * 2;
+    const a1 = ((i + 1) / (pts * 2)) * Math.PI * 2;
+    const r0 = i % 2 === 0 ? 0.5 : 0.14;
+    const r1 = (i + 1) % 2 === 0 ? 0.5 : 0.14;
+    pos.push(0, 0, 0, Math.cos(a0) * r0, Math.sin(a0) * r0, 0, Math.cos(a1) * r1, Math.sin(a1) * r1, 0);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  return g;
+}
+function glowDiscGeo() {
+  const seg = 14;
+  const pos: number[] = [];
+  const col: number[] = [];
+  for (let i = 0; i < seg; i++) {
+    const a0 = (i / seg) * Math.PI * 2, a1 = ((i + 1) / seg) * Math.PI * 2;
+    pos.push(0, 0, 0, Math.cos(a0) * 0.5, Math.sin(a0) * 0.5, 0, Math.cos(a1) * 0.5, Math.sin(a1) * 0.5, 0);
+    col.push(1, 0.95, 0.8, 0.3, 0.18, 0.05, 0.3, 0.18, 0.05);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
   return g;
 }
 
@@ -154,16 +189,42 @@ const _sparkCol = new THREE.Color();
 
 function HitSparks() {
   const streakMesh = useRef<THREE.InstancedMesh>(null);
+  const starMesh = useRef<THREE.InstancedMesh>(null);
+  const glowMesh = useRef<THREE.InstancedMesh>(null);
   const streak = useDisposable(() => streakGeo(), []);
+  const star = useDisposable(() => impactStarGeo(), []);
+  const glow = useDisposable(() => glowDiscGeo(), []);
   const dummy = useMemo(() => new THREE.Object3D(), []);
   // A fresh InstancedMesh draws all its instances at the origin until the first frame sets the count: start empty.
   useLayoutEffect(() => {
     if (streakMesh.current) streakMesh.current.count = 0;
+    if (starMesh.current) starMesh.current.count = 0;
+    if (glowMesh.current) glowMesh.current.count = 0;
   }, []);
   const mats = useMemo(
     () => ({
       streak: new THREE.MeshBasicMaterial({
         color: "#ffffff",
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+        fog: false,
+        side: THREE.DoubleSide,
+      }),
+      // NUM-111: bright golden-white impact star
+      star: new THREE.MeshBasicMaterial({
+        color: "#ffffff",
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+        fog: false,
+        side: THREE.DoubleSide,
+      }),
+      // NUM-111: soft warm glow behind the star (vertex colors: bright core, fading rim)
+      glow: new THREE.MeshBasicMaterial({
+        vertexColors: true,
         transparent: true,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
@@ -182,12 +243,15 @@ function HitSparks() {
         const s = takeSpark();
         s.x = o.x; s.y = o.y; s.z = o.z; s.t = o.t;
         s.vx = o.vx; s.vy = o.vy; s.vz = o.vz;
-        s.life = 0.16; s.kind = 0; s.len = 0.22; s.w = 0.8; s.b = 1;
+        s.life = 0.22; s.kind = 0; s.len = 0.36; s.w = 1.4; s.b = 1.2;
       }
       live.hitSparks.length = 0;
     }
     const sm = streakMesh.current;
+    const tm = starMesh.current;
+    const gm = glowMesh.current;
     let ns = 0;
+    let nt = 0;
     for (const s of sparkPool) {
       const life = s.life ?? 0.32;
       if (s.t >= life) continue;
@@ -197,14 +261,38 @@ function HitSparks() {
         s.y += s.vy * dt;
         s.z += s.vz * dt;
         // Run 499: sparks fly straight and fast; only wood chips (kind 3) fall.
+        // NUM-111 (Kal: way sparkier and bigger): spark streaks now arc down with gravity too.
         if (s.kind === 3) s.vy -= dt * SPARK_GRAVITY;
+        else s.vy -= dt * SPARK_ARC_GRAVITY;
         // air drag: fast sparks slow a little, like real hot flecks
         const drag = 1 - dt * 1.6;
         s.vx *= drag;
         s.vz *= drag;
       }
       const u = Math.min(1, s.t / life);
-      if (s.kind === 1) continue;
+      if (s.kind === 1) {
+        // NUM-111: crisp bright golden-white impact star at the contact point (+ a soft warm glow behind it)
+        if (!tm || nt >= SPARK_POOL) continue;
+        const sc = (s.len ?? 1) * starScale(u);
+        dummy.position.set(s.x, s.y, s.z);
+        dummy.quaternion.copy(camera.quaternion);
+        dummy.rotateZ(s.w ?? 0);
+        dummy.scale.set(sc, sc, 1);
+        dummy.updateMatrix();
+        tm.setMatrixAt(nt, dummy.matrix);
+        const a = (s.b ?? 1) * (u < 0.6 ? 1 : (1 - u) / 0.4);
+        _sparkCol.setRGB(1.0 * a, 0.97 * a, 0.86 * a);
+        tm.setColorAt(nt, _sparkCol);
+        if (gm) {
+          dummy.scale.set(sc * 1.9, sc * 1.9, 1);
+          dummy.updateMatrix();
+          gm.setMatrixAt(nt, dummy.matrix);
+          _sparkCol.setRGB(0.9 * a, 0.62 * a, 0.28 * a);
+          gm.setColorAt(nt, _sparkCol);
+        }
+        nt++;
+        continue;
+      }
       {
         if (!sm || ns >= SPARK_POOL) continue;
         _sparkDir.set(s.vx, s.vy, s.vz);
@@ -234,13 +322,13 @@ function HitSparks() {
           _sparkSide.normalize();
           _sparkNorm.crossVectors(_sparkSide, _sparkDir).normalize();
           const len = (s.len ?? 0.3) * (0.6 + Math.min(1.4, spd * 0.11));
-          const w = (s.w ?? 1) * 0.035;
+          const w = (s.w ?? 1) * 0.05;
           _sparkMat.makeBasis(_sparkSide.multiplyScalar(w), _sparkDir.multiplyScalar(len), _sparkNorm);
           _sparkMat.setPosition(dummy.position);
           sm.setMatrixAt(ns, _sparkMat);
-          // bright orange-white, held bright, quick drop at the end
+          // NUM-111: hotter golden-white, held bright, quick drop at the end
           const a = sparkAlpha(u) * (s.b ?? 1);
-          _sparkCol.setRGB(1.0 * a, 0.78 * a, 0.5 * a);
+          _sparkCol.setRGB(1.0 * a, (0.9 - u * 0.2) * a, (0.68 - u * 0.3) * a);
         }
         sm.setColorAt(ns, _sparkCol);
         ns++;
@@ -252,6 +340,13 @@ function HitSparks() {
       if (sm.instanceColor) sm.instanceColor.needsUpdate = true;
       sm.visible = ns > 0;
     }
+    for (const m of [tm, gm]) {
+      if (!m) continue;
+      m.count = nt;
+      m.instanceMatrix.needsUpdate = true;
+      if (m.instanceColor) m.instanceColor.needsUpdate = true;
+      m.visible = nt > 0;
+    }
   });
   return (
     <group userData={{ noCull: true }}>
@@ -261,6 +356,20 @@ ref={streakMesh}
         frustumCulled={false}
         userData={{ noCull: true, noCamHit: true }}
         renderOrder={7}
+      />
+      <instancedMesh
+        ref={glowMesh}
+        args={[glow, mats.glow, SPARK_POOL]}
+        frustumCulled={false}
+        userData={{ noCull: true, noCamHit: true }}
+        renderOrder={7}
+      />
+      <instancedMesh
+        ref={starMesh}
+        args={[star, mats.star, SPARK_POOL]}
+        frustumCulled={false}
+        userData={{ noCull: true, noCamHit: true }}
+        renderOrder={8}
       />
     </group>
   );
@@ -677,14 +786,18 @@ export function chipAt(x: number, y: number, z: number, n = 6, dirX = 0, dirZ = 
 
 /**
  * Run 499 SIMPLE_SPARKS (NUM-42, Kal): a quick short burst of many tiny bright orange-white streaks that fly out fast.
- * style: "hit" (default), "woodShield" (tiny small spark) or "metalShield" (big bright burst).
+ * NUM-111 (Kal, Dec 21): way bigger, sparkier bursts: the style's bigger streak count, launched higher so they arc down
+ * with gravity, plus a crisp 6-point impact star (+ soft glow) at the contact point. A caller asking for >= 20 sparks
+ * (or style "heavy") gets the extra-big heavy burst.
+ * style: "hit" (default), "woodShield" (smaller spark), "metalShield" (big bright burst) or "heavy" (strong / finishing blows).
  * dirX/dirZ (optional): the direction the sparks should mostly fly (away from the striker).
  * Pooled slots only: no allocations.
  */
 export function sparkAt(x: number, y: number, z: number, n = 7, dirX?: number, dirZ?: number, style: SparkStyle = "hit") {
+  if (style === "hit" && n >= 20) style = "heavy";
   const b = sparkBurst(style);
-  // Legacy caller counts scaled the old 8-16 burst; keep the ordering but use the style's count.
-  const count = style === "hit" ? Math.max(12, Math.min(24, b.count + Math.round((n - 9) * 0.6))) : b.count;
+  // Legacy caller counts nudge the burst a little; keep the ordering but use the style's (bigger) count.
+  const count = style === "hit" ? Math.max(22, Math.min(36, b.count + Math.round((n - 9) * 0.5))) : b.count;
   let ax = dirX ?? 0;
   let az = dirZ ?? 0;
   const al = Math.hypot(ax, az);
@@ -692,6 +805,17 @@ export function sparkAt(x: number, y: number, z: number, n = 7, dirX?: number, d
   if (directed) {
     ax /= al;
     az /= al;
+  }
+  if (b.star > 0) {
+    // NUM-111: the impact star (kind 1) sits at the contact point, spun at random
+    const t = takeSpark();
+    t.x = x; t.y = y; t.z = z; t.t = 0;
+    t.vx = 0; t.vy = 0; t.vz = 0;
+    t.life = b.starLife;
+    t.kind = 1;
+    t.len = b.star;
+    t.w = Math.random() * Math.PI;
+    t.b = Math.min(1.4, b.bright);
   }
   for (let i = 0; i < count; i++) {
     const s = takeSpark();
@@ -709,13 +833,14 @@ export function sparkAt(x: number, y: number, z: number, n = 7, dirX?: number, d
       oz = Math.sin(a);
     }
     const spd = b.speedMin + Math.random() * (b.speedMax - b.speedMin);
-    const up = 0.25 + Math.random() * 0.55;
+    // NUM-111: launched higher with a lively arc (they arc down under SPARK_ARC_GRAVITY)
+    const up = 0.4 + Math.random() * 0.7;
     s.x = x + ox * 0.04;
     s.y = y + (Math.random() - 0.3) * 0.12;
     s.z = z + oz * 0.04;
     s.t = 0;
     s.vx = ox * spd;
-    s.vy = up * spd * 0.6;
+    s.vy = up * spd * 0.72;
     s.vz = oz * spd;
     s.life = b.lifeMin + Math.random() * (b.lifeMax - b.lifeMin);
     s.kind = 0;

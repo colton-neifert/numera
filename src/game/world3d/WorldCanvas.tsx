@@ -98,7 +98,7 @@ import { revealItem } from "../items";
 import { chestItemAlreadyOwned, OWNED_CHEST_RUPEES } from "../relics";
 import { footContacts } from "../sfxSched";
 import { soundCue } from "./heroFace";
-import { sfx, playClip, heroVoice, setShieldMetalProbe } from "../audio";
+import { sfx, playClip, heroVoice, setShieldMetalProbe, sparkHitSfx } from "../audio";
 import { npcsIn, npcById, passerBy } from "../dialogue";
 import {
   bindGameKeys,
@@ -1023,7 +1023,10 @@ function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: n
     const az = z - (p2Strike ? p2Strike.z : live.z);
     const al = Math.hypot(ax, az) || 1;
     const pull = Math.min(0.45, al * 0.4);
-    sparkAt(x - (ax / al) * pull, heightAt(x, z) + 0.8, z - (az / al) * pull, dmg > 1 ? 16 : 12, ax, az);
+    // NUM-111 (Kal): bigger, sparkier hits; strong hits (and finishing blows) get the heavy burst + sparkle sound
+    const heavy = dmg * mult > 1 || hp <= 0;
+    sparkAt(x - (ax / al) * pull, heightAt(x, z) + 0.8, z - (az / al) * pull, heavy ? 22 : 12, ax, az, heavy ? "heavy" : "hit");
+    sparkHitSfx(heavy, gearSplash ? 0.35 : 0.55);
   }
   crackAt(x, z);
   const mat =

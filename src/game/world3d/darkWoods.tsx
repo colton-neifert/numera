@@ -13,6 +13,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { heightAt, pathU, VX, VZ, treeSolids, POND } from "./field";
 import { waterU } from "./lush/waterRuns";
 import { live } from "./live";
+import { hopBoingSfx } from "../audio";
 import { lamb } from "./mats";
 import { seeded } from "./hushWood";
 import { LushPines, type PineSpot } from "./lush/trees";
@@ -509,15 +510,23 @@ function Fox({ home }: { home: (typeof FOX_HOMES)[number] }) {
 
 function Squirrel({ home }: { home: { x: number; z: number } }) {
   const ref = useRef<THREE.Group>(null);
+  const hopN = useRef(-1);
   useFrame(({ clock }) => {
     const g = ref.current;
     if (!g) return;
     const t = clock.elapsedTime;
-    const hop = Math.abs(Math.sin(t * 2.2 + home.x));
+    // NUM-111 (Kal): squirrels hop higher and quicker
+    const hop = Math.abs(Math.sin(t * 3.1 + home.x));
+    const n = Math.floor((t * 3.1 + home.x) / Math.PI);
+    if (hopN.current >= 0 && n !== hopN.current) {
+      const a0 = t * 0.4 + home.x;
+      hopBoingSfx(home.x + Math.cos(a0) * 1.6, home.z + Math.sin(a0) * 1.6, live.x, live.z, 0.08, 1.5);
+    }
+    hopN.current = n;
     const a = t * 0.4 + home.x;
     const x = home.x + Math.cos(a) * 1.6;
     const z = home.z + Math.sin(a) * 1.6;
-    g.position.set(x, heightAt(x, z) + hop * 0.18, z);
+    g.position.set(x, heightAt(x, z) + hop * 0.36, z);
     g.rotation.y = a + Math.PI / 2;
   });
   return (

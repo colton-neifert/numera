@@ -15,6 +15,7 @@ import { FLOWER_BED, FLOWER_KINDS, wildflowerPlantGeo, type FlowerKind } from ".
 import { heightAt, pathU, VX, VZ, KEEP_Z, inCastleField, treeSolids } from "./field";
 import { waterU } from "./lush/waterRuns";
 import { live } from "./live";
+import { hopBoingSfx } from "../audio";
 import { chaseStep, makeChase } from "./animalCalm";
 import { lamb } from "./mats";
 import { Instanced, seeded, type Inst } from "./hushWood";
@@ -244,7 +245,7 @@ function FieldRabbit({ home, hue }: { home: { x: number; z: number }; hue: strin
     }
     s.hold -= dt;
     if (s.mode === "sit" && s.hold <= 0) {
-      if (Math.random() < 0.45) {
+      if (Math.random() < 0.3) { // NUM-111: rabbits hop more often
         s.mode = "look";
         s.hold = 0.8 + Math.random() * 1.2;
       } else {
@@ -279,11 +280,15 @@ function FieldRabbit({ home, hue }: { home: { x: number; z: number }; hue: strin
         const step = Math.min(d, spd * dt);
         s.x += (dx / d) * step;
         s.z += (dz / d) * step;
-        s.phase += dt * (s.mode === "flee" ? 14 : 11);
+        s.phase += dt * (s.mode === "flee" ? 16 : 13); // NUM-111: quicker hops
+        // NUM-111: a soft boing each time a nearby rabbit lands a hop
+        const hopN = Math.floor(s.phase / Math.PI);
+        if (hopN !== ((s as { hopN?: number }).hopN ?? hopN)) hopBoingSfx(s.x, s.z, live.x, live.z, 0.1, 1.35);
+        (s as { hopN?: number }).hopN = hopN;
       }
     }
     const hop = s.mode === "hop" || s.mode === "flee" ? Math.max(0, Math.sin(s.phase)) : 0;
-    s.lift += (hop * (s.mode === "flee" ? 0.28 : 0.18) - s.lift) * Math.min(1, dt * 20);
+    s.lift += (hop * (s.mode === "flee" ? 0.48 : 0.34) - s.lift) * Math.min(1, dt * 20); // NUM-111: rabbits hop higher
     g.position.set(s.x, sampleH(s.x, s.z) - 0.01 + s.lift, s.z);
     g.rotation.y = s.yaw;
     if (body.current) body.current.rotation.x = hop ? -0.25 : s.mode === "look" ? -0.15 : 0.08;

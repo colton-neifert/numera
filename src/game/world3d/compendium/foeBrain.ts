@@ -54,6 +54,14 @@ export type Foe = {
   /** 0..1 head/neck reach (biter), squash (hopper), club raise (brute) — read by the model */
   pose: number;
   noticed: boolean;
+  /** NUM-111: wizards (Hexrobe / Duskmage) hop: seconds left in the current hop, its length, height and direction */
+  hopT?: number;
+  hopS?: number;
+  hopH?: number;
+  hopDx?: number;
+  hopDz?: number;
+  /** NUM-111: seconds until the next lively hop while moving */
+  hopCd?: number;
 };
 
 export type HeroIn = {
@@ -77,7 +85,9 @@ export type FoeEvent =
   | { k: "struck"; dmg: number; glance: boolean }
   | { k: "defeated" }
   | { k: "noticed" }
-  | { k: "attack" };
+  | { k: "attack" }
+  /** NUM-111: a wizard hopped (CompendiumFoes plays a soft boing) */
+  | { k: "hop" };
 
 export type Solid = (x: number, z: number) => { x: number; z: number } | null;
 
@@ -88,6 +98,31 @@ function rnd(f: Foe) {
   s ^= s << 5;
   f.seed = s;
   return ((s >>> 0) % 10000) / 10000;
+}
+
+/** NUM-111 (Kal, Dec 21): the wizards are jumpy. */
+export const isWizard = (sp: SpeciesId) => sp === "hexrobe" || sp === "duskmage";
+export const WIZARD_HOP_S = 0.42;
+
+function startWizardHop(f: Foe, dx: number, dz: number, h: number, ev: FoeEvent[]) {
+  const l = Math.hypot(dx, dz) || 1;
+  f.hopS = WIZARD_HOP_S;
+  f.hopT = WIZARD_HOP_S;
+  f.hopH = h;
+  f.hopDx = dx / l;
+  f.hopDz = dz / l;
+  ev.push({ k: "hop" });
+}
+
+/** Advance a wizard's hop arc; returns true while airborne. */
+function stepWizardHop(f: Foe, dt: number, solid: Solid | null): boolean {
+  if ((f.hopT ?? 0) <= 0) return false;
+  f.hopT = Math.max(0, (f.hopT ?? 0) - dt);
+  const u = 1 - (f.hopT ?? 0) / (f.hopS || WIZARD_HOP_S);
+  f.y = Math.sin(Math.min(1, u) * Math.PI) * (f.hopH ?? 0.8);
+  moveBy(f, (f.hopDx ?? 0) * 4.2 * dt, (f.hopDz ?? 0) * 4.2 * dt, solid);
+  if ((f.hopT ?? 0) <= 0) f.y = 0;
+  return true;
 }
 
 export function makeFoe(id: string, sp: SpeciesId, x: number, z: number, seed = 1): Foe {
@@ -215,6 +250,12 @@ export function stepFoe(f: Foe, dt: number, hero: HeroIn | null, solid: Solid | 
   f.t -= dt;
   f.hitCool = Math.max(0, f.hitCool - dt);
   f.hurtCool = Math.max(0, f.hurtCool - dt);
+  const wizard = isWizard(f.sp);
+  if (wizard) {
+    f.hopCd = Math.max(0, (f.hopCd ?? 0.6 + (f.seed % 7) * 0.1) - dt);
+    if (f.st !== "gone" && f.st !== "defeat" && f.st !== "hit" && f.st !== "stun") stepWizardHop(f, dt, solid);
+    else if ((f.hopT ?? 0) > 0) { f.hopT = 0; f.y = 0; }
+  }
   if (f.st === "gone") return ev;
   if (f.st === "defeat") {
     f.pose = Math.min(1, f.age / 0.6);
@@ -290,8 +331,25 @@ export function stepFoe(f: Foe, dt: number, hero: HeroIn | null, solid: Solid | 
       if (def.ai === "hopper") f.y = Math.max(0, f.y - dt * 6);
       f.pose = Math.max(0, f.pose - dt * (f.st === "recover" && def.ai === "biter" ? 0.5 : 2.5));
       if (f.st === "recover" && def.ai === "flyer" && hero && d > 0.01) moveBy(f, (-dx / d) * def.speed * 0.6 * dt, (-dz / d) * def.speed * 0.6 * dt, solid);
-      if (f.t <= 0) set(f, "move", 0.5);
+      if (f.t <= 0) {
+        // NUM-111: wizards dodge away between casts: an agile hop back or sideways as they recover
+        if (wizard && f.st === "recover" && hero && d > 0.01) {
+          const side = rnd(f) < 0.5 ? -1 : 1;
+          const ux = dx / d, uz = dz / d;
+          const back = rnd(f) < 0.55 ? 0.8 : 0.15;
+          startWizardHop(f, -ux * back + uz * side, -uz * back - ux * side, 0.95, ev);
+          f.hopCd = 0.9;
+        }
+        set(f, "move", 0.5);
+      }
       break;
+  }
+  // NUM-111: lively hops while moving (wandering or keeping range)
+  if (wizard && f.st === "move" && (f.hopT ?? 0) <= 0 && (f.hopCd ?? 0) <= 0) {
+    const mx = Math.sin(f.yaw), mz = Math.cos(f.yaw);
+    const side = rnd(f) < 0.5 ? -0.35 : 0.35;
+    startWizardHop(f, mx + mz * side, mz - mx * side, 0.75, ev);
+    f.hopCd = 0.75 + rnd(f) * 0.7;
   }
   return ev;
 }

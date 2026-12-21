@@ -407,6 +407,12 @@ function alert(s: Soldier, ev: SoldierEvent[], called = false) {
   if (s.st === "sit" || s.st === "sleep") set(s, "rise", RISE_S * (s.st === "sleep" ? 1.5 : 1) * (0.85 + rnd(s) * 0.5));
   else if (s.st === "search") set(s, s.laid ? "fetch" : "chase");
   else if (s.st === "home") set(s, "chase");
+  // NUM-111 (Kal): jumpy forest goblins do a quick startled hop when they first spot the hero
+  if (s.kind === "thornkin" && !called && s.st === "chase") {
+    s.hopX = 0; s.hopZ = 0;
+    set(s, "hop", HOP_S * 0.9);
+    ev.push({ k: "hop" });
+  }
 }
 
 /** Run 483: the hero grabbed this soldier's laid weapon; it has to fight unarmed. */
@@ -687,7 +693,14 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
     }
     case "rise": {
       turnTo(s, toHero, 4 * s.pace, dt);
-      if (s.t <= 0) set(s, s.laid ? "fetch" : "chase");
+      if (s.t <= 0) {
+        if (s.kind === "thornkin" && !s.laid && s.alerted) {
+          // NUM-111: a seated Thornkin pops up with a startled hop
+          s.hopX = 0; s.hopZ = 0;
+          set(s, "hop", HOP_S * 0.9);
+          ev.push({ k: "hop" });
+        } else set(s, s.laid ? "fetch" : "chase");
+      }
       break;
     }
     case "fetch": {
@@ -785,6 +798,19 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
           break;
         }
       }
+      // NUM-111: Thornkin forest goblins are jumpy too: excited hops in combat (springy side / forward hops)
+      if (s.kind === "thornkin" && hero.alive && s.hopCd <= 0 && d > 1.2 && d < 9) {
+        const ux = dx / d, uz = dz / d;
+        const side = rnd(s) < 0.5 ? -1 : 1;
+        const fwd = d > reach + 0.8 ? 0.7 : 0.1;
+        let hx = ux * fwd + uz * side * 0.8, hz = uz * fwd - ux * side * 0.8;
+        const hl = Math.hypot(hx, hz) || 1;
+        s.hopX = hx / hl; s.hopZ = hz / hl;
+        s.hopCd = 1.3 + rnd(s) * 1.3;
+        set(s, "hop", HOP_S * 0.95);
+        ev.push({ k: "hop" });
+        break;
+      }
       // NUM-96: Cinderjaw lizards are noticeably jumpy & springy in combat — frequent agile hops & pouncing leaps
       if (s.kind === "cinderjaw" && hero.alive && s.hopCd <= 0 && d > 1.3 && d < 9.5) {
         const ux = dx / d, uz = dz / d;
@@ -859,7 +885,7 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
       if (s.t <= 0) {
         // Run 515: after a swing some step back, some jump back, some hold their ground
         const r = rnd(s);
-        const hopP = s.kind === "cinderjaw" ? 0.72 : s.kind === "hollowknight" ? 0.0 : 0.3;
+        const hopP = s.kind === "cinderjaw" ? 0.72 : s.kind === "thornkin" ? 0.62 : s.kind === "hollowknight" ? 0.0 : 0.3;
         if (r < hopP) {
           s.hopX = 0; s.hopZ = 0;
           set(s, "hop", HOP_S);
@@ -885,7 +911,7 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
       turnTo(s, toHero, s.kind === "cinderjaw" ? 7 : 4, dt);
       if (d > 0.1) {
         const k = Math.max(0, 1 - s.age / HOP_S);
-        const burst = s.kind === "cinderjaw" ? 5.6 : 4.6;
+        const burst = s.kind === "cinderjaw" ? 5.6 : s.kind === "thornkin" ? 5.2 : 4.6;
         const sp = burst * vSpeed(s) * (0.4 + 0.6 * k) * dt;
         const mx = s.hopX || s.hopZ ? s.hopX : -dx / d;
         const mz = s.hopX || s.hopZ ? s.hopZ : -dz / d;

@@ -9,7 +9,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useGame, shieldFacing } from "../../store";
-import { sfx } from "../../audio";
+import { sfx, sparkHitSfx, hopBoingSfx } from "../../audio";
 import { live } from "../live";
 import { heightAt, standingInWater, mainPondDrained, inMainPondBasin, POND } from "../field";
 import { puffAt, sparkAt } from "../fx";
@@ -163,13 +163,14 @@ export function CompendiumFoes() {
       }
       const def = SPECIES[f.sp];
       const ateBomb = bombNear(f, def.r * def.scale);
+      const shotNow = shotHits(f, def.r * def.scale); // NUM-111: arrow / seed hits get a spark burst too
       const hero: HeroIn = {
         x: live.x,
         z: live.z,
         y: Math.max(0, live.y - gy),
         shieldBlocks: hasShield && live.shieldUp && shieldFacing(f.x, f.z),
         slash: live.slash ? { x: live.slash.x, z: live.slash.z, r: live.slash.r ?? 2 } : null,
-        shot: shotHits(f, def.r * def.scale) || (ateBomb && (f.sp === "cragpup" || f.sp === "tombshuffler" || f.sp === "maskedcolossus")),
+        shot: shotNow || (ateBomb && (f.sp === "cragpup" || f.sp === "tombshuffler" || f.sp === "maskedcolossus")),
         power: ateBomb && f.sp === "cragmaw" ? 8 : power,
       };
       // Cragmaw: a bomb in the open mouth cracks it open (big damage + long stun)
@@ -257,7 +258,14 @@ export function CompendiumFoes() {
             L.flash = 0.12;
             sfx.hit();
             live.hitStop = Math.max(live.hitStop, 0.05);
+            // NUM-111 (Kal): bigger, sparkier hit sparks (+ sparkle sound) on sword and arrow hits; strong hits / kills burst heavy
+            const heavy = e.dmg >= 2 || shotNow || f.hp <= 0 || ev.some((x) => x.k === "defeated");
+            sparkAt(f.x + (live.x - f.x) * 0.25, heightAt(f.x, f.z) + f.y + 0.9, f.z + (live.z - f.z) * 0.25, heavy ? 22 : 12, f.x - live.x, f.z - live.z, heavy ? "heavy" : "hit");
+            sparkHitSfx(heavy);
           }
+        } else if (e.k === "hop") {
+          // NUM-111: jumpy wizards boing softly when they hop nearby
+          hopBoingSfx(f.x, f.z, live.x, live.z, 0.2, 0.95);
         } else if (e.k === "blocked") {
           compendiumStats.blocked++;
           sfx.block();

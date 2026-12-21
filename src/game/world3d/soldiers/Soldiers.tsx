@@ -15,7 +15,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { useGame, shieldFacing } from "../../store";
-import { sfx, playClip } from "../../audio";
+import { sfx, playClip, sparkHitSfx, hopBoingSfx } from "../../audio";
 import { live } from "../live";
 import { sneakFoes, soldierUnaware, dramaSlowmo, canRollKind } from "../combatFeel557";
 import { offerPickup, autoEquipIfHandsEmpty } from "../../groundPickup";
@@ -293,6 +293,8 @@ function pose(u: Unit, t: number) {
   let lift = Math.abs(Math.sin(s.stride * 2.6)) * 0.05 * moving;
   // Run 557 (Kal ~t1627): jumpy lizards. Cinderjaws bound along with springy hops instead of a flat walk.
   if (s.kind === "cinderjaw" && moving > 0) lift = Math.abs(Math.sin(s.stride * 2.6)) ** 0.7 * 0.3 * moving;
+  // NUM-111 (Kal): forest goblins (Thornkin) are jumpy: bouncy hops while patrolling / searching / chasing
+  if (s.kind === "thornkin" && moving > 0 && s.st !== "hop") lift = Math.abs(Math.sin(s.stride * 2.6)) ** 0.7 * 0.26 * moving;
   switch (s.st) {
     case "windup": {
       const k = smooth(s.age / Math.max(0.1, s.age + s.t));
@@ -1117,6 +1119,7 @@ export function Soldiers() {
         // per-soldier inputs (shield facing, arrows) differ, so step the camp with a per-soldier hero view
         const list = c.units.map((u) => u.s);
         const views = new Map<Soldier, SoldierHero>();
+        const shotIds = new Set<string>(); // NUM-111: soldiers hit by an arrow this frame (spark burst on arrow hits)
         for (const u of c.units) {
           const s = u.s;
           if (isDead(s)) continue;
@@ -1131,6 +1134,7 @@ export function Soldiers() {
                 break;
               }
               shot = 2 * (a.dmg ?? 1); // Run 503: bow gear damage
+              shotIds.add(s.id);
               break;
             }
           }
@@ -1223,7 +1227,13 @@ export function Soldiers() {
                 }
               }
               live.hitStop = Math.max(live.hitStop, 0.05);
-              sparkAt(s.x - Math.sin(s.yaw) * 0.1, heightAt(s.x, s.z) + 1.0, s.z, 12, s.x - live.x, s.z - live.z);
+              {
+                // NUM-111 (Kal): way bigger, sparkier hits; strong / finishing blows and arrow hits get the heavy burst
+                const died = (evs[i] ?? []).some((x) => x.k === "died");
+                const heavy = Boolean(e.strong) || died || shotIds.has(s.id) || Boolean(live.sneakStrike && live.slash);
+                sparkAt(s.x - Math.sin(s.yaw) * 0.1, heightAt(s.x, s.z) + 1.0, s.z, heavy ? 22 : 12, s.x - live.x, s.z - live.z, heavy ? "heavy" : "hit");
+                sparkHitSfx(heavy);
+              }
               if (e.strong || (live.sneakStrike && live.slash) || (evs[i] ?? []).some((x) => x.k === "died")) {
                 // finishing blows get the dramatic slow-mo too
                 // Run 557 (Kal ~t1627): brief dramatic slow-mo on strong knockback hits
@@ -1231,7 +1241,7 @@ export function Soldiers() {
                 live.trauma = Math.min(1, live.trauma + 0.3);
                 if (live.sneakStrike) {
                   live.hitStop = Math.max(live.hitStop, 0.11);
-                  sparkAt(s.x, heightAt(s.x, s.z) + 1.2, s.z, 22, s.x - live.x, s.z - live.z);
+                  sparkAt(s.x, heightAt(s.x, s.z) + 1.2, s.z, 22, s.x - live.x, s.z - live.z, "heavy");
                   puffAt(s.x, s.z, heightAt(s.x, s.z) + 0.1, true);
                 }
               }
@@ -1275,7 +1285,11 @@ export function Soldiers() {
               }
             } else if (e.k === "gaveUp") soldierStats.gaveUp++;
             else if (e.k === "roll") { soldierStats.rolls++; foeClip(soundsOf(s.kind).roll, s.x, s.z, 0.75, 0.9 + Math.random() * 0.2); puffAt(s.x, s.z, heightAt(s.x, s.z) + 0.15, false); }
-            else if (e.k === "hop") foeClip(soundsOf(s.kind).hop, s.x, s.z, 0.5, 1.1);
+            else if (e.k === "hop") {
+              foeClip(soundsOf(s.kind).hop, s.x, s.z, 0.5, 1.1);
+              // NUM-111: jumpy forest goblins (Thornkin) boing softly when they hop nearby
+              if (s.kind === "thornkin") hopBoingSfx(s.x, s.z, live.x, live.z, 0.24, 1.08);
+            }
             else if (e.k === "taunt") { soldierStats.taunts++; foeVoice(u, soundsOf(s.kind).taunt, 0.9); }
             if (s.st === "taunt" && s.taunt === 0) live.foeTauntUntil = Math.max(live.foeTauntUntil, live.playT + (s.acted ? Math.max(0, s.t) : 0.3));
             else if (e.k === "cheer") { if (Math.random() < 0.6) foeVoice(u, soundsOf(s.kind).cheer, 0.6); }
@@ -1296,7 +1310,7 @@ export function Soldiers() {
           continue;
         }
         // Run 515 + NUM-96: hop arc (Cinderjaw lizards spring noticeably higher) + knockback air-pop arc (s.knockY)
-        const hopMul = s.kind === "cinderjaw" ? 1.55 : 1;
+        const hopMul = s.kind === "cinderjaw" ? 1.55 : s.kind === "thornkin" ? 1.35 : 1; // NUM-111: Thornkin hop high too
         const hopY = s.st === "hop" ? Math.sin(Math.min(1, s.age / HOP_S) * Math.PI) * 0.55 * hopMul * soldierScale(s) : 0;
         g.position.set(s.x, heightAt(s.x, s.z) + hopY + s.knockY, s.z);
         g.rotation.y = s.yaw;

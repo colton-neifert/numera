@@ -2706,3 +2706,49 @@ export function setShieldBlockHook(fn: () => void) {
 export function setShieldMetalProbe(fn: () => boolean) {
   shieldMetal = fn;
 }
+
+/**
+ * NUM-111 (Kal, Dec 21: "make the sparks when you hit people way sparkier and bigger. And make sound effects."):
+ * stylized (a bit cartoony) sparkle-hit clips layered on hits, and a soft boing on jumpy foes' hops.
+ * Each plays with a little pitch / volume variety. If a clip fails to load, the old sound plays instead
+ * (sparkle hits fall back to the classic hit-metal ring; hops fall back to foe-hop).
+ */
+export const NUM111_CLIPS = { sparkHit: "spark-hit-111", sparkHeavy: "spark-heavy-111", hopBoing: "hop-boing-111" } as const;
+function playClipOrFallback(name: string, fallback: string, vol: number, rate: number, pan?: number) {
+  if (muted) return;
+  const audio = ac();
+  if (!audio) return;
+  void loadClip(name).then((buf) => {
+    playClip(buf ? name : fallback, buf ? vol : vol * 0.7, { rate, pan });
+  });
+}
+let sparkSfxAt = -1e9;
+/** Sparkle burst on a hit. heavy = strong / finishing blows (bigger, lower sparkle). */
+export function sparkHitSfx(heavy = false, vol = 0.55) {
+  try {
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+    if (now - sparkSfxAt < 60) return; // one sparkle per swing, even if it hits several foes
+    sparkSfxAt = now;
+    count(heavy ? "spark-heavy-111" : "spark-hit-111");
+    const v = vol * (heavy ? 1.2 : 1) * (0.92 + Math.random() * 0.16);
+    playClipOrFallback(heavy ? NUM111_CLIPS.sparkHeavy : NUM111_CLIPS.sparkHit, "hit-metal", v, (heavy ? 0.9 : 1) * (0.94 + Math.random() * 0.12));
+  } catch {
+    /* stay silent */
+  }
+}
+let hopSfxAt = -1e9;
+/** Soft boing when a nearby jumpy foe / critter hops. sx/sz: where it hopped (fades with distance). */
+export function hopBoingSfx(sx: number, sz: number, heroX: number, heroZ: number, vol = 0.22, pitch = 1) {
+  try {
+    const d = Math.hypot(sx - heroX, sz - heroZ);
+    const k = Math.max(0, 1 - d / 26);
+    if (k <= 0.05) return;
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+    if (now - hopSfxAt < 140) return; // never a chorus of boings
+    hopSfxAt = now;
+    count("hop-boing-111");
+    playClipOrFallback(NUM111_CLIPS.hopBoing, "foe-hop", vol * k * (0.9 + Math.random() * 0.2), pitch * (0.93 + Math.random() * 0.14));
+  } catch {
+    /* stay silent */
+  }
+}
