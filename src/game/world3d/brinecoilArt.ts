@@ -865,7 +865,7 @@ export function deepWaterMaterial() {
         float h0 = h(p);
         vec3 n = normalize(vec3(h0 - h(p + vec2(0.2, 0.0)), 0.9, h0 - h(p + vec2(0.0, 0.2))));
         vec3 V = normalize(cameraPosition - vW);
-        float fres = pow(1.0 - max(dot(V, n), 0.0), 3.0);
+        float fres = pow(max(0.0, 1.0 - max(dot(V, n), 0.0)), 3.0);
         vec3 deep = vec3(0.025, 0.1, 0.19);
         vec3 mid = vec3(0.07, 0.27, 0.42);
         vec3 col = mix(deep, mid, 0.35 + h0 * 0.5);
@@ -874,7 +874,7 @@ export function deepWaterMaterial() {
         float spec = pow(max(dot(reflect(-V, n), L), 0.0), 60.0);
         col += vec3(0.35, 0.65, 0.8) * fres * 0.5 + vec3(0.7, 0.9, 1.0) * spec * 0.35;
         // light pools where the god rays strike (lake-local, matching raysGeo)
-        float pool = smoothstep(4.2, 0.5, length(vL.xz - vec2(0.9, -9.6))) + smoothstep(3.9, 0.4, length(vL.xz - vec2(-0.5, -1.1)));
+        float pool = (1.0 - smoothstep(0.5, 4.2, length(vL.xz - vec2(0.9, -9.6)))) + (1.0 - smoothstep(0.4, 3.9, length(vL.xz - vec2(-0.5, -1.1))));
         float caus = smoothstep(0.55, 0.85, noise(p * 2.2 + vec2(uTime * 0.35, -uTime * 0.25)) * noise(p * 1.3 - vec2(uTime * 0.2)) * 2.0);
         col += vec3(0.3, 0.6, 0.75) * pool * (0.35 + caus * 0.9);
         col += vec3(0.25, 0.5, 0.6) * caus * 0.06;

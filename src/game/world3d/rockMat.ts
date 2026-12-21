@@ -211,7 +211,7 @@ const ROCK_BODY = /* glsl */ `
   d *= 1.0 - 0.2 * stain * k;
   d *= mix(1.0, 0.72, crack2 * steep * k);
   // under-ledge occlusion
-  d *= mix(1.0, 0.8, smoothstep(-0.1, -0.6, vRockN.y) * k);
+  d *= mix(1.0, 0.8, (1.0 - smoothstep(-0.6, -0.1, vRockN.y)) * k);
   diffuseColor.rgb *= d;
   // moss: soft patches on up-facing tops only
   float pch = smoothstep(0.42, 0.72, rkN(vRockW.xz * 0.22) * 0.65 + rkN(vRockW.xz * 1.3) * 0.35);

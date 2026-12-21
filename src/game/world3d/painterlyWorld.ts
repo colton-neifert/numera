@@ -46,7 +46,8 @@ float pwNoise(vec2 p) {
 const FRAG_BODY = `
 {
   // broad soft brush dabs, stretched along the surface; walls get strokes that follow their face
-  vec3 pwN = normalize(cross(dFdx(vPaintW), dFdy(vPaintW)));
+  vec3 pwC = cross(dFdx(vPaintW), dFdy(vPaintW));
+  vec3 pwN = dot(pwC, pwC) > 1e-12 ? normalize(pwC) : vec3(0.0, 1.0, 0.0);
   vec2 pwUv = abs(pwN.y) > 0.6 ? vPaintW.xz : (abs(pwN.x) > abs(pwN.z) ? vec2(vPaintW.z, vPaintW.y) : vec2(vPaintW.x, vPaintW.y));
   float pwWarp = pwNoise(pwUv * 0.21 + 3.7);
   float dab1 = pwNoise(vec2(pwUv.x * 0.55 + pwWarp * 1.3, pwUv.y * 1.35));

@@ -620,13 +620,13 @@ function groundMaterial(level: number, shared: Shared) {
               vec2 off = (vec2(lushHash(id + 7.1), lushHash(id + 1.3)) - 0.5) * 0.45;
               float dd = length((fq - off) * vec2(1.0, 0.75 + 0.45 * lushHash(id + 4.4)));
               float rr = 0.09 + 0.07 * lushHash(id + 2.2);
-              float k = smoothstep(rr, rr - 0.05, dd) * on;
+              float k = (1.0 - smoothstep(rr - 0.05, rr, dd)) * on;
               vec3 pcol = mix(vec3(0.54, 0.50, 0.45), vec3(0.40, 0.37, 0.33), lushHash(id + 9.2));
               pcol *= 0.94 + 0.10 * (1.0 - smoothstep(0.0, rr, dd));
               diffuseColor.rgb = mix(diffuseColor.rgb, pcol, k * 0.8);
               // very fine grit, not a second stone layer
               vec2 q2 = wp * 7.0; vec2 id2 = floor(q2); vec2 f2 = fract(q2) - 0.5;
-              float g2 = smoothstep(0.12, 0.05, length(f2 - (vec2(lushHash(id2 + 2.2), lushHash(id2 + 5.5)) - 0.5) * 0.5)) * step(0.84, lushHash(id2 + 8.8));
+              float g2 = (1.0 - smoothstep(0.05, 0.12, length(f2 - (vec2(lushHash(id2 + 2.2), lushHash(id2 + 5.5)) - 0.5) * 0.5))) * step(0.84, lushHash(id2 + 8.8));
               diffuseColor.rgb *= 1.0 - g2 * 0.07 * pebAmt;
             }
             if (gk.y > 0.04) {
@@ -640,7 +640,7 @@ function groundMaterial(level: number, shared: Shared) {
               vec2 il = floor(ql);
               vec2 fl = fract(ql) - 0.5;
               float lh = lushHash(il + 4.1);
-              float leaf = smoothstep(0.2, 0.08, length((fl - (vec2(lushHash(il + 6.3), lushHash(il + 2.9)) - 0.5) * 0.4) * vec2(1.0, 1.9))) * step(0.5, lh);
+              float leaf = (1.0 - smoothstep(0.08, 0.2, length((fl - (vec2(lushHash(il + 6.3), lushHash(il + 2.9)) - 0.5) * 0.4) * vec2(1.0, 1.9)))) * step(0.5, lh);
               vec3 lc = mix(vec3(0.66, 0.42, 0.16), vec3(0.45, 0.27, 0.12), lushHash(il + 1.7));
               diffuseColor.rgb = mix(diffuseColor.rgb, lc, leaf * 0.7 * gk.z);
             }

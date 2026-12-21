@@ -9388,7 +9388,10 @@ export function WorldCanvas({
   // High. The scene now mounts only once the quality is known.
   const [gfxReady, setGfxReady] = useState(false);
   const [tier, setTier] = useState(() => getQuality());
-  useEffect(() => subscribeQuality((q) => setTier(q)), []);
+  useEffect(() => subscribeQuality((q) => {
+    setGfxReady(false);
+    setTier(q);
+  }), []);
   const qs = qualitySettings();
   // Run 148 GROUND_FLAG: set the dungeon flag before the scene mounts. It used to flip only in the spawn effect,
   // after every prop had already read heightAt() with the previous world's ground, so on a direct entry plates,
@@ -9417,7 +9420,7 @@ export function WorldCanvas({
       // NUM-88 (Kal: "Fix shadows too"): this was shadows={false}, and react-three-fiber re-applies the Canvas
       // "shadows" prop (gl.shadowMap.enabled = !!shadows) whenever it reconfigures, undoing onCreated's enable. So
       // low/iPad lost its sun shadows again right after load. The prop now asks for shadows itself.
-      shadows={tier === "high" ? "soft" : "percentage"}
+      shadows="percentage"
       camera={{ fov: 50, near: 0.2, far: qs.drawDistance, position: [14, 8, -48] }}
       dpr={qs.pixelRatio}
       gl={{
@@ -9437,12 +9440,17 @@ export function WorldCanvas({
         live.quality = hi ? "high" : "low";
         const s = qualitySettings();
         gl.shadowMap.enabled = true; // NUM-87: low/iPad gets light sun shadows too (DayNight LOW_SHADOW_*)
-        gl.shadowMap.type = hi ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+        gl.shadowMap.type = THREE.PCFShadowMap;
         gl.outputColorSpace = THREE.SRGBColorSpace;
         if (!hi) gl.toneMapping = THREE.NoToneMapping;
         state.setDpr(s.pixelRatio);
         if (import.meta.env.DEV) (window as unknown as { __gfx?: string }).__gfx = live.quality;
-        if (getQuality() !== tier) setTier(getQuality());
+        const nextTier = getQuality();
+        if (nextTier !== tier) {
+          setGfxReady(false);
+          setTier(nextTier);
+          return;
+        }
         setGfxReady(true);
       }}
     >

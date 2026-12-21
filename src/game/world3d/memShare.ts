@@ -473,6 +473,14 @@ export function memShareAudit(scene: THREE.Object3D, gl: WebGL2RenderingContext 
   return { by: Object.fromEntries(Object.entries(by).map(([k, v]) => [k, { mb: Math.round(v.mb), dropped: Math.round(v.dropped) }])), keptDropNamesMB: r2(why), noSig };
 }
 
+export function resetMaterialShare() {
+  for (const e of entries) unmanage(e);
+  entries.length = 0;
+  byOwn.clear();
+  for (const c of canon.values()) c.mat.dispose();
+  canon.clear();
+}
+
 export function restoreAll() {
   for (const ref of droppedRefs) {
     const a = ref.deref();
@@ -532,6 +540,7 @@ export function installMemShare(renderer: THREE.WebGLRenderer): WebGL2RenderingC
     const orig = renderer[k].bind(renderer);
     (renderer as any)[k] = () => {
       restoreAll();
+      resetMaterialShare();
       return orig();
     };
   }

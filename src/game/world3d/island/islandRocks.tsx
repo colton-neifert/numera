@@ -215,7 +215,7 @@ void main() {
   col = mix(col, vec3(0.9, 0.95, 0.96), smoothstep(0.78, 0.98, e) * 0.35);
   float a = (1.0 - smoothstep(0.72, 1.0, e)) * 0.88;
   // Fade as the ribbon sits on the sea plane so the mouth joins the ocean, not a hard canal end.
-  a *= 1.0 - smoothstep(-2.0, -2.14, vW.y) * 0.5;
+  a *= 1.0 - (1.0 - smoothstep(-2.14, -2.0, vW.y)) * 0.5;
   gl_FragColor = vec4(col, a);
   #include <fog_fragment>
 }`;

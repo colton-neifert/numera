@@ -101,7 +101,7 @@ test("Waystone Hollow has warm fill, crystal and lantern lights", () => {
 test("low/iPad keeps directional sun shadows unless ?noshadow", () => {
   const s = src("src/game/world3d/WorldCanvas.tsx");
   assert.ok(!/^\s*shadows=\{false\}/m.test(s), "Canvas shadows={false} would switch shadows back off");
-  assert.match(s, /shadows=\{tier === "high" \? "soft" : "percentage"\}/);
+  assert.match(s, /shadows="percentage"/);
   assert.match(src("src/game/world3d/lush/post.tsx"), /NO_SHADOWS/);
 });
 

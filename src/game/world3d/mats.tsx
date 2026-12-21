@@ -303,7 +303,7 @@ function rimPatch(sh: { uniforms: Record<string, { value: unknown }>; fragmentSh
       {
         vec3 lushN = normalize(normal);
         vec3 lushV = normalize(vViewPosition);
-        float lushF = pow(1.0 - max(dot(lushN, lushV), 0.0), 2.4);
+        float lushF = pow(max(0.0, 1.0 - max(dot(lushN, lushV), 0.0)), 2.4);
         vec3 lushS = normalize((viewMatrix * vec4(uLushSun, 0.0)).xyz);
         float lushSide = smoothstep(-0.35, 0.65, dot(lushN, lushS));
         totalEmissiveRadiance += (uLushSunCol * 0.62 + diffuseColor.rgb * 0.38) * lushF * lushSide * uLushRim;
@@ -335,7 +335,7 @@ function hairWindPatch(sh: { uniforms: Record<string, { value: unknown }>; verte
       {
         vec3 hd = (transformed - vec3(0.0, 0.8, 0.02)) / vec3(0.292, 0.326, 0.278);
         float hFree = smoothstep(1.0, 1.28, length(hd));
-        float hHang = smoothstep(0.72, 0.3, transformed.y);
+        float hHang = 1.0 - smoothstep(0.3, 0.72, transformed.y);
         float hW = (hFree * 0.6 + hHang) * uHairAmt;
         vec3 hOrg = modelMatrix[3].xyz;
         float hPh = hOrg.x * 0.37 + hOrg.z * 0.53;

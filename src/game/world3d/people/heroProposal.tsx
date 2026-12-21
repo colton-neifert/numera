@@ -93,7 +93,7 @@ export function patch(m: THREE.MeshLambertMaterial, key: string, sss: THREE.Colo
           vec3 pV = normalize(vViewPosition);
           vec3 pL = normalize((viewMatrix * vec4(uPSun, 0.0)).xyz);
           float ndl = dot(pN, pL);
-          float fr = pow(1.0 - max(dot(pN, pV), 0.0), 2.3);
+          float fr = pow(max(0.0, 1.0 - max(dot(pN, pV), 0.0)), 2.3);
           float wrapT = max(clamp((ndl + 0.6) / 1.6, 0.0, 1.0) - clamp(ndl, 0.0, 1.0), 0.0);
           totalEmissiveRadiance += uPSss * uPSunCol * wrapT * 0.34;
           totalEmissiveRadiance += (uPSunCol * 0.55 + diffuseColor.rgb * 0.45) * fr * (0.14 + 0.3 * smoothstep(-0.3, 0.7, ndl));
@@ -401,7 +401,7 @@ export const hairPaint = (c: string, double = false, offset = false) =>
           float ndh = max(dot(hN, hH), 0.0);
           float sheen = smoothstep(0.78, 0.98, ndh) * (1.0 - smoothstep(0.98, 1.0, ndh) * 0.5);
           totalEmissiveRadiance += diffuseColor.rgb * sheen * 0.36;
-          float fr = pow(1.0 - max(dot(hN, hV), 0.0), 2.4);
+          float fr = pow(max(0.0, 1.0 - max(dot(hN, hV), 0.0)), 2.4);
           totalEmissiveRadiance += diffuseColor.rgb * fr * 0.16 * smoothstep(-0.3, 0.7, dot(hN, hL));
           totalEmissiveRadiance += diffuseColor.rgb * 0.04;
         }`,

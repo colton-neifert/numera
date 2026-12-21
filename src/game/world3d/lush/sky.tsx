@@ -78,14 +78,14 @@ const FRAG_NIGHT = /* glsl */ `
     float mr = length(mp);
     float disc = 0.0;
     if (md > 0.0) {
-      disc = smoothstep(1.0, 0.955, mr);
+      disc = 1.0 - smoothstep(0.955, 1.0, mr);
       float limb = sqrt(max(0.0, 1.0 - mr * mr));
       float seas = 0.0;
-      seas += smoothstep(0.44, 0.16, length((mp - vec2(-0.26, 0.24)) * vec2(1.0, 1.25)));
-      seas += smoothstep(0.34, 0.1, length(mp - vec2(0.2, 0.34))) * 0.85;
-      seas += smoothstep(0.3, 0.08, length(mp - vec2(0.03, -0.28))) * 0.7;
-      seas += smoothstep(0.22, 0.05, length(mp - vec2(0.44, -0.06))) * 0.65;
-      seas += smoothstep(0.26, 0.06, length(mp - vec2(-0.46, -0.18))) * 0.5;
+      seas += 1.0 - smoothstep(0.16, 0.44, length((mp - vec2(-0.26, 0.24)) * vec2(1.0, 1.25)));
+      seas += (1.0 - smoothstep(0.1, 0.34, length(mp - vec2(0.2, 0.34)))) * 0.85;
+      seas += (1.0 - smoothstep(0.08, 0.3, length(mp - vec2(0.03, -0.28)))) * 0.7;
+      seas += (1.0 - smoothstep(0.05, 0.22, length(mp - vec2(0.44, -0.06)))) * 0.65;
+      seas += (1.0 - smoothstep(0.06, 0.26, length(mp - vec2(-0.46, -0.18)))) * 0.5;
       seas *= 0.75 + 0.5 * noise(mp * 5.0 + 3.0);
       float crat = 0.0;
       float rims = 0.0;
@@ -94,8 +94,8 @@ const FRAG_NIGHT = /* glsl */ `
         vec2 cp = vec2(hash(vec2(fi, 2.7)), hash(vec2(fi, 8.1))) * 1.5 - 0.75;
         float cr = 0.05 + 0.09 * hash(vec2(fi, 5.3));
         float cd = length(mp - cp) / cr;
-        crat += smoothstep(1.0, 0.6, cd) * 0.55;
-        rims += smoothstep(0.75, 1.0, cd) * smoothstep(1.25, 1.0, cd);
+        crat += (1.0 - smoothstep(0.6, 1.0, cd)) * 0.55;
+        rims += smoothstep(0.75, 1.0, cd) * (1.0 - smoothstep(1.0, 1.25, cd));
       }
       // Tycho-like bright crater with faint rays in the south.
       vec2 ty = mp - vec2(-0.12, -0.6);
@@ -106,7 +106,7 @@ const FRAG_NIGHT = /* glsl */ `
       moonC *= 1.0 - clamp(seas, 0.0, 1.0) * 0.34;
       moonC *= 1.0 - crat * 0.22 + rims * 0.12;
       moonC *= 0.9 + 0.16 * mott;
-      moonC += vec3(0.08) * (rays + smoothstep(0.08, 0.0, tyd));
+      moonC += vec3(0.08) * (rays + (1.0 - smoothstep(0.0, 0.08, tyd)));
       moonC *= 0.66 + 0.34 * limb;
       sky = mix(sky, moonC * 1.05, disc * night);
       // Corona: a tight bright ring of light hugging the disc and a wider soft cool glow.
@@ -240,7 +240,7 @@ const FRAG_LOW = /* glsl */ `
     // Brighter disc at glow — tight, not a huge bloom that blows out the frame.
     sky += mix(uSunColor, vec3(1.0, 0.96, 0.82), uGlow * 0.85) * smoothstep(0.99955 - uGlow * 0.0004, 0.9999, sd) * (3.0 * day * (1.0 - uGlow * 0.35) + uGlow * 2.4);
     sky = cloudDeck(sky, d, sd);
-    sky = mix(sky, uHorizon, smoothstep(0.0, -0.08, d.y));
+    sky = mix(sky, uHorizon, 1.0 - smoothstep(-0.08, 0.0, d.y));
     ${FRAG_NIGHT}
     // Run 494 STORM_SKY (NUM-65): while it rains the painted sky turns to a dark blue-grey storm deck, heavier overhead;
     // a lightning flash briefly lights it up pale blue-white.
@@ -289,7 +289,7 @@ const FRAG_HIGH = /* glsl */ `
     // Brighter disc at glow — tight, not a huge bloom that blows out the frame.
     sky += mix(uSunColor, vec3(1.0, 0.96, 0.82), uGlow * 0.85) * smoothstep(0.99955 - uGlow * 0.0004, 0.9999, sd) * (3.0 * day * (1.0 - uGlow * 0.35) + uGlow * 2.4);
     sky = cloudDeck(sky, d, sd);
-    sky = mix(sky, uHorizon, smoothstep(0.0, -0.08, d.y));
+    sky = mix(sky, uHorizon, 1.0 - smoothstep(-0.08, 0.0, d.y));
     ${FRAG_NIGHT}
     // Run 494 STORM_SKY (NUM-65): while it rains the painted sky turns to a dark blue-grey storm deck, heavier overhead;
     // a lightning flash briefly lights it up pale blue-white.

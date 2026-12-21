@@ -74,7 +74,7 @@ export function softHairMat(color: string, hi: boolean, double = false) {
           float ndh = max(dot(hN, hH), 0.0);
           float sheen = smoothstep(0.72, 0.98, ndh) * (1.0 - smoothstep(0.98, 1.0, ndh) * 0.5);
           totalEmissiveRadiance += uHrSunCol * diffuseColor.rgb * sheen * 0.55;
-          float fr = pow(1.0 - max(dot(hN, hV), 0.0), 2.4);
+          float fr = pow(max(0.0, 1.0 - max(dot(hN, hV), 0.0)), 2.4);
           totalEmissiveRadiance += (uHrSunCol * 0.5 + diffuseColor.rgb * 0.5) * fr * 0.35 * smoothstep(-0.3, 0.7, dot(hN, hL));
           totalEmissiveRadiance += diffuseColor.rgb * 0.05;
         }`,
