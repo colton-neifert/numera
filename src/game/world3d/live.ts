@@ -448,6 +448,11 @@ export const live = {
   chargeLvl: 0,
   spinLvl: 0,
   spinStart: -99,
+  /** NUM-113: active spin duration (s), hurricane flag, full turn count, and throttled trainer hint time. */
+  spinDur: 0.85,
+  spinHurricane: false,
+  spinTurns: 3,
+  spinHintAt: -99,
   shieldTilt: 0,
   itemIdle: 0,
   itemLatch: false,

@@ -23,6 +23,7 @@ import { nextTemple, TEMPLE_NAME, TEMPLE_WHERE } from "./templePlan";
 import { tagMood, type Mood } from "./babble";
 import { sceneNpcs } from "./sceneFolk";
 import { errandTalk } from "./errands";
+import { hasLearnedSpin } from "./hurricaneSpin";
 import { gameDay, remarkNow, tibbyLines, wimLines, talkTurn } from "./villagerTalk";
 
 export type TalkPick = { label: string; say: TalkLine[]; act?: string };
@@ -943,28 +944,54 @@ const NPCS_RAW: NpcDef[] = [
           { speaker: "Ash", text: "I’ll walk with you. Don’t eat alone." },
         ];
       }
+      const knowsSpin = hasLearnedSpin(useGame.getState());
+      if (q >= 1 && !knowsSpin) {
+        return [
+          {
+            speaker: "Ash",
+            text: `Wait a second, ${name} — I haven’t taught you my Hurricane Spin yet! Want to learn it right now?`,
+            picks: [
+              {
+                label: "Teach me the Big Spin!",
+                act: "learn-spin",
+                say: [
+                  { speaker: "Ash", text: "Plant your feet and hold V — no magic meter needed, just pure swing!" },
+                  { speaker: "Ash", text: "Hold it longer and longer, then let go for a wild Hurricane Spin! Just don’t be surprised when you get dizzy after!" },
+                ],
+              },
+              {
+                label: "Maybe later.",
+                say: [
+                  { speaker: "Ash", text: "Come right back when you’re ready to spin like a whirlwind." },
+                ],
+              },
+            ],
+          },
+        ];
+      }
       if (q >= 1) {
         return [
-          { speaker: "Ash", text: `Come inside, ${name}. Hit V for a slash. Hold V for a spin.` },
-          { speaker: "Ash", text: "If you mess up, I’ll say so. Then the real test." },
+          { speaker: "Ash", text: `Come inside, ${name}. Hit V for a slash, or hold V longer and longer for the Hurricane Spin.` },
+          { speaker: "Ash", text: "No magic needed — just hang on tight when you get dizzy at the end!" },
         ];
       }
       return [
         {
           speaker: "Ash",
-          text: `${name}. Ash. This hall is mine. I teach anyone who can count a swing.`,
+          text: `${name}. Ash. This hall is mine. I teach anyone who can count a swing — and my famous Hurricane Spin.`,
           picks: [
             {
-              label: "Teach me.",
+              label: "Teach me the Big Spin!",
+              act: "learn-spin",
               say: [
-                { speaker: "Ash", text: "Come in. I’ll give you a sword and show you how V hits." },
-                { speaker: "Ash", text: "Hit V for a slash. Hold V for a spin. If you mess up, I’ll say so." },
+                { speaker: "Ash", text: "Alright, watch my feet! Hold V to charge your blade — no magic meter needed!" },
+                { speaker: "Ash", text: "Hold it longer and longer, then let go for a wild Hurricane Spin! You’ll spin like crazy and get dizzy right after. Step inside if you need a sword!" },
               ],
             },
             {
               label: "Where’s the sword?",
               say: [
-                { speaker: "Ash", text: "Inside. On the wall. Don’t swing it at the rafters. Then the real test." },
+                { speaker: "Ash", text: "Inside. On the wall. Grab it and I’ll teach you the Hurricane Spin too." },
               ],
             },
             {

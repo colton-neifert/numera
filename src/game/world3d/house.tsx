@@ -3722,6 +3722,7 @@ function AshHall({ hut, y }) {
 		}
 		const q = g.quests.ash ?? 0;
 		if (q < 1) g.setQuest("ash", 1);
+		if (!g.spinLearned && (g.quests.spinLearned ?? 0) < 1) g.learnSpin();
 		// Brief 20 phase 3: right after the sword lesson Ash hands over the wooden Oakstead shield (old saves too).
 		if (shieldDue(g) && !live.ashSpar) {
 			useGame.setState({ hasShield: true });

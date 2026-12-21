@@ -246,6 +246,13 @@ export function applyTalkAct(act: string | undefined) {
   if (!act) return;
   if (applyRanchAct(act)) return; // Run 502 RANCH (NUM-58)
   if (applyCornMazeAct(act)) return; // NUM-97 CORN_MAZE
+  if (act === "learn-spin") {
+    useGame.getState().learnSpin();
+    sfx.ok();
+    live.banner = "Hurricane Spin Learned!";
+    live.hint = "Hold V to charge a Big Spin — hold even longer for a crazy Hurricane Spin!";
+    return;
+  }
   if (act.startsWith("errand:")) {
     // Run 430 ERRANDS: villager mini-quests (errands.ts).
     const hint = applyErrandAct(act);

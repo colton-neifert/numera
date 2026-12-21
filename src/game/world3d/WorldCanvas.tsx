@@ -142,6 +142,7 @@ import { beginTalk, doorNeedsMath, noteMathAsked } from "../mathSpots";
 import { setNpcSolid } from "./npcSolid";
 import { WandChest } from "./wandChest";
 import { SpinGlow } from "./spinGlow";
+import { hasLearnedSpin, stepHurricaneSpin } from "../hurricaneSpin";
 import { SwordTrail } from "./swordTrail";
 import { BallTrail } from "./ballTrail";
 import { ForestPocket, clampForestCam } from "./forestPocket";
@@ -4250,6 +4251,12 @@ function Player({
         else speedMag = walkCap + (runCap - walkCap) * Math.min(1, (stickPush - 0.45) / 0.55);
       }
       if (chargeCrawl) speedMag = Math.min(speedMag, 1.4);
+      // NUM-113: Hurricane Spin lets you steer/glide wildly while spinning; dizzy recovery wobbles slower.
+      if (live.spinning && live.spinHurricane && !live.mounted) {
+        speedMag = Math.min(Math.max(speedMag, 1.6), 5.6);
+      } else if (live.dizzyT > 0 && !live.mounted && !live.spinning) {
+        speedMag *= 0.45;
+      }
       // Run 455 SWING_SLOW (Payton t1379u): swinging the sword while running slows him to a standing swing (just the
       // small step into the cut); normal speed comes back once the swing ends.
       const swingSlow = live.swinging && live.holding === "sword" && !live.mounted && !live.swim;
@@ -5736,50 +5743,35 @@ function Player({
         bowBtn.t = 0;
       }
 
+      // NUM-113: Learnable Hurricane Spin Attack & Dizzy Recovery (no magic meter or magic cost).
+      if (live.holding !== "sword" || !(g.hasSword || meleeGear()) || swordLock) {
+        if (live.dizzyT > 0) live.dizzyT = Math.max(0, live.dizzyT - dt);
+      }
       if (live.holding === "sword" && (g.hasSword || meleeGear()) && !swordLock) {
         const spd = Math.abs(live.speed);
-        if (isSwingHeld() && !live.swinging && !live.spinning && !live.itemsAway) {
-          live.chargeHold += dt;
-          if (live.chargeHold > 0.32) {
-            live.charging = true;
-            live.chargeU = Math.min(1, (live.chargeHold - 0.32) / 0.75);
-            // Run 150 SPIN_LEVELS (Payton): blue, then yellow, then red. Each level is one more step of damage.
-            const lvl = live.chargeHold > 2.3 ? 3 : live.chargeHold > 1.3 ? 2 : 1;
-            if (lvl !== live.chargeLvl) {
-              live.chargeLvl = lvl;
-              sfx.chime();
-            }
-          }
+        const spinRes = stepHurricaneSpin(live, {
+          dt,
+          held: isSwingHeld(),
+          learned: hasLearnedSpin(g),
+          canCharge: !live.swinging && !live.itemsAway && !live.mounted && !live.swim && !live.climbing,
+        });
+        if (spinRes.lockedHoldHint && live.playT - live.spinHintAt > 5) {
+          live.spinHintAt = live.playT;
+          live.hint = "Talk to Ash in Oakstead to learn the Big Spin!";
         }
-        if (!isSwingHeld() && live.charging) {
-          live.charging = false;
-          if (live.chargeLvl >= 1) {
-            live.spinLvl = live.chargeLvl;
-            live.spinStart = live.playT;
-            live.spinning = true;
-            live.spinU = 0;
-            sfx.spin();
-            sfx.yah(true);
-          } else {
-            live.chargeU = 0;
-          }
-          live.chargeHold = 0;
-          live.chargeLvl = 0;
-        }
-        if (!isSwingHeld()) {
-          live.chargeHold = 0;
-          live.chargeLvl = 0;
+        if (spinRes.startedSpin) {
+          live.spinStart = live.playT;
+          sfx.spin(spinRes.startedHurricane, live.spinLvl);
+          sfx.yah(true);
         }
         if (live.spinning) {
-          live.spinU += dt * 1.15;
           const giantReach = live.holding === "sword" && meleeGear() === "giant_glowing_sword" ? 0.65 : 0;
-          live.slash = { x: live.x, z: live.z, r: 2.0 + live.spinLvl * 0.9 + giantReach }; // Run 150 + NUM-97 Giant Glowing Sword reach
-          if (live.spinU >= 1) {
-            live.spinning = false;
-            live.spinU = 0;
-            live.chargeU = 0;
-            live.slash = null;
-          }
+          live.slash = { x: live.x, z: live.z, r: 2.1 + live.spinLvl * 0.85 + (live.spinHurricane ? 0.45 : 0) + giantReach };
+        } else if (spinRes.startedDizzy) {
+          live.slash = null;
+          sfx.dizzyBirds();
+        } else if (live.slash && !live.swinging) {
+          live.slash = null;
         }
         if (wantSwing && !live.swinging && !live.charging && !live.spinning) {
           if (live.blade === "knife") {

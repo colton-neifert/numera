@@ -118,6 +118,8 @@ type GameStore = {
   kitGiven?: boolean;
   metNpcs: string[];
   hasSword: boolean;
+  /** NUM-113: true once Ash teaches the hero the Big Spin / Hurricane Spin attack. */
+  spinLearned: boolean;
   hasAxe: boolean;
   hasGlider: boolean;
   hasBow: boolean;
@@ -194,6 +196,7 @@ type GameStore = {
   markMetNpc: (id: string) => void;
   openChest: (id: string) => boolean;
   grantSword: () => void;
+  learnSpin: () => void;
   grantAxe: () => void;
   grantGlider: () => void;
   grantBow: () => void;
@@ -436,6 +439,7 @@ export const useGame = create<GameStore>()(
       kitGiven: false,
       metNpcs: [],
       hasSword: false,
+      spinLearned: false,
       hasAxe: false,
       hasGlider: false,
       hasBow: false,
@@ -573,6 +577,7 @@ export const useGame = create<GameStore>()(
         return true;
       },
       grantSword: () => set({ hasSword: true, holding: "sword" }),
+      learnSpin: () => set({ spinLearned: true, quests: { ...(get().quests ?? {}), spinLearned: 1 } }),
       grantAxe: () => set({ hasAxe: true, holding: "axe" }),
       grantGlider: () => set({ hasGlider: true }),
       grantBow: () =>
@@ -1733,6 +1738,7 @@ export const useGame = create<GameStore>()(
         kitGiven: Boolean(s.kitGiven),
         metNpcs: s.metNpcs,
         hasSword: s.hasSword,
+        spinLearned: Boolean(s.spinLearned),
         hasAxe: s.hasAxe,
         hasGlider: s.hasGlider,
         hasBow: s.hasBow,

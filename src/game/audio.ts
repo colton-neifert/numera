@@ -497,11 +497,15 @@ function swish(kind: "short" | "long" | "heavy" = "short") {
 
 function battleCry(mode: "spin" | "jump", high = false) {
   if (muted) return;
+  if (mode === "spin") {
+    spinHurricaneSfx(true, 2);
+    return;
+  }
   const audio = ac();
   if (!audio) return;
-  rumble(mode === "spin" ? 180 : 100, 0.6, 0.42);
+  rumble(100, 0.6, 0.42);
   const now = audio.currentTime;
-  const dur = mode === "spin" ? 0.98 : 0.52;
+  const dur = 0.52;
   const f0 = high ? 420 : 280;
   const f1 = high ? 760 : 490;
   const f2 = high ? 520 : 330;
@@ -873,8 +877,11 @@ export const sfx = {
     noise(0.16, 0.05, 180);
     tone(140, 0.1, "triangle", 0.03);
   },
-  spin: () => {
-    swish("heavy");
+  spin: (hurricane = false, tier = 2) => {
+    spinHurricaneSfx(hurricane, tier);
+  },
+  dizzyBirds: () => {
+    dizzyBirdsSfx();
   },
   caveOut: () => {
     rumble(90, 0.4, 0.35);
@@ -2781,6 +2788,45 @@ export function hopBoingSfx(sx: number, sz: number, heroX: number, heroZ: number
     hopSfxAt = now;
     count("hop-boing-111");
     playClipOrFallback(NUM111_CLIPS.hopBoing, "foe-hop", vol * k * (0.9 + Math.random() * 0.2), pitch * (0.93 + Math.random() * 0.14));
+  } catch {
+    /* stay silent */
+  }
+}
+
+/**
+ * NUM-113 (Kal, Dec 21): Stylized Hurricane Spin whoosh and cartoon dizzy tweeting-birds SFX.
+ * Replaces the old synthesized Grok spin sound effect (never uses synthesized/beepy WebAudio).
+ */
+export const NUM113_CLIPS = {
+  spinHurricane: "spin-hurricane-113",
+  dizzyBirds: "dizzy-birds-113",
+} as const;
+
+let spinSfxAt = -1e9;
+/** Play the stylized Hurricane Spin whoosh (quick spin slightly higher & brisker; hurricane spin full whirlwind). */
+export function spinHurricaneSfx(hurricane = true, tier = 2) {
+  try {
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+    if (now - spinSfxAt < 120) return;
+    spinSfxAt = now;
+    count(NUM113_CLIPS.spinHurricane);
+    const vol = hurricane ? (tier >= 3 ? 0.96 : 0.88) : 0.72;
+    const rate = hurricane ? (tier >= 3 ? 0.96 : 1.0) : 1.18;
+    playClip(NUM113_CLIPS.spinHurricane, vol, { rate });
+  } catch {
+    /* stay silent */
+  }
+}
+
+let dizzySfxAt = -1e9;
+/** Play the cartoon dizzy tweeting-birds sound effect right after a long crazy Hurricane Spin finishes. */
+export function dizzyBirdsSfx() {
+  try {
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+    if (now - dizzySfxAt < 900) return;
+    dizzySfxAt = now;
+    count(NUM113_CLIPS.dizzyBirds);
+    playClip(NUM113_CLIPS.dizzyBirds, 0.88, { rate: 0.98 + Math.random() * 0.05 });
   } catch {
     /* stay silent */
   }

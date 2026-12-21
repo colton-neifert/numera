@@ -11,6 +11,7 @@ import { payOnce } from "./discovery";
 import { isSwingHeld } from "../input";
 import { aimDirection, BOW_DEPTH, BOW_DRAW_LEN, BOW_HALF } from "../bowAim";
 import { BladeGlow } from "./swordTrail";
+import { HurricaneSpinFx, DizzyBirdsRing } from "./hurricaneSpinFx";
 import { RoleGear } from "./roleGear";
 import { gestureFor, isYes, nextGesture, talkPose, type GestureKind } from "./talkGesture";
 import { moodOf, npcVoice, playBabble } from "../babble";
@@ -2948,34 +2949,59 @@ export function Humanoid({
     }
 
     if (hero && live.spinning && !act) {
-      // Three whole turns, fast out of the charge and easing into the finish, so the spin ends
-      // facing forward instead of popping the last fifth of a turn back to zero.
+      // NUM-113: Quick spin = 3 turns; long crazy Hurricane Spin = 10-14 rapid wild turns with tornado lean!
       const u = Math.min(1, live.spinU);
-      const turn = 1 - Math.pow(1 - u, 2.4);
-      const settle = Math.max(0, (u - 0.75) / 0.25);
-      if (rArm.current) rArm.current.rotation.set(-0.2 - settle * 0.3, 0, 1.35 - settle * 0.9);
-      if (lArm.current) lArm.current.rotation.set(0.4, 0, -0.6 + settle * 0.3);
+      const hurricane = Boolean(live.spinHurricane);
+      const turns = Math.max(3, live.spinTurns || 3);
+      const turn = hurricane ? (u < 0.82 ? (u / 0.82) * 0.9 : 0.9 + 0.1 * (1 - Math.pow(1 - (u - 0.82) / 0.18, 2))) : 1 - Math.pow(1 - u, 2.4);
+      const settle = Math.max(0, (u - 0.82) / 0.18);
+      const wobble = hurricane ? Math.sin(live.playT * 24) * 0.11 * (1 - settle) : 0;
+      if (rArm.current) rArm.current.rotation.set(-0.2 - settle * 0.3, 0, 1.42 - settle * 0.95);
+      if (lArm.current) lArm.current.rotation.set(0.35, 0, (hurricane ? -0.95 : -0.6) + settle * 0.5);
       if (rFore.current) rFore.current.rotation.set(-0.08, 0, 0);
       // Blade continues the arm's line out to the side (edge leading), so the spin sweeps a wide flat ring;
       // it tips back to the forward grip as the spin settles.
       if (blade.current) blade.current.rotation.set(0.18 + settle * 0.97, 0.05, 0.08 - (1 - settle) * 0.1);
       if (lLeg.current) {
         lLeg.current.position.set(-0.18, 0.52, 0);
-        lLeg.current.rotation.set(0.22, 0, 0.2 - settle * 0.08);
+        lLeg.current.rotation.set(0.22, 0, 0.22 - settle * 0.1);
       }
       if (rLeg.current) {
         rLeg.current.position.set(0.18, 0.52, 0);
-        rLeg.current.rotation.set(-0.12, 0, -0.2 + settle * 0.08);
+        rLeg.current.rotation.set(-0.12, 0, -0.22 + settle * 0.1);
       }
       if (lShin.current) lShin.current.rotation.x = -0.32;
       if (rShin.current) rShin.current.rotation.x = -0.22;
       if (torso.current) {
         torso.current.position.y = 0.55;
-        torso.current.rotation.set(0.14, 0, 0);
+        torso.current.rotation.set(hurricane ? 0.2 : 0.14, 0, wobble);
       }
-      root.current.rotation.y = turn * Math.PI * 2 * 3;
-      root.current.rotation.x = 0.06;
-      root.current.position.y = Math.sin(u * Math.PI) * 0.18;
+      root.current.rotation.y = turn * Math.PI * 2 * turns;
+      root.current.rotation.x = hurricane ? 0.1 : 0.06;
+      root.current.rotation.z = wobble * 0.8;
+      root.current.position.y = Math.sin(u * Math.PI) * (hurricane ? 0.24 : 0.18);
+      return;
+    }
+
+    if (hero && live.dizzyT > 0 && !act && !live.mounted && !live.swim && !live.climbing) {
+      // NUM-113: Wobbly cartoon dizzy recovery sway right after a long Hurricane Spin.
+      const fade = Math.min(1, live.dizzyT / 0.45);
+      const t = live.playT;
+      const swayZ = Math.sin(t * 7.5) * 0.22 * fade;
+      const swayX = Math.cos(t * 5.8) * 0.14 * fade;
+      if (torso.current) {
+        torso.current.position.y = 0.54;
+        torso.current.rotation.set(swayX * 0.7, Math.sin(t * 4.2) * 0.18 * fade, swayZ);
+      }
+      if (head.current) {
+        head.current.rotation.set(Math.sin(t * 6.5) * 0.16 * fade, Math.cos(t * 5.2) * 0.28 * fade, -swayZ * 1.15);
+      }
+      if (rArm.current) rArm.current.rotation.set(-0.35 + swayX, 0, 0.55 + Math.sin(t * 7.5) * 0.25 * fade);
+      if (lArm.current) lArm.current.rotation.set(-0.35 - swayX, 0, -0.55 + Math.sin(t * 7.5) * 0.25 * fade);
+      if (rFore.current) rFore.current.rotation.set(-0.45, 0, 0);
+      if (lFore.current) lFore.current.rotation.set(-0.45, 0, 0);
+      root.current.rotation.z = swayZ * 0.45;
+      walkLegs();
       return;
     }
 
@@ -4449,6 +4475,7 @@ export function Humanoid({
   return (
     <group ref={standLift} userData={{ noCamHit: true, noCamFade: true }}> {/* Run 452 (Payton t1304u): camera fade never fades villagers */}
     <group ref={root} scale={folk ? [1, 1, 1] : [kid ? KID_WIDE * sized * (look.wide ?? 1) : hero ? 1.1 : sized * bodyWide, kid ? KID_TALL * sized : hero ? 1.1 : sized, kid ? KID_WIDE * sized * (look.wide ?? 1) : hero ? 1.1 : sized * (bodyWide * 0.92 + 0.08)]} rotation={[look.stoop ?? 0, 0, 0]}>
+        {hero ? <HurricaneSpinFx /> : null}
       <group ref={blob} userData={{ folkSkip: true }}>
         <GroundBlob radius={hero ? 0.5 : 0.4} opacity={0.32} y={0.02} />
       </group>
@@ -4672,6 +4699,7 @@ export function Humanoid({
           {hero ? (
             <>
               <HeroHead look={look} girl={girl} whites={whites} lids={lids} />
+              <DizzyBirdsRing />
               <group position={HAIR_PIVOT}>
                 <group ref={hairSwing} name={hero ? "heroHair" : undefined} visible={!outfitHidesHair(heroOutfitNow)}>
                   <group position={[-HAIR_PIVOT[0], -HAIR_PIVOT[1], -HAIR_PIVOT[2]]}>
