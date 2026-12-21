@@ -4,15 +4,16 @@ import { fieldHeight, pondU } from "../field";
 import { waterU, creekU } from "./waterRuns";
 import { riverU } from "../lands";
 import { groundPatch, type Patch } from "../groundPatch";
+import { BRIGHT_GREENS } from "../grassFoliage105";
 
 /** Key-art meadow palette. Ground and grass blades share it so blades melt into the turf. */
 export const GROUND = {
-  dark: new THREE.Color("#3b6428"),
-  base: new THREE.Color("#5f8a34"),
-  light: new THREE.Color("#9aaf42"),
+  dark: new THREE.Color(BRIGHT_GREENS.dark), // NUM-105 brighter (was #3b6428)
+  base: new THREE.Color(BRIGHT_GREENS.base), // NUM-105 brighter (was #5f8a34)
+  light: new THREE.Color(BRIGHT_GREENS.light), // NUM-105 brighter (was #9aaf42)
   // Run 392 GRASS_MIX: a stronger spread of greens and yellow-greens, still not neon lime.
-  sun: new THREE.Color("#b3b84a"),
-  tip: new THREE.Color("#c4c85a"),
+  sun: new THREE.Color(BRIGHT_GREENS.sun), // NUM-105 brighter (was #b3b84a)
+  tip: new THREE.Color(BRIGHT_GREENS.tip), // NUM-105 brighter (was #c4c85a)
   // Path-fringe / dry-edge straw: a warmer patch, not washed lemon.
   dry: new THREE.Color("#c9ae62"),
   dirt: new THREE.Color("#b08a55"),

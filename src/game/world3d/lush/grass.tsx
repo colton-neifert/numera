@@ -11,6 +11,9 @@ import { hideoutFootprint } from "../pipHideout";
 import { wildflowerPlantGeo } from "../wildflowers";
 import { GroundScatter } from "./scatter";
 import { GROUND, NIGHT_DESAT, NIGHT_DESAT_GLSL, groundShade, turfColor, turfTint, turfWarm, turfDry } from "./palette";
+import { treeSolids } from "../field";
+import { BLADE_HEIGHT_K, BLADE_WIDTH_K, GRASS_TRIM, applyDarkPatch } from "../grassFoliage105";
+import { MeadowFoliage105 } from "../meadowFoliage105";
 
 /**
  * Key-art grass: real blades, everywhere you look.
@@ -46,16 +49,17 @@ type Tier = {
 // camera in three overlapping bands (dense fine blades near, full clumps mid, broad tufts far), each fading into the
 // next and the last into the grass-coloured ground, so there is no ring edge.
 const TIERS_HIGH: Tier[] = [
-  { id: "a", tile: 12, radius: 36, density: 16, fadeIn: [-2, -1], fadeOut: [26, 36], blades: 6, width: 0.045, height: 0.44, spread: 0.13, segs: 3 },
-  { id: "b", tile: 20, radius: 80, density: 3.0, fadeIn: [22, 30], fadeOut: [62, 80], blades: 8, width: 0.075, height: 0.52, spread: 0.24, segs: 2 },
-  { id: "c", tile: 24, radius: 115, density: 0.9, fadeIn: [56, 68], fadeOut: [92, 115], blades: 9, width: 0.12, height: 0.6, spread: 0.42, segs: 1 },
+  // NUM-105 (Kal t1772u/t1777u): shorter + thinner blades (BLADE_HEIGHT_K / BLADE_WIDTH_K of the old sizes).
+  { id: "a", tile: 12, radius: 36, density: 16, fadeIn: [-2, -1], fadeOut: [26, 36], blades: 6, width: 0.045 * BLADE_WIDTH_K, height: 0.44 * BLADE_HEIGHT_K, spread: 0.13, segs: 3 },
+  { id: "b", tile: 20, radius: 80, density: 3.0, fadeIn: [22, 30], fadeOut: [62, 80], blades: 8, width: 0.075 * BLADE_WIDTH_K, height: 0.52 * BLADE_HEIGHT_K, spread: 0.24, segs: 2 },
+  { id: "c", tile: 24, radius: 115, density: 0.9, fadeIn: [56, 68], fadeOut: [92, 115], blades: 9, width: 0.12 * BLADE_WIDTH_K, height: 0.6 * BLADE_HEIGHT_K, spread: 0.42, segs: 1 },
   { id: "f", tile: 20, radius: 50, density: 0.06, fadeIn: [-2, -1], fadeOut: [38, 50], blades: 1, width: 0.16, height: 0.5, spread: 0, segs: 1, flower: true },
 ];
 
 /** iPad / software path: the same look with fewer, slightly wider blades and shorter reach. */
 const TIERS_LOW: Tier[] = [
-  { id: "a", tile: 14, radius: 18, density: 9, fadeIn: [-2, -1], fadeOut: [13, 18], blades: 5, width: 0.055, height: 0.38, spread: 0.13, segs: 2 },
-  { id: "b", tile: 20, radius: 34, density: 1.4, fadeIn: [11, 16], fadeOut: [26, 34], blades: 6, width: 0.085, height: 0.46, spread: 0.22, segs: 1 },
+  { id: "a", tile: 14, radius: 18, density: 9, fadeIn: [-2, -1], fadeOut: [13, 18], blades: 5, width: 0.055 * BLADE_WIDTH_K, height: 0.38 * BLADE_HEIGHT_K, spread: 0.13, segs: 2 },
+  { id: "b", tile: 20, radius: 34, density: 1.4, fadeIn: [11, 16], fadeOut: [26, 34], blades: 6, width: 0.085 * BLADE_WIDTH_K, height: 0.46 * BLADE_HEIGHT_K, spread: 0.22, segs: 1 },
   { id: "f", tile: 18, radius: 22, density: 0.05, fadeIn: [-2, -1], fadeOut: [15, 22], blades: 1, width: 0.16, height: 0.5, spread: 0, segs: 1, flower: true },
 ];
 
@@ -160,8 +164,9 @@ function grassMaterial(t: Tier, u: Uniforms) {
         float hh = uv.y;
         float dcam = distance(aOffset.xz, cameraPosition.xz);
         float fade = smoothstep(uFadeIn.x, uFadeIn.y, dcam) * (1.0 - smoothstep(uFadeOut.x, uFadeOut.y, dcam));
-        // Sword cuts: mown stubble that grows back.
+        // Sword cuts: NUM-105 (Kal t1773u) a small neat trim, not a mown bald circle; grows back.
         float cut = 0.0;
+        float trim = 0.0;
         for (int i = 0; i < ${MAX_CUTS}; i++) {
           vec4 c = uCuts[i];
           cut = max(cut, c.w * (1.0 - smoothstep(c.z * 0.75, c.z, distance(aOffset.xz, c.xy))));
@@ -173,10 +178,11 @@ function grassMaterial(t: Tier, u: Uniforms) {
           burn = max(burn, b.w * (1.0 - smoothstep(b.z * 0.8, b.z + 0.4, distance(aOffset.xz, b.xy))));
         }
         vLushBurn = burn;
+        trim = cut;
         cut = max(cut, burn);
         float grow = aParams.y * fade;
-        lp.xz *= grow * (1.0 - cut * 0.35);
-        lp.y *= grow * (1.0 - cut * 0.8);
+        lp.xz *= grow * (1.0 - burn * 0.35) * (1.0 - trim * ${GRASS_TRIM.narrow.toFixed(3)});
+        lp.y *= grow * (1.0 - burn * 0.8) * (1.0 - trim * ${GRASS_TRIM.shorten.toFixed(3)});
         float ph = aParams.w * 6.283;
         float gust = sin(uTime * 0.55 + aOffset.x * 0.045 + aOffset.z * 0.06) * 0.5 + 0.5;
         float flutter = sin(uTime * 2.3 + aOffset.x * 0.9 + aOffset.z * 0.7 + ph);
@@ -209,10 +215,12 @@ function grassMaterial(t: Tier, u: Uniforms) {
         // Run 374: tips follow the same dry/lush field as the turf (vLushWarm now holds dryness).
         vec3 lushTipCol = mix(uTip, uDry, smoothstep(0.25, 0.9, vLushWarm) * 0.55);
         lushTipCol = mix(vLushRoot * 1.35, lushTipCol, 0.5);
-        lushTipCol = mix(lushTipCol, vec3(0.34, 0.52, 0.28), (1.0 - smoothstep(0.08, 0.42, vLushWarm)) * 0.4);
+        // NUM-105: brighter, fresher lush tips (was 0.34, 0.52, 0.28).
+        lushTipCol = mix(lushTipCol, vec3(0.40, 0.64, 0.28), (1.0 - smoothstep(0.08, 0.42, vLushWarm)) * 0.4);
         lushTipCol = mix(lushTipCol, vec3(0.78, 0.70, 0.42), smoothstep(0.45, 0.9, vLushWarm) * 0.28);
         // Look pass 2: dark, shaded roots rising to lit tips (blades come out of the ground, not sit on it).
-        vec3 lushCol = mix(vLushRoot * 0.55, lushTipCol, smoothstep(0.0, 0.85, vLushH));
+        // NUM-105: roots a touch less dark so the shorter lawn reads bright and neat.
+        vec3 lushCol = mix(vLushRoot * 0.66, lushTipCol, smoothstep(0.0, 0.85, vLushH));
         // Soft value jitter only, so a lawn is not one flat sheet and not a random-colour patchwork.
         lushCol *= 0.9 + vLushRnd * 0.18;
         #if LUSH_FLOWER == 1
@@ -263,6 +271,7 @@ type Tile = { mesh: THREE.Mesh; tx: number; tz: number; tier: Tier };
 
 const _col = new THREE.Color();
 const _mul: [number, number, number] = [1, 1, 1];
+const _pc = { r: 0, g: 0, b: 0 };
 
 function cullHideoutOffsets(off: Float32Array, n: number) {
   for (let i = 0; i < n; i++) {
@@ -315,12 +324,15 @@ function buildTile(t: Tier, base: THREE.BufferGeometry, tx: number, tz: number) 
     par[n * 4 + 2] = turfDry(x, z, y);
     par[n * 4 + 3] = rnd();
     turfTint(x, z, turfColor(groundShade(x, z), _col), y);
+    _pc.r = _col.r; _pc.g = _col.g; _pc.b = _col.b;
     landMul(x, z, _mul);
     // Soft value only — colour variation lives in turfTint (place, not each clump at random).
     const dim = 0.96 + vnoise(x * 0.18 + 11, z * 0.18 - 5) * 0.08;
-    root[n * 3] = Math.min(1, _col.r * _mul[0] * dim);
-    root[n * 3 + 1] = Math.min(1, _col.g * _mul[1] * dim);
-    root[n * 3 + 2] = Math.min(1, _col.b * _mul[2] * dim);
+    // NUM-105: richer, slightly darker green patches round trees and in meadow/woodland spots (per instance).
+    applyDarkPatch(x, z, _pc, treeSolids);
+    root[n * 3] = Math.min(1, _pc.r * _mul[0] * dim);
+    root[n * 3 + 1] = Math.min(1, _pc.g * _mul[1] * dim);
+    root[n * 3 + 2] = Math.min(1, _pc.b * _mul[2] * dim);
     if (y < minY) minY = y;
     if (y > maxY) maxY = y;
     n++;
@@ -348,6 +360,8 @@ export function LushGrass() {
     <>
       <LushGrassField low={gfxLevel(gl) !== "high"} />
       <GroundScatter />
+      {/* NUM-105: leafy stem-and-side-leaf clusters + scattered wildflower drifts. */}
+      <MeadowFoliage105 />
     </>
   );
 }
@@ -479,7 +493,7 @@ function LushGrassField({ low }: { low: boolean }) {
     uniforms.uHero.value.set(live.x, live.y, live.z);
     uniforms.uBack.value = Math.max(0, 1 - atmo.dusk * 1.3) * Math.min(1.4, atmo.sunI);
 
-    // Sword swings mow a patch; it grows back over a minute.
+    // Sword swings trim a small neat bit (NUM-105); it grows back over a minute.
     if (live.slash && live.slash !== lastSlash.current) {
       // Run 94: live.slash is renewed every frame of a swing; the bits, sound and prize roll happen once per swing.
       const fresh = lastSlash.current === null;
@@ -489,7 +503,7 @@ function LushGrassField({ low }: { low: boolean }) {
       live.cutN += 1;
       const { x: sx, z: sz } = live.slash;
       if (fresh && !live.house && !live.dungeon && sampleGrass(sx, sz) * grassBlock(sx, sz) > 0.35) {
-        spawnClippings(sx, sampleH(sx, sz) + 0.25, sz, 7);
+        spawnClippings(sx, sampleH(sx, sz) + 0.25, sz, GRASS_TRIM.clippings);
         sfx.material("grass");
         // Run 554A (Kal t1604u): mowing grass never drops coins or gems, only clippings.
       }
@@ -499,7 +513,7 @@ function LushGrassField({ low }: { low: boolean }) {
     cuts.current = cuts.current.filter((c) => c.t > 0);
     uniforms.uCuts.value.forEach((v, i) => {
       const c = cuts.current[i];
-      if (c) v.set(c.x, c.z, 1.7, Math.min(1, c.t * 4));
+      if (c) v.set(c.x, c.z, GRASS_TRIM.radius, Math.min(1, c.t * 4));
       else v.set(0, 0, 1, 0);
     });
 

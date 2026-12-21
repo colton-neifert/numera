@@ -9,6 +9,8 @@ import { waterU, creekU } from "./waterRuns";
 import { CELL, gridH, keepRoadU, landMul } from "./grid";
 import { oakStairSink } from "../oakHill";
 import { GROUND, NIGHT_DESAT, NIGHT_DESAT_GLSL, groundShade, turfColor, turfTint } from "./palette";
+import { applyDarkPatch } from "../grassFoliage105";
+import { treeSolids } from "../field";
 import { atmo } from "./atmo";
 import { ISLAND_ON, VOLCANO, duneSand, islandPaint, vnoise } from "../island/islandShape";
 import { regionGround } from "../island/regionGround";
@@ -134,6 +136,8 @@ function patchTint(x: number, z: number, slope: number, out: THREE.Color) {
 
 function groundColor(x: number, z: number, y: number, slope: number, out: THREE.Color) {
   turfTint(x, z, turfColor(groundShade(x, z), out), y);
+  // NUM-105: richer, slightly darker green patches round trees and meadow/woodland spots, matching the blade roots.
+  applyDarkPatch(x, z, out, treeSolids);
   // Run 391e: the Dash ravine is wet stone, not a green turf patch in the hole.
   const pit = dashGapCover(x, z);
   if (pit > 0.02) {
