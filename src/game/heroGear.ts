@@ -132,7 +132,16 @@ export const SECRET_GEAR: Gear[] = [
   },
 ];
 
-export const ALL_GEAR: Gear[] = [...FOE_GEAR, ...LEGENDARY, ...BOWS, ...SECRET_GEAR];
+/** NUM-104 MALVERAK_AMBUSH (Kal t1762u): the disguised traveler's bow. Fires 3 arrows in a fan for the cost of 1. */
+export const AMBUSH_GEAR: Gear[] = [
+  bow("crimson_tri_bow", "Crimson Tri-Bow", "rare", 3, 1, "desert_bow", {
+    powerText: "The ambush traveler's crimson bow. Shoots 3 arrows at once for the cost of 1.",
+    glow: "#ff3a3a",
+  }),
+];
+
+// NUM-104: new gear is appended at the END so saved gearMelee / gearBow indices never shift.
+export const ALL_GEAR: Gear[] = [...FOE_GEAR, ...LEGENDARY, ...BOWS, ...SECRET_GEAR, ...AMBUSH_GEAR];
 export const GEAR: Record<string, Gear> = Object.fromEntries(ALL_GEAR.map((g) => [g.id, g]));
 export const GEAR_IDS: string[] = ALL_GEAR.map((g) => g.id);
 

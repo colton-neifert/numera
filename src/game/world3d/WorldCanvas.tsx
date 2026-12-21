@@ -338,6 +338,7 @@ import { stallCamProbe, collideCastle, stepCastleShop } from "./castleYard";
 import { MarketTown, MarketRealm, collideMarket, marketCamOn, marketLaneCam, MARKET_CAM, marketArrive, pushOutMarketHouses } from "./market";
 import { MARKET } from "./marketShape";
 import { TravelingTraders } from "./traders";
+import { MalverakAmbushers } from "./MalverakAmbushers";
 import { isTraderId } from "./traderRules";
 import { openTrader } from "./traderShop";
 import { RoundCity } from "./cityArt";
@@ -9136,6 +9137,8 @@ function WorldScene({
       {worldId === "meadow" && !inside ? <JailRealm /> : null}
       {worldId === "meadow" && !inside ? <MarketRealm /> : null}
       {worldId === "meadow" && !inside ? <TravelingTraders /> : null}
+      {/* NUM-104 MALVERAK_AMBUSH: rare disguised backpack travelers */}
+      {worldId === "meadow" && !inside ? <MalverakAmbushers /> : null}
       {worldId === "meadow" && !inside ? <RoundCity /> : null}
       <FireRing />
       {worldId === "meadow" && !inside ? <GrowMagic /> : null}

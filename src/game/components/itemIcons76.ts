@@ -616,6 +616,32 @@ function knightSword84(): string {
   return s;
 }
 
+/** NUM-104: Crimson Tri-Bow — a deep crimson recurve bow, dark leather grip, pale tips, three fanned crimson arrows. */
+function crimsonTriBow104(): string {
+  const [gd, f] = grad({ dark: "#5a0a10", mid: "#c81e2a", light: "#ff7a6a" });
+  let s = `<defs>${gd}</defs>`;
+  s += shadow(48, 90, 24, 3.2);
+  // recurve limbs: belly curves out, tips flick back toward the string
+  s += path("M40 6 Q30 12 34 22 Q30 34 36 46 Q38 50 36 54 Q30 66 34 78 Q30 88 40 94 L45 91 Q37 86 40 77 Q36 66 42 55 Q44 50 42 45 Q36 34 40 23 Q37 14 45 9 Z", f, S);
+  s += stk("M39 14 Q34 24 40 34 Q42 42 39 48", "#ff8a78", 1.4, ` opacity="0.7"`);
+  s += stk("M39 86 Q34 76 40 66 Q42 58 39 52", "#ff8a78", 1.4, ` opacity="0.55"`);
+  // pale horn tips
+  s += ellipse(42.5, 7.5, 3.4, 2.2, "#f2e2c0", `${ol(1.1)} transform="rotate(-20 42.5 7.5)"`);
+  s += ellipse(42.5, 92.5, 3.4, 2.2, "#f2e2c0", `${ol(1.1)} transform="rotate(20 42.5 92.5)"`);
+  // bowstring
+  s += stk("M43 8 L43 92", "#f4efe0", 1.3, ` opacity="0.9"`);
+  // dark leather grip
+  s += rect(35.5, 43, 8.5, 14, "#2e1a14", 2, ol(1.4));
+  s += stk("M36.5 47 L43 46 M36.5 50.5 L43 49.5 M36.5 54 L43 53", "#6a4030", 1);
+  // three fanned arrows
+  for (const [dy, rot] of [[-9, -12], [0, 0], [9, 12]] as [number, number][]) {
+    s += g(`rotate(${rot} 46 50)`, stk(`M46 ${50 + dy} L84 ${50 + dy}`, "#8a4a2a", 2) +
+      poly(`84,${47 + dy} 91,${50 + dy} 84,${53 + dy}`, "#ff4a4a", ol(1)) +
+      poly(`46,${50 + dy} 51,${46.5 + dy} 53,${50 + dy} 51,${53.5 + dy}`, "#ffd0c0", ol(0.9)));
+  }
+  return s;
+}
+
 /** NUM-96: rare Fallen Stick — a slim gnarled twig with bark lines, two snapped-off side twigs and a pale broken tip. */
 function fallenStick96(): string {
   const [gd, f] = grad(P_WOODP);
@@ -711,6 +737,8 @@ function gearDraw(x: Gear): { draw: string; bg: string } {
     case "starforged_bow": d = starforgedBow84(); bg = "#1c1628"; break;
     // NUM-96: the rare Fallen Stick is a thin wooden twig, not a steel sword
     case "fallen_stick": d = fallenStick96(); break;
+    // NUM-104: the Crimson Tri-Bow dropped by the disguised Malverak travelers
+    case "crimson_tri_bow": d = crimsonTriBow104(); bg = "#26121a"; break;
     default:
       d = x.kind === "bow" ? starterBow84() : x.heavy ? axeHead({ p: P_STEEL }) : swordShape({ dark: "#6d7a88", mid: STEEL, light: STEEL_HI });
   }

@@ -31,6 +31,8 @@ import { testGearPatch, TEST_ALL_GEAR, completeGamePatch, COMPLETE_SAVE, kitExtr
 import { entryKit } from "../saveRules";
 import { sfx, playCue, playTheme, setMusicDuck, setSfxMix, getSfxMix, setMuted, setScene, setTalkMix, getTalkMix } from "../audio";
 import { npcById, passerBy, type TalkLine, type TalkPick } from "../dialogue";
+import { isAmbushId, isRevealLine, revealAmbusher } from "../world3d/malverakAmbush104";
+import { ambushWorld } from "../world3d/MalverakAmbushers";
 import { applyTalkAct, sealMemory } from "../chronicle";
 import { extraTalk } from "../mysteryTalk";
 import { activeMini, cancelMini, type MiniHud } from "../world3d/minigame";
@@ -715,6 +717,19 @@ export function OverworldScreen() {
         setWriteBack(null);
         stopSpeech();
       }
+      // NUM-104 MALVERAK_AMBUSH: once the disguised traveler says "For King Malverak!", he flips to combat and the
+      // talk box closes by itself (like the rook-fight force-close) so the hero can fight.
+      if (live.talking && isAmbushId(live.talkNpc) && isRevealLine(live.talkLine)) {
+        revealAmbusher(ambushWorld, live.talkNpc!);
+        live.talking = false;
+        live.talkNpc = null;
+        live.pendingTalk = null;
+        live.talkLine = "";
+        setTalkId(null);
+        setAskAgain(false);
+        setWriteBack(null);
+        stopSpeech();
+      }
       // Run 274 Phase A: place names are a banner when you enter, not a permanent chip.
       // Realms (jail, sled, caves, Buried Dunes, …) and temples use their own names. "Numeria Field"
       // is the return-disk name and should not replace Oakstead on the field.
@@ -972,6 +987,8 @@ export function OverworldScreen() {
       live.hint = "Race to the well. Twelve counts.";
       sfx.ok();
     }
+    // NUM-104: closing the traveler's talk on his "For King Malverak!" line also starts the ambush.
+    if (isAmbushId(whoId) && isRevealLine(lines[page]?.text)) revealAmbusher(ambushWorld, whoId!);
     setTalkId(null);
     setTalkBranch(null);
     setPickI(0);

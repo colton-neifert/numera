@@ -1,5 +1,6 @@
 import { enemiesOn } from "./foesSwitch";
 import { folkById, folkLines } from "./world3d/folkSites";
+import { ambushLines, isAmbushId } from "./world3d/malverakAmbush104";
 import type { WorldId } from "./types";
 import type { HumanLook } from "./world3d/actors";
 import { live, gameClock } from "./world3d/live";
@@ -2439,6 +2440,8 @@ const PASSER: Record<string, { name: string; say: string }> = {
 };
 
 export function passerBy(id: string): { id: string; name: string; lines: (hero: string) => TalkLine[] } | undefined {
+  // NUM-104 MALVERAK_AMBUSH: disguised backpack travelers, friendly for two lines, then "For King Malverak!"
+  if (isAmbushId(id)) return { id, name: "Traveler", lines: (hero: string) => ambushLines(id, hero) as TalkLine[] };
   const folk = folkById(id); // Run 416 ALIVE_FOLK
   if (folk) return { id, name: folk.name, lines: (hero: string) => folkLines(id, hero) as TalkLine[] };
   const p = PASSER[id];
