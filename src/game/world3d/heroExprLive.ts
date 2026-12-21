@@ -87,7 +87,7 @@ export function readHeroExprInputs(out: ExprInputs, dt: number, world: string | 
     live.swinging || live.charging || live.spinning || live.drawing || live.sheathing || bow || live.bowNock || climbing || live.shieldUp ||
     live.mounted || live.gliding || live.swim || Boolean(live.carry) || live.axeSlam || live.axeWhirl || live.talking ||
     Boolean(live.getItem) || Boolean(live.chestOpen) || Boolean(live.doorUse) || live.groundSit || live.sit || live.bigDaddy ||
-    rb.reach > 0.001 || live.hurtT > 0 || Boolean(live.knock);
+    rb.reach > 0.001 || live.hurtT > 0 || Boolean(live.knock) || live.ocarina; // NUM-115: no idle gestures while playing the flute
   out.fistsUp = Boolean(live.lock) && !hold;
   out.legsFree = live.grounded && !live.mounted && !live.swim && !climbing && !live.groundSit && !live.sit;
   out.blink = !live.noBlink;

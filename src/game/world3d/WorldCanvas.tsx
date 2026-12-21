@@ -3965,6 +3965,12 @@ function Player({
       }
     }
     let axes = moveAxes();
+    // NUM-115 FLUTE_LOCK: opening the Reed Flute plants the hero — no leftover walking speed or knock slide.
+    if (live.ocarina && !live.mounted) {
+      live.speed = 0;
+      live.vx = 0;
+      if (live.knock) live.knock = null;
+    }
     flyAxes.steer = axes.steer; // NUM-5: Sapphire's flight reads the same stick
     flyAxes.throttle = axes.throttle;
     // Run 341 BOW_AIM_PLAY: a drawn bow roots the hero. The move stick / keys / touch stick (and a finger drag or the
@@ -4095,7 +4101,7 @@ function Player({
       }
 
       if (!live.climbing && !live.zipping && live.pigRide <= 0 && live.wildRide < 0) {
-      const shieldWant = Boolean(!live.sled && live.hasShield && (isShieldHeld() || live.holding === "shield")); // b35: not while riding it
+      const shieldWant = Boolean(!live.sled && !live.ocarina && live.hasShield && (isShieldHeld() || live.holding === "shield")); // b35: not while riding it; NUM-115: not while playing the flute
       if (shieldWant && !live.shieldUp) live.shieldAge = 0;
       live.shieldUp = shieldWant;
       live.shieldAge = shieldWant ? live.shieldAge + dt : 9;

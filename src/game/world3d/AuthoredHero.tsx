@@ -27,6 +27,10 @@ import { HeroProposalRig } from "./people/heroProposal";
 import { KiteGlider } from "./kiteGlider";
 import { BOW_DEPTH, BOW_HALF } from "../bowAim";
 import { live } from "./live";
+import { useGame } from "../store";
+import { heroWearShown } from "../freshStart";
+import { useFreshHero } from "./freshHero";
+import { buildFor, heroAgeOf } from "../timeSkip";
 
 /** Payton approved the new hero as the default (2026-11-25). ?oldhero=1 shows the previous skinned mesh. */
 const NEW_HERO = typeof window === "undefined" || new URLSearchParams(window.location.search).get("oldhero") !== "1";
@@ -447,15 +451,32 @@ function LegacyShield({ ref, side }: { ref: GroupRef; side: number }) {
     </group>
   );
 }
+/**
+ * NUM-115 FLUTE_MOUTH: where the Reed Flute sits, in live-head units (the head mount on HeroProposalRig maps a
+ * live-head point p to his head joint as J = MHEAD + p / RIG_K). The old [0.03, 0.716, -0.329] landed up by the
+ * eyes and ~20 cm in front of the face. The mouth (lip line) is at his head-joint y ~ 0.0391, z ~ -0.0734 for the
+ * young hero (proposal mouth (1.3326, -0.0612) x HEAD_K 1.2); the teen head is AB.head 0.94 of that. The flute
+ * centre sits on the lip line, one flute radius + a hair in front of the lips.
+ */
+export const FLUTE_RIG_K = 1.2 / 1.1;
+export const FLUTE_MHEAD_Y = (0.58 - (-0.04 - 0.165 / 1.1)) / (1.2 / 1.1) - (1.3 + 0.84 * (0.932 - 1.013));
+export const FLUTE_MOUTH_J = { y: 1.2 * (1.392 - 0.6 * 0.099 - 1.3), z: 1.2 * -0.0612 };
+export function fluteMouthPos(headK = 1): [number, number, number] {
+  const y = (headK * FLUTE_MOUTH_J.y - FLUTE_MHEAD_Y) * FLUTE_RIG_K;
+  const z = headK * FLUTE_MOUTH_J.z * FLUTE_RIG_K - 0.019;
+  return [0.03, y, z];
+}
 function HeroFlute({ ref }: { ref: GroupRef }) {
   const plainLook = Boolean(useHeroLookCtx()?.plainLook);
+  const fresh = useFreshHero();
+  const headK = buildFor(useGame((s) => heroAgeOf(heroWearShown(s, fresh).quests))).head;
   if (plainLook) return null;
   return (
     <group
       ref={ref}
       name="heroFlute"
       visible={false}
-      position={[0.03, 0.68 / 0.95, -0.27 / 0.82]}
+      position={fluteMouthPos(headK)}
       rotation={[0, -0.16, Math.PI / 2]}
     >
       <mesh>

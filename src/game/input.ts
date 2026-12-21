@@ -435,6 +435,9 @@ export function moveAxes(): { steer: number; throttle: number } {
   if (steer < -1) steer = -1;
   if (throttle > 1) throttle = 1;
   if (throttle < -1) throttle = -1;
+  // NUM-115 FLUTE_LOCK: while the Reed Flute is out the hero stands still and plays. W / arrows / the touch stick /
+  // the pad stick no longer walk (A S D F G H are the flute notes), so the move axes read zero.
+  if (live.ocarina) return { steer: 0, throttle: 0 };
   return { steer, throttle };
 }
 
@@ -462,6 +465,8 @@ export function aimLookY(): number {
 }
 
 export function isShieldHeld(): boolean {
+  // NUM-115 FLUTE_LOCK: no shield guard while playing the flute.
+  if (live.ocarina) return false;
   return touchState.shieldHeld || isHeld("KeyR");
 }
 
@@ -470,6 +475,8 @@ export function isBrakeHeld(): boolean {
 }
 
 export function isSwingHeld(): boolean {
+  // NUM-115 FLUTE_LOCK: no sword charge / attack while playing the flute.
+  if (live.ocarina) return false;
   return isHeld("KeyV") || touchState.swingHeld;
 }
 
@@ -485,6 +492,8 @@ export function peekJump(): boolean {
 export function consumeJump(): boolean {
   if (!touchState.jumpQueued) return false;
   touchState.jumpQueued = false;
+  // NUM-115 FLUTE_LOCK: a jump / roll press while the flute is out is dropped (not saved for later).
+  if (live.ocarina) return false;
   return true;
 }
 
@@ -522,6 +531,8 @@ export function consumeListen(): boolean {
 export function consumeSwing(): boolean {
   if (!touchState.swingQueued) return false;
   touchState.swingQueued = false;
+  // NUM-115 FLUTE_LOCK: no attack while playing the flute.
+  if (live.ocarina) return false;
   return true;
 }
 

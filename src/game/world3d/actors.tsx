@@ -1573,7 +1573,7 @@ export function Humanoid({
     }
     // Run 98: every held item is stowed while the hands reach into a chest (the sword already was): the axe
     // showed in the fist and got waved about once the item card was dismissed (getItem cleared mid-reach).
-    const stow = Boolean(chestPosing() || live.sit || live.lesson || live.climbing || live.bigDaddy || (hero && live.itemsAway && hold !== "pole")); // Run 149 ITEM_STOW // Run 148 HERO_SIT_STOW, LESSON_STOW
+    const stow = Boolean(chestPosing() || live.sit || live.lesson || live.climbing || live.bigDaddy || (hero && live.ocarina) || (hero && live.itemsAway && hold !== "pole")); // Run 149 ITEM_STOW; NUM-115 FLUTE_STOW: held tools leave the hands while playing // Run 148 HERO_SIT_STOW, LESSON_STOW
     if (axe.current) axe.current.visible = Boolean(hero) && !riding && !tumbling && !live.getItem && !stow && hold === "axe";
     // Run 357: Payton — the longbow is only visible when it is in the left hand (taken out). It is never
     // worn on the back; putting it away or switching tools hides it completely.
@@ -1630,7 +1630,8 @@ export function Humanoid({
     // happens once the arm has come round.
     // Run 378b: while gliding the shield stays on his back (both hands are on the bar), never on the forearm.
     const onArm = Boolean(hero && !riding && !tumbling && !live.gliding && live.hasShield && !live.shieldUp && armCarry.current > 0.5);
-    if (shieldUpG.current) shieldUpG.current.visible = Boolean(hero && !riding && !tumbling && live.hasShield && (live.shieldUp || onArm));
+    // NUM-115 FLUTE_STOW: while playing the flute the arm shield goes back on his back, never up by the face / flute.
+    if (shieldUpG.current) shieldUpG.current.visible = Boolean(hero && !riding && !tumbling && live.hasShield && (live.shieldUp || onArm) && !live.ocarina);
     if (hero && shieldUpG.current) {
       // Run 50: block deflect feedback. Each shield clang knocks the raised shield back and up for ~0.2 s, then it settles.
       const n = blockCount();
@@ -1652,7 +1653,7 @@ export function Humanoid({
         shieldUpG.current.position.set(-0.0, -0.13, 0.0);
       }
     }
-    if (shield.current) shield.current.visible = Boolean(hero && !tumbling && live.hasShield && ((!live.shieldUp && !onArm) || riding || live.gliding));
+    if (shield.current) shield.current.visible = Boolean(hero && !tumbling && live.hasShield && ((!live.shieldUp && !onArm) || riding || live.gliding || (live.ocarina && !riding)));
     // Run 148 SONG_LESSON: the teacher plays while teaching (and when a wrong note makes him play it again).
     const teaching = Boolean(!hero && moodId && live.lesson && live.lesson.teacher === moodId && (live.lesson.phase === "teach" || live.lesson.phase === "wrong"));
     // Run 148 SONG_PROPS: some teachers play an ocarina instead of the flute, and anything they carry is put down.

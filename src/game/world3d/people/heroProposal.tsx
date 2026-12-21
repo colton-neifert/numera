@@ -1981,6 +1981,14 @@ const STOW = (() => {
 })();
 // Run 293d: elbow out, down and FORWARD (the live pole points back, which drove his shorter forearm into his chest).
 const HEAVY_POLE = V(-0.75, -0.55, -0.4);
+// NUM-115 FLUTE_POSE: grip spots along the flute (flute local Y; +Y runs toward his right, so -Y is the mouth end).
+const FLUTE_GRIP_L = -0.1;
+const FLUTE_GRIP_R = 0.13;
+const _flG = V(0, 0, 0);
+const _flT = V(0, 0, 0);
+const _flF = V(0, 0, 0);
+const _flPole = V(0, 0, 0);
+const _flAxis = V(0, 0, 0);
 const _grip = V(0, 0, 0);
 const _aim = V(0, 0, 0);
 const _fc = V(0, 0, 0);
@@ -2209,7 +2217,10 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
     const aimingBow = live.holding === "bow" && !live.itemsAway;
     // Run 365: keep the solved ride pose (right arm out, left on the reins) — no idle inward roll.
     const ridingHorse = Boolean(live.mounted && live.rideKind !== "bike");
-    if (!heavy && !live.bigDaddy && !aimingBow && !ridingHorse /* Run 309: the Big Daddy pose is solved for his own arms */) {
+    // NUM-115 FLUTE_POSE: keep the solved flute hold copied from the live rig — the idle inward roll / wrist twist
+    // swung both hands up beside and above the head, off the flute.
+    const playingFlute = Boolean(live.ocarina);
+    if (!heavy && !live.bigDaddy && !aimingBow && !ridingHorse && !playingFlute /* Run 309: the Big Daddy pose is solved for his own arms */) {
       for (let i = 0; i < 2; i++) {
         const a = J.arm[i]!.current;
         if (a) a.quaternion.premultiply(_qc.setFromAxisAngle(Z_AXIS, i === 0 ? ARM_IN : -ARM_IN));
@@ -2357,6 +2368,39 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
         kneeOn.current = kb > 0.001;
       }
     }
+    // NUM-115 FLUTE_POSE: aim both of his own hands onto the Reed Flute barrel with the two-bone IK (the flute-hold
+    // angles copied from the old rig put his hands up in front of / above the face). Left fist near the mouth end
+    // (local -Y end of the flute, toward his left), right fist further along the barrel toward his right; elbows
+    // rest out and down. Runs last so no gesture or copied angle moves the hands off the flute.
+    const fluteG = playingFlute && !puppet && J.torso.current ? mHead.current?.getObjectByName("heroFlute") : null;
+    if (fluteG && fluteG.visible && J.torso.current) {
+      const tor = J.torso.current;
+      root.current?.updateMatrixWorld(true);
+      for (let i = 0; i < 2; i++) {
+        const a = J.arm[i]!.current, f = J.fore[i]!.current, fist = J.fist[i]!.current ?? J.hand[i]!.current;
+        if (!a || !f) continue;
+        _flG.copy(_flAxis.set(0, i === 0 ? FLUTE_GRIP_L : FLUTE_GRIP_R, 0)); 
+        fluteG.localToWorld(_flG);
+        tor.worldToLocal(_flG);
+        const sh = P.arm[i]!.sh;
+        a.position.set(sh.x - P.waist.x, sh.y - P.waist.y, sh.z - P.waist.z);
+        const L = P.ga[i]!;
+        _flPole.set(i === 0 ? -0.85 : 0.85, -0.75, 0.35);
+        _flT.copy(_flG);
+        for (let it = 0; it < 4; it++) {
+          solveTwoBone(a, f, _flT, L[0], L[1] + 0.058, _flPole);
+          if (!fist) break;
+          tor.updateMatrixWorld(true);
+          _flF.copy(FIST_C);
+          fist.localToWorld(_flF);
+          tor.worldToLocal(_flF);
+          _flT.add(_flG).sub(_flF);
+        }
+        const hd = J.hand[i]!.current;
+        if (hd) hd.quaternion.identity();
+      }
+    }
+
     // Shoulder caps follow half of each arm's final turn (after the idle roll and the grip IK).
     for (let i = 0; i < 2; i++) {
       const c = J.cap[i]!.current;
@@ -2370,8 +2414,8 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
     }
     const holdBow = Boolean(mBow.current?.children.some((c) => c.visible));
     const gripKite = Boolean(live.gliding);
-    const holdR = holdBow || gripKite || Boolean(mHand.current?.children.some((c) => c.visible));
-    const holdL = holdBow || gripKite || (heavy ? gw > 0.5 && Boolean(blade?.visible) : Boolean(gear?.shieldUp.current?.visible));
+    const holdR = holdBow || gripKite || Boolean(mHand.current?.children.some((c) => c.visible)) || (playingFlute && !puppet); // NUM-115: closed fists on the flute
+    const holdL = holdBow || gripKite || (heavy ? gw > 0.5 && Boolean(blade?.visible) : Boolean(gear?.shieldUp.current?.visible)) || (playingFlute && !puppet);
     for (const [k, on] of [[0, holdL], [1, holdR]] as const) {
       const o = J.open[k]!.current;
       const f = J.fist[k]!.current;
