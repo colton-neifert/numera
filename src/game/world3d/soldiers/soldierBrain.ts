@@ -147,6 +147,8 @@ export type SoldierHero = {
   shot: number;
   /** Run 483: false when something solid or a hill stands between this soldier and the hero (no instant "!"). Undefined = clear. */
   los?: boolean;
+  /** NUM-129: hero is high overhead (gliding / falling / balloon / zip / flying), so ground soldiers should not notice him. */
+  aloft?: boolean;
   /** extra sword damage (spin, jump slam) */
   power: number;
   /** Run 502: sword damage multiplier (last 10 hits, breaking hit). Undefined = 1. */
@@ -350,7 +352,7 @@ export const sightOf = (s: Soldier) => Math.min(SIGHT_MAX, kindOf(s.kind).sight 
  * crouching shrinks it; behind = slower; blocked = muffled. Sleepers only hear, and only a little.
  */
 export function senseRate(s: Soldier, hero: SoldierHero): number {
-  if (!hero.alive) return 0;
+  if (!hero.alive || hero.aloft) return 0;
   const dx = hero.x - s.x, dz = hero.z - s.z;
   const d = Math.hypot(dx, dz);
   const dot = facingDot(s, hero.x, hero.z);
@@ -387,7 +389,7 @@ export function senseRate(s: Soldier, hero: SoldierHero): number {
  */
 export const INSTANT_R = 4.5;
 export function seesClearly(s: Soldier, hero: SoldierHero): boolean {
-  if (!hero.alive || hero.crouch || hero.los === false || s.calm > 0) return false;
+  if (!hero.alive || hero.aloft || hero.crouch || hero.los === false || s.calm > 0) return false;
   if (s.st === "sleep" || s.st === "rise") return false;
   const d = Math.hypot(hero.x - s.x, hero.z - s.z);
   if (d > INSTANT_R * (s.variant === "giant" ? 1.3 : 1)) return false;

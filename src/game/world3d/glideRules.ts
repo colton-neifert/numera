@@ -68,6 +68,27 @@ export function kiteCanOpen(i: KiteIn): boolean {
   return i.jumpHeld && i.vy < -0.2 && i.height >= GLIDE_HILL_HEIGHT && i.dropAhead >= GLIDE_HILL_DROP;
 }
 
+/**
+ * NUM-129 KITE_REOPEN: after deliberately letting go of the kite mid-air (spent === true), pressing Jump while still
+ * falling reopens it as many times as desired, as long as stamina did not run completely dry (`empty`).
+ */
+export const KITE_REOPEN_MIN_H = 0.45;
+export function kiteCanReopen(i: { hasGlider: boolean; height: number; energy: number; empty: boolean; updraft: boolean }): boolean {
+  if (!i.hasGlider || i.empty) return false;
+  if (!(i.energy >= GLIDE_MIN_ENERGY) && !i.updraft) return false;
+  return i.height > KITE_REOPEN_MIN_H;
+}
+
+/**
+ * NUM-129 HERO_ALOFT_FOE (Kal): enemies on the ground should not notice a hero gliding on the kite or falling high overhead.
+ */
+export const FOE_ALOFT_H = 5.5;
+export const FOE_ALOFT_GLIDE_H = 4.0;
+export function heroAloftForFoe(heroY: number, foeY: number, gliding: boolean): boolean {
+  const dy = heroY - foeY;
+  return dy >= (gliding ? FOE_ALOFT_GLIDE_H : FOE_ALOFT_H);
+}
+
 /** New kite energy after `dt` seconds with the kite open. Hot updrafts feed the kite, so no drain over one. */
 /** NUM-89 Run 552 KITE_STAMINA (Kal): a glide spends the green stamina wheel, about 1/14 of a wheel a second. */
 export const KITE_STAMINA_PER_S = 1 / 20; // NUM-132 (Kal: use less stamina): kite ~30% cheaper (was 1/14)

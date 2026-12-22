@@ -2,7 +2,7 @@ import { heightAt } from "./field";
 import { OAK_TERRACES, OAK_WALLS } from "./oakHill";
 import { HILL_TERRACES, HILL_WALLS } from "./siteHill";
 import { COTTAGES as TERRACE_COTTAGES, WALL as TERRACE_WALL_H, WALLS as TERRACE_WALLS } from "./terraceWalls";
-import { CITY, WALL_H as CITY_WALL_H, WALL_IN as CITY_WALL_IN, WALL_OUT as CITY_WALL_OUT, collideCity } from "./cityShape";
+import { CITY, CITY_R, GATE_TOWER_H, GATE_TOWER_R, WALL_H as CITY_WALL_H, WALL_IN as CITY_WALL_IN, WALL_OUT as CITY_WALL_OUT, WALL_TOWERS, WALL_TOWER_H, WALL_TOWER_R, cityHouses, collideCity, gateTowers } from "./cityShape";
 import { FACES } from "./wallFaces";
 
 /**
@@ -37,6 +37,21 @@ export function wallSolidTop(x: number, z: number): number | null {
     if (nearBox(f.x, f.z, hx, hz, 0.85)) return heightAt(f.x, f.z) + f.h;
   }
   const rc = Math.hypot(x - CITY.x, z - CITY.z);
-  if (rc > CITY_WALL_IN - 1.2 && rc < CITY_WALL_OUT + 1.2 && collideCity(x, z)) return heightAt(x, z) + CITY_WALL_H;
+  if (rc < CITY_WALL_OUT + 16) {
+    for (const t of gateTowers()) {
+      if (Math.hypot(x - t.x, z - t.z) < GATE_TOWER_R + 1.1) return heightAt(t.x, t.z) + GATE_TOWER_H;
+    }
+    for (const a of WALL_TOWERS) {
+      const tx = CITY.x + Math.sin(a) * CITY_R;
+      const tz = CITY.z + Math.cos(a) * CITY_R;
+      if (Math.hypot(x - tx, z - tz) < WALL_TOWER_R + 1.1) return heightAt(tx, tz) + WALL_TOWER_H;
+    }
+    if (rc > CITY_WALL_IN - 1.2 && rc < CITY_WALL_OUT + 1.2 && collideCity(x, z)) return heightAt(x, z) + CITY_WALL_H;
+    if (rc < CITY_WALL_IN) {
+      for (const h of cityHouses()) {
+        if (Math.hypot(x - h.x, z - h.z) < Math.max(h.w, h.d) * 0.5 + 1.0 && collideCity(x, z)) return heightAt(h.x, h.z) + h.h;
+      }
+    }
+  }
   return null;
 }

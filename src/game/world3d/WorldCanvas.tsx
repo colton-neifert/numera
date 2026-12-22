@@ -42,7 +42,7 @@ import { ForageWorld, stepForage } from "./forage";
 import { stepWindWorkshop } from "./island/windWorkshop";
 import { stepShirtReact } from "./shirtReact";
 import { fireRingR, stepMagic } from "../skills";
-import { glideSink, GLIDE_SPEED_MUL, kiteCanOpen, kiteStaminaCost, kiteBlocked, fallTop, landingDamage, ventTargetVy } from "./glideRules";
+import { glideSink, GLIDE_SPEED_MUL, kiteCanOpen, kiteCanReopen, heroAloftForFoe, kiteStaminaCost, kiteBlocked, fallTop, landingDamage, ventTargetVy } from "./glideRules";
 import { swordLocked } from "./num95Rules";
 import { sneakTarget, dramaSlowmo, sneakSwingStep, updateSneakPrompt, consumeSneakStrikeTap } from "./combatFeel557";
 import { FallenSticks } from "./FallenSticks";
@@ -160,7 +160,7 @@ import { rankTargets, nextTarget, TARGET_BREAK, type TargetCand, type TargetKind
 import { HeroBoom, HeroBomb, SquareBomb, ThrowKnife } from "./heroes";
 import { GetItemAloft } from "./getItemAloft";
 import { getStoryEnv, RIM_AMOUNT } from "./mats";
-import { heightAt, pondU, pondWetU, mainPondSwimY, bigLakeSwimY, inBigLake, seaSwimY, inIslandSea, inMainPondBasin, MAIN_SWIM_SINK, standingInWater, footKind, footCall, spawnOnField, fieldActors, isDungeon, WORLD_TINT, treeSolids, treeBranchPerch, ROCKS, rockGone, rockRadius, climbOnRocks, grottoDrop, TREE_HOME, TREE_HOUSE_H, TREE_HW, TREE_HD, VX, VZ, VR, POND, DOCK, KEEP_Z, inCastleField, castleFieldD, CASTLE_FIELD, JAIL_Z, SNOW_AT, moatRing, onDrawbridge, drawbridgeDeckY, onStreamBridge, streamBridgeDeck, onKeepBridge, keepBridgeDeck, moatGate, vPull, oakHillFallCliffLift } from "./field";
+import { heightAt, pondU, pondWetU, mainPondSwimY, bigLakeSwimY, inBigLake, seaSwimY, inIslandSea, inMainPondBasin, MAIN_SWIM_SINK, standingInWater, footKind, footCall, spawnOnField, fieldActors, isDungeon, WORLD_TINT, treeSolids, treeBranchPerch, TRUNK_TOP_FALLBACK, ROCKS, rockGone, rockRadius, rockHeight, climbOnRocks, grottoDrop, TREE_HOME, TREE_HOUSE_H, TREE_HW, TREE_HD, VX, VZ, VR, POND, DOCK, KEEP_Z, inCastleField, castleFieldD, CASTLE_FIELD, JAIL_Z, SNOW_AT, moatRing, onDrawbridge, drawbridgeDeckY, onStreamBridge, streamBridgeDeck, onKeepBridge, keepBridgeDeck, moatGate, vPull, oakHillFallCliffLift } from "./field";
 import { GrassTerrain } from "./painted";
 import { N64Grove, N64Foe, foeRand, FallingApples, fallenTrees, treeKey, type FangPose } from "./n64";
 import { bounce, bouncePlan, bounceStep, bounceReset, BLADE_REACH } from "./swordBounce"; // Run 451 SWORD_BOUNCE
@@ -474,8 +474,9 @@ import { collideHidden, hiddenMood } from "./hidden";
 import { useDisposable } from "./useDisposable";
 import { StaminaWheel, SweatDrops, tickHeroStamina } from "./staminaPlay";
 import { dropCliff, maybeStartCliff, maybeStartSolid, propPerch, tickCliff } from "./cliffPlay";
+import { consumeLastClimbFall } from "./cliffPlay"; // NUM-129
 import { cliffNow } from "./cliffPlay"; // NUM-89
-import { WALK_GRADE, DROP_PUSH, gradeAt, slopeSlide } from "./cliffClimb";
+import { WALK_GRADE, DROP_PUSH, gradeAt, slopeSlide, climbFallSlide } from "./cliffClimb";
 import { npcPushOut, NPC_BUMP_R } from "./splitCoopRules";
 import { heroStam } from "./staminaPlay";
 import { spend as spendStamina } from "../stamina";
@@ -1583,7 +1584,8 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
     z = h.z;
   }
   // Run 329 ROUND_CITY: Ringhold's ring wall, gatehouses, towers, houses, fountain and lamp posts.
-  const city = worldId === "meadow" && ow && !live.house && !live.doorUse ? collideCity(x, z) : null;
+  // NUM-129: collideCity(x, z) now also gets his height, so on the kite he passes over Ringhold when high enough.
+  const city = worldId === "meadow" && ow && !live.house && !live.doorUse ? collideCity(x, z, live.y) : null;
   if (city) {
     if (colTrace.on) colTrace.tags.push("city");
     x = city.x;
@@ -1819,6 +1821,8 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
       const rad = t.r + 0.3;
       if (Math.abs(dx) > rad || Math.abs(dz) > rad) continue;
       if (t.k && fallenTrees.has(t.k)) continue;
+      // NUM-129: pass cleanly over trees when gliding / flying above their tops.
+      if (live.y >= heightAt(t.x, t.z) + (t.h ?? TRUNK_TOP_FALLBACK) - 0.15) continue;
       const d2 = dx * dx + dz * dz;
       if (d2 < rad * rad && d2 > 1e-6) {
         const d = Math.sqrt(d2);
@@ -1830,6 +1834,7 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
   }
   for (const r of ow ? ROCKS : []) {
     if (rockGone(r.x, r.z)) continue;
+    if (live.y >= heightAt(r.x, r.z) + rockHeight(r.s) - 0.15) continue;
     const rad = rockRadius(r.s) * 0.92;
     const dx = x - r.x;
     const dz = z - r.z;
@@ -2833,6 +2838,8 @@ function Player({
   const vy = useRef(0);
   // Run 340 KITE_PLAY: the kite ran out of energy on this air trip / top of the current fall / last frame the airborne block ran / last time the kite was open.
   const kiteSpent = useRef(false);
+  const kiteEmpty = useRef(false);
+  const climbFallRef = useRef({ active: false, topY: 0, speed: 0, ux: 0, uz: 0 });
   const fallTopRef = useRef(0);
   const fallStamp = useRef(-9);
   const glideEnd = useRef(-9);
@@ -4078,6 +4085,15 @@ function Player({
         // Run 419 CLIMB_ANYTHING: any steep Field face (cliffPlay.ts).
         const r = tickCliff(dt, freeze ? 0 : throttle, freeze ? 0 : steer, !freeze && consumeJump());
         if (r !== "climb") vy.current = 0;
+        if (r === "fall") {
+          const fi = consumeLastClimbFall();
+          // NUM-129: only stamina-out falls slide to the bottom; a rain slip (Run 437 RAIN_SLIP) keeps its old behaviour.
+          if (fi) {
+            const topY = fi.topY;
+            fallTopRef.current = Math.max(fallTopRef.current, topY);
+            climbFallRef.current = { active: true, topY, speed: 4.5, ux: fi.ux, uz: fi.uz };
+          }
+        }
       } else if (live.climbing?.startsWith("wall:")) {
         const was = live.climbing;
         stepWall(dt, throttle, steer);
@@ -4690,7 +4706,7 @@ function Player({
           ? rise > 0.45 && step > 0.001 && rise / step > steepGrade
           : steepAhead(sampleH, live.x, live.z, nx - live.x, nz - live.z, steepGrade));
       // Run 419 CLIMB_ANYTHING: keep pushing into a face too steep to walk and he grabs on and climbs it.
-      if (steep && !live.mounted && !freeze && live.grounded && !live.swim && !live.hop && !live.sled && maybeStartCliff(dt, steep, stickPush)) vy.current = 0;
+      if (steep && !live.mounted && !freeze && (live.grounded || (!live.gliding && vy.current < 1.5)) && !live.swim && !live.hop && !live.sled && maybeStartCliff(dt, steep, stickPush)) vy.current = 0;
       else if (!steep) maybeStartCliff(dt, false, 0);
       // Run 437 CLIMB_SOLIDS: keep pushing into any solid (house, rock, trunk, fence, prop) and he grabs on and climbs it.
       {
@@ -4885,9 +4901,12 @@ function Player({
             const c = cliffNow();
             const ux = live.solidWall?.ux ?? c?.ux ?? 0;
             const uz = live.solidWall?.uz ?? c?.uz ?? 0;
+            const topY = live.y;
             live.x -= ux * DROP_PUSH;
             live.z -= uz * DROP_PUSH;
             live.cliffDrops = (live.cliffDrops ?? 0) + 1;
+            fallTopRef.current = Math.max(fallTopRef.current, topY);
+            climbFallRef.current = { active: true, topY, speed: 3.8, ux, uz };
           }
           if (live.climbing === "cliff") dropCliff(); // Run 487: also clears the solid/cliff state and live.solidWall
           live.climbing = null;
@@ -4997,6 +5016,38 @@ function Player({
           live.x = c.x;
           live.z = c.z;
           live.slopeSlides = (live.slopeSlides ?? 0) + dt;
+        }
+      }
+    }
+    // NUM-129 CLIMB_FALL_SLIDE: after losing his grip on a steep hill (out of stamina or letting go), slide all the way
+    // down any non-walkable slope (43-52+ deg) instead of standing mid-hill, then apply fall damage for the full drop.
+    let climbSlidingNow = false;
+    if (climbFallRef.current.active) {
+      if (worldId !== "meadow" || live.house || live.dungeon || live.gliding || live.swim || live.climbing || live.mounted || live.zipping || live.balloonRide || live.raft >= 0) {
+        climbFallRef.current.active = false;
+      } else {
+        const gH = sampleH(live.x, live.z);
+        fallTopRef.current = Math.max(fallTopRef.current, climbFallRef.current.topY);
+        if (live.y - gH < 0.65 && propPerch(live.x, live.z) <= 0 && treeBranchPerch(live.x, live.z) <= 0) {
+          const gr = gradeAt(sampleH, live.x, live.z);
+          const cf = climbFallSlide(gr.g, gr.ux, gr.uz, dt, climbFallRef.current.speed);
+          if (cf.sliding) {
+            const c = collideWorld(live.x + cf.dx, live.z + cf.dz, worldId, rt);
+            live.x = c.x;
+            live.z = c.z;
+            live.y = sampleH(live.x, live.z);
+            live.grounded = false;
+            vy.current = 0;
+            climbFallRef.current.speed = cf.speed;
+            climbSlidingNow = true;
+            live.slopeSlides = (live.slopeSlides ?? 0) + dt;
+          } else {
+            // Reached walkable ground at the bottom of the hill: let the landing check below apply fall damage for topY - floor.
+            fallTopRef.current = Math.max(fallTopRef.current, climbFallRef.current.topY);
+            live.grounded = false;
+            live.y = Math.min(live.y, gH);
+            climbFallRef.current.active = false;
+          }
         }
       }
     }
@@ -5225,7 +5276,11 @@ function Player({
         // Run 340 KITE_PLAY / 385 KITE_ENERGY: opens from low heights, drains its own kite energy (not magic), and
         // closes when that energy is empty (the fall then hurts by height; see landingDamage below).
         const gHeight = live.y - ground;
-        if (live.grounded) kiteSpent.current = false;
+        if (live.grounded) {
+          kiteSpent.current = false;
+          kiteEmpty.current = false;
+          climbFallRef.current.active = false;
+        }
         if (live.playT - fallStamp.current > 0.25 || live.grounded) fallTopRef.current = live.y;
         else fallTopRef.current = fallTop(fallTopRef.current, live.y, true);
         fallStamp.current = live.playT;
@@ -5237,10 +5292,28 @@ function Player({
         // NUM-89 Run 552 KITE_STAMINA (Kal): the kite uses the normal green stamina wheel (no separate kite bar).
         live.kite = heroStam.cur + heroStam.bonus;
         const energy = live.kite;
+        // NUM-129 KITE_REOPEN: after letting go of the kite mid-air (kiteSpent === true), pressing Jump while still
+        // falling reopens the kite as many times as desired until landing or running out of stamina (kiteEmpty).
+        let reopened = false;
+        if (
+          canGlideBase &&
+          !live.gliding &&
+          !live.grounded &&
+          kiteSpent.current &&
+          !kiteEmpty.current &&
+          !isCornMazeActive() &&
+          kiteCanReopen({ hasGlider: true, height: gHeight, energy: henCarry ? 1 : energy, empty: henCarry ? false : kiteEmpty.current, updraft: live.updraft > 0 }) &&
+          consumeJump()
+        ) {
+          kiteSpent.current = false;
+          reopened = true;
+          vy.current = Math.max(vy.current, -glideSink(live.raining));
+        }
         const stayOpen = live.gliding && !kiteSpent.current && (energy > 1e-6 || live.updraft > 0) && gHeight > 0.05;
         const canGlide =
           canGlideBase &&
           (stayOpen ||
+            reopened ||
             kiteCanOpen({ hasGlider: true, height: gHeight, vy: vy.current, jumpHeld: isJumpHeld(), dropAhead, updraft: live.updraft > 0, energy: henCarry ? 1 : energy, spent: henCarry ? false : kiteSpent.current }));
         if (canGlide && !isCornMazeActive() && (!live.grounded || vy.current < -0.2)) {
           live.gliding = true;
@@ -5265,6 +5338,7 @@ function Player({
             live.gliding = false;
             live.henGlide = false;
             live.hint = "Out of stamina!";
+            kiteEmpty.current = true;
             sfx.locked();
           }
         } else {
@@ -5297,7 +5371,7 @@ function Player({
           vy.current = 0;
           live.y = p.y;
           live.grounded = p.u >= 1;
-        } else {
+        } else if (!climbSlidingNow) {
           live.y += vy.current * dt;
         }
         // A NaN ground (a lift or trap helper returning NaN) made "y <= floor" never true: the hero fell forever
@@ -5322,7 +5396,7 @@ function Player({
             : Math.max(ground, live.dungeon && worldId === "marsh" ? POOL_SURF - 0.62 : swimBase)
           : ground;
         const floor = Number.isFinite(floor0) ? floor0 : Number.isFinite(heightAt(live.x, live.z)) ? heightAt(live.x, live.z) : lastGood.current.y;
-        if (live.y <= floor && !live.dashCast && !live.sparkCast) {
+        if (!climbSlidingNow && live.y <= floor && !live.dashCast && !live.sparkCast) {
           if (!live.grounded) {
             // Run 340 FALL_DAMAGE (Payton): the higher the fall, the more it hurts. None for small drops, in water, or
             // while gliding. Bloodless: a flash, a flinch, a stumble and a short shove back. Never the last heart.
@@ -8234,7 +8308,8 @@ function FoeBody({
         if (!seesYou && !hearsYou) aggroR = 0;
       }
       // Run 148 HERO_ALOFT (Payton): up in the balloon, on a zip line or flying, foes don't notice or chase him.
-      if (live.balloonRide || live.zipping || live.cheatFly || live.dragonRide) aggroR = 0;
+      // NUM-129 (Kal): foes should not notice him high in the air on the kite or falling.
+      if (live.balloonRide || live.zipping || live.cheatFly || live.dragonRide || heroAloftForFoe(live.y, heightAt(pos.current.x, pos.current.z), Boolean(live.gliding))) aggroR = 0;
       // Run 52: line of sight. A foe only notices you if nothing solid stands between you (walls, houses,
       // trunks: the same solids that stop its feet), unless you're within earshot (2.2 m) or just hit it.
       // Once it has you it keeps chasing while you stay in range, so ducking behind a tree can lose a fresh

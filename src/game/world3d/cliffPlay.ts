@@ -65,6 +65,13 @@ let wetRise = 0;
 let wetLimit = WET_MIN + WET_VAR * 0.5;
 let push = 0;
 let startY = 0;
+export type ClimbFallInfo = { topY: number; ux: number; uz: number; isTerrain: boolean };
+let lastFall: ClimbFallInfo | null = null;
+export function consumeLastClimbFall(): ClimbFallInfo | null {
+  const f = lastFall;
+  lastFall = null;
+  return f;
+}
 const H = (x: number, z: number) => sampleH(x, z);
 
 export function cliffNow() {
@@ -200,6 +207,7 @@ export function tickCliff(dt: number, throttle: number, steer: number, jump: boo
     // Out of stamina: he slides off the face.
     const ux = cliff.ux;
     const uz = cliff.uz;
+    lastFall = { topY: live.y, ux, uz, isTerrain: true };
     end();
     live.x -= ux * 0.35;
     live.z -= uz * 0.35;
@@ -511,6 +519,7 @@ function tickSolid(dt: number, throttle: number, jump: boolean): "climb" | "off"
   if (stamLeft() <= 0.001 && S.leapT <= 0) {
     const ux = S.ux;
     const uz = S.uz;
+    lastFall = { topY: live.y, ux, uz, isTerrain: false };
     end();
     live.x -= ux * 0.4;
     live.z -= uz * 0.4;

@@ -13,6 +13,10 @@ export const CITY_Y = 0.7;
 export const CITY_R = 62;
 export const WALL_T = 3.4;
 export const WALL_H = 10.5;
+export const WALL_TOWER_H = WALL_H + 4.5;
+export const GATE_TOWER_H = WALL_H + 7;
+export const FOUNTAIN_H = 3.2;
+export const LAMP_H = 3.5;
 export const WALL_IN = CITY_R - WALL_T / 2;
 export const WALL_OUT = CITY_R + WALL_T / 2;
 /** Ground is flattened out to here, then eased back to the natural field over FLAT_EASE metres. */
@@ -265,7 +269,7 @@ function pushBox(x: number, z: number, cx: number, cz: number, yaw: number, hx: 
 const BODY = 0.32;
 
 /** Solid wall (gates open), gatehouse sides, towers, houses, fountain and lamp posts. */
-export function collideCity(nx: number, nz: number): { x: number; z: number } | null {
+export function collideCity(nx: number, nz: number, y?: number): { x: number; z: number } | null {
   let x = nx;
   let z = nz;
   let hit = false;
@@ -282,44 +286,54 @@ export function collideCity(nx: number, nz: number): { x: number; z: number } | 
   const gate = gateAt(L.a, L.r);
   const inPassage = gate && Math.abs(gate.v) < GATE_HW - BODY;
   const ga = gate ? gate.g.a : 0;
-  if (gate && gate.u > CITY_R - GATE_DEPTH / 2 - BODY && gate.u < CITY_R + GATE_DEPTH / 2 + BODY) {
-    // gatehouse block: only the passage is open
-    const half = GATE_HW + GATE_TOWER_R * 2;
-    if (!inPassage && Math.abs(gate.v) < half + BODY) {
-      // push sideways back into the passage if just inside it, else out of the block front/back
-      const dv = GATE_HW - BODY - Math.abs(gate.v);
-      const toFront = CITY_R + GATE_DEPTH / 2 + BODY - gate.u;
-      const toBack = gate.u - (CITY_R - GATE_DEPTH / 2 - BODY);
-      const toSide = half + BODY - Math.abs(gate.v);
-      const best = Math.min(-dv, toFront, toBack, toSide);
-      let u = gate.u;
-      let v = gate.v;
-      if (best === -dv) v = Math.sign(v) * (GATE_HW - BODY);
-      else if (best === toFront) u = CITY_R + GATE_DEPTH / 2 + BODY;
-      else if (best === toBack) u = CITY_R - GATE_DEPTH / 2 - BODY;
-      else v = Math.sign(v) * (half + BODY);
-      const ca = Math.cos(ga);
-      const sa = Math.sin(ga);
-      // local position = u * (sin ga, cos ga) + v * (cos ga, -sin ga)
-      apply({ x: CITY.x + u * sa + v * ca, z: CITY.z + u * ca - v * sa });
+  const below = (topH: number) => y === undefined || y < CITY_Y + topH;
+  if (below(WALL_H)) {
+    if (gate && gate.u > CITY_R - GATE_DEPTH / 2 - BODY && gate.u < CITY_R + GATE_DEPTH / 2 + BODY) {
+      // gatehouse block: only the passage is open
+      const half = GATE_HW + GATE_TOWER_R * 2;
+      if (!inPassage && Math.abs(gate.v) < half + BODY) {
+        // push sideways back into the passage if just inside it, else out of the block front/back
+        const dv = GATE_HW - BODY - Math.abs(gate.v);
+        const toFront = CITY_R + GATE_DEPTH / 2 + BODY - gate.u;
+        const toBack = gate.u - (CITY_R - GATE_DEPTH / 2 - BODY);
+        const toSide = half + BODY - Math.abs(gate.v);
+        const best = Math.min(-dv, toFront, toBack, toSide);
+        let u = gate.u;
+        let v = gate.v;
+        if (best === -dv) v = Math.sign(v) * (GATE_HW - BODY);
+        else if (best === toFront) u = CITY_R + GATE_DEPTH / 2 + BODY;
+        else if (best === toBack) u = CITY_R - GATE_DEPTH / 2 - BODY;
+        else v = Math.sign(v) * (half + BODY);
+        const ca = Math.cos(ga);
+        const sa = Math.sin(ga);
+        // local position = u * (sin ga, cos ga) + v * (cos ga, -sin ga)
+        apply({ x: CITY.x + u * sa + v * ca, z: CITY.z + u * ca - v * sa });
+      }
+    } else if (L.r > WALL_IN - BODY && L.r < WALL_OUT + BODY) {
+      const k = L.r < CITY_R ? (WALL_IN - BODY) / L.r : (WALL_OUT + BODY) / L.r;
+      apply({ x: CITY.x + L.lx * k, z: CITY.z + L.lz * k });
     }
-  } else if (L.r > WALL_IN - BODY && L.r < WALL_OUT + BODY) {
-    const k = L.r < CITY_R ? (WALL_IN - BODY) / L.r : (WALL_OUT + BODY) / L.r;
-    apply({ x: CITY.x + L.lx * k, z: CITY.z + L.lz * k });
   }
   // the big round towers either side of each gate (they stand proud of the gatehouse front)
-  for (const t of gateTowers()) apply(pushCircle(x, z, t.x, t.z, GATE_TOWER_R + BODY));
+  if (below(GATE_TOWER_H)) {
+    for (const t of gateTowers()) apply(pushCircle(x, z, t.x, t.z, GATE_TOWER_R + BODY));
+  }
   // round towers on the wall
-  for (const a of WALL_TOWERS) apply(pushCircle(x, z, CITY.x + Math.sin(a) * CITY_R, CITY.z + Math.cos(a) * CITY_R, WALL_TOWER_R + BODY));
+  if (below(WALL_TOWER_H)) {
+    for (const a of WALL_TOWERS) apply(pushCircle(x, z, CITY.x + Math.sin(a) * CITY_R, CITY.z + Math.cos(a) * CITY_R, WALL_TOWER_R + BODY));
+  }
   if (L.r < WALL_IN) {
-    apply(pushCircle(x, z, CITY.x, CITY.z, FOUNTAIN_R + BODY));
+    if (below(FOUNTAIN_H)) apply(pushCircle(x, z, CITY.x, CITY.z, FOUNTAIN_R + BODY));
     for (const h of cityHouses()) {
+      if (!below(h.h + 1.5)) continue;
       const dx = x - h.x;
       const dz = z - h.z;
       if (dx * dx + dz * dz > 40) continue;
       apply(pushBox(x, z, h.x, h.z, h.yaw, h.w / 2 + BODY - 0.05, h.d / 2 + BODY - 0.05));
     }
-    for (const p of cityLamps()) apply(pushCircle(x, z, p.x, p.z, 0.16 + BODY));
+    if (below(LAMP_H)) {
+      for (const p of cityLamps()) apply(pushCircle(x, z, p.x, p.z, 0.16 + BODY));
+    }
   }
   return hit ? { x, z } : null;
 }

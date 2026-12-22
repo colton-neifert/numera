@@ -49,6 +49,24 @@ export function slopeSlide(grade: number, ux: number, uz: number, dt: number): {
   const k = Math.min(1.6, 0.6 + (grade - SLIDE_GRADE));
   return { dx: -ux * SLIDE_SPEED * k * dt, dz: -uz * SLIDE_SPEED * k * dt };
 }
+/**
+ * NUM-129 CLIMB_FALL_SLIDE: after losing his grip on a hill (out of stamina or letting go), he slides all the way down
+ * any non-walkable face (grade > WALK_GRADE * CLIMB_EXIT_K, including the 43-52 deg band where slopeSlide stops) instead
+ * of standing up mid-hill. Accelerates downhill until reaching walkable ground.
+ */
+export const CLIMB_FALL_MIN_SPEED = 4.2;
+export const CLIMB_FALL_MAX_SPEED = 8.8;
+export function climbFallSlide(
+  grade: number,
+  ux: number,
+  uz: number,
+  dt: number,
+  speed: number,
+): { dx: number; dz: number; speed: number; sliding: boolean } {
+  if (!(grade > WALK_GRADE * CLIMB_EXIT_K) || !(dt > 0)) return { dx: 0, dz: 0, speed: 0, sliding: false };
+  const nextSpeed = Math.min(CLIMB_FALL_MAX_SPEED, Math.max(CLIMB_FALL_MIN_SPEED, speed) + 10.5 * dt);
+  return { dx: -ux * nextSpeed * dt, dz: -uz * nextSpeed * dt, speed: nextSpeed, sliding: true };
+}
 export const LEAP_UP = 1.7;
 export const LEAP_SIDE = 1.6;
 export const LEAP_MUL = 1.3;
@@ -96,20 +114,32 @@ export function startCliff(h: HeightFn, x: number, z: number, y: number, yaw: nu
   if (d.g < 1e-3) return null;
   // He must be pushing into it (stick within ~80° of uphill).
   if (fx * d.ux + fz * d.uz < 0.17) return null;
+  // NUM-129: scan past the rounded foot of a steep hill so he never gets stuck where steepAhead blocks walking
+  // while the first h(px, pz) >= y + 0.1 sample is still below WALK_GRADE.
   let sx = x;
   let sz = z;
+  let bestAt = gradeAt(h, x, z);
+  let found = false;
   for (let s = 0; s <= 2.4; s += 0.1) {
     const px = x + d.ux * s;
     const pz = z + d.uz * s;
-    if (h(px, pz) >= y + 0.1) {
+    const g = gradeAt(h, px, pz);
+    if (g.g > bestAt.g) {
+      bestAt = g;
+      if (!found) {
+        sx = px;
+        sz = pz;
+      }
+    }
+    if (h(px, pz) >= y + 0.1 && g.g > WALK_GRADE * CLIMB_ENTER_K) {
       sx = px;
       sz = pz;
+      bestAt = g;
+      found = true;
       break;
     }
-    sx = px;
-    sz = pz;
   }
-  const at = gradeAt(h, sx, sz);
+  const at = found ? bestAt : gradeAt(h, sx, sz);
   if (at.g <= WALK_GRADE * CLIMB_ENTER_K) return null;
   return { sx, sz, ux: at.ux, uz: at.uz, grade: at.g, phase: 0, leap: null };
 }

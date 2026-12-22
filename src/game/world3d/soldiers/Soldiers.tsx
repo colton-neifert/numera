@@ -32,6 +32,7 @@ import { stunSoldier, hitSoldierFrom } from "./soldierBrain";
 import { splitCoop, damageSplit } from "../splitCoop";
 import { p2SlashHits } from "../splitCoopRules";
 import { HOP_S, ROLL_S, SIGHT_MAX } from "./soldierBrain";
+import { heroAloftForFoe } from "../glideRules";
 import { CHAR_S, FALL_S, RISE_S, isDead, makeSoldier, soldierScale, rollSoldierDrop, stepCamp, takeLaidWeapon, ROCK_DMG, HURL_S, type Soldier, type SoldierHero } from "./soldierBrain";
 import { FOE_WEAPONS, gearKey, type FoeWeaponId } from "./foeWeapons";
 import { bounceArrow } from "../ArcheryRange";
@@ -1140,8 +1141,10 @@ export function Soldiers() {
             }
           }
           // Run 503: Dragon's Bane hits giants three times as hard; Shadowfang hides him (no line of sight)
+          // NUM-129 (Kal): camp soldiers do not notice a hero gliding / falling high overhead.
+          const aloft = Boolean(live.balloonRide || live.zipping || live.cheatFly || live.dragonRide || heroAloftForFoe(live.y, heightAt(s.x, s.z), Boolean(live.gliding)));
           const bane = live.holding === "sword" && GEAR[meleeGear() ?? ""]?.power === "dragon" && s.variant === "giant" ? 3 : 1;
-          views.set(s, { ...hero, sneak: Boolean(live.sneakStrike) && live.sneakTargetId === s.id, shot, dmgMult: (hero.dmgMult ?? 1) * bane, shieldBlocks: Boolean(gs.hasShield) && live.shieldUp && shieldFacing(s.x, s.z), los: live.playT < live.shadowT ? false : unitSight(u, live.x, live.z, live.y, t) });
+          views.set(s, { ...hero, aloft, sneak: Boolean(live.sneakStrike) && live.sneakTargetId === s.id, shot, dmgMult: (hero.dmgMult ?? 1) * bane, shieldBlocks: Boolean(gs.hasShield) && live.shieldUp && shieldFacing(s.x, s.z), los: aloft || live.playT < live.shadowT ? false : unitSight(u, live.x, live.z, live.y, t) });
         }
         const evs = stepCampWith(list, dt, views, hero);
         // NUM-94: active camp soldiers can also hurt Player 2 independently in 2P split-screen (with invuln window).
