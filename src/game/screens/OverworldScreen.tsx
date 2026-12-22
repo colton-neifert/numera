@@ -64,6 +64,7 @@ import { VILLAGE_NAME } from "../world3d/village";
 import { isDungeon } from "../world3d/field";
 import { ItemCluster } from "../components/ItemCluster";
 import { WorldCanvas, type WorldHooks } from "../world3d/WorldCanvas";
+import { setOnlineModalOpen } from "../online/onlineClient";
 import { FightOverlay } from "./FightOverlay";
 import { StoryShot, shotFromVid } from "../intro/StoryShot";
 import { Backpack } from "../components/Backpack";
@@ -1839,6 +1840,9 @@ export function OverworldScreen() {
                   ) : null}
                   <button type="button" data-testid="menu-big-daddy" className="min-h-11 rounded-md border border-[#e8c547] bg-[#2a1a0a] px-3 text-left text-sm font-semibold text-[#f6e6a8]" onClick={() => { setPadMenu(false); toggleBigDaddy(); sfx.select(); }}>
                     ★ Big Daddy
+                  </button>
+                  <button type="button" data-testid="menu-online-friends" className="min-h-11 rounded-md border border-[#c9a227]/80 bg-[#241b10] px-3 text-left text-sm font-semibold text-[#f5d77f]" onClick={() => { setPadMenu(false); sfx.select(); setOnlineModalOpen(true); }}>
+                    🌐 Online Friends
                   </button>
                   <button type="button" className="min-h-11 rounded-md border border-[#c9a227]/60 bg-[#1a1410] px-3 text-left text-sm text-[#f6f1e6]" onClick={() => { setPadMenu(false); (window as unknown as { __openQuality?: () => void }).__openQuality?.(); }}>
                     ⚙️ Settings

@@ -16,6 +16,7 @@ import {
 } from "../quality";
 import { sfx } from "../audio";
 import { splitCoop, subscribeSplit, setSplitScreen, setTagMode } from "../world3d/splitCoop";
+import { onlineState, setOnlineModalOpen, subscribeOnline } from "../online/onlineClient";
 import { P2ProfilePicker } from "./P2ProfilePicker";
 import { cameraInvert, setCameraInvert, subscribeCameraInvert } from "../cameraSettings";
 import { ProblemReportBox } from "./ProblemReportBox";
@@ -24,6 +25,7 @@ export function SettingsPanel({ onClose }: { onClose?: () => void }) {
   const [, bump] = useState(0);
   useEffect(() => subscribeQuality(() => bump((n) => n + 1)), []);
   useEffect(() => subscribeSplit(() => bump((n) => n + 1)), []);
+  useEffect(() => subscribeOnline(() => bump((n) => n + 1)), []);
   useEffect(() => subscribeCameraInvert(() => bump((n) => n + 1)), []);
   const camInv = cameraInvert();
   const [p2Picker, setP2Picker] = useState(false);
@@ -140,6 +142,25 @@ export function SettingsPanel({ onClose }: { onClose?: () => void }) {
           🔴 Tag Mode: {splitCoop.tag.active ? "On" : "Off"}
         </button>
       ) : null}
+      <button
+        type="button"
+        data-pad-focus="1"
+        data-testid="settings-online-open"
+        aria-pressed={onlineState.status === "connected"}
+        className={
+          "mt-1.5 ml-2 min-h-11 rounded-md border px-3 text-sm font-semibold " +
+          (onlineState.status === "connected"
+            ? "border-emerald-400 bg-emerald-600/25 text-emerald-100"
+            : "border-[#c9a227] bg-[#241b10] text-[#f5d77f]")
+        }
+        onClick={() => {
+          sfx.select();
+          setOnlineModalOpen(true);
+          onClose?.();
+        }}
+      >
+        🌐 Online Friends{onlineState.status === "connected" ? `: ${onlineState.code}` : ""}
+      </button>
       {/* NUM-118: the 2-Player Split Screen button opens the Player 2 save picker (it used to set p2Picker but never render it). */}
       {p2Picker && typeof document !== "undefined"
         ? createPortal(

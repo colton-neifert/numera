@@ -652,6 +652,10 @@ export function noteUp(letter: string) {
 
 export function bindGameKeys(): () => void {
   const down = (e: KeyboardEvent) => {
+    const activeEl = document.activeElement as HTMLElement | null;
+    if (activeEl && (activeEl.tagName === "INPUT" || activeEl.tagName === "TEXTAREA" || activeEl.isContentEditable)) {
+      return;
+    }
     // NUM-54 VIEW MAP: M opens / closes the full-screen world map; Escape closes it. Handled before the paused check.
     if (worldMap.open) {
       if (!e.repeat && (e.code === "KeyM" || e.code === "Escape")) {

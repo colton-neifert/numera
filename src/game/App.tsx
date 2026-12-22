@@ -19,6 +19,7 @@ import { useGame } from "./store";
 import { MysteryBoot } from "./world3d/mysteryLayer";
 import { live } from "./world3d/live";
 import { PadFocusHost } from "./components/PadFocusHost";
+import { OnlineOverlay } from "./components/OnlineOverlay";
 import { splitTestApi } from "./world3d/splitCoopTest";
 
 const CLOUD_PULL = false as boolean;
@@ -294,6 +295,7 @@ export function GameApp() {
       {screen === "overworld" && <OverworldScreen />}
       {screen === "gameover" && <GameOverScreen />}
       <PadFocusHost />
+      <OnlineOverlay />
     </div>
   );
 }

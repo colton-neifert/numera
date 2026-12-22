@@ -447,6 +447,7 @@ import { isPlayerInputBlocked, isPlayerTagFrozen, samplePartnerEmotePoses } from
 import { awayFrom, p2SlashHits, projectP1Split } from "./splitCoopRules";
 import { p2AttackPower } from "./p2GearRules";
 import { SplitCoopOverlay } from "../components/SplitCoopOverlay";
+import { OnlinePlayersHost } from "./OnlinePlayers";
 import { GeoSweep } from "./geoSweep";
 import { WonderPack } from "./wonderPack";
 import { CountStones } from "./countStones";
@@ -9376,6 +9377,7 @@ function WorldScene({
       <PerfDistanceCull />
       <Player worldId={worldId} spawn={spawn} hooks={hooks} paused={paused} puzzle={puzzle} />
       <SplitCoopHost worldId={worldId} puzzle={puzzle} paused={paused} />
+      <OnlinePlayersHost worldId={worldId} />
       <LockReticle />
       <FlyingArrows worldId={worldId} paused={paused} puzzle={puzzle} hooks={hooks} />
       {inside ? (
