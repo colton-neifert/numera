@@ -26,7 +26,7 @@ function readView(): View {
   }
   if (live.ocarina) {
     const buf = live.songBuf.slice(-8);
-    return { title: live.songOk ? `You played ${live.songOk}!` : "Reed Flute", sub: "", notes: live.songOk ? "" : buf, ghost: "", bad: false, key: "f" };
+    return { title: live.songOk ? `You played ${live.songOk}!` : "Harp", sub: "", notes: live.songOk ? "" : buf, ghost: "", bad: false, key: "f" };
   }
   return null;
 }

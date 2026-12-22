@@ -40,23 +40,38 @@ function AloftAxe() {
     </group>
   );
 }
+// NUM-116: the pickup held aloft is the hero's Harp now (was the Reed Flute).
 function AloftFlute() {
   return (
-    <group rotation={[0, 0, 0.5]}>
-      <mesh>
-        <cylinderGeometry args={[0.03, 0.026, 0.62, 8]} />
-        {lamb("#d8c48a", { kind: "wood" })}
+    <group rotation={[0, 0.3, -0.1]} scale={1.1}>
+      {/* soundboard */}
+      <mesh position={[-0.15, 0.02, 0]} rotation={[0, 0, 0.1]} castShadow>
+        <boxGeometry args={[0.06, 0.46, 0.08]} />
+        {lamb("#9a6432", { kind: "wood" })}
       </mesh>
-      {[-0.16, -0.06, 0.04, 0.14].map((y) => (
-        <mesh key={y} position={[0, y, 0.026]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.011, 0.011, 0.012, 6]} />
-          {lamb("#3a2a18")}
-        </mesh>
-      ))}
-      {[-0.29, 0.29].map((y) => (
-        <mesh key={y} position={[0, y, 0]}>
-          <cylinderGeometry args={[0.035, 0.035, 0.03, 8]} />
-          {lamb("#8a5a2a", { kind: "wood" })}
+      {/* curved neck */}
+      <mesh position={[-0.005, 0.22, 0]} rotation={[0, 0, -0.25]} castShadow>
+        <torusGeometry args={[0.17, 0.024, 7, 22, Math.PI * 0.95]} />
+        {lamb("#c08a48", { kind: "wood" })}
+      </mesh>
+      {/* front pillar + knob */}
+      <mesh position={[0.14, 0.02, 0]} rotation={[0, 0, -0.06]} castShadow>
+        <cylinderGeometry args={[0.016, 0.02, 0.46, 8]} />
+        {lamb("#b07a3c", { kind: "wood" })}
+      </mesh>
+      <mesh position={[0.14, 0.26, 0]}>
+        <sphereGeometry args={[0.028, 8, 6]} />
+        {lamb("#e0b060", { kind: "wood" })}
+      </mesh>
+      {/* base */}
+      <mesh position={[-0.005, -0.21, 0]} castShadow>
+        <boxGeometry args={[0.31, 0.035, 0.07]} />
+        {lamb("#8a5828", { kind: "wood" })}
+      </mesh>
+      {[-0.085, -0.052, -0.019, 0.014, 0.047, 0.08].map((x, i) => (
+        <mesh key={x} position={[x, 0.0, 0.012]}>
+          <boxGeometry args={[0.006, 0.36 - (i - 2.5) * 0.02, 0.006]} />
+          {lamb("#f4ecd8")}
         </mesh>
       ))}
     </group>

@@ -396,7 +396,7 @@ export function xboxHint(s: string): string {
     .replace(/\bB swings\b/g, "X swings")
     .replace(/\bHold R\b/g, "Hold RS")
     .replace(/\bR holds your shield\b/g, "RS (click the right stick) holds your shield")
-    .replace(/A S D F G H · O away/g, "B for the flute · B away")
+    .replace(/A S D F G H · O away/g, "B for the harp · B away")
     .replace(/W \/ S or up \/ down · A or Space to pick/g, "D-pad up / down · A to pick")
     .replace(/W \/ S or 1-\d+ · A or Space to pick/g, "D-pad up / down · A to pick")
     .replace(/Left \/ right or click to look\. The gold ring is the one you’re on\./g, "D-pad left / right · A to look. The gold ring is the one you’re on.")
@@ -405,7 +405,7 @@ export function xboxHint(s: string): string {
     .replace(/Tap an answer/g, "D-pad · A to pick")
     .replace(/Tap a ware to look at it\./g, "D-pad left / right · A to look.")
     .replace(/Tap Menu\. Prove it first\./g, "Press Start. Prove it first.")
-    .replace(/Tap the notes · Song away/g, "B for the flute · B away")
+    .replace(/Tap the notes · Song away/g, "B for the harp · B away")
     .replace(/Type the answer/g, "D-pad the numbers · A to prove")
     .replace(/Tap numbers/g, "D-pad the numbers");
 }

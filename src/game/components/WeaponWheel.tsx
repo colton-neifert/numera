@@ -16,7 +16,7 @@ const NAME: Record<CItem, string> = {
   bomb: "Bombs",
   pole: "Rod",
   bottle: "Bottle",
-  ocarina: "Flute",
+  ocarina: "Harp",
   hook: "Grapple Hook",
   fire: "Fire Ring",
   freeze: "Time Freezer",

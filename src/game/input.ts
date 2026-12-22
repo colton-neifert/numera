@@ -8,7 +8,7 @@ import { equippedGear, nextMelee, ownedGear } from "./heroGear";
 import { live } from "./world3d/live";
 import { sneakPrompt, tapSneakStrike } from "./world3d/combatFeel557";
 import { bombBall } from "./bombBall";
-import { sfx, startOcarina, stopOcarina, setMusicDuck } from "./audio";
+import { sfx, stopOcarina, stopHarp, playHeroHarpNote, setMusicDuck } from "./audio";
 import { useGame } from "./store";
 import { NOTE_FREQ, NOTE_LETTER, peekSong, completeSong, pushNote } from "./songs";
 import { lessonNote } from "./songLesson";
@@ -633,14 +633,14 @@ export function noteDown(letter: string) {
   if (live.lesson && live.lesson.phase !== "done") {
     if (live.lesson.phase !== "repeat") return;
     heldNote = letter;
-    startOcarina(NOTE_FREQ[letter] ?? 440);
+    playHeroHarpNote(NOTE_FREQ[letter] ?? 440, letter);
     pushNote(letter);
     lessonNote(letter);
     return;
   }
   const hit = peekSong(letter);
   heldNote = letter;
-  startOcarina(NOTE_FREQ[letter] ?? 440);
+  playHeroHarpNote(NOTE_FREQ[letter] ?? 440, letter);
   if (hit) completeSong(hit);
   else pushNote(letter);
 }
@@ -803,7 +803,7 @@ export function bindGameKeys(): () => void {
           selectWeapon("melee", nextMelee(q, cur));
         }
       }
-      if (e.code === "KeyO" && !useGame.getState().hasOcarina) noItem("No flute yet.");
+      if (e.code === "KeyO" && !useGame.getState().hasOcarina) noItem("No harp yet.");
       if (e.code === "KeyR" && !useGame.getState().hasShield) noItem("No shield yet.");
       if (e.code === "KeyO" && useGame.getState().hasOcarina) {
         live.ocarina = !live.ocarina;
@@ -812,6 +812,7 @@ export function bindGameKeys(): () => void {
         live.songLock = false;
         heldNote = null;
         stopOcarina();
+        stopHarp();
         setMusicDuck(live.ocarina);
         sfx.select();
       }

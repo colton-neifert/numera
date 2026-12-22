@@ -36,6 +36,7 @@ import { callSpeed, deepForHorse, horseGround } from "./horseCall";
 import { heightAt, SNOW_AT, vWorld, VX, VZ, ORCHARD_TREE, ORCHARD_LADDER, ORCHARD_LADDER_YAW, ORCHARD_STAND, pondU, BELL_AT, TREE_TRUNK, footKind, standingInWater } from "./field";
 import { applesLeft, treeKey } from "./n64";
 import { gameClock, live } from "./live";
+import { harpPluck, pluckAge, pluckFlick, teacherInstrument } from "../harpPluck";
 import { GRAB_DROP, GRAB_POSE, grabBend } from "./grabPose";
 import { GROW_POSE, growCastPose } from "./growRules";
 import { LIGHT_POSE, lightCastPose } from "./lightRules";
@@ -706,9 +707,7 @@ const COLLAR_PT_L = collarPt(-1);
 const HERO_STANCE = -0.055;
 const _npcP = new THREE.Vector3(); // Run 148 NPC_CADENCE
 /** Run 148 / 176 SONG_PROPS: teachers pick an instrument — ocarina, harp, trumpet, or flute. */
-const OCARINA_TEACHERS = new Set(["nana", "willow", "hal"]);
-const HARP_TEACHERS = new Set(["mira"]);
-const TRUMPET_TEACHERS = new Set(["tallow", "bram"]);
+// NUM-116: which instrument each teacher plays comes from the shared teacherInstrument() (also picks the lesson sound).
 /** Run 147z5 HERO_ELBOW: the hero forearm has no bulge under the elbow, so the arm reads as one smooth limb (ref). */
 const HERO_FOREARM_GEO = shapedLimbFlat(0.24, [[0, 0.048], [0.25, 0.046], [0.55, 0.04], [0.85, 0.034], [1, 0.032]], 6);
 const HERO_UPPER_ARM_GEO = shapedLimbFlat(0.27, [[0, 0.072], [0.2, 0.068], [0.5, 0.06], [0.85, 0.05], [1, 0.048]], 6);
@@ -1657,9 +1656,10 @@ export function Humanoid({
     // Run 148 SONG_LESSON: the teacher plays while teaching (and when a wrong note makes him play it again).
     const teaching = Boolean(!hero && moodId && live.lesson && live.lesson.teacher === moodId && (live.lesson.phase === "teach" || live.lesson.phase === "wrong"));
     // Run 148 SONG_PROPS: some teachers play an ocarina instead of the flute, and anything they carry is put down.
-    const oca = teaching && Boolean(moodId && OCARINA_TEACHERS.has(moodId));
-    const harp = teaching && Boolean(moodId && HARP_TEACHERS.has(moodId));
-    const trump = teaching && Boolean(moodId && TRUMPET_TEACHERS.has(moodId));
+    const songInst = teaching ? teacherInstrument(moodId) : null;
+    const oca = songInst === "ocarina";
+    const harp = songInst === "harp";
+    const trump = songInst === "trumpet";
     if (flute.current) flute.current.visible = Boolean((hero && live.ocarina) || (teaching && !oca && !harp && !trump));
     if (ocarinaG.current) ocarinaG.current.visible = oca;
     if (harpG.current) harpG.current.visible = harp;
@@ -1800,7 +1800,8 @@ export function Humanoid({
       fluteT.current += dt;
       const ft = fluteT.current;
       const sway = Math.sin(ft * 1.4);
-      const u = 0.5 + 0.5 * Math.max(-1, Math.min(1, Math.sin(ft * 2.1) * 2.4));
+      // NUM-116: the pluck follows each demo note (teacher pluck pulse) instead of a free-running sway.
+      const u = pluckFlick(pluckAge(harpPluck.teacherAt));
       const L = HARP_L, A = HARP_R_REST, B = HARP_R_PLUCK;
       const r = (i: number) => A[i]! + (B[i]! - A[i]!) * u;
       setArms(L[0]!, L[1]!, L[2]!, r(0), r(1), r(2));

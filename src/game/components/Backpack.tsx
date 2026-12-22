@@ -373,7 +373,7 @@ function useOwned(): PackEntry[] {
   if (g.hasOcarina)
     list.push({
       id: "flute",
-      name: "Reed Flute",
+      name: "Harp",
       blurb: "Play a song you have learned. People in Oakstead teach them.",
       action: "use",
       useWhy: (g.songs ?? []).length ? undefined : "No songs yet. Talk to people.",

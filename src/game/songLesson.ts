@@ -1,7 +1,8 @@
 // Run 148 SONG_LESSON (OoT-style): a teacher takes out a flute and plays the song note by note while the staff fills
 // in, then the hero takes out his and repeats it on the same staff. A wrong note and the teacher plays it again;
 // the whole song and it is learned (saved through learnSong, same as before), then played back once.
-import { setMusicDuck, sfx, startOcarina, stopOcarina, replayOcarinaSong } from "./audio";
+import { setMusicDuck, sfx, stopOcarina, stopHarp, replayOcarinaSong, playTeacherNote } from "./audio";
+import { teacherInstrument } from "./harpPluck";
 import { NOTE_FREQ, SONGS, type SongId } from "./songs";
 import { useGame } from "./store";
 import { live } from "./world3d/live";
@@ -18,6 +19,7 @@ export function startLesson(id: SongId, teacher: string) {
   if (!song) return;
   clearTimers();
   stopOcarina();
+  stopHarp();
   live.ocarina = false;
   live.songBuf = "";
   live.songOk = null;
@@ -38,7 +40,7 @@ function teach() {
   let at = 900;
   song.notes.split("").forEach((n, i) => {
     const hold = Math.max(180, (song.beats[i] ?? 1) * BEAT_MS);
-    later(at, () => { if (live.lesson !== L) return; L.shown = i + 1; startOcarina(NOTE_FREQ[n] ?? 440); });
+    later(at, () => { if (live.lesson !== L) return; L.shown = i + 1; playTeacherNote(NOTE_FREQ[n] ?? 440, teacherInstrument(L.teacher), n); });
     later(at + hold - 40, () => { if (live.lesson === L) stopOcarina(); });
     at += hold + 30;
   });
@@ -64,7 +66,7 @@ export function lessonNote(letter: string): boolean {
     L.phase = "wrong";
     L.played += letter;
     L.tries += 1;
-    later(260, () => { stopOcarina(); sfx.miss(); });
+    later(260, () => { stopOcarina(); stopHarp(); sfx.miss(); });
     later(1300, () => { if (live.lesson === L) { live.hint = "Not quite. Listen again."; teach(); } });
     return true;
   }
@@ -76,6 +78,7 @@ export function lessonNote(letter: string): boolean {
   useGame.getState().learnSong(L.song);
   later(380, () => {
     stopOcarina();
+  stopHarp();
     sfx.songOk();
     replayOcarinaSong(song.notes.split(""), NOTE_FREQ, () => {
       live.songLock = false;
@@ -93,6 +96,7 @@ export function cancelLesson(msg?: string) {
   if (!live.lesson) return;
   clearTimers();
   stopOcarina();
+  stopHarp();
   live.lesson = null;
   live.songLock = false;
   live.ocarina = false;

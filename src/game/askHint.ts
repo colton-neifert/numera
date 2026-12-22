@@ -63,14 +63,14 @@ export function askClue(raw: string, s: HintSnap): string {
     return "Ash in the paddock hall will hand you one. Or follow the keep road to a lone cedar and open the chest.";
   }
 
-  if (has(q, "flute", "ocarina", "reed", "pipe", "instrument")) {
+  if (has(q, "harp", "flute", "ocarina", "reed", "pipe", "instrument")) {
     if (!s.hasOcarina) return "A small chest sits near the shrine in the west field. Not inside it. Beside it.";
     if (!s.songs.includes("oak")) return "The girl picking apples will put a song in your mouth if you talk to her.";
     return "O takes it out. Letters play notes. Songs you already know do something. Songs you don’t are just wind.";
   }
 
   if (has(q, "song", "oak", "mira", "bars", "gate")) {
-    if (!s.hasOcarina) return "You need the reed first. It sleeps in a chest by the west shrine.";
+    if (!s.hasOcarina) return "You need the harp first. It sleeps in a chest by the west shrine.";
     if (!s.songs.includes("oak")) return "Talk to the apple-picker. She will not write the notes down twice if you weren’t listening.";
     if (!s.gems.emerald) return "Play the first song she taught at the bars of the west stone house. Then go in.";
     return "Different songs do different things. Talk to people in houses. They keep the rest.";

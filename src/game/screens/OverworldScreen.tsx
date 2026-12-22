@@ -2867,7 +2867,7 @@ export function OverworldScreen() {
       {song ? (
         <div className="pointer-events-none absolute top-28 left-3 z-40 max-w-[11.5rem]">
           <div className="panel rounded-xl px-3 py-2 text-left">
-            <p className="text-[11px] tracking-[0.18em] text-[#e8d48a] uppercase">Reed Flute</p>
+            <p className="text-[11px] tracking-[0.18em] text-[#e8d48a] uppercase">Harp</p>
             <p className="font-display mt-1 text-xl tracking-[0.18em]">
               {tune ? tune.split("").join(" ") : "· · ·"}
             </p>

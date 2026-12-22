@@ -128,17 +128,21 @@ const ITEMS: Record<string, { bg: string; draw: string }> = {
     `,
   },
   flute: {
+    // NUM-116: the hero's Harp (was the Reed Flute).
     bg: "#2a2218",
     draw: `
-      <polygon points="8,40 88,36 90,52 10,56" fill="#8a6a40"/>
-      <polygon points="12,42 84,38 85,50 14,54" fill="#d8c48a"/>
-      <polygon points="8,40 16,38 16,58 8,56" fill="#efe6d4"/>
-      <polygon points="18,40 24,40 24,44 18,44" fill="#c9a227"/>
-      <polygon points="76,38 84,38 84,48 76,48" fill="#c9a227"/>
-      <polygon points="30,43 36,42 37,48 31,49" fill="#2a2018"/>
-      <polygon points="44,42 50,41 51,47 45,48" fill="#2a2018"/>
-      <polygon points="58,41 64,40 65,46 59,47" fill="#2a2018"/>
-      <polygon points="70,40 76,39 77,45 71,46" fill="#2a2018"/>
+      <polygon points="22,78 30,80 36,20 24,18" fill="#8a5828"/>
+      <polygon points="25,74 29,75 33,23 28,22" fill="#c9924e"/>
+      <path d="M30,20 Q44,4 72,14 Q80,18 76,26 L70,24 Q72,18 60,14 Q44,12 35,24 Z" fill="#c08a48"/>
+      <polygon points="72,16 79,18 74,78 67,78" fill="#b07a3c"/>
+      <circle cx="75" cy="16" r="5" fill="#e0b060"/>
+      <polygon points="20,76 76,78 75,86 19,84" fill="#8a5828"/>
+      <line x1="38" y1="20" x2="37" y2="77" stroke="#f4ecd8" stroke-width="1.6"/>
+      <line x1="45" y1="17" x2="44" y2="77" stroke="#f4ecd8" stroke-width="1.6"/>
+      <line x1="52" y1="16" x2="51" y2="77" stroke="#f4ecd8" stroke-width="1.6"/>
+      <line x1="59" y1="17" x2="58" y2="77" stroke="#f4ecd8" stroke-width="1.6"/>
+      <line x1="66" y1="20" x2="65" y2="77" stroke="#f4ecd8" stroke-width="1.6"/>
+      <circle cx="84" cy="34" r="3" fill="#ffb3c7"/><rect x="86" y="24" width="1.6" height="10" fill="#ffb3c7"/>
     `,
   },
   compass: {

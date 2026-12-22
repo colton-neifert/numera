@@ -24,7 +24,7 @@ const KEYBOARD: Row[] = [
   { keys: ["Z"], what: "Throw what you carry · target lock" },
   { keys: ["H"], what: "Put the sword away" },
   { keys: ["B"], what: "Bombs" },
-  { keys: ["O"], what: "Flute" },
+  { keys: ["O"], what: "Harp" },
   { keys: ["1", "2"], what: "Sword · shield" },
   { keys: ["3", "4", "5", "6"], what: "C items" },
   { keys: ["Esc"], what: "Backpack (pause menu)" },

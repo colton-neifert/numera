@@ -1183,12 +1183,18 @@ function skullMask(): string {
     path("M48 58 L44 66 L52 66 Z", "#2a2028") + stk("M36 72 L60 72", "#2a2028", 2) + stk("M40 70 L40 75 M46 70 L46 76 M52 70 L52 76 M58 70 L58 75", "#2a2028", 1.4) +
     gloss(32, 32, 8, 4, -25, 0.55);
 }
+// NUM-116: the hero's Harp icon (was the Reed Flute).
 function fluteArt(): string {
-  const gr = lin([[0, "#e8d090"], [0.5, "#b8944a"], [1, "#6a5020"]], "v");
-  let s = "<defs>" + gr[0] + "</defs>" + shadow(48, 84, 34, 4);
-  s += g("rotate(-28 48 50)", rect(8, 44, 80, 13, gr[1], 6.5, S) + rect(16, 44, 4, 13, "#6a4a22") + rect(76, 44, 4, 13, "#6a4a22") +
-    [32, 42, 52, 62].map((x) => ellipse(x, 50.5, 2.6, 2.6, "#2a1a0c")).join("") + stk("M14 47 L82 47", "#fff6d0", 1.6, ' opacity="0.7"') +
-    path("M84 50 Q92 56 88 66 Q84 58 80 58 Z", "#c8402a", ol(1.2)));
+  const gr = lin([[0, "#e0aa62"], [0.5, "#b07a3c"], [1, "#6a4218"]], "v");
+  let s = "<defs>" + gr[0] + "</defs>" + shadow(48, 88, 32, 4);
+  s += path("M22 80 L34 82 L40 18 L24 16 Z", gr[1], S);
+  s += stk("M29 74 L33 22", "#f0c888", 2, ' opacity="0.6"');
+  s += path("M32 20 Q46 2 74 12 Q84 17 78 27 L71 24 Q75 18 62 13 Q46 10 39 24 Z", gr[1], S);
+  s += path("M72 15 L81 17 L76 82 L67 82 Z", gr[1], S);
+  s += circle(76, 14, 5.5, "#e8bc6a", S);
+  s += path("M18 78 L80 81 L79 89 L17 86 Z", "#8a5828", S);
+  for (const [x0, y0, x1] of [[43, 19, 42], [50, 16, 49], [57, 15, 56], [64, 17, 63], [70, 21, 69]] as const) s += stk("M" + x0 + " " + y0 + " L" + x1 + " 80", STRING, 1.8);
+  s += ball(86, 40, 3.4, "#ffd6e2", "#ffb3c7", "#c0607a") + stk("M89 38 L89 26", "#ffb3c7", 2);
   return s;
 }
 function whistleArt(): string {

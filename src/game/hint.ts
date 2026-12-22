@@ -46,10 +46,10 @@ export function nextStep(s: {
     return "You have all three Ancient Jewels! Bring them to the 3-slot stand in the middle of Numeria Castle to open the floor trap door.";
   }
   if (!s.hasOcarina) {
-    return "A reed flute sits in a chest near the shrine. Walk up to it.";
+    return "A harp sits in a chest near the shrine. Walk up to it.";
   }
   if (!s.songs.includes("oak")) {
-    return "Mira will teach you a song for the flute. Talk to her.";
+    return "Mira will teach you a song for the harp. Talk to her.";
   }
   if (!s.hasHorse) {
     return s.hasSword

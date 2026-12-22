@@ -15,7 +15,7 @@ import { isGamepadActive, selectedCIndex, subscribePad } from "../padState";
 import { HudIcon } from "./ItemArt";
 import { BombCooldownRing } from "./BombCooldown";
 
-const C_NAME: Record<CItem, string> = { axe: "Axe", bow: "Bow", sling: "Sling", boom: "Boomerang", bomb: "Bombs", pole: "Rod", bottle: "Bottle", ocarina: "Flute", hook: "Grapple Hook", fire: "Fire Ring", freeze: "Time Freezer", grow: "Grow", light: "Light", dash: "Dash", spark: "Spark jump" };
+const C_NAME: Record<CItem, string> = { axe: "Axe", bow: "Bow", sling: "Sling", boom: "Boomerang", bomb: "Bombs", pole: "Rod", bottle: "Bottle", ocarina: "Harp", hook: "Grapple Hook", fire: "Fire Ring", freeze: "Time Freezer", grow: "Grow", light: "Light", dash: "Dash", spark: "Spark jump" };
 function usePadOn() {
   const [on, setOn] = useState(isGamepadActive);
   useEffect(() => subscribePad(() => setOn(isGamepadActive())), []);

@@ -27,6 +27,7 @@ import { HeroProposalRig } from "./people/heroProposal";
 import { KiteGlider } from "./kiteGlider";
 import { BOW_DEPTH, BOW_HALF } from "../bowAim";
 import { live } from "./live";
+import { harpPluck, pluckAge } from "../harpPluck";
 import { useGame } from "../store";
 import { heroWearShown } from "../freshStart";
 import { useFreshHero } from "./freshHero";
@@ -240,13 +241,14 @@ export function AuthoredHeroPart({ refs, legacy }: Props) {
             </Fragment>
           ))}
           <group ref={refs.torso} name="heroTorso">
-            <group ref={refs.chest} name="heroChest" />
+            <group ref={refs.chest} name="heroChest">
+              {/* NUM-116: the hero's Harp rides the chest anchor (moved onto his torso by HeroProposalRig). */}
+              <HeroHarp ref={legacy.flute} />
+            </group>
             {/* Run 332: pop-out wooden kite glider (Payton). */}
             <KiteGlider />
             <group ref={refs.head} name="heroHead">
-              <group ref={refs.hairSwing}>
-                <HeroFlute ref={legacy.flute} />
-              </group>
+              <group ref={refs.hairSwing} />
               <HeroCrown />
             </group>
             {([-1, 1] as const).map((side) => (
@@ -452,40 +454,136 @@ function LegacyShield({ ref, side }: { ref: GroupRef; side: number }) {
   );
 }
 /**
- * NUM-115 FLUTE_MOUTH: where the Reed Flute sits, in live-head units (the head mount on HeroProposalRig maps a
- * live-head point p to his head joint as J = MHEAD + p / RIG_K). The old [0.03, 0.716, -0.329] landed up by the
- * eyes and ~20 cm in front of the face. The mouth (lip line) is at his head-joint y ~ 0.0391, z ~ -0.0734 for the
- * young hero (proposal mouth (1.3326, -0.0612) x HEAD_K 1.2); the teen head is AB.head 0.94 of that. The flute
- * centre sits on the lip line, one flute radius + a hair in front of the lips.
+ * NUM-116 HERO_HARP: where the hero's Harp sits, in live-torso units (the chest mount on HeroProposalRig maps a
+ * live-torso point p onto his torso joint as J = backY + p / RIG_K). Held upright in front of the chest, tilted a
+ * little, clear of the chin for young and older heroes.
  */
-export const FLUTE_RIG_K = 1.2 / 1.1;
-export const FLUTE_MHEAD_Y = (0.58 - (-0.04 - 0.165 / 1.1)) / (1.2 / 1.1) - (1.3 + 0.84 * (0.932 - 1.013));
-export const FLUTE_MOUTH_J = { y: 1.2 * (1.392 - 0.6 * 0.099 - 1.3), z: 1.2 * -0.0612 };
-export function fluteMouthPos(headK = 1): [number, number, number] {
-  const y = (headK * FLUTE_MOUTH_J.y - FLUTE_MHEAD_Y) * FLUTE_RIG_K;
-  const z = headK * FLUTE_MOUTH_J.z * FLUTE_RIG_K - 0.019;
-  return [0.03, y, z];
-}
-function HeroFlute({ ref }: { ref: GroupRef }) {
+export const HARP_POS: [number, number, number] = [0.0, 0.32, -0.27];
+export const HARP_ROT: [number, number, number] = [-0.12, 0.42, -0.08];
+export const HARP_SCALE = 0.58;
+/** String x positions in harp-local units (low A on the left ... high H on the right). */
+export const HARP_STRING_X = [-0.075, -0.047, -0.019, 0.009, 0.037, 0.065];
+const HARP_NOTE_COLS = ["#ffb3c7", "#9fd4ff", "#b4efb9", "#ffe08a", "#d6c1ff", "#ffd0a0"];
+
+function HeroHarp({ ref }: { ref: GroupRef }) {
   const plainLook = Boolean(useHeroLookCtx()?.plainLook);
-  const fresh = useFreshHero();
-  const headK = buildFor(useGame((s) => heroAgeOf(heroWearShown(s, fresh).quests))).head;
+  const strings = useRef<(THREE.Mesh | null)[]>([]);
+  const notes = useRef<(THREE.Group | null)[]>([]);
+  const glow = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
+  const seen = useRef(0);
+  const born = useRef<number[]>([-1e9, -1e9, -1e9, -1e9, -1e9]);
+  const bornStr = useRef<number[]>([2, 2, 2, 2, 2]);
+  const slot = useRef(0);
+  useFrame(({ camera }) => {
+    if (harpPluck.seq !== seen.current) {
+      seen.current = harpPluck.seq;
+      const k = slot.current;
+      slot.current = (k + 1) % born.current.length;
+      born.current[k] = harpPluck.at;
+      bornStr.current[k] = harpPluck.string;
+    }
+    // plucked strings shimmer: a fast decaying sideways vibration
+    for (let i = 0; i < HARP_STRING_X.length; i++) {
+      const m = strings.current[i];
+      if (!m) continue;
+      const age = harpPluck.string === i ? pluckAge(harpPluck.at) : 99;
+      const vib = age < 0.9 ? Math.sin(age * 95) * Math.exp(-age * 6) : 0;
+      m.rotation.z = vib * 0.09;
+      m.scale.x = 1 + Math.abs(vib) * 1.6;
+      const g = glow.current[i];
+      if (g) g.opacity = age < 0.9 ? Math.exp(-age * 5) * 0.9 : 0;
+    }
+    for (let k = 0; k < born.current.length; k++) {
+      const n = notes.current[k];
+      if (!n) continue;
+      const age = pluckAge(born.current[k]!);
+      if (age > 1.3) {
+        n.visible = false;
+        continue;
+      }
+      const t = age / 1.3;
+      n.visible = true;
+      const sx = HARP_STRING_X[bornStr.current[k]!] ?? 0;
+      n.position.set(sx + t * 0.1 + Math.sin(age * 6 + k) * 0.02, 0.2 + t * 0.42, 0.05 + t * 0.04);
+      n.scale.setScalar(0.55 + Math.min(1, t * 5) * 0.45);
+      n.getWorldQuaternion(_harpQ).invert().multiply(camera.quaternion);
+      const op = t < 0.1 ? t / 0.1 : 1 - Math.pow((t - 0.1) / 0.9, 2);
+      n.traverse((o) => {
+        const mm = (o as THREE.Mesh).material as THREE.Material | undefined;
+        if (mm && "opacity" in mm) (mm as THREE.MeshBasicMaterial).opacity = op;
+      });
+    }
+  });
   if (plainLook) return null;
   return (
-    <group
-      ref={ref}
-      name="heroFlute"
-      visible={false}
-      position={fluteMouthPos(headK)}
-      rotation={[0, -0.16, Math.PI / 2]}
-    >
-      <mesh>
-        <cylinderGeometry args={[0.016, 0.013, 0.5, 8]} />
-        <meshLambertMaterial color="#d8c48a" />
+    <group ref={ref} name="heroHarp" visible={false} position={HARP_POS} rotation={HARP_ROT} scale={HARP_SCALE}>
+      {/* soundboard: the slanted wooden body on his left */}
+      <mesh position={[-0.125, 0.02, 0]} rotation={[0, 0, 0.1]} castShadow>
+        <boxGeometry args={[0.05, 0.4, 0.07]} />
+        <meshLambertMaterial color="#9a6432" />
       </mesh>
+      <mesh position={[-0.125, 0.02, 0.037]} rotation={[0, 0, 0.1]}>
+        <boxGeometry args={[0.03, 0.34, 0.004]} />
+        <meshLambertMaterial color="#c9924e" />
+      </mesh>
+      {/* curved neck sweeping over the top */}
+      <mesh position={[-0.005, 0.2, 0]} rotation={[0, 0, -0.25]} castShadow>
+        <torusGeometry args={[0.15, 0.02, 7, 22, Math.PI * 0.95]} />
+        <meshLambertMaterial color="#c08a48" />
+      </mesh>
+      {/* front pillar */}
+      <mesh position={[0.12, 0.02, 0]} rotation={[0, 0, -0.06]} castShadow>
+        <cylinderGeometry args={[0.014, 0.017, 0.4, 8]} />
+        <meshLambertMaterial color="#b07a3c" />
+      </mesh>
+      <mesh position={[0.12, 0.23, 0]}>
+        <sphereGeometry args={[0.024, 8, 6]} />
+        <meshLambertMaterial color="#e0b060" />
+      </mesh>
+      {/* base */}
+      <mesh position={[-0.005, -0.185, 0]} castShadow>
+        <boxGeometry args={[0.27, 0.03, 0.06]} />
+        <meshLambertMaterial color="#8a5828" />
+      </mesh>
+      {/* strings + a shimmer glow copy per string */}
+      {HARP_STRING_X.map((x, i) => {
+        const h = 0.33 - (i - 2.5) * 0.018;
+        return (
+          <group key={i} position={[x, 0.0, 0.012]}>
+            <mesh ref={(el) => void (strings.current[i] = el)}>
+              <boxGeometry args={[0.005, h, 0.005]} />
+              <meshLambertMaterial color="#f4ecd8" />
+            </mesh>
+            <mesh position={[0, 0, 0.004]}>
+              <boxGeometry args={[0.012, h, 0.003]} />
+              <meshBasicMaterial
+                ref={(el) => void (glow.current[i] = el)}
+                color="#fff4b0"
+                transparent
+                opacity={0}
+                depthWrite={false}
+              />
+            </mesh>
+          </group>
+        );
+      })}
+      {/* floating notes popped by each pluck */}
+      {[0, 1, 2, 3, 4].map((k) => (
+        <group key={k} ref={(el) => void (notes.current[k] = el)} visible={false}>
+          <mesh position={[0, 0.03, 0]}>
+            <sphereGeometry args={[0.022, 8, 6]} />
+            <meshBasicMaterial color={HARP_NOTE_COLS[k]} transparent opacity={0} depthWrite={false} />
+          </mesh>
+          <mesh position={[0.018, 0.075, 0]}>
+            <boxGeometry args={[0.007, 0.08, 0.007]} />
+            <meshBasicMaterial color={HARP_NOTE_COLS[k]} transparent opacity={0} depthWrite={false} />
+          </mesh>
+        </group>
+      ))}
     </group>
   );
 }
+const _harpQ = new THREE.Quaternion();
 function Bottle({ bottleIn }: { bottleIn: Props["legacy"]["bottleIn"] }) {
   return (
     <>

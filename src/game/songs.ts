@@ -1,4 +1,4 @@
-import { replayOcarinaSong, sfx, stopOcarina, setMusicDuck } from "./audio";
+import { replayOcarinaSong, sfx, stopOcarina, stopHarp, setMusicDuck } from "./audio";
 import { playerMaxHp } from "./content";
 import { useGame } from "./store";
 import { live } from "./world3d/live";
@@ -87,6 +87,7 @@ export function completeSong(id: SongId) {
   live.songOk = song.name;
   live.songAura = { color: AURA[id] ?? "#c9a227", t: 3.2 };
   stopOcarina();
+  stopHarp();
   sfx.songOk();
   replayOcarinaSong(song.notes.split(""), NOTE_FREQ, () => {
     live.songLock = false;

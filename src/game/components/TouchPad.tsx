@@ -4,7 +4,7 @@ import { queueJump, queueTarget, queueTargetNext, touchState, lookDrag, noteDown
 import { useSmallScreen } from "../useSmallScreen";
 import { useGame } from "../store";
 import { live } from "../world3d/live";
-import { sfx, stopOcarina, setMusicDuck } from "../audio";
+import { sfx, stopOcarina, stopHarp, setMusicDuck } from "../audio";
 
 /** mapLift (px): how far the right-hand buttons sit above the bottom-right minimap (0 when there is no map). */
 export function TouchPad({ hidden, mapLift = 0 }: { hidden?: boolean; mapLift?: number }) {
@@ -77,7 +77,7 @@ export function TouchPad({ hidden, mapLift = 0 }: { hidden?: boolean; mapLift?: 
       ) : null}
       {flute ? (
         <div className="pointer-events-none absolute right-[max(0.75rem,env(safe-area-inset-right))] z-10" style={{ bottom: `calc(max(1rem, env(safe-area-inset-bottom)) + ${mapLift}px)` }}>
-          <Act sm={sm} label="Song" gold onDown={() => { live.ocarina = false; live.songBuf = ""; live.songOk = null; live.songLock = false; stopOcarina(); setMusicDuck(false); sfx.select(); }} onUp={() => {}} />
+          <Act sm={sm} label="Song" gold onDown={() => { live.ocarina = false; live.songBuf = ""; live.songOk = null; live.songLock = false; stopOcarina(); stopHarp(); setMusicDuck(false); sfx.select(); }} onUp={() => {}} />
         </div>
       ) : null}
       {/* Run 158 MOBILE_HUD (Payton): the thumb cluster is down to three: R (shield), Z (lock / centre the camera) and

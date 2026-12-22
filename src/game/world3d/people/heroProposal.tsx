@@ -5,6 +5,7 @@ import { atmo } from "../lush/atmo";
 import { handGeo, handNailGeo } from "./softBody";
 import { solveTwoBone } from "../heavySword";
 import { live } from "../live";
+import { harpPluck, pluckAge, pluckFlick } from "../../harpPluck";
 import { reachBackPose } from "../reachBack";
 import { climbLimbs, climbState } from "../climbLimbs";
 import { applySummitPose } from "../titlePeak";
@@ -1922,7 +1923,7 @@ export function HeroProposal() {
 
 /* ---------------------------------------------------------------- rig */
 type G3 = RefObject<THREE.Group | null>;
-export type HeroRigRefs = { root: G3; torso: G3; head: G3; lArm: G3; rArm: G3; lFore: G3; rFore: G3; lHand: G3; rHand: G3; lLeg: G3; rLeg: G3; lShin: G3; rShin: G3; lBoot: G3; rBoot: G3 };
+export type HeroRigRefs = { root: G3; torso: G3; chest?: G3; head: G3; lArm: G3; rArm: G3; lFore: G3; rFore: G3; lHand: G3; rHand: G3; lLeg: G3; rLeg: G3; lShin: G3; rShin: G3; lBoot: G3; rBoot: G3 };
 /** Proposal → live-hero root space (the live root is scaled 1.1; the proposal matches today's hero at 1.2). */
 const RIG_K = 1.2 / 1.1;
 /** The live rig's torso rest height (actors.tsx sets torso.position.y = 0.58 + breath). */
@@ -1981,9 +1982,11 @@ const STOW = (() => {
 })();
 // Run 293d: elbow out, down and FORWARD (the live pole points back, which drove his shorter forearm into his chest).
 const HEAVY_POLE = V(-0.75, -0.55, -0.4);
-// NUM-115 FLUTE_POSE: grip spots along the flute (flute local Y; +Y runs toward his right, so -Y is the mouth end).
-const FLUTE_GRIP_L = -0.1;
-const FLUTE_GRIP_R = 0.13;
+// NUM-116 HARP_HOLD: grip spots in harp-local units. The left hand steadies the soundboard (his left side, x -0.125);
+// the right hand rests just in front of the strings and flicks across them on every pluck.
+const HARP_HOLD_L: [number, number, number] = [-0.165, 0.0, 0.0];
+const HARP_PLUCK_R: [number, number, number] = [0.0, -0.01, 0.085];
+const HARP_STR_X = [-0.075, -0.047, -0.019, 0.009, 0.037, 0.065];
 const _flG = V(0, 0, 0);
 const _flT = V(0, 0, 0);
 const _flF = V(0, 0, 0);
@@ -2102,6 +2105,7 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
   const mBow = useRef<THREE.Group>(null);
   const mFore = useRef<THREE.Group>(null);
   const mBack = useRef<THREE.Group>(null);
+  const mChest = useRef<THREE.Group>(null);
   const mSheath = useRef<THREE.Group>(null);
   const mStow = useRef<THREE.Group>(null);
   // Move the live gear onto his joints while he is shown (and back again after). Checked every frame (cheap), since
@@ -2115,7 +2119,10 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
       if (!moved.current.has(o)) moved.current.set(o, o.parent);
       to.add(o);
     };
-    // NUM-93 HEAD_LOCK (Kal t1507u): whatever rides the live head anchor (crown, flute) goes onto his own animated head.
+    // NUM-93 HEAD_LOCK (Kal t1507u): whatever rides the live head anchor (crown) goes onto his own animated head.
+    // NUM-116 CHEST_MOUNT: the hero's Harp rides the live chest anchor; move it onto his own torso chest mount.
+    const ch0 = refs.chest?.current;
+    if (ch0 && mChest.current) for (const c of [...ch0.children]) move(c, mChest.current);
     const hd0 = refs.head.current;
     if (hd0 && mHead.current) for (const c of [...hd0.children]) move(c, mHead.current);
     const h = gear.hand.current;
@@ -2219,8 +2226,8 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
     const ridingHorse = Boolean(live.mounted && live.rideKind !== "bike");
     // NUM-115 FLUTE_POSE: keep the solved flute hold copied from the live rig — the idle inward roll / wrist twist
     // swung both hands up beside and above the head, off the flute.
-    const playingFlute = Boolean(live.ocarina);
-    if (!heavy && !live.bigDaddy && !aimingBow && !ridingHorse && !playingFlute /* Run 309: the Big Daddy pose is solved for his own arms */) {
+    const playingHarp = Boolean(live.ocarina);
+    if (!heavy && !live.bigDaddy && !aimingBow && !ridingHorse && !playingHarp /* Run 309: the Big Daddy pose is solved for his own arms */) {
       for (let i = 0; i < 2; i++) {
         const a = J.arm[i]!.current;
         if (a) a.quaternion.premultiply(_qc.setFromAxisAngle(Z_AXIS, i === 0 ? ARM_IN : -ARM_IN));
@@ -2368,30 +2375,34 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
         kneeOn.current = kb > 0.001;
       }
     }
-    // NUM-115 FLUTE_POSE: aim both of his own hands onto the Reed Flute barrel with the two-bone IK (the flute-hold
-    // angles copied from the old rig put his hands up in front of / above the face). Left fist near the mouth end
-    // (local -Y end of the flute, toward his left), right fist further along the barrel toward his right; elbows
-    // rest out and down. Runs last so no gesture or copied angle moves the hands off the flute.
-    const fluteG = playingFlute && !puppet && J.torso.current ? mHead.current?.getObjectByName("heroFlute") : null;
-    if (fluteG && fluteG.visible && J.torso.current) {
+    // NUM-116 HARP_HOLD: aim his own hands onto the Harp at his chest with the two-bone IK. The left fist steadies
+    // the harp frame (soundboard on his left); the right hand is open and rests just in front of the strings,
+    // sliding to the plucked string and flicking across it on every note (harpPluck). Runs last so no gesture or
+    // copied angle moves the hands off the harp.
+    const harpG = playingHarp && !puppet && J.torso.current ? mChest.current?.getObjectByName("heroHarp") : null;
+    if (harpG && harpG.visible && J.torso.current) {
       const tor = J.torso.current;
       root.current?.updateMatrixWorld(true);
+      const flick = pluckFlick(pluckAge(harpPluck.at));
+      const sx = HARP_STR_X[harpPluck.string] ?? 0;
       for (let i = 0; i < 2; i++) {
-        const a = J.arm[i]!.current, f = J.fore[i]!.current, fist = J.fist[i]!.current ?? J.hand[i]!.current;
+        const a = J.arm[i]!.current, f = J.fore[i]!.current, fist = i === 0 ? (J.fist[i]!.current ?? J.hand[i]!.current) : (J.open[i]!.current ?? J.hand[i]!.current);
         if (!a || !f) continue;
-        _flG.copy(_flAxis.set(0, i === 0 ? FLUTE_GRIP_L : FLUTE_GRIP_R, 0)); 
-        fluteG.localToWorld(_flG);
+        if (i === 0) _flG.set(HARP_HOLD_L[0], HARP_HOLD_L[1], HARP_HOLD_L[2]);
+        else _flG.set(HARP_PLUCK_R[0] + sx * 0.7 + flick * 0.035, HARP_PLUCK_R[1] + flick * 0.02, HARP_PLUCK_R[2] + flick * 0.05);
+        harpG.localToWorld(_flG);
         tor.worldToLocal(_flG);
         const sh = P.arm[i]!.sh;
         a.position.set(sh.x - P.waist.x, sh.y - P.waist.y, sh.z - P.waist.z);
         const L = P.ga[i]!;
-        _flPole.set(i === 0 ? -0.85 : 0.85, -0.75, 0.35);
+        _flPole.set(i === 0 ? -0.9 : 0.9, -0.7, 0.25);
         _flT.copy(_flG);
         for (let it = 0; it < 4; it++) {
-          solveTwoBone(a, f, _flT, L[0], L[1] + 0.058, _flPole);
+          solveTwoBone(a, f, _flT, L[0], L[1] + (i === 0 ? 0.058 : 0.04), _flPole);
           if (!fist) break;
           tor.updateMatrixWorld(true);
-          _flF.copy(FIST_C);
+          if (i === 0) _flF.copy(FIST_C);
+          else _flF.set(0, -0.075, -0.02);
           fist.localToWorld(_flF);
           tor.worldToLocal(_flF);
           _flT.add(_flG).sub(_flF);
@@ -2414,8 +2425,8 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
     }
     const holdBow = Boolean(mBow.current?.children.some((c) => c.visible));
     const gripKite = Boolean(live.gliding);
-    const holdR = holdBow || gripKite || Boolean(mHand.current?.children.some((c) => c.visible)) || (playingFlute && !puppet); // NUM-115: closed fists on the flute
-    const holdL = holdBow || gripKite || (heavy ? gw > 0.5 && Boolean(blade?.visible) : Boolean(gear?.shieldUp.current?.visible)) || (playingFlute && !puppet);
+    const holdR = holdBow || gripKite || Boolean(mHand.current?.children.some((c) => c.visible)); // NUM-116: right hand stays open to pluck the harp
+    const holdL = holdBow || gripKite || (heavy ? gw > 0.5 && Boolean(blade?.visible) : Boolean(gear?.shieldUp.current?.visible)) || (playingHarp && !puppet); // NUM-116: left fist steadies the harp frame
     for (const [k, on] of [[0, holdL], [1, holdR]] as const) {
       const o = J.open[k]!.current;
       const f = J.fist[k]!.current;
@@ -2448,6 +2459,8 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
           <TorsoPart B={B} />
         </group>
         </group>
+        {/* NUM-116 CHEST_MOUNT: live-torso point p lands on his torso joint at backY + p / RIG_K (same mapping as the back mount). */}
+        <group ref={mChest} name="nhChestMount" position={[0, backY, 0]} scale={1 / RIG_K} />
         <group ref={mBack} position={[0, backY + MOUNT.backDy, MOUNT.backDz]} scale={1 / RIG_K}>
           <group ref={mStow} matrixAutoUpdate={false} matrix={STOW} />
           <group ref={mSheath} position={[MOUNT.sheath.x, MOUNT.sheath.y, MOUNT.sheath.z]} />

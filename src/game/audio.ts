@@ -1,4 +1,5 @@
 import { heroClipFor, heroAgeNow } from "./timeSkip";
+import { markHarpPluck, markTeacherPluck, type SongInstrument } from "./harpPluck";
 import { heroVocalClip, heroVoiceWho, heroProfileFiles, HERO_VOICE_PROFILES, type HeroVocalAction } from "./heroVoices";
 import {
   playTheme as playScore,
@@ -2403,12 +2404,25 @@ type PipeVoice = {
 
 let pipe: PipeVoice | null = null;
 let replayTimer: number | null = null;
+let pipeAir: AudioBufferSourceNode | null = null;
 
-export function startOcarina(freq: number) {
+/** NUM-116: the sustained lesson voice currently sounding (flute / ocarina / trumpet timbre). */
+let pipeKind: SongInstrument = "ocarina";
+const PIPE_TIMBRE: Record<SongInstrument, { osc: OscillatorType; harm: OscillatorType; harmMul: number; hg: number; bg: number; lp: number; vib: number; attack: number }> = {
+  ocarina: { osc: "sine", harm: "triangle", harmMul: 2.02, hg: 0.055, bg: 0.028, lp: 2100, vib: 4.6, attack: 0.06 },
+  // breathy woodwind: softer fundamental, airy upper partial, brighter top, quicker vibrato
+  flute: { osc: "sine", harm: "sine", harmMul: 3.0, hg: 0.03, bg: 0.05, lp: 3200, vib: 5.4, attack: 0.05 },
+  // warm brass: buzzy sawtooth through a low-pass that opens on the attack
+  trumpet: { osc: "sawtooth", harm: "square", harmMul: 2.0, hg: 0.035, bg: 0.0, lp: 1500, vib: 5.0, attack: 0.035 },
+  harp: { osc: "sine", harm: "triangle", harmMul: 2.02, hg: 0.055, bg: 0.028, lp: 2100, vib: 4.6, attack: 0.06 },
+};
+
+export function startOcarina(freq: number, kind: SongInstrument = "ocarina") {
   if (muted) return;
   const audio = ac();
   if (!audio) return;
   const now = audio.currentTime;
+  if (pipe && pipeKind !== kind) stopOcarina();
   if (pipe) {
     try {
       pipe.osc.frequency.setTargetAtTime(freq, now, 0.012);
@@ -2423,12 +2437,14 @@ export function startOcarina(freq: number) {
     }
     return;
   }
+  const T = PIPE_TIMBRE[kind];
+  pipeKind = kind;
   const osc = audio.createOscillator();
-  osc.type = "sine";
+  osc.type = T.osc;
   osc.frequency.value = freq;
   const harm = audio.createOscillator();
-  harm.type = "triangle";
-  harm.frequency.value = freq * 2.02;
+  harm.type = T.harm;
+  harm.frequency.value = freq * T.harmMul;
   const breath = audio.createOscillator();
   breath.type = "sine";
   breath.frequency.value = freq * 3.01;
@@ -2436,31 +2452,60 @@ export function startOcarina(freq: number) {
   vib.frequency.value = 4.6;
   const vibG = audio.createGain();
   vibG.gain.setValueAtTime(0.0001, now);
-  vibG.gain.linearRampToValueAtTime(4.2, now + 0.22);
+  vib.frequency.value = T.vib;
+  vibG.gain.linearRampToValueAtTime(kind === "trumpet" ? 2.6 : 4.2, now + 0.22);
   vib.connect(vibG);
   vibG.connect(osc.frequency);
   const lp = audio.createBiquadFilter();
   lp.type = "lowpass";
-  lp.frequency.value = 2100;
-  lp.Q.value = 0.7;
+  lp.frequency.value = T.lp;
+  lp.Q.value = kind === "trumpet" ? 1.1 : 0.7;
+  if (kind === "trumpet") {
+    // brass "blat": the filter opens as the note speaks
+    lp.frequency.setValueAtTime(T.lp * 0.55, now);
+    lp.frequency.exponentialRampToValueAtTime(T.lp * 1.6, now + 0.07);
+    lp.frequency.exponentialRampToValueAtTime(T.lp, now + 0.25);
+  }
   const g = audio.createGain();
   g.gain.setValueAtTime(0.0001, now);
-  g.gain.exponentialRampToValueAtTime(0.16, now + 0.06);
+  g.gain.exponentialRampToValueAtTime(kind === "trumpet" ? 0.11 : 0.16, now + T.attack);
   const hg = audio.createGain();
-  hg.gain.value = 0.055;
+  hg.gain.value = T.hg;
   const bg = audio.createGain();
-  bg.gain.value = 0.028;
+  bg.gain.value = T.bg;
   osc.connect(lp);
   harm.connect(hg);
   hg.connect(lp);
   breath.connect(bg);
   bg.connect(lp);
+  let air: AudioBufferSourceNode | null = null;
+  if (kind === "flute") {
+    // soft breath noise band around the note: the airy chiff of a wooden flute
+    const len = Math.floor(audio.sampleRate * 1.0);
+    const buf = audio.createBuffer(1, len, audio.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    air = audio.createBufferSource();
+    air.buffer = buf;
+    air.loop = true;
+    const bp = audio.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.frequency.value = freq * 2;
+    bp.Q.value = 1.2;
+    const ag = audio.createGain();
+    ag.gain.value = 0.05;
+    air.connect(bp);
+    bp.connect(ag);
+    ag.connect(g);
+    air.start();
+  }
   lp.connect(g);
   tapSfx(g, audio);
   osc.start();
   harm.start();
   breath.start();
   vib.start();
+  pipeAir = air;
   pipe = { osc, harm, breath, vib, vibG, g };
 }
 
@@ -2470,6 +2515,8 @@ export function stopOcarina() {
   const now = audio ? audio.currentTime : 0;
   const v = pipe;
   pipe = null;
+  const pipeAirStop = pipeAir;
+  pipeAir = null;
   try {
     const cur = Math.max(0.0002, v.g.gain.value || 0.05);
     v.g.gain.cancelScheduledValues(now);
@@ -2484,10 +2531,116 @@ export function stopOcarina() {
       v.harm.stop();
       v.breath.stop();
       v.vib.stop();
+      pipeAirStop?.stop();
     } catch {
       /* already stopped */
     }
   }, 160);
+}
+
+/** NUM-116: warm plucked harp string — Karplus-Strong-style: a short noise pluck fed through a tuned feedback
+ *  delay that loses its highs each pass, so it rings and decays like a real string (never beepy). */
+const harpRings = new Set<{ stop: () => void }>();
+export function pluckHarp(freq: number, level = 1) {
+  if (muted) return;
+  const audio = ac();
+  if (!audio) return;
+  const now = audio.currentTime;
+  const sr = audio.sampleRate;
+  const f = Math.max(60, Math.min(2400, freq));
+  const period = Math.max(2, Math.round(sr / f));
+  const ring = 1.9; // seconds of audible ring
+  const len = Math.floor(sr * ring);
+  const buf = audio.createBuffer(1, len, sr);
+  const out = buf.getChannelData(0);
+  const line = new Float32Array(period);
+  // excitation: softened noise burst (rounded pluck, no click)
+  let prev = 0;
+  for (let i = 0; i < period; i++) {
+    const n = Math.random() * 2 - 1;
+    prev = prev * 0.45 + n * 0.55;
+    line[i] = prev;
+  }
+  const decay = Math.pow(0.001, period / (sr * ring * 0.9));
+  let idx = 0;
+  let lp = 0;
+  for (let i = 0; i < len; i++) {
+    const cur = line[idx]!;
+    const nxt = line[(idx + 1) % period]!;
+    out[i] = cur;
+    lp = 0.5 * (cur + nxt);
+    line[idx] = lp * decay;
+    idx = (idx + 1) % period;
+  }
+  const src = audio.createBufferSource();
+  src.buffer = buf;
+  const body = audio.createBiquadFilter();
+  body.type = "lowpass";
+  body.frequency.value = 4200;
+  body.Q.value = 0.6;
+  const g = audio.createGain();
+  const peak = 0.42 * level * sfxMix;
+  g.gain.setValueAtTime(0.0001, now);
+  g.gain.linearRampToValueAtTime(Math.max(0.0002, peak), now + 0.004);
+  // gentle harmonic shimmer: a quiet octave partial that fades faster than the string
+  const sh = audio.createOscillator();
+  sh.type = "sine";
+  sh.frequency.value = f * 2;
+  const sg = audio.createGain();
+  sg.gain.setValueAtTime(0.0001, now);
+  sg.gain.linearRampToValueAtTime(Math.max(0.0002, 0.035 * level * sfxMix), now + 0.006);
+  sg.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+  src.connect(body);
+  body.connect(g);
+  sh.connect(sg);
+  sg.connect(g);
+  tapSfx(g, audio);
+  src.start(now);
+  sh.start(now);
+  sh.stop(now + 0.6);
+  const voice = {
+    stop: () => {
+      try {
+        const t = audio.currentTime;
+        g.gain.cancelScheduledValues(t);
+        g.gain.setValueAtTime(Math.max(0.0002, g.gain.value), t);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+        src.stop(t + 0.1);
+      } catch {
+        /* already stopped */
+      }
+    },
+  };
+  harpRings.add(voice);
+  src.onended = () => {
+    harpRings.delete(voice);
+    src.disconnect();
+    body.disconnect();
+    g.disconnect();
+  };
+}
+
+/** NUM-116: a song teacher plays one lesson note on their own instrument. */
+export function playTeacherNote(freq: number, inst: SongInstrument, note = "") {
+  if (inst === "harp") {
+    stopOcarina();
+    pluckHarp(freq, 0.9);
+    markTeacherPluck(note);
+    return;
+  }
+  startOcarina(freq, inst);
+}
+
+/** NUM-116: the hero plucks one harp note (sound + visible pluck pulse). */
+export function playHeroHarpNote(freq: number, note = "") {
+  pluckHarp(freq);
+  markHarpPluck(note);
+}
+
+/** Stops every ringing harp string (putting the harp away / skipping). */
+export function stopHarp() {
+  for (const v of [...harpRings]) v.stop();
+  harpRings.clear();
 }
 
 export function muffleOcarina(freq: number) {
@@ -2513,26 +2666,22 @@ export function replayOcarinaSong(notes: string[], freqs: Record<string, number>
   stopOcarina();
   let i = 0;
   const beatMs = 280;
+  // NUM-116: the hero replays a finished song on the Harp — one warm pluck per note.
   const step = () => {
     if (i >= notes.length) {
-      stopOcarina();
       replayTimer = null;
       done();
       return;
     }
-    const f = freqs[notes[i]!] ?? 440;
-    startOcarina(f);
+    const n = notes[i]!;
+    const f = freqs[n] ?? 440;
+    playHeroHarpNote(f, n);
     const holdBeats = beats?.[i] ?? (i === notes.length - 1 ? 1.8 : 1);
     const hold = Math.max(140, holdBeats * beatMs);
     i += 1;
     const last = i >= notes.length;
     replayTimer = window.setTimeout(() => {
-      if (last) {
-        stopOcarina();
-        replayTimer = window.setTimeout(step, 60);
-      } else {
-        replayTimer = window.setTimeout(step, 28);
-      }
+      replayTimer = window.setTimeout(step, last ? 60 : 28);
     }, hold);
   };
   step();
