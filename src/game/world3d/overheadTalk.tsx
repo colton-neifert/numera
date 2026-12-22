@@ -11,16 +11,13 @@ import { live } from "./live";
 import { heightAt } from "./field";
 import { AMBIENT, GAP_S, MAX_SHOWN, nextSnip, SHOW_S, TALK_NEAR } from "../ambientTalk";
 import { SCENE_POSE } from "../sceneFolk";
-import { npcVoice, playBabble, type Mood } from "../babble";
+import { type Mood } from "../babble";
 import { setThinWords } from "./overheadWords";
 import { reactSay, tickReactions, SHOW_S as REACT_S } from "./reactions";
-import { villagerReact } from "../ambience";
 
 /** Folk in one scene talk in turns. */
 const GROUP: Record<string, string> = { dot: "lap", fen: "lap", pim: "tag", lulu: "tag", gus: "chat", hilda: "chat" };
 const IDS = Object.keys(AMBIENT);
-/** Women and girls among the talkers (babble voice type). */
-const FEM = new Set(["dot", "lulu", "hilda", "nora", "wren", "nell"]);
 
 type St = { next: number; left: number; i: number; text: string; mood: Mood };
 
@@ -40,12 +37,8 @@ export function OverheadTalk() {
       const r = reactSay[id]!;
       if (!p || quiet || out.length >= MAX_SHOWN || Math.hypot(live.x - p.x, live.z - p.z) > TALK_NEAR + 5) continue;
       const key = r.text + "|" + r.mood;
-      if (said.current[id] !== key || r.left > REACT_S - 0.05) {
-        // Run 457 VILLAGER_REACT (Payton t1404u): a mumbly "hey! whoa, watch it!" reaction in this person's voice type (2 clips each,
-        // random, with a cooldown) instead of the ordinary talk mumble.
-        if (said.current[id] !== key) villagerReact(npcVoice(id, { kid: p.kid, fem: FEM.has(id) }).type);
-        said.current[id] = key;
-      }
+      // NUM-145 (Kal): no talking sounds for words that only float over someone's head; voices play only in a real conversation.
+      if (said.current[id] !== key || r.left > REACT_S - 0.05) said.current[id] = key;
       const s = st.current[id];
       if (s && s.left > 0) s.left = 0;
       out.push({ id, text: r.text, alpha: Math.min(1, r.left / 0.35, (REACT_S - r.left) / 0.12), react: true });
@@ -87,8 +80,7 @@ export function OverheadTalk() {
       s.next = GAP_S[0] + Math.random() * (GAP_S[1] - GAP_S[0]);
       if (g) busy.add(g);
       talking++;
-      const d = Math.hypot(live.x - p.x, live.z - p.z);
-      playBabble(npcVoice(id, { kid: p.kid, fem: FEM.has(id) }), s.mood, 0.5 * Math.max(0.15, 1 - d / TALK_NEAR));
+      // NUM-145 (Kal): overhead chatter is silent; the person's talk sound plays only when the player talks to them (actors.tsx).
     }
     for (const id of IDS) {
       const s = st.current[id]!;
