@@ -23,7 +23,7 @@ test("Run 337: animal hoppers drop meat; the Bog Hopper drops a scale, never gut
   assert.equal(L.foeDrop("dunes"), "meat");
   assert.equal(L.foeDrop("pine"), "meat");
   assert.equal(L.foeDrop("marsh"), "scale");
-  // NUM-124: Kal asked for guts, so Gooey Guts is now a creature part.
+  // NUM-124: Kal asked for guts, so Guts is now a creature part.
   assert.deepEqual([...L.CREATURE_PART_IDS].sort(), ["bone", "horn", "scale", "tooth", "guts", "claw", "feather", "shell", "stinger", "jelly", "tusk", "silk"].sort());
   // NUM-8 FORAGE: picked wildflowers, herbs, acorns and pinecones are Materials parts too, but never critter drops.
   assert.deepEqual([...L.PART_IDS].sort(), ["bone", "horn", "scale", "tooth", "guts", "claw", "feather", "shell", "stinger", "jelly", "tusk", "silk", "sunblossom", "skybell", "mint", "acorn", "pinecone", "firefly"].sort());

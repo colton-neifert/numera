@@ -1334,9 +1334,7 @@ function stingerArt(): string {
 function jellyArt(): string {
   let s = shadow(48, 86, 30, 4);
   s += blob("M16 74 Q12 56 24 44 Q30 24 48 24 Q68 22 74 44 Q86 56 80 74 Q66 84 48 82 Q30 84 16 74 Z", "#d8fbff", "#62c8d8", "#1e6a80");
-  s += ellipse(40, 52, 4, 5, "#1a3a48") + ellipse(58, 52, 4, 5, "#1a3a48");
-  s += circle(41.5, 50, 1.5, "#ffffff") + circle(59.5, 50, 1.5, "#ffffff");
-  s += stk("M42 64 Q49 69 56 64", "#1a3a48", 2);
+  // Kal (Dec 22): no face on the jelly, just a plain glossy blob.
   return s + gloss(34, 36, 7, 4, -30, 0.7);
 }
 function tuskArt(): string {

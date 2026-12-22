@@ -5,8 +5,8 @@
  *
  * NUM-124 MORE_DROPS (Kal, Dec 22: "make more things for enemies when you kill them, like more guts and stuff like that,
  * not just a sharp tooth"): camp soldiers no longer always leave a Sharp Tooth; every enemy family leaves parts that fit
- * it, picked from a small table, including cartoony (not gory) Gooey Guts, Curved Claws, Soft Feathers, Shiny Shells,
- * Pointy Stingers, Wobbly Jelly, Big Tusks and Sticky Silk. The wild foes around the island (CompendiumFoes) also leave a
+ * it, picked from a small table, including cartoony (not gory) Guts, Curved Claws, Feathers, Shells,
+ * Stingers, Jelly, Tusks and Silk. The wild foes around the island (CompendiumFoes) also leave a
  * fitting part next to their coins / hearts.
  */
 // NUM-8 FORAGE: wildflowers, herbs, acorns and pinecones picked off the ground are Materials too (traders buy them).
@@ -24,14 +24,14 @@ export const PARTS: Record<PartId, { name: string; blurb: string }> = {
   tooth: { name: "Sharp Tooth", blurb: "A pointy tooth. A traveling trader will buy this." },
   scale: { name: "Bog Scale", blurb: "A slick green scale. A traveling trader will buy this." },
   // NUM-124: new creature parts. Cartoony and silly, never gory.
-  guts: { name: "Gooey Guts", blurb: "A squishy purple coil of cartoon guts. Gross, but a traveling trader will buy this." },
+  guts: { name: "Guts", blurb: "A purple coil of guts from a creature. Gross, but a traveling trader will buy this." },
   claw: { name: "Curved Claw", blurb: "A sharp curved claw. A traveling trader will buy this." },
-  feather: { name: "Soft Feather", blurb: "A soft feather from a flying creature. A traveling trader will buy this." },
-  shell: { name: "Shiny Shell", blurb: "A hard shiny shell piece from a bug or a turtle. A traveling trader will buy this." },
-  stinger: { name: "Pointy Stinger", blurb: "A pointy stinger. Watch out, it still looks pokey! A traveling trader will buy this." },
-  jelly: { name: "Wobbly Jelly", blurb: "A wobbly blob of jelly that still jiggles. A traveling trader will buy this." },
-  tusk: { name: "Big Tusk", blurb: "A big curved tusk. A traveling trader will buy this." },
-  silk: { name: "Sticky Silk", blurb: "A little bundle of sticky spider silk. A traveling trader will buy this." },
+  feather: { name: "Feather", blurb: "A soft feather from a flying creature. A traveling trader will buy this." },
+  shell: { name: "Shell", blurb: "A hard shiny shell piece from a bug or a turtle. A traveling trader will buy this." },
+  stinger: { name: "Stinger", blurb: "A sharp stinger from a bug. A traveling trader will buy this." },
+  jelly: { name: "Jelly", blurb: "A blob of jelly from a jelly creature. A traveling trader will buy this." },
+  tusk: { name: "Tusk", blurb: "A big curved tusk. A traveling trader will buy this." },
+  silk: { name: "Silk", blurb: "A little bundle of sticky spider silk. A traveling trader will buy this." },
   sunblossom: { name: "Sunblossom", blurb: "A big sunny yellow wildflower from the meadows. Traders buy them for dyes." },
   skybell: { name: "Skybell Flower", blurb: "Little blue bells on a bent stem. They grow on hillsides and by the water. Traders buy them." },
   mint: { name: "Meadow Mint", blurb: "A fresh green herb that grows near lakes and in the grass. It smells cool. Traders buy it." },
@@ -62,7 +62,7 @@ function pick<T>(table: readonly T[], u: number): T {
   return table[i]!;
 }
 
-/** NUM-124: the Bog Hopper sometimes leaves Gooey Guts instead of its scale. Other hoppers still drop meat. */
+/** NUM-124: the Bog Hopper sometimes leaves Guts instead of its scale. Other hoppers still drop meat. */
 export function hopperDrop(kind: string, u: number): LootKind {
   if (kind === "marsh") return pick<LootKind>(["scale", "guts", "scale", "guts"], u);
   return foeDrop(kind);

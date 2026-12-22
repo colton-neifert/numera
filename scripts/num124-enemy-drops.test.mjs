@@ -31,7 +31,7 @@ test("NUM-124: eight new creature parts exist, with names, and count as loot and
     assert.ok(L.PARTS[id]?.name, id + " has a name");
     assert.ok(L.isLootKind(id) && L.isPartId(id), id + " is loot");
   }
-  assert.equal(L.PARTS.guts.name, "Gooey Guts");
+  assert.equal(L.PARTS.guts.name, "Guts");
   assert.deepEqual(L.normParts({ guts: 3, silk: 2 }), { guts: 3, silk: 2 });
 });
 
