@@ -99,7 +99,8 @@ const HEAVY_GRIP = new THREE.Vector3();
 const HEAVY_POLE = new THREE.Vector3(-0.8, -0.5, 0.35);
 import { doorReach } from "./reachPose";
 import { shopLeftHand, shopPush } from "./shopDoorCine";
-import { chestKindOf, chestPose, chestPosing } from "./chestFeel";
+import { CHEST_TIMES, chestKindOf, chestPose, chestPosing } from "./chestFeel";
+import { pocketPose } from "./pocketTuck";
 import { stepTurnStop, turnStopInit } from "./turnStop";
 import { FLIP_AIR, FLIP_PRE, FLIP_RFOOT, backflipPose } from "./heroFlip";
 import { AuthoredHeroPart } from "./AuthoredHero";
@@ -1216,6 +1217,7 @@ const riderSync = { root: null as THREE.Group | null, t: -1, now: -2, bob: 0, ro
 
 /** Run 148 SIT_HUG: seconds the hero has sat still (drives the knees-up hug). */
 let heroSitT = 0;
+
 
 export function Humanoid({
   look: lookIn,
@@ -2749,6 +2751,38 @@ export function Humanoid({
       return;
     }
     if (hero) heroSitT = 0;
+
+    if (
+      hero &&
+      live.getItem &&
+      !act &&
+      live.chestOpen &&
+      chestKindOf(live.chestOpen) === "big" &&
+      !live.ceremony
+    ) {
+      // NUM-124 POCKET (Payton): big chest find - he holds it up in front of him, brings his right hand down to the
+      // front of his right hip, tucks it into his pocket and pulls the empty hand back out.
+      const pk = pocketPose(Math.max(0, live.chestOpen.t - CHEST_TIMES.big.reveal));
+      setArms(...pk.lArm, ...pk.rArm);
+      if (lFore.current) lFore.current.rotation.set(pk.lFore, 0.05, 0.04);
+      if (rFore.current) rFore.current.rotation.set(pk.rFore, -0.05, -0.04);
+      if (lLeg.current) {
+        lLeg.current.position.set(-0.15, 0.52, 0);
+        lLeg.current.rotation.set(0.02, 0, 0.08);
+      }
+      if (rLeg.current) {
+        rLeg.current.position.set(0.15, 0.52, 0);
+        rLeg.current.rotation.set(0.02, 0, -0.08);
+      }
+      if (torso.current) {
+        torso.current.position.y = 0.6;
+        torso.current.rotation.set(pk.lean, 0.12 * Math.max(0, Math.min(1, pk.tucked)), 0);
+      }
+      if (head.current) head.current.rotation.set(pk.head, 0.18 * pk.tucked, 0);
+      root.current.rotation.x = 0;
+      root.current.position.y = 0.02;
+      return;
+    }
 
     if ((hero && live.getItem && !act) || viewA === "item") {
       // Hold it high: feet planted apart, chest lifted, a small arch instead of tipping over backwards.

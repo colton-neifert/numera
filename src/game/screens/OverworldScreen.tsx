@@ -1269,13 +1269,22 @@ export function OverworldScreen() {
 
   useEffect(() => {
     if (!got) return;
+    let auto = 0;
     const go = () => {
+      // NUM-124 POCKET: a big chest's find is tucked into his pocket between the reveal (3.0 s) and the end (5.6 s).
+      // This card timer runs on wall time while the chest runs on (capped) frame time, so on slow frames it fired
+      // mid-tuck and cleared the find. Keep the find (and its card) until the big chest opening has ended.
+      const co = live.chestOpen;
+      if (co && !live.ceremony && (co.kind ?? "small") === "big" && co.t <= 5.6) {
+        auto = window.setTimeout(go, 100);
+        return;
+      }
       // Run 32e: a big find (not coins, arrows or snacks) ends with one small fist pump.
       if (!/^(coin|arrow|seed|apple|mushroom|wood|fish|cooked)$/.test(String(live.getItem ?? ""))) live.cheerT = 0.9;
       live.getItem = null;
       setGot(null);
     };
-    const auto = window.setTimeout(go, 3000);
+    auto = window.setTimeout(go, 3000);
     return () => {
       window.clearTimeout(auto);
     };

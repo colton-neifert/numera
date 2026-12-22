@@ -1,3 +1,11 @@
+## NUM-124 (Tue Dec 22 2026 CT) — BIG_CHEST_POCKET
+
+- After a big chest, the hero no longer holds the find over his head: he holds it up in front of him, brings his right hand down to the front of his right hip, tucks the find into his pocket, and pulls the empty hand back out (new pocketTuck.ts curves, 2.6 s from the reveal at 3.0 s to the end at 5.6 s). Small chests, gifts and the jewel ceremony keep the hold-it-high pose.
+- The find rides in his right hand (nhHandMount, hero only, Player 2 skipped) at a hand-sized 0.5 scale, then slides into the front of the right hip while it is tucked and hides once tucked.
+- Fix: the item card in OverworldScreen closes on a 3 s wall-clock timer, which on slow frames fired during the tuck and cleared live.getItem (in headless QA the find vanished about 0.5 s after the reveal). For a big chest still opening (t <= 5.6) the timer now waits and checks again every 100 ms, so the find, the card and the pocket pose last until the chest opening ends; the fist pump then plays after it.
+- Late-frame check (held-pose side shots): the find shows at the hip at 1.45-1.5 s and is gone from 1.6 s on, while it shrinks into the pocket (fully tucked at 1.65 s). The earlier "sword at hip until 1.8 s" came from misreading an older shot; a-1.8 shows no sword.
+- Test: scripts/num124-pocket-tuck.test.mjs (4). tsc clean, full suite 1819/1819. Not pushed.
+
 ## NUM-123 (Tue Dec 22 2026 CT) — VILLAGER_WIDE_EYES
 
 - Scared / startled villagers now get the cartoon wide-eyes look: as the eyes open wider, the painted iris shrinks toward its centre and the ring it leaves fills with eye white (folkRig.tsx folkIrisShader, same maths as the hero's NUM-57 iris shader). Scared (eye 1.55) shrinks the iris to about 0.6, surprised (1.6) to about 0.57; calm eyes stay as painted, and blinks keep the current iris size. The iris size is eased and comes from a per-vertex `aIris` attribute, because the eye materials are shared by every villager (a uniform would change them all). Each rig gets its own copy of the eye geometries, since built geos are cached per spec key and look-alike villagers would otherwise share the attribute; the copies are disposed with the rig. Test: scripts/num123-villager-wide-eyes.test.mjs (3). tsc clean, full suite 1815/1815. Not pushed.

@@ -4,8 +4,10 @@ import { HookModel } from "./hookshot";
 import { useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import type * as THREE from "three";
-import { AdditiveBlending } from "three";
+import { AdditiveBlending, Vector3 } from "three";
 import { live } from "./live";
+import { chestKindOf, CHEST_TIMES } from "./chestFeel";
+import { pocketCarry, pocketPose } from "./pocketTuck";
 import { HeroSword, FireSword, IceSword, HeroBoom, HeroSling, HeroShield, lamb } from "./heroes";
 import { RupeeMesh } from "./actors";
 import { LushGem } from "./lush/gems";
@@ -416,6 +418,23 @@ function Model({ id }: { id: string }) {
   }
 }
 
+
+const PK_HAND = new Vector3();
+let pkMount: THREE.Object3D | null = null;
+/** The hero's right-hand mount (Player 2's rig is skipped via userData.p2 / parent chain names). */
+function pkHandMount(n: THREE.Object3D): THREE.Object3D | null {
+  if (pkMount && pkMount.parent) return pkMount;
+  pkMount = null;
+  let root: THREE.Object3D = n;
+  while (root.parent) root = root.parent;
+  root.traverse((o) => {
+    if (pkMount || o.name !== "nhHandMount") return;
+    for (let q: THREE.Object3D | null = o; q; q = q.parent) if ((q.userData as { p2?: boolean }).p2) return;
+    pkMount = o;
+  });
+  return pkMount;
+}
+
 export function GetItemAloft() {
   const g = useRef<THREE.Group>(null);
   // Swords model blade-down from the grip; flipped so the blade points at the sky.
@@ -425,8 +444,50 @@ export function GetItemAloft() {
     if (cur !== id) setId(cur);
     const n = g.current;
     if (!n) return;
-    n.visible = Boolean(cur);
+    // NUM-124 POCKET (Payton): a big-chest find is held up in front of him, carried down to his right hip and tucked
+    // into his pocket (then hidden). Other finds and the jewel ceremony stay held over his head.
+    const pkBig =
+      Boolean(cur) && !live.ceremony && Boolean(live.chestOpen) && chestKindOf(live.chestOpen) === "big";
+    const pkT = pkBig ? Math.max(0, live.chestOpen!.t - CHEST_TIMES.big.reveal) : 0;
+    const pk = pkBig ? pocketPose(pkT) : null;
+    n.visible = Boolean(cur) && !(pk && pk.tucked >= 1);
     if (!cur) return;
+    if (pk) {
+      const c = pocketCarry(pkT);
+      const fx = -Math.sin(live.yaw);
+      const fz = -Math.cos(live.yaw);
+      const rx = Math.cos(live.yaw);
+      const rz = -Math.sin(live.yaw);
+      // in front of the chest -> front of the right hip
+      const fwd = 0.4 - 0.2 * c;
+      const side = 0.17 * c;
+      const up = 1.22 - 0.5 * c;
+      // The overhead-sized find would cover his arm and torso in the hand; show it at a hand-sized 0.5.
+      const shrink = 0.5 * (1 - 0.55 * pk.tucked);
+      n.scale.setScalar(Math.max(0.01, shrink));
+      // NUM-124: ride in the right hand (nhHandMount, hero only) so the hand visibly carries the find down;
+      // while it is tucked, slide from the hand into the front of the right hip (the pocket).
+      const hand = pkHandMount(n);
+      if (hand) {
+        hand.getWorldPosition(PK_HAND);
+        if (n.parent) n.parent.worldToLocal(PK_HAND);
+        const k = pk.tucked;
+        const hipX = live.x + fx * 0.2 + rx * 0.17;
+        const hipZ = live.z + fz * 0.2 + rz * 0.17;
+        const hipY = live.y + 0.98; // belt / pocket height (0.72 sat down on the thigh)
+        n.position.set(
+          PK_HAND.x + (hipX - PK_HAND.x) * k,
+          PK_HAND.y + (hipY - PK_HAND.y) * k,
+          PK_HAND.z + (hipZ - PK_HAND.z) * k,
+        );
+        n.rotation.y = clock.elapsedTime * 1.2 * (1 - c);
+        return;
+      }
+      n.position.set(live.x + fx * fwd + rx * side, live.y + up + Math.sin(clock.elapsedTime * 3) * 0.02 * (1 - c), live.z + fz * fwd + rz * side);
+      n.rotation.y = clock.elapsedTime * 1.2 * (1 - c);
+      return;
+    }
+    n.scale.setScalar(1);
     const fx = -Math.sin(live.yaw) * 0.08;
     const fz = -Math.cos(live.yaw) * 0.08;
     // Run 139: 1.95 m (was 1.72, inside the top of his big head: a held-up bottle or pole hid behind it).
