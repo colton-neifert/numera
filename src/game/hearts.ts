@@ -36,17 +36,17 @@ export const HEARTS: Record<string, Heart> = {
   mira: {
     personality: "Patient, dry, counts everything twice",
     dream: "To plant an orchard so big nobody can count it",
-    fear: "That the Oak's last leaf falls while she is up a ladder",
+    fear: "That the apples keep getting smaller while she is up a ladder",
     say: () => [
       "Me? I count apples so the tree knows somebody is paying attention.",
       "One day I want an orchard too big to count. Then I will just sit in it.",
-      "What scares me is the Oak's last leaf. I look up at it every morning before I look at anything else.",
+      "What scares me is the apples getting smaller. I count them every morning before I count anything else.",
     ],
     remember: (p, name) =>
       p.years
-        ? `Seven years, ${name}, and the leaf is still green. I stopped checking every morning. Only most mornings.`
+        ? `Seven years, ${name}, and the apples are still here. I stopped counting every morning. Only most mornings.`
         : p.gems >= 3
-          ? "All three jewels. The leaf looked greener today. I counted it twice to be sure."
+          ? "All three jewels. The apples looked bigger today. I counted them twice to be sure."
           : p.gems > 0
             ? `${p.gems} jewel${p.gems > 1 ? "s" : ""} back. That is a start, and I like starts. They are easy to count.`
             : "You have not brought a jewel home yet. That is fine. Apples take a while too.",

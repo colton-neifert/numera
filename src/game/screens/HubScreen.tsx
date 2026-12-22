@@ -70,7 +70,7 @@ export function HubScreen() {
                   ? "The Vale is even, {name}"
                   : won
                     ? "The crown fell, {name}"
-                    : "The Oak chose you, {name}",
+                    : "Your adventure begins, {name}",
                 heroName,
               )}
             </h1>
@@ -195,7 +195,7 @@ export function HubScreen() {
           >
             <p className="text-[11px] tracking-[0.16em] text-[#e8d48a] uppercase">Some Meadow</p>
             <p className="font-display mt-1 text-2xl font-semibold">Open the vale</p>
-            <p className="mt-1 text-sm text-muted">The oak. The road. Oakstead.</p>
+            <p className="mt-1 text-sm text-muted">The road. Oakstead.</p>
           </button>
         </div>
       </div>

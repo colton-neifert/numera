@@ -2110,7 +2110,7 @@ export function OverworldScreen() {
             } else sfx.miss();
           }}
         >
-          {padUi ? "Play Oak’s Song" : "O · play Oak’s Song (A D G F D S A D)"}
+          {padUi ? "Play Vale Song" : "O · play Vale Song (A D G F D S A D)"}
         </button>
       ) : swim && !talkId && !near && !door ? (
         <button

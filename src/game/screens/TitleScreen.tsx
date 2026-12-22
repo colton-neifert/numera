@@ -21,9 +21,9 @@ import type { GradeBand } from "../types";
 const BEATS = PROLOGUE;
 // Run 150 STORY_STILLS (Payton): a few key still pictures, not one per line.
 // Run 154 STORY_FIX: the hero-from-behind still (odd crop, a stray blade at the edge) is dropped.
-const STILL_BEATS = new Set([0, 1, 3]);
+const STILL_BEATS = new Set([0, 1, 2]);
 // Run 150 STORY_STILLS re-shoot: real in-game renders in the current look (one still picture each).
-const STILL_IMG: Record<number, string> = { 0: "/game/story/stills/vale.jpg", 1: "/game/story/stills/jewels.jpg", 3: "/game/story/stills/night.jpg", 5: "/game/story/stills/you.jpg" };
+const STILL_IMG: Record<number, string> = { 0: "/game/story/stills/vale.jpg", 1: "/game/story/stills/jewels.jpg", 2: "/game/story/stills/night.jpg", 4: "/game/story/stills/you.jpg" };
 
 export function TitleScreen() {
   const grade = useGame((s) => s.grade);

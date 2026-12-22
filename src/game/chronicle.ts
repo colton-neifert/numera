@@ -93,7 +93,7 @@ export const RUMORS: Rumor[] = [
   {
     id: "oak-first",
     mouths: ["vetch", "ink"],
-    text: "The oak looked at the Fallen King before it looked at anyone else. Then it changed its mind.",
+    text: "The Fallen King was only a boy once, before he wanted a crown more than anything.",
     aside: "Daylight will tell you he was only greedy. Greedy is simpler. It is not the whole page.",
   },
 ];
@@ -146,7 +146,7 @@ const MEMORY: Record<string, Record<string, string>> = {
   },
   nana: {
     rook: "I took the children. You took the night. Come drink when the brave wears off.",
-    jewels: "The oak is quieter. That is how a lock sounds when it is a lock again.",
+    jewels: "The castle is quieter. That is how a lock sounds when it is a lock again.",
   },
   mira: {
     rook: "I came down. I ran. You stayed. The apples are still here, if you want one that is not a speech.",

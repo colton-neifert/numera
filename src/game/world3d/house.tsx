@@ -4638,7 +4638,7 @@ function tableLine(who, i) {
 		holt: ["Twenty-two crates. Cobb grew four.", "Taste that. Sweet as a counted sum."],
 		oak4: ["The mill turns even when the count is wrong.", "Pass the salt if you can count to salt."],
 		oak5: ["If the fangs bang, I don’t open. I eat instead.", "Night is when I listen. Day is stew."],
-		oak6: ["Wood for the fire. Grain for the mill. Steak for us.", "Names for the Oak. That’s Oakstead."],
+		oak6: ["Wood for the fire. Grain for the mill. Steak for us.", "Names for everyone. That’s Oakstead."],
 		mira: ["I am counting plates for dinner. Want to help?", "Come by the tree after. I’ll be on the ladder."],
 		ash: ["I don’t sit with just anyone.", "After this, a real fight. West field. You and me."]
 	};
@@ -5371,7 +5371,7 @@ function loftPaint(kind) {
 		g.fillRect(118, 150, 20, 28);
 		g.fillStyle = "#e8d48a";
 		g.font = "bold 16px Georgia, serif";
-		g.fillText("the Oak, still counting", 128, 176);
+		g.fillText("Oakstead, still counting", 128, 176);
 	}
 	const t = new CanvasTexture(c);
 	t.colorSpace = SRGBColorSpace;
