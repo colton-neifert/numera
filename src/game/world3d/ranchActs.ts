@@ -17,7 +17,7 @@ export function applyRanchAct(act: string): boolean {
     const room = bottleRoom(q);
     useGame.setState({ quests: { ...q, "ranch-q": 2, drinkBottles: (q.drinkBottles ?? 0) + (room > 0 ? 1 : 0) } });
     sfx.ok();
-    live.hint = room > 0 ? "You got a Bottle! Ask for milk to fill it." : "Your bottles are full up. He gave you rupees instead.";
+    live.hint = room > 0 ? "You got a Bottle! Ask for milk to fill it." : "Your bottles are full up. He gave you glimmers instead.";
     if (room <= 0) g.addCoins(20);
     return true;
   }

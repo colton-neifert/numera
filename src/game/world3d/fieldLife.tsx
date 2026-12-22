@@ -715,9 +715,9 @@ function FarTowerShroud() {
 }
 
 const CACHES: { id: string; x: number; z: number; coins: number; found: string }[] = [
-  { id: "field-cache-east", x: 142, z: -38, coins: 15, found: "You brush the dirt off a buried chest. Fifteen rupees, still shiny." },
-  { id: "field-cache-west", x: -128, z: -36, coins: 12, found: "A little chest under the sod. Twelve rupees. Someone meant to come back." },
-  { id: "field-cache-south", x: 28, z: -188, coins: 20, found: "You dig up a hidden chest. Twenty rupees, and a note with a tiny tower drawn on it." },
+  { id: "field-cache-east", x: 142, z: -38, coins: 15, found: "You brush the dirt off a buried chest. Fifteen glimmers, still shiny." },
+  { id: "field-cache-west", x: -128, z: -36, coins: 12, found: "A little chest under the sod. Twelve glimmers. Someone meant to come back." },
+  { id: "field-cache-south", x: 28, z: -188, coins: 20, found: "You dig up a hidden chest. Twenty glimmers, and a note with a tiny tower drawn on it." },
 ];
 
 function FieldCache({ c }: { c: (typeof CACHES)[number] }) {

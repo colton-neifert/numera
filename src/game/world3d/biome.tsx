@@ -125,7 +125,7 @@ function Cairn({ x, z, id }: { x: number; z: number; id: string }) {
     if (useGame.getState().discover(`s:${id}`)) {
       const n = payOnce(`biome#1:${id}`, 20);
       if (n > 0) revealItem("coin");
-      live.hint = "A rupee under the stacked stones.";
+      live.hint = "A glimmer under the stacked stones.";
       sfx.get();
       bump((v) => v + 1);
     }

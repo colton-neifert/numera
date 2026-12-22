@@ -173,7 +173,7 @@ function pay(n: Nook) {
       payOnce(`nooks#2:${n.id}`, 40);
       revealItem("coin");
       sfx.chest();
-      live.listen = "Rupees, and a sling-shaped hollow in the dust. Whoever had it went to Green Forest.";
+      live.listen = "Glimmers, and a sling-shaped hollow in the dust. Whoever had it went to Green Forest.";
       return;
     }
     if (!g.hasSling) {
@@ -184,7 +184,7 @@ function pay(n: Nook) {
       payOnce(`nooks#3:${n.id}`, 40);
       revealItem("coin");
       sfx.chest();
-      live.listen = "Rupees. You already carry a sling.";
+      live.listen = "Glimmers. You already carry a sling.";
       return;
     }
   } else if (n.pay === "arrows") {

@@ -58,11 +58,11 @@ function grantPrize(s: Site) {
   const g = useGame.getState();
   if (s.prize === "coins") {
     payOnce(`greatRegions#1:${s.id}`, 14);
-    live.banner = `${s.name}: a hidden cache. +14 rupees.`;
+    live.banner = `${s.name}: a hidden cache. +14 glimmers.`;
   } else if (s.prize === "heart") {
     payOnce(`greatRegions#2:${s.id}`, 4);
     useGame.setState({ hp: fillRed(g.hp, playerMaxHp(g.xp, g.outfit, g.heartsExtra ?? 0)) });
-    live.banner = `${s.name}: a healing spring. Hearts refilled, +4 rupees.`;
+    live.banner = `${s.name}: a healing spring. Hearts refilled, +4 glimmers.`;
     sfx.heal();
   } else {
     const n = mapCount() + 1;

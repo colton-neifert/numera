@@ -210,7 +210,7 @@ function Merchant() {
         useGame.getState().discover("s:m-merch");
         live.hint = "They sold you a sweet. Then they packed up.";
         sfx.buy();
-      } else live.hint = "Eight rupees, they said. Then they looked away.";
+      } else live.hint = "Eight glimmers, they said. Then they looked away.";
     }
   });
   if (!hasMystery("merchant") || !m) return null;
@@ -307,7 +307,7 @@ function Stranger() {
     if (consumeTalk()) {
       const cur = useGame.getState().mystery;
       if (cur) useGame.setState({ mystery: { ...cur, helped: true } });
-      live.hint = "You pointed the way. They pressed a rupee in your hand.";
+      live.hint = "You pointed the way. They pressed a glimmer in your hand.";
       payOnce("mysteryLayer#2", 10);
       revealItem("coin");
       sfx.ok();
@@ -341,7 +341,7 @@ function EchoLure() {
       useGame.getState().discover("s:m-echo");
       payOnce("mysteryLayer#3", 25);
       revealItem("coin");
-      live.hint = "The sound was a rupee, tapping stone.";
+      live.hint = "The sound was a glimmer, tapping stone.";
       sfx.chime();
     }
   });
@@ -370,7 +370,7 @@ function RookBloom() {
 
 function RareBug() {
   if (!hasMystery("rareBug")) return null;
-  return <SecretPickup id="m-bug" {...vPull(VX - 14, VZ + 48)} kind="rupee" n={100} hint="A gold beetle. It left a rupee and flew." />;
+  return <SecretPickup id="m-bug" {...vPull(VX - 14, VZ + 48)} kind="rupee" n={100} hint="A gold beetle. It left a glimmer and flew." />;
 }
 
 function KidPair() {

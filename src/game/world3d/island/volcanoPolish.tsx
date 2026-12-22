@@ -389,10 +389,23 @@ function solidGeo() {
   return bakeParts(P);
 }
 
+// NUM-129: the hidden stash gem is a four-point amber sparkle star (a glimmer), not a green stretched gem.
 function rupeeGeo() {
-  const g = new THREE.OctahedronGeometry(0.17, 0);
-  g.scale(0.7, 1.5, 0.45);
+  return (() => {
+  const sh = new THREE.Shape();
+  for (let i = 0; i < 8; i++) {
+    const a = Math.PI / 2 - (i * Math.PI) / 4;
+    const r = i % 2 === 0 ? 0.24 : 0.08;
+    const x = Math.cos(a) * r;
+    const y = Math.sin(a) * r;
+    if (i === 0) sh.moveTo(x, y);
+    else sh.lineTo(x, y);
+  }
+  sh.closePath();
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.022, bevelSegments: 1 });
+  g.center();
   return g;
+})();
 }
 
 const told = new Set<string>();
@@ -419,7 +432,7 @@ export function VolcanoPolish() {
   const embers = useDisposable(() => emberGeo(lite), [lite]);
   const solid = useDisposable(() => solidGeo(), []);
   const rupee = useDisposable(() => rupeeGeo(), []);
-  const rupeeMat = useMemo(() => new THREE.MeshBasicMaterial({ color: "#4fd06a", toneMapped: false }), []);
+  const rupeeMat = useMemo(() => new THREE.MeshBasicMaterial({ color: "#f2a33c", toneMapped: false }), []);
   const ia = useInstances(cols, 0, (s) => s * 2.2, 1.6);
   const ib = useInstances(cols, 1, (s) => s * 2.2, 1.6);
   const ic = useInstances(boul, -1, (s) => s);
@@ -454,7 +467,7 @@ export function VolcanoPolish() {
     if (n > 0) revealItem("coin");
     sfx.ok();
     sparkAt(stash.x, fieldHeight(stash.x, stash.z) + 0.4, stash.z);
-    live.hint = "Hidden behind the Cinder Cairn: a stash of " + CAIRN_STASH.coins + " rupees!";
+    live.hint = "Hidden behind the Cinder Cairn: a stash of " + CAIRN_STASH.coins + " glimmers!";
   });
 
   return (

@@ -10,17 +10,17 @@ const TUMBLE = (name: string, cleared: string[]) => [
   talk("{name}! Tumble’s stall. I used to sell chalk to the Academy. Now I sell what still works.", name),
   "Nora sent you? Fine. I sold the Fallen King the last stick of chalk the night the windows went dark. He did not pay. I do not like to say that.",
   cleared.includes("meadow")
-    ? "Sum woke. Mira’s bird told me. Ember Oak will burn a shade if you have the rupees."
+    ? "Sum woke. Mira’s bird told me. Ember Oak will burn a shade if you have the glimmers."
     : "Mira in the meadow still waits by the Oak’s last green. Buy Leaf if you have nothing else.",
   cleared.includes("grove")
     ? "Bram sent word: Product sits. The keep will want a truer staff. Storm for stone. Leaf for the king."
     : "If you walk the grove, take two proofs. Bram is fussy that way.",
   cleared.includes("keep")
     ? "The lamps are on. I might sell chalk again. Not to boys who whisper at leftovers. If you are bored, the Uncounted opened. I will not go."
-    : "Rupees from a true fight. I don’t take almost.",
+    : "Glimmers from a true fight. I don’t take almost.",
   cleared.includes("echo")
     ? "You named the leftover. Buy something pretty. The stall is not a temple."
-    : "Nora still sends people. I still take rupees.",
+    : "Nora still sends people. I still take glimmers.",
 ];
 
 export function MarketScreen() {

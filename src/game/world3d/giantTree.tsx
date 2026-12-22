@@ -440,14 +440,14 @@ export function GiantTree() {
       branch.current = true;
       useGame.getState().setQuest("treeBranch", 1);
       payOnce("giantTree#2", 20);
-      live.banner = "A cache on the high branch. +20 rupees.";
+      live.banner = "A cache on the high branch. +20 glimmers.";
       sfx.chime();
     }
     if (!stone.current && Math.hypot(live.x - (VALLEY.x - 6), live.z - (VALLEY.z + 4)) < 1.8 && !useGame.getState().quests?.valleyStone) {
       stone.current = true;
       useGame.getState().setQuest("valleyStone", 1);
       payOnce("giantTree#3", 14);
-      live.banner = "A cache under the valley stone. +14 rupees.";
+      live.banner = "A cache under the valley stone. +14 glimmers.";
       sfx.ok();
     }
   });

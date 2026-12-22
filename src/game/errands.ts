@@ -56,7 +56,7 @@ export const ERRANDS: Errand[] = [
     misses: [-6, -3, 4, 7],
     right: "That's it! I KNEW it was more than sixty-two. Thank you, {name}! Here, take this.",
     wrong: "Hmm... that doesn't sound right. Count again? Maybe a cat got you too.",
-    reward: { coins: 15, snack: "bakedApple", text: "Wynn gave you 15 rupees and a warm Baked Apple!" },
+    reward: { coins: 15, snack: "bakedApple", text: "Wynn gave you 15 glimmers and a warm Baked Apple!" },
     after: "Every house, counted! Now I'm counting lanterns. Don't tell the cat.",
   },
   {
@@ -73,7 +73,7 @@ export const ERRANDS: Errand[] = [
     misses: [-2, -1, 1, 2],
     right: "Yes! That's the number! My head feels better already. Here, for your trouble.",
     wrong: "Hmm, are you sure? Go have another look. Slowly!",
-    reward: { coins: 10, text: "Marlo gave you 10 rupees!" },
+    reward: { coins: 10, text: "Marlo gave you 10 glimmers!" },
     after: "All those streets, one fountain. I still spin sometimes. For fun.",
   },
   {
@@ -90,7 +90,7 @@ export const ERRANDS: Errand[] = [
     misses: [-1, 1, 2],
     right: "That's right! I'll wave at each one on my laps now. Here, have a snack for the road!",
     wrong: "Hmm, I don't think so. Walk round once more?",
-    reward: { coins: 5, snack: "banana", text: "Tamsin gave you 5 rupees and a Banana!" },
+    reward: { coins: 5, snack: "banana", text: "Tamsin gave you 5 glimmers and a Banana!" },
     after: "Lap number five today! ...Okay, lap number two.",
   },
   {
@@ -107,7 +107,7 @@ export const ERRANDS: Errand[] = [
     misses: [-2, -1, 1, 2],
     right: "Ah, that's the number. Now I can go back to my nap knowing. Here, a little something for you.",
     wrong: "Hmm, that doesn't sound right. Have another wander round?",
-    reward: { coins: 10, snack: "bakedApple", text: "Cole gave you 10 rupees and a Baked Apple!" },
+    reward: { coins: 10, snack: "bakedApple", text: "Cole gave you 10 glimmers and a Baked Apple!" },
     after: "All counted. Zzz... oh, sorry. Still here.",
   },
   {
@@ -124,7 +124,7 @@ export const ERRANDS: Errand[] = [
     misses: [-2, -1, 1, 2],
     right: "That's all of them! Good eyes, {name}. Take this for your trouble.",
     wrong: "Hmm, I don't think that's it. Go and look again?",
-    reward: { coins: 8, snack: "roastMeat", text: "Bramble gave you 8 rupees and a Roast Meat!" },
+    reward: { coins: 8, snack: "roastMeat", text: "Bramble gave you 8 glimmers and a Roast Meat!" },
     after: "My helpers are all out there. The crows are nervous.",
   },
   {
@@ -141,7 +141,7 @@ export const ERRANDS: Errand[] = [
     misses: [-2, -1, 1, 2],
     right: "That's the number! Three towels it is. Here, for your trouble.",
     wrong: "Hmm, that doesn't sound right. Go and listen for giggling again?",
-    reward: { coins: 6, snack: "banana", text: "Wren gave you 6 rupees and a Banana!" },
+    reward: { coins: 6, snack: "banana", text: "Wren gave you 6 glimmers and a Banana!" },
     after: "Towels are out. The mud is nervous.",
   },
 ];

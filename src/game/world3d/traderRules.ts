@@ -186,7 +186,7 @@ export function sellReason(bag: TradeBag, id: SellId): string {
   const price = SELL_PRICES[id];
   const room = Math.max(0, (bag.coinsMax ?? 100) - (bag.coins ?? 0));
   if (room <= 0) return "Your wallet is full.";
-  if (room < price) return "Your wallet can't take that many rupees.";
+  if (room < price) return "Your wallet can't take that many glimmers.";
   return "";
 }
 
@@ -209,7 +209,7 @@ export function applySell(bag: TradeBag, id: SellId): TradeResult {
     if (n > 0) next.parts[id] = n;
     else delete next.parts[id];
   }
-  return { ok: true, bag: next, note: `Sold ${SELL_LABELS[id]} for ${price} rupees.` };
+  return { ok: true, bag: next, note: `Sold ${SELL_LABELS[id]} for ${price} glimmers.` };
 }
 
 export function buyWare(id: BuyId) {
@@ -219,7 +219,7 @@ export function buyWare(id: BuyId) {
 export function buyReason(bag: TradeBag, id: BuyId): string {
   const w = buyWare(id);
   if (!w) return "They don't sell that.";
-  if ((bag.coins ?? 0) < w.price) return "You need more rupees.";
+  if ((bag.coins ?? 0) < w.price) return "You need more glimmers.";
   if (id === "arrows") {
     if (!bag.hasBow) return "You'll need a bow first.";
     if ((bag.arrows ?? 0) >= (bag.arrowsMax ?? 30)) return "Your quiver is full.";

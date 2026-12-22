@@ -424,7 +424,7 @@ const ITEMS: Record<string, { bg: string; draw: string }> = {
       <polygon points="18,52 80,38 86,46 24,60" fill="#8a6238"/>
     `,
   },
-  rupee: { bg: "#2a2218", draw: `<polygon points="48,8 74,48 48,88 22,48" fill="#2a6a32"/><polygon points="48,8 62,48 48,88" fill="#3d8a48"/><polygon points="48,8 54,48 48,80" fill="#6aba70"/><polygon points="38,40 48,32 58,40 48,52" fill="#b8f0c0"/>` },
+  rupee: { bg: "#2a2218", draw: `<polygon points="48.0,6.0 57.9,38.1 90.0,48.0 57.9,57.9 48.0,90.0 38.1,57.9 6.0,48.0 38.1,38.1" fill="#c9741a"/><polygon points="48.0,22.0 54.0,42.0 74.0,48.0 54.0,54.0 48.0,74.0 42.0,54.0 22.0,48.0 42.0,42.0" fill="#f2a33c"/><polygon points="42.0,29.0 44.3,37.7 53.0,40.0 44.3,42.3 42.0,51.0 39.7,42.3 31.0,40.0 39.7,37.7" fill="#ffe6a8"/>` },
   map: {
     bg: "#2a2218",
     draw: `

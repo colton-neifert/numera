@@ -46,7 +46,7 @@ export function PackOffers({ closePack }: { closePack: () => void }) {
         ) : null}
         {showBonus ? (
           <div className={`flex flex-wrap items-center gap-3 ${heart ? "mt-3" : ""}`}>
-            <p className="flex-1 text-base leading-snug">Bonus! Solve one problem for {PACK_REWARD} rupees.</p>
+            <p className="flex-1 text-base leading-snug">Bonus! Solve one problem for {PACK_REWARD} glimmers.</p>
             <button
               type="button"
               className={`${btn} bg-[#3d8b4a] text-white`}
@@ -121,7 +121,7 @@ export function TalkBonus({ id }: { id: string }) {
   return (
     <div data-math-offer="stone" className="pointer-events-auto absolute inset-x-0 top-24 z-[45] flex justify-center px-3">
       <div className="flex w-full max-w-md flex-wrap items-center gap-3 rounded-xl border-2 border-[#c9a227] bg-[#1a1410]/95 p-3 text-[#f6f1e6] shadow-xl">
-        <p className="flex-1 text-base leading-snug">Bonus! Solve one problem for {PACK_REWARD} rupees.</p>
+        <p className="flex-1 text-base leading-snug">Bonus! Solve one problem for {PACK_REWARD} glimmers.</p>
         <button
           type="button"
           className={`${btn} bg-[#3d8b4a] text-white`}

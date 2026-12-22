@@ -43,7 +43,7 @@ export function ClimbRoom({ worldId }: { worldId: WorldId }) {
       const n = payOnce(`climbroom-${worldId}`, 10);
       if (n > 0) {
         sfx.chest();
-        live.hint = "A purse on the balcony: 10 rupees!";
+        live.hint = "A purse on the balcony: 10 glimmers!";
       }
     }
   });

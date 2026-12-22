@@ -210,10 +210,23 @@ function makeMat(key: string, basic = false) {
   return m;
 }
 
+// NUM-129: the hidden stash gem is a four-point amber sparkle star (a glimmer), not a green stretched gem.
 function rupeeGeo() {
-  const g = new THREE.OctahedronGeometry(0.16, 0);
-  g.scale(0.7, 1.5, 0.45);
+  return (() => {
+  const sh = new THREE.Shape();
+  for (let i = 0; i < 8; i++) {
+    const a = Math.PI / 2 - (i * Math.PI) / 4;
+    const r = i % 2 === 0 ? 0.23 : 0.076;
+    const x = Math.cos(a) * r;
+    const y = Math.sin(a) * r;
+    if (i === 0) sh.moveTo(x, y);
+    else sh.lineTo(x, y);
+  }
+  sh.closePath();
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.022, bevelSegments: 1 });
+  g.center();
   return g;
+})();
 }
 
 const told = new Set<string>();
@@ -238,7 +251,7 @@ export function ValleyMarks() {
       rupee: rupeeGeo(),
     };
   }, [y0s]);
-  const mats = useMemo(() => ({ solid: makeMat("solid"), glow: makeMat("glow", true), rupee: new THREE.MeshLambertMaterial({ color: "#3fcf72", emissive: "#145c2c", flatShading: true }) }), []);
+  const mats = useMemo(() => ({ solid: makeMat("solid"), glow: makeMat("glow", true), rupee: new THREE.MeshLambertMaterial({ color: "#f2a33c", emissive: "#7a4a10", flatShading: true }) }), []);
   // Run 540 IPAD_PERF: free the baked landmark geometries and materials when the island art unmounts.
   useEffect(
     () => () => {
@@ -281,7 +294,7 @@ export function ValleyMarks() {
     if (n > 0) revealItem("coin");
     sfx.ok();
     sparkAt(stash.x, fieldHeight(stash.x, stash.z) + 0.4, stash.z);
-    live.hint = "Tucked behind the altar stone: a little purse of " + RING_STASH.coins + " rupees!";
+    live.hint = "Tucked behind the altar stone: a little purse of " + RING_STASH.coins + " glimmers!";
   });
 
   return (

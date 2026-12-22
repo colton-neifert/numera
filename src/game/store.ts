@@ -826,7 +826,7 @@ export const useGame = create<GameStore>()(
           kind === "cooked" ? 14 : kind === "fish" ? 8 : kind === "wood" ? 8 : kind === "mushroom" ? 4 : kind === "apple" ? 3 : kind === "seeds" ? 2 : 1;
         const room = (g.coinsMax ?? 100) - (g.coins ?? 0);
         if (room < price) {
-          live.hint = room <= 0 ? "Pax shrugs. Your wallet is full." : "Your wallet cannot take another rupee.";
+          live.hint = room <= 0 ? "Pax shrugs. Your wallet is full." : "Your wallet cannot take another glimmer.";
           return 0;
         }
         const n = Math.min(all ? n0 : 1, Math.floor(room / price));
@@ -1168,7 +1168,7 @@ export const useGame = create<GameStore>()(
             live.paused = fromPack;
             if (fromPack) live.openPack = true;
             set({ doorQuiz: null, coins: Math.min(get().coinsMax ?? 100, get().coins + 5) });
-            live.hint = "Nice! You got 5 rupees.";
+            live.hint = "Nice! You got 5 glimmers.";
             sfx.open();
           } else if (q.tries <= 1) {
             live.doorMath = false;
@@ -1569,7 +1569,7 @@ export const useGame = create<GameStore>()(
               tag,
               phase: "ended",
               coinsWon: loot,
-              log: `${log} ${foe.name} falls. +${loot} rupees.`,
+              log: `${log} ${foe.name} falls. +${loot} glimmers.`,
             },
           });
           return;

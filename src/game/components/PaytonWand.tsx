@@ -109,7 +109,7 @@ export function PaytonWand() {
   }, "Calling the horse");
   const rupees = go(() => {
     useGame.getState().addCoins(100);
-  }, "+100 rupees");
+  }, "+100 glimmers");
   const hearts = go(() => {
     useGame.getState().healAll();
   }, "Full hearts");
@@ -241,7 +241,7 @@ export function PaytonWand() {
           <div className="grid grid-cols-2 gap-2">
             <button type="button" className={B} onClick={chest}>Chest</button>
             <button type="button" className={B} onClick={horse}>Horse</button>
-            <button type="button" className={B} onClick={rupees}>+100 rupees</button>
+            <button type="button" className={B} onClick={rupees}>+100 glimmers</button>
             <button type="button" className={B} onClick={hearts}>Full hearts</button>
             <button type="button" className={B} onClick={time}>Next time of day</button>
             <button

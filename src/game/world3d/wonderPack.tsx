@@ -73,7 +73,7 @@ const SPOTS: { id: string; x: number; z: number; kind: Kind; near: string; done:
   { id: "w-can", x: T.x + 8.6, z: T.z + 14.2, kind: "slash", near: "An old can.", done: "The can rang.", n: 6, mesh: "can" },
   { id: "w-stump", x: T.x - 6.4, z: T.z + 4.2, kind: "slash", near: "A stump. You can count the rings.", done: "Forty rings. The oak is old.", n: 6, mesh: "stump" },
   { id: "w-dandy", x: T.x + 3.2, z: T.z - 6.8, kind: "stomp", near: "A dandelion.", done: "The seeds went. Make a wish.", n: 5, mesh: "dandy" },
-  { id: "w-shroom", x: T.x - 8.2, z: T.z + 9.1, kind: "talk", near: "A mushroom. Look under it.", done: "A bug ran. And a rupee.", n: 7, mesh: "shroom" },
+  { id: "w-shroom", x: T.x - 8.2, z: T.z + 9.1, kind: "talk", near: "A mushroom. Look under it.", done: "A bug ran. And a glimmer.", n: 7, mesh: "shroom" },
   { id: "w-ant", x: T.x + 11.2, z: T.z + 2.4, kind: "still", near: "Ants in a line. They are busy.", done: "You followed. They had a crumb of gold.", n: 7, mesh: "ant" },
   { id: "w-bird", x: T.x - 3.4, z: T.z - 4.6, kind: "jump", near: "A birdhouse.", done: "A feather. They did not mind.", n: 6, mesh: "bird" },
   { id: "w-top", x: T.x + 7.4, z: T.z - 3.2, kind: "slash", near: "A wooden top.", done: "It spun. Then it fell.", n: 5, mesh: "top" },

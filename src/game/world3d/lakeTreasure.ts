@@ -86,7 +86,7 @@ export function collideRoom(nx: number, nz: number) {
 
 export type TreasureId = "rupees" | "shiny" | "nightfall" | "staff" | "crown";
 export const TREASURES: { id: TreasureId; quest: string; x: number; z: number; name: string; hint: string; line: string }[] = [
-  { id: "rupees", quest: "treasureRupees", x: 0, z: -4.9, name: "A mountain of rupees", hint: "Tons of rupees! Tap to scoop them up.", line: "Tons of rupees! Your purse is bigger now, and it's full!" },
+  { id: "rupees", quest: "treasureRupees", x: 0, z: -4.9, name: "A mountain of glimmers", hint: "Tons of glimmers! Tap to scoop them up.", line: "Tons of glimmers! Your purse is bigger now, and it's full!" },
   { id: "shiny", quest: "treasureShiny", x: -3.6, z: -2.2, name: "Shiny Magic Sword", hint: "A shiny magic sword. Tap to take it.", line: "It freezes enemies for a moment when you hit them." },
   { id: "nightfall", quest: "treasureNightfall", x: 3.6, z: -2.2, name: "Nightfall", hint: "A big black two-handed sword. Tap to take it.", line: "Nightfall hits twice as hard, but it is heavy and slow, like an axe." },
   { id: "staff", quest: "treasureStaff", x: -4.3, z: 1.4, name: "First Wizard's Staff", hint: "An old wizard's staff. Tap to take it.", line: "While you carry it, it slowly heals you." },

@@ -185,10 +185,20 @@ export function GoldCrown({ r = 0.17 }: { r?: number }) {
   );
 }
 
-/** A rupee: a stretched gem. */
+/** NUM-129: a glimmer in the lake treasure pile: a small four-point sparkle star (it was a stretched green gem). */
 export const RUPEE_GEO = (() => {
-  const g = new THREE.OctahedronGeometry(0.1, 0);
-  g.scale(0.7, 1.3, 0.4);
+  const sh = new THREE.Shape();
+  for (let i = 0; i < 8; i++) {
+    const a = Math.PI / 2 - (i * Math.PI) / 4;
+    const r = i % 2 === 0 ? 0.15 : 0.05;
+    const x = Math.cos(a) * r;
+    const y = Math.sin(a) * r;
+    if (i === 0) sh.moveTo(x, y);
+    else sh.lineTo(x, y);
+  }
+  sh.closePath();
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.012, bevelSegments: 1 });
+  g.center();
   return g;
 })();
-export const RUPEE_COLS = ["#3ab05a", "#3ab05a", "#3a7ad0", "#d03a3a", "#e8c040", "#a050d0"];
+export const RUPEE_COLS = ["#f2a33c", "#f2a33c", "#35c4dc", "#f06ab0", "#ffe27a", "#ffe27a"];

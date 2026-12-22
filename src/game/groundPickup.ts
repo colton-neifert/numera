@@ -144,8 +144,8 @@ export function autoEquipIfHandsEmpty(id: string, kind: GearKind = groundWeaponK
 export function dropPrompt(kind: string, n: number): { verb: string; name: string } {
   if (kind === "heart") return { verb: "Pick up", name: (n || 1) >= 4 ? "Blue Heart" : "Heart" };
   if (kind === "coin") {
-    const t = n >= 50 ? "Gold" : n >= 20 ? "Red" : n >= 5 ? "Blue" : "Green";
-    return { verb: "Pick up", name: (n || 1) === 1 ? t + " Rupee" : (n || 1) + " " + t + " Rupees" };
+    const t = n >= 50 ? "Sun" : n >= 20 ? "Pink" : n >= 5 ? "Aqua" : "Amber";
+    return { verb: "Pick up", name: (n || 1) === 1 ? t + " Glimmer" : (n || 1) + " " + t + " Glimmers" };
   }
   if (kind === "arrow") return { verb: "Pick up", name: "Arrows" };
   if (kind === "bomb") return { verb: "Pick up", name: "Arrows" }; // NUM-109: a stray bomb pickup turns into arrows

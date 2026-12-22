@@ -1122,6 +1122,25 @@ function rockArt(): string {
   return shadow(48, 84, 32, 5) + blob("M14 64 Q12 40 30 28 Q48 16 68 26 Q86 36 84 60 Q78 78 52 80 Q24 80 14 64 Z", "#d8d2c8", "#8a847a", "#3a3630") +
     stk("M40 36 l6 10 l-4 8 M62 50 l-8 6", "#4a4640", 1.8, ' opacity="0.7"') + gloss(34, 38, 9, 4, -25, 0.45) + circle(66, 66, 2.4, "#6a645a", ' opacity="0.6"');
 }
+function glimmerStar(): string {
+  const P = (cx: number, cy: number, R: number, r: number) => {
+    const pts: string[] = [];
+    for (let i = 0; i < 8; i++) {
+      const a = Math.PI / 2 - (i * Math.PI) / 4;
+      const rr = i % 2 === 0 ? R : r;
+      pts.push((cx + Math.cos(a) * rr).toFixed(1) + "," + (cy - Math.sin(a) * rr).toFixed(1));
+    }
+    return pts.join(" ");
+  };
+  const gr = lin([[0, "#ffe6a8"], [0.5, "#f2a33c"], [1, "#c9741a"]], "v");
+  let s = "<defs>" + gr[0] + "</defs>" + shadow(48, 86, 26, 4);
+  s += poly(P(48, 48, 42, 14), "#a85a10", S);
+  s += poly(P(48, 48, 38, 12.5), gr[1]);
+  s += poly(P(48, 48, 24, 8), "#ffd27a", ' opacity="0.7"');
+  s += poly(P(42, 40, 11, 3.2), "#fff8e4", ' opacity="0.85"');
+  return s + sparkle(74, 18, 5) + sparkle(20, 72, 3.5, "#ffffff", 0.8);
+}
+
 function gem(l: string, m: string, dk: string, hex = false): string {
   let s = shadow(48, 88, 18, 4);
   if (hex) {
@@ -1286,7 +1305,8 @@ add("tooth", tooth());
 add("scale", scaleArt());
 add("wood", woodBundle());
 add("rock", rockArt());
-add("rupee", gem("#b8f8c0", "#3aa850", "#0e4a1a", true));
+// NUM-129: a glimmer is a four-point amber sparkle star (it used to be a green six-sided gem).
+add("rupee", glimmerStar());
 add("emerald", gem("#ffd8a0", "#f07a1a", "#7a2a08"), "#241a12");
 add("ruby", gem("#ffb0b0", "#d02a2a", "#5a0a0a"), "#241818");
 add("sapphire", gem("#b8dcff", "#2a6ad0", "#0a1e5a"), "#141824");

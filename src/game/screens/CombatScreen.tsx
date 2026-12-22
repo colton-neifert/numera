@@ -233,7 +233,7 @@ export function CombatScreen() {
               }}
             >
               {lastResult === "win"
-                ? `Return to the field${combat.coinsWon ? ` · +${combat.coinsWon} rupees` : ""}`
+                ? `Return to the field${combat.coinsWon ? ` · +${combat.coinsWon} glimmers` : ""}`
                 : "Retreat"}
             </Button>
           )}

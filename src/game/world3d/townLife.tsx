@@ -670,7 +670,7 @@ function Barrels() {
         useGame.getState().addCoins(1);
         revealItem("coin");
         sfx.ok();
-        live.listen = "A rupee in the barrel.";
+        live.listen = "A glimmer in the barrel.";
       }
     });
   });
@@ -708,7 +708,7 @@ function SlashCrates() {
         useGame.getState().addCoins(1);
         revealItem("coin");
         sfx.ok();
-        live.listen = "A rupee in the crate.";
+        live.listen = "A glimmer in the crate.";
       }
     });
   });
@@ -1083,7 +1083,7 @@ function TownCat() {
         payOnce("townLife#6", 5);
         revealItem("coin");
         sfx.ok();
-        live.listen = "The tan cat winds around your feet. A rupee in the fur.";
+        live.listen = "The tan cat winds around your feet. A glimmer in the fur.";
       }
     } else {
       c.a += dt * 0.4;

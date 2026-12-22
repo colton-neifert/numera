@@ -338,9 +338,9 @@ function useOwned(): PackEntry[] {
     list.push({
       id: "bottle",
       name: (g.quests?.tonic ?? 0) >= 2 ? "Nana’s Drink" : "Empty Bottle",
-      blurb: (g.quests?.tonic ?? 0) >= 2 ? "Drink it. Every heart fills. Nana refills it for ten rupees." : "Empty. Nana fills it for ten rupees.",
+      blurb: (g.quests?.tonic ?? 0) >= 2 ? "Drink it. Every heart fills. Nana refills it for ten glimmers." : "Empty. Nana fills it for ten glimmers.",
       action: "use",
-      useWhy: (g.quests?.tonic ?? 0) < 2 ? "Empty. Nana fills it for ten rupees." : g.hp >= 999 ? "Hearts are full." : undefined,
+      useWhy: (g.quests?.tonic ?? 0) < 2 ? "Empty. Nana fills it for ten glimmers." : g.hp >= 999 ? "Hearts are full." : undefined,
     });
   // Run 502 RANCH (NUM-58): drink bottles from the little quests, and how many are empty.
   if ((g.quests?.drinkBottles ?? 0) > 0) {
@@ -542,13 +542,13 @@ function useOwned(): PackEntry[] {
     list.push({
       id: "rock",
       name: "Rocks",
-      blurb: "Throw them. Sometimes a heart or a rupee is hiding inside.",
+      blurb: "Throw them. Sometimes a heart or a glimmer is hiding inside.",
       action: "info",
       count: g.rocks,
     });
   list.push({
     id: "rupee",
-    name: "Rupees",
+    name: "Glimmers",
     blurb: "Spend them at shops in Oakstead.",
     action: "info",
     count: g.coins,

@@ -84,7 +84,7 @@ export type CollectCard = CollectEvent & {
 export type Vec3 = { x: number; y: number; z: number };
 
 const STACK_META: Record<StackId, { name: string; art: string }> = {
-  coins: { name: "Rupees", art: "rupee" },
+  coins: { name: "Glimmers", art: "rupee" },
   arrows: { name: "Arrows", art: "arrows" },
   seeds: { name: "Seeds", art: "seed" },
   apples: { name: "Apples", art: "apple" },
@@ -166,7 +166,7 @@ export function collectAria(ev: Pick<CollectEvent, "name" | "have" | "max" | "fu
   const delta = ev.dir === "down" ? -ev.gained : ev.gained;
   const sign = formatDelta(delta);
   if (ev.kind === "heart" || ev.kind === "container") {
-    const label = ev.kind === "container" ? "Heart Container" : "Heart";
+    const label = ev.kind === "container" ? "Golden Heart" : "Heart";
     const have = formatHearts(ev.have * HP_PER_HEART);
     const max = ev.max != null ? formatHearts(ev.max * HP_PER_HEART) : null;
     return max != null ? `${label}, ${have} of ${max} hearts${ev.full ? ", full" : ""}` : `${label}`;
@@ -211,7 +211,7 @@ export function heartEvent(hp: number, maxHp: number, kind: "heart" | "container
   const max = Math.round((maxHp / HP_PER_HEART) * 2) / 2;
   return {
     id: kind,
-    name: kind === "container" ? "Heart Container" : "Heart",
+    name: kind === "container" ? "Golden Heart" : "Heart",
     art: "heart",
     have,
     max,

@@ -977,7 +977,7 @@ export function OverworldScreen() {
         setWhisper("Nana gave you a drink! Drink it from the Backpack to fill all your hearts.");
       } else if (q === 1 && useGame.getState().refillTonic()) {
         sfx.chime();
-        setWhisper("Nana filled your bottle for ten rupees.");
+        setWhisper("Nana filled your bottle for ten glimmers.");
       }
     }
     if (whoId === "tess") {
@@ -2557,7 +2557,7 @@ export function OverworldScreen() {
                   const g = useGame.getState();
                   if (!ashPays() && (g.coins ?? 0) < 24) {
                     sfx.miss();
-                    live.hint = "Not enough rupees for steak.";
+                    live.hint = "Not enough glimmers for steak.";
                     return;
                   }
                   live.dine.food = "steak";
@@ -2583,7 +2583,7 @@ export function OverworldScreen() {
                   const g = useGame.getState();
                   if (!ashPays() && (g.coins ?? 0) < 16) {
                     sfx.miss();
-                    live.hint = "Not enough rupees for eggs.";
+                    live.hint = "Not enough glimmers for eggs.";
                     return;
                   }
                   live.dine.food = "eggs";
@@ -2625,7 +2625,7 @@ export function OverworldScreen() {
             <p className="text-center text-[11px] tracking-[0.28em] text-[#8a5a28] uppercase">The check</p>
             <p className="font-display mt-1 text-center text-2xl">Scribble your name</p>
             <p className="mt-1 text-center text-sm">
-              {ashPays() ? "Ash is paying. Just sign." : `Then Continue. Pell takes ${live.dine.bill} rupees.`}
+              {ashPays() ? "Ash is paying. Just sign." : `Then Continue. Pell takes ${live.dine.bill} glimmers.`}
             </p>
             <canvas
               ref={signRef}
@@ -2675,7 +2675,7 @@ export function OverworldScreen() {
                 const g = useGame.getState();
                 if ((g.coins ?? 0) < cost) {
                   sfx.miss();
-                  live.hint = "Not enough rupees.";
+                  live.hint = "Not enough glimmers.";
                   return;
                 }
                 useGame.setState({ coins: (g.coins ?? 0) - cost });
@@ -3123,11 +3123,11 @@ export function OverworldScreen() {
                       g.addCoins(20);
                       g.setQuest("tessSkip", 2);
                       revealItem("coin");
-                      setWhisper("Twenty rupees! Tess cheers. Play again any time.");
+                      setWhisper("Twenty glimmers! Tess cheers. Play again any time.");
                     } else {
                       g.addCoins(12);
                       revealItem("coin");
-                      live.hint = "Twelve rupees. Tess cheers.";
+                      live.hint = "Twelve glimmers. Tess cheers.";
                     }
                     live.skipGame = false;
                     live.paused = false;
@@ -3208,7 +3208,7 @@ export function OverworldScreen() {
                 Full hearts
               </button>
               <button type="button" className="talk-pick" onClick={() => { useGame.getState().addCoins(500); sfx.ok(); }}>
-                500 rupees
+                500 glimmers
               </button>
               <button type="button" className="talk-pick" onClick={() => { useGame.getState().grantSword(); live.hasSword = true; sfx.ok(); }}>
                 Get the sword

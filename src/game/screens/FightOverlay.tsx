@@ -186,7 +186,7 @@ export function FightOverlay() {
             {doorQuiz?.kind === "heart"
               ? " · get it right for 1 heart"
               : doorQuiz?.kind === "pack"
-                ? " · get it right for 5 rupees"
+                ? " · get it right for 5 glimmers"
               : doorQuiz?.kind === "talk"
                 ? " · wrong is OK too"
               : doorQuiz?.kind === "core"

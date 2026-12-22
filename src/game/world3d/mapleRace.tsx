@@ -151,7 +151,7 @@ function awardClock(r: Run) {
   r.line = prize.line;
   r.say = prize.line;
   const bits = [`Finished in ${fmtTime(r.t)}`];
-  if (prize.rupees) bits.push(`+${prize.rupees} rupees`);
+  if (prize.rupees) bits.push(`+${prize.rupees} glimmers`);
   if (prize.heart) bits.push("a heart piece!");
   live.banner = prize.line === MAPLE_WIN ? `${MAPLE_WIN} ${bits.join(" · ")}` : bits.join(" · ");
   live.bannerMs = 4200;
@@ -167,7 +167,7 @@ function awardVersus(r: Run) {
   r.line = prize.line;
   r.say = r.playerFirst ? MAPLE_WIN : BUCK_WIN;
   if (r.playerFirst) {
-    live.banner = `${MAPLE_WIN} You beat ${BUCK_NAME} in ${fmtTime(r.t)}${prize.rupees ? ` · +${prize.rupees} rupees` : ""}`;
+    live.banner = `${MAPLE_WIN} You beat ${BUCK_NAME} in ${fmtTime(r.t)}${prize.rupees ? ` · +${prize.rupees} glimmers` : ""}`;
     sfx.secretFound();
   } else {
     live.banner = `${BUCK_WIN} ${BUCK_LOSE}`;

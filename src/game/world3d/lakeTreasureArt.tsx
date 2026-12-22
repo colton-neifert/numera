@@ -138,7 +138,8 @@ function RupeeMound({ taken }: { taken: React.MutableRefObject<boolean> }) {
   return (
     <group>
       <mesh ref={moundRef} geometry={mound} scale={[1, 1, 0.8]}>
-        <meshLambertMaterial color="#2f7a40" emissive="#0e3a1a" emissiveIntensity={0.5} />
+        {/* NUM-129: warm amber mound under the sparkle-star glimmers (was green). */}
+        <meshLambertMaterial color="#b8742a" emissive="#4a2a08" emissiveIntensity={0.5} />
       </mesh>
       <instancedMesh ref={inst} args={[RUPEE_GEO, undefined, N]} castShadow>
         <meshLambertMaterial emissive="#202020" emissiveIntensity={0.6} />

@@ -199,6 +199,6 @@ export const WS_LINES = {
   bellWrong: "Bonnng... wrong bell. They go quiet and show new numbers. Smallest first!",
   bellsDone: "The bells sing! Something rises out of the hatch...",
   kite: "The Wind Kite! Run off the cliff edge and it pops open by itself. Steer with the stick.",
-  container: "The flyer left a Heart Container too!",
-  coins: "A purse of rupees from the old flyer!",
+  container: "The flyer left a Golden Heart too!",
+  coins: "A purse of glimmers from the old flyer!",
 } as const;

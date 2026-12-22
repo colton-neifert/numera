@@ -54,14 +54,14 @@ test("a coin pickup shows have / max in fancy form, and flashes Full at the cap"
   const evs = C.diffCollects(prev, next, { ...s, coins: 13 });
   assert.equal(evs.length, 1);
   assert.equal(evs[0].id, "coins");
-  assert.equal(evs[0].name, "Rupees");
+  assert.equal(evs[0].name, "Glimmers");
   assert.equal(evs[0].art, "rupee");
   assert.equal(evs[0].have, 13);
   assert.equal(evs[0].max, 100);
   assert.equal(evs[0].gained, 1);
   assert.equal(evs[0].full, false);
   assert.equal(C.formatCollectCount(13, 100, false), "13  /  100");
-  assert.match(C.collectAria(evs[0]), /Rupees, 13 of 100/);
+  assert.match(C.collectAria(evs[0]), /Glimmers, 13 of 100/);
   assert.equal(C.formatCollectCount(100, 100, true), "100  /  100  Full");
 });
 

@@ -74,7 +74,7 @@ export function PaleStones() {
       got.current = true;
       useGame.getState().setQuest("paleCache", 1);
       payOnce("lostOutpost#1", 24);
-      live.banner = "A cache behind the pale gate. +24 rupees.";
+      live.banner = "A cache behind the pale gate. +24 glimmers.";
       sfx.chime();
     }
   });

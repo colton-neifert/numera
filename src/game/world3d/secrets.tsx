@@ -220,7 +220,7 @@ function PondGold() {
     secretTake("pond-gold");
     const n = payOnce("secrets#2", 50);
     if (n > 0) revealItem("coin");
-    live.hint = "A gold rupee, resting on the pond floor.";
+    live.hint = "A sun glimmer, resting on the pond floor.";
     bump((v) => v + 1);
   });
   if (got.current) return null;
@@ -251,7 +251,7 @@ function ShrineGold() {
     secretTake("shrine-gold");
     const n = payOnce("secrets#3", 50);
     if (n > 0) revealItem("coin");
-    live.hint = "A gold rupee, tucked in the shrine’s right corner.";
+    live.hint = "A sun glimmer, tucked in the shrine’s right corner.";
     bump((v) => v + 1);
   });
   if (got.current) return null;
@@ -279,7 +279,7 @@ function CavernDripGold() {
     secretTake("cavern-gold");
     const n = payOnce("secrets#4", 20);
     if (n > 0) revealItem("coin");
-    live.hint = "A rupee under the drip. The cave was counting too.";
+    live.hint = "A glimmer under the drip. The cave was counting too.";
     bump((v) => v + 1);
   });
   if (got.current) return null;
@@ -331,7 +331,7 @@ function GoldBehindMill() {
       secretTake("gold-mill");
       const n = payOnce("secrets#5", 50);
       if (n > 0) revealItem("coin");
-      live.hint = "A gold rupee, tucked in the mill weeds.";
+      live.hint = "A sun glimmer, tucked in the mill weeds.";
       bump((v) => v + 1);
     }
   });
@@ -377,7 +377,7 @@ function EchoGlade() {
     const n = payOnce("secrets#7", 50);
     if (n > 0) revealItem("coin");
     useGame.getState().healGrass();
-    live.hint = "The far oak was saving a gold rupee.";
+    live.hint = "The far oak was saving a sun glimmer.";
     bump((v) => v + 1);
   });
   if (got.current) return null;
@@ -408,7 +408,7 @@ function UnderDock() {
     secretTake("under-dock");
     const n = payOnce("secrets#8", 20);
     if (n > 0) revealItem("coin");
-    live.hint = "A rupee under the dock. The posts were counting.";
+    live.hint = "A glimmer under the dock. The posts were counting.";
     bump((v) => v + 1);
   });
   if (got.current) return null;
@@ -464,7 +464,7 @@ function DawnGold() {
     secretTake("dawn-gold");
     const n = payOnce("secrets#10", 20);
     if (n > 0) revealItem("coin");
-    live.hint = "A rupee in the morning grass. Night hides it.";
+    live.hint = "A glimmer in the morning grass. Night hides it.";
     bump((v) => v + 1);
   });
   if (got.current) return null;
@@ -654,7 +654,7 @@ function NightWisp() {
         if (n > 0) revealItem("coin");
         useGame.getState().healGrass();
         revealItem("heart");
-        live.hint = "The night light led you the long way. A gold rupee, and a heart.";
+        live.hint = "The night light led you the long way. A sun glimmer, and a heart.";
         bump((v) => v + 1);
         return;
       }
@@ -722,7 +722,7 @@ function HideSeek() {
       if (n > 0) revealItem("coin");
       useGame.getState().healGrass();
       revealItem("heart");
-      live.hint = "Found you three times! A gold rupee, and a heart.";
+      live.hint = "Found you three times! A sun glimmer, and a heart.";
       bump((v) => v + 1);
     } else {
       sfx.giggle();
@@ -788,7 +788,7 @@ function WellBoy() {
       if (ok) {
         live.getItem = "container";
         sfx.get();
-        live.hint = "A small hand from the well. You got a Heart Container.";
+        live.hint = "A small hand from the well. You got a Golden Heart.";
       } else {
         useGame.getState().healGrass();
         revealItem("heart");
@@ -1134,7 +1134,7 @@ function QuestWatch() {
         g.setQuest("tess-apple", 3);
         payOnce("secrets#21", 10);
         revealItem("coin");
-        live.hint = "Tess took her apple. A rupee for being taller.";
+        live.hint = "Tess took her apple. A glimmer for being taller.";
         sfx.get();
       }
     }
@@ -1201,7 +1201,7 @@ function CrackedGrotto() {
       useGame.getState().healGrass();
       revealItem("heart");
       const n = payOnce("secrets#23", 8);
-      if (n > 0) live.hint = "A hidden nook. Hearts and rupees.";
+      if (n > 0) live.hint = "A hidden nook. Hearts and glimmers.";
       bump((v) => v + 1);
     }
   });
@@ -1358,7 +1358,7 @@ function TempleGold({ worldId }: { worldId: WorldId }) {
     secretTake(key);
     const n = payOnce("secrets#28", 20);
     if (n > 0) revealItem("coin");
-    live.hint = "A rupee in the last alcove. The leftover hid one.";
+    live.hint = "A glimmer in the last alcove. The leftover hid one.";
     bump((v) => v + 1);
   });
   if (got.current) return null;
@@ -1643,7 +1643,7 @@ function FarPondGold() {
     secretTake("far-pond");
     const n = payOnce("secrets#33", 50);
     if (n > 0) revealItem("coin");
-    live.hint = "A gold rupee under a pond nobody mapped.";
+    live.hint = "A sun glimmer under a pond nobody mapped.";
     bump((v) => v + 1);
   });
   return (
@@ -1869,7 +1869,7 @@ function SkyBalloon() {
       sfx.ok();
       const n = payOnce("secrets#37", 20);
       if (n > 0) revealItem("coin");
-      live.hint = "The balloon popped. A rupee was inside.";
+      live.hint = "The balloon popped. A glimmer was inside.";
       bump((v) => v + 1);
     }
   });
@@ -1958,7 +1958,7 @@ function MillRoofGold() {
       secretTake("mill-roof");
       const n = payOnce("secrets#39", 20);
       if (n > 0) revealItem("coin");
-      live.hint = "The mill roof was hiding a rupee.";
+      live.hint = "The mill roof was hiding a glimmer.";
       bump((v) => v + 1);
     }
   });
@@ -2358,7 +2358,7 @@ function FieldRabbit() {
         secretTake("rabbit");
         const n = payOnce("secrets#41", 20);
         if (n > 0) revealItem("coin");
-        live.hint = "It let you hold it. Then it hopped off and left a rupee.";
+        live.hint = "It let you hold it. Then it hopped off and left a glimmer.";
         sfx.chime();
         puffAt(p.x, p.z, heightAt(p.x, p.z) + 0.3, true);
         bump((v) => v + 1);
@@ -2372,7 +2372,7 @@ function FieldRabbit() {
       secretTake("rabbit");
       const n = payOnce("secrets#42", 20);
       if (n > 0) revealItem("coin");
-      live.hint = "The rabbit led you to a rupee and vanished.";
+      live.hint = "The rabbit led you to a glimmer and vanished.";
       sfx.chime();
       puffAt(p.x, p.z, heightAt(p.x, p.z) + 0.3, true);
       bump((v) => v + 1);
@@ -2553,7 +2553,7 @@ function SheepFlock() {
             live.smashed.wool = true;
             const n = payOnce("secrets#45", 5);
             if (n > 0) revealItem("coin");
-            live.hint = "The wool had a rupee in it.";
+            live.hint = "The wool had a glimmer in it.";
           }
         }
       }
@@ -2606,7 +2606,7 @@ function SnowMan() {
       sfx.thud();
       const n = payOnce("secrets#47", 20);
       if (n > 0) revealItem("coin");
-      live.hint = "The snowman had a gold rupee for a heart.";
+      live.hint = "The snowman had a sun glimmer for a heart.";
       bump((v) => v + 1);
     }
   });
@@ -2822,7 +2822,7 @@ function NightOwl() {
           const n = payOnce("secrets#49", 10);
           if (n > 0) revealItem("coin");
           sfx.hoot();
-          live.listen = "The owl dropped a rupee. Then it looked at the keep. Then at the tree roots.";
+          live.listen = "The owl dropped a glimmer. Then it looked at the keep. Then at the tree roots.";
         } else if (consumeTalk()) {
           sfx.hoot();
           live.listen = "Hoo. The tree has a mouth in the roots. The keep has a crack. The pond has a person.";
@@ -2868,7 +2868,7 @@ function BushSeller() {
           live.hat = "mask";
           sfx.ok();
           live.hint = "A mask from the bush. Don't ask.";
-        } else live.hint = "It wants 10 rupees for a mask.";
+        } else live.hint = "It wants 10 glimmers for a mask.";
       }
     }
   });
@@ -2917,7 +2917,7 @@ function CrateStack() {
         live.smashed.cratebreak = true;
         const n = payOnce("secrets#51", 8);
         if (n > 0) revealItem("coin");
-        live.hint = "The crates were full of packing rupees.";
+        live.hint = "The crates were full of packing glimmers.";
       } else live.hint = "Smashed.";
       bump((v) => v + 1);
     }
@@ -2982,7 +2982,7 @@ function TalkTree() {
         } else if (n.current === 4 && !live.smashed.talktree) {
           live.smashed.talktree = true;
           live.drops.push({ id: "tree-c", kind: "coin", x: x + 0.6, z, y: y + 0.5, n: 5 });
-          live.hint = "The tree said nothing. Then a rupee fell.";
+          live.hint = "The tree said nothing. Then a glimmer fell.";
         } else live.hint = "It's a tree.";
       }
     }
@@ -3437,7 +3437,7 @@ function MoonPondSecret() {
         const n = payOnce("secrets#59", 15);
         if (n > 0) revealItem("coin");
         sfx.ok();
-        live.hint = "It glowed in your hands. Then it was a rupee.";
+        live.hint = "It glowed in your hands. Then it was a glimmer.";
         bump((v) => v + 1);
       }
       }
@@ -3705,7 +3705,7 @@ function ShyMerchant() {
           useGame.getState().healGrass();
           sfx.ok();
           live.hint = "A shy drink. Hearts a little better.";
-        } else live.hint = "Five rupees. He whispers it.";
+        } else live.hint = "Five glimmers. He whispers it.";
       }
     }
   });
@@ -5765,7 +5765,7 @@ function FoxChase() {
       p.z += (den.z - p.z) * dt * 0.45;
       if (Math.hypot(live.x - den.x, live.z - den.z) < 2.2 && Math.hypot(p.x - den.x, p.z - den.z) < 1.4) {
         payWin(20, "foxden");
-        live.listen = "The den. A rupee. And a sock.";
+        live.listen = "The den. A glimmer. And a sock.";
       }
     } else if (d < 8 && d > 0.2 && !lead.current) {
       const inv = 1 / d;
@@ -6142,7 +6142,7 @@ function LemonadeStand() {
     const open = hr >= 11 && hr < 15;
     const d = Math.hypot(live.x - x, live.z - z);
     if (d < 1.7) {
-      live.hint = !open ? "Lemonade. Back at noon." : sold.current ? "Sold out of the good stuff." : "Lemonade · 5 rupees · F";
+      live.hint = !open ? "Lemonade. Back at noon." : sold.current ? "Sold out of the good stuff." : "Lemonade · 5 glimmers · F";
       if (open && !sold.current && consumeTalk()) {
         const coins = useGame.getState().coins ?? 0;
         if (coins >= 5) {
@@ -6152,7 +6152,7 @@ function LemonadeStand() {
           useGame.getState().healGrass();
           sfx.ok();
           live.hint = "Sour. Hearts a little better.";
-        } else live.hint = "Five rupees.";
+        } else live.hint = "Five glimmers.";
       }
     }
   });
@@ -8585,15 +8585,15 @@ const BITS: { id: string; x: number; z: number; kind: string; hint: string; say:
   { id: "yarn", x: VX - 3, z: VZ - 140, kind: "hat", hint: "A ball of yarn. F", say: "The cat hill will want this.", n: 5 },
   { id: "jam", x: VX + 9, z: VZ - 190, kind: "pot", hint: "A jam jar. F", say: "The fork is for salad. This is jam. Chaos.", n: 8 },
   { id: "boot2", ...vPull(VX - 24, VZ + 22), kind: "boot", hint: "Another boot. F", say: "Its twin is a mountain.", n: 5 },
-  { id: "cake", ...vPull(VX + 36, VZ - 22), kind: "cake", hint: "A cake in the dirt. F", say: "One slice missing. A rupee instead.", n: 5 },
-  { id: "fishdry", ...vPull(VX - 38, VZ - 18), kind: "fish", hint: "A fish. No water. F", say: "It asked for the pond. You gave a rupee.", n: 5 },
+  { id: "cake", ...vPull(VX + 36, VZ - 22), kind: "cake", hint: "A cake in the dirt. F", say: "One slice missing. A glimmer instead.", n: 5 },
+  { id: "fishdry", ...vPull(VX - 38, VZ - 18), kind: "fish", hint: "A fish. No water. F", say: "It asked for the pond. You gave a glimmer.", n: 5 },
   { id: "chair2", ...vPull(VX + 8, VZ + 40), kind: "chair", hint: "A chair facing nothing. F", say: "The view is the joke.", n: 5 },
-  { id: "mug", x: 160, z: -40, kind: "pot", hint: "A mug as big as your head. F", say: "Cold cocoa. A rupee stuck to it.", n: 8 },
+  { id: "mug", x: 160, z: -40, kind: "pot", hint: "A mug as big as your head. F", say: "Cold cocoa. A glimmer stuck to it.", n: 8 },
   { id: "keygrass", x: -180, z: 70, kind: "key", hint: "A key. F", say: "It opens nothing. You kept it anyway.", n: 8 },
   { id: "book", x: 90, z: 170, kind: "book", hint: "A book. Wet. F", say: "Page one: 'turn around.'", n: 8 },
   { id: "wheel", x: 260, z: -160, kind: "wheel", hint: "A wagon wheel. F", say: "The wagon is still missing.", n: 8 },
   { id: "hat2", x: -240, z: -200, kind: "hat", hint: "A hat on a stick. F", say: "The stick was proud of it.", n: 8 },
-  { id: "drum", x: 420, z: 80, kind: "drum", hint: "A drum. F", say: "You hit it. A rupee bounced out.", n: 8 },
+  { id: "drum", x: 420, z: 80, kind: "drum", hint: "A drum. F", say: "You hit it. A glimmer bounced out.", n: 8 },
   { id: "lamp", x: -380, z: 240, kind: "lamp", hint: "A lamp. Daytime. F", say: "It still wanted to help.", n: 8 },
   { id: "sock2", x: 620, z: -420, kind: "boot", hint: "A sock on a rock. F", say: "The rock did not ask for this.", n: 10 },
   { id: "spoon2", x: -560, z: -380, kind: "spoon", hint: "A tiny spoon. F", say: "For a very polite ant.", n: 10 },

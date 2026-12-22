@@ -88,7 +88,7 @@ export function flavorHint(world: string | null): string | null {
     bits.push("The red mailbox by the road has a letter. Tallow cannot reach it.");
     bits.push("Play a song under the little birdhouse. Something lives in it.");
     bits.push("The mill keeps a purse in the grain bin. Ask the miller, or look.");
-    bits.push("Someone kicked a rupee under the wagon.");
+    bits.push("Someone kicked a glimmer under the wagon.");
     bits.push("The woodpile by the west cottages hid a coin.");
     bits.push("The tan cat in Oakstead winds around kind feet.");
     bits.push("The little birds by the birdhouse drop a seed if you swing.");

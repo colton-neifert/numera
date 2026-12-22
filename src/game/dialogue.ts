@@ -376,20 +376,20 @@ const NPCS_RAW: NpcDef[] = [
           {
             speaker: "Nana",
             text: quietKept()
-              ? "Ten rupees when the bottle is empty. And if you found a glove, leave it. He rings once and never stays for supper."
-              : "Ten rupees when the bottle is empty. I boil it again.",
+              ? "Ten glimmers when the bottle is empty. And if you found a glove, leave it. He rings once and never stays for supper."
+              : "Ten glimmers when the bottle is empty. I boil it again.",
           },
         ];
       }
       if (tonic === 1) {
         if ((coins ?? 0) >= 10) {
           return [
-            { speaker: "Nana", text: `Empty already, ${name}. Ten rupees. I fill it.` },
+            { speaker: "Nana", text: `Empty already, ${name}. Ten glimmers. I fill it.` },
             { speaker: "Nana", text: "Hearts come all the way back. That is the special thing." },
           ];
         }
         return [
-          { speaker: "Nana", text: `The bottle is empty, ${name}. Come back with ten rupees.` },
+          { speaker: "Nana", text: `The bottle is empty, ${name}. Come back with ten glimmers.` },
           { speaker: "Nana", text: "I do not boil it for free twice." },
           ...(quietKept()
             ? [{ speaker: "Nana", text: "If you found a glove, leave it where it was. He will want it next year. He always does." }]
@@ -408,14 +408,14 @@ const NPCS_RAW: NpcDef[] = [
               label: "Thank you.",
               say: [
                 { speaker: "Nana", text: "A long drink. Hearts come all the way back. The first bottle is yours." },
-                { speaker: "Nana", text: "Ten rupees when it’s empty. I boil it again." },
+                { speaker: "Nana", text: "Ten glimmers when it’s empty. I boil it again." },
               ],
             },
             {
               label: "What does it do?",
               say: [
                 { speaker: "Nana", text: "Every heart fills. Not a sip. All of them. That is the special thing." },
-                { speaker: "Nana", text: "The first bottle is yours. Ten rupees when it’s empty." },
+                { speaker: "Nana", text: "The first bottle is yours. Ten glimmers when it’s empty." },
               ],
             },
             {
@@ -809,13 +809,13 @@ const NPCS_RAW: NpcDef[] = [
     lines: ({ name, quests }) => {
       if ((quests?.tessSkip ?? 0) >= 2) {
         return [
-          { speaker: "Tess", text: `Play skip again, ${name}!! Hit the green three times!! I pay rupees!!` },
+          { speaker: "Tess", text: `Play skip again, ${name}!! Hit the green three times!! I pay glimmers!!` },
           { speaker: "Tess", text: hasBombsNow() ? "Bombs! Cracked walls hate them. Brin will race you to the well if you are bored." : "Brin will race you to the well if you are bored." },
         ];
       }
       return [
         { speaker: "Tess", text: `Play skip with me, ${name}!! Tap when the pebble is in the green!!` },
-        { speaker: "Tess", text: hasBombsNow() ? "Bombs! Cracked walls hate them. Three greens and I pay rupees!!" : "Three greens. I pay rupees!! Twenty!!" },
+        { speaker: "Tess", text: hasBombsNow() ? "Bombs! Cracked walls hate them. Three greens and I pay glimmers!!" : "Three greens. I pay glimmers!! Twenty!!" },
       ];
     },
   },
@@ -1178,9 +1178,9 @@ const NPCS_RAW: NpcDef[] = [
         return [{ speaker: "Tuck", text: `${name}. The bigger bag sits well. Don’t fill it with leftover chalk.` }];
       }
       if ((coins ?? 0) >= 100) {
-        return [{ speaker: "Tuck", text: `${name}. A hundred rupees and I stitch a bigger wallet. Talk to me once more.` }];
+        return [{ speaker: "Tuck", text: `${name}. A hundred glimmers and I stitch a bigger wallet. Talk to me once more.` }];
       }
-      return [{ speaker: "Tuck", text: `${name}. Bring a hundred rupees. I’ll stitch a bag that holds two hundred.` }];
+      return [{ speaker: "Tuck", text: `${name}. Bring a hundred glimmers. I’ll stitch a bag that holds two hundred.` }];
     },
   },
   {
@@ -1367,7 +1367,7 @@ const NPCS_RAW: NpcDef[] = [
     z: WELL_AT.z,
     facing: 0,
     kind: "well",
-    lines: () => [{ speaker: "Well", text: "The bucket remembers every even number. Drop a rupee if you must." }],
+    lines: () => [{ speaker: "Well", text: "The bucket remembers every even number. Drop a glimmer if you must." }],
   },
   {
     id: "ink",
@@ -1705,16 +1705,16 @@ const NPCS_RAW: NpcDef[] = [
       return [
         {
           speaker: "Gale",
-          text: `${name}. This balloon is mine. Ten rupees. Step in, and pick a place on my map. I fly you there.`,
+          text: `${name}. This balloon is mine. Ten glimmers. Step in, and pick a place on my map. I fly you there.`,
           picks: [
             {
-              label: "Pay ten rupees.",
+              label: "Pay ten glimmers.",
               act: "payballoon",
               say: [
                 {
                   speaker: "Gale",
                   text: poor
-                    ? "Ten rupees. Come back when the purse is heavier."
+                    ? "Ten glimmers. Come back when the purse is heavier."
                     : "Paid. Step in the basket and hit F. My map opens. Tap where you want to go.",
                 },
               ],
@@ -2320,7 +2320,7 @@ export const NPCS: NpcDef[] = distinctLooks([...NPCS_RAW, ...sceneNpcs(L)]).map(
     facing: -1.2,
     look: L("#8a5a30", "#d4b060", { hair: "#7a5a38", hairStyle: "wavy", kit: "apron", apron: "#d8c8a8", shirt: "#efe0d0", pants: "#5a3a20", hat: "straw", kerchief: "#3a5a78", prop: "basket", mouth: "smile", build: "stocky", size: 1.04, wide: 1.08, nose: "wide", face: "broad", eyes: "#4a5870", eyeShape: "round", skin: "#d4a07a", boots: "#3a2820" }),
     lines: ({ name }) => [
-      { speaker: "Kettle", text: `${name}. I walk the Field with a pack, not a stall. Hearts and snacks if you have rupees. I move with the sun.` },
+      { speaker: "Kettle", text: `${name}. I walk the Field with a pack, not a stall. Hearts and snacks if you have glimmers. I move with the sun.` },
       { speaker: "Kettle", text: "If you need a real shop, Bess keeps the board in Oakstead. I just happen to be on the road." },
     ],
   },
@@ -2394,7 +2394,7 @@ export const NPCS: NpcDef[] = distinctLooks([...NPCS_RAW, ...sceneNpcs(L)]).map(
       return [
         { speaker: "Maple", text: `Name's Maple. I run the races through these flower fields, ${name}.` },
         { speaker: "Maple", text: hasHorse
-          ? "Hop on Clover and ride through the gold ring to race the clock. Jump the logs and the little stream! A good time wins rupees, and a great one wins a heart piece."
+          ? "Hop on Clover and ride through the gold ring to race the clock. Jump the logs and the little stream! A good time wins glimmers, and a great one wins a heart piece."
           : "Come back on a horse and I'll time you. The gold ring is a race against the clock. Jump the logs and the little stream!" },
         { speaker: "Maple", text: "The purple ring is a race against my cousin Buck. He likes to brag, and he rides a shiny black horse. Friendly as they come, just loud about it." },
       ];
@@ -2503,7 +2503,7 @@ export function npcById(id: string): NpcDef | undefined {
 const PASSER: Record<string, { name: string; say: string }> = {
   "meadow-kid-a": { name: "Lark", say: "{name}!! Don't step on my chalk. The square is a map and I am not done." },
   "meadow-kid-b": { name: "Ned", say: "{name}. I'm guarding this spot. You can stand next to it. You cannot have it." },
-  "m-merch": { name: "Traveler", say: "{name}. I only unpack when the hour is right. Eight rupees for a sweet, if you catch me." },
+  "m-merch": { name: "Traveler", say: "{name}. I only unpack when the hour is right. Eight glimmers for a sweet, if you catch me." },
   "m-stranger": { name: "Stranger", say: "{name}. I took a wrong path. Point me at the well and I will not ask twice." },
   "m-kid1": { name: "Dot", say: "We're racing. Don't tell Wren. She says the square is not a racetrack. It is." },
   "m-kid2": { name: "Jem", say: "{name}!! Dot cheats. She starts early. I start louder. That makes us even." },
@@ -2547,7 +2547,7 @@ const TALES: Record<string, string> = {
   fern: "Fern pins Oakstead’s whispers to the board by the fire.",
   finn: "Finn sits the pond dock and sells the catch to Pax.",
   juniper: "Juniper fishes at the lake in overalls, and keeps a little pond for her fish.",
-  gale: "Gale keeps a balloon out in the east field, by the old ruin. Ten rupees, and she flies you anywhere on her map.",
+  gale: "Gale keeps a balloon out in the east field, by the old ruin. Ten glimmers, and she flies you anywhere on her map.",
   ivy: "Wren's cousin Ivy did not go to the low towns. She still sets two bowls.",
   quill: "Quill watches the castle as a tooth of stone and will not finish the tower's story.",
   silo: "Silo lives in the crack of a cup that used to hold the sun.",

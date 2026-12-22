@@ -6277,7 +6277,7 @@ function Player({
           // NUM-8 Phase 4: the Wind Cliff workshop already gave this file the kite, so the ridge prize is a heart.
           live.secretGot = 4;
           revealItem("container", true);
-          live.hint = "You already have a kite, so the wind left you a Heart Container.";
+          live.hint = "You already have a kite, so the wind left you a Golden Heart.";
           sfx.chime();
         }
       }
@@ -9167,8 +9167,8 @@ function Drops() {
             const got = g.addCoins(d.n || 1);
             if (got > 0) {
               const tint = rupeeTintFor(d.n || 1);
-              const label = tint === "green" ? "green" : tint === "blue" ? "blue" : tint === "red" ? "red" : "gold";
-              live.hint = got === 1 ? `A ${label} rupee!` : `${got} ${label} rupees!`;
+              const label = tint === "green" ? "amber" : tint === "blue" ? "aqua" : tint === "red" ? "pink" : "sun";
+              live.hint = got === 1 ? `A ${label} glimmer!` : `${got} ${label} glimmers!`;
             }
           }
           else if (d.kind === "arrow") g.addArrows(d.n || 3);

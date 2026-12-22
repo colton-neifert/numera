@@ -819,20 +819,20 @@ function PotionBottle({ color, x, z, kind }: { color: string; x: number; z: numb
     cool.current = Math.max(0, cool.current - dt);
     if (live.house || cool.current > 0) return;
     if (Math.hypot(live.x - x, live.z - z) > 1.55) return;
-    const label = kind === "red" ? "Red potion, 20 rupees — mends hearts" : kind === "blue" ? "Blue potion, 25 rupees — swift feet for a while" : "Green potion, 25 rupees — high jumps for a while";
+    const label = kind === "red" ? "Red potion, 20 glimmers — mends hearts" : kind === "blue" ? "Blue potion, 25 glimmers — swift feet for a while" : "Green potion, 25 glimmers — high jumps for a while";
     live.hint = label;
     if ((live.speed ?? 0) > 2.2) return;
     const g = useGame.getState();
     const cost = POTION_COST[kind];
     if (kind === "red") {
-      if (g.coins < cost) { live.banner = "You need more rupees."; live.bannerMs = 1400; cool.current = 1.4; return; }
+      if (g.coins < cost) { live.banner = "You need more glimmers."; live.bannerMs = 1400; cool.current = 1.4; return; }
       const ok = g.buyHearts();
       live.banner = ok ? "The red potion warms you. Your hearts feel better." : "Your hearts are already full.";
       live.bannerMs = 1600;
       cool.current = 1.6;
       return;
     }
-    if (g.coins < cost) { live.banner = "You need more rupees."; live.bannerMs = 1400; cool.current = 1.4; return; }
+    if (g.coins < cost) { live.banner = "You need more glimmers."; live.bannerMs = 1400; cool.current = 1.4; return; }
     useGame.setState({ coins: g.coins - cost });
     const until = performance.now() + POTION_MS;
     if (kind === "blue") {

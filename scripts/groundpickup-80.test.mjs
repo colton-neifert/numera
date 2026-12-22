@@ -121,7 +121,7 @@ describe("NUM-80 ground pickups", () => {
 
   it("drop prompt names", () => {
     assert.equal(dropPrompt("heart", 4).name, "Blue Heart");
-    assert.equal(dropPrompt("coin", 5).name, "5 Blue Rupees");
+    assert.equal(dropPrompt("coin", 5).name, "5 Aqua Glimmers");
   });
 });
 

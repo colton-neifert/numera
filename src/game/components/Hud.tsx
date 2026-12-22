@@ -104,28 +104,28 @@ export function Rupees({ n, max }: { n: number; max?: number }) {
     prev.current = n;
   }, [n]);
   return (
-    <span className={`rupee-count${pop ? " rupee-pop" : ""}`} aria-label={`${n} rupees`}>
+    <span className={`rupee-count${pop ? " rupee-pop" : ""}`} aria-label={`${n} glimmers`}>
       <RupeeGem />
       <span className="tabular">{max ? `${n}/${max}` : n}</span>
     </span>
   );
 }
 
+// NUM-129: the HUD currency icon is a four-point amber sparkle star (a glimmer), not a green six-sided gem.
 function RupeeGem() {
   const gid = useId().replace(/:/g, "");
   return (
-    <svg className="rupee-gem" viewBox="0 0 20 28" aria-hidden>
+    <svg className="rupee-gem" viewBox="0 0 24 24" aria-hidden>
       <defs>
-        <linearGradient id={gid} x1="10" y1="0" x2="10" y2="28" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#c8ffb0" />
-          <stop offset="0.45" stopColor="#4fd86a" />
-          <stop offset="1" stopColor="#2a9a44" />
+        <linearGradient id={gid} x1="12" y1="1" x2="12" y2="23" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#ffe6a8" />
+          <stop offset="0.5" stopColor="#f2a33c" />
+          <stop offset="1" stopColor="#c9741a" />
         </linearGradient>
       </defs>
-      <polygon points="10,0 20,8.4 20,19.6 10,28 0,19.6 0,8.4" fill={`url(#${gid})`} />
-      <polygon points="10,2.2 17.4,8.6 17.4,19.2 10,25.6 10,2.2" fill="#e8ffd4" opacity="0.38" />
-      <polygon points="10,3.4 10,24.4 3.2,18.8 3.2,9.2" fill="#1e7a34" opacity="0.28" />
-      <polygon points="10,4 14.6,8.8 10,12.4" fill="#ffffff" opacity="0.45" />
+      <polygon points="12.0,1.0 14.5,9.5 23.0,12.0 14.5,14.5 12.0,23.0 9.5,14.5 1.0,12.0 9.5,9.5" fill="#a85a10" stroke="#a85a10" strokeWidth="1.6" strokeLinejoin="round" />
+      <polygon points="12.0,2.0 14.3,9.7 22.0,12.0 14.3,14.3 12.0,22.0 9.7,14.3 2.0,12.0 9.7,9.7" fill={`url(#${gid})`} />
+      <polygon points="10.6,7.4 11.2,10.0 13.8,10.6 11.2,11.2 10.6,13.8 10.0,11.2 7.4,10.6 10.0,10.0" fill="#fff6dc" opacity="0.75" />
     </svg>
   );
 }
@@ -459,8 +459,8 @@ export function SecretToast() {
   if (gain <= 0) return null;
   return (
     <div className="secret-toast pointer-events-none fixed left-1/2 top-[12%] z-40 flex items-center gap-2 rounded-lg border border-[#c9a227]/70 bg-[#120e0a]/85 px-4 py-2 text-lg font-semibold text-[#f3d27a] shadow-lg" role="status" data-testid="secret-toast">
-      <svg viewBox="0 0 12 20" className="h-5 w-3" aria-hidden><polygon points="6,0 12,5 12,15 6,20 0,15 0,5" fill="#3ec86a" stroke="#1a5a2a" /></svg>
-      +{gain} {gain === 1 ? "rupee" : "rupees"}
+      <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden><polygon points="12.0,1.0 14.5,9.5 23.0,12.0 14.5,14.5 12.0,23.0 9.5,14.5 1.0,12.0 9.5,9.5" fill="#f2a33c" stroke="#a85a10" strokeWidth="1.4" strokeLinejoin="round" /><polygon points="10.6,7.4 11.2,10.0 13.8,10.6 11.2,11.2 10.6,13.8 10.0,11.2 7.4,10.6 10.0,10.0" fill="#fff6dc" opacity="0.75" /></svg>
+      +{gain} {gain === 1 ? "glimmer" : "glimmers"}
     </div>
   );
 }

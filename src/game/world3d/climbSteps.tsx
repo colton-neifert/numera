@@ -36,7 +36,7 @@ export function ClimbSteps({ worldId }: { worldId: string }) {
       const n = payOnce("climb-steps", 10);
       if (n > 0) {
         sfx.chest();
-        live.hint = "A purse on the top stone: 10 rupees!";
+        live.hint = "A purse on the top stone: 10 glimmers!";
       }
     }
   });

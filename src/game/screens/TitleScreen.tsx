@@ -292,7 +292,7 @@ export function TitleScreen() {
                     <>
                       <p className="font-display mt-1 text-2xl text-white">{s.name}</p>
                       <p className="mt-1 text-xs text-white/55">
-                        Hearts {s.hearts} · Temples {s.worlds} · {s.data.coins ?? 0} rupees
+                        Hearts {s.hearts} · Temples {s.worlds} · {s.data.coins ?? 0} glimmers
                         {s.hasSword ? " · Sword" : ""}
                         {s.data.hasHorse ? " · Horse" : ""}
                       </p>

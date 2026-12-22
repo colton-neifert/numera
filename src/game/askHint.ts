@@ -142,7 +142,7 @@ export function askClue(raw: string, s: HintSnap): string {
 
   if (has(q, "shield", "block")) {
     if (s.hasShield) return "Hold R, or equip it. It has to be in front of you. After they swing, they are open.";
-    return "Bess in the shop will sell one if you have the rupees.";
+    return "Bess in the shop will sell one if you have the glimmers.";
   }
 
   if (has(q, "fish", "pole", "fishing", "pond")) {

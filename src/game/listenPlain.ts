@@ -421,8 +421,8 @@ export const LISTEN_PLAIN: Record<string, string> = {
     "The window slides open. She only answers an even number of knocks.",
   "Odd. The lamp goes dim. She does not answer an odd knock.":
     "That's odd. The lamp went dim. Try an even number of knocks.",
-  "The tan cat winds around your feet. A rupee in the fur.":
-    "The tan cat rubs your feet. It had a rupee in its fur!",
+  "The tan cat winds around your feet. A glimmer in the fur.":
+    "The tan cat rubs your feet. It had a glimmer in its fur!",
   "A tan cat. It likes still feet.":
     "A tan cat. It likes it when you stand still.",
   "The plant drank.":
@@ -545,8 +545,8 @@ export const LISTEN_PLAIN: Record<string, string> = {
     "Someone left a pie. Sit down and eat.",
   "Pinned to the tent: \"Gone to follow the rabbit. Stand still and it sniffs you. Coins in the pot for whoever keeps the fire.\"":
     "A note on the tent: \"Went to follow the rabbit. Stand still and it will sniff you. Keep the fire going and take the coins in the pot.\"",
-  "The owl dropped a rupee. Then it looked at the keep. Then at the tree roots.":
-    "The owl dropped a rupee. Then it looked at the castle, then at the tree roots.",
+  "The owl dropped a glimmer. Then it looked at the keep. Then at the tree roots.":
+    "The owl dropped a glimmer. Then it looked at the castle, then at the tree roots.",
   "Hoo. The tree has a mouth in the roots. The keep has a crack. The pond has a person.":
     "Hoo! There's a hole in the tree roots. The castle wall has a crack. Someone is in the pond.",
   "A sleeping owl. Come back when it is dark.":
@@ -565,8 +565,8 @@ export const LISTEN_PLAIN: Record<string, string> = {
     "It said the castle wall has a crack. Then it got shy.",
   "The fox sat. Then it walked. Follow. Quietly.":
     "The fox sat, then walked away. Follow it quietly.",
-  "The den. A rupee. And a sock.":
-    "The fox's den. A rupee, and a sock.",
+  "The den. A glimmer. And a sock.":
+    "The fox's den. A glimmer, and a sock.",
   "A fox. Chase it, or sit still.":
     "A fox. Chase it, or sit still and wait.",
   "A ghost sat down. Then it stood. Follow it.":
@@ -675,10 +675,10 @@ export const LISTEN_PLAIN: Record<string, string> = {
     "Someone wrote on the back of the sign.",
   "The oak did not talk. It creaked, which is almost talking.":
     "The oak didn't talk. It just creaked.",
-  "Rupees, and a sling-shaped hollow in the dust. Whoever had it went to Green Forest.":
-    "Rupees, and a sling-shaped mark in the dust. Someone took the sling to Green Forest.",
-  "Rupees. You already carry a sling.":
-    "Rupees. You already have a sling.",
+  "Glimmers, and a sling-shaped hollow in the dust. Whoever had it went to Green Forest.":
+    "Glimmers, and a sling-shaped mark in the dust. Someone took the sling to Green Forest.",
+  "Glimmers. You already carry a sling.":
+    "Glimmers. You already have a sling.",
   "You bombed a pot. It had coins. That feels excessive.":
     "You bombed a pot. It had coins inside!",
   "The pot was empty. It seems personal.":
@@ -807,8 +807,8 @@ export const LISTEN_PLAIN: Record<string, string> = {
     "Forty rings. This tree was old!",
   "The seeds went. Make a wish.":
     "The seeds blew away. Make a wish!",
-  "A bug ran. And a rupee.":
-    "A bug ran out. And a rupee!",
+  "A bug ran. And a glimmer.":
+    "A bug ran out. And a glimmer!",
   "Ants in a line. They are busy.":
     "Ants marching in a line.",
   "You followed. They had a crumb of gold.":

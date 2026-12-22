@@ -56,10 +56,10 @@ const ACT: Record<string, string> = {
   "Out of seeds.": "Out of seeds.",
   "Out of arrows.": "Out of arrows.",
   "Can't use that here.": "You can't use that here.",
-  "Not enough rupees.": "Not enough rupees.",
-  "Not enough rupees for steak.": "Not enough rupees for steak.",
-  "Not enough rupees for eggs.": "Not enough rupees for eggs.",
-  "Your wallet cannot take another rupee.": "Your wallet is full.",
+  "Not enough glimmers.": "Not enough glimmers.",
+  "Not enough glimmers for steak.": "Not enough glimmers for steak.",
+  "Not enough glimmers for eggs.": "Not enough glimmers for eggs.",
+  "Your wallet cannot take another glimmer.": "Your wallet is full.",
   "Pax shrugs. Your wallet is full.": "Your wallet is full.",
   // math checks: right / wrong
   "Wrong. The lock bites.": "Not quite. Try again.",
@@ -78,7 +78,7 @@ const ACT: Record<string, string> = {
   "Now you can read it!": "Right! Now you can read it.",
   "Still blurry. Try again any time.": "Still blurry. Try again any time.",
   "Good try! Let's talk anyway.": "Good try! Let's talk anyway.",
-  "Nice! You got 5 rupees.": "Nice! You got 5 rupees.",
+  "Nice! You got 5 glimmers.": "Nice! You got 5 glimmers.",
   "No bonus this time. Good try!": "No bonus this time. Good try!",
 };
 

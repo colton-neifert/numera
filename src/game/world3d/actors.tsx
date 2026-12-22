@@ -6807,18 +6807,31 @@ export function AppleOrchard({ x, z }: { x?: number; z?: number } = {}) {
 }
 
 export type RupeeTint = "green" | "blue" | "red" | "gold";
-const RUPEE_PALETTE: Record<RupeeTint, string> = { green: "#3d8a40", blue: "#3a70c8", red: "#c42838", gold: "#c9a227" };
+// NUM-129: glimmers have their own look: a four-point sparkle star in amber / aqua / pink / sun-yellow by value
+// (the tint keys stay as internal ids). Values per tint are unchanged.
+const RUPEE_PALETTE: Record<RupeeTint, string> = { green: "#f2a33c", blue: "#35c4dc", red: "#f06ab0", gold: "#ffe27a" };
 export function rupeeTintFor(n: number): RupeeTint {
   if (n >= 50) return "gold";
   if (n >= 20) return "red";
   if (n >= 5) return "blue";
   return "green";
 }
-// A rupee is a long six-sided crystal, not the plain octahedron it was (which read as a small jewel).
-const RUPEE_GEO = new THREE.LatheGeometry(
-  [new THREE.Vector2(0, -0.3), new THREE.Vector2(0.13, -0.15), new THREE.Vector2(0.13, 0.15), new THREE.Vector2(0, 0.3)],
-  6,
-);
+// NUM-129: a glimmer is a four-point sparkle star (it used to be a long six-sided crystal).
+const RUPEE_GEO = (() => {
+  const sh = new THREE.Shape();
+  for (let i = 0; i < 8; i++) {
+    const a = Math.PI / 2 - (i * Math.PI) / 4;
+    const r = i % 2 === 0 ? 0.32 : 0.105;
+    const x = Math.cos(a) * r;
+    const y = Math.sin(a) * r;
+    if (i === 0) sh.moveTo(x, y);
+    else sh.lineTo(x, y);
+  }
+  sh.closePath();
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.035, bevelSize: 0.03, bevelSegments: 2 });
+  g.center();
+  return g;
+})();
 export function RupeeMesh({ tint = "green", scale = 1, fog = true }: { tint?: RupeeTint; scale?: number; fog?: boolean }) {
   return (
     <mesh scale={scale} castShadow geometry={RUPEE_GEO}>
@@ -6933,7 +6946,7 @@ export function N64Gossip({ x, z }: { x: number; z: number }) {
     if (useGame.getState().discover(`s:gossip-${Math.round(x)}-${Math.round(z)}`)) {
       const n = payOnce(`actors#13:${x},${z}`, 5);
       if (n > 0) revealItem("coin");
-      live.hint = "The gold eye blinks. It leaves a rupee.";
+      live.hint = "The gold eye blinks. It leaves a glimmer.";
       sfx.get();
     }
   });

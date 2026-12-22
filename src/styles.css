@@ -358,8 +358,8 @@ button:focus-visible {
   text-shadow: 0 2px 2px rgb(0 0 0 / 0.8);
 }
 .oot-coins .rupee-gem {
-  width: 1.05rem;
-  height: 1.5rem;
+  width: 1.35rem;
+  height: 1.35rem;
 }
 
 /* Run 177 HUD_OOT: green magic/power bar under hearts — always present; locked = empty shell. */
@@ -462,11 +462,11 @@ button:focus-visible {
 }
 
 .rupee-gem {
-  width: 0.78rem;
-  height: 1.1rem;
+  width: 1rem;
+  height: 1rem;
   display: block;
   flex-shrink: 0;
-  filter: drop-shadow(0 0 6px rgb(80 200 90 / 0.55));
+  filter: drop-shadow(0 0 6px rgb(242 163 60 / 0.6));
 }
 
 .fairy-hint {

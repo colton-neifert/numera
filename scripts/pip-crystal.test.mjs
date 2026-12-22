@@ -48,7 +48,7 @@ test("sapphire copy and chest prize", () => {
   assert.match(SAPP_HINT, /fast asleep/i);
   assert.match(SAPP_SLEEP_NOTE, /fast asleep/i);
   assert.match(SAPP_SLEEP_NOTE, /wake when the time is right/i);
-  assert.match(CHEST_BANNER, /50 rupees/i);
+  assert.match(CHEST_BANNER, /50 glimmers/i);
   assert.match(DRAW_FROM, /Pip/i);
   assert.equal(DRAW_LINES.length >= 2, true);
   assert.match(DRAW_LINES.join(" "), /Pip/i);
