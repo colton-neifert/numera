@@ -36,7 +36,7 @@ const PACK_IDS = [
   "apple", "mushroom", "fish", "cooked", "wood", "rock", "rupee", "lantern", "flippers", "goggles", "freeze", "waterSuit",
   "heatSuit", "bottle", "tunic", "mixer", "drinkBottle",
   "banana", "flower", "heartfruit", "bakedApple", "roastBanana", "skewer", "flowerTea", "meat", "roastMeat", "stew", "egg", "friedEgg", "milk", "bottleTea",
-  "bone", "horn", "tooth", "scale",
+  "bone", "horn", "tooth", "scale", "guts", "claw", "feather", "shell", "stinger", "jelly", "tusk", "silk",
 ];
 
 function svgOk(draw) {

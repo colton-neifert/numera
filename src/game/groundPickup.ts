@@ -1,3 +1,4 @@
+import { isPartId, PARTS } from "./loot";
 /**
  * NUM-80 GROUND_PICKUP (Kal, Dec 16): ground items are no longer scooped up just by walking near them. Each pickup
  * source offers its nearby items every frame; the nearest one in reach gets a small button-cluster prompt
@@ -150,6 +151,6 @@ export function dropPrompt(kind: string, n: number): { verb: string; name: strin
   if (kind === "arrow") return { verb: "Pick up", name: "Arrows" };
   if (kind === "bomb") return { verb: "Pick up", name: "Arrows" }; // NUM-109: a stray bomb pickup turns into arrows
   if (kind === "meat") return { verb: "Pick up", name: "Raw Meat" };
-  const parts: Record<string, string> = { bone: "Old Bone", horn: "Curved Horn", tooth: "Sharp Tooth", scale: "Bog Scale" };
-  return { verb: "Pick up", name: parts[kind] ?? "Item" };
+  // NUM-124: every creature part's name comes from PARTS (includes the new guts, claw, feather...).
+  return { verb: "Pick up", name: isPartId(kind) ? PARTS[kind].name : "Item" };
 }

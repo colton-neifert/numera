@@ -48,6 +48,7 @@ import { bandPaint } from "./soldierPaint";
 import { barkShield, frostShield, weaponModel } from "./soldierWeaponModels";
 import { DustPool, SwipeTrail, badgeIndex, badgeTextures, samplePoints } from "./soldierFx";
 import { fillRed, healRed, keepYellow } from "../../kitchen106";
+import { soldierPart } from "../../loot";
 
 const ACTIVE_R = 72;
 /** Run 506 LAZY_CAMPS: soldier models mount within this distance of their camp (see Soldiers). */
@@ -1282,7 +1283,7 @@ export function Soldiers() {
               puffAt(s.x, s.z, y + 0.3, true);
               const drop = rollSoldierDrop(s, Math.random(), Math.random());
               const stamp = live.playT.toFixed(2);
-              live.drops.push({ id: "rb-" + s.id + "-m-" + stamp, kind: "tooth", x: s.x + 0.4, z: s.z, y: 0.55, n: 1 });
+              live.drops.push({ id: "rb-" + s.id + "-m-" + stamp, kind: soldierPart(s.kind, Math.random()), x: s.x + 0.4, z: s.z, y: 0.55, n: 1 });
               if (drop.extra === "heart") live.drops.push({ id: "rb-" + s.id + "-h-" + stamp, kind: "heart", x: s.x - 0.4, z: s.z + 0.3, y: 0.55, n: 1 });
               if (drop.extra === "coin") live.drops.push({ id: "rb-" + s.id + "-c-" + stamp, kind: "coin", x: s.x - 0.3, z: s.z - 0.4, y: 0.55, n: drop.coins });
               if (drop.weapon && s.armed) {

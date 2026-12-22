@@ -28,7 +28,7 @@ import {
   type FoeSpot,
   type FoeState,
 } from "./regionFoeRules";
-import { foeDrop, type LootKind } from "../../loot";
+import { hopperDrop, type LootKind } from "../../loot";
 
 const HURT = 2; // one heart
 const NAMES: Record<FoeKind, string> = { ember: "Cinder Hopper", frost: "Frost Hopper", marsh: "Bog Hopper", dunes: "Dune Hopper", pine: "Bark Hopper" };
@@ -285,7 +285,7 @@ export function RegionFoes() {
         sfx.hit();
         const y = fieldHeight(st.x, st.z);
         hopperPoof(st.x, st.z, y + 0.45);
-        pending.current.push({ t: 0.22, kind: foeDrop(spot.kind), x: st.x, y: y + 0.2, z: st.z });
+        pending.current.push({ t: 0.22, kind: hopperDrop(spot.kind, Math.random()), x: st.x, y: y + 0.2, z: st.z });
         return;
       }
       if (far > 110) return;

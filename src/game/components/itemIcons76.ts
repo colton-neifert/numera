@@ -1299,10 +1299,73 @@ add("emptyDrinkBottle", bottleArt(null, "#c8955a"));
 add("bottle", bottleArt("#e0382a", "#8a5a30", true));
 add("tonic", bottleArt("#f0c040", "#8a5a30", true, "#f4ecd8") + sparkle(66, 30, 4.5));
 MIX_DEFS.forEach((d, i) => add(d.id, mixDish(d.colors, d.cooked, i)));
+// ---- NUM-124: new creature parts (cartoony, not gory)
+function gutsArt(): string {
+  let s = shadow(48, 86, 30, 4);
+  const d = "M16 70 Q14 50 30 50 Q46 50 46 38 Q46 26 32 26 M16 70 Q30 80 50 72 Q70 64 66 48 Q62 34 78 30";
+  s += stk(d, INK, 17);
+  s += stk(d, "#8a3fa8", 13);
+  s += stk(d, "#c77ade", 8, ' opacity="0.9"');
+  s += stk("M20 66 Q22 56 30 55", "#f0c8ff", 2.4, ' opacity="0.8"');
+  s += stk("M52 70 Q62 64 62 54", "#f0c8ff", 2.2, ' opacity="0.7"');
+  return s;
+}
+function clawArt(): string {
+  return shadow(48, 86, 24, 4) + blob("M28 84 Q18 70 24 52 Q32 26 70 12 Q60 30 62 44 Q64 60 50 74 Q40 84 28 84 Z", "#8a7464", "#4a3a30", "#1e1612") +
+    stk("M34 74 Q36 50 58 26", "#c8b4a0", 2.2, ' opacity="0.6"');
+}
+function featherArt(): string {
+  let s = shadow(48, 86, 22, 4);
+  s += blob("M30 82 Q22 56 36 34 Q48 16 72 12 Q70 36 60 54 Q50 72 36 84 Z", "#bcd2f4", "#5d7fb8", "#243a66");
+  s += stk("M24 90 Q34 76 46 56 Q58 36 70 16", "#e8f0ff", 2.6);
+  for (const [x, y, dx, dy] of [[40, 66, -10, -2], [46, 56, 12, 2], [52, 46, -11, -3], [57, 37, 11, 1]] as const)
+    s += stk("M" + x + " " + y + " l" + dx + " " + dy, "#2c467a", 1.5, ' opacity="0.55"');
+  return s;
+}
+function shellArt(): string {
+  let s = shadow(48, 86, 28, 4);
+  s += blob("M14 70 Q14 26 48 22 Q82 26 82 70 Z", "#f4b070", "#c8703a", "#6a3010");
+  s += stk("M48 24 L48 70 M30 30 Q26 50 28 70 M66 30 Q70 50 68 70", "#6a3010", 2, ' opacity="0.6"');
+  s += rect(12, 68, 72, 8, "#8a4418", 3, S);
+  return s + gloss(34, 38, 8, 4, -25, 0.6);
+}
+function stingerArt(): string {
+  return shadow(48, 86, 20, 4) + blob("M30 66 Q28 84 48 84 Q68 84 66 66 Q64 54 48 54 Q32 54 30 66 Z", "#ffe79a", "#d8a430", "#7a5410") +
+    blob("M40 58 Q44 36 56 22 Q70 10 78 8 Q70 18 64 30 Q58 44 56 58 Z", "#fff2c0", "#e0b040", "#7a5410") +
+    gloss(40, 68, 5, 3, -30, 0.7);
+}
+function jellyArt(): string {
+  let s = shadow(48, 86, 30, 4);
+  s += blob("M16 74 Q12 56 24 44 Q30 24 48 24 Q68 22 74 44 Q86 56 80 74 Q66 84 48 82 Q30 84 16 74 Z", "#d8fbff", "#62c8d8", "#1e6a80");
+  s += ellipse(40, 52, 4, 5, "#1a3a48") + ellipse(58, 52, 4, 5, "#1a3a48");
+  s += circle(41.5, 50, 1.5, "#ffffff") + circle(59.5, 50, 1.5, "#ffffff");
+  s += stk("M42 64 Q49 69 56 64", "#1a3a48", 2);
+  return s + gloss(34, 36, 7, 4, -30, 0.7);
+}
+function tuskArt(): string {
+  return shadow(48, 86, 26, 4) + blob("M18 84 Q14 60 28 42 Q44 22 80 10 Q66 30 62 46 Q56 68 40 82 Q28 90 18 84 Z", "#ffffff", "#f0e6cc", "#a8987a") +
+    stk("M28 76 Q32 56 46 40", "#ffffff", 2.6, ' opacity="0.8"') + stk("M40 78 Q46 62 54 50", "#b8a888", 1.6, ' opacity="0.5"');
+}
+function silkArt(): string {
+  let s = shadow(48, 86, 30, 4);
+  s += blob("M14 50 Q14 30 48 28 Q82 30 82 50 Q82 70 48 72 Q14 70 14 50 Z", "#ffffff", "#e6e2f0", "#8a86a0");
+  s += stk("M34 30 Q28 50 34 70 M48 28 Q44 50 48 72 M62 30 Q68 50 62 70", "#9a96b0", 2, ' opacity="0.7"');
+  s += stk("M82 44 Q90 40 92 30", "#d8d4e8", 1.8);
+  return s + gloss(32, 38, 8, 3, -15, 0.7);
+}
+
 add("bone", bone());
 add("horn", horn());
 add("tooth", tooth());
 add("scale", scaleArt());
+add("guts", gutsArt());
+add("claw", clawArt());
+add("feather", featherArt());
+add("shell", shellArt());
+add("stinger", stingerArt());
+add("jelly", jellyArt());
+add("tusk", tuskArt());
+add("silk", silkArt());
 add("wood", woodBundle());
 add("rock", rockArt());
 // NUM-129: a glimmer is a four-point amber sparkle star (it used to be a green six-sided gem).

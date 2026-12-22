@@ -23,10 +23,10 @@ test("Run 337: animal hoppers drop meat; the Bog Hopper drops a scale, never gut
   assert.equal(L.foeDrop("dunes"), "meat");
   assert.equal(L.foeDrop("pine"), "meat");
   assert.equal(L.foeDrop("marsh"), "scale");
-  assert.ok(!L.PART_IDS.includes("guts"));
-  assert.deepEqual([...L.CREATURE_PART_IDS].sort(), ["bone", "horn", "scale", "tooth"].sort());
+  // NUM-124: Kal asked for guts, so Gooey Guts is now a creature part.
+  assert.deepEqual([...L.CREATURE_PART_IDS].sort(), ["bone", "horn", "scale", "tooth", "guts", "claw", "feather", "shell", "stinger", "jelly", "tusk", "silk"].sort());
   // NUM-8 FORAGE: picked wildflowers, herbs, acorns and pinecones are Materials parts too, but never critter drops.
-  assert.deepEqual([...L.PART_IDS].sort(), ["bone", "horn", "scale", "tooth", "sunblossom", "skybell", "mint", "acorn", "pinecone", "firefly"].sort());
+  assert.deepEqual([...L.PART_IDS].sort(), ["bone", "horn", "scale", "tooth", "guts", "claw", "feather", "shell", "stinger", "jelly", "tusk", "silk", "sunblossom", "skybell", "mint", "acorn", "pinecone", "firefly"].sort());
   assert.ok(!L.isLootKind("sunblossom") && L.isLootKind("scale"));
   assert.equal(L.lootName("meat"), "Raw Meat");
   assert.equal(L.lootName("scale"), "Bog Scale");
@@ -34,7 +34,7 @@ test("Run 337: animal hoppers drop meat; the Bog Hopper drops a scale, never gut
 
 test("Run 337: unknown part ids in old saves are ignored; known parts clamp", () => {
   assert.deepEqual(L.normParts(undefined), {});
-  assert.deepEqual(L.normParts({ scale: 2, guts: 9, horn: -1, bone: 3.8, tooth: 200 }), { scale: 2, bone: 3, tooth: 99 });
+  assert.deepEqual(L.normParts({ scale: 2, glorp: 9, horn: -1, bone: 3.8, tooth: 200 }), { scale: 2, bone: 3, tooth: 99 });
 });
 
 test("Run 337: raw meat fills one heart, roast meat fills two, and a fire cooks it", async () => {

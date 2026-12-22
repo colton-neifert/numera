@@ -19,6 +19,7 @@ import { splitCoop } from "../splitCoop";
 import { FOE_FLASH, FOE_MAT, modelFor } from "./foeModels";
 import { FOE_GLASS } from "./foeGlass";
 import { pose } from "./foePose";
+import { wildPart } from "../../loot";
 
 const ACTIVE_R = 64;
 const RESPAWN_S = 90;
@@ -294,6 +295,9 @@ export function CompendiumFoes() {
         void POOF_COL;
         const drop = rollDrop(f.sp, Math.random());
         if (drop) live.drops.push({ id: `cf-${f.id}-${live.playT.toFixed(2)}`, kind: drop.kind, x: f.x, z: f.z, y: 0.55, n: drop.n });
+        // NUM-124: wild foes also leave a creature part that fits them (traders buy it)
+        const part = wildPart(f.sp, Math.random());
+        if (part) live.drops.push({ id: `cf-${f.id}-p-${live.playT.toFixed(2)}`, kind: part, x: f.x + (drop ? 0.55 : 0), z: f.z + (drop ? 0.3 : 0), y: 0.55, n: 1 });
         delete live.foeTrack[`cf-${f.id}`];
         continue;
       }
