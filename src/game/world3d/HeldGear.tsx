@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { useGame } from "../store";
 import { heroWearShown } from "../freshStart";
 import { useFreshHero } from "./freshHero";
+import { useHeroLookCtx } from "./heroLookCtx";
 import { GEAR, equippedGear } from "../heroGear";
 import { FOE_MAT } from "./compendium/foeMats";
 import { weaponModel } from "./soldiers/soldierWeaponModels";
@@ -13,7 +14,9 @@ import { weaponModel } from "./soldiers/soldierWeaponModels";
  */
 export function HeldGear() {
   const fresh = useFreshHero();
-  const id = useGame((s) => equippedGear(heroWearShown(s, fresh).quests, "melee"));
+  const ctx = useHeroLookCtx();
+  const p1Id = useGame((s) => equippedGear(heroWearShown(s, fresh).quests, "melee"));
+  const id = ctx?.questsOverride !== undefined ? equippedGear(ctx.questsOverride, "melee") : p1Id;
   const g = id ? GEAR[id] : null;
   if (!g) return null;
   const m = weaponModel(g.model);

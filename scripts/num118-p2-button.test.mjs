@@ -27,10 +27,10 @@ test("NUM-118: SettingsPanel renders <P2ProfilePicker via createPortal when p2Pi
   assert.match(m[0], /onJoined=\{\(\) => \{\s*setP2Picker\(false\);\s*onClose\?\.\(\);\s*\}\}/);
 });
 
-test("NUM-118: the picker portal sits beside the p2Open customizer portal", () => {
-  const a = settings.indexOf("{p2Open && typeof document");
+test("NUM-118: the picker portal renders via createPortal (NUM-131 removed the fake p2Open customizer)", () => {
   const b = settings.indexOf("{p2Picker && typeof document");
-  assert.ok(a >= 0 && b > a, "picker portal should follow the p2Open portal");
+  assert.ok(b >= 0, "picker portal should be rendered");
+  assert.equal(settings.indexOf('data-testid="p2-look-open"'), -1, "fake Player 2 Look button removed in NUM-131");
 });
 
 test("NUM-118: P2ProfilePicker uses z-[400] so it appears above the Backpack / System modal", () => {

@@ -8,6 +8,7 @@ import * as THREE from "three";
 import { hasFlippers } from "../flippers";
 import { useGame } from "../store";
 import { live } from "./live";
+import { useHeroLookCtx } from "./heroLookCtx";
 import { lamb } from "./mats";
 
 const FIN = "#2fb6c8";
@@ -61,10 +62,14 @@ export function FlipperFin() {
 
 /** On a boot anchor: shows while swimming with the flippers. */
 export function HeroFlippers() {
+  const ctx = useHeroLookCtx();
+  const questsRef = useRef(ctx?.questsOverride);
+  questsRef.current = ctx?.questsOverride;
   const g = useRef<THREE.Group>(null);
   useFrame(() => {
     if (!g.current) return;
-    g.current.visible = live.swim && !live.house && hasFlippers(useGame.getState().quests);
+    const q = questsRef.current !== undefined ? questsRef.current : useGame.getState().quests;
+    g.current.visible = live.swim && !live.house && hasFlippers(q);
   });
   return (
     <group ref={g} visible={false} position={[0, -0.16, 0.02]}>

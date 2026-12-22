@@ -737,21 +737,12 @@ export function createP2SaveSlot(
   const slots = readSlots();
   const idx = Math.max(0, Math.min(COUNT - 1, Math.floor(slotIndex)));
   const clean = name.trim() || "Player 2";
+  // NUM-131: a Player 2 save created in the picker starts just like a real new game (no free starter weapons/gear/coins).
   const data: SaveData = {
     ...emptySave(clean),
     heroName: clean,
     heroGender: gender,
     heroLook: normalizeLook(look, gender),
-    hasSword: true,
-    hasShield: true,
-    hasBow: true,
-    hasBombs: true,
-    arrows: 20,
-    arrowsMax: 30,
-    holding: "sword",
-    apples: 3,
-    mushrooms: 2,
-    coins: 25,
   };
   const slot = metaFrom(data);
   slots[idx] = slot;

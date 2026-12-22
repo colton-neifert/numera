@@ -19,7 +19,7 @@ test("Run 546: wiring — P2 slash in FoeBody, P2 strike path, water + camera cl
   assert.match(cb, /stepP2\(prev, inp, splitCoop\.cam2\.yaw, dt, ground, collide, P2_TUNE, water\)/);
   assert.match(cb, /cam2Keep\(next, pose, blocked, ground\)/);
   assert.match(cb, /cam2Clamp\(next, pose, splitCoop\.cam2Keep, ground\)/);
-  assert.match(cb, /splitCoop\.p2Slash = frozen \? null : p2SlashAt\(next, splitCoop\.p2Slash\)/);
+  assert.match(cb, /splitCoop\.p2Slash = frozen \|\| !hasMelee \? null : p2SlashAt\(next, splitCoop\.p2Slash\)/);
   assert.match(src("src/game/world3d/compendium/CompendiumFoes.tsx"), /const ev2 = hitFoeFrom\(f, \{ x: p2\.x, z: p2\.z/);
   assert.match(src("src/game/world3d/island/regionFoes.tsx"), /if \(!hit && splitCoop\.p2Slash && p2SlashHits\(splitCoop\.p2Slash, `hopper-\$\{i\}`/);
   const sc = src("src/game/world3d/splitCoop.ts");

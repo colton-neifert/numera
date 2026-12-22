@@ -9,9 +9,8 @@ const src = (p) => readFileSync(root + p, "utf8");
 
 test("NUM-114: source wiring for P2 real equipped gear, outfitOverride, rechargeable bombs, full backpack & tether", () => {
   const cb = src("src/game/world3d/coopBuddy.tsx");
-  assert.match(cb, /outfitOverride: p2OutfitOverride/);
-  assert.match(cb, /<P2HeldWeapon swordG=\{swordG\} \/>/);
-  assert.match(cb, /<P2ShieldMesh \/>/);
+  assert.match(cb, /outfitOverride,/);
+  assert.match(cb, /<Humanoid look=\{humanLook\} hero moodId="hero" \/>/);
   assert.match(cb, /<P2BombMesh \/>/);
   assert.match(cb, /<CoopTetherBeam \/>/);
   assert.match(cb, /stepCoopTether\(/);

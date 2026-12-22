@@ -134,8 +134,10 @@ function woodTex(): THREE.CanvasTexture | null {
 }
 
 export function KiteGlider() {
-  const plainLook = Boolean(useHeroLookCtx()?.plainLook);
-  const has = useGame((s) => s.hasGlider) && !plainLook;
+  const ctx = useHeroLookCtx();
+  const plainLook = Boolean(ctx?.plainLook);
+  const p1Has = useGame((s) => s.hasGlider);
+  const has = ctx?.playerId === "p2" ? false : p1Has && !plainLook;
   const deploy = useRef<THREE.Group>(null);
   const pack = useRef<THREE.Group>(null);
   const tail = useRef<THREE.Group>(null);

@@ -402,13 +402,16 @@ export function StaffHeal() {
 
 /** The Golden Crown on the hero's head anchor while it is worn (Backpack: Use to put on / take off). */
 export function HeroCrown() {
-  const plainLook = Boolean(useHeroLookCtx()?.plainLook);
+  const ctx = useHeroLookCtx();
+  const plainLook = Boolean(ctx?.plainLook);
+  const questsRef = useRef(ctx?.questsOverride);
+  questsRef.current = ctx?.questsOverride;
   const g = useRef<THREE.Group>(null);
   useFrame(() => {
     if (!g.current) return;
     if (plainLook) { g.current.visible = false; return; }
-    const s = useGame.getState();
-    g.current.visible = (s.quests?.[CROWN_ON_QUEST] ?? 0) === 1 && (s.quests?.treasureCrown ?? 0) === 1;
+    const q = questsRef.current !== undefined ? questsRef.current : useGame.getState().quests;
+    g.current.visible = (q?.[CROWN_ON_QUEST] ?? 0) === 1 && (q?.treasureCrown ?? 0) === 1;
   });
   return (
     <group ref={g} name="heroCrown" visible={false} position={[0, CROWN_POS.y, CROWN_POS.z]} rotation={[CROWN_POS.tilt, 0, 0]}>

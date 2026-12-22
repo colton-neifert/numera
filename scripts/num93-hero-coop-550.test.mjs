@@ -61,8 +61,8 @@ test("head lock, strap over the bib, P2 real hero rig, solid players, no leash",
   assert.match(hp, /nhHeadMount/);
   assert.match(hp, /V\(0\.05, 1\.12, -0\.146\)/);
   const cb = src("src/game/world3d/coopBuddy.tsx");
-  assert.match(cb, /<HeroProposalRig refs=\{anchors\} gear=\{gear\} puppet \/>/);
-  assert.match(cb, /plainLook: true/);
+  assert.match(cb, /<Humanoid look=\{humanLook\} hero moodId="hero" \/>/);
+  assert.match(cb, /playerId: "p2"/);
   assert.doesNotMatch(cb, /leash\(/);
   assert.match(cb, /needsResync\(splitCoop\.room, key, p1, splitCoop\.p2, Infinity\)/);
   assert.match(cb, /P2_BUMP_R/);

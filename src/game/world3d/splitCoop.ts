@@ -146,6 +146,13 @@ export function setSplitScreen(on: boolean, profile?: P2ProfileInfo | null) {
   if (profile !== undefined) {
     splitCoop.p2Profile = profile;
   }
+  // NUM-131: never start 2-player without a real save-slot profile.
+  if (on && !splitCoop.p2Profile) {
+    return;
+  }
+  if (!on && profile === undefined) {
+    splitCoop.p2Profile = null;
+  }
   if (splitCoop.on === on) {
     if (profile !== undefined) notifySplit();
     return;

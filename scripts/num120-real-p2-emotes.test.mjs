@@ -8,16 +8,12 @@ import { execFileSync } from "node:child_process";
 const root = new URL("..", import.meta.url).pathname;
 const src = (p) => readFileSync(root + p, "utf8");
 
-test("NUM-120: P2 uses P1's exact HeroSword, HeroShield, SquareBomb, scabbard, slash arc, multi-joint locomotion & profile quests", () => {
+test("NUM-120 + NUM-131: P2 uses P1's exact real Hero (<Humanoid hero />), SquareBomb, slash arc & profile quests", () => {
   const cb = src("src/game/world3d/coopBuddy.tsx");
   assert.ok(cb.includes("<SquareBomb scale={1.0} />"), "P2 bomb must render P1's exact SquareBomb mesh");
-  assert.ok(cb.includes("<HeroSword />"), "P2 default sword must render P1's exact HeroSword mesh");
-  assert.ok(cb.includes("<HeroShield burnable={burnable} />"), "P2 shield must render P1's exact HeroShield mesh");
+  assert.ok(cb.includes('<Humanoid look={humanLook} hero moodId="hero" />'), "P2 must render P1's exact real Hero");
   assert.ok(cb.includes("<P2SlashArc />"), "P2 must render a sword slash arc");
-  assert.ok(cb.includes("sheath: sheathRef"), "P2 must wire real scabbard/sheath into HeroProposalRig");
-  assert.ok(cb.includes("questsOverride: splitCoop.p2Profile?.quests"), "P2 must pass its own save quests to HeroLookCtx");
-  assert.ok(cb.includes("A.lShin.current!.rotation.set"), "P2 locomotion must drive knees (lShin/rShin)");
-  assert.ok(cb.includes("A.rFore.current!.rotation.set"), "P2 locomotion must drive elbows (lFore/rFore)");
+  assert.ok(cb.includes("questsOverride: profile.quests"), "P2 must pass its own save quests to HeroLookCtx");
   assert.ok(cb.includes("puffAt("), "P2 sprint must kick up dust puffs like P1");
 
   const hp = src("src/game/world3d/people/heroProposal.tsx");

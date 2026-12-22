@@ -12,7 +12,7 @@ import { applySummitPose } from "../titlePeak";
 import { kitTucksHair, useKitId, KitSlot, usePal } from "./heroOutfitKit";
 import { HERO_EAR, HERO_EAR_ROT, heroEarGeo } from "./heroEar";
 import { SecretSkullMask } from "../secretSkullMask";
-import { EXPR_POSES, HERO_GESTURES, gestureW, headTurn, heroFace, kneeBend, newInputs, stepHeroFace, type FacePose } from "../heroExpr";
+import { EXPR_POSES, HERO_GESTURES, gestureW, headTurn, heroFace, kneeBend, newHeroFace, newInputs, stepHeroFace, type FacePose } from "../heroExpr";
 import { readHeroExprInputs } from "../heroExprLive";
 import { useGame } from "../../store";
 import { heroWearShown } from "../../freshStart";
@@ -1630,8 +1630,10 @@ function HeadPart({ G, face, puppet = false }: { G: Geos; face?: FaceRig; puppet
   useLayoutEffect(() => {
     if (!face) applyHeroFace(own, EXPR_POSES.neutral);
   });
+  const ctx = useHeroLookCtx();
+  const isP2Head = puppet || ctx?.playerId === "p2";
   useFrame(({ clock }) => {
-    const on = isPlayerTagger(splitCoop.tag, puppet ? "p2" : "p1");
+    const on = isPlayerTagger(splitCoop.tag, isP2Head ? "p2" : "p1");
     const pulse = on ? 1 + Math.sin(clock.elapsedTime * 9) * 0.14 : 1;
     for (const ref of tagEyes) {
       if (!ref.current) continue;
@@ -1639,11 +1641,11 @@ function HeadPart({ G, face, puppet = false }: { G: Geos; face?: FaceRig; puppet
       if (on) ref.current.scale.setScalar(pulse);
     }
   });
-  // NUM-59: the 15-year-old's longer, slightly darker hair (one cached geometry set per age).
+  // NUM-59 + NUM-131: the 15-year-old's longer, slightly darker hair; Player 2 reads its own save quests.
   const fresh = useFreshHero();
-  const age = useGame((s) => heroAgeOf(heroWearShown(s, fresh).quests));
+  const p1Age = useGame((s) => heroAgeOf(heroWearShown(s, fresh).quests));
+  const age = ctx?.questsOverride ? heroAgeOf(ctx.questsOverride) : p1Age;
   const H = age === "teen" ? G.hairTeen : G.hair;
-  const ctx = useHeroLookCtx();
   const lk = ctx?.look;
   const official = ctx?.gender === "girl" ? GIRL_LOOK : BOY_LOOK;
   // Run 547 CUSTOMIZER: picked hair colour (the official hair colour keeps his painted brown), skin tone, eyes.
@@ -2054,6 +2056,8 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
   // NUM-59 + NUM-120: the 15-year-old is a little taller and broader (timeSkip.ts AGE_BUILD); P2 uses its own save quests.
   const fresh = useFreshHero();
   const lookCtx = useHeroLookCtx();
+  const isP2 = lookCtx?.playerId === "p2";
+  const myId = isP2 ? "p2" : "p1";
   const p1Age = useGame((s) => heroAgeOf(heroWearShown(s, fresh).quests));
   const AB = buildFor(lookCtx?.questsOverride ? heroAgeOf(lookCtx.questsOverride) : p1Age);
   const P = useMemo(() => {
@@ -2090,13 +2094,13 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
     if (!g) return;
     if (!puppet && splitCoop.on && splitCoop.emote) {
       const ep = samplePartnerEmotePoses(splitCoop.emote);
-      const mine = splitCoop.emote.initiator === "p1" ? ep.a : ep.b;
+      const mine = splitCoop.emote.initiator === myId ? ep.a : ep.b;
       // HeroProposalRig faces -Z: +rotation.x tips face UP/BACK, so negate +Z-convention pitch for true backflip!
       g.rotation.x = -mine.pitch;
       g.position.y = mine.torsoBob;
       return;
     }
-    const k = puppet ? 0 : heroLie.k;
+    const k = puppet || isP2 ? 0 : heroLie.k;
     g.rotation.x = (k * Math.PI) / 2;
     g.position.y = k * heroLie.y;
   });
@@ -2178,14 +2182,16 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
     open: useRef<THREE.Mesh>(null),
   };
   const exprIn = useMemo(newInputs, []);
+  const ownFace = useMemo(() => (isP2 ? newHeroFace() : null), [isP2]);
+  const activeFace = ownFace ?? heroFace;
   const kneeOn = useRef(false);
   useFrame((_, dtFrame) => {
-    // NUM-93: a puppet (Player 2) never steps Player 1's face or reads Player 1's live state.
+    // NUM-93: a puppet never steps Player 1's face or reads Player 1's live state; NUM-131 real P2 uses its own face state.
     const live = puppet ? PUPPET_LIVE : liveOf();
     if (!puppet) {
       readHeroExprInputs(exprIn, dtFrame, useGame.getState().currentWorld ?? null);
-      stepHeroFace(heroFace, exprIn, dtFrame);
-      applyHeroFace(faceRig, heroFace.face);
+      stepHeroFace(activeFace, exprIn, dtFrame);
+      applyHeroFace(faceRig, activeFace.face);
     }
     const qa = live.qaSwing;
     const heavy = Boolean(live.holding === "sword" && live.blade !== "knife" && ((live.swinging && live.swingKind <= 3) || qa));
@@ -2229,7 +2235,7 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
     const inCoopEmote = Boolean(splitCoop.on && splitCoop.emote);
     if (!puppet && inCoopEmote && splitCoop.emote) {
       const ep = samplePartnerEmotePoses(splitCoop.emote);
-      const mine = splitCoop.emote.initiator === "p1" ? ep.a : ep.b;
+      const mine = splitCoop.emote.initiator === myId ? ep.a : ep.b;
       if (J.torso.current) J.torso.current.rotation.set(mine.torsoX, mine.torsoY, mine.torsoZ);
       if (J.head.current) J.head.current.rotation.set(mine.headX, mine.headY, mine.headZ);
       if (J.arm[0]?.current) J.arm[0].current.rotation.set(-mine.lArmX, mine.lArmY, mine.lArmZ);
@@ -2308,7 +2314,7 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
     // Run 449 (dev only, QA): every rig registers its hand joints so a probe can measure hand-to-knob distance.
     if (import.meta.env?.DEV && typeof window !== "undefined") { const w = window as any; (w.__hands ??= new Set()).add(J.hand[0]!.current); w.__hands.add(J.hand[1]!.current); }
     // Run 423 CLIMB_SPIDER: on a rock face each hand and foot is planted on a hold and solved here, on his own joints.
-    if (J.torso.current && (live.climbing === "cliff" || (!puppet && climbState.active))) {
+    if (J.torso.current && (live.climbing === "cliff" || (!puppet && !isP2 && climbState.active))) {
       climbLimbs({ torso: J.torso.current, root: root.current, lArm: J.arm[0]!.current, rArm: J.arm[1]!.current, lFore: J.fore[0]!.current, rFore: J.fore[1]!.current, lHand: J.hand[0]!.current, rHand: J.hand[1]!.current, lLeg: J.leg[0]!.current, rLeg: J.leg[1]!.current, lShin: J.shin[0]!.current, rShin: J.shin[1]!.current, lBoot: J.boot[0]!.current, rBoot: J.boot[1]!.current }, dtFrame);
     }
     // NUM-63 TITLE_PEAK: on the title's mountain top he holds the summit pose (foot up on the rock, sword out).
@@ -2341,7 +2347,7 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
     // NUM-57 HAND_GESTURES + TALL_GRASS_SHIELD: blend every active gesture's arm targets, solve once per arm and ease
     // in from the animated pose by the total weight (busy arms already zeroed the gameplay weights in heroExpr).
     // On the title's mountain top (NUM-63) the summit pose owns his arms, head and legs: no gesture overlay there.
-    if (J.torso.current && !live.titlePose && !puppet) {
+    if (J.torso.current && !live.titlePose && !puppet && !isP2) {
       for (let i = 0; i < 2; i++) {
         let tw = 0;
         _gt.set(0, 0, 0);
@@ -2450,7 +2456,7 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
       // Run 309: Big Daddy rests both hands on his knees in the "inner peace" circle (nothing is held then).
       const zen = live.bigDaddy && !on;
       // NUM-57: the fists gesture closes empty hands.
-      const fistG = !on && !live.titlePose && !puppet && gestureW(heroFace, "fists") > 0.5;
+      const fistG = !on && !live.titlePose && !puppet && !isP2 && gestureW(activeFace, "fists") > 0.5;
       if (o && f) {
         o.visible = !on && !zen && !fistG;
         f.visible = on || fistG;

@@ -107,8 +107,8 @@ test("customizer wiring: New Game opens it, P2 has its own, the new hero rig wea
   assert.match(title, /setPhase\("look"\)/);
   assert.match(title, /<CharacterCustomizer/);
   assert.match(title, /startNew\(file, cleanName\(draft\), g, st\.heroGender === "girl" \? "girl" : "boy", st\.heroLook\)/);
-  assert.match(src("src/game/components/SettingsPanel.tsx"), /data-testid="p2-look-open"/);
-  assert.match(src("src/game/world3d/coopBuddy.tsx"), /<LookHead look=\{look\} girl=\{gender === "girl"\} \/>/);
+  assert.match(src("src/game/components/P2ProfilePicker.tsx"), /createP2SaveSlot/);
+  assert.match(src("src/game/world3d/coopBuddy.tsx"), /<Humanoid look=\{humanLook\} hero moodId="hero" \/>/);
   assert.match(src("src/game/world3d/actors.tsx"), /<HeroLookCtx\.Provider value=\{\{ look: ctxLook, gender, plainLook: Boolean\(preview\) \}\}>/);
   const kit = src("src/game/world3d/people/heroOutfitKit.tsx");
   assert.match(kit, /overalls: dye/);
