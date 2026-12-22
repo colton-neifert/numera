@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { treeSolids } from "./field";
+import { treeSolids, heightAt } from "./field";
 import { live } from "./live";
 import { softDot } from "./softDot";
 import { LushPines, treeTop, PINE_VARIANTS, type PineSpot } from "./lush/trees";
