@@ -1,3 +1,4 @@
+import { invertRightStickX, invertRightStickY, padAwareLookX, padAwareLookY } from "../cameraSettings";
 import { allTemplesClear } from "../templePlan";
 import { quickSel } from "../quickSelect";
 import { worldMap } from "../worldMap"; // NUM-54 D-pad quick-select
@@ -131,6 +132,8 @@ import {
   lookDrag,
   aimLookY,
   padLookY,
+  padLookX,
+  aimLookX,
   moveAxes,
   queueJump,
   isJumpHeld,
@@ -3978,7 +3981,7 @@ function Player({
     const bowRoot = !freeze && aiming() && !live.climbing && !live.balloonRide && !live.zipping && !live.cine && !live.shotCam;
     if (bowRoot) {
       const adt = Math.min(0.05, live.realDt > 0 ? live.realDt : dt); // turning the aim stays at real speed in slow-mo
-      const t = turnAim(live.yaw, live.aimPitch, { steer: axes.steer, throttle: axes.throttle, lookX: lookDrag.x + lookAxes() * adt * 1.6, lookY: aimLookY(), dt: adt, maxPitch: live.holding === "hook" ? 1.5 : undefined });
+      const t = turnAim(live.yaw, live.aimPitch, { steer: axes.steer, throttle: axes.throttle, lookX: aimLookX() + lookAxes() * adt * 1.6, lookY: aimLookY(), dt: adt, maxPitch: live.holding === "hook" ? 1.5 : undefined });
       live.yaw = t.yaw;
       live.aimPitch = t.pitch;
       // Run 407 FAR_RING_REACH: a drawn hook near a gold field ring (the Far Tower door) is pulled onto it.
@@ -6678,12 +6681,14 @@ function Player({
     if (aiming()) {
       orbit.current = 0; // Run 341: the drag and Q / T turned the aim already (see bowRoot)
     } else {
-      orbit.current += lookAmt * dt * 1.6 + lookDrag.x;
-      camPitch.current = clampPitch(camPitch.current + lookDrag.y, lookBaseElev.current); // NUM-87 LOOK_UP: all the way up
+      orbit.current += lookAmt * dt * 1.6 + padAwareLookX(lookDrag.x, padLookX.v, invertRightStickX()); // NUM-119
+      // NUM-119: the pad share of lookDrag.y is flipped by default so right stick up looks up (Invert Right Stick Y off).
+      camPitch.current = clampPitch(camPitch.current + padAwareLookY(lookDrag.y, padLookY.v, invertRightStickY()), lookBaseElev.current); // NUM-87 LOOK_UP: all the way up
     }
     lookDrag.x = 0;
     lookDrag.y = 0;
     padLookY.v = 0;
+    padLookX.v = 0; // NUM-119
     const lockOn = Boolean(live.lock && live.lock.kind !== "focus" && !live.house && !live.zipping);
     // Run 498 CAMERA_BEHIND (NUM-41, Payton CAMERA_BEHIND_418): BotW-like auto-follow. Running forward with no manual
     // camera input for ~0.6 s, the orbit eases gently back to behind him. Manual look (drag, touch, right stick, Q/T)

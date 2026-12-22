@@ -69,7 +69,7 @@ test("camera can look all the way straight up (and stops right before flipping)"
   assert.ok(Cam.elevOf(cam, over.x, over.y, over.z) <= Cam.LOOK_UP_MAX + 1e-9, "never past straight up");
   const wc = code(src("src/game/world3d/WorldCanvas.tsx"));
   assert.ok(!/Math\.max\(-0\.55, Math\.min\(0\.85, camPitch\.current/.test(wc), "old pitch clamp gone");
-  assert.match(wc, /camPitch\.current = clampPitch\(camPitch\.current \+ lookDrag\.y, lookBaseElev\.current\);/);
+  assert.match(wc, /camPitch\.current = clampPitch\(camPitch\.current \+ padAwareLookY\(lookDrag\.y, padLookY\.v, invertRightStickY\(\)\), lookBaseElev\.current\);/);
   assert.match(wc, /pitchPos\(camPitch\.current\) \* 1\.6/);
   assert.match(wc, /tiltUp\(camera\.position, \{ x: ltx, y: camLookY\.current, z: ltz \}, ex\)/);
 });

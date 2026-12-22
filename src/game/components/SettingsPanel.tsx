@@ -20,11 +20,14 @@ import {
 import { sfx } from "../audio";
 import { splitCoop, subscribeSplit, setSplitScreen, setTagMode } from "../world3d/splitCoop";
 import { P2ProfilePicker } from "./P2ProfilePicker";
+import { cameraInvert, setCameraInvert, subscribeCameraInvert } from "../cameraSettings";
 
 export function SettingsPanel({ onClose }: { onClose?: () => void }) {
   const [, bump] = useState(0);
   useEffect(() => subscribeQuality(() => bump((n) => n + 1)), []);
   useEffect(() => subscribeSplit(() => bump((n) => n + 1)), []);
+  useEffect(() => subscribeCameraInvert(() => bump((n) => n + 1)), []);
+  const camInv = cameraInvert();
   const [p2Open, setP2Open] = useState(false);
   const [p2Picker, setP2Picker] = useState(false);
   const choice = getQualityChoice();
@@ -71,6 +74,38 @@ export function SettingsPanel({ onClose }: { onClose?: () => void }) {
           {s.pixelRatio} · grass hook {s.grassDensity}
         </p>
       ) : null}
+      {/* NUM-119: right-stick camera invert, both Off by default (stick right looks right, stick up looks up). */}
+      <p className="mt-3 text-xs tracking-[0.16em] text-[#e8d48a] uppercase">Camera</p>
+      <div className="mt-1.5 flex flex-wrap gap-1.5">
+        {(
+          [
+            ["invertRightStickY", "Invert Right Stick Y", "invert-stick-y"],
+            ["invertRightStickX", "Invert Right Stick X", "invert-stick-x"],
+          ] as const
+        ).map(([key, label, tid]) => (
+          <button
+            key={key}
+            type="button"
+            data-pad-focus="1"
+            data-testid={tid}
+            aria-pressed={camInv[key]}
+            className={
+              "min-h-11 rounded-md border px-3 text-sm font-semibold " +
+              (camInv[key] ? "border-[#e8d48a] bg-[#e8d48a]/20 text-[#f6f1e6]" : "border-[#8a6a38] bg-[#1a1410] text-[#d8c8a8]")
+            }
+            onClick={() => {
+              sfx.select();
+              setCameraInvert({ [key]: !camInv[key] });
+            }}
+          >
+            {label}: {camInv[key] ? "On" : "Off"}
+          </button>
+        ))}
+      </div>
+      <p className="mt-1.5 text-xs leading-relaxed text-[#a89878]">
+        Normally, pushing the right stick up looks up and pushing it right looks right. Turn one On to flip that
+        direction. Works for Player 1 and Player 2.
+      </p>
       {/* NUM-45 SPLIT_COOP (Run 545): local 2-player split screen, off by default. */}
       <p className="mt-3 text-xs tracking-[0.16em] text-[#e8d48a] uppercase">2 Players</p>
       <button

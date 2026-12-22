@@ -1,3 +1,4 @@
+import { invertRightStickX, invertRightStickY, padAwareLookX, padAwareLookY } from "./cameraSettings";
 import { closeWorldMap, openWorldMap, worldMap } from "./worldMap"; // NUM-54 View map
 import { splitCoop, p1PadIndex } from "./world3d/splitCoop";
 import type { SplitTestApi } from "./world3d/splitCoopTest";
@@ -364,6 +365,7 @@ export function applyFieldPad(tick: { actions: PadAction[]; look: { lookX: numbe
   lookDrag.x += tick.look.lookX * 0.045;
   lookDrag.y += tick.look.lookY * 0.028;
   padLookY.v += tick.look.lookY * 0.028; // NUM-81: the pad's share of lookDrag.y (right stick up = positive)
+  padLookX.v += tick.look.lookX * 0.045; // NUM-119: the pad's share of lookDrag.x (right stick left = positive)
   for (const a of tick.actions) {
     if (a.type === "interact") pressPadA();
     else if (a.type === "aHold") padAHold(a.held);
@@ -458,8 +460,16 @@ export const lookDrag = { x: 0, y: 0 };
  * (+ = down) so stick up aims up and touch drags keep their feel. Call it when lookDrag is consumed.
  */
 export const padLookY = { v: 0 };
+/** NUM-119: the pad right stick's share of lookDrag.x, so the Invert Right Stick X setting can flip only the pad. */
+export const padLookX = { v: 0 };
+/** NUM-119: horizontal look for bow aim (+x turns left), with the Invert Right Stick X setting applied to the pad share. */
+export function aimLookX(): number {
+  return padAwareLookX(lookDrag.x, padLookX.v, invertRightStickX());
+}
+
 export function aimLookY(): number {
-  const y = lookDrag.y - 2 * padLookY.v;
+  // NUM-119: Invert Right Stick Y (default off) keeps stick up aiming up.
+  const y = padAwareLookY(lookDrag.y, padLookY.v, invertRightStickY());
   padLookY.v = 0;
   return Number.isFinite(y) ? y : 0;
 }

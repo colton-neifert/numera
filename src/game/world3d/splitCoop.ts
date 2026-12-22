@@ -3,6 +3,7 @@
  * live state for local 2-player split screen. No three.js and no input imports here, so input.ts can read the flag
  * cheaply. Split screen is OFF by default and is not saved: a fresh load is always 1-player.
  */
+import { cameraInvert, p2PadLook } from "../cameraSettings";
 import { NO_INPUT, freshP2, padSlots, padToInput, type CoopInput, type P2Slash, type P2State, type SplitLayout } from "./splitCoopRules";
 import { freshBombBall, type BombBallState } from "../bombBall";
 import {
@@ -194,7 +195,9 @@ export function readP2Pad(): CoopInput | null {
   if (p2 === null) return null;
   const gp = list.find((p) => p && p.index === p2);
   if (!gp) return null;
-  return padToInput({ buttons: Array.from(gp.buttons, (b) => Boolean(b?.pressed)), axes: gp.axes });
+  const inp = padToInput({ buttons: Array.from(gp.buttons, (b) => Boolean(b?.pressed)), axes: gp.axes });
+  // NUM-119: Invert Right Stick X / Y settings (both off by default). Pad only; the [ ] keys are untouched.
+  return { ...inp, ...p2PadLook(inp.lookX, inp.lookY, cameraInvert()) };
 }
 
 /** How many pads are connected (for the "Player 2 controller connected" note). */
