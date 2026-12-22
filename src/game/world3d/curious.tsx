@@ -2,7 +2,9 @@ import { payOnce } from "./discovery";
 import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { heightAt, POND, vPull } from "./field";
+import { heightAt, POND, TREE_HOME, vPull } from "./field";
+import { DOZY_DAY_LINES, approachAngle, dozySlotFor, type DozySlot } from "./npcLifeRules";
+import { setLifePose } from "./npcLifePose";
 import { live } from "./live";
 import { lamb } from "./mats";
 import { sfx } from "../audio";
@@ -57,7 +59,10 @@ function free() {
 
 export function Curious() {
   const body = useRef<THREE.Group>(null);
-  const phase = useRef<"sleep" | "up" | "run" | "lie">("sleep");
+  const phase = useRef<"sleep" | "rise" | "roam" | "up" | "run" | "lie">("sleep");
+  const gait = useRef(false);
+  const stretchT = useRef(0);
+  const forceSlot = useRef<DozySlot | null>(null);
   // Run 152 SLEEPER_LIE: 0 standing .. 1 lying; he lies back down where he stands after the talk.
   const lieK = useRef(1);
   const done = useRef(0);
@@ -96,7 +101,32 @@ export function Curious() {
 
     // Run 148: he lies head-west along x (head at p.x - 1.45), so hits count anywhere along him, not only his feet.
     const onBody = (x: number, z: number) => Math.hypot(x - Math.min(p.x, Math.max(p.x - 1.45, x)), z - p.z);
+    const slot: DozySlot = forceSlot.current ?? dozySlotFor(state.clock.elapsedTime, live.night);
+    const wantSleep = slot === "sleep" || slot === "nap";
+    const dozyTargets: Record<DozySlot, { x: number; z: number }> = {
+      sleep: BED,
+      nap: BED,
+      treehouseYard: { x: TREE_HOME.x + 2.5, z: TREE_HOME.z + 8.5 },
+      campfire: { x: -86.5, z: -166.5 },
+      pondBank: { x: POND.x + POND.r + 3.2, z: POND.z + 2.0 },
+    };
+    gait.current = false;
+    setLifePose("napper", null);
+    (window as unknown as { __npcLifeDebug?: Record<string, unknown> }).__npcLifeDebug = {
+      ...((window as unknown as { __npcLifeDebug?: Record<string, unknown> }).__npcLifeDebug ?? {}),
+      dozy: {
+        slot,
+        phase: phase.current,
+        lieK: lieK.current,
+        x: p.x,
+        z: p.z,
+        setSlot: (s: DozySlot | null) => { forceSlot.current = s; },
+      },
+    };
     if (phase.current === "sleep") {
+      if (!wantSleep) {
+        phase.current = "rise";
+      }
       const d = Math.hypot(live.x - p.x, live.z - p.z);
       if (d < 1.45 && free() && consumeTalk()) {
         sfx.chime();
@@ -147,6 +177,41 @@ export function Curious() {
           live.listen = "WHO BOMBS A SLEEPING MAN?! He was asleep on a purse.";
         }
       }
+    } else if (phase.current === "rise") {
+      // Smoothly roll up -> kneel -> stand (no snapping!)
+      lieK.current = Math.max(0, lieK.current - dt / 2.0);
+      if (lieK.current <= 0) {
+        lieK.current = 0;
+        phase.current = "roam";
+        stretchT.current = 1.8;
+      }
+    } else if (phase.current === "roam") {
+      lieK.current = 0;
+      live.npcPos.napper = { x: p.x, z: p.z, yaw: face.current };
+      const tgt = wantSleep ? BED : dozyTargets[slot];
+      const dx = tgt.x - p.x;
+      const dz = tgt.z - p.z;
+      const td = Math.hypot(dx, dz);
+      const hd = Math.hypot(live.x - p.x, live.z - p.z);
+      if (hd < 2.2 && free() && consumeTalk()) {
+        sfx.chime();
+        live.listen = DOZY_DAY_LINES[slot];
+      }
+      if (stretchT.current > 0) {
+        stretchT.current = Math.max(0, stretchT.current - dt);
+        setLifePose("napper", { kind: "stretch", u: 1 - stretchT.current / 1.8 });
+      } else if (td > 0.35) {
+        const sp = Math.min(td, 1.45 * dt);
+        p.x += (dx / td) * sp;
+        p.z += (dz / td) * sp;
+        face.current = approachAngle(face.current, Math.atan2(-dx, -dz), dt * 5.5);
+        gait.current = true;
+      } else if (wantSleep) {
+        phase.current = "lie";
+        done.current = 0;
+      } else if (hd < 6.5) {
+        face.current = approachAngle(face.current, Math.atan2(p.x - live.x, p.z - live.z), dt * 4.5);
+      }
     } else if (phase.current === "up") {
       yell.current -= dt;
       // The startle hops him back off you to a talking distance (a bump left him 0.5 m away, in your face).
@@ -179,7 +244,7 @@ export function Curious() {
       const busy = (live.talking && live.talkNpc === "napper") || live.pendingTalk === "napper";
       done.current = busy ? 0 : done.current + dt;
       if (done.current > 1.2) {
-        phase.current = "lie";
+        phase.current = wantSleep ? "lie" : "roam";
         done.current = 0;
       }
     } else {
@@ -192,7 +257,7 @@ export function Curious() {
     if (body.current) {
       const y = heightAt(p.x, p.z);
       body.current.position.set(p.x, y, p.z);
-      const up = phase.current === "up" || phase.current === "run";
+      const up = phase.current === "up" || phase.current === "run" || phase.current === "roam";
       startle.current = Math.max(0, startle.current - dt * 1.4);
       flinch.current = Math.max(0, flinch.current - dt);
       const st = startle.current;
@@ -381,7 +446,7 @@ export function Curious() {
   return (
     <group>
       <group ref={body} name="npc-napper" position={[BED.x, yBed, BED.z]}>
-        <Humanoid look={NAPPER} scare={scare} sleep={asleep} moodId="napper" />
+        <Humanoid look={NAPPER} gait={gait} scare={scare} sleep={asleep} moodId="napper" />
       </group>
       {[0, 1, 2].map((i) => (
         <group key={i} ref={(g) => (zs.current[i] = g)}>

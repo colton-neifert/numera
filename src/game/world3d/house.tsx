@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { OAK_HOUSE_AT, OAK_HOUSE_SIZE } from "./oakHill";
 import { npcDoorOpen } from "./villageNight";
+import { IndoorNpcLife } from "./freeNpcLife";
 import { FlowerBox } from "./flowerBox";
 import { HOUSE_LOOKS, HouseExtras, houseTallOf } from "./houseLook";
 import { allTemplesClear } from "../templePlan";
@@ -2990,6 +2991,7 @@ function HouseInteriorInner({ id }) {
 					z: .15,
 					rot: Math.PI
 				}),
+				_jsx(IndoorNpcLife, { id, hut: { x: 0, z: 0, kind: hut.kind }, y: 0 }),
 				_jsx("pointLight", {
 					position: [
 						0,

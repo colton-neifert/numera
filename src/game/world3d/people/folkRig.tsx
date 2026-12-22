@@ -7,6 +7,213 @@ import {
   browCardGeo, eyeCardGeo, eyeOrient, faceAt, hairPaint, headPoint, heroBrowMap, heroEyeMap, heroGeos, IRIS_PX, lath, legPt, patch, sm, sweep, torsoPt, V, weaveTex,
 } from "./heroProposal";
 import { live } from "../live";
+import { getLifePose, type LifePose } from "../npcLifePose";
+import { dismountCurve, lieCrossedCurve, mountCurve, swimCurve } from "../npcLifeRules";
+
+const _lifeE = new THREE.Euler(0, 0, 0, "XYZ");
+const _lifeQ = new THREE.Quaternion();
+
+function setBoneE(b: THREE.Bone, x: number, y: number, z: number, blend = 1) {
+  _lifeE.set(x, y, z, "XYZ");
+  _lifeQ.setFromEuler(_lifeE);
+  if (blend >= 0.999) b.quaternion.copy(_lifeQ);
+  else b.quaternion.slerp(_lifeQ, blend);
+}
+
+function applyLifePose(
+  pose: LifePose,
+  b: THREE.Bone[],
+  place: THREE.Group | null,
+  tSec: number,
+  kBlend: number,
+) {
+  const u = Math.max(0, Math.min(1, pose.u));
+  if (pose.kind === "ride" || pose.kind === "mount" || pose.kind === "dismount") {
+    const c = pose.kind === "mount" ? mountCurve(u) : pose.kind === "dismount" ? dismountCurve(u) : { reach: 1, sideOffset: 0, heightOffset: 1.06, legSwing: 0, seatBlend: 1 };
+    const sb = c.seatBlend;
+    const bob = pose.kind === "ride" ? Math.sin(tSec * (5.5 + (pose.speed ?? 0) * 1.1)) * 0.045 * Math.min(1, (pose.speed ?? 0) / 3) : 0;
+    const blend = Math.max(sb, c.reach * 0.85, c.legSwing) * kBlend;
+    setBoneE(b[J.root]!, -0.06 * sb, 0, 0, blend);
+    setBoneE(b[J.torso]!, 0.12 * sb + bob, 0, 0, blend);
+    setBoneE(b[J.head]!, -0.08 * sb, 0, 0, blend);
+    // Seated astride with knees gripping saddle; right leg swings cleanly up and over during mount/dismount
+    setBoneE(b[J.legL]!, 0.82 * sb, 0.18 * sb, 0.42 * sb, blend);
+    setBoneE(b[J.shinL]!, -0.95 * sb, 0, 0, blend);
+    setBoneE(b[J.legR]!, 0.82 * sb + c.legSwing * 0.35, -0.18 * sb, -0.42 * sb - c.legSwing * 1.15, blend);
+    setBoneE(b[J.shinR]!, -0.95 * sb - c.legSwing * 0.45, 0, 0, blend);
+    // Hands forward gripping reins (or reaching up to saddle during mount)
+    setBoneE(b[J.armL]!, 0.62 * sb + 0.55 * c.reach * (1 - sb), 0.1, 0.18, blend);
+    setBoneE(b[J.armR]!, 0.62 * sb + 0.45 * c.reach * (1 - sb), -0.1, -0.18, blend);
+    setBoneE(b[J.foreL]!, 0.85 * sb + 0.4 * c.reach * (1 - sb), 0, 0.08, blend);
+    setBoneE(b[J.foreR]!, 0.85 * sb + 0.4 * c.reach * (1 - sb), 0, -0.08, blend);
+    return;
+  }
+
+  if (pose.kind === "lieCrossed") {
+    const c = lieCrossedCurve(u);
+    const breath = Math.sin(tSec * 1.35) * 0.025 * c.recline;
+    const blend = Math.min(1, u * 1.6) * kBlend;
+    if (place) place.position.y += c.dropY;
+    // Smooth kneel (0..0.42) -> smooth recline onto back/elbow (0.42..1.0)
+    setBoneE(b[J.root]!, c.recline * 1.28, 0, 0, blend);
+    setBoneE(b[J.torso]!, -c.kneel * (1 - c.recline) * 0.25 - c.recline * 0.36 + breath, 0, 0, blend);
+    setBoneE(b[J.head]!, -c.recline * 0.42, Math.sin(tSec * 0.55) * 0.18 * c.recline, 0, blend);
+    // Kneeling legs smoothly transition into relaxed crossed legs by the fire!
+    const kn = c.kneel * (1 - c.recline);
+    const cr = c.crossLegs;
+    // Left leg: slightly bent outward support leg
+    setBoneE(b[J.legL]!, 1.35 * kn + 0.38 * c.recline, 0.08 * cr, 0.16 * cr, blend);
+    setBoneE(b[J.shinL]!, -1.65 * kn - 0.58 * c.recline, 0, 0, blend);
+    // Right leg: raised and crossed clearly over the left knee/shin!
+    setBoneE(b[J.legR]!, 1.35 * kn + 0.68 * c.recline + 0.22 * cr, 0.46 * cr, -0.34 * cr, blend);
+    setBoneE(b[J.shinR]!, -1.65 * kn - 0.72 * c.recline - 0.45 * cr, 0, -0.28 * cr, blend);
+    // Arms: left arm relaxed behind/propping head, right arm resting comfortably on belly/side
+    setBoneE(b[J.armL]!, -0.35 * c.recline + 0.35 * kn, 0.15 * c.recline, 0.48 * c.recline, blend);
+    setBoneE(b[J.foreL]!, 0.95 * c.recline, 0, 0.2 * c.recline, blend);
+    setBoneE(b[J.armR]!, 0.25 * c.recline + 0.35 * kn, -0.15 * c.recline, -0.28 * c.recline, blend);
+    setBoneE(b[J.foreR]!, 0.85 * c.recline, 0, -0.2 * c.recline, blend);
+    return;
+  }
+
+  if (pose.kind === "swim") {
+    const c = swimCurve(u);
+    const blend = u * kBlend;
+    const ph = tSec * 3.8;
+    const kick = Math.sin(ph * 2.2) * 0.36;
+    if (place) place.position.y += c.floatY;
+    // Horizontal face-down front crawl with head lifted to breathe
+    setBoneE(b[J.root]!, -c.pitch, 0, Math.sin(ph) * 0.16 * u, blend);
+    setBoneE(b[J.torso]!, 0.12 * u, Math.sin(ph) * 0.18 * u, 0, blend);
+    setBoneE(b[J.head]!, 0.86 * u, Math.sin(ph) * 0.25 * u, 0, blend);
+    // Alternating front-crawl arm strokes
+    setBoneE(b[J.armL]!, Math.sin(ph) * 1.45 + 0.9, 0.15, 0.32 + Math.max(0, Math.cos(ph)) * 0.35, blend);
+    setBoneE(b[J.armR]!, Math.sin(ph + Math.PI) * 1.45 + 0.9, -0.15, -0.32 - Math.max(0, Math.cos(ph + Math.PI)) * 0.35, blend);
+    setBoneE(b[J.foreL]!, 0.45 + Math.max(0, Math.cos(ph)) * 0.75, 0, 0.08, blend);
+    setBoneE(b[J.foreR]!, 0.45 + Math.max(0, Math.cos(ph + Math.PI)) * 0.75, 0, -0.08, blend);
+    // Flutter kick
+    setBoneE(b[J.legL]!, kick, 0, 0.08, blend);
+    setBoneE(b[J.legR]!, -kick, 0, -0.08, blend);
+    setBoneE(b[J.shinL]!, -0.25 - Math.max(0, kick) * 0.5, 0, 0, blend);
+    setBoneE(b[J.shinR]!, -0.25 - Math.max(0, -kick) * 0.5, 0, 0, blend);
+    return;
+  }
+
+  if (pose.kind === "cook") {
+    const st = pose.stage ?? "knead";
+    const w = Math.sin(tSec * 5.2);
+    const blend = kBlend;
+    if (st === "knead") {
+      setBoneE(b[J.torso]!, -0.24 + Math.abs(w) * 0.06, 0, 0, blend);
+      setBoneE(b[J.head]!, -0.32, Math.sin(tSec * 1.4) * 0.1, 0, blend);
+      setBoneE(b[J.armL]!, 0.85 + w * 0.18, 0.12, 0.14, blend);
+      setBoneE(b[J.armR]!, 0.85 - w * 0.18, -0.12, -0.14, blend);
+      setBoneE(b[J.foreL]!, 0.75, 0, 0.1, blend);
+      setBoneE(b[J.foreR]!, 0.75, 0, -0.1, blend);
+    } else if (st === "slideIn" || st === "pullOut" || st === "loadPeel") {
+      const push = st === "slideIn" ? u : st === "pullOut" ? 1 - u : 0.25;
+      setBoneE(b[J.torso]!, -0.12 - push * 0.18, 0, 0, blend);
+      setBoneE(b[J.armL]!, 0.9 + push * 0.45, 0.18, 0.12, blend);
+      setBoneE(b[J.armR]!, 0.95 + push * 0.45, -0.18, -0.12, blend);
+      setBoneE(b[J.foreL]!, 0.55 - push * 0.25, 0, 0.12, blend);
+      setBoneE(b[J.foreR]!, 0.55 - push * 0.25, 0, -0.12, blend);
+    } else {
+      // tendFire / serve
+      setBoneE(b[J.torso]!, -0.1 + Math.sin(tSec * 2.2) * 0.05, 0, 0, blend);
+      setBoneE(b[J.armL]!, 0.75 + Math.sin(tSec * 3.1) * 0.12, 0.15, 0.16, blend);
+      setBoneE(b[J.armR]!, 0.8 + Math.cos(tSec * 3.1) * 0.12, -0.15, -0.16, blend);
+      setBoneE(b[J.foreL]!, 0.8, 0, 0.1, blend);
+      setBoneE(b[J.foreR]!, 0.8, 0, -0.1, blend);
+    }
+    return;
+  }
+
+  if (pose.kind === "tag") {
+    const blend = kBlend * 0.9;
+    setBoneE(b[J.torso]!, -0.22, 0, 0, blend);
+    setBoneE(b[J.armR]!, 1.35 + Math.sin(tSec * 9) * 0.12, -0.08, -0.15, blend);
+    setBoneE(b[J.foreR]!, 0.25, 0, 0, blend);
+    return;
+  }
+
+  if (pose.kind === "doorReach") {
+    const blend = u * kBlend;
+    setBoneE(b[J.armR]!, 1.15, -0.1, -0.12, blend);
+    setBoneE(b[J.foreR]!, 0.45, 0, -0.05, blend);
+    return;
+  }
+
+  if (pose.kind === "stretch") {
+    const s = Math.sin(u * Math.PI);
+    const blend = s * kBlend;
+    setBoneE(b[J.torso]!, 0.18 * s, 0, 0, blend);
+    setBoneE(b[J.armL]!, 2.65, 0, 0.35, blend);
+    setBoneE(b[J.armR]!, 2.65, 0, -0.35, blend);
+    setBoneE(b[J.foreL]!, 0.35, 0, 0.1, blend);
+    setBoneE(b[J.foreR]!, 0.35, 0, -0.1, blend);
+    return;
+  }
+
+  if (pose.kind === "carryWood") {
+    const blend = kBlend;
+    // Cradle the 3-log bundle in both arms in front of the chest while walking
+    setBoneE(b[J.torso]!, 0.08, 0, 0, blend);
+    setBoneE(b[J.armL]!, 0.78, 0.22, 0.14, blend);
+    setBoneE(b[J.armR]!, 0.78, -0.22, -0.14, blend);
+    setBoneE(b[J.foreL]!, 1.05, 0, 0.24, blend);
+    setBoneE(b[J.foreR]!, 1.05, 0, -0.24, blend);
+    return;
+  }
+
+  if (pose.kind === "crouchPlace") {
+    const dip = Math.sin(u * Math.PI);
+    const blend = Math.max(0.2, dip) * kBlend;
+    if (place) place.position.y -= 0.28 * dip;
+    setBoneE(b[J.torso]!, -0.45 * dip, 0, 0, blend);
+    setBoneE(b[J.head]!, -0.28 * dip, 0, 0, blend);
+    setBoneE(b[J.legL]!, 0.85 * dip, 0, 0.06, blend);
+    setBoneE(b[J.shinL]!, -1.15 * dip, 0, 0, blend);
+    setBoneE(b[J.legR]!, 0.85 * dip, 0, -0.06, blend);
+    setBoneE(b[J.shinR]!, -1.15 * dip, 0, 0, blend);
+    setBoneE(b[J.armL]!, 0.95 * dip + 0.35, 0.18, 0.1, blend);
+    setBoneE(b[J.armR]!, 0.95 * dip + 0.35, -0.18, -0.1, blend);
+    setBoneE(b[J.foreL]!, 0.65, 0, 0.12, blend);
+    setBoneE(b[J.foreR]!, 0.65, 0, -0.12, blend);
+    return;
+  }
+
+  if (pose.kind === "rubSticks") {
+    const blend = kBlend;
+    const rub = Math.sin(tSec * 24) * 0.24;
+    if (place) place.position.y -= 0.34;
+    setBoneE(b[J.torso]!, -0.48, 0, 0, blend);
+    setBoneE(b[J.head]!, -0.42, 0, 0, blend);
+    setBoneE(b[J.legL]!, 1.25, 0, 0.1, blend);
+    setBoneE(b[J.shinL]!, -1.65, 0, 0, blend);
+    setBoneE(b[J.legR]!, 1.15, 0, -0.1, blend);
+    setBoneE(b[J.shinR]!, -1.55, 0, 0, blend);
+    setBoneE(b[J.armL]!, 1.05 + rub, 0.32, 0.08, blend);
+    setBoneE(b[J.armR]!, 1.05 - rub, -0.32, -0.08, blend);
+    setBoneE(b[J.foreL]!, 0.95 - rub * 0.5, 0, 0.28, blend);
+    setBoneE(b[J.foreR]!, 0.95 + rub * 0.5, 0, -0.28, blend);
+    return;
+  }
+
+  if (pose.kind === "placeFlame") {
+    const reach = Math.sin(Math.min(1, u * 1.15) * Math.PI * 0.65);
+    const blend = kBlend;
+    if (place) place.position.y -= 0.32;
+    setBoneE(b[J.torso]!, -0.52 - 0.18 * reach, 0, 0, blend);
+    setBoneE(b[J.head]!, -0.35, 0, 0, blend);
+    setBoneE(b[J.legL]!, 1.2, 0, 0.1, blend);
+    setBoneE(b[J.shinL]!, -1.6, 0, 0, blend);
+    setBoneE(b[J.legR]!, 1.1, 0, -0.1, blend);
+    setBoneE(b[J.shinR]!, -1.5, 0, 0, blend);
+    setBoneE(b[J.armL]!, 1.05 + 0.42 * reach, 0.2, 0.08, blend);
+    setBoneE(b[J.armR]!, 1.05 + 0.42 * reach, -0.2, -0.08, blend);
+    setBoneE(b[J.foreL]!, 0.55 - 0.22 * reach, 0, 0.16, blend);
+    setBoneE(b[J.foreR]!, 0.55 - 0.22 * reach, 0, -0.16, blend);
+  }
+}
 import type { FolkSpec } from "./folkSpec";
 
 /**
@@ -1154,6 +1361,7 @@ export function FolkRig({ spec, refs, link, lift, talking, sleep, hideRoot, mood
   const grip = useRef(false);
   const K = FOLK_K * spec.scale;
   const place = useRef<THREE.Group>(null);
+  const lifeRooted = useRef(false);
   useFrame((st, dt) => {
     const b = rig.bones;
     if (place.current) place.current.position.y = -(lift.current?.position.y ?? 0) - built.soleY * K + 0.005;
@@ -1191,6 +1399,18 @@ export function FolkRig({ spec, refs, link, lift, talking, sleep, hideRoot, mood
       b[J.armL + i]!.quaternion.premultiply(_qc.setFromAxisAngle(ZA, (i === 0 ? 1 : -1) * (Math.min(0.46, spec.armIn[i]!) * Math.max(0, Math.min(1, 1 - Math.max(0, Math.abs(a.current?.rotation.x ?? 0) - 0.1) * 2.2)) + 0.04 + sw)));
       b[J.foreL + i]!.quaternion.multiply(_qc.setFromAxisAngle(XA, spec.elbow[i]! + sw * 1.5));
       b[J.handL + i]!.quaternion.multiply(_qc.setFromAxisAngle(YA, (i === 0 ? 1 : -1) * HAND_TWIST * 0.8)).multiply(_qc.setFromAxisAngle(XA, 0.32 + sw * 2));
+    }
+    // Free-living villager pose overlay (smoothly blended; never touches actors.tsx).
+    // Only villagers that have (or just had) a free-living pose touch the root bone, so every other villager keeps
+    // exactly the root it had before.
+    const lifePose = getLifePose(moodId);
+    if (lifePose) {
+      b[J.root]!.quaternion.identity();
+      applyLifePose(lifePose, b, place.current, st.clock.elapsedTime, 1);
+      lifeRooted.current = true;
+    } else if (lifeRooted.current) {
+      b[J.root]!.quaternion.identity();
+      lifeRooted.current = false;
     }
     // The skirt follows the thighs a little (front swing), never as far as the legs.
     const lx = refs.lLeg.current?.rotation.x ?? 0, rx = refs.rLeg.current?.rotation.x ?? 0;
