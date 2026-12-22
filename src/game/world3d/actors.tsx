@@ -16,7 +16,7 @@ import { RoleGear } from "./roleGear";
 import { gestureFor, isYes, nextGesture, talkPose, type GestureKind } from "./talkGesture";
 import { moodOf, npcVoice, playBabble } from "../babble";
 import { SCENE_POSE } from "../sceneFolk";
-import { react } from "./reactions";
+import { defendPoseOf, isDefending, react } from "./reactions";
 import { idleSeed } from "./idleSeed";
 import { StaticMerge } from "./staticMerge";
 import { pleat } from "./clothFx";
@@ -3111,11 +3111,21 @@ export function Humanoid({
       return;
     }
     if (bodyMood === "surprised" || bodyMood === "scared") {
-      // Startle: hands snap up in front of the chest, lean back.
-      if (rArm.current) rArm.current.rotation.set(-1.05, 0, -0.45);
-      if (lArm.current) lArm.current.rotation.set(-1.05, 0, 0.45);
-      if (rFore.current) rFore.current.rotation.set(-1.25, 0, 0);
-      if (lFore.current) lFore.current.rotation.set(-1.25, 0, 0);
+      // NUM-122: defensive arms (was: hands snap up in front of the chest). Positive pitch = up in front.
+      // The startle overlay below adds the hop / head jolt; it leaves the arms alone while defending.
+      if (moodId && defendPoseOf(moodId) === "face") {
+        // Forearm over the face: left forearm up across the eyes, right hand out a little in front.
+        if (lArm.current) lArm.current.rotation.set(0.95, 0, -0.55);
+        if (lFore.current) lFore.current.rotation.set(2.25, 0, 0.35);
+        if (rArm.current) rArm.current.rotation.set(1.15, 0, -0.3);
+        if (rFore.current) rFore.current.rotation.set(0.45, 0, 0);
+      } else {
+        // Hands out: both arms pushed forward toward the scare, palms out, elbows soft.
+        if (lArm.current) lArm.current.rotation.set(1.45, 0, 0.28);
+        if (rArm.current) rArm.current.rotation.set(1.45, 0, -0.28);
+        if (lFore.current) lFore.current.rotation.set(0.3, 0, 0);
+        if (rFore.current) rFore.current.rotation.set(0.3, 0, 0);
+      }
       if (torso.current) torso.current.rotation.set(-0.12, 0, 0);
       return;
     }
@@ -4340,6 +4350,9 @@ export function Humanoid({
         headAdd.current.x += 0.35 * w; // chin up and back (+x is chin up)
         headAdd.current.z += 0.12 * w;
         npcHop[moodId] = Math.max(0, Math.sin(Math.min(1, u * 2) * Math.PI)) * 0.14;
+        // NUM-122: while the scared / startled reaction shows, the body pose already holds the defensive arms.
+        const defending = isDefending(moodId);
+        if (!defending) {
         _lookE.set(2.3 * w, 0, 0.6 * w);
         _lookQ.setFromEuler(_lookE);
         lArm.current.quaternion.multiply(_lookQ);
@@ -4351,6 +4364,7 @@ export function Humanoid({
           _lookQ.setFromEuler(_lookE);
           lFore.current.quaternion.multiply(_lookQ);
           rFore.current.quaternion.multiply(_lookQ);
+        }
         }
       }
     }

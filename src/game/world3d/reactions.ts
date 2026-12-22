@@ -123,3 +123,19 @@ export function tickReactions(dt: number) {
 }
 
 export const reactLines = LINES;
+
+/** NUM-122 (Run 452 TODO): scared / defending villagers use one of two cartoony guard poses instead of the old
+ *  hands-at-the-chest startle: both hands pushed out in front ("stop!"), or one forearm tucked over the face.
+ *  Stable per person so the same villager always guards the same way. */
+export type DefendPose = "out" | "face";
+export function defendPoseOf(id: string): DefendPose {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
+  return h % 2 === 0 ? "out" : "face";
+}
+
+/** True while villager `id` is showing a scared / startled reaction (sword, bomb or arrow), so the arms guard. */
+export function isDefending(id: string): boolean {
+  const r = reactSay[id];
+  return Boolean(r && (r.mood === "scared" || r.mood === "surprised"));
+}

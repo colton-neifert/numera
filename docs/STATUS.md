@@ -1,3 +1,7 @@
+## NUM-122 (Tue Dec 22 2026 CT) — VILLAGER_DEFEND
+
+- Scared / startled villagers now use one of two cartoony defensive arm poses instead of the old hands-at-the-chest startle: both hands pushed out in front at chest height ("stop!"), or one forearm tucked up over the face with the other hand out in front. The pose is stable per villager (reactions.ts defendPoseOf). The startle overlay still adds the hop and head jolt but leaves the arms alone while the villager is defending (isDefending). Later angle tweaks (spread, lowered hands-out arms; forearm pulled across the face) were checked against the original with front-view screenshots and dropped, since they read as arms hanging down / beside the head. Test: scripts/num122-villager-defend.test.mjs (3). tsc clean, full suite 1812/1812. Not pushed.
+
 ## Run 452 (Thu Dec 10 ~12:35 PM CT) — TALK_INPUT + VILLAGER_SWORD + FROWN (Payton t1300u, t1304u-t1306u)
 
 - Talks: people no longer speak. The spoken TTS line is gated off (`NPC_TALK_VOICES = false`), and babble is off too (`NPC_BABBLE = false`), so it stays quiet even if babble clips get picked later.
