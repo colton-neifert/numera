@@ -323,7 +323,7 @@ export function IndoorBedVillager({ hut }: { hut: { id: string; x: number; z: nu
     }
   }, 2);
 
-  if (!isOak || !npc) return null;
+  if (!isOak || !npc || !npc.look) return null;
 
   return (
     <group ref={rootRef} visible={false}>
