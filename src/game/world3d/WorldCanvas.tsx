@@ -212,6 +212,7 @@ import {
   KEEP_INNER,
   clampHouseCam,
 } from "./house";
+import { heroSpace, personSpace, sameTalkSpace } from "./talkSpace";
 import { camPitchCap, camWall, sweepCamera3D } from "./camTerrain";
 import { checkFallRescue, makeSafeSpot, recordSafeGround } from "./fallRescue";
 import { clampPitch, elevOf, lookUpExtra, pitchPos, tiltUp } from "./camLookUp";
@@ -3831,10 +3832,17 @@ function Player({
       const ash = npcById("ash");
       if (ash && !people.some((n) => n.id === "ash")) people.push(ash);
     }
+    // NUM-142 (Kal): no talking through doors. The hero and the person must be in the same space (both inside the
+    // same house, or both outside), door transitions and rotated town-kit houses included; villagers hidden inside
+    // their houses at night can't be talked to from outside.
+    const spaceOpts = { houses: HOUSES, worldId, isLive: houseLive };
+    const heroAt = heroSpace({ x: live.x, z: live.z, house: live.house, doorUse: live.doorUse }, spaceOpts);
+    const canTalkTo = (id: string, p: { x: number; z: number }) =>
+      sameTalkSpace(heroAt, personSpace(p, npcById(id)?.indoor, spaceOpts));
     for (const n of people) {
       const p = live.npcPos[n.id] ?? { x: n.x, z: n.z };
       const d = Math.hypot(live.x - p.x, live.z - p.z);
-      if (d < nearestD && (live.house || !solidWallBetween(live.x, live.z, p.x, p.z, worldId))) {
+      if (d < nearestD && canTalkTo(n.id, p) && (live.house || !solidWallBetween(live.x, live.z, p.x, p.z, worldId))) {
         nearestD = d;
         nearestNpc = n.id;
       }
@@ -3847,7 +3855,7 @@ function Player({
         if (kind && kind !== "person") continue;
         const d = Math.hypot(live.x - p.x, live.z - p.z);
         // No Talk prompt (or talk) through a house or keep wall: someone indoors stays indoors.
-        if (d < nearestD && !solidWallBetween(live.x, live.z, p.x, p.z, worldId)) {
+        if (d < nearestD && canTalkTo(id, p) && !solidWallBetween(live.x, live.z, p.x, p.z, worldId)) {
           nearestD = d;
           nearestNpc = id;
         }
