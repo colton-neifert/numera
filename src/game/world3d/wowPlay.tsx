@@ -7,6 +7,7 @@ import { Mountain } from "./mountain";
 import { KeepBrookAndBridge } from "./keepBridgeArt";
 import { heightAt, KEEP_Z, LOOK_AT, VX, VZ, ELDER_OAK, WATCH_SPIRE, HORN_PEAK, GLOW_GLADE, WOW_CART, WOW_BRIDGE, WOW_CLEAR, POND, vPullT } from "./field";
 import { live } from "./live";
+import { dayCritterAmt, dayCritterLift } from "../nightCritters";
 import { lamb } from "./mats";
 import { BootPrints, type PrintPt } from "./footprints";
 import { Near } from "./nearMount";
@@ -118,7 +119,13 @@ function ElderOak() {
   const y = heightAt(ELDER_OAK.x, ELDER_OAK.z);
   const birds = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
-    if (birds.current) birds.current.rotation.y = clock.elapsedTime * 0.22;
+    if (birds.current) {
+      birds.current.rotation.y = clock.elapsedTime * 0.22;
+      // NUM-121 (Kal): the birds circling the Elder Oak fly off at dusk and stay away at night.
+      const dayBirds = dayCritterAmt(live.dusk);
+      birds.current.visible = dayBirds > 0.01;
+      birds.current.position.y = 16.4 + dayCritterLift(live.dusk);
+    }
   });
   return (
     <group position={[ELDER_OAK.x, y, ELDER_OAK.z]}>

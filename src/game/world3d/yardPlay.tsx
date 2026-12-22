@@ -4,6 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt, TREE_TRUNK, TREE_HOME, TREE_HOUSE_H, TREE_HD, POND } from "./field";
 import { live } from "./live";
+import { DayCritters } from "./dayCritters";
 import { sfx } from "../audio";
 import { useGame } from "../store";
 import { revealItem } from "../items";
@@ -31,7 +32,9 @@ export function YardPlay() {
     <group>
       <StepStones />
       <RainBarrel />
-      <Butterflies />
+      <DayCritters>
+        <Butterflies />
+      </DayCritters>
       <HollowKnock />
       <PicnicSit />
       <FetchStick />

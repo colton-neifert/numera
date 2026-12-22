@@ -7,9 +7,10 @@ import { loadClip, playClip } from "./audio";
  *   rain loop while it rains outdoors; birds by day outdoors (replaces the old synthesized birdsong); crickets at night outdoors;
  *   campfire crackle near a fire; wind chimes near the village; river near water; waterfall near a waterfall;
  *   rooster at sunrise; wolf howl now and then at night; chickens near chickens.
- * Loops crossfade their own ends; everything fades down indoors. Silent if a clip fails to load. No imports beyond audio.ts.
+ * NUM-121: night crickets are a real field recording (public/game/sfx/amb-crickets.mp3). Loops crossfade their own ends; everything fades down indoors. Silent if a clip fails to load. No imports beyond audio.ts.
  */
 import { live } from "./world3d/live";
+import { birdSongAmt, cricketAmt } from "./nightCritters";
 
 type Loop = { name: string; src: AudioBufferSourceNode | null; g: GainNode; target: number; started: boolean };
 let ctxFn: (() => AudioContext | null) | null = null;
@@ -76,8 +77,10 @@ export function ambienceScene(s: AmbScene) {
   const now = performance.now() / 1000;
   const outdoor = !s.indoor && s.bed !== "none" && s.bed !== "title" && s.bed !== "files";
   const night = Math.max(0, Math.min(1, s.night));
-  const day = 1 - Math.min(1, night / 0.45);
-  const deep = Math.max(0, Math.min(1, (night - 0.55) / 0.25));
+  // NUM-121 (Kal: "At night, there should be crickets"): s.night is the dusk amount (live.dusk). Daytime birdsong fades
+  // fully out over dusk 0.25..0.6; the night crickets fade in over dusk 0.35..0.7 and back out at dawn.
+  const day = birdSongAmt(night);
+  const deep = cricketAmt(night);
   const raining = Boolean(live.raining);
   setLoop("amb-rain", outdoor && raining ? 0.55 : 0);
   setLoop("amb-birds", outdoor && !raining ? 0.42 * day : 0);

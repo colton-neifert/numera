@@ -14,6 +14,7 @@ import * as THREE from "three";
 import { fieldHeight } from "../field";
 import { live } from "../live";
 import { atmo } from "../lush/atmo";
+import { dayCritterAmt } from "../../nightCritters";
 import { hazeTex } from "../lush/lowHaze";
 import { useDisposable } from "../useDisposable";
 import { SEA_Y, coastQ, coreKeep, vnoise } from "./islandShape";
@@ -313,7 +314,9 @@ function CoastBirds() {
     if (!im) return;
     const t = clock.elapsedTime;
     time.current.value = t;
-    const off = live.house || live.dungeon || (live.realm && live.realm !== "surface");
+    // NUM-121 (Kal): the shore gulls fly off to roost at dusk and stay away at night.
+    const dayBirds = dayCritterAmt(live.dusk);
+    const off = live.house || live.dungeon || (live.realm && live.realm !== "surface") || dayBirds <= 0.01;
     im.visible = !off;
     if (off) return;
     // choose flock centres: shore cells near him, kept while they stay in range, refreshed once a second
@@ -351,11 +354,11 @@ function CoastBirds() {
         const R = 38 + hash2(k, 9) * 46;
         const x = s.x + Math.cos(th) * R;
         const z = s.z + Math.sin(th) * R * 0.8;
-        const y = SEA_Y + s.alt + Math.sin(t * 0.35 + k) * 3 + b * 2.5;
+        const y = SEA_Y + s.alt + Math.sin(t * 0.35 + k) * 3 + b * 2.5 + (1 - dayBirds) * 9;
         const fx = -Math.sin(th) * s.dir, fz = Math.cos(th) * 0.8 * s.dir;
         dummy.position.set(x, y, z);
         dummy.rotation.set(0, Math.atan2(fx, fz), -0.28 * s.dir);
-        dummy.scale.setScalar(2.7 * s.vis);
+        dummy.scale.setScalar(2.7 * s.vis * (0.4 + 0.6 * dayBirds));
         dummy.updateMatrix();
         im.setMatrixAt(n++, dummy.matrix);
       }

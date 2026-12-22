@@ -41,8 +41,10 @@ async function loadMusic() {
   writeFileSync(join(dir, "live.mjs"), js("src/game/world3d/live.ts"));
   writeFileSync(
     join(dir, "ambience.mjs"),
-    js("src/game/ambience.ts").replace(/from ["']\.\/audio["']/, 'from "./audioStub.mjs"').replace(/from ["']\.\/world3d\/live["']/, 'from "./live.mjs"'),
+    js("src/game/ambience.ts").replace(/from ["']\.\/audio["']/, 'from "./audioStub.mjs"').replace(/from ["']\.\/world3d\/live["']/, 'from "./live.mjs"')
+      .replace(/from ["']\.\/nightCritters["']/, 'from "./nightCritters.mjs"'), // NUM-121 dusk/dawn bird + cricket curves
   );
+  writeFileSync(join(dir, "nightCritters.mjs"), js("src/game/nightCritters.ts"));
   writeFileSync(join(dir, "audioStub.mjs"), "export function loadClip(){return Promise.resolve(null)} export function playClip(){}");
   return import(pathToFileURL(join(dir, "music.mjs")).href);
 }

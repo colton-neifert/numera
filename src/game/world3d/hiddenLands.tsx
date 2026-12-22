@@ -9,6 +9,7 @@ import { LushPond, LushRiver } from "./lush/water";
 import { LushTree } from "./lush/trees";
 import { addTrapSpot } from "./dungeonTraps";
 import { duskAmt, live } from "./live";
+import { dayCritterAmt } from "../nightCritters";
 import { sfx } from "../audio";
 import { useGame } from "../store";
 import { revealItem } from "../items";
@@ -835,13 +836,16 @@ function Critters() {
       }
     }
     if (bird.current) {
+      // NUM-121 (Kal): the daytime bird flies off at dusk; the night fireflies stay.
+      const dayBird = dayCritterAmt(duskAmt());
+      bird.current.visible = dayBird > 0.01;
       const ang = t.current * 0.32;
       let x = -156 + Math.cos(ang) * 9;
       let z = -208 + Math.sin(ang * 0.8) * 5;
       const k = Math.max(0, Math.sin(t.current * 0.17));
       x = x * (1 - k * 0.45) + HUSH_FALLS.x * k * 0.45;
       z = z * (1 - k * 0.45) + HUSH_FALLS.z * k * 0.45;
-      const py = yAt(x, z) + 8 + Math.sin(t.current * 1.6) * 0.7;
+      const py = yAt(x, z) + 8 + Math.sin(t.current * 1.6) * 0.7 + (1 - dayBird) * 7;
       bird.current.position.set(x, py, z);
       bird.current.rotation.y = ang;
       if (wing.current) wing.current.rotation.z = Math.sin(t.current * 11) * 0.7;

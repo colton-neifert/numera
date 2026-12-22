@@ -15,6 +15,8 @@ import { Near } from "./nearMount";
 import { puffAt } from "./fx";
 import { sfx } from "../audio";
 import { GroundBirds } from "./groundBirds";
+import { DayCritters } from "./dayCritters";
+import { dayCritterAmt } from "../nightCritters";
 import { revealItem } from "../items";
 
 /** Creek hollow west of home — boulders hide a nook. */
@@ -81,8 +83,10 @@ export function AlivePlay() {
       <CliffNook />
       <FernGap />
       {/* Run 425 (Payton: "pointless"): the tiny "Nobody's Isle" in the village pond and its stepping stones are gone. */}
-      <BirdFlush />
-      <GroundBirds />
+      <DayCritters>
+        <BirdFlush />
+        <GroundBirds />
+      </DayCritters>
       <PathFox />
       <NightPulse />
       <FarFall />
@@ -245,7 +249,7 @@ function BirdFlush() {
   const refs = useRef<(THREE.Group | null)[]>([]);
   useFrame((_, dt) => {
     cool.current -= dt;
-    const woods = !live.house && !inVillage(live.x, live.z) && !live.dungeon;
+    const woods = !live.house && !inVillage(live.x, live.z) && !live.dungeon && dayCritterAmt(live.dusk) > 0.5;
     if (woods && Math.abs(live.speed) > 9.5 && cool.current <= 0) {
       cool.current = 16 + Math.random() * 10;
       const fx = -Math.sin(live.yaw);

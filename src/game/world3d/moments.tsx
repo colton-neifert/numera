@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { sfx } from "../audio";
 import { live } from "./live";
+import { dayCritterAmt } from "../nightCritters";
 import { POND, VX, VZ, heightAt, vPull, mainPondDrained, inMainPondBasin } from "./field";
 
 /** Height of the fence post the village sparrow sits on. */
@@ -54,6 +55,9 @@ export function Moments() {
     }
 
     if (flyG.current) {
+      // NUM-121 (Kal): daytime butterflies fly off at dusk and stay away at night (the night glow bugs stay).
+      flyG.current.visible = dayCritterAmt(live.dusk) > 0.01;
+      flyG.current.position.y = (1 - dayCritterAmt(live.dusk)) * 5;
       flies.current.forEach((b, i) => {
         const d = Math.hypot(live.x - b.x, live.z - b.z);
         if (d < 2.4) b.flee = Math.min(1, b.flee + dt * 1.6);
@@ -110,6 +114,7 @@ export function Moments() {
         </mesh>
       </group>
       <group ref={flyG}>
+        {/* NUM-121: daytime butterflies; hidden at night (see useFrame) */}
         {FLIES.map((_, i) => (
           <mesh key={i}>
             <boxGeometry args={[0.22, 0.04, 0.1]} />
