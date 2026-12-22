@@ -8,7 +8,7 @@ import { AdditiveBlending, Vector3 } from "three";
 import { live } from "./live";
 import { chestKindOf, CHEST_TIMES } from "./chestFeel";
 import { pocketCarry, pocketPose } from "./pocketTuck";
-import { HeroSword, FireSword, IceSword, HeroBoom, HeroSling, HeroShield, lamb } from "./heroes";
+import { HeroSword, FireSword, IceSword, HeroBoom, HeroShield, lamb } from "./heroes";
 import { RupeeMesh } from "./actors";
 import { LushGem } from "./lush/gems";
 import { DragonScaleShield } from "./dragonShield";
@@ -394,7 +394,6 @@ function Model({ id }: { id: string }) {
     case "tonic": return <AloftTonic />;
     case "fish": return <AloftFish />;
     case "pole": return <AloftPole />;
-    case "sling": return <HeroSling />;
     case "shield": return <HeroShield />;
     case "dragonShield": return <DragonScaleShield />;
     case "kite": return <AloftKite />;

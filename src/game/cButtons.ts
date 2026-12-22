@@ -23,7 +23,7 @@ export function ownsC(g: G, it: CItem): boolean {
   switch (it) {
     case "axe": return !!g.hasAxe;
     case "bow": return !!g.hasBow;
-    case "sling": return !!g.hasSling;
+    case "sling": return false; // NUM-126: kept in C_ITEMS (saved codes are indexes) but never owned
     case "boom": return !!g.hasBoom;
     case "bomb": return !!g.hasBombs;
     case "pole": return !!g.hasPole;

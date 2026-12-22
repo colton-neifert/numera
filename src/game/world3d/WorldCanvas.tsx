@@ -1369,13 +1369,9 @@ function grantChestItem(item: string | undefined, coins: number, chestId?: strin
       revealItem("bow", true);
     }
   } else if (item === "sling") {
-    if (chestItemAlreadyOwned("sling", { hasSling: g.hasSling })) {
-      g.addCoins(OWNED_CHEST_RUPEES);
-      revealItem("coin", true);
-    } else {
-      g.grantSling();
-      revealItem("sling", true);
-    }
+    // NUM-126: the slingshot is gone; a leftover sling chest pays coins.
+    g.addCoins(OWNED_CHEST_RUPEES);
+    revealItem("coin", true);
   } else if (item === "boom") {
     if (chestItemAlreadyOwned("boom", { hasBoom: g.hasBoom })) {
       g.addCoins(OWNED_CHEST_RUPEES);
@@ -9121,6 +9117,24 @@ function FieldNpcs({ worldId }: { worldId: WorldId }) {
 }
 
 /** Run 177 COIN_SPIN: colored field drops bob and spin so value (green/blue/red/gold) reads clearly in-world. */
+/** NUM-126: an enemy's seed drop looks like seeds (a few fat tan seeds with a little leaf), not a coin. */
+function SeedDropMesh() {
+  return (
+    <group scale={1.3} rotation={[0.3, 0, 0.2]}>
+      {([[0, 0, 0, 0], [0.13, -0.04, 0.06, 0.8], [-0.12, -0.05, -0.04, -0.7], [0.02, 0.02, -0.13, 1.6]] as const).map(([x, y, z, ry], i) => (
+        <mesh key={i} position={[x, y, z]} rotation={[0.4, ry, 0.3]} scale={[0.8, 1.15, 0.8]} castShadow>
+          <sphereGeometry args={[0.1, 10, 8]} />
+          <meshLambertMaterial color={i % 2 ? "#b8894a" : "#d8b070"} />
+        </mesh>
+      ))}
+      <mesh position={[0.04, 0.12, 0]} rotation={[0, 0.4, 0.9]} scale={[1.4, 0.3, 0.8]}>
+        <sphereGeometry args={[0.08, 8, 6]} />
+        <meshLambertMaterial color="#4f9a3a" />
+      </mesh>
+    </group>
+  );
+}
+
 function DropMesh({ d }: { d: (typeof live.drops)[number] }) {
   const g = useRef<THREE.Group>(null);
   const phase = useMemo(() => (d.x * 12.9898 + d.z * 78.233) % (Math.PI * 2), [d.x, d.z]);
@@ -9136,6 +9150,8 @@ function DropMesh({ d }: { d: (typeof live.drops)[number] }) {
         <HeartContainerMesh scale={0.45} blue={(d.n || 1) >= 4} />
       ) : isLootKind(d.kind) ? (
         <LootPickup kind={d.kind} />
+      ) : d.kind === "seed" ? (
+        <SeedDropMesh />
       ) : (
         <RupeeMesh tint={rupeeTintFor(d.n || 1)} scale={0.78} />
       )}
@@ -9176,6 +9192,11 @@ function Drops() {
             }
           }
           else if (d.kind === "arrow") g.addArrows(d.n || 3);
+          else if (d.kind === "seed") {
+            // NUM-126: enemy seed drops add seeds (they used to vanish without adding anything).
+            const got = g.addSeeds(d.n || 1);
+            live.hint = got > 0 ? (got === 1 ? "A seed!" : `${got} seeds!`) : "Your seed bag is full.";
+          }
           else if (d.kind === "bomb") g.addArrows(d.n || 3); // NUM-109: a stray bomb pickup turns into arrows (no bomb ammo)
           else if (d.kind === "meat") {
             g.addPantry("meat");

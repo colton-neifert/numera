@@ -27,6 +27,7 @@ import { LOOT_MAX, normParts, type PartId } from "./loot";
 import { planMix } from "./mixes";
 import { normalizeLook } from "./saveRules";
 import { carriedShield, guardedDamage } from "./shieldDurability";
+import { scrubRemovedGear } from "./freshStart";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 import {
@@ -588,13 +589,8 @@ export const useGame = create<GameStore>()(
           arrows: Math.max(get().arrows ?? 0, 10),
           arrowsMax: Math.max(30, get().arrowsMax ?? 30),
         }),
-      grantSling: () =>
-        set({
-          hasSling: true,
-          holding: "sling",
-          seeds: Math.max(get().seeds ?? 0, 15),
-          seedsMax: get().seedsMax ?? 20,
-        }),
+      // NUM-126: the slingshot is removed from the game; nothing can grant it any more.
+      grantSling: () => {},
       grantBoom: () => set({ hasBoom: true, holding: "boom" }),
       // NUM-109: Bombs are an infinite reusable tool (short cooldown), so unlocking gives no ammo.
       grantBombs: () =>
@@ -773,9 +769,10 @@ export const useGame = create<GameStore>()(
       // NUM-109: there is no bomb bag capacity any more (infinite bombs); never charges.
       buyBombBag: () => false,
       buySeedBag: () => {
-        const { coins, hasSling, seedsMax } = get();
+        const { coins, seedsMax } = get();
         const cap = seedsMax ?? 20;
-        if (!hasSling || coins < 40 || cap >= 80) return false;
+        // NUM-126: seeds stay (garden, trader) without a slingshot, so the seed bag needs no sling.
+        if (coins < 40 || cap >= 80) return false;
         set({ coins: coins - 40, seedsMax: cap + 20 });
         return true;
       },
@@ -860,7 +857,7 @@ export const useGame = create<GameStore>()(
         if (id === "sword" && !get().hasSword) return;
         if (id === "axe" && !get().hasAxe) return;
         if (id === "bow" && !get().hasBow) return;
-        if (id === "sling" && !get().hasSling) return;
+        if (id === "sling") return; // NUM-126: the slingshot can never be held
         if (id === "boom" && !get().hasBoom) return;
         if (id === "bomb" && !get().hasBombs) return;
         if (id === "shield" && !get().hasShield) return;
@@ -1792,7 +1789,7 @@ export const useGame = create<GameStore>()(
         mystery: s.mystery,
       }),
       merge: (persisted, current) => {
-        const p = (persisted ?? {}) as typeof current;
+        const p = scrubRemovedGear((persisted ?? {}) as typeof current); // NUM-126: an old save's slingshot is dropped here too
         return {
           ...current,
           ...p,

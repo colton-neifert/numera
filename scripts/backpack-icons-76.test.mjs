@@ -32,7 +32,7 @@ const ICONS = icons.ITEM_ICONS_76;
 
 const PACK_IDS = [
   "sword", "fire", "ice", "knife", "shiny", "nightfall", "staff", "crown", "secretSkull", "secretMap", "shield", "axe",
-  "bow", "arrows", "sling", "boom", "bomb", "pole", "flute", "whistle", "compass", "key", "emerald", "ruby", "sapphire",
+  "bow", "arrows", "seeds", "boom", "bomb", "pole", "flute", "whistle", "compass", "key", "emerald", "ruby", "sapphire",
   "apple", "mushroom", "fish", "cooked", "wood", "rock", "rupee", "lantern", "flippers", "goggles", "freeze", "waterSuit",
   "heatSuit", "bottle", "tunic", "mixer", "drinkBottle",
   "banana", "flower", "heartfruit", "bakedApple", "roastBanana", "skewer", "flowerTea", "meat", "roastMeat", "stew", "egg", "friedEgg", "milk", "bottleTea",
@@ -91,7 +91,7 @@ test("NUM-76: Quick-Select shows the same upgraded pictures", () => {
   assert.match(src, /"shieldSteel" : "shield"/);
   assert.match(src, /"fireArrows" : "arrows"/);
   for (const b of ["steel", "fire", "ice", "shiny", "nightfall", "knife"]) assert.ok(ICONS[icons.bladeArtId(b)], b);
-  for (const id of ["axe", "bow", "sling", "arrows", "fireArrows", "shield", "shieldSteel"]) assert.ok(ICONS[id], id);
+  for (const id of ["axe", "bow", "seeds", "arrows", "fireArrows", "shield", "shieldSteel"]) assert.ok(ICONS[id], id);
   const qs = readFileSync("src/game/components/QuickSelect.tsx", "utf8");
   assert.match(qs, /<ItemIcon id=\{e\.icon\}/);
   const bp = readFileSync("src/game/components/Backpack.tsx", "utf8");

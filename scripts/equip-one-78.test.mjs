@@ -124,7 +124,7 @@ test("quick-select melee: sword <-> gear <-> knives <-> axe, only one equipped a
   assert.notEqual(L.live.blade, "knife", "a gear weapon is not the knives");
 });
 
-test("quick-select bows: Hero's Bow <-> gear bow <-> slingshot, only one equipped", () => {
+test("quick-select bows: Hero's Bow <-> gear bow, only one equipped; no slingshot (NUM-126)", () => {
   reset();
   quickPick("bow", "bow");
   checkOne("hero bow", "bow", "bow", "bow");
@@ -136,17 +136,15 @@ test("quick-select bows: Hero's Bow <-> gear bow <-> slingshot, only one equippe
   checkOne("hero bow after gear bow", "bow", "bow", "bow");
   assert.equal(storedBow(), null);
 
-  quickPick("bow", "gear-" + BOW_GEAR);
-  quickPick("bow", "sling");
-  checkOne("sling after gear bow", "sling", "bow", "sling");
-  assert.equal(storedBow(), null, "the slingshot puts the gear bow away");
-  hold("bow"); // RT / C bow pulls the bow out again
-  checkOne("bow after sling", "bow", "bow", "bow");
+  // NUM-126: the slingshot is removed, even for an old save that owned one.
+  Q.openQuick("bow");
+  assert.equal(Q.quickSel.list.some((e) => e.key === "sling"), false, "quick-select never lists the slingshot");
+  Q.closeQuick(false);
 });
 
-test("C buttons: the axe and slingshot put stored gear away", () => {
+test("C buttons: the axe puts stored gear away; a C slot saved as the slingshot does nothing (NUM-126)", () => {
   reset();
-  S.useGame.setState({ quests: { ...S.useGame.getState().quests, c0: 1, c1: 3 } }); // c0 = axe, c1 = sling
+  S.useGame.setState({ quests: { ...S.useGame.getState().quests, c0: 1, c1: 3 } }); // c0 = axe, c1 = sling (old save)
   W.selectWeapon("melee", MELEE_GEAR);
   assert.equal(storedMelee(), MELEE_GEAR);
   C.pressC(0);
@@ -155,8 +153,12 @@ test("C buttons: the axe and slingshot put stored gear away", () => {
 
   W.selectWeapon("bow", BOW_GEAR);
   assert.equal(storedBow(), BOW_GEAR);
+  assert.equal(C.cSlots(S.useGame.getState())[1], null, "a saved slingshot C slot is empty");
   C.pressC(1);
-  assert.equal(storedBow(), null, "C slingshot puts the gear bow away");
+  assert.notEqual(L.live.holding, "sling", "the slingshot never comes out");
+  assert.notEqual(S.useGame.getState().holding, "sling");
+  S.useGame.getState().holdTool("sling");
+  assert.notEqual(S.useGame.getState().holding, "sling", "holdTool refuses the slingshot");
 });
 
 test("slot sync catches any path that puts the axe or slingshot in hand (grants, chests)", () => {
@@ -180,11 +182,11 @@ test("slot sync catches any path that puts the axe or slingshot in hand (grants,
 test("every equip path is wired to put the other weapon away", () => {
   const bp = read("src/game/components/Backpack.tsx");
   assert.ok(bp.includes('if (cur.hold === "sword" || cur.hold === "axe") putAwayGear("melee");'));
-  assert.ok(bp.includes('if (cur.id === "bow" || cur.id === "sling") putAwayGear("bow");'));
+  assert.ok(bp.includes('if (cur.id === "bow") putAwayGear("bow");'));
   assert.ok(bp.includes('if (!gg || !equipGear(gg.kind, gg.id)) {'));
   const qs = read("src/game/quickSelect.ts");
   assert.ok(qs.includes('putAwayGear("melee"); // NUM-78'));
-  assert.ok(qs.includes('putAwayGear("bow"); // NUM-78'));
+  assert.ok(qs.includes('selectWeapon("bow", e.gear ?? null);'), "quick-select bows go through selectWeapon (one bow at a time)");
   assert.ok(read("src/game/cButtons.ts").includes('if (it === "axe") putAwayGear("melee");'));
   assert.ok(read("src/game/world3d/lakeTreasureArt.tsx").includes("normalMeleeEquipped();"));
   assert.ok(read("src/game/world3d/bladeAltars.tsx").includes("normalMeleeEquipped();"));

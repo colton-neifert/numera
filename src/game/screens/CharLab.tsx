@@ -9,7 +9,7 @@ import { getStoryEnv } from "../world3d/mats";
 import { atmo } from "../world3d/lush/atmo";
 import { LushSky } from "../world3d/lush/sky";
 import { LushTree, LushTreeClock } from "../world3d/lush/trees";
-import { HeroSword, FireSword, IceSword, ThrowKnife, HeroShield, HeroBomb, HeroBoom, HeroSling, HeroPole } from "../world3d/heroes";
+import { HeroSword, FireSword, IceSword, ThrowKnife, HeroShield, HeroBomb, HeroBoom, HeroPole } from "../world3d/heroes";
 import { RupeeMesh } from "../world3d/actors";
 import { GetItemAloft } from "../world3d/getItemAloft";
 import { LushGem } from "../world3d/lush/gems";
@@ -187,7 +187,6 @@ const ITEM_ROW: { key: string; y?: number; node: React.ReactNode }[] = [
   { key: "shield", y: 0.45, node: <HeroShield /> },
   { key: "bomb", y: 0.22, node: <HeroBomb /> },
   { key: "boom", y: 0.1, node: <HeroBoom /> },
-  { key: "sling", y: 0.1, node: <HeroSling /> },
   { key: "pole", y: 0.05, node: <HeroPole /> },
   { key: "rupee", y: 0.4, node: <RupeeMesh /> },
   { key: "rupeeB", y: 0.4, node: <RupeeMesh tint="blue" /> },

@@ -849,18 +849,15 @@ function arrowBundle(fire = false): string {
     path("M32 50 Q48 56 64 50 L63 60 Q48 66 33 60 Z", "#6a3f22", ol(1.8)) + stk("M36 56 Q48 61 60 56", "#c8955a", 1.4);
 }
 
-function slingshot(): string {
-  const [gd, f] = lin([[0, WOOD_HI], [0.5, WOOD], [1, WOOD_DK]], "h");
-  let s = `<defs>${gd}</defs>` + shadow(48, 90, 18, 4);
-  s += path("M43 92 L53 92 L52 54 L44 54 Z", f, S);
-  s += path("M45 56 Q40 40 24 16 L32 10 Q46 34 49 50 Z", f, S);
-  s += path("M51 56 Q56 40 72 16 L64 10 Q50 34 47 50 Z", f, S);
-  s += stk("M28 14 Q36 30 42 44", "#ffffff", 1.4, ` opacity="0.3"`);
-  s += stk("M28 13 L42 32", "#3a2414", 3.2) + stk("M28 13 L42 32", "#d8a050", 1.6);
-  s += stk("M68 13 L54 32", "#3a2414", 3.2) + stk("M68 13 L54 32", "#d8a050", 1.6);
-  s += path("M38 30 L58 30 L56 44 L40 44 Z", "#7a4a26", S);
-  s += gloss(48, 36, 6, 2.5, 0, 0.25);
-  s += rect(43, 80, 10, 4, "#c8402a", 1, ol(1.2));
+/** NUM-126: seeds (a little pile of fat tan seeds with a sprout leaf), shown in the Backpack's Materials. */
+function seedsPile(): string {
+  let s = shadow(48, 86, 28, 4);
+  const seed = (x: number, y: number, rot: number, c: string) =>
+    g(`translate(${x} ${y}) rotate(${rot})`, ellipse(0, 0, 11, 15, c, S) + stk("M-3 -8 Q-5 0 -3 7", "#f4e2b8", 2, ' opacity="0.6"'));
+  s += seed(30, 64, -25, "#b8894a") + seed(66, 64, 25, "#b8894a") + seed(48, 70, 0, "#d8b070") + seed(38, 48, -15, "#c89a58") + seed(58, 48, 15, "#c89a58");
+  s += stk("M48 36 Q50 26 48 18", "#3d7a32", 2.6);
+  s += path("M48 22 Q36 12 30 20 Q38 28 48 22 Z", "#5fb040", ol(1.4));
+  s += path("M49 20 Q60 8 68 14 Q60 24 49 20 Z", "#7cc85a", ol(1.4));
   return s;
 }
 
@@ -905,7 +902,7 @@ add("shieldDragon", shieldDragon(), "#101c30");
 add("bow", heroBow());
 add("arrows", arrowBundle(false));
 add("fireArrows", arrowBundle(true), "#2a1610");
-add("sling", slingshot());
+add("seeds", seedsPile());
 add("boom", boomerang());
 add("bomb", bombRound());
 add("bombSquare", bombSquare());

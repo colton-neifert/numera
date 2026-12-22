@@ -180,7 +180,7 @@ function giveDrop(s: Spot, x = s.x, z = s.z) {
   if (s.drop === "arrows" && g.hasBow) {
     g.addArrows(5);
     live.hint = "Five arrows.";
-  } else if (s.drop === "seeds" && g.hasSling) {
+  } else if (s.drop === "seeds") {
     g.addSeeds(5);
     live.hint = "Five seeds.";
   } else {

@@ -233,7 +233,6 @@ export function OverworldScreen() {
   const hasAxe = useGame((s) => s.hasAxe);
   const hasBow = useGame((s) => s.hasBow);
   const hasShield = useGame((s) => s.hasShield);
-  const hasSling = useGame((s) => s.hasSling);
   const hasBoom = useGame((s) => s.hasBoom);
   const hasBombs = useGame((s) => s.hasBombs);
   const buyHearts = useGame((s) => s.buyHearts);
@@ -1521,9 +1520,8 @@ export function OverworldScreen() {
         ]
       : []),
       // NUM-109: no "Bigger bomb bag" upgrade; square bombs are infinite with a short cooldown.
-    ...(hasSling
-      ? [
-          {
+    // NUM-126: seeds stay without a slingshot, so the bigger seed bag is always offered.
+    {
             id: "seedBag",
             label: (seedsMax ?? 20) >= 80 ? "Seed bag · max" : `Bigger seed bag · now ${seedsMax ?? 20}`,
             price: (seedsMax ?? 20) >= 80 ? "—" : "40",
@@ -1532,9 +1530,7 @@ export function OverworldScreen() {
               if (buySeedBag()) sfx.ok();
               else sfx.miss();
             },
-          },
-        ]
-      : []),
+    },
     ...(hasHorse
       ? [
           {

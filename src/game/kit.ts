@@ -24,7 +24,7 @@ export function testGearPatch() {
     hasAxe: true,
     hasBow: true,
     hasShield: true,
-    hasSling: true,
+    hasSling: false, // NUM-126: no slingshot
     hasBoom: true,
     hasBombs: true,
     hasPole: true,
@@ -106,7 +106,7 @@ export function completeGamePatch() {
       "hal",
       "ink",
     ],
-    seenItems: ["sword", "axe", "bow", "shield", "sling", "boom", "bombs", "ocarina", "compass", "pole", "horse"],
+    seenItems: ["sword", "axe", "bow", "shield", "boom", "bombs", "ocarina", "compass", "pole", "horse"],
     openedChests: ["lc", "mc", "kc", "gc", "cc", "hc"],
   };
 }
@@ -161,6 +161,6 @@ export function kitExtrasPatch(g: {
     songs: uniq(g.songs, SONGS.map((s) => s.id)),
     ownedWeapons: uniq(g.ownedWeapons, WEAPONS.map((w) => w.id)) as WeaponId[],
     ownedOutfits: uniq(g.ownedOutfits, OUTFITS.map((o) => o.id)) as OutfitId[],
-    seenItems: uniq(g.seenItems, ["sword", "axe", "bow", "shield", "sling", "boom", "bombs", "ocarina", "compass", "pole", "horse", "hook", "bottle", "glider", "lantern", "watersuit", "heatsuit"]),
+    seenItems: uniq(g.seenItems, ["sword", "axe", "bow", "shield", "boom", "bombs", "ocarina", "compass", "pole", "horse", "hook", "bottle", "glider", "lantern", "watersuit", "heatsuit"]),
   };
 }

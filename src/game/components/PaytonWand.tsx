@@ -45,7 +45,6 @@ const LOOT: { item: string; coins: number }[] = [
   { item: "bombs", coins: 0 },
   { item: "bow", coins: 0 },
   { item: "boom", coins: 0 },
-  { item: "sling", coins: 0 },
   { item: "compass", coins: 0 },
   { item: "hook", coins: 0 },
 ];

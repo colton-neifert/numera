@@ -93,7 +93,7 @@ const HELP: Record<string, string> = {
   "Barred from the other side.": "This door opens from the other side.",
   "Shut. The numbered pads open it.": "Closed. Step on the number pads in the right order.",
   "Shut. The eyes are watching for something.": "Closed. Hit the eyes in the right order.",
-  "Shut. Something far off opens it.": "Closed. Hit the far eye with your sling.",
+  "Shut. Something far off opens it.": "Closed. Hit the far eye with an arrow from your bow.",
   "Shut. Beat the Snapjaws in this room.": "Closed. Beat the Snapjaws in this room.",
   "Locked tight. A small key would open it.": "Locked. You need a small key.",
   // temple puzzle starts

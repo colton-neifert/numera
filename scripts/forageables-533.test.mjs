@@ -103,7 +103,7 @@ test("NUM-8 forage: new foods are Food (heal hearts), new materials are Material
     else assert.ok(MATS.includes(m.give.part), k + " gives a material");
   }
   const bp = readFileSync(root + "src/game/components/Backpack.tsx", "utf8");
-  assert.match(bp, /MATERIAL_IDS = new Set<string>\(\["wood", "rock", \.\.\.PART_IDS\]\)/);
+  assert.match(bp, /MATERIAL_IDS = new Set<string>\(\["wood", "rock", ("seeds", )?\.\.\.PART_IDS\]/); // NUM-126: seeds are a material now
   assert.match(bp, /FOOD_IDS = new Set<string>\(\["apple", "mushroom",[^\n]*\.\.\.\(PANTRY_IDS as string\[\]\)\]\)/);
 });
 

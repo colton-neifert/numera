@@ -1,8 +1,8 @@
 // Brief 20 phase 12: THORNMANTIS — giant bramble mantis in Sun Hollow's last room (concept:
 // screenshots/run161/boss-mantis.png). Round jungle glade ringed by trunks, vines, sun shafts and root cover.
 // Phase 1: scythe swipe (shield or duck behind a root), double chop (step back), seed spit → bramble walls;
-// after a chop its arms stick 3 s and the amber eye opens — slingshot (or bow) to the eye, then slash the seed on its back.
-// Backup: bow arrow works the same if you have no sling; sword alone cannot stun the eye.
+// after a chop its arms stick 3 s and the amber eye opens — bow arrow to the eye, then slash the seed on its back.
+// NUM-126: the slingshot is gone; the bow is how you stun the eye. Sword alone cannot stun the eye.
 // Phase 2: canopy drop (leaf shadow 1.2 s) + leaf wind (gentle push); shorter eye window after landing.
 // Finish: number puzzle on the seed ("How many thorns are left?"). Defeat: folds into dry leaves; golden heart;
 // Sun Jewel on a root pedestal (Lantern via emerald); roots ride up into Mossy Hollow (live.liftUp). Leave mid-fight resets HP. Old saves skip when emerald taken.
@@ -558,7 +558,7 @@ function Mantis() {
               b.told.intro = true;
               live.bossTitle = "Thornmantis";
               live.bossTitleT = 2.8;
-              live.hint = "Thornmantis! Watch the scythes — a slingshot helps when its eye opens!";
+              live.hint = "Thornmantis! Watch the scythes — your bow helps when its eye opens!";
             }
             toIdle();
           }
@@ -651,7 +651,7 @@ function Mantis() {
             b.eyeOpen = true;
             if (!b.told.eye) {
               b.told.eye = true;
-              live.hint = "Its eye is open! A slingshot seed (or an arrow) right in it!";
+              live.hint = "Its eye is open! Shoot an arrow right in it!";
             }
           }
           break;

@@ -149,6 +149,7 @@ export function dropPrompt(kind: string, n: number): { verb: string; name: strin
     return { verb: "Pick up", name: (n || 1) === 1 ? t + " Glimmer" : (n || 1) + " " + t + " Glimmers" };
   }
   if (kind === "arrow") return { verb: "Pick up", name: "Arrows" };
+  if (kind === "seed") return { verb: "Pick up", name: (n || 1) === 1 ? "Seed" : (n || 1) + " Seeds" };
   if (kind === "bomb") return { verb: "Pick up", name: "Arrows" }; // NUM-109: a stray bomb pickup turns into arrows
   if (kind === "meat") return { verb: "Pick up", name: "Raw Meat" };
   // NUM-124: every creature part's name comes from PARTS (includes the new guts, claw, feather...).

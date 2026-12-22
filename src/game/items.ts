@@ -2,7 +2,7 @@ import { playFanfare } from "./audio";
 import { useGame } from "./store";
 import { live } from "./world3d/live";
 
-export type GetId = "sword" | "heart" | "container" | "mushroom" | "apple" | "rock" | "key" | "crystal" | "horse" | "axe" | "wood" | "coin" | "ocarina" | "bow" | "sling" | "boom" | "bombs" | "arrow" | "seed" | "emerald" | "ruby" | "sapphire" | "compass" | "pole" | "fish" | "cooked" | "tonic" | "waterSuit" | "heatSuit" | "lantern" | "hook" | "shield" | "treasure" | "shiny" | "nightfall" | "staff" | "crown" | "flippers" | "goggles" | "freeze" | "dragonShield" | "kite";
+export type GetId = "sword" | "heart" | "container" | "mushroom" | "apple" | "rock" | "key" | "crystal" | "horse" | "axe" | "wood" | "coin" | "ocarina" | "bow" | "boom" | "bombs" | "arrow" | "seed" | "emerald" | "ruby" | "sapphire" | "compass" | "pole" | "fish" | "cooked" | "tonic" | "waterSuit" | "heatSuit" | "lantern" | "hook" | "shield" | "treasure" | "shiny" | "nightfall" | "staff" | "crown" | "flippers" | "goggles" | "freeze" | "dragonShield" | "kite";
 
 export const GETS: Record<GetId, { title: string; blurb: string }> = {
   waterSuit: { title: "You got the Water Suit!", blurb: "Blue-green scales. Swim as deep and as long as you like." },
@@ -23,11 +23,10 @@ export const GETS: Record<GetId, { title: string; blurb: string }> = {
   coin: { title: "You got a Glimmer!", blurb: "It clinks in your purse. Open chests and smash pots for more." },
   ocarina: { title: "You got the Harp!", blurb: "People will teach you songs. Play them from the backpack." },
   bow: { title: "You got the Hero’s Bow!", blurb: "Lock, then Sword to shoot. Arrows run out. Cut grass for more." },
-  sling: { title: "You got the Slingshot!", blurb: "Sword shoots a seed. Cut grass for seeds. Hold it from the backpack." },
   boom: { title: "You got the Boomerang!", blurb: "Sword throws it. It comes back. Use Lock to aim." },
   bombs: { title: "You got Bombs!", blurb: "Press B to take out a square bomb. Throw it or drop it, then blow it up. As many as you like!" },
   arrow: { title: "You got Arrows!", blurb: "For the Hero’s Bow. You can only carry so many." },
-  seed: { title: "You got Sling Seeds!", blurb: "For the slingshot." },
+  seed: { title: "You got Seeds!", blurb: "Plant them in soft garden soil, or sell them to the trader." },
   emerald: { title: "You got the Sun Jewel!", blurb: "The orange jewel. One of three. Take it to the old stone door on the hill." },
   ruby: { title: "You got the Fire Jewel!", blurb: "The red jewel. One of three. Take it to the old stone door on the hill." },
   sapphire: { title: "You got the Water Jewel!", blurb: "The blue jewel. One of three. Take it to the old stone door on the hill." },

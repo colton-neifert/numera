@@ -101,7 +101,6 @@ export function quickEntries(cat: QuickCat): QuickEntry[] {
     for (const b of ownedGear(q, "bow")) {
       out.push({ key: "gear-" + b.id, name: b.name, icon: gearIconId(b.id), tint: RARITY_COLOR[b.rarity], gear: b.id, equipped: holding === "bow" && bg === b.id });
     }
-    if (g.hasSling) out.push({ key: "sling", name: "Slingshot", icon: "sling", equipped: holding === "sling" });
   }
   return out;
 }
@@ -161,13 +160,8 @@ function equipEntry(e: QuickEntry) {
     live.shieldUp = true;
     live.hint = e.name;
   } else if (cat === "bow") {
-    if (e.key === "sling") {
-      putAwayGear("bow"); // NUM-78: the slingshot takes the bow slot from any gear bow
-      g.holdTool("sling");
-      live.holding = "sling";
-      live.shieldUp = false;
-    } else selectWeapon("bow", e.gear ?? null);
-    if (e.key === "sling") live.hint = e.name;
+    // NUM-126: no slingshot in quick select
+    selectWeapon("bow", e.gear ?? null);
   }
   // arrows: nothing to swap, the arrows just come with the bow.
 }

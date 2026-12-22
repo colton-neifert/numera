@@ -1,4 +1,3 @@
-import { outsideMayGrant } from "../relics";
 import { rockGeo } from "./rockMat";
 import { Stump } from "./stump";
 import { useRef, useState } from "react";
@@ -64,7 +63,7 @@ const Q = (id: string) => `nk:${id}`;
 
 const NOOKS: Nook[] = [
   { id: "pale-tree", x: -18, z: -138, how: "bomb", shape: "tree", hint: "The bark is the wrong color.", line: "The pale tree falls in. A hole is under it.", pay: "note", hole: true },
-  { id: "pale-chest", x: -18, z: -151, how: "talk", shape: "chest", hint: "A chest, under the tree.", line: "A sling. It was waiting down here.", pay: "sling", showAfter: "pale-tree" },
+  { id: "pale-chest", x: -18, z: -151, how: "talk", shape: "chest", hint: "A chest, under the tree.", line: "Forty coins. They were waiting down here.", pay: "coins", n: 40, showAfter: "pale-tree" },
   { id: "rust-stump", x: -46, z: -128, how: "bomb", shape: "stump", hint: "A crack runs around the stump.", line: "Inside the wood: a rusty key.", pay: "key" },
   { id: "locked-box", x: 18, z: -122, how: "talk", shape: "chest", hint: "A small lock. It smells like cut wood.", line: "The rusty key fits. A new heart.", pay: "piece", needs: Q("rust-stump"), locked: "Locked. It smells like a stump." },
   { id: "mailbox", x: 10, z: -96, how: "talk", shape: "sign", hint: "A mailbox that is not yours.", line: "The note says: south of town, the pale tree is not quite a tree.", pay: "note" },
@@ -166,26 +165,6 @@ function pay(n: Nook) {
     } else {
       payOnce(`nooks#1:${n.id}`, 25);
       sfx.chest();
-    }
-  } else if (n.pay === "sling") {
-    if (!g.hasSling && !outsideMayGrant("sling", g.worldsCleared)) {
-      // Brief 20 phase 11: the sling is Green Forest's prize; never hand it out before that temple.
-      payOnce(`nooks#2:${n.id}`, 40);
-      revealItem("coin");
-      sfx.chest();
-      live.listen = "Glimmers, and a sling-shaped hollow in the dust. Whoever had it went to Green Forest.";
-      return;
-    }
-    if (!g.hasSling) {
-      g.grantSling();
-      revealItem("sling", true);
-      sfx.chestRare();
-    } else {
-      payOnce(`nooks#3:${n.id}`, 40);
-      revealItem("coin");
-      sfx.chest();
-      live.listen = "Glimmers. You already carry a sling.";
-      return;
     }
   } else if (n.pay === "arrows") {
     const gotN = g.addArrows(n.n ?? 5);

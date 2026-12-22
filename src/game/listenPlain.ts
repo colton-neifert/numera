@@ -21,8 +21,6 @@ export const LISTEN_PLAIN: Record<string, string> = {
     "A gold skull in a tree? Weird!",
   "Something gold in the branches. A bang. Or a roll into the trunk.":
     "Something gold is up in the branches. Try a bomb, or swing your sword at the tree.",
-  "The roots kept a sling, and a key that is not a key for this room.":
-    "The roots hid a sling, and a key for a different room.",
   "The roots kept twenty coins, and a key that is not a key for this room.":
     "The roots hid twenty coins, and a key for a different room.",
   "Nine coins in a knot of wood.":
@@ -180,9 +178,9 @@ export const LISTEN_PLAIN: Record<string, string> = {
   "A kite in the oak. Climb. Or a bang.":
     "A kite stuck in the oak. Climb up, or use a bomb.",
   "Too wide. The eye is on the other side.":
-    "Too far to jump. The eye is on the other side. Use your sling.",
+    "Too far to jump. The eye is on the other side. Shoot it with your bow.",
   "A drop. The eye watches from the far ledge.":
-    "A big drop. The eye is on the far ledge. Hit it with your sling.",
+    "A big drop. The eye is on the far ledge. Hit it with an arrow from your bow.",
   "The number stone is left.":
     "One left: the number stone.",
   "A stone wants the gold circle.":
@@ -675,10 +673,6 @@ export const LISTEN_PLAIN: Record<string, string> = {
     "Someone wrote on the back of the sign.",
   "The oak did not talk. It creaked, which is almost talking.":
     "The oak didn't talk. It just creaked.",
-  "Glimmers, and a sling-shaped hollow in the dust. Whoever had it went to Green Forest.":
-    "Glimmers, and a sling-shaped mark in the dust. Someone took the sling to Green Forest.",
-  "Glimmers. You already carry a sling.":
-    "Glimmers. You already have a sling.",
   "You bombed a pot. It had coins. That feels excessive.":
     "You bombed a pot. It had coins inside!",
   "The pot was empty. It seems personal.":
@@ -857,8 +851,8 @@ export const LISTEN_PLAIN: Record<string, string> = {
     "You walked across the log without falling. Almost!",
   "The pale tree falls in. A hole is under it.":
     "The pale tree fell in. There's a hole under it.",
-  "A sling. It was waiting down here.":
-    "A sling was hidden down here!",
+  "Forty coins. They were waiting down here.":
+    "Forty coins were waiting down here!",
   "The rusty key fits. A new heart.":
     "The rusty key fits. A new heart!",
   "The note says: south of town, the pale tree is not quite a tree.":

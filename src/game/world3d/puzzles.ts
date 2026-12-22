@@ -426,7 +426,7 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
     switches: [{ id: "gs", x: -18.4, z: roomZ(1) }],
     doors: doorsFor("g", "plates"),
     keys: [{ id: "gk", x: 22.4, z: roomZ(2), need: "switch" }],
-    chests: prizeChests("g", 0, "sling"), // Brief 20 phase 11: sling moved here from Sun Hollow (was bow)
+    chests: prizeChests("g", 50), // NUM-126: the slingshot is gone; the big chest pays 50 coins (was the sling)
     pads: [
       { id: "gpd0", x: -10.2, z: roomZ(3), n: 5, color: "#c9a227" },
       { id: "gpd1", x: 0, z: roomZ(3), n: 2, color: "#6a8a4a" },
@@ -858,7 +858,7 @@ export function chestAlreadyLooted(world: WorldId, ch: ChestSpot) {
   if (ch.item === "sword" && g.hasSword) return true;
   if (ch.item === "axe" && g.hasAxe) return true;
   if (ch.item === "ocarina" && g.hasOcarina) return true;
-  // Brief 20 phase 13: bow / sling / boom / bombs / hook chests stay openable when already owned so they pay
+  // Brief 20 phase 13: bow / boom / bombs / hook chests stay openable when already owned so they pay
   // rupees instead of granting again (see grantChestItem + chestItemAlreadyOwned). Do not mark them looted here.
   if (ch.item === "compass" && g.hasCompass) return true;
   return false;

@@ -40,8 +40,8 @@ test("a temple's chest item is never granted outside before that temple is clear
   assert.equal(r.outsideMayGrant("bow", []), false);
   assert.equal(r.outsideMayGrant("bow", ["meadow", "keep"]), false);
   assert.equal(r.outsideMayGrant("bow", ["cavern"]), true);
-  assert.equal(r.outsideMayGrant("sling", []), false);
-  assert.equal(r.outsideMayGrant("sling", ["grove"]), true);
+  // NUM-126: the slingshot is gone, so it is no longer a temple prize.
+  assert.equal("sling" in r.TEMPLE_ITEM, false);
   assert.equal(r.outsideMayGrant("hook", []), false);
   assert.equal(r.outsideMayGrant("hook", ["marsh"]), true);
   assert.equal(r.outsideMayGrant("bombs", ["crater"]), true);
@@ -51,7 +51,7 @@ test("a chest never grants an owned item — it pays rupees instead", () => {
   assert.equal(r.OWNED_CHEST_RUPEES, 20);
   assert.equal(r.chestItemAlreadyOwned("bow", { hasBow: true }), true);
   assert.equal(r.chestItemAlreadyOwned("bow", { hasBow: false }), false);
-  assert.equal(r.chestItemAlreadyOwned("sling", { hasSling: true }), true);
+  assert.equal(r.chestItemAlreadyOwned("sling", { hasSling: true }), false); // NUM-126: no slingshot chests
   assert.equal(r.chestItemAlreadyOwned("hook", { hasHook: true }), true);
   assert.equal(r.chestItemAlreadyOwned("hook", { hasHook: false }), false);
   assert.equal(r.chestItemAlreadyOwned("bombs", { hasBombs: true }), true);

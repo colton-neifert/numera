@@ -47,7 +47,7 @@ export const TEMPLE_WHERE: Record<PlanTemple, string> = {
 
 /** Payton's tools and bosses per temple (for the later tool/boss phases; names exactly as he set them). */
 export const TEMPLE_TOOLS: Record<PlanTemple, string[]> = {
-  grove: ["Slingshot"],
+  grove: [],
   cavern: ["Lantern", "Bow", "Sun Mirror"],
   lake: ["Swim Flippers", "Fishing Rod", "Water Boots"],
   marsh: ["Boomerang"],

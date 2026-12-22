@@ -242,7 +242,7 @@ const SHOPS: Shop[] = [
     items: [
       // NUM-109: no bomb ammo for sale; square bombs are infinite with a short cooldown.
       { id: "arrows", name: "Arrow bundle", blurb: "Ten arrows.", price: 15, tint: "#c4a060" },
-      { id: "seeds", name: "Seed pouch", blurb: "Eight seeds for the sling.", price: 10, tint: "#6a8a40" },
+      { id: "seeds", name: "Seed pouch", blurb: "Eight seeds for the garden.", price: 10, tint: "#6a8a40" },
     ],
   },
   {
@@ -337,7 +337,6 @@ function grant(id: string): string {
   }
   // NUM-109: bomb ammo is never sold (square bombs are infinite with a short cooldown).
   if (id === "seeds") {
-    if (!g.hasSling) return "You need the sling first.";
     if (g.coins < 10) return "You cannot afford that.";
     const got = g.addSeeds(8);
     if (!got) return "Your seed pouch is full.";

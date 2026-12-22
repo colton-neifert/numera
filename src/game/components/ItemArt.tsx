@@ -103,19 +103,6 @@ const ITEMS: Record<string, { bg: string; draw: string }> = {
       <path d="M62 16 Q70 14 72 20 Q66 20 62 16" fill="#6aaa48"/>
     `,
   },
-  sling: {
-    bg: "#2a2218",
-    draw: `
-      <polygon points="42,92 54,92 52,50 44,50" fill="#6a4a28"/>
-      <polygon points="44,90 52,90 51,52 45,52" fill="#c4a06a"/>
-      <polygon points="44,52 18,16 28,10 50,46" fill="#6a4a28"/>
-      <polygon points="48,50 52,46 78,10 68,16" fill="#6a4a28"/>
-      <polygon points="22,18 30,14 46,42 40,44" fill="#c4a06a"/>
-      <polygon points="74,18 66,14 50,42 56,44" fill="#c4a06a"/>
-      <path d="M24 16 L48 38 L72 16" stroke="#3a2414" stroke-width="2.4" fill="none"/>
-      <polygon points="40,34 56,34 54,46 42,46" fill="#5a3a22"/>
-    `,
-  },
   whistle: {
     bg: "#1c2418",
     draw: `

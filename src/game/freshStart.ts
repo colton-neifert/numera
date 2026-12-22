@@ -10,8 +10,10 @@
  * - heroWearShown: what the hero wears; on the title screen ("fresh") always the clean starting outfit.
  */
 export const REMOVED_SAVE_KEYS = ["hasThrowAxes"] as const;
+/** NUM-126: the slingshot is removed; an old save that owns one loses it (hasSling goes back to false). */
+export const REMOVED_FLAGS_FALSE = ["hasSling"] as const;
 /** Held items that were removed from the game; an old save holding one comes back empty-handed. */
-export const REMOVED_HOLDS = ["axes"] as const;
+export const REMOVED_HOLDS = ["axes", "sling"] as const;
 
 export function freshStateFrom(init: object): Record<string, unknown> {
   const out: Record<string, unknown> = {};
@@ -26,6 +28,7 @@ export function freshStateFrom(init: object): Record<string, unknown> {
 export function scrubRemovedGear<T extends object>(data: T): T {
   const o = { ...data } as Record<string, unknown>;
   for (const k of REMOVED_SAVE_KEYS) delete o[k];
+  for (const k of REMOVED_FLAGS_FALSE) if (k in o) o[k] = false;
   if (typeof o.holding === "string" && (REMOVED_HOLDS as readonly string[]).includes(o.holding)) o.holding = "none";
   return o as T;
 }

@@ -14,7 +14,6 @@ import {
   HeroBoom,
   HeroPole,
   HeroShield,
-  HeroSling,
   HeroSword,
   IceSword,
   ThrowKnife,
@@ -385,9 +384,8 @@ function HeldEquipment({ refs, legacy }: Props) {
           <meshLambertMaterial color="#6a4a28" />
         </mesh>
       </group>
-      <group ref={legacy.sling} visible={false} position={[0, -0.06, 0]}>
-        <HeroSling scale={0.75} />
-      </group>
+      {/* NUM-126: the slingshot is gone; the empty group stays because actors.tsx passes and drives this ref. */}
+      <group ref={legacy.sling} visible={false} position={[0, -0.06, 0]} />
       <group ref={legacy.boom} visible={false}>
         <HeroBoom scale={0.6} />
       </group>

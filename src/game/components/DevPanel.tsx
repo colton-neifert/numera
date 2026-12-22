@@ -204,7 +204,6 @@ export function DevPanel() {
             g.grantSword();
             g.grantAxe();
             g.grantBow();
-            g.grantSling();
             g.grantBoom();
             g.grantBombs();
             g.grantPole();

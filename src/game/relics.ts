@@ -40,7 +40,7 @@ export function migrateRelics(p: Record<string, unknown> | null | undefined): Re
  * Items that are a temple's own chest prize. An overworld secret may only hand one out once that temple is
  * cleared (a safety net if its chest was missed); before that it pays coins, so no temple's prize arrives early.
  */
-export const TEMPLE_ITEM: Record<string, string> = { bow: "cavern", sling: "grove", bombs: "crater", hook: "marsh" }; // Brief 20 phase 11: bow in Sun Hollow, sling in Green Forest
+export const TEMPLE_ITEM: Record<string, string> = { bow: "cavern", bombs: "crater", hook: "marsh" }; // Brief 20 phase 11: bow in Sun Hollow, sling in Green Forest
 
 export function outsideMayGrant(item: string, cleared: readonly string[] | null | undefined) {
   const w = TEMPLE_ITEM[item];
@@ -49,12 +49,11 @@ export function outsideMayGrant(item: string, cleared: readonly string[] | null 
 
 /**
  * Brief 20 phase 13 / old saves: a temple chest whose item you already own never grants it again.
- * Opening it pays rupees instead (Bomb Bag already did this; bow / sling / hook follow the same rule).
+ * Opening it pays rupees instead (Bomb Bag already did this; bow / hook follow the same rule).
  */
 export const OWNED_CHEST_RUPEES = 20;
 export type ChestOwnerFlags = {
   hasBow?: boolean;
-  hasSling?: boolean;
   hasBoom?: boolean;
   hasBombs?: boolean;
   hasHook?: boolean;
@@ -62,7 +61,6 @@ export type ChestOwnerFlags = {
 export function chestItemAlreadyOwned(item: string | undefined, f: ChestOwnerFlags): boolean {
   if (!item) return false;
   if (item === "bow") return Boolean(f.hasBow);
-  if (item === "sling") return Boolean(f.hasSling);
   if (item === "boom") return Boolean(f.hasBoom);
   if (item === "bombs") return Boolean(f.hasBombs);
   if (item === "hook") return Boolean(f.hasHook);

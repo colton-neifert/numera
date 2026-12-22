@@ -1,5 +1,4 @@
 import { payOnce } from "./discovery";
-import { outsideMayGrant } from "../relics";
 import { useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { heightAt, WELL_AT, vPull } from "./field";
@@ -79,17 +78,12 @@ function openTree(t: Tree) {
   mark(`find-${t.id}`);
   sfx.grind();
   sfx.secret();
-  const g = useGame.getState();
   if (t.kind === "sling") {
-    // Brief 20 phase 11: the sling is Green Forest's chest prize; before that this hollow pays coins.
-    const gave = !g.hasSling && outsideMayGrant("sling", g.worldsCleared);
-    if (gave) {
-      g.grantSling();
-      revealItem("sling", true);
-    } else payOnce(`finds#1:${t.id}`, 20);
+    // NUM-126: the slingshot is gone; the bent tree's hollow always pays twenty coins.
+    payOnce(`finds#1:${t.id}`, 20);
     if (!q("root-key")) {
       mark("root-key");
-      live.listen = gave ? "The roots kept a sling, and a key that is not a key for this room." : "The roots kept twenty coins, and a key that is not a key for this room.";
+      live.listen = "The roots kept twenty coins, and a key that is not a key for this room.";
     } else live.listen = "The hollow is already empty.";
   } else if (t.kind === "coins") {
     payOnce(`finds#2:${t.id}`, 9);

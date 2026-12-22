@@ -52,7 +52,7 @@ export const SPECIES: Record<SpeciesId, Species> = {
   },
   flitwing: {
     id: "flitwing", name: "Flitwing", card: "Keese", ai: "flyer", hp: 1, dmg: 2, sight: 12, speed: 4.6, r: 0.55, scale: 1,
-    tip: "Flitwing! One cut, or a slingshot seed, knocks it out of the air.",
+    tip: "Flitwing! One cut, or an arrow from your bow, knocks it out of the air.",
     drops: [["none", 0, 3], ["coin", 1, 3], ["heart", 1, 1]], poof: "dust",
   },
   frostwing: {

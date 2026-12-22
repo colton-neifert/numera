@@ -47,8 +47,8 @@ import { shieldUsesLeft, SHIELD_USES } from "../shieldDurability";
 const EMPTY_CLEARED: string[] = [];
 const EMPTY_QUESTS: Record<string, number> = {};
 const WEAPON_IDS = new Set<string>(["sword", "fire", "ice", "shiny", "nightfall", "knife", "axe", "boom", "bomb"]);
-const BOW_IDS = new Set<string>(["bow", "sling", "arrows"]);
-const MATERIAL_IDS = new Set<string>(["wood", "rock", ...PART_IDS]);
+const BOW_IDS = new Set<string>(["bow", "arrows"]);
+const MATERIAL_IDS = new Set<string>(["wood", "rock", "seeds", ...PART_IDS]); // NUM-126: seeds are a material now that the slingshot is gone
 const KEY_IDS = new Set<string>(["key", "map", "compass", "whistle", "flute", "secretMap", "staff", "emerald", "ruby", "sapphire"]);
 const OUTFIT_IDS = new Set<string>(["tunic", "waterSuit", "heatSuit", "crown", "secretSkull"]);
 const FOOD_IDS = new Set<string>(["apple", "mushroom", "fish", "cooked", "bottle", "mixer", ...(PANTRY_IDS as string[])]);
@@ -82,9 +82,9 @@ const TAB_ICON: Record<PackTabId, string> = {
 const EMPTY_TEXT: Record<PackTabId, string> = {
   weapons: "No weapons yet. Swords, axes, knives, boomerangs and bombs go here.",
   shields: "No shield yet. Shields go here.",
-  bows: "No bow yet. Bows, slingshots and arrows go here.",
+  bows: "No bow yet. Bows and arrows go here.",
   outfits: "No outfits yet. Clothes, suits and masks go here.",
-  materials: "No materials yet. Fangs, horns, wood, rocks, wildflowers, herbs, acorns and pinecones go here.",
+  materials: "No materials yet. Fangs, horns, wood, rocks, wildflowers, herbs, acorns, pinecones and seeds go here.",
   food: "No food yet. Apples, bananas, berries, honeycomb, flowers, fish, meat, mushrooms and cooked dishes go here.",
   key: "No key items yet. Keys, maps, jewels and keepsakes go here.",
   gear: "Nothing here yet. Tools go here.",
@@ -129,7 +129,7 @@ export type PackId =
   | "axe"
   | "bow"
   | "arrows"
-  | "sling"
+  | "seeds"
   | "boom"
   | "bomb"
   | "pole"
@@ -297,19 +297,6 @@ function useOwned(): PackEntry[] {
       action: "info",
       count: g.arrows ?? 0,
       max: g.arrowsMax ?? 30,
-    });
-  if (g.hasSling)
-    list.push({
-      id: "sling",
-      name: "Slingshot",
-      blurb: pad
-        ? "Lock on, then Sword for a snap shot. Without a lock, it zooms in so you draw and let go."
-        : "Lock on, then V for a snap shot. Without a lock, it zooms in so you draw and let go.",
-      action: "equip",
-      hold: "sling",
-      equipped: holding === "sling",
-      count: g.seeds ?? 0,
-      max: g.seedsMax ?? 20,
     });
   if (g.hasBoom)
     list.push({
@@ -554,6 +541,16 @@ function useOwned(): PackEntry[] {
     count: g.coins,
     max: g.coinsMax ?? 100,
   });
+  // NUM-126: the slingshot is gone; seeds keep their own square in Materials so the seed count stays visible.
+  if ((g.seeds ?? 0) > 0)
+    list.push({
+      id: "seeds",
+      name: "Seeds",
+      blurb: "Plant them in soft garden soil, or sell them to the trader.",
+      action: "info",
+      count: g.seeds ?? 0,
+      max: g.seedsMax ?? 20,
+    });
   return list;
 }
 
@@ -758,7 +755,7 @@ export function Backpack({ onClose, splitHalf = null }: { onClose: () => void; s
     }
     // NUM-78 EQUIP_ONE: any normal melee weapon (swords, knives, axe) puts the gear weapon away
     if (cur.hold === "sword" || cur.hold === "axe") putAwayGear("melee");
-    if (cur.id === "bow" || cur.id === "sling") putAwayGear("bow"); // the Hero's Bow / slingshot puts the gear bow away
+    if (cur.id === "bow") putAwayGear("bow"); // the Hero's Bow puts the gear bow away
     // Run 488 DURABILITY: a broken sword can't be equipped; a worn one shows its warning briefly.
     if (cur.hold === "shield") equipShieldCheck(); // Run 502: a worn shield shows its warning briefly
     if (cur.hold === "sword") {

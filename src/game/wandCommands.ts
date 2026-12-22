@@ -41,7 +41,7 @@ export const PLACES: Place[] = [
   ...WORLD_ORDER.filter((w) => w !== "meadow").map((w) => ({ name: `${w[0]!.toUpperCase()}${w.slice(1)} realm`, words: [w, "realm", "dungeon", "world", ...(w === "grave" ? ["haunted", "haunt", "ghost", "ghosts", "spooky", "scary", "house", "graveyard"] : [])], world: w })),
 ];
 
-const ITEMS: Record<string, string> = { bow: "bow", arrows: "bow", boomerang: "boom", boom: "boom", sling: "sling", slingshot: "sling", compass: "compass", hook: "hook", grapple: "hook", hookshot: "hook" };
+const ITEMS: Record<string, string> = { bow: "bow", arrows: "bow", boomerang: "boom", boom: "boom", compass: "compass", hook: "hook", grapple: "hook", hookshot: "hook" };
 const TIMES: Record<string, number> = { morning: 0.06, sunrise: 0.02, dawn: 0.02, day: 0.2, noon: 0.25, afternoon: 0.38, evening: 0.52, sunset: 0.55, dusk: 0.58, night: 0.72, midnight: 0.8 };
 export const EXAMPLES = ["take me to the haunted house", "go to jail", "give bombs", "give 100 coins", "give bow", "heal", "make it night", "horse", "big daddy"];
 
