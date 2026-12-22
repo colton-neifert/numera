@@ -22,10 +22,10 @@ export const MALV_ID = "keep-malverak";
 
 /** What he says before the fight (shown as thin words over his head, one babble chunk per line). */
 export const MALV_INTRO: readonly { text: string; mood: MalvMood; dur: number }[] = [
-  { text: "So. The little hero climbs all the way up to my keep.", mood: "grumble", dur: 3.0 },
-  { text: "Every temple cleared... and now you want my crown?", mood: "mad", dur: 3.0 },
-  { text: "This crown is MINE. Its power is MINE!", mood: "mad", dur: 2.6 },
-  { text: "Come then. See what my greed has made me!", mood: "mad", dur: 2.8 },
+  { text: "Well done, little hero. You opened the castle trap door right on schedule.", mood: "grumble", dur: 3.2 },
+  { text: "Three jewels in the stand, and now the Book of True Names is within my reach!", mood: "mad", dur: 3.4 },
+  { text: "With its pages, I will rewrite every name in Numeria into my shadow army!", mood: "mad", dur: 3.2 },
+  { text: "Step aside—or see what a true king can do!", mood: "mad", dur: 2.8 },
 ];
 export const MALV_INTRO_S = MALV_INTRO.reduce((a, l) => a + l.dur, 0);
 /** The talk starts when the hero walks this close. */

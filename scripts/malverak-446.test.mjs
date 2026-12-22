@@ -10,8 +10,8 @@ test("keep boss is King Malverak (warden rules, own id)", () => {
 });
 test("all 8 temples open the keep; win sets malverakBeaten", () => {
   assert.match(rd("src/game/templePlan.ts"), /export function allTemplesClear/);
-  assert.match(rd("src/game/store.ts"), /world === "keep"\) return Boolean\(.*\|\| allTemplesClear\(cleared\)/);
-  assert.match(rd("src/game/world3d/village.tsx"), /allTemplesClear\(cleared\)/);
+  assert.match(rd("src/game/store.ts"), /world === "keep"\) return hasAllCastleJewels\(gems\)/);
+  assert.match(rd("src/game/world3d/village.tsx"), /castleTrapDoorOpen\(useGame\.getState\(\)\.gemsPlaced\)/);
   const wc = rd("src/game/world3d/WorldCanvas.tsx");
   assert.match(wc, /setQuest\(MALVERAK_BEATEN, 1\)/);
   assert.match(wc, /includes\("keep-malverak"\)/);

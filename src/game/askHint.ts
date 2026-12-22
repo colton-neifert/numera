@@ -37,6 +37,17 @@ export function askClue(raw: string, s: HintSnap): string {
     .trim();
   if (!q) return "Ask what you want to do next. I’ll give a clue, not the whole path.";
 
+  if (has(q, "trap door", "trapdoor", "book", "true names", "vault", "pedestal", "stand", "castle", "jewel", "jewels")) {
+    const haveCount = (["emerald", "ruby", "sapphire"] as const).filter((j) => Boolean(s.gems[j])).length;
+    if (s.gemsPlaced.length >= 3) {
+      return "All three jewels are set in the castle stand! Step into the open floor trap door in the middle of Numeria Castle to enter the Underground Vault.";
+    }
+    if (haveCount >= 3) {
+      return "You have all three Ancient Jewels! Walk into Numeria Castle and place them in the 3-slot stand in front of the locked floor trap door.";
+    }
+    return `The trap door in the middle of Numeria Castle ONLY opens when all three dungeon jewels (Forest, Fire, Water) are placed in its stand. You have ${haveCount} of 3 so far—rumor says the Book of True Names is hidden underneath.`;
+  }
+
   if (has(q, "horse", "ride", "epona", "pony", "mount")) {
     if (s.hasHorse) {
       if (!s.songs.includes("horse")) return "You already have one. The man who still stands the keep door knows a song to call it.";

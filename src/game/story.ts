@@ -12,8 +12,8 @@ export const PROLOGUE: StoryBeat[] = [
     kicker: "The Three Jewels",
     vid: "/game/story/jewels.mp4",
     lines: [
-      "Sun. Fire. Water.",
-      "People thought the jewels were just treasure. Really, they were the lock that kept the door shut.",
+      "Forest. Fire. Water.",
+      "People thought the three jewels were just treasure. Really, they are the ONLY key to the floor trap door in the middle of Numeria Castle.",
     ],
   },
   {
@@ -36,8 +36,8 @@ export const PROLOGUE: StoryBeat[] = [
     kicker: "The Moon Hall",
     vid: "/game/story/king.mp4",
     lines: [
-      "With the jewels gone, the door under the castle woke up.",
-      "Something came out of it wearing a gold crown.",
+      "Beneath that trap door waits the Book of True Names—holding the true name of every villager and creature in Numeria.",
+      "King Malverak wants those three jewels so he can twist every name into his shadow army.",
     ],
   },
   {
@@ -63,7 +63,7 @@ export const FALSE_DAWN: StoryBeat[] = [
     kicker: "The Door",
     vid: "/game/story/jewels.mp4",
     lines: [
-      "The three jewels found their places. For a breath, the door slept again.",
+      "All three jewels clicked into the castle stand. The heavy floor trap door groaned open, revealing stone stairs to the Underground Vault.",
     ],
   },
   {
@@ -78,8 +78,8 @@ export const FALSE_DAWN: StoryBeat[] = [
     kicker: "The Round Hall",
     vid: "/game/story/king.mp4",
     lines: [
-      "He is waiting, {name}.",
-      "Where moonlight falls in a circle.",
+      "Step softly, {name}.",
+      "The Book of True Names shines below—and footsteps are already following behind you.",
     ],
   },
 ];

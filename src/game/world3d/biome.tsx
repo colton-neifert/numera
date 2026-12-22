@@ -7,6 +7,7 @@ import { LushTree } from "./lush/trees";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { WorldId } from "../types";
+import { BOOK_OF_TRUE_NAMES_AT } from "../castleVault";
 import { heightAt } from "./field";
 import { live } from "./live";
 import { sfx } from "../audio";
@@ -1165,8 +1166,134 @@ function KeepYard() {
   return (
     <group>
       <ForgeHall radius={16.4} wallH={16.8} coffinOpen={0.18} />
+      <VaultPillarsAndShaft />
+      <BookOfTrueNamesAltar />
       <KeepBanners />
       <KeepLamps />
+    </group>
+  );
+}
+
+/** NUM-117: Ancient carved stone pillars, overhead open castle trap door & golden light shaft in the Underground Vault. */
+function VaultPillarsAndShaft() {
+  const pillars = Array.from({ length: 8 }, (_, i) => {
+    const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
+    return [Math.cos(a) * 11.8, Math.sin(a) * 11.8] as const;
+  });
+  return (
+    <group name="undergroundVault">
+      {pillars.map(([px, pz], i) => (
+        <group key={i} position={[px, 0, pz]}>
+          <mesh position={[0, 0.35, 0]} castShadow>
+            <boxGeometry args={[1.3, 0.7, 1.3]} />
+            <meshLambertMaterial color="#58524a" />
+          </mesh>
+          <mesh position={[0, 6.2, 0]} castShadow>
+            <cylinderGeometry args={[0.42, 0.52, 11.4, 8]} />
+            <meshLambertMaterial color="#6e685f" />
+          </mesh>
+          <mesh position={[0, 12.1, 0]}>
+            <boxGeometry args={[1.35, 0.6, 1.35]} />
+            <meshLambertMaterial color="#58524a" />
+          </mesh>
+        </group>
+      ))}
+      {/* Stone entrance stairs descending beneath the open castle floor trap door */}
+      {[0, 1, 2, 3, 4].map((step) => (
+        <mesh key={step} position={[0, 0.14 * (4 - step) + 0.08, 10.6 - step * 0.55]}>
+          <boxGeometry args={[3.2, 0.16, 0.56]} />
+          <meshLambertMaterial color="#6b6358" />
+        </mesh>
+      ))}
+      {/* Overhead glowing trap door opening & golden sunbeam shaft into the vault */}
+      <mesh position={[0, 14.2, 9.8]} rotation={[Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[3.0, 3.0]} />
+        <meshBasicMaterial color="#ffe8a8" side={THREE.DoubleSide} />
+      </mesh>
+      <mesh position={[0, 7.2, 9.2]} rotation={[0.08, 0, 0]}>
+        <cylinderGeometry args={[1.45, 2.5, 14.2, 12, 1, true]} />
+        <meshBasicMaterial color="#ffd98a" transparent opacity={0.14} depthWrite={false} side={THREE.DoubleSide} />
+      </mesh>
+    </group>
+  );
+}
+
+/** NUM-117: Raised central altar holding The Book of True Names with glowing open pages & floating runes. */
+function BookOfTrueNamesAltar() {
+  const bookRef = useRef<THREE.Group>(null);
+  const runeRefs = useRef<(THREE.Mesh | null)[]>([]);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    if (bookRef.current) {
+      bookRef.current.position.y = 1.62 + Math.sin(t * 2.1) * 0.05;
+    }
+    runeRefs.current.forEach((m, i) => {
+      if (!m) return;
+      const a = t * 0.85 + (i / 6) * Math.PI * 2;
+      m.position.set(Math.cos(a) * 0.82, 1.85 + ((t * 0.35 + i * 0.27) % 1.35), Math.sin(a) * 0.82);
+      m.rotation.y = a;
+    });
+  });
+  return (
+    <group name="bookOfTrueNamesAltar" position={[BOOK_OF_TRUE_NAMES_AT.x, 0, BOOK_OF_TRUE_NAMES_AT.z]}>
+      {/* Two-tier circular stone dais */}
+      <mesh position={[0, 0.14, 0]}>
+        <cylinderGeometry args={[2.55, 2.75, 0.28, 16]} />
+        <meshLambertMaterial color="#595248" />
+      </mesh>
+      <mesh position={[0, 0.38, 0]}>
+        <cylinderGeometry args={[1.85, 2.0, 0.22, 16]} />
+        <meshLambertMaterial color="#6e6659" />
+      </mesh>
+      {/* Carved stone lectern pedestal */}
+      <mesh position={[0, 0.94, 0]} castShadow>
+        <cylinderGeometry args={[0.42, 0.56, 0.92, 8]} />
+        <meshLambertMaterial color="#7a7164" />
+      </mesh>
+      <mesh position={[0, 1.42, 0]}>
+        <boxGeometry args={[1.18, 0.1, 0.86]} />
+        <meshLambertMaterial color="#c4a04e" />
+      </mesh>
+      {/* The Book of True Names: glowing open tome */}
+      <group ref={bookRef} position={[0, 1.62, 0]} rotation={[0.22, 0, 0]}>
+        {/* Crimson & gold covers */}
+        <mesh position={[-0.24, -0.02, 0]} rotation={[0, 0, 0.18]}>
+          <boxGeometry args={[0.46, 0.04, 0.62]} />
+          <meshLambertMaterial color="#7c1d24" emissive="#401014" emissiveIntensity={0.35} />
+        </mesh>
+        <mesh position={[0.24, -0.02, 0]} rotation={[0, 0, -0.18]}>
+          <boxGeometry args={[0.46, 0.04, 0.62]} />
+          <meshLambertMaterial color="#7c1d24" emissive="#401014" emissiveIntensity={0.35} />
+        </mesh>
+        {/* Glowing open parchment pages */}
+        <mesh position={[-0.22, 0.02, 0]} rotation={[0, 0, 0.18]}>
+          <boxGeometry args={[0.42, 0.035, 0.56]} />
+          <meshStandardMaterial color="#fff6d8" emissive="#ffd870" emissiveIntensity={0.95} />
+        </mesh>
+        <mesh position={[0.22, 0.02, 0]} rotation={[0, 0, -0.18]}>
+          <boxGeometry args={[0.42, 0.035, 0.56]} />
+          <meshStandardMaterial color="#fff6d8" emissive="#ffd870" emissiveIntensity={0.95} />
+        </mesh>
+        {/* Gold spine */}
+        <mesh position={[0, -0.04, 0]}>
+          <boxGeometry args={[0.09, 0.06, 0.64]} />
+          <meshStandardMaterial color="#e0b848" emissive="#c49420" emissiveIntensity={0.45} />
+        </mesh>
+      </group>
+      {/* Floating golden runes/pages */}
+      {[0, 1, 2, 3, 4, 5].map((i) => (
+        <mesh
+          key={i}
+          ref={(el) => {
+            runeRefs.current[i] = el;
+          }}
+          position={[0.7, 2.0, 0]}
+        >
+          <planeGeometry args={[0.14, 0.18]} />
+          <meshBasicMaterial color="#ffe484" transparent opacity={0.85} side={THREE.DoubleSide} />
+        </mesh>
+      ))}
+      <pointLight position={[0, 2.6, 0.3]} intensity={18} color="#ffd978" distance={14} />
     </group>
   );
 }

@@ -41,9 +41,9 @@ export function nextStep(s: {
   if (!foundPip(q)) {
     return `All ${TEMPLE_COUNT} temples are done! Pip is at the top of the Far Tower, hidden in the West woods. Its door is high up.`;
   }
-  // Optional old paths (not needed for Pip): the castle jewels and the old temples still work.
+  // NUM-117: Three Ancient Jewels -> 3-slot Jewel Stand -> Locked Floor Trap Door in Numeria Castle.
   if (s.gems.emerald && s.gems.ruby && s.gems.sapphire && s.gemsPlaced.length < 3) {
-    return "Extra: you have all three jewels. The altar behind the old stone door has three holes.";
+    return "You have all three Ancient Jewels! Bring them to the 3-slot stand in the middle of Numeria Castle to open the floor trap door.";
   }
   if (!s.hasOcarina) {
     return "A reed flute sits in a chest near the shrine. Walk up to it.";
@@ -77,7 +77,7 @@ export function flavorHint(world: string | null): string | null {
     if ((q.ash ?? 0) === 2) bits.push("Ash is waiting at Pell’s at half past six.");
     if ((q.ash ?? 0) === 3) bits.push("Ash wants a real fight. Talk to him.");
     if ((q.ash ?? 0) === 4) bits.push("Ash is with you. West of Oakstead, a ring of stones.");
-    bits.push("The old stone door sits in a rocky knoll on the hill north of the green.");
+    bits.push("Numeria Castle stands tall on the hill—inside, a 3-jewel stand guards a locked trap door in the middle of the floor.");
     if ((q["nana-broth"] ?? 0) < 2) bits.push("Nana wants three mushrooms for a broth. They grow at the trees.");
     if ((q["mill-wood"] ?? 0) < 2) bits.push("The miller will pay for five stacks of wood. Chop a tree three times, then chop the fallen log for more.");
     if ((q["flint-ore"] ?? 0) < 2) bits.push("Flint at the east forge buys five rocks. The crater east of the mill coughs them up.");

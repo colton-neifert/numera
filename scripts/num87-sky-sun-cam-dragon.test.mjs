@@ -84,11 +84,11 @@ test("ONE opening story at a real scenic spot: no brick-wall Three Jewels text, 
   assert.deepEqual(c.stage, INTRO_STAGE);
   assert.ok(Number.isFinite(INTRO_STAGE.x) && Number.isFinite(INTRO_STAGE.z));
   const all = c.shots.map((s) => s.say ?? "").join(" ");
-  assert.ok(!/Three Jewels|jewel/i.test(all));
+  assert.ok(/Book of True Names/i.test(all)); // NUM-117: Kal's Zelda + Wingfeather 3-Jewel Trap Door & Book of True Names opening
   assert.match(all, /Pip/);
-  assert.match(all, /Gone to see the strange light! Back soon\. - Pip/);
+  assert.match(all, /Gone to check the strange light!.*- Pip/);
   assert.match(all, /Onyx/);
-  assert.match(all, /Elderlight/);
+  assert.match(all, /Three Jewels/i);
   assert.equal(c.shots[0].fade, "in");
   assert.equal(c.shots.at(-1).fade, "out");
   const sc = code(src("src/game/world3d/StoryCine.tsx"));

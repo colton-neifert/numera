@@ -4,6 +4,7 @@ import { npcDoorOpen } from "./villageNight";
 import { FlowerBox } from "./flowerBox";
 import { HOUSE_LOOKS, HouseExtras, houseTallOf } from "./houseLook";
 import { allTemplesClear } from "../templePlan";
+import { castleTrapDoorOpen, PEDESTAL_LOCAL, TRAPDOOR_LOCAL } from "../castleVault";
 import { StyleExtras } from "./interiorExtras";
 import { CandleClock, CandleHolder, IronLantern, WallSconce } from "./candleProps";
 import { MAIL_UI } from "../features";
@@ -248,7 +249,7 @@ const OAKSTEAD_HOUSES_AT_GREEN = [
 		world: "meadow",
 		x: 0,
 		z: KEEP_Z,
-		name: "The Stone Door",
+		name: "Numeria Castle",
 		kind: "keep",
 		w: 22.4,
 		d: 16.8
@@ -349,13 +350,13 @@ export function houseLive(h: { id: string; world?: string; always?: boolean }) {
 // Run 149 FINISHABLE: these were left at an old castle spot (z -29), 125 m from the hall, so the jewel holes never
 // showed and nothing could be placed. Now in front of the hall's altar (local z -3.55), and the dark door behind it.
 export const KEEP_ALTAR = [
-	{ id: "emerald", x: -1.55, z: KEEP_Z - 2.35 },
-	{ id: "ruby", x: 0, z: KEEP_Z - 2.6 },
-	{ id: "sapphire", x: 1.55, z: KEEP_Z - 2.35 }
+	{ id: "emerald", x: -0.95, z: KEEP_Z + PEDESTAL_LOCAL.z },
+	{ id: "ruby", x: 0, z: KEEP_Z + PEDESTAL_LOCAL.z },
+	{ id: "sapphire", x: 0.95, z: KEEP_Z + PEDESTAL_LOCAL.z }
 ];
 export const KEEP_INNER = {
-	x: 0,
-	z: KEEP_Z - 8.15
+	x: TRAPDOOR_LOCAL.x,
+	z: KEEP_Z + TRAPDOOR_LOCAL.z
 };
 export const CAVE_MOUTH = {
 	x: 22.6,
@@ -3462,73 +3463,107 @@ function KeepHall({ hut, y }) {
 					8
 				] }), _jsx("meshStandardMaterial", { color: "#7a7570" })]
 			}, `${cx}-${cz}`))),
-			_jsxs("mesh", {
-				position: [
-					0,
-					.55,
-					-3.55
-				],
-				castShadow: true,
-				children: [_jsx("boxGeometry", { args: [
-					2.4,
-					1.1,
-					1.15
-				] }), _jsx("meshStandardMaterial", { color: "#5a5550" })]
+			// NUM-117: 3-Slot Jewel Pedestal Stand directly in front of the center Castle Floor Trap Door
+			_jsxs("group", {
+				position: [PEDESTAL_LOCAL.x, 0, PEDESTAL_LOCAL.z],
+				children: [
+					_jsxs("mesh", {
+						position: [0, 0.36, 0],
+						castShadow: true,
+						children: [_jsx("boxGeometry", { args: [2.9, 0.72, 0.92] }), _jsx("meshStandardMaterial", { color: "#5e5850" })]
+					}),
+					_jsxs("mesh", {
+						position: [0, 0.74, 0],
+						children: [_jsx("boxGeometry", { args: [3.05, 0.08, 1.02] }), _jsx("meshStandardMaterial", { color: "#b6954c", metalness: 0.35, roughness: 0.4 })]
+					}),
+					_jsxs("mesh", {
+						position: [0, 0.06, 0],
+						children: [_jsx("boxGeometry", { args: [3.2, 0.12, 1.18] }), _jsx("meshStandardMaterial", { color: "#4a453f" })]
+					})
+				]
 			}),
 			KEEP_ALTAR.map((slot) => {
 				const on = placed.includes(slot.id);
 				const color = GEM_META[slot.id].color;
+				const sx = slot.x - hut.x;
+				const sz = slot.z - hut.z;
 				return _jsxs("group", {
-					position: [
-						slot.x - hut.x,
-						0,
-						slot.z - hut.z
-					],
-					children: [_jsxs("mesh", {
-						position: [
-							0,
-							.28,
-							0
-						],
-						castShadow: true,
-						children: [_jsx("cylinderGeometry", { args: [
-							.38,
-							.48,
-							.55,
-							6
-						] }), _jsx("meshStandardMaterial", { color: "#6a6560" })]
-					}), _jsxs("mesh", {
-						position: [
-							0,
-							on ? .92 : .62,
-							0
-						],
-						children: [_jsx("octahedronGeometry", { args: [on ? .22 : .12, 0] }), _jsx("meshStandardMaterial", {
-							color,
-							emissive: on ? color : "#000",
-							emissiveIntensity: on ? 1.2 : 0,
-							transparent: !on,
-							opacity: on ? 1 : .28
-						})]
-					})]
+					position: [sx, 0, sz],
+					children: [
+						_jsxs("mesh", {
+							position: [0, 0.81, 0],
+							children: [_jsx("cylinderGeometry", { args: [0.24, 0.28, 0.08, 8] }), _jsx("meshStandardMaterial", { color: on ? "#c8a450" : "#3a3530", emissive: on ? color : "#000", emissiveIntensity: on ? 0.35 : 0 })]
+						}),
+						_jsxs("mesh", {
+							position: [0, on ? 1.08 : 0.88, 0],
+							children: [_jsx("octahedronGeometry", { args: [on ? 0.22 : 0.11, 0] }), _jsx("meshStandardMaterial", {
+								color,
+								emissive: on ? color : "#000",
+								emissiveIntensity: on ? 1.35 : 0,
+								transparent: !on,
+								opacity: on ? 1 : 0.32
+							})]
+						}),
+						on ? _jsxs("mesh", {
+							position: [0, 0.05, (TRAPDOOR_LOCAL.z - PEDESTAL_LOCAL.z) * 0.5],
+							children: [_jsx("boxGeometry", { args: [0.09, 0.03, Math.abs(TRAPDOOR_LOCAL.z - PEDESTAL_LOCAL.z) - 0.8] }), _jsx("meshBasicMaterial", { color })]
+						}) : null
+					]
 				}, slot.id);
 			}),
-			(placed.length >= 3 || allTemplesClear(cleared)) ? _jsxs("mesh", {
-				position: [
-					KEEP_INNER.x - hut.x,
-					1.55,
-					KEEP_INNER.z - hut.z
-				],
-				children: [_jsx("boxGeometry", { args: [
-					1.8,
-					3.1,
-					.22
-				] }), _jsx("meshStandardMaterial", {
-					color: "#1a1010",
-					emissive: "#4a1810",
-					emissiveIntensity: .55
-				})]
-			}) : null,
+			// NUM-117: Ornate Locked Floor Trap Door in the middle of the Castle Hall (ONLY opens with all 3 jewels)
+			(() => {
+				const trapOpen = castleTrapDoorOpen(placed);
+				return _jsxs("group", {
+					position: [TRAPDOOR_LOCAL.x, 0, TRAPDOOR_LOCAL.z],
+					children: [
+						// Raised carved stone trap-door frame
+						_jsxs("mesh", {
+							position: [0, 0.07, 0],
+							children: [_jsx("boxGeometry", { args: [3.2, 0.14, 3.2] }), _jsx("meshStandardMaterial", { color: "#4d4740" })]
+						}),
+						// Recessed vault shaft & glowing golden stairs beneath the trap door
+						_jsxs("mesh", {
+							position: [0, 0.09, 0],
+							children: [_jsx("boxGeometry", { args: [2.5, 0.04, 2.5] }), _jsx("meshStandardMaterial", {
+								color: trapOpen ? "#1a1208" : "#221e1a",
+								emissive: trapOpen ? "#f0b440" : "#000",
+								emissiveIntensity: trapOpen ? 0.85 : 0
+							})]
+						}),
+						trapOpen ? [0, 1, 2, 3].map((step) => _jsxs("mesh", {
+							position: [0, 0.06 - step * 0.02, 0.85 - step * 0.52],
+							children: [_jsx("boxGeometry", { args: [2.1, 0.05, 0.36] }), _jsx("meshStandardMaterial", { color: "#9c8558", emissive: "#d49830", emissiveIntensity: 0.35 })]
+						}, step)) : null,
+						// Left hinged heavy oak & iron trap door leaf
+						_jsx("group", {
+							position: [-1.25, 0.15, 0],
+							rotation: [0, 0, trapOpen ? 1.32 : 0],
+							children: _jsxs("mesh", {
+								position: [0.62, 0.04, 0],
+								castShadow: true,
+								children: [_jsx("boxGeometry", { args: [1.22, 0.09, 2.48] }), _jsx("meshStandardMaterial", { color: "#4e3422", roughness: 0.78 })]
+							})
+						}),
+						// Right hinged heavy oak & iron trap door leaf
+						_jsx("group", {
+							position: [1.25, 0.15, 0],
+							rotation: [0, 0, trapOpen ? -1.32 : 0],
+							children: _jsxs("mesh", {
+								position: [-0.62, 0.04, 0],
+								castShadow: true,
+								children: [_jsx("boxGeometry", { args: [1.22, 0.09, 2.48] }), _jsx("meshStandardMaterial", { color: "#4e3422", roughness: 0.78 })]
+							})
+						}),
+						// Central golden seal ring (breaks open when all 3 jewels are slotted)
+						!trapOpen ? _jsxs("mesh", {
+							position: [0, 0.21, 0],
+							rotation: [-Math.PI / 2, 0, 0],
+							children: [_jsx("ringGeometry", { args: [0.36, 0.52, 16] }), _jsx("meshBasicMaterial", { color: "#d4a848", side: THREE.DoubleSide })]
+						}) : _jsx("pointLight", { position: [0, 1.1, 0], intensity: 16, color: "#ffd278", distance: 10 })
+					]
+				});
+			})(),
 			_jsx("pointLight", {
 				position: [
 					0,

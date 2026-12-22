@@ -374,7 +374,18 @@ import { GEAR, bowShot, TRIPLE_SPREAD, DRAGON_RE, CHEST_GEAR, addGear, type Gear
 import { playerMaxHp } from "../content";
 import { setShieldBlockHook } from "../audio";
 import { rumbleKind } from "../audio";
-import { MALV_INTRO_CLIPS } from "./cutsceneVoices";
+import { MALV_INTRO_CLIPS, vaultAmbushVoiceFor } from "./cutsceneVoices";
+import {
+  BOOK_OF_TRUE_NAMES_AT,
+  castleTrapDoorOpen,
+  newVaultAmbush,
+  pedestalStatus,
+  shouldTriggerVaultAmbush,
+  stepVaultAmbush,
+  type VaultAmbushState,
+} from "../castleVault";
+import { heroVocalClip } from "../heroVoices";
+import { heroAgeNow } from "../timeSkip";
 import { playCutsceneVoice, preloadCutsceneVoice, stopCutsceneVoice } from "./cutsceneVoicePlayer";
 import {
   MALV,
@@ -3775,19 +3786,25 @@ function Player({
         if (m && Math.hypot(live.x - m.x, live.z - m.z) < 0.9) beginRoomWarp(id, 0, 16.2, m);
       }
     }
-    // Run 149 FINISHABLE: the castle hall altar. Stand at an empty hole with its jewel: A places it (placeGem). With
-    // all three set, the dark door behind the altar is the way into the keep (walk in: fade, load).
+    // NUM-117: 3-Slot Jewel Pedestal & strict Locked Floor Trap Door in the middle of Numeria Castle.
+    // There is NO other way to open the floor trap door unless all 3 Ancient Jewels are placed in the stand.
     live.nearAltar = null;
     if (worldId === "meadow" && live.house === "keep-hall") {
       const st = useGame.getState();
       for (const sl of KEEP_ALTAR) {
         if (st.gemsPlaced.includes(sl.id as GemId) || !st.gems[sl.id as GemId]) continue;
-        if (Math.hypot(live.x - sl.x, live.z - sl.z) < 1.25) {
+        if (Math.hypot(live.x - sl.x, live.z - sl.z) < 1.35) {
           live.nearAltar = sl.id;
           break;
         }
       }
-      if ((st.gemsPlaced.length >= 3 || allTemplesClear(st.worldsCleared)) && !live.roomWarp && !live.warp && !live.story && !live.ceremony && Math.hypot(live.x - KEEP_INNER.x, live.z - (KEEP_INNER.z + 0.5)) < 1.1) {
+      const trapOpen = castleTrapDoorOpen(st.gemsPlaced);
+      if (!live.nearAltar && !trapOpen) {
+        const nearStand = KEEP_ALTAR.some((sl) => Math.hypot(live.x - sl.x, live.z - sl.z) < 1.55);
+        const nearTrap = Math.hypot(live.x - KEEP_INNER.x, live.z - KEEP_INNER.z) < 1.85;
+        if (nearStand || nearTrap) live.nearAltar = "locked";
+      }
+      if (trapOpen && !live.roomWarp && !live.warp && !live.story && !live.ceremony && Math.hypot(live.x - KEEP_INNER.x, live.z - KEEP_INNER.z) < 1.45) {
         beginRoomWarp("keep", 0, 8.4, { x: KEEP_INNER.x, z: KEEP_INNER.z });
       }
     }
@@ -6034,7 +6051,22 @@ function Player({
         live.mountCool = 1.4;
         sfx.engine?.(false, 0);
       } else if (live.nearAltar && live.house === "keep-hall") {
-        useGame.getState().placeGem(live.nearAltar as GemId);
+        const st = useGame.getState();
+        if (live.nearAltar === "locked") {
+          const info = pedestalStatus(st.gems, st.gemsPlaced);
+          live.listen = info.message;
+          sfx.thud();
+        } else {
+          st.placeGem(live.nearAltar as GemId);
+          const after = useGame.getState();
+          if (castleTrapDoorOpen(after.gemsPlaced)) {
+            rumbleKind("bigImpact");
+            live.listen = "All three Ancient Jewels glow! The castle floor trap door swings open to the Underground Vault!";
+          } else {
+            const info = pedestalStatus(after.gems, after.gemsPlaced);
+            live.listen = `Jewel slotted! (${info.placedCount} of 3 placed)`;
+          }
+        }
         live.nearAltar = null;
       } else if (live.nearNpc) {
         // Run 143: a problem before the talk only sometimes (mathSpots.ts); it used to be every talk.
@@ -7809,10 +7841,13 @@ function FolkFoes({ defeated, hooks, paused }: { defeated: string[]; hooks: Worl
 /** NUM-112: King Malverak speaks real voice lines in his boss intro (cutsceneVoices.ts MALV_INTRO_CLIPS). */
 let malvRing0 = -1;
 let malvRingHit = false;
+/** NUM-117: Underground Vault exploration timer & startled-turn ambush cutscene state. */
+let vaultExploreS = 0;
+let vaultAmbush: VaultAmbushState | null = null;
 /**
- * NUM-61 MALVERAK_PHASES: runs King Malverak's phase clock (malverakPhases.ts) every fight frame and plays its
- * events here (sounds, rumble, words, the ghost's powers, block checks). Returns true while the phase owns his
- * movement and pose (talk, ghost, rest); false in his short greatsword bouts, which use the shared warden rules.
+ * NUM-61 MALVERAK_PHASES + NUM-117 VAULT_AMBUSH: runs Kal's startled-turn villain ambush cutscene in the Underground
+ * Vault beneath Numeria Castle, then transitions directly into King Malverak's multi-phase boss fight right inside
+ * the vault. Returns true while the cutscene or phase owns his movement and pose.
  */
 function stepMalverakFight(
   dt: number,
@@ -7828,6 +7863,84 @@ function stepMalverakFight(
 ): boolean {
   const max = fieldHits("warden");
   if (import.meta.env.DEV) (window as unknown as { __malv?: typeof MALV }).__malv = MALV;
+  if (!MALV.introSeen) {
+    if (!vaultAmbush) {
+      vaultExploreS += dt;
+      // Hide Malverak behind the south vault entrance stairs while the hero explores & approaches The Book of True Names.
+      p.x = 0;
+      p.z = 14.5;
+      yaw.current = 0;
+      poseRef.current = "idle";
+      live.malverakTalk = false;
+      if (shouldTriggerVaultAmbush(vaultExploreS, live.x, live.z, MALV.introSeen)) {
+        vaultAmbush = newVaultAmbush();
+        live.x = 0;
+        live.z = BOOK_OF_TRUE_NAMES_AT.z + 2.1;
+        live.yaw = 0;
+        live.speed = 0;
+        live.malverakTalk = true;
+      } else {
+        return true;
+      }
+    }
+    if (vaultAmbush && vaultAmbush.active) {
+      const fr = stepVaultAmbush(vaultAmbush, dt);
+      const st = useGame.getState();
+      const gender = st.heroGender === "girl" ? "girl" : "boy";
+      const age = heroAgeNow.age === "teen" ? "teen" : "young";
+      p.x = 0;
+      p.z = fr.villainZ;
+      yaw.current = 0;
+      poseRef.current = fr.beat.villainZ0 !== fr.beat.villainZ1 ? "walk" : "idle";
+      live.yaw = fr.heroYaw;
+      live.speed = 0;
+      live.malverakTalk = true;
+      if (fr.startled) {
+        live.z = BOOK_OF_TRUE_NAMES_AT.z + 1.65;
+        hopY.current = Math.sin(fr.beatU * Math.PI) * 0.25;
+      }
+      if (fr.enteredBeat !== null) {
+        MALV.words = fr.beat.who === "{name}" ? fr.beat.say : `King Malverak: ${fr.beat.say}`;
+        live.listen = MALV.words;
+        if (fr.enteredBeat === 1) sfx.thud();
+        if (fr.enteredBeat === 2) {
+          playClip(heroVocalClip("gasp", 0, gender, age), 0.85);
+          rumbleKind("tick");
+        }
+        const cue = vaultAmbushVoiceFor(fr.enteredBeat, gender, age);
+        if (cue) playCutsceneVoice(cue.clip, { vol: 0.96, rate: cue.rate });
+        const nextCue = vaultAmbushVoiceFor(fr.enteredBeat + 1, gender, age);
+        if (nextCue) preloadCutsceneVoice(nextCue.clip);
+      }
+      const gy = heightAt(0, BOOK_OF_TRUE_NAMES_AT.z);
+      if (fr.beat.phase === "gaze") {
+        live.shotCam = { x: 2.1, y: gy + 2.2, z: BOOK_OF_TRUE_NAMES_AT.z + 3.8, lx: 0, ly: gy + 1.5, lz: BOOK_OF_TRUE_NAMES_AT.z };
+      } else if (fr.beat.phase === "footsteps") {
+        live.shotCam = { x: 2.8, y: gy + 2.4, z: BOOK_OF_TRUE_NAMES_AT.z - 0.6, lx: 0, ly: gy + 1.4, lz: fr.villainZ };
+      } else if (fr.beat.phase === "turn") {
+        live.shotCam = { x: -1.8, y: gy + 1.8, z: live.z + 2.6, lx: 0, ly: gy + 1.25, lz: live.z };
+      } else if (fr.beat.phase === "reveal" || fr.beat.phase === "scheme") {
+        live.shotCam = { x: 2.5, y: gy + 2.0, z: fr.villainZ - 3.0, lx: 0, ly: gy + 1.6, lz: fr.villainZ };
+      } else {
+        live.shotCam = { x: 3.4, y: gy + 2.2, z: (live.z + fr.villainZ) * 0.5, lx: 0, ly: gy + 1.4, lz: (live.z + fr.villainZ) * 0.5 };
+      }
+      if (fr.done) {
+        stopCutsceneVoice(0.08);
+        live.shotCam = null;
+        live.malverakTalk = false;
+        live.listen = "";
+        MALV.words = "";
+        MALV.introSeen = true;
+        MALV.fight = newFight(true);
+        sfx.bossRoar();
+        rumbleKind("land");
+        vaultAmbush = null;
+        vaultExploreS = 0;
+        return false;
+      }
+      return true;
+    }
+  }
   if (!MALV.fight) MALV.fight = newFight(MALV.introSeen);
   let f = MALV.fight;
   // Walked out mid-fight (or fell and came back): start over, without the talk once he has had his say.

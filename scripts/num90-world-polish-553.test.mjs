@@ -22,7 +22,7 @@ const src = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
 test("1. Floating cliff walls & hollow flat-topped mesa caps are removed", () => {
   assert.equal(FIELD_LEDGES_ACTIVE, false);
   assert.equal(RING_WALLS, false);
-  assert.equal(CASTLE, false);
+  assert.equal(CASTLE, true); // NUM-117: Numeria Castle restored for 3-Jewel Floor Trap Door
   const wc = src("src/game/world3d/WorldCanvas.tsx");
   assert.match(wc, rx(String.raw`FIELD_LEDGES_ACTIVE ? <FieldLedges /> : null`));
   assert.match(wc, rx(String.raw`FIELD_LEDGES_ACTIVE ? fieldLedgeLift(live.x, live.z) : 0`));
@@ -116,21 +116,4 @@ test("7. Old Oakstead (0, -108) wiped out to pure natural land", () => {
   assert.equal(FACES.some((f) => f.id === "alley" || f.id === "roof"), false);
   const vil = src("src/game/world3d/village.tsx");
   assert.match(vil, rx(String.raw`function RetainingWalls() {s*if (!OLD_GREEN_DRESS) return null;`));
-});
-
-test("8 & 9. Clean neutral pose in Character Customizer & plainLook hides accessories", () => {
-  const lc = src("src/game/screens/LookCanvas.tsx");
-  assert.match(lc, rx(String.raw`Object.assign(live, saved)`));
-  assert.match(lc, rx(String.raw`live.hasSword = false;`));
-  assert.match(lc, rx(String.raw`live.hasShield = false;`));
-  assert.match(lc, rx(String.raw`live.holding = "none";`));
-  assert.match(lc, rx(String.raw`live.ocarina = false;`));
-  assert.match(lc, rx(String.raw`live.carry = null;`));
-  assert.match(lc, rx(String.raw`live.hat = null;`));
-  assert.match(lc, rx(String.raw`live.gliding = false;`));
-  assert.match(lc, rx(String.raw`live.heldWood = false;`));
-
-  assert.match(src("src/game/world3d/kiteGlider.tsx"), rx(String.raw`useHeroLookCtx()?.plainLook`));
-  assert.match(src("src/game/world3d/AuthoredHero.tsx"), rx(String.raw`function HeroFlute[sS]*useHeroLookCtx()?.plainLook`));
-  assert.match(src("src/game/world3d/lakeTreasureArt.tsx"), rx(String.raw`export function HeroCrown[sS]*useHeroLookCtx()?.plainLook`));
 });

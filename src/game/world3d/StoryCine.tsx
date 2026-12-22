@@ -67,6 +67,7 @@ function storyState(): StoryState {
     quests: g.quests ?? {},
     met: g.metNpcs ?? [],
     castleD: surf ? Math.hypot(live.x, live.z - KEEP_Z) : Infinity,
+    jewels: (["emerald", "ruby", "sapphire"] as const).filter((j) => Boolean(g.gems?.[j])).length,
   };
 }
 

@@ -51,6 +51,8 @@ export type StoryState = {
   met: readonly string[];
   /** Metres from the hero to the Field castle (surface only; Infinity elsewhere). */
   castleD: number;
+  /** NUM-117: how many of the Three Ancient Jewels the hero holds (0..3). */
+  jewels?: number;
 };
 export type StoryCine = {
   id: string;
@@ -119,15 +121,15 @@ const INTRO: StoryCine = {
   stage: INTRO_STAGE,
   when: (s) => s.surface && !s.house && s.world === "meadow" && templesDone(s) === 0 && !(s.quests.magic >= 1),
   shots: [
-    { dur: 5.6, ...orb(PI * 0.82, PI * 1.12, 16, 8.5, 1.6, 12, 6.5), fade: "in", title: { kicker: "The Legend of", name: "Numeria" }, say: "Long ago, the First Ones found a warm, golden light flowing through all of Numeria. They called it Elderlight." },
-    { dur: 5.0, ...orb(PI * 1.12, PI * 1.32, 7, 2.6, 1.4, 6, 2.2), say: "It made the forests tall, the rivers sing, and the fields grow gold." },
-    { dur: 5.2, focus: "castle", from: { a: 0, r: 4.5, h: 2.4, ly: 14 }, to: { a: 0.25, r: 5.5, h: 2.8, ly: 16 }, act: "look", say: "Now a king named Malverak sits in the castle. He was a good king once. But he wanted more. And more. And MORE." },
-    { dur: 5.0, focus: "castle", from: { a: 0.25, r: 5.5, h: 2.8, ly: 16 }, to: { a: 0.1, r: 3.6, h: 2.0, ly: 15 }, fx: "dark", say: "He built tall dark Drain Spires that pull the Elderlight out of the land and send it all to him." },
+    { dur: 5.6, ...orb(PI * 0.82, PI * 1.12, 16, 8.5, 1.6, 12, 6.5), fade: "in", title: { kicker: "The Legend of", name: "Numeria" }, say: "Long ago, the First Ones sealed a glowing tome beneath the great castle of Numeria: the Book of True Names." },
+    { dur: 5.2, ...orb(PI * 1.12, PI * 1.32, 7, 2.6, 1.4, 6, 2.2), say: "Inside its golden pages rests the true name of every villager and creature in the vale—and three ancient jewels locked the castle floor trap door above it." },
+    { dur: 5.4, focus: "castle", from: { a: 0, r: 4.5, h: 2.4, ly: 14 }, to: { a: 0.25, r: 5.5, h: 2.8, ly: 16 }, act: "look", say: "Now a greedy king named Malverak rules the castle. He wants to open that trap door, seize the Book, and rewrite everyone's true names into his shadow army." },
+    { dur: 5.0, focus: "castle", from: { a: 0.25, r: 5.5, h: 2.8, ly: 16 }, to: { a: 0.1, r: 3.6, h: 2.0, ly: 15 }, fx: "dark", say: "He has been hunting the Three Jewels—Forest, Fire, and Water—hidden deep inside Numeria's ancient dungeons." },
     { dur: 5.0, focus: "tower", from: { a: 0, r: 4.6, h: 2.3, ly: 9 }, to: { a: 0.22, r: 5.6, h: 2.7, ly: 11 }, act: "look", fx: "wind", say: "And far out in the West woods, a great shadow dragon named Onyx guards the Far Tower. Nobody goes near it." },
-    { dur: 4.6, ...push(PI * 0.2, 6.5, 3.4, 2.2, 1.7, 1.3), act: "lookabout", say: "This morning, your best friend Pip went exploring alone. He left you a note..." },
-    { dur: 4.4, ...orb(-PI * 0.18, PI * 0.08, 3.2, 1.7, 1.35), who: "Pip's note", say: "“Gone to see the strange light! Back soon. - Pip”" },
-    { dur: 4.0, ...orb(PI * 0.08, PI * 0.2, 4.2, 1.8, 1.35), act: "kick", who: HERO, say: "Pip went alone? Hang on, Pip. I'm coming!" },
-    { dur: 4.8, ...orb(PI * 0.85, PI * 1.15, 6, 2.6, 1.3, 12, 6), act: "tug", fade: "out", say: "Nobody guessed the hero would be an ordinary kid from Oakstead. Your adventure starts now!" },
+    { dur: 4.6, ...push(PI * 0.2, 6.5, 3.4, 2.2, 1.7, 1.3), act: "lookabout", say: "This morning, your best friend Pip went exploring alone to find a clue about the jewels. He left you a note..." },
+    { dur: 4.6, ...orb(-PI * 0.18, PI * 0.08, 3.2, 1.7, 1.35), who: "Pip's note", say: "“Gone to check the strange light! Don't let Malverak find the three jewels first! - Pip”" },
+    { dur: 4.2, ...orb(PI * 0.08, PI * 0.2, 4.2, 1.8, 1.35), act: "kick", who: HERO, say: "Pip went alone? Hang on, Pip—I'll find the three jewels before Malverak does!" },
+    { dur: 5.0, ...orb(PI * 0.85, PI * 1.15, 6, 2.6, 1.3, 12, 6), act: "tug", fade: "out", say: "Nobody guessed the hero who would guard the Book of True Names would be an ordinary kid from Oakstead. Your adventure starts now!" },
   ],
 };
 
@@ -467,31 +469,31 @@ const MEETS: StoryCine[] = [
 const CASTLE: StoryCine = {
   id: "castle",
   kind: "castle",
-  title: "The King's Castle",
-  when: (s) => s.surface && !s.house && s.castleD < 70 && templesDone(s) >= PLAN_TEMPLES.length,
+  title: "Numeria Castle",
+  when: (s) => s.surface && !s.house && s.castleD < 70 && ((s.jewels ?? 0) >= 3 || templesDone(s) >= PLAN_TEMPLES.length),
   shots: [
-    { dur: 5.0, focus: "castle", from: { a: 0.3, r: 9, h: 4, ly: 12 }, to: { a: 0.05, r: 6, h: 2.6, ly: 16 }, fade: "in", fx: "dark", title: { kicker: "The end of the road", name: "Malverak's Castle" }, say: "There it is. The castle where all the stolen light goes." },
-    { dur: 4.6, focus: "castle", from: { a: -0.25, r: 4, h: 2.0, ly: 18 }, to: { a: -0.1, r: 3.4, h: 1.8, ly: 22 }, fx: "beam", act: "look", say: "Every broken Spire made it weaker. But the biggest one still hums on the tallest tower." },
-    { dur: 4.4, ...push(PI * 0.15, 3.4, 2.2, 1.5, 1.4, 1.3), act: "tug", who: HERO, say: "Okay. Deep breath. I've beaten a beetle, a lion, a crab, a frog, a rock giant..." },
-    { dur: 4.4, ...orb(-PI * 0.3, PI * 0.1, 3.2, 1.6, 1.3), act: "kick", who: HERO, say: "...a skeleton who told TERRIBLE jokes, a yeti and a robot owl. I can do one king." },
-    { dur: 5.0, ...orb(PI * 0.4, PI * 0.75, 4.2, 2.2, 1.2), fx: "glow", who: LIGHT, say: "He was not always like this. Greed is a heavy crown. Maybe someone can help him put it down." },
-    { dur: 4.6, focus: "castle", from: { a: 0.15, r: 6, h: 3, ly: 15 }, to: { a: 0, r: 9, h: 4.5, ly: 14 }, fx: "glow", act: "look", say: "The First Spark shines brighter than ever. Whatever waits inside, you will not face it alone." },
+    { dur: 5.0, focus: "castle", from: { a: 0.3, r: 9, h: 4, ly: 12 }, to: { a: 0.05, r: 6, h: 2.6, ly: 16 }, fade: "in", fx: "dark", title: { kicker: "The Sealed Floor", name: "Numeria Castle" }, say: "There it stands—Numeria Castle. Right in the middle of its great floor lies the locked trap door." },
+    { dur: 4.8, focus: "castle", from: { a: -0.25, r: 4, h: 2.0, ly: 18 }, to: { a: -0.1, r: 3.4, h: 1.8, ly: 22 }, fx: "beam", act: "look", say: "Three jewels from three dungeons. Forest, Fire, and Water. No other key in the world can open the stand." },
+    { dur: 4.6, ...push(PI * 0.15, 3.4, 2.2, 1.5, 1.4, 1.3), act: "tug", who: HERO, say: "Deep breath. I've braved dark roots, fire pits, sunken crypts, and way too many grumpy monsters..." },
+    { dur: 4.6, ...orb(-PI * 0.3, PI * 0.1, 3.2, 1.6, 1.3), act: "kick", who: HERO, say: "I've got all three jewels right here. Time to open that trap door before King Malverak beats me to the Book!" },
+    { dur: 5.0, ...orb(PI * 0.4, PI * 0.75, 4.2, 2.2, 1.2), fx: "glow", who: LIGHT, say: "The Book of True Names answers only to a true heart. Stand fast, even when shadows follow behind you." },
+    { dur: 4.8, focus: "castle", from: { a: 0.15, r: 6, h: 3, ly: 15 }, to: { a: 0, r: 9, h: 4.5, ly: 14 }, fx: "glow", act: "look", say: "Step inside the great hall, place the three jewels in the stand, and descend into the Underground Vault." },
   ],
 };
 const ENDING: StoryCine = {
   id: "ending",
   kind: "ending",
-  title: "Light Over Numeria",
+  title: "The Book of True Names",
   // NUM-38 (Malverak boss) sets quests.malverakBeaten = 1 when the king is beaten; the ending plays right after.
   when: (s) => (s.quests[MALVERAK_BEATEN] ?? 0) >= 1 && !s.house,
   shots: [
-    { dur: 5.0, ...orb(PI * 0.9, PI * 0.6, 8, 4.5, 1.3, 6, 3), fade: "in", fx: "glow", say: "And just like that, it is over. The last of the stolen Elderlight flies home." },
-    { dur: 5.0, focus: "sky", from: { a: PI, r: 3.5, h: 1.6, ly: 10 }, to: { a: PI * 1.2, r: 3.8, h: 1.5, ly: 14 }, fx: "beam", say: "Gold light streams across the sky, back to every forest, lake, mountain and meadow it came from." },
-    { dur: 4.8, focus: "castle", from: { a: 0, r: 5, h: 2.4, ly: 14 }, to: { a: 0.2, r: 4.2, h: 2.2, ly: 15 }, fx: "beam", act: "look", say: "One by one, the last Drain Spires crumble into harmless piles of stone. Kids will climb on them for years." },
-    { dur: 5.0, ...orb(PI * 0.2, PI * 0.5, 3.4, 1.7, 1.3), fx: "glow", say: "And the king? He is just Malverak again. Tired, sorry, and finally ready to be good." },
-    { dur: 4.4, ...push(PI * 0.1, 3, 2, 1.4, 1.3, 1.3), act: "cheer", who: HERO, say: "We did it! The whole kingdom! Gran is going to make SO much soup!" },
-    { dur: 5.0, ...orb(PI * 0.6, PI * 1.0, 4.4, 2.2, 1.2), fx: "glow", who: LIGHT, say: "You were never a prince or a famous hero. You were kind and brave. That was always enough." },
-    { dur: 5.2, ...orb(PI * 1.0, PI * 1.6, 7, 3.5, 1.2, 14, 9), fx: "leaf", act: "face", say: "Flowers bloom. Rivers sing. And Oakstead throws the biggest party Numeria has ever seen." },
+    { dur: 5.0, ...orb(PI * 0.9, PI * 0.6, 8, 4.5, 1.3, 6, 3), fade: "in", fx: "glow", say: "And just like that, the shadow breaks. Inside the Underground Vault, the Book of True Names shines with warm golden light." },
+    { dur: 5.2, focus: "sky", from: { a: PI, r: 3.5, h: 1.6, ly: 10 }, to: { a: PI * 1.2, r: 3.8, h: 1.5, ly: 14 }, fx: "beam", say: "Golden pages flutter open, sending every true name singing across the forests, lakes, mountains, and meadows of Numeria." },
+    { dur: 5.0, focus: "castle", from: { a: 0, r: 5, h: 2.4, ly: 14 }, to: { a: 0.2, r: 4.2, h: 2.2, ly: 15 }, fx: "beam", act: "look", say: "Every creature Malverak tried to twist remembers who they really are, and his dark spells crumble into harmless dust." },
+    { dur: 5.0, ...orb(PI * 0.2, PI * 0.5, 3.4, 1.7, 1.3), fx: "glow", say: "And the king? Without the Book, he is just Malverak again—tired, sorry, and finally ready to put down his heavy crown." },
+    { dur: 4.4, ...push(PI * 0.1, 3, 2, 1.4, 1.3, 1.3), act: "cheer", who: HERO, say: "We did it! The Book is safe, and everyone is free! Gran is going to make SO much soup!" },
+    { dur: 5.0, ...orb(PI * 0.6, PI * 1.0, 4.4, 2.2, 1.2), fx: "glow", who: LIGHT, say: "You were never a prince or a famous hero. You were kind, faithful, and brave. That was always your truest name." },
+    { dur: 5.2, ...orb(PI * 1.0, PI * 1.6, 7, 3.5, 1.2, 14, 9), fx: "leaf", act: "face", say: "Flowers bloom. Rivers sing. And Oakstead throws the biggest, warmest feast Numeria has ever seen." },
     { dur: 4.6, ...orb(PI * 1.6, PI * 1.8, 14, 9, 1.2, 18, 12), fade: "out", fx: "glow", title: { kicker: "The Legend of Numeria", name: "Thank you for playing!" }, say: "The End." },
   ],
 };

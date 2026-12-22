@@ -348,7 +348,7 @@ const NPCS_RAW: NpcDef[] = [
     lines: ({ name }) => {
       const lines = [
         { speaker: "Posy", text: `${name}!! This is my house!! Nana’s is the other warm one!!` },
-        { speaker: "Posy", text: "The old stone door is far. Walk north up the hill until you find the rocks." },
+        { speaker: "Posy", text: "Numeria Castle is huge!! Nana says there's a secret trap door right in the middle of its floor that only opens with three jewels!!" },
       ];
       if (quietKept()) {
         lines.push({
@@ -1354,8 +1354,8 @@ const NPCS_RAW: NpcDef[] = [
         return [{ speaker: "Hal", text: `${name}. The door held. You walked. That is the job.` }];
       }
       return [
-        { speaker: "Hal", text: `${name}. I am the door. Gems first. Then the king.` },
-        { speaker: "Hal", text: "Oakstead is behind you. The keep is this stone." },
+        { speaker: "Hal", text: `${name}. The floor trap door inside Numeria Castle will not budge without all three dungeon jewels in the stand.` },
+        { speaker: "Hal", text: "Find the Forest, Fire, and Water jewels before Malverak gets his hands on the Book of True Names." },
       ];
     },
   },

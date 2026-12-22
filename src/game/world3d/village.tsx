@@ -2,7 +2,7 @@ import { OAK_HILL, OLD_GREEN_DRESS, OAK_HOUSE_AT, OAK_PADDOCK } from "./oakHill"
 import { AshHallGuide } from "./ashHallGuide";
 import { ranchFenceRuns } from "./ranchRules";
 import { collideOakHill } from "./oakHillCollide";
-import { allTemplesClear } from "../templePlan";
+import { castleTrapDoorOpen } from "../castleVault";
 import { FIRE_NEEDS_WAYSTONE, MARSH_BY_POND } from "../order";
 import { payOnce } from "./discovery";
 import { rockGeo, rockSolidMaterial } from "./rockMat";
@@ -118,7 +118,7 @@ export function worldGateOpen(world: WorldId, cleared: string[], gems: Record<Ge
   // Brief 20 phase 5: the old red crater arch is gone from the field; the only way into the Cinder Pit is the shaft.
   if (world === "crater" && FIRE_NEEDS_WAYSTONE) return false;
   if (TEMPLE_GATES.some((g) => g.world === world)) return worldUnlocked(world, cleared as WorldId[], gems as Record<GemId, boolean>);
-  if (world === "keep") return (useGame.getState().gemsPlaced?.length ?? 0) >= 3 || allTemplesClear(cleared);
+  if (world === "keep") return castleTrapDoorOpen(useGame.getState().gemsPlaced);
   if (SECRET_MOUTHS.some((m) => m.world === world) || ARC_MOUTHS.some((m) => m.world === world)) {
     return worldUnlocked(world, cleared as WorldId[], gems as Record<GemId, boolean>);
   }

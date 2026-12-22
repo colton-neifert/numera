@@ -10,7 +10,8 @@ const dir = mkdtempSync(join(tmpdir(), "num112-"));
 const emit = (rel, outName) => {
   const src = read(rel)
     .replaceAll('from "./storyCines"', 'from "./storyCines.mjs"')
-    .replaceAll('from "./malverakPhases"', 'from "./malverakPhases.mjs"');
+    .replaceAll('from "./malverakPhases"', 'from "./malverakPhases.mjs"')
+    .replaceAll('from "../castleVault"', 'from "./castleVault.mjs"');
   const js = ts.transpileModule(src, {
     compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
   }).outputText;
@@ -18,6 +19,7 @@ const emit = (rel, outName) => {
 };
 emit("src/game/world3d/storyCines.ts", "storyCines.mjs");
 emit("src/game/world3d/malverakPhases.ts", "malverakPhases.mjs");
+emit("src/game/castleVault.ts", "castleVault.mjs");
 emit("src/game/world3d/cutsceneVoices.ts", "cutsceneVoices.mjs");
 
 const sc = await import(join(dir, "storyCines.mjs"));
