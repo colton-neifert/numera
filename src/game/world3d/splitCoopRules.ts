@@ -51,7 +51,7 @@ export const NO_INPUT: Readonly<CoopInput> = Object.freeze({
 });
 
 /** Standard (Xbox) layout indices. */
-export const COOP_PAD = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7 } as const;
+export const COOP_PAD = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, LT: 6, RT: 7, LS: 10, RS: 11 } as const;
 export const STICK_DEAD = 0.18;
 
 function dead(x: number, y: number): [number, number] {
@@ -74,8 +74,8 @@ export function padToInput(sample: { buttons: readonly boolean[]; axes: readonly
     lookY: ly,
     jump: Boolean(b[COOP_PAD.A]),
     swing: Boolean(b[COOP_PAD.X] || b[COOP_PAD.B]),
-    guard: Boolean(b[COOP_PAD.LB]),
-    dash: Boolean(b[COOP_PAD.RB]),
+    guard: Boolean(b[COOP_PAD.LB] || b[COOP_PAD.RS]),
+    dash: Boolean(b[COOP_PAD.RB] || b[COOP_PAD.LS]),
     bomb: Boolean(b[COOP_PAD.Y]),
     roll: Boolean(b[COOP_PAD.LT]),
     bow: Boolean(b[COOP_PAD.RT]),
@@ -95,7 +95,7 @@ export const P2_KEYS = {
   jump: ["ShiftRight", "Slash", "Numpad0"],
   swing: ["Period", "NumpadDecimal"],
   guard: ["Comma"],
-  dash: ["Quote"],
+  dash: ["Quote", "ControlRight", "NumpadAdd"],
   bomb: ["Semicolon", "Numpad1"],
   bow: ["Equal", "Numpad3"],
   roll: ["Minus", "Numpad7"],
@@ -225,6 +225,9 @@ export type P2State = {
   bombWas: boolean;
   bowWas: boolean;
   bowCool: number;
+  /** NUM-120: active sprint flag & landing knee-bend squash timer for full P1-parity locomotion. */
+  sprinting: boolean;
+  landSquash: number;
 };
 
 export function freshP2(x: number, y: number, z: number, yaw = 0): P2State {
@@ -232,7 +235,7 @@ export function freshP2(x: number, y: number, z: number, yaw = 0): P2State {
     x, y, z, yaw, vy: 0, speed: 0, grounded: true, swingT: 0, swings: 0, jumps: 0,
     guard: false, walkPhase: 0, jumpWas: false, swingWas: false, swim: false, wade: false,
     combo: 0, swingEndT: 9, rollT: 0, rollCool: 0, rollWas: false, coyoteT: 0, jumpBufT: 0,
-    bombWas: false, bowWas: false, bowCool: 0,
+    bombWas: false, bowWas: false, bowCool: 0, sprinting: false, landSquash: 0,
   };
 }
 
@@ -311,6 +314,7 @@ export function stepP2(s: P2State, inp: CoopInput, camYaw: number, dt: number, g
   n.guard = inp.guard && n.rollT <= 0;
   if (n.rollCool > 0) n.rollCool = Math.max(0, n.rollCool - dt);
   if (n.bowCool > 0) n.bowCool = Math.max(0, n.bowCool - dt);
+  n.landSquash = Math.max(0, (s.landSquash ?? 0) - dt * 5.2);
 
   // NUM-114: Dodge roll (ground only, not swimming)
   const wantRoll = Boolean(inp.roll) && !s.rollWas;
@@ -359,6 +363,7 @@ export function stepP2(s: P2State, inp: CoopInput, camYaw: number, dt: number, g
   }
   const accelRate = n.rollT > 0 ? 32 : !s.grounded && !s.swim ? t.airAccel : mag < 0.04 ? t.stopAccel : t.accel;
   n.speed += (target - n.speed) * (1 - Math.exp(-accelRate * dt));
+  n.sprinting = Boolean(inp.dash && mag > 0.1 && !n.guard && !s.swim && n.rollT <= 0 && n.speed > t.walk * 0.72);
   if (mag > 0.05 && n.rollT <= 0) {
     const d = camRelative(inp.moveX, inp.moveY, camYaw);
     const want = Math.atan2(d.dx, d.dz);
@@ -423,6 +428,7 @@ export function stepP2(s: P2State, inp: CoopInput, camYaw: number, dt: number, g
     n.grounded = false;
     if (n.y <= g) {
       n.y = g;
+      if (!s.grounded && n.vy < -3.5) n.landSquash = Math.min(1, Math.abs(n.vy) / 14);
       n.vy = 0;
       n.grounded = true;
     }

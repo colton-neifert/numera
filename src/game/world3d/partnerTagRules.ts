@@ -550,194 +550,496 @@ export type EmoteHeroPose = {
   z: number;
   /** Facing angle in +Z forward convention (atan2(dx, dz)). */
   yaw: number;
-  /** Forward/backward pitch (e.g. -2*PI for a full backflip). */
+  /** Forward/backward body pitch in +Z forward convention (e.g. -2*PI for a full backward somersault). */
   pitch: number;
+  /** Upper-arm X in +Z convention (negative raises arm forward/up; rig negates for -Z). */
   lArmX: number;
   rArmX: number;
+  /** Upper-arm Y twist (inward wrap for hug, outward open for balance). */
+  lArmY: number;
+  rArmY: number;
+  /** Upper-arm Z splay/wrap. */
   lArmZ: number;
   rArmZ: number;
+  /** Elbow bend (+X bends forearm forward/up toward chest/face). */
+  lForeX: number;
+  rForeX: number;
+  /** Thigh X in +Z convention (negative lifts knee forward/up; rig negates for -Z). */
   lLegX: number;
   rLegX: number;
+  /** Knee bend (-X bends shin backward/under thigh, e.g. -2.0 for tight backflip tuck). */
+  lShinX: number;
+  rShinX: number;
+  /** Ankle tilt to keep soles level on bent knees. */
+  lBootX: number;
+  rBootX: number;
+  /** Torso pitch/twist/sway in HeroProposalRig convention (+X leans back, -X leans forward). */
+  torsoX: number;
+  torsoY: number;
+  torsoZ: number;
+  /** Head pitch/turn/tilt (+X looks up, -X tucks chin). */
+  headX: number;
+  headY: number;
+  headZ: number;
   torsoBob: number;
+  /** Optional phase label for tests / QA ("crouch" | "launch" | "tuck" | "land" | etc.). */
+  phase?: string;
 };
 
-/** Computes synchronized world positions and limb poses for both heroes during a partner emote. */
+const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const ss = (a: number, b: number, v: number) => {
+  const t = clamp01((v - a) / Math.max(1e-5, b - a));
+  return t * t * (3 - 2 * t);
+};
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+
+/** Computes synchronized world positions and full multi-bone poses for both heroes during a partner emote. */
 export function samplePartnerEmotePoses(session: PartnerEmoteSession): { a: EmoteHeroPose; b: EmoteHeroPose } {
-  const u = Math.max(0, Math.min(1, session.elapsed / Math.max(0.01, session.duration)));
+  const u = clamp01(session.elapsed / Math.max(0.01, session.duration));
   const sx = Math.sin(session.axisYaw);
   const sz = Math.cos(session.axisYaw);
   const faceB = session.axisYaw;
   const faceA = session.axisYaw + Math.PI;
 
   if (session.id === "hug") {
-    // Smoothly step close together, wrap arms around each other, sway gently, then step back slightly.
-    const env = Math.sin(u * Math.PI);
-    const halfDist = 0.72 - 0.32 * env;
-    const sway = Math.sin(u * Math.PI * 4) * 0.08 * env;
-    const armReach = -1.35 * env;
-    const armWrap = 0.45 * env;
+    // NUM-120: Real warm shoulder-to-shoulder hug — approach cleanly to ~0.64m separation (never clipping inside
+    // each other), reach both arms forward and wrap bent forearms around each other's shoulders/back, tilt heads
+    // gently to opposite sides so foreheads never bonk, cozy sway, then step back smoothly.
+    const inW = ss(0.0, 0.22, u);
+    const outW = 1 - ss(0.76, 1.0, u);
+    const hold = inW * outW;
+    const stepStr = u < 0.22 ? Math.sin((u / 0.22) * Math.PI) : u > 0.76 ? Math.sin(((u - 0.76) / 0.24) * Math.PI) : 0;
+    const halfDist = mix(0.78, 0.32, hold); // 0.64m total separation at peak (< 1.0m, zero body overlap)
+    const sway = Math.sin(u * Math.PI * 5) * 0.08 * hold;
+    const armReach = -1.38 * hold;
+    const foreWrap = 1.48 * hold + 0.22 * (1 - hold);
+    const armInY = 0.55 * hold;
+    const armWrapZ = 0.42 * hold;
+    const lean = -0.14 * hold;
+    const kneeFlex = -0.14 * hold;
+    const bob = -0.03 * hold + Math.abs(Math.sin(u * Math.PI * 5)) * 0.025 * hold;
     return {
       a: {
         x: session.midX - sx * halfDist,
         y: session.midY,
         z: session.midZ - sz * halfDist,
-        yaw: faceB + sway,
-        pitch: 0.1 * env,
+        yaw: faceB + sway * 0.6,
+        pitch: 0.06 * hold,
         lArmX: armReach,
-        rArmX: armReach,
-        lArmZ: armWrap,
-        rArmZ: -armWrap,
-        lLegX: 0,
-        rLegX: 0,
-        torsoBob: 0.03 * Math.abs(Math.sin(u * Math.PI * 4)) * env,
+        rArmX: armReach - 0.14 * hold, // one arm slightly higher over shoulder, one around waist
+        lArmY: -armInY,
+        rArmY: armInY,
+        lArmZ: armWrapZ,
+        rArmZ: -armWrapZ,
+        lForeX: foreWrap,
+        rForeX: foreWrap,
+        lLegX: stepStr * 0.32,
+        rLegX: -stepStr * 0.24,
+        lShinX: kneeFlex - stepStr * 0.25,
+        rShinX: kneeFlex,
+        lBootX: 0,
+        rBootX: 0,
+        torsoX: lean,
+        torsoY: sway * 0.7,
+        torsoZ: sway * 1.1,
+        headX: -0.08 * hold,
+        headY: 0.12 * hold,
+        headZ: 0.22 * hold, // rest head gently to side of partner's shoulder
+        torsoBob: bob,
+        phase: u < 0.22 ? "approach" : u < 0.76 ? "embrace" : "release",
       },
       b: {
         x: session.midX + sx * halfDist,
         y: session.midY,
         z: session.midZ + sz * halfDist,
-        yaw: faceA - sway,
-        pitch: 0.1 * env,
-        lArmX: armReach,
+        yaw: faceA - sway * 0.6,
+        pitch: 0.06 * hold,
+        lArmX: armReach - 0.14 * hold,
         rArmX: armReach,
-        lArmZ: armWrap,
-        rArmZ: -armWrap,
-        lLegX: 0,
-        rLegX: 0,
-        torsoBob: 0.03 * Math.abs(Math.sin(u * Math.PI * 4)) * env,
+        lArmY: -armInY,
+        rArmY: armInY,
+        lArmZ: armWrapZ,
+        rArmZ: -armWrapZ,
+        lForeX: foreWrap,
+        rForeX: foreWrap,
+        lLegX: -stepStr * 0.24,
+        rLegX: stepStr * 0.32,
+        lShinX: kneeFlex,
+        rShinX: kneeFlex - stepStr * 0.25,
+        lBootX: 0,
+        rBootX: 0,
+        torsoX: lean,
+        torsoY: -sway * 0.7,
+        torsoZ: -sway * 1.1,
+        headX: -0.08 * hold,
+        headY: 0.12 * hold,
+        headZ: 0.22 * hold, // same local side = opposite world side when facing each other!
+        torsoBob: bob,
+        phase: u < 0.22 ? "approach" : u < 0.76 ? "embrace" : "release",
       },
     };
   }
 
   if (session.id === "highfive") {
-    // Crouch (0..0.18), leap up & slap right hands at apex (0.5), land cleanly (0.85..1).
+    // NUM-120: Real athletic jump-up high five — deep crouch, explosive leap with tucked knees, crisp palm slap at apex,
+    // and knee-absorbing landing!
     const halfDist = 0.56;
     let dy = 0;
     let crouch = 0;
     let rArm = 0;
     let lArm = 0;
-    let leg = 0;
+    let rFore = 0.24;
+    let lFore = 0.24;
+    let lLeg = 0;
+    let rLeg = 0;
+    let lShin = -0.08;
+    let rShin = -0.08;
+    let torsoX = 0;
+    let torsoY = 0;
+    let headX = 0;
+    let phase = "crouch";
     if (u < 0.18) {
-      crouch = Math.sin((u / 0.18) * Math.PI * 0.5) * 0.14;
-      rArm = 0.35 * (u / 0.18);
-    } else if (u < 0.85) {
-      const ju = (u - 0.18) / 0.67;
-      dy = Math.sin(ju * Math.PI) * 1.15;
-      const slap = Math.sin(ju * Math.PI);
-      rArm = -2.85 * slap;
-      lArm = -0.7 * slap;
-      leg = 0.45 * slap;
+      const cu = ss(0, 0.18, u);
+      crouch = cu * 0.24;
+      rArm = 0.55 * cu;
+      lArm = 0.45 * cu;
+      rFore = 0.35 + 0.5 * cu;
+      lFore = 0.35 + 0.4 * cu;
+      lLeg = -0.52 * cu;
+      rLeg = -0.52 * cu;
+      lShin = -1.12 * cu;
+      rShin = -1.12 * cu;
+      torsoX = -0.26 * cu;
+      headX = 0.22 * cu;
+      phase = "crouch";
+    } else if (u < 0.84) {
+      const ju = (u - 0.18) / 0.66;
+      const arc = Math.sin(ju * Math.PI);
+      dy = arc * 1.28;
+      const slap = Math.pow(arc, 0.75);
+      rArm = -2.88 * slap;
+      lArm = -0.85 * slap;
+      rFore = 0.22 + (1 - slap) * 0.45;
+      lFore = 0.65 * slap + 0.22;
+      lLeg = -0.58 * slap;
+      rLeg = 0.32 * slap;
+      lShin = -0.95 * slap;
+      rShin = -0.45 * slap;
+      torsoX = 0.16 * slap;
+      torsoY = -0.22 * slap;
+      headX = 0.32 * slap;
+      phase = "jump";
     } else {
-      const lu = (u - 0.85) / 0.15;
-      crouch = Math.sin((1 - lu) * Math.PI * 0.5) * 0.1;
+      const lu = (u - 0.84) / 0.16;
+      const absorb = Math.sin(lu * Math.PI);
+      crouch = absorb * 0.2;
+      rArm = -0.45 * (1 - lu);
+      lArm = -0.25 * (1 - lu);
+      rFore = 0.45;
+      lFore = 0.45;
+      lLeg = -0.42 * absorb;
+      rLeg = -0.42 * absorb;
+      lShin = -0.92 * absorb;
+      rShin = -0.92 * absorb;
+      torsoX = -0.18 * absorb;
+      phase = "land";
     }
-    return {
-      a: {
-        x: session.midX - sx * halfDist,
-        y: session.midY + dy,
-        z: session.midZ - sz * halfDist,
-        yaw: faceB,
-        pitch: 0,
-        lArmX: lArm,
-        rArmX: rArm,
-        lArmZ: -0.25,
-        rArmZ: 0.15,
-        lLegX: leg,
-        rLegX: -leg * 0.6,
-        torsoBob: -crouch,
-      },
-      b: {
-        x: session.midX + sx * halfDist,
-        y: session.midY + dy,
-        z: session.midZ + sz * halfDist,
-        yaw: faceA,
-        pitch: 0,
-        lArmX: lArm,
-        rArmX: rArm,
-        lArmZ: -0.25,
-        rArmZ: 0.15,
-        lLegX: leg,
-        rLegX: -leg * 0.6,
-        torsoBob: -crouch,
-      },
-    };
+    const poseFor = (side: -1 | 1): EmoteHeroPose => ({
+      x: session.midX + side * sx * halfDist,
+      y: session.midY + dy,
+      z: session.midZ + side * sz * halfDist,
+      yaw: side < 0 ? faceB : faceA,
+      pitch: 0,
+      lArmX: lArm,
+      rArmX: rArm,
+      lArmY: 0,
+      rArmY: -0.15,
+      lArmZ: -0.32,
+      rArmZ: 0.14,
+      lForeX: lFore,
+      rForeX: rFore,
+      lLegX: lLeg,
+      rLegX: rLeg,
+      lShinX: lShin,
+      rShinX: rShin,
+      lBootX: crouch > 0.02 ? 0.35 : 0,
+      rBootX: crouch > 0.02 ? 0.35 : 0,
+      torsoX,
+      torsoY,
+      torsoZ: 0,
+      headX,
+      headY: 0,
+      headZ: 0,
+      torsoBob: -crouch,
+      phase,
+    });
+    return { a: poseFor(-1), b: poseFor(1) };
   }
 
   if (session.id === "circle_dance") {
-    // Grab both hands & orbit around the midpoint for 2 joyful revolutions with skipping hops.
+    // NUM-120: Joyful hand-in-hand skipping circle dance with bent elbows, alternating knee-lifts, and joyful bounce!
     const r = 0.72;
     const spin = u * Math.PI * 4;
     const angA = session.axisYaw + Math.PI + spin;
     const angB = session.axisYaw + spin;
-    const hop = Math.abs(Math.sin(u * Math.PI * 8)) * 0.24;
-    const step = Math.sin(u * Math.PI * 8) * 0.55;
+    const beat = u * Math.PI * 8;
+    const hop = Math.abs(Math.sin(beat)) * 0.28;
+    const step = Math.sin(beat);
+    const lLiftA = Math.max(0, step);
+    const rLiftA = Math.max(0, -step);
+    const headBob = Math.sin(beat * 2) * 0.12;
+    const leanOut = 0.18;
     return {
       a: {
         x: session.midX + Math.sin(angA) * r,
         y: session.midY + hop,
         z: session.midZ + Math.cos(angA) * r,
         yaw: angB,
-        pitch: -0.08,
-        lArmX: -1.35,
-        rArmX: -1.35,
+        pitch: -0.06,
+        lArmX: -1.32,
+        rArmX: -1.32,
+        lArmY: -0.22,
+        rArmY: 0.22,
         lArmZ: 0.22,
         rArmZ: -0.22,
-        lLegX: step,
-        rLegX: -step,
-        torsoBob: 0.04 * Math.abs(Math.sin(u * Math.PI * 8)),
+        lForeX: 0.62,
+        rForeX: 0.62,
+        lLegX: -lLiftA * 0.78 + rLiftA * 0.28,
+        rLegX: -rLiftA * 0.78 + lLiftA * 0.28,
+        lShinX: -lLiftA * 1.15 - 0.12,
+        rShinX: -rLiftA * 1.15 - 0.12,
+        lBootX: 0,
+        rBootX: 0,
+        torsoX: leanOut,
+        torsoY: step * 0.16,
+        torsoZ: step * 0.1,
+        headX: 0.12 + headBob,
+        headY: 0,
+        headZ: step * 0.14,
+        torsoBob: 0.03 * Math.abs(step),
+        phase: "dance",
       },
       b: {
         x: session.midX + Math.sin(angB) * r,
         y: session.midY + hop,
         z: session.midZ + Math.cos(angB) * r,
         yaw: angA,
-        pitch: -0.08,
-        lArmX: -1.35,
-        rArmX: -1.35,
+        pitch: -0.06,
+        lArmX: -1.32,
+        rArmX: -1.32,
+        lArmY: -0.22,
+        rArmY: 0.22,
         lArmZ: 0.22,
         rArmZ: -0.22,
-        lLegX: -step,
-        rLegX: step,
-        torsoBob: 0.04 * Math.abs(Math.sin(u * Math.PI * 8)),
+        lForeX: 0.62,
+        rForeX: 0.62,
+        lLegX: -rLiftA * 0.78 + lLiftA * 0.28,
+        rLegX: -lLiftA * 0.78 + rLiftA * 0.28,
+        lShinX: -rLiftA * 1.15 - 0.12,
+        rShinX: -lLiftA * 1.15 - 0.12,
+        lBootX: 0,
+        rBootX: 0,
+        torsoX: leanOut,
+        torsoY: -step * 0.16,
+        torsoZ: -step * 0.1,
+        headX: 0.12 + headBob,
+        headY: 0,
+        headZ: -step * 0.14,
+        torsoBob: 0.03 * Math.abs(step),
+        phase: "dance",
       },
     };
   }
 
-  // "backflip_over": initiator A vaults cleanly over partner B's head with a full 360° backflip!
-  const span = 1.05;
-  const along = -span + u * (span * 2);
-  const flipArc = Math.sin(u * Math.PI);
-  const dyA = flipArc * 2.15;
-  const pitchA = -u * Math.PI * 2;
-  const duckB = flipArc * 0.22;
-  const cheerB = u > 0.72 ? Math.sin(((u - 0.72) / 0.28) * Math.PI) : 0;
+  // NUM-120: Real 4-phase athletic backflip ("backflip_over"):
+  //   Phase 1 (0.00..0.16): Deep crouch / anticipation (knees deeply bent, arms swing back, torso dips).
+  //   Phase 2 (0.16..0.30): Explosive big jump upward (legs snap straight, arms whip overhead, clears partner cleanly).
+  //   Phase 3 (0.30..0.72): Tight midair curl-up / tuck (knees & shins pulled tight to chest, arms wrapped around shins,
+  //                         head tucked, crisp full 2*PI backward somersault at peak height > 2.3m above crouched B).
+  //   Phase 4 (0.72..1.00): Untuck, extend legs to meet the ground, stick the landing with knee-bend absorption!
+  // Zero clipping: A stays clear at -span during crouch, rises above +1.6m before crossing B's deeply crouched position,
+  // peaks at +2.38m directly overhead (2.7m vertical clearance from crouched B), and lands cleanly at +span!
+  const span = 1.18;
+  let along = -span;
+  let dyA = 0;
+  let pitchA = 0;
+  let lArmX = 0, rArmX = 0, lArmZ = -0.22, rArmZ = 0.22, lForeX = 0.24, rForeX = 0.24;
+  let lLegX = 0, rLegX = 0, lShinX = -0.08, rShinX = -0.08, lBootX = 0, rBootX = 0;
+  let torsoX = 0, headX = 0, torsoBobA = 0;
+  let phaseA: string = "crouch";
+
+  if (u < 0.16) {
+    // Phase 1: Deep athletic crouch / coil before takeoff
+    const c = ss(0, 0.16, u);
+    phaseA = "crouch";
+    along = -span;
+    dyA = 0;
+    pitchA = 0;
+    torsoBobA = -0.34 * c;
+    torsoX = -0.32 * c;
+    headX = 0.2 * c;
+    lLegX = -0.78 * c;
+    rLegX = -0.78 * c;
+    lShinX = -1.42 * c;
+    rShinX = -1.42 * c;
+    lBootX = 0.62 * c;
+    rBootX = 0.62 * c;
+    lArmX = 0.85 * c; // arms swing down & back ready to explode up
+    rArmX = 0.85 * c;
+    lForeX = 0.28 + 0.35 * c;
+    rForeX = 0.28 + 0.35 * c;
+  } else if (u < 0.86) {
+    // Phases 2 & 3 & early 4 (airborne arc from u=0.16 to u=0.86; apex at u=0.51)
+    const airU = (u - 0.16) / 0.7; // 0..1 across full airborne flight
+    // Smooth horizontal travel that moves cleanly from -span to +span while high in the air
+    const travel = ss(0.05, 0.95, airU);
+    along = mix(-span, span, travel);
+    // High athletic parabolic arc: peaks at +2.38m around u = 0.51 (clears crouched partner by >1.4m!)
+    dyA = 4 * airU * (1 - airU) * 2.38;
+    // Crisp backward somersault concentrated through launch & tight tuck, finishing right before touchdown
+    const spinU = ss(0.06, 0.88, airU);
+    pitchA = -spinU * Math.PI * 2;
+
+    if (u < 0.3) {
+      // Phase 2: Big explosive launch — legs snap straight, arms whip overhead, chest opens back
+      const lu = ss(0.16, 0.3, u);
+      phaseA = "launch";
+      lLegX = mix(-0.78, 0.18, lu);
+      rLegX = mix(-0.78, 0.12, lu);
+      lShinX = mix(-1.42, -0.18, lu);
+      rShinX = mix(-1.42, -0.18, lu);
+      lArmX = mix(0.85, -2.65, lu);
+      rArmX = mix(0.85, -2.65, lu);
+      lArmZ = mix(-0.22, -0.36, lu);
+      rArmZ = mix(0.22, 0.36, lu);
+      lForeX = mix(0.63, 0.32, lu);
+      rForeX = mix(0.63, 0.32, lu);
+      torsoX = mix(-0.32, 0.28, lu);
+      headX = mix(0.2, 0.35, lu);
+    } else if (u < 0.72) {
+      // Phase 3: Tight midair curl-up / tuck ball! Knees pulled to chest, shins tucked, arms wrapped around shins!
+      const tuckIn = ss(0.3, 0.4, u);
+      const tuckOut = 1 - ss(0.62, 0.72, u);
+      const tuck = tuckIn * tuckOut;
+      phaseA = "tuck";
+      lLegX = mix(0.15, -1.68, tuck);
+      rLegX = mix(0.1, -1.68, tuck);
+      lShinX = mix(-0.2, -2.08, tuck);
+      rShinX = mix(-0.2, -2.08, tuck);
+      lArmX = mix(-2.2, -1.42, tuck);
+      rArmX = mix(-2.2, -1.42, tuck);
+      lArmZ = mix(-0.32, 0.24, tuck); // pull arms inward around tucked knees
+      rArmZ = mix(0.32, -0.24, tuck);
+      lForeX = mix(0.35, 1.78, tuck); // elbows folded tightly across shins
+      rForeX = mix(0.35, 1.78, tuck);
+      torsoX = mix(0.22, -0.52, tuck); // curl spine into tight tuck ball
+      headX = mix(0.25, -0.58, tuck); // tuck chin
+    } else {
+      // Early Phase 4: Untuck & extend legs down toward the landing spot
+      const eu = ss(0.72, 0.86, u);
+      phaseA = "untuck";
+      lLegX = mix(-1.2, -0.28, eu);
+      rLegX = mix(-1.2, -0.18, eu);
+      lShinX = mix(-1.5, -0.35, eu);
+      rShinX = mix(-1.5, -0.25, eu);
+      lArmX = mix(-1.3, -0.75, eu);
+      rArmX = mix(-1.3, -0.75, eu);
+      lArmZ = mix(0.1, -0.58, eu); // flare arms out for balance
+      rArmZ = mix(-0.1, 0.58, eu);
+      lForeX = mix(1.2, 0.35, eu);
+      rForeX = mix(1.2, 0.35, eu);
+      torsoX = mix(-0.3, -0.12, eu);
+      headX = mix(-0.3, 0.05, eu);
+    }
+  } else {
+    // Phase 4: Stick the landing — knees absorb impact, arms balance, then stand tall!
+    const lu = (u - 0.86) / 0.14;
+    const absorb = Math.sin(lu * Math.PI);
+    phaseA = "land";
+    along = span;
+    dyA = 0;
+    pitchA = -Math.PI * 2;
+    torsoBobA = -0.26 * absorb;
+    torsoX = -0.22 * absorb;
+    headX = 0.12 * absorb;
+    lLegX = -0.58 * absorb;
+    rLegX = -0.58 * absorb;
+    lShinX = -1.12 * absorb;
+    rShinX = -1.12 * absorb;
+    lBootX = 0.48 * absorb;
+    rBootX = 0.48 * absorb;
+    lArmX = -0.55 * absorb;
+    rArmX = -0.55 * absorb;
+    lArmZ = -0.55 * absorb - 0.2 * (1 - absorb);
+    rArmZ = 0.55 * absorb + 0.2 * (1 - absorb);
+    lForeX = 0.35 + 0.25 * absorb;
+    rForeX = 0.35 + 0.25 * absorb;
+  }
+
+  // Partner B: drops into a deep, safe crouch while A vaults high overhead, then pops up cheering on landing!
+  const duckIn = ss(0.06, 0.22, u);
+  const duckOut = 1 - ss(0.68, 0.82, u);
+  const duck = duckIn * duckOut;
+  const cheer = u > 0.78 ? Math.sin(clamp01((u - 0.78) / 0.22) * Math.PI) : 0;
+
   return {
     a: {
       x: session.midX + sx * along,
       y: session.midY + dyA,
       z: session.midZ + sz * along,
-      yaw: u > 0.85 ? faceA : faceB,
+      yaw: u > 0.86 ? faceA : faceB,
       pitch: pitchA,
-      lArmX: -2.2 * flipArc,
-      rArmX: -2.2 * flipArc,
-      lArmZ: -0.35,
-      rArmZ: 0.35,
-      lLegX: 0.85 * flipArc,
-      rLegX: 0.85 * flipArc,
-      torsoBob: 0,
+      lArmX,
+      rArmX,
+      lArmY: 0,
+      rArmY: 0,
+      lArmZ,
+      rArmZ,
+      lForeX,
+      rForeX,
+      lLegX,
+      rLegX,
+      lShinX,
+      rShinX,
+      lBootX,
+      rBootX,
+      torsoX,
+      torsoY: 0,
+      torsoZ: 0,
+      headX,
+      headY: 0,
+      headZ: 0,
+      torsoBob: torsoBobA,
+      phase: phaseA,
     },
     b: {
       x: session.midX,
-      y: session.midY + cheerB * 0.35,
+      y: session.midY + cheer * 0.38,
       z: session.midZ,
-      yaw: u > 0.5 ? faceB : faceA,
-      pitch: 0.22 * flipArc,
-      lArmX: cheerB > 0 ? -2.4 * cheerB : -0.5 * flipArc,
-      rArmX: cheerB > 0 ? -2.4 * cheerB : -0.5 * flipArc,
-      lArmZ: -0.3,
-      rArmZ: 0.3,
-      lLegX: 0,
-      rLegX: 0,
-      torsoBob: -duckB,
+      yaw: u > 0.55 ? faceB : faceA,
+      pitch: 0.14 * duck,
+      lArmX: cheer > 0 ? -2.55 * cheer : -0.65 * duck,
+      rArmX: cheer > 0 ? -2.55 * cheer : -0.65 * duck,
+      lArmY: 0,
+      rArmY: 0,
+      lArmZ: -0.35 - cheer * 0.2,
+      rArmZ: 0.35 + cheer * 0.2,
+      lForeX: cheer > 0 ? 0.35 : 0.95 * duck + 0.22,
+      rForeX: cheer > 0 ? 0.35 : 0.95 * duck + 0.22,
+      lLegX: -0.75 * duck,
+      rLegX: -0.75 * duck,
+      lShinX: -1.45 * duck - cheer * 0.35,
+      rShinX: -1.45 * duck - cheer * 0.35,
+      lBootX: 0.55 * duck,
+      rBootX: 0.55 * duck,
+      torsoX: -0.45 * duck + 0.14 * cheer,
+      torsoY: 0,
+      torsoZ: 0,
+      headX: -0.45 * duck + 0.25 * cheer,
+      headY: 0,
+      headZ: 0,
+      torsoBob: -0.38 * duck,
+      phase: duck > 0.2 ? "duck" : cheer > 0.1 ? "cheer" : "ready",
     },
   };
 }

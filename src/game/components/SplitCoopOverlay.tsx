@@ -685,8 +685,8 @@ export function SplitCoopOverlay() {
           className="pointer-events-none absolute right-2 bottom-2 rounded-lg bg-black/55 px-2.5 py-1 text-[10px] font-semibold text-[#f6f1e6]/85 shadow"
         >
           {splitCoop.p2Pad !== null
-            ? "P2 Pad: Stick Move · A Jump · X/B Sword · Y Bomb · LB Shield · RB Sprint · LT Roll · RT Bow"
-            : "P2 Keys: Arrows Move · RShift Jump · . Sword · ; Bomb · , Shield · ' Sprint · - Roll · = Bow · \\ Pack"}
+            ? "P2 Pad: Stick Move · A Jump · X/B Sword · Y Bomb · LB/RS Shield · LS/RB Sprint · LT Roll · RT Bow"
+            : "P2 Keys: Arrows Move · RShift Jump · . Sword · ; Bomb · , Shield · RCtrl/' Sprint · - Roll · = Bow · \\ Pack"}
         </div>
       ) : null}
 

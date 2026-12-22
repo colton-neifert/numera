@@ -13,6 +13,8 @@ export type HeroLookCtxValue = {
   plainLook?: boolean;
   /** NUM-114: explicit outfit kit ID override for Player 2 (e.g. "royal", "fire", "suit-water", or "" for tunic). */
   outfitOverride?: string;
+  /** NUM-120: Player 2's real save-slot quests so age/build matches P2's own save profile. */
+  questsOverride?: Record<string, number>;
 } | null;
 export const HeroLookCtx = createContext<HeroLookCtxValue>(null);
 export function useHeroLookCtx() {

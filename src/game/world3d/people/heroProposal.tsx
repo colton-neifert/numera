@@ -2051,9 +2051,11 @@ const PUPPET_LIVE = { holding: "sword", blade: "steel", swinging: false, swingKi
 export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigRefs; gear?: HeroRigGear; puppet?: boolean }) {
   const G = useMemo(() => (GEOS ??= build()), []);
   const B = G.bodyRig;
-  // NUM-59: the 15-year-old is a little taller and broader (timeSkip.ts AGE_BUILD); the young build is all 1.
+  // NUM-59 + NUM-120: the 15-year-old is a little taller and broader (timeSkip.ts AGE_BUILD); P2 uses its own save quests.
   const fresh = useFreshHero();
-  const AB = buildFor(useGame((s) => heroAgeOf(heroWearShown(s, fresh).quests)));
+  const lookCtx = useHeroLookCtx();
+  const p1Age = useGame((s) => heroAgeOf(heroWearShown(s, fresh).quests));
+  const AB = buildFor(lookCtx?.questsOverride ? heroAgeOf(lookCtx.questsOverride) : p1Age);
   const P = useMemo(() => {
     const waist = V(0, HIP_Y * LEG_K + 0.04, 0);
     const neck = V(0, HEAD_PIVOT_Y, 0);
@@ -2077,7 +2079,7 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
   }, [B, AB]);
   // NUM-93 LEG_HEIGHT (Kal t1496u): the picked leg length scales each leg about its hip and lifts the body by the
   // same amount, so the boots stay planted on the ground.
-  const legH = clampLegH(useHeroLookCtx()?.look.legH);
+  const legH = clampLegH(lookCtx?.look.legH);
   const legLift = (legH - 1) * P.leg[0]!.hip.y;
   const mHead = useRef<THREE.Group>(null);
   const root = useRef<THREE.Group>(null);
@@ -2089,12 +2091,9 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
     if (!puppet && splitCoop.on && splitCoop.emote) {
       const ep = samplePartnerEmotePoses(splitCoop.emote);
       const mine = splitCoop.emote.initiator === "p1" ? ep.a : ep.b;
-      g.rotation.x = mine.pitch;
+      // HeroProposalRig faces -Z: +rotation.x tips face UP/BACK, so negate +Z-convention pitch for true backflip!
+      g.rotation.x = -mine.pitch;
       g.position.y = mine.torsoBob;
-      if (J.arm[0]?.current) J.arm[0].current.rotation.set(-mine.lArmX, 0, mine.lArmZ);
-      if (J.arm[1]?.current) J.arm[1].current.rotation.set(-mine.rArmX, 0, mine.rArmZ);
-      if (J.leg[0]?.current) J.leg[0].current.rotation.set(-mine.lLegX, 0, 0);
-      if (J.leg[1]?.current) J.leg[1].current.rotation.set(-mine.rLegX, 0, 0);
       return;
     }
     const k = puppet ? 0 : heroLie.k;
@@ -2227,7 +2226,24 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
     // NUM-115 FLUTE_POSE: keep the solved flute hold copied from the live rig — the idle inward roll / wrist twist
     // swung both hands up beside and above the head, off the flute.
     const playingHarp = Boolean(live.ocarina);
-    if (!heavy && !live.bigDaddy && !aimingBow && !ridingHorse && !playingHarp /* Run 309: the Big Daddy pose is solved for his own arms */) {
+    const inCoopEmote = Boolean(splitCoop.on && splitCoop.emote);
+    if (!puppet && inCoopEmote && splitCoop.emote) {
+      const ep = samplePartnerEmotePoses(splitCoop.emote);
+      const mine = splitCoop.emote.initiator === "p1" ? ep.a : ep.b;
+      if (J.torso.current) J.torso.current.rotation.set(mine.torsoX, mine.torsoY, mine.torsoZ);
+      if (J.head.current) J.head.current.rotation.set(mine.headX, mine.headY, mine.headZ);
+      if (J.arm[0]?.current) J.arm[0].current.rotation.set(-mine.lArmX, mine.lArmY, mine.lArmZ);
+      if (J.arm[1]?.current) J.arm[1].current.rotation.set(-mine.rArmX, mine.rArmY, mine.rArmZ);
+      if (J.fore[0]?.current) J.fore[0].current.rotation.set(mine.lForeX, 0, 0);
+      if (J.fore[1]?.current) J.fore[1].current.rotation.set(mine.rForeX, 0, 0);
+      if (J.leg[0]?.current) J.leg[0].current.rotation.set(-mine.lLegX, 0, 0);
+      if (J.leg[1]?.current) J.leg[1].current.rotation.set(-mine.rLegX, 0, 0);
+      if (J.shin[0]?.current) J.shin[0].current.rotation.set(mine.lShinX, 0, 0);
+      if (J.shin[1]?.current) J.shin[1].current.rotation.set(mine.rShinX, 0, 0);
+      if (J.boot[0]?.current) J.boot[0].current.rotation.set(mine.lBootX, 0, 0);
+      if (J.boot[1]?.current) J.boot[1].current.rotation.set(mine.rBootX, 0, 0);
+    }
+    if (!heavy && !live.bigDaddy && !aimingBow && !ridingHorse && !playingHarp && !inCoopEmote /* Run 309: the Big Daddy pose is solved for his own arms */) {
       for (let i = 0; i < 2; i++) {
         const a = J.arm[i]!.current;
         if (a) a.quaternion.premultiply(_qc.setFromAxisAngle(Z_AXIS, i === 0 ? ARM_IN : -ARM_IN));
