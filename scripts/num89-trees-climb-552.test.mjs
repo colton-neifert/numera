@@ -78,9 +78,9 @@ test("4 climbing: hysteresis, entry push, cooldown, stamina, steep drop and slid
   assert.match(L, /REACH_K/);
 });
 
-test("5 kite: uses the green stamina wheel, about 1/14 wheel per second, no kite meter", async () => {
+test("5 kite: uses the green stamina wheel, about 1/20 wheel per second (NUM-132), no kite meter", async () => {
   const G = await load("glideRules", W + "glideRules.ts");
-  assert.ok(Math.abs(G.kiteStaminaCost(1, false) - 1 / 14) < 1e-9);
+  assert.ok(Math.abs(G.kiteStaminaCost(1, false) - 1 / 20) < 1e-9);
   assert.equal(G.kiteStaminaCost(1, true), 0);
   assert.equal(G.kiteStaminaCost(0, false), 0);
   const wc = src(W + "WorldCanvas.tsx");

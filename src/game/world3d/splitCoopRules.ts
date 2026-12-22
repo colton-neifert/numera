@@ -163,15 +163,15 @@ export function mergeInput(...parts: readonly (CoopInput | null | undefined)[]):
  * - snappy 3-hit sword combo (0.24 s swing), crisp dodge roll, jump buffer & coyote time!
  */
 export const P2_TUNE = {
-  walkCap: 3.8,
-  walk: 10.0,
-  dash: 13.8,
+  walkCap: 3.12, // NUM-132: matches HERO_WALK_CAP
+  walk: 8.2, // NUM-132: matches P1 runCap
+  dash: 11.32, // NUM-132: 8.2 * 1.38
   guardWalk: 4.5,
   accel: 22,
   stopAccel: 30,
   airAccel: 15,
   turn: 26,
-  jump: 11.3,
+  jump: 12.4, // NUM-132: matches P1 JUMP
   grav: 48,
   fallGravMul: 1.38,
   coyoteS: 0.12,

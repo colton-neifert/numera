@@ -15,17 +15,17 @@ const num = (re, label) => {
 
 const OLD_WALK = 4.6;
 
-test("NUM-85: on-foot walk is a little slower (about 15-20%), sneaking and mounts unchanged", () => {
+test("NUM-85 + NUM-132: on-foot walk is slower than 4.6 (NUM-132 slowed it again), sneaking and mounts unchanged", () => {
   const walk = num(/const HERO_WALK_CAP = ([\d.]+);/, "HERO_WALK_CAP");
   const cut = 1 - walk / OLD_WALK;
-  assert.ok(cut >= 0.15 && cut <= 0.2, "walk cut " + (cut * 100).toFixed(1) + "%");
+  assert.ok(cut >= 0.15, "walk cut " + (cut * 100).toFixed(1) + "%");
   assert.match(wc, /const walkCap = sneaking \? 2\.6 : live\.mounted \? 4\.6 : HERO_WALK_CAP;/);
 });
 
-test("NUM-85: run and sprint are unchanged and still clearly faster than the walk", () => {
-  const run = num(/: (10\.0) \* runScale\(live\.blade, live\.holding\)\)/, "run cap 10.0");
+test("NUM-85 + NUM-132: run is slower than 10.0 (NUM-132) and still clearly faster than the walk", () => {
+  const run = num(/: ([\d.]+) \* runScale\(live\.blade, live\.holding\)\)/, "run cap");
   const walk = num(/const HERO_WALK_CAP = ([\d.]+);/, "HERO_WALK_CAP");
-  assert.equal(run, 10.0);
+  assert.ok(run <= 10.0 && run >= 7.5, "run cap " + run);
   assert.ok(run > walk * 2, "full-stick run is still well over twice the walk");
   assert.ok(run * SPRINT_SPEED_MUL > run, "sprint is faster than the run");
   assert.match(wc, /if \(stickPush < 0\.45\) speedMag = walkCap \* \(\(stickPush - 0\.1\) \/ 0\.35\);/);

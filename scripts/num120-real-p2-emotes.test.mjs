@@ -52,7 +52,7 @@ const probe = [
   'const sprintInp = { ...R.NO_INPUT, moveY: 1, dash: true };',
   'for (let i = 0; i < 40; i++) p2 = R.stepP2(p2, sprintInp, 0, 0.05, () => 0, () => null);',
   'assert.equal(p2.sprinting, true, "P2 must report sprinting=true when dashing");',
-  'assert.ok(p2.speed > 13.0, "P2 sprint must exceed 13 m/s (got " + p2.speed.toFixed(2) + ")");',
+  'assert.ok(p2.speed > 10.6 && p2.speed <= 11.321, "P2 sprint is ~11.3 m/s after NUM-132 (got " + p2.speed.toFixed(2) + ")");',
   'const pA = { x: 0, y: 0, z: 0 };',
   'const pB = { x: 0, y: 0, z: 2.2 };',
   'const bf = P.startPartnerEmote("backflip_over", "p1", "p2", pA, pB);',

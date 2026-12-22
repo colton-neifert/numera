@@ -60,7 +60,7 @@ describe("run 294 stamina wheel", () => {
     run(s, 2, true);
     run(s, 0.4, false);
     const mid = s.cur;
-    assert.ok(mid < 0.75, "refill waits a beat");
+    assert.ok(mid < 0.88, "refill waits a beat"); // NUM-132: a 2 s sprint uses less stamina now
     run(s, 2, false);
     assert.equal(s.cur, 1);
   });

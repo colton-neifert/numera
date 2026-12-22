@@ -136,9 +136,9 @@ const emptyShot = P.consumeP2Arrow({ ...prof, arrows: 0 }, 1);
 assert.equal(emptyShot.ok, false);
 
 // 2. P2 movement speed & sword swing speed match P1's constants/parity (NOT slow!)
-assert.equal(R.P2_TUNE.walkCap, 3.8, "gentle walk cap matches HERO_WALK_CAP");
-assert.equal(R.P2_TUNE.walk, 10.0, "full run speed matches P1 runCap 10.0 m/s");
-assert.equal(R.P2_TUNE.dash, 13.8, "sprint speed matches P1 10.0 * 1.38 = 13.8 m/s");
+assert.equal(R.P2_TUNE.walkCap, 3.12, "gentle walk cap matches HERO_WALK_CAP (NUM-132)");
+assert.equal(R.P2_TUNE.walk, 8.2, "full run speed matches P1 runCap 8.2 m/s (NUM-132)");
+assert.equal(R.P2_TUNE.dash, 11.32, "sprint speed matches P1 8.2 * 1.38 = 11.32 m/s (NUM-132)");
 assert.ok(R.P2_TUNE.swingS <= 0.25, "sword swing is snappy (<= 0.25s), got " + R.P2_TUNE.swingS);
 assert.ok(R.P2_SLASH.r >= 2.0, "sword reach matches P1");
 
@@ -147,11 +147,11 @@ const free = () => null;
 // Full-stick run accelerates cleanly near 10 m/s
 let p2 = R.freshP2(0, 0, 0, 0);
 for (let k = 0; k < 40; k++) p2 = R.stepP2(p2, { ...R.NO_INPUT, moveY: 1 }, 0, 1 / 60, flat, free);
-assert.ok(p2.speed > 9.5 && p2.speed <= 10.001, "P2 runs at ~10 m/s, got " + p2.speed);
+assert.ok(p2.speed > 7.7 && p2.speed <= 8.201, "P2 runs at ~8.2 m/s, got " + p2.speed);
 // Sprint/dash accelerates cleanly near 13.8 m/s
 let p2s = R.freshP2(0, 0, 0, 0);
 for (let k = 0; k < 40; k++) p2s = R.stepP2(p2s, { ...R.NO_INPUT, moveY: 1, dash: true }, 0, 1 / 60, flat, free);
-assert.ok(p2s.speed > 13.0 && p2s.speed <= 13.801, "P2 sprints at ~13.8 m/s, got " + p2s.speed);
+assert.ok(p2s.speed > 10.6 && p2s.speed <= 11.321, "P2 sprints at ~11.3 m/s, got " + p2s.speed);
 // 3-hit sword combo cycles 0 -> 1 -> 2
 let c = R.freshP2(0, 0, 0, 0);
 c = R.stepP2(c, { ...R.NO_INPUT, swing: true }, 0, 1 / 60, flat, free);

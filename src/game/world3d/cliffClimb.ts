@@ -17,13 +17,15 @@
 export type HeightFn = (x: number, z: number) => number;
 
 export const WALK_GRADE = Math.tan((43 * Math.PI) / 180); // Run 514 NUM-82 (Kal): ~43°, tan 0.93 (was tan 50°): steeper hills are climbed
-export const CLIFF_UP = 0.85;
-export const CLIFF_SIDE = 0.95;
+// NUM-132 (Kal: "he should climb faster"): cliff climbing ~45% faster.
+export const CLIFF_UP = 1.23;
+export const CLIFF_SIDE = 1.38;
 // Run 423 CLIMB_SPIDER (Payton 12/8: "slow uses energy slow, but if you jump it uses a bunch all at once"): a slow climb
 // is about 0.05 wheel/s (~20 s of climbing per wheel); a leap is one big flat bite, LEAP_COST of a wheel (three empty it).
 // NUM-89 Run 552 (Kal: climbing should be fun, not a stamina race): about 40% cheaper per metre and while hanging.
-export const DRAIN_PER_M = 0.028;
-export const DRAIN_HANG = 0.006;
+// NUM-132 (Kal: "use less stamina for all of it"): per metre ~30% cheaper; per second of faster climbing it is still cheaper than before.
+export const DRAIN_PER_M = 0.014;
+export const DRAIN_HANG = 0.0042;
 /**
  * NUM-89 Run 552 CLIMB_HYSTERESIS (Kal: slopes flicker between walking and climbing): a face must be a little steeper
  * than WALK_GRADE to grab (CLIMB_ENTER_K), and a climb only ends where the ground is clearly walkable again
@@ -51,7 +53,7 @@ export const LEAP_UP = 1.7;
 export const LEAP_SIDE = 1.6;
 export const LEAP_MUL = 1.3;
 /** Wheels one leap costs, all at once (any direction). */
-export const LEAP_COST = 0.3;
+export const LEAP_COST = 0.21; // NUM-132: climb leap ~30% cheaper (was 0.3)
 export const LEAP_TIME = 0.38;
 /** How far out from the rock face the hero's feet stand while climbing (m, horizontal). */
 export const CLIFF_OFF = 0.32;

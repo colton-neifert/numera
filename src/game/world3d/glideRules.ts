@@ -70,7 +70,7 @@ export function kiteCanOpen(i: KiteIn): boolean {
 
 /** New kite energy after `dt` seconds with the kite open. Hot updrafts feed the kite, so no drain over one. */
 /** NUM-89 Run 552 KITE_STAMINA (Kal): a glide spends the green stamina wheel, about 1/14 of a wheel a second. */
-export const KITE_STAMINA_PER_S = 1 / 14;
+export const KITE_STAMINA_PER_S = 1 / 20; // NUM-132 (Kal: use less stamina): kite ~30% cheaper (was 1/14)
 /** Stamina (wheels) one frame of gliding costs; nothing while a hot updraft carries the kite. */
 export function kiteStaminaCost(dt: number, updraft: boolean): number {
   if (updraft || !(dt > 0)) return 0;

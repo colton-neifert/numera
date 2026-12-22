@@ -14,7 +14,7 @@ export const STAMINA_MIN = 1;
 export const STAMINA_MAX = 3;
 export const STAMINA_STEP = 0.5;
 /** Seconds of sprinting one wheel lasts. */
-export const SPRINT_SECONDS_PER_WHEEL = 6.5;
+export const SPRINT_SECONDS_PER_WHEEL = 9.3; // NUM-132 (Kal: use less stamina): sprint ~30% cheaper (was 6.5 s per wheel)
 /** Seconds after the last drain before refill starts. */
 export const REFILL_DELAY = 0.55;
 /** Wheels per second refilled (normal / winded). */

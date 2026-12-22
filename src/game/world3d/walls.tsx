@@ -182,7 +182,7 @@ export function stepWall(dt: number, throttle: number, steer: number) {
     return;
   }
   live.climbU = Math.max(-f.half + 0.35, Math.min(f.half - 0.35, (live.climbU || 0) + steer * 2.5 * dt));
-  live.climbV = throttle * 3.05;
+  live.climbV = throttle * 3.95; // NUM-132: vine/wall faces ~30% faster (was 3.05)
   live.climbH += live.climbV * dt;
   live.climbPhase += dt * (Math.abs(throttle) + Math.abs(steer) > 0.12 ? 5.1 : 0.6);
   if (Math.abs(live.climbV) > 0.5 || Math.abs(steer) > 0.35) {
