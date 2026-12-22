@@ -89,12 +89,12 @@ test("NUM-112: StoryCine, Malverak intro, and all 7 mini-cutscenes play real spo
     "src/game/world3d/mossMeetCine.tsx",
     "src/game/world3d/onyxFieldCine.tsx",
     "src/game/world3d/lakeLeverArt.tsx",
-    "src/game/world3d/farTowerTopArt.tsx",
     "src/game/world3d/farDoorArt.tsx",
   ];
-  for (const f of miniFiles) {
+  // NUM-128: Pip is gone from the top of the Far Tower, so farTowerTopArt no longer speaks his lines (text hint only).
+  for (const f of [...miniFiles, "src/game/world3d/farTowerTopArt.tsx"]) {
     const src = read(f);
-    assert.ok(src.includes("playCutsceneVoice("), f + " plays spoken cutscene line");
+    if (miniFiles.includes(f)) assert.ok(src.includes("playCutsceneVoice("), f + " plays spoken cutscene line");
     assert.doesNotMatch(src, /playOnyxMumble/, f + " has no procedural mumble/babble left");
   }
 });

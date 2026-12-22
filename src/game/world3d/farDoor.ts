@@ -82,12 +82,12 @@ export function farDoorLines(cleared: readonly string[]): { bubble: string; hint
   if (doorOpens(cleared)) {
     return {
       bubble: "All 8 marks glow! It opens!",
-      hint: "The high door swings open. Stairs go up into the dark. Pip is up there!",
+      hint: "The high door swings open. Stairs go up into the dark. The magic crystal is up there!",
     };
   }
   return {
     bubble: `Locked! ${n} of ${TEMPLE_COUNT} marks glow.`,
-    hint: `The high door has ${TEMPLE_COUNT} marks, one for each temple on Pip's trail. ${n} glow. Clear them all and it will open.`,
+    hint: `The high door has ${TEMPLE_COUNT} marks, one for each temple on the jewel trail. ${n} glow. Clear them all and it will open.`,
   };
 }
 

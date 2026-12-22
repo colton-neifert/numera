@@ -28,7 +28,7 @@ export function nextStep(s: {
   const nt = nextTemple(cleared);
   if (nt) {
     const n = templesCleared(cleared);
-    const lead = n === 0 ? `${TEMPLE_NAME[nt]} is first on Pip's trail.` : `${n} of ${TEMPLE_COUNT} temples done. ${TEMPLE_NAME[nt]} is next.`;
+    const lead = n === 0 ? `${TEMPLE_NAME[nt]} is first on the jewel trail.` : `${n} of ${TEMPLE_COUNT} temples done. ${TEMPLE_NAME[nt]} is next.`;
     if (nt === "crater") {
       return (q?.wayMet ?? 0) < 1
         ? `${lead} Find the dark gap in the cliff beside the old north road, just north of the green. Garrow keeps a camp in there, by an old stone.`
@@ -39,7 +39,7 @@ export function nextStep(s: {
     return `${lead} ${TEMPLE_WHERE[nt]}`;
   }
   if (!foundPip(q)) {
-    return `All ${TEMPLE_COUNT} temples are done! Pip is at the top of the Far Tower, hidden in the West woods. Its door is high up.`;
+    return `All ${TEMPLE_COUNT} temples are done! The magic crystal is at the top of the Far Tower, hidden in the West woods. Its door is high up.`;
   }
   // NUM-117: Three Ancient Jewels -> 3-slot Jewel Stand -> Locked Floor Trap Door in Numeria Castle.
   if (s.gems.emerald && s.gems.ruby && s.gems.sapphire && s.gemsPlaced.length < 3) {

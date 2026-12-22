@@ -198,7 +198,7 @@ export function P2ProfilePicker({ onClose, onJoined }: { onClose: () => void; on
                         maxLength={18}
                         value={newName}
                         onChange={(e) => setNewName(e.target.value)}
-                        placeholder="e.g. Mira, Wren, Pip..."
+                        placeholder="e.g. Mira, Wren, Tess..."
                         className="mt-1 w-full rounded-lg border border-white/20 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-[#3fe0c0]"
                       />
                     </div>

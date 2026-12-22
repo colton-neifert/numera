@@ -77,7 +77,7 @@ const PROP_HALF: Partial<Record<PropKind, [number, number]>> = {
 type Find = { x: number; z: number; look: "note" | "map" | "tin" | "board" | "book" | "flowers" | "purse" | "basket" | "carving"; hint: string; say: string; coins?: number };
 /** One find per house, at zone B (right wall, between the basin and the table: in clear view from the room middle). */
 const ROOM_FIND: Record<string, Find> = {
-  home: { x: 4.55, z: -1.5, look: "note", hint: "A child's drawing · F", say: "A child's drawing: the lone tree, a rock under it with a crack, and a big BOOM. Underneath: \"PIP WAS HERE.\"" },
+  home: { x: 4.55, z: -1.5, look: "note", hint: "A child's drawing · F", say: "A child's drawing: the lone tree, a rock under it with a crack, and a big BOOM. Underneath: \"TREASURE HERE.\"" },
   cabin: { x: 4.55, z: -1.5, look: "tin", hint: "A tin on the stand · F", say: "A tin marked FOR WHOEVER MENDS THE FENCE. Nana left it out for you.", coins: 5 },
   oak0: { x: 4.55, z: -1.5, look: "book", hint: "Wren's bird notes · F", say: "Bird notes: \"Crows at the pond corner at dusk. They keep diving at something shiny by the falls.\"" },
   oak1: { x: 4.55, z: -1.5, look: "map", hint: "A hand-drawn map · F", say: "A hand-drawn map of Oakstead. Someone circled the lookout roof: \"saw a glint up there. Too high for me.\"" },

@@ -37,36 +37,6 @@ function Crystal({ cx, cy, glow }: { cx: number; cy: number; glow: string }) {
   );
 }
 
-function Dragon({ x, y, sc = 1, gold = false }: { x: number; y: number; sc?: number; gold?: boolean }) {
-  // Run 221: a clear dragon (S-neck, horns, bat wing, legs, tail spade), not a slug.
-  return (
-    <g transform={`translate(${x} ${y}) scale(${sc})`} strokeLinecap="round" strokeLinejoin="round">
-      {/* tail + diamond spade */}
-      <path d="M-20 12 C-46 22 -70 6 -88 18" fill="none" stroke={INK} strokeWidth={5} />
-      <path d="M-86 16 L-112 6 L-98 22 L-114 30 L-84 26 Z" fill="#2a2234" fillOpacity={0.9} {...k} />
-      {/* hind and fore legs */}
-      <path d="M-16 16 L-24 44 L-12 44 L-6 20 Z" fill="#2a2234" fillOpacity={0.88} {...k} />
-      <path d="M16 18 L12 46 L26 46 L26 20 Z" fill="#2a2234" fillOpacity={0.88} {...k} />
-      <path d="M-24 44 L-28 44 M-12 44 L-8 44 M12 46 L8 46 M26 46 L30 46" {...s} strokeWidth={2} />
-      {/* body */}
-      <path d="M-24 4 C-26 -12 6 -20 30 -8 C42 -2 40 16 18 24 C-2 30 -26 22 -24 4 Z" fill="#2a2234" fillOpacity={0.9} {...k} />
-      {/* S-neck: dips back, then lifts to the head */}
-      <path d="M24 -8 C10 -28 28 -44 50 -36 C62 -30 54 -16 70 -22 C80 -26 86 -40 76 -50 C70 -56 62 -52 58 -46 C50 -36 38 -28 32 -14 C30 -10 28 -8 24 -8 Z" fill="#2a2234" fillOpacity={0.9} {...k} />
-      {/* head + jaws */}
-      <path d="M70 -52 C76 -64 96 -60 112 -46 L98 -42 L114 -38 L94 -34 C84 -32 74 -36 70 -46 Z" fill="#2a2234" fillOpacity={0.92} {...k} />
-      {/* two swept horns */}
-      <path d="M76 -58 L66 -82 L82 -60 Z" fill="#2a2234" {...k} />
-      <path d="M86 -60 L84 -86 L96 -58 Z" fill="#2a2234" {...k} />
-      {/* bat wing with finger bones and a scalloped edge */}
-      <path d="M6 -8 L-10 -70 L16 -42 L30 -86 L42 -40 L68 -66 L40 -14 L22 -6 Z" fill="#2a2234" fillOpacity={0.55} {...k} />
-      <path d="M6 -8 L-10 -70 M6 -8 L16 -42 M6 -8 L30 -86 M6 -8 L68 -66" {...s} strokeWidth={2.2} />
-      <path d="M-10 -70 Q3 -56 16 -42 Q23 -64 30 -86 Q36 -54 42 -40 Q55 -53 68 -66" fill="none" stroke={INK} strokeWidth={2} />
-      <circle cx={98} cy={-48} r={2.7} fill={gold ? "#ffcc40" : "#b070ff"} />
-      {gold ? <path d="M-30 -20 C-10 -40 40 -50 70 -40 M-24 26 C0 34 30 30 44 18" stroke="#e8b040" strokeWidth={2.5} fill="none" strokeDasharray="5 5" /> : null}
-    </g>
-  );
-}
-
 /** Run 253: a little kid (hero or Pip) in ink. */
 function Kid({ x, y, hair, tunic, scarf, wave = false, sc = 1 }: { x: number; y: number; hair: string; tunic: string; scarf?: string; wave?: boolean; sc?: number }) {
   return (
@@ -79,6 +49,17 @@ function Kid({ x, y, hair, tunic, scarf, wave = false, sc = 1 }: { x: number; y:
       <path d="M-8 -32 Q-6 -42 0 -40 Q6 -42 8 -32 Q4 -36 0 -35 Q-4 -36 -8 -32 Z" fill={hair} {...k} strokeWidth={2} />
       {scarf ? <path d="M-7 -22 Q0 -18 7 -22 L10 -12 L6 -13" fill={scarf} stroke={INK} strokeWidth={2} /> : null}
       <path d="M-3 -27 Q0 -24 3 -27" {...s} strokeWidth={1.5} />
+    </g>
+  );
+}
+
+/** NUM-128: a jewel in ink, for the Three Jewels page. */
+function Jewel({ cx, cy, color }: { cx: number; cy: number; color: string }) {
+  return (
+    <g>
+      <circle cx={cx} cy={cy} r={30} fill={color} opacity={0.18} />
+      <path d={`M${cx - 20} ${cy - 12} L${cx - 10} ${cy - 24} L${cx + 10} ${cy - 24} L${cx + 20} ${cy - 12} L${cx} ${cy + 26} Z`} fill={color} fillOpacity={0.75} {...k} />
+      <path d={`M${cx - 20} ${cy - 12} L${cx + 20} ${cy - 12} M${cx - 10} ${cy - 24} L${cx - 5} ${cy - 12} L${cx} ${cy + 26} M${cx + 10} ${cy - 24} L${cx + 5} ${cy - 12} L${cx} ${cy + 26}`} {...s} strokeWidth={1.5} />
     </g>
   );
 }
@@ -108,11 +89,13 @@ function Pic({ pic }: { pic: StoryPic }) {
         </g>
       );
     case "shadow":
+      // NUM-128: the Three Jewels (Forest, Fire, Water) instead of the dragon.
       return (
         <g>
-          <Crystal cx={230} cy={70} glow="#8a5ad0" />
-          <path d="M200 90 Q160 110 140 100 Q120 90 100 110" stroke="#5a3a8a" strokeWidth={3} fill="none" strokeDasharray="6 6" />
-          <Dragon x={120} y={130} />
+          <path d="M20 160 Q160 150 300 160" {...s} />
+          <Jewel cx={80} cy={95} color="#3fae5a" />
+          <Jewel cx={160} cy={80} color="#e0503a" />
+          <Jewel cx={240} cy={95} color="#3a7ad8" />
         </g>
       );
     case "tower":
@@ -123,7 +106,6 @@ function Pic({ pic }: { pic: StoryPic }) {
           <path d="M140 60 L140 50 L148 50 L148 56 L156 56 L156 50 L164 50 L164 56 L172 56 L172 50 L180 50 L180 60 Z" fill="#5a5560" fillOpacity={0.6} {...k} />
           {[90, 120, 150].map((y) => <path key={y} d={`M158 ${y} l0 10`} stroke="#9a6ad8" strokeWidth={3} strokeLinecap="round" />)}
           <Crystal cx={160} cy={36} glow="#9a6ad8" />
-          <Dragon x={196} y={56} sc={0.55} />
         </g>
       );
     case "wake":
@@ -143,9 +125,8 @@ function Pic({ pic }: { pic: StoryPic }) {
         <g>
           <path d="M20 170 L300 170" {...s} />
           <path d="M60 170 L60 60 M260 170 L260 60" {...s} strokeWidth={2} />
-          <Kid x={140} y={158} hair="#d5ae6d" tunic="#3a6a32" sc={1.5} />
-          <Kid x={182} y={158} hair="#c8501e" tunic="#3a6a9a" scarf="#d4302a" wave sc={1.5} />
-          <path d="M160 90 q-6 -10 0 -14 q6 4 0 14 M160 90 q6 -10 0 -14" fill="#d4302a" fillOpacity={0.7} stroke={INK} strokeWidth={1.5} />
+          <Kid x={118} y={158} hair="#d5ae6d" tunic="#3a6a32" wave sc={1.5} />
+          <Crystal cx={190} cy={100} glow="#f2c64a" />
         </g>
       );
     case "take":
@@ -161,7 +142,7 @@ function Pic({ pic }: { pic: StoryPic }) {
       return (
         <g>
           <circle cx={160} cy={95} r={80} fill="#f2c64a" opacity={0.18} />
-          <Dragon x={140} y={118} gold />
+          <Crystal cx={160} cy={95} glow="#f2c64a" />
         </g>
       );
     case "light":
@@ -194,10 +175,9 @@ function Pic({ pic }: { pic: StoryPic }) {
           <path d="M20 172 L300 172" {...s} />
           <path d="M30 40 Q90 60 160 40 Q230 60 290 40" stroke={INK} strokeWidth={1.5} fill="none" />
           {[50, 80, 110, 140, 170, 200, 230, 260].map((x, i) => <path key={x} d={`M${x} ${46 + (i % 2) * 4} l6 12 l6 -12 Z`} fill={["#d4302a", "#e8b040", "#3a6a9a", "#5a9a3a"][i % 4]} {...k} strokeWidth={1.2} />)}
-          <Dragon x={80} y={120} sc={0.6} gold />
-          <g transform="translate(250 150) scale(0.5)"><path d="M-20 10 C-20 -10 20 -14 30 0 C36 10 20 20 0 20 Z" fill="#4a8ad8" fillOpacity={0.8} {...k} /><path d="M24 -2 C34 -16 50 -14 52 -4 L40 0 Z" fill="#4a8ad8" fillOpacity={0.8} {...k} /><path d="M0 -6 L-14 -30 L10 -12 Z" fill="#4a8ad8" fillOpacity={0.5} {...k} /></g>
+          <Kid x={90} y={160} hair="#8a4a2a" tunic="#a05a3a" wave />
           <Kid x={150} y={160} hair="#d5ae6d" tunic="#3a6a32" wave />
-          <Kid x={180} y={160} hair="#c8501e" tunic="#3a6a9a" scarf="#d4302a" wave />
+          <Kid x={120} y={160} hair="#3a2a1a" tunic="#3a6a9a" />
           <Wizard x={215} hat="#7a4a9a" />
         </g>
       );
@@ -264,7 +244,7 @@ export function Storybook() {
         const o = towerOutSpot();
         live.roomWarp = { to: "meadow", x: o.x, z: o.z, t: 0, phase: "out" };
       }
-      live.hint = "Pip is safe! Onyx is good again. Jump to use your leaf glider!";
+      live.hint = "The magic crystal shines again! Jump to use your leaf glider!";
     } else if (!replay) useGame.getState().setQuest(STORYBOOK_QUEST, 1);
     setOpen(false);
     setEnding(false);
@@ -291,7 +271,7 @@ export function Storybook() {
           maxHeight: "94vh",
         }}
       >
-        <p className="text-xs tracking-widest uppercase opacity-60">{ending ? "The Rescue of Pip" : "The Legend of Numeria"}</p>
+        <p className="text-xs tracking-widest uppercase opacity-60">{ending ? "The Far Tower" : "The Legend of Numeria"}</p>
         <h2 className="mt-1 text-2xl font-bold sm:text-3xl">{p.title}</h2>
         <svg viewBox="0 0 320 190" className="my-2 w-full max-w-md" style={{ maxHeight: "42vh" }} aria-hidden>
           <Pic pic={p.pic} />

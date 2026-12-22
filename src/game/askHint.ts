@@ -77,7 +77,7 @@ export function askClue(raw: string, s: HintSnap): string {
   }
 
   if (has(q, "gem", "shrine", "sum", "orange", "spiritual", "jewel")) {
-    if (!s.gems.emerald || !s.gems.ruby || !s.gems.sapphire) return trailClue(s) ?? "Follow Pip's trail. The jewels come with the temples.";
+    if (!s.gems.emerald || !s.gems.ruby || !s.gems.sapphire) return trailClue(s) ?? "Follow the jewel trail. The jewels come with the temples.";
     if (s.gemsPlaced.length < 3) return "You hold all three. Walk them to the old stone door on the hill.";
     return "They already sit. What happens next is not a gift.";
   }
@@ -91,7 +91,7 @@ export function askClue(raw: string, s: HintSnap): string {
   }
 
   if (has(q, "bomb", "bombs", "crag", "rock", "ruby", "cinder", "crater")) {
-    if (has(q, "crag", "ruby", "cinder", "crater")) return `The Cinder Pit is fifth on Pip's trail. ${fireWay(s).replace("Fire first. ", "")} Light the bowls one, two, three.`;
+    if (has(q, "crag", "ruby", "cinder", "crater")) return `The Cinder Pit is fifth on the jewel trail. ${fireWay(s).replace("Fire first. ", "")} Light the bowls one, two, three.`;
     if (!s.hasBombs) return "The Bomb Bag waits in a chest in the Cinder Pit, the fire temple.";
     return "Loud balls crack cracked walls. Look for the cracks.";
   }
@@ -237,7 +237,7 @@ function fireWay(s: HintSnap): string {
 /** Run 234: the next temple on Payton's 8-temple trail, or the Far Tower once all 8 are done (null once Pip is found). */
 function trailClue(s: HintSnap): string | null {
   const nt = nextTemple(s.worldsCleared);
-  if (!nt) return foundPip(s.quests) ? null : `All ${TEMPLE_COUNT} temples are done. Pip is up the Far Tower. The door is high. Look up.`;
+  if (!nt) return foundPip(s.quests) ? null : `All ${TEMPLE_COUNT} temples are done. The magic crystal is up the Far Tower. The door is high. Look up.`;
   const n = templesCleared(s.worldsCleared);
   const lead = n === 0 ? `${TEMPLE_NAME[nt]} first.` : `${TEMPLE_NAME[nt]} next.`;
   if (nt === "crater") return fireWay(s).replace("Fire first.", lead);

@@ -1,6 +1,6 @@
 /**
- * Run 253: the top of the Far Tower - Pip and the magic crystal (farTowerTop.ts has the rules).
- * Onyx beaten -> walk up -> Pip: "I knew you'd come!" (bubble + mumble, short camera look) -> touch the crystal ->
+ * Run 253: the top of the Far Tower - the magic crystal (farTowerTop.ts has the rules).
+ * NUM-128: Pip is no longer drawn or voiced here. Warden beaten -> walk up -> short hint (bubble, short camera look) -> touch the crystal ->
  * the ending storybook (Storybook.tsx, flag "ending"). Emissive/basic materials only (iPad), one small point light.
  */
 import { useEffect, useMemo, useRef } from "react";
@@ -11,31 +11,11 @@ import { useGame } from "../store";
 import { sfx } from "../audio";
 import { heightAt } from "./field";
 import { lastRoomZ } from "./dungeonLayout";
-import { HERO_LOOK, Humanoid, type HumanLook } from "./actors";
 import { bubbleTex } from "./lakeLeverArt";
-import { MINI_CINE_CLIPS } from "./cutsceneVoices";
-import { playCutsceneVoice } from "./cutsceneVoicePlayer";
 import {
   TOP, PIP_LINE, PIP_LINE2, QUEST_PIP_SAID, QUEST_CRYSTAL,
   onyxBeaten, pipShouldGreet, crystalTakeable, endingQuests,
 } from "../farTowerTop";
-
-/** Pip: red hair, freckles (warm cheeks), a red scarf (rescue.ts). Shorter than the hero. */
-export const PIP_LOOK: HumanLook = {
-  ...HERO_LOOK,
-  tunic: "#3a6a9a",
-  shirt: "#3a6a9a",
-  hair: "#c8501e",
-  hairStyle: "messy",
-  scarf: "#d4302a",
-  kerchief: "#d4302a",
-  pants: "#5a4a38",
-  pantsOwn: true,
-  eyes: "#3a6a2a",
-  blush: "#d88060",
-  blushAmt: 0.32,
-  build: "slim",
-};
 
 const Z = () => lastRoomZ("tower");
 
@@ -84,14 +64,14 @@ export function FarTowerTop() {
   const defeated = useGame((s) => s.defeated.tower);
   const down = onyxBeaten(defeated);
   const taken = (quests?.[QUEST_CRYSTAL] ?? 0) === 1;
-  const wave = useRef(true);
   const bubble = useRef<THREE.Sprite>(null);
   const bubbleMap = useRef<THREE.CanvasTexture | null>(null);
   const lastText = useRef("");
   const sayT = useRef(-1);
   const camT = useRef(0);
   const told = useRef(false);
-  const pip = useMemo(() => ({ x: TOP.pip.x, z: Z() + TOP.pip.dz }), []);
+  // NUM-128: the hint bubble and short camera look now centre on the crystal, not on Pip's old spot.
+  const pip = useMemo(() => ({ x: TOP.crystal.x, z: Z() + TOP.crystal.dz }), []);
   useEffect(() => () => { bubbleMap.current?.dispose(); }, []);
 
   useFrame((_, dtRaw) => {
@@ -105,21 +85,19 @@ export function FarTowerTop() {
       g.setQuest(QUEST_PIP_SAID, 1);
       sayT.current = 0;
       camT.current = 2.6;
-      playCutsceneVoice(MINI_CINE_CLIPS.farTowerPip0, { vol: 0.94 });
       sfx.chime();
       live.hint = PIP_LINE;
     }
     if (sayT.current >= 0) sayT.current += dt;
-    // A short look at Pip while he says it (the follow camera comes back by itself).
+    // A short look at the crystal while the hint shows (the follow camera comes back by itself).
     if (camT.current > 0) {
       camT.current -= dt;
       const y = heightAt(pip.x, pip.z);
-      if (camT.current > 0) live.shotCam = { x: pip.x - 3.4, y: y + 1.9, z: pip.z + 4.6, lx: pip.x, ly: y + 1.15, lz: pip.z }; // in front of Pip (he faces the stairs)
+      if (camT.current > 0) live.shotCam = { x: pip.x - 3.4, y: y + 1.9, z: pip.z + 4.6, lx: pip.x, ly: y + 1.15, lz: pip.z }; // in front of the crystal
       else live.shotCam = null;
     }
     if (said && !told.current && sayT.current > 3.2) {
       told.current = true;
-      playCutsceneVoice(MINI_CINE_CLIPS.farTowerPip1, { vol: 0.94 });
       live.hint = PIP_LINE2;
     }
     // Take the crystal -> the ending book.
@@ -134,7 +112,7 @@ export function FarTowerTop() {
       sfx.chime();
       live.storybook = "ending";
     }
-    // Bubble over Pip.
+    // Bubble over the crystal.
     if (!bubble.current) return;
     const text = sayT.current >= 0 && sayT.current < 3.2 ? PIP_LINE : sayT.current >= 3.2 && sayT.current < 7 ? PIP_LINE2 : "";
     bubble.current.visible = Boolean(text);
@@ -149,13 +127,9 @@ export function FarTowerTop() {
     bubble.current.position.set(pip.x, heightAt(pip.x, pip.z) + 2.6, pip.z);
   });
 
-  const py = heightAt(pip.x, pip.z);
   return (
     <group name="farTowerTop">
       <Crystal taken={taken} />
-      <group position={[pip.x, py, pip.z]} rotation={[0, Math.PI + 0.35, 0]} scale={0.86}>
-        <Humanoid look={PIP_LOOK} kid wave={wave} moodId="smile" />
-      </group>
       <sprite ref={bubble} scale={[4.2, 1.3, 1]} visible={false} userData={{ noCull: true, noCamHit: true, noCamFade: true }}>
         <spriteMaterial transparent depthTest={false} depthWrite={false} toneMapped={false} fog={false} />
       </sprite>

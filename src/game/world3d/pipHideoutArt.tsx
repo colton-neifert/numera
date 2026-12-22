@@ -753,11 +753,11 @@ export function PipHideTree() {
       live.hint = DOOR_HINT;
       if (!nearBanner.current) {
         nearBanner.current = true;
-        live.banner = "Pip's old hideout";
+        live.banner = "The old tree hideout";
         live.bannerMs = 1500;
       }
     } else if (inside && dJournal < 1.15) {
-      live.hint = "Pip's journal. Tap to read.";
+      live.hint = "An old journal. Tap to read.";
     } else if (inside && dHatch < 1.05) {
       live.hint = hatchOpen ? "An open hatch. Tap to climb down." : "A hatch in the floor.";
     } else if (dNote < 1.3 && !inside) {
@@ -803,7 +803,7 @@ export function PipHideTree() {
       return;
     }
     if (dNote < 1.35 && !inside) {
-      live.letter = { from: "Pip's note", lines: [KNOCK_NOTE] };
+      live.letter = { from: "A little note", lines: [KNOCK_NOTE] };
       live.pendingLetter = true;
     }
   });

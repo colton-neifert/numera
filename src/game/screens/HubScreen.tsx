@@ -144,7 +144,7 @@ export function HubScreen() {
           )} />
         </div>
 
-        <section className="panel mt-4 rounded-xl px-4 py-3" aria-label="Find Pip">
+        <section className="panel mt-4 rounded-xl px-4 py-3" aria-label="Find the Three Jewels">
           <p className="text-[11px] tracking-[0.16em] text-[#e8d48a] uppercase">Find {FRIEND_NAME}</p>
           <p className="mt-2 text-sm leading-relaxed">{rescueGoal(cleared, rescueQuests)}</p>
           {foundSteps(cleared, rescueQuests).length > 0 ? (

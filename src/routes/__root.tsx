@@ -51,7 +51,7 @@ export const Route = createRootRoute({
       { name: "mobile-web-app-capable", content: "yes" },
       {
         name: "description",
-        content: "The Legend of Numera — Pip went to see a strange light and did not come back. Explore eight temples, meet the villagers, and find your friend.",
+        content: "The Legend of Numera — Find the Three Jewels, open the castle trap door, and keep the Book of True Names safe. Explore eight temples and meet the villagers.",
       },
     ],
     links: [

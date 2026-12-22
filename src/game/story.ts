@@ -49,11 +49,11 @@ export const PROLOGUE: StoryBeat[] = [
     ],
   },
   {
-    kicker: "Pip",
+    kicker: "Your Quest",
     vid: "/game/story/you.mp4",
     lines: [
-      "Your best friend Pip went exploring alone and did not come back.",
-      "Pip has red hair, freckles and a red scarf. He is stuck at the top of a big tower far out in the West woods, guarded by a huge shadow dragon. Every temple hides a clue, a key or a tool. Follow them. Bring Pip home.",
+      "The Three Jewels are hidden deep in Numeria's ancient temples.",
+      "Find them before Malverak does. Every temple hides a clue, a key or a tool. Bring the jewels to the castle trap door, and keep the Book of True Names safe.",
     ],
   },
 ];
@@ -208,7 +208,7 @@ export const VAULT_END: StoryBeat[] = [
     kicker: "Home",
     vid: "/game/story/vale.mp4",
     lines: [
-      "The magic is gone. The valley is safe. Pip is home from the Far Tower.",
+      "The magic is gone. The valley is safe, and the Book of True Names is safe too.",
       "A horse waits in the meadow. The Arena is still there if you want a fight that does not end.",
     ],
   },

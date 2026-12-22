@@ -14,7 +14,6 @@ import { MountainYeti, YETI_NAME, YETI_TIP } from "./yeti";
 import { GiantRobotOwl, OWL_NAME, OWL_TIP } from "./clockOwl";
 import { SillySkeletonKing, SKELETON_NAME, SKELETON_TIP } from "./skeletonKing";
 import { MalverakBoss, MALVERAK_NAME, MALVERAK_TIP } from "./malverakBoss";
-import { OnyxBoss, ONYX_BOSS_NAME, ONYX_BOSS_TIP } from "./onyxBoss";
 
 export const TEMPLE_BOSS_BODY: Record<string, { name: string; tip: string }> = {
   grove: { name: BEETLE_NAME, tip: BEETLE_TIP },
@@ -24,8 +23,10 @@ export const TEMPLE_BOSS_BODY: Record<string, { name: string; tip: string }> = {
   grave: { name: SKELETON_NAME, tip: SKELETON_TIP },
   ridge: { name: YETI_NAME, tip: YETI_TIP },
   spire: { name: OWL_NAME, tip: OWL_TIP },
-  // Run 253: the Far Tower's floor-7 warden is Onyx (final boss).
-  tower: { name: ONYX_BOSS_NAME, tip: ONYX_BOSS_TIP },
+  // Run 253: the Far Tower's floor-7 warden was Onyx, the shadow dragon.
+  // NUM-128 (Kal, Dec 22): the dragon is out of the story. The fight stays (beating "tower-warden" opens the way to
+  // the top and the crystal), but it is the plain Hollow Warden now: no dragon body, name or tip.
+  tower: { name: "The Hollow Warden", tip: "The tower warden guards the stairs to the top. Watch for its swing, then strike!" },
   // The castle keep: King Malverak, the last fight of the main story.
   keep: { name: MALVERAK_NAME, tip: MALVERAK_TIP },
 };
@@ -55,7 +56,6 @@ export function TempleBossBody({ worldId, seed, poseRef, act }: { worldId: strin
   if (worldId === "grave") return <SillySkeletonKing seed={seed} poseRef={poseRef} act={act} />;
   if (worldId === "ridge") return <MountainYeti seed={seed} poseRef={poseRef} act={act} />;
   if (worldId === "keep") return <MalverakBoss seed={seed} poseRef={poseRef} act={act} />;
-  if (worldId === "tower") return <OnyxBoss seed={seed} poseRef={poseRef} act={act} />;
   if (worldId === "spire") return <GiantRobotOwl seed={seed} poseRef={poseRef} act={act} />;
   return <MossyBeetle seed={seed} poseRef={poseRef} act={act} />;
 }

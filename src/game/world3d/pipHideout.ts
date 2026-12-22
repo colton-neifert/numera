@@ -33,17 +33,17 @@ export const HIDE_TIMING = {
 };
 
 export const DOOR_HINT = "A round door in the old tree. The carving says ••  •  (knock twice, wait, knock once).";
-export const OPEN_HINT = "Step inside Pip's hideout.";
-export const KNOCK_NOTE = "If you ever forget the door: knock twice, wait a breath, then knock once. — Pip";
+export const OPEN_HINT = "Step inside the old tree hideout.";
+export const KNOCK_NOTE = "If you ever forget the door: knock twice, wait a breath, then knock once.";
 export const HATCH_HINT = "A hatch in the floor. Tap to climb down to the crystal cave.";
-export const HIDE_LINE = "Pip's hideout!";
+export const HIDE_LINE = "The tree hideout!";
 
-export const JOURNAL_FROM = "Pip's Journal";
+export const JOURNAL_FROM = "Old Journal";
 export const JOURNAL_LINES = [
   "Day 1 — Played by the pond. I found a shiny pebble and watched a fox hide in the bushes.",
   "Day 2 — Wandered the dark woods. The old tree still feels like home. I left snacks by my bed.",
   "Day 3 — The forgotten library has books that float and glow! I hid a map I found inside one.",
-  "Day 4 — I saw a strange light at the top of the Far Tower. I'm going to see it. Back soon. — Pip",
+  "Day 4 — I saw a strange light at the top of the Far Tower. I'm going to see it. Back soon.",
 ];
 
 /** Unit vector from the tree toward the Far Tower, plus the yaw that faces it. */

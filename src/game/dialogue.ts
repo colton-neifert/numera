@@ -2014,9 +2014,9 @@ export function garrowLines({ name, met, gems, quests }: TalkCtx): TalkLine[] {
     const nt = nextTemple(clearedNow);
     return [
       G(met.includes("garrow") ? `${name}! Back again? Good.` : `There you are, ${name}. I'm Garrow. I keep the Waystone.`),
-      G("Your friend Pip came past here. Walking fast, toward the big tower."),
+      G("The three jewels are hidden in the temples. Keep looking!"),
       G("The stone under us is asleep. It wakes when your turn comes."),
-      ...(nt ? [G(`Follow Pip's trail first. Next is ${TEMPLE_NAME[nt]}. ${TEMPLE_WHERE[nt]}`)] : []),
+      ...(nt ? [G(`Follow the jewel trail first. Next is ${TEMPLE_NAME[nt]}. ${TEMPLE_WHERE[nt]}`)] : []),
     ];
   }
   if (!met.includes("garrow")) {
@@ -2052,7 +2052,7 @@ export function garrowLines({ name, met, gems, quests }: TalkCtx): TalkLine[] {
       G(`And ${name}? The oak's leaf looked greener this morning.`),
       ...(() => {
         const nt = nextTemple(clearedNow);
-        return nt ? [G(`Pip's trail goes on too. Next is ${TEMPLE_NAME[nt]}.`)] : [];
+        return nt ? [G(`The jewel trail goes on too. Next is ${TEMPLE_NAME[nt]}.`)] : [];
       })(),
     ];
   }
@@ -2368,8 +2368,8 @@ export const NPCS: NpcDef[] = distinctLooks([...NPCS_RAW, ...sceneNpcs(L)]).map(
     facing: 0.3,
     look: L("#6a8ab0", "#e8c878", { hair: "#a85a28", hairStyle: "pony", longHair: true, kit: "pinafore", shirt: "#f4eee8", pants: "#4a6a88", prop: "flowers", lashes: "long", mouth: "smile", build: "slim", size: 0.99, nose: "button", face: "round", eyes: "#6aa0c8", eyeShape: "wide", skin: "#f0c8a8", boots: "#4a2a20" }),
     lines: ({ name }) => [
-      { speaker: "Cora", text: `${name}. I saw a boy go by — red hair, freckles, a red scarf flying. He said he was exploring alone.` },
-      { speaker: "Cora", text: "He pointed at a big tower far out in the West woods and did not come back this way. If you are looking for Pip, that is the trail I would follow." },
+      { speaker: "Cora", text: `${name}. Have you heard the old story? Three jewels are hidden in the temples.` },
+      { speaker: "Cora", text: "Together they open the trap door in Numeria Castle. If you are looking for the jewels, the temples are the trail I would follow." },
     ],
   },
   {
@@ -2434,7 +2434,7 @@ export const NPCS: NpcDef[] = distinctLooks([...NPCS_RAW, ...sceneNpcs(L)]).map(
     lines: ({ name }) => [
       { speaker: "Mossbeard", text: "Ah, I've been expecting you!" },
       { speaker: "Mossbeard", text: `I am Mossbeard, ${name}. These woods keep a kind quiet, if you treat them gently.` },
-      { speaker: "Mossbeard", text: "A boy with red hair and a red scarf passed this way. He was heading for the Far Tower — he said he saw a strange light at the top. If you are looking for Pip, that is the path I would follow." },
+      { speaker: "Mossbeard", text: "The woods whisper about three jewels hidden in the temples. If you are looking for them, follow the jewel trail." },
       { speaker: "Mossbeard", text: "If you want a little light in the dark, I can teach you to call the fireflies. The jar on my stump will help you remember." },
       { speaker: "Mossbeard", text: "I also keep simple potions. Red mends a tired heart. Blue makes your feet quick for a while. Green gives you a high jump for a while. They're on the stump — take what you can pay for." },
     ],

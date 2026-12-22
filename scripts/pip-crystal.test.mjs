@@ -49,9 +49,10 @@ test("sapphire copy and chest prize", () => {
   assert.match(SAPP_SLEEP_NOTE, /fast asleep/i);
   assert.match(SAPP_SLEEP_NOTE, /wake when the time is right/i);
   assert.match(CHEST_BANNER, /50 glimmers/i);
-  assert.match(DRAW_FROM, /Pip/i);
+  assert.doesNotMatch(CHEST_BANNER, /rupees|\bPip\b/i);
+  assert.doesNotMatch(DRAW_FROM, /\bPip\b/i);
   assert.equal(DRAW_LINES.length >= 2, true);
-  assert.match(DRAW_LINES.join(" "), /Pip/i);
+  assert.doesNotMatch(DRAW_LINES.join(" "), /\bPip\b|big dragon/i);
   assert.match(EXIT_HINT, /hideout/i);
 });
 

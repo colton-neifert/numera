@@ -100,7 +100,7 @@ function kindSketchTex() {
   ctx.fillStyle = "#3b2a1a";
   ctx.font = "600 22px Georgia, serif";
   ctx.textAlign = "center";
-  ctx.fillText("- Pip", 200, 308);
+  ctx.fillText("zzz", 200, 308);
   const tex = new THREE.CanvasTexture(c);
   tex.needsUpdate = true;
   tex.colorSpace = THREE.SRGBColorSpace;

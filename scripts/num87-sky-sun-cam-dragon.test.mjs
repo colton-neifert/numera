@@ -85,9 +85,9 @@ test("ONE opening story at a real scenic spot: no brick-wall Three Jewels text, 
   assert.ok(Number.isFinite(INTRO_STAGE.x) && Number.isFinite(INTRO_STAGE.z));
   const all = c.shots.map((s) => s.say ?? "").join(" ");
   assert.ok(/Book of True Names/i.test(all)); // NUM-117: Kal's Zelda + Wingfeather 3-Jewel Trap Door & Book of True Names opening
-  assert.match(all, /Pip/);
-  assert.match(all, /Gone to check the strange light!.*- Pip/);
-  assert.match(all, /Onyx/);
+  // NUM-128 (Kal): Pip and the story dragon are out of the opening.
+  assert.doesNotMatch(all, /\bPip\b|Onyx|dragon/i);
+  assert.match(all, /trap door/i);
   assert.match(all, /Three Jewels/i);
   assert.equal(c.shots[0].fade, "in");
   assert.equal(c.shots.at(-1).fade, "out");

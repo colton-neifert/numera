@@ -13,14 +13,16 @@ const T = await import(pathToFileURL(join(dir, "top.mjs")).href);
 const read = (p) => readFileSync(p, "utf8");
 
 test("Pip greets only after Onyx is beaten and you come close; crystal only after", () => {
-  assert.equal(T.PIP_LINE, "I knew you'd come!");
+  assert.equal(T.PIP_LINE, "The magic crystal glows softly.");
+  assert.doesNotMatch([T.PIP_LINE, T.PIP_LINE2, T.PIP_WAIT].join(" "), /\bPip\b|Onyx|dragon/i);
   assert.equal(T.onyxBeaten(undefined), false);
   assert.equal(T.onyxBeaten(["tower-warden"]), true);
   assert.equal(T.pipShouldGreet(false, false, 2), false);
   assert.equal(T.pipShouldGreet(true, false, 12), false);
   assert.equal(T.pipShouldGreet(true, false, 5), true);
   assert.equal(T.pipShouldGreet(true, true, 5), false);
-  assert.equal(T.crystalTakeable(true, false, false), false);
+  // NUM-128: Pip is gone, so the crystal can be taken as soon as the warden is beaten.
+  assert.equal(T.crystalTakeable(true, false, false), true);
   assert.equal(T.crystalTakeable(true, true, false), true);
   assert.equal(T.crystalTakeable(true, true, true), false);
 });

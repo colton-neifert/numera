@@ -1304,7 +1304,7 @@ export function OverworldScreen() {
         live.story = null;
         setReel(null);
         if (reel.id === "king-fall" && worldId === "keep") {
-          setWhisper("Walk into the light. Then back to Pip's trail.");
+          setWhisper("Walk into the light. Then back to the jewel trail.");
           const cleared = useGame.getState().worldsCleared;
           if (!cleared.includes("keep")) useGame.setState({ worldsCleared: [...cleared, "keep"] });
           live.warp = { x: 0, z: -12.2, to: "grove" };
@@ -1314,7 +1314,7 @@ export function OverworldScreen() {
           live.hint = "He took the light. Go in the castle.";
           playTheme("keep");
         } else if (reel.id === "echo-end" && worldId === "echo") {
-          setWhisper("The Last Shadow got away again. Back to Pip's trail.");
+          setWhisper("The Last Shadow got away again. Back to the jewel trail.");
           const cleared = useGame.getState().worldsCleared;
           if (!cleared.includes("echo")) useGame.setState({ worldsCleared: [...cleared, "echo"] });
           live.hint = "Walk into the light.";
@@ -1452,12 +1452,12 @@ export function OverworldScreen() {
         return;
       }
       if (worldId === "keep") {
-        setWhisper("Walk into the light. Then back to Pip's trail.");
+        setWhisper("Walk into the light. Then back to the jewel trail.");
         window.setTimeout(() => clearWorld(worldId), 2800);
         return;
       }
       if (worldId === "echo") {
-        setWhisper("The Last Shadow got away again. Back to Pip's trail.");
+        setWhisper("The Last Shadow got away again. Back to the jewel trail.");
         const cleared = useGame.getState().worldsCleared;
         if (!cleared.includes("echo")) useGame.setState({ worldsCleared: [...cleared, "echo"] });
         return;
@@ -1824,7 +1824,7 @@ export function OverworldScreen() {
                     data-testid="find-pip-chip"
                     className="rounded-md bg-black/35 px-2 py-1.5 text-xs font-semibold leading-snug text-amber-100"
                   >
-                    {rescueDone(cleared, rescueQuests) ? `${FRIEND_NAME} is safe!` : `Find ${FRIEND_NAME}: ${foundSteps(cleared, rescueQuests).length}/${RESCUE_STEPS.length}`}
+                    {rescueDone(cleared, rescueQuests) ? `The Three Jewels are safe!` : `Find ${FRIEND_NAME}: ${foundSteps(cleared, rescueQuests).length}/${RESCUE_STEPS.length}`}
                   </p>
                   <button type="button" className="min-h-11 rounded-md border border-[#c9a227]/60 bg-[#1a1410] px-3 text-left text-sm text-[#f6f1e6]" onClick={() => { setPadMenu(false); openPack(); }}>
                     🎒 Backpack

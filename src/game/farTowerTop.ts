@@ -11,9 +11,10 @@ export const QUEST_GLIDER = "leafGlider";
 export const QUEST_ENDING = "endingSeen";
 export const QUEST_PIP_SAID = "pipKnewYoudCome";
 
-export const PIP_LINE = "I knew you'd come!";
-export const PIP_LINE2 = "Take the crystal! Its dark magic made Onyx mean.";
-export const PIP_WAIT = "Pip waves from behind the bars. Beat Onyx to reach him!";
+/** NUM-128 (Kal, Dec 22): Pip and Onyx are out of the story. The hints no longer name either of them. */
+export const PIP_LINE = "The magic crystal glows softly.";
+export const PIP_LINE2 = "Take the crystal! The dark magic is fading.";
+export const PIP_WAIT = "Beat the tower warden to reach the crystal!";
 
 /** Top-floor spots, relative to the top room's centre z (lastRoomZ("tower")). */
 export const TOP = { crystal: { x: 0, dz: 6 }, pip: { x: 3.4, dz: 10 } };
@@ -25,9 +26,9 @@ export function onyxBeaten(defeatedTower: readonly string[] | undefined) {
 export function pipShouldGreet(onyxDown: boolean, said: boolean, distToPip: number) {
   return onyxDown && !said && distToPip < 9;
 }
-/** You can take the crystal only after Onyx is beaten and Pip has greeted you. */
-export function crystalTakeable(onyxDown: boolean, said: boolean, taken: boolean) {
-  return onyxDown && said && !taken;
+/** NUM-128: Pip is gone, so the crystal can be taken as soon as the floor-7 warden is beaten. */
+export function crystalTakeable(onyxDown: boolean, _said: boolean, taken: boolean) {
+  return onyxDown && !taken;
 }
 /** Quest flags set when you take the crystal (never removes anything). */
 export function endingQuests(q: Record<string, number> | undefined): Record<string, number> {

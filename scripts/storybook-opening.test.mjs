@@ -3,14 +3,15 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { STORYBOOK_PAGES, STORYBOOK_QUEST, PIP_NOTE, storybookShouldOpen } from "../src/game/storybookPages.ts";
 
-test("storybook has 4-6 pages telling Payton's legend and ends on Pip's note", () => {
+test("storybook has 4-6 pages telling the legend and ends on the old map note (NUM-128: no Pip, no Onyx)", () => {
   assert.ok(STORYBOOK_PAGES.length >= 4 && STORYBOOK_PAGES.length <= 6);
   const all = STORYBOOK_PAGES.map((p) => p.text).join(" ");
   assert.match(all, /first wizards/);
   assert.match(all, /crystal/);
-  assert.match(all, /Onyx/);
-  assert.match(all, /Far Tower/);
-  assert.equal(PIP_NOTE, "Gone to see the strange light! Back soon. - Pip");
+  assert.match(all, /Three Jewels/);
+  assert.match(all, /trap door/);
+  assert.doesNotMatch(all, /\bPip\b|Onyx|dragon/i);
+  assert.equal(PIP_NOTE, "The Three Jewels open the castle trap door. Find them first!");
   assert.equal(STORYBOOK_PAGES.at(-1).text, PIP_NOTE);
   assert.equal(/taken|captured|Veyr|blood/i.test(all), false);
 });
@@ -33,19 +34,11 @@ test("storybook files have no box/sphere or Nintendo names and use narration (no
   }
 });
 
-test("storybook dragon is a clear dragon, not a slug", () => {
+test("storybook no longer draws the dragon; the Three Jewels page draws three jewels (NUM-128)", () => {
   const text = readFileSync(new URL("../src/game/components/Storybook.tsx", import.meta.url), "utf8");
-  const i = text.indexOf("function Dragon");
-  const j = text.indexOf("function Pic", i);
-  const d = text.slice(i, j);
-  assert.match(d, /S-neck|S neck|S-neck/i);
-  assert.match(d, /horn/i);
-  assert.match(d, /bat wing/i);
-  assert.match(d, /spade/i);
-  assert.match(d, /leg/i);
-  assert.match(d, /#b070ff/);
-  // two distinct horn paths, a diamond-ish spade, and a scalloped wing
-  assert.equal((d.match(/L66 -82|L84 -86/g) || []).length >= 1, true);
-  assert.match(d, /L-112 6/);
-  assert.match(d, /L-10 -70/);
+  assert.equal(text.indexOf("function Dragon"), -1, "dragon drawing removed");
+  assert.doesNotMatch(text, /<Dragon\b/);
+  const i = text.indexOf("function Jewel");
+  assert.ok(i >= 0, "jewel drawing exists");
+  assert.equal((text.match(/<Jewel /g) || []).length, 3);
 });

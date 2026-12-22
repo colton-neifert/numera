@@ -61,15 +61,16 @@ test("stale knocks expire so a later pattern can still open", () => {
   assert.equal(s.opened, true);
 });
 
-test("journal tells where Pip went and why he went to the tower", () => {
-  assert.equal(JOURNAL_FROM, "Pip's Journal");
+test("journal tells about the strange light at the Far Tower (NUM-128: no Pip)", () => {
+  assert.equal(JOURNAL_FROM, "Old Journal");
   assert.equal(JOURNAL_LINES.length, 4);
   const text = JOURNAL_LINES.join(" ");
   assert.match(text, /Day 1/);
   assert.match(text, /Day 4/);
   assert.match(text, /strange light/i);
   assert.match(text, /Far Tower/);
-  assert.match(text, /Pip/);
+  assert.doesNotMatch(text, /\bPip\b/);
+  assert.doesNotMatch(KNOCK_NOTE, /\bPip\b/);
   assert.match(KNOCK_NOTE, /knock twice/i);
   assert.match(HATCH_HINT, /crystal cave/i);
   assert.match(DOOR_HINT, /••/);

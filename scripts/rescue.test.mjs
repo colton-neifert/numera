@@ -26,7 +26,7 @@ test("goal starts with the opening and moves forward", () => {
   assert.match(R.rescueGoal(["grove"]), /1 of 8/);
   // Run 234: Crown Cave no longer finds Pip; the ending is quests.foundPip (Far Tower).
   assert.doesNotMatch(R.rescueGoal(["vault"]), /rescued/);
-  assert.match(R.rescueGoal(["vault"], { foundPip: 1 }), /rescued/);
+  assert.match(R.rescueGoal(["vault"], { foundPip: 1 }), /reached the top of the Far Tower/);
 });
 test("entrance hint only before the place is cleared", () => {
   assert.ok(R.entranceLine("marsh", []));
@@ -45,33 +45,32 @@ test("touching a temple pickup counts the step before the temple is cleared", ()
   assert.equal(R.pickupLine("meadow"), "");
 });
 test("door tease names the kind of thing inside, only until it is found", () => {
-  assert.match(R.gateTease("marsh", []), /clue for Pip/);
-  assert.match(R.gateTease("cavern", []), /key for Pip/);
+  assert.match(R.gateTease("marsh", []), /clue on the jewel trail/);
+  assert.match(R.gateTease("cavern", []), /key on the jewel trail/);
   assert.equal(R.gateTease("marsh", ["marsh"]), null);
   assert.equal(R.gateTease("marsh", [], { [R.pickupKey("marsh")]: 1 }), null);
   assert.equal(R.gateTease("meadow", []), null);
 });
 
-test("opening and end name the Far Tower and the shadow dragon", () => {
-  assert.match(R.OPENING_GOAL, /exploring alone/);
-  assert.match(R.OPENING_GOAL, /shadow dragon/);
-  assert.match(R.OPENING_GOAL, /big tower/);
-  assert.match(R.OPENING_GOAL, /West woods/);
-  assert.match(R.OPENING_GOAL, /red hair/);
-  assert.match(R.OPENING_GOAL, /freckles/);
-  assert.match(R.OPENING_GOAL, /red scarf/);
-  assert.match(R.foundLine("marsh"), /West woods/);
-  assert.match(R.foundLine("keep"), /far out in the woods/);
-  assert.match(R.rescueGoal([], { foundPip: 1 }), /rescued/);
+test("opening and end name the Three Jewels, the trap door and the Far Tower (NUM-128: no Pip, no dragon)", () => {
+  assert.match(R.OPENING_GOAL, /Three Jewels/);
+  assert.match(R.OPENING_GOAL, /trap door/);
+  assert.match(R.OPENING_GOAL, /Book of True Names/);
+  assert.match(R.OPENING_GOAL, /Malverak/);
+  assert.doesNotMatch(R.OPENING_GOAL, /\bPip\b|dragon|Onyx/i);
+  assert.match(R.foundLine("marsh"), /jewels/i);
+  assert.match(R.foundLine("keep"), /trap door/);
+  assert.match(R.rescueGoal([], { foundPip: 1 }), /reached the top of the Far Tower/);
   assert.match(R.rescueGoal([], { foundPip: 1 }), /Far Tower/);
   assert.match(R.FAR_TOWER_STEP.found, /Far Tower/);
-  assert.match(R.foundLine("vault"), /Far Tower/);
-  assert.match(R.entranceLine("vault", []), /Far Tower/);
+  assert.match(R.foundLine("vault"), /trap door/);
+  assert.doesNotMatch(R.entranceLine("vault", []) ?? "", /\bPip\b/);
 });
-test("clues include Pip's notes, drawings, hat and scarf", () => {
+test("clues include old notes, drawings and map scraps (NUM-128: none of Pip's things)", () => {
   const items = [...R.RESCUE_STEPS, ...R.EXTRA_STEPS].map((s) => s.item).join(" | ");
-  assert.match(items, /Scarf/);
-  assert.match(items, /Hat/);
+  assert.match(items, /Map/);
+  assert.match(items, /Lantern/);
+  assert.doesNotMatch(items, /\bPip\b/);
   assert.match(items, /Note/);
   assert.match(items, /Drawing/);
 });

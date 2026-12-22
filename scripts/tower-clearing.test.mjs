@@ -75,7 +75,8 @@ test("story, hints and dialogue point to the West woods, not the middle of the F
   assert.match(dlg, /The Far Tower stands far out in the West woods/);
   assert.doesNotMatch(dlg, /The Far Tower stands in the middle of the Field/);
   const story = read("src/game/story.ts");
-  assert.match(story, /far out in the West woods/);
+  // NUM-128: the prologue no longer names the tower (its old line was about Pip and the shadow dragon); it must not put it in the Field.
+  assert.doesNotMatch(story, /middle of (Numera |the )?Field/);
   const meadow = read("src/game/world3d/meadowArt.tsx");
   assert.match(meadow, /<TowerClearing \/>/);
   assert.match(meadow, /<TowerClearingTrees \/>/);

@@ -25,7 +25,6 @@ import { FLIP_DUR, applyFlip } from "./fangFlip";
 import { HorseCourse, hurdleAhead, hurdleBlock, lastJumped } from "./horseCourse";
 import { MapleRace } from "./mapleRace";
 import { DarkWoods } from "./darkWoods";
-import { OnyxCine } from "./onyxFieldCine";
 import { MossCine } from "./mossMeetCine";
 import { ShortCine } from "./shortCine";
 import { StoryCine } from "./StoryCine";
@@ -9363,7 +9362,7 @@ function WorldScene({
       {worldId === "meadow" ? <TreeChopFx /> : null}
       <ShortCine />
       <StoryCine />
-      {worldId === "meadow" && !inside ? <OnyxCine /> : null}
+      {/* NUM-128 (Kal, Dec 22): the dragon is out of the story, so Onyx no longer swoops over the Field or perches on the Far Tower. */}
       {worldId === "meadow" && !inside ? <MossCine /> : null}
       {worldId === "meadow" && !inside ? <HideCine /> : null}
       {worldId === "meadow" && !inside ? <SapphireCine /> : null}

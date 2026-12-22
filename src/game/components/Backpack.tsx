@@ -561,7 +561,7 @@ function PipTrail() {
   const n = foundSteps(cleared, quests).length;
   return (
     <p className="mt-0.5 text-xs font-semibold tracking-wide text-amber-100/90" data-testid="find-pip-pack">
-      {safe ? `${FRIEND_NAME} is safe!` : `Find ${FRIEND_NAME}: ${n} / ${RESCUE_STEPS.length}`}
+      {safe ? `The Three Jewels are safe!` : `Find ${FRIEND_NAME}: ${n} / ${RESCUE_STEPS.length}`}
     </p>
   );
 }

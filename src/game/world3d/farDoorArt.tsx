@@ -51,7 +51,7 @@ function finishFarDoorCine() {
   if (farDoorEnters(cleared)) {
     // Run 252: the door is open - step through it into the Far Tower (fade from the balcony; no drop back down).
     live.speed = 0;
-    live.hint = "Into the Far Tower! Pip is somewhere at the top.";
+    live.hint = "Into the Far Tower! The magic crystal is at the top.";
     if (!live.roomWarp && !live.warp) live.roomWarp = { to: "tower", x: TOWER_SPAWN.x, z: TOWER_SPAWN.z, t: 0, phase: "out" };
     return;
   }

@@ -22,17 +22,17 @@ export const SAPP_CHEST = "pip-crystal";
 export const SAPP_DRAW = "pip-sapphire-draw";
 export const CHEST_COINS = 50;
 
-export const EXIT_HINT = "Climb back up to Pip's hideout.";
+export const EXIT_HINT = "Climb back up to the tree hideout.";
 export const SAPP_HINT = "She's fast asleep.";
 export const SAPP_LINE = "A baby dragon... sleeping!";
 export const SAPP_SLEEP_NOTE = "She's fast asleep. Maybe she'll wake when the time is right.";
 export const CHEST_HINT = "A big chest. Tap to open.";
-export const CHEST_BANNER = "You found 50 glimmers Pip hid here!";
-export const DRAW_HINT = "Pip's drawing is pinned to the stone. Tap to look.";
-export const DRAW_FROM = "Pip's sketch";
+export const CHEST_BANNER = "You found 50 glimmers hidden here!";
+export const DRAW_HINT = "An old drawing is pinned to the stone. Tap to look.";
+export const DRAW_FROM = "Old sketch";
 export const DRAW_LINES = [
   "I saw a smaller shadow in the cave under my tree. It was sleeping, and its scales shone blue like the crystals.",
-  "It did not look mean. I think it might be the big dragon's baby. — Pip",
+  "It did not look mean. It slept so peacefully among the blue crystals.",
 ];
 
 export const SAPP_TIMING = {
