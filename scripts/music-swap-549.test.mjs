@@ -44,13 +44,13 @@ for (const [name, lenRe] of [
   });
 }
 
-test("village and battle hooks still use music-village / music-battle, with the Run 549 cache buster", () => {
+test("village and battle hooks still use music-village / music-battle, with the Run 549 cache buster (village now ?v=149, NUM-149)", () => {
   assert.match(clip, /src\.loop = true/);
   assert.match(clip, /src\.loopEnd = Math\.min\(VILLAGE\.len, buf\.duration\)/);
   assert.match(clip, /src\.loopEnd = Math\.min\(spec\.len, buf\.duration\)/);
   assert.match(clip, /host\.load\(VILLAGE\.file\)/);
   assert.match(clip, /host\.load\(spec\.file\)/);
-  assert.match(audio, /"music-village": "\?v=549"/);
+  assert.match(audio, /"music-village": "\?v=149"/);
   assert.match(audio, /"music-battle": "\?v=549"/);
   assert.match(audio, /\/game\/sfx\/\$\{name\}\.mp3\$\{CLIP_VER\[name\] \?\? ""\}/);
 });

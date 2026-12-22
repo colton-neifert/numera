@@ -17,7 +17,8 @@
  *
  * Run 515 VILLAGE_FADE + ENEMY_MUSIC (NUM-77, Kal t1437u): a warm village tune (music-village, round 5 M2; Run 549 NUM-91: new piano + acoustic guitar loop, 48.0 s) follows the
  * hero's distance to the nearest village (musicMix.ts villageAmount): silent far away, fading in as he walks closer, full
- * inside the village, fading out as he leaves. Its level is set every 250 ms from the hero's position and glides with a
+ * inside the village, fading out as he leaves. NUM-149 (Kal t1919u-t1920u): new piano-only village song, 44.44 s loop.
+ * Its level is set every 250 ms from the hero's position and glides with a
  * 0.45 s time constant. Boss / enemy (battle) / shop music take priority: the village tune fades out under them and comes
  * back after. The enemy music itself (round 6 R1) already faded in when enemies chase the hero and out ~3.5 s after; it
  * is unchanged, and now also checked every 250 ms so it starts as soon as an enemy notices him.
@@ -70,7 +71,7 @@ let bedOnChange: (() => void) | null = null;
 const bedState = newBedState();
 
 // ---- Village tune: one looping voice whose level follows distance. ----
-const VILLAGE = { file: "music-village", len: 47.9843, vol: 0.56 };
+const VILLAGE = { file: "music-village", len: 44.444444, vol: 0.56 };
 const VILLAGE_TC = 0.45;
 let villageVoice: Voice | null = null;
 let villageLevel = 0;
