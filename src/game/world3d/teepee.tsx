@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { heightAt, treeSolids } from "./field";
 import { live } from "./live";
+import { sfx } from "../audio";
 import { FIRE_PIT } from "./village";
 import { Flame } from "./actors";
 
@@ -151,7 +152,12 @@ export function TeepeeFx() {
     if (lit) {
       swordFire.dip += dt;
       if (swordFire.dip > 0.7) {
-        if (live.playT >= swordFire.until) live.hint = "Your sword caught fire!";
+        // NUM-136: play the ignition once, only at the moment the blade catches (not while it is already burning).
+        const catching = !swordIsBurning();
+        if (live.playT >= swordFire.until) {
+          live.hint = "Your sword caught fire!";
+        }
+        if (catching) sfx.fireLight();
         swordFire.until = live.playT + 15;
       }
     } else swordFire.dip = Math.max(0, swordFire.dip - dt);
@@ -162,6 +168,7 @@ export function TeepeeFx() {
       if (!t.lit) {
         if (burning && live.slash && Math.hypot(live.slash.x - t.x, live.slash.z - t.z) < (live.slash.r ?? 0) + 0.4 && Math.hypot(live.x - t.x, live.z - t.z) < 3.4) {
           t.lit = true;
+          sfx.fireLight(); // NUM-136: the teepee catches fire
           t.litAt = live.playT;
           t.burn = BURN_S;
           live.hint = "The teepee caught fire!";

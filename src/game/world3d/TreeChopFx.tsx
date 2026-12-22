@@ -237,6 +237,8 @@ export function TreeChopFx() {
         }
         continue;
       }
+      // NUM-136: the creak starts the moment the chopped tree begins to groan (creak 0.8 s + fall 3.2 s, clip ~2.5 s)
+      if (c.phase === "creak" && c.t === 0) sfx.treeCreak();
       c.t += dt;
       if (c.phase === "creak") {
         const u = Math.min(1, c.t / TIMES.creak);
@@ -267,6 +269,7 @@ export function TreeChopFx() {
           c.phase = "lie";
           c.t = 0;
           chopEvents.landed++;
+          sfx.treeLand(); // NUM-136: the trunk hits the ground
           // thump: dust and leaves where the crown lands, a shake of the screen scaled by distance
           const lx = tr.cx + c.dirX * 3.2;
           const lz = tr.cz + c.dirZ * 3.2;

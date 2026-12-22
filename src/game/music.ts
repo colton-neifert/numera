@@ -1225,12 +1225,63 @@ export function setScene(s: MusicScene) {
   if (air && ctx) air.frequency.setTargetAtTime(s.indoor || want === "dungeon" ? 2400 : want === "battle" ? 4800 : 5200, ctx.currentTime, 0.1);
 }
 
+/** NUM-136: recorded musical cues (round 13 CUE-*), used instead of the soft swish while the score is off (NO_MUSIC). */
+const cueBufs = new Map<string, Promise<AudioBuffer | null>>();
+function loadCue(audio: AudioContext, name: string) {
+  let p = cueBufs.get(name);
+  if (!p) {
+    p = fetch("/game/sfx/" + name + ".mp3")
+      .then((r) => r.arrayBuffer())
+      .then((b) => audio.decodeAudioData(b))
+      .catch(() => null);
+    cueBufs.set(name, p);
+  }
+  return p;
+}
+function playRecordedCue(name: string, vol: number) {
+  const audio = ac();
+  if (!audio || muted) return;
+  ensureGraph(audio);
+  void loadCue(audio, name).then((buf) => {
+    if (!buf || muted) return;
+    const src = audio.createBufferSource();
+    const g = audio.createGain();
+    g.gain.value = vol;
+    src.buffer = buf;
+    src.connect(g).connect(sfxBus ?? audio.destination);
+    src.start();
+  });
+}
+const FANFARE_CLIP: Record<FanfareKind, [string, number]> = {
+  sparkle: ["cue-treasure", 0.55],
+  short: ["cue-treasure", 0.75],
+  full: ["fanfare-big", 0.8],
+  jewel: ["cue-victory", 0.8],
+  sun: ["cue-treasure", 0.85],
+  fire: ["cue-treasure", 0.85],
+  water: ["cue-treasure", 0.85],
+};
+type CueName = "oak" | "secret" | "home" | "fear" | "victory" | "ending" | "veyr" | "sword" | "sorrow" | "reunion";
+const CUE_CLIP: Record<CueName, [string, number]> = {
+  oak: ["cue-mystery", 0.6],
+  secret: ["cue-mystery", 0.7],
+  home: ["cue-treasure", 0.7],
+  fear: ["cue-mystery", 0.6],
+  victory: ["cue-victory", 0.8],
+  ending: ["cue-victory", 0.8],
+  veyr: ["cue-mystery", 0.65],
+  sword: ["cue-treasure", 0.85],
+  sorrow: ["cue-sad", 0.7],
+  reunion: ["cue-victory", 0.65],
+};
+
 export type FanfareKind = "sparkle" | "short" | "full" | "jewel" | "sun" | "fire" | "water";
 
 export function playFanfare(kind: FanfareKind = "full") {
   if (muted) return;
   if (NO_MUSIC) {
-    noteSfx(kind === "sparkle" ? 0.2 : kind === "short" ? 0.45 : kind === "full" ? 0.7 : 1);
+    const [clip, vol] = FANFARE_CLIP[kind] ?? FANFARE_CLIP.full;
+    playRecordedCue(clip, vol); // NUM-136: recorded jingle instead of the soft swish
     return;
   }
   const audio = ac();
@@ -1294,12 +1345,13 @@ function spawnThemeBurst() {
   }
 }
 
-export function playCue(name: "oak" | "secret" | "home" | "fear" | "victory" | "ending" | "veyr" | "sword" | "sorrow" | "reunion") {
+export function playCue(name: CueName) {
   // Run 32e probe: every cue request, even muted or before audio unlocks.
   if (typeof window !== "undefined") ((window as unknown as { __cueLog?: string[] }).__cueLog ??= []).push(name);
   if (muted) return;
   if (NO_MUSIC) {
-    noteSfx(name === "victory" || name === "ending" || name === "reunion" ? 1 : name === "fear" || name === "sorrow" ? 0.4 : 0.6);
+    const [clip, vol] = CUE_CLIP[name] ?? CUE_CLIP.secret;
+    playRecordedCue(clip, vol); // NUM-136: recorded cue instead of the soft swish
     return;
   }
   const audio = ac();

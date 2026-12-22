@@ -819,16 +819,11 @@ export const sfx = {
   },
   swordDraw: () => {
     count("draw");
-    shing();
-    noise(0.12, 0.018, 1600);
+    playClip("sword-draw", 0.8); // NUM-136: recorded blade slide + light ring
   },
   swordSheath: () => {
     count("sheath");
-    noise(0.14, 0.022, 1300);
-    window.setTimeout(() => {
-      tone(420, 0.04, "triangle", 0.02);
-      noise(0.03, 0.03, 900);
-    }, 130);
+    playClip("sword-sheath", 0.8); // NUM-136: recorded slide + seat click
   },
   fireSwing: () => {
     swish("short");
@@ -992,16 +987,29 @@ export const sfx = {
     noise(0.12, 0.016, 1400);
     noise(0.08, 0.01, 2200);
   },
+  /** NUM-136: cooking food at a cook fire (recorded campfire crackle, brightened). Own hook so lava/hazard sizzle is unchanged. */
+  cook: () => {
+    playClip("cook-sizzle", 0.9);
+  },
+  /** NUM-136: a fire catches (teepee lit, sword catches fire): ignition whoosh then recorded campfire crackles. */
+  fireLight: () => {
+    playClip("fire-light", 0.9);
+  },
+  /** NUM-136: a chopped tree creaks, tips and falls (recorded cave creak, ~2.5 s). */
+  treeCreak: () => {
+    playClip("tree-creak", 0.9);
+  },
+  /** NUM-136: the felled tree hits the ground. */
+  treeLand: () => {
+    playClip("tree-land", 1.0);
+  },
   cast: () => {
     tone(392, 0.1, "sine", 0.035);
     window.setTimeout(() => tone(523, 0.14, "sine", 0.035), 80);
     window.setTimeout(() => tone(784, 0.2, "sine", 0.028), 160);
   },
   collect: () => {
-    rumble(30, 0.25, 0.5);
-    tone(660, 0.12, "sine", 0.032);
-    window.setTimeout(() => tone(880, 0.16, "sine", 0.026), 70);
-    window.setTimeout(() => tone(1175, 0.18, "sine", 0.02), 140);
+    playClip("loot-pick", 0.9); // NUM-136: recorded loot pickup
   },
   coin: () => {
     playClip("coin-pick", 0.85, { rate: 0.97 + Math.random() * 0.06 }); // Run 457 ROUND13 coin
@@ -1010,14 +1018,10 @@ export const sfx = {
     window.setTimeout(() => tone(980, 0.07, "triangle", 0.02), 45);
   },
   coinPile: () => {
-    [0, 42, 84, 126, 168, 210].forEach((ms, i) => {
-      window.setTimeout(() => tone(620 + i * 36, 0.045, "triangle", 0.02), ms);
-    });
+    playClip("coin-pile", 0.85); // NUM-136: a handful of recorded coins
   },
   buy: () => {
-    tone(523, 0.12, "sine", 0.032);
-    window.setTimeout(() => tone(659, 0.14, "sine", 0.03), 90);
-    window.setTimeout(() => tone(784, 0.2, "sine", 0.028), 180);
+    playClip("buy", 0.85); // NUM-136: recorded coin clinks + pouch rustle
   },
   jump: () => {
     rumble(22, 0.3, 0.2);
@@ -1187,9 +1191,7 @@ export const sfx = {
     src.start();
   },
   moo: () => {
-    tone(140, 0.18, "sine", 0.04);
-    window.setTimeout(() => tone(110, 0.32, "triangle", 0.032), 120);
-    window.setTimeout(() => tone(90, 0.28, "sine", 0.022), 300);
+    playClip("cow-moo", 0.85, { rate: 0.94 + Math.random() * 0.1 }); // NUM-136: cartoony moo from the recorded LibreOffice cow (MPL-2.0): pitched up, scoop and droop, light wobble; the yawn-based tries sounded like a person
   },
   meow: () => {
     tone(680, 0.06, "sine", 0.022);
@@ -1360,8 +1362,7 @@ export const sfx = {
     window.setTimeout(() => setMusicDuck(false), 2800);
   },
   thud: () => {
-    rumble(80, 0.7, 0.35);
-    noise(0.1, 0.11, 360); // Run 114: was -73 dB RMS
+    playClip("thud", 0.9, { rate: 0.94 + Math.random() * 0.1 }); // NUM-136: recorded wood/rock impact
   },
   cricket: () => {
     const n = 1 + Math.floor(Math.random() * 3);
@@ -1407,15 +1408,10 @@ export const sfx = {
     tone(210, 0.05, "triangle", 0.018);
   },
   heal: () => {
-    tone(523, 0.12, "sine", 0.03);
-    window.setTimeout(() => tone(659, 0.14, "sine", 0.028), 90);
-    window.setTimeout(() => tone(784, 0.16, "sine", 0.026), 180);
-    window.setTimeout(() => tone(1047, 0.22, "sine", 0.024), 280);
+    playClip("heart-pick", 0.8); // NUM-136: recorded heart pickup sparkle
   },
   equip: () => {
-    noise(0.08, 0.022, 1400);
-    tone(494, 0.08, "triangle", 0.024);
-    window.setTimeout(() => tone(392, 0.1, "sine", 0.02), 70);
+    playClip("loot-pick", 0.85, { rate: 0.9 }); // NUM-136: recorded gear pickup
   },
   select: () => {
     count("select");
@@ -1508,16 +1504,10 @@ export const sfx = {
     noise(0.08, 0.06, 640); // Run 114: was -72 dB RMS
   },
   smash: () => {
-    rumble(220, 0.9, 0.7);
-    noise(0.28, 0.07, 140);
-    noise(0.16, 0.04, 420);
-    tone(90, 0.18, "triangle", 0.04);
+    playClip("smash", 0.95, { rate: 0.95 + Math.random() * 0.1 }); // NUM-136: recorded break + rock fall
   },
   grind: () => {
-    rumble(160, 0.85, 0.55);
-    noise(0.42, 0.05, 80);
-    noise(0.22, 0.035, 160);
-    tone(64, 0.45, "triangle", 0.028);
+    playClip("grind", 0.85); // NUM-136: recorded rock rolling/grinding
   },
   /**
    * Run 456 SHIELD_CLIPS (Payton's picks): a hit on the hero's shield plays a recorded clip, random per hit.
@@ -1564,22 +1554,17 @@ export const sfx = {
     window.setTimeout(() => noise(0.1, 0.022, 700), 80);
   },
   baa: () => {
-    tone(280, 0.08, "sine", 0.022);
-    window.setTimeout(() => tone(220, 0.14, "triangle", 0.02), 70);
-    window.setTimeout(() => tone(190, 0.16, "sine", 0.016), 180);
+    playClip("sheep-baa", 0.85, { rate: 0.95 + Math.random() * 0.12 }); // NUM-136: cartoony baa made from the recorded Sapphire yawn, pitched up with a bleat wobble
   },
   creak: () => {
-    noise(0.1, 0.014, 280);
-    tone(140, 0.12, "triangle", 0.018);
-    window.setTimeout(() => tone(110, 0.1, "sine", 0.012), 90);
+    playClip("creak", 0.8, { rate: 0.95 + Math.random() * 0.1 }); // NUM-136: recorded chest/wood creak
   },
   bubble: () => {
     tone(420 + Math.random() * 180, 0.08, "sine", 0.016);
     window.setTimeout(() => tone(280 + Math.random() * 80, 0.1, "sine", 0.012), 40);
   },
   cluck: () => {
-    noise(0.07, 0.028, 320 + Math.random() * 80);
-    window.setTimeout(() => noise(0.05, 0.018, 240 + Math.random() * 60), 70);
+    playClip("hen-cluck", 0.8, { rate: 0.95 + Math.random() * 0.1 }); // NUM-136: recorded hen cluck (ranch.tsx uses the same clip)
   },
   howl: () => playHowl(),
   /** Brief 20 phase 13: temple boss roar — audible, not clipping; debounce stops stack pain. */
@@ -2811,6 +2796,13 @@ export function playClipHandle(nameIn: string, vol = 1, rate = 1, loop = false) 
       src.start();
     });
   return {
+    /** NUM-136: glide this clip's volume (cutscene bed ducking under the storybook piano / quake music). */
+    setVol(vol: number, glide = 0.5) {
+      if (!audio || !g || stopped) return;
+      g.gain.cancelScheduledValues(audio.currentTime);
+      g.gain.setValueAtTime(g.gain.value, audio.currentTime);
+      g.gain.linearRampToValueAtTime(vol * sfxMix, audio.currentTime + glide);
+    },
     stop(fade = 0.12) {
       stopped = true;
       if (!audio || !src || !g) return;

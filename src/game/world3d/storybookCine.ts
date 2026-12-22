@@ -216,6 +216,8 @@ export function voiceFor(s: Shot, _r = 0, ctx?: VoiceCtx): { clip: string; rate:
 export const QUAKE_SFX = { rumble: "quake-rumble", fall: "rocks-fall", roll: "rock-roll", hit: "hit-rock" } as const;
 export const BOOK_MUSIC = ["piano-moment-1", "piano-moment-2", "piano-moment-3"] as const;
 export const TENSE_MUSIC = "music-battle";
+/** NUM-136: soft looping bed for story cutscenes (storybook piano, quieter and warmer). */
+export const CUTSCENE_BED = "cutscene-bed";
 export type MusicCue = "book" | "bookEnd" | "tense" | "tenseEnd" | null;
 /** What the music should do as this shot starts. */
 export function musicCue(shots: readonly Shot[], index: number): MusicCue {

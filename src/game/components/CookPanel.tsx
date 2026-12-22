@@ -20,7 +20,7 @@ export function CookPanel({ onClose }: { onClose: () => void }) {
   const cook = (r: CookRaw) => {
     const name = useGame.getState().cookFood(r);
     if (!name) return sfx.miss();
-    sfx.sizzle();
+    sfx.cook(); // NUM-136: recorded cooking sizzle
     live.banner = `${name}! It's in your backpack.`;
     live.bannerMs = 2200;
   };

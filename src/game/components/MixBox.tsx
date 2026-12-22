@@ -21,7 +21,7 @@ export function MixBox({ cooked, onMade }: { cooked: boolean; onMade?: (name: st
   const make = () => {
     const name = useGame.getState().mixFoods(picked, cooked);
     if (!name) return sfx.miss();
-    if (cooked) sfx.sizzle();
+    if (cooked) sfx.cook(); // NUM-136
     else sfx.pick();
     setPicked([]);
     live.banner = `${name}! It's in your backpack.`;

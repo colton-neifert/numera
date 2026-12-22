@@ -17,7 +17,7 @@ import { heroAgeNow } from "../timeSkip";
 import { playCutsceneVoice, preloadCutsceneVoice, stopCutsceneVoice } from "./cutsceneVoicePlayer";
 import {
   bookView, quakeAmp, quakeShake, quakeStarts, quakeRockSeeds, spawnRock, rockStep, voiceFor, musicCue,
-  QUAKE_ROCKS, QUAKE_SFX, BOOK_MUSIC, TENSE_MUSIC, NO_BOOK, HERO_GASP, type Rock,
+  QUAKE_ROCKS, QUAKE_SFX, BOOK_MUSIC, TENSE_MUSIC, CUTSCENE_BED, NO_BOOK, HERO_GASP, type Rock,
 } from "./storybookCine";
 import { live } from "./live";
 import { heightAt, KEEP_Z } from "./field";
@@ -147,11 +147,19 @@ export function playStoryCine(id: string) {
 /** NUM-56: cutscene music handles (storybook piano, quake bed), the falling rocks and the villager's mood. */
 type ClipH = ReturnType<typeof playClipHandle>;
 const cineMusic: { book: ClipH | null; tense: ClipH | null } = { book: null, tense: null };
+/** NUM-136: soft recorded piano bed under story cutscenes (never the opening intro, which keeps its narrator audio). */
+const cineBed: { h: ClipH | null; id: string | null; ducked: boolean } = { h: null, id: null, ducked: false };
+const BED_VOL = 0.2;
+const BED_DUCK = 0.07;
 const rocks: Rock[] = [];
 let rockHitAt = -1;
 let moodNpc: string | null = null;
 let bookPick = 0;
 function stopCineMusic(fade = 1.2) {
+  cineBed.h?.stop(fade);
+  cineBed.h = null;
+  cineBed.id = null;
+  cineBed.ducked = false;
   cineMusic.book?.stop(fade);
   cineMusic.tense?.stop(fade);
   cineMusic.book = null;
@@ -194,6 +202,22 @@ function shotStart(c: Cine, index: number) {
     if (nv) preloadCutsceneVoice(nv.clip);
   }
   const m = musicCue(c.shots, index);
+  // NUM-136: start the soft bed on the first shot; duck it while the storybook piano or quake music plays.
+  if (index === 0 && c.id !== "intro" && cineBed.id !== c.id) {
+    cineBed.h?.stop(0.5);
+    cineBed.h = playClipHandle(CUTSCENE_BED, BED_VOL, 1, true);
+    cineBed.id = c.id;
+    cineBed.ducked = false;
+  }
+  if (cineBed.h) {
+    if ((m === "book" || m === "tense") && !cineBed.ducked) {
+      cineBed.h.setVol?.(BED_DUCK, 0.6);
+      cineBed.ducked = true;
+    } else if ((m === "bookEnd" || m === "tenseEnd") && cineBed.ducked) {
+      cineBed.h.setVol?.(BED_VOL, 1.5);
+      cineBed.ducked = false;
+    }
+  }
   if (m === "book") {
     cineMusic.book?.stop(0.3);
     cineMusic.book = playClipHandle(BOOK_MUSIC[bookPick++ % BOOK_MUSIC.length]!, 0.5);
