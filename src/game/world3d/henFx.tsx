@@ -8,6 +8,7 @@ import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
+import { sparkleListers } from "./sparkSpotsRegistry";
 import { heightAt } from "./field";
 import { useGame } from "../store";
 import { playClip, sfx } from "../audio";
@@ -245,3 +246,8 @@ export function HenFx() {
     </group>
   );
 }
+
+// NUM-123 (Kal 2026-12-22): eggs lying on the ground twinkle a little now and then until picked up.
+sparkleListers.push((out) => {
+  for (const e of eggs) if (e.on && e.landed && e.age > 0.35) out.push({ x: e.x, z: e.z, y0: e.y + 0.3 });
+});

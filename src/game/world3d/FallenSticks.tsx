@@ -6,6 +6,7 @@ import { autoEquipIfHandsEmpty, offerPickup } from "../groundPickup";
 import { playClip } from "../audio";
 import { heightAt } from "./field";
 import { live } from "./live";
+import { sparkSpots } from "./sparkSpotsRegistry";
 import { FOE_MAT } from "./compendium/foeMats";
 import { weaponModel } from "./soldiers/soldierWeaponModels";
 import { FALLEN_STICKS, FALLEN_STICK_ID, isFallenStickTaken, markFallenStickTaken } from "./fallenSticks96";
@@ -20,6 +21,7 @@ export function FallenSticks() {
 
   useFrame(() => {
     const q = useGame.getState().quests ?? {};
+    registerSticks();
     for (const s of FALLEN_STICKS) {
       if (isFallenStickTaken(q, s.id)) continue;
       if (Math.hypot(live.x - s.x, live.z - s.z) > 4.5) continue;
@@ -57,4 +59,13 @@ export function FallenSticks() {
       })}
     </group>
   );
+}
+
+// NUM-123 (Kal 2026-12-22): fallen sticks twinkle a little now and then until picked up.
+let sticksRegistered = false;
+function registerSticks() {
+  if (sticksRegistered) return;
+  sticksRegistered = true;
+  for (const s of FALLEN_STICKS)
+    sparkSpots.push({ x: s.x, z: s.z, y: heightAt(s.x, s.z) + 0.35, ready: () => !isFallenStickTaken(useGame.getState().quests ?? {}, s.id) });
 }

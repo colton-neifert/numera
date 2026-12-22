@@ -8,6 +8,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt, ROCKS, TREES, vWorld, rockGone, blownRocks, type TreeSpot, treeSolids } from "./field";
 import { live } from "./live";
+import { sparkleListers } from "./sparkSpotsRegistry";
 import { offerPickup } from "../groundPickup";
 import { GRAB_T } from "./grabPose";
 import { sfx } from "../audio";
@@ -2082,3 +2083,8 @@ export function N64Nag({
 }) {
   return <N64Foe kind="nag" seed={seed} pose={pose ?? (laugh ? "yell" : "idle")} poseRef={poseRef} world="grove" />;
 }
+
+// NUM-123 (Kal 2026-12-22): apples on the ground twinkle a little now and then until picked up.
+sparkleListers.push((out) => {
+  for (const p of dropApples) if (p.grounded && !p.taken) out.push({ x: p.x, z: p.z, y0: p.y + 0.3 });
+});

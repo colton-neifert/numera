@@ -12,6 +12,7 @@ import { sparkBurst, sparkAlpha, starScale, SPARK_ARC_GRAVITY, type SparkStyle }
 import { WaterFxPools, HeroWaterFx } from "./waterFx";
 import { AmbientLife } from "./ambientLife";
 import { useDisposable } from "./useDisposable";
+import { sparkSpots, sparkleListers, type SparklePoint } from "./sparkSpotsRegistry";
 import { SlamRings } from "./slamRing";
 
 export function WorldPolish({ worldId: _worldId }: { worldId: string }) {
@@ -1010,11 +1011,12 @@ function sparkleGeo() {
   return g;
 }
 
-const SPARK_MAX = 24;
+const SPARK_MAX = 64;
 
-/** Run 346: other things you pick up by hand (bananas, flowers, heartfruit) register here so they twinkle too while ripe. */
-export type SparkSpot = { x: number; y: number; z: number; ready: () => boolean };
-export const sparkSpots: SparkSpot[] = [];
+// Run 346 / NUM-123: pickup twinkle registry (kept in its own import-free module to avoid import cycles).
+export { sparkSpots, sparkleListers, type SparkSpot, type SparklePoint } from "./sparkSpotsRegistry";
+
+const sparkScratch: SparklePoint[] = [];
 
 /** Run 337: every ground pickup gets an occasional twinkle or two so it's easy to spot. Shared instanced mesh. */
 function PickupSparkles() {
@@ -1037,9 +1039,13 @@ function PickupSparkles() {
     if (!m) return;
     const t = clock.elapsedTime;
     let n = 0;
-    const all: { x: number; z: number; y0: number }[] = [];
+    const all: SparklePoint[] = sparkScratch;
+    all.length = 0;
     for (const d of live.drops) all.push({ x: d.x, z: d.z, y0: (d.y || heightAt(d.x, d.z)) + 0.52 });
     for (const sp of sparkSpots) if (Math.hypot(live.x - sp.x, live.z - sp.z) <= 48 && sp.ready()) all.push({ x: sp.x, z: sp.z, y0: sp.y });
+    for (const list of sparkleListers) list(all);
+    // Nearest first, so when many pickables are around, the ones by the hero keep their twinkles.
+    if (all.length * 2 > SPARK_MAX) all.sort((a, b) => Math.hypot(live.x - a.x, live.z - a.z) - Math.hypot(live.x - b.x, live.z - b.z));
     for (const d of all) {
       if (n >= SPARK_MAX) break;
       if (Math.hypot(live.x - d.x, live.z - d.z) > 48) continue;

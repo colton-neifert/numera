@@ -14,7 +14,7 @@ import { useGame } from "../store";
 import { offerPickup } from "../groundPickup";
 import { live } from "./live";
 import { GRAB_T } from "./grabPose";
-import { sparkAt } from "./fx";
+import { sparkleListers } from "./sparkSpotsRegistry";
 import { treeSolids } from "./field";
 import { gfxLevel } from "./lush/atmo";
 import { NIGHT_DESAT, NIGHT_DESAT_GLSL } from "./lush/palette";
@@ -364,7 +364,7 @@ export function stepForage(dt: number) {
     name: m.name,
     take: () => {
       if (!takeForage(s, sink)) return;
-      sparkAt(s.x, s.y + (s.kind === "banana" ? 1.2 : s.kind === "wildberry" || s.kind === "frostberry" ? 0.6 : 0.3), s.z, 6);
+      // NUM-123 (Kal 2026-12-22): no sword-style spark burst when you pick something up.
       sfx.pick();
       live.grabT = GRAB_T;
       live.banner = m.say;
@@ -374,6 +374,22 @@ export function stepForage(dt: number) {
 }
 
 const near: ForageSpot[] = [];
+
+/** NUM-123 (Kal 2026-12-22): ripe forage (glowshrooms and the rest) gets a couple of little twinkles now and then so
+ *  it's easy to spot. Listed each frame for PickupSparkles in fx.tsx. */
+const sparkNear: ForageSpot[] = [];
+function forageSparkleY(s: ForageSpot) {
+  return s.y + (s.kind === "banana" ? 1.9 : s.kind === "wildberry" || s.kind === "frostberry" ? 0.7 : s.kind === "honeycomb" ? 1.0 : 0.45);
+}
+sparkleListers.push((out) => {
+  if (live.house || live.realm !== "surface") return;
+  syncTrunks();
+  for (const s of forageNear(live.x, live.z, 48, sparkNear)) {
+    if (Math.hypot(s.x - live.x, s.z - live.z) > 48) continue;
+    if (!forageRipe(s.id) || forageInTrunk(s)) continue;
+    out.push({ x: s.x, z: s.z, y0: forageSparkleY(s) });
+  }
+});
 
 export function ForageWorld() {
   const { gl } = useThree();

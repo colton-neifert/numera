@@ -12,7 +12,7 @@ import { GRAB_T } from "./grabPose";
 import { offerPickup } from "../groundPickup";
 import { Near } from "./nearMount";
 import { Flame } from "./actors";
-import { sparkAt, sparkSpots } from "./fx";
+import { sparkSpots } from "./sparkSpotsRegistry";
 import { FIRE_PIT } from "./village";
 import { LushTree } from "./lush/trees";
 import { palmTrunkGeo, palmFrondsGeo, bananaBunchGeo, trunkAt } from "./bananaPalm";
@@ -83,7 +83,6 @@ function takePantry(pick: "banana" | "flower" | "heartfruit", pi: number) {
     pantryState.banana[pi] = BANANA_REGROW;
     pantryState.ver++;
     const b = BANANAS[pi]!;
-    sparkAt(b.x, heightAt(b.x, b.z) + 2.2, b.z, 6);
     sfx.pick();
     live.grabT = GRAB_T;
     say(`${n} bananas! Cook them for more.`);
@@ -92,7 +91,6 @@ function takePantry(pick: "banana" | "flower" | "heartfruit", pi: number) {
     pantryState.flower[pi] = FLOWER_REGROW;
     pantryState.ver++;
     const f = FLOWERS[pi]!;
-    sparkAt(f.x, heightAt(f.x, f.z) + 0.4, f.z, 5);
     sfx.pick();
     live.grabT = GRAB_T;
     say("A sweet flower! Brew it into tea on a fire.");
@@ -101,7 +99,6 @@ function takePantry(pick: "banana" | "flower" | "heartfruit", pi: number) {
     pantryState.heartfruit[pi] = HEARTFRUIT_REGROW;
     pantryState.ver++;
     const f = HEARTFRUITS[pi]!;
-    sparkAt(f.x, heightAt(f.x, f.z) + 0.9, f.z, 10);
     sfx.pick();
     live.grabT = GRAB_T;
     say("A Heartfruit! So rare. It's in your backpack.", 2800);

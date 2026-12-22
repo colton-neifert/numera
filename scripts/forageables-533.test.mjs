@@ -137,7 +137,7 @@ test("NUM-8 forage: drawn instanced and batched, mounted in the meadow, picked w
   assert.doesNotMatch(f, /castShadow/);
   assert.match(f, /offerPickup\(/);
   assert.match(f, /sfx\.pick\(\)/);
-  assert.match(f, /sparkAt\(/);
+  assert.doesNotMatch(f, /sparkAt\(/); // NUM-123: no sword-style burst on pickup
   const w = readFileSync(root + "src/game/world3d/WorldCanvas.tsx", "utf8");
   assert.match(w, /worldId === "meadow" && !inside \? <ForageWorld \/> : null/);
   assert.match(w, /if \(worldId === "meadow"\) stepForage\(dt\);/);

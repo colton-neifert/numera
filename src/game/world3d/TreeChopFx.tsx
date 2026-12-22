@@ -10,6 +10,7 @@ import { revealItem } from "../items";
 import { consumeTalk } from "../input";
 import { GRAB_T } from "./grabPose";
 import { chipAt, puffAt } from "./fx";
+import { sparkleListers } from "./sparkSpotsRegistry";
 import { setTreeInstanceMatrix } from "./lush/trees";
 import { BUNDLE_LEN, BUNDLE_R, TIMES, bundles, chopEvents, chopFx, chops, dropBundle, type Bundle, type ChopTree } from "./treeChop";
 import { TeepeeFx } from "./teepee";
@@ -414,3 +415,9 @@ export function TreeChopFx() {
     </group>
   );
 }
+
+// NUM-123 (Kal 2026-12-22): wood bundles from chopped trees twinkle a little now and then until picked up, like other pickables.
+sparkleListers.push((out) => {
+  if (live.house) return;
+  for (const b of bundles) if (b.grounded && !b.taken) out.push({ x: b.x, z: b.z, y0: b.y + 0.45 });
+});

@@ -2,7 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-const fx = readFileSync("src/game/world3d/fx.tsx", "utf8");
+// NUM-123: the registry moved to sparkSpotsRegistry.ts (import-cycle fix); fx.tsx re-exports it.
+const fx = readFileSync("src/game/world3d/fx.tsx", "utf8") + readFileSync("src/game/world3d/sparkSpotsRegistry.ts", "utf8");
 const pp = readFileSync("src/game/world3d/pantryPlay.tsx", "utf8");
 test("sparkle pass draws registered spots only while ripe, and still draws live.drops", () => {
   assert.match(fx, /export const sparkSpots: SparkSpot\[\] = \[\]/);

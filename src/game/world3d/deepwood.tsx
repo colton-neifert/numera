@@ -15,6 +15,7 @@ import { offerPickup } from "../groundPickup";
 import { beginRealm, onSurface } from "./realms";
 import { ISLAND_ON } from "./island/islandShape";
 import { sparkAt } from "./fx";
+import { sparkSpots } from "./sparkSpotsRegistry";
 import { DEEP_FLOOR, GLADES, inDeepZone } from "./deepShape";
 import { heightAt } from "./field";
 import { collideRootArch, RootArch, stepRootArch, stepRootsCine } from "./rootArch";
@@ -99,6 +100,16 @@ const INNER = [
 const RINGS = [ringTrees(0), ringTrees(1)];
 
 export const deepState = { eaten: 0, lastGlade: -1 };
+
+// NUM-123 (Kal 2026-12-22): heart mushrooms twinkle a little now and then while they can be picked.
+MUSHROOMS.forEach((m, i) =>
+  sparkSpots.push({
+    x: m.x,
+    z: m.z,
+    y: floorY(m.x, m.z) + 0.5,
+    ready: () => onDeepwood() && gladeOf(live.x, live.z) === 0 && (deepState.eaten & (1 << i)) === 0,
+  }),
+);
 const q = (k: string) => useGame.getState().quests?.[k] ?? 0;
 
 function gladeOf(x: number, z: number) {
@@ -301,14 +312,12 @@ function takeHeartShroom(m: { x: number; z: number }, i: number) {
       if (useGame.getState().hp > before) {
         deepState.eaten |= 1 << i;
         sfx.heal();
-        sparkAt(m.x, floorY(m.x, m.z) + 0.4, m.z, 8);
         say("Heart mushroom! +1 heart");
       } else {
         // Run 157 PANTRY: full hearts? It goes in the backpack for later instead.
         deepState.eaten |= 1 << i;
         useGame.getState().addMushroom();
         sfx.pick();
-        sparkAt(m.x, floorY(m.x, m.z) + 0.4, m.z, 6);
         say("Hearts are full, so the heart mushroom goes in your backpack.");
       }
 }
