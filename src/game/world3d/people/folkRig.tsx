@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
 import {
   ARM_IN, BROW_X, BROW_Y, C, EYE_X, EYE_Y, HAND_TWIST, HEAD_C, HEAD_K, HEAD_PIVOT_Y, HEAD_R, HIP_Y, LEG_K, MOUNT, TORSO_K, UPPER_DROP,
-  browCardGeo, eyeCardGeo, eyeOrient, faceAt, hairPaint, headPoint, heroBrowMap, heroEyeMap, heroGeos, lath, legPt, patch, sm, sweep, torsoPt, V, weaveTex,
+  browCardGeo, eyeCardGeo, eyeOrient, faceAt, hairPaint, headPoint, heroBrowMap, heroEyeMap, heroGeos, IRIS_PX, lath, legPt, patch, sm, sweep, torsoPt, V, weaveTex,
 } from "./heroProposal";
 import { live } from "../live";
 import type { FolkSpec } from "./folkSpec";
@@ -58,9 +58,50 @@ function folkMat(m: Mat): THREE.Material {
       map: map ?? undefined, vertexColors: m === "brow", transparent: true, alphaTest: m === "brow" ? 0.08 : 0.06, depthWrite: true,
       toneMapped: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     });
+    // NUM-123 (Run 452 TODO): scared / startled villagers get the cartoon "wide eyes" look: the painted iris shrinks
+    // toward its centre and the ring it leaves fills with eye white. Per villager via the `aIris` vertex attribute
+    // (the eye materials are shared by every villager, so a uniform would change them all). Same maths as the hero's
+    // NUM-57 iris shader.
+    if (m === "eyeL" || m === "eyeR") folkIrisShader(x as THREE.MeshBasicMaterial, m === "eyeL" ? "L" : "R");
   }
   MATS.set(m, x);
   return x;
+}
+
+/** NUM-123: iris size comes from the per-vertex `aIris` attribute (1 = as painted). */
+function folkIrisShader(m: THREE.MeshBasicMaterial, side: "R" | "L") {
+  const cx = side === "L" ? IRIS_PX.w - IRIS_PX.cx : IRIS_PX.cx;
+  m.customProgramCacheKey = () => "folk-eye-iris";
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uIrisC = { value: new THREE.Vector2(cx / IRIS_PX.w, 1 - IRIS_PX.cy / IRIS_PX.h) };
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", "#include <common>\nattribute float aIris; varying float vIris;")
+      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvIris = aIris;");
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying float vIris; uniform vec2 uIrisC;")
+      .replace(
+        "#include <map_fragment>",
+        `#ifdef USE_MAP
+  vec4 sampledDiffuseColor = texture2D( map, vMapUv );
+  if ( vIris < 0.995 && vIris > 0.05 ) {
+    vec2 PX = vec2( ${IRIS_PX.w.toFixed(1)}, ${IRIS_PX.h.toFixed(1)} );
+    vec2 dp = ( vMapUv - uIrisC ) * PX;
+    float d = length( dp );
+    float R = ${IRIS_PX.r.toFixed(1)};
+    vec3 c0 = sampledDiffuseColor.rgb;
+    float irisK = ( 1.0 - smoothstep( 0.03, 0.06, dot( c0, vec3( 0.3, 0.59, 0.11 ) ) ) ) * smoothstep( -0.006, 0.0, c0.b - c0.r ) * step( d, R + 8.0 );
+    if ( irisK > 0.0 ) {
+      vec4 s2 = texture2D( map, uIrisC + dp / ( vIris * PX ) );
+      float inK = 1.0 - smoothstep( R * vIris - 5.0, R * vIris + 5.0, d );
+      vec3 white = vec3( 0.80, 0.68, 0.55 );
+      vec3 iris = mix( vec3( 0.012, 0.012, 0.015 ), s2.rgb, step( 0.5, s2.a ) );
+      sampledDiffuseColor.rgb = mix( c0, mix( white, iris, inK ), irisK );
+    }
+  }
+  diffuseColor *= sampledDiffuseColor;
+#endif`,
+      );
+  };
 }
 
 /* ------------------------------------------------------------------ helpers */
@@ -1076,8 +1117,14 @@ export function FolkRig({ spec, refs, link, lift, talking, sleep, hideRoot, mood
     group.add(bones[0]!);
     const meshes: THREE.SkinnedMesh[] = [];
     for (const m of ["cloth", "solid", "skin", "hair", "eyeL", "eyeR", "brow"] as Mat[]) {
-      const g = built.geos[m];
+      let g = built.geos[m];
       if (!g) continue;
+      // NUM-123: built geos are cached per spec key, so look-alike villagers share them. Give each rig its own copy of
+      // the eye geos so the aIris attribute is truly per villager.
+      if (m === "eyeL" || m === "eyeR") {
+        g = g.clone();
+        if (!g.getAttribute("aIris")) g.setAttribute("aIris", new THREE.BufferAttribute(new Float32Array(g.getAttribute("position").count).fill(1), 1));
+      }
       const mesh = new THREE.SkinnedMesh(g, folkMat(m));
       mesh.bind(skel, new THREE.Matrix4());
       mesh.boundingSphere = new THREE.Sphere(V(0, 0.9, 0), 1.3);
@@ -1097,7 +1144,10 @@ export function FolkRig({ spec, refs, link, lift, talking, sleep, hideRoot, mood
     bones[J.head]!.add(mHead);
     return { bones, skel, group, meshes, mounts: { rHand: mHand, rFore: mFore, head: mHead } as Record<FolkSlot, THREE.Object3D> };
   }, [built]);
-  useLayoutEffect(() => () => rig.skel.dispose(), [rig]);
+  useLayoutEffect(() => () => {
+    rig.skel.dispose();
+    for (const mesh of rig.meshes) if (mesh.geometry.getAttribute("aIris")) mesh.geometry.dispose(); // NUM-123 per-rig eye copies
+  }, [rig]);
   const blink = useRef({ t: 2 + Math.random() * 3, shut: 0 });
   const face = useRef({ raise: 0, tilt: 0, eye: 1 });
   const tick = useRef(0);
@@ -1170,6 +1220,18 @@ export function FolkRig({ spec, refs, link, lift, talking, sleep, hideRoot, mood
     // Run 440 BIG_FACES: scared eyes widen both ways, not just taller.
     const wide = shut ? 1 : 1 + Math.max(0, fc.eye - 1) * 0.6;
     b[J.eyes]!.scale.set(wide, shut ? 0.12 : fc.eye, 1);
+    // NUM-123: wide eyes — iris shrinks as the eyes open wider (scared 1.55 -> ~0.6, surprised 1.6 -> ~0.58); blinks keep it.
+    const irisWant = THREE.MathUtils.clamp(1 - Math.max(0, fc.eye - 1) * 0.72, 0.5, 1);
+    const fi = face.current as { raise: number; tilt: number; eye: number; iris?: number };
+    fi.iris = (fi.iris ?? 1) + (irisWant - (fi.iris ?? 1)) * fk;
+    for (const mesh of rig.meshes) {
+      const at = mesh.geometry.getAttribute("aIris") as THREE.BufferAttribute | undefined;
+      if (!at) continue;
+      if (Math.abs((at.array as Float32Array)[0]! - fi.iris) > 0.004) {
+        (at.array as Float32Array).fill(fi.iris);
+        at.needsUpdate = true;
+      }
+    }
     const talkK = talking ? 1 + 1.6 * Math.max(0, Math.sin(st.clock.elapsedTime * 13) * Math.sin(st.clock.elapsedTime * 4.7)) : 1;
     const mk = want.mouth;
     b[J.mouth]!.scale.set(talking ? 0.92 : 1, mk === "line" ? talkK : 1e-4, 1);
