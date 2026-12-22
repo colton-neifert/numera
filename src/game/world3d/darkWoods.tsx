@@ -495,7 +495,7 @@ function Fox({ home }: { home: (typeof FOX_HOMES)[number] }) {
     g.scale.setScalar(1 - s.hide * 0.15);
   });
   return (
-    <group ref={ref} position={[home.x, heightAt(home.x, home.z), home.z]}>
+    <group ref={ref} name="wildWoodsFox" position={[home.x, heightAt(home.x, home.z), home.z]}>
       <AnimalBody color="#e07030" />
       <mesh position={[-0.48, 0.28, 0]} rotation={[0, 0, 0.5]} scale={[0.7, 0.35, 0.28]}>
         <icosahedronGeometry args={[0.2, 0]} />
@@ -537,7 +537,7 @@ function Squirrel({ home }: { home: { x: number; z: number } }) {
     g.rotation.y = a + Math.PI / 2;
   });
   return (
-    <group ref={ref}>
+    <group ref={ref} name="wildWoodsSquirrel">
       <AnimalBody color="#8a5a32" scale={0.45} />
       <mesh position={[-0.22, 0.22, 0]} rotation={[0, 0, 0.8]} scale={[0.8, 0.35, 0.25]}>
         <icosahedronGeometry args={[0.12, 0]} />

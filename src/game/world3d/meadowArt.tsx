@@ -15,6 +15,7 @@ import * as THREE from "three";
 import { WildPondShore } from "./wildPond";
 import { FogCull } from "./fogCull";
 import { FieldFlowers, FieldRabbits, FarTower, FieldCaches, AncientTrees } from "./fieldLife";
+import { WildHunt } from "./wildHunt";
 import { TowerClearing, TowerClearingTrees } from "./towerClearingArt";
 import { FarDoor } from "./farDoorArt";
 import { LightBudget } from "./lightBudget";
@@ -2362,6 +2363,7 @@ export function MeadowArt() {
         {CASTLE ? <CastleWay /* Run 148 CASTLE_WAY */ /> : null}
         <FieldFlowers />
         <FieldRabbits />
+        <WildHunt />
         <FarTower />
         <TowerClearing />
         <TowerClearingTrees />

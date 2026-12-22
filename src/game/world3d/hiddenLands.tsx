@@ -668,7 +668,7 @@ function Deer() {
     });
   });
   return (
-    <group ref={g}>
+    <group ref={g} name="wildHiddenDeer">
       <mesh position={[0, 0.78, 0]} rotation={[0, 0, Math.PI / 2]} castShadow>
         <capsuleGeometry args={[0.16, 0.62, 4, 8]} />
         {lamb("#8d6a42", { kind: "wool" })}
@@ -822,7 +822,10 @@ function Critters() {
       run.current = 0;
     }
     if (rabbit.current) {
-      if (run.current < 0) {
+      if (rabbit.current.userData.huntGone) {
+        // NUM-130: a hunted rabbit stays gone until the hunt brings it back.
+        rabbit.current.visible = false;
+      } else if (run.current < 0) {
         rabbit.current.position.set(-118, yAt(-118, -208), -208);
         rabbit.current.visible = true;
       } else {
@@ -862,7 +865,7 @@ function Critters() {
   });
   return (
     <group>
-      <group ref={rabbit}>
+      <group ref={rabbit} name="wildHiddenRabbit">
         <mesh position={[0, 0.16, 0]} rotation={[0, 0, Math.PI / 2]}>
           <capsuleGeometry args={[0.07, 0.16, 3, 5]} />
           {lamb("#c8b49a", { kind: "wool" })}

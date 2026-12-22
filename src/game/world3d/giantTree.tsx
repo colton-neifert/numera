@@ -329,7 +329,7 @@ function Deer() {
     [0.1, 0.32],
   ];
   return (
-    <group ref={ref}>
+    <group ref={ref} name="wildValleyDeer">
       <mesh geometry={g.body} castShadow>
         <meshLambertMaterial vertexColors />
       </mesh>
