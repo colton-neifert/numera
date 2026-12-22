@@ -2583,7 +2583,7 @@ export const TREES = treeSpots();
  * TREES has 445 spots but the grove draws 28, so 417 invisible 1-2 m posts used to stop the hero in open grass.
  * r is the trunk's base radius (not the canopy), so only trunks are solid; saplings and bushes (r < 0.3) aren't.
  */
-export type SolidTree = { x: number; z: number; r: number; k?: string; h?: number };
+export type SolidTree = { x: number; z: number; r: number; k?: string; h?: number; pine?: boolean };
 /**
  * NUM-89 Run 552 TREE_CLIMB (Kal): a tree's walkable branch ring. A climbed trunk ends at its real height (h, the drawn
  * tree's top above its foot; set by LushForest / LushTree / N64Grove), not a fixed 4.2 m: he mantles onto the branches
@@ -2598,6 +2598,15 @@ export const TRUNK_TOP_FALLBACK = 4.2;
 export function treeBranchTop(t: SolidTree) {
   const h = t.h;
   return heightAt(t.x, t.z) + (h == null ? TRUNK_TOP_FALLBACK : Math.max(0, h * BRANCH_K));
+}
+/**
+ * NUM-135 PINE_CLIMB (Kal t1888u): on a pine he climbs the trunk in the middle all the way to the top (not just to the
+ * branch ring at BRANCH_K), and at the top holds on and leans out. Feet height at the top: his hands reach the tip.
+ */
+export const PINE_TOP_K = 0.8;
+export function pineClimbTop(t: SolidTree) {
+  const h = t.h;
+  return heightAt(t.x, t.z) + (h == null ? TRUNK_TOP_FALLBACK : Math.max(0, h * PINE_TOP_K));
 }
 /** Branch-ring floor height at (x, z), or 0 when not over a drawn tree's branches (felled trees have h 0). */
 export function treeBranchPerch(x: number, z: number) {

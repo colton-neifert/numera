@@ -313,6 +313,30 @@ export function climbLimbs(P: ClimbParts, dtIn: number): boolean {
   S.prev.set(live.x, live.y, live.z);
   S.hadPrev = true;
 
+  // NUM-135 PINE_CLIMB (Kal t1888u): at the top of a pine he holds the top with his hand and leans out; his left foot
+  // still touches the trunk and his right foot hangs free. Fixed holds, no stepping, while live.pineTop is set.
+  const pineTop = live.pineTop;
+  if (pineTop && live.solidWall) {
+    const sw = live.solidWall;
+    const dFace = sw.fx != null ? (sw.fx - live.x) * sw.ux + (sw.fz - live.z) * sw.uz : SOLID_PLANE_D;
+    const put = (i: number, lat: number, y: number, out: number) => {
+      const side = Math.sign(_a.copy(J[i]).sub(_body).dot(_l)) || (i % 2 ? 1 : -1);
+      S.holds[i].set(J[i].x + sw.ux * (dFace + out) + _l.x * side * lat, y, J[i].z + sw.uz * (dFace + out) + _l.z * side * lat);
+      S.t[i] = -1;
+      S.wait[i] = 0;
+    };
+    // Right hand up on the top of the trunk (just under the tip), left hand lower on the trunk in front of the chest.
+    put(RH, 0.02, Math.max(J[RH].y + 0.3, Math.min(pineTop.topY - 0.25, J[RH].y + 0.62)), HAND_OFF);
+    put(LH, 0.04, J[LH].y + 0.12, HAND_OFF);
+    // Left foot pressed on the trunk below the hips; right foot hangs down and a little back, off the trunk.
+    put(LF, 0.02, J[LF].y - 0.62, FOOT_OFF);
+    const sideR = Math.sign(_a.copy(J[RF]).sub(_body).dot(_l)) || 1;
+    S.holds[RF].set(J[RF].x - sw.ux * 0.12 + _l.x * sideR * 0.06, J[RF].y - 0.8, J[RF].z - sw.uz * 0.12 + _l.z * sideR * 0.06);
+    S.t[RF] = -1;
+    S.planted = true;
+    S.w = Math.min(1, S.w + dt / 0.25);
+    for (let i = 0; i < 4; i++) S.pos[i].copy(S.holds[i]);
+  } else {
   if (!S.planted) {
     // First frame on the face (or after a leap): both pairs plant. Right hand + left foot high, left hand + right foot low.
     for (let i = 0; i < 4; i++) {
@@ -381,6 +405,7 @@ export function climbLimbs(P: ClimbParts, dtIn: number): boolean {
         S.t[i] = -1;
       }
     } else S.pos[i].copy(S.holds[i]);
+  }
   }
 
   // ---- IK ----

@@ -4,7 +4,7 @@ import * as THREE from "three";
 import { heightAt, treeSolids } from "./field";
 import { live } from "./live";
 import { HUSH, HUSH_POOL, HUSH_FALLS, STREAM } from "./hidden";
-import { LushPines, type PineSpot } from "./lush/trees";
+import { LushPines, treeTop, PINE_VARIANTS, type PineSpot } from "./lush/trees";
 import { shadeFillPatch } from "./mats";
 
 /**
@@ -237,7 +237,14 @@ export function HushWood() {
   const pines = useMemo(() => hushPines(lay.trunks, lay.tiers), [lay]);
   const group = useRef<THREE.Group>(null);
   useEffect(() => {
-    treeSolids.set("hush", lay.solids);
+    // NUM-135: the hush pines are pines: climb to the top and hold on there.
+    treeSolids.set(
+      "hush",
+      lay.solids.map((s, i) => {
+        const p = pines[i];
+        return p ? { ...s, pine: true, h: treeTop("pine", (i * 7 + 3) % PINE_VARIANTS) * (p.sy ?? p.s) + (p.y - heightAt(p.x, p.z)) } : s;
+      }),
+    );
     return () => void treeSolids.delete("hush");
   }, [lay]);
   useFrame(() => {

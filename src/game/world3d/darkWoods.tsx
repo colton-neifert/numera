@@ -16,7 +16,7 @@ import { live } from "./live";
 import { hopBoingSfx } from "../audio";
 import { lamb } from "./mats";
 import { seeded } from "./hushWood";
-import { LushPines, type PineSpot } from "./lush/trees";
+import { LushPines, treeTop, PINE_VARIANTS, type PineSpot } from "./lush/trees";
 import { payOnce, secretFound } from "./discovery";
 import { firefliesCalled } from "../whistle";
 import { FIREFLY_N, fireflyOffset } from "./fireflySpread";
@@ -96,7 +96,14 @@ function WoodsPines() {
     return { pines, spots };
   }, []);
   useEffect(() => {
-    treeSolids.set("darkWoods", lists.spots);
+    // NUM-135: the dark woods' pines: climb to the top and hold on there.
+    treeSolids.set(
+      "darkWoods",
+      lists.spots.map((s, i) => {
+        const p = lists.pines[i]!;
+        return { ...s, pine: true, h: treeTop("pine", (i * 7 + 3) % PINE_VARIANTS) * (p.sy ?? p.s) + (p.y - heightAt(p.x, p.z)) };
+      }),
+    );
     return () => void treeSolids.delete("darkWoods");
   }, [lists.spots]);
   return (

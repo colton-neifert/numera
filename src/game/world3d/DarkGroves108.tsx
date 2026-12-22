@@ -9,7 +9,7 @@ import * as THREE from "three";
 import { treeSolids } from "./field";
 import { live } from "./live";
 import { softDot } from "./softDot";
-import { LushPines, type PineSpot } from "./lush/trees";
+import { LushPines, treeTop, PINE_VARIANTS, type PineSpot } from "./lush/trees";
 import { offerPickup } from "../groundPickup";
 import { useGame } from "../store";
 import { sfx } from "../audio";
@@ -36,7 +36,11 @@ export function fireflyGroves(): GroveFireflies108[] {
 function TallGroves() {
   const spots = useMemo<PineSpot[]>(() => tallGroveTrees().map((t) => ({ x: t.x, y: t.y, z: t.z, s: t.s, sy: t.sy, ry: t.ry, tint: t.tint })), []);
   useEffect(() => {
-    treeSolids.set("tallGroves108", tallGroveTrees().map((t) => ({ x: t.x, z: t.z, r: t.r })));
+    // NUM-135: tall grove pines get their drawn height, so the climb goes up to the top.
+    treeSolids.set(
+      "tallGroves108",
+      tallGroveTrees().map((t, i) => ({ x: t.x, z: t.z, r: t.r, pine: true, h: treeTop("pine", (i * 7 + 3) % PINE_VARIANTS) * t.sy + (t.y - heightAt(t.x, t.z)) })),
+    );
     return () => void treeSolids.delete("tallGroves108");
   }, []);
   return (

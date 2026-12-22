@@ -356,7 +356,7 @@ export function LushForest({
           if (tr > 0) {
             m0.decompose(_sp, _sq, _ss);
             const r = tr * _ss.x * solidK;
-            if (r >= solidMin) solidList.push({ x: t.x, z: t.z, r, h: treeTop(t.kind, m.userData.treeVariant as number) * _ss.y + (_sp.y - fieldHeight(t.x, t.z)) });
+            if (r >= solidMin) solidList.push({ x: t.x, z: t.z, r, h: treeTop(t.kind, m.userData.treeVariant as number) * _ss.y + (_sp.y - fieldHeight(t.x, t.z)), pine: t.kind === "pine" }); // NUM-135
           }
         }
       });
@@ -435,7 +435,7 @@ export function LushTree({
     ref.current.matrixWorld.decompose(_sp, _sq, _ss);
     const r = tr * _ss.x * 1.1;
     if (r < 0.3) return;
-    treeSolids.set(key, [{ x: _sp.x, z: _sp.z, r, h: treeTop(kind, v) * _ss.y + (_sp.y - fieldHeight(_sp.x, _sp.z)) }]);
+    treeSolids.set(key, [{ x: _sp.x, z: _sp.z, r, h: treeTop(kind, v) * _ss.y + (_sp.y - fieldHeight(_sp.x, _sp.z)), pine: kind === "pine" }]); // NUM-135
   });
   return <mesh ref={ref} geometry={treeGeo(kind, v)} material={treeMaterial()} scale={scale} castShadow receiveShadow {...rest} />;
 }

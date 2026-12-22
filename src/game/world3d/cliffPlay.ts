@@ -5,7 +5,7 @@ import { spend } from "../stamina";
 import { sfx } from "../audio";
 import { CLIMB_PUSH_MIN, CLIMB_PUSH_S, CLIMB_REGRAB_S, CLIFF_UP, cliffCost, cliffLean, cliffPose, leapCost, startCliff, stepCliff, type Cliff } from "./cliffClimb";
 import { ledgeInReach, ledgeLocal } from "./restLedgeRules";
-import { heightAt, ROCKS, rockGone, rockHeight, rockRadius, treeSolids, treeBranchTop, BRANCH_IN, BRANCH_OUT, WOW_CART, type SolidTree } from "./field";
+import { heightAt, ROCKS, rockGone, rockHeight, rockRadius, treeSolids, treeBranchTop, pineClimbTop, BRANCH_IN, BRANCH_OUT, WOW_CART, type SolidTree } from "./field";
 import { BREAKABLES, breakableGone } from "./breakables";
 import { doorPos } from "./townHouseList";
 import { allFenceRuns, FENCES_DRAWN } from "./village";
@@ -35,7 +35,11 @@ type Solid = {
   leapT: number;
   /** NUM-89 TREE_CLIMB: the trunk being climbed (its real height and branch ring). */
   tree?: SolidTree | null;
+  /** NUM-135 PINE_CLIMB: at the top of a pine, holding on and leaning out (costs no stamina). */
+  pineTop?: boolean;
 };
+/** NUM-135: lean back, away from the trunk (root pitch = -(0.2 + lean*0.7)). */
+const PINE_TOP_LEAN = -0.8;
 let solid: Solid | null = null;
 /** Run 487 SOLID_LUNGE: the climb-jump on a wall / trunk / rock lifts him this far over LUNGE_T seconds. */
 const LUNGE_UP = 1.35;
@@ -85,6 +89,7 @@ function end() {
   cliff = null;
   solid = null;
   live.solidWall = null;
+  live.pineTop = null;
   live.climbing = null;
   live.climbCool = CLIMB_REGRAB_S;
   live.climbV = 0;
@@ -212,6 +217,7 @@ export function dropCliff() {
   cliff = null;
   solid = null;
   live.solidWall = null;
+  live.pineTop = null;
 }
 
 /**
@@ -312,6 +318,8 @@ function classifySolid(x: number, z: number, hx = x, hz = z, ux = 0, uz = 0): { 
         }
         // NUM-89 Run 552 TREE_CLIMB (Kal): the trunk's own height (to its branch ring), not a fixed 4.2 m.
         lastTree = t;
+        // NUM-135: a pine is climbed up its trunk to the top.
+        if (t.pine && t.h && t.h > 0) return { top: pineClimbTop(t), kind: "tree" };
         return { top: treeBranchTop(t), kind: "tree" };
       }
     }
@@ -416,6 +424,26 @@ function hangOffFace(ux: number, uz: number) {
 
 function tickSolid(dt: number, throttle: number, jump: boolean): "climb" | "off" | "fall" {
   const S = solid!;
+  // NUM-135 PINE_CLIMB: holding on at the top of a pine. No stamina is used; pushing down climbs back down the trunk,
+  // A (let go) still drops him through the normal drop path.
+  if (S.pineTop) {
+    const t = S.tree;
+    if (throttle < -0.25) {
+      S.pineTop = false;
+      live.pineTop = null;
+      live.cliffLean = SOLID_LEAN;
+    } else {
+      live.y = S.top;
+      live.climbV = 0;
+      live.grounded = false;
+      live.speed = 0;
+      live.vx = 0;
+      live.cliffLean = PINE_TOP_LEAN;
+      if (t) live.pineTop = { x: t.x, z: t.z, topY: heightAt(t.x, t.z) + (t.h ?? 0) };
+      tickHeroStamina(dt, false, false);
+      return "climb";
+    }
+  }
   // Run 487 SOLID_LUNGE (Kal: climb-jump like BotW): Y / Space lunges up the wall for a chunk of stamina; A lets go.
   if (jump && S.leapT <= 0 && S.slideT <= 0) {
     const cost = leapCost(1, 0);
@@ -500,6 +528,16 @@ function tickSolid(dt: number, throttle: number, jump: boolean): "climb" | "off"
     if (S.kind === "tree") {
       const t = S.tree;
       if (!t || !t.h || t.h <= 0) return "climb";
+      // NUM-135 PINE_CLIMB (Kal t1888u): at the top of a pine he stays on the trunk, automatically holding the top with
+      // his hand and leaning out (climbLimbs reads live.pineTop), and uses no stamina while he holds on.
+      if (t.pine) {
+        S.pineTop = true;
+        live.y = S.top;
+        live.climbV = 0;
+        live.cliffLean = PINE_TOP_LEAN;
+        live.pineTop = { x: t.x, z: t.z, topY: heightAt(t.x, t.z) + t.h };
+        return "climb";
+      }
       const top = S.top;
       end();
       const ox = live.x - t.x;

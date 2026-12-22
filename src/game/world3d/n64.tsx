@@ -1880,7 +1880,7 @@ export function N64Grove({ denser, leaf, skipValley }: { denser: boolean; leaf: 
   }, [denser, skipValley]);
   useEffect(() => {
     // NUM-89: h is the drawn tree's top, for the full-height climb and the branch perch (0 once it is felled).
-    treeSolids.set("grove", spots.map((t) => ({ x: t.x, z: t.z, r: trunkRadius(groveKind(t)) * groveScale(t) * 1.15, k: treeKey(t.x, t.z), h: fallenTrees.has(treeKey(t.x, t.z)) ? 0 : treeTop(groveKind(t), Math.round(Math.abs(t.x * 3 + t.z * 5)) % groveVariants(groveKind(t))) * groveScale(t) - 0.22 })));
+    treeSolids.set("grove", spots.map((t) => ({ x: t.x, z: t.z, r: trunkRadius(groveKind(t)) * groveScale(t) * 1.15, k: treeKey(t.x, t.z), pine: groveKind(t) === "pine", h: fallenTrees.has(treeKey(t.x, t.z)) ? 0 : treeTop(groveKind(t), Math.round(Math.abs(t.x * 3 + t.z * 5)) % groveVariants(groveKind(t))) * groveScale(t) - 0.22 })));
     return () => void treeSolids.delete("grove");
   }, [spots]);
   const [rev, setRev] = useState(0);

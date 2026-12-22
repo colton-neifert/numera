@@ -240,6 +240,8 @@ export const live = {
   cliffLean: 0,
   /** Run 437 CLIMB_SOLIDS: while climbing a house wall, rock or trunk (not terrain), the horizontal unit direction into that solid; null otherwise. */
   solidWall: null as null | { ux: number; uz: number; fx: number; fz: number },
+  /** NUM-135 PINE_CLIMB: at the top of a pine, holding on and leaning out (no stamina); topY = world y of the pine tip. */
+  pineTop: null as null | { x: number; z: number; topY: number },
   cliffLeap: 0,
   cliffClimbs: 0,
   /** NUM-89 TREE_CLIMB: times he stepped up onto a tree's branch ring. */
