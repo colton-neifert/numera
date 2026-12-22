@@ -20,7 +20,7 @@ export const AMBIENT: Record<string, Snip[]> = {
   gus: [s("Arr, the pond be too small for me boat.", "grumble"), s("Me hearties, I tell ye...", "happy"), s("Aye, a dragon, says I!", "surprised")],
   hilda: [s("Gus, you don't HAVE a boat.", "grumble"), s("Oh, bless your heart.", "happy"), s("Who wants a biscuit?", "happy")],
   // Existing Oakstead folk.
-  tallow: [s("La la laaa!", "happy"), s("Mira, come down!", "mad"), s("I can whistle! Fwee!", "happy")],
+  tallow: [s("La la laaa!", "happy"), s("Catch me if you can!", "happy"), s("I can whistle! Fwee!", "happy")],
   nora: [s("Fresh bread! Still warm!", "happy"), s("Now where did I put the butter?", "neutral")],
   wren: [s("Wipe. Your. Feet.", "grumble"), s("Hmph. Mud everywhere.", "grumble")],
   oak1: [s("Ahh. Nice and quiet.", "sleepy"), s("Small town, big sky.", "happy")],
