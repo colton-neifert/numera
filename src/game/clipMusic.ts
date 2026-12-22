@@ -31,12 +31,13 @@ export function setClipMusicHost(h: Host) {
   host = h;
 }
 
-export type ClipBed = "shop" | "battle" | "boss";
+export type ClipBed = "shop" | "battle" | "boss" | "house";
 /** len = exact loop length in seconds of the file (the mp3 may carry encoder padding after it). */
 const BEDS: Record<ClipBed, { file: string; len: number; vol: number; fadeIn: number; fadeOut: number }> = {
   shop: { file: "music-shop", len: 38.789, vol: 0.62, fadeIn: 1.2, fadeOut: 1.6 },
   battle: { file: "music-battle", len: 38.4026, vol: 0.55, fadeIn: 2.2, fadeOut: 2.6 },
   boss: { file: "music-boss", len: 39.857, vol: 0.66, fadeIn: 1.0, fadeOut: 2.2 },
+  house: { file: "music-house", len: 32.0, vol: 0.56, fadeIn: 1.1, fadeOut: 1.4 },
 };
 
 type Voice = { src: AudioBufferSourceNode | null; g: GainNode | null; dead: boolean; out?: number };
@@ -113,17 +114,17 @@ function setBed(b: ClipBed | null) {
 /** Called with every scene update (music.ts setScene). shop = inside a shop; combat = enemies near (0..1); boss = a boss fight. */
 const wallMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
-export function clipMusicScene(s: { shop: boolean; combat: number; boss: boolean; village?: number }) {
+export function clipMusicScene(s: { shop: boolean; house?: boolean; combat: number; boss: boolean; village?: number }) {
   worldStopped = false;
-  stepBed(bedState, { boss: s.boss, combat: s.combat > 0, shop: s.shop }, wallMs());
+  stepBed(bedState, { boss: s.boss, combat: s.combat > 0, shop: s.shop, house: Boolean(s.house) }, wallMs());
   if (typeof s.village === "number") villageLevel = s.village;
   applyMix();
 }
 
 /** Run 515: the fast check (music.ts, every 250 ms) with fresh combat / village values; keeps the last shop flag. */
-export function clipMusicTick(s: { combat: number; boss: boolean; village: number; shop?: boolean }) {
+export function clipMusicTick(s: { combat: number; boss: boolean; village: number; shop?: boolean; house?: boolean }) {
   if (worldStopped) return;
-  stepBed(bedState, { boss: s.boss, combat: s.combat > 0, shop: s.shop ?? bedState.bed === "shop" }, wallMs());
+  stepBed(bedState, { boss: s.boss, combat: s.combat > 0, shop: s.shop ?? bedState.bed === "shop", house: s.house ?? bedState.bed === "house" }, wallMs());
   villageLevel = s.village;
   applyMix();
 }
@@ -131,7 +132,7 @@ export function clipMusicTick(s: { combat: number; boss: boolean; village: numbe
 /** Leaving the world (title, story reel, game over): every clip bed fades out. */
 export function stopClipMusic() {
   worldStopped = true;
-  stepBed(bedState, { boss: false, combat: false, shop: false }, wallMs() + 1e6);
+  stepBed(bedState, { boss: false, combat: false, shop: false, house: false }, wallMs() + 1e6);
   bedState.lastCombatAt = -1e9;
   applyMix();
 }

@@ -276,7 +276,7 @@ export const live = {
   innSlept: false,
   homeSlept: false,
   sleepFade: 0,
-  sleepPhase: "" as "" | "out" | "hold" | "in",
+  sleepPhase: "" as "" | "enter" | "out" | "hold" | "in",
   sleepHold: 0,
   restBoost: 0,
   restUntil: 0,

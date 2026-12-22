@@ -153,6 +153,8 @@ import { Deepwood, clampDeepCam, collideDeep, onDeepwood, stepDeep, watchIsleDee
 import { rumble } from "../rumble";
 import { nextSwordHit, playSlot } from "../sfxSlots";
 import { live, MORNING_8, gameClock, duskAmt } from "./live";
+import { HeroBedAnimator } from "./BedRoutines";
+import { roomFlip } from "./roomFinds";
 import { actionLabel } from "../actionLabel";
 import { rankTargets, nextTarget, TARGET_BREAK, type TargetCand, type TargetKind } from "./targeting";
 import { HeroBoom, HeroBomb, SquareBomb, ThrowKnife } from "./heroes";
@@ -6143,7 +6145,8 @@ function Player({
       } else if (live.nearBed && live.house) {
         live.bed = live.nearBed;
         live.bedLie = true;
-        live.sleepPhase = "out";
+        live.bedT = 0;
+        live.sleepPhase = "enter";
         live.sleepFade = 0;
       } else if (live.sit) {
         live.sit = false;
@@ -9367,6 +9370,30 @@ function WorldScene({
               )}
               {worldId === "keep" ? null : <BombRocks />}
               <Houses worldId={worldId} />
+              <HeroBedAnimator
+                getBedTarget={(houseId) => {
+                  const hut = HOUSES.find((h) => h.id === houseId);
+                  if (!hut) return null;
+                  const bunk = bunkSpots(hut);
+                  const floorY = heightAt(hut.x, hut.z);
+                  const fl = hut.id === "yours" || hut.kind === "inn" ? 1 : roomFlip(hut.id);
+                  const mattressY = floorY + (hut.id === "yours" ? 0.44 : hut.kind === "inn" ? 0.6 : 0.66);
+                  const bedX = bunk.botLie.x;
+                  const bedZ = bunk.botLie.z;
+                  const sideX = bunk.bottom.x;
+                  const sideZ = bunk.bottom.z + (hut.id === "yours" ? 0.85 : 0.15);
+                  return {
+                    floorY,
+                    mattressY,
+                    sideX,
+                    sideZ,
+                    bedX,
+                    bedZ,
+                    faceBedYaw: Math.atan2(bedX - sideX, bedZ - sideZ),
+                    lieYaw: fl > 0 ? Math.PI / 2 : -Math.PI / 2,
+                  };
+                }}
+              />
               {worldId === "meadow" ? <Near x={OAK_HILL.x} z={OAK_HILL.z} r={150}><OakHillArt /></Near> : null}
               {worldId === "meadow" ? <WildRocks /> : null}
               <Near {...vPull(VX, VZ)} r={70}>

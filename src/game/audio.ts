@@ -690,6 +690,11 @@ export const sfx = {
   /** Run 457 ROUND13 door open / close clips. */
   doorOpen: () => playClip("door-open", 0.9),
   doorClose: () => playClip("door-close", 0.9),
+  /** NUM-134 BED_SFX: local cartoony bed / blanket / yawn sounds. */
+  bedYawn: (rate = 1) => playClip("bed-yawn", 0.82, { rate }),
+  bedBlanket: (rate = 1) => playClip("bed-blanket", 0.85, { rate }),
+  bedJumpIn: () => playClip("bed-jump-in", 0.88),
+  bedJumpOut: () => playClip("bed-jump-out", 0.88),
   /** NUM-102 MAP_SFX: the paper-map rustle when the world map opens / closes (round 13 MAPOPEN 3 / MAPCLOSE 2). */
   mapOpen: () => {
     count("mapOpen");

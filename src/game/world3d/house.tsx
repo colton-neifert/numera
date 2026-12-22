@@ -16,6 +16,7 @@ import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-run
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { roomFlip, RoomSet, RoomFind, roomPropBoxes } from "./roomFinds";
+import { SoftBlanket, IndoorBedVillager } from "./BedRoutines";
 import { townExitSpot, townPlanBoxes, townPlanOf, townStairLift } from "./townPlans";
 import { TownPlanArt } from "./townPlanArt";
 const CanvasTexture = THREE.CanvasTexture;
@@ -2176,33 +2177,35 @@ export function bunkSpots(hut) {
 			}
 		};
 	}
-	const ox = hut.x - 5.35;
+	const fl = roomFlip(hut.id);
+	const wx = (lx) => hut.x + fl * lx;
+	const bx = -5.35;
 	const oz = hut.z - 5.12;
 	const L = 4.5;
 	const W = 2.28;
 	return {
 		top: {
-			x: ox + L + .22,
+			x: wx(bx + L + .22),
 			z: oz + W * .5
 		},
 		bottom: {
-			x: ox + L * .42,
+			x: wx(bx + L * .42),
 			z: oz + W + .45
 		},
 		lie: {
-			x: ox + L * .42,
+			x: wx(bx + L * .42),
 			z: oz + W * .5
 		},
 		ladder: {
-			x: ox + L + .22,
+			x: wx(bx + L + .22),
 			z: oz + W * .5
 		},
 		topLie: {
-			x: ox + L * .4,
+			x: wx(bx + L * .4),
 			z: oz + W * .5
 		},
 		botLie: {
-			x: ox + L * .4,
+			x: wx(bx + L * .4),
 			z: oz + W * .5
 		}
 	};
@@ -3169,7 +3172,8 @@ function HouseInteriorInner({ id }) {
 				_jsx(Bunk, {
 					x: -5.35,
 					z: -5.12,
-					single: id === "yours"
+					single: id === "yours",
+					houseId: id
 				}),
 				id === "yours" ? null : _jsx(Rug, {}),
 				_jsx(Table, {}),
@@ -3234,7 +3238,7 @@ function HouseInteriorInner({ id }) {
 		facing: .4,
 		id: "nana",
 		stay: true
-	}) : null] });
+	}) : _jsx(IndoorBedVillager, { hut })] });
 }
 function MillGrain({ hut }) {
 	const got = useRef((useGame.getState().seenItems ?? []).includes("s:mill-grain"));
@@ -3630,7 +3634,7 @@ function Ladder({ x, z, h, bed = false }) {
 		]
 	});
 }
-function Bunk({ x, z, single = false }) {
+function Bunk({ x, z, single = false, houseId = "" }) {
 	const sty = useContext(RoomStyleCtx);
 	const quiltA = sty ? sty.curtain : "#6a3a48";
 	const quiltB = sty ? sty.rug : "#3a5a78";
@@ -3684,8 +3688,20 @@ function Bunk({ x, z, single = false }) {
 				children: [_jsx("boxGeometry", { args: [
 					4.22,
 					.16,
-					1.9999999999999998
-				] }), _jsx("meshStandardMaterial", { color: quiltA })]
+					2.0
+				] }), _jsx("meshStandardMaterial", { color: "#efe6d4" })]
+			}),
+			_jsx(SoftBlanket, {
+				houseId,
+				length: 4.18,
+				width: 2.06,
+				color: quiltA,
+				position: [L * .5, .64, W * .5]
+			}),
+			_jsxs("mesh", {
+				position: [.55, .72, W * .5],
+				castShadow: true,
+				children: [_jsx("boxGeometry", { args: [.72, .22, 1.65] }), _jsx("meshStandardMaterial", { color: "#f6efe2" })]
 			}),
 			single ? null : _jsxs("mesh", {
 				position: [
@@ -3948,7 +3964,7 @@ function InnInterior({ hut, y }) {
 			noTrim: true,
 			children: [
 				inRoom ? _jsxs(_Fragment, { children: [
-					_jsx(InnBed, { quilt }),
+					_jsx(InnBed, { quilt, houseId: hut.id }),
 					_jsx(Chair, {
 						x: 2.4,
 						z: 1.4,
@@ -4826,7 +4842,7 @@ function EateryTable({ t, food, drink }) {
 		]
 	});
 }
-function InnBed({ quilt }) {
+function InnBed({ quilt, houseId = "inn" }) {
 	return _jsxs("group", {
 		position: [
 			-2.4,
@@ -4860,18 +4876,17 @@ function InnBed({ quilt }) {
 					1.4
 				] }), _jsx("meshStandardMaterial", { color: "#efe6d4" })]
 			}),
+			_jsx(SoftBlanket, {
+				houseId,
+				length: 2.2,
+				width: 1.42,
+				color: quilt,
+				position: [1.15, .58, .9]
+			}),
 			_jsxs("mesh", {
-				position: [
-					1.35,
-					.58,
-					.9
-				],
+				position: [.32, .64, .9],
 				castShadow: true,
-				children: [_jsx("boxGeometry", { args: [
-					1.7,
-					.08,
-					1.2
-				] }), _jsx("meshStandardMaterial", { color: quilt })]
+				children: [_jsx("boxGeometry", { args: [.48, .18, 1.15] }), _jsx("meshStandardMaterial", { color: "#f6efe2" })]
 			})
 		]
 	});

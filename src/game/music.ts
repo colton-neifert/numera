@@ -1100,12 +1100,17 @@ function villageHere() {
   if (realm === "market") place = "market";
   else if (realm === "surface" && (!w || w === "meadow") && !clipDungeon) place = "meadow";
   // Run 551 QUIET_NIGHT: no village tune after dark (fades out 7:30-8:30 PM, back in 5:30-6:30 AM).
-  return villageAmount({ x: live.x, z: live.z, place, house: false }) * villageNightLevel(gameClock().t);
+  return villageAmount({ x: live.x, z: live.z, place, house: Boolean(live.house) }) * villageNightLevel(gameClock().t);
 }
 
 /** Shop music: inside a shop house (same rule as the scene: bed "shop" and indoors). Read fresh, no 2.5 s lag. */
 function shopHere() {
   return live.house === "shop";
+}
+
+/** Cozy house music: inside any non-shop house. */
+function houseHere() {
+  return Boolean(live.house) && !shopHere();
 }
 
 /** Hold the mix while a story reel, talking, the ocarina or a turn-based fight / quiz owns the moment. */
@@ -1133,7 +1138,7 @@ function startClipTick() {
     // camp soldiers (the active enemies) count as well as the older foes in live.aggroIds
     const n = live.aggroIds.size + alertedSoldiers();
     const combatN = live.rookFight || n > 0 ? Math.min(1, 0.45 + n * 0.18) : 0;
-    clipMusicTick({ combat: combatN, boss: clipBoss(), village: villageHere(), shop: shopHere() });
+    clipMusicTick({ combat: combatN, boss: clipBoss(), village: villageHere(), shop: shopHere(), house: houseHere() });
   }, 250);
 }
 
@@ -1143,7 +1148,8 @@ export function setScene(s: MusicScene) {
   nightAmt = fin(s.night);
   waterAmt = fin(s.water);
   // Run 457 AMBIENCE: recorded rain / birds / crickets / campfire / chimes / river / waterfall loops and animal calls.
-  ambienceScene({ night: nightAmt, water: waterAmt, fall: Math.max(0, fin(s.fall)), fire: Math.max(fireAmt, fireNear), village: fin(s.village), indoor: Boolean(s.indoor), bed: s.bed });
+  const isIndoor = Boolean(s.indoor || live.house);
+  ambienceScene({ night: nightAmt, water: waterAmt, fall: Math.max(0, fin(s.fall)), fire: Math.max(fireAmt, fireNear), village: fin(s.village), indoor: isIndoor, bed: s.bed });
   fireAmt = fin(s.fire);
   sceneIndoor = Boolean(s.indoor);
   // Run 515 ENEMY_MUSIC: camp soldiers (the active enemies) count too, so the scene update never cuts their music.
@@ -1155,6 +1161,7 @@ export function setScene(s: MusicScene) {
   clipDungeon = s.bed === "dungeon" || Boolean(s.world && s.world !== "meadow" && s.world !== "keep" && s.world !== "arena");
   clipMusicScene({
     shop: clipShop,
+    house: houseHere(),
     combat: battleAmt,
     boss: clipBoss(s.bed),
     village: villageHere(),
@@ -1171,21 +1178,21 @@ export function setScene(s: MusicScene) {
     ensureGraph(audio);
     ensureWater(audio);
     const now = audio.currentTime;
-    if (waterGain) waterGain.gain.setTargetAtTime(waterAmt * 0.045, now, 0.25);
+    if (waterGain) waterGain.gain.setTargetAtTime(isIndoor ? 0 : waterAmt * 0.045, now, 0.25);
     if (fallGain) fallGain.gain.setTargetAtTime(Math.max(0, fin(s.fall)) * 0.09, now, 0.3);
     if (fallPanN) fallPanN.pan.setTargetAtTime(Math.max(-1, Math.min(1, fin(s.fallPan))), now, 0.15);
     if (waterPanN) waterPanN.pan.setTargetAtTime(Math.max(-1, Math.min(1, fin(s.waterPan))), now, 0.15);
     ensureAmbLayers(audio);
     if (amb) {
       const w = s.world ?? curWorld ?? "";
-      const tg = ambTargets({ world: w, indoor: s.indoor, night: nightAmt, fire: Math.max(fireAmt, fireNear), village: fin(s.village), dungeon: s.bed === "dungeon" || (w !== "" && w !== "meadow" && w !== "keep" && w !== "arena"), snow: s.bed === "snow" });
+      const tg = ambTargets({ world: w, indoor: isIndoor, night: nightAmt, fire: isIndoor ? 0 : Math.max(fireAmt, fireNear), village: isIndoor ? 0 : fin(s.village), dungeon: s.bed === "dungeon" || (w !== "" && w !== "meadow" && w !== "keep" && w !== "arena"), snow: s.bed === "snow" });
       // Run 456 WIND_CLIPS (Payton: all three perfect): the synthesized wind is off; the three recorded wind loops play outdoors
       // (clipMusic.ts), a little stronger in the snow, and glide down to silence indoors and in dungeons.
-      clipWindScene(tg.wind > 0 ? (s.bed === "snow" ? 1 : 0.6 + 0.4 * (1 - Math.min(1, Math.max(0, nightAmt)))) : 0);
+      clipWindScene(!isIndoor && tg.wind > 0 ? (s.bed === "snow" ? 1 : 0.6 + 0.4 * (1 - Math.min(1, Math.max(0, nightAmt)))) : 0);
       amb.wind.gain.setTargetAtTime(0, now, 0.8);
-      amb.insects.gain.setTargetAtTime(tg.insects, now, 1.2);
-      amb.village.gain.setTargetAtTime(tg.village, now, 0.8);
-      amb.fire.gain.setTargetAtTime(tg.fire, now, 0.4);
+      amb.insects.gain.setTargetAtTime(isIndoor ? 0 : tg.insects, now, 1.2);
+      amb.village.gain.setTargetAtTime(isIndoor ? 0 : tg.village, now, 0.8);
+      amb.fire.gain.setTargetAtTime(isIndoor ? 0 : tg.fire, now, 0.4);
       amb.drone.gain.setTargetAtTime(tg.drone, now, 1.2);
       amb.droneO.frequency.setTargetAtTime(tg.droneHz, now, 0.5);
       amb.droneF.frequency.setTargetAtTime(tg.droneBand, now, 0.5);

@@ -75,7 +75,7 @@ export function ambienceScene(s: AmbScene) {
   const a = ctxFn?.();
   if (!a) return;
   const now = performance.now() / 1000;
-  const outdoor = !s.indoor && s.bed !== "none" && s.bed !== "title" && s.bed !== "files";
+  const outdoor = !s.indoor && !live.house && s.bed !== "none" && s.bed !== "title" && s.bed !== "files";
   const night = Math.max(0, Math.min(1, s.night));
   // NUM-121 (Kal: "At night, there should be crickets"): s.night is the dusk amount (live.dusk). Daytime birdsong fades
   // fully out over dusk 0.25..0.6; the night crickets fade in over dusk 0.35..0.7 and back out at dawn.
@@ -85,7 +85,7 @@ export function ambienceScene(s: AmbScene) {
   setLoop("amb-rain", outdoor && raining ? 0.55 : 0);
   setLoop("amb-birds", outdoor && !raining ? 0.42 * day : 0);
   setLoop("amb-crickets", outdoor ? 0.4 * deep : 0);
-  setLoop("amb-campfire", Math.min(1, s.fire) > 0.05 ? 0.55 * Math.min(1, s.fire) : 0);
+  setLoop("amb-campfire", outdoor && Math.min(1, s.fire) > 0.05 ? 0.55 * Math.min(1, s.fire) : 0);
   setLoop("amb-chimes", outdoor && !raining ? 0.32 * Math.min(1, s.village) * (1 - 0.5 * night) : 0);
   setLoop("amb-waterfall", outdoor ? 0.6 * Math.min(1, s.fall) : 0);
   setLoop("amb-river", outdoor ? 0.4 * Math.min(1, s.water) * (1 - Math.min(1, s.fall)) : 0);

@@ -15,6 +15,7 @@ import {
   TREE_DECK_D,
 } from "./field";
 import { live } from "./live";
+import { SoftBlanket } from "./BedRoutines";
 
 const STUMP = makeStumpFloor(5.38);
 const WALL_GAP = 0.64;
@@ -281,11 +282,12 @@ function TreeBeds() {
           <boxGeometry args={[2.35, 0.16, 1.28]} />
           <meshLambertMaterial color={WOOD_DARK} />
         </mesh>
-        <mesh position={[0, 0.36, 0]} castShadow>
-          <boxGeometry args={[2.22, 0.18, 1.14]} />
-          <meshLambertMaterial color="#6a3a48" />
+        <mesh position={[0, 0.34, 0]} castShadow>
+          <boxGeometry args={[2.22, 0.16, 1.14]} />
+          <meshLambertMaterial color="#f2ead8" />
         </mesh>
-        <mesh position={[-0.88, 0.48, 0]} castShadow>
+        <SoftBlanket houseId="yours" length={2.16} width={1.16} color="#6a3a48" position={[0, 0.42, 0]} />
+        <mesh position={[-0.88, 0.49, 0]} castShadow>
           <boxGeometry args={[0.44, 0.16, 0.92]} />
           <meshLambertMaterial color="#efe4cc" />
         </mesh>
@@ -295,10 +297,11 @@ function TreeBeds() {
           <boxGeometry args={[0.95, 0.12, 2.15]} />
           <meshLambertMaterial color={WOOD_DARK} />
         </mesh>
-        <mesh position={[0, 0.3, 0]} castShadow>
-          <boxGeometry args={[0.86, 0.14, 2.02]} />
-          <meshLambertMaterial color="#4a5a78" />
+        <mesh position={[0, 0.28, 0]} castShadow>
+          <boxGeometry args={[0.86, 0.12, 2.02]} />
+          <meshLambertMaterial color="#f2ead8" />
         </mesh>
+        <SoftBlanket length={1.96} width={0.88} color="#4a5a78" position={[0, 0.35, 0]} rotationY={Math.PI / 2} />
         <mesh position={[0, 1.05, 0]} castShadow>
           <boxGeometry args={[0.08, 1.55, 2.15]} />
           <meshLambertMaterial color={WOOD} />

@@ -47,6 +47,7 @@ export type VillageWhere = {
 
 /** 0..1: how much village music belongs here (the nearest / strongest village). */
 export function villageAmount(w: VillageWhere) {
+  if (w.house) return 0;
   if (w.place === "market") return 1;
   if (w.place !== "meadow") return 0;
   if (!Number.isFinite(w.x) || !Number.isFinite(w.z)) return 0;
@@ -71,8 +72,8 @@ export function villageNightLevel(hour: number) {
   return 0;
 }
 
-export type Bed = "boss" | "battle" | "shop";
-export type BedInput = { boss: boolean; combat: boolean; shop: boolean };
+export type Bed = "boss" | "battle" | "shop" | "house";
+export type BedInput = { boss: boolean; combat: boolean; shop: boolean; house?: boolean };
 export type BedState = { bed: Bed | null; lastCombatAt: number };
 
 export const BATTLE_HOLD_MS = 3500;
@@ -89,6 +90,7 @@ export function stepBed(st: BedState, s: BedInput, now: number): BedState {
   else if (st.bed === "battle" && now - st.lastCombatAt < BATTLE_HOLD_MS) {
     /* keep the battle bed a moment after the fight, no flicker */
   } else if (s.shop) st.bed = "shop";
+  else if (s.house) st.bed = "house";
   else st.bed = null;
   return st;
 }
