@@ -18,6 +18,7 @@ import { sfx } from "../audio";
 import { splitCoop, subscribeSplit, setSplitScreen, setTagMode } from "../world3d/splitCoop";
 import { P2ProfilePicker } from "./P2ProfilePicker";
 import { cameraInvert, setCameraInvert, subscribeCameraInvert } from "../cameraSettings";
+import { ProblemReportBox } from "./ProblemReportBox";
 
 export function SettingsPanel({ onClose }: { onClose?: () => void }) {
   const [, bump] = useState(0);
@@ -156,6 +157,9 @@ export function SettingsPanel({ onClose }: { onClose?: () => void }) {
         Play together! Player 2 (their own look) uses a second Xbox controller, or the Arrow keys to walk, Right Shift to
         jump and the . key to swing.
       </p>
+      {/* NUM-152: tell us what went wrong (or an idea). */}
+      <p className="mt-3 text-xs tracking-[0.16em] text-[#e8d48a] uppercase">Help</p>
+      <ProblemReportBox />
       {onClose ? (
         <button
           type="button"

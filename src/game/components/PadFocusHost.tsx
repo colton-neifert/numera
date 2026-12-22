@@ -222,7 +222,7 @@ export function PadFocusHost() {
       <WorldMapScreen />
       {settings ? (
         <div className="pointer-events-auto fixed inset-0 z-[85] flex items-center justify-center bg-black/55 p-4" data-pad-ui="settings-modal">
-          <div className="w-full max-w-md rounded-2xl border-4 border-[#c9a227] bg-[#3a2a18] p-4">
+          <div className="max-h-full w-full max-w-md overflow-y-auto rounded-2xl border-4 border-[#c9a227] bg-[#3a2a18] p-4">
             <p className="font-display text-xl text-[#f6f1e6]">Settings</p>
             <div className="mt-3">
               <SettingsPanel onClose={() => setSettings(false)} />

@@ -1040,6 +1040,9 @@ export function Backpack({ onClose, splitHalf = null }: { onClose: () => void; s
 
   const keyRef = useRef<(e: KeyboardEvent) => void>(() => {});
   keyRef.current = (e) => {
+    // NUM-152: while typing a problem report, keys belong to the text box.
+    const tag = (e.target as HTMLElement | null)?.tagName;
+    if (tag === "TEXTAREA" || (e.target as HTMLElement | null)?.isContentEditable) return;
     if (e.key === "Escape" || e.key === "Backspace") {
       if (e.key === "Backspace" && (e.target as HTMLElement | null)?.tagName === "INPUT") return;
       e.preventDefault();

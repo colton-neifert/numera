@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CharlabRouteImport } from './routes/charlab'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as ApiProblemReportRouteImport } from './routes/api/problem-report'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 
 const IndexRoute = IndexRouteImport.update({
@@ -29,6 +30,11 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiProblemReportRoute = ApiProblemReportRouteImport.update({
+  id: '/api/problem-report',
+  path: '/api/problem-report',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
   id: '/api/auth/$',
   path: '/api/auth/$',
@@ -39,12 +45,14 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/charlab': typeof CharlabRoute
   '/login': typeof LoginRoute
+  '/api/problem-report': typeof ApiProblemReportRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/charlab': typeof CharlabRoute
   '/login': typeof LoginRoute
+  '/api/problem-report': typeof ApiProblemReportRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRoutesById {
@@ -52,20 +60,28 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/charlab': typeof CharlabRoute
   '/login': typeof LoginRoute
+  '/api/problem-report': typeof ApiProblemReportRoute
   '/api/auth/$': typeof ApiAuthSplatRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/charlab' | '/login' | '/api/auth/$'
+  fullPaths: '/' | '/charlab' | '/login' | '/api/problem-report' | '/api/auth/$'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/charlab' | '/login' | '/api/auth/$'
-  id: '__root__' | '/' | '/charlab' | '/login' | '/api/auth/$'
+  to: '/' | '/charlab' | '/login' | '/api/problem-report' | '/api/auth/$'
+  id:
+    | '__root__'
+    | '/'
+    | '/charlab'
+    | '/login'
+    | '/api/problem-report'
+    | '/api/auth/$'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CharlabRoute: typeof CharlabRoute
   LoginRoute: typeof LoginRoute
+  ApiProblemReportRoute: typeof ApiProblemReportRoute
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
@@ -92,6 +108,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/problem-report': {
+      id: '/api/problem-report'
+      path: '/api/problem-report'
+      fullPath: '/api/problem-report'
+      preLoaderRoute: typeof ApiProblemReportRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/auth/$': {
       id: '/api/auth/$'
       path: '/api/auth/$'
@@ -106,6 +129,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CharlabRoute: CharlabRoute,
   LoginRoute: LoginRoute,
+  ApiProblemReportRoute: ApiProblemReportRoute,
   ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport
