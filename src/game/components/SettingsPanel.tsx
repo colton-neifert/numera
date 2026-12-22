@@ -125,6 +125,19 @@ export function SettingsPanel({ onClose }: { onClose?: () => void }) {
         Player 2 Look
       </button>
       {p2Open && typeof document !== "undefined" ? createPortal(<P2Customizer onClose={() => setP2Open(false)} />, document.body) : null}
+      {/* NUM-118: the 2-Player Split Screen button opens the Player 2 save picker (it used to set p2Picker but never render it). */}
+      {p2Picker && typeof document !== "undefined"
+        ? createPortal(
+            <P2ProfilePicker
+              onClose={() => setP2Picker(false)}
+              onJoined={() => {
+                setP2Picker(false);
+                onClose?.();
+              }}
+            />,
+            document.body,
+          )
+        : null}
       <p className="mt-1.5 text-xs leading-relaxed text-[#a89878]">
         Play together! Player 2 (their own look) uses a second Xbox controller, or the Arrow keys to walk, Right Shift to
         jump and the . key to swing.

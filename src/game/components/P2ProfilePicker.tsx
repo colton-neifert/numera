@@ -76,8 +76,9 @@ export function P2ProfilePicker({ onClose, onJoined }: { onClose: () => void; on
 
   return (
     <div
-      className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+      className="pointer-events-auto fixed inset-0 z-[400] flex items-center justify-center bg-black/75 p-4"
       data-testid="p2-profile-picker"
+      onPointerDown={(e) => e.stopPropagation()}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
