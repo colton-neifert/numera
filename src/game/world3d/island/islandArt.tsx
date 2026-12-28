@@ -18,6 +18,8 @@ import { WeatherFx } from "./weatherFx";
 import { WeatherZones } from "./weatherZones";
 import { CoastArt } from "./coastArt";
 import { MarshPuddles } from "./marshPuddles";
+import { DuskspireCastle } from "../duskspireCastle";
+import { AlderhavenVillage } from "../alderhaven";
 import { CORE, ISLE_SPOTS, LAKES, SEA_Y, WIND_CLIFF, coastQ, coreKeep, islandMacro, islandPines, islandTallU, vnoise } from "./islandShape";
 
 /**
@@ -30,7 +32,7 @@ import { CORE, ISLE_SPOTS, LAKES, SEA_Y, WIND_CLIFF, coastQ, coreKeep, islandMac
  */
 
 // Run 336 ISLAND_SIZE: the sea depth map now covers the grown island and its new lands (and the inland lake).
-const DEPTH_RECT = { x0: -4900, z0: -3150, size: 9400 };
+const DEPTH_RECT = { x0: -4900, z0: -3150, size: 9600 };
 const DEPTH_MAX = 24;
 const DEPTH_PX = 768;
 
@@ -169,9 +171,9 @@ function IslandOcean() {
           uDepth: { value: null },
           uRect: { value: new THREE.Vector3(DEPTH_RECT.x0, DEPTH_RECT.z0, DEPTH_RECT.size) },
           uMaxD: { value: DEPTH_MAX },
-          uDeep: { value: new THREE.Color("#08343a") },
-          uMid: { value: new THREE.Color("#15665f") },
-          uShallow: { value: new THREE.Color("#6ecfb8") },
+          uDeep: { value: new THREE.Color("#0d3b66") },
+          uMid: { value: new THREE.Color("#1a759f") },
+          uShallow: { value: new THREE.Color("#56cfe1") },
           uFoam: { value: new THREE.Color("#f6fbf8") },
           uSky: { value: new THREE.Color("#b9cde0") },
           uDusk: { value: 0 },
@@ -441,6 +443,8 @@ export function IslandArt() {
       <MarshPuddles />
       <Waystones />
       <RegionFoes />
+      <DuskspireCastle />
+      <AlderhavenVillage />
       <IslandStats />
     </>
   );

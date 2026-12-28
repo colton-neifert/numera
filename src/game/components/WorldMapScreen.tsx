@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { live } from "../world3d/live";
 import { fieldHeight, pathU, standingInWater, VX, VZ, VR } from "../world3d/field";
 import { CITY, CITY_R, CITY_NAME, GATES, PLAZA_R } from "../world3d/cityShape";
-import { SEA_Y, coastQ } from "../world3d/island/islandShape";
+import { ALDERHAVEN_SITE, NAMED_ISLANDS, SEA_Y, coastQ, islandBiome, snowW } from "../world3d/island/islandShape";
 import { useGame } from "../store";
 import { MAP_BOUNDS, mapMarkers, worldToMap } from "../worldMapRules";
 import { closeWorldMap, subscribeWorldMap, toggleWorldMap, travelToHovered, worldMap } from "../worldMap";
@@ -118,7 +118,22 @@ function paint() {
       bg = mix(148, 214, f);
       bb = mix(92, 218, f);
     }
-    const sand = 1 - sstep(SEA_Y + 1.0, SEA_Y + 2.6, h);
+    const wx = B.x0 + (i + 0.5) * MPP;
+    const wz = B.z0 + (j + 0.5) * MPP;
+    const bio = islandBiome(wx, wz);
+    if (bio.pine > 0.05) {
+      const pf = Math.min(1, bio.pine * 0.72);
+      br = mix(br, 54, pf);
+      bg = mix(bg, 118, pf);
+      bb = mix(bb, 58, pf);
+    }
+    const sn = snowW(wx, wz);
+    if (sn > 0.02) {
+      br = mix(br, 240, sn * 0.92);
+      bg = mix(bg, 248, sn * 0.92);
+      bb = mix(bb, 255, sn * 0.94);
+    }
+    const sand = (1 - sstep(SEA_Y + 1.0, SEA_Y + 2.6, h)) * (1 - sn * 0.75);
     br = mix(br, 224, sand);
     bg = mix(bg, 206, sand);
     bb = mix(bb, 152, sand);
@@ -149,9 +164,9 @@ function paint() {
       b = 218;
     } else {
       const depth = clamp01((SEA_Y - h) / 9);
-      r = mix(104, 28, depth);
-      gg = mix(190, 86, depth);
-      b = mix(208, 150, depth);
+      r = mix(86, 18, depth);
+      gg = mix(204, 72, depth);
+      b = mix(225, 138, depth);
     }
     const edge = 0.6 * (1 - sstep(0.55, 0.97, wm));
     water[0] = mix(r, 214, edge);
@@ -373,6 +388,45 @@ function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: number) 
     g.strokeText(CITY_NAME, c.x, c.y - rr - 3 * dpr);
     g.fillStyle = "rgba(255, 245, 200, 0.97)";
     g.fillText(CITY_NAME, c.x, c.y - rr - 3 * dpr);
+  }
+
+  // NUM-162: Alderhaven town dot + non-spoiler regional, forest, sea & named island labels.
+  {
+    const ap = P(ALDERHAVEN_SITE.x, ALDERHAVEN_SITE.z);
+    const ar = Math.max(4 * dpr, 92 * pxPerM);
+    g.fillStyle = "rgba(224, 198, 148, 0.85)";
+    g.beginPath();
+    g.arc(ap.x, ap.y, ar, 0, Math.PI * 2);
+    g.fill();
+    g.lineWidth = Math.max(1.2, 1.3 * dpr);
+    g.strokeStyle = "rgba(255, 245, 210, 0.95)";
+    g.stroke();
+
+    const wokeNames = new Set(mapMarkers(useGame.getState().quests, { x: live.x, z: live.z, yaw: live.yaw }).filter((m) => m.kind === "station").map((m) => m.name));
+    const labels: { text: string; x: number; z: number; kind: "region" | "sea" | "island" | "town" }[] = [
+      { text: "Westland", x: -3050, z: -980, kind: "region" },
+      { text: "Eastreach", x: 3420, z: -260, kind: "region" },
+      { text: "Frostreach", x: -200, z: 2150, kind: "region" },
+      { text: "The Middle Sound", x: 1840, z: -860, kind: "sea" },
+      { text: "Silverleaf Woods", x: 3020, z: 680, kind: "region" },
+      { text: "Pinewood", x: -1150, z: 220, kind: "region" },
+      { text: "Alderhaven", x: ALDERHAVEN_SITE.x, z: ALDERHAVEN_SITE.z - 170, kind: "town" },
+      ...NAMED_ISLANDS.map((is) => ({ text: is.name, x: is.x, z: is.z + is.rz + 105, kind: "island" as const })),
+    ];
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    for (const lb of labels) {
+      if (wokeNames.has(lb.text)) continue;
+      const lp = P(lb.x, lb.z);
+      const sz = lb.kind === "region" ? 13 : lb.kind === "sea" ? 12 : 11;
+      g.font = (lb.kind === "sea" ? "italic " : "bold ") + Math.round(sz * dpr) + "px sans-serif";
+      g.lineWidth = 3 * dpr;
+      g.strokeStyle = "rgba(10, 18, 28, 0.72)";
+      g.strokeText(lb.text, lp.x, lp.y);
+      g.fillStyle =
+        lb.kind === "sea" ? "rgba(182, 232, 250, 0.92)" : lb.kind === "town" ? "rgba(255, 244, 196, 0.98)" : "rgba(242, 248, 240, 0.92)";
+      g.fillText(lb.text, lp.x, lp.y);
+    }
   }
 
   // Markers: awakened stations and the hero only.

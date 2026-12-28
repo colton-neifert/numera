@@ -15,7 +15,7 @@
  */
 import { BIG_LAKES, bigLakeNear, lakeWob, type BigLake } from "./bigLakeData";
 import { bigLakeY, fieldHeight } from "./field";
-import { ISLAND_ON, SEA_EDGE_Q, SEA_Y, coastQ, coreKeep } from "./island/islandShape";
+import { ISLAND_ON, SEA_EDGE_Q, SEA_Y, coastQ, coreKeep, inInnerSea } from "./island/islandShape";
 
 export const RAFT_HALF_L = 2.05; // Run 556: bigger solid raft (4.1 m long)
 export const RAFT_HALF_W = 1.42; // Run 556: wider sturdy beam (2.84 m wide)
@@ -75,7 +75,7 @@ export const seaWater: WaterFn = (x, z) => {
   if (!ISLAND_ON || coreKeep(x, z) > 0.5) return null;
   const depth = SEA_Y - fieldHeight(x, z);
   if (!(depth > 0)) return null;
-  if (coastQ(x, z) > SEA_EDGE_Q) return { surf: SEA_Y, depth: -1, edge: true };
+  if (!inInnerSea(x, z) && coastQ(x, z) > SEA_EDGE_Q) return { surf: SEA_Y, depth: -1, edge: true };
   return { surf: SEA_Y, depth };
 };
 /** Any raft water: a big lake first, else the island sea. */

@@ -356,6 +356,8 @@ import { isTraderId } from "./traderRules";
 import { openTrader } from "./traderShop";
 import { RoundCity } from "./cityArt";
 import { collideCity } from "./cityShape";
+import { collideDuskspireCastle, nearDuskspireDoor, DUSKSPIRE } from "./duskspireCastleRules";
+import { collideAlderhaven, ALDERHAVEN_NPCS } from "./alderhavenRules";
 import { collideRegions, stepRegions } from "./greatRegions";
 import { collideRidge, watchRidgeGate } from "./ridgeData";
 import { CASTLE, FIELD_LEDGES_ACTIVE } from "./openWorld";
@@ -1590,6 +1592,12 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
     if (colTrace.on) colTrace.tags.push("city");
     x = city.x;
     z = city.z;
+  }
+  if (worldId === "meadow" && ISLAND_ON && ow && !live.house && !live.doorUse) {
+    const dusk = collideDuskspireCastle(x, z, live.y);
+    if (dusk) { x = dusk.x; z = dusk.z; }
+    const alder = collideAlderhaven(x, z, live.y);
+    if (alder) { x = alder.x; z = alder.z; }
   }
   const k = ow ? collideKeep(x, z) : null;
   if (k) {
@@ -6146,6 +6154,18 @@ function Player({
         // Run 143: a problem before the talk only sometimes (mathSpots.ts); it used to be every talk.
         if (isTraderId(live.nearNpc)) openTrader(live.nearNpc);
         else beginTalk(live.nearNpc);
+      } else if (worldId === "meadow" && ISLAND_ON && !live.house && nearDuskspireDoor(live.x, live.z)) {
+        live.house = "keep-hall";
+        live.houseY = 0;
+        live.x = 0;
+        live.z = KEEP_Z + 6.8;
+        live.y = 0;
+        live.yaw = 0;
+        live.speed = 0;
+        sfx.doorOpen();
+      } else if (worldId === "meadow" && ISLAND_ON && !live.house && !live.nearNpc && ALDERHAVEN_NPCS.some((n) => Math.hypot(live.x - n.x, live.z - n.z) < 3.6)) {
+        const hitNpc = ALDERHAVEN_NPCS.find((n) => Math.hypot(live.x - n.x, live.z - n.z) < 3.6)!;
+        live.listen = hitNpc.name + ": " + hitNpc.line;
       } else if (live.nearHouse && !live.house) {
         const hut = HOUSES.find((h) => h.id === live.nearHouse);
         if (hut && hut.locked) {

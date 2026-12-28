@@ -29,6 +29,14 @@ export const WAYSTONES: readonly Waystone[] = [
   // Run 539 WAYSTONE_CHECKPOINTS: the two big regions that had no discoverable stone of their own.
   { id: "hushwood", name: "Hush Wood", x: -295, z: -220, yaw: 0 },
   { id: "canyon", name: "Redrock Canyon", x: 978, z: 477, yaw: 0.35 },
+  // NUM-162: New world towns, named islands, and Eastern Mainland woods (spoiler-free names).
+  { id: "alderhaven", name: "Alderhaven", x: 2620, z: -512, yaw: Math.PI },
+  { id: "duskspire", name: "Duskspire Isle", x: 1858, z: -220, yaw: -Math.PI / 2 },
+  { id: "lantern", name: "Lantern Cay", x: 1480, z: -1560, yaw: 0 },
+  { id: "ferncrest", name: "Ferncrest Isle", x: 1860, z: 920, yaw: 0 },
+  { id: "cinderwake", name: "Cinderwake Atoll", x: -2150, z: -2050, yaw: 0 },
+  { id: "driftwood", name: "Driftwood Isle", x: 3760, z: 1680, yaw: Math.PI },
+  { id: "silverleaf", name: "Silverleaf Woods", x: 2950, z: 620, yaw: Math.PI },
 ];
 
 export const WAY_TOUCH_R = 3.2;
