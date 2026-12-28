@@ -305,7 +305,7 @@ import { SecretCave, collideSecret } from "./secretCave";
 import { BladeAltars } from "./bladeAltars";
 import { noteFoe } from "../companion";
 import { TempleBossBody, isTempleBoss, templeBossName, TEMPLE_BOSS_BODY, templeBossScale, templeBossSwipe } from "./templeBoss";
-import { towerOutSpot } from "./farDoor";
+import { towerOutSpot, collideFarTower, farBalconyFloor, FD_TOWER, FD_GROUP_SINK } from "./farDoor";
 import { FarTowerTop } from "./farTowerTopArt";
 import { ReturnGates, collideReturn } from "./returnGates";
 import { Nooks, collideNooks } from "./nooks";
@@ -1822,6 +1822,15 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
     x = d.x;
     z = d.z;
   }
+  // Far Tower ledge fix: above the old low solid the tower and the high-door balcony are solid, so the kite cannot fly through.
+  if (ow && worldId === "meadow") {
+    const ft = collideFarTower(x, z, live.y, heightAt(FD_TOWER.x, FD_TOWER.z) - FD_GROUP_SINK, Boolean(live.gliding));
+    if (ft) {
+      if (colTrace.on) colTrace.tags.push("farTower");
+      x = ft.x;
+      z = ft.z;
+    }
+  }
   // Meadow trees, rocks and the last known meadow NPC spots: none of them exist inside a temple.
   for (const list of ow ? treeSolids.values() : []) {
     for (const t of list) {
@@ -1941,13 +1950,16 @@ function hardAt(x: number, z: number, worldId: WorldId, rt: PuzzleRuntime) {
 
 /** Pushes a point out of any drawn trunk (warp and spawn targets, or a stationary hero a tree registered on top of). */
 function outOfTrunks(x: number, z: number, pad = 0.3) {
-  for (const list of treeSolids.values()) {
+  for (const [key, list] of treeSolids.entries()) {
     for (const t of list) {
       const rad = t.r + pad;
       const dx = x - t.x;
       const dz = z - t.z;
       if (Math.abs(dx) > rad || Math.abs(dz) > rad) continue;
       if (t.k && fallenTrees.has(t.k)) continue;
+      // Far Tower ledge fix: the tower's ground circle (r 9.8) reaches out past the high-door balcony, so this
+      // grounded push used to shove him off the balcony. Up above the old low solid the circle no longer applies.
+      if (key === "farTower" && live.y >= heightAt(t.x, t.z) + TRUNK_TOP_FALLBACK - 0.15) continue;
       const d = Math.hypot(dx, dz);
       if (d >= rad) continue;
       const ux = d > 1e-4 ? dx / d : 1;
@@ -5103,6 +5115,8 @@ function Player({
           worldId === "meadow" && !live.house ? ladderDeckFloor(live.x, live.z, live.y) : lo,
           // Run 419 REST_LEDGES: rock shelves part-way up the tall cliffs (a floor only from their own level).
           worldId === "meadow" && !live.house ? restLedgeFloor(live.x, live.z, live.y) || lo : lo,
+          // Far Tower ledge fix: the little balcony by the high door holds him once he is up at its level.
+          worldId === "meadow" && !live.house ? farBalconyFloor(live.x, live.z, live.y, heightAt(FD_TOWER.x, FD_TOWER.z) - FD_GROUP_SINK) || lo : lo,
         ) + sink;
       // Run 426 BIG_LAKES: the big lakes' beds dip under 0 (no decks or ledges there), so the bed is the floor, not 0.
       if (worldId === "meadow" && !live.house && !live.dungeon && inBigLake(live.x, live.z)) ground = terrain + sink;

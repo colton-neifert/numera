@@ -128,3 +128,97 @@ export function farDoorCam(t: number) {
     lz: dir.z * (FD_BALCONY.r - 0.6),
   };
 }
+
+/**
+ * Far Tower ledge fix: the little balcony by the high door is a real floor he can stand on, and the tower and the
+ * balcony are solid up their whole height, so the kite cannot fly through them. The door itself keeps its lock.
+ * Heights here are local to the tower group, whose origin is heightAt(FD_TOWER) - FD_GROUP_SINK.
+ */
+export const FD_GROUP_SINK = 0.12;
+/** Top of the balcony slab (slab centre 19.2, thickness 0.32). */
+export const FD_BALCONY_TOP = FD_BALCONY.y + 0.16;
+const FD_BALCONY_BOTTOM = FD_BALCONY.y - 0.16;
+const FD_BALCONY_SLAB_R = 1.4;
+/** Above this local height the tower (crown and merlons, ~49 m) is passed over. */
+export const FD_TOWER_TOP = 49.0;
+/** Below this the old ground solid (r 9.8, up to ~4.2 m) already stops him. */
+const FD_LOW_SOLID_TOP = 4.05;
+const HERO_R = 0.32;
+const HERO_H = 1.6;
+
+/** Tower wall radius at a local height, following farTowerGeo's drums. */
+export function towerBodyR(ly: number) {
+  if (ly < 4.2) return 8.6 - (Math.max(0, ly) / 4.2) * 1.0;
+  if (ly < 18.2) return 6.6 - ((ly - 4.2) / 14) * 1.0;
+  if (ly < 34.2) return 5.4 - ((ly - 18.2) / 16) * 1.0;
+  if (ly < 44.2) return 4.5 - ((ly - 34.2) / 10) * 0.7;
+  return 5.4;
+}
+
+function balconyCentre() {
+  return { x: FD_TOWER.x + dir.x * FD_BALCONY.r, z: FD_TOWER.z + dir.z * FD_BALCONY.r };
+}
+
+/** World y of the balcony top. */
+export function farBalconyTopY(groupY: number) {
+  return groupY + FD_BALCONY_TOP;
+}
+
+/** Is (x, z) over the little balcony slab (shrunk a little so he does not stand on the very lip)? */
+export function onFarBalcony(x: number, z: number, pad = 0) {
+  const c = balconyCentre();
+  return Math.hypot(x - c.x, z - c.z) <= FD_BALCONY_SLAB_R - 0.08 + pad;
+}
+
+/** The balcony is a floor once he is at its level (coming down onto it), else 0. */
+export function farBalconyFloor(x: number, z: number, feetY: number, groupY: number) {
+  const top = farBalconyTopY(groupY);
+  if (feetY <= top - 0.55) return 0;
+  return onFarBalcony(x, z) ? top : 0;
+}
+
+/**
+ * Push (x, z) out of the tower body above the old low solid, and out of the balcony slab when his body meets its
+ * side or underside. Standing on the balcony top is never pushed. Returns null when nothing changed.
+ */
+/** On the kite the canopy rides above his head (~3.2 m over his feet) and spreads ~1.1 m to each side. */
+export const KITE_TOP = 3.3;
+export const KITE_HALF_SPAN = 1.0;
+export function collideFarTower(x: number, z: number, feetY: number, groupY: number, kite = false) {
+  const ly = feetY - groupY;
+  const bodyH = kite ? KITE_TOP : HERO_H;
+  const bodyR = kite ? KITE_HALF_SPAN : HERO_R;
+  if (ly > FD_TOWER_TOP || ly < FD_LOW_SOLID_TOP) return null;
+  let nx = x;
+  let nz = z;
+  let hit = false;
+  // Tower wall: use the widest radius his body spans.
+  const rr = Math.max(towerBodyR(ly), towerBodyR(Math.min(FD_TOWER_TOP, ly + bodyH))) + bodyR;
+  const dx = nx - FD_TOWER.x;
+  const dz = nz - FD_TOWER.z;
+  const d = Math.hypot(dx, dz);
+  if (d < rr) {
+    const ux = d > 1e-4 ? dx / d : dir.x;
+    const uz = d > 1e-4 ? dz / d : dir.z;
+    nx = FD_TOWER.x + ux * rr;
+    nz = FD_TOWER.z + uz * rr;
+    hit = true;
+  }
+  // Balcony slab sides / underside.
+  const onTop = ly >= FD_BALCONY_TOP - 0.22;
+  if (!onTop && ly + bodyH > FD_BALCONY_BOTTOM) {
+    const c = balconyCentre();
+    const sr = FD_BALCONY_SLAB_R + bodyR;
+    const bx = nx - c.x;
+    const bz = nz - c.z;
+    const bd = Math.hypot(bx, bz);
+    if (bd < sr) {
+      const ux = bd > 1e-4 ? bx / bd : dir.x;
+      const uz = bd > 1e-4 ? bz / bd : dir.z;
+      nx = c.x + ux * sr;
+      nz = c.z + uz * sr;
+      hit = true;
+    }
+  }
+  return hit ? { x: nx, z: nz } : null;
+}

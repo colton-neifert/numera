@@ -55,11 +55,13 @@ function finishFarDoorCine() {
     if (!live.roomWarp && !live.warp) live.roomWarp = { to: "tower", x: TOWER_SPAWN.x, z: TOWER_SPAWN.z, t: 0, phase: "out" };
     return;
   }
-  live.x = from.x;
-  live.z = from.z;
-  live.y = heightAt(from.x, from.z);
-  live.yaw = from.yaw;
+  // Ledge fix: the locked door stays locked, but he stays up on the little balcony instead of dropping back down.
+  live.x = FD_TOWER.x + FD_STAND.x;
+  live.z = FD_TOWER.z + FD_STAND.z;
+  live.y = ground() + FD_STAND.y;
+  live.yaw = FD_HERO_YAW;
   live.speed = 0;
+  live.grounded = true;
   live.hint = farDoorLines(cleared).hint;
 }
 
@@ -189,7 +191,8 @@ function DoorCine() {
     const stand = { x: FD_TOWER.x + FD_STAND.x, y: gy + FD_STAND.y, z: FD_TOWER.z + FD_STAND.z };
     // Up the chain (lift), stand at the door, then a soft drop back to where he fired from.
     const up = fdU(c.t, 0, FD_TIMING.lift);
-    const down = fdU(c.t, FD_TIMING.drop, FD_TIMING.end - 0.2);
+    // Ledge fix: with the door still locked he stays on the balcony, so the old drop back down is not played.
+    const down = enters ? fdU(c.t, FD_TIMING.drop, FD_TIMING.end - 0.2) : 0;
     const fy = heightAt(from.x, from.z);
     if (down <= 0) {
       live.x = from.x + (stand.x - from.x) * up;
