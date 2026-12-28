@@ -239,3 +239,56 @@ export function stepGhostGuard(
   }
   return false;
 }
+
+// ----------------------------------------------------------------------------- Middle Sound Shore Ferries
+export type SoundFerry = {
+  id: string;
+  label: string;
+  x: number;
+  z: number;
+  toX: number;
+  toZ: number;
+  toYaw: number;
+  destName: string;
+};
+
+/** Three shore ferry boats letting players sail across The Middle Sound between Westland, Duskspire Isle, and Alderhaven. */
+export const SOUND_FERRIES: readonly SoundFerry[] = [
+  {
+    id: "ferry-west-sound",
+    label: "Sail to Duskspire Isle",
+    x: 1588,
+    z: -220,
+    toX: DUSKSPIRE.dockX1 - 2,
+    toZ: DUSKSPIRE.dockZ,
+    toYaw: -Math.PI / 2,
+    destName: "Duskspire Isle",
+  },
+  {
+    id: "ferry-dusk-west",
+    label: "Sail to Alderhaven Harbor",
+    x: DUSKSPIRE.dockX0 + 4,
+    z: DUSKSPIRE.dockZ,
+    toX: 2560,
+    toZ: -420,
+    toYaw: -Math.PI / 2,
+    destName: "Alderhaven Harbor",
+  },
+  {
+    id: "ferry-alderhaven",
+    label: "Sail to Duskspire Isle",
+    x: 2548,
+    z: -420,
+    toX: DUSKSPIRE.dockX1 - 2,
+    toZ: DUSKSPIRE.dockZ,
+    toYaw: -Math.PI / 2,
+    destName: "Duskspire Isle",
+  },
+];
+
+export function nearSoundFerry(px: number, pz: number): SoundFerry | null {
+  for (const f of SOUND_FERRIES) {
+    if (Math.hypot(px - f.x, pz - f.z) <= 5.5) return f;
+  }
+  return null;
+}

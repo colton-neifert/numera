@@ -1,7 +1,7 @@
 import { ISLE_SLED_PATH, ISLE_SLED_PATH_HALF, inSledZone, sledHeight } from "./sledShape";
 import { WAYSTONES } from "./island/waystoneRules";
 import { basaltBridgeDeck } from "./island/volcanoPolishRules";
-import { ISLAND_ON, islandHeight, vnoise, coastQ, coreKeep, islandBiome, LOOKOUTS, WIND_CLIFF, VOLCANO, SEA_Y, LAKES } from "./island/islandShape";
+import { ISLAND_ON, islandHeight, vnoise, coastQ, coreKeep, islandBiome, LOOKOUTS, WIND_CLIFF, VOLCANO, SEA_Y, LAKES , ALDERHAVEN_SITE, DUSKSPIRE_SITE } from "./island/islandShape";
 import { inJailZone, JAIL_FLOOR } from "./jailShape";
 import { DEEP_FLOOR, ISLE_DEEP_PATH, ISLE_DEEP_PATH_HALF, inDeepZone, isleGladeLift } from "./deepShape";
 import { inMarketZone, MARKET_FLOOR } from "./marketShape";
@@ -574,6 +574,8 @@ function wildMaskAt(x: number, z: number): [number, number] {
     w = Math.min(w, reliefRamp(VOLCANO.r * 1.3, VOLCANO.r * 1.9, Math.hypot(x - VOLCANO.x, z - VOLCANO.z)));
     for (const L of LOOKOUTS) w = Math.min(w, reliefRamp(L.r * 1.5, L.r * 5, Math.hypot(x - L.x, z - L.z)));
     w = Math.min(w, reliefRamp(WIND_CLIFF.rOut + 4, WIND_CLIFF.rOut + 40, Math.hypot(x - WIND_CLIFF.x, z - WIND_CLIFF.z)));
+    w = Math.min(w, reliefRamp(DUSKSPIRE_SITE.rIn + 4, DUSKSPIRE_SITE.rOut + 36, Math.hypot(x - DUSKSPIRE_SITE.x, z - DUSKSPIRE_SITE.z)));
+    w = Math.min(w, reliefRamp(ALDERHAVEN_SITE.rIn + 6, ALDERHAVEN_SITE.rOut + 44, Math.hypot(x - ALDERHAVEN_SITE.x, z - ALDERHAVEN_SITE.z)));
     mw = Math.min(mw, w);
   }
   // Mountains only well clear of everything (the mask squared), and not in the heartland middle.
@@ -630,6 +632,8 @@ function wildBumpMask(x: number, z: number): number {
     w = Math.min(w, reliefRamp(VOLCANO.r * 1.2, VOLCANO.r * 1.6, Math.hypot(x - VOLCANO.x, z - VOLCANO.z)));
     for (const L of LOOKOUTS) w = Math.min(w, reliefRamp(L.r * 1.2, L.r * 2.5, Math.hypot(x - L.x, z - L.z)));
     w = Math.min(w, reliefRamp(WIND_CLIFF.rOut + 2, WIND_CLIFF.rOut + 16, Math.hypot(x - WIND_CLIFF.x, z - WIND_CLIFF.z)));
+    w = Math.min(w, reliefRamp(DUSKSPIRE_SITE.rIn + 2, DUSKSPIRE_SITE.rOut + 20, Math.hypot(x - DUSKSPIRE_SITE.x, z - DUSKSPIRE_SITE.z)));
+    w = Math.min(w, reliefRamp(ALDERHAVEN_SITE.rIn + 4, ALDERHAVEN_SITE.rOut + 24, Math.hypot(x - ALDERHAVEN_SITE.x, z - ALDERHAVEN_SITE.z)));
   }
   const fd = castleFieldD(x, z);
   if (fd < CASTLE_FIELD.r + 30) w *= 0.55 + 0.45 * reliefRamp(CASTLE_FIELD.r - 10, CASTLE_FIELD.r + 30, fd);

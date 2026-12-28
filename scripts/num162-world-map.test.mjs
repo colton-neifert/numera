@@ -46,7 +46,7 @@ out.duskspireSnow = I.snowW(D.DUSKSPIRE.x, D.DUSKSPIRE.z);
 // 4. Blocking little mountain ridges rise sharply with a walkable pass
 out.stonetoothPeak = I.islandMacro(3220, -610);
 out.stonetoothPass = I.islandMacro(3180, -110);
-out.ironbarkPeak = I.islandMacro(-2290, 540);
+out.ironbarkPeak = I.islandMacro(-2520, 480);
 
 // 5. Duskspire Keep covers almost all of Duskspire Isle, has solid walls, open gatehouse, Great Hall door, and purple ghostly spear guards
 out.dusk = {
@@ -101,6 +101,14 @@ out.alder = {
 // 7. Spoiler-free world map markers
 const mk = M.mapMarkers({ "way:duskspire": 1, "way:alderhaven": 1 }, { x: 0, z: 0, yaw: 0 });
 out.mapText = JSON.stringify(mk).toLowerCase();
+out.pass2 = {
+  chains: I.ISLAND_CHAINS.length,
+  ferries: D.SOUND_FERRIES.length,
+  ferryNear: !!D.nearSoundFerry(D.SOUND_FERRIES[0].x, D.SOUND_FERRIES[0].z),
+  innAct: A.alderhavenInteract(A.ALDERHAVEN_INN.x, A.ALDERHAVEN_INN.z - A.ALDERHAVEN_INN.hz - 1.5)?.kind,
+  starAct: A.alderhavenInteract(A.ALDERHAVEN_GAMES.starpeg.courtX, A.ALDERHAVEN_GAMES.starpeg.courtZ)?.kind,
+  rollAct: A.alderhavenInteract(A.ALDERHAVEN_GAMES.pebbleRoll.laneX, A.ALDERHAVEN_GAMES.pebbleRoll.laneZ)?.kind,
+};
 
 console.log(JSON.stringify(out));
 `;
@@ -166,4 +174,19 @@ test("NUM-162: world map markers stay spoiler-free", () => {
   for (const bad of ["dungeon", "boss", "malverak", "castle", "keep"]) {
     assert.equal(R.mapText.includes(bad), false, bad);
   }
+});
+
+test("NUM-162 Pass 2: coastal island chains, Middle Sound ferries, keep-hall exit return, and interactive Alderhaven inn/games", async () => {
+  const { readFileSync } = await import("node:fs");
+  const wc = readFileSync(root + "src/game/world3d/WorldCanvas.tsx", "utf8");
+  assert.match(wc, /duskspireReturn = true/);
+  assert.match(wc, /hut\.id === "keep-hall" && duskspireReturn/);
+  assert.match(wc, /nearSoundFerry/);
+  assert.match(wc, /alderhavenInteract/);
+  assert.ok(R.pass2.chains >= 6, "coastal island chains exist");
+  assert.equal(R.pass2.ferries, 3);
+  assert.equal(R.pass2.ferryNear, true);
+  assert.equal(R.pass2.innAct, "inn");
+  assert.equal(R.pass2.starAct, "starpeg");
+  assert.equal(R.pass2.rollAct, "pebbleRoll");
 });

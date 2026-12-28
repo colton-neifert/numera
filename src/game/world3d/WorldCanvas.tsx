@@ -356,8 +356,9 @@ import { isTraderId } from "./traderRules";
 import { openTrader } from "./traderShop";
 import { RoundCity } from "./cityArt";
 import { collideCity } from "./cityShape";
-import { collideDuskspireCastle, nearDuskspireDoor, DUSKSPIRE } from "./duskspireCastleRules";
-import { collideAlderhaven, ALDERHAVEN_NPCS } from "./alderhavenRules";
+import { collideDuskspireCastle, nearDuskspireDoor, nearSoundFerry, DUSKSPIRE } from "./duskspireCastleRules";
+let duskspireReturn = false;
+import { collideAlderhaven, ALDERHAVEN_NPCS, alderhavenInteract } from "./alderhavenRules";
 import { collideRegions, stepRegions } from "./greatRegions";
 import { collideRidge, watchRidgeGate } from "./ridgeData";
 import { CASTLE, FIELD_LEDGES_ACTIVE } from "./openWorld";
@@ -3692,11 +3693,19 @@ function Player({
             }
             live.house = null;
             live.houseY = 0;
-            live.x = out.x;
-            live.z = out.z;
-            // Run 158 b31 (Payton: leaving the shrine put him into the ground): stand on the ground, facing out.
-            live.y = heightAt(live.x, live.z);
-            live.yaw = out.yaw;
+            if (hut.id === "keep-hall" && duskspireReturn) {
+              duskspireReturn = false;
+              live.x = DUSKSPIRE.doorX - 3.6;
+              live.z = DUSKSPIRE.doorZ;
+              live.y = DUSKSPIRE.y;
+              live.yaw = Math.PI / 2;
+            } else {
+              live.x = out.x;
+              live.z = out.z;
+              // Run 158 b31 (Payton: leaving the shrine put him into the ground): stand on the ground, facing out.
+              live.y = heightAt(live.x, live.z);
+              live.yaw = out.yaw;
+            }
             vy.current = 0;
             live.grounded = true;
             live.doorUse = null;
@@ -6155,6 +6164,7 @@ function Player({
         if (isTraderId(live.nearNpc)) openTrader(live.nearNpc);
         else beginTalk(live.nearNpc);
       } else if (worldId === "meadow" && ISLAND_ON && !live.house && nearDuskspireDoor(live.x, live.z)) {
+        duskspireReturn = true;
         live.house = "keep-hall";
         live.houseY = 0;
         live.x = 0;
@@ -6162,6 +6172,24 @@ function Player({
         live.y = 0;
         live.yaw = 0;
         live.speed = 0;
+        sfx.doorOpen();
+      } else if (worldId === "meadow" && ISLAND_ON && !live.house && nearSoundFerry(live.x, live.z)) {
+        const ferry = nearSoundFerry(live.x, live.z)!;
+        live.x = ferry.toX;
+        live.z = ferry.toZ;
+        live.y = heightAt(ferry.toX, ferry.toZ);
+        live.yaw = ferry.toYaw;
+        live.camYaw = ferry.toYaw;
+        live.speed = 0;
+        live.listen = "Sailed across The Middle Sound to " + ferry.destName + "!";
+        sfx.doorOpen();
+      } else if (worldId === "meadow" && ISLAND_ON && !live.house && alderhavenInteract(live.x, live.z)) {
+        const act = alderhavenInteract(live.x, live.z)!;
+        if (act.kind === "inn") {
+          const gs = useGame.getState();
+          useGame.setState({ hp: Math.max(gs.hp, 20) });
+        }
+        live.listen = act.text;
         sfx.doorOpen();
       } else if (worldId === "meadow" && ISLAND_ON && !live.house && !live.nearNpc && ALDERHAVEN_NPCS.some((n) => Math.hypot(live.x - n.x, live.z - n.z) < 3.6)) {
         const hitNpc = ALDERHAVEN_NPCS.find((n) => Math.hypot(live.x - n.x, live.z - n.z) < 3.6)!;

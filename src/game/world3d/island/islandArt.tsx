@@ -413,7 +413,7 @@ function IslandStats() {
   const frames = useRef(0);
   useFrame(({ gl, camera, scene }) => {
     frames.current++;
-    if (import.meta.env.DEV) (window as unknown as { __isleScene?: unknown }).__isleScene = { scene, camera, THREE, gl };
+    if (import.meta.env.DEV) (window as unknown as { __isleScene?: unknown }).__isleScene = { scene, camera, THREE, gl, live };
     (window as unknown as { __isleStats?: unknown }).__isleStats = {
       calls: gl.info.render.calls,
       tris: gl.info.render.triangles,

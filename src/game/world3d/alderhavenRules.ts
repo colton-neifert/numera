@@ -263,3 +263,19 @@ export function collideAlderhaven(px: number, pz: number, py: number = ALDERHAVE
   }
   return hit ? { x, z } : null;
 }
+
+export type AlderActivity = { kind: "inn" | "starpeg" | "pebbleRoll"; text: string };
+
+/** Interactive spots in Alderhaven: rest at The Amber Lantern Inn (only inn), or play a turn of Starpeg / Pebble-Roll. */
+export function alderhavenInteract(px: number, pz: number): AlderActivity | null {
+  if (Math.hypot(px - ALDERHAVEN_INN.x, pz - (ALDERHAVEN_INN.z - ALDERHAVEN_INN.hz - 1.5)) <= 4.2) {
+    return { kind: "inn", text: "You rested at The Amber Lantern Inn — hearts full!" };
+  }
+  if (Math.hypot(px - ALDERHAVEN_GAMES.starpeg.courtX, pz - ALDERHAVEN_GAMES.starpeg.courtZ) <= 5.2) {
+    return { kind: "starpeg", text: "You tossed a brass ring at Starpeg — Ringer on the star peg! +5 points!" };
+  }
+  if (Math.hypot(px - ALDERHAVEN_GAMES.pebbleRoll.laneX, pz - ALDERHAVEN_GAMES.pebbleRoll.laneZ) <= 5.5) {
+    return { kind: "pebbleRoll", text: "You rolled a polished stone at Pebble-Roll — bullseye on the gold ring!" };
+  }
+  return null;
+}

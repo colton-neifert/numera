@@ -184,13 +184,42 @@ export type IsleLobe = { id: string; x: number; z: number; rx: number; rz: numbe
  */
 export const ISLE_LOBES: IsleLobe[] = [
   { id: "west", x: -3000, z: -350, rx: 1550, rz: 1750, ph: 1.7 },
-  { id: "sunreach", x: 2980, z: -1360, rx: 1120, rz: 1100, ph: 4.1 },
-  { id: "eastwood", x: 3140, z: 340, rx: 1050, rz: 1160, ph: 2.3 },
-  { id: "north", x: -200, z: 2400, rx: 1550, rz: 1250, ph: 2.9 },
-  // Broad land necks joining the Western/Central Mainland and the Eastern Mainland separately (keeping The Middle Sound open between them).
+  { id: "sunreach", x: 3040, z: -1380, rx: 1080, rz: 1060, ph: 4.1 },
+  { id: "eastwood", x: 3260, z: 420, rx: 980, rz: 1140, ph: 2.3 },
+  { id: "north", x: -220, z: 2420, rx: 1520, rz: 1220, ph: 2.9 },
+  // Forested peninsula jutting south into the sea at the bottom-middle
+  { id: "south-peninsula", x: 860, z: -1520, rx: 260, rz: 360, ph: 2.6 },
+  // Broad land necks joining the Western/Central Mainland and the Eastern Mainland separately (keeping The Middle Sound wide & open between them).
   { id: "neck-west", x: -1550, z: -250, rx: 700, rz: 1100, ph: 0.6 },
-  { id: "neck-north", x: -200, z: 1450, rx: 1350, rz: 560, ph: 5.2 },
-  { id: "neck-east", x: 3060, z: -500, rx: 800, rz: 620, ph: 1.1 },
+  { id: "neck-north", x: -200, z: 1450, rx: 1320, rz: 550, ph: 5.2 },
+  { id: "neck-east", x: 3120, z: -520, rx: 780, rz: 620, ph: 1.1 },
+];
+
+/** NUM-162 Pass 2: Small coastal island chains (Froststep Skerries in the north sea, Glimmer Keys off the center-right coast). */
+export const ISLAND_CHAINS: readonly { id: string; group: string; x: number; z: number; rx: number; rz: number; ph: number }[] = [
+  // Froststep Skerries (northern sea chain)
+  { id: "skerry-1", group: "Froststep Skerries", x: 1320, z: 2420, rx: 115, rz: 82, ph: 0.9 },
+  { id: "skerry-2", group: "Froststep Skerries", x: 1680, z: 2150, rx: 145, rz: 96, ph: 2.4 },
+  { id: "skerry-3", group: "Froststep Skerries", x: 2080, z: 2460, rx: 105, rz: 88, ph: 4.1 },
+  // Glimmer Keys (center-right outer coast chain)
+  { id: "key-1", group: "Glimmer Keys", x: 4220, z: -180, rx: 95, rz: 74, ph: 1.3 },
+  { id: "key-2", group: "Glimmer Keys", x: 4160, z: -680, rx: 120, rz: 85, ph: 3.7 },
+  { id: "key-3", group: "Glimmer Keys", x: 3980, z: -1180, rx: 88, rz: 68, ph: 5.1 },
+];
+
+/** Carved coastal bays & fjords (push coastQ outward to break up blobby silhouettes). */
+const COAST_BAYS: readonly { x: number; z: number; r: number; depth: number }[] = [
+  // Widens the upper Middle Sound into a grand northern sea
+  { x: 1960, z: 760, r: 520, depth: 0.34 },
+  // Silverfjord cutting into the east side of Frostreach
+  { x: 1080, z: 1860, r: 420, depth: 0.32 },
+  // Westmere Bay cutting into the southwest coast of Westland
+  { x: -4180, z: -1180, r: 460, depth: 0.32 },
+  // North-west fjord on Westland
+  { x: -2880, z: 1420, r: 420, depth: 0.30 },
+  { x: -1520, z: 1520, r: 360, depth: 0.22 },
+  // Alder Bay curving gently into Eastreach's western harbor
+  { x: 2260, z: -780, r: 320, depth: 0.24 },
 ];
 
 /** NUM-162: Original named islands in The Middle Sound and outer waters (each surrounded by real sea). */
@@ -206,13 +235,13 @@ export const NAMED_ISLANDS: readonly NamedIsland[] = [
 
 /** NUM-162: Flat plateaus reserved for Duskspire Keep (on Duskspire Isle) and Alderhaven (the Big Village on Eastreach). */
 export const DUSKSPIRE_SITE = { x: 1930, z: -220, y: 6.2, rIn: 70, rOut: 92 } as const;
-export const ALDERHAVEN_SITE = { x: 2620, z: -420, y: 6.4, rIn: 88, rOut: 122 } as const;
+export const ALDERHAVEN_SITE = { x: 2680, z: -420, y: 6.4, rIn: 88, rOut: 122 } as const;
 
 /** NUM-162: Blocking little mountain ridges with passes that shape exploration across Eastreach and Westland. */
 export const BLOCK_RIDGES: readonly { id: string; name: string; pts: [number, number][]; h: number; halfW: number }[] = [
   { id: "stonetooth-south", name: "Stonetooth Ridge", pts: [[3180, -920], [3220, -610], [3190, -290]], h: 86, halfW: 125 },
   { id: "stonetooth-north", name: "Stonetooth Ridge", pts: [[3160, 70], [3210, 410], [3150, 760]], h: 92, halfW: 130 },
-  { id: "ironbark-crags", name: "Ironbark Crags", pts: [[-2360, 180], [-2290, 540], [-2380, 910]], h: 78, halfW: 118 },
+  { id: "ironbark-crags", name: "Ironbark Crags", pts: [[-2580, 160], [-2520, 480], [-2620, 820]], h: 82, halfW: 122 },
 ];
 /** Run 336: the inland lake in the Greenwold (its bed dips under sea level, so the sea plane is the water). */
 export const LAKES: { id: string; x: number; z: number; r: number }[] = [{ id: "mirrormere", x: -3050, z: -250, r: 300 }];
@@ -221,8 +250,17 @@ function ellQ(x: number, z: number, cx: number, cz: number, rx: number, rz: numb
   const dx = (x - cx) / rx;
   const dz = (z - cz) / rz;
   const a = Math.atan2(dz, dx);
-  const wob = 1 + 0.07 * Math.sin(3 * a + 0.4 + ph) + 0.05 * Math.cos(5 * a + 1.3 + ph * 2) + 0.03 * Math.sin(9 * a + 2.1 + ph) + 0.016 * Math.sin(17 * a + 0.7);
-  return Math.hypot(dx, dz) / wob;
+  // Central ISLE (ph === 0) keeps its original coast math for canyon mouth & south beach; outer landmasses & islands get ragged coasts.
+  const rough = ph === 0 ? 0 : 1;
+  const n = rough ? (fbm(x * 0.0015 + ph * 1.7, z * 0.0015 - ph * 1.3) - 0.5) * 0.16 : 0;
+  const wob =
+    1 +
+    0.07 * Math.sin(3 * a + 0.4 + ph) +
+    (0.05 + 0.038 * rough) * Math.cos(5 * a + 1.3 + ph * 2) +
+    (0.03 + 0.028 * rough) * Math.sin(9 * a + 2.1 + ph) +
+    (0.016 + 0.016 * rough) * Math.sin(17 * a + 0.7 + ph) +
+    n;
+  return Math.hypot(dx, dz) / Math.max(0.68, wob);
 }
 function smin(a: number, b: number, k: number) {
   const h = Math.max(k - Math.abs(a - b), 0) / k;
@@ -236,9 +274,17 @@ export function coastQ(x: number, z: number) {
     if (Math.abs(x - L.x) > L.rx * 1.6 || Math.abs(z - L.z) > L.rz * 1.6) continue;
     q = smin(q, ellQ(x, z, L.x, L.z, L.rx, L.rz, L.ph), 0.14);
   }
+  for (const B of COAST_BAYS) {
+    const d = Math.hypot(x - B.x, z - B.z);
+    if (d < B.r) q += B.depth * (1 - sstep(0, B.r, d));
+  }
   for (const I of NAMED_ISLANDS) {
     if (Math.abs(x - I.x) > I.rx * 1.8 || Math.abs(z - I.z) > I.rz * 1.8) continue;
     q = smin(q, ellQ(x, z, I.x, I.z, I.rx, I.rz, I.ph), 0.03);
+  }
+  for (const C of ISLAND_CHAINS) {
+    if (Math.abs(x - C.x) > C.rx * 1.8 || Math.abs(z - C.z) > C.rz * 1.8) continue;
+    q = smin(q, ellQ(x, z, C.x, C.z, C.rx, C.rz, C.ph), 0.02);
   }
   return q;
 }
@@ -282,6 +328,7 @@ export function islandBiome(x: number, z: number): IsleBiome {
     w(2580, 140, 420) * 0.85, // Alder Woods (north of Alderhaven)
     w(1860, 920, 220) * 0.85, // Ferncrest Isle woods
     w(3760, 1680, 200) * 0.8, // Driftwood Isle woods
+    w(820, -1580, 380) * 0.9, // South-middle forested peninsula
   );
   const dry = Math.max(w(1060, -480, 640), w(640, -980, 380) * 0.8, w(3400, -800, 480) * 0.75);
   const tall = Math.max(w(-880, -860, 560), w(-300, -1080, 380) * 0.9, w(2500, -1600, 950), w(-2500, -1500, 520) * 0.8);
@@ -517,7 +564,7 @@ export const ISLE_SPOTS: Record<string, { x: number; z: number; yaw: number }> =
   sunreach: { x: 2400, z: -1250, yaw: 0 },
   frostreach: { x: -150, z: 2450, yaw: Math.PI },
   // NUM-162 new world locations
-  alderhaven: { x: 2620, z: -485, yaw: Math.PI },
+  alderhaven: { x: 2680, z: -485, yaw: Math.PI },
   duskspire: { x: 1846, z: -220, yaw: -Math.PI / 2 },
   lantern: { x: 1480, z: -1560, yaw: 0 },
   ferncrest: { x: 1860, z: 920, yaw: 0 },
@@ -631,7 +678,9 @@ export const CLIMATE_SPOTS = {
   desert: { x: 1080, z: -520, rIn: 260, rOut: 520 },
   forest: { x: -1080, z: -80, rIn: 200, rOut: 430 },
   /** Run 336: Frostreach, the snowy north land beyond the spine. */
-  snow2: { x: -200, z: 2450, rIn: 1020, rOut: 1540 },
+  snow2: { x: -220, z: 2450, rIn: 1050, rOut: 1560 },
+  /** NUM-162 Pass 2: Snowy northeast highlands of Eastreach. */
+  snow3: { x: 3320, z: 1220, rIn: 300, rOut: 620 },
 };
 const climDisc = (x: number, z: number, s: { x: number; z: number; rIn: number; rOut: number }) => 1 - sstep(s.rIn, s.rOut, Math.hypot(x - s.x, z - s.z));
 
@@ -646,7 +695,7 @@ export function snowAllowed(x: number, z: number) {
 /** Run 336: snow weight from both snowy places (the north peaks and Frostreach). */
 export function snowW(x: number, z: number) {
   const S = CLIMATE_SPOTS;
-  return Math.max(climDisc(x, z, S.snow), climDisc(x, z, S.snow2)) * snowAllowed(x, z);
+  return Math.max(climDisc(x, z, S.snow), climDisc(x, z, S.snow2), climDisc(x, z, S.snow3)) * snowAllowed(x, z);
 }
 
 /** 0..1: snow, desert and the volcano stay bare of grass, pebbles and dirt scatter. */
@@ -704,7 +753,7 @@ export function islandTallU(x: number, z: number, y: number) {
 export const ROCK_WAYSTONE_SPOTS: readonly (readonly [number, number])[] = [
   [26, -293.5], [500, -60], [470, 520], [-164, 899], [-680, 820], [-1000, -100], [-820, -820], [900, -420], [-40, -1335],
   [-1900, -250], [-2700, -450], [-4000, -300], [2400, -1250], [3400, -1900], [-150, 2450], [-700, 3100], [-295, -220], [978, 477],
-  [2620, -512], [1858, -220], [1480, -1560], [1860, 920], [-2150, -2050], [3760, 1680], [2950, 620],
+  [2680, -512], [1858, -220], [1480, -1560], [1860, 920], [-2150, -2050], [3760, 1680], [2950, 620],
 ];
 /** Clear distance from a waystone centre for a rock of size s: ring outer edge (~3.6 m) + the rock's reach + a gap. */
 export const rockWayClear = (s: number) => 4.0 + s * 1.35;

@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { live } from "../world3d/live";
 import { fieldHeight, pathU, standingInWater, VX, VZ, VR } from "../world3d/field";
 import { CITY, CITY_R, CITY_NAME, GATES, PLAZA_R } from "../world3d/cityShape";
-import { ALDERHAVEN_SITE, NAMED_ISLANDS, SEA_Y, coastQ, islandBiome, snowW } from "../world3d/island/islandShape";
+import { ALDERHAVEN_SITE, NAMED_ISLANDS, SEA_Y, coastQ, coreKeep, islandBiome, islandMacro, snowW } from "../world3d/island/islandShape";
 import { useGame } from "../store";
 import { MAP_BOUNDS, mapMarkers, worldToMap } from "../worldMapRules";
 import { closeWorldMap, subscribeWorldMap, toggleWorldMap, travelToHovered, worldMap } from "../worldMap";
@@ -55,9 +55,16 @@ function bakeOneRow() {
   const z = B.z0 + (j - HALO + 0.5) * MPP;
   for (let i = 0; i < GW; i++) {
     const x = B.x0 + (i - HALO + 0.5) * MPP;
-    const h = coastQ(x, z) > 1.3 ? SEA_Y - 9 : fieldHeight(x, z);
+    const q = coastQ(x, z);
+    if (q > 1.28) {
+      bakeH[j * GW + i] = SEA_Y - 9;
+      bakeK[j * GW + i] = 3;
+      continue;
+    }
+    const inCore = coreKeep(x, z) > 0.01;
+    const h = inCore ? fieldHeight(x, z) : islandMacro(x, z);
     bakeH[j * GW + i] = h;
-    bakeK[j * GW + i] = h <= SEA_Y - 8 ? 3 : sampleKind(x, z, h);
+    bakeK[j * GW + i] = h < SEA_Y + 0.05 ? 3 : inCore ? sampleKind(x, z, h) : 0;
   }
   bakeRow++;
 }
@@ -122,10 +129,16 @@ function paint() {
     const wz = B.z0 + (j + 0.5) * MPP;
     const bio = islandBiome(wx, wz);
     if (bio.pine > 0.05) {
-      const pf = Math.min(1, bio.pine * 0.72);
-      br = mix(br, 54, pf);
-      bg = mix(bg, 118, pf);
-      bb = mix(bb, 58, pf);
+      const pf = Math.min(1, bio.pine * 0.76);
+      br = mix(br, 46, pf);
+      bg = mix(bg, 108, pf);
+      bb = mix(bb, 52, pf);
+    }
+    if (bio.dry > 0.05) {
+      const df = Math.min(1, bio.dry * 0.72);
+      br = mix(br, 204, df);
+      bg = mix(bg, 174, df);
+      bb = mix(bb, 114, df);
     }
     const sn = snowW(wx, wz);
     if (sn > 0.02) {
@@ -164,9 +177,9 @@ function paint() {
       b = 218;
     } else {
       const depth = clamp01((SEA_Y - h) / 9);
-      r = mix(86, 18, depth);
-      gg = mix(204, 72, depth);
-      b = mix(225, 138, depth);
+      r = mix(92, 16, depth);
+      gg = mix(202, 82, depth);
+      b = mix(212, 116, depth);
     }
     const edge = 0.6 * (1 - sstep(0.55, 0.97, wm));
     water[0] = mix(r, 214, edge);
@@ -241,10 +254,11 @@ export function WorldMapScreen() {
     if (baked) return;
     let id = 0;
     const step = () => {
-      bakeSlice(20);
-      if (!baked) id = window.setTimeout(step, 16);
+      bakeSlice(45);
+      if (baked) bump((n) => n + 1);
+      else id = window.setTimeout(step, 12);
     };
-    id = window.setTimeout(step, 1500);
+    id = window.setTimeout(step, 350);
     return () => window.clearTimeout(id);
   }, []);
 
@@ -349,6 +363,7 @@ function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: number) 
   g.fillRect(ox, oy, dw, dh);
   g.imageSmoothingEnabled = true;
   g.imageSmoothingQuality = "high";
+  if (!baked) bakeSlice(5000);
   if (baked) g.drawImage(baked, ox, oy, dw, dh);
   else {
     g.fillStyle = "#4d6b3c";
@@ -382,12 +397,12 @@ function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: number) 
     }
     g.font = `bold ${Math.round(12 * dpr)}px sans-serif`;
     g.textAlign = "center";
-    g.textBaseline = "bottom";
+    g.textBaseline = "top";
     g.lineWidth = 3 * dpr;
     g.strokeStyle = "rgba(20, 14, 4, 0.7)";
-    g.strokeText(CITY_NAME, c.x, c.y - rr - 3 * dpr);
+    g.strokeText(CITY_NAME, c.x + 18 * dpr, c.y + rr + 3 * dpr);
     g.fillStyle = "rgba(255, 245, 200, 0.97)";
-    g.fillText(CITY_NAME, c.x, c.y - rr - 3 * dpr);
+    g.fillText(CITY_NAME, c.x + 18 * dpr, c.y + rr + 3 * dpr);
   }
 
   // NUM-162: Alderhaven town dot + non-spoiler regional, forest, sea & named island labels.
@@ -402,30 +417,35 @@ function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: number) 
     g.strokeStyle = "rgba(255, 245, 210, 0.95)";
     g.stroke();
 
-    const wokeNames = new Set(mapMarkers(useGame.getState().quests, { x: live.x, z: live.z, yaw: live.yaw }).filter((m) => m.kind === "station").map((m) => m.name));
+    const wokeStations = mapMarkers(useGame.getState().quests, { x: live.x, z: live.z, yaw: live.yaw }).filter((m) => m.kind === "station");
+    const wokeNames = new Set(wokeStations.map((m) => m.name));
     const labels: { text: string; x: number; z: number; kind: "region" | "sea" | "island" | "town" }[] = [
-      { text: "Westland", x: -3050, z: -980, kind: "region" },
-      { text: "Eastreach", x: 3420, z: -260, kind: "region" },
-      { text: "Frostreach", x: -200, z: 2150, kind: "region" },
-      { text: "The Middle Sound", x: 1840, z: -860, kind: "sea" },
-      { text: "Silverleaf Woods", x: 3020, z: 680, kind: "region" },
-      { text: "Pinewood", x: -1150, z: 220, kind: "region" },
-      { text: "Alderhaven", x: ALDERHAVEN_SITE.x, z: ALDERHAVEN_SITE.z - 170, kind: "town" },
-      ...NAMED_ISLANDS.map((is) => ({ text: is.name, x: is.x, z: is.z + is.rz + 105, kind: "island" as const })),
+      { text: "Westland", x: -3150, z: -1180, kind: "region" },
+      { text: "Eastreach", x: 3260, z: -1480, kind: "region" },
+      { text: "Frostreach", x: -220, z: 2050, kind: "region" },
+      { text: "The Middle Sound", x: 1920, z: -880, kind: "sea" },
+      { text: "Silverleaf Woods", x: 3240, z: 680, kind: "region" },
+      { text: "Pinewood", x: -1240, z: 360, kind: "region" },
+      { text: "Alderhaven", x: ALDERHAVEN_SITE.x, z: ALDERHAVEN_SITE.z - 220, kind: "town" },
+      ...NAMED_ISLANDS.map((is) => ({ text: is.name, x: is.x, z: is.z + is.rz + 145, kind: "island" as const })),
     ];
     g.textAlign = "center";
     g.textBaseline = "middle";
     for (const lb of labels) {
       if (wokeNames.has(lb.text)) continue;
+      if (wokeStations.some((ws) => Math.hypot(ws.x - lb.x, ws.z - lb.z) < 420)) continue;
       const lp = P(lb.x, lb.z);
       const sz = lb.kind === "region" ? 13 : lb.kind === "sea" ? 12 : 11;
       g.font = (lb.kind === "sea" ? "italic " : "bold ") + Math.round(sz * dpr) + "px sans-serif";
+      const tw = g.measureText(lb.text).width * 0.5 + 8 * dpr;
+      const lx = Math.max(ox + tw, Math.min(ox + dw - tw, lp.x));
+      const ly = Math.max(oy + 12 * dpr, Math.min(oy + dh - 12 * dpr, lp.y));
       g.lineWidth = 3 * dpr;
       g.strokeStyle = "rgba(10, 18, 28, 0.72)";
-      g.strokeText(lb.text, lp.x, lp.y);
+      g.strokeText(lb.text, lx, ly);
       g.fillStyle =
         lb.kind === "sea" ? "rgba(182, 232, 250, 0.92)" : lb.kind === "town" ? "rgba(255, 244, 196, 0.98)" : "rgba(242, 248, 240, 0.92)";
-      g.fillText(lb.text, lp.x, lp.y);
+      g.fillText(lb.text, lx, ly);
     }
   }
 

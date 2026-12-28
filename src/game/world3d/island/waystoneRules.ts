@@ -30,7 +30,7 @@ export const WAYSTONES: readonly Waystone[] = [
   { id: "hushwood", name: "Hush Wood", x: -295, z: -220, yaw: 0 },
   { id: "canyon", name: "Redrock Canyon", x: 978, z: 477, yaw: 0.35 },
   // NUM-162: New world towns, named islands, and Eastern Mainland woods (spoiler-free names).
-  { id: "alderhaven", name: "Alderhaven", x: 2620, z: -512, yaw: Math.PI },
+  { id: "alderhaven", name: "Alderhaven", x: 2680, z: -512, yaw: Math.PI },
   { id: "duskspire", name: "Duskspire Isle", x: 1858, z: -220, yaw: -Math.PI / 2 },
   { id: "lantern", name: "Lantern Cay", x: 1480, z: -1560, yaw: 0 },
   { id: "ferncrest", name: "Ferncrest Isle", x: 1860, z: 920, yaw: 0 },
