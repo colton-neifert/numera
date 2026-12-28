@@ -438,6 +438,36 @@ function RemoteHeroActor({ peerId }: { peerId: string }) {
       <group position={[0, 0.165, 0]}>
         <group scale={1.1}>
           <group position={[0, 0.04, 0]}>
+            {/*
+              Pose anchors. HeroProposalRig draws the visible body and copies each joint's rotation from these
+              groups (the same invisible skeleton AuthoredHero mounts for Player 1). They were never mounted here,
+              so anchors.torso/head/arms stayed null and the frame loop returned before moving this hero to the
+              friend's position: the friend stayed at the world origin (0, 0, 0) and could not be seen.
+            */}
+            <group ref={anchors.torso} name="onlinePeerTorso">
+              <group ref={anchors.head} name="onlinePeerHead" />
+              {([-1, 1] as const).map((side) => (
+                <group
+                  key={side}
+                  ref={side < 0 ? anchors.lArm : anchors.rArm}
+                  position={[side * 0.228, 0.415, 0.01]}
+                >
+                  <group ref={side < 0 ? anchors.lFore : anchors.rFore} position={[0, -0.295, 0.01]}>
+                    <group
+                      ref={side < 0 ? anchors.lHand : anchors.rHand}
+                      position={[side * -0.008, -0.262, 0.025]}
+                    />
+                  </group>
+                </group>
+              ))}
+            </group>
+            {([-1, 1] as const).map((side) => (
+              <group key={side} ref={side < 0 ? anchors.lLeg : anchors.rLeg} position={[side * 0.14, 0.52, 0]}>
+                <group ref={side < 0 ? anchors.lShin : anchors.rShin} position={[0, -0.32, 0]}>
+                  <group ref={side < 0 ? anchors.lBoot : anchors.rBoot} position={[0, -0.33, -0.02]} />
+                </group>
+              </group>
+            ))}
             <HeroLookCtx.Provider
               value={{
                 look: st.look,
