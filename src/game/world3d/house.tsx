@@ -3192,9 +3192,13 @@ function HouseInteriorInner({ id }) {
 				id === "yours" ? _jsx(TableCandle, {}) : null,
 				id === "yours" ? _jsx(HomeFinds, {}) : null,
 				id === "yours" ? _jsx(Chair, { x: -2.1, z: -1.4, rot: 0.8 }) : null,
-				id === "yours" ? null : _jsx(Shelf, {}),
+				id === "yours" ? null : townPlanOf(id) === "tower" && roomFlip(id) === 1
+					? _jsx("group", { scale: [-1, 1, 1], children: _jsx(Shelf, {}) })
+					: _jsx(Shelf, {}),
 				id === "yours" ? null : _jsx(Basin, {}),
-				id === "yours" ? null : _jsx(CottageBits, { noStove: townPlanOf(id) === "divided" }),
+				id === "yours" ? null : townPlanOf(id) === "tower" && roomFlip(id) === -1
+					? _jsx("group", { scale: [-1, 1, 1], children: _jsx(CottageBits, { noStove: false }) })
+					: _jsx(CottageBits, { noStove: townPlanOf(id) === "divided" }),
 				id === "yours" ? null : _jsx(StyleExtrasHere, {}),
 				id === "yours" ? null : id === "home" || id === "oak1" || id === "oak4" ? _jsx(WallClock, {
 					x: 0,
@@ -3205,9 +3209,10 @@ function HouseInteriorInner({ id }) {
 				}) : null,
 				id === "loft" ? _jsx(LoftStudio, {}) : null,
 				_jsx(RoomSet, { id }),
-				_jsx(TownPlanArt, { id }),
+				townPlanOf(id) === "tower" ? null : _jsx(TownPlanArt, { id }),
 				_jsx(RoomFind, { id, hx0: hut.x, hz0: hut.z }),
 			] }),
+				townPlanOf(id) === "tower" ? _jsx(TownPlanArt, { id }) : null,
 				_jsx("pointLight", {
 					position: [
 						0,

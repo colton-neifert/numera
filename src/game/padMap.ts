@@ -424,3 +424,32 @@ export const XBOX_LABEL: Record<string, string> = {
   sprint: "A (hold)",
   wheel: "RB",
 };
+
+export type BrowserPadLike = {
+  connected: boolean;
+  mapping?: string;
+  buttons?: readonly ({ pressed?: boolean; value?: number } | null | undefined)[];
+  axes?: readonly number[];
+} | null | undefined;
+
+/**
+ * Pick the active controller from navigator.getGamepads().
+ * Prefers a connected pad with mapping === "standard"; if none is marked standard (some Xbox
+ * Wireless/Nano controllers on Chromium report mapping === ""), falls back to the first connected
+ * pad that exposes buttons or axes, using the standard Xbox button/axis indices.
+ */
+export function pickPrimaryPad<T extends BrowserPadLike>(pads: Iterable<T> | ArrayLike<T> | null | undefined): NonNullable<T> | null {
+  const list = Array.from(pads ?? []).filter((p): p is NonNullable<T> => Boolean(p && p.connected));
+  const std = list.find((p) => p.mapping === "standard");
+  if (std) return std;
+  return list.find((p) => (p.buttons?.length ?? 0) > 0 || (p.axes?.length ?? 0) > 0) ?? null;
+}
+
+export function sampleFromBrowserPad(gp: BrowserPadLike): PadSample {
+  if (!gp || !gp.connected) return emptySample();
+  return {
+    connected: true,
+    buttons: Array.from(gp.buttons ?? [], (b) => Boolean(b?.pressed || (typeof b?.value === "number" && b.value > 0.5))),
+    axes: [gp.axes?.[0] ?? 0, gp.axes?.[1] ?? 0, gp.axes?.[2] ?? 0, gp.axes?.[3] ?? 0],
+  };
+}

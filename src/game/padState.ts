@@ -9,6 +9,8 @@ import {
   emptySample,
   freshHolds,
   mapPadFrame,
+  pickPrimaryPad,
+  sampleFromBrowserPad,
   type PadMode,
   type PadSample,
   type PadTick,
@@ -122,14 +124,7 @@ export function currentPadMode(): PadMode {
 
 export function readPadSample(): PadSample {
   if (typeof navigator === "undefined" || !navigator.getGamepads) return emptySample();
-  const pads = navigator.getGamepads();
-  const gp = Array.from(pads ?? []).find((p) => p && p.connected && p.mapping === "standard");
-  if (!gp) return emptySample();
-  return {
-    connected: true,
-    buttons: Array.from(gp.buttons, (b) => Boolean(b?.pressed)),
-    axes: [gp.axes[0] ?? 0, gp.axes[1] ?? 0, gp.axes[2] ?? 0, gp.axes[3] ?? 0],
-  };
+  return sampleFromBrowserPad(pickPrimaryPad(navigator.getGamepads()));
 }
 
 export function tickPad(mode: PadMode = currentPadMode(), now = typeof performance !== "undefined" ? performance.now() : 0): PadTick {

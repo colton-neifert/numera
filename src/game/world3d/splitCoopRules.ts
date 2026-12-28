@@ -15,8 +15,11 @@ export type PadLite = { index: number; connected: boolean; mapping?: string } | 
  */
 export function padSlots(pads: readonly PadLite[]): { p1: number | null; p2: number | null } {
   const live = pads.filter((p): p is NonNullable<PadLite> => Boolean(p && p.connected));
-  const std = live.filter((p) => p.mapping === "standard");
-  const list = (std.length ? std : live).slice().sort((a, b) => a.index - b.index);
+  const list = live.slice().sort((a, b) => {
+    const as = a.mapping === "standard" ? 0 : 1;
+    const bs = b.mapping === "standard" ? 0 : 1;
+    return as - bs || a.index - b.index;
+  });
   return { p1: list[0]?.index ?? null, p2: list[1]?.index ?? null };
 }
 
