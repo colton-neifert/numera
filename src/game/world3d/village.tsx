@@ -1,4 +1,4 @@
-import { OAK_HILL, OLD_GREEN_DRESS, OAK_HOUSE_AT, OAK_PADDOCK } from "./oakHill";
+import { OAK_HILL, OAK_WELL, OLD_GREEN_DRESS, OAK_HOUSE_AT, OAK_PADDOCK } from "./oakHill";
 import { AshHallGuide } from "./ashHallGuide";
 import { ranchFenceRuns } from "./ranchRules";
 import { collideOakHill } from "./oakHillCollide";
@@ -215,7 +215,7 @@ export function collideVillage(nx: number, nz: number, _sprint = false): { x: nu
     hit = true;
   };
   // Run 471 OAK_HILL: the old green's fire, wells, fountain, wagon and hay went with the town (oakHillArt draws and
-  // collides the new ones); only the beacons stay.
+  // collides the new ones); the beacons now stand round Oakstead's well on the hill.
   if (OLD_GREEN_DRESS) {
     apply(pushRing(x, z, FIRE_PIT.x, FIRE_PIT.z, 1.05), "fire");
     apply(pushRing(x, z, WELL_AT.x, WELL_AT.z, 0.92), "well");
@@ -336,15 +336,15 @@ function VillageFire() {
 }
 
 /**
- * One stone beacon per jewel temple around the fountain. Dark until that dungeon is finished; then it burns, with
+ * One stone beacon per jewel temple around present-day Oakstead's well. Dark until that dungeon is finished; then it burns, with
  * the temple's banner hung under the bowl, so the village visibly remembers each one.
  */
 export const BEACONS = TEMPLE_GATES.map((g, i) => {
-  const a = Math.PI * 0.5 + (i - 1) * 1.15;
-  return { world: g.world, color: g.color, x: FOUNTAIN.x + Math.cos(a) * 3.6, z: FOUNTAIN.z + Math.sin(a) * 3.6 };
+  const a = -Math.PI / 6 + (i * Math.PI * 2) / TEMPLE_GATES.length;
+  return { world: g.world, color: g.color, x: OAK_WELL.x + Math.cos(a) * 4.2, z: OAK_WELL.z + Math.sin(a) * 4.2 };
 });
 
-function DungeonBeacons() {
+export function DungeonBeacons() {
   const cleared = useGame((s) => s.worldsCleared);
   useFrame(() => {
     live.beaconsLit = BEACONS.filter((b) => cleared.includes(b.world)).length;
@@ -355,7 +355,7 @@ function DungeonBeacons() {
         const lit = cleared.includes(b.world);
         const y = heightAt(b.x, b.z);
         return (
-          <group key={b.world} position={[b.x, y, b.z]} name={`beacon-${b.world}${lit ? "-lit" : ""}`}>
+          <group key={b.world} position={[b.x, y, b.z]} rotation={[0, Math.atan2(b.x - OAK_WELL.x, b.z - OAK_WELL.z), 0]} name={`beacon-${b.world}${lit ? "-lit" : ""}`}>
             <mesh position={[0, 0.55, 0]} castShadow receiveShadow>
               <cylinderGeometry args={[0.28, 0.36, 1.1, 7]} />
               {lamb("#8a8478", { kind: "stone" })}
@@ -1244,7 +1244,6 @@ export function Village({ worldId }: { worldId: WorldId }) {
         <AshHallGuide />
         <ForestSkirt />
         <WoodArch />
-        <DungeonBeacons />
       </group>
     );
   return (
@@ -1255,7 +1254,6 @@ export function Village({ worldId }: { worldId: WorldId }) {
       <ForestSkirt />
       <WoodArch />
       <OakFountain />
-      <DungeonBeacons />
       <N64Well x={WELL_AT.x} z={WELL_AT.z} />
       <N64Well x={WELL_TWO.x} z={WELL_TWO.z} />
       <PaddockRails />

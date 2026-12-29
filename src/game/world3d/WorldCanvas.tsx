@@ -223,6 +223,7 @@ import { edgeFallRespawn, edgeMoveLimit, edgeSD, edgeSafeSpotOk } from "./worldE
 import { clampPitch, elevOf, lookUpExtra, pitchPos, tiltUp } from "./camLookUp";
 import { sunDirAt } from "./sunPath";
 import {
+  DungeonBeacons,
   Village,
   DungeonMouths,
   PondWater,
@@ -9648,6 +9649,9 @@ function WorldScene({
               <FireNear worldId={worldId} />
               {worldId === "meadow" ? (
                 <>
+                  <Near x={OAK_HILL.x} z={OAK_HILL.z} r={150}>
+                    <DungeonBeacons />
+                  </Near>
                   <Near {...vPull(VX, VZ)} r={92}>
                     <Village worldId={worldId} />
                     <VillageScenery />

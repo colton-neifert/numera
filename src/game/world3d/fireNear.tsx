@@ -15,6 +15,7 @@ export function FireNear({ worldId }: { worldId: string }) {
   const t = useRef(0);
   useEffect(() => () => setFireNear(0), []);
   useFrame((_, dt) => {
+    live.beaconsLit = BEACONS.filter((b) => cleared.includes(b.world)).length;
     t.current -= dt;
     if (t.current > 0) return;
     t.current = 0.25;
