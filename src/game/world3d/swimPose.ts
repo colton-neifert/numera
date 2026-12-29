@@ -16,10 +16,16 @@ export type SwimPose = {
 /** m: 0 treading upright, 1 front crawl. phase: stroke phase. t: slow treading phase. */
 export function surfaceSwimPose(m: number, phase: number, t: number): SwimPose {
   const e = Math.sin(t * 1.35), kick = Math.cos(t * 1.35);
-  const s = Math.sin(phase), c = Math.cos(phase);
+  const s = Math.sin(phase);
   // Alternating strokes: one arm reaches past the head while the other pulls down in front of the chest.
   const arm = (q: number) => 2.35 + 0.68 * q;
-  const liftL = Math.max(0, c), liftR = Math.max(0, -c); // recovery: bring the arm forward a little wider
+  // Lift the recovering arm out of the water, then lower it into the water at each multiple of π.
+  const recoveryLift = (ph: number) => {
+    const u = (((ph % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / Math.PI;
+    if (u >= 1) return 0;
+    return u < 0.75 ? Math.sin((u / 0.75) * Math.PI / 2) : Math.cos(((u - 0.75) / 0.25) * Math.PI / 2);
+  };
+  const liftL = recoveryLift(phase), liftR = recoveryLift(phase + Math.PI);
   const fk = Math.sin(phase * 3);
   const breathe = swimBreath(1, phase);
   const roll = Math.sin(phase) * 0.10 * m;
@@ -30,8 +36,8 @@ export function surfaceSwimPose(m: number, phase: number, t: number): SwimPose {
     rootZ: 0.78 * m,
     torso: [0, roll, 0],
     head: [1.45 * m, -0.45 * breathe * m - roll * 0.5, 0],
-    lArm: mr([0.45 + 0.15 * e, 0, -0.85], [arm(s), -0.45 * liftL, -0.30 - 0.3 * liftL], m),
-    rArm: mr([0.45 - 0.15 * e, 0, 0.85], [arm(-s), 0.45 * liftR, 0.30 + 0.3 * liftR], m),
+    lArm: mr([0.45 + 0.15 * e, 0, -0.85], [arm(s), -0.65 * liftL, -0.30 - 0.3 * liftL], m),
+    rArm: mr([0.45 - 0.15 * e, 0, 0.85], [arm(-s), 0.65 * liftR, 0.30 + 0.3 * liftR], m),
     lFore: mr([0.95, 0, 0.15], [0.18 + 0.4 * (1 - s) / 2, 0, 0], m),
     rFore: mr([0.95, 0, -0.15], [0.18 + 0.4 * (1 + s) / 2, 0, 0], m),
     lLeg: mr([0.18 + 0.22 * e, 0, -0.04], [0.16 * fk, 0, -0.04], m),
