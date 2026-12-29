@@ -12,6 +12,7 @@ import { keepBrookU } from "../keepBrook";
 import { bigLakeBank } from "../bigLakeData";
 import { hideoutFootprint } from "../pipHideout";
 import { inDashPit } from "../dashRules";
+import { cornMazeDirt } from "../cornMazeFloor";
 
 /** World metres per height-grid cell. Terrain, grass and flowers all sample this one grid so they agree. */
 export const CELL = 1.5;
@@ -128,6 +129,7 @@ const _gp: Patch = { rock: 0, dirt: 0, litter: 0, moss: 0, grass: 1 };
 
 /** 0 … 1 — how much grass may grow at a point. */
 export function grassAt(x: number, z: number) {
+  if (cornMazeDirt(x, z) > 0.35) return 0;
   let m = lushness(x, z);
   // Island Plan Phase 1 (flag): bare beach, dry badlands and high rock.
   if (ISLAND_ON && coreKeep(x, z) < 1) m *= islandLush(x, z, fieldHeight(x, z));
@@ -239,6 +241,7 @@ export function grassHug(x: number, z: number) {
  * edge between grid points still got grass (probe: 593 road, 250 rock, 6168 house-floor leaks). 0 = no blade.
  */
 export function grassBlock(x: number, z: number) {
+  if (cornMazeDirt(x, z) > 0.35) return 0;
   if (ISLAND_ON && isleSledCover(x, z) > 0.05) return 0;
   if (pathU(x, z) > 0.4) return 0;
   if (keepRoadU(x, z) > 0.5) return 0;

@@ -11,6 +11,7 @@ import {
   inIslandSea,
 } from "./field";
 import { onKeepBridge } from "./keepBrook";
+import { cornMazeDirt } from "./cornMazeFloor";
 import { ISLAND_ON, islandPaint, duneSand } from "./island/islandShape";
 import { climateAt } from "./island/climate";
 import { isleSledCover } from "./sledShape";
@@ -120,6 +121,7 @@ export function stepGroundAt(x: number, z: number, world: WorldId, o: StepGround
   if (world !== "meadow") return "stone";
   // Dirt paths and the keep road, then the keep yard paving.
   if (Math.max(pathU(x, z), keepRoad(x, z)) > 0.18) return "dirt";
+  if (cornMazeDirt(x, z) > 0.5) return "dirt";
   if (Math.hypot(x, z - KEEP_Z) < 18) return "stone";
 
   if (island) {

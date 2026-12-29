@@ -18,6 +18,7 @@ import { regionGround } from "../island/regionGround";
 import { groundPatch, type Patch } from "../groundPatch";
 import { keepBrookU } from "../keepBrook";
 import { bank105, gentle105, keepBare105, rockKeep105 } from "../grassFill105";
+import { CORN_FLOOR_RECT, cornMazeFloorTexture } from "../cornMazeFloor";
 
 /** How far non-rocky dirt patches are pulled back to green turf (NUM-105 follow-up). */
 const DIRT_GREEN_K = 0.82;
@@ -577,6 +578,10 @@ function groundMaterial(level: number, shared: Shared) {
   m.customProgramCacheKey = () => `lush-ground-${cheapG ? "c" : ""}${level}`;
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uMask = { value: pathMask() };
+    sh.uniforms.uCornFloor = { value: cornMazeFloorTexture() };
+    sh.uniforms.uCornRect = { value: new THREE.Vector4(CORN_FLOOR_RECT.x0, CORN_FLOOR_RECT.z0, CORN_FLOOR_RECT.w, CORN_FLOOR_RECT.d) };
+    sh.uniforms.uCornDirt = { value: new THREE.Color("#b58c5c") };
+    sh.uniforms.uCornDirtDark = { value: new THREE.Color("#946b43") };
     sh.uniforms.uMaskRect = { value: new THREE.Vector3(MASK.x0, MASK.z0, MASK.size) };
     sh.uniforms.uDirt = { value: GROUND.dirt };
     sh.uniforms.uDirtDark = { value: GROUND.dirtDark };
@@ -607,7 +612,7 @@ function groundMaterial(level: number, shared: Shared) {
         varying float vLushSteep;
         varying vec3 vLushCliff;
         varying vec3 vLushGround;
-        uniform sampler2D uMask; uniform vec3 uMaskRect; uniform vec3 uDirt; uniform vec3 uDirtDark; uniform float uNightDesat; uniform vec3 uVolc;
+        uniform sampler2D uCornFloor; uniform vec4 uCornRect; uniform vec3 uCornDirt; uniform vec3 uCornDirtDark; uniform sampler2D uMask; uniform vec3 uMaskRect; uniform vec3 uDirt; uniform vec3 uDirtDark; uniform float uNightDesat; uniform vec3 uVolc;
         ${NOISE_GLSL}
         float lushFine(vec2 p){ return lushNoise(p * 2.3) * 0.6 + lushNoise(p * 7.1) * 0.4; }`,
       )
@@ -767,6 +772,14 @@ function groundMaterial(level: number, shared: Shared) {
             vec3 dirt = mix(uDirtDark, uDirt, smoothstep(0.45, 0.9, pm) * 0.7 + fine * 0.3);
             dirt *= 0.9 + lushNoise(wp * 13.0) * 0.18;
             diffuseColor.rgb = mix(diffuseColor.rgb, dirt, k);
+          }
+          // NUM-175: corn maze lanes are painted directly onto the ground.
+          vec2 cornUv = (wp - uCornRect.xy) / uCornRect.zw;
+          if (cornUv.x > 0.0 && cornUv.x < 1.0 && cornUv.y > 0.0 && cornUv.y < 1.0) {
+            float cornDirt = texture2D(uCornFloor, cornUv).r;
+            float cornTone = lushNoise(wp * 0.85) * 0.65 + lushNoise(wp * 3.7) * 0.35;
+            vec3 packed = mix(uCornDirtDark, uCornDirt, 0.35 + cornTone * 0.65);
+            diffuseColor.rgb = mix(diffuseColor.rgb, packed, cornDirt);
           }
           // Look pass 6: tall cliff faces (canyon, Windcliff) turned away from the sun went near-black under Lambert;
           // give steep ground a little sky-bounce of its own colour (fades out at night).
