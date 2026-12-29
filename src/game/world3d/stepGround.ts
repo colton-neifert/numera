@@ -45,7 +45,7 @@ export const STEP_CLIPS: Record<StepGround, readonly string[]> = {
   dirt: ["step-dirt-a", "step-dirt-b", "step-dirt-c"],
   sand: ["step-sand-a", "step-sand-b", "step-sand-c"],
   rock: ["step-rock"],
-  stone: ["step-stone-a", "step-stone-b", "step-stone-c"],
+  stone: ["step-stone-a", "step-stone-b"],
   wood: ["step-wood"],
   snow: ["step-snow-a", "step-snow-b", "step-snow-c"],
   water: ["step-water"],

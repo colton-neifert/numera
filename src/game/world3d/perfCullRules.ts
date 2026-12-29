@@ -42,7 +42,7 @@ export function detailHidden(hx: number, hz: number, cx: number, cz: number, was
   return dx * dx + dz * dz > R * R;
 }
 
-const KEEP_NAME = /tree|pine|oak|birch|palm|terrain|mountain|ridge|lake|water|sea|sky|cloud|isle:|nhRoot|farTower|waystone|raft|balloon/i;
+const KEEP_NAME = /tree|pine|oak|birch|palm|terrain|mountain|ridge|lake|water|sea|sky|cloud|isle:|nhRoot|farTower|waystone|raft|balloon|heroFootprints/i;
 const DETAIL_NAME = /^(npc-|folk|camp-|onyx$|farDoor$|towerClearing$|forage|moss-patches|fieldFlowers|fieldCaches|soldier-camps|henFeathers|glowMushrooms|ground-scatter|sheep|staticMerge)/i;
 
 /** Names that mark macro silhouettes or the hero: never culled. */

@@ -164,6 +164,7 @@ import { HeroBoom, HeroBomb, SquareBomb, ThrowKnife } from "./heroes";
 import { GetItemAloft } from "./getItemAloft";
 import { getStoryEnv, RIM_AMOUNT } from "./mats";
 import { stepGroundAt } from "./stepGround";
+import { clearHeroFootprints, HeroFootprints, heroFootstep } from "./HeroFootprints";
 import { heightAt, pondU, pondWetU, mainPondSwimY, bigLakeSwimY, inBigLake, seaSwimY, inIslandSea, inMainPondBasin, MAIN_SWIM_SINK, standingInWater, footKind, footCall, spawnOnField, fieldActors, isDungeon, WORLD_TINT, treeSolids, treeBranchPerch, TRUNK_TOP_FALLBACK, ROCKS, rockGone, rockRadius, rockHeight, climbOnRocks, grottoDrop, TREE_HOME, TREE_HOUSE_H, TREE_HW, TREE_HD, VX, VZ, VR, POND, DOCK, KEEP_Z, inCastleField, castleFieldD, CASTLE_FIELD, JAIL_Z, SNOW_AT, moatRing, onDrawbridge, drawbridgeDeckY, onStreamBridge, streamBridgeDeck, onKeepBridge, keepBridgeDeck, moatGate, vPull, oakHillFallCliffLift } from "./field";
 import { GrassTerrain } from "./painted";
 import { N64Grove, N64Foe, foeRand, FallingApples, fallenTrees, treeKey, type FangPose } from "./n64";
@@ -3470,6 +3471,7 @@ function Player({
           live.z = w.z;
           live.y = heightAt(w.x, w.z);
           live.yaw = w.yaw;
+          clearHeroFootprints();
           const prevRealm = live.realm;
           live.realm = w.realm;
           // Run 155 GROTTO: he fell down a hole, so he comes in from the shaft in the ceiling and lands hard.
@@ -3523,6 +3525,7 @@ function Player({
           g.phase = "hold";
           g.t = 0;
           live.sleepFade = 1;
+          clearHeroFootprints();
           live.x = g.x;
           live.z = g.z;
           live.y = heightAt(g.x, g.z);
@@ -3597,6 +3600,7 @@ function Player({
       vy.current = 0;
       live.grounded = true;
       live.warpTo = null;
+      clearHeroFootprints();
       clearShots();
     }
     // Never stand inside a trunk: warps/spawns land wherever, and a tree can register after the spawn placed us.
@@ -6525,6 +6529,7 @@ function Player({
         const kind = stepGroundAt(live.x, live.z, worldId, { indoor: Boolean(live.house), house: live.house, realm: live.realm, dungeon: live.dungeon });
         const running = spd > 8.2;
         sfx.step(kind, running);
+        if (kind === "sand" || kind === "snow" || kind === "dirt") heroFootstep(group, worldId, contacts);
         if (kind === "grass" && running && Math.random() < 0.3) sfx.rustle();
         if (kind === "water") {
           // Speckles, droplets and rings for each plant come from waterFx (HeroWaterFx), synced to the same strike.
@@ -9592,6 +9597,7 @@ function WorldScene({
       {worldId === "meadow" && !inside ? <FieldSpots /> : null}
       <PerfDistanceCull />
       <Player worldId={worldId} spawn={spawn} hooks={hooks} paused={paused} puzzle={puzzle} />
+      <HeroFootprints worldId={worldId} />
       <SplitCoopHost worldId={worldId} puzzle={puzzle} paused={paused} />
       <OnlinePlayersHost worldId={worldId} />
       <LockReticle />
