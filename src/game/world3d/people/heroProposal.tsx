@@ -1307,7 +1307,9 @@ function bodyGeos(straight = false) {
   const crotchB = sweep([V(-0.045, 0.885, 0.014), V(-0.016, 0.835, 0.028), V(0, 0.81, 0.026), V(0.016, 0.835, 0.028), V(0.045, 0.885, 0.014)], () => 0.016, { segs: 16, n: 14, capStart: true, capEnd: true, up: V(0, 0, 1) });
   // NUM-178: a seat / pelvis in torso space. It rises into the waistband and shirt hem and spreads out and down
   // into both thighs, so the hips stay joined when the leg-length pick or a walk bob lifts the body off the gusset.
-  const pelvis = lath([[0.001, 0.945], [0.06, 0.938], [0.1, 0.915], [0.118, 0.875], [0.12, 0.83], [0.108, 0.785], [0.08, 0.745], [0.04, 0.715], [0.001, 0.705]], 28, { sz: 0.66 });
+  // NUM-178 smooth: the old pelvis narrowed to a point at y 0.705, and that point (with the crotch gussets) hung
+  // between the legs as a V. The bottom is now a short, flat, rounded seat that the tops of both trouser legs overlap.
+  const pelvis = lath([[0.001, 0.945], [0.06, 0.938], [0.1, 0.915], [0.118, 0.875], [0.12, 0.83], [0.108, 0.8], [0.1, 0.786], [0.075, 0.778], [0.001, 0.775]], 28, { sz: 0.66 });
   // Arms: cream shirt sleeve from shoulder to wrist (no tunic cap — those had jagged dark edges), bracer on the forearm.
   const arm = (sd: number) => {
     const sh = V(sd * 0.188, 1.19, 0.0);
@@ -1962,10 +1964,8 @@ function CrotchPart({ B }: { B: Body }) {
   const ov = cloth(pal.overalls);
   return (
     <>
-      <LegSpace>
-        <mesh geometry={B.crotchF} material={ov} castShadow />
-        <mesh geometry={B.crotchB} material={ov} castShadow />
-      </LegSpace>
+      {/* NUM-178 smooth: the hero no longer draws the front/back crotch gussets (they made the hanging V).
+          The shapes stay in the geos because the villagers share them. */}
       <TorsoSpace>
         <mesh geometry={B.pelvis} material={ov} castShadow />
       </TorsoSpace>
