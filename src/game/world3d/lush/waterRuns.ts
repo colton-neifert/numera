@@ -208,7 +208,7 @@ export function waterSurfaceAt(x: number, z: number): number | null {
 
 // Numeric version for per-impact rain queries: no temporary string keys.
 let rainCells: Map<number, [string, number][]> | null = null;
-let rainCellsFor: typeof ribbonCells = null;
+let rainCellsFor: Map<string, [string, number][]> | null = null;
 /** -Infinity when no drawn river covers the point. */
 export function rainWaterSurfaceAt(x: number, z: number): number {
   if (!ribbons.size) return -Infinity;

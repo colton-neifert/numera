@@ -26,9 +26,9 @@ const _m = new THREE.Matrix4();
 const _p = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const _s = new THREE.Vector3(1, 1, 1);
-const _axis = new THREE.Vector3(0, 0, 1);
-const _tilt = new THREE.Quaternion().setFromAxisAngle(_axis, -Math.atan2(WIND_X * 9, 9));
-const STORM_DIR = new THREE.Vector3(Math.sin(Math.atan(WIND_X)), Math.cos(Math.atan(WIND_X)), 0);
+// The tail trails behind the falling drop: wind carries rain toward +x and +z.
+const STORM_DIR = new THREE.Vector3(-WIND_X, 1, -WIND_Z).normalize();
+const _tilt = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), STORM_DIR);
 const _stormTint = new THREE.Color("#080b11"); // Run 495: storm background tint
 // Run 497 STORM_HORIZON: the far silhouettes are fully fogged, so they show the fog colour. Colour.lerp mixes in
 // linear light, so even a 0.92 pull toward near-black left the fog a pale grey (~rgb 60) against the dark slate sky.
