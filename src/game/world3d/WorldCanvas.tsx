@@ -163,6 +163,7 @@ import { rankTargets, nextTarget, TARGET_BREAK, type TargetCand, type TargetKind
 import { HeroBoom, HeroBomb, SquareBomb, ThrowKnife } from "./heroes";
 import { GetItemAloft } from "./getItemAloft";
 import { getStoryEnv, RIM_AMOUNT } from "./mats";
+import { stepGroundAt } from "./stepGround";
 import { heightAt, pondU, pondWetU, mainPondSwimY, bigLakeSwimY, inBigLake, seaSwimY, inIslandSea, inMainPondBasin, MAIN_SWIM_SINK, standingInWater, footKind, footCall, spawnOnField, fieldActors, isDungeon, WORLD_TINT, treeSolids, treeBranchPerch, TRUNK_TOP_FALLBACK, ROCKS, rockGone, rockRadius, rockHeight, climbOnRocks, grottoDrop, TREE_HOME, TREE_HOUSE_H, TREE_HW, TREE_HD, VX, VZ, VR, POND, DOCK, KEEP_Z, inCastleField, castleFieldD, CASTLE_FIELD, JAIL_Z, SNOW_AT, moatRing, onDrawbridge, drawbridgeDeckY, onStreamBridge, streamBridgeDeck, onKeepBridge, keepBridgeDeck, moatGate, vPull, oakHillFallCliffLift } from "./field";
 import { GrassTerrain } from "./painted";
 import { N64Grove, N64Foe, foeRand, FallingApples, fallenTrees, treeKey, type FangPose } from "./n64";
@@ -4936,8 +4937,8 @@ function Player({
         if (!live.grounded || live.swim || live.mounted || live.climbing || live.hop) live.flipLand = -1;
         else {
           if (was < FLIP_RFOOT && live.flipLand >= FLIP_RFOOT && !freeze) {
-            const fk = footCall(live.x, live.z, worldId, Boolean(live.house));
-            sfx.step(live.dungeon && fk === "stone" ? "dungeon" : fk);
+            // NUM-166: the backflip's second footstep uses the ground under the boots, like walking steps.
+            sfx.step(stepGroundAt(live.x, live.z, worldId, { indoor: Boolean(live.house), house: live.house, realm: live.realm, dungeon: live.dungeon }));
           }
           if (live.flipLand >= FLIP_LAND) live.flipLand = -1;
         }
@@ -6520,8 +6521,8 @@ function Player({
       const contacts = moveT.current > 0.2 ? footContacts(stepAcc.current, live.footPhase, live.groundSpeed) : 0;
       stepAcc.current = live.footPhase;
       if (contacts > 0) {
-        const base = footCall(live.x, live.z, worldId, Boolean(live.house));
-        const kind = live.dungeon && base === "stone" ? "dungeon" : base === "grass" && Math.hypot(live.x - SNOW_AT.x, live.z - SNOW_AT.z) < 70 ? "snow" : base;
+        // NUM-166 (Kal): each ground (grass, dirt, sand, rock, stone, wood, snow, water) plays its own step sound.
+        const kind = stepGroundAt(live.x, live.z, worldId, { indoor: Boolean(live.house), house: live.house, realm: live.realm, dungeon: live.dungeon });
         const running = spd > 8.2;
         sfx.step(kind, running);
         if (kind === "grass" && running && Math.random() < 0.3) sfx.rustle();

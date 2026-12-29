@@ -44,6 +44,7 @@ import * as V from "./sfxVoices";
 import { setClipMusicHost, setClipMuted } from "./clipMusic";
 import { setAmbienceHost, setAmbienceMuted } from "./ambience";
 import { landIntensity, stepVoice, type Surface } from "./sfxSched";
+import { STEP_CLIPS, type StepGround } from "./world3d/stepGround";
 
 let ctx: AudioContext | null = null;
 let muted = false;
@@ -53,6 +54,7 @@ let fuseHissAt = -1e9;
 let warCryAt = -1e9;
 /** Run 53: which foot the last step was (-1 left, 1 right); steps alternate. */
 let stepSide = 1;
+let lastStepClip = "";
 /** Run 50: how many shield blocks have sounded so far; the hero rig watches it to kick the shield back on a deflect. */
 export function blockCount() {
   return blockN;
@@ -1206,17 +1208,18 @@ export const sfx = {
     window.setTimeout(() => tone(784, 0.28, "sine", 0.042), 180);
   },
   /** Footfall on a surface; `heavy` = running. Per-step pitch/filter/level variation lives in stepVoice. */
-  step: (kind: Surface = "grass", heavy = false) => {
+  step: (kind: Surface | StepGround = "grass", heavy = false) => {
     count("step");
     stepSide = -stepSide;
-    // Run 457 ROUND13: recorded footsteps (grass / rock / wood / water); dirt, snow and dungeon floors keep the old voices.
-    const stepClip = kind === "grass" ? "step-grass" : kind === "stone" ? "step-rock" : kind === "wood" ? "step-wood" : kind === "water" ? "step-water" : null;
-    if (stepClip) {
-      playClip(stepClip, heavy ? 0.75 : 0.55, { rate: (stepSide > 0 ? 1.04 : 0.97) * (0.97 + Math.random() * 0.06) });
-      return;
-    }
-    const side = stepSide;
-    onBus((a, out, t) => V.footstep(a, out, t, kind, heavy ? 1.3 : 0.9, stepVoice(kind, heavy ? 1.3 : 0.9, Math.random, side)));
+    // Run 457 ROUND13 recorded footsteps, plus NUM-166 (Kal): dirt, sand, stone and snow each have their own recorded
+    // steps now, 2-3 takes each. Stone used to borrow the rock clip; rock keeps step-rock. Dungeon floors are stone.
+    const ground: StepGround = kind === "dungeon" ? "stone" : kind;
+    const takes = STEP_CLIPS[ground] ?? STEP_CLIPS.grass;
+    let pick = Math.floor(Math.random() * takes.length);
+    if (takes.length > 1 && takes[pick] === lastStepClip) pick = (pick + 1) % takes.length;
+    const stepClip = takes[pick]!;
+    lastStepClip = stepClip;
+    playClip(stepClip, heavy ? 0.78 : 0.55, { rate: (stepSide > 0 ? 1.04 : 0.97) * (0.96 + Math.random() * 0.08) });
   },
   /** Landing; `fallSpeed` (m/s) scales it from a soft hop to a heavy drop. */
   land: (kind: Surface = "grass", fallSpeed = 6) => {
