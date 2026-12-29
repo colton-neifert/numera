@@ -5,7 +5,9 @@
 import {
   BALL_R,
   CATCH_R,
-  GOAL_HALF,
+  STACK_H,
+  STACK_R,
+  goalStacks,
   HERO_KNEE_SPEED,
   HOLD_Y,
   KNEE_SPEED,
@@ -13,7 +15,7 @@ import {
   PICKUP_R,
   PLAYER_R,
   TACKLE_R,
-  goalAt,
+  stackAt,
   insideField,
   planThrow,
   prizeFor,
@@ -84,6 +86,10 @@ export type KneeMatch = {
   /** Ambient matches restart by themselves. */
   ambientT: number;
   rng: number;
+  /** Seconds since each goal stack was hit by a scoring ball (for the wobble and hay puff), Infinity if never. */
+  stackHit: [number, number];
+  /** Team that threw the ball now in the air or rolling from a throw; null once it is picked up or settles. */
+  shotTeam: Team | null;
 };
 
 const VILLAGERS_PER_TEAM = 4;
@@ -117,6 +123,8 @@ export function makeMatch(field: KneeField, seed = 7): KneeMatch {
     events: [],
     ambientT: 0,
     rng: seed >>> 0,
+    stackHit: [Infinity, Infinity],
+    shotTeam: null,
   };
   let id = 0;
   for (const team of [0, 1] as Team[]) {
@@ -161,6 +169,7 @@ export function kickoff(m: KneeMatch) {
     h.z = w.z;
   }
   m.ball = { mode: "loose", holder: null, x: m.field.x, y: BALL_R, z: m.field.z, vx: 0, vy: 0, vz: 0, landX: m.field.x, landZ: m.field.z, air: 0, thrownBy: null, lastTeam: null, bounces: 0 };
+  m.shotTeam = null;
   m.pause = 1.2;
 }
 
@@ -196,6 +205,7 @@ function dropBall(m: KneeMatch, p: KneePlayer) {
   m.ball.y = BALL_R;
   m.ball.vx = m.ball.vy = m.ball.vz = 0;
   m.ball.thrownBy = null;
+  m.shotTeam = null;
 }
 
 export function giveBall(m: KneeMatch, p: KneePlayer) {
@@ -203,6 +213,7 @@ export function giveBall(m: KneeMatch, p: KneePlayer) {
   m.ball.holder = p.id;
   m.ball.thrownBy = null;
   m.ball.lastTeam = p.team;
+  m.shotTeam = null;
   m.ball.vx = m.ball.vy = m.ball.vz = 0;
   p.holdT = 0;
   p.reach = 0.3;
@@ -224,6 +235,7 @@ export function throwBall(m: KneeMatch, p: KneePlayer, yaw: number, dist: number
   b.air = arc.flight;
   b.thrownBy = p.id;
   b.lastTeam = p.team;
+  m.shotTeam = p.team;
   b.bounces = 0;
   p.yaw = yaw;
   p.throwCd = 0.6;
@@ -241,9 +253,54 @@ function goalScored(m: KneeMatch, team: Team) {
   m.score[team] += 1;
   m.events.push("goal");
   m.pause = 2.2;
+  m.shotTeam = null;
   m.ball.mode = "loose";
   m.ball.holder = null;
   (m as KneeMatch & { kickNext?: boolean }).kickNext = true;
+}
+
+/**
+ * A ball in the air (or still rolling from a throw) that touches a hay stack. Hitting the other team's stack scores;
+ * hitting your own stack just bounces the ball off. Returns true when a goal was scored.
+ */
+function stackTouch(m: KneeMatch, px: number, pz: number): boolean {
+  const b = m.ball;
+  const f = m.field;
+  if (m.shotTeam == null || b.y > STACK_H + BALL_R) return false;
+  const L = toLocal(f, b.x, b.z);
+  const hit = stackAt(f, L.u, L.v, BALL_R);
+  if (hit < 0) return false;
+  const team = m.shotTeam;
+  if (hit !== team) {
+    m.stackHit[hit as 0 | 1] = 0;
+    goalScored(m, team);
+    return true;
+  }
+  // own stack: bounce back toward where it came from
+  const st = goalStacks(f).find((q) => q.team === hit)!;
+  const w = toWorld(f, st.u, st.v);
+  let nx = b.x - w.x;
+  let nz = b.z - w.z;
+  const nl = Math.hypot(nx, nz);
+  if (nl < 1e-4) {
+    nx = -(b.x - px);
+    nz = -(b.z - pz);
+  }
+  const l2 = Math.hypot(nx, nz) || 1;
+  nx /= l2;
+  nz /= l2;
+  b.x = w.x + nx * (STACK_R + BALL_R + 0.02);
+  b.z = w.z + nz * (STACK_R + BALL_R + 0.02);
+  const dot = b.vx * nx + b.vz * nz;
+  if (dot < 0) {
+    b.vx -= 1.6 * dot * nx;
+    b.vz -= 1.6 * dot * nz;
+  }
+  b.vx *= 0.5;
+  b.vz *= 0.5;
+  m.events.push("bounce");
+  m.shotTeam = null;
+  return false;
 }
 
 function stepBall(m: KneeMatch, dt: number) {
@@ -265,18 +322,16 @@ function stepBall(m: KneeMatch, dt: number) {
     return;
   }
   if (b.mode === "flight") {
-    const pu = toLocal(f, b.x, b.z).u;
+    const px = b.x;
+    const pz = b.z;
     stepFlight(b, dt);
     b.air -= dt;
     const L = toLocal(f, b.x, b.z);
-    const g = goalAt(f, L.u, L.v, b.y);
-    if (g >= 0 && Math.abs(pu) < f.w / 2 + 0.3) {
-      goalScored(m, g as Team);
-      return;
-    }
-    // hay bales bounce a flying ball
-    for (const solid of [resolveSolids(f, b.x, b.z, BALL_R, false)]) {
-      if (Math.hypot(solid.x - b.x, solid.z - b.z) > 1e-3 && b.y < 1.1) {
+    if (stackTouch(m, px, pz)) return;
+    // a flying ball that hits a stack high up (own stack) or after a bounce is pushed out by the solid stacks
+    {
+      const solid = resolveSolids(f, b.x, b.z, BALL_R, false);
+      if (Math.hypot(solid.x - b.x, solid.z - b.z) > 1e-3 && b.y < STACK_H) {
         b.x = solid.x;
         b.z = solid.z;
         b.vx *= -0.3;
@@ -295,6 +350,7 @@ function stepBall(m: KneeMatch, dt: number) {
         b.mode = "loose";
         b.vx = b.vy = b.vz = 0;
         b.thrownBy = null;
+        m.shotTeam = null;
       }
     }
     // flew out of the field: drop it at the edge
@@ -319,12 +375,9 @@ function stepBall(m: KneeMatch, dt: number) {
       b.vy = b.vy < -1.5 ? -b.vy * 0.35 : 0;
     }
   }
-  const L = toLocal(f, b.x, b.z);
-  const g = goalAt(f, L.u, L.v, b.y);
-  if (g >= 0) {
-    goalScored(m, g as Team);
-    return;
-  }
+  // a thrown ball that landed and is still rolling can still hit a stack
+  if (stackTouch(m, b.x - b.vx * dt, b.z - b.vz * dt)) return;
+  if (Math.hypot(b.vx, b.vz) < 0.3) m.shotTeam = null;
   const s = resolveSolids(f, b.x, b.z, BALL_R, false);
   b.x = s.x;
   b.z = s.z;
@@ -444,7 +497,8 @@ function attackDir(team: Team) {
 }
 
 function goalCentre(m: KneeMatch, team: Team) {
-  return toWorld(m.field, attackDir(team) * (m.field.w / 2 + 0.6), 0);
+  const st = goalStacks(m.field).find((q) => q.team !== team)!;
+  return toWorld(m.field, st.u, st.v);
 }
 
 /** Opponents are beatable by a child: slower reactions, slower knees, tackles not too often. */
@@ -493,8 +547,9 @@ function stepAI(m: KneeMatch, dt: number) {
       const me = toLocal(f, p.x, p.z);
       const goalD = Math.hypot(g.x - p.x, g.z - p.z);
       if (p.holdT > 0.7 && p.throwCd <= 0) {
-        if (goalD < 15.5 && Math.abs(me.v) < GOAL_HALF + 7) {
-          throwBall(m, p, yawTo(p.x, p.z, g.x, g.z + (rand(m) - 0.5) * 2.2), Math.min(goalD + 1.5, 16.5));
+        if (goalD < 15.5 && Math.abs(me.v) < 10) {
+          // aim at the stack, with a child-friendly spread so not every shot hits
+          throwBall(m, p, yawTo(p.x, p.z, g.x, g.z + (rand(m) - 0.5) * 3.2), Math.min(goalD + 0.4, 16.5));
           continue;
         }
         let mate: KneePlayer | null = null;
@@ -608,6 +663,8 @@ export type HeroInput = {
 export function stepMatch(m: KneeMatch, dt: number, heroInput?: HeroInput) {
   dt = Math.min(0.05, Math.max(0, dt));
   const mm = m as KneeMatch & { kickNext?: boolean };
+  m.stackHit[0] += dt;
+  m.stackHit[1] += dt;
   if (m.phase === "over") {
     m.overT += dt;
     return;

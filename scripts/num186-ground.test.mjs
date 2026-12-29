@@ -22,9 +22,9 @@ const grade = (x, z) => Math.hypot(h(x + 0.5, z) - h(x - 0.5, z), h(x, z + 0.5) 
 
 function blocked(x, z) {
   if (T.collideNewTown(x, z)) return true;
-  for (const b of R.BALES) {
+  for (const b of R.goalStacks(F)) {
     const p = R.toWorld(F, b.u, b.v);
-    if (Math.hypot(x - p.x, z - p.z) < R.BALE_R + 0.4) return true;
+    if (Math.hypot(x - p.x, z - p.z) < R.STACK_R + 0.4) return true;
   }
   for (const g of T.TOWN_GARDENS) if (x > g.x0 - 0.4 && x < g.x1 + 0.4 && z > g.z0 - 0.4 && z < g.z1 + 0.4) return true;
   return false;

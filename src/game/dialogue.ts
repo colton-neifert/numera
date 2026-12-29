@@ -2464,7 +2464,7 @@ export const NPCS: NpcDef[] = distinctLooks([...NPCS_RAW, ...sceneNpcs(L)]).map(
         { speaker, text: "Welcome to Knee ball, " + name + "! Everyone plays on their knees. Catch the ball where it lands, or go pick it up if it hits the ground." },
         {
           speaker,
-          text: "Hold the pass button to aim, and let go to throw. Bump into someone with the ball to tackle them. Want to play on the Blue team?",
+          text: "Hold the pass button to aim, and let go to throw. Bump into someone with the ball to tackle them. Hit the other team's hay bales with the ball to score! Want to play on the Blue team?",
           picks: [
             { label: "Play!", say: [{ speaker, text: "Great! Get ready to play!" }], act: KNEE_JOIN_ACT },
             { label: "Not now", say: [{ speaker, text: "No problem! I'll be here when you want to play." }], act: KNEE_DECLINE_ACT },

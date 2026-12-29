@@ -25,6 +25,8 @@ export const kneeLive = {
   quitRequest: false,
   message: "" as string,
   messageT: 0,
+  /** Set when the flag man's last line should close by itself, so the match can start. */
+  closeTalk: false,
 };
 
 export function heroHasBall() {

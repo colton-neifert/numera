@@ -32,10 +32,20 @@ test("throws have a hard distance limit and land where planned", () => {
   assert.ok(Math.max(...pts.map((p) => p.y)) > R.HOLD_Y + 0.3, "the aim line curves up");
 });
 
-test("hay bales are solid and players stay in the field", () => {
-  const bale = R.toWorld(F, R.BALES[0].u, R.BALES[0].v);
-  const p = R.resolveSolids(F, bale.x + 0.1, bale.z, 0.38);
-  assert.ok(Math.hypot(p.x - bale.x, p.z - bale.z) >= R.BALE_R + 0.38 - 1e-6);
+test("the two goal hay stacks are solid, the field between them is clear, players stay in the field", () => {
+  const stacks = R.goalStacks(F);
+  assert.equal(stacks.length, 2);
+  for (const st of stacks) {
+    const bale = R.toWorld(F, st.u, st.v);
+    const p = R.resolveSolids(F, bale.x + 0.1, bale.z, 0.38);
+    // pushed out of the stack (a stack stands near the end line, so the field edge may stop the push a little early)
+    assert.ok(Math.hypot(p.x - bale.x, p.z - bale.z) >= R.STACK_R * 0.85, "player pushed out of the stack");
+  }
+  for (const [u, v] of [[-12, -8], [12, 8], [0, -12], [0, 12], [0, 0]]) {
+    const w = R.toWorld(F, u, v);
+    const p = R.resolveSolids(F, w.x, w.z, 0.38);
+    assert.ok(Math.hypot(p.x - w.x, p.z - w.z) < 1e-9, "no loose bales on the field");
+  }
   const far = R.toWorld(F, 90, 0);
   const q = R.resolveSolids(F, far.x, far.z, 0.38);
   assert.ok(R.toLocal(F, q.x, q.z).u <= 30 - 0.38 + 1e-6);
@@ -153,4 +163,30 @@ test("hero joins, the clock runs out, result and prize", () => {
 
 test("knee speed is slower than walking", () => {
   assert.ok(R.KNEE_SPEED < 3.12 && R.HERO_KNEE_SPEED < 3.12);
+});
+
+test("hitting your own hay stack does not score, and carrying the ball into a stack does not score", () => {
+  const m = S.makeMatch(F);
+  m.pause = 0;
+  const p = m.players[3]; // team 0, defends the -u stack
+  for (const o of m.players) if (o !== p) o.stun = 99;
+  const own = R.toWorld(F, R.goalStacks(F)[0].u, 0);
+  const from = R.toWorld(F, -20, 0);
+  p.x = from.x; p.z = from.z;
+  S.giveBall(m, p);
+  S.throwBall(m, p, S.yawTo(p.x, p.z, own.x, own.z), 10);
+  for (let i = 0; i < 240; i++) S.stepMatch(m, 1 / 60);
+  assert.equal(m.score[0] + m.score[1], 0, "own stack hit scores nothing");
+  // carry the ball right up to the other team's stack
+  const other = R.toWorld(F, R.goalStacks(F)[1].u, 0);
+  p.x = other.x - 1.0; p.z = other.z;
+  S.giveBall(m, p);
+  for (let i = 0; i < 90; i++) {
+    p.throwCd = 99; // he only carries it, never throws
+    const d = Math.hypot(other.x - p.x, other.z - p.z) || 1;
+    S.drivePlayer(m, p, (other.x - p.x) / d, (other.z - p.z) / d, 1 / 60, 2);
+    S.stepMatch(m, 1 / 60);
+  }
+  assert.equal(m.ball.holder, p.id, "still carrying");
+  assert.equal(m.score[0] + m.score[1], 0, "walking it in scores nothing");
 });

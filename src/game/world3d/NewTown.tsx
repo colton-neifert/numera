@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { live } from "./live";
 import { NewTownFolk } from "./NewTownFolk";
 import { heightAt } from "./field";
+import { LushTree } from "./lush/trees";
 import { GABLE_THICKNESS, townBarn, townGable } from "./newTownGables";
 import {
   DOOR_H,
@@ -410,26 +411,12 @@ function Well({ x, z }: { x: number; z: number }) {
   );
 }
 
+/** NUM-185: leafy oak trees (the same LushTree the villages use), not the old round ball-shaped crowns. */
 function Tree({ x, z, s }: { x: number; z: number; s: number }) {
   const y = heightAt(x, z);
   return (
-    <group position={[x, y, z]} scale={[s, s, s]}>
-      <mesh position={[0, 1.8, 0]} castShadow>
-        <cylinderGeometry args={[0.28, 0.42, 3.6, 7]} />
-        <meshStandardMaterial color="#6a4a30" roughness={0.95} />
-      </mesh>
-      <mesh position={[0, 4.6, 0]} castShadow>
-        <icosahedronGeometry args={[2.4, 1]} />
-        <meshStandardMaterial color="#5f8a3c" roughness={0.9} flatShading />
-      </mesh>
-      <mesh position={[1.1, 3.9, 0.6]} castShadow>
-        <icosahedronGeometry args={[1.6, 1]} />
-        <meshStandardMaterial color="#6b9844" roughness={0.9} flatShading />
-      </mesh>
-      <mesh position={[-1.0, 4.1, -0.5]} castShadow>
-        <icosahedronGeometry args={[1.5, 1]} />
-        <meshStandardMaterial color="#557f36" roughness={0.9} flatShading />
-      </mesh>
+    <group position={[x, y, z]}>
+      <LushTree kind="oak" variant={Math.abs(Math.round(x * 7 + z * 3)) % 5} scale={s * 1.05} rotation={[0, (x * 0.37 + z * 0.21) % 6.28, 0]} />
     </group>
   );
 }

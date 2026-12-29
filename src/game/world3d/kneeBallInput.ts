@@ -4,8 +4,8 @@
  */
 import { kneeLive, heroHasBall, type KneeAim } from "./kneeBallLive";
 import {
-  BALL_R, GOAL_HALF, GRAVITY, HOLD_Y, THROW_SPEED, goalAt,
-  BALES, BALE_R, CATCH_R, THROW_MAX, THROW_MIN, clampThrowDist, toWorld, dirToWorld,
+  BALL_R, GRAVITY, HOLD_Y, THROW_SPEED, STACK_R,
+  goalStacks, CATCH_R, THROW_MAX, THROW_MIN, clampThrowDist, toWorld, dirToWorld,
   type ThrowArc,
 } from "./kneeBallRules";
 import { heroOf, type KneeMatch } from "./kneeBallSim";
@@ -93,9 +93,9 @@ export function nearestOpenTeammate(m: KneeMatch): number {
       }
     }
     if (open) {
-      for (const b of BALES) {
+      for (const b of goalStacks(m.field)) {
         const w = toWorld(m.field, b.u, b.v);
-        if (segmentDist(w.x, w.z, h.x, h.z, p.x, p.z) < BALE_R && d < 8) {
+        if (segmentDist(w.x, w.z, h.x, h.z, p.x, p.z) < STACK_R && d < 8) {
           open = false;
           break;
         }
@@ -123,7 +123,7 @@ export function aimKind(m: KneeMatch, a: ThrowArc): AimKind {
   const h = quickHero(m);
   const along = (h.team === 0 ? 1 : -1) * localU(m, a.land.x, a.land.z);
   const limit = a.dist >= THROW_MAX - 0.001;
-  if (a.goalShot && along >= m.field.w / 2 - 0.2) return limit ? "goalLimit" : "goal";
+  if (a.goalShot && along >= m.field.w / 2 - 3.2) return limit ? "goalLimit" : "goal";
   for (let i = 0; i < m.players.length; i++) {
     const p = m.players[i]!;
     if (p.hero || p.team !== h.team) continue;
@@ -277,7 +277,7 @@ export function reuseAimArc(): ThrowArc | null {
   const lu = localU(m, o.land.x, o.land.z);
   const lv = localV(m, o.land.x, o.land.z);
   o.goalShot =
-    goalAt(m.field, lu, lv, 0) >= 0 || (Math.abs(lu) > m.field.w / 2 - 0.2 && Math.abs(lv) <= GOAL_HALF);
+    Math.abs(lu) > m.field.w / 2 - 5 && Math.abs(lv) <= STACK_R + 1.2;
   o.flight = Math.max(0.35, d / THROW_SPEED);
   o.vel.x = (dx * d) / o.flight;
   o.vel.y = (BALL_R - HOLD_Y) / o.flight + 0.5 * GRAVITY * o.flight;

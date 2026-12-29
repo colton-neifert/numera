@@ -24,6 +24,8 @@ import { Button } from "@/components/ui/button";
 import { TouchPad } from "../components/TouchPad";
 import { useKneePlaying } from "../components/useKneePlaying";
 import { KneeBallHud } from "../components/KneeBallHud";
+import { kneeLive } from "../world3d/kneeBallLive";
+import { KNEE_FLAGMAN_ID } from "../world3d/kneeBallActs";
 import { WORLD_META, cleanName, gemForWorld, playerMaxHp, talk } from "../content";
 import { FRIEND_NAME, OPENING_GOAL, RESCUE_STEPS, entranceLine, foundLine, foundSteps, gateTease, rescueDone } from "../rescue";
 import { CornMazeHud, GemRow, HeartGain, Hearts, MealBuff, QuestWhisper } from "../components/Hud";
@@ -723,6 +725,21 @@ export function OverworldScreen() {
         setAskAgain(false);
         setWriteBack(null);
         stopSpeech();
+      }
+      // NUM-186: the knee ball flag man's last line closes by itself about 1.5 s after "Play!".
+      if (kneeLive.closeTalk) {
+        kneeLive.closeTalk = false;
+        if (live.talking && live.talkNpc === KNEE_FLAGMAN_ID) {
+          live.talking = false;
+          live.talkNpc = null;
+          live.pendingTalk = null;
+          live.talkLine = "";
+          setTalkId(null);
+          setTalkBranch(null);
+          setAskAgain(false);
+          setWriteBack(null);
+          stopSpeech();
+        }
       }
       // NUM-104 MALVERAK_AMBUSH: once the disguised traveler says "For King Malverak!", he flips to combat and the
       // talk box closes by itself (like the rook-fight force-close) so the hero can fight.

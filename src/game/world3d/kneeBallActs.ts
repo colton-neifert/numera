@@ -56,6 +56,8 @@ export const kneePlay = {
   lastX: 0,
   lastZ: 0,
   synced: false,
+  /** Seconds the flag man's last line has been waited for. */
+  talkWait: 0,
   cameraJump: null as null | { dx: number; dy: number; dz: number },
 };
 
@@ -173,6 +175,8 @@ export function joinKneeBall(): boolean {
   kneePlay.t = 0;
   kneePlay.kneeling = false;
   kneePlay.synced = false;
+  kneePlay.talkWait = 0;
+  kneeLive.closeTalk = false;
   live.holding = "none";
   live.swordDrawn = false;
   m.events.length = 0;
@@ -399,8 +403,13 @@ export function tickKneeBall(m: KneeMatch, dt0: number) {
     return;
   }
 
-  // The flag man's last words are still on screen: wait for the talk to close before fading out.
-  if (live.talking && kneePlay.stage === "fadeOut") return;
+  // The flag man's last words ("Great! Get ready to play!") stay about 1.5 s, then close by themselves so the
+  // match can start and the hero moves onto the pitch. Never wait longer than that.
+  if (live.talking && kneePlay.stage === "fadeOut") {
+    kneePlay.talkWait += dt;
+    if (kneePlay.talkWait < 1.5) return;
+    kneeLive.closeTalk = true;
+  }
 
   if (kneeLive.messageT > 0 && m.phase !== "over") {
     kneeLive.messageT = Math.max(0, kneeLive.messageT - dt);

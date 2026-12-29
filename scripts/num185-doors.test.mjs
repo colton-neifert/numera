@@ -49,7 +49,7 @@ function pointDistance(p, a, b) {
   return Math.hypot(p.x - a.x - dx * t, p.z - a.z - dz * t);
 }
 const field = K.kneeBallHome();
-const bales = K.BALES.map((b) => K.toWorld(field, b.u, b.v));
+const bales = K.goalStacks(field).map((b) => K.toWorld(field, b.u, b.v));
 
 function blocked(x, z) {
   if (!T.inTown(x, z, 30)) return "outside town";
@@ -57,7 +57,7 @@ function blocked(x, z) {
   for (const t of T.TOWN_TREES) if (Math.hypot(x - t.x, z - t.z) < 0.42 * t.s + 0.42) return "tree";
   for (const [x0, z0, x1, z1] of T.TOWN_FENCES) if (pointDistance({ x, z }, { x: x0, z: z0 }, { x: x1, z: z1 }) < 0.54) return "fence";
   for (const g of T.TOWN_GARDENS) if (x > g.x0 - .42 && x < g.x1 + .42 && z > g.z0 - .42 && z < g.z1 + .42) return "garden";
-  for (const b of bales) if (Math.hypot(x - b.x, z - b.z) < K.BALE_R + .42) return "hay bale";
+  for (const b of bales) if (Math.hypot(x - b.x, z - b.z) < K.STACK_R + .42) return "hay bale";
   if (Math.hypot(x - F.HOOP_POST.x, z - F.HOOP_POST.z) < .8) return "hoop post";
   return null;
 }
@@ -186,7 +186,7 @@ test("knee ball bales and benches leave all eight doors clear", () => {
   for (const h of T.TOWN_HOUSES) {
     const z = F.doorApproach(h);
     const gap = (p) => Math.hypot(Math.max(z.x0 - p.x, 0, p.x - z.x1), Math.max(z.z0 - p.z, 0, p.z - z.z1));
-    for (const b of bales) assert.ok(gap(b) > K.BALE_R + 0.42, "hay bale blocks " + h.id);
+    for (const b of bales) assert.ok(gap(b) > K.STACK_R + 0.42, "hay bale blocks " + h.id);
     for (const b of T.KNEEBALL_BENCHES) assert.ok(gap(b) > 2, "bench blocks " + h.id);
   }
 });

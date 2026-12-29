@@ -65,25 +65,31 @@ export const CATCH_R = 1.35;
 export const PICKUP_R = 0.85;
 export const TACKLE_R = 1.15;
 export const PLAYER_R = 0.38;
-export const BALE_R = 0.95;
-export const GOAL_HALF = 3.6; // goal mouth half width
-export const GOAL_H = 2.7;
-export const GOAL_DEPTH = 1.6;
+/** Kal (Dec 29): "3 stacked hay bales are the goal there, not all over the field!" About 1.2 m per round bale. */
+export const BALE_SIZE = 1.2;
+/** Solid radius of a goal stack (two bales side by side across the pitch). */
+export const STACK_R = 1.3;
+/** Top of a 3-bale stack: 0.6 + 1.2 * sin(60°) + 0.6. */
+export const STACK_H = BALE_SIZE * (1 + 0.866);
+/** Goal box chalk half width across the pitch, around the stack. */
+export const GOAL_BOX_HALF = 3.4;
 export const MATCH_S = 90;
 export const WIN_PRIZE = 8;
 export const DRAW_PRIZE = 3;
 export const TEAM_COLORS = ["#2f6fd6", "#d8452f"] as const;
 export const TEAM_NAMES = ["Blue", "Red"] as const;
 
-/** Hay bales in local coords: solid cover, a few, spread out so the field stays open. */
-export const BALES: { u: number; v: number }[] = [
-  { u: -12, v: -8 },
-  { u: -12, v: 8 },
-  { u: 12, v: -8 },
-  { u: 12, v: 8 },
-  { u: 0, v: -12 },
-  { u: 0, v: 12 },
-];
+/**
+ * Goal stacks in local coords, one at each end where the old net goals stood. team = the team that defends it
+ * (team 0 defends the -u end, team 1 the +u end). Solid; the rest of the field is clear.
+ */
+export function goalStacks(f: KneeField): { u: number; v: number; team: 0 | 1 }[] {
+  const u = f.w / 2 - 1.1;
+  return [
+    { u: -u, v: 0, team: 0 },
+    { u, v: 0, team: 1 },
+  ];
+}
 
 export type ThrowArc = {
   from: { x: number; y: number; z: number };
@@ -91,7 +97,7 @@ export type ThrowArc = {
   land: { x: number; z: number };
   flight: number;
   dist: number;
-  /** True when the throw is aimed into a goal mouth (it may cross the line in the air). */
+  /** True when the throw is aimed at the other team's hay stack. */
   goalShot: boolean;
 };
 
@@ -100,11 +106,9 @@ export function clampThrowDist(d: number) {
   return Math.max(THROW_MIN, Math.min(THROW_MAX, d));
 }
 
-/** Which goal (team index that scores there) a local point is inside, or -1. Team 0 attacks the +u goal (team 1's). */
-export function goalAt(f: KneeField, u: number, v: number, y: number): -1 | 0 | 1 {
-  if (Math.abs(v) > GOAL_HALF || y > GOAL_H) return -1;
-  if (u >= f.w / 2 - 0.2) return 0;
-  if (u <= -f.w / 2 + 0.2) return 1;
+/** Which defending team's stack a local point touches (within pad), or -1. */
+export function stackAt(f: KneeField, u: number, v: number, pad = 0): -1 | 0 | 1 {
+  for (const st of goalStacks(f)) if (Math.hypot(u - st.u, v - st.v) <= STACK_R + pad) return st.team;
   return -1;
 }
 
@@ -116,7 +120,7 @@ export function planThrow(f: KneeField, x: number, y0: number, z: number, yaw: n
   const lx = x + dx * d;
   const lz = z + dz * d;
   const L = toLocal(f, lx, lz);
-  const goalShot = goalAt(f, L.u, L.v, 0) >= 0 || (Math.abs(L.u) > f.w / 2 - 0.2 && Math.abs(L.v) <= GOAL_HALF);
+  const goalShot = Math.abs(L.u) > f.w / 2 - 5 && Math.abs(L.v) <= STACK_R + 1.2;
   const flight = Math.max(0.35, d / THROW_SPEED);
   const landY = BALL_R;
   const vy = (landY - y0) / flight + 0.5 * GRAVITY * flight;
@@ -147,15 +151,15 @@ export function stepFlight(b: { x: number; y: number; z: number; vx: number; vy:
   b.z += b.vz * dt;
 }
 
-/** Push a point out of the hay bales (solid cover) and keep players inside the field. */
+/** Push a point out of the two solid hay stacks and keep players inside the field. */
 export function resolveSolids(f: KneeField, x: number, z: number, r: number, keepInside = true) {
   let p = { x, z };
-  for (const b of BALES) {
+  for (const b of goalStacks(f)) {
     const w = toWorld(f, b.u, b.v);
     const dx = p.x - w.x;
     const dz = p.z - w.z;
     const dd = Math.hypot(dx, dz);
-    const min = BALE_R + r;
+    const min = STACK_R + r;
     if (dd < min) {
       const nx = dd > 1e-4 ? dx / dd : 1;
       const nz = dd > 1e-4 ? dz / dd : 0;

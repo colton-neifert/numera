@@ -1,5 +1,5 @@
 /**
- * NUM-186 KNEE BALL scene: the field (worn grass, chalk lines), goals, hay bales, a stitched leather ball, the two
+ * NUM-186 KNEE BALL scene: the field (worn grass, chalk lines), a stack of 3 hay bales as each team's goal, a stitched leather ball, the two
  * teams of kneeling villagers and the flag man who lets you in. Everything is placed from the `field` prop, so the
  * new town can hand in its own field later (for now: TEMP_KNEEBALL_FIELD). The match itself runs in kneeBallSim.ts.
  *
@@ -14,12 +14,11 @@ import { lamb } from "./mats";
 import { FolkRig, type FolkLink, type FolkRefs } from "./people/folkRig";
 import { folkSpec } from "./people/folkSpec";
 import {
-  BALES,
+  BALE_SIZE,
   BALL_R,
-  GOAL_DEPTH,
-  GOAL_H,
-  GOAL_HALF,
+  GOAL_BOX_HALF,
   TEAM_COLORS,
+  goalStacks,
   kneeBallHome,
   toWorld,
   type KneeField,
@@ -139,7 +138,7 @@ function fieldTexture(f: KneeField) {
     line(circ);
     for (const s of [-1, 1]) {
       const gb = 7;
-      line([[s * hw, -GOAL_HALF - 2.2], [s * (hw - gb), -GOAL_HALF - 2.2], [s * (hw - gb), GOAL_HALF + 2.2], [s * hw, GOAL_HALF + 2.2]]);
+      line([[s * hw, -GOAL_BOX_HALF], [s * (hw - gb), -GOAL_BOX_HALF], [s * (hw - gb), GOAL_BOX_HALF], [s * hw, GOAL_BOX_HALF]]);
     }
     // centre spot
     c.fillStyle = CHALK;
@@ -251,24 +250,6 @@ function strawTexture() {
   });
 }
 
-function netTexture() {
-  return canvasTex(64, 64, (c, w, h) => {
-    c.clearRect(0, 0, w, h);
-    c.strokeStyle = "rgba(240,238,228,0.95)";
-    c.lineWidth = 3;
-    for (let i = 0; i <= 64; i += 16) {
-      c.beginPath();
-      c.moveTo(i, 0);
-      c.lineTo(i, h);
-      c.stroke();
-      c.beginPath();
-      c.moveTo(0, i);
-      c.lineTo(w, i);
-      c.stroke();
-    }
-  });
-}
-
 function checkTexture() {
   return canvasTex(128, 80, (c, w, h) => {
     const n = 8;
@@ -292,83 +273,86 @@ function KneeFieldGround({ f }: { f: KneeField }) {
   );
 }
 
-/** A goal at local u = side * w/2: two posts, a crossbar and a net behind. */
-function KneeGoal({ f, side, net }: { f: KneeField; side: 1 | -1; net: THREE.Texture | null }) {
-  const u = (side * f.w) / 2;
-  const base = heightAt(toWorld(f, u, 0).x, toWorld(f, u, 0).z);
-  const post = "#f3efe2";
-  const back = u + side * GOAL_DEPTH;
-  const netMat = <meshLambertMaterial map={net ?? undefined} color="#ffffff" transparent opacity={0.85} alphaTest={0.3} side={THREE.DoubleSide} />;
-  return (
-    <group position={[0, base, 0]}>
-      {[-GOAL_HALF, GOAL_HALF].map((v) => (
-        <mesh key={v} position={[u, GOAL_H / 2, v]} castShadow>
-          <cylinderGeometry args={[0.09, 0.1, GOAL_H, 10]} />
-          {lamb(post, { kind: "wood" })}
+/**
+ * Kal (Dec 29): each team's goal is one stack of 3 round hay bales, two side by side on the bottom and one on top,
+ * about 1.2 m per bale, with a small team-coloured flag. It wobbles and puffs hay when a scoring ball hits it.
+ */
+function HayBaleStack({ f, team, straw, m }: { f: KneeField; team: 0 | 1; straw: THREE.Texture | null; m: KneeMatch }) {
+  const st = goalStacks(f).find((q) => q.team === team)!;
+  const w = toWorld(f, st.u, st.v);
+  const y = heightAt(w.x, w.z);
+  const g = useRef<THREE.Group>(null);
+  const puff = useRef<THREE.Group>(null);
+  const R = BALE_SIZE / 2;
+  const topY = R + BALE_SIZE * 0.866;
+  const flag = useRef<THREE.Mesh>(null);
+  useFrame((state) => {
+    const t = m.stackHit[team];
+    if (g.current) {
+      const k = t < 1.2 ? Math.sin(t * 22) * 0.09 * (1 - t / 1.2) : 0;
+      g.current.rotation.z = k;
+      g.current.rotation.x = k * 0.6;
+    }
+    if (puff.current) {
+      const on = t < 0.9;
+      puff.current.visible = on;
+      if (on) {
+        const e = t / 0.9;
+        puff.current.children.forEach((c, i) => {
+          const a = (i / 10) * Math.PI * 2;
+          const rr = 0.6 + e * 1.6;
+          c.position.set(Math.cos(a) * rr, 0.5 + Math.sin(e * Math.PI) * (0.8 + (i % 3) * 0.4), Math.sin(a) * rr);
+          c.scale.setScalar(Math.max(0.01, 0.22 * (1 - e) + 0.05));
+        });
+      }
+    }
+    if (flag.current) flag.current.rotation.y = Math.sin(state.clock.elapsedTime * 2.6 + team) * 0.2;
+  });
+  const bale = (key: string, py: number, pv: number) => (
+    <group key={key} position={[0, py, pv]}>
+      {/* round bale lying on its side, axis along the pitch length */}
+      <mesh rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow>
+        <cylinderGeometry args={[R, R, BALE_SIZE, 22]} />
+        <meshLambertMaterial map={straw ?? undefined} color={straw ? "#ffffff" : "#d2ad55"} />
+      </mesh>
+      {[-0.3, 0.3].map((x) => (
+        <mesh key={x} position={[x, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+          <torusGeometry args={[R + 0.005, 0.025, 6, 24]} />
+          {lamb("#7a5a2a", { kind: "wood" })}
         </mesh>
       ))}
-      <mesh position={[u, GOAL_H, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-        <cylinderGeometry args={[0.085, 0.085, GOAL_HALF * 2 + 0.18, 10]} />
-        {lamb(post, { kind: "wood" })}
-      </mesh>
-      {/* back posts */}
-      {[-GOAL_HALF, GOAL_HALF].map((v) => (
-        <mesh key={`b${v}`} position={[back, (GOAL_H * 0.62) / 2, v]}>
-          <cylinderGeometry args={[0.05, 0.05, GOAL_H * 0.62, 8]} />
-          {lamb("#d8d2c0", { kind: "wood" })}
-        </mesh>
-      ))}
-      {/* back net */}
-      <mesh position={[(u + back) / 2, GOAL_H * 0.31, 0]} rotation={[0, Math.PI / 2, 0]}>
-        <planeGeometry args={[GOAL_HALF * 2, GOAL_H * 0.62]} />
-        {netMat}
-      </mesh>
-      <mesh position={[(u + back) / 2, GOAL_H * 0.81, 0]} rotation={[0, Math.PI / 2, side * Math.atan2(GOAL_H * 0.38, GOAL_DEPTH)]}>
-        <planeGeometry args={[GOAL_HALF * 2, Math.hypot(GOAL_DEPTH, GOAL_H * 0.38)]} />
-        {netMat}
-      </mesh>
-      {/* side nets */}
-      {[-GOAL_HALF, GOAL_HALF].map((v) => (
-        <mesh key={`s${v}`} position={[(u + back) / 2, GOAL_H * 0.4, v]}>
-          <planeGeometry args={[GOAL_DEPTH, GOAL_H * 0.8]} />
-          {netMat}
-        </mesh>
-      ))}
-      {/* top side bars */}
-      {[-GOAL_HALF, GOAL_HALF].map((v) => (
-        <mesh key={`t${v}`} position={[(u + back) / 2, GOAL_H * 0.81, v]} rotation={[0, 0, side * (Math.PI / 2 - Math.atan2(GOAL_H * 0.38, GOAL_DEPTH))]}>
-          <cylinderGeometry args={[0.045, 0.045, Math.hypot(GOAL_DEPTH, GOAL_H * 0.38), 6]} />
-          {lamb("#d8d2c0", { kind: "wood" })}
+      {[-BALE_SIZE / 2 - 0.005, BALE_SIZE / 2 + 0.005].map((x) => (
+        <mesh key={"e" + x} position={[x, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+          <torusGeometry args={[R * 0.52, 0.02, 5, 20]} />
+          {lamb("#b08c3e")}
         </mesh>
       ))}
     </group>
   );
-}
-
-function HayBale({ f, u, v, straw }: { f: KneeField; u: number; v: number; straw: THREE.Texture | null }) {
-  const w = toWorld(f, u, v);
-  const y = heightAt(w.x, w.z);
-  const turn = ((u * 7 + v * 3) % 1.2) - 0.6;
   return (
-    <group position={[u, y, v]} rotation={[0, turn, 0]}>
-      {/* round bale lying on its side, tied with two cords */}
-      <mesh position={[0, 0.62, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.64, 0.64, 1.25, 22]} />
-        <meshLambertMaterial map={straw ?? undefined} color={straw ? "#ffffff" : "#d2ad55"} />
-      </mesh>
-      {[-0.32, 0.32].map((z) => (
-        <mesh key={z} position={[0, 0.62, z]}>
-          <torusGeometry args={[0.645, 0.022, 6, 24]} />
-          {lamb("#7a5a2a", { kind: "wood" })}
+    <group position={[st.u, y, st.v]} name={"kneeGoalStack" + team}>
+      <group ref={g}>
+        {bale("a", R, -R)}
+        {bale("b", R, R)}
+        {bale("c", topY, 0)}
+        {/* small team flag on a stick on top */}
+        <mesh position={[0, topY + R + 0.45, 0]}>
+          <cylinderGeometry args={[0.025, 0.03, 0.95, 6]} />
+          {lamb("#6a4a2c", { kind: "wood" })}
         </mesh>
-      ))}
-      {/* spiral on the round ends */}
-      {[-0.63, 0.63].map((z) => (
-        <mesh key={`e${z}`} position={[0, 0.62, z]} rotation={[0, 0, 0]}>
-          <torusGeometry args={[0.34, 0.018, 5, 20]} />
-          {lamb("#b08c3e")}
+        <mesh ref={flag} position={[0.3, topY + R + 0.72, 0]} castShadow>
+          <planeGeometry args={[0.58, 0.36]} />
+          <meshLambertMaterial color={TEAM_COLORS[team]} side={THREE.DoubleSide} />
         </mesh>
-      ))}
+      </group>
+      <group ref={puff} visible={false}>
+        {Array.from({ length: 10 }, (_, i) => (
+          <mesh key={i}>
+            <dodecahedronGeometry args={[1, 0]} />
+            {lamb(i % 2 ? "#e2c36a" : "#cfa94e")}
+          </mesh>
+        ))}
+      </group>
     </group>
   );
 }
@@ -737,7 +721,6 @@ export function KneeBall({ field }: { field?: KneeField }) {
   const check = useRef(0);
   const leather = useMemo(() => leatherTexture(), []);
   const straw = useMemo(() => strawTexture(), []);
-  const net = useMemo(() => netTexture(), []);
   useEffect(() => {
     attachKneeMatch(match, kneeLevel(f));
     return () => detachKneeMatch(match);
@@ -761,11 +744,8 @@ export function KneeBall({ field }: { field?: KneeField }) {
     <group name="kneeBall">
       <group position={[f.x, 0, f.z]} rotation={[0, f.rotation, 0]}>
         <KneeFieldGround f={f} />
-        <KneeGoal f={f} side={1} net={net} />
-        <KneeGoal f={f} side={-1} net={net} />
-        {BALES.map((b, i) => (
-          <HayBale key={i} f={f} u={b.u} v={b.v} straw={straw} />
-        ))}
+        <HayBaleStack f={f} team={0} straw={straw} m={match} />
+        <HayBaleStack f={f} team={1} straw={straw} m={match} />
       </group>
       <KneeBallMesh m={match} leather={leather} />
       <KneeTeams m={match} />
