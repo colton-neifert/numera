@@ -633,7 +633,7 @@ function fistColor(x, y, z, nx, ny, nz, ao) {
   let c = 0;
   // Crisp painted comic lines between the 4 folded fingers & knuckles
   if (fy < 0.01 && fx > -0.09) {
-    for (const gz of [0.062, 0.000, -0.062]) {
+    for (const gz of [0.073, 0.000, -0.073]) {
       c = Math.max(c, Math.exp(-(((fz - gz) / 0.013) ** 2)) * 0.72);
     }
   }
@@ -741,9 +741,9 @@ function sdfTorso(x, y, z) {
   d = smin(d, backLower, 0.06);
 
   // 11. Smooth organic Pelvis & Hips (NO step at waist — smooth continuous blend into legs!)
-  const pelvis = sdEllipsoid(ax, y, z, 0.0, -0.20, 0.00, 0.30, 0.21, 0.20);
-  const hipBridge = sdTaperedCapsule(ax, y, z, 0.20, -0.05, 0.0, 0.20, -0.34, 0.0, 0.14, 0.155);
-  const glute = sdEllipsoid(ax, y, z, 0.14, -0.24, -0.10, 0.16, 0.16, 0.14);
+  const pelvis = sdEllipsoid(ax, y, z, 0.0, -0.16, 0.00, 0.30, 0.20, 0.20);
+  const hipBridge = sdTaperedCapsule(ax, y, z, 0.20, -0.02, 0.0, 0.20, -0.32, 0.0, 0.14, 0.165);
+  const glute = sdEllipsoid(ax, y, z, 0.14, -0.20, -0.10, 0.165, 0.16, 0.145);
   d = smin(d, pelvis, 0.09);
   d = smin(d, hipBridge, 0.07);
   d = smin(d, glute, 0.065);
@@ -794,13 +794,13 @@ function sdfArmR(x, y, z) {
 
 /* ===================== PART 3: LEG (Strong Muscular Purple Thigh + Knee) ===================== */
 function sdfLeg(x, y, z) {
-  const hipTuck = sdTaperedCapsule(x, y, z, 0.0, 0.20, 0.0, 0.0, -0.04, 0.0, 0.125, 0.168);
-  const core = smin(hipTuck, sdTaperedCapsule(x, y, z, 0.0, -0.02, 0.0, 0.0, -0.58, 0.0, 0.168, 0.122), 0.05);
-  // Heroic sweeping quads (rectus femoris + vastus lateralis/medialis)
-  const quadFront = sdEllipsoid(x, y, z, 0.0, -0.15, 0.085, 0.12, 0.24, 0.11);
-  const quadSide = sdEllipsoid(Math.abs(x), y, z, 0.082, -0.17, 0.025, 0.105, 0.23, 0.11);
-  const ham = sdEllipsoid(x, y, z, 0.0, -0.18, -0.085, 0.13, 0.22, 0.105);
-  const knee = sdEllipsoid(x, y, z, 0.0, -0.47, 0.082, 0.085, 0.088, 0.075);
+  const hipTuck = sdTaperedCapsule(x, y, z, 0.0, 0.22, 0.0, 0.0, -0.02, 0.0, 0.132, 0.184);
+  const core = smin(hipTuck, sdTaperedCapsule(x, y, z, 0.0, 0.00, 0.0, 0.0, -0.58, 0.0, 0.184, 0.132), 0.05);
+  // Heroic sweeping massive Hulk quads (rectus femoris + vastus lateralis/medialis)
+  const quadFront = sdEllipsoid(x, y, z, 0.0, -0.14, 0.098, 0.132, 0.26, 0.122);
+  const quadSide = sdEllipsoid(Math.abs(x), y, z, 0.092, -0.16, 0.028, 0.118, 0.25, 0.120);
+  const ham = sdEllipsoid(x, y, z, 0.0, -0.17, -0.095, 0.142, 0.24, 0.115);
+  const knee = sdEllipsoid(x, y, z, 0.0, -0.47, 0.090, 0.092, 0.092, 0.082);
 
   let d = smin(core, quadFront, 0.045);
   d = smin(d, quadSide, 0.045);
@@ -812,7 +812,7 @@ function sdfLeg(x, y, z) {
 
 /* ===================== PART 4: BOOT (Organic Muscular Shin + Royal Boot) ===================== */
 function sdfBoot(x, y, z) {
-  const shaft = sdTaperedCapsule(x, y, z, 0.0, 0.14, 0.0, 0.0, -0.23, 0.01, 0.140, 0.108);
+  const shaft = sdTaperedCapsule(x, y, z, 0.0, 0.15, 0.0, 0.0, -0.23, 0.01, 0.148, 0.116);
   const calf = sdEllipsoid(x, y, z, 0.0, -0.02, -0.065, 0.115, 0.14, 0.095);
   // Curved knee-guard & cuffed boot top
   const cuff = sdTaperedCapsule(x, y, z, 0.0, 0.10, 0.0, 0.0, 0.145, 0.008, 0.150, 0.154);
@@ -846,36 +846,36 @@ export const WRIST_IN_FIST = [0.33, 0.2525, 0.1689];
 
 function sdfFistR(x, y, z) {
   const [wx, wy, wz] = WRIST_IN_FIST;
-  const fx = x - (wx + 0.015);
-  const fy = y - (wy - 0.135);
-  const fz = z - (wz + 0.02);
+  const fx = x - (wx + 0.020);
+  const fy = y - (wy - 0.155);
+  const fz = z - (wz + 0.025);
 
   // Wrist bridge overlapping forearm (max.y ~0.35 > 0.10)
-  const wrist = sdCapsule(x, y, z, wx, wy + 0.03, wz, wx + 0.015, wy - 0.08, wz + 0.015, 0.114);
+  const wrist = sdCapsule(x, y, z, wx, wy + 0.03, wz, wx + 0.020, wy - 0.09, wz + 0.020, 0.122);
 
-  // Giant Hulk palm & back of hand (nearly head-sized ~0.29 m)
-  const palm = sdEllipsoid(fx, fy, fz, 0.0, 0.025, 0.0, 0.132, 0.125, 0.145);
-  let d = smin(wrist, palm, 0.045);
+  // GIANT Hulk palm & back of hand (nearly head-sized: ~0.34 m across!)
+  const palm = sdEllipsoid(fx, fy, fz, 0.0, 0.028, 0.0, 0.152, 0.145, 0.168);
+  let d = smin(wrist, palm, 0.048);
 
-  // 4 distinct giant knuckle domes + folded fingers curling inward toward the palm (-X)
+  // 4 huge distinct knuckle domes + thick folded fingers curling inward toward the palm (-X)
   for (let fi = 0; fi < 4; fi++) {
-    const fzOff = 0.095 - fi * 0.063;
+    const fzOff = 0.110 - fi * 0.073;
     const lenScale = fi === 3 ? 0.88 : fi === 1 ? 1.05 : 1.0;
-    const knuck = sdSphere(fx, fy, fz, 0.082, -0.022, fzOff, 0.052);
-    const prox = sdCapsule(fx, fy, fz, 0.082, -0.025, fzOff, 0.072, -0.115 * lenScale, fzOff, 0.044);
-    const curl = sdCapsule(fx, fy, fz, 0.072, -0.115 * lenScale, fzOff, -0.058, -0.112 * lenScale, fzOff, 0.043);
-    d = smin(d, knuck, 0.014);
-    d = smin(d, prox, 0.014);
-    d = smin(d, curl, 0.012);
+    const knuck = sdSphere(fx, fy, fz, 0.096, -0.026, fzOff, 0.060);
+    const prox = sdCapsule(fx, fy, fz, 0.096, -0.030, fzOff, 0.084, -0.135 * lenScale, fzOff, 0.052);
+    const curl = sdCapsule(fx, fy, fz, 0.084, -0.135 * lenScale, fzOff, -0.068, -0.130 * lenScale, fzOff, 0.050);
+    d = smin(d, knuck, 0.016);
+    d = smin(d, prox, 0.016);
+    d = smin(d, curl, 0.014);
   }
 
   // Massive thumb wrapped over the front of the curled fingers
-  const thumbMeta = sdEllipsoid(fx, fy, fz, -0.072, 0.02, 0.105, 0.072, 0.082, 0.068);
-  const thumbProx = sdCapsule(fx, fy, fz, -0.080, -0.015, 0.125, -0.058, -0.082, 0.155, 0.052);
-  const thumbTip = sdCapsule(fx, fy, fz, -0.058, -0.082, 0.155, 0.052, -0.092, 0.132, 0.048);
-  d = smin(d, thumbMeta, 0.026);
-  d = smin(d, thumbProx, 0.020);
-  d = smin(d, thumbTip, 0.016);
+  const thumbMeta = sdEllipsoid(fx, fy, fz, -0.082, 0.024, 0.120, 0.082, 0.092, 0.078);
+  const thumbProx = sdCapsule(fx, fy, fz, -0.092, -0.018, 0.142, -0.066, -0.095, 0.178, 0.060);
+  const thumbTip = sdCapsule(fx, fy, fz, -0.066, -0.095, 0.178, 0.060, -0.106, 0.152, 0.055);
+  d = smin(d, thumbMeta, 0.030);
+  d = smin(d, thumbProx, 0.022);
+  d = smin(d, thumbTip, 0.018);
 
   return d;
 }
@@ -960,8 +960,8 @@ function packMesh(verts, norms, cols, idx) {
 const PARTS = [
   { name: "torso", sdf: sdfTorso, color: torsoColor, bounds: [-0.82, -0.45, -0.38, 0.82, 1.04, 0.40], res: [70, 74, 42], targetTris: 6800 },
   { name: "arm",   sdf: sdfArmR,  color: skinColor,  bounds: [-0.18, -1.04, -0.28, 0.56, 0.30, 0.28], res: [42, 64, 36], targetTris: 2600 },
-  { name: "fist",  sdf: sdfFistR, color: fistColor,  bounds: [0.10, -0.16, -0.08, 0.60, 0.38, 0.44],  res: [44, 44, 44], targetTris: 1800 },
-  { name: "leg",   sdf: sdfLeg,   color: skinColor,  bounds: [-0.26, -0.66, -0.24, 0.26, 0.26, 0.26], res: [32, 52, 32], targetTris: 1400 },
+  { name: "fist",  sdf: sdfFistR, color: fistColor,  bounds: [0.06, -0.22, -0.12, 0.66, 0.39, 0.48],  res: [46, 46, 46], targetTris: 1800 },
+  { name: "leg",   sdf: sdfLeg,   color: skinColor,  bounds: [-0.28, -0.66, -0.26, 0.28, 0.28, 0.28], res: [34, 52, 34], targetTris: 1400 },
   { name: "boot",  sdf: sdfBoot,  color: bootColor,  bounds: [-0.22, -0.38, -0.20, 0.22, 0.26, 0.32], res: [32, 44, 36], targetTris: 1000 },
   { name: "head",  sdf: sdfHead,  color: headColor,  bounds: [-0.24, -0.14, -0.24, 0.24, 0.38, 0.26], res: [56, 60, 56], targetTris: 3600 },
 ];
