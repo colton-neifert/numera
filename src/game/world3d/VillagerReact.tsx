@@ -86,7 +86,7 @@ export function VillagerReact() {
       const homeDist = home ? Math.hypot(home.x - p.x, home.z - p.z) : 0;
       const act: VillagerAct = chooseVillagerAct(
         { id, kid, armed: isArmedVillager(id), exempt: isExemptVillager(id) },
-        near ? nd : Infinity, scare.current, fighters, was, homeDist,
+        near ? nd : Infinity, scare.current, fighters, was, homeDist, villagerDebug.acts[id] ?? "normal",
       );
       villagerDebug.acts[id] = act;
       if (act === "fight" && near) {

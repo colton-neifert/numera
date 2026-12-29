@@ -13,8 +13,10 @@ export type VillagerInfo = {
   exempt: boolean;
 };
 
-/** An enemy this close to a villager scares or provokes them. */
-export const THREAT_R = 22;
+/** An enemy this close to a villager scares or provokes them (start fleeing / fighting). */
+export const THREAT_R = 16;
+/** The old outer edge, kept for callers that only ask whether an enemy is anywhere near. */
+export const THREAT_EDGE_R = 22;
 /** Unarmed villagers flee to this far from the enemy. */
 export const SAFE_R = 30;
 /** Armed villagers stop and swing within this distance of the enemy. */
@@ -39,12 +41,16 @@ export function scareRoll(id: string, scare: number): number {
  * - unarmed people and all children run away (flee).
  * - armed grown-ups sometimes fight (fight), otherwise run (flee); only MAX_FIGHTERS fight at once.
  */
-export function chooseVillagerAct(v: VillagerInfo, threatDist: number, scare: number, fightersSoFar: number, wasReacting: boolean, homeDist: number): VillagerAct {
+export function chooseVillagerAct(v: VillagerInfo, threatDist: number, scare: number, fightersSoFar: number, wasReacting: boolean, homeDist: number, prevAct: VillagerAct = "normal"): VillagerAct {
   if (v.exempt) return "normal";
-  if (!(threatDist < THREAT_R)) {
+  // Hysteresis: a villager who is already fleeing or fighting keeps at it (or waits at the safe spot) until the
+  // enemy is more than SAFE_R away, so nobody flips between fleeing and walking home at the edge.
+  const stillScared = wasReacting && prevAct !== "return" && threatDist < SAFE_R;
+  if (!stillScared && !(threatDist < THREAT_R)) {
     if (wasReacting && homeDist > 1.2) return "return";
     return "normal";
   }
+  if (stillScared && prevAct === "fight" && v.armed && !v.kid) return "fight";
   if (v.kid || !v.armed) return "flee";
   if (fightersSoFar >= MAX_FIGHTERS) return "flee";
   return scareRoll(v.id, scare) < FIGHT_SHARE ? "fight" : "flee";

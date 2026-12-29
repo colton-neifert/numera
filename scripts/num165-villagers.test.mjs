@@ -139,3 +139,31 @@ test("NUM-165: flee, fight and return spots are pushed out of water", () => {
   assert.equal(o3.rookDryWet, false);
   assert.deepEqual(o3.drySame, { x: 112, z: -292 });
 });
+
+// Hysteresis: an enemy standing still near the edge must not make a villager flip between flee and return.
+const probe4 = String.raw`
+const V = await import("./src/game/world3d/villagerReact.ts");
+const v = { id: "brant", kid: false, armed: false, exempt: false };
+let prev = "normal", was = false;
+const seq = [];
+// enemy walks in to 10 m, then the villager runs out and the gap sits at 21-22 m, then enemy leaves past 30
+const dists = [10, 14, 18, 21, 21.9, 22.1, 21.5, 22.2, 21.8, 23, 26, 29, 30.5, 31];
+for (const d of dists) {
+  const a = V.chooseVillagerAct(v, d, 1, 0, was, 8, prev);
+  seq.push([d, a]);
+  was = a === "flee" || a === "fight" || a === "return";
+  prev = a;
+}
+// someone not yet scared, enemy at 20 m: does not start
+const idle = V.chooseVillagerAct(v, 20, 1, 0, false, 0, "normal");
+const start = V.chooseVillagerAct(v, 15, 1, 0, false, 0, "normal");
+console.log(JSON.stringify({ seq, idle, start, threat: V.THREAT_R }));
+`;
+const raw4 = execFileSync(process.execPath, ["--import", "./scripts/_tsregister.mjs", "--input-type=module", "-e", probe4], { cwd: root, encoding: "utf8", maxBuffer: 1 << 24 });
+const o4 = JSON.parse(raw4.trim().split("\n").pop());
+test("NUM-165: an enemy standing near the edge causes no flee/return flipping", () => {
+  const acts = o4.seq.map((q) => q[1]);
+  assert.deepEqual(acts, ["flee", "flee", "flee", "flee", "flee", "flee", "flee", "flee", "flee", "flee", "flee", "flee", "return", "return"], JSON.stringify(o4.seq));
+  assert.equal(o4.idle, "normal");
+  assert.equal(o4.start, "flee");
+});
