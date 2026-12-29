@@ -12,6 +12,7 @@ import { GRAB_T } from "./grabPose";
 import { offerPickup } from "../groundPickup";
 import { Near } from "./nearMount";
 import { Flame } from "./actors";
+import { FoodWindows, stepFoodWindows } from "./foodWindows";
 import { sparkSpots } from "./sparkSpotsRegistry";
 import { FIRE_PIT } from "./village";
 import { LushTree } from "./lush/trees";
@@ -110,6 +111,7 @@ function takePantry(pick: "banana" | "flower" | "heartfruit", pi: number) {
 
 /** Called from the play loop. `talk` is the F / chip press this frame. */
 export function stepPantry(dt: number, talk: boolean) {
+  stepFoodWindows(); // NUM-188 food windows
   let ch = false;
   for (const k of ["banana", "flower", "heartfruit"] as const) {
     const a = pantryState[k];
@@ -501,6 +503,7 @@ function Keep({ children }: { children: ReactNode }) {
 export function PantryWorld() {
   return (
     <>
+      <FoodWindows />
       {BANANAS.map((b, i) => (
         <Near key={`b${i}`} x={b.x} z={b.z} r={46}>
           <Keep>
