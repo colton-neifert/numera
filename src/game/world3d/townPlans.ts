@@ -38,6 +38,8 @@ export const PLAN_BOXES: Record<TownPlan, [number, number, number, number][]> = 
  * - Solid wall on the left side of the stair (x 3.70, y 0..5.2) hides the staircase from the main room,
  * - Top of stair opens onto the gallery deck (x 2.55..5.15, z -2.65..-0.20, H = 2.0 m).
  */
+/** NUM-174: shared height of a tower room and its full-height partition walls. */
+export const TOWER_ROOM_H = 6.2;
 export const TOWER_GALLERY = {
   H: 2.0,
   hx0: 1.50,

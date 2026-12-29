@@ -18,7 +18,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { roomFlip, RoomSet, RoomFind, roomPropBoxes } from "./roomFinds";
 import { SoftBlanket, IndoorBedVillager } from "./BedRoutines";
-import { townExitSpot, townPlanBoxes, townPlanOf, townStairLift } from "./townPlans";
+import { townExitSpot, townPlanBoxes, townPlanOf, townStairLift, TOWER_ROOM_H } from "./townPlans";
 import { TownPlanArt } from "./townPlanArt";
 const CanvasTexture = THREE.CanvasTexture;
 const RepeatWrapping = THREE.RepeatWrapping;
@@ -27,7 +27,7 @@ const SRGBColorSpace = THREE.SRGBColorSpace;
 import { N64Person, type HumanLook, Humanoid, Flame } from "./actors";
 import { AshTraining143 } from "./ashTraining143";
 import { N64Foe } from "./n64";
-import { heightAt, vWorld, KEEP_Z, JAIL_Z, VX, VZ, TREE_HOME, TREE_TRUNK, TREE_HOUSE_H, TREE_HW, TREE_HD, TREE_DOOR, TREE_DECK_D } from "./field";
+import { heightAt, TREE_CEIL, vWorld, KEEP_Z, JAIL_Z, VX, VZ, TREE_HOME, TREE_TRUNK, TREE_HOUSE_H, TREE_HW, TREE_HD, TREE_DOOR, TREE_DECK_D } from "./field";
 import { live, gameClock, afterMeal } from "./live";
 import { shopLeafAngle, shopOuterAngle } from "./shopDoorCine";
 import { GEM_META, type GemId, playerMaxHp } from "../content";
@@ -577,13 +577,13 @@ export const CEILING_TAG = { ceiling: true };
 /** NUM-174: big rooms (shop, Ash's hall, inn) were 3.4 m, lower than a jump plus the indoor camera; tower-plan
  * lofts put the camera within 0.15 m of the 5.2 m ceiling. Both raised so the camera and his head stay under. */
 export const BIG_H = 4.8;
-export const TOWER_H = 6.2;
+export const TOWER_H = TOWER_ROOM_H;
 export const HUGE_H = 7.2;
 /** Height of the ceiling above the room floor for every enterable interior (null = not a house interior). */
 export function interiorCeilingH(id) {
 	const hut = HOUSES.find((h) => h.id === id);
 	if (!hut) return null;
-	if (id === "yours") return TREE_CEIL;
+	if (id === "yours") return TREE_CEIL - .08;
 	if (id === "sum-shrine") return 5.4;
 	if (id === "mill") return 5.08;
 	if (id === "keep-hall") return 4.2;
@@ -616,6 +616,16 @@ export function clampHouseCam(cam) {
 	const inz = Math.max(0.6, hz - .3);
 	cam.position.x = Math.min(hut.x + inx, Math.max(hut.x - inx, cam.position.x));
 	cam.position.z = Math.min(hut.z + inz, Math.max(hut.z - inz, cam.position.z));
+	// The tree house and mill are round: keep the camera under their circular ceilings at the corners too.
+	if (hut.id === "yours" || hut.id === "mill") {
+		const r = hut.id === "yours" ? 5.15 : 3.15;
+		const dx = cam.position.x - hut.x, dz = cam.position.z - hut.z;
+		const d = Math.hypot(dx, dz);
+		if (d > r) {
+			cam.position.x = hut.x + dx / d * r;
+			cam.position.z = hut.z + dz / d * r;
+		}
+	}
 	const c = interiorCeilingH(hut.id);
 	if (c != null) cam.position.y = Math.min(cam.position.y, interiorFloorY(hut.id) + c - .35);
 }
