@@ -9,6 +9,44 @@
  */
 import type { GemId } from "./content";
 
+/** Caelan (482uNsgswFPs3grclyBu), eleven_v4. Captions and mouth levels follow the installed recordings. */
+export type VaultRecordedVoice = {
+  clip: string;
+  duration: number;
+  captions: readonly { at: number; text: string }[];
+  /** Mouth opening, 0–100, sampled every 20 ms. */
+  mouth: readonly number[];
+};
+
+export type VaultVoiceSync = {
+  state: "loading" | "playing" | "ended" | "fallback";
+  time: number;
+};
+
+export const VAULT_OPENING_VOICE: VaultRecordedVoice = {
+  clip: "cutscenes/vault-1-caelan",
+  duration: 5.198,
+  captions: [{ at: 0, text: "Well done, little hero." }, { at: 2.4, text: "I knew you would open the trap door for me." }],
+  mouth: [0,0,17,15,15,44,52,45,59,43,38,43,53,64,93,100,98,82,69,54,42,30,26,23,21,23,8,1,1,25,41,51,45,46,51,63,85,99,99,61,18,16,16,15,17,37,39,45,48,48,45,43,26,22,20,18,27,57,44,33,14,14,18,37,44,47,49,19,12,10,8,7,7,8,8,55,47,47,52,52,60,67,63,64,69,40,28,26,22,21,28,24,28,34,39,33,29,12,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,28,53,42,36,36,42,51,74,92,93,77,62,51,42,36,37,45,55,67,86,99,92,80,64,51,40,39,46,58,69,75,83,50,25,16,16,34,31,35,29,33,50,100,95,48,40,18,18,18,25,61,85,96,55,29,10,5,5,4,14,51,36,30,31,24,31,68,57,13,12,12,54,67,80,43,22,22,65,56,22,17,14,6,0,0,0,0,0,0,0,7,33,47,52,64,72,51,53,44,39,21,10,10,21,39,48,47,54,99,99,69,23,21,19,26,32,40,40,47,28,27,27,23,10,6,5,3,0,0],
+};
+
+export const VAULT_MAKER_VOICE: VaultRecordedVoice = {
+  clip: "cutscenes/vault-6-caelan-maker",
+  duration: 6.06,
+  captions: [{ at: 0, text: "Your time is short, young man." }, { at: 2.76, text: "Let me send you back to your..." }, { at: 5.0, text: "...MAKER!" }],
+  mouth: [0,1,22,30,41,60,67,73,59,41,39,30,16,11,11,13,98,89,33,22,18,17,18,54,79,92,92,90,81,64,50,39,36,39,50,64,67,69,61,49,49,50,43,41,50,60,75,87,95,78,55,47,38,31,29,49,59,55,47,36,31,15,8,6,3,3,3,20,70,84,37,25,21,15,14,55,47,41,24,21,16,17,20,37,41,44,35,34,34,41,41,47,43,36,33,20,16,10,10,10,13,21,23,25,18,13,12,29,23,13,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,28,35,40,44,75,59,21,9,6,6,31,47,43,45,54,61,72,91,100,87,67,55,45,40,35,58,64,76,60,62,60,64,51,47,41,48,57,68,82,93,95,34,12,0,0,0,0,0,0,21,95,100,76,22,20,31,28,7,0,0,26,28,0,0,19,73,59,32,17,18,46,55,60,35,25,23,30,44,49,36,52,39,64,74,80,49,48,29,25,16,16,19,25,30,47,38,33,6,3,2,0,0,0,0,0,0,0,0,7,30,35,32,31,37,47,45,36,38,49,49,56,64,54,47,38,39,47,39,42,26,0,0,0,55,47,45,33,39,74,83,81,65,40,35,28,27,31,32,39,23,15,12,11,1,0,0,0,0,0],
+};
+
+export function vaultRecordedFrame(voice: VaultRecordedVoice, time: number) {
+  if (time < 0 || time >= voice.duration) return { caption: "", mouth: 0 };
+  let caption = "";
+  for (const c of voice.captions) {
+    if (time >= c.at) caption = c.text;
+    else break;
+  }
+  return { caption, mouth: (voice.mouth[Math.floor(time * 50)] ?? 0) / 100 };
+}
+
 export const CASTLE_JEWELS = ["emerald", "ruby", "sapphire"] as const satisfies readonly GemId[];
 export type CastleJewelId = (typeof CASTLE_JEWELS)[number];
 
@@ -133,6 +171,7 @@ export type VaultAmbushBeat = {
   who: "{name}" | "King Malverak";
   say: string;
   dur: number;
+  syncedVoice?: VaultRecordedVoice;
   /** Hero's facing state: looking away at the Book, slowly turning back, or facing Malverak. */
   heroFacing: "book" | "turning" | "villain";
   /** 0 = looking at Book (away from entrance), 1 = fully turned toward Malverak behind them. */
@@ -162,7 +201,8 @@ export const VAULT_AMBUSH_BEATS: readonly VaultAmbushBeat[] = [
     phase: "footsteps",
     who: "King Malverak",
     say: "Well done, little hero. I knew you would open the trap door for me.",
-    dur: 4.0,
+    dur: 5.45,
+    syncedVoice: VAULT_OPENING_VOICE,
     heroFacing: "book",
     headTurn: 0,
     startled: false,
@@ -221,8 +261,9 @@ export const VAULT_AMBUSH_BEATS: readonly VaultAmbushBeat[] = [
     id: "vault-6",
     phase: "challenge",
     who: "King Malverak",
-    say: "Then let us see if a little hero can stop a king!",
-    dur: 3.2,
+    say: "Your time is short, young man. Let me send you back to your... MAKER!",
+    dur: 6.31,
+    syncedVoice: VAULT_MAKER_VOICE,
     heroFacing: "villain",
     headTurn: 1,
     startled: false,
@@ -259,13 +300,24 @@ export type VaultAmbushFrame = {
 };
 
 /** Advance the Vault Ambush cutscene by dt seconds and compute poses for hero and villain. */
-export function stepVaultAmbush(state: VaultAmbushState, dt: number): VaultAmbushFrame {
+export function stepVaultAmbush(state: VaultAmbushState, dt: number, sync?: VaultVoiceSync | null): VaultAmbushFrame {
   let enteredBeat: number | null = null;
   if (state.totalT === 0 && state.beatIndex === 0 && state.beatT === 0) {
     enteredBeat = 0;
   }
-  state.beatT += Math.max(0, dt);
-  state.totalT += Math.max(0, dt);
+  let delta = Math.max(0, dt);
+  const current = VAULT_AMBUSH_BEATS[state.beatIndex];
+  if (current?.syncedVoice && sync) {
+    if (sync.state === "loading") delta = 0;
+    else if (sync.state === "playing") {
+      // Follow the actual audio clock; only the audio's end releases this beat.
+      delta = Math.max(0, Math.min(sync.time, current.syncedVoice.duration - 0.001) - state.beatT);
+    } else if (sync.state === "ended") {
+      delta += Math.max(0, current.syncedVoice.duration - state.beatT);
+    }
+  }
+  state.beatT += delta;
+  state.totalT += delta;
 
   while (state.beatIndex < VAULT_AMBUSH_BEATS.length && state.beatT >= VAULT_AMBUSH_BEATS[state.beatIndex]!.dur) {
     state.beatT -= VAULT_AMBUSH_BEATS[state.beatIndex]!.dur;

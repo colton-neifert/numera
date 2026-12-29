@@ -399,7 +399,9 @@ import {
 } from "../castleVault";
 import { heroVocalClip } from "../heroVoices";
 import { heroAgeNow } from "../timeSkip";
-import { playCutsceneVoice, preloadCutsceneVoice, stopCutsceneVoice } from "./cutsceneVoicePlayer";
+import { playCutsceneVoice, preloadCutsceneVoice, stopCutsceneVoice, playVaultSyncedVoice, vaultSyncedProgress, clearVaultSyncedVoice } from "./cutsceneVoicePlayer";
+import { vaultRecordedFrame, VAULT_OPENING_VOICE, VAULT_MAKER_VOICE } from "../castleVault";
+import { setMalverakSpeech } from "../malverakSpeechState";
 import {
   MALV,
   MALV_ID,
@@ -8058,6 +8060,8 @@ function stepMalverakFight(
       live.malverakTalk = false;
       if (shouldTriggerVaultAmbush(vaultExploreS, live.x, live.z, MALV.introSeen)) {
         vaultAmbush = newVaultAmbush();
+        preloadCutsceneVoice(VAULT_OPENING_VOICE.clip);
+        preloadCutsceneVoice(VAULT_MAKER_VOICE.clip);
         live.x = 0;
         live.z = BOOK_OF_TRUE_NAMES_AT.z + 2.1;
         live.yaw = 0;
@@ -8068,7 +8072,8 @@ function stepMalverakFight(
       }
     }
     if (vaultAmbush && vaultAmbush.active) {
-      const fr = stepVaultAmbush(vaultAmbush, dt);
+      const sync = vaultSyncedProgress(vaultAmbush.beatIndex, dt);
+      const fr = stepVaultAmbush(vaultAmbush, dt, sync);
       const st = useGame.getState();
       const gender = st.heroGender === "girl" ? "girl" : "boy";
       const age = heroAgeNow.age === "teen" ? "teen" : "young";
@@ -8092,9 +8097,23 @@ function stepMalverakFight(
           rumbleKind("tick");
         }
         const cue = vaultAmbushVoiceFor(fr.enteredBeat, gender, age);
-        if (cue) playCutsceneVoice(cue.clip, { vol: 0.96, rate: cue.rate });
+        setMalverakSpeech(false);
+        if (cue && fr.beat.syncedVoice) playVaultSyncedVoice(fr.enteredBeat, fr.beat.syncedVoice);
+        else if (cue) playCutsceneVoice(cue.clip, { vol: 0.96, rate: cue.rate });
         const nextCue = vaultAmbushVoiceFor(fr.enteredBeat + 1, gender, age);
         if (nextCue) preloadCutsceneVoice(nextCue.clip);
+      }
+      if (!fr.done && fr.beat.syncedVoice) {
+        const progress = vaultSyncedProgress(fr.beatIndex, 0);
+        const time = !progress ? vaultAmbush.beatT
+          : progress.state === "loading" ? -1
+          : progress.state === "ended" ? fr.beat.syncedVoice.duration
+          : progress.time;
+        const spoken = vaultRecordedFrame(fr.beat.syncedVoice, time);
+        const caption = spoken.caption ? "King Malverak: " + spoken.caption : "";
+        MALV.words = caption;
+        live.listen = caption;
+        setMalverakSpeech(true, spoken.mouth);
       }
       const gy = heightAt(0, BOOK_OF_TRUE_NAMES_AT.z);
       if (fr.beat.phase === "gaze") {
@@ -8109,6 +8128,7 @@ function stepMalverakFight(
         live.shotCam = { x: 3.4, y: gy + 2.2, z: (live.z + fr.villainZ) * 0.5, lx: 0, ly: gy + 1.4, lz: (live.z + fr.villainZ) * 0.5 };
       }
       if (fr.done) {
+        clearVaultSyncedVoice();
         stopCutsceneVoice(0.08);
         live.shotCam = null;
         live.malverakTalk = false;

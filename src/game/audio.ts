@@ -8,6 +8,7 @@ import {
   setTalkMix as mixTalk,
   getTalkMix as readTalk,
   setMusicDuck as duckScore,
+  setScoreVoiceDuck as duckScoreForVoice,
   setMuted as muteScore,
   unlockMusic,
   setHidden,
@@ -42,7 +43,7 @@ export {
 
 import * as V from "./sfxVoices";
 import { BODY_HIT_CLIPS, pickBodyHit, type FoeHitSound } from "./hitSounds";
-import { setClipMusicHost, setClipMuted } from "./clipMusic";
+import { setClipMusicHost, setClipMuted, setClipMusicVoiceDuck } from "./clipMusic";
 import { setAmbienceHost, setAmbienceMuted } from "./ambience";
 import { landIntensity, stepVoice, type Surface } from "./sfxSched";
 import { STEP_CLIPS, type StepGround } from "./world3d/stepGround";
@@ -87,6 +88,7 @@ let airPass: BiquadFilterNode | null = null;
 const MUSIC_GAIN = 0.72;
 const BATTLE_GAIN = 0.96;
 let ducked = false;
+let voiceMusicDucked = false;
 let musicMix = 1;
 let sfxMix = 1;
 
@@ -110,7 +112,7 @@ export function getSfxMix() {
 
 function themeVol() {
   const base = theme === "battle" ? BATTLE_GAIN : MUSIC_GAIN;
-  return base * musicMix * (ducked ? 0.08 : 1);
+  return base * musicMix * Math.min(ducked ? 0.08 : 1, voiceMusicDucked ? 0.25 : 1);
 }
 
 function ac(): AudioContext | null {
@@ -154,6 +156,15 @@ function bus(audio: AudioContext): GainNode {
 export function setMusicDuck(on: boolean) {
   ducked = on;
   duckScore(on);
+}
+
+/** Independent dialogue duck, so other music controls cannot cancel it mid-line. */
+export function setVoiceMusicDuck(on: boolean) {
+  if (voiceMusicDucked === on) return;
+  voiceMusicDucked = on;
+  duckScoreForVoice(on);
+  setClipMusicVoiceDuck(on);
+  if (ctx && master) master.gain.setTargetAtTime(themeVol(), ctx.currentTime, on ? 0.08 : 0.2);
 }
 
 export function setMuted(value: boolean) {
@@ -2790,15 +2801,25 @@ export function heroVoice(kind: "jump" | "swing", vol = 0.55, player: 1 | 2 = 1)
 }
 
 /** Run 424: a one-shot clip you can cut short (the grapple chain stops when the hook lands). Silent if it fails to load. */
-export function playClipHandle(nameIn: string, vol = 1, rate = 1, loop = false) {
+export type ClipProgress = { state: "loading" | "playing" | "ended" | "fallback"; time: number };
+
+export function playClipHandle(nameIn: string, vol = 1, rate = 1, loop = false, onEnd?: () => void) {
   const name = heroGaspClip(nameIn) ?? heroClipFor(nameIn, heroAgeNow.age); // NUM-59
   const audio = ac();
   let src: AudioBufferSourceNode | null = null;
   let g: GainNode | null = null;
   let stopped = false;
+  let state: ClipProgress["state"] = audio && !muted ? "loading" : "fallback";
+  let startedAt = 0;
   if (audio && !muted)
     void loadClip(name).then((buf) => {
-      if (!buf || muted || stopped) return;
+      if (!buf || muted || stopped) {
+        if (!stopped) {
+          state = "fallback";
+          onEnd?.();
+        }
+        return;
+      }
       src = audio.createBufferSource();
       g = audio.createGain();
       g.gain.value = vol * sfxMix;
@@ -2808,10 +2829,20 @@ export function playClipHandle(nameIn: string, vol = 1, rate = 1, loop = false) 
       src.connect(g).connect(audio.destination);
       clipLive.add(src);
       const me = src;
-      src.onended = () => clipLive.delete(me);
+      src.onended = () => {
+        clipLive.delete(me);
+        state = "ended";
+        onEnd?.();
+      };
+      startedAt = audio.currentTime;
+      state = "playing";
       src.start();
     });
   return {
+    progress(): ClipProgress {
+      if (stopped) return { state: "fallback", time: 0 };
+      return { state, time: state === "playing" && audio ? Math.max(0, (audio.currentTime - startedAt) * rate) : 0 };
+    },
     stop(fade = 0.12) {
       stopped = true;
       if (!audio || !src || !g) return;

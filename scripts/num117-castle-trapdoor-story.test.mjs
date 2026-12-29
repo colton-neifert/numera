@@ -138,7 +138,7 @@ test("NUM-117: startled-turn villain ambush cutscene beats & transition to vault
   assert.ok(sawTurning, "hero smoothly turns head/body toward Malverak");
   assert.ok(sawStartled, "hero triggers startled reaction on turn beat");
   assert.equal(last.done, true, "ambush cutscene finishes cleanly and hands off to the Vault Boss Fight");
-  assert.ok(VAULT_AMBUSH_TOTAL_S >= 20 && VAULT_AMBUSH_TOTAL_S <= 30);
+  assert.ok(VAULT_AMBUSH_TOTAL_S >= 20 && VAULT_AMBUSH_TOTAL_S <= 34);
 });
 
 test("NUM-117: all new & rewritten cutscene voice MP3s exist, are non-empty mono MP3s, and wired", () => {
@@ -175,7 +175,7 @@ test("NUM-117: all new & rewritten cutscene voice MP3s exist, are non-empty mono
   // Verify boy & girl hero clip routing
   assert.equal(vaultAmbushVoiceFor(0, "boy", "young")?.clip, "cutscenes/vault-0-boy");
   assert.equal(vaultAmbushVoiceFor(0, "girl", "young")?.clip, "cutscenes/vault-0-girl");
-  assert.equal(vaultAmbushVoiceFor(1, "boy", "young")?.clip, "cutscenes/vault-1");
+  assert.equal(vaultAmbushVoiceFor(1, "boy", "young")?.clip, "cutscenes/vault-1-caelan");
   assert.equal(vaultAmbushVoiceFor(2, "girl", "teen")?.clip, "cutscenes/vault-2-girl");
 
   for (const clip of expectedClips) {
@@ -186,7 +186,7 @@ test("NUM-117: all new & rewritten cutscene voice MP3s exist, are non-empty mono
   }
 
   // Spot-check mono channel count with ffprobe on vault ambush clips
-  for (const clip of ["cutscenes/vault-0-boy", "cutscenes/vault-1", "cutscenes/vault-2-girl", "cutscenes/castle-0", "cutscenes/ending-0"]) {
+  for (const clip of ["cutscenes/vault-0-boy", "cutscenes/vault-1-caelan", "cutscenes/vault-2-girl", "cutscenes/castle-0", "cutscenes/ending-0"]) {
     const filePath = join(ROOT, "public/game/sfx", clip + ".mp3");
     const out = execFileSync("ffprobe", [
       "-v", "error", "-select_streams", "a:0",

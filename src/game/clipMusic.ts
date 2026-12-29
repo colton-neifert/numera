@@ -32,6 +32,27 @@ export function setClipMusicHost(h: Host) {
   host = h;
 }
 
+let dialogueMusicBus: GainNode | null = null;
+let dialogueMusicDucked = false;
+
+function dialogueMusicOut(a: AudioContext): AudioNode {
+  if (!dialogueMusicBus || dialogueMusicBus.context !== a) {
+    dialogueMusicBus = a.createGain();
+    dialogueMusicBus.gain.value = dialogueMusicDucked ? 0.25 : 1;
+    dialogueMusicBus.connect(a.destination);
+  }
+  return dialogueMusicBus;
+}
+
+export function setClipMusicVoiceDuck(on: boolean) {
+  dialogueMusicDucked = on;
+  const a = host?.ctx();
+  if (a && dialogueMusicBus) {
+    dialogueMusicBus.gain.cancelScheduledValues(a.currentTime);
+    dialogueMusicBus.gain.setTargetAtTime(on ? 0.25 : 1, a.currentTime, on ? 0.06 : 0.18);
+  }
+}
+
 export type ClipBed = "shop" | "battle" | "boss" | "house";
 /** len = exact loop length in seconds of the file (the mp3 may carry encoder padding after it). */
 const BEDS: Record<ClipBed, { file: string; len: number; vol: number; fadeIn: number; fadeOut: number }> = {
@@ -105,7 +126,7 @@ function setBed(b: ClipBed | null) {
     const vol = spec.vol * Math.max(0, host?.music() ?? 1);
     g.gain.setValueAtTime(0, a.currentTime);
     g.gain.linearRampToValueAtTime(vol, a.currentTime + spec.fadeIn);
-    src.connect(g).connect(a.destination);
+    src.connect(g).connect(dialogueMusicOut(a));
     v.src = src;
     v.g = g;
     src.start();
@@ -190,7 +211,7 @@ function villageApply(level: number) {
     g.gain.setValueAtTime(0, a.currentTime);
     const want = lastMix.village * VILLAGE.vol * Math.max(0, host?.music() ?? 1);
     g.gain.setTargetAtTime(want, a.currentTime, VILLAGE_TC);
-    src.connect(g).connect(a.destination);
+    src.connect(g).connect(dialogueMusicOut(a));
     v.src = src;
     v.g = g;
     src.start();
@@ -223,7 +244,7 @@ function titlePlay() {
     const g = a.createGain();
     src.buffer = buf;
     g.gain.value = 0.8 * Math.max(0, host?.music() ?? 1);
-    src.connect(g).connect(a.destination);
+    src.connect(g).connect(dialogueMusicOut(a));
     v.src = src;
     v.g = g;
     src.onended = () => {
@@ -381,7 +402,7 @@ function pianoPlay() {
     const g = a.createGain();
     src.buffer = buf;
     g.gain.value = PIANO_LEVEL * Math.max(0, host?.music() ?? 1);
-    src.connect(g).connect(a.destination);
+    src.connect(g).connect(dialogueMusicOut(a));
     v.src = src;
     v.g = g;
     src.onended = () => {

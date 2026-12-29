@@ -150,6 +150,7 @@ let talkMix = 1;
 let masterMix = 1;
 let muted = false;
 let ducked = false;
+let voiceDucked = false;
 let hidden = false;
 let bed: Bed = "none";
 let pendingTheme: Bed | "none" | null = null;
@@ -426,7 +427,7 @@ export function setMusicFocus(on: boolean) {
 function themeVol() {
   const hide = hidden ? 0.08 : 1;
   // Fanfares nearly silence the score; dialogue/ocarina only duck it so the area mood carries on underneath.
-  const duck = quickQuiet ? 0 : typeof performance !== "undefined" && performance.now() < fanfareUntil ? 0.12 : ducked ? 0.32 : 1;
+  const duck = quickQuiet ? 0 : typeof performance !== "undefined" && performance.now() < fanfareUntil ? 0.12 : Math.min(ducked ? 0.32 : 1, voiceDucked ? 0.25 : 1);
   return Math.max(0.0002, masterMix * musicMix * hide * duck * (focus ? 0.5 : 1) * (muted ? 0 : 1));
 }
 
@@ -567,6 +568,11 @@ export function setMuted(value: boolean) {
 
 export function setMusicDuck(on: boolean) {
   ducked = on;
+  if (ctx) applyMix(ctx.currentTime);
+}
+
+export function setScoreVoiceDuck(on: boolean) {
+  voiceDucked = on;
   if (ctx) applyMix(ctx.currentTime);
 }
 

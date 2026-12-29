@@ -49,6 +49,7 @@ export const MALV_INTRO_CLIPS = MALV_INTRO.map((_, i) => `cutscenes/malv-${i}`) 
 /** NUM-117: Underground Vault startled-turn villain ambush cutscene voice clips. */
 export function vaultAmbushVoiceClip(beatIndex: number, gender: HeroGender = "boy"): string {
   const beat = VAULT_AMBUSH_BEATS[beatIndex];
+  if (beat?.syncedVoice) return beat.syncedVoice.clip;
   if (beat?.who === HERO_SPEAKER) return `cutscenes/vault-${beatIndex}-${gender === "girl" ? "girl" : "boy"}`;
   return `cutscenes/vault-${beatIndex}`;
 }
@@ -61,12 +62,12 @@ export function vaultAmbushVoiceFor(
   const beat = VAULT_AMBUSH_BEATS[beatIndex];
   if (!beat) return null;
   const clip = vaultAmbushVoiceClip(beatIndex, gender);
-  const rate = beat.who === HERO_SPEAKER ? heroCutsceneRate(gender, age) : 0.94;
+  const rate = beat.syncedVoice ? 1 : beat.who === HERO_SPEAKER ? heroCutsceneRate(gender, age) : 0.94;
   return { clip, rate };
 }
 
 export const VAULT_AMBUSH_ALL_CLIPS: readonly string[] = VAULT_AMBUSH_BEATS.flatMap((b, i) =>
-  b.who === HERO_SPEAKER ? [`cutscenes/vault-${i}-boy`, `cutscenes/vault-${i}-girl`] : [`cutscenes/vault-${i}`],
+  b.syncedVoice ? [b.syncedVoice.clip] : b.who === HERO_SPEAKER ? [`cutscenes/vault-${i}-boy`, `cutscenes/vault-${i}-girl`] : [`cutscenes/vault-${i}`],
 );
 
 /** Mini-cutscene spoken lines (replacing all procedural playOnyxMumble calls). */

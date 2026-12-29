@@ -10,12 +10,14 @@
  * away into dust while the giant ghost (MalverakGhostFx below) is out, and in the breather he stands bent over with
  * his hands on his knees, chest heaving.
  */
-import { useMemo, useRef, type MutableRefObject } from "react";
+import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import type { FangPose, FighterAct } from "./n64";
 import { MALV, moveTimes, SLAM_R, currentMove } from "./malverakPhases";
 import { setThinWords } from "./overheadWords";
+import { malverakSpeech } from "../malverakSpeechState";
+import { clearVaultSyncedVoice } from "./cutsceneVoicePlayer";
 
 export const MALVERAK_NAME = "King Malverak";
 export const MALVERAK_TIP =
@@ -41,6 +43,8 @@ export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?:
   const legL = useRef<THREE.Group>(null);
   const cape = useRef<THREE.Group>(null);
   const breath = useRef<THREE.Mesh>(null);
+  const mouth = useRef<THREE.Mesh>(null);
+  useEffect(() => () => clearVaultSyncedVoice(), []);
   const feel = useRef({ phase: seed * 0.9, up: 0, chop: 0, kneel: 0, guard: 0, shake: 0, puff: 0, talk: 0, tb: 0 });
 
   useFrame((_, dtRaw) => {
@@ -107,6 +111,12 @@ export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?:
     // The legs hang from the torso, so in the breather they turn back against its bend (they stay planted, knees soft).
     const bend = f.puff * (0.78 + heave * 0.06);
     if (legR.current) legR.current.rotation.x = (walking ? Math.sin(t) * 0.45 : 0) - f.kneel * 1.5 - bend + f.puff * 0.2;
+    if (mouth.current) {
+      const speaking = malverakSpeech.active;
+      mouth.current.visible = speaking;
+      const open = speaking ? malverakSpeech.mouth : 0;
+      mouth.current.scale.set(0.075, 0.009 + open * 0.047, 0.018);
+    }
     if (legL.current) legL.current.rotation.x = (walking ? -Math.sin(t) * 0.45 : 0) - f.kneel * 0.3 - bend + f.puff * 0.2;
     if (cape.current) cape.current.rotation.x = 0.12 + (walking ? Math.abs(Math.sin(t)) * 0.12 : 0) + f.up * 0.25;
   });
@@ -227,6 +237,11 @@ export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?:
               <meshBasicMaterial color="#f2d36a" toneMapped={false} />
             </mesh>
           ))}
+          {/* Mouth follows the amplitude of Malverak's vault dialogue. */}
+          <mesh ref={mouth} name="malverak-mouth" position={[0, -0.065, 0.286]} visible={false}>
+            <sphereGeometry args={[1, 12, 8]} />
+            <meshBasicMaterial color="#24101c" />
+          </mesh>
           {/* NUM-61: puffs of breath while he pants in the breather */}
           <mesh ref={breath} visible={false}>
             <sphereGeometry args={[1, 8, 6]} />
