@@ -114,52 +114,72 @@ describe("NUM-168 forge king walks toward his victims", () => {
   });
 });
 
-// ---- climb pose end points on the authored hero rig (forward = -z) ----
-const LEG_K = 0.932;
-const hip = new THREE.Vector3(0.095, 0.84 * LEG_K, 0), knee = new THREE.Vector3(0.092, 0.45 * LEG_K, -0.012), ank = new THREE.Vector3(0.094, 0.11 * LEG_K, 0.004);
-const sh = new THREE.Vector3(0.2, 1.19, 0), el = new THREE.Vector3(0.2, 0.92, 0.004), wr = new THREE.Vector3(0.192, 0.68, -0.004);
+// ---- climb pose end points on the authored hero rig, in world metres (forward = -z) ----
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const K=.932, HIP=.84, TK=.9757333333333335;
+const tp=p=>V(p.x,HIP*K+(p.y-HIP)*TK,p.z);
+const lp=p=>V(p.x,p.y*K,p.z);
+function real(o,back=0){
+ const outer=new THREE.Group();outer.position.z=back;
+ const root=new THREE.Group();root.scale.setScalar(1.1);root.rotation.x=o.rx??0;outer.add(root);
+ const body=new THREE.Group();body.position.y=-.165/1.1;body.scale.setScalar(1.2/1.1);root.add(body);
+ const node=(parent,pos,rot=[0,0,0])=>{const n=new THREE.Object3D();n.position.copy(pos);n.rotation.set(...rot);parent.add(n);return n;};
+ const waist=V(0,HIP*K+.04,0);
+ const torso=node(body,waist,[o.tx??0,o.ty??0,0]);
+ const sh=tp(V(-.188,1.19,0)), el=tp(V(-.2,.92,.004)), wr=tp(V(-.192,.68,-.004));
+ const arm=node(torso,sh.clone().sub(waist),[o.a??0,.18,.28]);
+ const fore=node(arm,el.clone().sub(sh),[o.f??0,.08,.18]);
+ const fist=node(fore,wr.clone().sub(el).add(V(0,-.07,0)));
+ const hip=lp(V(-.095,.84,0)),knee=lp(V(-.092,.45,-.012)),ank=lp(V(-.094,.11,.004));
+ const leg=node(body,hip,[o.l??0,.1,.1]);
+ const shin=node(leg,knee.clone().sub(hip),[o.s??0,0,0]);
+ const boot=node(shin,ank.clone().sub(knee));
+ const toe=node(boot,V(0,-.06,-.13));
+ const sole=node(boot,V(0,-.09,-.04));
+ const head=node(torso,V(0,1.43,0).sub(waist));
+ const chest=node(torso,V(0,1.05,-.14).sub(waist));
+ outer.updateMatrixWorld(true);
+ const g=n=>n.getWorldPosition(V(0,0,0));
+ return {fist:g(fist),elbow:g(fore),shoulder:g(arm),ankle:g(boot),toe:g(toe),sole:g(sole),knee:g(shin),hip:g(leg),head:g(head),chest:g(chest),waist:g(torso)};
+}
+const fmt=v=>v.toArray().map(n=>n.toFixed(2)).join(",");
+
 function climbPoints(reach) {
   const p = ladderClimbPose(reach, true, reach);
-  const root = new THREE.Group(); root.rotation.x = p.rootX;
-  const torso = new THREE.Group(); torso.position.y = 0.58; torso.rotation.x = p.torsoX; root.add(torso);
-  const arm = (side, ax, fx) => {
-    const A = new THREE.Group(); A.position.set(side * sh.x, sh.y - 0.58, 0); A.rotation.set(ax, side * 0.18, side * 0.28); torso.add(A);
-    const F = new THREE.Group(); F.position.copy(el).sub(sh); F.rotation.x = fx; A.add(F);
-    const H = new THREE.Object3D(); H.position.copy(wr).sub(el); F.add(H); return H;
-  };
-  const leg = (side, lx, sx) => {
-    const L = new THREE.Group(); L.position.set(side * 0.12, 0.5, 0.08); L.rotation.set(lx, side * 0.1, side * 0.1); root.add(L);
-    const S = new THREE.Group(); S.position.copy(knee).sub(hip); S.rotation.x = sx; L.add(S);
-    const B = new THREE.Object3D(); B.position.copy(ank).sub(knee); S.add(B);
-    const toe = new THREE.Object3D(); toe.position.set(side * 0.095, 0.03, ank.z - 0.13); B.add(toe);
-    return { B, S, toe };
-  };
-  const lh = arm(-1, p.lArm, p.lFore), rh = arm(1, p.rArm, p.rFore);
-  const ll = leg(-1, p.lLeg, p.lShin), rl = leg(1, p.rLeg, p.rShin);
-  const chest = new THREE.Object3D(); chest.position.set(0, 1.1 - 0.58, 0); torso.add(chest);
-  const head = new THREE.Object3D(); head.position.set(0, 1.45 - 0.58, 0); torso.add(head);
-  root.updateMatrixWorld(true);
-  const g = (o) => o.getWorldPosition(new THREE.Vector3());
-  return { p, lh: g(lh), rh: g(rh), la: g(ll.B), ra: g(rl.B), lk: g(ll.S), rk: g(rl.S), lt: g(ll.toe), rt: g(rl.toe), chest: g(chest), head: g(head) };
+  // Lookout rung centre: 0.32 m ahead of the old standing spot, now 10 cm further away.
+  const l = real({ rx: p.rootX, tx: p.torsoX, a: p.lArm, f: p.lFore, l: p.lLeg, s: p.lShin }, 0.1);
+  // The mirrored right side is computed on the same left-side joints; forward and up are identical.
+  const r = real({ rx: p.rootX, tx: p.torsoX, a: p.rArm, f: p.rFore, l: p.rLeg, s: p.rShin }, 0.1);
+  return { p, lh: l.fist, rh: r.fist, la: l.ankle, ra: r.ankle, lk: l.knee, rk: r.knee, lt: l.toe, rt: r.toe, chest: l.chest, head: l.head, waist: l.waist, shoulder: l.shoulder };
 }
 
 describe("NUM-168 ladder / wall / vine climb faces the ladder", () => {
-  it("leans toward the ladder with both hands in front of the torso and feet toward it", () => {
-    for (const reach of [-1, -0.5, 0, 0.35, 0.5, 1]) {
+  it("stays nearly upright with both hands in front of the torso and feet toward the ladder", () => {
+    const ladder = -0.42;
+    for (const reach of [-1, -0.75, -0.5, -0.25, 0, 0.35, 0.5, 0.75, 1]) {
       const r = climbPoints(reach);
-      assert.ok(r.p.rootX < 0, "root leans forward");
-      assert.ok(r.chest.z < -0.1, `chest toward ladder, z=${r.chest.z.toFixed(2)}`);
-      assert.ok(r.head.z < -0.1, `head toward ladder, z=${r.head.z.toFixed(2)}`);
+      assert.ok(r.p.rootX < 0 && r.p.torsoX <= 0, "leans slightly forward");
+      assert.ok(r.p.rootX >= -0.08 && r.p.torsoX >= -0.08, "nearly upright");
+      assert.ok(r.chest.z < r.waist.z, "chest leans toward ladder");
+      assert.ok(r.chest.z > ladder + 0.1, `chest clear of ladder, z=${r.chest.z.toFixed(2)}`);
       for (const [n, h] of [["left", r.lh], ["right", r.rh]]) {
         assert.ok(h.z < r.chest.z - 0.05, `${n} hand in front of chest at reach ${reach}: hand ${h.z.toFixed(2)} chest ${r.chest.z.toFixed(2)}`);
-        assert.ok(h.z < -0.2, `${n} hand on the ladder side`);
+        assert.ok(h.z > ladder - 0.04 && h.z < ladder + 0.12, `${n} hand at the ladder, reach ${reach}: ${h.z.toFixed(2)}`);
       }
       for (const [n, a, toe] of [["left", r.la, r.lt], ["right", r.ra, r.rt]]) {
-        assert.ok(a.z < -0.1, `${n} foot toward ladder at reach ${reach}: ${a.z.toFixed(2)}`);
+        assert.ok(a.z < r.waist.z - 0.1, `${n} foot toward ladder at reach ${reach}: ${a.z.toFixed(2)}`);
         assert.ok(toe.z < a.z + 0.02, `${n} toes point toward ladder`);
+        assert.ok(toe.z > ladder - 0.05, `${n} foot does not pass through ladder, reach ${reach}: ${toe.z.toFixed(2)}`);
       }
-      assert.ok(r.p.lShin < 0 && r.p.rShin < 0, "knees bend the right way");
+      for (const [sh, th] of [[r.p.lShin, r.p.lLeg], [r.p.rShin, r.p.rLeg]]) {
+        assert.ok(sh < 0 && sh >= -1.3, "knees bend moderately the right way");
+        assert.ok(th > 0 && th <= 1.2, "no chair-like thigh lift");
+      }
     }
+    const end = climbPoints(1);
+    assert.ok(Math.abs(end.lh.y - end.head.y) < 0.2, "high hand near head height");
+    assert.ok(Math.abs(end.rh.y - end.chest.y) < 0.2, "low hand near chest height");
+    assert.ok(end.p.lShin > -0.4, "lower leg almost straight");
   });
 
   it("hands and feet alternate", () => {
