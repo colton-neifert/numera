@@ -165,7 +165,7 @@ import { GetItemAloft } from "./getItemAloft";
 import { getStoryEnv, RIM_AMOUNT } from "./mats";
 import { stepGroundAt } from "./stepGround";
 import { clearHeroFootprints, HeroFootprints, heroFootstep } from "./HeroFootprints";
-import { heightAt, pondU, pondWetU, mainPondSwimY, bigLakeSwimY, inBigLake, seaSwimY, inIslandSea, inMainPondBasin, MAIN_SWIM_SINK, standingInWater, footKind, footCall, spawnOnField, fieldActors, isDungeon, WORLD_TINT, treeSolids, treeBranchPerch, TRUNK_TOP_FALLBACK, ROCKS, rockGone, rockRadius, rockHeight, climbOnRocks, grottoDrop, TREE_HOME, TREE_HOUSE_H, TREE_HW, TREE_HD, VX, VZ, VR, POND, DOCK, KEEP_Z, inCastleField, castleFieldD, CASTLE_FIELD, JAIL_Z, SNOW_AT, moatRing, onDrawbridge, drawbridgeDeckY, onStreamBridge, streamBridgeDeck, onKeepBridge, keepBridgeDeck, moatGate, vPull, oakHillFallCliffLift } from "./field";
+import { heightAt, pondU, pondWetU, mainPondSwimY, bigLakeSwimY, inBigLake, seaSwimY, inIslandSea, inMainPondBasin, MAIN_SWIM_SINK, standingInWater, footKind, footCall, spawnOnField, fieldActors, isBossKind, isDungeon, WORLD_TINT, treeSolids, treeBranchPerch, TRUNK_TOP_FALLBACK, ROCKS, rockGone, rockRadius, rockHeight, climbOnRocks, grottoDrop, TREE_HOME, TREE_HOUSE_H, TREE_HW, TREE_HD, VX, VZ, VR, POND, DOCK, KEEP_Z, inCastleField, castleFieldD, CASTLE_FIELD, JAIL_Z, SNOW_AT, moatRing, onDrawbridge, drawbridgeDeckY, onStreamBridge, streamBridgeDeck, onKeepBridge, keepBridgeDeck, moatGate, vPull, oakHillFallCliffLift } from "./field";
 import { GrassTerrain } from "./painted";
 import { N64Grove, N64Foe, foeRand, FallingApples, fallenTrees, treeKey, type FangPose } from "./n64";
 import { bounce, bouncePlan, bounceStep, bounceReset, BLADE_REACH } from "./swordBounce"; // Run 451 SWORD_BOUNCE
@@ -1105,6 +1105,7 @@ function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: n
   }
   const def = ENEMIES[kind];
   justKilled.set(id, live.playT);
+  dramaSlowmo(isBossKind(kind));
   g.markDefeated(worldId, id);
   if (def) {
     g.addCoins(def.coins);

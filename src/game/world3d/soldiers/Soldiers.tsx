@@ -17,7 +17,7 @@ import * as THREE from "three";
 import { useGame, shieldFacing } from "../../store";
 import { sfx, playClip, sparkHitSfx, hopBoingSfx } from "../../audio";
 import { live } from "../live";
-import { sneakFoes, soldierUnaware, dramaSlowmo, canRollKind } from "../combatFeel557";
+import { sneakFoes, soldierUnaware, canRollKind } from "../combatFeel557";
 import { offerPickup, autoEquipIfHandsEmpty } from "../../groundPickup";
 import { heightAt, standingInWater } from "../field";
 import { sparkAt, puffAt, heroShieldSpark } from "../fx";
@@ -1339,9 +1339,6 @@ export function Soldiers() {
                 sparkHitSfx(heavy);
               }
               if (e.strong || (live.sneakStrike && live.slash) || (evs[i] ?? []).some((x) => x.k === "died")) {
-                // finishing blows get the dramatic slow-mo too
-                // Run 557 (Kal ~t1627): brief dramatic slow-mo on strong knockback hits
-                dramaSlowmo();
                 live.trauma = Math.min(1, live.trauma + 0.3);
                 if (live.sneakStrike) {
                   live.hitStop = Math.max(live.hitStop, 0.11);

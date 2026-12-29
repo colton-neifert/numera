@@ -1,5 +1,5 @@
 // Run 557 COMBAT_FEEL (Kal ~t1627): Sneak Strike on unaware / sleeping soldiers (overhead slam, about 3x damage),
-// brief dramatic slow-mo on strong knockback hits, snappier cuts, non-gold tier colours, only big furry beasts roll,
+// brief slow-mo only on a boss's final blow, snappier cuts, non-gold tier colours, only big furry beasts roll,
 // slimmer badgers, lit swaying fur tufts on the rolling beasts.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -72,12 +72,12 @@ out.rolls = Object.fromEntries(Object.keys(D.SOLDIER_KINDS).map((k) => [k, rollC
 
 // drama slow-mo
 C.resetDrama();
-out.dramaStart = C.dramaSlowmo();
+out.dramaStart = C.dramaSlowmo(true);
 const ks = [];
-for (let i = 0; i < 80; i++) ks.push(C.stepDrama(1 / 60)); // NUM-96 Slow-Mo V2 lasts 1.05s
+for (let i = 0; i < 80; i++) ks.push(C.stepDrama(1 / 60)); // boss final blow lasts 0.35s
 out.dramaMin = Math.min(...ks);
 out.dramaEnd = ks[ks.length - 1];
-out.dramaAgainSoon = C.dramaSlowmo();
+out.dramaAgainSoon = C.dramaSlowmo(true);
 
 out.rates = H.HEAVY_RATE;
 out.tiers = Object.fromEntries(Object.entries(D.SOLDIER_KINDS).map(([k, v]) => [k, v.tiers.map((t) => [t.armor, t.trim, t.cloth])]));
@@ -129,7 +129,7 @@ test("only the big heavy furry beasts (rustback, frostmaw) dodge-roll", () => {
 
 test("dramatic slow-mo dips briefly and returns to normal", () => {
   assert.equal(o.dramaStart, true);
-  assert.ok(o.dramaMin < 0.2 && o.dramaMin > 0.1, "min " + o.dramaMin); // V2 depth ~0.15x
+  assert.ok(o.dramaMin >= 0.45 && o.dramaMin < 0.6, "min " + o.dramaMin);
   assert.equal(o.dramaEnd, 1);
   assert.equal(o.dramaAgainSoon, false);
 });

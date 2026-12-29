@@ -2,7 +2,7 @@
  * Run 557 + NUM-96 COMBAT_FEEL:
  * - Press X (gamepad X / keyboard X / touch prompt) or attack next to an unaware or sleeping enemy for a Sneak Strike:
  *   a dramatic slow overhead wind-up followed by a heavy downward slam for 3x damage.
- * - Brief dramatic slow-mo on strong knockback hits (with clean recovery, never stuck).
+ * - Brief, gentle slow-mo only on a boss's final blow (with clean recovery, never stuck).
  * - Only the big heavy furry beasts (Rustback badgers, Frostmaw walruses) dodge-roll.
  * Pure rules + small shared registries, no three / DOM, so the tests can run them.
  */
@@ -84,15 +84,15 @@ export function consumeSneakStrikeTap(): boolean {
 /** Run 557 + NUM-96: only the big heavy furry beasts may dodge-roll (Kal). The others use species-specific movement instead. */
 export const canRollKind = (kind: string) => kind === "rustback" || kind === "frostmaw";
 
-// ---- dramatic slow-mo on strong knockback hits ----
-/** Real seconds the dramatic slow-mo lasts (NUM-96 Slow-Mo V2: long enough to cover the rest of a mid-swing). */
-export const DRAMA_S = 1.05;
-/** Time scale at the bottom of the dramatic slow-mo (genuinely super slow). */
-export const DRAMA_SCALE = 0.15;
+// ---- brief slow-mo on a boss's final blow ----
+/** Real seconds the dramatic slow-mo lasts. */
+export const DRAMA_S = 0.35;
+/** Time scale at the bottom of the dramatic slow-mo. */
+export const DRAMA_SCALE = 0.45;
 /** Real seconds before another dramatic slow-mo may start (no strobing in a combo). */
 export const DRAMA_GAP_S = 1.6;
 /** Peak strength of the subtle cinematic blur / radial focus during the dramatic slow-mo. */
-export const DRAMA_BLUR_MAX = 0.85;
+export const DRAMA_BLUR_MAX = 0.25;
 
 const drama = { t: 0, gap: 0, k: 1 };
 
@@ -105,12 +105,13 @@ const smooth01 = (x: number) => {
 export function dramaCurve(u: number): number {
   if (!(u > 0) || u >= 1) return 0;
   if (u < 0.2) return smooth01(u / 0.2); // quick but smooth drop
-  if (u < 0.5) return 1; // hold super slow
+  if (u < 0.5) return 1; // hold
   return 1 - smooth01((u - 0.5) / 0.5); // smooth ease back to normal
 }
 
-/** Start a brief dramatic slow-mo (ignored while one is running or cooling down, or while paused / in a cutscene). */
-export function dramaSlowmo(): boolean {
+/** Start a brief dramatic slow-mo only for a boss's final blow (ignored while running or cooling down, paused or in a cutscene). */
+export function dramaSlowmo(bossFinalBlow: boolean): boolean {
+  if (!bossFinalBlow) return false;
   if (drama.t > 0 || drama.gap > 0) return false;
   if (live.paused || live.cine || live.talking) return false;
   drama.t = DRAMA_S;
