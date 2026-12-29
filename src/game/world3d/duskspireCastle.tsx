@@ -192,7 +192,7 @@ function DuskspireGuards() {
       }
 
       const struckHero = stepGhostGuard(g, spot, live.x, live.z, airborneHigh, dt);
-      if (g.boomPending) { try { foeDeathBoom(g.x, g.z); } catch { /* ignore */ } spawnShadowCloud(g.x, DUSKSPIRE.y + 0.8, g.z, 1.1); } // NUM-165 stage 3B: same soft purple puff as the other enemies
+      if (g.boomPending) { try { foeDeathBoom(g.x, g.z); } catch { /* ignore */ } spawnShadowCloud(g.x, DUSKSPIRE.y + 1.0, g.z, 1.1); } // NUM-165 stage 3B: same soft purple puff as the other enemies
       // NUM-165 stage 3A: notice when it starts chasing, attack sound when the spear strikes
       {
         const was = guardPhase.current[i];

@@ -8374,7 +8374,7 @@ function FoeBody({
       if (ph !== "fall" && root.current.userData.poofed !== true) {
         root.current.userData.poofed = true;
         setFlash(false);
-        spawnShadowCloud(pos.current.x, gy + 0.45, pos.current.z, 1.15 * Math.max(vary.sx, vary.sy));
+        spawnShadowCloud(pos.current.x, gy + 0.7, pos.current.z, 1.15 * Math.max(vary.sx, vary.sy));
         // NUM-165 stage 3A: its own death voice plus the recorded boom with no synthesized rumble
         fieldFoeVoice(spot.kind, "death", pos.current.x, pos.current.z, spot.id, 0.9);
         try { foeDeathBoom(pos.current.x, pos.current.z); } catch { /* ignore */ }

@@ -548,7 +548,7 @@ function SoldierView({ u, scene }: { u: Unit; scene: THREE.Scene }) {
   return (
     <group ref={(g) => { u.root = g; }} visible={false} name={"soldier-" + u.s.id}>
       <ShadowClone seed={u.seed} hideSmile>
-      <group ref={ref("inner")} scale={soldierScale(u.s)}>
+      <group ref={ref("inner")} name="soldier-inner" scale={soldierScale(u.s)}>
         <group position={rig.at.legL} ref={ref("legL")}><mesh geometry={rig.legL} material={m} castShadow /></group>
         <group position={rig.at.legR} ref={ref("legR")}><mesh geometry={rig.legR} material={m} castShadow /></group>
         <group position={rig.at.body} ref={ref("body")}>
@@ -1348,7 +1348,7 @@ export function Soldiers() {
                 const wx = s.x - live.x, wz = s.z - live.z;
                 const wl = Math.hypot(wx, wz) || 1;
                 // NUM-155: purple cloud burst with the low bomb boom instead of the dust
-                spawnShadowCloud(s.x, heightAt(s.x, s.z) + 0.6, s.z, 1.1 * soldierScale(s));
+                spawnShadowCloud(s.x, heightAt(s.x, s.z) + 0.8, s.z, 1.1 * soldierScale(s));
                 try { foeDeathBoom(s.x, s.z); } catch { /* ignore */ } // NUM-165 stage 3A: recorded boom, no rumble
                 u.root.visible = false;
               }

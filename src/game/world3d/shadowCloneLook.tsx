@@ -526,13 +526,15 @@ export function VioletFlames({ seed = 0, fixed, front = 1 }: { seed?: number; fi
   const base = useRef<(typeof fixed & {}) | null>(fixed ?? null);
   const laid = useRef(0);
   const tick = useRef(0);
+  const tilt = useRef<THREE.Object3D | null>(null);
   useFrame(({ camera, clock }) => {
     const im = ref.current;
     if (!im) return;
     const host = im.parent;
     if (!host) return;
     const n = tick.current++;
-    if (!fixed && (laid.current < 3 ? n % 15 === 0 : n % 90 === 0)) {
+    const lying = Boolean(tilt.current && laid.current > 0 && (Math.abs(tilt.current.rotation.x) > 0.2 || Math.abs(tilt.current.rotation.z) > 0.2));
+    if (!fixed && !lying && (laid.current < 3 ? n % 15 === 0 : n % 90 === 0)) {
       const b = measureBody(host, host);
       if (b) {
         laid.current++;
@@ -546,6 +548,25 @@ export function VioletFlames({ seed = 0, fixed, front = 1 }: { seed?: number; fi
         };
       }
     }
+    // NUM-165 stage 3B: soldiers topple an inner group that sits inside this wrapper; follow it so the flames
+    // stay rooted on the body as it falls instead of standing upright where the body used to be.
+    let inner: THREE.Object3D | null = null;
+    if (!fixed) {
+      inner = tilt.current;
+      if (!inner || inner.parent === null) {
+        inner = null;
+        host.traverse((o) => {
+          if (!inner && o.name === "soldier-inner") inner = o;
+        });
+        tilt.current = inner;
+      }
+    }
+    const tipped = inner as THREE.Object3D | null;
+    if (tipped) {
+      im.quaternion.copy(tipped.quaternion);
+      im.position.copy(tipped.position);
+    }
+    // keep the standing measurement: once the body lies down its box is flat and would drag the flames down
     const bb = base.current;
     if (!bb) {
       im.count = 0;
@@ -758,7 +779,10 @@ export function spawnShadowCloud(x: number, y: number, z: number, s = 1) {
 
 export const shadowCloudStats = { spawned: 0 };
 // Dev-only probe so screenshot scripts can read the death clouds' own age.
-if (import.meta.env.DEV && typeof window !== "undefined") (window as unknown as { __shadowClouds?: Cloud[] }).__shadowClouds = clouds;
+// scratch QA: read cloud age (remove before commit)
+if (typeof window !== "undefined") (window as unknown as { __shadowClouds?: Cloud[] }).__shadowClouds = clouds;
+// scratch QA: spawn the death cloud directly (remove before commit)
+(window as unknown as { __spawnShadowCloud?: typeof spawnShadowCloud }).__spawnShadowCloud = spawnShadowCloud;
 
 let puffGeo: THREE.PlaneGeometry | null = null;
 let puffMat: THREE.ShaderMaterial | null = null;

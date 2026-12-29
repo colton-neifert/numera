@@ -268,7 +268,7 @@ export function RegionFoes() {
           st.dieT += dt;
           if (st.dieT >= SHADOW_FALL_S && !st.clouded) {
             st.clouded = true;
-            spawnShadowCloud(st.x, fieldHeight(st.x, st.z) + 0.35, st.z, 0.8);
+            spawnShadowCloud(st.x, fieldHeight(st.x, st.z) + 0.6, st.z, 0.8); // NUM-165 stage 3B: centred on the body, not the ground
             // NUM-165 stage 3A: the hopper's own death voice plus the recorded boom (no synthesized rumble)
             enemyVoice("hop" + spot.kind, "death", st.x, st.z, "hopper-" + i, 1, 0.9);
             try { foeDeathBoom(st.x, st.z); } catch { /* ignore */ }
