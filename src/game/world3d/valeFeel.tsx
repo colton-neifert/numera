@@ -197,7 +197,6 @@ export function ValeFeel() {
     <group>
       <Brook />
       <PushLog />
-      <CreekStones />
       <CreekLife />
       <WestGlade />
       <PushStone />
@@ -282,24 +281,6 @@ function PushLog() {
           {lamb("#6a4a28", { kind: "wood" })}
         </mesh>
       </group>
-    </group>
-  );
-}
-
-function CreekStones() {
-  const spots = [
-    { ...vPull(-28.4, -138.2), s: 0.55 },
-    { ...vPull(-6.2, -139.4), s: 0.42 },
-    { ...vPull(-20.5, -148.8), s: 0.7 },
-    { ...vPull(-11.4, -129.6), s: 0.48 },
-  ];
-  return (
-    <group>
-      {spots.map((p, i) => (
-        <mesh geometry={rockGeo(p.s)} key={i} position={[p.x, heightAt(p.x, p.z) + p.s * 0.28, p.z]} castShadow>
-          {lamb(i % 2 ? "#9a7c5a" : "#a68967", { kind: "stone" })}
-        </mesh>
-      ))}
     </group>
   );
 }
