@@ -2,9 +2,9 @@
 import { useEffect, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { aimArc, kneeLive } from "./kneeBallLive";
-import { arcPoints, CATCH_R, type ThrowArc } from "./kneeBallRules";
-import { AIM_COLORS, aimKind } from "./kneeBallInput";
+import { kneeLive } from "./kneeBallLive";
+import { CATCH_R, type ThrowArc } from "./kneeBallRules";
+import { AIM_COLORS, aimKind, fillArcPoints, makeArcBuffer, reuseAimArc, type AimKind } from "./kneeBallInput";
 import { installKneeInput, updateKneeInput } from "./kneeBallControls";
 
 const SEGMENTS = 22;
@@ -60,9 +60,40 @@ function makeAim() {
   catchRing.visible = false;
   root.add(catchRing);
 
-  // Reused arc storage: the same arrays are handed back to arcPoints through a reusable layout below.
+  // Landing marks that don't rely on colour alone: an X across the ring when an opponent would catch it,
+  // and a square outline around the ring when it lands outside the field.
+  const barGeo = new THREE.PlaneGeometry(1, 1);
+  barGeo.rotateX(-Math.PI / 2);
+  const markMat = new THREE.MeshBasicMaterial({
+    color: AIM_COLORS.opponent, transparent: true, opacity: 0.96, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
+  });
+  const cross = new THREE.Group();
+  for (const rot of [Math.PI / 4, -Math.PI / 4]) {
+    const bar = new THREE.Mesh(barGeo, markMat);
+    bar.scale.set(2.1, 0.2, 1);
+    bar.rotation.y = rot;
+    bar.renderOrder = 22;
+    cross.add(bar);
+  }
+  cross.visible = false;
+  ring.add(cross);
+  const square = new THREE.Group();
+  const half = 1.35;
+  for (let i = 0; i < 4; i++) {
+    const bar = new THREE.Mesh(barGeo, markMat);
+    const side = i % 2 === 0;
+    bar.scale.set(side ? half * 2 + 0.18 : 0.18, side ? 0.18 : half * 2 + 0.18, 1);
+    bar.position.set(side ? 0 : (i === 1 ? half : -half), 0.002, side ? (i === 0 ? half : -half) : 0);
+    bar.renderOrder = 22;
+    square.add(bar);
+  }
+  square.visible = false;
+  ring.add(square);
+
+  // Reused arc storage: filled in place every frame instead of allocating a new array.
+  const arcBuf = makeArcBuffer(SEGMENTS);
   const matrix = new THREE.Matrix4();
-  return { root, dots, ring, catchRing, dotGeo, dotMat, ringGeo, fillGeo, ringMat, fillMat, catchMat, catchFillMat, matrix };
+  return { root, dots, ring, catchRing, cross, square, dotGeo, dotMat, ringGeo, fillGeo, barGeo, ringMat, fillMat, catchMat, catchFillMat, markMat, arcBuf, matrix };
 }
 
 export function KneeBallAim() {
@@ -74,11 +105,13 @@ export function KneeBallAim() {
       a.dotGeo.dispose();
       a.dotMat.dispose();
       a.ringGeo.dispose();
+      a.barGeo.dispose();
       a.fillGeo.dispose();
       a.ringMat.dispose();
       a.fillMat.dispose();
       a.catchMat.dispose();
       a.catchFillMat.dispose();
+      a.markMat.dispose();
       a.dots.dispose();
     },
     [a],
@@ -94,10 +127,14 @@ export function KneeBallAim() {
       return;
     }
     a.root.visible = true;
-    const arc: ThrowArc | null = aimArc();
+    const arc: ThrowArc | null = reuseAimArc();
     if (arc) {
-      const pts = arcPoints(arc, SEGMENTS);
-      const color = AIM_COLORS[aimKind(m, arc)];
+      const pts = fillArcPoints(arc, a.arcBuf);
+      const kind: AimKind = aimKind(m, arc);
+      const color = AIM_COLORS[kind];
+      a.cross.visible = kind === "opponent";
+      a.square.visible = kind === "out";
+      if (a.cross.visible || a.square.visible) a.markMat.color.setHex(color);
       for (let i = 0; i <= SEGMENTS; i++) {
         const pt = pts[i]!;
         a.matrix.makeTranslation(pt.x, pt.y + kneeLive.level, pt.z);
@@ -113,6 +150,8 @@ export function KneeBallAim() {
     } else {
       a.dots.visible = false;
       a.ring.visible = false;
+      a.cross.visible = false;
+      a.square.visible = false;
     }
 
     const b = m.ball;
