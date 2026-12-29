@@ -13,7 +13,6 @@ import { folkSpec } from "./people/folkSpec";
 import { TraderPack } from "./traders";
 import { splitCoop } from "./splitCoop";
 import { p2SlashHits } from "./splitCoopRules";
-import { dramaSlowmo } from "./combatFeel557";
 import {
   CRIMSON_TRI_BOW_ID,
   hash01,
@@ -333,13 +332,11 @@ export function MalverakAmbushers() {
         const r = hitAmbusher(w, a, 1, live.x, live.z);
         if (r.hit) {
           sfx.hit?.();
-          if (r.big) dramaSlowmo();
         }
       }
       // Player 2 sword
       if (splitCoop.p2Slash && p2SlashHits(splitCoop.p2Slash, a.id, a.x, a.z, 0.5, live.playT, splitCoop.p2FoeHitT)) {
-        const r = hitAmbusher(w, a, 1, splitCoop.p2.x, splitCoop.p2.z);
-        if (r.hit && r.big) dramaSlowmo();
+        hitAmbusher(w, a, 1, splitCoop.p2.x, splitCoop.p2.z);
       }
       // hero arrows
       if (a.phase !== "defeated") {
@@ -348,8 +345,7 @@ export function MalverakAmbushers() {
           const ay = heightAt(a.x, a.z) + a.h;
           if (Math.hypot(ar.x - a.x, ar.z - a.z) < 0.75 && ar.y > ay - 0.1 && ar.y < ay + 2.0) {
             live.arrows.splice(i, 1);
-            const r = hitAmbusher(w, a, ar.dmg ?? 1, ar.x - ar.vx, ar.z - ar.vz);
-            if (r.hit && r.big) dramaSlowmo();
+            hitAmbusher(w, a, ar.dmg ?? 1, ar.x - ar.vx, ar.z - ar.vz);
           }
         }
       }
