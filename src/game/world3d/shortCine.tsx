@@ -6,9 +6,10 @@ import { useRef, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useGame } from "../store";
-import { loadClip, playClip, sfx } from "../audio";
+import { loadClip, playClip, sfx, NUM111_CLIPS } from "../audio";
 import { live } from "./live";
 import { heightAt } from "./field";
+import { padAtArrival, LAUNCH_VY, PAD_WAIT_S, LAUNCH_SHOW_S } from "./island/teleportPadRules";
 import { HORSE_CINE_S, trotInCam, turnToward } from "./horseCall";
 
 const WAKE_S = 2.6;
@@ -35,6 +36,30 @@ const MAGIC_S = 2.8;
 export function isShortCine() {
   const k = live.cine?.kind;
   return k === "wake" || k === "teleport" || k === "magic" || k === "horse";
+}
+
+/** NUM-148: shoot the hero up off the teleport pad, pop the spring out under it, and boing. */
+function launchFromPad(id: string) {
+  live.springPop = LAUNCH_VY;
+  live.padRise = true;
+  live.tpSpring = { id, t: 0 };
+  try {
+    playClip(NUM111_CLIPS.hopBoing, 0.95, { rate: 0.72 });
+  } catch {
+    /* silence */
+  }
+}
+
+/** NUM-148: a teleport that skipped its cutscene still launches, once the warp has put him on the pad. */
+let pendingLaunch: { id: string; wait: number } | null = null;
+
+function tickPendingLaunch(dt: number) {
+  if (!pendingLaunch || live.cine) return;
+  pendingLaunch.wait -= dt;
+  if (pendingLaunch.wait > 0) return;
+  const id = pendingLaunch.id;
+  pendingLaunch = null;
+  if (!live.house && !live.dungeon) launchFromPad(id);
 }
 
 function endShortCine() {
@@ -74,6 +99,8 @@ export function startTeleportCine(x: number, z: number, yaw: number, name: strin
     live.camYaw = yaw;
     live.hint = `Arrived at ${name}.`;
     sfx.warp();
+    const p = padAtArrival(x, z);
+    if (p) pendingLaunch = { id: p.id, wait: PAD_WAIT_S + 0.4 };
     return;
   }
   live.cine = { kind: "teleport", phase: "out", t: 0, short: true, tx: x, tz: z, tyaw: yaw, name, fade: 0 };
@@ -196,7 +223,11 @@ function stepShortCine(dt: number) {
   if (!c || !isShortCine()) return;
   if (!c.hold) c.t += dt;
   if (c.skip) {
-    if (c.kind === "teleport" && c.phase === "out") warpToDest();
+    if (c.kind === "teleport") {
+      if (c.phase === "out") warpToDest();
+      const p = c.phase !== "launch" && c.tx != null && c.tz != null ? padAtArrival(c.tx, c.tz) : null;
+      if (p) pendingLaunch = { id: p.id, wait: PAD_WAIT_S };
+    }
     endShortCine();
     return;
   }
@@ -211,7 +242,8 @@ function stepShortCine(dt: number) {
     if (c.t >= WAKE_S) endShortCine();
     return;
   }
-  if (c.kind === "teleport") {
+  // NUM-148: the launch phase is handled below; without this guard the arrive step ran again and reset c.t every TP_ARRIVE_S.
+  if (c.kind === "teleport" && c.phase !== "launch") {
     if (c.phase === "out") {
       // Start where he is: rises and floats slowly up, fading out over the last part.
       const u = Math.min(1, c.t / TP_OUT_S);
@@ -267,7 +299,34 @@ function stepShortCine(dt: number) {
       gy + 1.25,
       live.z,
     );
-    if (c.t >= TP_ARRIVE_S) endShortCine();
+    if (c.t >= TP_ARRIVE_S) {
+      const p = c.tx != null && c.tz != null ? padAtArrival(c.tx, c.tz) : null;
+      if (!p || live.house || live.dungeon) {
+        endShortCine();
+        return;
+      }
+      c.pad = p.id;
+      c.phase = "launch";
+      c.t = 0;
+    }
+    return;
+  }
+  if (c.kind === "teleport" && c.phase === "launch") {
+    // NUM-148: he stands on the little pad inside its fence, then the pad shoots him really high.
+    const gy = heightAt(live.x, live.z);
+    const fired = c.t >= PAD_WAIT_S;
+    const bx = -Math.sin(live.yaw), bz = -Math.cos(live.yaw); // behind him
+    const sx = Math.cos(live.yaw), sz = -Math.sin(live.yaw);
+    if (!fired) {
+      setCam(live.x + bx * 6.2 + sx * 2.4, gy + 2.4, live.z + bz * 6.2 + sz * 2.4, live.x, gy + 1.0, live.z);
+    } else {
+      if (c.pad && c.t - dt < PAD_WAIT_S) launchFromPad(c.pad);
+      // follow him up, keeping the pad and its spring in view below
+      const h = Math.max(0, live.y - gy);
+      const back = 9 + Math.min(14, h * 0.25);
+      setCam(live.x + bx * back + sx * 3, gy + 3.2 + h * 0.55, live.z + bz * back + sz * 3, live.x, gy + h * 0.6 + 1.0, live.z);
+      if (c.t >= PAD_WAIT_S + LAUNCH_SHOW_S) endShortCine();
+    }
     return;
   }
   if (c.kind === "horse") {
@@ -303,6 +362,7 @@ export function ShortCine() {
   useFrame((state, dt) => {
     tpScene = state.scene;
     tpCamera = state.camera;
+    tickPendingLaunch(Math.min(0.05, dt));
     stepShortCine(Math.min(0.05, dt));
     const c = live.cine;
     const on = isShortCine();

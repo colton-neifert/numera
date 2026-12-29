@@ -10,6 +10,7 @@ import { fieldHeight } from "../field";
 import { hazeTex } from "../lush/lowHaze";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { useDisposable } from "../useDisposable";
+import { TeleportPads } from "./teleportPads";
 import { WAYSTONES, WAY_NEAR_R, WAY_TOUCH_R, stoneNear, wayKey, type Waystone } from "./waystoneRules";
 
 /** Shared with the DOM travel button (WaystoneTravel): which stone the hero is standing at right now. */
@@ -482,6 +483,8 @@ export function Waystones() {
       {WAYSTONES.map((w) => (
         <OneStone key={w.id} w={w} gem={gem} ring={ring} runes={runes} sparks={sparks} />
       ))}
+      {/* NUM-148: landing circles with a fence at each arrival spot */}
+      <TeleportPads />
     </>
   );
 }

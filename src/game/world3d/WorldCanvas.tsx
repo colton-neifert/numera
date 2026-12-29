@@ -5428,7 +5428,8 @@ function Player({
           vy.current -= (live.hop ? live.hop.g : GRAV) * dt;
           // Hops (backflip/side jump) are fixed arcs: releasing jump early doesn't clip them.
           // Ledge-drop hops always cut the rise short so they never float up.
-          if (!live.grounded && vy.current > 0.25 && !live.hop && !live.horseAuto && (live.ledgeDropT > 0 || !isJumpHeld())) vy.current *= Math.exp(-dt * 12);
+          if (!live.grounded && vy.current > 0.25 && !live.hop && !live.horseAuto && !live.padRise && (live.ledgeDropT > 0 || !isJumpHeld())) vy.current *= Math.exp(-dt * 12);
+          if (live.padRise && vy.current <= 0.25) live.padRise = false;
           if (!live.grounded && vy.current < 0 && !live.hop) vy.current -= GRAV * (live.ledgeDropT > 0 ? 0.7 : 0.38) * dt;
         }
         // Run 340: a kite that closes (landed, out of energy, hit water) starts a fresh fall count from here, so only

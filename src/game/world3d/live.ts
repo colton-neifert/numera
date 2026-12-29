@@ -1039,7 +1039,7 @@ export const live = {
   /** Brief 20 phase 5: the Waystone Hollow cutscene (walk-in, Garrow's talk, the ground giving way, the drop). */
   cine: null as null | {
     kind: "waystone" | "rise" | "roots" | "onyx" | "moss" | "hide" | "sapp" | "drain" | "lakedoor" | "fardoor" | "wake" | "teleport" | "magic" | "horse" | "story" | "mold";
-    phase: "walk" | "turn" | "talk" | "rumble" | "fall" | "rise" | "open" | "swoop" | "roar" | "fire" | "land" | "orbit" | "out" | "in" | "arrive" | "pose";
+    phase: "walk" | "turn" | "talk" | "rumble" | "fall" | "rise" | "open" | "swoop" | "roar" | "fire" | "land" | "orbit" | "out" | "in" | "arrive" | "launch" | "pose";
     t: number;
     short: boolean;
     skip?: boolean;
@@ -1049,6 +1049,8 @@ export const live = {
     tyaw?: number;
     fade?: number;
     hold?: boolean;
+    /** NUM-148: the teleport pad this arrival landed on, if it is a waystone pad. */
+    pad?: string;
   },
   /** Run 420 CUTSCENES: the villager in a story meet cutscene (faces the hero). Session only. */
   storyNpc: null as string | null,
@@ -1104,6 +1106,10 @@ export const live = {
   grottoFall: 0,
   reviver: null as null | { x: number; y: number; z: number },
   springPop: 0,
+  /** NUM-148: the teleport pad spring now out and wobbling (id = waystone id, t = seconds since launch). */
+  tpSpring: null as null | { id: string; t: number },
+  /** NUM-148: true while the teleport pad launch is still rising, so letting go of jump does not cut the rise. */
+  padRise: false,
   cling: 0,
   glance: 0,
   streak: 0,
