@@ -9,7 +9,7 @@
  * - Cooking at a Stone Brick Pizza Oven (both outdoors in Oakstead and inside cottages)
  * - Lying comfortably by a campfire with their legs visibly crossed (smooth kneel -> recline -> rise)
  */
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { Flame, HERO_LOOK, Humanoid, type HumanLook } from "./actors";
@@ -22,6 +22,7 @@ import { npcSolidAt } from "./npcSolid";
 import { openNpcDoor } from "./villageNight";
 import { HOUSES, doorInWalk, doorOutSpot } from "./house";
 import { setLifePose, clearLifePose } from "./npcLifePose";
+import { createRestContact, registerRestContact, resolveRestContact, setRestGround } from "./people/restContact";
 import { consumeTalk } from "../input";
 import { sfx } from "../audio";
 import { useGame } from "../store";
@@ -639,6 +640,8 @@ function FireLoungerActor({
   const gait = useRef(false);
 
   useEffect(() => () => clearLifePose(id), [id]);
+  const resting = useMemo(() => createRestContact("fire", bodyG), []);
+  useLayoutEffect(() => registerRestContact(id, resting), [id, resting]);
   const scareLoadSeen = useRef(villagerReload.epoch);
 
   useFrame((_, dt) => {
@@ -668,6 +671,11 @@ function FireLoungerActor({
       gait.current = s.phase === "walkToFire" || (s.phase === "stroll" && s.phaseT < 4.5);
       setLifePose(id, null);
     }
+
+    resting.active = s.lieU > 0.01;
+    resting.u = s.lieU;
+    if (resting.active) setRestGround(resting, s.x, s.z, s.yaw, heightAt);
+    resolveRestContact(resting);
 
     live.npcPos[id] = { x: s.x, z: s.z, yaw: s.yaw };
     getDebugBag()[debugKey] = {

@@ -1,10 +1,11 @@
 import { payOnce } from "./discovery";
-import { useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt, POND, TREE_HOME, vPull } from "./field";
 import { DOZY_DAY_LINES, approachAngle, dozySlotFor, type DozySlot } from "./npcLifeRules";
 import { setLifePose } from "./npcLifePose";
+import { createRestContact, registerRestContact, resolveRestContact, setRestGround } from "./people/restContact";
 import { live } from "./live";
 import { lamb } from "./mats";
 import { sfx } from "../audio";
@@ -59,6 +60,8 @@ function free() {
 
 export function Curious() {
   const body = useRef<THREE.Group>(null);
+  const [resting] = useState(() => createRestContact("nap", body));
+  useLayoutEffect(() => registerRestContact("napper", resting), [resting]);
   const phase = useRef<"sleep" | "rise" | "roam" | "up" | "run" | "lie">("sleep");
   const gait = useRef(false);
   const stretchT = useRef(0);
@@ -303,6 +306,15 @@ export function Curious() {
         body.current.rotation.set(0, lineup.yaw ?? 0, 0);
         body.current.userData.noCull = true;
       }
+      resting.active = lieK.current > 0;
+      resting.u = lieK.current;
+      resting.hop = hop;
+      resting.twitch = tw;
+      resting.lean = body.current!.rotation.x;
+      if (resting.active) {
+        setRestGround(resting, p.x, p.z, body.current.rotation.y, heightAt);
+      }
+      resolveRestContact(resting);
       if (bang.current) {
         bang.current.visible = st > 0.05;
         bang.current.position.set(p.x, y + 2.0 + st * 0.15, p.z);

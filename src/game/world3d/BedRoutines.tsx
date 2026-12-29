@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { sfx } from "../audio";
 import { NPCS } from "../dialogue";
 import { Humanoid } from "./actors";
+import { COTTAGE_MATTRESS_TOP, createRestContact, registerRestContact, resolveRestContact } from "./people/restContact";
 import { heightAt } from "./field";
 import { live, gameClock } from "./live";
 import { roomFlip } from "./roomFinds";
@@ -156,6 +157,11 @@ export function IndoorBedVillager({ hut }: { hut: { id: string; x: number; z: nu
   const bodyRef = useRef<THREE.Group>(null);
   const sleepRef = useRef(false);
   const gaitRef = useRef(false);
+  const resting = useMemo(() => createRestContact("bed", rootRef), []);
+  useLayoutEffect(() => {
+    if (!isOak || !npc) return;
+    return registerRestContact(npc.id, resting);
+  }, [isOak, npc, resting]);
 
   const stateRef = useRef<{
     mode: BedMode;
@@ -211,6 +217,8 @@ export function IndoorBedVillager({ hut }: { hut: { id: string; x: number; z: nu
 
     if (live.bedLie || live.sleepPhase !== "") {
       rootRef.current.visible = false;
+      resting.active = false;
+      resolveRestContact(resting);
       return;
     }
 
@@ -227,6 +235,8 @@ export function IndoorBedVillager({ hut }: { hut: { id: string; x: number; z: nu
     if (st.mode === "day") {
       rootRef.current.visible = false;
       resetHouseBlanket(hut.id);
+      resting.active = false;
+      resolveRestContact(resting);
       return;
     }
 
@@ -237,7 +247,7 @@ export function IndoorBedVillager({ hut }: { hut: { id: string; x: number; z: nu
     const floorY = heightAt(hut.x, hut.z);
     const bedCenterX = hut.x + fl * (-5.35 + 4.5 * 0.48);
     const bedCenterZ = hut.z + (-5.12 + 2.28 * 0.5);
-    const mattressTopY = floorY + 0.66;
+    const mattressTopY = floorY + COTTAGE_MATTRESS_TOP;
 
     const sideX = hut.x + fl * (-5.35 + 4.5 * 0.46);
     const sideZ = hut.z + (-5.12 + 2.28 + 0.58);
@@ -312,6 +322,15 @@ export function IndoorBedVillager({ hut }: { hut: { id: string; x: number; z: nu
     const body = bodyRef.current;
     body.rotation.set(pose.leanFwd - pose.lieTilt * (Math.PI * 0.48), 0, 0);
     body.position.set(0, pose.lieTilt * 0.14, pose.lieTilt * 0.35);
+    resting.u = pose.lieTilt;
+    resting.active = pose.lieTilt > 0.01;
+    resting.hop = pose.hopY;
+    resting.surfaceY = wy - pose.hopY;
+    resting.yaw = yaw;
+    resting.shiftZ = pose.lieTilt * 0.35;
+    resting.kickL = pose.legKickL;
+    resting.kickR = pose.legKickR;
+    resolveRestContact(resting);
 
     const legL = body.getObjectByName("npcLegL");
     const legR = body.getObjectByName("npcLegR");
@@ -326,7 +345,7 @@ export function IndoorBedVillager({ hut }: { hut: { id: string; x: number; z: nu
   if (!isOak || !npc || !npc.look) return null;
 
   return (
-    <group ref={rootRef} visible={false}>
+    <group ref={rootRef} name={"bed-villager-" + hut.id} visible={false}>
       <group ref={bodyRef}>
         <Humanoid look={npc.look} kid={npc.kid} sleep={sleepRef} gait={gaitRef} moodId={npc.id} />
       </group>
