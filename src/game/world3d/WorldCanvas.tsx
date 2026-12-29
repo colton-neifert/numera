@@ -40,6 +40,7 @@ import { CrystalCave } from "./pipCrystalArt";
 import { collideCrystal, CRYSTAL_AT } from "./pipCrystal";
 import { GemDive, dive, startDive } from "./gemDive";
 import { PantryWorld, stepPantry } from "./pantryPlay";
+import { routeFoodWindowTalk } from "./foodWindowState"; // NUM-188
 import { ForageWorld, stepForage } from "./forage";
 import { stepWindWorkshop } from "./island/windWorkshop";
 import { stepShirtReact } from "./shirtReact";
@@ -6114,7 +6115,8 @@ function Player({
       }
     }
 
-    const talk = consumeTalk() || (isTalkHeld() && !talkLatch.current);
+    let talk = consumeTalk() || (isTalkHeld() && !talkLatch.current);
+    if (routeFoodWindowTalk(Boolean(talk))) talk = false; // NUM-188: a food window in front of the hero takes the press
     if (talk && live.shopDoor) live.shopDoor.skip = true; // Run 445: A skips the door cutscene
     if (isTalkHeld()) talkLatch.current = true;
     else talkLatch.current = false;

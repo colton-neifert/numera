@@ -2,6 +2,7 @@
 import { useGame } from "../store";
 import { sfx } from "../audio";
 import { live } from "./live";
+import { BAY_DEPTH, BAY_HALF_W, windowSpots } from "./foodWindowSpots";
 import {
   HOT_S,
   dishName,
@@ -111,4 +112,49 @@ export function askRecipe(recipeId: string): string {
   if (res.isNew) useGame.setState({ quests: res.quests });
   sfx.chime();
   return teachLine(r, res.isNew);
+}
+
+/* ------------------------------------------------------------------ talk press */
+
+/** The window the hero is standing in front of, facing its counter (null if none). */
+export function facingWindow(): string | null {
+  if (live.house || live.mounted || live.talking) return null;
+  // The hero's forward direction is (-sin yaw, -cos yaw).
+  const fx = -Math.sin(live.yaw);
+  const fz = -Math.cos(live.yaw);
+  for (const s of windowSpots()) {
+    const dx = live.x - s.x;
+    const dz = live.z - s.z;
+    const lx = dx * s.nz - dz * s.nx;
+    const lz = dx * s.nx + dz * s.nz;
+    if (lz < BAY_DEPTH - 0.2 || lz > BAY_DEPTH + 2.6) continue;
+    if (Math.abs(lx) > BAY_HALF_W + 0.5) continue;
+    // Facing the counter: looking back toward the wall (against the outward normal).
+    if (fx * -s.nx + fz * -s.nz < 0.2) continue;
+    return s.id;
+  }
+  return null;
+}
+
+/**
+ * Called from the hero controller right after it reads the talk press, before doors and villager talk.
+ * Returns true when the food window used the press, so the caller drops it and one press does one thing.
+ */
+export function routeFoodWindowTalk(talk: boolean): boolean {
+  if (!talk) return false;
+  if (fwUi.open) return true; // the open menu handles its own buttons; the press does nothing else
+  const id = facingWindow();
+  if (!id) return false;
+  const v = viewOf(id);
+  if (v.phase === "ready") {
+    const msg = pickup(id);
+    if (msg) {
+      live.banner = msg;
+      live.bannerMs = 3000;
+    }
+    return true;
+  }
+  openPanel(id, "menu");
+  sfx.ok();
+  return true;
 }

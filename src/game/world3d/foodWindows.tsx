@@ -5,7 +5,6 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { live } from "./live";
 import { heightAt } from "./field";
-import { consumeTalk } from "../input";
 import { offerPickup } from "../groundPickup";
 import { FOOD_WINDOWS, cookActAt, dishName, foodWindowById, recipeById, timerLabel, RECIPE_TEACHERS, wallNow, type CookAct } from "../foodWindow188";
 import { COUNTER_TOP, BAY_DEPTH, BAY_HALF_W, collideWindows, customerSpot, windowSpots, type WindowSpot } from "./foodWindowSpots";
@@ -710,9 +709,6 @@ export function stepFoodWindows() {
       });
     }
     live.hint = v.phase === "ready" ? `${w.cookName} · F` : `Talk to ${w.cookName} · F`;
-    if (consumeTalk()) {
-      openPanel(s.id, "menu");
-    }
     return;
   }
   for (const t of RECIPE_TEACHERS) {
