@@ -3,7 +3,7 @@ import { useRef } from "react";
 import { Stump } from "./stump";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { heightAt, vPull } from "./field";
+import { heightAt } from "./field";
 import { live } from "./live";
 import { sfx } from "../audio";
 import { useGame } from "../store";
@@ -16,14 +16,22 @@ import { lamb } from "./mats";
  * Stepping 1 → 2 → 3 → 5 (each is the last two added) raises a chest.
  * Nothing tells you to do that.
  */
-const STONES = [
-  { n: 1, ...vPull(-18.4, -129.6) },
-  { n: 2, ...vPull(-13.2, -124.8) },
-  { n: 3, ...vPull(-7.6, -120.4) },
-  { n: 5, ...vPull(-2.2, -116.2) },
-];
+/** A gentle, evenly spaced arc off the west side of the old green path, counting faces toward the path's view. */
+export const COUNT_CENTER = { x: -16, z: -111 };
+export const COUNT_STONES = [1, 2, 3, 5].map((n, i) => {
+  const a = ((i - 1.5) * 20 * Math.PI) / 180;
+  return {
+    n,
+    x: COUNT_CENTER.x + Math.sin(a) * 15,
+    z: COUNT_CENTER.z - Math.cos(a) * 15,
+    yaw: -a,
+  };
+});
+const STONES = COUNT_STONES;
 const WANT = [1, 2, 3, 5];
-const CHEST = { ...vPull(-10.2, -122.8) };
+export const COUNT_CHEST = { x: -16, z: -121.5 };
+export const COUNT_HINT = { x: -25.8, z: -125.8 };
+const CHEST = COUNT_CHEST;
 
 let step: number[] = [];
 let cool = 0;
@@ -33,7 +41,7 @@ export function CountStones() {
   return (
     <group>
       {STONES.map((s) => (
-        <Pillar key={s.n} n={s.n} x={s.x} z={s.z} />
+        <Pillar key={s.n} n={s.n} x={s.x} z={s.z} yaw={s.yaw} />
       ))}
       <AppleHint />
       <ChestRise />
@@ -42,7 +50,7 @@ export function CountStones() {
   );
 }
 
-function Pillar({ n, x, z }: { n: number; x: number; z: number }) {
+function Pillar({ n, x, z, yaw }: { n: number; x: number; z: number; yaw: number }) {
   const y = heightAt(x, z);
   const glow = useRef<THREE.MeshLambertMaterial>(null);
   useFrame(() => {
@@ -51,7 +59,7 @@ function Pillar({ n, x, z }: { n: number; x: number; z: number }) {
     glow.current.emissiveIntensity = on ? 0.55 : 0.08;
   });
   return (
-    <group position={[x, y, z]}>
+    <group name={"count-stone-" + n} position={[x, y, z]} rotation={[0, yaw, 0]}>
       <mesh position={[0, 0.62, 0]} castShadow>
         <boxGeometry args={[0.55, 1.24, 0.38]} />
         {lamb("#8a8478", { kind: "stone" })}
@@ -75,8 +83,7 @@ function Pillar({ n, x, z }: { n: number; x: number; z: number }) {
 }
 
 function AppleHint() {
-  const x = -21.6;
-  const z = -132.4;
+  const { x, z } = COUNT_HINT;
   const y = heightAt(x, z);
   const piles = [1, 2, 3, 5];
   return (
