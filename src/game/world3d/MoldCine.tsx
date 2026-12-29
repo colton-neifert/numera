@@ -1,0 +1,484 @@
+/**
+ * NUM-156 MOLD CUTSCENE: the dark workshop set and its director. Rules in moldCine.ts.
+ * The set sits far above the world (y = 700) inside a closed dark room, so the camera (live.shotCam) can look at it
+ * without moving the hero. Only mounted while the cutscene plays.
+ */
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useFrame } from "@react-three/fiber";
+import * as THREE from "three";
+import { live } from "./live";
+import { useGame } from "../store";
+import { playClip } from "../audio";
+import { heroFree } from "./StoryCine";
+import { onSurface } from "./realms";
+import { CAMPS } from "./soldiers/soldierDefs";
+import { rustbackRig } from "./soldiers/rustbackModel";
+import { MalverakBoss } from "./malverakBoss";
+import { ShadowClone, ShadowEyes } from "./shadowCloneLook";
+import { softDot } from "./softDot";
+import {
+  MOLD_QUEST, MOLD_T, fillU, lidShutU, moldFade, moldMigrate, moldShouldStart, moldU, shakeAmp, type MoldSave,
+} from "./moldCine";
+
+export const MOLD_SET = { x: 0, y: 700, z: 0 } as const;
+
+// ------------------------------------------------------------------ trigger
+
+let metPurple = false;
+let settle = 0;
+let checkedFor: object | null = null;
+
+function defeatedCount() {
+  const d = useGame.getState().defeated ?? {};
+  let n = 0;
+  for (const k of Object.keys(d)) n += (d as Record<string, string[]>)[k]?.length ?? 0;
+  return n;
+}
+
+function nearPurple() {
+  if (!onSurface()) return false;
+  for (const c of CAMPS) if (Math.hypot(c.x - live.x, c.z - live.z) < 34) return true;
+  for (const id of Object.keys(live.foeTrack)) {
+    const f = live.foeTrack[id]!;
+    if (Math.hypot(f.x - live.x, f.z - live.z) < 26) return true;
+  }
+  return false;
+}
+
+function moldSave(): MoldSave {
+  const g = useGame.getState();
+  const q = g.quests ?? {};
+  return {
+    quests: q,
+    cleared: g.worldsCleared ?? [],
+    met: g.metNpcs ?? [],
+    defeated: defeatedCount(),
+    metPurple,
+    introSeen: (q.sc_intro ?? 0) >= 1,
+  };
+}
+
+export function startMoldCine() {
+  if (live.cine) return false;
+  useGame.getState().setQuest(MOLD_QUEST, 1);
+  live.cine = { kind: "mold", phase: "pose", t: 0, short: false };
+  live.speed = 0;
+  return true;
+}
+
+function endMoldCine() {
+  live.cine = null;
+  live.shotCam = null;
+}
+
+// ------------------------------------------------------------------ shapes
+
+/** Coffin outline in the XZ plane: head at -z (narrow top), shoulders, tapering to the feet at +z. */
+function coffinShape(scale = 1, grow = 0) {
+  const s = new THREE.Shape();
+  const hw = 0.36 * scale + grow, sw = 0.66 * scale + grow, fw = 0.44 * scale + grow;
+  const top = -1.35 * scale - grow, sh = -0.78 * scale, ft = 1.35 * scale + grow;
+  s.moveTo(-hw, top);
+  s.lineTo(hw, top);
+  s.lineTo(sw, sh);
+  s.lineTo(fw, ft);
+  s.lineTo(-fw, ft);
+  s.lineTo(-sw, sh);
+  s.closePath();
+  return s;
+}
+
+/** Flat coffin slab lying on the ground, thickness h, bottom at y = 0. */
+function slabGeo(scale: number, grow: number, h: number) {
+  const g = new THREE.ExtrudeGeometry(coffinShape(scale, grow), { depth: h, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.02, bevelSegments: 2 });
+  g.rotateX(-Math.PI / 2);
+  return g;
+}
+
+/** The Rustback soldier's parts laid out flat, as one list of geometries in body space (standing pose). */
+function soldierParts() {
+  const rig = rustbackRig(0);
+  const out: { geo: THREE.BufferGeometry; at: [number, number, number] }[] = [];
+  const put = (geo: THREE.BufferGeometry, at: [number, number, number], parent?: [number, number, number]) => {
+    const g = geo.clone();
+    g.translate(at[0] + (parent?.[0] ?? 0), at[1] + (parent?.[1] ?? 0), at[2] + (parent?.[2] ?? 0));
+    out.push({ geo: g, at });
+  };
+  put(rig.legL, rig.at.legL);
+  put(rig.legR, rig.at.legR);
+  put(rig.body, rig.at.body);
+  put(rig.head, rig.at.head, rig.at.body);
+  put(rig.armL, rig.at.armL, rig.at.body);
+  put(rig.armR, rig.at.armR, rig.at.body);
+  return { rig, out };
+}
+
+// ------------------------------------------------------------------ set
+
+const STONE = "#4a4452";
+const STONE_DARK = "#2c2834";
+const MOLD_STONE = "#6e6678";
+
+function MoldSet({ clock }: { clock: { t: number } }) {
+  const mold = useRef<THREE.Group>(null);
+  const lid = useRef<THREE.Group>(null);
+  const fill = useRef<THREE.Group>(null);
+  const stream = useRef<THREE.Mesh>(null);
+  const jug = useRef<THREE.Group>(null);
+  const malv = useRef<THREE.Group>(null);
+  const creature = useRef<THREE.Group>(null);
+  const seam = useRef<THREE.Group>(null);
+  const smoke = useRef<(THREE.Sprite | null)[]>([]);
+  const leak = useRef<(THREE.Sprite | null)[]>([]);
+  const glow = useRef<THREE.PointLight>(null);
+  const fillMat = useRef<THREE.MeshStandardMaterial>(null);
+
+  const geos = useMemo(() => {
+    const base = slabGeo(1, 0.16, 0.42);
+    const lidG = slabGeo(1, 0.16, 0.16);
+    // inner tray: a shallow dark floor inside the rim
+    const tray = slabGeo(0.9, 0, 0.04);
+    const parts = soldierParts();
+    return { base, lidG, tray, parts };
+  }, []);
+
+  const hollowMat = useMemo(() => new THREE.MeshLambertMaterial({ color: "#1a1224" }), []);
+  const rimMat = useMemo(() => new THREE.MeshLambertMaterial({ color: MOLD_STONE }), []);
+
+  useFrame(({ camera }) => {
+    const t = clock.t;
+    // lid
+    const shut = lidShutU(t);
+    if (lid.current) {
+      // hinge along the mold's left edge (x = -0.82): open = swung out flat to the left, shut = flat on top
+      lid.current.rotation.z = -(1 - shut) * Math.PI * 0.92;
+    }
+    // shake
+    const amp = shakeAmp(t);
+    if (mold.current) {
+      const k = amp * 0.06;
+      mold.current.position.x = Math.sin(t * 47) * k + Math.sin(t * 31) * k * 0.5;
+      mold.current.position.z = Math.cos(t * 41) * k * 0.7;
+      mold.current.rotation.z = Math.sin(t * 53) * amp * 0.025;
+      mold.current.rotation.x = Math.cos(t * 37) * amp * 0.02;
+      const hop = amp > 0.6 ? Math.abs(Math.sin(t * 23)) * (amp - 0.6) * 0.12 : 0;
+      mold.current.position.y = hop;
+    }
+    // fill
+    const f = fillU(t);
+    if (fill.current) {
+      fill.current.visible = f > 0.01 && t < MOLD_T.openStart + 0.6;
+      fill.current.scale.y = Math.max(0.02, f);
+    }
+    if (fillMat.current) fillMat.current.emissiveIntensity = 0.9 + Math.sin(t * 5) * 0.2;
+    // pour stream
+    const pouring = t > MOLD_T.pourStart - 0.3 && t < MOLD_T.pourEnd + 0.2;
+    if (stream.current) {
+      stream.current.visible = pouring;
+      const m = stream.current.material as THREE.MeshBasicMaterial;
+      m.opacity = pouring ? Math.min(1, (t - (MOLD_T.pourStart - 0.3)) * 3, (MOLD_T.pourEnd + 0.2 - t) * 3) * 0.95 : 0;
+    }
+    // jug + Malverak tipping
+    const tip = t < MOLD_T.pourStart - 0.6 ? 0 : t < MOLD_T.pourEnd ? moldU(t, MOLD_T.pourStart - 0.6, MOLD_T.pourStart + 0.4) : 1 - moldU(t, MOLD_T.pourEnd, MOLD_T.pourEnd + 0.8);
+    if (jug.current) jug.current.rotation.x = tip * 1.9;
+    if (malv.current) {
+      malv.current.rotation.x = tip * 0.12;
+      // shuts the lid: lean over during the close
+      const lean = t > MOLD_T.lidStart - 0.5 && t < MOLD_T.lidShut + 0.4 ? Math.sin(moldU(t, MOLD_T.lidStart - 0.5, MOLD_T.lidShut + 0.4) * Math.PI) : 0;
+      malv.current.rotation.x += lean * 0.25;
+      // steps back while it shakes
+      const back = moldU(t, MOLD_T.lidShut + 0.3, MOLD_T.shakeStart + 1.2);
+      malv.current.position.z = -1.55 - back * 0.9;
+    }
+    // seams glow while shaking
+    if (seam.current) {
+      seam.current.visible = amp > 0;
+      seam.current.traverse((o) => {
+        const m = (o as THREE.Mesh).material as THREE.MeshBasicMaterial | undefined;
+        if (m && m.opacity !== undefined) m.opacity = amp * (0.55 + 0.45 * Math.sin(t * 18));
+      });
+    }
+    if (glow.current) glow.current.intensity = 2 + f * 3 + amp * 8 + (t > MOLD_T.openStart ? 4 : 0);
+    // leak smoke from seams
+    leak.current.forEach((s, i) => {
+      if (!s) return;
+      const on = amp > 0 || (t > MOLD_T.openStart && t < MOLD_T.openEnd + 1.5);
+      s.visible = on;
+      if (!on) return;
+      const u = (t * 0.6 + i * 0.37) % 1;
+      const side = i % 2 ? 1 : -1;
+      s.position.set(side * (0.7 + u * 0.5), 0.5 + u * 0.9, -0.9 + (i / leak.current.length) * 2.0);
+      const sc = 0.35 + u * 0.8;
+      s.scale.set(sc, sc, 1);
+      (s.material as THREE.SpriteMaterial).opacity = (amp > 0 ? amp : 0.8) * 0.7 * (1 - u);
+    });
+    // creature
+    const step = moldU(t, MOLD_T.stepStart, MOLD_T.stepEnd);
+    const rise = moldU(t, MOLD_T.openStart + 0.6, MOLD_T.stepStart + 0.4);
+    if (creature.current) {
+      creature.current.visible = t > MOLD_T.openStart + 0.5;
+      // lies in the mold, stands up, then steps out toward the foot end and turns to the camera
+      creature.current.position.set(0, 0.2 + rise * 0.25, 0.1 + step * 2.3);
+      creature.current.rotation.x = -(1 - rise) * Math.PI * 0.5;
+    }
+    // rolling smoke out of the open mold
+    smoke.current.forEach((s, i) => {
+      if (!s) return;
+      const on = t > MOLD_T.openStart + 0.3 && t < MOLD_T.eyesStart + 1.6;
+      s.visible = on;
+      if (!on) return;
+      const age = t - (MOLD_T.openStart + 0.3);
+      const u = Math.min(1, age / 3.2);
+      const a = i * 2.4;
+      s.position.set(Math.cos(a) * (0.3 + u * 1.3) + Math.sin(t + i) * 0.1, 0.45 + u * 0.5 + (i % 3) * 0.15, 0.2 + Math.sin(a) * (0.4 + u * 1.2) + u * 0.6);
+      const sc = 0.6 + u * 1.5;
+      s.scale.set(sc, sc, 1);
+      (s.material as THREE.SpriteMaterial).opacity = 0.75 * Math.min(1, age * 2) * (1 - moldU(t, MOLD_T.eyesStart, MOLD_T.eyesStart + 1.6));
+    });
+
+    // camera
+    const S = MOLD_SET;
+    let cam: { x: number; y: number; z: number; lx: number; ly: number; lz: number };
+    if (t < MOLD_T.pourStart) {
+      const u = moldU(t, 0, MOLD_T.pourStart);
+      cam = { x: 1.6 - u * 0.6, y: 4.3 - u * 0.5, z: 3.4 - u * 0.3, lx: -0.1, ly: 0.4, lz: -0.1 };
+    } else if (t < MOLD_T.lidStart) {
+      const u = moldU(t, MOLD_T.pourStart, MOLD_T.lidStart);
+      cam = { x: 2.6 - u * 0.3, y: 2.6, z: 2.6 + u * 0.3, lx: -0.2, ly: 0.9, lz: -0.4 };
+    } else if (t < MOLD_T.openStart) {
+      const u = moldU(t, MOLD_T.lidStart, MOLD_T.openStart);
+      cam = { x: 2.3 - u * 0.5, y: 2.5 - u * 0.3, z: 3.3 - u * 0.3, lx: 0, ly: 0.6, lz: 0 };
+    } else if (t < MOLD_T.eyesStart) {
+      const u = moldU(t, MOLD_T.openStart, MOLD_T.eyesStart);
+      cam = { x: 1.8 - u * 1.2, y: 2.2 - u * 0.4, z: 4.4 - u * 0.6, lx: 0, ly: 0.9, lz: 1.2 };
+    } else {
+      const u = moldU(t, MOLD_T.eyesStart, MOLD_T.end);
+      const cz = 0.1 + 2.3;
+      cam = { x: 0.6 - u * 0.4, y: 1.75, z: cz + 2.6 - u * 0.9, lx: 0, ly: 1.6, lz: cz };
+    }
+    const sh = amp * 0.05;
+    live.shotCam = {
+      x: S.x + cam.x + Math.sin(t * 43) * sh,
+      y: S.y + cam.y + Math.cos(t * 39) * sh,
+      z: S.z + cam.z,
+      lx: S.x + cam.lx,
+      ly: S.y + cam.ly,
+      lz: S.z + cam.lz,
+    };
+    void camera;
+  });
+
+  const smokeMat = () => new THREE.SpriteMaterial({ map: softDot(), color: "#7a3cc8", transparent: opacity0, depthWrite: false, opacity: 0 });
+  const leakMats = useMemo(() => Array.from({ length: 10 }, smokeMat), []);
+  const rollMats = useMemo(() => Array.from({ length: 12 }, smokeMat), []);
+
+  return (
+    <group position={[MOLD_SET.x, MOLD_SET.y, MOLD_SET.z]}>
+      {/* closed dark room */}
+      <mesh position={[0, -0.05, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[26, 26]} />
+        <meshLambertMaterial color="#1c1822" />
+      </mesh>
+      <mesh position={[0, 7, 0]}>
+        <boxGeometry args={[26, 14, 26]} />
+        <meshLambertMaterial color="#14101c" side={THREE.BackSide} />
+      </mesh>
+      {/* back wall blocks / shelves */}
+      {[-6, -3.5, 4.5, 7].map((x, i) => (
+        <mesh key={x} position={[x, 1.1 + (i % 2) * 0.3, -6.5]}>
+          <boxGeometry args={[1.4, 2.2 + (i % 2) * 0.6, 1.2]} />
+          <meshLambertMaterial color={STONE_DARK} />
+        </mesh>
+      ))}
+      {[-8, 8].map((x) => (
+        <mesh key={x} position={[x, 3, -3]}>
+          <cylinderGeometry args={[0.45, 0.55, 6, 8]} />
+          <meshLambertMaterial color={STONE} />
+        </mesh>
+      ))}
+      {/* violet light */}
+      <pointLight position={[0, 4.5, 1.5]} color="#a060ff" intensity={40} distance={22} decay={1.4} />
+      <pointLight position={[-3, 2.5, -2]} color="#7030d0" intensity={18} distance={16} decay={1.4} />
+      <ambientLight color="#5a3a80" intensity={0.55} />
+      <pointLight ref={glow} position={[0, 1.2, 0.3]} color="#b050ff" intensity={2} distance={7} decay={1.5} />
+
+      {/* mold on a low stone table */}
+      <mesh position={[0, 0.0, 0]}>
+        <boxGeometry args={[2.4, 0.0, 3.6]} />
+      </mesh>
+      <group ref={mold}>
+        <mesh geometry={geos.base} material={rimMat} castShadow receiveShadow />
+        {/* dark tray floor */}
+        <mesh geometry={geos.tray} position={[0, 0.4, 0]}>
+          <meshLambertMaterial color="#3a3244" />
+        </mesh>
+        {/* the creature-shaped hollow: the soldier's own shape, pressed in, dark */}
+        <group position={[0, 0.4, 0.02]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 1, 0.22]}>
+          <group position={[0, -0.86, 0]}>
+            {geos.parts.out.map((p, i) => (
+              <mesh key={i} geometry={p.geo} material={hollowMat} />
+            ))}
+          </group>
+        </group>
+        {/* glowing purple fill in the hollow */}
+        <group ref={fill} position={[0, 0.41, 0.02]} rotation={[Math.PI / 2, 0, 0]} visible={false}>
+          <group position={[0, -0.86, 0]} scale={[1.0, 1.0, 0.3]}>
+            {geos.parts.out.map((p, i) => (
+              <mesh key={i} geometry={p.geo}>
+                {i === 0 ? <meshStandardMaterial ref={fillMat} color="#8a2be2" emissive="#a040ff" emissiveIntensity={1} /> : <meshStandardMaterial color="#8a2be2" emissive="#a040ff" emissiveIntensity={1} />}
+              </mesh>
+            ))}
+          </group>
+        </group>
+        {/* lid hinged on the left edge */}
+        <group ref={lid} position={[-0.82, 0.44, 0]}>
+          <mesh geometry={geos.lidG} position={[0.82, 0, 0]} castShadow>
+            <meshLambertMaterial color="#5a5266" />
+          </mesh>
+        </group>
+        {/* seam glow */}
+        <group ref={seam} visible={false}>
+          <mesh position={[0, 0.45, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <ringGeometry args={[0.0, 0.0, 3]} />
+          </mesh>
+          {[
+            [0.7, 0.2, 0],
+            [-0.7, 0.2, 0],
+          ].map(([x, , z], i) => (
+            <mesh key={i} position={[x * 0.95, 0.45, z]}>
+              <boxGeometry args={[0.04, 0.05, 2.2]} />
+              <meshBasicMaterial color="#c070ff" transparent opacity={0} depthWrite={false} />
+            </mesh>
+          ))}
+          <mesh position={[0, 0.45, 1.42]}>
+            <boxGeometry args={[0.95, 0.05, 0.04]} />
+            <meshBasicMaterial color="#c070ff" transparent opacity={0} depthWrite={false} />
+          </mesh>
+        </group>
+        {leakMats.map((m, i) => (
+          <sprite key={i} ref={(o) => { leak.current[i] = o; }} material={m} visible={false} />
+        ))}
+        {rollMats.map((m, i) => (
+          <sprite key={i} ref={(o) => { smoke.current[i] = o; }} material={m} visible={false} />
+        ))}
+      </group>
+
+      {/* pour stream from the jug lip into the hollow */}
+      <mesh ref={stream} position={[0.05, 1.25, -0.55]} visible={false}>
+        <cylinderGeometry args={[0.05, 0.08, 1.5, 8]} />
+        <meshBasicMaterial color="#b050ff" transparent opacity={0} />
+      </mesh>
+
+      {/* Malverak, existing model, standing behind the head of the mold */}
+      <group ref={malv} position={[0.55, 0, -1.55]}>
+        <MalverakBoss pose="walk" seed={3} />
+        {/* jug held out in front of him (his left hand side) */}
+        <group ref={jug} position={[-0.45, 1.75, 0.75]}>
+          <mesh castShadow>
+            <sphereGeometry args={[0.26, 12, 10]} />
+            <meshLambertMaterial color="#3a2a22" />
+          </mesh>
+          <mesh position={[0, 0.26, 0]}>
+            <cylinderGeometry args={[0.1, 0.14, 0.18, 10]} />
+            <meshLambertMaterial color="#3a2a22" />
+          </mesh>
+          <mesh position={[0, 0.36, 0.08]} rotation={[0.6, 0, 0]}>
+            <cylinderGeometry args={[0.07, 0.09, 0.14, 8]} />
+            <meshLambertMaterial color="#4a362a" />
+          </mesh>
+          <mesh position={[0, 0.05, 0]}>
+            <torusGeometry args={[0.25, 0.025, 6, 16]} />
+            <meshBasicMaterial color="#9a4cff" />
+          </mesh>
+        </group>
+      </group>
+
+      {/* the creature: the same Rustback soldier, dark purple with violet flames and pale eyes */}
+      <group ref={creature} visible={false}>
+        <ShadowClone seed={2} hideSmile>
+          <CreatureBody head={geos.parts.rig.head} parts={geos.parts} />
+        </ShadowClone>
+      </group>
+    </group>
+  );
+}
+const opacity0 = true;
+
+function CreatureBody({ head, parts }: { head: THREE.BufferGeometry; parts: ReturnType<typeof soldierParts> }) {
+  const mat = useMemo(() => new THREE.MeshLambertMaterial({ color: "#ffffff", vertexColors: true }), []);
+  const rig = parts.rig;
+  return (
+    <group>
+      <group position={rig.at.legL}><mesh geometry={rig.legL} material={mat} /></group>
+      <group position={rig.at.legR}><mesh geometry={rig.legR} material={mat} /></group>
+      <group position={rig.at.body}>
+        <mesh geometry={rig.body} material={mat} />
+        <group position={rig.at.head}><mesh geometry={rig.head} material={mat} /><ShadowEyes head={head} size={0.035} /></group>
+        <group position={rig.at.armL}><mesh geometry={rig.armL} material={mat} /></group>
+        <group position={rig.at.armR}><mesh geometry={rig.armR} material={mat} /></group>
+      </group>
+    </group>
+  );
+}
+
+// ------------------------------------------------------------------ director
+
+const sfxDone = new Set<string>();
+function cue(t: number, name: string, at: number, clip: string, vol: number, rate = 1) {
+  if (t >= at && !sfxDone.has(name)) {
+    sfxDone.add(name);
+    try { playClip(clip, vol, { rate }); } catch { /* silence */ }
+  }
+}
+
+export function MoldCine() {
+  const clock = useRef({ t: 0 });
+  const active = useRef(false);
+  const [on, setOn] = useState(false);
+
+  useEffect(() => () => { if (active.current) endMoldCine(); }, []);
+
+  useFrame((_, rawDt) => {
+    const dt = Math.min(0.05, rawDt);
+    const g = useGame.getState();
+    const c = live.cine;
+    if (c?.kind === "mold") {
+      if (!active.current) {
+        active.current = true;
+        setOn(true);
+        sfxDone.clear();
+      }
+      if (c.skip || c.t >= MOLD_T.end) {
+        active.current = false;
+        setOn(false);
+        endMoldCine();
+        return;
+      }
+      if (!c.hold) c.t += dt;
+      clock.current.t = c.t;
+      live.speed = 0;
+      cue(c.t, "pour", MOLD_T.pourStart, "mold-pour", 0.9);
+      cue(c.t, "slam", MOLD_T.lidShut - 0.05, "mold-lid", 1);
+      cue(c.t, "rattle", MOLD_T.shakeStart, "mold-rattle", 0.9);
+      cue(c.t, "creak", MOLD_T.openStart, "mold-creak", 0.9);
+      cue(c.t, "creature", MOLD_T.stepStart, "ev-stone-notice", 0.8, 0.8);
+      return;
+    }
+    if (active.current) { active.current = false; setOn(false); }
+    // old saves: check once
+    if (g.screen === "overworld" && checkedFor !== g.quests && !((g.quests ?? {}).moldCineChecked >= 1)) {
+      checkedFor = g.quests;
+      const keys = moldMigrate(moldSave());
+      if (keys.length) useGame.setState({ quests: { ...(g.quests ?? {}), ...Object.fromEntries(keys.map((k) => [k, 1])) } });
+    }
+    if (!metPurple && g.screen === "overworld" && nearPurple()) metPurple = true;
+    if ((g.quests?.[MOLD_QUEST] ?? 0) >= 1) { settle = 0; return; }
+    if (live.storyOff || !heroFree() || live.storybook) { settle = 0; return; }
+    settle += dt;
+    if (settle < 2.0) return;
+    settle = 0;
+    if (moldShouldStart(moldSave())) startMoldCine();
+  });
+
+  return on ? <MoldSet clock={clock.current} /> : null;
+}
