@@ -6,7 +6,7 @@ import { useGame } from "../store";
 import { sfx } from "../audio";
 import { live } from "./live";
 import { heightAt } from "./field";
-import { applyKneeRequests, heroHasBall, kneeLive, resetKneeInput, setKneePlaying } from "./kneeBallLive";
+import { applyKneeRequests, heroHasBall, kneeLive, resetKneeInput, registerKneeEnd, setKneePlaying } from "./kneeBallLive";
 import { TEAM_NAMES, insideField, kneeBallHome, toWorld, type KneeField } from "./kneeBallRules";
 import { heroOf, holderOf, heroResult, leaveHeroMatch, startHeroMatch, stepMatch, yawTo, type KneeMatch } from "./kneeBallSim";
 
@@ -296,6 +296,8 @@ function returnFade(reason: KneeEndReason, moved: boolean) {
   if (returnTimer > 0 && typeof document !== "undefined") drawFade(1);
   else returnTimer = 0;
 }
+
+registerKneeEnd(endKneeBall);
 
 /** Frame-to-frame check for interruptions. Called by both the match and the hero controller. */
 export function checkKneeInterruptions(worldId = "meadow"): boolean {

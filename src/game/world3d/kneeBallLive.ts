@@ -76,3 +76,12 @@ export function setKneePlaying(playing: boolean) {
   resetKneeInput();
   for (const fn of inputResets) fn();
 }
+
+/** Game lifecycle calls this synchronous hook without importing the match module. */
+let matchEnder: ((reason: "load" | "death") => void) | null = null;
+export function registerKneeEnd(fn: (reason: "load" | "death") => void) {
+  matchEnder = fn;
+}
+export function endActiveKneeBall(reason: "load" | "death") {
+  if (kneeLive.playing) matchEnder?.(reason);
+}
