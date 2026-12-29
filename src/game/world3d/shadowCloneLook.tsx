@@ -506,6 +506,23 @@ const FLAME_SPOTS: { fx: number; fz: number; h: number; w: number; hh: number }[
   { fx: 0.0, fz: 0.62, h: 0.4, w: 0.75, hh: 0.6 },
 ];
 
+type FlameAnchor = { mesh: THREE.Object3D; point: THREE.Vector3 };
+const _anchorInv = new THREE.Matrix4();
+const _anchorRel = new THREE.Matrix4();
+
+/** Collect authored surface anchors once; upright enemies have none and keep their existing flame placement. */
+function collectFlameAnchors(host: THREE.Object3D): FlameAnchor[] | null {
+  const found: FlameAnchor[] = [];
+  host.traverse((o) => {
+    const anchors = o.userData.flameAnchors as { index: number; point: [number, number, number] }[] | undefined;
+    if (!anchors) return;
+    for (const a of anchors) found[a.index] = { mesh: o, point: new THREE.Vector3(...a.point) };
+  });
+  if (found.length !== FLAME_CARDS) return null;
+  for (let i = 0; i < FLAME_CARDS; i++) if (!found[i]) return null;
+  return found;
+}
+
 /**
  * Violet flames rising off an enemy's outline: one instanced mesh of camera-facing flame cards, shared geometry and
  * material, no lights. Fewer cards far from the camera, none past 60 m.
@@ -527,6 +544,26 @@ export function VioletFlames({ seed = 0, fixed, front = 1 }: { seed?: number; fi
   const laid = useRef(0);
   const tick = useRef(0);
   const tilt = useRef<THREE.Object3D | null>(null);
+  const anchors = useRef<FlameAnchor[] | null>(null);
+  const anchorHost = useRef<THREE.Object3D | null>(null);
+  // Run again just before drawing, after the wolf's joints have finished animating this frame.
+  const followAnchors = useMemo(() => (im: THREE.InstancedMesh) => {
+    const list = anchors.current;
+    if (!list) return;
+    im.updateWorldMatrix(true, false);
+    _anchorInv.copy(im.matrixWorld).invert();
+    for (let i = 0; i < im.count; i++) {
+      const a = list[i]!;
+      a.mesh.updateWorldMatrix(true, false);
+      _anchorRel.multiplyMatrices(_anchorInv, a.mesh.matrixWorld);
+      im.getMatrixAt(i, _m);
+      _m.decompose(_p, _q, _s);
+      _p.copy(a.point).applyMatrix4(_anchorRel);
+      _m.compose(_p, _q, _s);
+      im.setMatrixAt(i, _m);
+    }
+    im.instanceMatrix.needsUpdate = true;
+  }, []);
   useFrame(({ camera, clock }) => {
     const im = ref.current;
     if (!im) return;
@@ -578,6 +615,17 @@ export function VioletFlames({ seed = 0, fixed, front = 1 }: { seed?: number; fi
     im.count = count;
     im.visible = count > 0;
     if (!count) return;
+    if (!fixed) {
+      const first = anchors.current?.[0]?.mesh;
+      let attached = false;
+      if (first && anchorHost.current === host) {
+        for (let o: THREE.Object3D | null = first; o; o = o.parent) if (o === host) { attached = true; break; }
+      }
+      if (!attached && (anchorHost.current !== host || first || n % 15 === 0)) {
+        anchors.current = collectFlameAnchors(host);
+        anchorHost.current = host;
+      }
+    }
     const t = clock.elapsedTime;
     const fade = dist > 45 ? Math.max(0, 1 - (dist - 45) / 15) : 1;
     const r = Math.max(0.18, bb.r);
@@ -594,7 +642,15 @@ export function VioletFlames({ seed = 0, fixed, front = 1 }: { seed?: number; fi
       im.setMatrixAt(i, _m);
     }
     im.instanceMatrix.needsUpdate = true;
+    if (anchors.current && !fixed) {
+      im.onBeforeRender = followFlameRender;
+      followAnchors(im);
+    }
   });
+  const followRef = useRef(followAnchors);
+  const followFlameRender = useMemo(() => function (this: THREE.InstancedMesh) {
+    followRef.current(this);
+  }, []);
   return (
     <instancedMesh
       ref={ref}

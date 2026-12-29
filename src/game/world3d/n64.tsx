@@ -272,6 +272,22 @@ const WOLF_TORSO: { z: number; cy: number; hh: number; hw: number }[] = [
   { z: 0.52, cy: 0.87, hh: 0.11, hw: 0.09 },
 ];
 
+/** Flame roots slightly inside the wolf's upper surface. Indices are shared across the one flame mesh. */
+const wolfTorsoFlame = (index: number, ring: number) => {
+  const r = WOLF_TORSO[ring]!;
+  return { index, point: [0, r.cy + r.hh - 0.035, r.z] as [number, number, number] };
+};
+// The first four also cover the whole wolf when distance halves the number of flames.
+const WOLF_TORSO_FLAMES = { flameAnchors: [wolfTorsoFlame(1, 6), wolfTorsoFlame(4, 2), wolfTorsoFlame(5, 8), wolfTorsoFlame(7, 4)] };
+const WOLF_NECK_FLAMES = {
+  flameAnchors: [
+    { index: 2, point: [0, 0.985, 0.39] as [number, number, number] },
+    { index: 6, point: [0, 1.02, 0.435] as [number, number, number] },
+  ],
+};
+const WOLF_HEAD_FLAMES = { flameAnchors: [{ index: 0, point: [0, 0.115, -0.035] as [number, number, number] }] };
+const WOLF_TAIL_FLAMES = { flameAnchors: [{ index: 3, point: [0, -0.08, -0.045] as [number, number, number] }] };
+
 function WolfBody({ fur, dark, belly }: { fur: string; dark: string; belly: string }) {
   // Run 146b: one smooth torso (was chest ball + waist capsule + hip ball, which read as lumps) with the wolf
   // colouring painted on: dark saddle along the back, grey flanks, pale belly and throat.
@@ -302,10 +318,10 @@ function WolfBody({ fur, dark, belly }: { fur: string; dark: string; belly: stri
   }, [fur, dark, belly]);
   return (
     <group>
-      <mesh geometry={geo.torso} castShadow>
+      <mesh geometry={geo.torso} castShadow userData={WOLF_TORSO_FLAMES}>
         {wolfCoatMat()}
       </mesh>
-      <mesh geometry={geo.neck} castShadow>
+      <mesh geometry={geo.neck} castShadow userData={WOLF_NECK_FLAMES}>
         {wolfCoatMat()}
       </mesh>
     </group>
@@ -403,7 +419,7 @@ function WolfTail({
   const geo = useMemo(() => wolfTailGeo(fur, dark), [fur, dark]);
   return (
     <group ref={sway} position={[0, 0.86, -0.46]} rotation={[0.62, 0, 0]}>
-      <mesh geometry={geo} castShadow>
+      <mesh geometry={geo} castShadow userData={WOLF_TAIL_FLAMES}>
         {wolfCoatMat()}
       </mesh>
     </group>
@@ -1240,7 +1256,7 @@ export function N64Foe({
             </group>
           ) : null}
           {wolf ? (
-            <mesh castShadow scale={[1.18, 0.78, 1.05]}>
+            <mesh castShadow scale={[1.18, 0.78, 1.05]} userData={WOLF_HEAD_FLAMES}>
               <sphereGeometry args={[0.17, 16, 12]} />
               {lamb(fur, { kind: "wool" })}
             </mesh>
