@@ -1372,6 +1372,29 @@ function bodyGeos(straight = false) {
       }
       trousersLo.computeVertexNormals();
     }
+    // NUM-167: the lower trouser is an open tube that starts above the knee. When the knee bends, that flat rim
+    // swings out in front of the thigh as a hard square corner. Draw the part above the knee in toward the joint
+    // and down toward it, so the end rounds off and stays inside the thigh at every bend.
+    {
+      const pos = trousersLo.getAttribute("position") as THREE.BufferAttribute;
+      const kneeY = knee.y;
+      let topY = kneeY;
+      for (let i = 0; i < pos.count; i++) topY = Math.max(topY, pos.getY(i));
+      const span = Math.max(1e-4, topY - kneeY);
+      for (let i = 0; i < pos.count; i++) {
+        const y = pos.getY(i);
+        if (y <= kneeY) continue;
+        const u = Math.min(1, (y - kneeY) / span);
+        const pull = u * u;
+        const dx = pos.getX(i) - knee.x, dz = pos.getZ(i) - knee.z;
+        pos.setX(i, knee.x + dx * (1 - 0.78 * pull));
+        pos.setZ(i, knee.z + dz * (1 - 0.78 * pull));
+        pos.setY(i, kneeY + (y - kneeY) * (1 - 0.42 * pull));
+      }
+      trousersLo.computeVertexNormals();
+    }
+    const kneeCap = new THREE.SphereGeometry(0.058, 16, 12);
+    kneeCap.translate(knee.x, knee.y, knee.z);
     const shaft = lath([[0.05, 0.36], [0.049, 0.3], [0.046, 0.2], [0.048, 0.1], [0.05, 0.05], [0.001, 0.04]], 18, { ripple: (th, y) => 0.0025 * Math.sin(th * 5 + y * 40) * sm(0.32, 0.18, y) });
     shaft.translate(ank.x, 0, ank.z);
     // NUM-89 Run 552 BOOT_RIM (Kal t1489u): the turned-down cuff's top is closed by an inner lip down to the trouser
@@ -1411,7 +1434,7 @@ function bodyGeos(straight = false) {
     );
     const laces = mergeGeos(laceSegs);
     const eyelets = mergeGeos(eyeSegs);
-    return { trousers, trousersLo, shaft, cuff, foot, sole, tongue, laces, eyelets, hip, knee, ank };
+    return { trousers, trousersLo, kneeCap, shaft, cuff, foot, sole, tongue, laces, eyelets, hip, knee, ank };
   };
   return { neck, torso, bib, bibPocket, waistband, ovStrap, strapJoin, strapBuckle, strapBtn, collar, belt, strap, buckle, pouch, crotchF, crotchB, arms: [arm(-1), arm(1)], legs: [leg(-1), leg(1)] };
 
@@ -1889,6 +1912,7 @@ function ShinPart({ B, i }: { B: Body; i: number }) {
   return (
     <LegSpace>
       <mesh geometry={l.trousersLo} material={cloth(pal.overalls)} castShadow />
+      <mesh geometry={l.kneeCap} material={cloth(pal.overalls)} castShadow />
       <mesh geometry={l.shaft} material={leather(pal.boot)} castShadow />
       <mesh geometry={l.cuff} material={leather(pal.bootLight)} castShadow />
       <mesh geometry={l.tongue} material={leather(pal.tongue)} castShadow />
