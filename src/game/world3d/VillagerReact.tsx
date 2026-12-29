@@ -20,6 +20,8 @@ type CampLike = { camp: { id: string }; units: { s: Soldier }[] };
 export const soldierRegistry: { camps: CampLike[] | null } = { camps: null };
 
 const TICK = 0.3;
+/** life-* people whose own routine keeps them at a post; they are not given flee/fight orders. */
+const LIFE_STAYS = new Set(["life-baker-oak", "life-door-home", "life-door-cabin", "life-rider-meadow", "life-rider-beach", "life-swim-pond", "life-swim-beach", "life-firelighter-oak"]);
 /** Enemies within this of the hill centre count as "near the village". */
 const NEAR_VILLAGE_R = OAK_HILL.r + 30;
 const SWING_EVERY = 1.1;
@@ -76,6 +78,8 @@ export function VillagerReact() {
         if (d < nd) { nd = d; near = f; }
       }
       const kid = Boolean((p as { kid?: boolean }).kid);
+      // life people that stay at their post (the oven baker, door visitors, riders, swimmers) are left out
+      if (LIFE_STAYS.has(id)) { delete villagerOrders[id]; continue; }
       const was = reacting.current.has(id);
       if (danger && near && nd < 22 && !villagerHome[id] && !isExemptVillager(id)) villagerHome[id] = { x: p.x, z: p.z };
       const home = villagerHome[id];

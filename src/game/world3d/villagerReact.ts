@@ -146,3 +146,34 @@ export function drySpot(x: number, z: number, wet: (x: number, z: number) => boo
   }
   return { x, z };
 }
+
+/**
+ * NUM-165 stage 2: shared step for the "life" people (tag kids, fire loungers) that run their own little routines.
+ * Moves (x, z) toward the director's order at a run for flee, a brisk walk otherwise, and refuses steps into water
+ * or solids. Returns null when there is no order.
+ */
+export function stepLifeOrder(
+  id: string,
+  x: number,
+  z: number,
+  dt: number,
+  wet: (x: number, z: number) => boolean,
+  solid: (x: number, z: number) => unknown,
+): { x: number; z: number; yaw: number; moving: boolean } | null {
+  const o = villagerOrders[id];
+  if (!o) return null;
+  const dx = o.x - x, dz = o.z - z;
+  const d = Math.hypot(dx, dz);
+  const yaw = Math.atan2(-dx, -dz);
+  if (d < 0.6) return { x, z, yaw, moving: false };
+  const sp = (o.act === "flee" ? 4.2 : 2.2) * dt;
+  const m = Math.min(d, sp);
+  const nx = x + (dx / d) * m, nz = z + (dz / d) * m;
+  if (wet(nx, nz) || solid(nx, nz)) {
+    // slide along: try each axis alone
+    if (!wet(nx, z) && !solid(nx, z)) return { x: nx, z, yaw, moving: true };
+    if (!wet(x, nz) && !solid(x, nz)) return { x, z: nz, yaw, moving: true };
+    return { x, z, yaw, moving: false };
+  }
+  return { x: nx, z: nz, yaw, moving: true };
+}

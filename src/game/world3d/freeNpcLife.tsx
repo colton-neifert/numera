@@ -16,6 +16,9 @@ import { Flame, HERO_LOOK, Humanoid, type HumanLook } from "./actors";
 import { heightAt, POND, pondSurfaceY } from "./field";
 import { SEA_Y } from "./island/islandShape";
 import { live } from "./live";
+import { stepLifeOrder } from "./villagerReact";
+import { standingInWater } from "./field";
+import { npcSolidAt } from "./npcSolid";
 import { openNpcDoor } from "./villageNight";
 import { HOUSES, doorInWalk, doorOutSpot } from "./house";
 import { setLifePose, clearLifePose } from "./npcLifePose";
@@ -541,6 +544,11 @@ function KidsTagGroup({ centerX, centerZ, radius = 6.2, debugKey = "tag" }: { ce
   useFrame(({ clock }, dt) => {
     const s = stateRef.current;
     stepTagGame(s, dt, clock.elapsedTime);
+    // NUM-165 stage 2: tag kids run from a nearby enemy (or walk back) when the villager director orders it.
+    for (const k of s.kids) {
+      const mv = stepLifeOrder(k.id, k.x, k.z, dt, standingInWater, npcSolidAt);
+      if (mv) { k.x = mv.x; k.z = mv.z; if (mv.moving) { k.yaw = mv.yaw; k.vx = 1; k.vz = 0; } }
+    }
 
     for (let i = 0; i < s.kids.length; i++) {
       const k = s.kids[i]!;
@@ -627,6 +635,9 @@ function FireLoungerActor({
   useFrame((_, dt) => {
     const s = stateRef.current;
     stepLoungerState(s, dt);
+    // NUM-165 stage 2: a lounger gets up and runs from a nearby enemy when ordered.
+    const mvL = stepLifeOrder(id, s.x, s.z, dt, standingInWater, npcSolidAt);
+    if (mvL) { s.x = mvL.x; s.z = mvL.z; if (mvL.moving) s.yaw = mvL.yaw; if (s.lieU > 0) s.lieU = Math.max(0, s.lieU - dt * 3); }
     const y = heightAt(s.x, s.z);
     if (bodyG.current) {
       bodyG.current.position.set(s.x, y, s.z);

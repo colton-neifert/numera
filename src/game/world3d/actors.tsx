@@ -5508,7 +5508,9 @@ export function N64Person({
     const scenePose = id ? SCENE_POSE[id] : undefined;
     sitPose.current = Boolean(sit) || Boolean(scenePose?.sit);
     // Run 442: a posted (stay) villager still walks home at night, so keep the walked position then.
-    const bedStay = stay && bedT.current <= 0;
+    // NUM-165 stage 2: a posted (stay) villager told to flee, fight or return keeps its walked position instead of
+    // being put back on its spot every frame.
+    const bedStay = stay && bedT.current <= 0 && !(id && villagerOrders[id]);
     let px = bedStay ? x : pos.current.x;
     let pz = bedStay ? z : pos.current.z;
     const px0 = px, pz0 = pz;
@@ -5585,7 +5587,9 @@ export function N64Person({
         const d = Math.hypot(dx, dz);
         if (d > 0.9) {
           const elder = id === "oak4" || id === "oak5" || id === "nell" || id === "gran";
-          const sp = (kid ? 2.35 : elder ? 1.15 : 1.85) * runK * body.pace * dt;
+          const fleeing = Boolean(id && villagerOrders[id]?.act === "flee");
+          // NUM-165 stage 2: running away is a run (over 3.3 m/s shows the run stride), not a stroll.
+          const sp = fleeing ? Math.max(4.0, (kid ? 2.35 : elder ? 1.15 : 1.85) * runK) * body.pace * dt : (kid ? 2.35 : elder ? 1.15 : 1.85) * runK * body.pace * dt;
           const step = Math.min(d, sp);
           const nx = px + (dx / d) * step;
           const nz = pz + (dz / d) * step;
