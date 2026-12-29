@@ -238,3 +238,71 @@ test("feet point forward and the whole swing joins up smoothly", () => {
     prev = s;
   }
 });
+
+test("every bone name Ash looks up exists in the actual villager rig", async () => {
+  const ts = (await import("typescript")).default;
+  const load = (name) => readFileSync(new URL("../src/game/world3d/" + name, import.meta.url), "utf8");
+  const src = load("ashFolk169.tsx"), rig = load("people/folkRig.tsx");
+  const parse = (name, text) => ts.createSourceFile(name, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const all = (node, pred, out = []) => {
+    if (pred(node)) out.push(node);
+    ts.forEachChild(node, (child) => { all(child, pred, out); });
+    return out;
+  };
+  const rs = parse("folkRig.tsx", rig), as = parse("ashFolk169.tsx", src);
+  const definition = (name) => {
+    const found = all(rs, (n) => ts.isVariableDeclaration(n) && n.name.getText(rs) === name);
+    assert.ok(found.length, "rig defines " + name);
+    return found[0].initializer.getText(rs).replace(/ as const$/, "");
+  };
+  const J = Function("return (" + definition("J") + ")")();
+  const parents = Function("return (" + definition("PARENT") + ")")();
+  const naming = all(rs, (n) => ts.isBinaryExpression(n) && n.left.getText(rs) === "b.name");
+  assert.equal(naming.length, 1);
+  const nameOf = Function("j", "return (" + naming[0].right.getText(rs) + ")");
+  assert.equal(model.built.rest.length, parents.length);
+  const bones = model.built.rest.map((rest, j) => {
+    const bone = new THREE.Bone();
+    bone.name = nameOf(j);
+    bone.position.copy(rest);
+    return bone;
+  });
+  const wrap = { current: new THREE.Group() };
+  bones.forEach((bone, j) => {
+    if (parents[j] >= 0) {
+      bone.position.sub(model.built.rest[parents[j]]);
+      bones[parents[j]].add(bone);
+    } else wrap.current.add(bone);
+  });
+
+  // Run the component's real discovery callback against the named rig.
+  const callbacks = all(as, (n) => ts.isArrowFunction(n) && n.body.getText(as).includes("const found:"));
+  assert.equal(callbacks.length, 1);
+  let found;
+  const js = ts.transpileModule("const cb = " + callbacks[0].getText(as) + ";", {
+    compilerOptions: { target: ts.ScriptTarget.ES2020 },
+  }).outputText;
+  Function("THREE", "wrap", "setBones", js + "\ncb();")(THREE, wrap, (v) => { found = v; });
+
+  const references = all(as, (n) => ts.isPropertyAccessExpression(n) && n.expression.getText(as) === "B")
+    .map((n) => n.name.text);
+  assert.ok(references.length > 0);
+  for (const name of new Set([...references, ...Object.keys(pose.ASH_BONE)])) {
+    assert.ok(Object.hasOwn(pose.ASH_BONE, name), "undefined Ash bone name B." + name);
+    assert.ok(Object.hasOwn(J, name), "villager rig has no bone named " + name);
+    assert.equal(pose.ASH_BONE[name], J[name], name + " refers to the correct villager joint");
+    const bone = wrap.current.getObjectByName(nameOf(pose.ASH_BONE[name]));
+    assert.ok(bone?.isBone, "missing rig bone " + name);
+    assert.equal(found[pose.ASH_BONE[name]], bone, "Ash discovers " + name);
+  }
+  for (const file of ["ashFolk169.tsx", "ashPose169.ts", "ashTraining143.tsx"]) {
+    const text = load(file);
+    for (const m of text.matchAll(/\b(?:ASH_BONE|pose\.ASH_BONE)\.(\w+)/g)) {
+      assert.ok(Object.hasOwn(J, m[1]), file + ": missing bone " + m[1]);
+      assert.ok(Object.hasOwn(pose.ASH_BONE, m[1]), file + ": undefined bone " + m[1]);
+    }
+    for (const m of text.matchAll(/getObjectByName\(\s*["'`](folk[^"'`]*)["'`]\s*\)/g)) {
+      assert.ok(wrap.current.getObjectByName(m[1])?.isBone, file + ": missing bone " + m[1]);
+    }
+  }
+});
