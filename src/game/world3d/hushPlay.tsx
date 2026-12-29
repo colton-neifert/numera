@@ -1,3 +1,4 @@
+import { LushTree, treeTop } from "./lush/trees";
 import { useRef } from "react";
 import { secretFound, toyCoins, payWin } from "./discovery";
 import { useFrame } from "@react-three/fiber";
@@ -66,14 +67,7 @@ function PondIsle() {
         <circleGeometry args={[1.5, 10]} />
         <meshLambertMaterial color="#5a7a38" />
       </mesh>
-      <mesh position={[0.2, 0.9, -0.2]}>
-        <cylinderGeometry args={[0.08, 0.1, 1.6, 6]} />
-        <meshLambertMaterial color="#5a3a22" />
-      </mesh>
-      <mesh position={[0.2, 1.7, -0.2]}>
-        <sphereGeometry args={[0.45, 7, 5]} />
-        <meshLambertMaterial color="#2a6a32" />
-      </mesh>
+      <LushTree kind="young" variant={0} solid={false} position={[0.2, 0, -0.2]} scale={[0.48, 2.15 / treeTop("young", 0), 0.48]} />
       <mesh position={[-0.4, 0.22, 0.3]}>
         <boxGeometry args={[0.4, 0.28, 0.32]} />
         <meshLambertMaterial color="#6a4a28" />

@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { heightAt, TREE_HOME, TREE_LADDER, FOREST_GATE } from "./field";
 import { live } from "./live";
 import { useDisposable } from "./useDisposable";
-import { LushForest, type TreeSpec } from "./lush/trees";
+import { LushForest, LushTree, treeTop, type TreeSpec } from "./lush/trees";
 import { enterDeepwood } from "./deepEnter";
 import { GLADES } from "./deepShape";
 import { ISLAND_ON } from "./island/islandShape";
@@ -270,15 +270,8 @@ function Gate() {
         const z = FOREST_GATE.z + Math.cos(a) * rr;
         const h = 9 + hash(i * 5) * 4;
         return (
-          <group key={`t${i}`} position={[x, heightAt(x, z), z]}>
-            <mesh position={[0, h * 0.3, 0]}>
-              <cylinderGeometry args={[0.3, 0.5, h * 0.6, 7]} />
-              <meshLambertMaterial color="#4a3222" />
-            </mesh>
-            <mesh position={[0, h * 0.68, 0]}>
-              <coneGeometry args={[2.6, h * 0.7, 8]} />
-              <meshLambertMaterial color="#2f5a2a" flatShading />
-            </mesh>
+          <group key={`t${i}`} position={[x, heightAt(x, z), z]} rotation={[0, i * 1.7, 0]}>
+            <LushTree kind="pine" variant={i % 4} solid={false} scale={[i % 4 === 3 ? 0.92 : 1.08, (h * 1.03) / treeTop("pine", i % 4), i % 4 === 3 ? 0.92 : 1.08]} />
           </group>
         );
       })}

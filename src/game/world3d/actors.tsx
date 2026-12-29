@@ -1,3 +1,4 @@
+import { LushTree, treeTop } from "./lush/trees";
 import { bombBall } from "../bombBall";
 import { kidScale } from "../timeSkip";
 import { heroOutfitById } from "../heroOutfits";
@@ -6800,18 +6801,7 @@ export function AppleOrchard({ x, z }: { x?: number; z?: number } = {}) {
   const lz = ORCHARD_LADDER.z - oz;
   return (
     <group position={[ox, y, oz]}>
-      <mesh position={[0, 2.4, 0]} castShadow>
-        <cylinderGeometry args={[0.28, 0.42, 4.8, 8]} />
-        {lamb("#5a3d24")}
-      </mesh>
-      <mesh position={[0, 5.1, 0]} castShadow>
-        <icosahedronGeometry args={[2.15, 0]} />
-        {lamb("#2a6a28")}
-      </mesh>
-      <mesh position={[0.9, 4.6, 0.4]} castShadow>
-        <icosahedronGeometry args={[1.35, 0]} />
-        {lamb("#3d8a32")}
-      </mesh>
+      <LushTree kind="oak" variant={4} solid={false} scale={[0.98, 7.25 / treeTop("oak", 4), 0.98]} />
       <group position={[lx, 0, lz]} rotation={[0, 0.2, 0]}>
         <mesh position={[0, 1.4, 0]} castShadow>
           <boxGeometry args={[0.08, 2.8, 0.08]} />
