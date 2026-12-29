@@ -79,11 +79,13 @@ export const WHISPER: [number, number][] = [
   [-104, -194],
 ];
 
+// NUM-189: an even run of crossing stones from the east bank to the island (none on the island slope).
 export const VEIL_STONES: [number, number][] = Array.from({ length: 7 }, (_, i) => {
-  const t = (i + 1) / 8;
-  const ang = -0.95 * (1 - t);
-  const rad = VEIL.r * 0.84 * (1 - t) + 2.4 * t;
-  return [VEIL.x + Math.cos(ang) * rad + Math.sin(t * Math.PI) * 1.6, VEIL.z + Math.sin(ang) * rad];
+  const t = i / 6;
+  const ax = VEIL_ISLE.x, az = VEIL_ISLE.z;
+  const ang = -0.62 + 0.08 * Math.sin(t * Math.PI);
+  const rad = 14.6 + (6.9 - 14.6) * t;
+  return [ax + Math.cos(ang) * rad, az + Math.sin(ang) * rad];
 });
 
 export const HOLLOW = { x: -94, z: -158 };

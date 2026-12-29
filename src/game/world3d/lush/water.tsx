@@ -6,6 +6,8 @@ import { fieldHeight, TERRAIN_REV } from "../field";
 import { atmo } from "./atmo";
 import { registerWaterRibbon, waterCarve } from "./waterRuns";
 import { useDisposable } from "../useDisposable";
+import { VEIL } from "../hidden";
+import { VEIL_WATER_Y } from "../veilPool";
 
 const shared = {
   uTime: { value: 0 },
@@ -326,6 +328,7 @@ export function LushRiver({
 
 /** Water sits just under the bank, not a fixed height above the middle of the bowl. */
 export function pondLevel(x: number, z: number, r: number) {
+  if (x === VEIL.x && z === VEIL.z) return VEIL_WATER_Y;
   let shore = Infinity;
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * Math.PI * 2;

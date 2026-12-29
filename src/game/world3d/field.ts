@@ -1,3 +1,4 @@
+import { nearVeil, veilGround, veilStoneTop } from "./veilPool";
 import { ISLE_SLED_PATH, ISLE_SLED_PATH_HALF, inSledZone, sledHeight } from "./sledShape";
 import { WAYSTONES } from "./island/waystoneRules";
 import { basaltBridgeDeck } from "./island/volcanoPolishRules";
@@ -1332,6 +1333,10 @@ export function heightAt(x: number, z: number): number {
     const bd = basaltBridgeDeck(x, z);
     if (bd != null && bd > ground && (!live.swim || live.y > bd - 0.35)) return bd;
   }
+  if (!live.dungeon && nearVeil(x, z)) {
+    const top = veilStoneTop(x, z);
+    if (top != null) return Math.max(ground, top);
+  }
   const deck = live.deck;
   if (live.chainY != null) return Math.max(ground, live.chainY);
   if (deck && Math.hypot(x - deck.x, z - deck.z) < deck.r) return Math.max(ground, deck.y);
@@ -1609,7 +1614,8 @@ function fieldHeightBase(x: number, z: number): number {
   // root arch, and the Light veil all share one floor.
   const lifted = ISLAND_ON ? isleGladeLift(x, z, flat, fieldHeightNatural) : flat;
   // Run 391c DASH: cut a real ravine in front of the blue arch.
-  return dashGapCut(x, z, lifted);
+  const cut = dashGapCut(x, z, lifted);
+  return nearVeil(x, z) ? veilGround(x, z, cut) : cut;
 }
 
 function fieldHeightPre(x: number, z: number) {
