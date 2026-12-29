@@ -625,6 +625,42 @@ function skinColor(x, y, z, nx, ny, nz, ao) {
   return skinShade(nx, ny, nz, ao, 0);
 }
 
+function fistColor(x, y, z, nx, ny, nz, ao) {
+  const [wx, wy, wz] = WRIST_IN_FIST;
+  const fx = x - (wx + 0.01);
+  const fy = y - (wy - 0.13);
+  const fz = z - (wz + 0.02);
+  let c = 0;
+  // Crisp painted comic lines between the 4 folded fingers & knuckles
+  if (fy < 0.01 && fx > -0.09) {
+    for (const gz of [0.062, 0.000, -0.062]) {
+      c = Math.max(c, Math.exp(-(((fz - gz) / 0.013) ** 2)) * 0.72);
+    }
+  }
+  return skinShade(nx, ny, nz, ao, c);
+}
+
+function headColor(x, y, z, nx, ny, nz, ao) {
+  const ax = Math.abs(x);
+  let c = 0;
+  if (z > 0.08) {
+    // Deep angry eye socket shadow
+    const eDist = Math.hypot((ax - 0.064) / 0.044, (y - 0.138) / 0.028);
+    if (eDist < 1.35) c = Math.max(c, (1 - eDist / 1.35) * 0.95);
+    // Angry scowl / brow furrow between eyebrows
+    if (y > 0.145 && y < 0.215) c = Math.max(c, Math.exp(-((ax / 0.014) ** 2)) * 0.75);
+    // Nasolabial snarl crease from nose wings to mouth corners
+    const nl = Math.abs((ax - 0.036) * 0.75 + (y - 0.090) * 0.66);
+    if (ax > 0.030 && ax < 0.105 && y > 0.015 && y < 0.100) {
+      c = Math.max(c, Math.exp(-((nl / 0.012) ** 2)) * 0.65);
+    }
+    // Deep yelling mouth cavity dark interior
+    const mDist = Math.hypot(ax / 0.085, (y - 0.022) / 0.044);
+    if (mDist < 1.05 && z > 0.115) c = Math.max(c, (1 - mDist / 1.05) * 1.1);
+  }
+  return skinShade(nx, ny, nz, ao, c);
+}
+
 function bootColor(x, y, z, nx, ny, nz, ao) {
   const topLight = clamp(ny * 0.6 + nz * 0.3 + 0.2, 0, 1);
   const crease = smoothstep(0.22, 0.85, ao);
@@ -810,36 +846,36 @@ export const WRIST_IN_FIST = [0.33, 0.2525, 0.1689];
 
 function sdfFistR(x, y, z) {
   const [wx, wy, wz] = WRIST_IN_FIST;
-  const fx = x - (wx + 0.01);
-  const fy = y - (wy - 0.13);
+  const fx = x - (wx + 0.015);
+  const fy = y - (wy - 0.135);
   const fz = z - (wz + 0.02);
 
-  // Wrist bridge overlapping forearm (max.y ~0.34 > 0.10)
-  const wrist = sdCapsule(x, y, z, wx, wy + 0.03, wz, wx + 0.01, wy - 0.08, wz + 0.015, 0.112);
+  // Wrist bridge overlapping forearm (max.y ~0.35 > 0.10)
+  const wrist = sdCapsule(x, y, z, wx, wy + 0.03, wz, wx + 0.015, wy - 0.08, wz + 0.015, 0.114);
 
-  // Organic rounded giant Hulk hand (nearly head-sized, curved knuckles, NOT a cube!)
-  const palm = sdEllipsoid(fx, fy, fz, 0.0, 0.02, 0.0, 0.125, 0.12, 0.135);
-  const knuckleRidge = sdCapsule(fx, fy, fz, 0.065, -0.02, 0.095, 0.055, -0.035, -0.095, 0.068);
-
+  // Giant Hulk palm & back of hand (nearly head-sized ~0.29 m)
+  const palm = sdEllipsoid(fx, fy, fz, 0.0, 0.025, 0.0, 0.132, 0.125, 0.145);
   let d = smin(wrist, palm, 0.045);
-  d = smin(d, knuckleRidge, 0.032);
 
-  // 4 giant folded fingers curling cleanly inward toward the palm (-X)
+  // 4 distinct giant knuckle domes + folded fingers curling inward toward the palm (-X)
   for (let fi = 0; fi < 4; fi++) {
-    const fzOff = 0.092 - fi * 0.061;
-    const lenScale = fi === 3 ? 0.88 : 1.0;
-    const prox = sdCapsule(fx, fy, fz, 0.075, -0.03, fzOff, 0.068, -0.105 * lenScale, fzOff, 0.046);
-    const curl = sdCapsule(fx, fy, fz, 0.068, -0.105 * lenScale, fzOff, -0.055, -0.105 * lenScale, fzOff, 0.044);
-    d = smin(d, prox, 0.016);
-    d = smin(d, curl, 0.014);
+    const fzOff = 0.095 - fi * 0.063;
+    const lenScale = fi === 3 ? 0.88 : fi === 1 ? 1.05 : 1.0;
+    const knuck = sdSphere(fx, fy, fz, 0.082, -0.022, fzOff, 0.052);
+    const prox = sdCapsule(fx, fy, fz, 0.082, -0.025, fzOff, 0.072, -0.115 * lenScale, fzOff, 0.044);
+    const curl = sdCapsule(fx, fy, fz, 0.072, -0.115 * lenScale, fzOff, -0.058, -0.112 * lenScale, fzOff, 0.043);
+    d = smin(d, knuck, 0.014);
+    d = smin(d, prox, 0.014);
+    d = smin(d, curl, 0.012);
   }
-  // Massive thumb wrapped over the front of the index/middle fingers
-  const thumbMeta = sdEllipsoid(fx, fy, fz, -0.065, 0.02, 0.095, 0.068, 0.078, 0.065);
-  const thumbProx = sdCapsule(fx, fy, fz, -0.075, -0.01, 0.115, -0.055, -0.075, 0.145, 0.050);
-  const thumbTip = sdCapsule(fx, fy, fz, -0.055, -0.075, 0.145, 0.045, -0.085, 0.125, 0.046);
-  d = smin(d, thumbMeta, 0.028);
-  d = smin(d, thumbProx, 0.022);
-  d = smin(d, thumbTip, 0.018);
+
+  // Massive thumb wrapped over the front of the curled fingers
+  const thumbMeta = sdEllipsoid(fx, fy, fz, -0.072, 0.02, 0.105, 0.072, 0.082, 0.068);
+  const thumbProx = sdCapsule(fx, fy, fz, -0.080, -0.015, 0.125, -0.058, -0.082, 0.155, 0.052);
+  const thumbTip = sdCapsule(fx, fy, fz, -0.058, -0.082, 0.155, 0.052, -0.092, 0.132, 0.048);
+  d = smin(d, thumbMeta, 0.026);
+  d = smin(d, thumbProx, 0.020);
+  d = smin(d, thumbTip, 0.016);
 
   return d;
 }
@@ -847,33 +883,39 @@ function sdfFistR(x, y, z) {
 /* ===================== PART 6: HEAD (Organic Heroic Hulk King Skull, refined further in Stage 2) ===================== */
 function sdfHead(x, y, z) {
   const ax = Math.abs(x);
-  const cranium = sdEllipsoid(ax, y, z, 0.0, 0.155, -0.01, 0.152, 0.175, 0.162);
-  const jaw = sdEllipsoid(ax, y, z, 0.0, 0.01, 0.04, 0.135, 0.115, 0.135);
-  const jawCorner = sdEllipsoid(ax, y, z, 0.095, -0.015, 0.025, 0.062, 0.068, 0.078);
-  const chin = sdEllipsoid(ax, y, z, 0.0, -0.055, 0.105, 0.068, 0.048, 0.065);
-  const cheek = sdEllipsoid(ax, y, z, 0.098, 0.092, 0.092, 0.062, 0.052, 0.062);
-  const brow = sdCapsule(ax, y, z, 0.018, 0.165, 0.155, 0.118, 0.195, 0.125, 0.036);
-  const nose = sdTaperedCapsule(ax, y, z, 0.0, 0.155, 0.152, 0.0, 0.092, 0.192, 0.022, 0.034);
-  const nostril = sdSphere(ax, y, z, 0.026, 0.090, 0.175, 0.022);
-  const ear = sdEllipsoid(ax, y, z, 0.158, 0.115, -0.005, 0.028, 0.055, 0.038);
-  const neckJoin = sdTaperedCapsule(ax, y, z, 0.0, -0.06, -0.02, 0.0, 0.06, -0.01, 0.122, 0.132);
+  // Heroic Hulk-king skull with clean planes & strong square jaw
+  const cranium = sdEllipsoid(ax, y, z, 0.0, 0.168, -0.01, 0.150, 0.168, 0.158);
+  const faceCore = sdEllipsoid(ax, y, z, 0.0, 0.055, 0.055, 0.132, 0.132, 0.128);
+  const jawAngle = sdEllipsoid(ax, y, z, 0.098, -0.012, 0.032, 0.054, 0.062, 0.072);
+  const chin = sdEllipsoid(ax, y, z, 0.0, -0.056, 0.105, 0.065, 0.044, 0.062);
+  // Sleeker sculpted cheekbones (not puffy!)
+  const cheek = sdEllipsoid(ax, y, z, 0.095, 0.094, 0.092, 0.052, 0.038, 0.052);
+  // Fierce sharp V-angled brow ridge overhanging the glowing eyes
+  const brow = sdCapsule(ax, y, z, 0.015, 0.152, 0.160, 0.118, 0.192, 0.124, 0.026);
+  // Strong angry nose
+  const nose = sdTaperedCapsule(ax, y, z, 0.0, 0.150, 0.156, 0.0, 0.095, 0.195, 0.020, 0.030);
+  const nostril = sdSphere(ax, y, z, 0.025, 0.092, 0.178, 0.019);
+  // Ears
+  const ear = sdEllipsoid(ax, y, z, 0.154, 0.112, -0.008, 0.024, 0.052, 0.034);
+  const neckJoin = sdTaperedCapsule(ax, y, z, 0.0, -0.068, -0.02, 0.0, 0.06, -0.01, 0.124, 0.132);
 
-  let d = smin(cranium, jaw, 0.055);
-  d = smin(d, jawCorner, 0.035);
-  d = smin(d, chin, 0.032);
+  let d = smin(cranium, faceCore, 0.055);
+  d = smin(d, jawAngle, 0.034);
+  d = smin(d, chin, 0.030);
   d = smin(d, cheek, 0.032);
-  d = smin(d, brow, 0.024);
-  d = smin(d, nose, 0.018);
-  d = smin(d, nostril, 0.014);
+  d = smin(d, brow, 0.018);
+  d = smin(d, nose, 0.016);
+  d = smin(d, nostril, 0.012);
   d = smin(d, ear, 0.018);
   d = smin(d, neckJoin, 0.04);
 
-  // Carve eye sockets & wide yelling mouth cavity cleanly
-  const eyeSocket = sdEllipsoid(ax, y, z, 0.066, 0.138, 0.162, 0.044, 0.026, 0.040);
-  d = smax(d, -eyeSocket, 0.014);
+  // Deep angry eye sockets
+  const eyeSocket = sdEllipsoid(ax, y, z, 0.062, 0.136, 0.164, 0.042, 0.023, 0.038);
+  d = smax(d, -eyeSocket, 0.012);
 
-  const mouthCav = sdEllipsoid(ax, y, z, 0.0, 0.020, 0.165, 0.088, 0.046, 0.065);
-  d = smax(d, -mouthCav, 0.012);
+  // Wide snarling/yelling mouth opening (wider than tall, matching Kal's reference!)
+  const mouthCav = sdEllipsoid(ax, y, z, 0.0, 0.024, 0.166, 0.092, 0.040, 0.058);
+  d = smax(d, -mouthCav, 0.010);
 
   return d;
 }
@@ -918,10 +960,10 @@ function packMesh(verts, norms, cols, idx) {
 const PARTS = [
   { name: "torso", sdf: sdfTorso, color: torsoColor, bounds: [-0.82, -0.45, -0.38, 0.82, 1.04, 0.40], res: [70, 74, 42], targetTris: 6800 },
   { name: "arm",   sdf: sdfArmR,  color: skinColor,  bounds: [-0.18, -1.04, -0.28, 0.56, 0.30, 0.28], res: [42, 64, 36], targetTris: 2600 },
-  { name: "fist",  sdf: sdfFistR, color: skinColor,  bounds: [0.10, -0.14, -0.06, 0.58, 0.38, 0.42],  res: [42, 42, 42], targetTris: 1800 },
+  { name: "fist",  sdf: sdfFistR, color: fistColor,  bounds: [0.10, -0.16, -0.08, 0.60, 0.38, 0.44],  res: [44, 44, 44], targetTris: 1800 },
   { name: "leg",   sdf: sdfLeg,   color: skinColor,  bounds: [-0.26, -0.66, -0.24, 0.26, 0.26, 0.26], res: [32, 52, 32], targetTris: 1400 },
   { name: "boot",  sdf: sdfBoot,  color: bootColor,  bounds: [-0.22, -0.38, -0.20, 0.22, 0.26, 0.32], res: [32, 44, 36], targetTris: 1000 },
-  { name: "head",  sdf: sdfHead,  color: skinColor,  bounds: [-0.24, -0.14, -0.24, 0.24, 0.38, 0.26], res: [52, 56, 52], targetTris: 3400 },
+  { name: "head",  sdf: sdfHead,  color: headColor,  bounds: [-0.24, -0.14, -0.24, 0.24, 0.38, 0.26], res: [56, 60, 56], targetTris: 3600 },
 ];
 
 const t0 = performance.now();

@@ -646,84 +646,123 @@ export function malvHeadGeo() {
 }
 
 /** Strong nose: bridge, tip and nostrils, part of the face. */
-export function malvNoseGeo() {
-  const pts = [V(0, 0.86, -0.2), V(0, 0.8, -0.27), V(0, 0.735, -0.315), V(0, 0.705, -0.3)];
-  const g = sweep(pts, (t) => 0.028 + 0.04 * t * t, { segs: 10, n: 12, flat: 0.9, capEnd: true, capStart: true, up: V(1, 0, 0) });
-  const wings = [-1, 1].map((s) => ball(s * 0.05, 0.715, -0.285, 0.034, 1.0, 0.75, 0.9, 12));
-  return toHead(merge([g, ...wings]));
-}
-
-/** Angry brows: inner ends pushed down hard, thick. */
-export function browGeos() {
-  return [-1, 1].map((s) => {
-    const pts = [V(s * 0.025, 0.835, -0.275), V(s * 0.09, 0.885, -0.27), V(s * 0.16, 0.905, -0.235), V(s * 0.225, 0.885, -0.18)];
-    return toHead(sweep(pts, (t) => 0.036 * (1 - 0.45 * t) + 0.004, { segs: 10, n: 8, flat: 0.55, capEnd: true, capStart: true, up: V(0, 0, 1) }));
-  });
-}
-
-export const EYE_AT: [number, number, number][] = [-1, 1].map((s) => {
-  const v = V(s * 0.105, 0.818, -0.215).applyMatrix4(SKULL_FIX).multiply(V(HEAD_SCALE, HEAD_SCALE * 1.04, HEAD_SCALE));
-  return [v.x, v.y, v.z];
-});
-
-export function earGeos() {
-  return [-1, 1].map((s) => toHead(ball(s * 0.3, 0.79, 0.03, 0.06, 0.45, 1.0, 0.7, 12)));
-}
-
-/** Short dark hair: a cap over the top, back and sides of the head, with a slight widow's peak. */
-export function hairGeo() {
-  const g = skullGeo();
-  const p = g.getAttribute("position");
-  const keep: boolean[] = [];
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    const dy = y - 0.8, dz = z - 0.02;
-    const front = -dz;
-    // hairline: high at the sides, lower peak in the middle front; down to the nape at the back
-    const line = front > 0 ? 0.17 - 0.05 * gs((x * x) / 0.004) + 0.06 * smooth(0.12, 0.26, Math.abs(x)) : -0.02 + 0.1 * smooth(0.0, 0.2, -front) * 0 - 0.12 * smooth(0, 0.25, -front);
-    keep.push(dy > line);
-    const l = Math.hypot(x, dy, dz) || 1;
-    p.setXYZ(i, x + (x / l) * 0.018, y + (dy / l) * 0.018, z + (dz / l) * 0.018);
-  }
-  // drop triangles that are not fully in the hair
-  const idx = g.getIndex()!;
-  const out: number[] = [];
-  for (let i = 0; i < idx.count; i += 3) {
-    const a = idx.getX(i), b = idx.getX(i + 1), c = idx.getX(i + 2);
-    if (keep[a] && keep[b] && keep[c]) out.push(a, b, c);
-  }
-  g.setIndex(out);
+function tinyHiddenGeo() {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute([0, 0.1, 0, 0.001, 0.1, 0, 0, 0.101, 0], 3));
   g.computeVertexNormals();
-  return toHead(g);
+  return g;
 }
 
-/** Yelling mouth: dark opening set into the face, with an upper and a lower row of teeth and lips. Head space. */
+/** Nose and ears are sculpted directly into the SDF head mesh; keep tiny internal stubs for API compatibility. */
+export function malvNoseGeo() {
+  return tinyHiddenGeo();
+}
+
+/** Fierce angled dark-purple eyebrow ridges seated directly on the SDF brow. */
+export function browGeos(): [THREE.BufferGeometry, THREE.BufferGeometry] {
+  return [-1, 1].map((s) =>
+    sweep(
+      [V(s * 0.012, 0.148, 0.172), V(s * 0.064, 0.172, 0.164), V(s * 0.118, 0.190, 0.128)],
+      (t) => lerp(0.015, 0.009, Math.abs(t - 0.35) * 1.3),
+      { segs: 8, n: 8, flat: 0.65 }
+    )
+  ) as [THREE.BufferGeometry, THREE.BufferGeometry];
+}
+
+/** Glowing white-violet eyes seated inside the carved SDF eye sockets. */
+export const EYE_AT: [number, number, number][] = [
+  [-0.060, 0.136, 0.146],
+  [0.060, 0.136, 0.146],
+];
+
+export function earGeos(): [THREE.BufferGeometry, THREE.BufferGeometry] {
+  return [tinyHiddenGeo(), tinyHiddenGeo()];
+}
+
+/** Short spiky dark hair peeking out just under and inside the gold crown. */
+export function hairGeo() {
+  const parts: THREE.BufferGeometry[] = [];
+  const cap = new THREE.SphereGeometry(0.153, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.48);
+  cap.scale(1.0, 1.04, 1.03);
+  cap.translate(0, 0.180, -0.012);
+  parts.push(plain(cap));
+
+  const spikes: [number, number, number, number, number, number][] = [
+    [0.00, 0.345, 0.03, 0.034, 0.095, 0.0],
+    [-0.052, 0.335, 0.02, 0.030, 0.085, 0.16],
+    [0.052, 0.335, 0.02, 0.030, 0.085, -0.16],
+    [-0.090, 0.305, -0.01, 0.028, 0.075, 0.30],
+    [0.090, 0.305, -0.01, 0.028, 0.075, -0.30],
+    [-0.032, 0.335, -0.04, 0.032, 0.085, 0.08],
+    [0.032, 0.335, -0.04, 0.032, 0.085, -0.08],
+    [0.00, 0.315, -0.075, 0.032, 0.075, 0.0],
+  ];
+  for (const [x, y, z, r, h, rz] of spikes) {
+    const c = new THREE.ConeGeometry(r, h, 5);
+    c.rotateZ(rz);
+    c.translate(x, y, z);
+    parts.push(plain(c));
+  }
+  return merge(parts, false);
+}
+
+/** Wide roaring yelling mouth: dark cavity facing +Z, two clear wide rows of white teeth, sculpted lip rim. */
 export function mouthGeos() {
-  const cy = MOUTH_Y, cz = -0.2;
-  const open = ball(0, cy, cz + 0.0, 1, MOUTH_HW * 0.98, MOUTH_HH * 0.98, 0.05, 22);
-  // teeth: rows of small blocks following the mouth curve
-  const teeth: THREE.BufferGeometry[] = [];
-  const N = 7;
-  for (let k = 0; k < N; k++) {
-    const u = (k / (N - 1)) * 2 - 1;
-    const x = u * MOUTH_HW * 0.84;
-    const arc = Math.sqrt(Math.max(0, 1 - u * u * 0.8));
-    const top = cy + MOUTH_HH * 0.92 * arc;
-    const bot = cy - MOUTH_HH * 0.92 * arc;
-    teeth.push(new THREE.BoxGeometry(0.029, 0.04 * arc + 0.006, 0.025).translate(x, top - 0.02 * arc - 0.004, cz - 0.035));
-    teeth.push(new THREE.BoxGeometry(0.027, 0.032 * arc + 0.005, 0.025).translate(x, bot + 0.016 * arc + 0.004, cz - 0.035));
+  // Curved dark inner mouth backing facing +Z (flip=true so FrontSide faces the viewer!)
+  const mouth = gridToGeo(
+    gridGeo(8, 14, (t, u) => {
+      const a = (u - 0.5) * 1.24;
+      const w = 0.078;
+      const x = Math.sin(a) * w;
+      const z = 0.124 + Math.cos(a) * 0.048;
+      const arch = Math.cos(a * 1.2) * 0.010;
+      const y = lerp(-0.006, 0.048 + arch, t);
+      return [x, y, z];
+    }, true)
+  );
+
+  // Two clear wide curved rows of white teeth with a crisp dark roaring gap between them
+  const toothParts: THREE.BufferGeometry[] = [];
+  const nTeeth = 8;
+  for (const row of [1, -1]) {
+    const yBase = row > 0 ? 0.044 : 0.002;
+    for (let i = 0; i < nTeeth; i++) {
+      const u = (i + 0.5) / nTeeth - 0.5;
+      const a = u * 1.14;
+      const x = Math.sin(a) * 0.084;
+      const z = 0.122 + Math.cos(a) * 0.056;
+      const arch = row > 0 ? Math.cos(a * 1.2) * 0.007 : 0;
+      const isFang = i === 1 || i === nTeeth - 2;
+      const h = isFang ? 0.018 : 0.014;
+      const tg = new THREE.CapsuleGeometry(0.0078, h * 0.42, 3, 6);
+      tg.scale(1.08, 1.0, 0.72);
+      tg.rotateY(a * 0.7);
+      tg.translate(x, yBase + arch - row * (isFang ? 0.002 : 0), z);
+      toothParts.push(plain(tg));
+    }
   }
-  // lips: a rim around the opening, following the face
-  const rimPts: THREE.Vector3[] = [];
-  for (let k = 0; k <= 28; k++) {
-    const a = (k / 28) * Math.PI * 2;
-    rimPts.push(V(Math.cos(a) * MOUTH_HW * 1.12, cy + Math.sin(a) * MOUTH_HH * 1.2, cz - 0.045 + 0.02 * Math.cos(a) ** 2));
+  const teeth = merge(toothParts, false);
+
+  // Sculpted upper & lower lip rim framing the wide yelling mouth
+  const lipParts: THREE.BufferGeometry[] = [];
+  const uPts: THREE.Vector3[] = [];
+  const lPts: THREE.Vector3[] = [];
+  for (let i = 0; i <= 12; i++) {
+    const u = i / 12 - 0.5;
+    const a = u * 1.26;
+    const x = Math.sin(a) * 0.090;
+    const z = 0.124 + Math.cos(a) * 0.058;
+    const arch = Math.cos(a * 1.2) * 0.010;
+    uPts.push(V(x, 0.054 + arch, z));
+    lPts.push(V(x, -0.008 - arch * 0.25, z));
   }
-  const rim = sweep(rimPts, () => 0.016, { segs: 40, n: 6 });
-  return { mouth: toHead(merge([open])), teeth: toHead(merge(teeth, false)), lips: toHead(rim) };
+  lipParts.push(sweep(uPts, (t) => 0.007 + Math.sin(t * Math.PI) * 0.005, { segs: 12, n: 6 }));
+  lipParts.push(sweep(lPts, (t) => 0.007 + Math.sin(t * Math.PI) * 0.006, { segs: 12, n: 6 }));
+  const lips = merge(lipParts, false);
+
+  return { mouth, teeth, lips };
 }
 
-/* ------------------------------------------------------------------ crown */
 export function crownGeo() {
   const band = lath([[0.25, 0.0], [0.29, 0.015], [0.295, 0.1], [0.28, 0.13], [0.25, 0.13], [0.235, 0.015]], 28);
   const pts: THREE.BufferGeometry[] = [band, new THREE.TorusGeometry(0.292, 0.016, 6, 28).rotateX(Math.PI / 2).translate(0, 0.025, 0)];
