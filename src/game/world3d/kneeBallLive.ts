@@ -84,6 +84,13 @@ let matchEnder: ((reason: "load" | "death") => void) | null = null;
 export function registerKneeEnd(fn: (reason: "load" | "death") => void) {
   matchEnder = fn;
 }
+let standingUp = false;
+export function kneeStandingUp() { return standingUp; }
+export function setKneeStandingUp(v: boolean) { standingUp = v; }
+let allPosesReset: (() => void) | null = null;
+export function registerKneePosesReset(fn: () => void) { allPosesReset = fn; }
+export function resetAllRegisteredKneePoses() { allPosesReset?.(); }
+
 export function endActiveKneeBall(reason: "load" | "death") {
-  if (kneeLive.playing) matchEnder?.(reason);
+  if (kneeLive.playing || standingUp) matchEnder?.(reason);
 }

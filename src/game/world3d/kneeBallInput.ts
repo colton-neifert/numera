@@ -5,7 +5,7 @@
 import { kneeLive, heroHasBall, type KneeAim } from "./kneeBallLive";
 import {
   BALL_R, GRAVITY, HOLD_Y, THROW_SPEED, STACK_R,
-  goalStacks, CATCH_R, THROW_MAX, THROW_MIN, clampThrowDist, toWorld, dirToWorld,
+  goalStacks, CATCH_R, THROW_MAX, THROW_MIN, clampThrowDist, toWorld, dirToWorld, insideField,
   type ThrowArc,
 } from "./kneeBallRules";
 import { heroOf, type KneeMatch } from "./kneeBallSim";
@@ -109,7 +109,7 @@ export function nearestOpenTeammate(m: KneeMatch): number {
   return best;
 }
 
-export type AimKind = "ground" | "mate" | "goal" | "limit" | "goalLimit" | "mateLimit";
+export type AimKind = "ground" | "mate" | "goal" | "limit" | "goalLimit" | "mateLimit" | "opponent" | "out";
 export const AIM_COLORS: Record<AimKind, number> = {
   ground: 0xfff6d8,
   mate: 0x62e6ff,
@@ -117,6 +117,10 @@ export const AIM_COLORS: Record<AimKind, number> = {
   limit: 0xff6a5c,
   goalLimit: 0xffa36b,
   mateLimit: 0xf59ab8,
+  /** An opponent is standing where it lands and would catch it. */
+  opponent: 0xff4fd8,
+  /** It lands outside the field. */
+  out: 0x9aa3ad,
 };
 
 export function aimKind(m: KneeMatch, a: ThrowArc): AimKind {
@@ -124,11 +128,19 @@ export function aimKind(m: KneeMatch, a: ThrowArc): AimKind {
   const along = (h.team === 0 ? 1 : -1) * localU(m, a.land.x, a.land.z);
   const limit = a.dist >= THROW_MAX - 0.001;
   if (a.goalShot && along >= m.field.w / 2 - 3.2) return limit ? "goalLimit" : "goal";
+  // Whoever stands closest to the landing spot (within catching reach) is the one who catches it.
+  let mateD = CATCH_R;
+  let foeD = CATCH_R;
   for (let i = 0; i < m.players.length; i++) {
     const p = m.players[i]!;
-    if (p.hero || p.team !== h.team) continue;
-    if (Math.hypot(p.x - a.land.x, p.z - a.land.z) <= CATCH_R) return limit ? "mateLimit" : "mate";
+    if (p === h || (p.hero && !m.heroIn) || p.stun > 0) continue;
+    const d = Math.hypot(p.x - a.land.x, p.z - a.land.z);
+    if (p.team === h.team) mateD = Math.min(mateD, d);
+    else foeD = Math.min(foeD, d);
   }
+  if (foeD < CATCH_R && foeD < mateD) return "opponent";
+  if (mateD < CATCH_R) return limit ? "mateLimit" : "mate";
+  if (!insideField(m.field, a.land.x, a.land.z)) return "out";
   return limit ? "limit" : "ground";
 }
 

@@ -27,6 +27,7 @@ import { heroOf, makeMatch, type KneeMatch, type KneePlayer } from "./kneeBallSi
 import { attachKneeMatch, detachKneeMatch, flagManSpot, tickKneeBall } from "./kneeBallActs";
 import { kneeLive } from "./kneeBallLive";
 import { heroBallPoint } from "./kneeHeroPose";
+import { easeKnee, stepKneeBlend, type FolkKneel } from "./kneeGround";
 
 /** How close the hero must be (m from the field centre) before the match runs and is drawn. */
 export const KNEEBALL_NEAR = 150;
@@ -431,9 +432,6 @@ const LOOKS = [
   { tunic: "#5a7a3a", hair: "#2a2018", skin: "#f0c0a0", boots: "#4a3020", pants: "#4a4034" },
 ];
 
-/** How far the hips drop when kneeling (m). Tuned from pictures. */
-const KNEEL_DROP = 0.36;
-
 type Joints = Record<"torso" | "head" | "lArm" | "rArm" | "lFore" | "rFore" | "lLeg" | "rLeg" | "lShin" | "rShin" | "lBoot" | "rBoot", RefObject<THREE.Group | null>>;
 
 function setJ(r: RefObject<THREE.Group | null>, x: number, y = 0, z = 0) {
@@ -449,18 +447,19 @@ export function poseKneel(j: Joints, p: { gait: number; speed: number; hold: boo
   const move = Math.min(1, p.speed / 1.2);
   const g = p.gait;
   const rock = Math.sin(g);
-  // thighs: up, a little forward, rocking as the knees shuffle
-  const thighL = 0.22 + rock * 0.28 * move;
-  const thighR = 0.22 - rock * 0.28 * move;
-  // shin folds back so it lies flat: world angle of the shin is about -PI/2 (pointing back, +z)
-  const flat = -Math.PI / 2 + 0.08;
-  setJ(j.lLeg, thighL, 0, 0.06);
-  setJ(j.rLeg, thighR, 0, -0.06);
+  // Equal and opposite thighs while shuffling keep both knees at the same height.
+  const base = 0.1 * (1 - move);
+  const thighL = base + rock * 0.24 * move;
+  const thighR = base - rock * 0.24 * move;
+  // shin folds back so it lies flat: world angle of the shin is -PI/2 (pointing back, +z)
+  const flat = -Math.PI / 2;
+  setJ(j.lLeg, thighL, 0, 0.03);
+  setJ(j.rLeg, thighR, 0, -0.03);
   setJ(j.lShin, flat - thighL);
   setJ(j.rShin, flat - thighR);
-  // toes point back along the ground (boot continues the shin)
-  setJ(j.lBoot, 0.1);
-  setJ(j.rBoot, 0.1);
+  // toes point back; each visible body then fits its own shins and boots to the pitch
+  setJ(j.lBoot, -Math.PI - flat);
+  setJ(j.rBoot, -Math.PI - flat);
 
   let lean = -0.16 - move * 0.1 + Math.sin(p.t * 1.7 + p.seed) * 0.015;
   const swing = rock * 0.45 * move;
@@ -602,6 +601,7 @@ function KneeVillager({ m, p }: { m: KneeMatch; p: KneePlayer }) {
   const place = useRef<THREE.Group>(null);
   const sash = useRef<THREE.Group>(null);
   const timers = useRef({ throwT: 0, catchT: 0, tackleT: 0, wasThrow: 0 });
+  const kneelRef = useRef<FolkKneel>({ phase: 0, weight: 0, level: kneeLevel(m.field), drop: 0, sash: null });
   const spec = useMemo(() => folkSpec({ ...LOOKS[p.id % LOOKS.length]! }, `kneeball-${p.id}`, false, "villager"), [p.id]);
   useFrame((st, dt) => {
     const o = place.current;
@@ -630,14 +630,19 @@ function KneeVillager({ m, p }: { m: KneeMatch; p: KneePlayer }) {
       t: st.clock.elapsedTime,
       seed: p.id,
     });
-    if (root.current) root.current.position.y = -KNEEL_DROP + Math.abs(Math.sin(p.gait)) * 0.03 * Math.min(1, p.speed);
-    if (sash.current && root.current) sash.current.position.y = root.current.position.y;
+    // Villagers play here on their own too; they kneel down smoothly when they arrive.
+    const kneel = kneelRef.current;
+    kneel.phase = stepKneeBlend(kneel.phase, 1, dt);
+    kneel.weight = easeKnee(kneel.phase);
+    kneel.level = gy;
+    kneel.sash = sash.current;
+    if (root.current) root.current.position.y = 0;
   });
   return (
     <group ref={place} name={`kneeBallPlayer${p.id}`}>
       <group ref={root}>
         <HiddenJoints refs={refs} bodyLift={bodyLift} />
-        <FolkRig spec={spec} refs={refs} link={link} lift={bodyLift} hideRoot={root} />
+        <FolkRig spec={spec} refs={refs} link={link} lift={bodyLift} hideRoot={root} kneel={kneelRef.current} />
       </group>
       <group ref={sash}>
         <Sash color={TEAM_COLORS[p.team]} drop={0} />
