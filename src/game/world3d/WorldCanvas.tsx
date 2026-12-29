@@ -4908,9 +4908,9 @@ function Player({
       const mainSwim = openMeadow ? mainPondSwimY(live.x, live.z) ?? bigLakeSwimY(live.x, live.z) ?? seaSwimY(live.x, live.z) ?? gorgeSwimY(live.x, live.z) : null;
       const inMainLake = openMeadow && (inMainPondBasin(live.x, live.z) || inBigLake(live.x, live.z) || inIslandSea(live.x, live.z) || inGorgeRiver(live.x, live.z));
       swimSurf.current = mainSwim;
-      live.swim = ((inMainLake ? mainSwim != null : wet > 0.62) || inMoat || poolSwim) && !live.house && !live.mounted && live.raft < 0 &&
-        // NUM-172: standing on the raised slab is dry, even over the deep middle.
-        !(onGorgeSlab(live.x, live.z) && Boolean(useGame.getState().quests?.canyonSlab) && live.y > gorgeSlabDeckY() - 0.3); // NUM-8: on a raft is not swimming
+      // NUM-172: standing on the raised slab is dry, even over the deep middle.
+      const dryOnGorgeSlab = onGorgeSlab(live.x, live.z) && Boolean(useGame.getState().quests?.canyonSlab) && live.y > gorgeSlabDeckY() - 0.3;
+      live.swim = !dryOnGorgeSlab && ((inMainLake ? mainSwim != null : wet > 0.62) || inMoat || poolSwim) && !live.house && !live.mounted && live.raft < 0; // NUM-8: on a raft is not swimming
       // NUM-163: past the world-edge waterfall rim there is nothing to swim in; he falls.
       if (ISLAND_ON && worldId === "meadow" && !live.house && edgeSD(live.x, live.z) > 0) live.swim = false;
       // Wading in off the bank used to switch to swimming silently (only a fall splashed). Splash and ring once
