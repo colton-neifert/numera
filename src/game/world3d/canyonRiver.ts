@@ -156,3 +156,22 @@ export function gorgeInWater(x: number, z: number) {
 export function gorgeWaterHalf(x: number, z: number) {
   return gorgeHalf(x, z - RIVER_Z);
 }
+
+/** Depth of water over the carved bed (0 on dry ground or outside the cut channel). */
+export function gorgeWaterDepth(x: number, z: number, ground: number) {
+  if (!gorgeInWater(x, z)) return 0;
+  return Math.max(0, gorgeSurface(x) - ground);
+}
+
+/** Deeper than this and the hero swims instead of wading. */
+export const GORGE_SWIM_DEPTH = 1.0;
+
+/** The slab puzzle's stone (canyon.tsx): 3.2 m wide, 4.4 m across the river, 0.4 m thick. */
+export const GORGE_SLAB = { x: -40, hx: 1.6, hz: 2.2, top: 0.12 };
+export function onGorgeSlab(x: number, z: number) {
+  return Math.abs(x - GORGE_SLAB.x) < GORGE_SLAB.hx && Math.abs(z - RIVER_Z) < GORGE_SLAB.hz;
+}
+/** Top of the raised slab: just above the water, so it is a dry way across. */
+export function gorgeSlabDeckY() {
+  return gorgeSurface(GORGE_SLAB.x) + GORGE_SLAB.top;
+}
