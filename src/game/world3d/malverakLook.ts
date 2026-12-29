@@ -99,6 +99,44 @@ function sweep(pts: THREE.Vector3[], r: (t: number, th: number) => number, o: Sw
   return g;
 }
 
+
+/** Closed-loop tube around a ring of points (zero loose ends!). */
+function sweepClosed(pts: THREE.Vector3[], r: number, n = 6) {
+  const segs = pts.length;
+  const pos: number[] = [];
+  const idx: number[] = [];
+  const T = new THREE.Vector3(), N = new THREE.Vector3(), B = new THREE.Vector3();
+  const up = V(0, 1, 0);
+  for (let j = 0; j < segs; j++) {
+    const prev = pts[(j - 1 + segs) % segs]!;
+    const curr = pts[j]!;
+    const next = pts[(j + 1) % segs]!;
+    T.subVectors(next, prev).normalize();
+    N.crossVectors(up, T);
+    if (N.lengthSq() < 1e-5) N.crossVectors(V(0, 0, 1), T);
+    N.normalize();
+    B.crossVectors(T, N).normalize();
+    for (let i = 0; i < n; i++) {
+      const th = (i / n) * Math.PI * 2;
+      const p = curr.clone().addScaledVector(N, Math.cos(th) * r).addScaledVector(B, Math.sin(th) * r);
+      pos.push(p.x, p.y, p.z);
+    }
+  }
+  for (let j = 0; j < segs; j++) {
+    const j1 = (j + 1) % segs;
+    for (let i = 0; i < n; i++) {
+      const i1 = (i + 1) % n;
+      const a = j * n + i, b = j * n + i1, c = j1 * n + i, d = j1 * n + i1;
+      idx.push(a, b, c, b, d, c);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
 function lath(prof: [number, number][], segs: number, o: { sx?: number; sz?: number; dz?: number } = {}) {
   const g = new THREE.LatheGeometry([...prof].reverse().map(([r, y]) => new THREE.Vector2(Math.max(0.0005, r), y)), segs);
   const p = g.getAttribute("position");
@@ -360,51 +398,44 @@ const gridPt = (g: Grid, j: number, i: number) => { const a = j * (g.cols + 1) +
 const ragged = (u: number) => 0.13 * Math.abs(Math.sin(u * Math.PI * 3.3 + 0.4)) + 0.05 * Math.sin(u * Math.PI * 9.0) - 0.04;
 
 /** Cape over both shoulders falling to a wide torn hem. Cape-group space (group at torso (0, 0.6, -0.28)). */
-/** Dramatic torn dark-purple cape with real 3D folds, gold trim, sweeping boldly to one side (-X = viewer's right). */
+/** Dramatic torn dark-purple cape with real 3D folds, curved shoulder-blended top (no flat line!), gap-free hem. */
 export function capeGeos() {
-  const rows = 20, cols = 22;
-  // Jagged torn bottom edge profile
-  const tear = (u: number) => {
-    const s1 = Math.sin(u * 21.0) * 0.09;
-    const s2 = Math.cos(u * 37.0 + 0.8) * 0.06;
-    const notch = Math.pow(Math.abs(Math.sin(u * Math.PI * 5.0)), 3) * 0.12;
-    return s1 + s2 - notch;
-  };
+  const rows = 20, cols = 24;
+  // Smooth dramatic jagged hem without sharp self-intersecting pinches
+  const tear = (u: number) => Math.sin(u * 19.0) * 0.08 + Math.cos(u * 31.0 + 0.6) * 0.05;
   const pt = (t: number, u: number): [number, number, number] => {
-    // u = 0 is right side (+X, hanging down), u = 1 is left side (-X, sweeping dramatically outward in the wind!)
-    const s = 1 - 2 * u; // +1 on right, -1 on left
-    const topX = s * 0.56;
-    // Sweep strongly toward -X (viewer's right, matching Kal's reference!)
+    const s = 1 - 2 * u; // +1 on right (+X = viewer's right), -1 on left (-X)
+    const topX = s * 0.60;
     const sweepX = t * t * 0.78 * (0.25 + 0.75 * (1 - u));
-    const flareX = s * (0.56 + t * 0.52);
+    const flareX = s * (0.60 + t * 0.50);
     const x = lerp(topX, flareX, Math.pow(t, 0.85)) + sweepX;
 
-    // Real billowing vertical cloth folds!
-    const foldAmp = 0.03 + t * 0.075;
-    const fold = Math.sin(u * Math.PI * 7.0 + t * 1.4) * foldAmp + Math.cos(u * Math.PI * 11.0 - t * 0.9) * foldAmp * 0.35;
+    // Billowing vertical cloth folds
+    const foldAmp = 0.025 + t * 0.072;
+    const fold = Math.sin(u * Math.PI * 7.0 + t * 1.3) * foldAmp + Math.cos(u * Math.PI * 11.0 - t * 0.8) * foldAmp * 0.30;
 
-    // Torn hem height: hangs down to y = -1.62 on right, lifts dramatically as it sweeps out on the left
-    const lift = Math.pow(1 - u, 1.8) * t * 0.52;
-    const y = 0.12 - t * (1.68 + tear(u)) + lift;
-    const z = -0.02 - t * 0.40 - Math.abs(s) * 0.06 + fold;
+    // Curved top edge rising seamlessly into the collar base & wrapping over the rear shoulders!
+    const topY = 0.22 - Math.abs(s) * 0.07;
+    const lift = Math.pow(1 - u, 1.8) * t * 0.50;
+    const y = topY - t * (1.72 + tear(u)) + lift;
+    const z = -0.04 - Math.abs(s) * 0.04 - t * 0.44 + fold;
     return [x, y, z];
   };
 
   const g = uvGrid(rows, cols, (t, u) => pt(t, u), false);
   const cape = gridToGeo(g);
-  // Paint fold shadows & crests into cape vertex colors for hand-painted cel fabric
   const pos = cape.getAttribute("position");
   const col = new Float32Array(pos.count * 3);
-  const cDeep = new THREE.Color("#1b0836");
+  const cDeep = new THREE.Color("#1a0734");
   const cMid = new THREE.Color("#3a1769");
-  const cHi = new THREE.Color("#5a2999");
+  const cHi = new THREE.Color("#5c2a9c");
   const tmp = new THREE.Color();
   for (let j = 0; j <= rows; j++) {
     const t = j / rows;
     for (let i = 0; i <= cols; i++) {
       const u = i / cols;
       const idx = j * (cols + 1) + i;
-      const wave = 0.5 + 0.5 * Math.sin(u * Math.PI * 7.0 + t * 1.4);
+      const wave = 0.5 + 0.5 * Math.sin(u * Math.PI * 7.0 + t * 1.3);
       if (wave < 0.5) tmp.copy(cDeep).lerp(cMid, wave * 2);
       else tmp.copy(cMid).lerp(cHi, (wave - 0.5) * 2);
       col[idx * 3] = tmp.r; col[idx * 3 + 1] = tmp.g; col[idx * 3 + 2] = tmp.b;
@@ -412,16 +443,15 @@ export function capeGeos() {
   }
   cape.setAttribute("color", new THREE.BufferAttribute(col, 3));
 
-  // Crisp gold trim along the sweeping outer edges and torn hem
   const trimParts: THREE.BufferGeometry[] = [];
   const edgePts = (fn: (k: number) => [number, number, number], n: number) => {
     const pts: THREE.Vector3[] = [];
     for (let k = 0; k <= n; k++) { const p = fn(k / n); pts.push(V(p[0], p[1], p[2])); }
     return sweep(pts, () => 0.022, { segs: n, n: 6 });
   };
-  trimParts.push(edgePts((k) => pt(k, 0), 16)); // right edge
-  trimParts.push(edgePts((k) => pt(k, 1), 18)); // sweeping left edge
-  trimParts.push(edgePts((k) => pt(1, k), 22)); // torn bottom hem
+  trimParts.push(edgePts((k) => pt(k, 0), 18));
+  trimParts.push(edgePts((k) => pt(k, 1), 18));
+  trimParts.push(edgePts((k) => pt(1, k), 24));
   const trim = merge(trimParts, false);
   return { cape, trim };
 }
@@ -429,16 +459,14 @@ export function capeGeos() {
 /** Tall pointed collar wings OPEN AT THE FRONT so Malverak's thick neck and slab pecs show completely! */
 export function collarGeo() {
   const rows = 8, cols = 20;
-  // Angle goes around the BACK and SIDES only: from -112 deg to +112 deg around -Z (completely open in front!)
   const pt = (t: number, u: number): [number, number, number] => {
-    const a = (u - 0.5) * Math.PI * 1.12; // 0 = dead back (-Z), +-0.56*PI = open beside neck!
-    const wing = Math.pow(Math.abs(Math.sin(a)), 1.3); // tall sharp points flaring out at the sides!
+    const a = (u - 0.5) * Math.PI * 1.12;
+    const wing = Math.pow(Math.abs(Math.sin(a)), 1.3);
     const rBase = 0.24 + wing * 0.14;
     const rTop = 0.30 + wing * 0.26;
     const r = lerp(rBase, rTop, t);
     const x = Math.sin(a) * r;
     const z = -Math.cos(a) * (r * 0.75) - 0.06;
-    // Tall pointed tips at the sides (y up to 1.00!), dipping slightly lower behind the neck (0.88)
     const yBase = 0.65 + (1 - wing) * 0.04;
     const yTop = 0.87 + wing * 0.16;
     const y = lerp(yBase, yTop, t);
@@ -447,7 +475,6 @@ export function collarGeo() {
   const g = uvGrid(rows, cols, (t, u) => pt(t, u), false);
   const collar = shell(g, 0.022, [0, 0, -1]);
 
-  // Crisp gold trim along top edge and both sharp front-wing edges
   const trimParts: THREE.BufferGeometry[] = [];
   const topPts: THREE.Vector3[] = [];
   for (let i = 0; i <= cols; i++) { const p = pt(1, i / cols); topPts.push(V(p[0], p[1], p[2])); }
@@ -461,187 +488,173 @@ export function collarGeo() {
   return { collar, trim };
 }
 
-/** Gold-edged dark-purple mantle over both shoulders + sleek diagonal upper-chest strap to off-centre clasp. */
+/** Real thick dark-purple shoulder mantle caps lying cleanly ON the shoulders + full shoulder-to-shoulder strap joining the cape under the clasp! */
 export function shoulderDrapeGeos() {
   const drapeParts: THREE.BufferGeometry[] = [];
   const trimParts: THREE.BufferGeometry[] = [];
 
-  // Left & right shoulder mantle caps hugging the tops of the traps & deltoids (NEVER hiding the chest!)
+  // 1. Real draped dark-purple mantle caps resting cleanly OVER traps & deltoids and joining seamlessly into the back cape
   for (const s of [-1, 1]) {
-    const rows = 7, cols = 10;
+    const rows = 8, cols = 12;
     const pt = (t: number, u: number): [number, number, number] => {
-      // u: 0 = front clavicle edge -> 1 = rear shoulder blade
-      // t: 0 = inner neck/collar base -> 1 = outer deltoid edge
-      const ang = lerp(0.55, Math.PI * 0.92, u); // stays on top/side/back of shoulder
-      const x = s * lerp(0.24, 0.67, t) * (0.85 + 0.15 * Math.sin(ang));
-      const y = lerp(0.748, 0.718, t) + Math.sin(t * Math.PI) * 0.060 - Math.pow(t, 2) * 0.045;
-      const z = Math.cos(ang) * lerp(0.15, 0.24, t) - 0.02;
+      // u: 0 = front upper shoulder/clavicle edge -> 1 = rear cape join (-Z)
+      // t: 0 = inner collar/trap root -> 1 = outer deltoid edge
+      const ang = lerp(0.35, Math.PI * 0.98, u);
+      const x = s * lerp(0.22, 0.72, t) * (0.86 + 0.14 * Math.sin(ang));
+      // Arch high enough over the deltoid dome so ZERO purple skin pokes through!
+      const arch = Math.sin(t * Math.PI) * 0.085;
+      const y = lerp(0.80, 0.71, t) + arch - Math.pow(t, 2.2) * 0.06;
+      const z = Math.cos(ang) * lerp(0.18, 0.28, t) - 0.02;
       return [x, y, z];
     };
     const g = uvGrid(rows, cols, (t, u) => pt(t, u), s < 0);
-    drapeParts.push(shell(g, 0.018, [0, -1, 0]));
+    drapeParts.push(shell(g, 0.024, [0, -1, 0]));
 
-    // Gold border along the outer deltoid edge & front edge
+    // Continuous gold border strictly attached to the outer & front edge of this real mantle cloth!
     const outPts: THREE.Vector3[] = [];
     for (let i = 0; i <= cols; i++) { const p = pt(1, i / cols); outPts.push(V(p[0], p[1], p[2])); }
-    trimParts.push(sweep(outPts, () => 0.018, { segs: cols, n: 6 }));
+    trimParts.push(sweep(outPts, () => 0.017, { segs: cols, n: 6 }));
     const frPts: THREE.Vector3[] = [];
     for (let j = 0; j <= rows; j++) { const p = pt(j / rows, 0); frPts.push(V(p[0], p[1], p[2])); }
     trimParts.push(sweep(frPts, () => 0.016, { segs: rows, n: 6 }));
   }
 
-  // Sleek diagonal upper-chest strap from left shoulder (-0.36, 0.68, 0.16) to off-centre clasp (+0.22, 0.63, 0.23)
+  // 2. Full continuous shoulder-to-shoulder upper-chest mantle strap running from left shoulder mantle (-0.56)
+  //    proud across the upper chest (z=+0.28), passing cleanly UNDER the off-centre clasp (-0.22, 0.64, 0.29),
+  //    all the way into the right shoulder mantle (+0.56)!
   const strapPts = [
-    V(-0.38, 0.68, 0.15),
-    V(-0.16, 0.64, 0.245),
-    V(0.06, 0.63, 0.255),
-    V(0.24, 0.63, 0.235),
-    V(0.42, 0.67, 0.16),
+    V(-0.56, 0.73, 0.14),
+    V(-0.40, 0.68, 0.245),
+    V(-0.22, 0.64, 0.280),
+    V(0.00,  0.64, 0.282),
+    V(0.24,  0.65, 0.272),
+    V(0.42,  0.68, 0.235),
+    V(0.56,  0.73, 0.14),
   ];
-  drapeParts.push(sweep(strapPts, () => 0.028, { segs: 14, n: 8, flat: 0.45 }));
-  // Gold edging on upper & lower edges of the strap
-  trimParts.push(sweep(strapPts.map((p) => V(p.x, p.y + 0.020, p.z + 0.008)), () => 0.011, { segs: 14, n: 6 }));
-  trimParts.push(sweep(strapPts.map((p) => V(p.x, p.y - 0.020, p.z + 0.008)), () => 0.011, { segs: 14, n: 6 }));
+  drapeParts.push(sweep(strapPts, () => 0.032, { segs: 18, n: 8, flat: 0.42 }));
+  trimParts.push(sweep(strapPts.map((p) => V(p.x, p.y + 0.022, p.z + 0.007)), () => 0.011, { segs: 18, n: 6 }));
+  trimParts.push(sweep(strapPts.map((p) => V(p.x, p.y - 0.022, p.z + 0.007)), () => 0.011, { segs: 18, n: 6 }));
 
   return { drape: merge(drapeParts, false), trim: merge(trimParts, false) };
 }
 
-/** Round gold-rimmed purple gem clasp set OFF-CENTRE on Malverak's right upper chest (+X = viewer's left). */
+/** Round gold-rimmed purple gem clasp set OFF-CENTRE on viewer's left (-X), proudly seated over the chest strap. */
 export function claspGeos() {
-  const cx = -0.22, cy = 0.635, cz = 0.275;
+  const cx = -0.22, cy = 0.64, cz = 0.294;
   const ring = new THREE.TorusGeometry(0.068, 0.020, 8, 18);
   ring.rotateY(-0.22);
   ring.translate(cx, cy, cz);
-  const back = new THREE.CylinderGeometry(0.064, 0.068, 0.020, 16);
+  const back = new THREE.CylinderGeometry(0.064, 0.068, 0.022, 16);
   back.rotateX(Math.PI / 2);
   back.rotateY(-0.22);
   back.translate(cx, cy, cz - 0.010);
   return {
     gold: merge([plain(ring), plain(back)], false),
-    z: cz + 0.014,
-    at: [cx, cy, cz + 0.018] as [number, number, number],
+    z: cz + 0.016,
+    at: [cx, cy, cz + 0.016] as [number, number, number],
   };
 }
 
-/** Sculpted royal gold belt hugging the narrow waist with a HUGE central diamond gem buckle. */
+/** Snug closed-loop royal gold belt (ZERO loose ends!) with HUGE central diamond gem buckle. */
 export function beltGeos() {
   const segs = 28;
-  const rx = 0.348, rz = 0.256, yMid = -0.075;
-  const bandPts = (dy: number, dr: number) => {
+  const rx = 0.354, rz = 0.262, yMid = -0.055;
+  const ringPts = (dy: number, dr: number) => {
     const pts: THREE.Vector3[] = [];
-    for (let i = 0; i <= segs; i++) {
+    for (let i = 0; i < segs; i++) {
       const a = (i / segs) * Math.PI * 2;
-      const frontPeak = Math.pow(Math.max(0, Math.cos(a)), 4) * 0.032;
-      pts.push(V(Math.sin(a) * (rx + dr), yMid + dy + (dy > 0 ? frontPeak : -frontPeak * 0.6), Math.cos(a) * (rz + dr)));
+      const frontPeak = Math.pow(Math.max(0, Math.cos(a)), 4) * 0.030;
+      pts.push(V(Math.sin(a) * (rx + dr), yMid + dy + (dy > 0 ? frontPeak : -frontPeak * 0.5), Math.cos(a) * (rz + dr)));
     }
     return pts;
   };
-  // Dark-purple belt band
   const bandGrid = uvGrid(4, segs, (t, u) => {
     const a = u * Math.PI * 2;
-    const peak = Math.pow(Math.max(0, Math.cos(a)), 4) * 0.028;
-    const y = lerp(yMid - 0.072 - peak * 0.5, yMid + 0.072 + peak, t);
+    const peak = Math.pow(Math.max(0, Math.cos(a)), 4) * 0.026;
+    const y = lerp(yMid - 0.068 - peak * 0.4, yMid + 0.068 + peak, t);
     return [Math.sin(a) * rx, y, Math.cos(a) * rz];
   });
   const band = shell(bandGrid, 0.018, [0, 0, -1]);
 
-  // Bold sculpted upper & lower gold belt rails
+  // Snug closed-loop upper & lower gold belt rails
   const gold = merge([
-    sweep(bandPts(0.074, 0.012), () => 0.020, { segs, n: 6 }),
-    sweep(bandPts(-0.074, 0.012), () => 0.020, { segs, n: 6 }),
+    sweepClosed(ringPts(0.068, 0.004), 0.018, 6),
+    sweepClosed(ringPts(-0.068, 0.004), 0.018, 6),
   ], false);
 
-  // HUGE central gold diamond buckle bezel at (0, -0.125, +0.238)
-  const bz = rz + 0.022;
+  const bz = rz + 0.020;
   const plateShape = new THREE.OctahedronGeometry(0.145, 0);
   plateShape.scale(1.02, 1.24, 0.28);
   plateShape.translate(0, yMid, bz);
   const plate = plain(plateShape);
 
-  return { band, gold, plate, gemZ: bz + 0.032, gemY: yMid };
+  return { band, gold, plate, gemZ: bz + 0.030, gemY: yMid };
 }
 
-/** Split dark-purple waist cloth with gold trim: narrow front loincloth tab + flared side hip tassets so muscular purple thighs show clearly! */
+/** Split dark-purple waist cloth with gold trim, raised slightly so longer, thicker muscular purple thighs show clearly! */
 export function waistPanelGeos() {
   const clothParts: THREE.BufferGeometry[] = [];
   const trimParts: THREE.BufferGeometry[] = [];
 
-  // 1. Central front loincloth tab (narrow enough to reveal both muscular thighs!)
+  // 1. Sleek central loincloth tab
   {
     const rows = 10, cols = 8;
     const pt = (t: number, u: number): [number, number, number] => {
-      const s = u * 2 - 1; // -1..1
-      const halfW = lerp(0.115, 0.078, t) * (1 - Math.pow(t, 3) * 0.55); // tapers to a sharp royal point!
+      const s = u * 2 - 1;
+      const halfW = lerp(0.110, 0.072, t) * (1 - Math.pow(t, 3) * 0.55);
       const x = s * halfW;
-      const y = lerp(-0.12, -0.70, t) - (1 - Math.abs(s)) * Math.pow(t, 2) * 0.07;
-      const z = lerp(0.248, 0.220, t) + Math.cos(s * Math.PI * 0.5) * 0.022;
+      const y = lerp(-0.10, -0.66, t) - (1 - Math.abs(s)) * Math.pow(t, 2) * 0.07;
+      const z = lerp(0.246, 0.218, t) + Math.cos(s * Math.PI * 0.5) * 0.020;
       return [x, y, z];
     };
     clothParts.push(gridToGeo(uvGrid(rows, cols, (t, u) => pt(t, u), true)));
-    // Gold edge along left, right & pointed bottom
     for (const sideU of [0, 1]) {
       const pts: THREE.Vector3[] = [];
       for (let j = 0; j <= rows; j++) { const p = pt(j / rows, sideU); pts.push(V(p[0], p[1], p[2])); }
-      trimParts.push(sweep(pts, () => 0.015, { segs: rows, n: 6 }));
+      trimParts.push(sweep(pts, () => 0.014, { segs: rows, n: 6 }));
     }
     const botPts: THREE.Vector3[] = [];
     for (let i = 0; i <= cols; i++) { const p = pt(1, i / cols); botPts.push(V(p[0], p[1], p[2])); }
-    trimParts.push(sweep(botPts, () => 0.015, { segs: cols, n: 6 }));
+    trimParts.push(sweep(botPts, () => 0.014, { segs: cols, n: 6 }));
   }
 
-  // 2. Flared side hip tassets (angle outward over outer hips, leaving front of thighs wide open!)
+  // 2. Flared side hip tassets (angled out over hips, higher cut in front to reveal thick muscular thighs!)
   for (const s of [-1, 1]) {
     const rows = 10, cols = 8;
     const pt = (t: number, u: number): [number, number, number] => {
-      // u: 0 = front hip slit -> 1 = rear hip edge
-      const ang = lerp(0.42, Math.PI * 0.88, u);
-      const flare = 1 + t * 0.36;
-      const rx = 0.356 * flare;
-      const rz = 0.258 * flare;
+      const ang = lerp(0.45, Math.PI * 0.88, u);
+      const flare = 1 + t * 0.34;
+      const rx = 0.354 * flare;
+      const rz = 0.254 * flare;
       const x = s * Math.sin(ang) * rx;
       const z = Math.cos(ang) * rz;
-      // Slanted regal cut: higher at front to show off the thighs, longer on the outer hip!
-      const y = lerp(-0.12, -0.52 - Math.sin(ang) * 0.12, t);
+      const y = lerp(-0.10, -0.46 - Math.sin(ang) * 0.12, t);
       return [x, y, z];
     };
     clothParts.push(gridToGeo(uvGrid(rows, cols, (t, u) => pt(t, u), s > 0)));
     const frPts: THREE.Vector3[] = [];
     for (let j = 0; j <= rows; j++) { const p = pt(j / rows, 0); frPts.push(V(p[0], p[1], p[2])); }
-    trimParts.push(sweep(frPts, () => 0.015, { segs: rows, n: 6 }));
+    trimParts.push(sweep(frPts, () => 0.014, { segs: rows, n: 6 }));
     const botPts: THREE.Vector3[] = [];
     for (let i = 0; i <= cols; i++) { const p = pt(1, i / cols); botPts.push(V(p[0], p[1], p[2])); }
-    trimParts.push(sweep(botPts, () => 0.015, { segs: cols, n: 6 }));
+    trimParts.push(sweep(botPts, () => 0.014, { segs: cols, n: 6 }));
   }
 
-  // 3. Rear waist cloth panel (behind glutes)
+  // 3. Rear waist cloth panel
   {
     const rows = 8, cols = 10;
     const pt = (t: number, u: number): [number, number, number] => {
       const a = (u - 0.5) * 1.1;
       const r = lerp(0.24, 0.30, t);
-      return [Math.sin(a) * r, lerp(-0.12, -0.68, t), -Math.cos(a) * r * 0.92];
+      return [Math.sin(a) * r, lerp(-0.10, -0.64, t), -Math.cos(a) * r * 0.92];
     };
     clothParts.push(gridToGeo(uvGrid(rows, cols, (t, u) => pt(t, u), false)));
     const botPts: THREE.Vector3[] = [];
     for (let i = 0; i <= cols; i++) { const p = pt(1, i / cols); botPts.push(V(p[0], p[1], p[2])); }
-    trimParts.push(sweep(botPts, () => 0.015, { segs: cols, n: 6 }));
+    trimParts.push(sweep(botPts, () => 0.014, { segs: cols, n: 6 }));
   }
 
   return { cloth: merge(clothParts, false), trim: merge(trimParts, false) };
-}
-
-function foreFit(s: number) {
-  const e = ELBOW_AT.clone(), w = WRIST_AT.clone();
-  const dir = w.clone().sub(e).normalize();
-  const q = new THREE.Quaternion().setFromUnitVectors(V(0, -1, 0), dir);
-  const m = new THREE.Matrix4().compose(e, q, V(1, 1, 1));
-  const fit = FORE_INV.clone(); // cuff is already built in arm space
-  if (s < 0) {
-    const mirror = new THREE.Matrix4().makeScale(-1, 1, 1);
-    // mirror in arm space: FORE_M commutes with the x mirror
-    return mirror.clone().multiply(fit).multiply(mirror);
-  }
-  return fit;
 }
 
 function ramp(R: number[], t: number) {
@@ -658,48 +671,44 @@ export function armGeo(s: number) {
 }
 
 /** Forearm cuff: wide dark purple band with gold edges and a gold-set diamond gem on the outside. Built in arm space on the sculpted forearm, then moved into forearm-group space. */
-/** Royal dark-purple bracers with thick gold rims, tall pointed top crest, and outer diamond gem, hugging the bent forearm. */
+/** Royal dark-purple bracers with snug closed-loop gold rims, tall pointed top crest, and outer diamond gem. */
 export function cuffGeos(s: number) {
-  // Forearm axis in fo space (fo is at [0,-0.55,0] rotX=+0.25 inside arm):
-  //   top of bracer (mid-forearm): (s * 0.322, -0.115, +0.055)
-  //   bottom of bracer (wrist):    (s * 0.330, -0.285, +0.160)
   const pTop = V(s * 0.322, -0.115, 0.055);
   const pBot = V(s * 0.330, -0.285, 0.160);
   const axis = pBot.clone().sub(pTop);
   const dir = axis.clone().normalize();
-  const outX = V(s, 0, 0.25).normalize(); // points toward outer-front of forearm!
+  const outX = V(s, 0, 0.25).normalize();
   const sideZ = new THREE.Vector3().crossVectors(dir, outX).normalize();
   const radX = new THREE.Vector3().crossVectors(sideZ, dir).normalize();
 
-  const segs = 18, rows = 6;
+  const segs = 20, rows = 6;
   const pt = (t: number, u: number, dr = 0): [number, number, number] => {
     const a = u * Math.PI * 2;
-    // Tall pointed gold crest on the outer-front side (a ≈ 0)!
-    const crest = Math.pow(Math.max(0, Math.cos(a)), 3) * 0.068;
-    const baseR = lerp(0.178, 0.154, t) + dr;
+    const crest = Math.pow(Math.max(0, Math.cos(a)), 3) * 0.064;
+    const baseR = lerp(0.172, 0.148, t) + dr;
     const c = pTop.clone().lerp(pBot, t).addScaledVector(dir, -(1 - t) * crest);
     const p = c.addScaledVector(radX, Math.cos(a) * baseR).addScaledVector(sideZ, Math.sin(a) * baseR);
     return [p.x, p.y, p.z];
   };
 
-  const bandGrid = gridGeo(rows, segs, (t, u) => pt(t, u, 0), s < 0);
+  const bandGrid = uvGrid(rows, segs, (t, u) => pt(t, u, 0), s < 0);
   const band = shell(bandGrid, 0.014, [0, 0, -1]);
 
-  // Sculpted lower gold wrist ring + upper pointed gold crest rim + gold diamond gem bezel
+  // Snug closed-loop gold rings (i = 0..segs-1 wrapped seamlessly!)
   const topRim: THREE.Vector3[] = [];
   const botRim: THREE.Vector3[] = [];
-  for (let i = 0; i <= segs; i++) {
-    const p1 = pt(0, i / segs, 0.010); topRim.push(V(p1[0], p1[1], p1[2]));
-    const p2 = pt(1, i / segs, 0.010); botRim.push(V(p2[0], p2[1], p2[2]));
+  for (let i = 0; i < segs; i++) {
+    const p1 = pt(0, i / segs, 0.004); topRim.push(V(p1[0], p1[1], p1[2]));
+    const p2 = pt(1, i / segs, 0.004); botRim.push(V(p2[0], p2[1], p2[2]));
   }
-  const gemPos = pt(0.46, 0, 0.018);
-  const bezel = new THREE.OctahedronGeometry(0.062, 0);
+  const gemPos = pt(0.46, 0, 0.014);
+  const bezel = new THREE.OctahedronGeometry(0.060, 0);
   bezel.scale(0.35, 1.15, 0.85);
   bezel.translate(gemPos[0], gemPos[1], gemPos[2]);
 
   const gold = merge([
-    sweep(topRim, () => 0.018, { segs, n: 6 }),
-    sweep(botRim, () => 0.018, { segs, n: 6 }),
+    sweepClosed(topRim, 0.016, 6),
+    sweepClosed(botRim, 0.016, 6),
     plain(bezel),
   ], false);
 

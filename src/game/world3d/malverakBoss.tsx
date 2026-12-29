@@ -52,6 +52,10 @@ const MALV_FLAME_SPOTS = [
   { x: -0.76, y: 0.28, z: -0.04, w: 0.26, h: 0.44 }, // left outer bicep/arm
   { x:  0.76, y: 0.28, z: -0.04, w: 0.26, h: 0.44 }, // right outer bicep/arm
   { x:  0.00, y: 0.16, z: -0.28, w: 0.34, h: 0.48 }, // lower back
+  { x: -0.78, y: -0.22, z:  0.06, w: 0.22, h: 0.36 }, // left forearm
+  { x:  0.78, y: -0.22, z:  0.06, w: 0.22, h: 0.36 }, // right forearm
+  { x:  0.82, y: -0.72, z: -0.46, w: 0.30, h: 0.42 }, // sweeping cape hem right
+  { x: -0.46, y: -0.80, z: -0.46, w: 0.28, h: 0.38 }, // cape hem left
 ] as const;
 
 export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?: FangPose; poseRef?: MutableRefObject<FangPose>; act?: FighterAct; seed?: number }) {
@@ -277,10 +281,16 @@ export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?:
             </mesh>
           ))}
           {EYE_AT.map(([x, y, z], i) => (
-            <mesh key={i} position={[x, y, z + 0.01]} scale={[1.35, 0.62, 0.5]} rotation={[0, 0, i === 0 ? -0.25 : 0.25]}>
-              <sphereGeometry args={[0.04, 12, 8]} />
-              <meshBasicMaterial color={C.eye} toneMapped={false} />
-            </mesh>
+            <group key={i} position={[x, y, z + 0.01]} rotation={[0, 0, i === 0 ? -0.25 : 0.25]}>
+              <mesh scale={[1.35, 0.62, 0.5]}>
+                <sphereGeometry args={[0.04, 12, 8]} />
+                <meshBasicMaterial color={C.eye} toneMapped={false} />
+              </mesh>
+              <mesh position={[0, 0, 0.008]} scale={[2.0, 1.05, 0.45]}>
+                <sphereGeometry args={[0.04, 12, 8]} />
+                <meshBasicMaterial color="#c48cff" transparent opacity={0.38} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+              </mesh>
+            </group>
           ))}
           <mesh geometry={G.mouth}>
             <meshLambertMaterial color={C.mouth} />

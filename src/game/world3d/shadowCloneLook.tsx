@@ -550,12 +550,13 @@ function collectFlameAnchors(host: THREE.Object3D): FlameAnchor[] | null {
  */
 export function VioletFlames({ seed = 0, fixed, front = 1, dark = false, spots }: { seed?: number; fixed?: { cx: number; cz: number; r: number; rd?: number; y0: number; h: number }; front?: 1 | -1; dark?: boolean; spots?: readonly { x: number; y: number; z: number; w: number; h: number }[] }) {
   const ref = useRef<THREE.InstancedMesh>(null);
+  const maxCards = spots ? spots.length : FLAME_CARDS;
   const seeds = useMemo(() => {
-    const a = new Float32Array(FLAME_CARDS);
-    for (let i = 0; i < FLAME_CARDS; i++) a[i] = ((seed * 0.618 + i * 0.371) % 1 + 1) % 1;
+    const a = new Float32Array(maxCards);
+    for (let i = 0; i < maxCards; i++) a[i] = ((seed * 0.618 + i * 0.371) % 1 + 1) % 1;
     const at = new THREE.InstancedBufferAttribute(a, 1);
     return at;
-  }, [seed]);
+  }, [seed, maxCards]);
   const geo = useMemo(() => {
     const g = getVioletFlameGeo().clone();
     g.setAttribute("aSeed", seeds);
@@ -632,7 +633,7 @@ export function VioletFlames({ seed = 0, fixed, front = 1, dark = false, spots }
     }
     im.getWorldPosition(_p);
     const dist = camera.position.distanceTo(_p);
-    const count = dist > 60 ? 0 : dist > 32 ? 4 : FLAME_CARDS;
+    const count = dist > 60 ? 0 : dist > 32 ? Math.min(4, maxCards) : maxCards;
     im.count = count;
     im.visible = count > 0;
     if (!count) return;
@@ -687,7 +688,7 @@ export function VioletFlames({ seed = 0, fixed, front = 1, dark = false, spots }
   return (
     <instancedMesh
       ref={ref}
-      args={[geo, dark ? getDarkVioletFlameMat() : getVioletFlameMat(), FLAME_CARDS]}
+      args={[geo, dark ? getDarkVioletFlameMat() : getVioletFlameMat(), maxCards]}
       frustumCulled={false}
       renderOrder={3}
       userData={{ num155Fx: true }}
