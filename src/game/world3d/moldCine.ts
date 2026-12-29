@@ -155,3 +155,54 @@ export const MOLD_SFX = {
   rattle: "mold-rattle",
   creak: "mold-creak",
 } as const;
+
+// ------------------------------------------------------------------ NUM-196 mold event schedule
+
+/** Free outdoor seconds before the first build-up begins (then ~20 s of build-up, so the scene lands inside ~2 minutes). */
+export const MOLD_FIRST_FREE_S = 60;
+/** Build-up length before the scene, seconds. */
+export const MOLD_BUILD_S = 20;
+/** Repeats come every 25-40 minutes of outdoor play. */
+export const MOLD_REPEAT_MIN_S = 25 * 60;
+export const MOLD_REPEAT_MAX_S = 40 * 60;
+/** Repeats play a shorter cut of about this many seconds. */
+export const MOLD_SHORT_S = 10;
+/** Light returns over this many seconds after the scene. */
+export const MOLD_RETURN_S = 3;
+
+/** Random outdoor-play second at which the next repeat falls due, counted from the play so far. */
+export function moldNextDue(play: number, rand: number): number {
+  const u = clamp01(rand);
+  return play + MOLD_REPEAT_MIN_S + u * (MOLD_REPEAT_MAX_S - MOLD_REPEAT_MIN_S);
+}
+
+export type MoldWhen = {
+  quests: Record<string, number>;
+  introSeen: boolean;
+  /** This session already showed the first scene or a repeat. */
+  sessionShown: boolean;
+  /** Free outdoor seconds so far this session (first showing). */
+  firstFree: number;
+};
+
+/** Is a mold event due (first showing or a repeat)? Busy checks are separate. */
+export function moldEventDue(w: MoldWhen): "first" | "repeat" | null {
+  const q = w.quests;
+  if (!w.introSeen) return null;
+  if (moldKingBeaten(q)) return null;
+  if (!moldHasWatched(q)) return w.firstFree >= MOLD_FIRST_FREE_S ? "first" : null;
+  if (w.sessionShown) return null;
+  const due = q[MOLD_DUE] ?? 0;
+  if (due <= 0) return null;
+  return (q[MOLD_PLAY] ?? 0) >= due ? "repeat" : null;
+}
+
+/** Build-up strength 0..1 over MOLD_BUILD_S, eased. */
+export function moldBuildU(t: number): number {
+  return moldU(t, 0, MOLD_BUILD_S);
+}
+
+/** Scene clock speed: repeats squeeze the whole scene into about MOLD_SHORT_S seconds. */
+export function moldClockRate(short: boolean): number {
+  return short ? MOLD_T.end / MOLD_SHORT_S : 1;
+}
