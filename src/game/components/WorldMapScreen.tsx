@@ -321,100 +321,151 @@ function drawTree(g: CanvasRenderingContext2D, px: number, py: number, kind: str
 }
 
 function drawPeak(g: CanvasRenderingContext2D, px: number, py: number, size: number, snow: number, volcano: boolean, seed: number) {
-  const hgt = (volcano ? 34 : 26) * size;
-  const wid = (volcano ? 64 : 40) * size;
+  const hgt = (volcano ? 32 : 27) * size;
+  const wid = (volcano ? 66 : 46) * size;
   const rnd = (n: number) => {
     const v = Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453;
     return v - Math.floor(v);
   };
-  g.fillStyle = "rgba(30, 30, 20, 0.18)";
+  // Ground shadow, falling to the lower right.
+  g.fillStyle = "rgba(30, 30, 20, 0.2)";
   g.beginPath();
-  g.ellipse(px + wid * 0.12, py + 1, wid * 0.62, hgt * 0.12, 0, 0, Math.PI * 2);
+  g.ellipse(px + wid * 0.14, py + 1.5, wid * 0.6, hgt * 0.13, 0, 0, Math.PI * 2);
   g.fill();
-  const topX = px + (rnd(1) - 0.5) * wid * 0.18;
+
+  const topX = px + (rnd(1) - 0.5) * wid * 0.22;
   const topY = py - hgt;
-  const left: [number, number][] = [
-    [px - wid * 0.5, py],
-    [px - wid * 0.36, py - hgt * (0.28 + rnd(2) * 0.12)],
-    [px - wid * 0.27, py - hgt * (0.22 + rnd(3) * 0.08)],
-    [px - wid * 0.14, py - hgt * (0.62 + rnd(4) * 0.1)],
-  ];
-  const right: [number, number][] = [
-    [px + wid * 0.15, py - hgt * (0.66 + rnd(5) * 0.08)],
-    [px + wid * 0.26, py - hgt * (0.3 + rnd(6) * 0.1)],
-    [px + wid * 0.37, py - hgt * (0.4 + rnd(7) * 0.08)],
-    [px + wid * 0.52, py],
-  ];
+  // Side-view skyline: a main summit with shoulders and crags, feet spread on the ground.
+  const L: [number, number][] = [[px - wid * 0.5, py + hgt * 0.02]];
+  const R: [number, number][] = [];
+  const nL = 5;
+  for (let k = 1; k <= nL; k++) {
+    const t = k / (nL + 1);
+    const bx = px - wid * 0.5 + (topX - (px - wid * 0.5)) * t;
+    const by = py - hgt * Math.pow(t, 1.15);
+    const jag = (k % 2 === 0 ? 1 : -0.6) * hgt * (0.05 + rnd(10 + k) * 0.07);
+    L.push([bx + (rnd(20 + k) - 0.5) * wid * 0.04, by + jag]);
+  }
+  L.push([topX, topY]);
+  const nR = 5;
+  for (let k = 1; k <= nR; k++) {
+    const t = 1 - k / (nR + 1);
+    const bx = topX + (px + wid * 0.52 - topX) * (1 - t);
+    const by = py - hgt * Math.pow(t, 1.1);
+    const jag = (k % 2 === 1 ? 1 : -0.6) * hgt * (0.05 + rnd(30 + k) * 0.07);
+    R.push([bx, by + jag]);
+  }
+  R.push([px + wid * 0.52, py + hgt * 0.02]);
   const outline = () => {
     g.beginPath();
-    g.moveTo(left[0]![0], left[0]![1]);
-    for (const p of left.slice(1)) g.lineTo(p[0], p[1]);
-    g.lineTo(topX, topY);
-    for (const p of right) g.lineTo(p[0], p[1]);
+    g.moveTo(L[0]![0], L[0]![1]);
+    for (const p of L.slice(1)) g.lineTo(p[0], p[1]);
+    for (const p of R) g.lineTo(p[0], p[1]);
     g.closePath();
   };
+  const lit = volcano ? "#7d6058" : "#b3aa9a";
+  const mid = volcano ? "#5e4640" : "#948b7d";
+  const shade = volcano ? "#3e2c28" : "#665f56";
   outline();
-  g.fillStyle = volcano ? "#8a6a60" : "#b9b2a4";
+  g.fillStyle = mid;
   g.fill();
   g.save();
   outline();
   g.clip();
-  g.fillStyle = volcano ? "#4a3632" : "#6f6a62";
+  // Lit left face.
+  g.fillStyle = lit;
   g.beginPath();
   g.moveTo(topX, topY);
-  g.lineTo(px + wid * 0.06, py - hgt * 0.55);
-  g.lineTo(px - wid * 0.02, py - hgt * 0.3);
-  g.lineTo(px + wid * 0.08, py);
-  g.lineTo(px + wid * 0.6, py);
-  g.lineTo(px + wid * 0.6, topY - 2);
+  g.lineTo(px - wid * 0.6, py + hgt * 0.1);
+  g.lineTo(px - wid * 0.6, topY - 2);
   g.closePath();
   g.fill();
-  g.strokeStyle = volcano ? "rgba(30, 18, 16, 0.45)" : "rgba(50, 44, 38, 0.4)";
-  g.lineWidth = 0.8;
-  for (let c = 0; c < 3; c++) {
-    const sx = px - wid * 0.3 + c * wid * 0.12;
+  // Shaded right face, bounded by a crooked ridge falling from the summit.
+  const ridge: [number, number][] = [
+    [topX, topY],
+    [topX + wid * 0.05, topY + hgt * 0.3],
+    [topX - wid * 0.01, topY + hgt * 0.52],
+    [topX + wid * 0.09, py + 2],
+  ];
+  g.fillStyle = shade;
+  g.beginPath();
+  g.moveTo(ridge[0]![0], ridge[0]![1]);
+  for (const p of ridge.slice(1)) g.lineTo(p[0], p[1]);
+  g.lineTo(px + wid * 0.7, py + 2);
+  g.lineTo(px + wid * 0.7, topY - 2);
+  g.closePath();
+  g.fill();
+  // Rock facets: small triangles on the lit side and darker chips on the shaded side.
+  for (let f = 0; f < 7; f++) {
+    const t = 0.25 + rnd(40 + f) * 0.65;
+    const fx = px - wid * 0.45 * (1 - t) + (rnd(50 + f) - 0.5) * wid * 0.1;
+    const fy = py - hgt * t * 0.8 + hgt * 0.1;
+    const fw = wid * (0.06 + rnd(60 + f) * 0.07);
+    g.fillStyle = f % 2 ? "rgba(232, 226, 212, 0.45)" : "rgba(70, 62, 52, 0.28)";
+    if (volcano) g.fillStyle = f % 2 ? "rgba(170, 130, 110, 0.4)" : "rgba(20, 12, 10, 0.35)";
     g.beginPath();
-    g.moveTo(sx, py - hgt * 0.05);
-    g.lineTo(sx + wid * 0.06, py - hgt * (0.25 + rnd(8 + c) * 0.2));
-    g.lineTo(sx + wid * 0.02, py - hgt * 0.5);
+    g.moveTo(fx, fy - fw * 1.3);
+    g.lineTo(fx + fw, fy + fw * 0.8);
+    g.lineTo(fx - fw * 0.6, fy + fw * 0.6);
+    g.closePath();
+    g.fill();
+  }
+  // Cracks running down from the ridge.
+  g.strokeStyle = volcano ? "rgba(20, 10, 8, 0.5)" : "rgba(48, 42, 36, 0.5)";
+  g.lineWidth = 0.7;
+  for (let c = 0; c < 4; c++) {
+    const sx = topX + (c - 1.5) * wid * 0.11;
+    const sy = topY + hgt * (0.25 + rnd(70 + c) * 0.2);
+    g.beginPath();
+    g.moveTo(sx, sy);
+    g.lineTo(sx + (rnd(80 + c) - 0.5) * wid * 0.08, sy + hgt * 0.18);
+    g.lineTo(sx + (rnd(90 + c) - 0.5) * wid * 0.12, sy + hgt * 0.36);
     g.stroke();
   }
   if (snow > 0.15) {
-    const capD = hgt * (0.3 + 0.22 * Math.min(1, snow));
-    g.fillStyle = "#f4f8fc";
+    const capD = hgt * (0.32 + 0.25 * Math.min(1, snow));
+    g.fillStyle = "#f5f9fd";
     g.beginPath();
-    g.moveTo(topX, topY);
-    g.lineTo(topX - wid * 0.2, topY + capD);
-    g.lineTo(topX - wid * 0.1, topY + capD * 0.7);
-    g.lineTo(topX - wid * 0.02, topY + capD * 1.15);
-    g.lineTo(topX + wid * 0.07, topY + capD * 0.72);
-    g.lineTo(topX + wid * 0.17, topY + capD * 1.0);
-    g.lineTo(topX + wid * 0.24, topY + capD * 0.85);
+    g.moveTo(topX, topY - 1);
+    g.lineTo(topX - wid * 0.22, topY + capD * 0.95);
+    g.lineTo(topX - wid * 0.13, topY + capD * 0.62);
+    g.lineTo(topX - wid * 0.05, topY + capD * 1.2);
+    g.lineTo(topX + wid * 0.04, topY + capD * 0.7);
+    g.lineTo(topX + wid * 0.12, topY + capD * 1.05);
+    g.lineTo(topX + wid * 0.24, topY + capD * 0.8);
     g.closePath();
     g.fill();
-    g.fillStyle = "rgba(176, 196, 220, 0.85)";
+    g.fillStyle = "rgba(170, 192, 218, 0.9)";
     g.beginPath();
-    g.moveTo(topX, topY);
-    g.lineTo(topX + wid * 0.07, topY + capD * 0.72);
-    g.lineTo(topX + wid * 0.17, topY + capD * 1.0);
-    g.lineTo(topX + wid * 0.24, topY + capD * 0.85);
+    g.moveTo(topX, topY - 1);
+    g.lineTo(topX + wid * 0.04, topY + capD * 0.7);
+    g.lineTo(topX + wid * 0.12, topY + capD * 1.05);
+    g.lineTo(topX + wid * 0.24, topY + capD * 0.8);
     g.closePath();
     g.fill();
   }
   if (volcano) {
-    g.fillStyle = "#3a2420";
+    g.fillStyle = "#2e1c18";
     g.beginPath();
-    g.ellipse(topX, topY + hgt * 0.04, wid * 0.12, hgt * 0.05, 0, 0, Math.PI * 2);
+    g.ellipse(topX, topY + hgt * 0.05, wid * 0.13, hgt * 0.05, 0, 0, Math.PI * 2);
     g.fill();
-    g.fillStyle = "rgba(255, 120, 40, 0.9)";
+    g.fillStyle = "rgba(255, 120, 40, 0.92)";
     g.beginPath();
-    g.ellipse(topX, topY + hgt * 0.04, wid * 0.07, hgt * 0.028, 0, 0, Math.PI * 2);
+    g.ellipse(topX, topY + hgt * 0.05, wid * 0.075, hgt * 0.028, 0, 0, Math.PI * 2);
     g.fill();
+    g.strokeStyle = "rgba(240, 100, 30, 0.75)";
+    g.lineWidth = 1.2;
+    g.beginPath();
+    g.moveTo(topX - wid * 0.02, topY + hgt * 0.08);
+    g.lineTo(topX - wid * 0.08, topY + hgt * 0.4);
+    g.lineTo(topX - wid * 0.05, py - hgt * 0.1);
+    g.stroke();
   }
   g.restore();
   outline();
-  g.strokeStyle = "rgba(40, 32, 24, 0.55)";
+  g.strokeStyle = "rgba(38, 30, 22, 0.6)";
   g.lineWidth = 0.9;
+  g.lineJoin = "round";
   g.stroke();
 }
 
@@ -679,7 +730,7 @@ function drawTiltedImage(g: CanvasRenderingContext2D, img: HTMLCanvasElement, vi
   }
 }
 
-function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: number) {
+export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: number) {
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, cw, ch);
   const view = currentMapView(cw, ch, dpr);
