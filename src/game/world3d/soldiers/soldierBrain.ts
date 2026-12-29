@@ -16,6 +16,8 @@ const canRollKind = (kind: string) => kind === "rustback" || kind === "frostmaw"
 import { kindOf, TIER_MUL, VARIANT_MUL, LEASH_R, CALL_R, SEAT_R, type Camp, type Tier, type Variant, type SoldierKindId } from "./soldierDefs";
 import type { FoeWeaponId } from "./foeWeapons";
 
+import { isArcherId, ARCHER_WINDUP_S, ARCHER_MIN_R, ARCHER_MAX_R } from "./archerRules";
+
 export type SoldierSt =
   | "sit" | "sleep" | "rise" | "fetch" | "dig" | "hurl" | "chase" | "windup" | "swing" | "recover" | "block" | "stagger" | "home"
   /** Run 515 (Kal t1438u): confused "?" search, step back / jump back after a swing, a dodge roll, the taunt when the hero falls */
@@ -72,6 +74,8 @@ export type Soldier = {
   laidZ: number;
   /** Run 483 ROCK_THROW: where the rock being dug up is aimed (the hero's spot when the throw starts) */
   aimX: number;
+  /** NUM-165: this soldier is an archer (bow, stands still and shoots). */
+  archer: boolean;
   aimY: number;
   aimZ: number;
   /** walk cycle distance (m) and current ground speed (m/s), read by the pose */
@@ -168,6 +172,7 @@ export type SoldierEvent =
   | { k: "pickedUp" }
   | { k: "dig" }
   | { k: "throwRock"; tx: number; ty: number; tz: number }
+  | { k: "shootArrow"; tx: number; ty: number; tz: number }
   | { k: "called" }
   | { k: "windup" }
   | { k: "swing" }
@@ -261,7 +266,7 @@ export function makeSoldier(camp: Camp, i: number, seed = 1): Soldier {
     sleeper: i === camp.sleeper, engaged: false, atkCd: 0, blockStreak: 0, hitCool: 0, lostT: 0, callT: -1, calm: 0,
     lays: i !== camp.sleeper && i % 2 === 1, laid: i !== camp.sleeper && i % 2 === 1, armed: !(i !== camp.sleeper && i % 2 === 1),
     laidX: seat.x + Math.cos(seat.yaw + 0.9) * 1.15 * (camp.variants?.[i] === "giant" ? 1.6 : 1),
-    aimX: 0, aimY: 0, aimZ: 0,
+    aimX: 0, aimY: 0, aimZ: 0, archer: isArcherId(camp.id + "-" + i),
     laidZ: seat.z - Math.sin(seat.yaw + 0.9) * 1.15 * (camp.variants?.[i] === "giant" ? 1.6 : 1),
     weapon: pool[0]!, seed: Math.floor(seed * 7919 + i * 131) || 1, stride: 0, spd: 0, kx: 0, kz: 0, ky: 0, knockY: 0, kbPhase: 0, kbT: 0, kbSpin: 0, kbSide: 0, kbTumbleS: 0.6, kbGetupS: 0.45, kbSpinRate: 10, kbDx: 0, kbDz: 1, fallSide: 1, swung: false,
     lastX: seat.x, lastZ: seat.z, wasSeated: false, lookYaw: seat.yaw, lookT: 0,
@@ -749,6 +754,21 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
       break;
     }
     case "chase": {
+      // NUM-165 ARCHERS: stand still in the shooting lane, draw, aim, shoot at where the hero is at release.
+      if (s.archer && s.armed && hero.alive) {
+        turnTo(s, toHero, 5, dt);
+        if (d < ARCHER_MIN_R - 0.5) {
+          const back = def.walk * 0.9 * dt;
+          s.spd = moveBy(s, (-dx / d) * back, (-dz / d) * back, ctx.solid) / Math.max(dt, 1e-4);
+        } else if (d > ARCHER_MAX_R) {
+          const m = Math.min(def.walk * dt, d - ARCHER_MAX_R + 1);
+          s.spd = moveBy(s, (dx / d) * m, (dz / d) * m, ctx.solid) / Math.max(dt, 1e-4);
+        } else if (s.atkCd <= 0 && ctx.canAttack !== false) {
+          set(s, "windup", ARCHER_WINDUP_S);
+          ev.push({ k: "windup" });
+        }
+        break;
+      }
       // Run 483 ROCK_THROW: unarmed, or the hero is up high out of melee reach -> dig up a rock and throw it
       const needsRock = !s.armed || hero.y > HIGH_Y;
       if (needsRock && hero.alive && s.atkCd <= 0 && d > 2.2 && d < ROCK_RANGE && (ctx.canAttack || !s.armed)) {
@@ -859,6 +879,16 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
       break;
     }
     case "windup": {
+      if (s.archer) {
+        // NUM-165: keep aiming at the hero until release, then shoot at where he is right now (no leading)
+        turnTo(s, toHero, 6, dt);
+        if (s.t <= 0) {
+          if (hero.alive) ev.push({ k: "shootArrow", tx: hero.x, ty: hero.y, tz: hero.z });
+          set(s, "recover", 0.9);
+          s.atkCd = 1.4;
+        }
+        break;
+      }
       // tracks you early, commits late (so a side step can make it miss)
       turnTo(s, toHero, s.age < s.t * 0.9 ? 5 : 1.2, dt);
       if (s.t <= 0) {

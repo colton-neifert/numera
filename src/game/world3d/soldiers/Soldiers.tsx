@@ -37,6 +37,7 @@ import { heroAloftForFoe } from "../glideRules";
 import { CHAR_S, FALL_S, RISE_S, isDead, makeSoldier, soldierScale, rollSoldierDrop, stepCamp, takeLaidWeapon, ROCK_DMG, HURL_S, type Soldier, type SoldierHero } from "./soldierBrain";
 import { FOE_WEAPONS, gearKey, type FoeWeaponId } from "./foeWeapons";
 import { bounceArrow } from "../ArcheryRange";
+import { makeArcherArrow, arrowHitsHero, archerDrawU, ARCHER_DMG, type ArcherArrow } from "./archerRules";
 import { wearHit, swordHitMult, gearAttackMult, meleeGear } from "../../weaponWear";
 import { GEAR, CAMP_LEGEND, RARE_DROP_CHANCE, addGear, pickRareDrop, type GearPower } from "../../heroGear";
 import { playerMaxHp } from "../../content";
@@ -454,6 +455,13 @@ function pose(u: Unit, t: number) {
     }
     lift = -0.3 * k;
   }
+  if (s.archer && (s.st === "windup" || s.st === "chase" || s.st === "recover")) {
+    // NUM-165: bow arm straight out front, draw arm pulls back to the cheek, held through the aim
+    const u = s.st === "windup" ? archerDrawU(s.age) : s.st === "recover" && s.age < 0.25 ? 1 - s.age / 0.25 : 0;
+    aLx = -1.5; aLy = 0.1; aLz = -0.15;
+    aRx = -1.35 + 0.25 * u; aRy = -0.2 - 0.9 * u; aRz = 0.25 + 0.55 * u;
+    bodyY = -0.25 * u;
+  }
   p.body.rotation.set(bodyX, bodyY, bodyZ);
   p.head.rotation.set(headX, headY, 0);
   p.armR.rotation.set(aRx, aRy, aRz);
@@ -546,15 +554,21 @@ function SoldierView({ u, scene }: { u: Unit; scene: THREE.Scene }) {
           <group position={rig.at.head} ref={ref("head")}><mesh geometry={rig.head} material={m} castShadow /><ShadowEyes head={rig.head} size={0.035 * 1} /></group>
           <group position={rig.at.armR} ref={ref("armR")}>
             <mesh geometry={rig.armR} material={m} castShadow />
-            <group position={rig.handR} rotation={[1.35, 0, 0]} ref={ref("weapon")} visible={u.s.armed}>
+            <group position={rig.handR} rotation={[1.35, 0, 0]} ref={ref("weapon")} visible={u.s.armed && !u.s.archer}>
               <mesh geometry={wpn.geo} material={m} castShadow />
             </group>
           </group>
           <group position={rig.at.armL} ref={ref("armL")}>
             <mesh geometry={rig.armL} material={m} />
-            <group position={rig.handL} rotation={[0, 1.2, 0]}>
-              <mesh geometry={shield.geo} material={m} castShadow />
-            </group>
+            {u.s.archer ? (
+              <group position={rig.handL} rotation={[0, 0, 0]}>
+                <mesh geometry={BOW_GEO} material={m} castShadow />
+              </group>
+            ) : (
+              <group position={rig.handL} rotation={[0, 1.2, 0]}>
+                <mesh geometry={shield.geo} material={m} castShadow />
+              </group>
+            )}
           </group>
         </group>
       </group>
@@ -953,6 +967,23 @@ function CampProps({ c }: { c: Camp }) {
 
 /** Run 483 ROCK_THROW: one shared lumpy rock geometry for every thrown rock. */
 type Rock = { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number };
+const BOW_GEO = (() => {
+  // NUM-165: simple curved bow (arc + string) held by archer soldiers
+  const arc = new THREE.TorusGeometry(0.55, 0.035, 5, 14, Math.PI * 1.15);
+  arc.rotateZ(-Math.PI * 0.575);
+  arc.rotateY(Math.PI / 2);
+  const str = new THREE.CylinderGeometry(0.008, 0.008, 1.0, 4);
+  str.translate(-0.2, 0, 0);
+  return merge([arc, str]);
+})();
+const ARROW_GEO = (() => {
+  const shaft = new THREE.CylinderGeometry(0.018, 0.018, 0.8, 5);
+  shaft.rotateX(Math.PI / 2);
+  const tip = new THREE.ConeGeometry(0.045, 0.14, 5);
+  tip.rotateX(Math.PI / 2);
+  tip.translate(0, 0, 0.46);
+  return merge([shaft, tip]);
+})();
 const ROCK_GEO = (() => {
   const g = new THREE.DodecahedronGeometry(0.17, 0);
   const pos = g.getAttribute("position") as THREE.BufferAttribute;
@@ -970,6 +1001,7 @@ const ROCK_GEO = (() => {
   return g;
 })();
 const _rockM = new THREE.Matrix4(), _rockP = new THREE.Vector3(), _rockQ = new THREE.Quaternion(), _rockE = new THREE.Euler(), _rockS = new THREE.Vector3();
+const _arrowFwd = new THREE.Vector3(0, 0, 1), _arrowDir = new THREE.Vector3();
 
 function GroundWeaponView({ w }: { w: GroundWeapon }) {
   const g = useRef<THREE.Group>(null);
@@ -1041,6 +1073,9 @@ export function Soldiers() {
   /** Run 483 ROCK_THROW: rocks in flight (plain data + one instanced mesh, iPad-cheap). */
   const rocks = useRef<Rock[]>([]);
   const rockMesh = useRef<THREE.InstancedMesh>(null);
+  /** NUM-165: archer arrows in flight (plain data + one instanced mesh). */
+  const foeArrows = useRef<ArcherArrow[]>([]);
+  const arrowMesh = useRef<THREE.InstancedMesh>(null);
   const groundRef = useRef<GroundWeapon[]>([]);
   groundRef.current = ground;
   const told = useRef(false);
@@ -1216,6 +1251,14 @@ export function Soldiers() {
               const g = 14;
               rocks.current.push({ x: sx, y: sy, z: sz, vx: (e.tx - sx) / T, vy: (ty - sy) / T + 0.5 * g * T, vz: (e.tz - sz) / T, t: 0 });
               if (rocks.current.length > 12) rocks.current.shift();
+            } else if (e.k === "shootArrow") {
+              // NUM-165: arrow leaves toward where the hero was at release
+              const sc = soldierScale(s);
+              const sx = s.x + Math.sin(s.yaw) * 0.5 * sc, sz = s.z + Math.cos(s.yaw) * 0.5 * sc;
+              const sy = heightAt(s.x, s.z) + 1.35 * sc;
+              const ty = heightAt(e.tx, e.tz) + e.ty + 1.0;
+              foeArrows.current.push(makeArcherArrow(sx, sy, sz, e.tx, ty, e.tz));
+              if (foeArrows.current.length > 12) foeArrows.current.shift();
             } else if (e.k === "blockedByHero") {
               soldierStats.blockedByHero++;
               sfx.block();
@@ -1413,6 +1456,41 @@ export function Soldiers() {
         if (Math.hypot(pos.x - live.x, pos.z - live.z) < 1.6) playClip("loot-pick", 0.8, { rate: 0.96 + Math.random() * 0.08 });
       }
     }
+    // NUM-165 ARCHERS: fly arrows straight to the aimed spot; hit the hero only if he is still there
+    {
+      const as = foeArrows.current;
+      const gs3 = useGame.getState();
+      for (let i = as.length - 1; i >= 0; i--) {
+        const a = as[i]!;
+        a.t += dt;
+        a.x += a.vx * dt; a.y += a.vy * dt; a.z += a.vz * dt;
+        if (arrowHitsHero(a, { x: live.x, y: live.y, z: live.z })) {
+          gs3.hurtField(ARCHER_DMG, false, { x: a.x, z: a.z });
+          as.splice(i, 1);
+          continue;
+        }
+        if (a.t >= a.T + 0.05 || a.y <= heightAt(a.x, a.z) + 0.05) {
+          sparkAt(a.x, Math.max(a.y, heightAt(a.x, a.z) + 0.1), a.z, 3);
+          as.splice(i, 1);
+        }
+      }
+      const am = arrowMesh.current;
+      if (am) {
+        for (let i = 0; i < 12; i++) {
+          const a = as[i];
+          if (a) {
+            _rockP.set(a.x, a.y, a.z);
+            _rockQ.setFromUnitVectors(_arrowFwd, _arrowDir.set(a.vx, a.vy, a.vz).normalize());
+            _rockS.setScalar(1);
+          } else {
+            _rockP.set(0, -999, 0); _rockQ.identity(); _rockS.setScalar(0.0001);
+          }
+          _rockM.compose(_rockP, _rockQ, _rockS);
+          am.setMatrixAt(i, _rockM);
+        }
+        am.instanceMatrix.needsUpdate = true;
+      }
+    }
     // Run 483 ROCK_THROW: fly the rocks in an arc; hit the hero for small damage, puff dust where they land
     {
       const rs = rocks.current;
@@ -1554,6 +1632,7 @@ export function Soldiers() {
         <GroundWeaponView key={w.key} w={w} />
       ))}
       <instancedMesh ref={rockMesh} args={[ROCK_GEO, FOE_MAT, 12]} frustumCulled={false} castShadow />
+      <instancedMesh ref={arrowMesh} args={[ARROW_GEO, FOE_MAT, 12]} frustumCulled={false} castShadow />
       {laid.map((w) => (
         <GroundWeaponView key={w.key} w={w} />
       ))}
