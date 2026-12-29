@@ -534,10 +534,10 @@ function simplifyQEM(vertsIn, idxIn, targetTris) {
 /* ===================== Analytical Normals & Cel Vertex Color Baker ===================== */
 const PALETTE = {
   // Hand-painted comic purple Hulk palette matched to Kal's reference
-  deep: [0x24 / 255, 0x0b / 255, 0x46 / 255],
-  mid:  [0x50 / 255, 0x20 / 255, 0x94 / 255],
-  base: [0x74 / 255, 0x36 / 255, 0xc6 / 255],
-  hi:   [0xa4 / 255, 0x64 / 255, 0xf2 / 255],
+  deep: [0x16 / 255, 0x06 / 255, 0x30 / 255],
+  mid:  [0x3c / 255, 0x16 / 255, 0x74 / 255],
+  base: [0x58 / 255, 0x24 / 255, 0xa0 / 255],
+  hi:   [0x7c / 255, 0x42 / 255, 0xc8 / 255],
   bootDeep: [0x14 / 255, 0x08 / 255, 0x26 / 255],
   bootBase: [0x2c / 255, 0x14 / 255, 0x4e / 255],
   bootHi:   [0x48 / 255, 0x24 / 255, 0x76 / 255],
@@ -579,8 +579,8 @@ function bakeNormalsAndColors(verts, sdf, colorFn, eps = 0.004) {
 
 function skinShade(nx, ny, nz, ao, extraCrease = 0) {
   // Combine geometric SDF AO with optional subtle painted comic-line crease darkening
-  const effAo = clamp(ao - extraCrease * 0.45, 0, 1);
-  const crease = smoothstep(0.22, 0.88, effAo);
+  const effAo = clamp(ao - extraCrease * 0.85, 0, 1);
+  const crease = smoothstep(0.12, 0.92, effAo);
   // Upward + slightly forward top-plane highlight for hand-painted cel look
   const topLight = clamp(ny * 0.68 + nz * 0.25 + 0.22, 0, 1);
   const hiMix = smoothstep(0.42, 0.90, topLight) * crease;
@@ -600,8 +600,8 @@ function torsoColor(x, y, z, nx, ny, nz, ao) {
   let c = 0;
   if (z > 0.05) {
     // Painted comic-book sternum cleavage & under-pec shadow
-    if (y > 0.38 && y < 0.65) c = Math.max(c, Math.exp(-((ax / 0.026) ** 2)) * 0.65);
-    if (ax < 0.42) c = Math.max(c, Math.exp(-(((y - (0.37 + ax * 0.06)) / 0.024) ** 2)) * 0.75);
+    if (y > 0.38 && y < 0.65) c = Math.max(c, Math.exp(-((ax / 0.030) ** 2)) * 0.95);
+    if (ax < 0.42) c = Math.max(c, Math.exp(-(((y - (0.37 + ax * 0.06)) / 0.028) ** 2)) * 1.0);
     // Painted 6-pack lines
     if (y > -0.05 && y < 0.36 && ax < 0.19) {
       c = Math.max(c, Math.exp(-((ax / 0.025) ** 2)) * 0.75);
@@ -622,7 +622,15 @@ function torsoColor(x, y, z, nx, ny, nz, ao) {
 }
 
 function skinColor(x, y, z, nx, ny, nz, ao) {
-  return skinShade(nx, ny, nz, ao, 0);
+  // Dark comic creases between the bicep, tricep and forearm masses (arm space).
+  let c = 0;
+  if (y < 0.05 && y > -0.95) {
+    const bicepSplit = Math.exp(-(((z - 0.01) / 0.028) ** 2)) * (y < -0.08 && y > -0.46 ? 0.85 : 0);
+    const elbow = Math.exp(-(((y + 0.46) / 0.030) ** 2)) * 0.7;
+    const fore = Math.exp(-(((z - 0.02) / 0.026) ** 2)) * (y < -0.50 && y > -0.86 ? 0.65 : 0);
+    c = Math.max(bicepSplit, elbow, fore);
+  }
+  return skinShade(nx, ny, nz, ao, c);
 }
 
 function fistColor(x, y, z, nx, ny, nz, ao) {

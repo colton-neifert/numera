@@ -67,6 +67,26 @@ const MALV_CAPE_FLAME_SPOTS = [
   { x: -0.42, y: -1.38, z: -0.52, w: 0.26, h: 0.40 },
 ] as const;
 
+
+let SKIN_MAT: THREE.MeshToonMaterial | null = null;
+/** Shared purple-skin material with a dark ink-like silhouette (grazing angles darken). No extra triangles. */
+function malvSkinMaterial() {
+  if (SKIN_MAT) return SKIN_MAT;
+  const m = new THREE.MeshToonMaterial({ color: "#ffffff", gradientMap: malvToonGradient(), vertexColors: true });
+  m.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <dithering_fragment>",
+      `float malvNdv = abs(dot(normalize(normal), normalize(vViewPosition)));
+       float malvInk = 1.0 - smoothstep(0.18, 0.48, malvNdv);
+       gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.03, 0.006, 0.06), malvInk * 0.88);
+       #include <dithering_fragment>`,
+    );
+  };
+  m.customProgramCacheKey = () => "malv-ink";
+  SKIN_MAT = m;
+  return m;
+}
+
 export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?: FangPose; poseRef?: MutableRefObject<FangPose>; act?: FighterAct; seed?: number }) {
   const root = useRef<THREE.Group>(null);
   const torso = useRef<THREE.Group>(null);
@@ -161,9 +181,7 @@ export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?:
           {/* darker enemy-style violet flames licking off his shoulders, back and arms */}
           <VioletFlames seed={2.3} dark spots={MALV_FLAME_SPOTS} />
           {/* bare sculpted purple muscles with baked hand-painted cel vertex colors */}
-          <mesh geometry={G.torsoSkin} castShadow>
-            <meshToonMaterial color="#ffffff" gradientMap={grad} vertexColors />
-          </mesh>
+          <mesh geometry={G.torsoSkin} castShadow material={malvSkinMaterial()} />
           {/* sweeping torn cape with real 3D folds and gold trim */}
           <group ref={cape} position={[0, 0.6, -0.28]}>
             <VioletFlames seed={4.1} dark spots={MALV_CAPE_FLAME_SPOTS} />
@@ -220,9 +238,7 @@ export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?:
           {/* right arm + giant sculpted fist (no sword; empty group kept for pose-contract test) */}
           <group ref={armR} position={[0.52, 0.55, 0]} rotation={[0, 0, -0.15]}>
             <VioletFlames seed={3.2} dark spots={MALV_ARM_FLAME_R} />
-            <mesh geometry={G.arm[1]} castShadow>
-              <meshToonMaterial color="#ffffff" gradientMap={grad} vertexColors />
-            </mesh>
+            <mesh geometry={G.arm[1]} castShadow material={malvSkinMaterial()} />
             <group position={[0, -0.55, 0]} rotation={[0.25, 0, 0]}>
               <mesh geometry={G.cuff[1]} castShadow>
                 <meshToonMaterial color={C.cuff} gradientMap={grad} />
@@ -234,18 +250,14 @@ export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?:
                 <octahedronGeometry args={[0.06, 0]} />
                 <meshBasicMaterial color={C.gem} toneMapped={false} />
               </mesh>
-              <mesh geometry={G.fist[1]} position={[0, -0.55, 0]} castShadow>
-                <meshToonMaterial color="#ffffff" gradientMap={grad} vertexColors />
-              </mesh>
+              <mesh geometry={G.fist[1]} position={[0, -0.55, 0]} castShadow material={malvSkinMaterial()} />
               <group position={[0, -0.55, 0]} rotation={[-1.25, 0, 0]}></group>
             </group>
           </group>
           {/* left arm + giant sculpted fist */}
           <group ref={armL} position={[-0.52, 0.55, 0]} rotation={[0, 0, 0.15]}>
             <VioletFlames seed={3.7} dark spots={MALV_ARM_FLAME_L} />
-            <mesh geometry={G.arm[0]} castShadow>
-              <meshToonMaterial color="#ffffff" gradientMap={grad} vertexColors />
-            </mesh>
+            <mesh geometry={G.arm[0]} castShadow material={malvSkinMaterial()} />
             <group position={[0, -0.55, 0]} rotation={[0.25, 0, 0]}>
               <mesh geometry={G.cuff[0]} castShadow>
                 <meshToonMaterial color={C.cuff} gradientMap={grad} />
@@ -257,9 +269,7 @@ export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?:
                 <octahedronGeometry args={[0.06, 0]} />
                 <meshBasicMaterial color={C.gem} toneMapped={false} />
               </mesh>
-              <mesh geometry={G.fist[0]} position={[0, -0.55, 0]} castShadow>
-                <meshToonMaterial color="#ffffff" gradientMap={grad} vertexColors />
-              </mesh>
+              <mesh geometry={G.fist[0]} position={[0, -0.55, 0]} castShadow material={malvSkinMaterial()} />
             </group>
           </group>
           {/* legs: bare sculpted muscular purple thighs and heavy royal boots */}
@@ -268,22 +278,16 @@ export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?:
             { ref: legL, x: -0.2 },
           ].map((l, i) => (
             <group key={i} ref={l.ref} position={[l.x, -0.32, 0]}>
-              <mesh geometry={G.leg} castShadow>
-                <meshToonMaterial color="#ffffff" gradientMap={grad} vertexColors />
-              </mesh>
+              <mesh geometry={G.leg} castShadow material={malvSkinMaterial()} />
               <group position={[0, -0.6, 0]}>
-                <mesh geometry={G.boot} castShadow>
-                  <meshToonMaterial color="#ffffff" gradientMap={grad} vertexColors />
-                </mesh>
+                <mesh geometry={G.boot} castShadow material={malvSkinMaterial()} />
               </group>
             </group>
           ))}
         </group>
         {/* head: square jaw, angry brow, glowing white-violet eyes, wide yelling mouth with two rows of teeth, spiky dark hair, seated gold crown */}
         <group ref={head} position={[0, 2.2, 0.02]}>
-          <mesh geometry={G.head} castShadow>
-            <meshToonMaterial color="#ffffff" gradientMap={grad} vertexColors />
-          </mesh>
+          <mesh geometry={G.head} castShadow material={malvSkinMaterial()} />
           <mesh geometry={G.hair}>
             <meshToonMaterial color={C.hair} gradientMap={grad} />
           </mesh>
