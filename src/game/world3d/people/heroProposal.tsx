@@ -1219,8 +1219,9 @@ function bodyGeos(straight = false) {
     { segs: 20, n: 22, flat: 6.6, capStart: true, capEnd: true, up: V(1, 0, 0) },
   );
   // A front pocket on the bib, large enough to read at a glance.
+  // NUM-167: moved forward so the pocket outline sits on the bib's outward front face (was hidden inside it).
   const bibPocket = sweep(
-    [V(0, 1.12, -0.132), V(0, 1.05, -0.130), V(0, 0.99, -0.124)],
+    [V(0, 1.12, -0.146), V(0, 1.05, -0.144), V(0, 0.99, -0.138)],
     () => 0.009,
     { segs: 12, n: 16, flat: 6.8, capStart: true, capEnd: true, up: V(1, 0, 0) },
   );
@@ -1296,7 +1297,7 @@ function bodyGeos(straight = false) {
   hole.lineTo(-0.014, -0.011);
   buckleShape.holes.push(hole);
   const buckle = new THREE.ExtrudeGeometry(buckleShape, { depth: 0.004, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.0018, bevelSegments: 2, curveSegments: 4 });
-  buckle.translate(0, 0.9, -0.116);
+  buckle.translate(0, 0.9, -0.150); // NUM-167: sits on the bib front (was buried behind the outward face)
   buckle.computeVertexNormals();
   // Drawstring pouch on the right hip.
   const pouch = lath([[0.004, 0.9], [0.018, 0.895], [0.022, 0.885], [0.02, 0.875], [0.034, 0.85], [0.038, 0.82], [0.03, 0.8], [0.001, 0.795]], 16, { sz: 0.7, ripple: (th, y) => 0.002 * Math.sin(th * 7) * sm(0.88, 0.84, y) });
@@ -1352,6 +1353,25 @@ function bodyGeos(straight = false) {
     // Raised a little into the waistband so the skirt is gone and the legs start at the waist.
     const trousers = sweep([hip.clone().add(V(0, 0.042, 0)), hip, hip.clone().lerp(knee, 0.5), knee, knee.clone().lerp(ank, 0.12)], (t, th) => tr(t * 0.56, th) * (1 - 0.16 * sm(0.75, 1, t)), { segs: 24, n: 20, capStart: true, capEnd: false, up: V(0, 0, 1) });
     const trousersLo = sweep([knee.clone().lerp(hip, 0.14), knee, knee.clone().lerp(ank, 0.5), ank], (t, th) => tr(0.44 + t * 0.56, th) * (1 - 0.04 * (1 - t)), { segs: 20, n: 20, capStart: false, up: V(0, 0, 1) });
+    // NUM-167: with outward winding the trouser leg is drawn in front of the boot, and its folds (radius up to
+    // 0.07) poke through the shaft (about 0.046-0.05) and the cuff. Below the cuff top, pull every trouser vertex
+    // inside the boot axis so the boot shows all round; above the cuff the loose leg stays as it was.
+    {
+      const pos = trousersLo.getAttribute("position") as THREE.BufferAttribute;
+      const top = 0.376, blend = 0.014, inside = 0.039;
+      for (let i = 0; i < pos.count; i++) {
+        const y = pos.getY(i);
+        if (y >= top) continue;
+        const dx = pos.getX(i) - ank.x, dz = pos.getZ(i) - ank.z;
+        const rr = Math.hypot(dx, dz);
+        if (rr <= inside) continue;
+        const k = Math.min(1, (top - y) / blend);
+        const target = rr + (inside - rr) * k;
+        pos.setX(i, ank.x + (dx * target) / rr);
+        pos.setZ(i, ank.z + (dz * target) / rr);
+      }
+      trousersLo.computeVertexNormals();
+    }
     const shaft = lath([[0.05, 0.36], [0.049, 0.3], [0.046, 0.2], [0.048, 0.1], [0.05, 0.05], [0.001, 0.04]], 18, { ripple: (th, y) => 0.0025 * Math.sin(th * 5 + y * 40) * sm(0.32, 0.18, y) });
     shaft.translate(ank.x, 0, ank.z);
     // NUM-89 Run 552 BOOT_RIM (Kal t1489u): the turned-down cuff's top is closed by an inner lip down to the trouser
