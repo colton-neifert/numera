@@ -73,9 +73,17 @@ describe("visual character wetness", () => {
 
     const splash = createLookWet();
     stepLookWet(splash, input({ splash: 3, gameplay: 3 }), 1 / 60);
-    run(splash, 0.5);
-    assert.equal(splash.body, 1);
-    assert.equal(faceShine(splash), 1);
+    // The splash soaks him within half a second, then he starts to dry.
+    let peak = splash.body, peakFace = faceShine(splash);
+    for (let frame = 0; frame < 30; frame++) {
+      stepLookWet(splash, input(), 1 / 60);
+      peak = Math.max(peak, splash.body);
+      peakFace = Math.max(peakFace, faceShine(splash));
+      assert.ok(splash.body >= 0 && splash.body <= 1);
+    }
+    assert.equal(peak, 1);
+    assert.equal(peakFace, 1);
+    assert.ok(splash.body > 0.95 && splash.body < 1);
   });
 
   it("face shine builds with sustained running and fades during rest", () => {
@@ -113,6 +121,13 @@ describe("visual character wetness", () => {
         const dt = 1 / 60;
         const inWater = frame < 30 && mode !== "splash";
         plain.swim = watched.swim = inWater && mode === "swim";
+        if (frame === 0 && mode === "splash") {
+          // Reset through the normal countdown handling, then apply a gameplay splash.
+          plain.wetT = 0;
+          watched.wetT = 0;
+          plain.wetT = 4;
+          watched.wetT = 4;
+        }
         tick(plain, inWater && mode === "wade", dt);
         tick(watched, inWater && mode === "wade", dt);
         stepLookWet(visual, input({
