@@ -15,11 +15,11 @@ const wc = readFileSync("src/game/world3d/WorldCanvas.tsx", "utf8");
 const sol = readFileSync("src/game/world3d/soldiers/Soldiers.tsx", "utf8");
 const range = readFileSync("src/game/world3d/ArcheryRange.tsx", "utf8");
 
-test("targets stand near Oakstead and Old Green, far from the castle", () => {
-  assert.ok(A.ARCHERY_TARGETS.length >= 4);
+test("targets stand near Oakstead, far from the castle", () => {
+  assert.ok(A.ARCHERY_TARGETS.length >= 2);
   const near = (x, z, r) => A.ARCHERY_TARGETS.filter((t) => Math.hypot(t.x - x, t.z - z) < r).length;
   assert.ok(near(100, -300, 30) >= 2, "Oakstead (bottom road)");
-  assert.ok(near(2, -96, 62) >= 2, "Old Green");
+  assert.equal(near(2, -96, 40), 0, "Old Green is clear");
   for (const t of A.ARCHERY_TARGETS) assert.ok(Math.hypot(t.x, t.z - 96) > 180, t.id + " too near the castle");
 });
 

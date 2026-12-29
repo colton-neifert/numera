@@ -15,8 +15,8 @@ import {
 } from "./archery";
 
 /**
- * Run 488 ARCHERY: the targets near Oakstead and Old Green, arrows that stay where they land, and walk-over pickup.
- * Rules live in archery.ts. One instanced mesh draws every stuck / falling arrow (iPad-safe), the four targets are
+ * Run 488 ARCHERY: the targets near Oakstead, arrows that stay where they land, and walk-over pickup.
+ * Rules live in archery.ts. One instanced mesh draws every stuck / falling arrow (iPad-safe), the two targets are
  * two merged meshes each.
  */
 type Falling = { x: number; y: number; z: number; vx: number; vy: number; vz: number; t: number };

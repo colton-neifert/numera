@@ -12,12 +12,10 @@ export const TARGET_R = 0.55;
 export const TARGET_Y = 1.15;
 /** Half thickness of the straw face (arrows within this of the face plane count as in it). */
 export const TARGET_T = 0.14;
-/** The face looks along (sin yaw, cos yaw). Oakstead's pair stand by the bottom road and face north up the lawn; Old Green's face north too. */
+/** The face looks along (sin yaw, cos yaw). Oakstead's pair stand by the bottom road and face north up the lawn. */
 export const ARCHERY_TARGETS: readonly ArcheryTarget[] = [
   { id: "oak-a", x: 99, z: -296.5, yaw: 0 },
   { id: "oak-b", x: 104.5, z: -296.5, yaw: 0 },
-  { id: "green-a", x: -11.5, z: -123, yaw: 0 },
-  { id: "green-b", x: -6, z: -123, yaw: 0 },
 ];
 
 export type Surface = "target" | "wood" | "soft" | "stone" | "metal" | "water";
