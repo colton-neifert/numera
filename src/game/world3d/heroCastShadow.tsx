@@ -395,7 +395,7 @@ export function HeroCastShadow({ blob }: { blob: RefObject<THREE.Group | null> }
       // House floors and rugs sit up to about 10 cm above the hero's ground position.
       const raisedFloor = Boolean(live.house && live.house !== "yours");
       p.position.set(cx, groundY + (raisedFloor ? 0.16 : HERO_SHADOW_LIFT), cz);
-      p.renderOrder = raisedFloor ? 2 : -1;
+      p.renderOrder = 2; // Draw over hero footprints (renderOrder 1).
       p.rotation.set(-Math.PI / 2, 0, 0);
       p.updateMatrixWorld(true);
       if (!tmp.draped || tmp.x !== cx || tmp.z !== cz || tmp.y !== groundY || tmp.onTerrain !== onTerrain) {
@@ -555,7 +555,7 @@ export function HeroCastShadow({ blob }: { blob: RefObject<THREE.Group | null> }
       ref={patch}
       visible={false}
       frustumCulled={false}
-      renderOrder={-1}
+      renderOrder={2}
       material={res.groundMat}
       raycast={noRaycast}
       userData={{ heroShadowPatch: true, noCull: true }}
