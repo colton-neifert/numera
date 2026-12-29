@@ -1349,6 +1349,29 @@ function bodyGeos(straight = false) {
       upper.computeVertexNormals();
     }
     const sleeveCap = upper;
+    // NUM-178 smooth: skin weights so the upper sleeve bends between the torso and the arm instead of turning
+    // rigidly with the arm (the separate shoulder ball is no longer drawn). Along the shoulder-to-elbow line the
+    // sleeve is fully on the torso at t = -0.3 and fully on the arm at t = 0.25; in between a helper bone halfway
+    // between torso and arm takes up to 0.9 of the weight, which keeps the shoulder rounded.
+    if (straight) {
+      const pos = upper.getAttribute("position") as THREE.BufferAttribute;
+      const S = sh, E = el;
+      const ex = E.x - S.x, ey = E.y - S.y, ez = E.z - S.z, e2 = ex * ex + ey * ey + ez * ez;
+      const si = new Uint16Array(pos.count * 4), sw = new Float32Array(pos.count * 4);
+      const v = new THREE.Vector3();
+      for (let k = 0; k < pos.count; k++) {
+        v.fromBufferAttribute(pos, k);
+        // (an affine map keeps the fraction along the line, so proposal space gives the same t)
+        const tt = ((v.x - S.x) * ex + (v.y - S.y) * ey + (v.z - S.z) * ez) / e2;
+        let u = Math.max(0, Math.min(1, (tt + 0.3) / 0.55));
+        u = u * u * (3 - 2 * u);
+        const h = Math.sin(Math.PI * u) * 0.9;
+        si[k * 4] = 0; si[k * 4 + 1] = 1; si[k * 4 + 2] = 2; // torso, arm, halfway helper
+        sw[k * 4] = (1 - u) * (1 - h); sw[k * 4 + 1] = u * (1 - h); sw[k * 4 + 2] = h;
+      }
+      upper.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(si, 4));
+      upper.setAttribute("skinWeight", new THREE.Float32BufferAttribute(sw, 4));
+    }
     const fore = sweep([el.clone().add(V(0, 0.03, -0.004)), el, wr], (t, th) => (0.04 - 0.008 * t) * (1 + 0.05 * Math.sin(th * 2 + t * 14) * sm(0.0, 0.3, t) * (1 - sm(0.3, 0.5, t))), { segs: 18, n: 16, capStart: true, capEnd: true, up: V(0, 0, 1) }); // NUM-178: closed ends
     const bracer = sweep([el.clone().lerp(wr, 0.42), el.clone().lerp(wr, 1.07)], (t) => 0.043 - 0.005 * t + 0.002 * Math.exp(-((t - 0.05) ** 2) / 0.003) + 0.002 * Math.exp(-((t - 0.95) ** 2) / 0.003), { segs: 8, n: 16, capStart: true, capEnd: true, up: V(0, 0, 1) }); // NUM-178: closed ends
     // Unused: kept so the rig's empty CapPart joint type stays stable.
@@ -1829,22 +1852,46 @@ function TorsoPart({ B }: { B: Body }) {
     </TorsoSpace>
   );
 }
-function UpperArmPart({ B, i }: { B: Body; i: number; cap?: boolean }) {
+function UpperArmPart({ B, i, skin }: { B: Body; i: number; cap?: boolean; skin?: SleeveSkin }) {
   const pal = usePal();
   const a = B.arms[i]!;
   return (
     <TorsoSpace>
-      <mesh geometry={a.upper} material={cloth(pal.shirt)} castShadow />
+      {skin ? <SkinnedSleeve geo={a.upper} skin={skin} /> : <mesh geometry={a.upper} material={cloth(pal.shirt)} castShadow />}
       <KitSlot slot="arm" i={i} B={B} />
     </TorsoSpace>
   );
 }
+type SleeveSkin = { torso: RefObject<THREE.Group | null>; arm: RefObject<THREE.Group | null>; half: RefObject<THREE.Group | null>; root: RefObject<THREE.Group | null>; key: unknown };
+/** NUM-178 smooth: the rig's upper sleeve as a skinned mesh on the torso, the arm and a halfway helper bone.
+ *  Bound in the rest pose (joint turns undone for a moment), otherwise the bind cancels the pose and nothing bends. */
+function SkinnedSleeve({ geo, skin }: { geo: THREE.BufferGeometry; skin: SleeveSkin }) {
+  const pal = usePal();
+  const ref = useRef<THREE.SkinnedMesh>(null);
+  useLayoutEffect(() => {
+    const mesh = ref.current, torso = skin.torso.current, arm = skin.arm.current, half = skin.half.current, root = skin.root.current;
+    if (!mesh || !torso || !arm || !half || !root) return;
+    const saved: { o: THREE.Object3D; q: THREE.Quaternion }[] = [];
+    root.traverse((o) => { saved.push({ o, q: o.quaternion.clone() }); o.quaternion.identity(); });
+    half.quaternion.identity();
+    root.updateMatrixWorld(true);
+    mesh.updateMatrixWorld(true);
+    const bones = [torso, arm, half].map((g) => { if (!(g as unknown as THREE.Bone).isBone) { (g as unknown as { isBone: boolean }).isBone = true; } return g as unknown as THREE.Bone; });
+    const skel = new THREE.Skeleton(bones);
+    mesh.bind(skel, mesh.matrixWorld.clone());
+    mesh.frustumCulled = false;
+    for (const { o, q } of saved) o.quaternion.copy(q);
+    root.updateMatrixWorld(true);
+    mesh.skeleton.update();
+  }, [geo, skin, skin.key]);
+  return <skinnedMesh ref={ref} geometry={geo} material={cloth(pal.shirt)} castShadow frustumCulled={false} />;
+}
 /** Run 304: overalls have no tunic cap; the joint stays so the live rig's cap anchors are unchanged. */
 /** NUM-178: rounded shoulder ball fixed at the shoulder joint on the torso (it does not turn with the arm), so it stays centred on the
  *  joint for every age and build and keeps the sleeve joined to the chest when the arm lifts. */
-function ShoulderJoin({ B, i }: { B: Body; i: number }) {
-  const pal = usePal();
-  return <mesh geometry={B.arms[i]!.shoulder} material={cloth(pal.shirt)} castShadow />;
+function ShoulderJoin({ B: _B, i: _i }: { B: Body; i: number }) {
+  // NUM-178 smooth: the shoulder ball read as a separate ball when the arm lifted; the skinned sleeve joins the arm now.
+  return null;
 }
 function CapPart({ B: _B, i: _i }: { B: Body; i: number }) {
   return null;
@@ -2248,6 +2295,9 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
     cap: [useRef<THREE.Group>(null), useRef<THREE.Group>(null)],
   };
   const scabG = useMemo(() => (SCAB ??= scabbardGeos()), []);
+  // NUM-178 smooth: helper bones halfway between the torso and each arm, for the skinned upper sleeves.
+  const halfBone = [useRef<THREE.Group>(null), useRef<THREE.Group>(null)];
+  const sleeveSkin = useMemo(() => [0, 1].map((i) => ({ torso: J.torso, arm: J.arm[i]!, half: halfBone[i]!, root, key: P })), [P]);
   const scab = useRef<THREE.Group>(null);
   // NUM-57: his face parts, the expression inputs (filled from live each frame) and whether the knees were bent.
   const faceRig: FaceRig = {
@@ -2520,6 +2570,15 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
         c.quaternion.copy(_qI).slerp(a.quaternion, i === 0 ? 0.5 + 0.5 * gw : 0.5);
       }
     }
+    // NUM-178 smooth: the helper bone takes half of each arm's final turn.
+    for (let i = 0; i < 2; i++) {
+      const hb = halfBone[i]!.current;
+      const a = J.arm[i]!.current;
+      if (hb && a) {
+        hb.position.copy(a.position);
+        hb.quaternion.copy(_qI).slerp(a.quaternion, 0.5);
+      }
+    }
     const holdBow = Boolean(mBow.current?.children.some((c) => c.visible));
     const gripKite = Boolean(live.gliding);
     const holdR = holdBow || gripKite || Boolean(mHand.current?.children.some((c) => c.visible)); // NUM-116: right hand stays open to pluck the harp
@@ -2591,13 +2650,16 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
             </group>
           );
         })}
+        {[0, 1].map((i) => (
+          <group key={`half${i}`} ref={halfBone[i]} name={`nhHalf${i}`} position={at(P.arm[i]!.sh, P.waist)} />
+        ))}
         {[0, 1].map((i) => {
           const A = P.arm[i]!;
           return (
             <group key={i} ref={J.arm[i]} name={`nhArm${i}`} position={at(A.sh, P.waist)}>
               <group scale={[AB.arm, 1, AB.arm]}>
               <group position={back(A.sh)}>
-                <UpperArmPart B={B} i={i} cap={false} />
+                <UpperArmPart B={B} i={i} cap={false} skin={sleeveSkin[i]} />
               </group>
               </group>
               <group ref={J.fore[i]} name={`nhFore${i}`} position={at(A.el, A.sh)}>
