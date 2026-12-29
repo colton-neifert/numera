@@ -167,7 +167,7 @@ test("movement follows the screen directions of the overhead camera", async () =
   assert.match(wc, /const move = mazeMovement\(maze, throttle, steer\)/);
 });
 
-test("whole maze and hero fit below the banner on wide and phone screens", async () => {
+test("whole maze and hero fit on every screen, including while leaving or jumping", async () => {
   const a = M.CORN_MAZE_AREA;
   const screens = [[1280, 720], [1920, 1080], [2560, 1080], [1024, 768], [844, 390], [390, 844], [360, 640], [320, 568]];
   const heroes = [
@@ -180,7 +180,7 @@ test("whole maze and hero fit below the banner on wide and phone screens", async
     for (const hero of heroes) {
       const frame = M.mazeFrame(a, { fov: 50, aspect: width / height, viewportHeight: height }, 1, 3, hero);
       const { THREE, cam } = await cameraFor(frame, width, height);
-      const safe = M.mazeSafeArea(height);
+      const safe = M.mazeSafeArea(height, width / height);
       const points = [hero, { ...hero, y: hero.y + 2 }];
       for (const x of [a.minX, a.maxX]) for (const z of [a.minZ, a.maxZ]) for (const y of [1, 3 + a.top]) points.push({ x, y, z });
       for (const p of points) {
@@ -189,8 +189,120 @@ test("whole maze and hero fit below the banner on wide and phone screens", async
         assert.ok(q.x >= safe.left - 1e-6 && q.x <= safe.right + 1e-6, label);
         assert.ok(q.y >= safe.bottom - 1e-6 && q.y <= safe.top + 1e-6, label);
         assert.ok(q.z > -1 && q.z < 1, label);
-        if (height === 720) assert.ok((1 - q.y) / 2 * height >= 140, label);
       }
     }
+  }
+});
+
+test("maze framing fills wide screens and fits 16:9, 4:3 and 19.5:9", async () => {
+  const F = await server.ssrLoadModule("/src/game/world3d/field.ts");
+  const a = M.CORN_MAZE_AREA;
+  let min = Infinity, max = -Infinity;
+  for (let c = 0; c < R.CORN_MAZE_COLS; c++) for (let r = 0; r < R.CORN_MAZE_ROW_COUNT; r++) {
+    const p = R.cellCenter(c, r);
+    const y = F.heightAt(p.x, p.z);
+    min = Math.min(min, y); max = Math.max(max, y);
+  }
+  const screens = [
+    { name: "16:9", width: 1280, height: 720, wide: true },
+    { name: "16:9 full HD", width: 1920, height: 1080, wide: true },
+    { name: "4:3 iPad", width: 1024, height: 768, wide: false },
+    { name: "4:3 larger iPad", width: 1180, height: 885, wide: false },
+    { name: "19.5:9 landscape iPhone", width: 844, height: 390, wide: true },
+    { name: "19.5:9 larger iPhone", width: 932, height: 430, wide: true },
+  ];
+  for (const sc of screens) {
+    const frame = M.mazeFrame(a, { fov: 50, aspect: sc.width / sc.height, viewportHeight: sc.height }, min, max);
+    const { THREE, cam } = await cameraFor(frame, sc.width, sc.height);
+    let left = Infinity, right = -Infinity, bottom = Infinity, top = -Infinity;
+    for (const x of [a.minX, a.maxX]) for (const z of [a.minZ, a.maxZ]) {
+      for (const y of [min, max + R.CORN_MAZE_WALL_H]) {
+        const q = new THREE.Vector3(x, y, z).project(cam);
+        left = Math.min(left, (q.x + 1) / 2); right = Math.max(right, (q.x + 1) / 2);
+        bottom = Math.min(bottom, (q.y + 1) / 2); top = Math.max(top, (q.y + 1) / 2);
+        assert.ok(Math.abs(q.x) < 1 && Math.abs(q.y) < 1 && q.z > -1 && q.z < 1, sc.name + " whole maze visible");
+      }
+    }
+    let ml = left, mr = right, mb = bottom, mt = top;
+    for (const x of [a.minX - 1.1, a.maxX + 1.1]) for (const z of [a.minZ - 1.1, a.maxZ + 1.1]) {
+      for (const y of [min, max + a.top]) {
+        const q = new THREE.Vector3(x, y, z).project(cam);
+        ml = Math.min(ml, (q.x + 1) / 2); mr = Math.max(mr, (q.x + 1) / 2);
+        mb = Math.min(mb, (q.y + 1) / 2); mt = Math.max(mt, (q.y + 1) / 2);
+      }
+    }
+    const label = sc.name + " " + JSON.stringify({ left, right, bottom, top, ml, mr, mb, mt });
+    const span = mt - mb;
+    if (sc.wide) {
+      assert.ok(span >= 0.87 && span <= 0.92, label);
+    } else {
+      assert.ok(span >= 0.8 && span <= 0.9, label);
+      assert.ok(ml >= 0.075 && mr <= 0.925, label);
+    }
+    assert.ok(ml >= 0.15 || !sc.wide, label);
+    // Corner hearts (top-left) and minimap (bottom-right) remain outside the wide-screen maze.
+    if (sc.wide) {
+      assert.ok(left > 0.19, label);
+      assert.ok(right < 0.81, label);
+    }
+    assert.ok(ml >= 0 && mr <= 1 && mb >= 0 && mt <= 1, label);
+    const look = new THREE.Vector3(frame.target.x - frame.position.x, frame.target.y - frame.position.y, frame.target.z - frame.position.z).normalize();
+    assert.ok(look.y < -0.99, sc.name + " camera looks down from above");
+  }
+});
+
+test("rendered corn hedges match collision walls and leave every lane open", async () => {
+  const H = await server.ssrLoadModule("/src/game/world3d/cornMazeHedges.ts");
+  const D = await server.ssrLoadModule("/src/game/world3d/cornMazeFloor.ts");
+  const THREE = await import("three");
+  const hedges = H.createCornHedges();
+  try {
+    const body = hedges.bodyMesh, leaves = hedges.leafMesh;
+    const walls = [];
+    for (let r = 0; r < R.CORN_MAZE_ROW_COUNT; r++) for (let c = 0; c < R.CORN_MAZE_COLS; c++) {
+      if (R.isWallCell(c, r)) walls.push({ c, r });
+    }
+    assert.equal(body.count, walls.length);
+    assert.equal(leaves.count, walls.length);
+    const matrix = new THREE.Matrix4();
+    const v = new THREE.Vector3();
+    const seen = new Set();
+    for (let i = 0; i < body.count; i++) {
+      const cell = hedges.cells[i];
+      const box = R.cellBox(cell.col, cell.row);
+      assert.ok(R.isWallCell(cell.col, cell.row));
+      seen.add(cell.col + "," + cell.row);
+      for (const mesh of [body, leaves]) {
+        mesh.getMatrixAt(i, matrix);
+        const pos = mesh.geometry.getAttribute("position");
+        let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+        for (let j = 0; j < pos.count; j++) {
+          v.fromBufferAttribute(pos, j).applyMatrix4(matrix);
+          minX = Math.min(minX, v.x); maxX = Math.max(maxX, v.x);
+          minZ = Math.min(minZ, v.z); maxZ = Math.max(maxZ, v.z);
+        }
+        assert.ok(minX >= box.minX - 1e-4 && maxX <= box.maxX + 1e-4 && minZ >= box.minZ - 1e-4 && maxZ <= box.maxZ + 1e-4,
+          mesh.name + " stays inside collision cell " + cell.col + "," + cell.row);
+        if (mesh === body) {
+          assert.ok(Math.abs(minX - box.minX) < 1e-4 && Math.abs(maxX - box.maxX) < 1e-4);
+          assert.ok(Math.abs(minZ - box.minZ) < 1e-4 && Math.abs(maxZ - box.maxZ) < 1e-4);
+        }
+      }
+    }
+    for (let r = 0; r < R.CORN_MAZE_ROW_COUNT; r++) for (let c = 0; c < R.CORN_MAZE_COLS; c++) {
+      const p = R.cellCenter(c, r);
+      if (seen.has(c + "," + r)) {
+        assert.ok(R.collideCornMaze(p.x, p.z, 0.01), "drawn wall blocks movement");
+      } else {
+        assert.equal(R.collideCornMaze(p.x, p.z, 0.52), null, "open lane remains walkable");
+        assert.ok(D.cornMazeDirt(p.x, p.z) > 0.99, "open lane has a dirt floor");
+      }
+    }
+    // Outside the long outer walls, grass remains; short dirt approaches lead through the gates.
+    assert.equal(D.cornMazeDirt(R.CORN_MAZE_CENTER.x - R.CORN_MAZE_HALF_W - 1, R.CORN_MAZE_CENTER.z), 0);
+    assert.ok(D.cornMazeDirt(R.START_ARCH_AT.x, R.START_ARCH_AT.z - 0.6) > 0.9);
+    assert.ok(D.cornMazeDirt(R.FINISH_ARCH_AT.x, R.FINISH_ARCH_AT.z + 0.6) > 0.9);
+  } finally {
+    hedges.dispose();
   }
 });
