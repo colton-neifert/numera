@@ -139,32 +139,40 @@ export function clampDungeon(x: number, z: number, world?: WorldId): { x: number
   let nx = Math.max(-b.x, Math.min(b.x, x));
   let nz = Math.max(b.zMin, Math.min(b.zMax, z));
   const walls = world ? dungeonWalls(world) : [];
-  for (const w of walls) {
-    const hit = shoveWall(nx, nz, w, 0.72);
-    if (hit) {
-      nx = hit.x;
-      nz = hit.z;
-    }
-  }
-  const prop = world ? collideDarkProps(world, nx, nz) : null;
-  if (prop) {
-    nx = prop.x;
-    nz = prop.z;
-  }
-  // Run 177 DUNGEON_ID: the signature room's own walls (some come and go with its puzzle) and the Tide Hall raft.
-  if (world) {
-    for (const w of sigWalls(world)) {
+  const sw = world ? sigWalls(world) : [];
+  for (let pass = 0; pass < 3; pass++) {
+    const px = nx;
+    const pz = nz;
+    for (const w of walls) {
       const hit = shoveWall(nx, nz, w, 0.72);
       if (hit) {
         nx = hit.x;
         nz = hit.z;
       }
     }
-    const raft = sigClampRaft(world, nx, nz);
-    if (raft) {
-      nx = raft.x;
-      nz = raft.z;
+    const prop = world ? collideDarkProps(world, nx, nz) : null;
+    if (prop) {
+      nx = prop.x;
+      nz = prop.z;
     }
+    // Run 177 DUNGEON_ID: the signature room's own walls (some come and go with its puzzle) and the Tide Hall raft.
+    for (const w of sw) {
+      const hit = shoveWall(nx, nz, w, 0.72);
+      if (hit) {
+        nx = hit.x;
+        nz = hit.z;
+      }
+    }
+    if (world) {
+      const raft = sigClampRaft(world, nx, nz);
+      if (raft) {
+        nx = raft.x;
+        nz = raft.z;
+      }
+    }
+    nx = Math.max(-b.x, Math.min(b.x, nx));
+    nz = Math.max(b.zMin, Math.min(b.zMax, nz));
+    if (Math.abs(nx - px) < 1e-4 && Math.abs(nz - pz) < 1e-4) break;
   }
   return { x: nx, z: nz };
 }

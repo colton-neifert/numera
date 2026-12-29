@@ -9,6 +9,7 @@ import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
+import { npcSolid } from "./npcSolid";
 import { heightAt } from "./field";
 import { sfx, playHeroVocal } from "../audio";
 import { useGame } from "../store";
@@ -143,8 +144,20 @@ function Horse({ idx, tint }: { idx: number; tint: string }) {
     // Move (forward = (-sin yaw, -cos yaw)) and stay on the plains.
     if (spd !== 0) {
       const p = clampPlains(H.x - Math.sin(H.yaw) * spd * dt, H.z - Math.cos(H.yaw) * spd * dt);
-      H.x = p.x;
-      H.z = p.z;
+      const dx = p.x - H.x;
+      const dz = p.z - H.z;
+      const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.25));
+      let sx = H.x;
+      let sz = H.z;
+      for (let i = 0; i < steps; i++) {
+        const tx = sx + dx / steps;
+        const tz = sz + dz / steps;
+        const hit = npcSolid(tx, tz);
+        sx = hit ? hit.x : tx;
+        sz = hit ? hit.z : tz;
+      }
+      H.x = sx;
+      H.z = sz;
     }
     if (riding) {
       live.wildX = H.x;

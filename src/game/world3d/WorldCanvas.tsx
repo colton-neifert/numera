@@ -1848,10 +1848,10 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
       // NUM-129: pass cleanly over trees when gliding / flying above their tops.
       if (live.y >= heightAt(t.x, t.z) + (t.h ?? TRUNK_TOP_FALLBACK) - 0.15) continue;
       const d2 = dx * dx + dz * dz;
-      if (d2 < rad * rad && d2 > 1e-6) {
+      if (d2 < rad * rad) {
         const d = Math.sqrt(d2);
-        x = t.x + (dx / d) * rad;
-        z = t.z + (dz / d) * rad;
+        x = t.x + (d > 1e-6 ? (dx / d) * rad : rad);
+        z = t.z + (d > 1e-6 ? (dz / d) * rad : 0);
         if (colTrace.on) colTrace.tags.push(`tree@${t.x.toFixed(0)},${t.z.toFixed(0)}r${t.r.toFixed(1)}`);
       }
     }
@@ -1863,10 +1863,10 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
     const dx = x - r.x;
     const dz = z - r.z;
     const d2 = dx * dx + dz * dz;
-    if (d2 < rad * rad && d2 > 1e-6) {
+    if (d2 < rad * rad) {
       const d = Math.sqrt(d2);
-      x = r.x + (dx / d) * rad;
-      z = r.z + (dz / d) * rad;
+      x = r.x + (d > 1e-6 ? (dx / d) * rad : rad);
+      z = r.z + (d > 1e-6 ? (dz / d) * rad : 0);
       if (colTrace.on) colTrace.tags.push("rock");
     }
   }
@@ -1876,10 +1876,10 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
     const dz = z - p.z;
     const rad = 0.46;
     const d2 = dx * dx + dz * dz;
-    if (d2 < rad * rad && d2 > 1e-6) {
+    if (d2 < rad * rad) {
       const d = Math.sqrt(d2);
-      x = p.x + (dx / d) * rad;
-      z = p.z + (dz / d) * rad;
+      x = p.x + (d > 1e-6 ? (dx / d) * rad : rad);
+      z = p.z + (d > 1e-6 ? (dz / d) * rad : 0);
     }
   }
   if (worldId === "meadow" && !live.balloonRide && !live.zipping) {
@@ -1930,9 +1930,19 @@ function stepSolids(
   const sx = dx / steps;
   const sz = dz / steps;
   for (let i = 0; i < steps; i++) {
-    const hit = collideWorld(x + sx, z + sz, worldId, rt, skipBlock);
-    x = hit.x;
-    z = hit.z;
+    const tx = x + sx;
+    const tz = z + sz;
+    const hit = collideWorld(tx, tz, worldId, rt, skipBlock, people);
+    if (hit.blocked) return { x, z };
+    if (Math.abs(hit.x - tx) > 1e-4 || Math.abs(hit.z - tz) > 1e-4) {
+      const settle = collideWorld(hit.x, hit.z, worldId, rt, skipBlock, people);
+      if (settle.blocked) return { x, z };
+      x = settle.x;
+      z = settle.z;
+    } else {
+      x = hit.x;
+      z = hit.z;
+    }
   }
   return { x, z };
 }
@@ -3963,8 +3973,11 @@ function Player({
         const d = Math.hypot(dx, dz) || 1;
         const want = chestKindOf(co) === "big" ? 1.12 : 0.92;
         const k = 1 - Math.exp(-dt * 14);
-        live.x += ((co.x + (dx / d) * want) - live.x) * k;
-        live.z += ((co.z + (dz / d) * want) - live.z) * k;
+        const tx = live.x + ((co.x + (dx / d) * want) - live.x) * k;
+        const tz = live.z + ((co.z + (dz / d) * want) - live.z) * k;
+        const ch = stepSolids(live.x, live.z, tx, tz, worldId, rt, null, false);
+        live.x = ch.x;
+        live.z = ch.z;
       }
       if (!co.cued && co.t >= T.lid0) {
         co.cued = true;
@@ -4200,7 +4213,7 @@ function Player({
         live.knock.t -= dt;
         const kx = live.x + live.knock.vx * dt;
         const kz = live.z + live.knock.vz * dt;
-        const kh = collideWorld(kx, kz, worldId, rt);
+        const kh = stepSolids(live.x, live.z, kx, kz, worldId, rt);
         live.x = kh.x;
         live.z = kh.z;
         if (Math.hypot(kh.x - kx, kh.z - kz) > 0.04) live.knock = null;
@@ -4761,6 +4774,9 @@ function Player({
           hit.x += c.x - bx;
           hit.z += c.z - bz;
         }
+        const re = stepSolids(live.x, live.z, hit.x, hit.z, worldId, rt, skip);
+        hit.x = re.x;
+        hit.z = re.z;
       }
       const step = Math.hypot(hit.x - live.x, hit.z - live.z);
       const rise = sampleH(hit.x, hit.z) - sampleH(live.x, live.z);
@@ -4975,8 +4991,9 @@ function Player({
             const ux = live.solidWall?.ux ?? c?.ux ?? 0;
             const uz = live.solidWall?.uz ?? c?.uz ?? 0;
             const topY = live.y;
-            live.x -= ux * DROP_PUSH;
-            live.z -= uz * DROP_PUSH;
+            const dp = stepSolids(live.x, live.z, live.x - ux * DROP_PUSH, live.z - uz * DROP_PUSH, worldId, rt, null, false);
+            live.x = dp.x;
+            live.z = dp.z;
             live.cliffDrops = (live.cliffDrops ?? 0) + 1;
             fallTopRef.current = Math.max(fallTopRef.current, topY);
             climbFallRef.current = { active: true, topY, speed: 3.8, ux, uz };
@@ -5073,8 +5090,9 @@ function Player({
     if (!isDungeon(worldId) && !live.house && !live.mounted && !live.climbing && !live.zipping && !live.cine) {
       const o = npcPushOut(live.x, live.z, Object.values(live.npcPos), NPC_BUMP_R);
       if (o.pushed) {
-        live.x = o.x;
-        live.z = o.z;
+        const s = stepSolids(live.x, live.z, o.x, o.z, worldId, rt, null, false);
+        live.x = s.x;
+        live.z = s.z;
       }
     }
     // NUM-89 Run 552 STEEP_SLIDE: standing on raw ground steeper than ~52 deg (after letting go of a face, or landing on
@@ -5085,7 +5103,7 @@ function Player({
         const gr = gradeAt(sampleH, live.x, live.z);
         const sl = slopeSlide(gr.g, gr.ux, gr.uz, dt);
         if (sl.dx || sl.dz) {
-          const c = collideWorld(live.x + sl.dx, live.z + sl.dz, worldId, rt);
+          const c = stepSolids(live.x, live.z, live.x + sl.dx, live.z + sl.dz, worldId, rt);
           live.x = c.x;
           live.z = c.z;
           live.slopeSlides = (live.slopeSlides ?? 0) + dt;
@@ -5105,7 +5123,7 @@ function Player({
           const gr = gradeAt(sampleH, live.x, live.z);
           const cf = climbFallSlide(gr.g, gr.ux, gr.uz, dt, climbFallRef.current.speed);
           if (cf.sliding) {
-            const c = collideWorld(live.x + cf.dx, live.z + cf.dz, worldId, rt);
+            const c = stepSolids(live.x, live.z, live.x + cf.dx, live.z + cf.dz, worldId, rt);
             live.x = c.x;
             live.z = c.z;
             live.y = sampleH(live.x, live.z);
@@ -5631,7 +5649,7 @@ function Player({
           const bo = bounceStep(dt, live.swingU);
           live.swingU = bo.swingU;
           if (bo.moveBack > 0) {
-            const bh = collideWorld(live.x - bounce.dirX * bo.moveBack, live.z - bounce.dirZ * bo.moveBack, worldId, rt);
+            const bh = stepSolids(live.x, live.z, live.x - bounce.dirX * bo.moveBack, live.z - bounce.dirZ * bo.moveBack, worldId, rt);
             live.x = bh.x;
             live.z = bh.z;
           }
@@ -5697,7 +5715,7 @@ function Player({
           const ld = 6 * dt;
           const tx = live.x + lx * ld;
           const tz = live.z + lz * ld;
-          const rh = collideWorld(tx, tz, worldId, rt);
+          const rh = stepSolids(live.x, live.z, tx, tz, worldId, rt);
           live.x = rh.x;
           live.z = rh.z;
         }
