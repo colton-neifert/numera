@@ -270,7 +270,7 @@ export function stepLockTrack(
       // Overlapping bodies have no stable direction; hold the last heading there.
       const stable = smooth01(0.15, 0.8, d);
       const turn = delta * damp(dt, sw ? 5.5 : 14) * stable;
-      const maxTurn = 5.2 * Math.max(0, dt);
+      const maxTurn = (sw ? 3.6 : 5.2) * Math.max(0, dt);
       s.angle = wrap(s.angle + Math.max(-maxTurn, Math.min(maxTurn, turn)));
     }
     s.distance += (d - s.distance) * damp(dt, sw ? 4.5 : 12);

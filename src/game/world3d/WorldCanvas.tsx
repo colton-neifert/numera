@@ -7013,8 +7013,8 @@ function Player({
       }
       if (custom || lc.track.weight > 0 || lc.world !== worldId) {
         const lens = camera as THREE.PerspectiveCamera;
-        const indoor = live.dungeon || inCave || !onSurface();
-        const room = inCave || (!onSurface() && live.realm !== "market");
+        const room = inCave || ["crystal", "treasure", "grotto", "jail", "cave"].includes(live.realm) || (!onSurface() && Boolean(live.cave));
+        const indoor = live.dungeon || room;
         const hero = { x: live.x, y: live.y, z: live.z };
         const mounted = Boolean(live.mounted);
         stallCamProbe.on = true;
