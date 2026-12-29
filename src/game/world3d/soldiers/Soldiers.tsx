@@ -561,8 +561,9 @@ function SoldierView({ u, scene }: { u: Unit; scene: THREE.Scene }) {
           <group position={rig.at.armL} ref={ref("armL")}>
             <mesh geometry={rig.armL} material={m} />
             {u.s.archer ? (
-              <group position={rig.handL} rotation={[0, 0, 0]}>
-                <mesh geometry={BOW_GEO} material={m} castShadow />
+              <group position={rig.handL} rotation={[1.5, 0, 0]}>
+                {/* NUM-165: undo the raised arm so the limbs stand up and down; slide back so the hand holds the grip */}
+                <mesh geometry={BOW_GEO} material={m} castShadow position={[0, 0, -0.55]} />
               </group>
             ) : (
               <group position={rig.handL} rotation={[0, 1.2, 0]}>
@@ -971,9 +972,9 @@ const BOW_GEO = (() => {
   // NUM-165: simple curved bow (arc + string) held by archer soldiers
   const arc = new THREE.TorusGeometry(0.55, 0.035, 5, 14, Math.PI * 1.15);
   arc.rotateZ(-Math.PI * 0.575);
-  arc.rotateY(Math.PI / 2);
-  const str = new THREE.CylinderGeometry(0.008, 0.008, 1.0, 4);
-  str.translate(-0.2, 0, 0);
+  arc.rotateY(-Math.PI / 2); // belly of the bow faces +z (forward)
+  const str = new THREE.CylinderGeometry(0.008, 0.008, 1.07, 4);
+  str.translate(0, 0, -0.128); // joins the arc's two ends
   return merge([arc, str]);
 })();
 const ARROW_GEO = (() => {
@@ -982,7 +983,21 @@ const ARROW_GEO = (() => {
   const tip = new THREE.ConeGeometry(0.045, 0.14, 5);
   tip.rotateX(Math.PI / 2);
   tip.translate(0, 0, 0.46);
-  return merge([shaft, tip]);
+  const g = merge([shaft, tip]);
+  // NUM-165: bigger, and painted pale wood with a bright tip so the arrow reads in flight against the purple archer
+  g.scale(1.9, 1.9, 1.6);
+  const n = g.getAttribute("position").count;
+  const col = new Float32Array(n * 3), pbr = new Float32Array(n * 3);
+  const wood = new THREE.Color("#f3dfa6"), head = new THREE.Color("#fff6dc");
+  const pos = g.getAttribute("position");
+  for (let i = 0; i < n; i++) {
+    const c = pos.getZ(i) > 0.62 ? head : wood;
+    col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+    pbr[i * 3] = 0.8; pbr[i * 3 + 1] = 0; pbr[i * 3 + 2] = 0.15;
+  }
+  g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  g.setAttribute("pbr", new THREE.BufferAttribute(pbr, 3));
+  return g;
 })();
 const ROCK_GEO = (() => {
   const g = new THREE.DodecahedronGeometry(0.17, 0);
