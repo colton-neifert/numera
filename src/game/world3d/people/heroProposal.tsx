@@ -1315,6 +1315,15 @@ function bodyGeos(straight = false) {
     // sleeve stays joined to the torso when the arm lifts or swings out.
     const shoulder = new THREE.SphereGeometry(0.046, 20, 14);
     shoulder.scale(1, 1.0, 0.86);
+    // Stretch only the inward half toward the chest, so the ball sinks into the torso without bulging outward.
+    {
+      const pos = shoulder.getAttribute("position") as THREE.BufferAttribute;
+      for (let k = 0; k < pos.count; k++) {
+        const x = pos.getX(k);
+        if (x * sd < 0) pos.setX(k, x * 1.6);
+      }
+      shoulder.computeVertexNormals();
+    }
     // Run 293: relaxed, softly bent elbows (was straight down: el z 0.012, wr 0.72 / z -0.03).
     // Rigged (straight): the arm hangs straight down at rest and the animation bends it, like the live hero's anchors.
     // Run 304: a little longer so, after the shorter torso squash, the hands still hang a bit past the waist.
@@ -1829,7 +1838,7 @@ function UpperArmPart({ B, i }: { B: Body; i: number; cap?: boolean }) {
   );
 }
 /** Run 304: overalls have no tunic cap; the joint stays so the live rig's cap anchors are unchanged. */
-/** NUM-178: rounded shoulder ball at the shoulder joint (the arm group's origin), so it stays centred on the
+/** NUM-178: rounded shoulder ball fixed at the shoulder joint on the torso (it does not turn with the arm), so it stays centred on the
  *  joint for every age and build and keeps the sleeve joined to the chest when the arm lifts. */
 function ShoulderJoin({ B, i }: { B: Body; i: number }) {
   const pal = usePal();
@@ -2575,9 +2584,18 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
         {[0, 1].map((i) => {
           const A = P.arm[i]!;
           return (
+            <group key={`sh${i}`} position={at(A.sh, P.waist)}>
+              <group scale={[AB.arm, 1, AB.arm]}>
+                <ShoulderJoin B={B} i={i} />
+              </group>
+            </group>
+          );
+        })}
+        {[0, 1].map((i) => {
+          const A = P.arm[i]!;
+          return (
             <group key={i} ref={J.arm[i]} name={`nhArm${i}`} position={at(A.sh, P.waist)}>
               <group scale={[AB.arm, 1, AB.arm]}>
-              <ShoulderJoin B={B} i={i} />
               <group position={back(A.sh)}>
                 <UpperArmPart B={B} i={i} cap={false} />
               </group>
