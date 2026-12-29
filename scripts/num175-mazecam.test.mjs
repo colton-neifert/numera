@@ -1,0 +1,196 @@
+// NUM-175: overhead corn maze camera.
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+let server, M, R, SV;
+before(async () => {
+  globalThis.location ??= { search: "", href: "http://localhost/", pathname: "/" };
+  globalThis.window = globalThis;
+  globalThis.dispatchEvent ??= () => true;
+  globalThis.addEventListener ??= () => {};
+  globalThis.removeEventListener ??= () => {};
+  globalThis.document ??= { addEventListener() {}, removeEventListener() {}, createElement() { return { getContext() { return null; }, style: {}, setAttribute() {}, removeAttribute() {} }; }, body: { appendChild() {} } };
+  const mem = {};
+  globalThis.localStorage = { getItem(k) { return mem[k] ?? null; }, setItem(k, v) { mem[k] = String(v); }, removeItem(k) { delete mem[k]; }, clear() {} };
+  const { createServer } = await import(process.cwd() + "/node_modules/vite/dist/node/index.js");
+  server = await createServer({ configFile: false, root: process.cwd(), resolve: { alias: { "@": process.cwd() + "/src" } }, server: { middlewareMode: true, hmr: false }, appType: "custom", logLevel: "error" });
+  M = await server.ssrLoadModule("/src/game/world3d/mazeCamera.ts");
+  R = await server.ssrLoadModule("/src/game/world3d/cornMazeRules.ts");
+  SV = await server.ssrLoadModule("/src/game/saves.ts");
+});
+after(async () => { await server?.close(); });
+
+const center = () => ({ world: "meadow", x: R.CORN_MAZE_CENTER.x, z: R.CORN_MAZE_CENTER.z, outdoors: true });
+const outside = () => ({ ...center(), x: R.START_ARCH_AT.x, z: M.CORN_MAZE_AREA.minZ - 3 });
+function tick(s, input, extra = {}, dt = 1) {
+  const r = M.updateMazeCamera(s, { ...input, ...extra });
+  M.advanceMazeCamera(s, dt);
+  return r;
+}
+function active(s = M.createMazeCameraState(), input = center()) {
+  assert.equal(tick(s, input), M.CORN_MAZE_AREA);
+  assert.equal(s.progress, 1);
+  return s;
+}
+function released(s) {
+  assert.equal(s.active, null);
+  assert.equal(s.shown, null);
+  assert.equal(s.progress, 0);
+}
+
+test("camera rises on entering the corn maze, not in other worlds or indoors", () => {
+  const s = M.createMazeCameraState();
+  assert.equal(tick(s, outside()), null);
+  released(s);
+  const entrance = { ...outside(), z: M.CORN_MAZE_AREA.minZ + 0.1 };
+  assert.equal(tick(s, entrance, {}, 0), null, "border itself is not an entry");
+  const inside = { ...entrance, z: M.CORN_MAZE_AREA.minZ + 0.6 };
+  assert.equal(tick(s, inside, {}, 0.25), M.CORN_MAZE_AREA);
+  assert.ok(M.mazeBlend(s) > 0 && M.mazeBlend(s) < 1);
+  tick(s, inside);
+  assert.equal(s.progress, 1);
+
+  for (const extra of [{ world: "marsh" }, { outdoors: false }, { cutscene: true }]) {
+    const other = M.createMazeCameraState();
+    assert.equal(tick(other, center(), extra), null);
+    released(other);
+  }
+});
+
+test("leaving the corn maze returns smoothly to the normal camera", () => {
+  const s = M.createMazeCameraState();
+  const at = (z) => ({ ...outside(), z: M.CORN_MAZE_AREA.minZ + z });
+  active(s, at(0.6));
+  assert.equal(tick(s, at(-0.5)), M.CORN_MAZE_AREA, "small exit margin prevents flicker");
+  assert.equal(tick(s, at(-1.2), {}, 0.4), null);
+  assert.ok(s.shown && s.progress > 0 && s.progress < 1);
+  tick(s, at(-2));
+  released(s);
+  active(s, at(1));
+});
+
+test("death, cutscenes and entering an interior release the overhead camera", () => {
+  for (const [extra, reason] of [
+    [{ dead: true }, "death"],
+    [{ cutscene: true }, "cutscene"],
+    [{ outdoors: false }, "world"],
+    [{ world: "marsh" }, "world"],
+  ]) {
+    const s = active();
+    assert.equal(M.updateMazeCamera(s, { ...center(), ...extra }), null);
+    released(s);
+    assert.equal(s.released, reason);
+    assert.equal(s.hard, true);
+    assert.equal(tick(s, center(), extra), null);
+    released(s);
+  }
+});
+
+test("a teleport holds the release through repeated updates in the same frame", () => {
+  for (const kind of ["explicit", "distance", "interrupt"]) {
+    const s = active();
+    const dest = kind === "distance" ? { ...center(), x: center().x + 10 } : { ...center(), x: center().x + 1 };
+    if (kind === "interrupt") M.interruptMazeCamera(s, "teleport");
+    else assert.equal(M.updateMazeCamera(s, { ...dest, teleport: kind === "explicit" }), null);
+    released(s);
+    for (let n = 0; n < 3; n++) {
+      assert.equal(M.updateMazeCamera(s, dest), null, kind);
+      released(s);
+    }
+    assert.equal(M.advanceMazeCamera(s, 1), 0);
+    released(s);
+    // A destination inside the maze may rise again on the following frame.
+    active(s, dest);
+  }
+  const s = active();
+  M.interruptMazeCamera(s, "teleport");
+  M.advanceMazeCamera(s, 1);
+  tick(s, outside());
+  released(s);
+});
+
+test("new game, loading a save and Continue release the overhead camera", () => {
+  const s = M.mazeCamera;
+  const actions = [
+    ["new game", () => SV.startNew(0, "Kal", "g23", "boy")],
+    ["load", () => SV.loadSlot(0)],
+    ["continue", () => SV.continueSlot()],
+    ["saved place", () => SV.enterSavedPlace()],
+  ];
+  SV.startNew(0, "Kal", "g23", "boy");
+  M.advanceMazeCamera(s, 1);
+  for (const [name, action] of actions) {
+    SV.writeActive(true);
+    active(s);
+    action();
+    released(s);
+    assert.equal(s.released, "load", name);
+    assert.equal(M.updateMazeCamera(s, center()), null, name);
+    assert.equal(M.updateMazeCamera(s, center()), null, name);
+    M.advanceMazeCamera(s, 1);
+    released(s);
+    active(s);
+    M.advanceMazeCamera(s, 1);
+    M.interruptMazeCamera(s, "load");
+    M.advanceMazeCamera(s, 1);
+  }
+});
+
+async function cameraFor(frame, width, height, fov = 50) {
+  const THREE = await import("three");
+  const cam = new THREE.PerspectiveCamera(fov, width / height, 0.1, 2000);
+  cam.position.set(frame.position.x, frame.position.y, frame.position.z);
+  cam.up.set(frame.up.x, frame.up.y, frame.up.z);
+  cam.lookAt(frame.target.x, frame.target.y, frame.target.z);
+  cam.updateMatrixWorld();
+  cam.updateProjectionMatrix();
+  return { THREE, cam };
+}
+
+test("movement follows the screen directions of the overhead camera", async () => {
+  const a = M.CORN_MAZE_AREA;
+  const frame = M.mazeFrame(a, { fov: 50, aspect: 16 / 9, viewportHeight: 720 }, 0);
+  const { THREE, cam } = await cameraFor(frame, 1280, 720);
+  const from = new THREE.Vector3(frame.target.x, frame.target.y, frame.target.z).project(cam);
+  for (const [throttle, steer, dx, dy] of [
+    [1, 0, 0, 1], [-1, 0, 0, -1], [0, 1, -1, 0], [0, -1, 1, 0],
+    [1, 1, -1, 1], [1, -1, 1, 1], [-1, 1, -1, -1], [-1, -1, 1, -1],
+  ]) {
+    const m = M.mazeMovement(a, throttle, steer);
+    const to = new THREE.Vector3(frame.target.x + m.x, frame.target.y, frame.target.z + m.z).project(cam);
+    const sx = to.x - from.x, sy = to.y - from.y;
+    if (dx === 0) assert.ok(Math.abs(sx) < 1e-6); else assert.equal(Math.sign(sx), dx);
+    if (dy === 0) assert.ok(Math.abs(sy) < 1e-6); else assert.equal(Math.sign(sy), dy);
+  }
+  const wc = readFileSync(new URL("../src/game/world3d/WorldCanvas.tsx", import.meta.url), "utf8");
+  assert.match(wc, /const move = mazeMovement\(maze, throttle, steer\)/);
+});
+
+test("whole maze and hero fit below the banner on wide and phone screens", async () => {
+  const a = M.CORN_MAZE_AREA;
+  const screens = [[1280, 720], [1920, 1080], [2560, 1080], [1024, 768], [844, 390], [390, 844], [360, 640], [320, 568]];
+  const heroes = [
+    { x: R.CORN_MAZE_CENTER.x, y: 2, z: R.CORN_MAZE_CENTER.z },
+    { x: R.START_ARCH_AT.x, y: 1, z: a.minZ - 0.85 },
+    { x: R.FINISH_ARCH_AT.x, y: 3, z: a.maxZ + 0.85 },
+    { x: a.minX + 1, y: 3 + a.top + 4, z: a.maxZ - 1 },
+  ];
+  for (const [width, height] of screens) {
+    for (const hero of heroes) {
+      const frame = M.mazeFrame(a, { fov: 50, aspect: width / height, viewportHeight: height }, 1, 3, hero);
+      const { THREE, cam } = await cameraFor(frame, width, height);
+      const safe = M.mazeSafeArea(height);
+      const points = [hero, { ...hero, y: hero.y + 2 }];
+      for (const x of [a.minX, a.maxX]) for (const z of [a.minZ, a.maxZ]) for (const y of [1, 3 + a.top]) points.push({ x, y, z });
+      for (const p of points) {
+        const q = new THREE.Vector3(p.x, p.y, p.z).project(cam);
+        const label = `${width}x${height}: ${JSON.stringify(p)} -> ${JSON.stringify({ x: q.x, y: q.y, z: q.z })}`;
+        assert.ok(q.x >= safe.left - 1e-6 && q.x <= safe.right + 1e-6, label);
+        assert.ok(q.y >= safe.bottom - 1e-6 && q.y <= safe.top + 1e-6, label);
+        assert.ok(q.z > -1 && q.z < 1, label);
+        if (height === 720) assert.ok((1 - q.y) / 2 * height >= 140, label);
+      }
+    }
+  }
+});
