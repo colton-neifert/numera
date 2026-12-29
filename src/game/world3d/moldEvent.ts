@@ -130,6 +130,8 @@ export function resetMoldEvent(session = true) {
   e.buildT = 0;
   e.busyT = 0;
   e.replayWanted = false;
+  e.unsaved = 0;
+  pending.length = 0;
   stopSounds(0.3);
   if (session) {
     e.sessionShown = false;
@@ -151,6 +153,8 @@ export function stepMoldEvent(dt: number) {
   const e = moldEvent;
   const g = useGame.getState();
   const q = g.quests ?? {};
+
+  stepPendingRestores();
 
   if (e.phase === "scene") {
     if (scenePlaying()) return;
@@ -181,7 +185,6 @@ export function stepMoldEvent(dt: number) {
     if (e.phase !== "idle" || e.mood > 0) resetMoldEvent(false);
     return;
   }
-  stepPendingRestores();
   const outdoors = moldOutdoors();
   const busy = moldBusy();
 
