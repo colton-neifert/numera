@@ -113,7 +113,7 @@ import { BIKE_REAR_Z, BIKE_WHEEL_R } from "./bikeGeo";
 import { chaseStep, makeChase } from "./animalCalm";
 import { ladderClimbPose } from "./climbPose";
 import { zipPose } from "./zipPose";
-import { divePose, surfaceSwimPose, swimBreath, type SwimPose } from "./swimPose";
+import { divePose, readSwimBody, surfaceSwimPose, swimBlend, swimBreath, type SwimPose } from "./swimPose";
 /** Run 177 ANIMAL_CALM: the horse's run-at tracker (she only bolts from a long unbroken run straight at her). */
 const horseChase = makeChase();
 
@@ -2100,10 +2100,11 @@ export function Humanoid({
         // Surface: front crawl blended with treading water by speed. live.swimPhase drives it; a hand enters the
         // water every π (waterFx keys its entry sprays, kicks and bubbles off the same phase).
         const spd = Math.abs(live.speed);
-        const m = Math.min(1, spd / 2.6); // 0 tread .. 1 crawl
+        const m = swimBlend(spd); // 0 tread .. 1 crawl
         live.swimPhase = (live.swimPhase ?? 0) + Math.min(dt, 0.1) * (1.1 + 3.1 * Math.min(1, spd / 6));
         const sw = live.swimPhase;
-        p = surfaceSwimPose(m, sw, phase.current);
+        // Use this hero's visible size for both the limbs and the root's height relative to the water.
+        p = surfaceSwimPose(m, sw, phase.current, readSwimBody(root.current, bodyLift.current));
         live.swimBreath = swimBreath(m, sw);
       }
       setArms(p.lArm[0], p.lArm[1], p.lArm[2], p.rArm[0], p.rArm[1], p.rArm[2]);
@@ -2119,7 +2120,7 @@ export function Humanoid({
       }
       if (head.current) head.current.rotation.set(...p.head);
       // Relax the ankles along the extended legs while swimming horizontally.
-      const stretch = u > 0.5 ? u : Math.min(1, Math.abs(live.speed) / 2.6);
+      const stretch = u > 0.5 ? u : swimBlend(live.speed);
       if (lBoot.current) lBoot.current.rotation.set(-0.65 * stretch, 0, 0);
       if (rBoot.current) rBoot.current.rotation.set(-0.65 * stretch, 0, 0);
       bootTilt.current = true;

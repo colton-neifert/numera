@@ -232,7 +232,7 @@ describe("NUM-168 zipline faces the direction of travel", () => {
 
 // ---- swimming: run the hero's actual baseline and swimming branches from actors.tsx ----
 import ts from "typescript";
-import { divePose, surfaceSwimPose, swimBreath } from "../src/game/world3d/swimPose.ts";
+import { divePose, readSwimBody, surfaceSwimPose, swimBlend, swimBreath } from "../src/game/world3d/swimPose.ts";
 
 function swimRig(yaw = 0) {
   const actors = readFileSync(new URL("../src/game/world3d/actors.tsx", import.meta.url), "utf8");
@@ -282,7 +282,7 @@ function swimRig(yaw = 0) {
   const phase = { current: 0 };
   const env = {
     hero: true, live, act: null, phase, hopY: { current: 0 }, pullZ: { current: 0 }, PULL_REACH: 0,
-    divePose, surfaceSwimPose, swimBreath, bootTilt: { current: false },
+    bodyLift: { current: n.body }, divePose, readSwimBody, surfaceSwimPose, swimBlend, swimBreath, bootTilt: { current: false },
     setArms: (lx, ly, lz, rx, ry, rz) => { n.lArm.rotation.set(lx, ly, lz); n.rArm.rotation.set(rx, ry, rz); },
   };
   for (const k of ["root", "torso", "head", "lArm", "rArm", "lFore", "rFore", "lHand", "rHand", "lLeg", "rLeg", "lShin", "rShin", "lBoot", "rBoot"]) {
