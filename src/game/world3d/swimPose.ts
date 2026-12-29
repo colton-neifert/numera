@@ -22,39 +22,40 @@ export function surfaceSwimPose(m: number, phase: number, t: number): SwimPose {
   const liftL = Math.max(0, c), liftR = Math.max(0, -c); // recovery: bring the arm forward a little wider
   const fk = Math.sin(phase * 3);
   const breathe = swimBreath(1, phase);
-  const roll = Math.sin(phase) * 0.16 * m;
+  const roll = Math.sin(phase) * 0.10 * m;
   return {
-    rootX: mix(-0.08, -1.38, m),
+    rootX: mix(-0.08, -Math.PI / 2, m),
     // The hero's own position is 1 m under the surface. Pivot near the waist so the body rises as it tips over.
     rootY: uprightToCrawlY(m) + Math.sin(t * 0.7) * 0.02 * (1 - m) + Math.sin(phase * 2) * 0.008 * m,
     rootZ: 0.78 * m,
     torso: [0, roll, 0],
-    head: [1.08 * m, -0.45 * breathe * m - roll * 0.5, 0],
-    lArm: mr([0.45 + 0.15 * e, 0, -0.85], [arm(s), 0, -0.22 - 0.3 * liftL], m),
-    rArm: mr([0.45 - 0.15 * e, 0, 0.85], [arm(-s), 0, 0.22 + 0.3 * liftR], m),
+    head: [1.45 * m, -0.45 * breathe * m - roll * 0.5, 0],
+    lArm: mr([0.45 + 0.15 * e, 0, -0.85], [arm(s), -0.45 * liftL, -0.30 - 0.3 * liftL], m),
+    rArm: mr([0.45 - 0.15 * e, 0, 0.85], [arm(-s), 0.45 * liftR, 0.30 + 0.3 * liftR], m),
     lFore: mr([0.95, 0, 0.15], [0.18 + 0.4 * (1 - s) / 2, 0, 0], m),
     rFore: mr([0.95, 0, -0.15], [0.18 + 0.4 * (1 + s) / 2, 0, 0], m),
-    lLeg: mr([0.55 + 0.4 * e, 0, -0.04], [0.12 + 0.14 * fk, 0, -0.05], m),
-    rLeg: mr([0.55 - 0.4 * e, 0, 0.04], [0.12 - 0.14 * fk, 0, 0.05], m),
-    lShin: -mix(0.9 + 0.3 * kick, 0.12 + 0.1 * (1 + fk) / 2, m),
-    rShin: -mix(0.9 - 0.3 * kick, 0.12 + 0.1 * (1 - fk) / 2, m),
+    lLeg: mr([0.18 + 0.22 * e, 0, -0.04], [0.16 * fk, 0, -0.04], m),
+    rLeg: mr([0.18 - 0.22 * e, 0, 0.04], [-0.16 * fk, 0, 0.04], m),
+    lShin: -mix(0.32 + 0.18 * (1 + kick) / 2, 0.06 + 0.10 * (1 + fk) / 2, m),
+    rShin: -mix(0.32 + 0.18 * (1 - kick) / 2, 0.06 + 0.10 * (1 - fk) / 2, m),
   };
 }
 
 function uprightToCrawlY(m: number): number {
   // Compensate for the waist dropping as the rig rotates about the feet.
-  const a0 = -0.08, a = mix(a0, -1.38, m), h = 0.82;
-  const waist = mix(1.02, 0.99, m);
+  const a0 = -0.08, a = mix(a0, -Math.PI / 2, m), h = 0.82;
+  const waist = mix(1.02, 1.04, m);
   return waist - h * Math.cos(a);
 }
 
-/** Underwater breaststroke: face down, both arms reach forward together and sweep out, legs frog-kick. */
-export function divePose(u: number, t: number): SwimPose {
-  const e = Math.sin(t * 2.2), kick = Math.cos(t * 2.2);
-  const sw = Math.max(0, e), q = Math.max(0, kick);
+/** Underwater: flat and face down, alternating flutter kicks with nearly straight legs. */
+export function divePose(u: number, t: number, moving = 1): SwimPose {
+  const e = Math.sin(t * 2.2);
+  const fk = Math.sin(t * 5.4) * mix(0.45, 1, moving);
+  const sw = Math.max(0, e) * mix(0.35, 1, moving);
   const arm = 2.95 - sw * 0.85;
   const spread = 0.28 + sw * 0.55;
-  const rootX = mix(-0.08, -1.7, u);
+  const rootX = mix(-0.08, -Math.PI / 2, u);
   return {
     rootX,
     rootY: mix(1.02, 0.72, u) - 0.82 * Math.cos(rootX) + Math.sin(t * 0.5) * 0.02,
@@ -63,9 +64,10 @@ export function divePose(u: number, t: number): SwimPose {
     head: [1.25, 0, 0],
     lArm: [arm, 0, -spread], rArm: [arm, 0, spread],
     lFore: [0.2 + 0.45 * sw, 0, 0], rFore: [0.2 + 0.45 * sw, 0, 0],
-    lLeg: [0.12 + q * 0.35, 0, -0.1 - q * 0.32],
-    rLeg: [0.12 + q * 0.35, 0, 0.1 + q * 0.32],
-    lShin: -(0.15 + q * 0.9), rShin: -(0.15 + q * 0.9),
+    lLeg: [0.16 * fk, 0, -0.04],
+    rLeg: [-0.16 * fk, 0, 0.04],
+    lShin: -(0.06 + 0.10 * (1 + fk) / 2),
+    rShin: -(0.06 + 0.10 * (1 - fk) / 2),
   };
 }
 

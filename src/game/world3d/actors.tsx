@@ -1634,9 +1634,9 @@ export function Humanoid({
     // Run 158 SHIELD_ARM: also on the forearm (not the back) while the sword is out; armCarry > 0.5 so the swap
     // happens once the arm has come round.
     // Run 378b: while gliding the shield stays on his back (both hands are on the bar), never on the forearm.
-    const onArm = Boolean(hero && !riding && !tumbling && !live.gliding && live.hasShield && !live.shieldUp && armCarry.current > 0.5);
+    const onArm = Boolean(hero && !swim && !riding && !tumbling && !live.gliding && live.hasShield && !live.shieldUp && armCarry.current > 0.5);
     // NUM-115 FLUTE_STOW: while playing the flute the arm shield goes back on his back, never up by the face / flute.
-    if (shieldUpG.current) shieldUpG.current.visible = Boolean(hero && !riding && !tumbling && live.hasShield && (live.shieldUp || onArm) && !live.ocarina);
+    if (shieldUpG.current) shieldUpG.current.visible = Boolean(hero && !swim && !riding && !tumbling && live.hasShield && (live.shieldUp || onArm) && !live.ocarina);
     if (hero && shieldUpG.current) {
       // Run 50: block deflect feedback. Each shield clang knocks the raised shield back and up for ~0.2 s, then it settles.
       const n = blockCount();
@@ -1658,7 +1658,7 @@ export function Humanoid({
         shieldUpG.current.position.set(-0.0, -0.13, 0.0);
       }
     }
-    if (shield.current) shield.current.visible = Boolean(hero && !tumbling && live.hasShield && ((!live.shieldUp && !onArm) || riding || live.gliding || (live.ocarina && !riding)));
+    if (shield.current) shield.current.visible = Boolean(hero && !tumbling && live.hasShield && (swim || (!live.shieldUp && !onArm) || riding || live.gliding || (live.ocarina && !riding)));
     // Run 148 SONG_LESSON: the teacher plays while teaching (and when a wrong note makes him play it again).
     const teaching = Boolean(!hero && moodId && live.lesson && live.lesson.teacher === moodId && (live.lesson.phase === "teach" || live.lesson.phase === "wrong"));
     // Run 148 SONG_PROPS: some teachers play an ocarina instead of the flute, and anything they carry is put down.
@@ -2095,7 +2095,7 @@ export function Humanoid({
       let p: SwimPose;
       if (u > 0.5) {
         // Diving: a breaststroke, face down.
-        p = divePose(u, phase.current);
+        p = divePose(u, phase.current, Math.min(1, Math.abs(live.speed) / 2.6));
       } else {
         // Surface: front crawl blended with treading water by speed. live.swimPhase drives it; a hand enters the
         // water every π (waterFx keys its entry sprays, kicks and bubbles off the same phase).
@@ -2113,8 +2113,16 @@ export function Humanoid({
       if (rLeg.current) rLeg.current.rotation.set(...p.rLeg);
       if (lShin.current) lShin.current.rotation.x = p.lShin;
       if (rShin.current) rShin.current.rotation.x = p.rShin;
-      if (torso.current) torso.current.rotation.set(...p.torso);
+      if (torso.current) {
+        torso.current.rotation.set(...p.torso);
+        torso.current.position.set(0, 0.58, 0);
+      }
       if (head.current) head.current.rotation.set(...p.head);
+      // Relax the ankles along the extended legs while swimming horizontally.
+      const stretch = u > 0.5 ? u : Math.min(1, Math.abs(live.speed) / 2.6);
+      if (lBoot.current) lBoot.current.rotation.set(-0.65 * stretch, 0, 0);
+      if (rBoot.current) rBoot.current.rotation.set(-0.65 * stretch, 0, 0);
+      bootTilt.current = true;
       // The neutral baseline at the start of each hero frame resets root z when he leaves the water.
       root.current.rotation.x = p.rootX;
       root.current.position.y = hopY.current + p.rootY;

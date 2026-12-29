@@ -282,10 +282,10 @@ function swimRig(yaw = 0) {
   const phase = { current: 0 };
   const env = {
     hero: true, live, act: null, phase, hopY: { current: 0 }, pullZ: { current: 0 }, PULL_REACH: 0,
-    divePose, surfaceSwimPose, swimBreath,
+    divePose, surfaceSwimPose, swimBreath, bootTilt: { current: false },
     setArms: (lx, ly, lz, rx, ry, rz) => { n.lArm.rotation.set(lx, ly, lz); n.rArm.rotation.set(rx, ry, rz); },
   };
-  for (const k of ["root", "torso", "head", "lArm", "rArm", "lFore", "rFore", "lHand", "rHand", "lLeg", "rLeg", "lShin", "rShin"]) {
+  for (const k of ["root", "torso", "head", "lArm", "rArm", "lFore", "rFore", "lHand", "rHand", "lLeg", "rLeg", "lShin", "rShin", "lBoot", "rBoot"]) {
     env[k] = { current: n[k] };
   }
   const frame = new Function(...Object.keys(env), code + "\nreturn frame;")(...Object.values(env));
@@ -388,5 +388,49 @@ describe("NUM-168 hero swims the right way up", () => {
     r.set({ swim: false, speed: 0 }, 0);
     assert.equal(r.n.root.position.z, 0, "leaving the water clears the swimming offset");
     assert.equal(r.n.root.rotation.x, 0);
+  });
+
+  it("stretches out flat with extended, alternating legs on the surface and underwater", () => {
+    const r = swimRig();
+    for (const under of [false, true]) {
+      for (const speed of under ? [0, 4] : [2.6, 4]) {
+        for (const s of samples) {
+          r.set({ speed, diveU: under ? 1 : 0 }, s, s);
+          assert.ok(Math.abs(r.pos("head").y - r.pos("torso").y) < 0.06, "torso lies flat");
+          assert.ok(Math.abs(r.n.torso.rotation.x) < 1e-9, "torso is not hunched");
+          for (const L of ["l", "r"]) {
+            const hip = r.pos(L + "Leg"), knee = r.pos(L + "Shin"), boot = r.pos(L + "Boot");
+            assert.ok(r.along(L + "Boot") < r.along(L + "Shin") && r.along(L + "Shin") < r.along(L + "Leg"), "legs trail behind");
+            assert.ok(hip.distanceTo(boot) > 0.97 * (hip.distanceTo(knee) + knee.distanceTo(boot)), "legs extended");
+            assert.ok(Math.abs(boot.y - hip.y) < 0.25, "legs stay close to the body's horizontal line");
+          }
+        }
+        r.set({ speed, diveU: under ? 1 : 0 }, Math.PI / 6, Math.PI / 10.8);
+        const left = r.pos("lBoot").y, right = r.pos("rBoot").y;
+        assert.ok(Math.abs(left - right) > 0.04, "legs kick alternately");
+      }
+    }
+  });
+
+  it("keeps the shield on his back while swimming", () => {
+    const actors = readFileSync(new URL("../src/game/world3d/actors.tsx", import.meta.url), "utf8");
+    const start = actors.indexOf("    const onArm = ");
+    const end = actors.indexOf("    // Run 148 SONG_LESSON: the teacher plays", start);
+    assert.ok(start >= 0 && end > start);
+    const code = ts.transpileModule(actors.slice(start, end), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText;
+    for (const swim of [false, true]) {
+      for (const shieldUp of [false, true]) {
+        const live = { hasShield: true, shieldUp, gliding: false, ocarina: false };
+        const shield = { current: new THREE.Group() }, shieldUpG = { current: new THREE.Group() };
+        new Function("hero", "swim", "riding", "tumbling", "live", "armCarry", "shield", "shieldUpG", "blockCount", "blockSeen", "blockKick", "dt", code)(
+          true, swim, false, false, live, { current: 1 }, shield, shieldUpG, () => 0, { current: 0 }, { current: 0 }, 1 / 60);
+        if (swim) {
+          assert.equal(shield.current.visible, true, "back shield visible");
+          assert.equal(shieldUpG.current.visible, false, "forearm shield hidden");
+        } else {
+          assert.equal(shieldUpG.current.visible, true, "on land the carried shield returns to the arm");
+        }
+      }
+    }
   });
 });
