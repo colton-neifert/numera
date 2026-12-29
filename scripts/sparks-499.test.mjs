@@ -41,7 +41,7 @@ test("hit sparks: pooled draw calls, NUM-111 impact star + glow, streaks arc dow
 
 test("shield hits pick tiny (wood) or big burst + clang (metal)", () => {
   const sol = readFileSync(new URL("../src/game/world3d/soldiers/Soldiers.tsx", import.meta.url), "utf8");
-  assert.ok(sol.includes('isMetalShield(sh) ? "metalShield" : "woodShield"'));
+  assert.ok(sol.includes('soldierGuardSound(s.kind, sh) === "metal" ? "metalShield" : "woodShield"'));
   assert.ok(sol.includes('foeClip("sword-clang"'));
   const wc = readFileSync(new URL("../src/game/world3d/WorldCanvas.tsx", import.meta.url), "utf8");
   assert.ok(wc.includes("heroShieldSpark("));
