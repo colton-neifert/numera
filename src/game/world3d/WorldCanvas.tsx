@@ -7,6 +7,7 @@ import { MALVERAK_BEATEN } from "./storyCines";
 import { FLIPPERS_QUEST, hasFlippers, stepDiveDepth, swimSpeedMul } from "../flippers";
 import { FolkLife } from "./folkLife";
 import { NpcLife } from "./freeNpcLife";
+import { VillagerReact } from "./VillagerReact";
 import { tickFast, MEAL, KNOCK_R, DOWN_S } from "./folkRules";
 import { folkFoeSpots, folkDown, folkPhase } from "./folkSites";
 import { CORE as ISLE_CORE, ISLAND_ON, collideVolcanoCrags, islandStep } from "./island/islandShape";
@@ -9712,6 +9713,7 @@ function WorldScene({
           {enemiesOn() ? <Foes worldId={worldId} defeated={defeated} hooks={hooks} paused={paused} /> : worldId === "meadow" ? <FolkFoes defeated={defeated} hooks={hooks} paused={paused} /> : null}
           {worldId === "meadow" ? <FolkLife /> : null}
       {worldId === "meadow" ? <NpcLife /> : null}
+      {worldId === "meadow" ? <VillagerReact /> : null}
           {enemiesOn() ? <FoeShots paused={paused} worldId={worldId} /> : null}
           <GetItemAloft />
           <SwordTrail />{/* Run 158 SWING_TRAIL: replaces the pale torus SlashArc */}

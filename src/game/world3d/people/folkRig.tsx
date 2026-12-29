@@ -127,6 +127,17 @@ function applyLifePose(
     return;
   }
 
+  if (pose.kind === "swing") {
+    // NUM-165 stage 2: an armed villager fighting an enemy swings the right arm down and across, again and again
+    const sw = Math.sin(tSec * 6.5);
+    const blend = kBlend;
+    setBoneE(b[J.torso]!, -0.08, sw * 0.25, 0, blend);
+    setBoneE(b[J.armR]!, 1.9 + sw * 0.9, -0.2, -0.3, blend);
+    setBoneE(b[J.foreR]!, 0.35, 0, 0, blend);
+    setBoneE(b[J.armL]!, 0.6, 0.2, 0.3, blend);
+    return;
+  }
+
   if (pose.kind === "tag") {
     const blend = kBlend * 0.9;
     setBoneE(b[J.torso]!, -0.22, 0, 0, blend);

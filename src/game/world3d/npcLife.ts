@@ -5,6 +5,7 @@ import { gameClock, live } from "./live";
 import { useGame } from "../store";
 import { HOUSES, houseSize } from "./house";
 import { oakErrand } from "./oakHill";
+import { villagerOrders } from "./villagerReact";
 
 type Spot = { x: number; z: number };
 
@@ -56,6 +57,9 @@ function clearOfDoors(spot: Spot | null, id: string): Spot | null {
 
 /** Where an outdoor villager is walking right now. Night sends them home. */
 export function npcErrand(id: string | undefined, homeX: number, homeZ: number): Spot | null {
+  // NUM-165 stage 2: a villager running from, fighting, or walking back after an enemy goes to the director's spot.
+  const order = id ? villagerOrders[id] : undefined;
+  if (order) return { x: order.x, z: order.z };
   // Run 471 OAK_HILL: hill folk run their errands along their own stretch of the village path.
   const hill = oakErrand(errandRaw(id, homeX, homeZ), homeX, homeZ, id ?? "", Math.floor(gameClock().t));
   return clearOfFire(clearOfDoors(hill, id ?? ""));

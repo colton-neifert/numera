@@ -37,6 +37,8 @@ import { heroAloftForFoe } from "../glideRules";
 import { CHAR_S, FALL_S, RISE_S, isDead, makeSoldier, soldierScale, rollSoldierDrop, stepCamp, takeLaidWeapon, ROCK_DMG, HURL_S, type Soldier, type SoldierHero } from "./soldierBrain";
 import { FOE_WEAPONS, gearKey, type FoeWeaponId } from "./foeWeapons";
 import { bounceArrow } from "../ArcheryRange";
+import { soldierRegistry } from "../VillagerReact";
+import { villagerKills } from "../villagerReact";
 import { makeArcherArrow, arrowHitsHero, archerDrawU, ARCHER_DMG, type ArcherArrow } from "./archerRules";
 import { wearHit, swordHitMult, gearAttackMult, meleeGear } from "../../weaponWear";
 import { GEAR, CAMP_LEGEND, RARE_DROP_CHANCE, addGear, pickRareDrop, type GearPower } from "../../heroGear";
@@ -1101,6 +1103,7 @@ export function Soldiers() {
     scene.add(dust.points);
     const w = window as unknown as { __soldiers?: unknown };
     w.__soldiers = { camps, stats: soldierStats, dust };
+    soldierRegistry.camps = camps as unknown as typeof soldierRegistry.camps;
     publishSoldierCamps(camps); // Run 515 ENEMY_MUSIC: the music check reads which soldiers are alerted
     return () => {
       scene.remove(dust.points);
@@ -1347,9 +1350,12 @@ export function Soldiers() {
               }
               const y = heightAt(s.x, s.z);
               puffAt(s.x, s.z, y + 0.3, true);
-              const drop = rollSoldierDrop(s, Math.random(), Math.random());
+              // NUM-165 stage 2: an enemy beaten by a villager drops nothing (no free loot, no quest credit)
+              const byVillager = villagerKills.has(s.id);
+              villagerKills.delete(s.id);
+              const drop = byVillager ? { extra: null, coins: 0, weapon: null } as unknown as ReturnType<typeof rollSoldierDrop> : rollSoldierDrop(s, Math.random(), Math.random());
               const stamp = live.playT.toFixed(2);
-              live.drops.push({ id: "rb-" + s.id + "-m-" + stamp, kind: soldierPart(s.kind, Math.random()), x: s.x + 0.4, z: s.z, y: 0.55, n: 1 });
+              if (!byVillager) live.drops.push({ id: "rb-" + s.id + "-m-" + stamp, kind: soldierPart(s.kind, Math.random()), x: s.x + 0.4, z: s.z, y: 0.55, n: 1 });
               if (drop.extra === "heart") live.drops.push({ id: "rb-" + s.id + "-h-" + stamp, kind: "heart", x: s.x - 0.4, z: s.z + 0.3, y: 0.55, n: 1 });
               if (drop.extra === "coin") live.drops.push({ id: "rb-" + s.id + "-c-" + stamp, kind: "coin", x: s.x - 0.3, z: s.z - 0.4, y: 0.55, n: drop.coins });
               if (drop.weapon && s.armed) {
@@ -1359,7 +1365,7 @@ export function Soldiers() {
                 setGround((g) => [...g, gw]);
               }
               // Run 503: golden and giant soldiers sometimes drop a legendary (one he doesn't have yet first)
-              if (Math.random() < (s.variant ? RARE_DROP_CHANCE.variant : RARE_DROP_CHANCE.normal)) {
+              if (!byVillager && Math.random() < (s.variant ? RARE_DROP_CHANCE.variant : RARE_DROP_CHANCE.normal)) {
                 const gid = pickRareDrop(useGame.getState().quests, Math.random());
                 const gg = GEAR[gid]!;
                 const lw: GroundWeapon = { key: s.id + stamp + "-leg", id: gg.model as FoeWeaponId, gear: gid, x: s.x - Math.sin(s.yaw) * 0.9, z: s.z - Math.cos(s.yaw) * 0.9, yaw: s.yaw + 1, t: live.playT };

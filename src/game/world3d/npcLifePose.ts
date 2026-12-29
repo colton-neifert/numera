@@ -18,7 +18,8 @@ export type LifePoseKind =
   | "carryWood"
   | "crouchPlace"
   | "rubSticks"
-  | "placeFlame";
+  | "placeFlame"
+  | "swing";
 
 export type LifePose = {
   kind: LifePoseKind;

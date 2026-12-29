@@ -234,6 +234,9 @@ export const SEAT_R = 2.25;
 export const CAMPS: Camp[] = [
   { id: "rb1", kind: "rustback", x: 104, z: -22, tiers: [0, 0, 0, 1], sleeper: 2, tentA: 2.4 },
   { id: "rb2", kind: "rustback", x: 114, z: -94, tiers: [0, 1, 0, 1], sleeper: 1, tentA: -0.7 },
+  // NUM-165 stage 2: a small pair of Rustbacks camped just north of the Oakstead hill; sometimes one wanders up to the
+  // village edge so villagers have an enemy to react to. Two weak soldiers, never a swarm.
+  { id: "vp1", kind: "rustback", x: 120, z: -225, tiers: [0, 0], sleeper: -1, tentA: 0.4 },
   { id: "rb3", kind: "rustback", x: 150, z: -36, tiers: [1, 2, 1, 2], sleeper: 3, tentA: 0.9 },
   // Run 472 THORNKIN: Ancient Forest camps, west of town near the old trees (kept off the hidden woods)
   { id: "tk1", kind: "thornkin", x: -138, z: -54, tiers: [0, 0, 1, 0], sleeper: 3, tentA: 1.9 },
