@@ -491,6 +491,27 @@ function getVioletFlameMat() {
   return m;
 }
 
+let darkVioletFlameMat: THREE.ShaderMaterial | null = null;
+/** Much darker variant of the enemy violet flame shader for King Malverak: deep near-black purple core with a dim violet edge. */
+function getDarkVioletFlameMat() {
+  if (darkVioletFlameMat) return darkVioletFlameMat;
+  const base = getVioletFlameMat();
+  const m = base.clone();
+  m.uniforms = { uTime: CLONE_TIME };
+  m.fragmentShader = base.fragmentShader
+    .replace(
+      "vec3 col = mix(vec3(0.20, 0.02, 0.46), vec3(0.46, 0.12, 0.80), smoothstep(0.0, 0.85, vy));",
+      "vec3 col = mix(vec3(0.04, 0.005, 0.09), vec3(0.22, 0.04, 0.42), smoothstep(0.15, 0.92, vy));"
+    )
+    .replace(
+      "col = mix(col, vec3(0.64, 0.34, 0.95), thin * 0.7);",
+      "col = mix(col, vec3(0.32, 0.07, 0.54), thin * 0.42);"
+    )
+    .replace("alpha = min(0.95, alpha);", "alpha = min(0.88, alpha);");
+  darkVioletFlameMat = m;
+  return m;
+}
+
 /** Where each flame sits on the body, as fractions of the body's half-width and height. */
 const FLAME_CARDS_N = 8;
 const FLAME_CARDS = FLAME_CARDS_N;
@@ -527,7 +548,7 @@ function collectFlameAnchors(host: THREE.Object3D): FlameAnchor[] | null {
  * Violet flames rising off an enemy's outline: one instanced mesh of camera-facing flame cards, shared geometry and
  * material, no lights. Fewer cards far from the camera, none past 60 m.
  */
-export function VioletFlames({ seed = 0, fixed, front = 1 }: { seed?: number; fixed?: { cx: number; cz: number; r: number; rd?: number; y0: number; h: number }; front?: 1 | -1 }) {
+export function VioletFlames({ seed = 0, fixed, front = 1, dark = false, spots }: { seed?: number; fixed?: { cx: number; cz: number; r: number; rd?: number; y0: number; h: number }; front?: 1 | -1; dark?: boolean; spots?: readonly { x: number; y: number; z: number; w: number; h: number }[] }) {
   const ref = useRef<THREE.InstancedMesh>(null);
   const seeds = useMemo(() => {
     const a = new Float32Array(FLAME_CARDS);
@@ -571,7 +592,7 @@ export function VioletFlames({ seed = 0, fixed, front = 1 }: { seed?: number; fi
     if (!host) return;
     const n = tick.current++;
     const lying = Boolean(tilt.current && laid.current > 0 && (Math.abs(tilt.current.rotation.x) > 0.2 || Math.abs(tilt.current.rotation.z) > 0.2));
-    if (!fixed && !lying && (laid.current < 3 ? n % 15 === 0 : n % 90 === 0)) {
+    if (!fixed && !spots && !lying && (laid.current < 3 ? n % 15 === 0 : n % 90 === 0)) {
       const b = measureBody(host, host);
       if (b) {
         laid.current++;
@@ -605,7 +626,7 @@ export function VioletFlames({ seed = 0, fixed, front = 1 }: { seed?: number; fi
     }
     // keep the standing measurement: once the body lies down its box is flat and would drag the flames down
     const bb = base.current;
-    if (!bb) {
+    if (!bb && !spots) {
       im.count = 0;
       return;
     }
@@ -628,18 +649,30 @@ export function VioletFlames({ seed = 0, fixed, front = 1 }: { seed?: number; fi
     }
     const t = clock.elapsedTime;
     const fade = dist > 45 ? Math.max(0, 1 - (dist - 45) / 15) : 1;
-    const r = Math.max(0.18, bb.r);
-    const rd = Math.max(0.15, (bb as { rd?: number }).rd ?? bb.r * 0.8);
-    const h = Math.max(0.3, bb.h);
-    for (let i = 0; i < count; i++) {
-      const s = FLAME_SPOTS[i]!;
-      // rooted on the body: the base does not drift upward; the flicker is in the shader
-      _p.set(bb.cx + s.fx * r * 0.9, bb.y0 + h * s.h - h * 0.04, bb.cz + s.fz * front * rd * 0.9);
-      const w = Math.min(0.8, Math.max(0.14, r * 0.7)) * s.w;
-      const fh = Math.min(1.1, Math.max(0.26, h * 0.36)) * s.hh;
-      _s.set(w, fh, Math.max(0.001, fade));
-      _m.compose(_p, _q, _s);
-      im.setMatrixAt(i, _m);
+    if (spots) {
+      const nSpots = Math.min(count, spots.length);
+      im.count = nSpots;
+      for (let i = 0; i < nSpots; i++) {
+        const sp = spots[i]!;
+        _p.set(sp.x, sp.y, sp.z);
+        _s.set(sp.w, sp.h, Math.max(0.001, fade));
+        _m.compose(_p, _q, _s);
+        im.setMatrixAt(i, _m);
+      }
+    } else if (bb) {
+      const r = Math.max(0.18, bb.r);
+      const rd = Math.max(0.15, (bb as { rd?: number }).rd ?? bb.r * 0.8);
+      const h = Math.max(0.3, bb.h);
+      for (let i = 0; i < count; i++) {
+        const s = FLAME_SPOTS[i]!;
+        // rooted on the body: the base does not drift upward; the flicker is in the shader
+        _p.set(bb.cx + s.fx * r * 0.9, bb.y0 + h * s.h - h * 0.04, bb.cz + s.fz * front * rd * 0.9);
+        const w = Math.min(0.8, Math.max(0.14, r * 0.7)) * s.w;
+        const fh = Math.min(1.1, Math.max(0.26, h * 0.36)) * s.hh;
+        _s.set(w, fh, Math.max(0.001, fade));
+        _m.compose(_p, _q, _s);
+        im.setMatrixAt(i, _m);
+      }
     }
     im.instanceMatrix.needsUpdate = true;
     if (anchors.current && !fixed) {
@@ -654,7 +687,7 @@ export function VioletFlames({ seed = 0, fixed, front = 1 }: { seed?: number; fi
   return (
     <instancedMesh
       ref={ref}
-      args={[geo, getVioletFlameMat(), FLAME_CARDS]}
+      args={[geo, dark ? getDarkVioletFlameMat() : getVioletFlameMat(), FLAME_CARDS]}
       frustumCulled={false}
       renderOrder={3}
       userData={{ num155Fx: true }}

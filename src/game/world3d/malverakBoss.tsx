@@ -32,7 +32,7 @@ export function malvToonGradient() {
 
 export const MALVERAK_NAME = "King Malverak";
 export const MALVERAK_TIP =
-  "It's King Malverak! Hop aside from his big sword chop. When he turns into a giant dust ghost you can still hit him, and when his claw flashes, hold your shield up! When he stops to catch his breath, hit him hard.";
+  "It's King Malverak! Hop aside from his big fist smash. When he turns into a giant dust ghost you can still hit him, and when his claw flashes, hold your shield up! When he stops to catch his breath, hit him hard.";
 
 const IRON = "#451977"; // Deep purple armor, matching the arguing skeletons (shadowCloneLook.tsx).
 const IRON_LIGHT = "#7c38c5";
@@ -41,6 +41,18 @@ const CAPE_TRIM = "#c9a227";
 const GOLD = "#e8c040";
 const STONE = "#b070ff";
 const SKIN = "#d9a77e";
+
+/** Smaller dark near-black purple flames licking off Malverak's shoulders, upper back and outer arms (torso space). */
+const MALV_FLAME_SPOTS = [
+  { x: -0.62, y: 0.62, z: -0.08, w: 0.34, h: 0.56 }, // left shoulder/deltoid
+  { x:  0.62, y: 0.62, z: -0.08, w: 0.34, h: 0.56 }, // right shoulder/deltoid
+  { x: -0.34, y: 0.72, z: -0.18, w: 0.32, h: 0.52 }, // left upper trap/collar back
+  { x:  0.34, y: 0.72, z: -0.18, w: 0.32, h: 0.52 }, // right upper trap/collar back
+  { x:  0.00, y: 0.52, z: -0.26, w: 0.38, h: 0.58 }, // center upper back
+  { x: -0.76, y: 0.28, z: -0.04, w: 0.26, h: 0.44 }, // left outer bicep/arm
+  { x:  0.76, y: 0.28, z: -0.04, w: 0.26, h: 0.44 }, // right outer bicep/arm
+  { x:  0.00, y: 0.16, z: -0.28, w: 0.34, h: 0.48 }, // lower back
+] as const;
 
 export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?: FangPose; poseRef?: MutableRefObject<FangPose>; act?: FighterAct; seed?: number }) {
   const root = useRef<THREE.Group>(null);
@@ -131,62 +143,70 @@ export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?:
 
   return (
     <group rotation={[0, Math.PI, 0]} name="malverakShared">
-      {/* purple flames rising behind and around him (the enemies' own violet flame cards) */}
-      <VioletFlames seed={2.3} fixed={{ cx: 0, cz: -0.2, r: 1.25, rd: 0.8, y0: 0.1, h: 3.0 }} />
       <group ref={root}>
         <group ref={torso} position={[0, 1.25, 0]}>
-          {/* bare purple muscles: pecs, abs, traps, thick neck, huge deltoids */}
+          {/* darker enemy-style violet flames licking off his shoulders, back and arms */}
+          <VioletFlames seed={2.3} dark spots={MALV_FLAME_SPOTS} />
+          {/* bare sculpted purple muscles with baked hand-painted cel vertex colors */}
           <mesh geometry={G.torsoSkin} castShadow>
-            <meshToonMaterial color={C.skin} gradientMap={grad} />
+            <meshToonMaterial color="#ffffff" gradientMap={grad} vertexColors />
           </mesh>
-          {/* cape over both shoulders, tall collar, gold edging */}
+          {/* sweeping torn cape with real 3D folds and gold trim */}
           <group ref={cape} position={[0, 0.6, -0.28]}>
             <mesh geometry={G.cape} castShadow>
-              <meshToonMaterial color={C.cape} gradientMap={grad} side={THREE.DoubleSide} />
+              <meshToonMaterial color="#ffffff" gradientMap={grad} side={THREE.DoubleSide} vertexColors />
             </mesh>
             <mesh geometry={G.capeTrim}>
               <meshToonMaterial color={C.gold} gradientMap={grad} />
             </mesh>
           </group>
+          {/* open pointed collar wings behind/beside neck */}
           <mesh geometry={G.collar} castShadow>
             <meshToonMaterial color={C.cape} gradientMap={grad} side={THREE.DoubleSide} />
           </mesh>
           <mesh geometry={G.collarTrim}>
             <meshToonMaterial color={C.gold} gradientMap={grad} />
           </mesh>
+          {/* gold-edged shoulder mantle & diagonal upper-chest strap */}
           <mesh geometry={G.drape} castShadow>
             <meshToonMaterial color={C.cape} gradientMap={grad} />
           </mesh>
-          {/* round gold clasp with a purple gem at the chest */}
+          <mesh geometry={G.drapeTrim}>
+            <meshToonMaterial color={C.gold} gradientMap={grad} />
+          </mesh>
+          {/* off-centre round gold clasp with glowing purple gem */}
           <mesh geometry={G.claspGold}>
             <meshToonMaterial color={C.gold} gradientMap={grad} />
           </mesh>
-          <mesh position={[0, 0.55, G.claspZ]} scale={[1, 1, 0.6]}>
-            <sphereGeometry args={[0.05, 12, 8]} />
+          <mesh position={G.claspAt} scale={[1, 1, 0.6]}>
+            <sphereGeometry args={[0.052, 12, 8]} />
             <meshBasicMaterial color={C.gem} toneMapped={false} />
           </mesh>
-          {/* wide gold-and-purple belt with a big diamond gem */}
+          {/* sculpted gold-and-purple belt with huge diamond gem */}
           <mesh geometry={G.beltBand}>
+            <meshToonMaterial color={C.cuff} gradientMap={grad} />
+          </mesh>
+          <mesh geometry={G.beltGold}>
             <meshToonMaterial color={C.gold} gradientMap={grad} />
           </mesh>
           <mesh geometry={G.beltPlate}>
             <meshToonMaterial color={C.gold} gradientMap={grad} />
           </mesh>
-          <mesh position={[0, -0.2, G.beltGemZ]} scale={[1, 1.2, 0.5]}>
-            <octahedronGeometry args={[0.11, 0]} />
+          <mesh position={[0, G.beltGemY, G.beltGemZ]} scale={[1, 1.25, 0.45]}>
+            <octahedronGeometry args={[0.115, 0]} />
             <meshBasicMaterial color={C.gem} toneMapped={false} />
           </mesh>
-          {/* purple waist cloth panels edged in gold */}
+          {/* split purple waist cloth edged in gold so strong purple thighs show */}
           <mesh geometry={G.waistCloth} castShadow>
             <meshToonMaterial color={C.cloth} gradientMap={grad} side={THREE.DoubleSide} />
           </mesh>
           <mesh geometry={G.waistTrim}>
             <meshToonMaterial color={C.gold} gradientMap={grad} />
           </mesh>
-          {/* right arm + greatsword (the fight's sword bout keeps its sword) */}
+          {/* right arm + giant sculpted fist (no sword; empty group kept for pose-contract test) */}
           <group ref={armR} position={[0.52, 0.55, 0]} rotation={[0, 0, -0.15]}>
             <mesh geometry={G.arm[1]} castShadow>
-              <meshToonMaterial color={C.skin} gradientMap={grad} />
+              <meshToonMaterial color="#ffffff" gradientMap={grad} vertexColors />
             </mesh>
             <group position={[0, -0.55, 0]} rotation={[0.25, 0, 0]}>
               <mesh geometry={G.cuff[1]} castShadow>
@@ -200,32 +220,15 @@ export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?:
                 <meshBasicMaterial color={C.gem} toneMapped={false} />
               </mesh>
               <mesh geometry={G.fist[1]} position={[0, -0.55, 0]} castShadow>
-                <meshToonMaterial color={C.skin} gradientMap={grad} />
+                <meshToonMaterial color="#ffffff" gradientMap={grad} vertexColors />
               </mesh>
-              <group position={[0, -0.55, 0]} rotation={[-1.25, 0, 0]}>
-                <mesh position={[0, 0.0, 0]}>
-                  <cylinderGeometry args={[0.04, 0.04, 0.4, 6]} />
-                  <meshLambertMaterial color="#5a3a22" />
-                </mesh>
-                <mesh position={[0, 0.22, 0]}>
-                  <boxGeometry args={[0.5, 0.07, 0.1]} />
-                  <meshLambertMaterial color={GOLD} />
-                </mesh>
-                <mesh position={[0, 1.15, 0]} castShadow>
-                  <boxGeometry args={[0.16, 1.7, 0.05]} />
-                  <meshStandardMaterial color="#c4ccd8" metalness={0.6} roughness={0.35} />
-                </mesh>
-                <mesh position={[0, 2.06, 0]} rotation={[0, 0, Math.PI / 4]}>
-                  <boxGeometry args={[0.113, 0.113, 0.05]} />
-                  <meshStandardMaterial color="#c4ccd8" metalness={0.6} roughness={0.35} />
-                </mesh>
-              </group>
+              <group position={[0, -0.55, 0]} rotation={[-1.25, 0, 0]}></group>
             </group>
           </group>
-          {/* left arm */}
+          {/* left arm + giant sculpted fist */}
           <group ref={armL} position={[-0.52, 0.55, 0]} rotation={[0, 0, 0.15]}>
             <mesh geometry={G.arm[0]} castShadow>
-              <meshToonMaterial color={C.skin} gradientMap={grad} />
+              <meshToonMaterial color="#ffffff" gradientMap={grad} vertexColors />
             </mesh>
             <group position={[0, -0.55, 0]} rotation={[0.25, 0, 0]}>
               <mesh geometry={G.cuff[0]} castShadow>
@@ -239,39 +242,34 @@ export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?:
                 <meshBasicMaterial color={C.gem} toneMapped={false} />
               </mesh>
               <mesh geometry={G.fist[0]} position={[0, -0.55, 0]} castShadow>
-                <meshToonMaterial color={C.skin} gradientMap={grad} />
+                <meshToonMaterial color="#ffffff" gradientMap={grad} vertexColors />
               </mesh>
             </group>
           </group>
-          {/* legs: dark purple trousers and boots */}
+          {/* legs: bare sculpted muscular purple thighs and heavy royal boots */}
           {[
             { ref: legR, x: 0.2 },
             { ref: legL, x: -0.2 },
           ].map((l, i) => (
             <group key={i} ref={l.ref} position={[l.x, -0.32, 0]}>
               <mesh geometry={G.leg} castShadow>
-                <meshToonMaterial color={C.trousers} gradientMap={grad} />
+                <meshToonMaterial color="#ffffff" gradientMap={grad} vertexColors />
               </mesh>
               <group position={[0, -0.6, 0]}>
                 <mesh geometry={G.boot} castShadow>
-                  <meshToonMaterial color={C.capeIn} gradientMap={grad} />
+                  <meshToonMaterial color="#ffffff" gradientMap={grad} vertexColors />
                 </mesh>
               </group>
             </group>
           ))}
         </group>
-        {/* head: bald, square jaw, angry brow, glowing white-violet eyes, yelling mouth, tall spiky gold crown */}
+        {/* head: square jaw, angry brow, glowing white-violet eyes, wide yelling mouth with two rows of teeth, spiky dark hair, seated gold crown */}
         <group ref={head} position={[0, 2.2, 0.02]}>
           <mesh geometry={G.head} castShadow>
-            <meshToonMaterial color={C.skin} gradientMap={grad} />
+            <meshToonMaterial color="#ffffff" gradientMap={grad} vertexColors />
           </mesh>
-          {G.ears.map((g, i) => (
-            <mesh key={i} geometry={g}>
-              <meshToonMaterial color={C.skin} gradientMap={grad} />
-            </mesh>
-          ))}
-          <mesh geometry={G.nose} castShadow>
-            <meshToonMaterial color={C.skin} gradientMap={grad} />
+          <mesh geometry={G.hair}>
+            <meshToonMaterial color={C.hair} gradientMap={grad} />
           </mesh>
           {G.brows.map((g, i) => (
             <mesh key={i} geometry={g} castShadow>
@@ -298,12 +296,12 @@ export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?:
             <sphereGeometry args={[1, 8, 6]} />
             <meshBasicMaterial color="#f2f0ff" transparent opacity={0} depthWrite={false} />
           </mesh>
-          <group ref={crown} position={[0, 0.27, 0]}>
+          <group ref={crown} position={[0, 0.22, 0]}>
             <mesh geometry={G.crown} castShadow>
               <meshToonMaterial color={C.gold} gradientMap={grad} />
             </mesh>
-            <mesh position={[0, 0.075, 0.285]} scale={[1, 1.3, 0.5]}>
-              <octahedronGeometry args={[0.06, 0]} />
+            <mesh position={[0, 0.072, 0.208]} scale={[0.9, 1.35, 0.45]}>
+              <octahedronGeometry args={[0.044, 0]} />
               <meshBasicMaterial ref={gem} color={STONE} toneMapped={false} />
             </mesh>
           </group>
@@ -312,7 +310,6 @@ export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?:
     </group>
   );
 }
-
 
 /**
  * NUM-61: the REALLY BIG dust ghost (about 8 m tall, drawn at 0.82 so ~6.8 m), drawn in world space where he stands (MALV), plus the dust
