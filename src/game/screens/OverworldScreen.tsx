@@ -22,6 +22,8 @@ import { lineExpr } from "../world3d/expression";
 import { Component, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { TouchPad } from "../components/TouchPad";
+import { useKneePlaying } from "../components/useKneePlaying";
+import { KneeBallHud } from "../components/KneeBallHud";
 import { WORLD_META, cleanName, gemForWorld, playerMaxHp, talk } from "../content";
 import { FRIEND_NAME, OPENING_GOAL, RESCUE_STEPS, entranceLine, foundLine, foundSteps, gateTease, rescueDone } from "../rescue";
 import { CornMazeHud, GemRow, HeartGain, Hearts, MealBuff, QuestWhisper } from "../components/Hud";
@@ -308,6 +310,7 @@ export function OverworldScreen() {
   const [horseDraft, setHorseDraft] = useState("");
   const [buddy, setBuddy] = useState(false);
   const [padUi, setPadUi] = useState(false);
+  const kneePlaying = useKneePlaying();
   const smUi = useSmallScreen() && padUi; // Run 158 MOBILE_HUD: phone-size touch HUD
   // Run 380 HUD_MAP: round map size (px) and whether it is up (field only: not in a house, dungeon or underground realm).
   const mapSize = smUi ? 100 : padUi ? 148 : 168;
@@ -1796,7 +1799,7 @@ export function OverworldScreen() {
           />
           </div>
           {/* NUM-109: bomb recharge ring where the touch Bombs button is not on screen (desktop, or Bombs not on a C button). */}
-          {hasBombs && (!padUi || !cSlots(useGame.getState()).includes("bomb")) ? (
+          {!kneePlaying && hasBombs && (!padUi || !cSlots(useGame.getState()).includes("bomb")) ? (
             <BombRechargeBadge hidden={Boolean(pack || cineKind === "story" || cineKind === "teleport" || cineKind === "mold")} />
           ) : null}
           {(
@@ -1834,14 +1837,14 @@ export function OverworldScreen() {
                   <button type="button" data-testid="menu-story" className="min-h-11 rounded-md border border-[#c9a227]/60 bg-[#1a1410] px-3 text-left text-sm text-[#f6f1e6]" onClick={() => { setPadMenu(false); live.storybook = "replay"; }}>
                     📖 Story
                   </button>
-                  {hasHorse ? (
+                  {hasHorse && !kneePlaying ? (
                     <button type="button" className="min-h-11 rounded-md border border-[#c9a227]/60 bg-[#1a1410] px-3 text-left text-sm text-[#f6f1e6]" onClick={() => { setPadMenu(false); live.horseCall = true; sfx.neigh(); }}>
                       🐎 Call horse
                     </button>
                   ) : null}
-                  <button type="button" data-testid="menu-big-daddy" className="min-h-11 rounded-md border border-[#e8c547] bg-[#2a1a0a] px-3 text-left text-sm font-semibold text-[#f6e6a8]" onClick={() => { setPadMenu(false); toggleBigDaddy(); sfx.select(); }}>
+                  {!kneePlaying ? (<button type="button" data-testid="menu-big-daddy" className="min-h-11 rounded-md border border-[#e8c547] bg-[#2a1a0a] px-3 text-left text-sm font-semibold text-[#f6e6a8]" onClick={() => { setPadMenu(false); toggleBigDaddy(); sfx.select(); }}>
                     ★ Big Daddy
-                  </button>
+                  </button>) : null}
                   <button type="button" data-testid="menu-online-friends" className="min-h-11 rounded-md border border-[#c9a227]/80 bg-[#241b10] px-3 text-left text-sm font-semibold text-[#f5d77f]" onClick={() => { setPadMenu(false); sfx.select(); setOnlineModalOpen(true); }}>
                     🌐 Online Friends
                   </button>
@@ -1877,9 +1880,13 @@ export function OverworldScreen() {
         <QuestWhisper text={padHint(whisper)} />
       </div>
       <BreakBar />
-      <PickupLabels />
-      <GroundPickupPrompt />
-      <SneakStrikePrompt />
+      {!kneePlaying ? (
+        <>
+          <PickupLabels />
+          <GroundPickupPrompt />
+          <SneakStrikePrompt />
+        </>
+      ) : null}
 
       {banner ? (
         <div className="pointer-events-none absolute inset-x-0 top-20 z-40 flex justify-center px-6 text-center">
@@ -1922,7 +1929,7 @@ export function OverworldScreen() {
       {talkId && talkId !== "__letter__" && !doorQuiz ? <TalkBonus key={talkId} id={talkId} /> : null}
       <CalmHeartOffer hidden={Boolean(pack || talkId || doorQuiz)} />
       {/* Run 55: the A label already names this action (and the mounted stamina panel lives in the horse branch). */}
-      {aLbl && !live.mounted ? null : altar && !talkId ? (
+      {kneePlaying ? null : aLbl && !live.mounted ? null : altar && !talkId ? (
         <button
           type="button"
           className="talk-prompt prompt-lift pointer-events-auto absolute left-1/2 z-30 -translate-x-1/2 rounded-md px-4 py-2"
@@ -3162,6 +3169,7 @@ export function OverworldScreen() {
         </div>
       ) : null}
       <FightOverlay />
+      <KneeBallHud hidden={Boolean(pack || cineKind === "story" || cineKind === "teleport" || cineKind === "mold")} />
       <TouchPad hidden={Boolean(coach || pack || talkId || dinePhase || mailSend || got || nameHorse || skip || cineKind === "teleport")} mapLift={mapOn ? mapSize + 12 : 0} />
       <DevPanel />
       {/* Run 158 NO_CHEATS (Payton: "no cheats at bottom"): the cheat button and panel only exist in dev builds or

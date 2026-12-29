@@ -24,7 +24,10 @@ import {
   toWorld,
   type KneeField,
 } from "./kneeBallRules";
-import { makeMatch, stepMatch, type KneeMatch, type KneePlayer } from "./kneeBallSim";
+import { heroOf, makeMatch, type KneeMatch, type KneePlayer } from "./kneeBallSim";
+import { attachKneeMatch, detachKneeMatch, flagManSpot, tickKneeBall } from "./kneeBallActs";
+import { kneeLive } from "./kneeBallLive";
+import { heroBallPoint } from "./kneeHeroPose";
 
 /** How close the hero must be (m from the field centre) before the match runs and is drawn. */
 export const KNEEBALL_NEAR = 150;
@@ -373,18 +376,56 @@ function HayBale({ f, u, v, straw }: { f: KneeField; u: number; v: number; straw
 function KneeBallMesh({ m, leather }: { m: KneeMatch; leather: THREE.Texture | null }) {
   const g = useRef<THREE.Group>(null);
   const spin = useRef(0);
-  useFrame((_, dt) => {
+  const held = useRef(new THREE.Vector3());
+  const offset = useRef(new THREE.Vector3());
+  const wasHeld = useRef(false);
+  const place = () => {
     const o = g.current;
     if (!o) return;
     const b = m.ball;
     const gy = heightAt(b.x, b.z);
     o.position.set(b.x, gy + b.y, b.z);
+    const heroHeld = kneeLive.playing && kneeLive.match === m && b.mode === "held" && b.holder === heroOf(m).id;
+    if (heroHeld && heroBallPoint(held.current)) {
+      if (o.parent) {
+        o.parent.updateWorldMatrix(true, false);
+        o.parent.worldToLocal(held.current);
+      }
+      offset.current.copy(held.current).sub(o.position);
+      o.position.copy(held.current);
+      wasHeld.current = true;
+    } else {
+      if (wasHeld.current) {
+        wasHeld.current = false;
+        if (b.mode !== "flight") offset.current.set(0, 0, 0);
+      }
+      // Ease out the small difference between the hands and the simulated release point.
+      if (b.mode === "flight" && offset.current.lengthSq() > 0) o.position.add(offset.current);
+      else offset.current.set(0, 0, 0);
+    }
+    o.updateMatrixWorld(true);
+  };
+  const placeRef = useRef(place);
+  placeRef.current = place;
+  useFrame((_, dt) => {
+    const o = g.current;
+    if (!o) return;
+    const b = m.ball;
+    if (!wasHeld.current) offset.current.multiplyScalar(Math.exp(-Math.min(dt, 0.05) * 18));
+    if (offset.current.lengthSq() < 1e-8) offset.current.set(0, 0, 0);
+    place();
     if (b.mode !== "held") spin.current += Math.hypot(b.vx, b.vz) * dt * 2;
     o.rotation.set(spin.current, 0.4, spin.current * 0.3);
   });
   return (
     <group ref={g} name="kneeBallBall">
-      <mesh castShadow>
+      <mesh
+        castShadow
+        onBeforeRender={() => {
+          // The hero may animate after this mesh; draw the ball where his hands are this frame.
+          if (kneeLive.playing || wasHeld.current) placeRef.current();
+        }}
+      >
         <sphereGeometry args={[BALL_R, 24, 18]} />
         <meshLambertMaterial map={leather ?? undefined} color={leather ? "#ffffff" : "#8a4f2a"} />
       </mesh>
@@ -420,7 +461,7 @@ function setJ(r: RefObject<THREE.Group | null>, x: number, y = 0, z = 0) {
  * shins folded back flat on the ground, body leaning forward a little. Knee-shuffle: the knees rock forward one
  * after the other and the arms swing. Forward is local -z.
  */
-function poseKneel(j: Joints, p: { gait: number; speed: number; hold: boolean; throwT: number; catchT: number; tackleT: number; stunT: number; t: number; seed: number }) {
+export function poseKneel(j: Joints, p: { gait: number; speed: number; hold: boolean; throwT: number; catchT: number; tackleT: number; stunT: number; t: number; seed: number }) {
   const move = Math.min(1, p.speed / 1.2);
   const g = p.gait;
   const rock = Math.sin(g);
@@ -635,10 +676,7 @@ function KneeTeams({ m }: { m: KneeMatch }) {
 
 /* ------------------------------------------------------------------ the flag man */
 
-/** Where the flag man stands, field-local: beside the middle of the +v touchline. */
-export function flagManSpot(f: KneeField) {
-  return { u: 26, v: f.d / 2 + 3.2 };
-}
+export { flagManSpot } from "./kneeBallActs";
 
 function FlagMan({ f }: { f: KneeField }) {
   const { refs, bodyLift, link, root } = useFolkRefs();
@@ -700,6 +738,10 @@ export function KneeBall({ field }: { field?: KneeField }) {
   const leather = useMemo(() => leatherTexture(), []);
   const straw = useMemo(() => strawTexture(), []);
   const net = useMemo(() => netTexture(), []);
+  useEffect(() => {
+    attachKneeMatch(match, kneeLevel(f));
+    return () => detachKneeMatch(match);
+  }, [match, f]);
   useFrame((_, dt0) => {
     const d = Math.hypot(live.x - f.x, live.z - f.z);
     check.current -= dt0;
@@ -711,10 +753,8 @@ export function KneeBall({ field }: { field?: KneeField }) {
         setNear(n);
       }
     }
-    if (!nearRef.current) return;
-    // villagers play on their own; the hero joins in the next pass
-    stepMatch(match, Math.min(0.05, dt0));
-    match.events.length = 0;
+    if (!nearRef.current && !kneeLive.playing) return;
+    tickKneeBall(match, Math.min(0.05, dt0));
   });
   if (!near) return null;
   return (
