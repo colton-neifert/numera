@@ -1,4 +1,4 @@
-import { TOWER_GALLERY, townPlanOf } from "./townPlans";
+import { TOWER_GALLERY, townPlanOf, TOWER_ROOM_H } from "./townPlans";
 
 const wood = "#5a3c22", dark = "#3e2816", plaster = "#d4c29e";
 type V3 = [number, number, number];
@@ -33,7 +33,7 @@ export function TownPlanArt({ id }: { id: string }) {
     );
   }
   if (plan === "tower") {
-    const G = TOWER_GALLERY, CEIL = 5.2, EAST_WALL = 5.58, SOUTH_WALL = 5.08;
+    const G = TOWER_GALLERY, CEIL = TOWER_ROOM_H, EAST_WALL = 5.58, SOUTH_WALL = 5.08;
     const N = 12, run = (G.sz1 - G.sz0) / N;
     const stairX0 = G.wallX + 0.08, stairX1 = EAST_WALL, sw = stairX1 - stairX0, stairCx = (stairX0 + stairX1) / 2;
     const steps = Array.from({ length: N }, (_, i) => i);
@@ -48,7 +48,7 @@ export function TownPlanArt({ id }: { id: string }) {
         <B p={[G.hx0, 1.35, G.hz0 + 0.06]} s={[0.22, 2.7, 0.16]} c={dark} />
         <B p={[G.hx0, 1.35, SOUTH_WALL - 0.06]} s={[0.22, 2.7, 0.16]} c={dark} />
         <B p={[G.hx0, 2.72, archCz]} s={[0.24, 0.18, archSpan]} c={dark} />
-        <B p={[G.hx0, 3.98, archCz]} s={[0.16, 2.42, archSpan]} c={plaster} />
+        <B p={[G.hx0, (2.77 + CEIL) / 2, archCz]} s={[0.16, CEIL - 2.77, archSpan]} c={plaster} />
         <B p={[G.hx0, CEIL - 0.1, archCz]} s={[0.24, 0.2, archSpan]} c={dark} />
 
         {/* Hallway north partition wall (separates the entry hallway from the main room). */}

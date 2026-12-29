@@ -3,9 +3,15 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const house = readFileSync("src/game/world3d/house.tsx", "utf8");
 test("run 395: cottage ceiling is tall, double-sided and the camera is kept inside the room", () => {
-  assert.match(house, /COTTAGE_H = 4\.5/);
-  assert.match(house, /big \? 3\.4 : COTTAGE_H/);
-  assert.match(house, /color: "#3a2a18", side: 2/);
+  const shell = house.slice(house.indexOf("function RoomShell("), house.indexOf("/** HOUSE_TRIM_326"));
+  assert.match(house, /COTTAGE_H = 4\.8/);
+  assert.match(house, /export const BIG_H = 6\.2/);
+  assert.match(house, /export const HUGE_H = 7\.2/);
+  assert.match(house, /export const TOWER_H = TOWER_ROOM_H/);
+  assert.match(readFileSync("src/game/world3d/townPlans.ts", "utf8"), /export const TOWER_ROOM_H = 6\.2/);
+  assert.match(shell, /const H = huge \? HUGE_H : tall \? TOWER_H : big \? BIG_H : COTTAGE_H/);
+  assert.match(shell, /position: \[\s*0,\s*H,\s*0\s*\],\s*rotation: \[\s*Math\.PI \/ 2,\s*0,\s*0\s*\],\s*userData: CEILING_TAG,\s*children: \[_jsx\("planeGeometry", \{ args: \[12\.6 \* S, 11\.6 \* S\] \}\), _jsx\("meshStandardMaterial", \{ map: fmap, color: "#8a5a34", side: 2 \}\)\]/);
+  assert.match(house, /export const CEILING_TAG = \{ ceiling: true \}/);
   assert.match(house, /export function clampHouseCam/);
   assert.match(readFileSync("src/game/world3d/WorldCanvas.tsx", "utf8"), /clampHouseCam\(camera\)/);
 });

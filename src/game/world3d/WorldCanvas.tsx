@@ -217,6 +217,7 @@ import {
   KEEP_ALTAR,
   KEEP_INNER,
   clampHouseCam,
+  indoorHeadLimit,
 } from "./house";
 import { camPitchCap, camWall, sweepCamera3D } from "./camTerrain";
 import { checkFallRescue, makeSafeSpot, recordSafeGround } from "./fallRescue";
@@ -5568,6 +5569,7 @@ function Player({
         }
       }
       live.airVy = vy.current;
+      if (live.house && live.y > indoorHeadLimit(live.house)) { live.y = indoorHeadLimit(live.house); if (vy.current > 0) vy.current = 0; } // NUM-174: head stops at the ceiling
       live.jumpStretch = Math.max(0, live.jumpStretch - dt * 4);
       live.landSquash = live.grounded ? Math.max(0, live.landSquash - dt * 5) : 0;
     }
