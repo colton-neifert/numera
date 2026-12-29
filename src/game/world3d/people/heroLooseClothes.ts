@@ -77,24 +77,22 @@ function legCenter(l: JointLeg, y: number) {
 function denimPoint(l: JointLeg, sd: number, y: number, ph: number, lower: boolean) {
   const full = sm(0.87, 0.755, y);
   // Heavy straight-cut denim: full from the thigh through the knee, then gathered above the boot.
-  let rx = mix(0.068 - 0.002 * sm(0.88, 0.84, y), 0.080, full);
-  let rz = mix(0.069, 0.083, full);
-  rx -= 0.003 * sm(0.66, 0.47, y);
-  rz -= 0.002 * sm(0.66, 0.47, y);
+  let rx = mix(0.068 - 0.002 * sm(0.88, 0.84, y), 0.088, full);
+  let rz = mix(0.069, 0.092, full);
+  // Heavy fabric hangs straight and blouses a little above the boots.
+  const blouse = Math.exp(-(((y - 0.405) / 0.023) ** 2));
+  rx += 0.004 * blouse;
+  rz += 0.004 * blouse;
 
   // Soft horizontal creases around the knee and gentle lengthwise folds down the thigh.
   const kneeZone = Math.exp(-(((y - 0.49) / 0.065) ** 2));
   const ankleZone = Math.exp(-(((y - 0.411) / 0.027) ** 2));
   let fold =
-    full * (0.0017 * Math.sin(3 * ph + y * 9 + sd) + 0.0011 * Math.cos(5 * ph - y * 12)) +
+    full * (0.0026 * Math.sin(3 * ph + y * 9 + sd) + 0.0014 * Math.cos(5 * ph - y * 12)) +
     kneeZone * 0.0034 * Math.sin((y - 0.45) * 145 + 0.9 * Math.sin(ph + sd * 0.4)) +
     ankleZone * 0.0036 * Math.sin((y - 0.39) * 310 + 1.1 * Math.cos(2 * ph));
 
   // A little puff just above the boot, followed by a quick gather into its cuff.
-  const puff = Math.exp(-(((y - 0.409) / 0.018) ** 2));
-  rx += 0.003 * puff;
-  rz += 0.003 * puff;
-
   if (lower) {
     // Rounded top stays hidden inside the thigh when the knee bends.
     const top = sm(0.492, 0.443, y);
@@ -115,10 +113,10 @@ function denimPoint(l: JointLeg, sd: number, y: number, ph: number, lower: boole
   let c = legCenter(l, y);
   c.y = y;
   // Favor the outside so the two legs keep a clear inseam.
-  c.x += sd * 0.004 * full;
+  c.x += sd * 0.011 * full;
   // Limit inward growth near the crotch and along the whole leg.
   const out = sd * Math.sin(ph);
-  const outerScale = out < 0 ? 0.91 : 1;
+  const outerScale = out < 0 ? 0.93 : 1;
   const innerK = mix(1, outerScale, full);
 
   let dx = Math.sin(ph) * (rx + fold) * innerK;
@@ -152,7 +150,7 @@ function projector(g: THREE.BufferGeometry, l: JointLeg, y0: number, y1: number)
   return (ph, y, offset) => {
     const c = legCenter(l, y);
     c.y = y;
-    c.x += Math.sign(l.hip.x) * 0.004 * sm(0.87, 0.755, y);
+    c.x += Math.sign(l.hip.x) * 0.011 * sm(0.87, 0.755, y);
     const dx = Math.sin(ph), dz = -Math.cos(ph);
     let best = -1;
     // Cut each triangle with the horizontal plane, then intersect that segment with the outward ray.
@@ -297,8 +295,9 @@ function makePatch(g: THREE.BufferGeometry, l: JointLeg, o: { name: string; colo
         const w = Math.cos(ang) * 0.0023 * taper;
         row.push(at(u + nu * w, v + nv * w, 0.0031 + Math.sin(ang) * 0.0011 * taper));
       }
-      stitches.push(tube(row));
+      rows.push(row);
     }
+    stitches.push(tube(rows));
   }
   return { name: o.name, color: o.color, cloth: fabric, stitches: merge(stitches) };
 }
@@ -424,8 +423,8 @@ export function buildLooseClothes(body: { arms: JointArm[]; legs: JointLeg[] }, 
     const trousers = tube(rows(upperYs, false));
     const trousersLo = tube(rows(sortedLower, true));
     const kneeCap = new THREE.SphereGeometry(0.071, 20, 14);
-    kneeCap.scale(1, 0.85, 1.08);
-    kneeCap.translate(l.knee.x + sd * 0.003, l.knee.y, l.knee.z);
+    kneeCap.scale(1.1, 0.9, 1.16);
+    kneeCap.translate(l.knee.x + sd * 0.011, l.knee.y, l.knee.z);
 
     const patches: DenimPatch[] = [];
     if (i === 1) {
