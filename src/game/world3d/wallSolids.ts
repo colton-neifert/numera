@@ -1,7 +1,21 @@
 import { heightAt } from "./field";
 import { OAK_TERRACES, OAK_WALLS } from "./oakHill";
 import { HILL_TERRACES, HILL_WALLS } from "./siteHill";
-import { COTTAGES as TERRACE_COTTAGES, WALL as TERRACE_WALL_H, WALLS as TERRACE_WALLS } from "./terraceWalls";
+import { COTTAGES as TERRACE_COTTAGES, WALL as TERRACE_WALL_H, WALLS as TERRACE_WALLS, terraceLift } from "./terraceWalls";
+import { TERRACE_COTTAGE_LIST } from "./terraceCottageShapes";
+
+/** Eave height above the terrace of the cottage whose box contains (x, z). */
+function terraceCottageWallTop(x: number, z: number) {
+  let top = 2.85;
+  for (const c of TERRACE_COTTAGE_LIST) {
+    if (Math.abs(x - c.x) < c.w / 2 + 1.2 && Math.abs(z - c.z) < c.d / 2 + 1.2) top = c.wallTop;
+    if (c.wing) {
+      const wx = c.x + c.wing.x * Math.cos(c.yaw);
+      if (Math.abs(x - wx) < c.wing.w / 2 + 1.0 && Math.abs(z - (c.z + c.wing.z)) < c.wing.d / 2 + 1.0) top = c.wing.wallTop;
+    }
+  }
+  return top;
+}
 import { CITY, CITY_R, GATE_TOWER_H, GATE_TOWER_R, WALL_H as CITY_WALL_H, WALL_IN as CITY_WALL_IN, WALL_OUT as CITY_WALL_OUT, WALL_TOWERS, WALL_TOWER_H, WALL_TOWER_R, cityHouses, collideCity, gateTowers } from "./cityShape";
 import { FACES } from "./wallFaces";
 
@@ -17,7 +31,8 @@ export function wallSolidTop(x: number, z: number): number | null {
     if (nearBox(b.x, b.z, b.hx, b.hz, 0.85)) return heightAt(b.x, b.z) + (b.z < -90 ? 1.35 : TERRACE_WALL_H);
   }
   for (const b of TERRACE_COTTAGES) {
-    if (nearBox(b.x, b.z, b.hx, b.hz, 0.85)) return heightAt(b.x, b.z) + 2.85;
+    // NUM-184: bigger cottages on raised terraces; their wall top is the terrace plus the eave line.
+    if (nearBox(b.x, b.z, b.hx, b.hz, 0.85)) return heightAt(b.x, b.z) + terraceLift(b.x, b.z) + terraceCottageWallTop(b.x, b.z);
   }
   for (const w of HILL_WALLS) {
     if (x > w.x0 - 0.8 && x < w.x1 + 0.8 && z > w.z0 - 0.8 && z < w.z1 + 0.8) {

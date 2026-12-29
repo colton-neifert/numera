@@ -3708,7 +3708,8 @@ function Player({
           if (u > 0.28) live.doorUse.opened = true;
           if (live.doorUse.t > 1.05) {
             live.house = live.doorUse.id;
-            live.houseY = heightAt(hut.x, hut.z);
+            // NUM-184: terrace cottages stand above the lawn; their rooms sit on the terrace.
+            live.houseY = heightAt(hut.x, hut.z) + (hut.kit === "terrace" ? terraceLift(hut.x, hut.z) : 0);
             live.x = hut.x;
             live.z = hut.z;
             if (live.house === "inn") {
@@ -3760,7 +3761,7 @@ function Player({
               live.x = out.x;
               live.z = out.z;
               // Run 158 b31 (Payton: leaving the shrine put him into the ground): stand on the ground, facing out.
-              live.y = heightAt(live.x, live.z);
+              live.y = heightAt(live.x, live.z) + (hut.kit === "terrace" ? terraceLift(live.x, live.z) : 0);
               live.yaw = out.yaw;
             }
             vy.current = 0;

@@ -55,6 +55,8 @@ import {
 	doorInWalk as doorInWalkOf,
 } from "./townHouseList";
 import { hookOverhangDeckAt } from "./fieldLedges";
+import { terraceCottageHouses } from "./terraceCottageHouses";
+import { terraceCottageById, terraceCottageRoofTop, terraceCottageRoofAt, cottageLift } from "./terraceCottageShapes";
 import { fillRed, healRed, keepYellow } from "../kitchen106";
 
 const OAKSTEAD_HOUSES_AT_GREEN = [
@@ -309,7 +311,7 @@ export const HOUSES: {
 	lockSay?: string;
 	plaster?: string;
 	site?: string;
-}[] = [...OAKSTEAD_HOUSES, ...farSiteHouses(SITES), ...marketTownHouses(MARKET, PLAZA_R), ...cityEnterHouses()];
+}[] = [...OAKSTEAD_HOUSES, ...farSiteHouses(SITES), ...marketTownHouses(MARKET, PLAZA_R), ...cityEnterHouses(), ...terraceCottageHouses()];
 
 export function doorOutSpot(h) {
 	const { d } = houseSize(h);
@@ -731,6 +733,7 @@ export function collideHouses(nx, nz, worldId, forNpc = false) {
 		if (h.world !== worldId) continue;
 		if (!houseLive(h)) continue;
 		if (h.kind === "keep") continue;
+		if (h.kit === "terrace") continue; // NUM-184: collideTerrace has their boxes (L wing included)
 		if (h.kit === "town" && h.yaw) continue;
 		const gy = heightAt(h.x, h.z);
 		// Run 366: at or above the roof tiles you are on the roof (hook landings too), not inside the walls.
@@ -844,6 +847,11 @@ export function roofStandY(h, px, pz) {
 	return heightAt(h.x, h.z) + (yR + (yE - yR) * u) * houseTallOf(h.id) + 0.15;
 }
 export function roofLift(h) {
+	// NUM-184: terrace cottages stand on a raised terrace; climb top is their eave line above it.
+	if (h.kit === "terrace") {
+		const c = terraceCottageById(h.id);
+		if (c) return terraceCottageRoofTop(c);
+	}
 	if (h.kind === "mill") return 4.2;
 	if (h.kind === "cottage") return 2.85;
 	if (h.kind === "cabin") return 3.05;
@@ -893,6 +901,8 @@ export function roofAt(x, z, worldId) {
 			best = Math.max(best, h.kind === "keep" ? gy + lift : roofStandY(h, x, z));
 		}
 	}
+	// NUM-184: the Hearth terrace cottages' roofs, lifted by the terrace they stand on.
+	if (worldId === "meadow") best = Math.max(best, terraceCottageRoofAt(x, z, heightAt));
 	return best;
 }
 
@@ -1118,7 +1128,7 @@ export function Houses({ worldId }) {
 	});
 	if (inside) return null;
 	const cheap = live.quality !== "high";
-	let huts = HOUSES.filter((h) => h.world === worldId && houseLive(h) && h.kind !== "mill" && h.kind !== "keep" && h.kind !== "shrine" && h.id !== "yours" && h.kit !== "town");
+	let huts = HOUSES.filter((h) => h.world === worldId && houseLive(h) && h.kind !== "mill" && h.kind !== "keep" && h.kind !== "shrine" && h.id !== "yours" && h.kit !== "town" && h.kit !== "terrace");
 	if (cheap) {
 		huts = huts
 			.filter((h) => Math.hypot(h.x - at.x, h.z - at.z) < 58)
@@ -2221,7 +2231,7 @@ export function tryHouse(nx, nz, worldId) {
 			const { d } = houseSize(hut);
 			// Run 327 TOWN_EXIT: town-kit rooms are axis-aligned with the visible door on the +z wall, so the E-to-exit spot is
 			// there too (the yawed Market face and the 4.4 m Oddwick shell used to put it somewhere in the middle of the room).
-			const p = hut.kit === "town" ? townExitSpot(hut) : doorPosOf({ x: hut.x, z: hut.z, d, yaw: hut.yaw }, -0.25);
+			const p = hut.kit === "town" ? townExitSpot(hut) : hut.kit === "terrace" ? { x: hut.x, z: hut.z + interiorHalf(hut).hz - 0.3 } : doorPosOf({ x: hut.x, z: hut.z, d, yaw: hut.yaw }, -0.25);
 			return Math.hypot(nx - p.x, nz - p.z) < 1.55;
 		})();
 		live.nearHouse = null;
