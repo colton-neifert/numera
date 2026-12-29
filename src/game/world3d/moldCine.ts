@@ -4,13 +4,22 @@
  * seams, then it opens and a dark-purple soldier steps out. Pure timing + trigger rules (no three / React) so the
  * unit tests read them directly.
  *
- * Plays ONCE: the quest flag `moldCine` is set in the save the moment it starts (like the story cutscenes' `sc_`
- * flags), so skipping or quitting halfway never replays it. Skippable after 0.4 s like the other cutscenes.
+ * NUM-196: the first showing is tracked by the `moldWatched` flag, set only when the scene really starts. The old
+ * `moldCine` flag was also set by the old-save migration (and the test kit's finished save looks far past), which hid
+ * the scene from late saves and test-kit saves. After the first showing it comes back as a short repeat every
+ * 25-40 minutes of outdoor play, at most once per session, until Malverak is really beaten.
+ * Skippable after 0.4 s like the other cutscenes.
  */
 
 export const MOLD_QUEST = "moldCine";
 /** Old saves that are already well past the first purple enemies get marked seen instead of shown the scene. */
 export const MOLD_MIGRATED = "moldCineChecked";
+/** NUM-196: set only when the mold scene really starts (or is watched from Settings). */
+export const MOLD_WATCHED = "moldWatched";
+/** NUM-196: seconds of outdoor play counted so far (saved). */
+export const MOLD_PLAY = "moldPlay";
+/** NUM-196: outdoor-play seconds at which the next repeat is due (saved). */
+export const MOLD_DUE = "moldDue";
 
 export const MOLD_T = {
   fadeIn: 1.0,
@@ -106,28 +115,37 @@ export function moldFarPast(s: MoldSave): boolean {
 }
 
 /**
- * Old saves: on first load after this update, a save already far past the first purple enemies is marked seen.
+ * Old saves: on first load after the NUM-156 update this marked far-past saves as seen, which hid the scene.
+ * NUM-196: it only records that the check ran and never marks the scene seen.
  * Returns quest keys to set (empty once checked).
  */
 export function moldMigrate(s: MoldSave): string[] {
   if (seen(s.quests, MOLD_MIGRATED)) return [];
-  const keys = [MOLD_MIGRATED];
-  if (!seen(s.quests, MOLD_QUEST) && moldFarPast(s)) keys.push(MOLD_QUEST);
-  return keys;
+  return [MOLD_MIGRATED];
 }
 
-/** Should the mold cutscene start now? The caller also checks the hero is free (no fight, talk, other cutscene). */
+/** Malverak really beaten in the story (the test kit never sets these). */
+export function moldKingBeaten(q: Record<string, number>): boolean {
+  return (q.malverakBeaten ?? 0) >= 1 || (q.sc_ending ?? 0) >= 1;
+}
+
+/** Has the player really watched the mold scene? The old moldCine flag alone does not count (migration set it). */
+export function moldHasWatched(q: Record<string, number>): boolean {
+  return seen(q, MOLD_WATCHED);
+}
+
+/** Should the first mold cutscene start now? The caller also checks the hero is free and counts free outdoor time. */
 export function moldShouldStart(s: MoldSave): boolean {
-  if (seen(s.quests, MOLD_QUEST)) return false;
+  if (moldHasWatched(s.quests)) return false;
   if (!s.introSeen) return false;
   if (s.fighting) return false;
-  if (moldFarPast(s)) return false;
-  return s.metPurple;
+  if (moldKingBeaten(s.quests)) return false;
+  return true;
 }
 
 /** Quest flags after the scene starts or is skipped. */
 export function moldMarkSeen(q: Record<string, number>): Record<string, number> {
-  return { ...q, [MOLD_QUEST]: 1 };
+  return { ...q, [MOLD_QUEST]: 1, [MOLD_WATCHED]: 1 };
 }
 
 /** Registered cutscene sound effects: public/game/sfx/<name>.mp3. */
