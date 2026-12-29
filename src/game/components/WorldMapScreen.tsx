@@ -10,12 +10,14 @@ import { useEffect, useRef, useState } from "react";
 import { live } from "../world3d/live";
 import { fieldHeight, pathU, standingInWater, VX, VZ, VR } from "../world3d/field";
 import { CITY, CITY_R, CITY_NAME, GATES, PLAZA_R } from "../world3d/cityShape";
-import { ALDERHAVEN_SITE, NAMED_ISLANDS, SEA_Y, coastQ, coreKeep, islandBiome, islandMacro, snowW } from "../world3d/island/islandShape";
+import { ALDERHAVEN_SITE, NAMED_ISLANDS, SEA_Y, coastQ, coreKeep, islandBiome, islandMacro, snowW, vnoise } from "../world3d/island/islandShape";
+import { ALDERHAVEN_BUILDINGS } from "../world3d/alderhavenRules";
+import { buildMapFeatures, clampPan, mapFit, mapProject, mapUnproject, type MapView } from "../worldMapView";
 import { useGame } from "../store";
 import { MAP_BOUNDS, mapMarkers, worldToMap } from "../worldMapRules";
 import { closeWorldMap, subscribeWorldMap, toggleWorldMap, travelToHovered, worldMap } from "../worldMap";
 
-const MPP = 30; // metres per baked pixel (~307 x 234; drawn smoothly). Coarse so the bake finishes in ~1-2 s, iPad-safe.
+const MPP = 15; // NUM-187: metres per baked pixel (~614 x 467) so trees, shores and ridges stay crisp when zoomed.
 const B = MAP_BOUNDS;
 const W = Math.ceil((B.x1 - B.x0) / MPP);
 const H = Math.ceil((B.z1 - B.z0) / MPP);
@@ -30,6 +32,9 @@ let bakeK: Uint8Array | null = null;
 let bakeRow = 0;
 let baked: HTMLCanvasElement | null = null;
 let bakeVersion = 0;
+
+/** NUM-187: zoom / pan of the tilted map view (1 = whole map). */
+export const mapView = { zoom: 1, panU: 0, panV: 0 };
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const sstep = (a: number, b: number, v: number) => {
@@ -159,6 +164,27 @@ function paint() {
       bg = mix(bg, 184, 0.25);
       bb = mix(bb, 150, 0.25);
     }
+    // NUM-187: fine texture so desert, snow, woods and grass read as ground, not flat paint.
+    {
+      const n1 = vnoise(wx * 0.021 + 3.1, wz * 0.021 - 1.7);
+      const n2 = vnoise(wx * 0.07 - 5.3, wz * 0.07 + 2.9);
+      const dry = bio.dry;
+      if (dry > 0.05) {
+        // Dune ripples: wavy bands across the sand.
+        const ripple = Math.sin(wz * 0.035 + Math.sin(wx * 0.006) * 3 + n1 * 2.5) * 0.5 + 0.5;
+        const t = dry * (ripple - 0.5) * 0.22;
+        br *= 1 + t; bg *= 1 + t; bb *= 1 + t * 0.8;
+      }
+      if (sn > 0.05) {
+        const drift = (n1 - 0.5) * 0.16 * sn;
+        br = mix(br, 196, Math.max(0, -drift) * 0.9);
+        bg = mix(bg, 214, Math.max(0, -drift) * 0.9);
+        bb = mix(bb, 236, Math.max(0, -drift));
+        br *= 1 + Math.max(0, drift) * 0.3; bg *= 1 + Math.max(0, drift) * 0.3; bb *= 1 + Math.max(0, drift) * 0.2;
+      }
+      const grain = (n2 - 0.5) * 0.09 * (1 - sand) + (n1 - 0.5) * 0.06;
+      br *= 1 + grain; bg *= 1 + grain; bb *= 1 + grain;
+    }
     br = mix(br, 150, rockF * (1 - sand));
     bg = mix(bg, 144, rockF * (1 - sand));
     bb = mix(bb, 136, rockF * (1 - sand));
@@ -219,6 +245,7 @@ function paint() {
     }
   }
   g.putImageData(img, 0, 0);
+  illustrate(c);
   baked = c;
   bakeH = null;
   bakeK = null;
@@ -231,6 +258,286 @@ function bakeSlice(budgetMs: number) {
   const t0 = performance.now();
   while (bakeRow < GH && performance.now() - t0 < budgetMs) bakeOneRow();
   if (bakeRow >= GH && !baked) paint();
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// NUM-187: illustrated features painted once onto the baked map (map-pixel space, flat), then cached with it.
+
+const mpx = (x: number) => (x - B.x0) / MPP;
+const mpz = (z: number) => (z - B.z0) / MPP;
+
+function drawTree(g: CanvasRenderingContext2D, px: number, py: number, kind: string, s: number, tone: number) {
+  const k = 5.2 * s;
+  g.fillStyle = "rgba(20, 40, 20, 0.22)";
+  g.beginPath();
+  g.ellipse(px + k * 0.25, py + k * 0.08, k * 0.55, k * 0.2, 0, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = "#5a3b22";
+  g.fillRect(px - k * 0.07, py - k * 0.3, k * 0.14, k * 0.32);
+  if (kind === "leaf") {
+    const base = tone > 0.5 ? [92, 150, 58] : [74, 134, 52];
+    g.fillStyle = `rgb(${base[0]! - 22}, ${base[1]! - 26}, ${base[2]! - 14})`;
+    g.beginPath();
+    g.arc(px, py - k * 0.62, k * 0.46, 0, Math.PI * 2);
+    g.arc(px - k * 0.3, py - k * 0.45, k * 0.32, 0, Math.PI * 2);
+    g.arc(px + k * 0.3, py - k * 0.45, k * 0.32, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = `rgb(${base[0]! + 28}, ${base[1]! + 26}, ${base[2]! + 14})`;
+    g.beginPath();
+    g.arc(px - k * 0.12, py - k * 0.74, k * 0.3, 0, Math.PI * 2);
+    g.fill();
+  } else {
+    const snowy = kind === "snowpine";
+    const dark = tone > 0.5 ? [34, 86, 52] : [28, 74, 48];
+    for (let t = 0; t < 3; t++) {
+      const top = py - k * (1.15 - t * 0.27);
+      const bot = top + k * 0.48;
+      const hw = k * (0.2 + t * 0.13);
+      g.fillStyle = `rgb(${dark[0]! + t * 6}, ${dark[1]! + t * 8}, ${dark[2]! + t * 4})`;
+      g.beginPath();
+      g.moveTo(px, top);
+      g.lineTo(px + hw, bot);
+      g.lineTo(px - hw, bot);
+      g.closePath();
+      g.fill();
+      g.fillStyle = "rgba(150, 200, 120, 0.35)";
+      g.beginPath();
+      g.moveTo(px, top);
+      g.lineTo(px - hw, bot);
+      g.lineTo(px - hw * 0.55, bot);
+      g.closePath();
+      g.fill();
+      if (snowy) {
+        g.fillStyle = "rgba(240, 246, 252, 0.92)";
+        g.beginPath();
+        g.moveTo(px, top);
+        g.lineTo(px + hw * 0.45, top + k * 0.2);
+        g.lineTo(px - hw * 0.45, top + k * 0.2);
+        g.closePath();
+        g.fill();
+      }
+    }
+  }
+}
+
+function drawPeak(g: CanvasRenderingContext2D, px: number, py: number, size: number, snow: number, volcano: boolean, seed: number) {
+  const hgt = (volcano ? 34 : 26) * size;
+  const wid = (volcano ? 64 : 40) * size;
+  const rnd = (n: number) => {
+    const v = Math.sin(seed * 12.9898 + n * 78.233) * 43758.5453;
+    return v - Math.floor(v);
+  };
+  g.fillStyle = "rgba(30, 30, 20, 0.18)";
+  g.beginPath();
+  g.ellipse(px + wid * 0.12, py + 1, wid * 0.62, hgt * 0.12, 0, 0, Math.PI * 2);
+  g.fill();
+  const topX = px + (rnd(1) - 0.5) * wid * 0.18;
+  const topY = py - hgt;
+  const left: [number, number][] = [
+    [px - wid * 0.5, py],
+    [px - wid * 0.36, py - hgt * (0.28 + rnd(2) * 0.12)],
+    [px - wid * 0.27, py - hgt * (0.22 + rnd(3) * 0.08)],
+    [px - wid * 0.14, py - hgt * (0.62 + rnd(4) * 0.1)],
+  ];
+  const right: [number, number][] = [
+    [px + wid * 0.15, py - hgt * (0.66 + rnd(5) * 0.08)],
+    [px + wid * 0.26, py - hgt * (0.3 + rnd(6) * 0.1)],
+    [px + wid * 0.37, py - hgt * (0.4 + rnd(7) * 0.08)],
+    [px + wid * 0.52, py],
+  ];
+  const outline = () => {
+    g.beginPath();
+    g.moveTo(left[0]![0], left[0]![1]);
+    for (const p of left.slice(1)) g.lineTo(p[0], p[1]);
+    g.lineTo(topX, topY);
+    for (const p of right) g.lineTo(p[0], p[1]);
+    g.closePath();
+  };
+  outline();
+  g.fillStyle = volcano ? "#8a6a60" : "#b9b2a4";
+  g.fill();
+  g.save();
+  outline();
+  g.clip();
+  g.fillStyle = volcano ? "#4a3632" : "#6f6a62";
+  g.beginPath();
+  g.moveTo(topX, topY);
+  g.lineTo(px + wid * 0.06, py - hgt * 0.55);
+  g.lineTo(px - wid * 0.02, py - hgt * 0.3);
+  g.lineTo(px + wid * 0.08, py);
+  g.lineTo(px + wid * 0.6, py);
+  g.lineTo(px + wid * 0.6, topY - 2);
+  g.closePath();
+  g.fill();
+  g.strokeStyle = volcano ? "rgba(30, 18, 16, 0.45)" : "rgba(50, 44, 38, 0.4)";
+  g.lineWidth = 0.8;
+  for (let c = 0; c < 3; c++) {
+    const sx = px - wid * 0.3 + c * wid * 0.12;
+    g.beginPath();
+    g.moveTo(sx, py - hgt * 0.05);
+    g.lineTo(sx + wid * 0.06, py - hgt * (0.25 + rnd(8 + c) * 0.2));
+    g.lineTo(sx + wid * 0.02, py - hgt * 0.5);
+    g.stroke();
+  }
+  if (snow > 0.15) {
+    const capD = hgt * (0.3 + 0.22 * Math.min(1, snow));
+    g.fillStyle = "#f4f8fc";
+    g.beginPath();
+    g.moveTo(topX, topY);
+    g.lineTo(topX - wid * 0.2, topY + capD);
+    g.lineTo(topX - wid * 0.1, topY + capD * 0.7);
+    g.lineTo(topX - wid * 0.02, topY + capD * 1.15);
+    g.lineTo(topX + wid * 0.07, topY + capD * 0.72);
+    g.lineTo(topX + wid * 0.17, topY + capD * 1.0);
+    g.lineTo(topX + wid * 0.24, topY + capD * 0.85);
+    g.closePath();
+    g.fill();
+    g.fillStyle = "rgba(176, 196, 220, 0.85)";
+    g.beginPath();
+    g.moveTo(topX, topY);
+    g.lineTo(topX + wid * 0.07, topY + capD * 0.72);
+    g.lineTo(topX + wid * 0.17, topY + capD * 1.0);
+    g.lineTo(topX + wid * 0.24, topY + capD * 0.85);
+    g.closePath();
+    g.fill();
+  }
+  if (volcano) {
+    g.fillStyle = "#3a2420";
+    g.beginPath();
+    g.ellipse(topX, topY + hgt * 0.04, wid * 0.12, hgt * 0.05, 0, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = "rgba(255, 120, 40, 0.9)";
+    g.beginPath();
+    g.ellipse(topX, topY + hgt * 0.04, wid * 0.07, hgt * 0.028, 0, 0, Math.PI * 2);
+    g.fill();
+  }
+  g.restore();
+  outline();
+  g.strokeStyle = "rgba(40, 32, 24, 0.55)";
+  g.lineWidth = 0.9;
+  g.stroke();
+}
+
+function drawHouse(g: CanvasRenderingContext2D, px: number, py: number, s: number, roof: string) {
+  const w = 5.2 * s, hh = 3.6 * s;
+  g.fillStyle = "rgba(30, 20, 10, 0.25)";
+  g.fillRect(px - w * 0.4, py - 0.6, w * 1.1, 1.2);
+  g.fillStyle = "#efe2c4";
+  g.fillRect(px - w / 2, py - hh, w, hh);
+  g.fillStyle = "rgba(90, 60, 30, 0.35)";
+  g.fillRect(px + w * 0.15, py - hh, w * 0.35, hh);
+  g.fillStyle = roof;
+  g.beginPath();
+  g.moveTo(px - w * 0.62, py - hh);
+  g.lineTo(px, py - hh - hh * 0.75);
+  g.lineTo(px + w * 0.62, py - hh);
+  g.closePath();
+  g.fill();
+  g.fillStyle = "#5a3a22";
+  g.fillRect(px - w * 0.1, py - hh * 0.55, w * 0.2, hh * 0.55);
+}
+
+function drawCastle(g: CanvasRenderingContext2D, px: number, py: number) {
+  const w = 13, hgt = 9;
+  g.fillStyle = "rgba(20, 16, 30, 0.28)";
+  g.beginPath();
+  g.ellipse(px + 2, py + 1, w * 0.8, 2.4, 0, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = "#8e8a96";
+  g.fillRect(px - w / 2, py - hgt * 0.55, w, hgt * 0.55);
+  for (const tx of [-w / 2, w / 2]) {
+    g.fillStyle = "#a29eaa";
+    g.fillRect(px + tx - 2, py - hgt, 4, hgt);
+    g.fillStyle = "#4b3f6b";
+    g.beginPath();
+    g.moveTo(px + tx - 2.6, py - hgt);
+    g.lineTo(px + tx, py - hgt - 4);
+    g.lineTo(px + tx + 2.6, py - hgt);
+    g.closePath();
+    g.fill();
+  }
+  g.fillStyle = "#b0acb8";
+  g.fillRect(px - 3, py - hgt * 1.05, 6, hgt * 1.05);
+  g.fillStyle = "#4b3f6b";
+  g.beginPath();
+  g.moveTo(px - 3.8, py - hgt * 1.05);
+  g.lineTo(px, py - hgt * 1.05 - 5);
+  g.lineTo(px + 3.8, py - hgt * 1.05);
+  g.closePath();
+  g.fill();
+  g.fillStyle = "#3a3040";
+  g.fillRect(px - 1.2, py - 3, 2.4, 3);
+}
+
+function illustrate(c: HTMLCanvasElement) {
+  const g = c.getContext("2d")!;
+  const feat = buildMapFeatures((x, z) => (coreKeep(x, z) > 0.01 ? fieldHeight(x, z) : islandMacro(x, z)));
+  // Shoreline shading: just off the light shallow shelf, a slightly deeper band gives the coast depth.
+  const img = g.getImageData(0, 0, W, H);
+  const d = img.data;
+  const src = new Uint8ClampedArray(d);
+  const waterAt = (i: number, j: number) => {
+    if (i < 0 || j < 0 || i >= W || j >= H) return true;
+    const o = (j * W + i) * 4;
+    return src[o + 2]! > src[o]! + 28 && src[o + 2]! > src[o + 1]! - 10;
+  };
+  for (let j = 0; j < H; j++) {
+    for (let i = 0; i < W; i++) {
+      if (!waterAt(i, j)) continue;
+      let dist = 99;
+      for (let r = 1; r <= 6 && dist === 99; r++) {
+        for (let dj = -r; dj <= r && dist === 99; dj++) {
+          for (let di = -r; di <= r; di++) {
+            if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue;
+            if (!waterAt(i + di, j + dj)) {
+              dist = r;
+              break;
+            }
+          }
+        }
+      }
+      if (dist < 3 || dist > 6) continue;
+      const o = (j * W + i) * 4;
+      const f = dist <= 4 ? 0.12 : 0.06;
+      d[o] = d[o]! * (1 - f * 1.4);
+      d[o + 1] = d[o + 1]! * (1 - f);
+      d[o + 2] = d[o + 2]! * (1 - f * 0.4);
+    }
+  }
+  g.putImageData(img, 0, 0);
+
+  {
+    // Ringhold's round wall, gates and plaza, baked so they lean back with the map.
+    const cx = mpx(CITY.x), cy = mpz(CITY.z);
+    const rr = CITY_R / MPP;
+    g.fillStyle = "rgba(204, 192, 168, 0.75)";
+    g.beginPath();
+    g.arc(cx, cy, rr, 0, Math.PI * 2);
+    g.fill();
+    g.lineWidth = 1.2;
+    g.strokeStyle = "rgba(244, 236, 218, 0.95)";
+    g.stroke();
+    g.fillStyle = "rgba(120, 190, 220, 0.9)";
+    g.beginPath();
+    g.arc(cx, cy, Math.max(1, (PLAZA_R / MPP) * 0.5), 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = "rgba(70, 50, 30, 0.95)";
+    for (const gt of GATES) {
+      g.beginPath();
+      g.arc(cx + Math.sin(gt.a) * rr, cy + Math.cos(gt.a) * rr, 1.4, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  for (const t of feat.trees) drawTree(g, mpx(t.x), mpz(t.z), t.kind, t.s, t.tone);
+  const houses = feat.houses.map((hs) => ({ ...hs }));
+  for (const b of ALDERHAVEN_BUILDINGS) houses.push({ x: b.x, z: b.z, s: b.kind === "inn" ? 1.5 : b.kind === "snack" ? 0.75 : 1.05, roof: b.roof, town: "alderhaven" });
+  type Item = { z: number; draw: () => void };
+  const items: Item[] = [];
+  for (const hs of houses) items.push({ z: hs.z, draw: () => drawHouse(g, mpx(hs.x), mpz(hs.z), hs.s, hs.roof) });
+  items.push({ z: feat.castle.z, draw: () => drawCastle(g, mpx(feat.castle.x), mpz(feat.castle.z)) });
+  for (const p of feat.peaks) items.push({ z: p.z, draw: () => drawPeak(g, mpx(p.x), mpz(p.z), p.size, p.snow, p.volcano, p.seed) });
+  items.sort((a, b) => a.z - b.z);
+  for (const it of items) it.draw();
 }
 
 function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -335,66 +642,96 @@ export function WorldMapScreen() {
   );
 }
 
+/** Current view of the tilted map for a canvas of this size. */
+export function currentMapView(cw: number, ch: number, dpr: number): MapView {
+  const pan = clampPan({ W, H, cw, ch, dpr, zoom: mapView.zoom, panU: mapView.panU || W / 2, panV: mapView.panV || H / 2 });
+  return { W, H, cw, ch, dpr, zoom: mapView.zoom, panU: pan.panU, panV: pan.panV };
+}
+
+/** Screen point (device px) -> world, through the tilted camera. */
+export function screenToWorld(view: MapView, sx: number, sy: number): { x: number; z: number } {
+  const { u, v } = mapUnproject(view, sx, sy);
+  return { x: B.x0 + (u / W) * (B.x1 - B.x0), z: B.z0 + (v / H) * (B.z1 - B.z0) };
+}
+
+function quadPath(g: CanvasRenderingContext2D, pts: { x: number; y: number }[]) {
+  g.beginPath();
+  g.moveTo(pts[0]!.x, pts[0]!.y);
+  for (let i = 1; i < pts.length; i++) g.lineTo(pts[i]!.x, pts[i]!.y);
+  g.closePath();
+}
+
+/** Draw the flat baked map leaned back: each row of map pixels is one depth, so it is a straight scaled strip. */
+function drawTiltedImage(g: CanvasRenderingContext2D, img: HTMLCanvasElement, view: MapView) {
+  const rows = img.height;
+  for (let j = 0; j < rows; j++) {
+    const v0 = (j / rows) * H;
+    const v1 = ((j + 1) / rows) * H;
+    const a = mapProject(view, 0, v0);
+    const b = mapProject(view, W, v0);
+    const c = mapProject(view, 0, v1);
+    const yTop = a.y;
+    const yBot = c.y;
+    if (yBot < -2 || yTop > view.ch + 2) continue;
+    const hgt = yBot - yTop;
+    // Overlap strips a touch so no seams show.
+    g.drawImage(img, 0, (j / rows) * img.height, img.width, img.height / rows + 0.5, a.x, yTop, b.x - a.x, hgt + 0.6);
+  }
+}
+
 function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: number) {
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, cw, ch);
-  // Fit the whole map rectangle, keeping its aspect, with a margin for the compass letters.
-  const m = 30 * dpr;
-  const sc = Math.min((cw - 2 * m) / W, (ch - 2 * m) / H);
-  const dw = W * sc;
-  const dh = H * sc;
-  const ox = (cw - dw) / 2;
-  const oy = (ch - dh) / 2;
-  const pxPerM = sc / MPP;
+  const view = currentMapView(cw, ch, dpr);
+  void mapFit;
   const P = (x: number, z: number) => {
     const { u, v } = worldToMap(x, z);
-    return { x: ox + u * dw, y: oy + v * dh };
+    return mapProject(view, u * W, v * H);
   };
+  const corners = [mapProject(view, 0, 0), mapProject(view, W, 0), mapProject(view, W, H), mapProject(view, 0, H)];
+  const bx0 = Math.min(...corners.map((c) => c.x)), bx1 = Math.max(...corners.map((c) => c.x));
+  const by0 = Math.min(...corners.map((c) => c.y)), by1 = Math.max(...corners.map((c) => c.y));
+  const ox = bx0, oy = by0, dw = bx1 - bx0, dh = by1 - by0;
+  // Local pixels-per-metre at the map middle (for overlay sizes).
+  const mid = P((B.x0 + B.x1) / 2, (B.z0 + B.z1) / 2);
+  const midE = P((B.x0 + B.x1) / 2 + 100, (B.z0 + B.z1) / 2);
+  const pxPerM = Math.hypot(midE.x - mid.x, midE.y - mid.y) / 100;
 
-  // Parchment-ish frame behind the map.
-  g.fillStyle = "rgba(12, 20, 34, 0.9)";
-  roundRect(g, ox - 6 * dpr, oy - 6 * dpr, dw + 12 * dpr, dh + 12 * dpr, 14 * dpr);
-  g.fill();
+  // Frame behind the leaned map: the projected quad, pushed out a little.
+  {
+    const cxq = (bx0 + bx1) / 2, cyq = (by0 + by1) / 2;
+    const grow = corners.map((c) => {
+      const dx = c.x - cxq, dy = c.y - cyq;
+      const l = Math.hypot(dx, dy) || 1;
+      return { x: c.x + (dx / l) * 7 * dpr, y: c.y + (dy / l) * 7 * dpr };
+    });
+    g.fillStyle = "rgba(12, 20, 34, 0.9)";
+    quadPath(g, grow);
+    g.fill();
+  }
 
   g.save();
-  roundRect(g, ox, oy, dw, dh, 10 * dpr);
+  quadPath(g, corners);
   g.clip();
   g.fillStyle = "#2f6f96";
-  g.fillRect(ox, oy, dw, dh);
+  g.fillRect(0, 0, cw, ch);
   g.imageSmoothingEnabled = true;
   g.imageSmoothingQuality = "high";
   if (!baked) bakeSlice(5000);
-  if (baked) g.drawImage(baked, ox, oy, dw, dh);
+  if (baked) drawTiltedImage(g, baked, view);
   else {
     g.fillStyle = "#4d6b3c";
-    g.fillRect(ox, oy, dw, dh);
+    g.fillRect(0, 0, cw, ch);
     g.fillStyle = "rgba(255,246,214,0.9)";
     g.font = `bold ${Math.round(16 * dpr)}px sans-serif`;
     g.textAlign = "center";
-    g.fillText("Drawing the map…", ox + dw / 2, oy + dh / 2);
+    g.fillText("Drawing the map…", cw / 2, ch / 2);
   }
 
-  // Ringhold's round wall, gates and plaza (a village, not a spoiler).
+  // Ringhold's name (its wall is baked into the map art).
   {
     const c = P(CITY.x, CITY.z);
     const rr = Math.max(4 * dpr, CITY_R * pxPerM);
-    g.fillStyle = "rgba(204, 192, 168, 0.75)";
-    g.beginPath();
-    g.arc(c.x, c.y, rr, 0, Math.PI * 2);
-    g.fill();
-    g.lineWidth = Math.max(1.5, 1.5 * dpr);
-    g.strokeStyle = "rgba(244, 236, 218, 0.95)";
-    g.stroke();
-    g.fillStyle = "rgba(120, 190, 220, 0.9)";
-    g.beginPath();
-    g.arc(c.x, c.y, Math.max(1.5, PLAZA_R * pxPerM * 0.5), 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = "rgba(70, 50, 30, 0.95)";
-    for (const gt of GATES) {
-      g.beginPath();
-      g.arc(c.x + Math.sin(gt.a) * rr, c.y + Math.cos(gt.a) * rr, Math.max(1.5, 2 * dpr), 0, Math.PI * 2);
-      g.fill();
-    }
     g.font = `bold ${Math.round(12 * dpr)}px sans-serif`;
     g.textAlign = "center";
     g.textBaseline = "top";
@@ -409,14 +746,6 @@ function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: number) 
   {
     const ap = P(ALDERHAVEN_SITE.x, ALDERHAVEN_SITE.z);
     const ar = Math.max(4 * dpr, 92 * pxPerM);
-    g.fillStyle = "rgba(224, 198, 148, 0.85)";
-    g.beginPath();
-    g.arc(ap.x, ap.y, ar, 0, Math.PI * 2);
-    g.fill();
-    g.lineWidth = Math.max(1.2, 1.3 * dpr);
-    g.strokeStyle = "rgba(255, 245, 210, 0.95)";
-    g.stroke();
-
     const wokeStations = mapMarkers(useGame.getState().quests, { x: live.x, z: live.z, yaw: live.yaw }).filter((m) => m.kind === "station");
     const wokeNames = new Set(wokeStations.map((m) => m.name));
     const labels: { text: string; x: number; z: number; kind: "region" | "sea" | "island" | "town" }[] = [
@@ -534,7 +863,7 @@ function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: number) 
   // Frame line.
   g.lineWidth = 2 * dpr;
   g.strokeStyle = "rgba(232, 211, 154, 0.85)";
-  roundRect(g, ox, oy, dw, dh, 10 * dpr);
+  quadPath(g, corners);
   g.stroke();
 
   // Compass: true world directions. North = -z = up, east = +x = right.
@@ -542,10 +871,10 @@ function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: number) 
   g.textBaseline = "middle";
   g.font = `bold ${Math.round(17 * dpr)}px sans-serif`;
   const dirs: [string, number, number][] = [
-    ["N", ox + dw / 2, oy - 16 * dpr],
-    ["S", ox + dw / 2, oy + dh + 16 * dpr],
-    ["E", ox + dw + 16 * dpr, oy + dh / 2],
-    ["W", ox - 16 * dpr, oy + dh / 2],
+    ["N", (corners[0]!.x + corners[1]!.x) / 2, oy - 16 * dpr],
+    ["S", (corners[2]!.x + corners[3]!.x) / 2, dh + oy + 16 * dpr],
+    ["E", Math.max(corners[1]!.x, corners[2]!.x) + 16 * dpr, (corners[1]!.y + corners[2]!.y) / 2],
+    ["W", Math.min(corners[0]!.x, corners[3]!.x) - 16 * dpr, (corners[0]!.y + corners[3]!.y) / 2],
   ];
   for (const [letter, x, y] of dirs) {
     g.fillStyle = "rgba(24, 18, 8, 0.78)";

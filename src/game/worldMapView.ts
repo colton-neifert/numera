@@ -1,0 +1,281 @@
+/**
+ * NUM-187 DETAILED MAP: the tilted map camera and the illustrated map features (pure, no DOM / three, so node tests
+ * can load them).
+ *
+ * Camera: the flat map is leaned back by MAP_TILT_DEG around its left-right axis and seen in perspective, so the far
+ * (north) edge is a little narrower than the near (south) edge. mapProject / mapUnproject are exact inverses, so a
+ * tap, the cursor, the hero marker and labels all land on the same world spot.
+ *
+ * Features: trees, side-view mountains, town houses and the castle are placed from the shared height, coast, biome,
+ * snow and climate functions, so later coast / snow changes show up on the map automatically.
+ */
+import {
+  ALDERHAVEN_SITE,
+  BLOCK_RIDGES,
+  DUSKSPIRE_SITE,
+  SEA_Y,
+  VOLCANO,
+  coastQ,
+  coreKeep,
+  islandBiome,
+  islandMacro,
+  snowW,
+  volcanoW,
+} from "./world3d/island/islandShape";
+import { MAP_BOUNDS } from "./worldMapRules";
+
+/** How far the map leans back, in degrees (0 = straight down). Judged by eye: slight, not too much. */
+export const MAP_TILT_DEG = 19;
+/** Camera distance in map-heights. Larger = weaker perspective. */
+const CAM_DIST = 2.6;
+
+export type MapView = {
+  /** Baked map size in map pixels. */
+  W: number;
+  H: number;
+  /** Canvas size in device pixels. */
+  cw: number;
+  ch: number;
+  dpr: number;
+  tiltDeg?: number;
+  /** Zoom 1 = whole map. Pan is the map-pixel point shown at the middle of the view. */
+  zoom?: number;
+  panU?: number;
+  panV?: number;
+};
+
+type Fit = { s0: number; ox: number; oy: number; zoom: number; panU: number; panV: number; D: number; ct: number; st: number; W: number; H: number };
+
+function rawProject(u: number, v: number, f: Fit): { x: number; y: number } {
+  const mx = u - f.W / 2;
+  const my = v - f.H / 2; // + toward the near (south) edge
+  const depth = f.D - my * f.st;
+  return { x: mx / depth, y: (my * f.ct) / depth };
+}
+
+export function mapFit(view: MapView): Fit {
+  const { W, H, cw, ch, dpr } = view;
+  const tilt = ((view.tiltDeg ?? MAP_TILT_DEG) * Math.PI) / 180;
+  const f: Fit = {
+    s0: 1,
+    ox: 0,
+    oy: 0,
+    zoom: Math.max(1, view.zoom ?? 1),
+    panU: view.panU ?? W / 2,
+    panV: view.panV ?? H / 2,
+    D: CAM_DIST * H,
+    ct: Math.cos(tilt),
+    st: Math.sin(tilt),
+    W,
+    H,
+  };
+  const m = 30 * dpr;
+  const corners = [rawProject(0, 0, f), rawProject(W, 0, f), rawProject(0, H, f), rawProject(W, H, f)];
+  const xs = corners.map((c) => c.x);
+  const ys = corners.map((c) => c.y);
+  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+  f.s0 = Math.min((cw - 2 * m) / (maxX - minX), (ch - 2 * m) / (maxY - minY));
+  // Centre the untilted-fit bounding box in the canvas.
+  f.ox = cw / 2 - ((minX + maxX) / 2) * f.s0;
+  f.oy = ch / 2 - ((minY + maxY) / 2) * f.s0;
+  return f;
+}
+
+// Screen = centre + (raw - raw(pan)) * s0 * zoom, where centre is where raw(pan) lands at zoom 1.
+function screenOf(f: Fit, u: number, v: number) {
+  const p = rawProject(u, v, f);
+  const c = rawProject(f.panU, f.panV, f);
+  const cx = f.ox + c.x * f.s0;
+  const cy = f.oy + c.y * f.s0;
+  return { x: cx + (p.x - c.x) * f.s0 * f.zoom, y: cy + (p.y - c.y) * f.s0 * f.zoom };
+}
+
+export function mapProject(view: MapView, u: number, v: number): { x: number; y: number } {
+  return screenOf(mapFit(view), u, v);
+}
+
+/** Canvas pixel -> map pixel (may be outside the map rectangle). */
+export function mapUnproject(view: MapView, sx: number, sy: number): { u: number; v: number } {
+  const f = mapFit(view);
+  const c = rawProject(f.panU, f.panV, f);
+  const cx = f.ox + c.x * f.s0;
+  const cy = f.oy + c.y * f.s0;
+  const rx = c.x + (sx - cx) / (f.s0 * f.zoom);
+  const ry = c.y + (sy - cy) / (f.s0 * f.zoom);
+  // ry = my*ct / (D - my*st)  =>  my = ry*D / (ct + ry*st)
+  const my = (ry * f.D) / (f.ct + ry * f.st);
+  const depth = f.D - my * f.st;
+  const mx = rx * depth;
+  return { u: mx + f.W / 2, v: my + f.H / 2 };
+}
+
+/** Keep the pan so the zoomed map still covers the view (no empty gaps pulled in from outside). */
+export function clampPan(view: MapView): { panU: number; panV: number } {
+  const W = view.W, H = view.H;
+  const zoom = Math.max(1, view.zoom ?? 1);
+  const halfU = W / 2 / zoom;
+  const halfV = H / 2 / zoom;
+  const panU = Math.max(halfU, Math.min(W - halfU, view.panU ?? W / 2));
+  const panV = Math.max(halfV, Math.min(H - halfV, view.panV ?? H / 2));
+  return { panU, panV };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Illustrated features
+
+export type MapTree = { x: number; z: number; kind: "pine" | "leaf" | "snowpine"; s: number; tone: number };
+export type MapPeak = { x: number; z: number; h: number; size: number; snow: number; volcano: boolean; seed: number };
+export type MapHouse = { x: number; z: number; s: number; roof: string; town: string };
+export type MapFeatures = { trees: MapTree[]; peaks: MapPeak[]; houses: MapHouse[]; castle: { x: number; z: number } };
+
+function hash2(ix: number, iz: number) {
+  let n = Math.imul(ix, 374761393) + Math.imul(iz, 668265263);
+  n = Math.imul(n ^ (n >>> 13), 1274126177);
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+}
+
+export type HeightFn = (x: number, z: number) => number;
+
+/** Ground height the map uses: the detailed field inside the heartland, the island shape outside. */
+export function mapHeightWith(fieldHeight: HeightFn): HeightFn {
+  return (x, z) => (coreKeep(x, z) > 0.01 ? fieldHeight(x, z) : islandMacro(x, z));
+}
+
+const B = MAP_BOUNDS;
+
+function isLand(h: HeightFn, x: number, z: number, above = 2.2) {
+  return h(x, z) > SEA_Y + above && coastQ(x, z) < 0.97;
+}
+
+/** Where woods really are: pine biome, the forest climate, leafy woods on the wooded islands and peninsula. */
+export function woodAt(x: number, z: number): { pine: number; leaf: number } {
+  const b = islandBiome(x, z);
+  let pine = b.pine;
+  let leaf = 0;
+  // Silverleaf Woods and the wooded isles read as leafy trees.
+  const leafy = Math.max(
+    disc(x, z, 3240, 560, 520, 900) * (x > 2400 ? 1 : 0),
+    disc(x, z, 1860, 920, 150, 230),
+    disc(x, z, 3760, 1680, 140, 220),
+    disc(x, z, 860, -1520, 220, 380),
+  );
+  if (leafy > 0.05) {
+    leaf = Math.max(leaf, Math.max(pine, 0.55) * leafy);
+    pine *= 1 - leafy;
+  }
+  // Heartland woods (Pinewood / forest climate) are leafy-green with some pines.
+  return { pine, leaf };
+}
+
+function disc(x: number, z: number, cx: number, cz: number, rIn: number, rOut: number) {
+  const t = Math.max(0, Math.min(1, (Math.hypot(x - cx, z - cz) - rIn) / (rOut - rIn)));
+  return 1 - t * t * (3 - 2 * t);
+}
+
+export function placeTrees(h: HeightFn, step = 62): MapTree[] {
+  const out: MapTree[] = [];
+  for (let gz = B.z0; gz <= B.z1; gz += step) {
+    for (let gx = B.x0; gx <= B.x1; gx += step) {
+      const ix = Math.round(gx / step), iz = Math.round(gz / step);
+      const x = gx + (hash2(ix, iz) - 0.5) * step * 1.05;
+      const z = gz + (hash2(iz + 17, ix - 5) - 0.5) * step * 1.05;
+      const w = woodAt(x, z);
+      const core = coreKeep(x, z);
+      // Inside the heartland, woods follow the forest climate spot (Pinewood) and the rainy woods edges.
+      let pine = w.pine, leaf = w.leaf;
+      if (core > 0.02) {
+        const pw = disc(x, z, -1080, -80, 200, 470);
+        pine = Math.max(pine, pw * 0.8);
+        leaf = Math.max(leaf, disc(x, z, -300, -230, 60, 150) * 0.7);
+      }
+      const snow = snowW(x, z);
+      // A few snow-dusted pines at the snow edge, none deep in the snow.
+      const dens = Math.max(pine, leaf) * (1 - snow * 0.55);
+      if (dens < 0.12) continue;
+      const clump = 0.45 + 0.55 * smooth(hash2(Math.floor(x / 190) + 3, Math.floor(z / 190) - 7));
+      if (hash2(ix * 3 + 1, iz * 5 - 2) > dens * (0.55 + 0.6 * clump)) continue;
+      if (!isLand(h, x, z, 3)) continue;
+      const y = h(x, z);
+      if (y > 120) continue;
+      const sl = Math.abs(h(x + 6, z) - h(x - 6, z)) + Math.abs(h(x, z + 6) - h(x, z - 6));
+      if (sl > 9) continue;
+      if (volcanoW(x, z) > 0.25) continue;
+      if (Math.hypot(x - ALDERHAVEN_SITE.x, z - ALDERHAVEN_SITE.z) < ALDERHAVEN_SITE.rIn) continue;
+      if (Math.hypot(x - DUSKSPIRE_SITE.x, z - DUSKSPIRE_SITE.z) < DUSKSPIRE_SITE.rOut) continue;
+      const kind: MapTree["kind"] = snow > 0.35 && pine >= leaf ? "snowpine" : leaf > pine ? "leaf" : "pine";
+      out.push({ x, z, kind, s: 0.8 + hash2(ix - 9, iz + 4) * 0.45, tone: hash2(ix + 31, iz - 11) });
+    }
+  }
+  return out;
+}
+
+function smooth(v: number) {
+  return v * v * (3 - 2 * v);
+}
+
+/** Side-view mountains at the real high points: local maxima of the shared height, plus points along the ridges. */
+export function placePeaks(h: HeightFn): MapPeak[] {
+  const st = 40, R = 230;
+  const cand: MapPeak[] = [];
+  for (let z = B.z0; z <= B.z1; z += st) {
+    for (let x = B.x0; x <= B.x1; x += st) {
+      const y = h(x, z);
+      if (y < 58) continue;
+      let best = true;
+      for (let dz = -R; dz <= R && best; dz += st) {
+        for (let dx = -R; dx <= R && best; dx += st) {
+          if (dx * dx + dz * dz > R * R) continue;
+          if (h(x + dx, z + dz) > y + 0.01) best = false;
+        }
+      }
+      if (!best) continue;
+      if (!isLand(h, x, z)) continue;
+      cand.push(mkPeak(x, z, y, cand.length));
+    }
+  }
+  // Ridges: add a peak every ~260 m along each blocking ridge if none is already close.
+  for (const r of BLOCK_RIDGES) {
+    for (let k = 0; k < r.pts.length; k++) {
+      const [x, z] = r.pts[k]!;
+      let bx = x, bz = z, by = h(x, z);
+      for (let dz = -80; dz <= 80; dz += 20) for (let dx = -80; dx <= 80; dx += 20) {
+        const y = h(x + dx, z + dz);
+        if (y > by) { by = y; bx = x + dx; bz = z + dz; }
+      }
+      if (by < 50) continue;
+      if (cand.some((p) => Math.hypot(p.x - bx, p.z - bz) < 240)) continue;
+      cand.push(mkPeak(bx, bz, by, cand.length + 50));
+    }
+  }
+  // Far (north, small z) first so nearer mountains overlap them.
+  cand.sort((a, b) => a.z - b.z || a.x - b.x);
+  return cand;
+}
+
+function mkPeak(x: number, z: number, y: number, seed: number): MapPeak {
+  const vol = volcanoW(x, z) > 0.5 || Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < VOLCANO.r * 0.45;
+  const snow = Math.max(snowW(x, z), y > 175 ? 0.6 : 0);
+  const size = Math.max(0.55, Math.min(1.35, (y - 30) / 120));
+  return { x, z, h: y, size, snow: vol ? 0 : snow, volcano: vol, seed };
+}
+
+export function placeHouses(): MapHouse[] {
+  const out: MapHouse[] = [];
+  // Oakstead village lots (local offsets from field VILLAGE_LOTS, relative to the village pull origin).
+  const lots: [number, number][] = [[-24, -66], [0, -50], [16, -52], [-14, -74], [24, -66], [-24, -88], [8, -96], [22, -90], [-36, -78], [34, -98], [2, -116], [-34, -126], [32, -112], [46, -94]];
+  for (const [ox, oz] of lots) out.push({ x: ox, z: oz, s: 1, roof: "#b5563a", town: "oakstead" });
+  // Ringhold: houses in rings inside the round wall.
+  for (let k = 0; k < 10; k++) {
+    const a = (k / 10) * Math.PI * 2 + 0.3;
+    out.push({ x: 500 + Math.cos(a) * 40, z: 30 + Math.sin(a) * 40, s: 0.9, roof: "#8a4a3a", town: "ringhold" });
+  }
+  for (let k = 0; k < 5; k++) {
+    const a = (k / 5) * Math.PI * 2;
+    out.push({ x: 500 + Math.cos(a) * 24, z: 30 + Math.sin(a) * 24, s: 0.85, roof: "#9a5638", town: "ringhold" });
+  }
+  return out;
+}
+
+export function buildMapFeatures(h: HeightFn): MapFeatures {
+  return { trees: placeTrees(h), peaks: placePeaks(h), houses: placeHouses(), castle: { x: DUSKSPIRE_SITE.x, z: DUSKSPIRE_SITE.z } };
+}
