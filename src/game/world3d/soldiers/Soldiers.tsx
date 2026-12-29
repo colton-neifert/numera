@@ -23,6 +23,7 @@ import { heightAt, standingInWater } from "../field";
 import { sparkAt, puffAt, heroShieldSpark } from "../fx";
 import { npcSolidAt } from "../npcSolid";
 import { Flame } from "../actors";
+import { ShadowClone, ShadowEyes, spawnShadowCloud } from "../shadowCloneLook";
 import { FOE_MAT } from "../compendium/foeMats";
 import { blob, lathe, merge, paint, paint2, petal, surf } from "../compendium/foeGeo";
 import { CAMPS, kindOf, type Camp } from "./soldierDefs";
@@ -535,13 +536,14 @@ function SoldierView({ u, scene }: { u: Unit; scene: THREE.Scene }) {
   u.fur = fm ?? undefined;
   return (
     <group ref={(g) => { u.root = g; }} visible={false} name={"soldier-" + u.s.id}>
+      <ShadowClone seed={u.seed} hideSmile>
       <group ref={ref("inner")} scale={soldierScale(u.s)}>
         <group position={rig.at.legL} ref={ref("legL")}><mesh geometry={rig.legL} material={m} castShadow /></group>
         <group position={rig.at.legR} ref={ref("legR")}><mesh geometry={rig.legR} material={m} castShadow /></group>
         <group position={rig.at.body} ref={ref("body")}>
           <mesh geometry={rig.body} material={m} castShadow />
           {fur ? <mesh geometry={fur.geo} material={fur.fm.mat} castShadow /> : null}
-          <group position={rig.at.head} ref={ref("head")}><mesh geometry={rig.head} material={m} castShadow /></group>
+          <group position={rig.at.head} ref={ref("head")}><mesh geometry={rig.head} material={m} castShadow /><ShadowEyes head={rig.head} size={0.035 * 1} /></group>
           <group position={rig.at.armR} ref={ref("armR")}>
             <mesh geometry={rig.armR} material={m} castShadow />
             <group position={rig.handR} rotation={[1.35, 0, 0]} ref={ref("weapon")} visible={u.s.armed}>
@@ -556,6 +558,7 @@ function SoldierView({ u, scene }: { u: Unit; scene: THREE.Scene }) {
           </group>
         </group>
       </group>
+      </ShadowClone>
       <sprite ref={ref("badge")} position={[0, rig.height + 0.6, 0]} scale={[0.38, 0.57, 1]} visible={false} renderOrder={6}>
         <spriteMaterial map={tex[1]} transparent depthTest={false} depthWrite={false} toneMapped={false} />
       </sprite>
@@ -1279,7 +1282,9 @@ export function Soldiers() {
                 // wind blows the dust away from the hero
                 const wx = s.x - live.x, wz = s.z - live.z;
                 const wl = Math.hypot(wx, wz) || 1;
-                dust.burst(samplePoints(u.root, 260), (wx / wl) * 1.4 + 0.5, (wz / wl) * 1.4 + 0.2);
+                // NUM-155: purple cloud burst with the low bomb boom instead of the dust
+                spawnShadowCloud(s.x, heightAt(s.x, s.z) + 0.6, s.z, 1.1 * soldierScale(s));
+                try { sfx.bomb(); } catch { /* ignore */ }
                 u.root.visible = false;
               }
               const y = heightAt(s.x, s.z);
@@ -1335,7 +1340,7 @@ export function Soldiers() {
         g.rotation.y = s.yaw;
         pose(u, t);
         u.flash = Math.max(0, u.flash - real);
-        const charK = (s.st === "char" ? smooth(s.age / (CHAR_S * 0.8)) : s.st === "fall" ? smooth((s.age - FALL_S * 0.55) / (FALL_S * 0.45)) * 0.35 : 0) * (s.kind === "hollowknight" ? 0.55 : 1);
+        const charK = 0 * (s.st === "char" ? smooth(s.age / (CHAR_S * 0.8)) : s.st === "fall" ? smooth((s.age - FALL_S * 0.55) / (FALL_S * 0.45)) * 0.35 : 0) * (s.kind === "hollowknight" ? 0.55 : 1);
         u.mat.color.copy(WHITE).lerp(BLACK, charK);
         u.mat.emissive.setScalar(u.flash > 0 ? 1 : 0);
         u.mat.emissiveIntensity = u.flash > 0 ? 0.55 : 1;

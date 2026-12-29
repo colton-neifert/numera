@@ -43,7 +43,7 @@ export const FOE_RESPAWN_FAR = 140;
 export const FOE_SPEED = 3.2;
 export const FOE_COINS = 2;
 
-export type FoeState = { x: number; z: number; yaw: number; alive: boolean; hop: number; tx: number; tz: number; wait: number; tongue: number; tongueCool: number };
+export type FoeState = { x: number; z: number; yaw: number; alive: boolean; dieT?: number; clouded?: boolean; hop: number; tx: number; tz: number; wait: number; tongue: number; tongueCool: number };
 
 export function foeStart(s: FoeSpot): FoeState {
   return { x: s.x, z: s.z, yaw: 0, alive: true, hop: 0, tx: s.x, tz: s.z, wait: 0, tongue: 0, tongueCool: 0 };

@@ -305,6 +305,7 @@ import { FieldLedges } from "./fieldLedgeArt";
 import { SecretCave, collideSecret } from "./secretCave";
 import { BladeAltars } from "./bladeAltars";
 import { noteFoe } from "../companion";
+import { ShadowClone, ShadowDeathClouds, isShadowBoss, shadowDeathPhase, shadowFallU, spawnShadowCloud, setShadowFlashSkip } from "./shadowCloneLook";
 import { TempleBossBody, isTempleBoss, templeBossName, TEMPLE_BOSS_BODY, templeBossScale, templeBossSwipe } from "./templeBoss";
 import { towerOutSpot, collideFarTower, farBalconyFloor, FD_TOWER, FD_GROUP_SINK } from "./farDoor";
 import { FarTowerTop } from "./farTowerTopArt";
@@ -748,6 +749,7 @@ function wallBetween(ax: number, az: number, bx: number, bz: number, worldId: Wo
 // Run 157 HIT_FEEL (Payton): the hit flash is red (bloodless: a flat glow on the body, no particles of any kind).
 // Run 423 HIT_SPARKS (Payton): hits should be "very flashy"; the struck foe flashes bright white for ~0.07 s.
 const FLASH_MAT = new THREE.MeshBasicMaterial({ color: "#fffbe8" });
+setShadowFlashSkip(FLASH_MAT);
 
 function touchingHero() {
   if (live.balloonRide || live.zipping || live.cheatFly) return false;
@@ -8354,6 +8356,27 @@ function FoeBody({
       dying.current = 0.001;
     }
     hopY.current = Math.max(0, hopY.current - dt * 2.6);
+    if (dying.current > 0 && !isShadowBoss(spot.kind, spot.id) && !isTempleBoss(worldId, spot.kind)) {
+      // NUM-155 (Kal, Dec 28): a regular enemy falls over, then bursts into a purple cloud with the low bomb boom.
+      dying.current += dt;
+      const t = dying.current - 0.001;
+      const ph = shadowDeathPhase(t);
+      const gy = heightAt(pos.current.x, pos.current.z);
+      root.current.position.set(pos.current.x, gy, pos.current.z);
+      root.current.rotation.y = yaw.current;
+      root.current.rotation.z = shadowFallU(t) * (Math.PI * 0.5);
+      root.current.scale.set(vary.sx, vary.sy, vary.sz);
+      root.current.visible = ph === "fall";
+      setFlash(t < 0.08 && ph === "fall");
+      if (ph !== "fall" && root.current.userData.poofed !== true) {
+        root.current.userData.poofed = true;
+        setFlash(false);
+        spawnShadowCloud(pos.current.x, gy + 0.45, pos.current.z, 1.15 * Math.max(vary.sx, vary.sy));
+        try { sfx.bomb(); } catch { /* ignore */ }
+      }
+      if (ph === "gone") setDead(true);
+      return;
+    }
     if (dying.current > 0) {
       dying.current += dt;
       hopY.current = Math.max(hopY.current, 0.12 + dying.current * 0.15);
@@ -9086,7 +9109,9 @@ function FoeBody({
       {isTempleBoss(worldId, spot.kind) ? (
         <TempleBossBody worldId={worldId} seed={seed} poseRef={poseRef} act={hurt ? "hurt" : undefined} />
       ) : (
-        <N64Foe kind={spot.kind} seed={seed} world={worldId} pose="walk" poseRef={poseRef} act={hurt ? "hurt" : undefined} vary />
+        <ShadowClone enabled={!isShadowBoss(spot.kind, spot.id)} seed={seed}>
+          <N64Foe kind={spot.kind} seed={seed} world={worldId} pose="walk" poseRef={poseRef} act={hurt ? "hurt" : undefined} vary />
+        </ShadowClone>
       )}
       {/* Run 423 HIT_SPARKS: the static pale octahedron on a hurt foe is gone; the pooled hit-spark flash replaces it. */}
     </group>
@@ -9682,6 +9707,8 @@ function WorldScene({
           <DungeonTraps worldId={worldId} />
           {/* NUM-110: shared shaped debris bursts (bottle glass shards, dungeon pot sherds, barrel-smashed crate planks). */}
           <DebrisBursts />
+          {/* NUM-155: one pooled renderer for every purple enemy death cloud. */}
+          <ShadowDeathClouds />
           {enemiesOn() ? <Foes worldId={worldId} defeated={defeated} hooks={hooks} paused={paused} /> : worldId === "meadow" ? <FolkFoes defeated={defeated} hooks={hooks} paused={paused} /> : null}
           {worldId === "meadow" ? <FolkLife /> : null}
       {worldId === "meadow" ? <NpcLife /> : null}

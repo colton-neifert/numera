@@ -259,13 +259,13 @@ function DuskspireGuards() {
             <group ref={(el) => { flameRefs.current[i] = el; }}>
               {auraSpots.map((pt, idx) => (
                 <mesh key={idx} position={[pt[0], pt[1], pt[2]]}>
-                  <coneGeometry args={[idx % 2 === 0 ? 0.16 : 0.2, idx % 2 === 0 ? 0.44 : 0.36, 6]} />
+                  <coneGeometry args={[idx % 2 === 0 ? 0.19 : 0.23, idx % 2 === 0 ? 0.56 : 0.46, 6]} />
                   <meshStandardMaterial
                     color={idx % 2 === 0 ? "#c864ff" : "#5e22a8"}
                     emissive={idx % 2 === 0 ? "#b03aff" : "#401278"}
-                    emissiveIntensity={idx % 2 === 0 ? 1.9 : 0.9}
+                    emissiveIntensity={idx % 2 === 0 ? 3.2 : 2.2}
                     transparent
-                    opacity={0.78}
+                    opacity={0.95}
                   />
                 </mesh>
               ))}

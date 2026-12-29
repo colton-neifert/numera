@@ -51,7 +51,7 @@ test("Run 540: distant island landmarks and the Wind Cliff pennant cull by dista
   assert.match(src("src/game/world3d/island/valleyMarks.tsx"), /g\.visible = show && d < VALLEY_DRAW_R/);
   assert.match(src("src/game/world3d/island/windWorkshop.tsx"), /wreck\.current\.visible = show && d < WS_WRECK_DRAW_R/);
   assert.match(src("src/game/world3d/island/volcanoPolish.tsx"), /grp\.current\.visible = show/);
-  assert.match(src("src/game/world3d/island/regionFoes.tsx"), /o\.visible = st\.alive && near/);
+  assert.match(src("src/game/world3d/island/regionFoes.tsx"), /o\.visible = \(st\.alive || falling\) && near/);
 });
 
 test("Run 540: baked valley-landmark and Wind Workshop geometries/materials are disposed on unmount", () => {

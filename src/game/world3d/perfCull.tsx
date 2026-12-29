@@ -107,6 +107,16 @@ export function PerfDistanceCull() {
       };
       const visit = (k: THREE.Object3D) => {
         for (const ch of k.children) {
+          // NUM-155: soldier-camps holds every soldier camp on the island, spread over ~2000 m. As one named detail
+          // group its single centre sits far from most camps, so the whole group (bodies) vanished while the hero
+          // stood right next to a camp. Never cull the parent; judge each camp / soldier child by its own centre.
+          // NUM-155: region-foes (hoppers) are spread across the island the same way; each hopper hides itself past 90 m.
+          if (ch.name === "soldier-camps" || ch.name === "region-foes") {
+            const prev = s.known.get(ch);
+            if (prev) restore(prev);
+            visit(ch);
+            continue;
+          }
           const m = ch as THREE.Mesh;
           if (m.isMesh || (ch as THREE.SkinnedMesh).isSkinnedMesh) {
             // lone small mesh far from everything: detail unless it is a kept silhouette

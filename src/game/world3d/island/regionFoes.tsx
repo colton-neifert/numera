@@ -7,7 +7,7 @@ import { gentleHurt } from "../../relics";
 import { live } from "../live";
 import { splitCoop } from "../splitCoop";
 import { p2SlashHits } from "../splitCoopRules";
-import { hopperPoof } from "../fx";
+import { ShadowClone, shadowEyeMaterial, spawnShadowCloud, shadowFallU, SHADOW_FALL_S } from "../shadowCloneLook";
 import { fieldHeight } from "../field";
 import { useDisposable } from "../useDisposable";
 import { backLeg, eyeballGeo, frill, frontLeg, horn, hopperBody, iceShard, leafCap, lidGeo, mouthGeo, pupilGeo, spineSpike, tongueGeo } from "./hopperGeo";
@@ -94,8 +94,8 @@ function Eye({ s, geos, mats }: { s: number; geos: Geos; mats: Record<string, TH
   return (
     <>
       <mesh geometry={geos.lid} material={mats.skin} position={[s * 0.11, 0.55, 0.31]} rotation={[0.25, 0, -s * 0.25]} />
-      <mesh geometry={geos.eye} material={mats.eye} position={c.toArray()} />
-      <mesh geometry={geos.pupil} material={mats.pupil} position={p.toArray()} quaternion={q} />
+      <mesh geometry={geos.eye} material={shadowEyeMaterial()} position={c.toArray()} userData={{ num155Eye: true }} />
+      <mesh geometry={geos.pupil} material={mats.pupil} position={p.toArray()} quaternion={q} visible={false} />
       <mesh geometry={geos.eye} material={mats.shine} position={hl.toArray()} scale={0.16} />
     </>
   );
@@ -150,7 +150,7 @@ function Hopper({ spot, st, geos }: { spot: FoeSpot; st: FoeState; geos: Geos })
         vertexColors: true,
         transparent: true,
         depthWrite: false,
-        vertexShader: "attribute vec3 color; varying vec3 vC; void main(){ vC=color; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
+        vertexShader: "varying vec3 vC; void main(){ vC=color; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }",
         fragmentShader: "varying vec3 vC; void main(){ if(vC.r<0.45) discard; gl_FragColor=vec4(1.0,0.45,0.1,1.0); }",
       }),
     }),
@@ -160,12 +160,14 @@ function Hopper({ spot, st, geos }: { spot: FoeSpot; st: FoeState; geos: Geos })
     const o = g.current;
     if (!o) return;
     const near = Math.hypot(live.x - st.x, live.z - st.z) < 90;
-    o.visible = st.alive && near;
+    const falling = !st.alive && st.dieT !== undefined && st.dieT < SHADOW_FALL_S;
+    o.visible = (st.alive || falling) && near;
     if (!o.visible) return;
     const y = fieldHeight(st.x, st.z);
     const h = hopY(st.hop);
     o.position.set(st.x, y + h, st.z);
     o.rotation.y = st.yaw;
+    o.rotation.z = falling ? shadowFallU(st.dieT ?? 0) * (Math.PI * 0.5) : 0;
     // Hop: back legs kick out behind, front legs reach forward, the body tips nose-up on the way up.
     const ext = Math.min(1, h / 0.35);
     o.rotation.x = -ext * 0.28;
@@ -184,13 +186,14 @@ function Hopper({ spot, st, geos }: { spot: FoeSpot; st: FoeState; geos: Geos })
   });
   return (
     <group ref={g}>
+    <ShadowClone seed={spot.x * 0.37 + spot.z * 0.11} hideSmile>
       {/* Squat stance: body sits low, legs are short and sturdy (scaled in y). */}
       <group position={[0, -0.05, 0]}>
         <mesh geometry={geos.body[spot.kind]} material={mats.body} />
-        {spot.kind === "ember" ? <mesh geometry={geos.body.ember} material={mats.cracks} scale={1.01} /> : null}
+        {spot.kind === "ember" ? <mesh geometry={geos.body.ember} material={mats.cracks} scale={1.01} visible={false} /> : null}
         <Eye s={-1} geos={geos} mats={mats} />
         <Eye s={1} geos={geos} mats={mats} />
-        <mesh geometry={geos.mouth} material={mats.mouth} />
+        <mesh geometry={geos.mouth} material={mats.mouth} userData={{ num155Smile: true }} visible={false} />
         <mesh geometry={geos.eye} material={mats.mouth} position={[-0.04, 0.47, 0.485]} scale={0.12} />
         <mesh geometry={geos.eye} material={mats.mouth} position={[0.04, 0.47, 0.485]} scale={0.12} />
         <group ref={tg} position={[0, 0.44, 0.46]} visible={false}>
@@ -210,6 +213,7 @@ function Hopper({ spot, st, geos }: { spot: FoeSpot; st: FoeState; geos: Geos })
       <group ref={fr} position={[0.17, 0.22, 0.17]} scale={[1, 0.82, 1]}>
         <mesh geometry={geos.frontR} material={mats.skin} />
       </group>
+    </ShadowClone>
     </group>
   );
 }
@@ -257,7 +261,16 @@ export function RegionFoes() {
         // Run 342: drop the aim-ray track so the crosshair does not stay red on an empty spot.
         delete live.foeTrack[`hopper-${i}`];
         live.foeHp[`hopper-${i}`] = 0;
-        if (far > FOE_RESPAWN_FAR) Object.assign(st, foeStart(spot));
+        if (st.dieT !== undefined) {
+          st.dieT += dt;
+          if (st.dieT >= SHADOW_FALL_S && !st.clouded) {
+            st.clouded = true;
+            spawnShadowCloud(st.x, fieldHeight(st.x, st.z) + 0.35, st.z, 0.8);
+            try { sfx.bomb(); } catch { /* ignore */ }
+          }
+          if (st.dieT > SHADOW_FALL_S + 1.2) st.dieT = undefined;
+        }
+        if (far > FOE_RESPAWN_FAR) Object.assign(st, foeStart(spot), { dieT: undefined, clouded: false });
         return;
       }
       // So the four-line crosshair turns red and arrows aim at hoppers (same track the camera ray already reads).
@@ -284,7 +297,8 @@ export function RegionFoes() {
         regionFoeStats.defeated++;
         sfx.hit();
         const y = fieldHeight(st.x, st.z);
-        hopperPoof(st.x, st.z, y + 0.45);
+        st.dieT = 0;
+        st.clouded = false;
         pending.current.push({ t: 0.22, kind: hopperDrop(spot.kind, Math.random()), x: st.x, y: y + 0.2, z: st.z });
         return;
       }
