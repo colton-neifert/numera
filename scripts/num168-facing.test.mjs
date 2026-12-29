@@ -199,6 +199,7 @@ describe("NUM-168 zipline faces the direction of travel", () => {
     const zip = readFileSync(new URL("../src/game/world3d/zipPlay.tsx", import.meta.url), "utf8");
     assert.ok(zip.includes("return Math.atan2(-(e.x - s.x), -(e.z - s.z));"));
     assert.ok(zip.includes("live.yaw = zipYaw();"));
+    await import("./_tsregister.mjs");
     const field = await import("../src/game/world3d/field.ts");
     const start = { x: field.TREE_HOME.x + field.TREE_HW - 0.72, z: field.TREE_HOME.z + field.TREE_HD + field.TREE_DECK_D * 0.62 };
     const dx = field.ZIP_LAND.x - start.x, dz = field.ZIP_LAND.z - start.z;
@@ -225,5 +226,167 @@ describe("NUM-168 zipline faces the direction of travel", () => {
         assert.ok(Math.abs(r.fist.z) < 0.15, "hands near the zipline's horizontal position: " + r.fist.z);
       }
     }
+  });
+});
+
+
+// ---- swimming: run the hero's actual baseline and swimming branches from actors.tsx ----
+import ts from "typescript";
+import { divePose, surfaceSwimPose, swimBreath } from "../src/game/world3d/swimPose.ts";
+
+function swimRig(yaw = 0) {
+  const actors = readFileSync(new URL("../src/game/world3d/actors.tsx", import.meta.url), "utf8");
+  const marker = actors.indexOf("// Neutral baseline every frame:");
+  const a = actors.lastIndexOf("    if (hero) {", marker);
+  const b = actors.indexOf("    if (hero && live.bigDaddy && !act) {", marker);
+  const c = actors.indexOf("    if (hero && live.swim && !act) {");
+  const d = actors.indexOf("    if (hero && live.climbing && !act) {", c);
+  assert.ok(marker >= 0 && a >= 0 && b > a && c > b && d > c, "swimming sections found in actors.tsx");
+  assert.ok(actors.indexOf("if (hero && root.current) blendPose(dt);") > d, "pose blending runs after the pose frame");
+  const code = ts.transpileModule("function frame(dt) {\n" + actors.slice(a, b) + actors.slice(c, d) + "\n}", {
+    compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext },
+  }).outputText;
+
+  const outer = new THREE.Group();
+  outer.rotation.y = yaw;
+  const n = { root: new THREE.Group() };
+  const add = (name, parent, pos = V(0, 0, 0)) => {
+    const o = new THREE.Object3D();
+    o.position.copy(pos);
+    parent.add(o);
+    n[name] = o;
+    return o;
+  };
+  outer.add(n.root);
+  n.root.scale.setScalar(1.1);
+  const body = add("body", n.root, V(0, -0.165 / 1.1, 0));
+  body.scale.setScalar(1.2 / 1.1);
+  const waist = V(0, HIP * K + 0.04, 0);
+  add("torso", body, waist);
+  add("head", n.torso, V(0, 1.3 + HIP * (K - 1.013), 0).sub(waist));
+  add("face", n.head, V(0, 0.092 * 1.2, -0.094 * 1.2));
+  add("mouth", n.head, V(0, (0.092 - 0.6 * 0.099) * 1.2, -0.08 * 1.2));
+  add("back", n.torso, V(0, 0.2, 0.2));
+  for (const [L, sd] of [["l", -1], ["r", 1]]) {
+    const sh = tp(V(sd * 0.188, 1.19, 0)), el = tp(V(sd * 0.2, 0.92, 0.004)), wr = tp(V(sd * 0.192, 0.68, -0.004));
+    add(L + "Arm", n.torso, sh.clone().sub(waist));
+    add(L + "Fore", n[L + "Arm"], el.clone().sub(sh));
+    add(L + "Hand", n[L + "Fore"], wr.clone().sub(el));
+    add(L + "Fist", n[L + "Hand"], V(0, -0.07, 0));
+    const hip = lp(V(sd * 0.095, 0.84, 0)), knee = lp(V(sd * 0.092, 0.45, -0.012)), ank = lp(V(sd * 0.094, 0.11, 0.004));
+    add(L + "Leg", body, hip);
+    add(L + "Shin", n[L + "Leg"], knee.clone().sub(hip));
+    add(L + "Boot", n[L + "Shin"], ank.clone().sub(knee));
+  }
+  const live = { swim: true, speed: 0, swimPhase: 0, swimBreath: 0, diveU: 0, pulling: false, grounded: false, mounted: false };
+  const phase = { current: 0 };
+  const env = {
+    hero: true, live, act: null, phase, hopY: { current: 0 }, pullZ: { current: 0 }, PULL_REACH: 0,
+    divePose, surfaceSwimPose, swimBreath,
+    setArms: (lx, ly, lz, rx, ry, rz) => { n.lArm.rotation.set(lx, ly, lz); n.rArm.rotation.set(rx, ry, rz); },
+  };
+  for (const k of ["root", "torso", "head", "lArm", "rArm", "lFore", "rFore", "lHand", "rHand", "lLeg", "rLeg", "lShin", "rShin"]) {
+    env[k] = { current: n[k] };
+  }
+  const frame = new Function(...Object.keys(env), code + "\nreturn frame;")(...Object.values(env));
+  const pos = (k) => n[k].getWorldPosition(V(0, 0, 0));
+  const f = forwardOf(yaw);
+  const forward = new THREE.Vector3(f.x, 0, f.z);
+  const along = (k) => pos(k).dot(forward);
+  const dir = (k, x, y, z) => V(x, y, z).applyQuaternion(n[k].getWorldQuaternion(new THREE.Quaternion())).normalize();
+  const set = (state, stroke = 0, t = 0) => {
+    Object.assign(live, { swim: true, diveU: 0 }, state);
+    const spd = Math.abs(live.speed);
+    const dt = 1 / 60;
+    live.swimPhase = stroke - dt * (1.1 + 3.1 * Math.min(1, spd / 6));
+    if (!live.swim) live.swimPhase = stroke;
+    phase.current = t;
+    frame(dt);
+    outer.updateMatrixWorld(true);
+  };
+  return { n, live, set, pos, along, dir, forward };
+}
+
+describe("NUM-168 hero swims the right way up", () => {
+  const water = 1; // the hero's position is MAIN_SWIM_SINK (1 m) under the surface
+  const samples = Array.from({ length: 48 }, (_, i) => (i / 48) * Math.PI * 4);
+
+  it("crawls chest down, head first along his travel, with his face above water and hands reaching forward", () => {
+    for (const yaw of [0, 1.1, -2.2, Math.PI]) {
+      const r = swimRig(yaw);
+      for (const s of samples) {
+        r.set({ speed: 4 }, s, s);
+        assert.ok(r.dir("torso", 0, 0, -1).y < -0.9, "chest points down");
+        assert.ok(r.pos("back").y > r.pos("torso").y, "back and stowed equipment are above the torso");
+        for (const foot of ["lBoot", "rBoot"]) {
+          assert.ok(r.along("head") > r.along(foot) + 1, "head is ahead of feet along travel");
+        }
+        assert.ok(r.pos("face").y > water && r.pos("mouth").y > water, "face above water: " + fmt(r.pos("face")));
+        assert.ok(Math.abs(r.pos("torso").y - water) < 0.08, "waist near the water line");
+        for (const hand of ["lFist", "rFist"]) {
+          assert.ok(r.along(hand) > r.along("torso") + 0.3, hand + " reaches forward of the waist: " + fmt(r.pos(hand)));
+        }
+      }
+      r.set({ speed: 4 }, Math.PI / 2);
+      assert.ok(r.along("lFist") > r.along("head"), "left hand reaches past the head");
+      r.set({ speed: 4 }, Math.PI * 1.5);
+      assert.ok(r.along("rFist") > r.along("head"), "right hand reaches past the head");
+    }
+  });
+
+  it("treads water upright with both hands in front", () => {
+    const r = swimRig(0.7);
+    for (const s of samples) {
+      r.set({ speed: 0 }, s, s);
+      assert.ok(r.pos("head").y > r.pos("torso").y + 0.4, "upright");
+      assert.ok(r.dir("torso", 0, 0, -1).dot(r.forward) > 0.95, "chest faces forward");
+      for (const hand of ["lFist", "rFist"]) {
+        assert.ok(r.along(hand) > r.along("torso") + 0.2, hand + " in front while treading");
+      }
+      assert.equal(r.n.root.position.z, 0);
+    }
+  });
+
+  it("keeps stroke timing, speed blending, breathing and water-entry splashes", () => {
+    const r = swimRig();
+    r.set({ speed: 1.3 }, 1.2, 0.4);
+    close(r.live.swimPhase, 1.2, 1e-9);
+    const half = surfaceSwimPose(0.5, 1.2, 0.4);
+    assert.deepEqual(r.n.lArm.rotation.toArray().slice(0, 3), half.lArm);
+
+    const breath = 0.7 * Math.PI * 4;
+    r.set({ speed: 4 }, breath);
+    assert.ok(r.live.swimBreath > 0.99, "breathes every other stroke");
+    const turned = r.n.head.rotation.y;
+    r.set({ speed: 4 }, 0.2 * Math.PI * 4);
+    assert.equal(r.live.swimBreath, 0);
+    assert.ok(Math.abs(turned - r.n.head.rotation.y) > 0.25, "head turns to breathe");
+
+    for (const [entry, hand] of [[Math.PI, "lFist"], [Math.PI * 2, "rFist"]]) {
+      r.set({ speed: 4 }, entry - 0.8);
+      const before = r.pos(hand).y;
+      r.set({ speed: 4 }, entry);
+      const at = r.pos(hand).y;
+      r.set({ speed: 4 }, entry + 0.2);
+      const after = r.pos(hand).y;
+      assert.ok(before > water, hand + " recovers above water before the splash");
+      assert.ok(at <= water && before > at && at > after, hand + " enters the water at the splash phase");
+    }
+    const fx = readFileSync(new URL("../src/game/world3d/waterFx.tsx", import.meta.url), "utf8");
+    assert.ok(fx.includes("const stroke = Math.floor(sw / Math.PI);"));
+  });
+
+  it("dives face down and resets the root offset on leaving the water", () => {
+    const r = swimRig();
+    for (const s of samples) {
+      r.set({ speed: 4, diveU: 1 }, s, s);
+      assert.ok(r.dir("torso", 0, 0, -1).y < -0.9, "diving chest down");
+      assert.ok(r.along("head") > r.along("lBoot") + 0.8, "diving head first");
+    }
+    r.set({ speed: 4 }, 0);
+    assert.ok(r.n.root.position.z > 0.5);
+    r.set({ swim: false, speed: 0 }, 0);
+    assert.equal(r.n.root.position.z, 0, "leaving the water clears the swimming offset");
+    assert.equal(r.n.root.rotation.x, 0);
   });
 });
