@@ -422,6 +422,169 @@ class FlameShell {
   }
 }
 
+// ---------------------------------------------------------------- NUM-165 stage 3B: violet flame cards rising off the outline
+
+const FLAME_CARDS = 11;
+let violetFlameGeo: THREE.BufferGeometry | null = null;
+let violetFlameMat: THREE.ShaderMaterial | null = null;
+function getVioletFlameGeo() {
+  if (!violetFlameGeo) {
+    violetFlameGeo = new THREE.PlaneGeometry(1, 1);
+    violetFlameGeo.translate(0, 0.5, 0);
+  }
+  return violetFlameGeo;
+}
+function getVioletFlameMat() {
+  if (violetFlameMat) return violetFlameMat;
+  const m = new THREE.ShaderMaterial({
+    uniforms: { uTime: CLONE_TIME },
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    blending: THREE.CustomBlending,
+    blendEquation: THREE.AddEquation,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneMinusSrcAlphaFactor,
+    vertexShader: /* glsl */ `
+      uniform float uTime;
+      attribute float aSeed;
+      varying vec2 vUv;
+      varying float vSeed;
+      varying float vFade;
+      void main() {
+        vUv = position.xy + vec2(0.5, 0.0);
+        vSeed = aSeed;
+        vec3 c = (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+        float sx = length(instanceMatrix[0].xyz);
+        float sy = length(instanceMatrix[1].xyz);
+        vFade = length(instanceMatrix[2].xyz);
+        float fl = 1.0 + 0.22 * sin(uTime * (6.0 + aSeed * 5.0) + aSeed * 40.0) + 0.1 * sin(uTime * 15.0 + aSeed * 91.0);
+        vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
+        right.y = 0.0;
+        right = normalize(right + vec3(1e-5));
+        float lean = sin(uTime * 2.4 + aSeed * 30.0) * 0.14 * position.y * position.y;
+        vec3 world = (modelMatrix * vec4(c, 1.0)).xyz + right * (position.x * sx + lean * sx * 2.0) + vec3(0.0, 1.0, 0.0) * (position.y * sy * fl);
+        gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      varying vec2 vUv;
+      varying float vSeed;
+      varying float vFade;
+      void main() {
+        float y = vUv.y;
+        float x = vUv.x - 0.5;
+        x += sin(y * 7.0 - uTime * 8.0 + vSeed * 40.0) * 0.08 * y + sin(y * 13.0 - uTime * 13.0 + vSeed * 17.0) * 0.04 * y;
+        float w = 0.47 * pow(max(1.0 - y, 0.0), 0.65) * (0.85 + 0.15 * sin(uTime * 10.0 + vSeed * 20.0));
+        float d = abs(x);
+        float body = 1.0 - smoothstep(w * 0.1, w, d);
+        float a = body * pow(max(1.0 - y, 0.0), 0.8);
+        float core = (1.0 - smoothstep(0.0, w * 0.7, d)) * clamp(1.0 - y * 1.3, 0.0, 1.0);
+        // deep violet edges, bright violet body, pale lilac-white core
+        vec3 col = mix(vec3(0.42, 0.06, 0.85), vec3(0.70, 0.25, 1.0), smoothstep(0.0, 0.5, a * 1.5));
+        col = mix(col, vec3(0.93, 0.78, 1.0), clamp(core * 1.2, 0.0, 1.0));
+        float alpha = clamp(a * 1.25, 0.0, 1.0) * smoothstep(0.0, 0.1, y) * vFade;
+        gl_FragColor = vec4(col * alpha * 1.45, alpha * 0.6);
+      }`,
+  });
+  violetFlameMat = m;
+  return m;
+}
+
+/** Where each flame sits on the body, as fractions of the body's half-width and height. */
+const FLAME_SPOTS: [number, number, number, number][] = [
+  // angle around the body, height fraction, width scale, height scale
+  [0.0, 0.62, 1.0, 1.0],
+  [0.9, 0.78, 0.9, 1.15],
+  [1.8, 0.55, 1.0, 0.9],
+  [2.6, 0.86, 0.85, 1.2],
+  [3.4, 0.66, 1.0, 1.0],
+  [4.2, 0.8, 0.9, 1.1],
+  [5.1, 0.5, 1.0, 0.85],
+  [5.8, 0.9, 0.8, 1.25],
+  [1.3, 0.35, 0.8, 0.7],
+  [3.9, 0.38, 0.8, 0.7],
+  [0.45, 0.97, 0.9, 1.0],
+];
+
+/**
+ * Violet flames rising off an enemy's outline: one instanced mesh of camera-facing flame cards, shared geometry and
+ * material, no lights. Fewer cards far from the camera, none past 60 m.
+ */
+export function VioletFlames({ seed = 0, fixed }: { seed?: number; fixed?: { cx: number; cz: number; r: number; y0: number; h: number } }) {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  const seeds = useMemo(() => {
+    const a = new Float32Array(FLAME_CARDS);
+    for (let i = 0; i < FLAME_CARDS; i++) a[i] = ((seed * 0.618 + i * 0.371) % 1 + 1) % 1;
+    const at = new THREE.InstancedBufferAttribute(a, 1);
+    return at;
+  }, [seed]);
+  const geo = useMemo(() => {
+    const g = getVioletFlameGeo().clone();
+    g.setAttribute("aSeed", seeds);
+    return g;
+  }, [seeds]);
+  const base = useRef(fixed ?? null);
+  const laid = useRef(0);
+  const tick = useRef(0);
+  useFrame(({ camera, clock }) => {
+    const im = ref.current;
+    if (!im) return;
+    const host = im.parent;
+    if (!host) return;
+    const n = tick.current++;
+    if (!fixed && (laid.current < 3 ? n % 15 === 0 : n % 90 === 0)) {
+      const b = measureBody(host, host);
+      if (b) {
+        laid.current++;
+        base.current = {
+          cx: (b.min.x + b.max.x) / 2,
+          cz: (b.min.z + b.max.z) / 2,
+          r: Math.max(b.max.x - b.min.x, b.max.z - b.min.z) / 2,
+          y0: b.min.y,
+          h: b.max.y - b.min.y,
+        };
+      }
+    }
+    const bb = base.current;
+    if (!bb) {
+      im.count = 0;
+      return;
+    }
+    im.getWorldPosition(_p);
+    const dist = camera.position.distanceTo(_p);
+    const count = dist > 60 ? 0 : dist > 32 ? 5 : FLAME_CARDS;
+    im.count = count;
+    im.visible = count > 0;
+    if (!count) return;
+    const t = clock.elapsedTime;
+    const fade = dist > 45 ? Math.max(0, 1 - (dist - 45) / 15) : 1;
+    const r = Math.max(0.18, bb.r);
+    const h = Math.max(0.3, bb.h);
+    for (let i = 0; i < count; i++) {
+      const s = FLAME_SPOTS[i]!;
+      const a = s[0] + seed;
+      const rise = ((t * 0.55 + i * 0.37 + seed) % 1) * h * 0.12;
+      _p.set(bb.cx + Math.cos(a) * r * 0.92, bb.y0 + h * s[1] + rise, bb.cz + Math.sin(a) * r * 0.92);
+      const w = Math.min(0.75, Math.max(0.16, r * 0.62)) * s[2];
+      const fh = Math.min(1.3, Math.max(0.32, h * 0.42)) * s[3];
+      _s.set(w, fh, Math.max(0.001, fade));
+      _m.compose(_p, _q, _s);
+      im.setMatrixAt(i, _m);
+    }
+    im.instanceMatrix.needsUpdate = true;
+  });
+  return (
+    <instancedMesh
+      ref={ref}
+      args={[geo, getVioletFlameMat(), FLAME_CARDS]}
+      frustumCulled={false}
+      renderOrder={3}
+      userData={{ num155Fx: true }}
+    />
+  );
+}
+
 // ---------------------------------------------------------------- smoke (2 sprites per enemy, shared texture/material)
 
 let smokeTex: THREE.Texture | null = null;
@@ -512,6 +675,8 @@ export function ShadowClone({
     <group ref={wrap}>
       <group ref={body}>{children}</group>
       {flames ? <group ref={shellHost} userData={{ num155Fx: true }} /> : null}
+      {/* NUM-165 stage 3B: violet flames rising off the outline */}
+      <VioletFlames seed={seed} />
       {[0, 1].map((i) => (
         <sprite
           key={i}
@@ -595,36 +760,87 @@ export const shadowCloudStats = { spawned: 0 };
 // Dev-only probe so screenshot scripts can read the death clouds' own age.
 if (import.meta.env.DEV && typeof window !== "undefined") (window as unknown as { __shadowClouds?: Cloud[] }).__shadowClouds = clouds;
 
-let puffGeo: THREE.SphereGeometry | null = null;
-let puffMat: THREE.MeshBasicMaterial | null = null;
+let puffGeo: THREE.PlaneGeometry | null = null;
+let puffMat: THREE.ShaderMaterial | null = null;
+
+/**
+ * NUM-165 stage 3B: soft camera-facing puff cards. Each card fades smoothly to nothing at its edge, so overlapping
+ * cards merge into one soft purple puff instead of a bunch of hard round balls. Instance z scale carries the fade.
+ */
+function getPuffMat() {
+  if (puffMat) return puffMat;
+  puffMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    fog: false,
+    toneMapped: false,
+    side: THREE.DoubleSide,
+    vertexShader: /* glsl */ `
+      attribute float aSeed;
+      varying vec2 vUv;
+      varying float vSeed;
+      varying float vFade;
+      varying vec3 vTint;
+      void main() {
+        vUv = position.xy * 2.0;
+        vSeed = aSeed;
+        vec3 c = (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+        float s = length(instanceMatrix[0].xyz);
+        vFade = length(instanceMatrix[2].xyz);
+        #ifdef USE_INSTANCING_COLOR
+          vTint = instanceColor;
+        #else
+          vTint = vec3(0.45, 0.16, 0.8);
+        #endif
+        vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
+        vec3 upv = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+        vec3 world = (modelMatrix * vec4(c, 1.0)).xyz + (right * position.x + upv * position.y) * s * 2.0;
+        gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
+      }`,
+    fragmentShader: /* glsl */ `
+      varying vec2 vUv;
+      varying float vSeed;
+      varying float vFade;
+      varying vec3 vTint;
+      void main() {
+        float ang = atan(vUv.y, vUv.x);
+        // gently lumpy outline, still soft
+        float lump = 1.0 + 0.08 * sin(ang * 3.0 + vSeed * 6.28) + 0.05 * sin(ang * 5.0 - vSeed * 12.0);
+        float r = length(vUv) / lump;
+        float soft = 1.0 - smoothstep(0.0, 1.0, r);
+        soft = soft * soft * (3.0 - 2.0 * soft);
+        float alpha = soft * 0.62 * vFade;
+        if (alpha < 0.004) discard;
+        // lighter crown, deeper violet underside
+        vec3 col = vTint * (0.82 + 0.3 * smoothstep(-0.8, 0.8, vUv.y));
+        gl_FragColor = vec4(col, alpha);
+      }`,
+  });
+  return puffMat;
+}
 
 /** Mount once in the world. Draws every active death cloud with one instanced mesh. */
 export function ShadowDeathClouds() {
   const ref = useRef<THREE.InstancedMesh>(null);
   const geo = useMemo(() => {
     if (!puffGeo) {
-      puffGeo = new THREE.SphereGeometry(1, 10, 8);
-      // NUM-155: darker violet undersides, lighter tops, so each puff reads round instead of a flat disc
-      const pos = puffGeo.attributes.position!;
-      const col = new Float32Array(pos.count * 3);
-      for (let i = 0; i < pos.count; i++) {
-        const t = Math.max(0, Math.min(1, (pos.getY(i) + 1) / 2));
-        const k = 0.55 + 0.75 * t * t;
-        col[i * 3] = k; col[i * 3 + 1] = k * (0.85 + 0.2 * t); col[i * 3 + 2] = k;
-      }
-      puffGeo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+      puffGeo = new THREE.PlaneGeometry(1, 1);
+      const seeds = new Float32Array(POOL * PUFFS);
+      for (let i = 0; i < seeds.length; i++) seeds[i] = ((i * 0.618034) % 1);
+      puffGeo.setAttribute("aSeed", new THREE.InstancedBufferAttribute(seeds, 1));
     }
     return puffGeo;
   }, []);
-  const mat = useMemo(() => (puffMat ??= new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.92, depthWrite: false, fog: false, toneMapped: false, vertexColors: true })), []);
+  const mat = useMemo(() => getPuffMat(), []);
   const dirs = useMemo(
     () =>
       Array.from({ length: PUFFS }, (_, k) => {
         // golden-angle burst: varied sizes, a few small puffs flung further out
         const a = k * 2.39996;
         const flung = k % 4 === 3;
-        const rad = flung ? 1.25 + (k % 3) * 0.15 : 0.35 + ((k * 7) % 5) * 0.12;
-        const r = flung ? 0.16 + (k % 2) * 0.05 : 0.3 + ((k * 3) % 4) * 0.08;
+        // NUM-165 stage 3B: keep the puffs close so they overlap into one cloud; flung wisps stay near the edge
+        const rad = flung ? 0.62 + (k % 3) * 0.08 : 0.12 + ((k * 7) % 5) * 0.07;
+        const r = flung ? 0.3 + (k % 2) * 0.05 : 0.42 + ((k * 3) % 4) * 0.07;
         return { dx: Math.cos(a) * rad, dz: Math.sin(a) * rad, dy: 0.1 + ((k * 5) % 4) * 0.22 + (flung ? 0.2 : 0), r, flung };
       }),
     [],
@@ -649,10 +865,12 @@ export function ShadowDeathClouds() {
       const rise = Math.min(u, 0.4) * 0.15; // NUM-155: stay over the fallen body instead of floating up out of frame
       for (let k = 0; k < PUFFS; k++) {
         const d = dirs[k]!;
-        _p.set(c.x + d.dx * spread * c.s, c.y + (d.dy * 0.45 - 0.1 + rise) * c.s, c.z + d.dz * spread * c.s);
-        const end = u > 0.6 ? 1 - (u - 0.6) / 0.4 : 1; // shrink away at the end instead of popping
-        const r = d.r * grow * c.s * (0.7 + 0.3 * fade) * Math.max(0.02, end * end * (3 - 2 * end));
-        _s.set(r, r, r);
+        const drift = u * 0.35 * c.s; // NUM-165 stage 3B: the puff drifts sideways as it swells
+        _p.set(c.x + d.dx * spread * c.s + drift, c.y + (d.dy * 0.45 - 0.1 + rise + u * 0.25) * c.s, c.z + d.dz * spread * c.s + drift * 0.4);
+        const r = d.r * grow * c.s * (1 + u * 0.35);
+        // fade by alpha, not by shrinking, so the puff stays soft instead of breaking into little balls
+        const a = fade * fade * (3 - 2 * fade);
+        _s.set(r, r, Math.max(0.0005, a));
         _m.compose(_p, _q, _s);
         im.setMatrixAt(n, _m);
         const shade = 0.55 + 0.45 * fade;

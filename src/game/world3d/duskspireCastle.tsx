@@ -2,6 +2,7 @@ import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
+import { VioletFlames } from "./shadowCloneLook";
 import { sfx } from "../audio";
 import { enemyVoice, foeDeathBoom } from "../enemyVoices";
 import { useGame } from "../store";
@@ -281,6 +282,8 @@ function DuskspireGuards() {
                 </mesh>
               ))}
             </group>
+            {/* NUM-165 stage 3B: more violet flames rising off the guard */}
+            <VioletFlames seed={i * 1.3} fixed={{ cx: 0, cz: 0, r: 0.62, y0: 0.1, h: 2.3 }} />
             {/* Armored soldier spear with glowing violet flame tip */}
             <group ref={(el) => { spearRefs.current[i] = el; }} position={[0.56, 1.32, -0.35]} rotation={[Math.PI * 0.48, 0, 0]}>
               <mesh position={[0, 0, 0]}><cylinderGeometry args={[0.045, 0.055, 3.0, 6]} /><meshStandardMaterial color="#231436" metalness={0.5} roughness={0.45} /></mesh>
