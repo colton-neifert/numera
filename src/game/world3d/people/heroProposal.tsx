@@ -453,7 +453,7 @@ export function sweep(pts: THREE.Vector3[], r: (t: number, th: number) => number
     for (let i = 0; i < n; i++) {
       const i1 = (i + 1) % n;
       const a = j * n + i, b = j * n + i1, c2 = j1 * n + i, d = j1 * n + i1;
-      idx.push(a, c2, b, b, c2, d);
+      idx.push(a, b, c2, b, d, c2); // NUM-167: outward winding (was inside out)
     }
   }
   const capAt = (j: number, t: number, outward: boolean) => {
@@ -464,8 +464,8 @@ export function sweep(pts: THREE.Vector3[], r: (t: number, th: number) => number
     pos.push(tip.x, tip.y, tip.z);
     for (let i = 0; i < n; i++) {
       const i1 = (i + 1) % n;
-      if (outward) idx.push(j * n + i, k, j * n + i1);
-      else idx.push(j * n + i1, k, j * n + i);
+      if (outward) idx.push(j * n + i, j * n + i1, k);
+      else idx.push(j * n + i1, j * n + i, k);
     }
   };
   if (!o.closed && o.capEnd) capAt(segs, 1, true);
