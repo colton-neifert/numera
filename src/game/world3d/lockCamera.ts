@@ -165,6 +165,15 @@ export function lockFrameDir(i: LockFrameInput, dir: { x: number; z: number }): 
     }
     side = Math.min(side, cap);
   }
+  // Touching or overlapping the hero: look farther over his shoulder, then ease back to the usual near view.
+  // Portrait screens rely more on height because they have less room sideways; rooms rely more on the side offset.
+  const close = (1 - smooth01(0.3, 2.2, d)) * (1 - smooth01(hh * 0.5, hh + 1.5, dy));
+  if (close > 0) {
+    const smallTarget = 1 - smooth01(0.8, hh + 0.6, dy + th);
+    side += close * mix(1.15, 0.9, narrow) * mix(0.65, 1, smallTarget) * Math.max(1, hh / 1.8);
+    height += close * mix(1.25, 2.0, narrow) * mix(0.55, 1, smallTarget) * Math.max(1, hh / 1.8);
+    back += close * mix(0.25, 0.65, narrow);
+  }
   // Downhill: don't force the whole view down, but lower slightly so the hero stays readable.
   height -= Math.min(1.0, down * 0.12);
   height = Math.max(height, hh + 0.65);

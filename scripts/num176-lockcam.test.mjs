@@ -250,3 +250,65 @@ describe("NUM-176 transitions and preserved cameras", () => {
     assert.ok(Math.abs(Math.hypot(mid.x, mid.y, mid.z) - 10) < 1e-6);
   });
 });
+
+describe("NUM-176 touching targets", () => {
+  it("shows more of a very close enemy on wide and portrait screens", () => {
+    for (const aspect of Object.values(screens)) {
+      for (const d of [0, 0.3, 0.6, 0.8, 1]) {
+        const input = { hero: { x: 0, y: 0, z: 0 }, target: { x: 0, y: 0, z: -d }, targetHeight: 1.9, targetRadius: 0.55, aspect };
+        const f = lockFrame(input);
+        const later = lockFrame({ ...input, target: { x: 0, y: 0, z: -2.5 } });
+        assert.ok(f.height > later.height + 0.4, JSON.stringify({ aspect, d, f, later }));
+        assert.ok(f.side > later.side, JSON.stringify({ aspect, d }));
+        // Rays to the side of the enemy closest to the camera's offset, and to its upper body.
+        let visible = 0, total = 0;
+        for (let iy = 0; iy < 7; iy++) {
+          for (let ix = 0; ix < 7; ix++) {
+            const p = { x: (ix / 6 * 2 - 1) * 0.55, y: 0.15 + iy / 6 * 1.7, z: -d };
+            total++;
+            let hidden = false;
+            for (let n = 1; n < 160; n++) {
+              const u = n / 160;
+              const x = f.eye.x + (p.x - f.eye.x) * u;
+              const y = f.eye.y + (p.y - f.eye.y) * u;
+              const z = f.eye.z + (p.z - f.eye.z) * u;
+              if (y >= 0 && y <= 1.8 && Math.hypot(x, z) < 0.38) { hidden = true; break; }
+            }
+            if (!hidden) visible++;
+          }
+        }
+        if (d >= 0.6) assert.ok(visible / total >= 0.6, JSON.stringify({ aspect, d, visible, total }));
+        const pts = lockPoints(input, f.dir);
+        for (const p of [...pts.hero, ...pts.target]) {
+          const q = projectLock(f.eye, f.look, p, aspect);
+          assert.ok(q.z > 0 && Math.abs(q.x) <= 0.85 && Math.abs(q.y) <= 0.85);
+        }
+      }
+    }
+  });
+
+  it("eases up and back down as an enemy closes in and moves away, including under a ceiling", () => {
+    for (const aspect of [16 / 9, 390 / 844]) {
+      for (const indoor of [false, true]) {
+        const r = rig();
+        const extra = { lens: { aspect, fov: 50 }, ...(indoor ? { maxY: 2.8, maxDist: 4.8 } : {}) };
+        for (let n = 0; n < 90; n++) r.step(enemy("a", 0, -3), extra);
+        let prev = r.step(enemy("a", 0, -3), extra).desired;
+        for (let n = 0; n <= 240; n++) {
+          // Approach across the hero and step away again, with noisy small movements at the centre.
+          const u = n <= 120 ? n / 120 : (240 - n) / 120;
+          const z = -3 + 3 * u;
+          const x = n > 110 && n < 130 ? (n % 2 ? 0.08 : -0.08) : 0;
+          const cur = r.step(enemy("a", x, z), extra).desired;
+          assert.ok(Object.values(cur).every(Number.isFinite));
+          assert.ok(dist(cur, prev) < 0.2, JSON.stringify({ aspect, indoor, n, step: dist(cur, prev) }));
+          if (indoor) {
+            assert.ok(cur.y <= 2.8 + 1e-8);
+            assert.ok(Math.hypot(cur.x, cur.z) <= 4.8 + 1e-8);
+          }
+          prev = cur;
+        }
+      }
+    }
+  });
+});
