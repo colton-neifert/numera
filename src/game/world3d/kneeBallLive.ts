@@ -64,3 +64,15 @@ export function resetKneeInput() {
 }
 
 export { THROW_MIN };
+
+/** Input modules register their cleanup here, avoiding imports back into them. */
+const inputResets = new Set<() => void>();
+export function onKneeInputReset(fn: () => void) {
+  inputResets.add(fn);
+  return () => { inputResets.delete(fn); };
+}
+export function setKneePlaying(playing: boolean) {
+  kneeLive.playing = playing;
+  resetKneeInput();
+  for (const fn of inputResets) fn();
+}

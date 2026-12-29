@@ -6,7 +6,7 @@ import { useGame } from "../store";
 import { sfx } from "../audio";
 import { live } from "./live";
 import { heightAt } from "./field";
-import { applyKneeRequests, heroHasBall, kneeLive, resetKneeInput } from "./kneeBallLive";
+import { applyKneeRequests, heroHasBall, kneeLive, resetKneeInput, setKneePlaying } from "./kneeBallLive";
 import { TEAM_NAMES, insideField, kneeBallHome, toWorld, type KneeField } from "./kneeBallRules";
 import { heroOf, holderOf, heroResult, leaveHeroMatch, startHeroMatch, stepMatch, yawTo, type KneeMatch } from "./kneeBallSim";
 
@@ -177,7 +177,7 @@ export function joinKneeBall(): boolean {
   live.swordDrawn = false;
   m.events.length = 0;
   startHeroMatch(m);
-  kneeLive.playing = true;
+  setKneePlaying(true);
   kneeMessage("You're on the Blue team! Get ready.", 2.6);
   return true;
 }
@@ -224,8 +224,8 @@ export function endKneeBall(reason: KneeEndReason) {
   // Pay only a finished match that ended normally. Quitting or being interrupted before the end pays nothing.
   if (was && m && reason === "end" && m.phase === "over") payPrize(m);
 
-  kneeLive.playing = false;
-  resetKneeInput();
+  if (was) setKneePlaying(false);
+  else resetKneeInput();
   kneeLive.message = "";
   kneeLive.messageT = 0;
   const f = m?.field ?? kneeBallHome();

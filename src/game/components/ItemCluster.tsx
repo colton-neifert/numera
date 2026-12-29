@@ -9,7 +9,7 @@ import { useGame } from "../store";
 import { live } from "../world3d/live";
 import { C_DIRS, C_ITEMS, assignC, cSlots, ownsC, pressC, type CItem } from "../cButtons";
 import { aLabel, pressA, releaseA } from "../aButton";
-import { queueSwing, touchState } from "../input";
+import { kneeInputBlocked, queueSwing, touchState } from "../input";
 import { useSmallScreen } from "../useSmallScreen";
 import { isGamepadActive, selectedCIndex, subscribePad } from "../padState";
 import { HudIcon } from "./ItemArt";
@@ -47,6 +47,7 @@ function CDiamond({ pad, sm }: { pad: boolean; count: { n: number; max: number }
   const hold = useRef(0);
   useEffect(() => {
     const t = (e: KeyboardEvent) => {
+      if (kneeInputBlocked(e)) return;
       if (e.repeat || (document.activeElement && /input|textarea/i.test(document.activeElement.tagName))) return;
       const i = ["Digit3", "Digit4", "Digit5", "Digit6"].indexOf(e.code);
       if (i < 0) return;

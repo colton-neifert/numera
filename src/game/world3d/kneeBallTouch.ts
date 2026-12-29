@@ -1,5 +1,5 @@
 /** NUM-186: multitouch aim gesture. The left movement stick keeps its own pointer. */
-import { heroHasBall, kneeLive } from "./kneeBallLive";
+import { heroHasBall, kneeLive, onKneeInputReset } from "./kneeBallLive";
 import { kneeButton, kneeCancel, kneeDevices } from "./kneeBallControls";
 import { live } from "./live";
 
@@ -135,3 +135,4 @@ export function resetKneeTouch() {
   kneeGesture.aiming = false;
   kneeGesture.cancelled = false;
 }
+onKneeInputReset(resetKneeTouch);

@@ -1,12 +1,12 @@
 /** NUM-186: browser input for knee ball. Reuses the game's movement, touch and gamepad input. */
 import {
-  lookDrag, moveAxes, padLookX, padLookY, touchState, isPad, flushInputs,
+  lookDrag, moveAxes, padLookX, padLookY, touchState, isPad, trackKneePress,
 } from "../input";
 import { invertRightStickX, invertRightStickY } from "../cameraSettings";
 import { currentPadMode, isGamepadActive, readPadSample } from "../padState";
 import { PAD, padLookFromStick } from "../padMap";
 import { live } from "./live";
-import { kneeLive } from "./kneeBallLive";
+import { kneeLive, onKneeInputReset } from "./kneeBallLive";
 import { makeKneeControls, stepKneeControls, type KneeControlInput } from "./kneeBallInput";
 
 export type KneeDevice = "touch" | "gamepad" | "keyboard";
@@ -19,6 +19,7 @@ export const kneeDevices = {
   key: false,
   mouse: false,
   padPrev: false,
+  padBlocked: false,
   cancelPrev: false,
   pressed: false,
   released: false,
@@ -93,17 +94,11 @@ function blocked() {
 export function updateKneeInput(dt: number) {
   const d = kneeDevices;
   if (!kneeLive.playing) {
-    if (d.active) {
-      d.active = false;
-      d.viewSet = false;
-      clearLocal();
-      d.padPrev = d.cancelPrev = false;
-      stepKneeControls(controls, frame, 0);
-    }
     return;
   }
   const pad = readPadSample();
-  const padHeld = Boolean(pad.connected && pad.buttons[PAD.X]);
+  if (!pad.connected || !pad.buttons[PAD.X]) kneeDevices.padBlocked = false;
+  const padHeld = !kneeDevices.padBlocked && Boolean(pad.connected && pad.buttons[PAD.X]);
   const padCancel = Boolean(pad.connected && pad.buttons[PAD.B]);
 
   if (!d.active) {
@@ -111,7 +106,6 @@ export function updateKneeInput(dt: number) {
     d.padPrev = padHeld;
     d.cancelPrev = padCancel;
     d.device = isGamepadActive() ? "gamepad" : isPad() ? "touch" : "keyboard";
-    flushInputs();
   }
 
   const axes = blocked() ? null : moveAxes();
@@ -194,6 +188,7 @@ export function installKneeInput(): () => void {
   d.device = isGamepadActive() ? "gamepad" : isPad() ? "touch" : "keyboard";
 
   const keyDown = (e: KeyboardEvent) => {
+    trackKneePress(e);
     if (!kneeLive.playing || typing(e.target)) return;
     d.device = "keyboard";
     if (blocked() || MOVE_KEYS.has(e.code)) return;
@@ -217,12 +212,14 @@ export function installKneeInput(): () => void {
     if (e.code === "KeyQ" || e.code === "KeyT" || e.code === "KeyZ" || e.code === "KeyC") kneeKeys.add(e.code);
   };
   const keyUp = (e: KeyboardEvent) => {
+    trackKneePress(e);
     kneeKeys.delete(e.code);
     if (e.code === "KeyV" && d.key) kneeButton("key", false);
   };
 
   let mouseDown = false;
   let lastX = 0, lastY = 0;
+  const offReset = onKneeDeviceReset(() => { mouseDown = false; });
   const pointerDown = (e: PointerEvent) => {
     if (!kneeLive.playing) return;
     if (e.pointerType === "touch" || e.pointerType === "pen") {
@@ -298,6 +295,7 @@ export function installKneeInput(): () => void {
     window.removeEventListener("wheel", wheel);
     window.removeEventListener("contextmenu", context, true);
     window.removeEventListener("blur", interrupt);
+    offReset();
     clearLocal();
     kneeKeys.clear();
     controls.active = false;
@@ -307,3 +305,23 @@ export function installKneeInput(): () => void {
 }
 
 export const kneeKeys = new Set<string>();
+
+const deviceResets = new Set<() => void>();
+export function onKneeDeviceReset(fn: () => void) {
+  deviceResets.add(fn);
+  return () => { deviceResets.delete(fn); };
+}
+
+onKneeInputReset(() => {
+  const d = kneeDevices;
+  clearLocal();
+  kneeKeys.clear();
+  d.active = false;
+  d.viewSet = false;
+  d.padPrev = false;
+  const pad = readPadSample();
+  d.padBlocked = Boolean(pad.connected && pad.buttons[PAD.X]);
+  d.cancelPrev = Boolean(pad.connected && pad.buttons[PAD.B]);
+  Object.assign(controls, makeKneeControls());
+  for (const fn of deviceResets) fn();
+});

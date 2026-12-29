@@ -1,3 +1,4 @@
+import { kneeLive } from "./world3d/kneeBallLive";
 import { live } from "./world3d/live";
 import { useGame } from "./store";
 import {
@@ -339,6 +340,7 @@ export function syncGearSlots() {
 
 /** Run 503: quick-select / keyboard swap to a weapon (id null = the Hero's Sword / Hero's Bow). */
 export function selectWeapon(kind: GearKind, id: string | null) {
+  if (kneeLive.playing) return;
   const g = useGame.getState();
   if (!equipGear(kind, id)) return;
   const hold = kind === "bow" ? "bow" : "sword";

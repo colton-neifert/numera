@@ -3,6 +3,7 @@
  * and remembers whether a controller is in use so prompts can switch to Xbox glyphs.
  */
 import { live } from "./world3d/live";
+import { kneeLive, onKneeInputReset } from "./world3d/kneeBallLive";
 import { setQuickSelectQuiet } from "./music";
 import { playSlot } from "./sfxSlots";
 import {
@@ -85,6 +86,7 @@ export function isWheelOpen(): boolean {
 }
 
 export function setWheelOpen(open: boolean) {
+  if (open && kneeLive.playing) return;
   if (wheelOpen === open) return;
   wheelOpen = open;
   setQuickSelectQuiet(open); // Run 430 QUICK_SELECT: music stops while the wheel is open
@@ -127,9 +129,44 @@ export function readPadSample(): PadSample {
   return sampleFromBrowserPad(pickPrimaryPad(navigator.getGamepads()));
 }
 
+let kneePadBlocked = new Set<number>();
+onKneeInputReset(() => {
+  const sample = readPadSample();
+  for (let i = 0; i < sample.buttons.length; i++) {
+    if (sample.buttons[i] && i !== PAD.MENU) kneePadBlocked.add(i);
+    else kneePadBlocked.delete(i);
+  }
+  prev = { connected: sample.connected, buttons: sample.buttons.map(() => false), axes: sample.axes.slice() };
+  holds = freshHolds();
+  lastTickAt = -1;
+  lastTick = { ...lastTick, actions: [], move: { steer: 0, throttle: 0 }, look: { lookX: 0, lookY: 0 }, used: false };
+  escapeUpRun.times = [];
+  if (wheelOpen) setWheelOpen(false);
+  if (quickSel.open) closeQuick(false);
+  if (kneeLive.playing && worldMap.open) closeWorldMap();
+});
+
 export function tickPad(mode: PadMode = currentPadMode(), now = typeof performance !== "undefined" ? performance.now() : 0): PadTick {
   if (lastTick && now === lastTickAt) return lastTick;
-  const curr = readPadSample();
+  let curr = readPadSample();
+  if (kneeLive.playing || kneePadBlocked.size) {
+    const menu = kneeLive.playing && mode === "menu" && live.paused;
+    const buttons = curr.buttons.map((down, i) => {
+      if (!down || !curr.connected) {
+        kneePadBlocked.delete(i);
+        return false;
+      }
+      if (i === PAD.MENU) return true;
+      if (menu) return !kneePadBlocked.has(i);
+      if (kneeLive.playing) {
+        kneePadBlocked.add(i);
+        return false;
+      }
+      return !kneePadBlocked.has(i);
+    });
+    curr = { ...curr, buttons };
+    if (!curr.connected) kneePadBlocked.clear();
+  }
   const was = connected;
   connected = curr.connected;
   const prevButtons = prev.buttons;
