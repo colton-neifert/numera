@@ -21,7 +21,7 @@ import { HeartGain } from "./Hud";
 import { MixBox } from "./MixBox";
 import { spawnOnField } from "../world3d/field";
 import { isPad, moveAxes } from "../input";
-import { SettingsPanel } from "./SettingsPanel";
+import { CLOSE_SETTINGS_EVENT, SettingsPanel } from "./SettingsPanel";
 import { ControlsPage } from "./ControlsPage";
 import { blowWhistle, ownsWhistle } from "../whistle";
 import { ItemArt } from "./ItemArt";
@@ -630,6 +630,14 @@ export function Backpack({ onClose, splitHalf = null }: { onClose: () => void; s
   const cur: PackEntry | undefined = onSystem ? undefined : tabItems[selIdx];
 
   const closePack = () => onClose();
+  // NUM-196: "Watch Malverak's scene" closes the backpack so the scene can start.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+  useEffect(() => {
+    const close = () => closeRef.current();
+    window.addEventListener(CLOSE_SETTINGS_EVENT, close);
+    return () => window.removeEventListener(CLOSE_SETTINGS_EVENT, close);
+  }, []);
 
   useEffect(() => {
     try {

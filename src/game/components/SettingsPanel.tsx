@@ -20,6 +20,10 @@ import { onlineState, setOnlineModalOpen, subscribeOnline } from "../online/onli
 import { P2ProfilePicker } from "./P2ProfilePicker";
 import { cameraInvert, setCameraInvert, subscribeCameraInvert } from "../cameraSettings";
 import { ProblemReportBox } from "./ProblemReportBox";
+import { requestMoldReplay } from "../world3d/moldEvent";
+
+/** NUM-196: hosts of the settings close themselves when this fires. */
+export const CLOSE_SETTINGS_EVENT = "numeria:close-settings";
 
 export function SettingsPanel({ onClose }: { onClose?: () => void }) {
   const [, bump] = useState(0);
@@ -178,6 +182,21 @@ export function SettingsPanel({ onClose }: { onClose?: () => void }) {
         Play together! Player 2 (their own look) uses a second Xbox controller, or the Arrow keys to walk, Right Shift to
         jump and the . key to swing.
       </p>
+      {/* NUM-196: watch King Malverak's purple mold scene again. It starts once the hero is free. */}
+      <button
+        type="button"
+        data-pad-focus="1"
+        data-testid="settings-watch-mold"
+        className="mt-3 min-h-11 rounded-md border border-[#8a4cd0] bg-[#241436] px-3 text-sm font-semibold text-[#e2ccff]"
+        onClick={() => {
+          sfx.select();
+          requestMoldReplay();
+          onClose?.();
+          if (typeof window !== "undefined") window.dispatchEvent(new Event(CLOSE_SETTINGS_EVENT));
+        }}
+      >
+        Watch Malverak’s scene
+      </button>
       {/* NUM-152: tell us what went wrong (or an idea). */}
       <p className="mt-3 text-xs tracking-[0.16em] text-[#e8d48a] uppercase">Help</p>
       <ProblemReportBox />

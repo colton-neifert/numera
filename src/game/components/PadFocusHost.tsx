@@ -22,7 +22,7 @@ import {
   tickPad,
 } from "../padState";
 import { packPad } from "../packPad";
-import { SettingsPanel } from "./SettingsPanel";
+import { CLOSE_SETTINGS_EVENT, SettingsPanel } from "./SettingsPanel";
 import { WeaponWheel } from "./WeaponWheel";
 import { QuickSelect } from "./QuickSelect";
 import { quickSel } from "../quickSelect";
@@ -185,6 +185,12 @@ export function applyPadActionsNow() {
 
 export function PadFocusHost() {
   const [settings, setSettings] = useState(false);
+  // NUM-196: "Watch Malverak's scene" closes this settings window.
+  useEffect(() => {
+    const close = () => setSettings(false);
+    window.addEventListener(CLOSE_SETTINGS_EVENT, close);
+    return () => window.removeEventListener(CLOSE_SETTINGS_EVENT, close);
+  }, []);
   useEffect(() => {
     let raf = 0;
     const loop = () => {
