@@ -243,7 +243,7 @@ test("every house interior renders a solid tagged ceiling over the whole room", 
   }
   assert.deepEqual(
     [H.interiorCeilingH("ring-a0"), H.interiorCeilingH("shop"), H.interiorCeilingH("ash"), H.interiorCeilingH("inn"), H.interiorCeilingH("magic0"), H.interiorCeilingH("eatery")],
-    [4.5, 4.8, 4.8, 4.8, 6.2, 7.2],
+    [4.8, 6.2, 6.2, 6.2, 6.2, 7.2],
   );
 });
 
@@ -275,7 +275,6 @@ test("the dollhouse fades blocking walls but never fades or hides ceilings and b
     three: THREE,
     "./live": { live },
   };
-  new Function("exports", "require", compile(src("src/game/world3d/dollhouse.tsx")))("placeholder", () => {});
   new Function("exports", "require", compile(src("src/game/world3d/dollhouse.tsx")))(exports, (id) => {
     assert.ok(id in mods, id);
     return mods[id];

@@ -4,8 +4,8 @@ import { readFileSync } from "node:fs";
 const house = readFileSync("src/game/world3d/house.tsx", "utf8");
 test("run 395: cottage ceiling is tall, double-sided and the camera is kept inside the room", () => {
   const shell = house.slice(house.indexOf("function RoomShell("), house.indexOf("/** HOUSE_TRIM_326"));
-  assert.match(house, /COTTAGE_H = 4\.5/);
-  assert.match(house, /export const BIG_H = 4\.8/);
+  assert.match(house, /COTTAGE_H = 4\.8/);
+  assert.match(house, /export const BIG_H = 6\.2/);
   assert.match(house, /export const HUGE_H = 7\.2/);
   assert.match(house, /export const TOWER_H = TOWER_ROOM_H/);
   assert.match(readFileSync("src/game/world3d/townPlans.ts", "utf8"), /export const TOWER_ROOM_H = 6\.2/);

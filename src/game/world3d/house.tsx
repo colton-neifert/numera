@@ -571,12 +571,11 @@ export function interiorHalf(h) {
 	};
 }
 /** HOUSE_CAM_395: indoors the camera never leaves the room (no peeking out through a wall) and never rises above the ceiling. */
-export const COTTAGE_H = 4.5;
+export const COTTAGE_H = 4.8;
 /** NUM-174: ceilings and their beams never fade in the dollhouse view. */
 export const CEILING_TAG = { ceiling: true };
-/** NUM-174: big rooms (shop, Ash's hall, inn) were 3.4 m, lower than a jump plus the indoor camera; tower-plan
- * lofts put the camera within 0.15 m of the 5.2 m ceiling. Both raised so the camera and his head stay under. */
-export const BIG_H = 4.8;
+/** NUM-174: ordinary rooms are 4.8 m; big rooms and lofts are 6.2 m, leaving room for jumps and the camera. */
+export const BIG_H = 6.2;
 export const TOWER_H = TOWER_ROOM_H;
 export const HUGE_H = 7.2;
 /** Height of the ceiling above the room floor for every enterable interior (null = not a house interior). */
@@ -4144,7 +4143,7 @@ function InnInterior({ hut, y }) {
 						2.25,
 						.2
 					],
-					chain: 2.25
+					chain: BIG_H - 2.58
 				}),
 				_jsx("pointLight", {
 					position: [
