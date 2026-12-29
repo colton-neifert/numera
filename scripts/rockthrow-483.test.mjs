@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 const dir = mkdtempSync(join(tmpdir(), "rock483-"));
 const out = (f) => ts.transpileModule(readFileSync(f, "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 } }).outputText.replace(/from "\.\/(\w+)"/g, 'from "./$1.mjs"');
-for (const f of ["foeWeapons", "soldierDefs", "soldierBrain"]) writeFileSync(join(dir, f + ".mjs"), out("src/game/world3d/soldiers/" + f + ".ts"));
+for (const f of ["foeWeapons", "soldierDefs", "archerRules", "soldierBrain"]) writeFileSync(join(dir, f + ".mjs"), out("src/game/world3d/soldiers/" + f + ".ts"));
 const { CAMPS } = await import(pathToFileURL(join(dir, "soldierDefs.mjs")).href);
 const B = await import(pathToFileURL(join(dir, "soldierBrain.mjs")).href);
 const dt = 1 / 60;
@@ -38,7 +38,7 @@ test("an unarmed soldier digs and throws a rock, with a wind-up before the throw
 });
 
 test("a hero up high gets rocks; an armed soldier with the hero on the ground does not throw", () => {
-  const j = camp.tiers.findIndex((_, k) => { const m = B.makeSoldier(camp, k, 1.3); return !m.laid && !m.sleeper; });
+  const j = camp.tiers.findIndex((_, k) => { const m = B.makeSoldier(camp, k, 1.3); return !m.laid && !m.sleeper && !m.archer; }); // NUM-165: rb1-0 is now an archer
   const hi = B.makeSoldier(camp, j, 1.3);
   const up = run(hi, hero(hi.x + Math.sin(hi.yaw) * 6, hi.z + Math.cos(hi.yaw) * 6, 3), 7);
   assert.ok(up.evs.some((e) => e.k === "throwRock"), "high hero");

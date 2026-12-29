@@ -110,6 +110,7 @@ function lone(kind, tier = 0, st = "chase") {
     let r = 0, h = 0;
     for (let trial = 0; trial < 5; trial++) {
       const s = lone(kind, 1, "chase");
+      s.archer = false; // NUM-165: index 0 of a region's first camp is now an archer, who stands and shoots instead of rolling
       s.seed = 17 + trial * 97;
       s.rollCd = 0;
       s.hopCd = 0.2;

@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 const dir = mkdtempSync(join(tmpdir(), "rb470-"));
 const out = (f) => ts.transpileModule(readFileSync(f, "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 } }).outputText.replace(/from "\.\/(\w+)"/g, 'from "./$1.mjs"');
-for (const f of ["foeWeapons", "soldierDefs", "soldierBrain"]) writeFileSync(join(dir, f + ".mjs"), out("src/game/world3d/soldiers/" + f + ".ts"));
+for (const f of ["foeWeapons", "soldierDefs", "archerRules", "soldierBrain"]) writeFileSync(join(dir, f + ".mjs"), out("src/game/world3d/soldiers/" + f + ".ts"));
 const { FOE_WEAPONS, rarityOf } = await import(pathToFileURL(join(dir, "foeWeapons.mjs")).href);
 const { CAMPS, SOLDIER_KINDS, FT, LEASH_R } = await import(pathToFileURL(join(dir, "soldierDefs.mjs")).href);
 const B = await import(pathToFileURL(join(dir, "soldierBrain.mjs")).href);
@@ -19,6 +19,7 @@ const camp = CAMPS[0];
 function lone(st = "sit") {
   const s = B.makeSoldier(camp, 0, 1.3);
   s.x = 0; s.z = 0; s.yaw = 0; s.seatX = 0; s.seatZ = 0; s.seatYaw = 0; s.campX = 0; s.campZ = 0; s.st = st; s.sleeper = st === "sleep";
+  s.archer = false; // NUM-165: rb1-0 is now an archer; these tests check ordinary melee soldiers
   return s;
 }
 function timeToAlert(s, h, max = 20) {
