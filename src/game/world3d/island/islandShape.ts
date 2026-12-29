@@ -267,13 +267,22 @@ function smin(a: number, b: number, k: number) {
   const h = Math.max(k - Math.abs(a - b), 0) / k;
   return Math.min(a, b) - h * h * k * 0.25;
 }
-/** 0 at the island centre, 1 on the (wavy) coastline, > 1 out at sea. */
-export function coastQ(x: number, z: number) {
+/** 0 at the island centre, 1 on the (wavy) coastline, > 1 out at sea. The smooth base outline, before NUM-170 roughening. */
+let coastScaleR = 1500;
+let coastOwner = "";
+export function coastQBase(x: number, z: number) {
   let q = ellQ(x, z, ISLE.x, ISLE.z, ISLE.rx, ISLE.rz, 0);
+  coastScaleR = 1500;
+  coastOwner = "";
   for (const L of ISLE_LOBES) {
     // Cheap reject: far outside this lobe's box it cannot change the answer.
     if (Math.abs(x - L.x) > L.rx * 1.6 || Math.abs(z - L.z) > L.rz * 1.6) continue;
-    q = smin(q, ellQ(x, z, L.x, L.z, L.rx, L.rz, L.ph), 0.14);
+    const lq = ellQ(x, z, L.x, L.z, L.rx, L.rz, L.ph);
+    if (lq < q) {
+      coastScaleR = Math.min(L.rx, L.rz);
+      coastOwner = L.id;
+    }
+    q = smin(q, lq, 0.14);
   }
   for (const B of COAST_BAYS) {
     const d = Math.hypot(x - B.x, z - B.z);
@@ -281,14 +290,91 @@ export function coastQ(x: number, z: number) {
   }
   for (const I of NAMED_ISLANDS) {
     if (Math.abs(x - I.x) > I.rx * 1.8 || Math.abs(z - I.z) > I.rz * 1.8) continue;
-    q = smin(q, ellQ(x, z, I.x, I.z, I.rx, I.rz, I.ph), 0.03);
+    const iq = ellQ(x, z, I.x, I.z, I.rx, I.rz, I.ph);
+    if (iq < q + 0.03) {
+      coastScaleR = Math.min(I.rx, I.rz);
+      coastOwner = I.id;
+    }
+    q = smin(q, iq, 0.03);
   }
   for (const C of ISLAND_CHAINS) {
     if (Math.abs(x - C.x) > C.rx * 1.8 || Math.abs(z - C.z) > C.rz * 1.8) continue;
-    q = smin(q, ellQ(x, z, C.x, C.z, C.rx, C.rz, C.ph), 0.02);
+    const cq = ellQ(x, z, C.x, C.z, C.rx, C.rz, C.ph);
+    if (cq < q + 0.02) {
+      coastScaleR = Math.min(C.rx, C.rz);
+      coastOwner = C.id;
+    }
+    q = smin(q, cq, 0.02);
   }
   return q;
 }
+
+/**
+ * NUM-170 ROUGH COASTS (Kal Dec 29: "Look at this land, it's all rough, on ours it's just perfectly round").
+ * The smooth base outline gets, in metres of shore movement:
+ *   large  uneven headlands and bays (a few hundred metres wide),
+ *   medium coves, points and spits (about 60-200 m),
+ *   small  ragged edges (about 30-50 m, wider than the 24 m far terrain cells),
+ * plus long winding tapering inlets cut along curved paths, and small islets off some points.
+ * Everything fades to zero well inland and out at the far sea, and is masked around protected places.
+ */
+const coastClamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
+
+/** Signed shore shift in metres (positive = land grows out to sea) from the three noise scales. */
+function coastRoughM(x: number, z: number, R: number, owner: string) {
+  // Small islands get roughness scaled to their size, and each one its own noise offset so no two match.
+  const k = coastClamp(R / 420, 0.3, 1);
+  let ox = 0;
+  let oz = 0;
+  if (R < 420) {
+    for (let i = 0; i < owner.length; i++) {
+      ox += owner.charCodeAt(i) * (i + 1) * 0.37;
+      oz -= owner.charCodeAt(i) * (i + 3) * 0.23;
+    }
+  }
+  const px = x + ox * 100;
+  const pz = z + oz * 100;
+  // Domain warp so bays and points bend instead of lining up.
+  const wx = px + (vnoise(px / 900 + 3.1, pz / 900 - 1.7) - 0.5) * 380;
+  const wz = pz + (vnoise(px / 900 - 5.3, pz / 900 + 8.9) - 0.5) * 380;
+  const large = (fbm(wx / 640 + 11, wz / 640 - 4) - 0.5) * 2;
+  const mx = px + (vnoise(px / 300 + 1.3, pz / 300 + 2.2) - 0.5) * 120;
+  const mz = pz + (vnoise(px / 300 - 7.7, pz / 300 + 4.4) - 0.5) * 120;
+  const med = (fbm(mx / 150 - 21, mz / 150 + 13) - 0.5) * 2;
+  // Ridged medium noise makes narrow points and sharp little coves.
+  const ridge = 1 - Math.abs(vnoise(mx / 210 + 31, mz / 210 - 17) * 2 - 1);
+  const small = (vnoise(px / 44 + 5, pz / 44 - 9) - 0.5) * 1.2 + (vnoise(px / 27 - 13, pz / 27 + 3) - 0.5) * 0.5;
+  // Some stretches stay smoother: a slow variation from calm (0.3) to ragged (1).
+  const vary = 0.3 + 0.7 * sstep(0.3, 0.7, fbm(px / 1100 + 51, pz / 1100 - 33));
+  const d =
+    large * 300 * (0.6 + 0.4 * vary) +
+    med * 120 * vary +
+    (ridge - 0.5) * 110 * vary +
+    small * 24 * vary;
+  return d * k;
+}
+
+/** 0 at the island centre, 1 on the coastline, > 1 out at sea (NUM-170: rough, natural shores). */
+export function coastQ(x: number, z: number) {
+  const q0 = coastQBase(x, z);
+  // Early reject: well inland or far out at sea the outline is unchanged.
+  if (q0 < 0.42 || q0 > 1.42) return q0;
+  const R = coastScaleR;
+  const owner = coastOwner;
+  // Distance from the base shore in metres (approx.).
+  const dm = (1 - q0) * R;
+  // Fade: full strength within ~90 m of the shore, gone ~330 m inland and ~300 m out to sea.
+  const wIn = 1 - sstep(120, 560, dm);
+  const wOut = 1 - sstep(140, 420, -dm);
+  const w = Math.min(wIn, wOut);
+  let q = q0;
+  if (w > 0) {
+    let d = coastRoughM(x, z, R, owner) * w;
+    q = q0 - d / R;
+  }
+  return q;
+}
+
 /** Run 336: 0..1 how much (x, z) is inside new lobe `id` (1 well inside, 0 on the old island or the sea). */
 export function lobeW(x: number, z: number, id: string) {
   const L = ISLE_LOBES.find((l) => l.id === id)!;
