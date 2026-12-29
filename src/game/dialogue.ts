@@ -2478,6 +2478,7 @@ export function npcsIn(world: WorldId): NpcDef[] {
       }
       if (n.id === "pip") return live.house === "home";
       if (n.id === "nana") return live.house === "cabin";
+      if (n.id === "ash" && live.house === "ash") return true; // NUM-143: Ash trains inside his hall and can be talked to there
       if (n.id === "dusk") return live.night && !live.house && !live.rookFight;
       if (n.id === "silo") return !live.house && seenHush();
       if (n.id === "moss") return !live.house && seenCave();
