@@ -424,7 +424,6 @@ class FlameShell {
 
 // ---------------------------------------------------------------- NUM-165 stage 3B: violet flame cards rising off the outline
 
-const FLAME_CARDS = 11;
 let violetFlameGeo: THREE.BufferGeometry | null = null;
 let violetFlameMat: THREE.ShaderMaterial | null = null;
 function getVioletFlameGeo() {
@@ -441,10 +440,7 @@ function getVioletFlameMat() {
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide,
-    blending: THREE.CustomBlending,
-    blendEquation: THREE.AddEquation,
-    blendSrc: THREE.OneFactor,
-    blendDst: THREE.OneMinusSrcAlphaFactor,
+    blending: THREE.NormalBlending,
     vertexShader: /* glsl */ `
       uniform float uTime;
       attribute float aSeed;
@@ -475,16 +471,20 @@ function getVioletFlameMat() {
         float y = vUv.y;
         float x = vUv.x - 0.5;
         x += sin(y * 7.0 - uTime * 8.0 + vSeed * 40.0) * 0.08 * y + sin(y * 13.0 - uTime * 13.0 + vSeed * 17.0) * 0.04 * y;
-        float w = 0.47 * pow(max(1.0 - y, 0.0), 0.65) * (0.85 + 0.15 * sin(uTime * 10.0 + vSeed * 20.0));
+        float w = (0.40 + 0.14 * vSeed) * pow(max(1.0 - y, 0.0), 0.6 + 0.25 * vSeed) * (0.85 + 0.15 * sin(uTime * 10.0 + vSeed * 20.0));
         float d = abs(x);
         float body = 1.0 - smoothstep(w * 0.1, w, d);
         float a = body * pow(max(1.0 - y, 0.0), 0.8);
         float core = (1.0 - smoothstep(0.0, w * 0.7, d)) * clamp(1.0 - y * 1.3, 0.0, 1.0);
-        // deep violet edges, bright violet body, pale lilac-white core
-        vec3 col = mix(vec3(0.42, 0.06, 0.85), vec3(0.70, 0.25, 1.0), smoothstep(0.0, 0.5, a * 1.5));
-        col = mix(col, vec3(0.93, 0.78, 1.0), clamp(core * 1.2, 0.0, 1.0));
-        float alpha = clamp(a * 1.25, 0.0, 1.0) * smoothstep(0.0, 0.1, y) * vFade;
-        gl_FragColor = vec4(col * alpha * 1.45, alpha * 0.6);
+        // NUM-165 stage 3B fix: deep violet at the base, mid purple at the tip, only a thin lighter-violet core, no white
+        float vy = clamp(y + (vSeed - 0.5) * 0.15, 0.0, 1.0);
+        vec3 col = mix(vec3(0.20, 0.02, 0.46), vec3(0.46, 0.12, 0.80), smoothstep(0.0, 0.85, vy));
+        float thin = (1.0 - smoothstep(0.0, w * 0.28, d)) * clamp(1.0 - y * 1.8, 0.0, 1.0);
+        col = mix(col, vec3(0.64, 0.34, 0.95), thin * 0.7);
+        float rag = 0.86 + 0.14 * sin(y * (9.0 + vSeed * 8.0) + vSeed * 25.0 - uTime * 6.0);
+        float alpha = clamp(a * 1.35, 0.0, 1.0) * rag * smoothstep(0.0, 0.06, y) * vFade;
+        alpha = min(0.95, alpha);
+        gl_FragColor = vec4(col, alpha);
       }`,
   });
   violetFlameMat = m;
@@ -492,26 +492,25 @@ function getVioletFlameMat() {
 }
 
 /** Where each flame sits on the body, as fractions of the body's half-width and height. */
-const FLAME_SPOTS: [number, number, number, number][] = [
-  // angle around the body, height fraction, width scale, height scale
-  [0.0, 0.62, 1.0, 1.0],
-  [0.9, 0.78, 0.9, 1.15],
-  [1.8, 0.55, 1.0, 0.9],
-  [2.6, 0.86, 0.85, 1.2],
-  [3.4, 0.66, 1.0, 1.0],
-  [4.2, 0.8, 0.9, 1.1],
-  [5.1, 0.5, 1.0, 0.85],
-  [5.8, 0.9, 0.8, 1.25],
-  [1.3, 0.35, 0.8, 0.7],
-  [3.9, 0.38, 0.8, 0.7],
-  [0.45, 0.97, 0.9, 1.0],
+const FLAME_CARDS_N = 8;
+const FLAME_CARDS = FLAME_CARDS_N;
+/** Rooted flame spots: fx sideways, fz front(+)/back(-) of the body's facing, h base height; w, hh scales. None in front of the face. */
+const FLAME_SPOTS: { fx: number; fz: number; h: number; w: number; hh: number }[] = [
+  { fx: -0.62, fz: -0.15, h: 0.66, w: 1.25, hh: 1.15 },
+  { fx: 0.62, fz: -0.15, h: 0.66, w: 1.25, hh: 1.05 },
+  { fx: -0.25, fz: -0.7, h: 0.58, w: 1.35, hh: 1.25 },
+  { fx: 0.3, fz: -0.72, h: 0.64, w: 1.1, hh: 1.0 },
+  { fx: 0.0, fz: -0.35, h: 0.86, w: 0.95, hh: 0.8 },
+  { fx: -0.8, fz: 0.15, h: 0.46, w: 0.8, hh: 0.7 },
+  { fx: 0.8, fz: 0.15, h: 0.44, w: 0.85, hh: 0.75 },
+  { fx: 0.0, fz: 0.62, h: 0.4, w: 0.75, hh: 0.6 },
 ];
 
 /**
  * Violet flames rising off an enemy's outline: one instanced mesh of camera-facing flame cards, shared geometry and
  * material, no lights. Fewer cards far from the camera, none past 60 m.
  */
-export function VioletFlames({ seed = 0, fixed }: { seed?: number; fixed?: { cx: number; cz: number; r: number; y0: number; h: number } }) {
+export function VioletFlames({ seed = 0, fixed, front = 1 }: { seed?: number; fixed?: { cx: number; cz: number; r: number; rd?: number; y0: number; h: number }; front?: 1 | -1 }) {
   const ref = useRef<THREE.InstancedMesh>(null);
   const seeds = useMemo(() => {
     const a = new Float32Array(FLAME_CARDS);
@@ -524,7 +523,7 @@ export function VioletFlames({ seed = 0, fixed }: { seed?: number; fixed?: { cx:
     g.setAttribute("aSeed", seeds);
     return g;
   }, [seeds]);
-  const base = useRef(fixed ?? null);
+  const base = useRef<(typeof fixed & {}) | null>(fixed ?? null);
   const laid = useRef(0);
   const tick = useRef(0);
   useFrame(({ camera, clock }) => {
@@ -540,7 +539,8 @@ export function VioletFlames({ seed = 0, fixed }: { seed?: number; fixed?: { cx:
         base.current = {
           cx: (b.min.x + b.max.x) / 2,
           cz: (b.min.z + b.max.z) / 2,
-          r: Math.max(b.max.x - b.min.x, b.max.z - b.min.z) / 2,
+          r: (b.max.x - b.min.x) / 2,
+          rd: (b.max.z - b.min.z) / 2,
           y0: b.min.y,
           h: b.max.y - b.min.y,
         };
@@ -553,21 +553,21 @@ export function VioletFlames({ seed = 0, fixed }: { seed?: number; fixed?: { cx:
     }
     im.getWorldPosition(_p);
     const dist = camera.position.distanceTo(_p);
-    const count = dist > 60 ? 0 : dist > 32 ? 5 : FLAME_CARDS;
+    const count = dist > 60 ? 0 : dist > 32 ? 4 : FLAME_CARDS;
     im.count = count;
     im.visible = count > 0;
     if (!count) return;
     const t = clock.elapsedTime;
     const fade = dist > 45 ? Math.max(0, 1 - (dist - 45) / 15) : 1;
     const r = Math.max(0.18, bb.r);
+    const rd = Math.max(0.15, (bb as { rd?: number }).rd ?? bb.r * 0.8);
     const h = Math.max(0.3, bb.h);
     for (let i = 0; i < count; i++) {
       const s = FLAME_SPOTS[i]!;
-      const a = s[0] + seed;
-      const rise = ((t * 0.55 + i * 0.37 + seed) % 1) * h * 0.12;
-      _p.set(bb.cx + Math.cos(a) * r * 0.92, bb.y0 + h * s[1] + rise, bb.cz + Math.sin(a) * r * 0.92);
-      const w = Math.min(0.75, Math.max(0.16, r * 0.62)) * s[2];
-      const fh = Math.min(1.3, Math.max(0.32, h * 0.42)) * s[3];
+      // rooted on the body: the base does not drift upward; the flicker is in the shader
+      _p.set(bb.cx + s.fx * r * 0.9, bb.y0 + h * s.h - h * 0.04, bb.cz + s.fz * front * rd * 0.9);
+      const w = Math.min(0.8, Math.max(0.14, r * 0.7)) * s.w;
+      const fh = Math.min(1.1, Math.max(0.26, h * 0.36)) * s.hh;
       _s.set(w, fh, Math.max(0.001, fade));
       _m.compose(_p, _q, _s);
       im.setMatrixAt(i, _m);

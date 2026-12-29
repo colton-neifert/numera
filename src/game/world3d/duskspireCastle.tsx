@@ -2,7 +2,7 @@ import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
-import { VioletFlames } from "./shadowCloneLook";
+import { VioletFlames, spawnShadowCloud } from "./shadowCloneLook";
 import { sfx } from "../audio";
 import { enemyVoice, foeDeathBoom } from "../enemyVoices";
 import { useGame } from "../store";
@@ -158,14 +158,9 @@ function DuskspireGuards() {
   /** NUM-165 stage 3A: last frame's phase per guard, to hear when one starts chasing. */
   const guardPhase = useRef<string[]>([]);
   const refs = useRef<(THREE.Group | null)[]>([]);
-  const cloudRefs = useRef<(THREE.Group | null)[]>([]);
   const spearRefs = useRef<(THREE.Group | null)[]>([]);
   const flameRefs = useRef<(THREE.Group | null)[]>([]);
 
-  const puffDirs = useMemo(() => Array.from({ length: 12 }, (_, k) => {
-    const a = (k / 12) * Math.PI * 2;
-    return { dx: Math.cos(a), dz: Math.sin(a), dy: 0.35 + (k % 3) * 0.45, r: 0.45 + (k % 3) * 0.18 };
-  }), []);
 
   const auraSpots = useMemo(() => [
     [-0.58, 1.55, 0.05], [0.58, 1.55, 0.05], [-0.42, 0.95, 0.22], [0.42, 0.95, 0.22],
@@ -183,7 +178,6 @@ function DuskspireGuards() {
       const g = states.current[i]!;
       const spot = GHOST_GUARD_SPOTS[i]!;
       const grp = refs.current[i];
-      const cld = cloudRefs.current[i];
       const sp = spearRefs.current[i];
       const fl = flameRefs.current[i];
 
@@ -198,7 +192,7 @@ function DuskspireGuards() {
       }
 
       const struckHero = stepGhostGuard(g, spot, live.x, live.z, airborneHigh, dt);
-      if (g.boomPending) { try { foeDeathBoom(g.x, g.z); } catch { /* ignore */ } }
+      if (g.boomPending) { try { foeDeathBoom(g.x, g.z); } catch { /* ignore */ } spawnShadowCloud(g.x, DUSKSPIRE.y + 0.8, g.z, 1.1); } // NUM-165 stage 3B: same soft purple puff as the other enemies
       // NUM-165 stage 3A: notice when it starts chasing, attack sound when the spear strikes
       {
         const was = guardPhase.current[i];
@@ -233,15 +227,6 @@ function DuskspireGuards() {
       if (sp) {
         const thrust = g.lungeT > 0 ? Math.sin((g.lungeT / 0.28) * Math.PI) * 1.15 : 0;
         sp.position.z = -0.35 - thrust;
-      }
-      if (cld) {
-        cld.visible = g.phase === "cloud";
-        if (g.phase === "cloud") {
-          const u = Math.min(1, g.timer / GUARD_CLOUD_S);
-          cld.position.set(g.x - DUSKSPIRE.x, 0.9 + u * 1.5, g.z - DUSKSPIRE.z);
-          const sc = 0.45 + u * 2.8;
-          cld.scale.set(sc, sc * (1 - u * 0.25), sc);
-        }
       }
     }
   });
@@ -283,21 +268,12 @@ function DuskspireGuards() {
               ))}
             </group>
             {/* NUM-165 stage 3B: more violet flames rising off the guard */}
-            <VioletFlames seed={i * 1.3} fixed={{ cx: 0, cz: 0, r: 0.62, y0: 0.1, h: 2.3 }} />
+            <VioletFlames seed={i * 1.3} front={-1} fixed={{ cx: 0, cz: 0, r: 0.62, y0: 0.1, h: 2.3 }} />
             {/* Armored soldier spear with glowing violet flame tip */}
             <group ref={(el) => { spearRefs.current[i] = el; }} position={[0.56, 1.32, -0.35]} rotation={[Math.PI * 0.48, 0, 0]}>
               <mesh position={[0, 0, 0]}><cylinderGeometry args={[0.045, 0.055, 3.0, 6]} /><meshStandardMaterial color="#231436" metalness={0.5} roughness={0.45} /></mesh>
               <mesh position={[0, 1.72, 0]}><coneGeometry args={[0.16, 0.66, 6]} /><meshStandardMaterial color="#e09eff" emissive="#b84dff" emissiveIntensity={1.8} metalness={0.3} roughness={0.25} /></mesh>
             </group>
-          </group>
-          {/* Purple smoke cloud burst on death */}
-          <group ref={(el) => { cloudRefs.current[i] = el; }} visible={false}>
-            {puffDirs.map((pk, k) => (
-              <mesh key={k} position={[pk.dx * 0.65, pk.dy * 0.5, pk.dz * 0.65]}>
-                <sphereGeometry args={[pk.r, 8, 8]} />
-                <meshStandardMaterial color="#a248f0" emissive="#7622c8" emissiveIntensity={0.95} transparent opacity={0.76} roughness={0.8} />
-              </mesh>
-            ))}
           </group>
         </group>
       ))}
