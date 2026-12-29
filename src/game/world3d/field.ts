@@ -38,6 +38,8 @@ import { FOOT, SHELF_H, onSparkShelf, onSparkStairs, sparkStairY } from "./spark
 
 /** Oakstead sits on a flat green in the middle. Castle hill is a short walk north. */
 export const VX = 0;
+/** NUM-182: the old green's campsite, on open grass east of the dirt path. */
+export const GREEN_CAMPFIRE = { x: 6, z: -107 };
 export const VZ = -108;
 export const VR = 64; // Run 157 VILLAGE_SHRINK: was 80 (town pulled in, the tree line and grass close in behind it)
 export const VILLAGE_Y = 5.4;
@@ -2728,7 +2730,7 @@ export function rockSpots(): RockSpot[] {
 
 /** Run 554A: every campfire centre (soldier camps, the village fire pit, the abandoned camp, the Waystone fire). */
 export function campfireCenters(): { x: number; z: number }[] {
-  return [...CAMPS.map((c) => ({ x: c.x, z: c.z })), vPull(VX, VZ + 8), CAMP_AT, WAY_FIRE];
+  return [...CAMPS.map((c) => ({ x: c.x, z: c.z })), GREEN_CAMPFIRE, CAMP_AT, WAY_FIRE];
 }
 
 export const ROCKS = rockSpots();

@@ -5,7 +5,7 @@ import { Mountain, moundGeo } from "./mountain";
 import { heightAt, PATH_RUNS, pathU, pondSurfaceY, pondU, POND, VX, VZ, vWorld, vPull } from "./field";
 import { sampleH } from "./lush/grid";
 import { live } from "./live";
-import { FIRE_PIT, FOUNTAIN, PADDOCK } from "./village";
+import { FOUNTAIN, PADDOCK } from "./village";
 import { VolBush } from "./trees";
 import { LushForest, type TreeSpec } from "./lush/trees";
 
@@ -256,7 +256,7 @@ function VillageBushes() {
       [40, -170],
       [-14, -240],
       [8, -244],
-      [FIRE_PIT.x - 8, FIRE_PIT.z + 6],
+      [vPull(VX, VZ + 8).x - 8, vPull(VX, VZ + 8).z + 6],
       [FOUNTAIN.x + 6, FOUNTAIN.z + 5],
       [PADDOCK.x - 10, PADDOCK.z - 8],
       [-70, -200],

@@ -28,8 +28,8 @@ export function FireNear({ worldId }: { worldId: string }) {
       const e = Math.hypot(live.x - x, live.z - z);
       if (e < d) d = e;
     };
+    at(FIRE_PIT.x, FIRE_PIT.z);
     if (live.night) {
-      at(FIRE_PIT.x, FIRE_PIT.z);
       for (const f of live.fires) at(f.x, f.z);
     }
     for (const b of BEACONS) if (cleared.includes(b.world)) at(b.x, b.z);

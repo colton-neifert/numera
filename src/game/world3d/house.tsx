@@ -28,7 +28,7 @@ const SRGBColorSpace = THREE.SRGBColorSpace;
 import { N64Person, type HumanLook, Humanoid, Flame } from "./actors";
 import { AshTraining143 } from "./ashTraining143";
 import { N64Foe } from "./n64";
-import { heightAt, vWorld, KEEP_Z, JAIL_Z, VX, VZ, TREE_HOME, TREE_TRUNK, TREE_HOUSE_H, TREE_HW, TREE_HD, TREE_DOOR, TREE_DECK_D } from "./field";
+import { GREEN_CAMPFIRE, heightAt, vWorld, KEEP_Z, JAIL_Z, VX, VZ, TREE_HOME, TREE_TRUNK, TREE_HOUSE_H, TREE_HW, TREE_HD, TREE_DOOR, TREE_DECK_D } from "./field";
 import { live, gameClock, afterMeal } from "./live";
 import { shopLeafAngle, shopOuterAngle } from "./shopDoorCine";
 import { GEM_META, type GemId, playerMaxHp } from "../content";
@@ -5614,7 +5614,7 @@ export function Campfires() {
 		if (live.night !== night) setNight(live.night);
 	});
 	if (!night) return null;
-	return _jsx("group", { children: live.fires.filter((f) => Math.hypot(f.x - VX, f.z - (VZ + 8)) > 3.2).map((f, i) => {
+	return _jsx("group", { children: live.fires.filter((f) => Math.hypot(f.x - GREEN_CAMPFIRE.x, f.z - GREEN_CAMPFIRE.z) > 3.2).map((f, i) => {
 		const b = Math.max(1, f.boost ?? 1);
 		const s = 1.35 + b * 0.22;
 		return _jsxs("group", {

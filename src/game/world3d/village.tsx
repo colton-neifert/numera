@@ -16,7 +16,7 @@ import * as THREE from "three";
 import type { WorldId } from "../types";
 import type { GemId } from "../content";
 import { useGame, worldUnlocked } from "../store";
-import { heightAt, padRetainWalls, pathU, POND, VX as FIELD_VX, VZ as FIELD_VZ, VR as FIELD_VR, vWorld, pondSurfaceY, pondDrainAmt, POND_DRAIN_MAX, mainPondDrained, WELL_AT, WELL_TWO, vPull } from "./field";
+import { GREEN_CAMPFIRE, heightAt, padRetainWalls, pathU, POND, VX as FIELD_VX, VZ as FIELD_VZ, VR as FIELD_VR, vWorld, pondSurfaceY, pondDrainAmt, POND_DRAIN_MAX, mainPondDrained, WELL_AT, WELL_TWO, vPull } from "./field";
 import { pushAabb } from "./house";
 import { live } from "./live";
 import { sfx } from "../audio";
@@ -34,7 +34,7 @@ export const VZ = FIELD_VZ;
 export const VR = FIELD_VR;
 export const VILLAGE_NAME = "Oakstead";
 
-export const FIRE_PIT = { ...vPull(VX, VZ + 8) };
+export const FIRE_PIT = GREEN_CAMPFIRE;
 export { WELL_AT, WELL_TWO };
 export const FOUNTAIN = { ...vPull(VX + 2, VZ - 18) };
 export const PADDOCK = { ...OAK_PADDOCK };
@@ -50,7 +50,7 @@ function lamb(color: string, extra?: { emissive?: string; emit?: number; kind?: 
 }
 
 const FIRE_R = 2.45;
-export const fireChairs: { x: number; z: number; yaw: number }[] = [0.45, 2.55, 4.65].map((a) => ({
+export const fireChairs: { x: number; z: number; yaw: number }[] = [0.35, 1.85, 3.35].map((a) => ({
   x: FIRE_PIT.x + Math.sin(a) * FIRE_R,
   z: FIRE_PIT.z + Math.cos(a) * FIRE_R,
   // The rig faces -z, so yaw a looks back along (-sin a, -cos a): straight at the fire (a + PI sat you facing away).
@@ -214,10 +214,11 @@ export function collideVillage(nx: number, nz: number, _sprint = false): { x: nu
     z = p.z;
     hit = true;
   };
+  apply(pushRing(x, z, FIRE_PIT.x, FIRE_PIT.z, 1.05), "fire");
+  for (const c of fireChairs) apply(pushRing(x, z, c.x, c.z, 0.32), "chair");
   // Run 471 OAK_HILL: the old green's fire, wells, fountain, wagon and hay went with the town (oakHillArt draws and
   // collides the new ones); the beacons now stand round Oakstead's well on the hill.
   if (OLD_GREEN_DRESS) {
-    apply(pushRing(x, z, FIRE_PIT.x, FIRE_PIT.z, 1.05), "fire");
     apply(pushRing(x, z, WELL_AT.x, WELL_AT.z, 0.92), "well");
     apply(pushRing(x, z, WELL_TWO.x, WELL_TWO.z, 0.92), "well2");
     apply(pushRing(x, z, FOUNTAIN.x, FOUNTAIN.z, 1.05), "fountain");
@@ -226,7 +227,6 @@ export function collideVillage(nx: number, nz: number, _sprint = false): { x: nu
   if (OLD_GREEN_DRESS) {
     apply(pushAabb(x, z, WAGON_AT.x, WAGON_AT.z, 1.15, 0.55, 0.28), "wagon");
     apply(pushAabb(x, z, HAY.x, HAY.z, 0.7, 0.55, 0.28), "hay");
-    for (const c of fireChairs) apply(pushRing(x, z, c.x, c.z, 0.32), "chair");
   }
   apply(collideOakHill(x, z), "oakhill");
   // Run 177 OAKSTEAD outdoor polish: solid matches drawn pen + farmyard rails (FENCES_DRAWN).
@@ -262,7 +262,7 @@ function VillageFire() {
     for (const c of fireChairs) {
       if (Math.hypot(live.x - c.x, live.z - c.z) < 0.7) {
         live.nearChair = true;
-        live.sitAt = { x: c.x, z: c.z, yaw: c.yaw, warm: Boolean(live.night) };
+        live.sitAt = { x: c.x, z: c.z, yaw: c.yaw, warm: true };
         live.sitFresh = live.playT;
         found = true;
         break;
@@ -282,7 +282,7 @@ function VillageFire() {
     0.12, 0.7, 1.2, 1.75, 2.3, 2.85, 3.4, 3.95, 4.5, 5.05, 5.6, 6.15,
   ];
   return (
-    <group position={[FIRE_PIT.x, y, FIRE_PIT.z]}>
+    <group name="green-campsite" position={[FIRE_PIT.x, y, FIRE_PIT.z]}>
       <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <circleGeometry args={[1.15, 14]} />
         {lamb("#3a2c20")}
@@ -312,7 +312,8 @@ function VillageFire() {
           {lamb(i % 2 ? "#3a2418" : "#2a1c12")}
         </mesh>
       ))}
-      {night ? <Flame scale={1.55 * boost} /> : null}
+      <Flame scale={1.15 * boost} light={false} />
+      <pointLight color="#ffad55" intensity={night ? 7 : 3.5} distance={12} decay={1.6} position={[0, 1.7, 0]} />
       {fireChairs.map((c, i) => (
         <LogSeat key={i} x={c.x - FIRE_PIT.x} z={c.z - FIRE_PIT.z} yaw={c.yaw} />
       ))}
@@ -1241,6 +1242,9 @@ export function Village({ worldId }: { worldId: WorldId }) {
   if (!OLD_GREEN_DRESS)
     return (
       <group>
+        <Near x={FIRE_PIT.x} z={FIRE_PIT.z} r={110}>
+          <VillageFire />
+        </Near>
         <AshHallGuide />
         <ForestSkirt />
         <WoodArch />

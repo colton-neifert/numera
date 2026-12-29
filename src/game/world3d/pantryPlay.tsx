@@ -6,7 +6,7 @@ import { useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import * as THREE from "three";
 import { sfx } from "../audio";
 import { useGame } from "../store";
-import { heightAt } from "./field";
+import { heightAt, vPull, VX, VZ } from "./field";
 import { live } from "./live";
 import { GRAB_T } from "./grabPose";
 import { offerPickup } from "../groundPickup";
@@ -26,16 +26,18 @@ import { BONES } from "./worldEvents";
 
 // Home-wood spots were picked clear of the inner trunks, the great oak, the home tree, both logs and the spawn
 // (probe in Run 157: 1.9 m+ clear on every side).
+// The foraging plants keep the spots they were picked for before the campsite moved.
+const FORAGE_AT = vPull(VX, VZ + 8);
 export const BANANAS = [
   { x: FOREST.x - 6.5, z: FOREST.z + 11.5, yaw: 0.4 },
   { x: FOREST.x + 8.5, z: FOREST.z - 11, yaw: 2.1 },
-  { x: FIRE_PIT.x - 9.5, z: FIRE_PIT.z + 5.5, yaw: 1.2 },
+  { x: FORAGE_AT.x - 9.5, z: FORAGE_AT.z + 5.5, yaw: 1.2 },
 ];
 export const FLOWERS = [
   { x: FOREST.x + 2.5, z: FOREST.z + 11.5 },
   { x: FOREST.x + 8.5, z: FOREST.z + 7 },
-  { x: FIRE_PIT.x + 6.5, z: FIRE_PIT.z + 6 },
-  { x: FIRE_PIT.x - 6.5, z: FIRE_PIT.z + 8.5 },
+  { x: FORAGE_AT.x + 6.5, z: FORAGE_AT.z + 6 },
+  { x: FORAGE_AT.x - 6.5, z: FORAGE_AT.z + 8.5 },
 ];
 /** Run 157 HEARTFRUIT (Payton): exactly five rare heartfruit bushes in the whole game, one per area, each tucked
  *  out of the way. Hint: a faint pink glow and a sweet smell when you are close. Regrow slowly. */
@@ -50,7 +52,7 @@ export const HEARTFRUITS = [
 const HEARTFRUIT_REGROW = 900;
 export const COOK_FIRES = [
   { x: FOREST.x + 11.5, z: FOREST.z - 0.5, name: "Home cook fire" },
-  { x: FIRE_PIT.x - 3.4, z: FIRE_PIT.z - 3.6, name: "Oakstead cook pot" },
+  { x: FIRE_PIT.x, z: FIRE_PIT.z, name: "Oakstead cook pot" },
 ];
 const BANANA_REGROW = 90;
 const FLOWER_REGROW = 60;
@@ -457,12 +459,12 @@ function HeartfruitBush({ x, z, i }: { x: number; z: number; i: number }) {
   );
 }
 
-function CookFire({ x, z }: { x: number; z: number }) {
+function CookFire({ x, z, shared = false }: { x: number; z: number; shared?: boolean }) {
   const y = heightAt(x, z);
   const m = useMemo(() => ({ rock: mat("#5e584c"), wood: mat("#4a3020"), pot: mat("#2a2a2e"), soup: mat("#b8743a") }), []);
   return (
-    <group position={[x, y, z]}>
-      {[0, 1, 2, 3, 4, 5, 6, 7].map((k) => (
+    <group name={shared ? "green-camp-cookpot" : undefined} position={[x, y, z]}>
+      {!shared && [0, 1, 2, 3, 4, 5, 6, 7].map((k) => (
         <mesh key={k} position={[Math.sin(k * 0.785) * 0.55, 0.08, Math.cos(k * 0.785) * 0.55]} material={m.rock} castShadow>
           <dodecahedronGeometry args={[0.13, 0]} />
         </mesh>
@@ -478,9 +480,11 @@ function CookFire({ x, z }: { x: number; z: number }) {
       <mesh position={[0, 0.7, 0]} rotation={[-Math.PI / 2, 0, 0]} material={m.soup}>
         <circleGeometry args={[0.26, 10]} />
       </mesh>
-      <group position={[0, 0.05, 0]}>
-        <Flame scale={0.6} />
-      </group>
+      {!shared && (
+        <group position={[0, 0.05, 0]}>
+          <Flame scale={0.6} />
+        </group>
+      )}
     </group>
   );
 }
@@ -525,7 +529,7 @@ export function PantryWorld() {
       {COOK_FIRES.map((c, i) => (
         <Near key={`c${i}`} x={c.x} z={c.z} r={46}>
           <Keep>
-            <CookFire x={c.x} z={c.z} />
+            <CookFire x={c.x} z={c.z} shared={i === 1} />
           </Keep>
         </Near>
       ))}

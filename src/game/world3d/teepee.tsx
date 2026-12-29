@@ -31,7 +31,7 @@ export function swordIsBurning() {
 export function nearestLitFire(x: number, z: number, maxD: number): { x: number; z: number; kind: "pit" | "camp" | "teepee"; ref?: Teepee | { x: number; z: number; boost: number } } | null {
   let best: ReturnType<typeof nearestLitFire> = null;
   let bd = maxD;
-  if (live.night) {
+  {
     const d = Math.hypot(x - FIRE_PIT.x, z - FIRE_PIT.z);
     if (d < bd + 0.6) {
       bd = d;
