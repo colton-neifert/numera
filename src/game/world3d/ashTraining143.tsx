@@ -13,6 +13,8 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
 import { playClip } from "../audio";
+import { SoftBrows, LushMouth, LushSkull, SoftEyes } from "./lush/face";
+import { EYE_PRESETS } from "./people/facePresets";
 
 export const ASH_DUMMIES = [
   { x: -3.2, z: -2.4 },
@@ -20,7 +22,7 @@ export const ASH_DUMMIES = [
   { x: 3.2, z: -2.4 },
 ] as const;
 
-export const dummyHit143 = ASH_DUMMIES.map(() => ({ t: -10, n: 0 }));
+export const dummyHit143 = ASH_DUMMIES.map(() => ({ t: -10, n: 0, dx: 0, dz: -1 }));
 export const dummyStats143 = { playerHits: 0, ashHits: 0, feathers: 0 };
 
 type Feather = { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; max: number; spin: number; ph: number; tint: number };
@@ -53,6 +55,9 @@ export function hitDummy143(i: number, hut: { x: number; z: number }, dx: number
   const h = dummyHit143[i]!;
   h.t = live.playT;
   h.n++;
+  const hitLength = Math.hypot(dx, dz) || 1;
+  h.dx = dx / hitLength;
+  h.dz = dz / hitLength;
   if (byAsh) dummyStats143.ashHits++;
   else dummyStats143.playerHits++;
   const d = ASH_DUMMIES[i]!;
@@ -124,8 +129,9 @@ function Dummy({ i }: { i: number }) {
     const dt = live.playT - h.t;
     const k = dt < 1.2 ? Math.exp(-dt * 4.5) * Math.sin(dt * 22) : 0;
     if (tilt.current) {
-      tilt.current.rotation.x = k * 0.22;
-      tilt.current.rotation.z = k * 0.08 * (i - 1);
+      // The dummy faces the doorway (turned 180 degrees). Lean away from both Ash and the hero.
+      tilt.current.rotation.x = -k * 0.22 * h.dz;
+      tilt.current.rotation.z = k * 0.22 * h.dx;
     }
     if (squash.current) {
       const s = dt < 0.25 ? Math.sin((dt / 0.25) * Math.PI) * 0.12 : 0;
@@ -133,7 +139,7 @@ function Dummy({ i }: { i: number }) {
     }
   });
   return (
-    <group ref={tilt} name={`ash-dummy-${i}`}>
+    <group ref={tilt} rotation={[0, Math.PI, 0]} name={`ash-dummy-${i}`}>
       {/* wooden post and little base */}
       <mesh position={[0, 0.42, 0]} castShadow>
         <cylinderGeometry args={[0.07, 0.09, 0.84, 8]} />
@@ -185,11 +191,38 @@ function Dummy({ i }: { i: number }) {
             <meshStandardMaterial color="#2e2016" roughness={0.8} />
           </mesh>
         ))}
-        {/* half ring from 0..PI is the top arc (a frown); turned half a circle it is a smile */}
-        <mesh position={[0, 1.73, -0.275]} rotation={[0, 0, Math.PI]}>
+        {/* grumpy but funny stitched frown; the upper half ring curves down at both ends */}
+        <mesh name="dummy-mouth-143" position={[0, 1.65, -0.28]}>
           <torusGeometry args={[0.08, 0.009, 5, 12, Math.PI]} />
-          <meshStandardMaterial color="#3a2618" />
+          <meshStandardMaterial color="#4a2f1a" />
         </mesh>
+        {[-1.05, -0.52, 0, 0.52, 1.05].map((a) => {
+          const x = Math.sin(a) * 0.08;
+          const y = 1.65 + Math.cos(a) * 0.08;
+          const nx = x / 0.29, ny = (y - 1.8) / 0.3;
+          const z = -0.28 * Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)) - 0.009;
+          return (
+            <mesh key={a} name="dummy-mouth-stitch-143" position={[x, y, z]} rotation={[0, -Math.asin(nx), -a]}>
+              <boxGeometry args={[0.011, 0.042, 0.014]} />
+              <meshStandardMaterial color="#4a2f1a" />
+            </mesh>
+          );
+        })}
+        {/* two short stitched brows, sloping down toward the middle */}
+        {[-1, 1].map((sd) => (
+          <group key={sd} position={[sd * 0.1, 1.905, -0.258]} rotation={[0.3, -sd * 0.35, sd * 0.38]}>
+            <mesh>
+              <boxGeometry args={[0.085, 0.014, 0.014]} />
+              <meshStandardMaterial color="#4a2f1a" />
+            </mesh>
+            {[-1, 1].map((st) => (
+              <mesh key={st} position={[st * 0.022, 0, 0]}>
+                <boxGeometry args={[0.009, 0.032, 0.014]} />
+                <meshStandardMaterial color="#4a2f1a" />
+              </mesh>
+            ))}
+          </group>
+        ))}
       </group>
     </group>
   );
@@ -269,7 +302,7 @@ function AshTrainer({ hut }: { hut: { x: number; z: number } }) {
   const rLeg = useRef<THREE.Group>(null);
   const cape = useRef<THREE.Group>(null);
   const tails = useRef<THREE.Group>(null);
-  const st = useRef({ x: 1.5, z: -1.3, yaw: Math.PI, target: 1, phase: "strike" as "walk" | "strike", t: 0, hits: 0, lastSwing: -1, walk: 0 });
+  const st = useRef({ x: 1.5, z: -1.3, yaw: Math.PI, target: 1, phase: "strike" as "walk" | "strike", t: 0, hits: 0, lastSwing: -1, walk: 0, side: 0, blocked: 0, moving: false });
   useFrame((state, dt0) => {
     const dt = Math.min(dt0, 0.05);
     const s = st.current;
@@ -281,6 +314,7 @@ function AshTrainer({ hut }: { hut: { x: number; z: number } }) {
     const gz = d.z + 1.25;
     let swing = 0; // 0 guard .. 1 full strike
     let windup = 0;
+    s.moving = false;
     if (s.phase === "walk") {
       const dx = gx - s.x, dz = gz - s.z;
       const dist = Math.hypot(dx, dz);
@@ -288,13 +322,75 @@ function AshTrainer({ hut }: { hut: { x: number; z: number } }) {
         s.phase = "strike";
         s.t = 0;
         s.hits = 0;
+        s.side = 0;
+        s.blocked = 0;
       } else {
         const step = Math.min(dist, 2.2 * dt);
-        s.x += (dx / dist) * step;
-        s.z += (dz / dist) * step;
-        s.walk += dt * 9;
-        const want = Math.atan2(-dx, -dz);
-        s.yaw += Math.atan2(Math.sin(want - s.yaw), Math.cos(want - s.yaw)) * Math.min(1, dt * 8);
+        const hx = live.x - hut.x, hz = live.z - hut.z;
+        // Never move closer to an obstacle that is already within reach.
+        const clear = (x: number, z: number) => {
+          // Keep Ash on the open side of the hall, in front of the dummies.
+          if (Math.abs(x) > 8.3 || Math.abs(z) > 7.5 || (z < -2.1 && z < s.z)) return false;
+          for (const dm of ASH_DUMMIES) {
+            const next = Math.hypot(x - dm.x, z - dm.z);
+            if (next < 0.95 && next < Math.hypot(s.x - dm.x, s.z - dm.z)) return false;
+          }
+          const next = Math.hypot(x - hx, z - hz);
+          return !(next < 0.9 && next < Math.hypot(s.x - hx, s.z - hz));
+        };
+        const ux = dx / dist, uz = dz / dist;
+        const rx = hx - s.x, rz = hz - s.z;
+        const along = rx * ux + rz * uz;
+        const across = -rx * uz + rz * ux;
+        const heroAhead = along > -0.1 && along < dist + 0.9 && along < 2.2 && Math.abs(across) < 0.9;
+        let mx = ux, mz = uz;
+        if (heroAhead) {
+          // Walk around the hero, preferring the open side of the room.
+          if (!s.side) s.side = ux >= 0 ? 1 : -1;
+          mx = ux * 0.45 - uz * s.side;
+          mz = uz * 0.45 + ux * s.side;
+          const hd = Math.hypot(rx, rz) || 1;
+          if (hd < 1.2) {
+            mx -= (rx / hd) * 0.8;
+            mz -= (rz / hd) * 0.8;
+          }
+          const len = Math.hypot(mx, mz) || 1;
+          mx /= len; mz /= len;
+        } else {
+          s.side = 0;
+        }
+        let chosen = false;
+        const side = s.side || 1;
+        for (const turn of [0, 0.5 * side, -0.5 * side, 1.1 * side, -1.1 * side, 1.57 * side, -1.57 * side]) {
+          const cx = mx * Math.cos(turn) - mz * Math.sin(turn);
+          const cz = mx * Math.sin(turn) + mz * Math.cos(turn);
+          const look = Math.min(Math.max(dist, step), Math.max(step, 0.35));
+          if (!clear(s.x + cx * step, s.z + cz * step)) continue;
+          if (dist > 0.35 && !clear(s.x + cx * look, s.z + cz * look)) continue;
+          mx = cx; mz = cz; chosen = true;
+          break;
+        }
+        if (chosen) {
+          s.x += mx * step;
+          s.z += mz * step;
+          s.walk += dt * 9;
+          s.moving = true;
+          const want = Math.atan2(-mx, -mz);
+          s.yaw += Math.atan2(Math.sin(want - s.yaw), Math.cos(want - s.yaw)) * Math.min(1, dt * 8);
+        }
+        // If the hero is occupying the training spot or Ash cannot get past, try another dummy.
+        if (!chosen || Math.hypot(gx - hx, gz - hz) < 0.9) s.blocked += dt;
+        else s.blocked = 0;
+        if (s.blocked > 2) {
+          for (let n = 1; n <= 2; n++) {
+            const next = (s.target + n) % 3;
+            const nd = ASH_DUMMIES[next]!;
+            const nx = nd.x + (next === 0 ? 0.35 : next === 2 ? -0.35 : 0.1);
+            if (Math.hypot(nx - hx, nd.z + 1.25 - hz) >= 0.9) { s.target = next; break; }
+          }
+          s.blocked = 0;
+          s.side = 0;
+        }
       }
     } else {
       const want = Math.atan2(-(d.x - s.x), -(d.z - s.z));
@@ -322,7 +418,7 @@ function AshTrainer({ hut }: { hut: { x: number; z: number } }) {
     }
     // Ash can be talked to in the hall: publish his moving world position for the Talk prompt.
     if (live.house === "ash") live.npcPos.ash = { x: hut.x + s.x, z: hut.z + s.z, yaw: s.yaw };
-    const walking = s.phase === "walk";
+    const walking = s.phase === "walk" && s.moving;
     if (root.current) {
       root.current.position.set(s.x, walking ? Math.abs(Math.sin(s.walk)) * 0.04 : 0, s.z);
       root.current.rotation.y = s.yaw;
@@ -346,7 +442,7 @@ function AshTrainer({ hut }: { hut: { x: number; z: number } }) {
     const lw = walking ? Math.sin(s.walk) * 0.55 : 0;
     if (lLeg.current) lLeg.current.rotation.x = lw - (walking ? 0 : 0.18);
     if (rLeg.current) rLeg.current.rotation.x = -lw + (walking ? 0 : 0.12);
-    if (cape.current) cape.current.rotation.x = 0.12 + Math.sin(T * 3.1) * 0.06 + swing * 0.45 + (walking ? 0.2 : 0);
+    if (cape.current) cape.current.rotation.x = -0.08 - Math.sin(T * 3.1) * 0.025 - swing * 0.12 - (walking ? 0.08 : 0);
     if (tails.current) tails.current.rotation.x = 0.3 + Math.sin(T * 4.3) * 0.12 + swing * 0.6 + (walking ? 0.35 : 0);
   });
   const skin = "#c9926a";
@@ -392,10 +488,10 @@ function AshTrainer({ hut }: { hut: { x: number; z: number } }) {
             <boxGeometry args={[0.07, 0.07, 0.025]} />
             <meshStandardMaterial color={gold} metalness={0.6} roughness={0.35} />
           </mesh>
-          {/* shoulder cape */}
-          <group ref={cape} position={[0, 1.42, 0.12]}>
-            <mesh position={[0, -0.36, 0.1]} rotation={[0.12, 0, 0]} castShadow>
-              <cylinderGeometry args={[0.25, 0.36, 0.78, 12, 1, true, Math.PI * 0.15, Math.PI * 0.7]} />
+          {/* short shoulder cape, hanging down his back (+z) */}
+          <group ref={cape} name="ash-cape-143" position={[0, 1.43, 0.06]}>
+            <mesh position={[0, -0.2, 0.04]} scale={[1, 1, 0.65]} castShadow>
+              <cylinderGeometry args={[0.23, 0.29, 0.4, 12, 1, true, -Math.PI * 0.4, Math.PI * 0.8]} />
               <meshStandardMaterial color={red} side={THREE.DoubleSide} roughness={0.9} />
             </mesh>
           </group>
@@ -406,35 +502,26 @@ function AshTrainer({ hut }: { hut: { x: number; z: number } }) {
               <meshStandardMaterial color="#3b4a63" roughness={0.6} metalness={0.2} />
             </mesh>
           ))}
-          {/* neck + head */}
-          <mesh position={[0, 1.6, 0]}>
-            <sphereGeometry args={[0.17, 16, 12]} />
-            <meshStandardMaterial color={skin} roughness={0.8} />
-          </mesh>
+          {/* shared head and face parts used by the game's other people */}
+          <group position={[0, 1.6, -0.005]} scale={0.57}>
+            <group position={[0, -0.805, -0.035]}>
+              <LushSkull skin={skin} nose="round" human />
+              <SoftEyes color="#3d6a38" wide={0.78} preset={EYE_PRESETS.keen} skin={skin} />
+              <SoftBrows kind="mad" color="#2a2018" eyeTop={0.025} />
+              <LushMouth kind="smirk" skin={skin} />
+            </group>
+          </group>
           {/* hair */}
-          <mesh position={[0, 1.66, 0.02]} scale={[1.05, 0.95, 1.05]} castShadow>
-            <sphereGeometry args={[0.175, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62]} />
+          <mesh position={[0, 1.655, 0.025]} scale={[1.04, 0.88, 1.04]} rotation={[0.55, 0, 0]} castShadow>
+            <sphereGeometry args={[0.175, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55]} />
             <meshStandardMaterial color="#2a2018" roughness={1} />
           </mesh>
-          {[-1, 1].map((sd) => (
-            <mesh key={sd} position={[sd * 0.06, 1.62, -0.155]}>
-              <sphereGeometry args={[0.022, 8, 6]} />
-              <meshStandardMaterial color="#1d2a1d" />
-            </mesh>
-          ))}
-          {/* confident brows */}
-          {[-1, 1].map((sd) => (
-            <mesh key={sd} position={[sd * 0.06, 1.655, -0.16]} rotation={[0, 0, sd * 0.35]}>
-              <boxGeometry args={[0.05, 0.012, 0.012]} />
-              <meshStandardMaterial color="#2a2018" />
-            </mesh>
-          ))}
           {/* red headband with trailing tails */}
-          <mesh position={[0, 1.66, 0]} rotation={[Math.PI / 2, 0, 0]}>
-            <torusGeometry args={[0.172, 0.025, 6, 20]} />
+          <mesh position={[0, 1.715, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 0.96, 1]}>
+            <torusGeometry args={[0.151, 0.022, 6, 20]} />
             <meshStandardMaterial color={red} roughness={0.9} />
           </mesh>
-          <group ref={tails} position={[0, 1.66, 0.17]}>
+          <group ref={tails} position={[0, 1.715, 0.145]}>
             {[-1, 1].map((sd) => (
               <mesh key={sd} position={[sd * 0.035, -0.16, 0.06]} rotation={[0.25, 0, sd * 0.15]} castShadow>
                 <boxGeometry args={[0.045, 0.34, 0.012]} />
@@ -536,7 +623,8 @@ export function AshTraining143({ hut, y }: { hut: { x: number; z: number }; y: n
       const reach = Math.max(1.35, (slash.r ?? 1.2) * 0.6 + 0.3);
       if (Math.hypot(slash.x - wx, slash.z - wz) < reach && live.playT - lastHit.current[i]! > 0.25) {
         lastHit.current[i] = live.playT;
-        hitDummy143(i, { x: hut.x, z: hut.z }, wx - slash.x, wz - slash.z, false);
+        // The slash centre is in front of the hero and can be past the dummy; use the hero's own position.
+        hitDummy143(i, { x: hut.x, z: hut.z }, wx - live.x, wz - live.z, false);
       }
     });
   });

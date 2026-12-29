@@ -9304,6 +9304,8 @@ function FieldNpcs({ worldId }: { worldId: WorldId }) {
         // Run 139: Pip and Nana are drawn in their rooms by house.tsx (one each, at their room spots).
         // Run 238: a shot lineup may pull them onto the field for a side-by-side portrait.
         if (!lineupOn && (n.id === "pip" || n.id === "nana")) return null;
+        // NUM-143: the training hall draws its own Ash; npcsIn still lists him there so the hero can talk to him.
+        if (!lineupOn && n.id === "ash" && (live.house === "ash" || houseId === "ash")) return null;
         if (n.kind === "sign") return <N64Sign key={n.id} x={n.x} z={n.z} />;
         if (n.kind === "note") return <N64Note key={n.id} x={n.x} z={n.z} />;
         if (n.kind === "stone") return <N64Gossip key={n.id} x={n.x} z={n.z} />;
