@@ -6,6 +6,7 @@ import { live } from "./live";
 import { HUSH, HUSH_POOL, HUSH_FALLS, STREAM } from "./hidden";
 import { LushPines, treeTop, PINE_VARIANTS, type PineSpot } from "./lush/trees";
 import { shadeFillPatch } from "./mats";
+import { makeWetPlantMaterial } from "./wetPlants";
 
 /**
  * Run 116: the hush wood as a real wood. It was an empty grass bowl (meadow trees skip "quiet ground" here).
@@ -184,7 +185,7 @@ function useLayout() {
   }, []);
 }
 
-export function Instanced({ geo, list, color, basic, cast, receive, lift = 0, vertexColors, doubleSide, name, fill }: { geo: THREE.BufferGeometry; list: Inst[]; color: string; basic?: boolean; cast?: boolean; receive?: boolean; lift?: number; vertexColors?: boolean; doubleSide?: boolean; name?: string; fill?: number }) {
+export function Instanced({ geo, list, color, basic, cast, receive, lift = 0, vertexColors, doubleSide, name, fill, rainPlants }: { geo: THREE.BufferGeometry; list: Inst[]; color: string; basic?: boolean; cast?: boolean; receive?: boolean; lift?: number; vertexColors?: boolean; doubleSide?: boolean; name?: string; fill?: number; rainPlants?: boolean }) {
   const ref = useRef<THREE.InstancedMesh>(null);
   const mat = useMemo(() => {
     const opts: THREE.MeshLambertMaterialParameters = { color, vertexColors: !!vertexColors, side: doubleSide ? THREE.DoubleSide : THREE.FrontSide };
@@ -193,8 +194,9 @@ export function Instanced({ geo, list, color, basic, cast, receive, lift = 0, ve
       const patch = shadeFillPatch(fill);
       (m as THREE.MeshLambertMaterial).onBeforeCompile = (sh) => patch(sh);
     }
+    if (rainPlants && !basic) makeWetPlantMaterial(m, "flower");
     return m;
-  }, [basic, color, vertexColors, doubleSide, fill]);
+  }, [basic, color, vertexColors, doubleSide, fill, rainPlants]);
   useEffect(() => () => mat.dispose(), [mat]);
   useEffect(() => {
     const m = ref.current;

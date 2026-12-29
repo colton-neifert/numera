@@ -6,6 +6,7 @@ import { treeSolids } from "./field";
 import { gfxLevel } from "./lush/atmo";
 import { NIGHT_DESAT, NIGHT_DESAT_GLSL } from "./lush/palette";
 import { roundedLeafWidth } from "./roundedLeaf";
+import { wetPlantShader, updateWetPlants } from "./wetPlants";
 import { wildflowerPlantGeo, FLOWER_KINDS } from "./wildflowers";
 import { FLOWER_KINDS_105, flowerSpots, stemClusters, treePatch, type FoliageSpot } from "./grassFoliage105";
 
@@ -80,7 +81,7 @@ export function stemLeafGeo() {
         const g = 0.76 + 0.24 * t;
         const vein = j === C / 2 ? 0.09 * (1 - t * 0.5) : 0;
         col.push(0.30 * g + vein * 0.5, 0.63 * g + vein, 0.20 * g + vein * 0.3);
-        flex.push(0.25 + 0.75 * t);
+        flex.push(t);
       }
       if (k < L) {
         for (let j = 0; j < C; j++) {
@@ -116,15 +117,19 @@ export function MeadowFoliage105() {
   const stemGeo = useMemo(stemLeafGeo, []);
   const flowerGeos = useMemo(() => FLOWER_KINDS.slice(0, FLOWER_KINDS_105).map((k) => wildflowerPlantGeo(k, 0)), []);
   const mats = useMemo(() => {
-    const mk = () => {
+    const mk = (kind: "meadow" | "flower") => {
       const m = new THREE.MeshLambertMaterial({ color: "#ffffff", vertexColors: true, side: THREE.DoubleSide });
       m.onBeforeCompile = (sh) => {
         sh.uniforms.uNightDesat = NIGHT_DESAT;
         sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uNightDesat;").replace("#include <color_fragment>", "#include <color_fragment>\n" + NIGHT_DESAT_GLSL);
+        wetPlantShader(sh, kind);
       };
       return m;
     };
-    return { stem: mk(), flower: mk() };
+    const stem = mk("meadow"), flower = mk("flower");
+    stem.customProgramCacheKey = () => "wet-plant-180-meadow";
+    flower.customProgramCacheKey = () => "wet-plant-180-meadow-flower";
+    return { stem, flower };
   }, []);
   useEffect(
     () => () => {
@@ -165,7 +170,8 @@ export function MeadowFoliage105() {
     for (let k = 0; k < FLOWER_KINDS_105; k++) put(flowerRefs.current[k], flowers.filter((f) => f.kind === k), cfg.flowerCap);
   };
 
-  useFrame(({ camera }) => {
+  useFrame(({ camera, clock }) => {
+    updateWetPlants(clock.elapsedTime);
     const g = group.current;
     if (!g) return;
     g.visible = !live.house && !live.dungeon && (!live.realm || live.realm === "surface");

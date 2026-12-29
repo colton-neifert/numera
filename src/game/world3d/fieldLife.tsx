@@ -151,6 +151,7 @@ function FlowerShotBed() {
           key={kind}
           name={`flowerbed-${kind}`}
           geo={wildflowerPlantGeo(kind, 0)}
+              rainPlants
           list={lay.lists[kind]}
           color="#ffffff"
           vertexColors
@@ -172,6 +173,7 @@ export function FieldFlowers() {
           <Instanced
             name={`wildflower-${kind}-0`}
             geo={wildflowerPlantGeo(kind, 0)}
+              rainPlants
             list={lay[kind][0]!}
             color="#ffffff"
             vertexColors
@@ -182,6 +184,7 @@ export function FieldFlowers() {
           <Instanced
             name={`wildflower-${kind}-1`}
             geo={wildflowerPlantGeo(kind, 1)}
+              rainPlants
             list={lay[kind][1]!}
             color="#ffffff"
             vertexColors

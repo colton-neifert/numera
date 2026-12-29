@@ -18,6 +18,7 @@ import { BLADE_HEIGHT_K, BLADE_WIDTH_K_PREV, BLADE_WIDTH_THIN, GRASS_DENSITY_K, 
 /** NUM-105 follow-up (Kal t1786u "thinner"): 0.64 x 0.70 = 0.448 of the original blade width. */
 const BLADE_WIDTH_K = BLADE_WIDTH_K_PREV * BLADE_WIDTH_THIN;
 import { MeadowFoliage105 } from "../meadowFoliage105";
+import { makeWetPlantMaterial } from "../wetPlants";
 
 /**
  * Key-art grass: real blades, everywhere you look.
@@ -268,6 +269,9 @@ function grassMaterial(t: Tier, u: Uniforms) {
         }`,
       );
   };
+  if (t.flower) {
+    makeWetPlantMaterial(m, "lush");
+  }
   return m;
 }
 
