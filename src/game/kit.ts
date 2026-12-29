@@ -1,6 +1,7 @@
 import { playerMaxHp, WORLD_ORDER, DEFAULT_OUTFIT, WEAPONS, OUTFITS } from "./content";
 import type { OutfitId, WeaponId } from "./types";
 import { SONGS } from "./songs";
+import { WAYSTONES, wayKey } from "./world3d/island/waystoneRules";
 
 /** Run 149 FRESH_START: the test kit was on for everyone, so every new file started finished (Payton's iPad opened
  * at the end of the game). It is now opt-in per device only: localStorage `numera.kit` = "1" (the Wand's "Test kit"
@@ -151,6 +152,8 @@ export function kitExtrasPatch(g: {
   atLeast("skill_dash", 1);
   atLeast("skill_spark", 1);
   for (const m of MAP_PINS) atLeast(m, 1);
+  // NUM-204: silently wake every teleport station, including ones in previously saved kit files.
+  for (const w of WAYSTONES) atLeast(wayKey(w.id), 1);
   const uniq = (a: string[] | undefined, b: string[]) => Array.from(new Set([...(a ?? []), ...b]));
   return {
     quests: q,
