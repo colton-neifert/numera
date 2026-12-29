@@ -7,7 +7,7 @@ import { live } from "./live";
 import { heightAt } from "./field";
 import { offerPickup } from "../groundPickup";
 import { FOOD_WINDOWS, cookActAt, dishName, foodWindowById, recipeById, timerLabel, RECIPE_TEACHERS, wallNow, type CookAct } from "../foodWindow188";
-import { COUNTER_TOP, BAY_DEPTH, BAY_HALF_W, collideWindows, customerSpot, windowSpots, type WindowSpot } from "./foodWindowSpots";
+import { COUNTER_TOP, BAY_DEPTH, BAY_HALF_W, collideWindows, customerSpot, windowPoint, windowSpots, type WindowSpot } from "./foodWindowSpots";
 import { askRecipe, closePanel, fwUi, openPanel, pickup, settleOrders, viewOf } from "./foodWindowState";
 import { FolkRig, type FolkLink, type FolkRefs } from "./people/folkRig";
 import { folkSpec } from "./people/folkSpec";
@@ -669,6 +669,31 @@ function Window3D({ spot: base, m }: { spot: WindowSpot; m: Mats }) {
 
 const TALK_R = 2.6;
 
+/**
+ * Outside camera while the menu / lesson is open: off to one side and a little above, looking in through the
+ * window so the hero, the cook and the kitchen all show. Gives the camera back when the panel closes.
+ */
+const foodCam = { on: false, cam: null as null | { x: number; y: number; z: number; lx: number; ly: number; lz: number } };
+function updateFoodCam(spots: WindowSpot[]) {
+  const o = fwUi.open;
+  const s = o ? spots.find((q) => q.id === o.id) : undefined;
+  if (!s || live.house) {
+    if (foodCam.on && live.shotCam === foodCam.cam) live.shotCam = null;
+    foodCam.on = false;
+    return;
+  }
+  if (foodCam.on && live.shotCam && live.shotCam !== foodCam.cam) return; // something else took the camera
+  const y = s.y ?? heightAt(s.hx, s.hz);
+  const side = s.id === "alder-river" ? -1 : 1;
+  const c = windowPoint(s, 3.1 * side, 5.6);
+  const l = windowPoint(s, -0.2 * side, -1.3);
+  const cam = { x: c.x, y: y + 2.9, z: c.z, lx: l.x, ly: y + 1.35, lz: l.z };
+  foodCam.cam = cam;
+  foodCam.on = true;
+  live.shotCam = cam;
+}
+
+
 /** Interaction + collision each frame. */
 export function stepFoodWindows() {
   settleOrders();
@@ -678,6 +703,7 @@ export function stepFoodWindows() {
     live.x = push.x;
     live.z = push.z;
   }
+  updateFoodCam(spots);
   if (fwUi.open) {
     const s = spots.find((q) => q.id === fwUi.open!.id);
     const t = RECIPE_TEACHERS.find((q) => q.id === fwUi.open!.id);
