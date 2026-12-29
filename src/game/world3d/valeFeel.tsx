@@ -237,7 +237,7 @@ function PushLog() {
       o.z = Math.max(CREEK.z - 2.2, Math.min(CREEK.z + 10, o.z));
     }
     if (d < 2.4 && !bridged && creekU(live.x, live.z) > 0.35 && !live.talking && !live.listen) {
-      live.hint = "The water runs too fast to wade.";
+      live.hint = "You can wade through this brook, or push the log across to stay dry.";
     }
     const across = Math.abs(o.z - CREEK.z) < 0.7 && o.x > CREEK.x0 + 2 && o.x < CREEK.x1 - 2;
     if (across && !bridged) {

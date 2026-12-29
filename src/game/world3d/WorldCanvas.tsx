@@ -4537,6 +4537,9 @@ function Player({
         if (rise < -0.8 && standingInWater(px, pz)) return "creek";
         if (onTerraceStairs(px, pz, 0.1) && !onTerraceStairs(live.x, live.z, 0.2)) return "stairs";
         if ((pondWetU(px, pz) > 0.4 || (moatRing(px, pz) > 0.42 && !onDrawbridge(px, pz))) && !(pondWetU(live.x, live.z) > 0.4)) return "deep";
+        // NUM-172: horses and bikes stop before the deep gorge river, as they do at the pond. Fords and the raised slab stay open.
+        if (!live.dungeon && gorgeSwimY(px, pz) != null && gorgeSwimY(live.x, live.z) == null &&
+            !(onGorgeSlab(px, pz) && Boolean(useGame.getState().quests?.canyonSlab))) return "deep";
         return null;
       };
       let horseWhy: ReturnType<typeof horseBlock> = null;

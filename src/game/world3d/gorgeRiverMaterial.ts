@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { atmo } from "./lush/atmo";
-import { waterTime } from "./lush/water";
+import { waterTime, waterNight } from "./lush/water";
 
 /**
  * NUM-172 (Kal: the water by Oakstead "is moving all weird"): the shared river shader drifts its ripple layers
@@ -23,7 +23,7 @@ export function gorgeRiverMaterial() {
       uSunColor: { value: atmo.sunColor },
       uSky: { value: atmo.horizon },
       uZen: { value: atmo.zenith },
-      uNight: { value: 0 },
+      uNight: waterNight,
     },
     vertexShader: /* glsl */ `
       uniform float uTime;
@@ -84,12 +84,12 @@ export function gorgeRiverMaterial() {
         float fn = noise(vec2(vW.x * 0.8 - dir * uTime * 0.3, vW.z * 2.2)) * 0.65 + noise(vec2(vW.x * 2.1 - dir * uTime * 0.5, vW.z * 4.0)) * 0.35;
         float band = smoothstep(0.5, 0.78, shore) * (1.0 - smoothstep(0.9, 1.04, shore));
         float foam = band * smoothstep(0.38, 0.7, fn + shore * 0.15);
-        vec3 foamCol = mix(vec3(0.86, 0.9, 0.88), vec3(0.45, 0.5, 0.55), uNight);
-        col = mix(col, foamCol, foam * 0.55);
+        vec3 foamCol = mix(vec3(0.86, 0.9, 0.88), vec3(0.12, 0.15, 0.19), uNight);
         vec3 nightBody = deep * 0.25;
         vec3 nsky = mix(vec3(dot(uSky, vec3(0.3, 0.5, 0.2))), uSky, 0.4) * 0.85;
         vec3 nightCol = mix(nightBody, nsky, clamp(fres * 1.4 + 0.05, 0.0, 0.9)) + vec3(0.75, 0.82, 1.0) * spec * 0.5;
-        col = mix(col, nightCol, uNight * (1.0 - foam * 0.5));
+        col = mix(col, nightCol, uNight);
+        col = mix(col, foamCol, foam * 0.55);
         // Clear at the very edge so the ribbon melts into its bank instead of ending in a hard line.
         float alpha = mix(0.9, 0.1, smoothstep(0.45, 1.0, shore));
         alpha = max(alpha, max(fres * 0.9 * (1.0 - smoothstep(0.85, 1.0, shore)), foam * 0.6));

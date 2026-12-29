@@ -21,6 +21,7 @@ const shared = {
 
 /** Clock the water shaders share; falls and spray read it too. */
 export const waterTime = shared.uTime;
+export const waterNight = shared.uNight;
 
 const MATS: Partial<Record<WaterKind, THREE.ShaderMaterial>> = {};
 /**

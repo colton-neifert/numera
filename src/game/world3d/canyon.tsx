@@ -278,7 +278,7 @@ function waterStrip(x0: number, x1: number, z: number, _w: number) {
     const dir = x < 0 ? 1 : -1;
     for (let r = 0; r < rows.length; r++) {
       const k = rows[r]!;
-      const half = gorgeWaterHalf(x, k < 0 ? -1 : 1) || 3;
+      const half = gorgeWaterHalf(x, RIVER_Z + (k < 0 ? -1 : 1)) || 3;
       pos.push(x, y, z + k * half);
       edge.push(edges[r]!);
       flow.push(dir);
