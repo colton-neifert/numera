@@ -81,3 +81,25 @@ export function mapDestinations(quests: Record<string, number> | undefined | nul
   const woke = wokenIds(quests);
   return WAYSTONES.filter((w) => woke.includes(w.id));
 }
+
+/** NUM-205: Solid collision for all 25 standing waystone monoliths (derived from WAYSTONES). Leaves the walkable plinth and WAY_TOUCH_R (3.2 m) open. */
+export const WAY_SOLID_R = 1.24;
+export function collideWaystones(nx: number, nz: number, py?: number, groundY?: (x: number, z: number) => number): { x: number; z: number } | null {
+  let x = nx;
+  let z = nz;
+  let hit = false;
+  for (const w of WAYSTONES) {
+    const dx = x - w.x;
+    const dz = z - w.z;
+    if (Math.abs(dx) > WAY_SOLID_R || Math.abs(dz) > WAY_SOLID_R) continue;
+    if (py !== undefined && groundY && py >= groundY(w.x, w.z) + 4.4) continue;
+    const d2 = dx * dx + dz * dz;
+    if (d2 < WAY_SOLID_R * WAY_SOLID_R) {
+      const d = Math.sqrt(d2);
+      x = w.x + (d > 1e-4 ? (dx / d) * WAY_SOLID_R : WAY_SOLID_R);
+      z = w.z + (d > 1e-4 ? (dz / d) * WAY_SOLID_R : 0);
+      hit = true;
+    }
+  }
+  return hit ? { x, z } : null;
+}

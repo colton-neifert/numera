@@ -10,9 +10,11 @@ import { NpcLife } from "./freeNpcLife";
 import { VillagerReact } from "./VillagerReact";
 import { tickFast, MEAL, KNOCK_R, DOWN_S } from "./folkRules";
 import { folkFoeSpots, folkDown, folkPhase } from "./folkSites";
-import { CORE as ISLE_CORE, ISLAND_ON, collideVolcanoCrags, islandStep } from "./island/islandShape";
+import { CORE as ISLE_CORE, ISLAND_ON, collideVolcanoCrags, collideIslandRocks, islandStep } from "./island/islandShape";
 import { collideValleyMarks } from "./island/valleyMarkRules";
 import { collideVolcanoPolish } from "./island/volcanoPolishRules";
+import { collideWaystones } from "./island/waystoneRules";
+import { collideWindWorkshop } from "./island/windWorkshopRules";
 import { remapIsleSave } from "./isleSave";
 import { GOGGLES_QUEST, goggleView, hasGoggles } from "../goggles";
 import { hasTimeFreezer, TF_QUEST } from "../timeFreeze";
@@ -21,7 +23,7 @@ import { payOnce } from "./discovery";
 import { MAIL_UI } from "../features";
 import { Dollhouse } from "./dollhouse";
 import { miniHidesHud } from "./minigame";
-import { FieldSpots } from "./fieldSpots";
+import { FieldSpots, collideFieldSpots } from "./fieldSpots";
 import { FLIP_DUR, applyFlip } from "./fangFlip";
 import { HorseCourse, hurdleAhead, hurdleBlock, lastJumped } from "./horseCourse";
 import { MapleRace } from "./mapleRace";
@@ -1765,6 +1767,35 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
     if (colTrace.on) colTrace.tags.push("vcrag");
     x = vcrag.x;
     z = vcrag.z;
+  }
+  // NUM-205: Oakstead Field spots, Waystone monoliths, Wind Cliff Workshop, and Island rocks/slabs.
+  if (worldId === "meadow" && onSurface() && !live.house) {
+    const fspot = collideFieldSpots(x, z, live.y);
+    if (fspot) {
+      if (colTrace.on) colTrace.tags.push("fieldSpot");
+      x = fspot.x;
+      z = fspot.z;
+    }
+    if (ISLAND_ON) {
+      const ws = collideWaystones(x, z, live.y, heightAt);
+      if (ws) {
+        if (colTrace.on) colTrace.tags.push("waystone");
+        x = ws.x;
+        z = ws.z;
+      }
+      const wws = collideWindWorkshop(x, z, live.y);
+      if (wws) {
+        if (colTrace.on) colTrace.tags.push("windWorkshop");
+        x = wws.x;
+        z = wws.z;
+      }
+      const irock = collideIslandRocks(x, z, live.y);
+      if (irock) {
+        if (colTrace.on) colTrace.tags.push("islandRock");
+        x = irock.x;
+        z = irock.z;
+      }
+    }
   }
   const found = ow ? collideFinds(x, z) : null;
   if (found) {

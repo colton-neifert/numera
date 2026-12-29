@@ -106,3 +106,36 @@ export function FieldSpots() {
     </group>
   );
 }
+
+/** NUM-205: Solid collision for Oakstead Field spots (Lookout cairn, 7 standing stones, hay bales, signpost). */
+const FIELD_SPOT_HAY: readonly [number, number][] = [[-64, 60], [-62, 63]];
+const FIELD_SPOT_SIGN = { x: 6, z: 128 } as const;
+
+export function collideFieldSpots(nx: number, nz: number, py?: number): { x: number; z: number } | null {
+  if (castleFieldD(nx, nz) > CASTLE_FIELD.r + 30) return null;
+  let x = nx;
+  let z = nz;
+  let hit = false;
+  const cyl = (cx: number, cz: number, r: number, h: number) => {
+    const dx = x - cx;
+    const dz = z - cz;
+    if (Math.abs(dx) > r || Math.abs(dz) > r) return;
+    if (py !== undefined && py >= heightAt(cx, cz) + h - 0.15) return;
+    const d2 = dx * dx + dz * dz;
+    if (d2 < r * r) {
+      const d = Math.sqrt(d2);
+      x = cx + (d > 1e-4 ? (dx / d) * r : r);
+      z = cz + (d > 1e-4 ? (dz / d) * r : 0);
+      hit = true;
+    }
+  };
+  cyl(FIELD_PLATEAU.x, FIELD_PLATEAU.z, 1.85, 3.6);
+  const H = FIELD_HOLLOWS[0]!;
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2;
+    cyl(H.x + Math.cos(a) * 9, H.z + Math.sin(a) * 9, 0.9, 2.8 + (i % 3) * 0.5);
+  }
+  for (const [hx, hz] of FIELD_SPOT_HAY) cyl(hx, hz, 1.0, 1.3);
+  cyl(FIELD_SPOT_SIGN.x, FIELD_SPOT_SIGN.z, 0.42, 2.4);
+  return hit ? { x, z } : null;
+}

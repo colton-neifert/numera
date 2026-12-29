@@ -202,3 +202,28 @@ export const WS_LINES = {
   container: "The flyer left a Golden Heart too!",
   coins: "A purse of glimmers from the old flyer!",
 } as const;
+
+/** NUM-205: Solid collision for Wind Cliff Workshop props (wreck, workbench, dial pedestals, bell stands). */
+export function collideWindWorkshop(nx: number, nz: number, py: number = WS.top): { x: number; z: number } | null {
+  if (!inWorkshop(nx, nz) || py < WS.top - 4 || py > WS.top + 8) return null;
+  let x = nx;
+  let z = nz;
+  let hit = false;
+  const cyl = (cx: number, cz: number, r: number, topH: number) => {
+    if (py >= WS.top + topH) return;
+    const dx = x - cx;
+    const dz = z - cz;
+    const d2 = dx * dx + dz * dz;
+    if (d2 < r * r) {
+      const d = Math.sqrt(d2);
+      x = cx + (d > 1e-4 ? (dx / d) * r : r);
+      z = cz + (d > 1e-4 ? (dz / d) * r : 0);
+      hit = true;
+    }
+  };
+  cyl(WS_WRECK.x, WS_WRECK.z, 2.1, 3.2);
+  cyl(WS_BENCH.x, WS_BENCH.z, 1.35, 1.6);
+  for (const d of WS_DIALS) cyl(d.x, d.z, 0.65, 1.8);
+  for (const b of WS_BELLS) cyl(b.x, b.z, 0.58, 2.2);
+  return hit ? { x, z } : null;
+}

@@ -1375,3 +1375,55 @@ export function marshPuddles(): MarshPuddle[] {
   _marshPuds = out;
   return out;
 }
+
+/** NUM-205: Spatial-cell solid collision for instanced island boulders and cliff slabs (islandRocksCell). */
+const _isleRockCache = new Map<string, IsleRock[]>();
+function cachedRocksCell(ci: number, cj: number): IsleRock[] {
+  const k = `${ci},${cj}`;
+  let list = _isleRockCache.get(k);
+  if (!list) {
+    list = islandRocksCell(ci, cj, false);
+    if (_isleRockCache.size >= 24) {
+      const oldest = _isleRockCache.keys().next().value;
+      if (oldest !== undefined) _isleRockCache.delete(oldest);
+    }
+    _isleRockCache.set(k, list);
+  }
+  return list;
+}
+
+export function collideIslandRocks(nx: number, nz: number, py?: number): { x: number; z: number } | null {
+  const ci = Math.floor(nx / ROCK_CELL);
+  const cj = Math.floor(nz / ROCK_CELL);
+  const lx = nx - ci * ROCK_CELL;
+  const lz = nz - cj * ROCK_CELL;
+  const margin = 16;
+  const i0 = lx < margin ? ci - 1 : ci;
+  const i1 = lx > ROCK_CELL - margin ? ci + 1 : ci;
+  const j0 = lz < margin ? cj - 1 : cj;
+  const j1 = lz > ROCK_CELL - margin ? cj + 1 : cj;
+  let x = nx;
+  let z = nz;
+  let hit = false;
+  for (let i = i0; i <= i1; i++) {
+    for (let j = j0; j <= j1; j++) {
+      const list = cachedRocksCell(i, j);
+      for (let idx = 0; idx < list.length; idx++) {
+        const r = list[idx]!;
+        const rad = r.s * (r.kind === 1 ? 0.88 : 0.8) + 0.32;
+        const dx = x - r.x;
+        const dz = z - r.z;
+        if (Math.abs(dx) > rad || Math.abs(dz) > rad) continue;
+        if (py !== undefined && py >= r.y + r.sy * (r.kind === 1 ? 1.05 : 0.68) - 0.15) continue;
+        const d2 = dx * dx + dz * dz;
+        if (d2 < rad * rad) {
+          const d = Math.sqrt(d2);
+          x = r.x + (d > 1e-4 ? (dx / d) * rad : rad);
+          z = r.z + (d > 1e-4 ? (dz / d) * rad : 0);
+          hit = true;
+        }
+      }
+    }
+  }
+  return hit ? { x, z } : null;
+}
