@@ -1,4 +1,6 @@
 import { rockDetailMaterial, smoothByPosition, subdivideRock, rockGeo, fieldRockMaterial } from "./rockMat";
+import { seatRock } from "./rockSeating";
+import { rockGround } from "./rockGround";
 import { payOnce } from "./discovery";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -609,7 +611,7 @@ function BankRocks() {
         const g = rockGeo(1, Math.floor(r2 * 6)).clone();
         e.set((r3 - 0.5) * 0.3, r1 * Math.PI * 2, (r4 - 0.5) * 0.3);
         q.setFromEuler(e);
-        m.compose(new THREE.Vector3(px, heightAt(px, pz) + s * 0.25, pz), q, new THREE.Vector3(s * (1 + r3 * 0.3), s * (0.7 + r1 * 0.3), s));
+        m.copy(seatRock(g, px, pz, [s * (1 + r3 * 0.3), s * (0.7 + r1 * 0.3), s], r1 * Math.PI * 2, rockGround).matrix);
         g.applyMatrix4(m);
         for (const k of Object.keys(g.attributes)) if (k !== "position" && k !== "normal") g.deleteAttribute(k);
         parts.push(g);
@@ -617,7 +619,7 @@ function BankRocks() {
           const s2 = s * 0.55;
           const ox = px + (r1 - 0.5) * s * 2.2, oz = pz + (r2 - 0.5) * s * 2.2;
           const g2 = rockGeo(1, Math.floor(r3 * 6)).clone();
-          m.compose(new THREE.Vector3(ox, heightAt(ox, oz) + s2 * 0.2, oz), q, new THREE.Vector3(s2, s2 * 0.75, s2));
+          m.copy(seatRock(g2, ox, oz, [s2, s2 * 0.75, s2], r1 * Math.PI * 2, rockGround).matrix);
           g2.applyMatrix4(m);
           for (const k of Object.keys(g2.attributes)) if (k !== "position" && k !== "normal") g2.deleteAttribute(k);
           parts.push(g2);

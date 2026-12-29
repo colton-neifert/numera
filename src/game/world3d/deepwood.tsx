@@ -4,7 +4,8 @@
 //   Mossy Hollow: heart mushrooms (touch one when hurt for a heart; when full it goes in the backpack), ferns, a fallen tree, sun shafts.
 //   Owl Glade: a still pool ringed with stones, a stone owl, and an old stump chest.
 import { payOnce } from "./discovery";
-import { rockGeo } from "./rockMat";
+import { fieldRockMaterial, rockGeo } from "./rockMat";
+import { cachedSeat, seatProps } from "./rockSeating";
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
@@ -376,17 +377,14 @@ function Boulders() {
     if (!ref.current || ref.current.userData.done) return;
     const m = new THREE.Matrix4();
     list.forEach((b, k) => {
-      m.compose(new THREE.Vector3(b.x, floorY(b.x, b.z) + b.s * 0.45, b.z), new THREE.Quaternion().setFromEuler(new THREE.Euler(hash(b.i) * 3, hash(b.i * 2) * 3, 0)), new THREE.Vector3(b.s * 1.4, b.s, b.s * 1.2));
-      ref.current!.setMatrixAt(k, m);
+      ref.current!.setMatrixAt(k, cachedSeat(g, b.x, b.z, [b.s * 1.4, b.s, b.s * 1.2], hash(b.i * 2) * 3, floorY).matrix);
     });
     ref.current.instanceMatrix.needsUpdate = true;
     ref.current.computeBoundingSphere();
     ref.current.userData.done = true;
   });
   return (
-    <instancedMesh ref={ref} args={[g, undefined, list.length]} castShadow>
-      <meshLambertMaterial color="#7c6243" flatShading />
-    </instancedMesh>
+    <instancedMesh ref={ref} args={[g, fieldRockMaterial("#7c6243"), list.length]} castShadow receiveShadow />
   );
 }
 
@@ -551,9 +549,9 @@ function OwlGlade() {
         const a = (i / 16) * Math.PI * 2;
         const s = 0.35 + hash(i * 3) * 0.2;
         return (
-          <mesh geometry={rockGeo(s)} key={i} position={[POOL.x + Math.sin(a) * (POOL.r + 0.25), floorY(POOL.x + Math.sin(a) * (POOL.r + 0.25), POOL.z + Math.cos(a) * (POOL.r + 0.25)) + s * 0.6, POOL.z + Math.cos(a) * (POOL.r + 0.25)]} scale={[1.3, 1, 1]} rotation={[0, a, 0]}>
-            <meshLambertMaterial color="#9d7f5c" />
-          </mesh>
+          <mesh geometry={rockGeo(s)} material={fieldRockMaterial("#9d7f5c")} key={i} {...seatProps(cachedSeat(rockGeo(s), POOL.x + Math.sin(a) * (POOL.r + 0.25), POOL.z + Math.cos(a) * (POOL.r + 0.25), [1.3, 1, 1], a, floorY))} scale={[1.3, 1, 1]} receiveShadow />
+
+
         );
       })}
       {/* Stone owl on a round plinth, facing the north walk-in. Soft shaft so the clearing isn't a dark pit. */}

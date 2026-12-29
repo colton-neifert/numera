@@ -446,12 +446,17 @@ const FIELD_ROCK_BODY = /* glsl */ `
   float edge = c.y - c.x;
   // Only some joints open into cracks; the rest stay as a soft crevice so the rock is not a cracked mud ball.
   float gate = smoothstep(0.64, 0.9, rkN(vRockW.xy * 0.85 + vRockW.zx * 0.7));
-  float crack = (1.0 - smoothstep(0.008, 0.048 + fwidth(edge) * 1.2, edge)) * gate;
+  float crack = (1.0 - smoothstep(0.006, 0.025 + fwidth(edge) * 0.65, edge)) * gate;
   float joint = 1.0 - smoothstep(0.0, 0.09 + fwidth(edge) * 2.0, edge);
   vec3 c2 = rkCell(vRockW * 2.6 + 8.4);
   float chip = (1.0 - smoothstep(0.012, 0.055 + fwidth(c2.y - c2.x), c2.y - c2.x)) * smoothstep(0.7, 0.92, rkN(vRockW.xz * 2.2 + 4.0));
   // Grey-brown stone, never a green wash. Each fracture face keeps its own warm/cool tone.
-  vec3 stone = mix(vec3(0.70, 0.66, 0.58), vec3(0.92, 0.86, 0.74), fract(c.z * 3.1));
+  vec3 stone = mix(vec3(0.70, 0.68, 0.63), vec3(0.91, 0.87, 0.78), fract(c.z * 3.1));
+  float bedding = vRockW.y * 2.15 + rkN(vRockW.xz * 0.65) * 1.5 + rkN(vRockW.zy * 1.7) * 0.25;
+  float layerTone = rkH(floor(bedding) + 4.0);
+  stone *= mix(vec3(0.83, 0.84, 0.85), vec3(1.08, 1.01, 0.91), layerTone);
+  float seam = 1.0 - smoothstep(0.015, 0.07 + fwidth(bedding), abs(fract(bedding) - 0.5));
+  stone *= 1.0 - 0.20 * seam * (1.0 - smoothstep(0.55, 0.9, abs(N.y))) * smoothstep(0.3, 0.65, rkN(vRockW.xz * 0.9 + 6.0));
   stone = mix(stone, vec3(0.58, 0.56, 0.52), step(0.78, fract(c.z * 5.7)) * 0.55);
   stone *= 0.82 + g1 * 0.32;
   float up = smoothstep(0.15, 0.95, N.y);
@@ -459,18 +464,20 @@ const FIELD_ROCK_BODY = /* glsl */ `
   stone *= mix(0.74, 1.16, up);
   stone += vec3(0.05, 0.055, 0.07) * pow(up, 2.0);
   stone *= mix(1.0, 0.86, joint);
-  stone *= mix(1.0, 0.45, crack);
+  stone *= mix(1.0, 0.60, crack);
   stone *= mix(1.0, 0.7, chip * (1.0 - crack));
   // Pale lichen flecks, not a green veil.
   float lich = smoothstep(0.86, 0.96, rkN(vRockW.xz * 7.6 + vRockW.y * 3.2));
   stone = mix(stone, vec3(0.62, 0.63, 0.48), lich * 0.45 * (0.35 + up * 0.65));
   // Thin conforming moss on tops: mixed greens, yellow and dark spots, soft edges. Keep it a veil, not a stain.
-  float top = smoothstep(0.62, 0.95, N.y);
-  float mossMask = top * smoothstep(0.58, 0.86, rkN(vRockW.xz * 1.9) * 0.6 + rkN(vRockW.xz * 5.2) * 0.4);
-  mossMask *= 0.32;
+  float top = smoothstep(0.50, 0.90, N.y);
+  float mossMask = top * smoothstep(0.43, 0.72, rkN(vRockW.xz * 1.9) * 0.6 + rkN(vRockW.xz * 5.2) * 0.4);
+  mossMask *= 0.76;
   vec3 mossC = mix(vec3(0.30, 0.38, 0.18), vec3(0.42, 0.46, 0.20), rkN(vRockW.xz * 8.2));
   mossC = mix(mossC, vec3(0.20, 0.26, 0.12), smoothstep(0.74, 0.94, rkN(vRockW.xz * 11.0 + 3.0)));
   mossC = mix(mossC, vec3(0.48, 0.50, 0.24), smoothstep(0.8, 0.96, rkN(vRockW.xz * 9.0 - 2.0)) * 0.4);
+  float lum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+  diffuseColor.rgb = mix(diffuseColor.rgb, lum * vec3(1.08, 1.02, 0.90), 0.62);
   diffuseColor.rgb *= stone;
   diffuseColor.rgb = mix(diffuseColor.rgb, mossC * (0.88 + g1 * 0.18), mossMask);
 }
@@ -482,14 +489,20 @@ export function fieldRockMaterial(color = "#8a8478") {
   if (hit) return hit;
   const m = new THREE.MeshLambertMaterial({ color });
   const tex = rockGrainTex();
-  m.customProgramCacheKey = () => "field-rock";
+  m.customProgramCacheKey = () => "field-rock-num179";
   const fill = shadeFillPatch(0.16);
   m.onBeforeCompile = (sh) => {
     fill(sh);
     sh.uniforms.uRockTex = { value: tex };
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vRockW; varying vec3 vRockN;")
-      .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvRockW = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvRockN = normalize(mat3(modelMatrix) * objectNormal);");
+      .replace("#include <worldpos_vertex>", ["#include <worldpos_vertex>",
+        "{ vec4 rockP = vec4(transformed, 1.0); vec3 rockNn = objectNormal;",
+        "#ifdef USE_INSTANCING",
+        "rockP = instanceMatrix * rockP; rockNn = mat3(instanceMatrix) * rockNn;",
+        "#endif",
+        "vRockW = (modelMatrix * rockP).xyz; vRockN = normalize(mat3(modelMatrix) * rockNn); }",
+      ].join("\n"));
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", "#include <common>\nuniform sampler2D uRockTex; varying vec3 vRockW; varying vec3 vRockN;\n" + ROCK_HEAD)
       .replace("#include <color_fragment>", "#include <color_fragment>\n" + FIELD_ROCK_BODY);
@@ -499,39 +512,75 @@ export function fieldRockMaterial(color = "#8a8478") {
 }
 
 const rockCache = new Map<string, THREE.BufferGeometry>();
+export const ROCK_BOTTOM = -0.48;
 /**
- * Run 158 BRIEF19_ROCKS: a natural boulder to replace the 12-face dodecahedron "rock" everywhere. A subdivided
- * icosahedron pushed out by two octaves of position noise, then chiselled by a few random cutting planes (flat
- * fractured faces), squashed a little and given a flat seat so it beds into the ground. Normals are soft across the
- * lumps and crisp along the chisel edges. `r` is the radius it replaces; `v` picks one of six shapes.
+ * NUM-179: shared chunky boulder. Broad sides, uneven ridges, broken flat faces and narrow fissures.
+ * The underside is a closed, completely flat face, so lifted rocks remain whole.
  */
 export function rockGeo(r = 1, v?: number) {
   const variant = v ?? Math.floor(Math.abs(Math.sin(r * 91.7) * 1000)) % 6;
-  const key = `${r.toFixed(3)}:${variant}`;
+  const key = r.toFixed(3) + ":" + variant;
   const hit = rockCache.get(key);
   if (hit) return hit;
-  const g = new THREE.IcosahedronGeometry(1, 2).toNonIndexed();
+  const base = new THREE.IcosahedronGeometry(1, r >= 0.75 ? 3 : 2);
+  const g = base.index ? base.toNonIndexed() : base;
+  if (g !== base) base.dispose();
   const p = g.getAttribute("position") as THREE.BufferAttribute;
   const s = variant * 13.37 + 3;
   const planes: { n: THREE.Vector3; d: number }[] = [];
-  for (let k = 0; k < 4; k++) {
-    const a = h3(k, s, 1, 2) * Math.PI * 2, b = (h3(k, s, 2, 3) - 0.3) * 1.6;
-    planes.push({ n: new THREE.Vector3(Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)), d: 0.72 + h3(k, s, 3, 4) * 0.16 });
+  for (let k = 0; k < 7; k++) {
+    const a = (k / 7) * Math.PI * 2 + h3(k, s, 1, 2) * 0.65;
+    const b = k === 6 ? 1.35 : (h3(k, s, 2, 3) - 0.15) * 0.8;
+    planes.push({ n: new THREE.Vector3(Math.cos(a) * Math.cos(b), Math.sin(b), Math.sin(a) * Math.cos(b)), d: k === 6 ? 0.86 : 0.74 + h3(k, s, 3, 4) * 0.14 });
   }
   const t = new THREE.Vector3();
+  const done = new Map<string, [number, number, number]>();
   for (let i = 0; i < p.count; i++) {
-    t.fromBufferAttribute(p, i);
-    const q = 1 + 0.2 * n3(t.x * 1.4 + s, t.y * 1.4, t.z * 1.4, 5) + 0.07 * n3(t.x * 3.3, t.y * 3.3 + s, t.z * 3.3, 9);
-    t.multiplyScalar(q);
-    for (const pl of planes) {
-      const d = t.dot(pl.n);
-      if (d > pl.d) t.addScaledVector(pl.n, pl.d - d);
+    t.fromBufferAttribute(p, i).normalize();
+    const vk = Math.round(t.x * 1e5) + "," + Math.round(t.y * 1e5) + "," + Math.round(t.z * 1e5);
+    let out = done.get(vk);
+    if (!out) {
+      const u = t.clone();
+      const a = Math.atan2(u.z, u.x);
+      let rad: number, y: number;
+      if (u.y <= -0.6) {
+        rad = 0.86 * Math.sqrt(Math.max(0, (u.y + 1) / 0.4));
+        y = ROCK_BOTTOM;
+      } else if (u.y < -0.35) {
+        const f = (u.y + 0.6) / 0.25;
+        rad = 0.86 + 0.10 * f;
+        y = ROCK_BOTTOM + (-0.30 - ROCK_BOTTOM) * f;
+      } else if (u.y < 0.15) {
+        const f = (u.y + 0.35) / 0.5;
+        rad = 0.96 - 0.06 * f;
+        y = -0.30 + 0.43 * f;
+      } else {
+        const f = (u.y - 0.15) / 0.85;
+        rad = 0.90 * Math.sqrt(Math.max(0, 1 - Math.pow(f, 1.65)));
+        y = 0.13 + 0.78 * f;
+      }
+      const outline = 1 + 0.09 * Math.sin(3 * a + s) + 0.055 * Math.sin(5 * a + s * 0.7) + 0.06 * Math.cos(2 * a - 0.4);
+      const upper = THREE.MathUtils.smoothstep(u.y, -0.6, -0.25);
+      const lumps = 0.09 * n3(u.x * 1.5 + s, u.y * 1.5, u.z * 1.5, 5);
+      const ridge = 1 - Math.abs(n3(u.x * 3.1, u.y * 2.0 + s, u.z * 3.1, 9));
+      const fissure = Math.abs(n3(u.x * 2.6 + s * 0.3, u.y * 1.1, u.z * 2.6, 13));
+      const groove = (1 - THREE.MathUtils.smoothstep(fissure, 0.025, 0.12)) * 0.07;
+      const k = 1 + lumps + upper * (0.045 * ridge * ridge * ridge - groove);
+      t.set(Math.cos(a) * rad * outline * k, y, Math.sin(a) * rad * outline * k);
+      if (u.y > -0.6) {
+        t.y += upper * (0.055 * n3(u.x * 2.4, s, u.z * 2.4, 17) - groove * 0.45);
+        for (const pl of planes) {
+          const d = t.dot(pl.n);
+          if (d > pl.d) t.addScaledVector(pl.n, pl.d - d);
+        }
+        if (t.y < ROCK_BOTTOM) t.y = ROCK_BOTTOM;
+      }
+      out = [t.x, t.y, t.z];
+      done.set(vk, out);
     }
-    t.y *= 0.78;
-    if (t.y < -0.42) t.y = -0.42 + (t.y + 0.42) * 0.15;
-    p.setXYZ(i, t.x, t.y, t.z);
+    p.setXYZ(i, out[0], out[1], out[2]);
   }
-  smoothByPosition(g, 38); // at unit size (its weld grid is 5 cm), then scale
+  smoothByPosition(g, 42);
   g.scale(r, r, r);
   g.computeBoundingSphere();
   g.computeBoundingBox();

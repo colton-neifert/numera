@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { rockGeo } from "../rockMat";
+import { cachedSeat } from "../rockSeating";
 import { groundPatch, type Patch } from "../groundPatch";
 import { grassBlock, sampleH } from "./grid";
 import { gfxLevel } from "./atmo";
@@ -128,7 +129,12 @@ export function GroundScatter() {
       e.set(tilt * (hash(seed, 3, 1) - 0.5), yaw, tilt * (hash(seed, 4, 2) - 0.5));
       q.setFromEuler(e);
       sc.set(sx * fade, sy * fade, sz * fade);
-      m.compose(pv.set(x, y, z), q, sc);
+      if (kind === "stone" || kind === "pile" || kind === "pebble") {
+        const geo = geos.rocks[kind === "pebble" ? 1 : kind === "stone" ? 3 : 5]!;
+        m.copy(cachedSeat(geo, x, z, [sc.x, sc.y, sc.z], yaw, sampleH).matrix);
+      } else {
+        m.compose(pv.set(x, y, z), q, sc);
+      }
       const i = counts[kind]++;
       mesh.setMatrixAt(i, m);
       const pal = TINT[kind];

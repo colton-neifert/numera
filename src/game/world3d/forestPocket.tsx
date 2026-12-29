@@ -1,5 +1,8 @@
+import { cachedSeat, seatProps } from "./rockSeating";
+import { rockGround } from "./rockGround";
+import { RockDressing } from "./rockDressing";
 import { useMemo, useRef } from "react";
-import { rockGeo } from "./rockMat";
+import { fieldRockMaterial, rockGeo } from "./rockMat";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt, TREE_HOME, TREE_LADDER, FOREST_GATE } from "./field";
@@ -124,8 +127,7 @@ function Rocks() {
       const x = FOREST.x + Math.sin(a) * rr;
       const z = FOREST.z + Math.cos(a) * rr;
       const s = 1.5 + hash(i * 13) * 0.9;
-      m.compose(new THREE.Vector3(x, heightAt(x, z) + s * 0.45, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(hash(i) * 3, hash(i * 2) * 3, 0)), new THREE.Vector3(s * 1.4, s, s * 1.2));
-      ref.current.setMatrixAt(k++, m);
+      ref.current.setMatrixAt(k++, cachedSeat(g, x, z, [s * 1.4, s, s * 1.2], hash(i * 2) * 3, rockGround).matrix);
     }
     ref.current.count = k;
     ref.current.instanceMatrix.needsUpdate = true;
@@ -133,9 +135,7 @@ function Rocks() {
     ref.current.userData.done = true;
   });
   return (
-    <instancedMesh ref={ref} args={[g, undefined, n]}>
-      <meshLambertMaterial color="#866b48" flatShading />
-    </instancedMesh>
+    <instancedMesh ref={ref} args={[g, fieldRockMaterial("#866b48"), n]} receiveShadow />
   );
 }
 
@@ -399,9 +399,10 @@ function Gate() {
   return (
     <group>
       {rocks.map((r, i) => (
-        <mesh geometry={rockGeo(1)} key={i} position={[r.x, heightAt(r.x, r.z) + r.s * 0.55, r.z]} rotation={[r.r, r.r * 2, 0]} scale={[r.s * 1.2, r.s * 1.1, r.s]} castShadow>
-          <meshLambertMaterial color={i % 3 ? "#866b48" : "#7e6144"} />
-        </mesh>
+        <group key={i}>
+          <mesh geometry={rockGeo(1, i % 6)} material={fieldRockMaterial(i % 3 ? "#866b48" : "#7e6144")} {...seatProps(cachedSeat(rockGeo(1, i % 6), r.x, r.z, [r.s * 1.2, r.s * 1.1, r.s], r.r * 2, rockGround))} scale={[r.s * 1.2, r.s * 1.1, r.s]} castShadow receiveShadow />
+          <RockDressing x={r.x} z={r.z} rx={r.s * 1.2} rz={r.s} seed={r.r + i} ground={rockGround} />
+        </group>
       ))}
       {[0, 1, 2, 3, 4].map((i) => {
         const a = GA + Math.PI + (i - 2) * 0.5;

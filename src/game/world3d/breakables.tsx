@@ -1,5 +1,7 @@
+import { cachedSeat } from "./rockSeating";
+import { rockGround } from "./rockGround";
 import { useMemo, useRef } from "react";
-import { rockGeo } from "./rockMat";
+import { fieldRockMaterial, rockGeo } from "./rockMat";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
@@ -214,6 +216,9 @@ export function Breakables() {
   const v = useMemo(() => new THREE.Vector3(), []);
   const sc = useMemo(() => new THREE.Vector3(1, 1, 1), []);
   const ys = useMemo(() => BREAKABLES.map((s) => heightAt(s.x, s.z)), []);
+  const rockSeats = useMemo(() => BREAKABLES.map((s, i) => s.kind === "rock"
+    ? cachedSeat(rockGeo(1, i % 6), s.x, s.z, [0.42, 0.32, 0.38], i * 1.7, rockGround)
+    : null), []);
 
   useFrame((_, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05);
@@ -286,8 +291,14 @@ export function Breakables() {
             return;
           }
         } else {
-          g.position.set(s.x, ys[i]!, s.z);
-          g.rotation.set(0, 0, 0);
+          const seat = rockSeats[i];
+          if (seat) {
+            g.position.copy(seat.position);
+            g.quaternion.copy(seat.quaternion);
+          } else {
+            g.position.set(s.x, ys[i]!, s.z);
+            g.rotation.set(0, 0, 0);
+          }
         }
       }
       if (!show || isGone || !hit || loose(s) || s.kind === "rock") return; // a sword doesn't crack a rock
@@ -432,8 +443,6 @@ export function Breakables() {
   const wood = lamb("#8a5a2e");
   const woodDark = lamb("#5a3a1c");
   const woodMid = lamb("#7a4e28");
-  const stone = lamb("#8a8a86");
-  const moss = lamb("#5a7a3a");
   return (
     <group>
       {BREAKABLES.map((s, i) => (
@@ -446,8 +455,7 @@ export function Breakables() {
             </>
           ) : s.kind === "rock" ? (
             <>
-              <mesh geometry={rockGeo(0.38)} position={[0, 0.26, 0]} scale={[1, 0.72, 0.9]} castShadow>{stone}</mesh>
-              <mesh position={[0.06, 0.48, 0.02]} scale={[1, 0.35, 0.9]}><dodecahedronGeometry args={[0.24, 0]} />{moss}</mesh>
+              <mesh geometry={rockGeo(1, i % 6)} material={fieldRockMaterial("#777066")} scale={[0.42, 0.32, 0.38]} castShadow receiveShadow />
             </>
           ) : s.kind === "crate" ? (
             <>

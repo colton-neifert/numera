@@ -1,3 +1,6 @@
+import { fieldRockMaterial, rockGeo } from "./rockMat";
+import { cachedSeat, seatProps } from "./rockSeating";
+import { rockGround } from "./rockGround";
 import { useMemo, useRef } from "react";
 import { secretFound, toyCoins } from "./discovery";
 import { useFrame } from "@react-three/fiber";
@@ -136,10 +139,9 @@ function CreekHollow() {
     <Near x={CREEK_HOLLOW.x} z={CREEK_HOLLOW.z} r={42}>
       <group position={[CREEK_HOLLOW.x, y, CREEK_HOLLOW.z]}>
         {HOLLOW_ROCKS.map(([ox, oz, r], i) => (
-          <mesh key={i} position={[ox, r * 0.55, oz]} scale={[1, 0.72, 1.1]} castShadow>
-            <sphereGeometry args={[r, 7, 5]} />
-            {lamb(i % 2 ? "#6a6458" : "#7a7468", { kind: "stone" })}
-          </mesh>
+          <group key={i} position={[-CREEK_HOLLOW.x, -y, -CREEK_HOLLOW.z]}>
+            <mesh geometry={rockGeo(r, i)} material={fieldRockMaterial(i % 2 ? "#6a6458" : "#7a7468")} {...seatProps(cachedSeat(rockGeo(r, i), CREEK_HOLLOW.x + ox, CREEK_HOLLOW.z + oz, [1, 1.25, 1.1], i * 1.4, rockGround))} scale={[1, 1.25, 1.1]} castShadow receiveShadow />
+          </group>
         ))}
         <mesh position={[0.15, 0.04, 0.1]} rotation={[-Math.PI / 2, 0, 0.3]} receiveShadow>
           <circleGeometry args={[0.85, 8]} />

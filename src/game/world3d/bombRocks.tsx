@@ -1,3 +1,6 @@
+import { cachedSeat, seatProps } from "./rockSeating";
+import { rockGround } from "./rockGround";
+import { RockDressing } from "./rockDressing";
 import { useMemo, useRef, useState } from "react";
 import { rockGeo, fieldRockMaterial } from "./rockMat";
 import { grassClumpGeo } from "./grassClump";
@@ -561,10 +564,11 @@ export function BombRocks() {
         const mat = fieldRockMaterial(tint);
         const rad = rockRadius(r.s);
         const tuftGeo = grassClumpGeo();
+        const dirtGeo = rockGeo(0.5, (i + 3) % 6);
         const dirtMat = fieldRockMaterial("#5c4e3a");
         return (
           <group key={rockKey(r.x, r.z)}>
-            <group position={[r.x, y + 0.18 * r.s, r.z]} rotation={[0.08, r.r, 0.04]} scale={[r.s * 0.78, r.s * 0.72, r.s * 0.84]}>
+            <group {...seatProps(cachedSeat(geo, r.x, r.z, [r.s * 0.78, r.s * 0.72, r.s * 0.84], r.r, rockGround))} scale={[r.s * 0.78, r.s * 0.72, r.s * 0.84]}>
               <mesh geometry={geo} material={mat} castShadow={r.s > 1} receiveShadow />
               {tell === 0 && (
                 <>
@@ -575,19 +579,14 @@ export function BombRocks() {
               {tell === 1 && (
                 <mesh geometry={rockGeo(1, 4)} material={fieldRockMaterial("#6a5a3e")} position={[0, 0.48, 0]} rotation={[0.15, r.r, 0.1]} scale={[0.42, 0.12, 0.38]} />
               )}
-              {[0, 1, 2].map((j) => {
-                const a = r.k * 5.1 + j * 2.2;
-                return (
-                  <mesh key={j} geometry={rockGeo(1, (i + j + 2) % 6)} material={mat} position={[Math.cos(a) * 0.95, -0.34, Math.sin(a) * 0.95]} rotation={[a, a * 0.7, 0]} scale={0.08 + j * 0.025} />
-                );
-              })}
             </group>
-            <mesh geometry={rockGeo(1, (i + 3) % 6)} material={dirtMat} position={[r.x, y + 0.03, r.z]} rotation={[0.04, r.r, 0.02]} scale={[rad * 1.22, 0.08, rad * 1.12]} receiveShadow />
+            {r.s >= 0.9 ? <RockDressing x={r.x} z={r.z} rx={rockRadius(r.s) * 1.05} rz={rockRadius(r.s) * 1.1} seed={r.k * 5.1} ground={rockGround} /> : null}
+            <mesh geometry={dirtGeo} material={dirtMat} {...seatProps(cachedSeat(dirtGeo, r.x, r.z, [rad * 2.44, 0.16, rad * 2.24], r.r, rockGround))} scale={[rad * 2.44, 0.16, rad * 2.24]} receiveShadow />
             {[0, 1, 2, 3].map((j) => {
               const a = r.k * 4.3 + j * 1.65;
               const d = rad * (1.02 + (j % 2) * 0.16);
               return (
-                <mesh key={`t${j}`} geometry={tuftGeo} position={[r.x + Math.cos(a) * d, y + 0.015, r.z + Math.sin(a) * d]} rotation={[0, a, 0]} scale={0.9 + (j % 3) * 0.18}>
+                <mesh key={`t${j}`} geometry={tuftGeo} position={[r.x + Math.cos(a) * d, rockGround(r.x + Math.cos(a) * d, r.z + Math.sin(a) * d) - 0.02, r.z + Math.sin(a) * d]} rotation={[0, a, 0]} scale={0.9 + (j % 3) * 0.18}>
                   {lamb("#4a7a32")}
                 </mesh>
               );
@@ -599,8 +598,8 @@ export function BombRocks() {
                 const px = r.x + Math.cos(a) * d;
                 const pz = r.z + Math.sin(a) * d;
                 return (
-                  <mesh geometry={rockGeo(1)} key={j} position={[px, heightAt(px, pz) + 0.12, pz]} rotation={[a, a * 1.3, 0]} scale={[0.32, 0.24, 0.3]}>
-                    {lamb("#a88a6b")}
+                  <mesh geometry={rockGeo(0.5, j % 6)} material={fieldRockMaterial("#8e8778")} key={j} {...seatProps(cachedSeat(rockGeo(0.5, j % 6), px, pz, [0.64, 0.48, 0.6], a, rockGround))} scale={[0.64, 0.48, 0.6]}>
+                    
                   </mesh>
                 );
               })}
