@@ -54,6 +54,8 @@ export type Soldier = {
   sleeper: boolean;
   /** hit at least once this fight (shows the health bar) */
   engaged: boolean;
+  /** NUM-165 stage 2: a village visitor hurt by a villager; it does not heal while the villagers' scare lasts. */
+  villagerHold?: boolean;
   atkCd: number;
   blockStreak: number;
   hitCool: number;
@@ -1025,7 +1027,7 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
       if (hd < 0.25) {
         s.x = s.seatX;
         s.z = s.seatZ;
-        s.hp = s.maxHp;
+        if (!s.villagerHold) s.hp = s.maxHp;
         s.meter = 0;
         set(s, s.sleeper ? "sleep" : "sit");
         if (s.lays && s.armed) s.laid = true; // lays it down again beside its seat
@@ -1035,7 +1037,7 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
       turnTo(s, Math.atan2(hx, hz), 4, dt);
       const m = Math.min(def.walk * vSpeed(s) * 1.3 * dt, hd);
       s.spd = moveBy(s, (hx / hd) * m, (hz / hd) * m, null) / Math.max(dt, 1e-4);
-      s.hp = Math.min(s.maxHp, s.hp + dt * 0.5);
+      if (!s.villagerHold) s.hp = Math.min(s.maxHp, s.hp + dt * 0.5);
       break;
     }
   }

@@ -79,3 +79,63 @@ test("NUM-165: vp1 patrol waits a long quiet gap, visits, stays a short while, w
   assert.ok(o2.gap >= 150, "gap " + o2.gap);
   assert.equal(o2.now, "out");
 });
+
+// A visitor hurt by villagers must not heal while it sits or walks home at the village, and ~7 hits beat it.
+const probe3 = String.raw`
+const B = await import("./src/game/world3d/soldiers/soldierBrain.ts");
+const D = await import("./src/game/world3d/soldiers/soldierDefs.ts");
+const V = await import("./src/game/world3d/villagerReact.ts");
+const F = await import("./src/game/world3d/field.ts");
+const camp = D.CAMPS.find((c) => c.id === "vp1");
+const dt = 1 / 30;
+const hero = { x: 112, z: -250, y: 0, noise: 0, crouch: false, shieldBlocks: false, slash: null, shot: 0, power: 0, spin: false, alive: true };
+function visitor(hold) {
+  const s = B.makeSoldier(camp, 0, 1.3);
+  s.x = s.seatX = 112; s.z = s.seatZ = -292; s.st = "sit"; s.archer = false;
+  s.villagerHold = hold;
+  return s;
+}
+// sitting at its seat, hurt to 3: stays hurt while held
+const held = visitor(true); held.hp = 3;
+for (let t = 0; t < 10; t += dt) B.stepSoldier(held, dt, hero, { canAttack: true, solid: null });
+// walking home while hurt: no regen while held
+const walk = visitor(true); walk.hp = 3; walk.st = "home"; walk.seatX = 120; walk.seatZ = -225;
+let walkMin = 3;
+for (let t = 0; t < 6; t += dt) { B.stepSoldier(walk, dt, hero, { canAttack: true, solid: null }); walkMin = Math.min(walkMin, walk.hp); }
+const walkHeld = walk.hp;
+// unheld soldier arriving home still heals as before
+const free = visitor(false); free.hp = 3; free.st = "home";
+for (let t = 0; t < 3; t += dt) B.stepSoldier(free, dt, hero, { canAttack: true, solid: null });
+// seven villager hits of 1 while held, stepping the brain between hits
+const fight = visitor(true);
+let hits = 0; const hpLog = [];
+while (fight.hp > 0 && hits < 12) {
+  fight.hp -= 1; hits++;
+  fight.villagerHold = true; fight.alerted = true;
+  if (fight.st === "sit") { fight.st = "rise"; fight.t = 0.5; }
+  if (fight.hp <= 0) { fight.hp = 0; fight.st = "fall"; fight.t = B.FALL_S; }
+  hpLog.push(fight.hp);
+  for (let t = 0; t < 1.1; t += dt) B.stepSoldier(fight, dt, hero, { canAttack: true, solid: null });
+  hpLog.push("after:" + fight.hp + ":" + fight.st);
+}
+// dry spots
+const rookDry = V.drySpot(60, -299, F.standingInWater);
+const drySame = V.drySpot(112, -292, F.standingInWater);
+console.log(JSON.stringify({ heldHp: held.hp, heldSt: held.st, walkHeld, freeHp: free.hp, hits, hpLog, endSt: fight.st, rookWet: F.standingInWater(60, -299), rookDry, rookDryWet: F.standingInWater(rookDry.x, rookDry.z), drySame }));
+`;
+const raw3 = execFileSync(process.execPath, ["--import", "./scripts/_tsregister.mjs", "--input-type=module", "-e", probe3], { cwd: root, encoding: "utf8", maxBuffer: 1 << 24 });
+const o3 = JSON.parse(raw3.trim().split("\n").pop());
+test("NUM-165: a visitor hurt by villagers does not heal while held, and heals normally otherwise", () => {
+  assert.equal(o3.heldHp, 3, "held sitter stays hurt: " + o3.heldSt);
+  assert.ok(o3.walkHeld <= 3, "held walker does not regen: " + o3.walkHeld);
+  assert.equal(o3.freeHp, 7, "normal soldier heals at its seat");
+});
+test("NUM-165: seven villager hits beat a 7-health visitor through the normal fall", () => {
+  assert.equal(o3.hits, 7, JSON.stringify(o3.hpLog));
+  assert.ok(["fall", "char", "crumble", "gone"].includes(o3.endSt), o3.endSt);
+});
+test("NUM-165: flee, fight and return spots are pushed out of water", () => {
+  assert.equal(o3.rookWet, true);
+  assert.equal(o3.rookDryWet, false);
+  assert.deepEqual(o3.drySame, { x: 112, z: -292 });
+});

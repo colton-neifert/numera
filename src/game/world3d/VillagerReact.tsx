@@ -9,9 +9,10 @@ import { live } from "./live";
 import { OAK_HILL } from "./oakHill";
 import { setLifePose, clearLifePose, getLifePose } from "./npcLifePose";
 import { FALL_S, isDead, type Soldier } from "./soldiers/soldierBrain";
+import { standingInWater } from "./field";
 import {
   chooseVillagerAct, isArmedVillager, isExemptVillager, villagerOrders, villagerHome, villagerKills, villagerDebug,
-  SWING_R, SAFE_R, type VillagerAct,
+  SWING_R, SAFE_R, drySpot, type VillagerAct,
 } from "./villagerReact";
 
 type CampLike = { camp: { id: string }; units: { s: Soldier }[] };
@@ -56,6 +57,8 @@ export function VillagerReact() {
       if (danger) break;
     }
     if (danger && !wasDanger.current) scare.current++;
+    // the hold ends only when no live enemy is near the village any more (villagers may have run out of reach meanwhile)
+    if (foes.length === 0) for (const c of camps) for (const u of c.units) if (u.s.villagerHold) u.s.villagerHold = false;
     wasDanger.current = danger;
     villagerDebug.danger = danger;
     villagerDebug.scare = scare.current;
@@ -85,13 +88,19 @@ export function VillagerReact() {
       if (act === "fight" && near) {
         fighters++;
         reacting.current.add(id);
-        villagerOrders[id] = { act, x: near.x, z: near.z, foe: near.id };
+        const dry = drySpot(near.x, near.z, standingInWater, p.x, p.z);
+        villagerOrders[id] = { act, x: dry.x, z: dry.z, foe: near.id };
         if (nd < SWING_R + 0.6) {
           swinging.add(id);
           if ((swingT.current[id] ?? 0) <= 0) {
             swingT.current[id] = SWING_EVERY;
             near.hp -= VILLAGER_DMG;
             near.alerted = true;
+            near.engaged = true;
+            near.villagerHold = true; // no healing while the villagers' scare lasts
+            near.lastX = p.x;
+            near.lastZ = p.z;
+            if (near.st === "sit" || near.st === "sleep") { near.st = "rise"; near.t = 0.5; }
             if (near.hp <= 0) {
               near.hp = 0;
               villagerKills.add(near.id);
@@ -112,9 +121,11 @@ export function VillagerReact() {
         const dl = Math.hypot(dx, dz) || 1;
         dx /= dl; dz /= dl;
         const run = Math.max(6, SAFE_R - nd + 4);
-        villagerOrders[id] = { act, x: p.x + dx * run, z: p.z + dz * run, foe: near.id };
+        const dry = drySpot(p.x + dx * run, p.z + dz * run, standingInWater, p.x, p.z);
+        villagerOrders[id] = { act, x: dry.x, z: dry.z, foe: near.id };
       } else if (act === "return" && home) {
-        villagerOrders[id] = { act, x: home.x, z: home.z };
+        const dry = drySpot(home.x, home.z, standingInWater, p.x, p.z);
+        villagerOrders[id] = { act, x: dry.x, z: dry.z };
       } else {
         if (act === "normal") {
           reacting.current.delete(id);

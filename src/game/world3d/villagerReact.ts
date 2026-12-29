@@ -125,3 +125,24 @@ export function stepPatrol(p: PatrolState, dt: number, blocked: boolean, arrived
 export function patrolStartNow(p: PatrolState) {
   if (p.phase === "wait") { p.t = p.gap; }
 }
+
+/**
+ * NUM-165 stage 2: flee, fight and return spots must be on dry ground. If (x, z) is wet, take the nearest dry
+ * spot on rings around it (preferring, on the same ring, the one closest to the villager when given).
+ */
+export function drySpot(x: number, z: number, wet: (x: number, z: number) => boolean, fromX = x, fromZ = z): { x: number; z: number } {
+  if (!wet(x, z)) return { x, z };
+  for (let r = 0.8; r <= 16; r += 0.8) {
+    let best: { x: number; z: number } | null = null;
+    let bd = Infinity;
+    for (let k = 0; k < 24; k++) {
+      const a = (k / 24) * Math.PI * 2;
+      const nx = x + Math.cos(a) * r, nz = z + Math.sin(a) * r;
+      if (wet(nx, nz)) continue;
+      const d = Math.hypot(nx - fromX, nz - fromZ);
+      if (d < bd) { bd = d; best = { x: nx, z: nz }; }
+    }
+    if (best) return best;
+  }
+  return { x, z };
+}
