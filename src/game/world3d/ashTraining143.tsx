@@ -13,7 +13,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
 import { playClip } from "../audio";
-import { SoftBrows, LushMouth, LushSkull, SoftEyes } from "./lush/face";
+import { LushBrows, LushMouth, LushSkull, SoftEyes } from "./lush/face";
 import { EYE_PRESETS } from "./people/facePresets";
 
 export const ASH_DUMMIES = [
@@ -507,7 +507,10 @@ function AshTrainer({ hut }: { hut: { x: number; z: number } }) {
             <group position={[0, -0.805, -0.035]}>
               <LushSkull skin={skin} nose="round" human />
               <SoftEyes color="#3d6a38" wide={0.78} preset={EYE_PRESETS.keen} skin={skin} />
-              <SoftBrows kind="mad" color="#2a2018" eyeTop={0.025} />
+              {/* hero-style brows slope inward; lowered to sit just above Ash's eyes */}
+              <group position={[0, -0.075, -0.038]}>
+                <LushBrows kind="brave" hero color="#2a2018" eyeTop={0.03} />
+              </group>
               <LushMouth kind="smirk" skin={skin} />
             </group>
           </group>
