@@ -143,12 +143,35 @@ function rimGeo(h: number) {
   return g;
 }
 
+
+const STREAM_N = 28, STREAM_R = 12;
+const LIP_LOCAL = new THREE.Vector3(0, 0.418, 0.12);
+
+/** Rebuild the pour so it starts at the jug lip and ends on the liquid straight below it. */
+function placeStream(geo: THREE.BufferGeometry, top: THREE.Vector3, bot: THREE.Vector3) {
+  const pos = geo.getAttribute("position") as THREE.BufferAttribute;
+  let i = 0;
+  for (let n = 0; n <= STREAM_N; n++) {
+    const u = n / STREAM_N;
+    const cx = top.x + (bot.x - top.x) * u + Math.sin(u * 9) * 0.025 * (1 - u * 0.3);
+    const cz = top.z + (bot.z - top.z) * u + Math.sin(u * 7 + 1) * 0.02;
+    const cy = top.y + (bot.y - top.y) * u;
+    const rad = 0.15 * (1 - 0.35 * u) * (1 + 0.14 * Math.sin(u * 22));
+    for (let j = 0; j <= STREAM_R; j++) {
+      const a = (j / STREAM_R) * Math.PI * 2;
+      pos.setXYZ(i++, cx + Math.sin(a) * rad, cy, cz + Math.cos(a) * rad * 0.8);
+    }
+  }
+  pos.needsUpdate = true;
+  geo.computeBoundingSphere();
+}
+
 /** Thick liquid stream: rings along a curve, wavy radius, darker at the edges (vertex colours). */
 function streamGeo() {
   const N = 28, R = 12;
   const pos: number[] = [], col: number[] = [], idx: number[] = [];
-  const top = new THREE.Vector3(0.55, 1.72, -1.18);
-  const bot = new THREE.Vector3(0.05, 0.24, -0.45);
+  const top = new THREE.Vector3(0.9, 1.05, -0.6);
+  const bot = new THREE.Vector3(0.12, 0.34, -0.4);
   for (let i = 0; i <= N; i++) {
     const u = i / N;
     const cx = Math.sin(u * 9) * 0.025 * (1 - u * 0.3);
@@ -162,7 +185,7 @@ function streamGeo() {
       // darker rim, bright core facing camera (+z/+x)
       const edge = Math.abs(sx);
       const k = 1 - edge * 0.55;
-      col.push(0.42 * k + 0.04, 0.1 * k, 0.95 * k);
+      col.push(0.2 * k + 0.02, 0.025 * k, 0.58 * k);
     }
   }
   for (let i = 0; i < N; i++) for (let j = 0; j < R; j++) {
@@ -185,12 +208,12 @@ function hollowWalls() {
   const N = outer.length;
   const pos: number[] = [];
   const idx: number[] = [];
-  const topY = 0.232, botY = 0.2;
+  const topY = 0.358, botY = 0.235;
   for (let i = 0; i < N; i++) {
     const [x, y] = outer[i]!;
     // shape y maps to -z after rotateX(-PI/2)
     pos.push(x, topY, -y);
-    pos.push(x * 0.9, botY, -y * 0.92);
+    pos.push(x * 0.72, botY, -y * 0.78);
   }
   for (let i = 0; i < N; i++) {
     const a = i * 2, b = ((i + 1) % N) * 2;
@@ -212,6 +235,24 @@ function bodyOutline(): [number, number][] {
 }
 
 /** Flat soldier-shaped silhouette (head toward -z), extruded thin, for the pressed-in hollow. */
+function tintLiquid(g: THREE.BufferGeometry) {
+  const pos = g.getAttribute("position");
+  const col = new Float32Array(pos.count * 3);
+  g.computeBoundingBox();
+  const bb = g.boundingBox!;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const wave = 0.5 + 0.5 * Math.sin(x * 9 + z * 6) * Math.cos(z * 4 - x * 3);
+    const top = (y - bb.min.y) / Math.max(0.001, bb.max.y - bb.min.y);
+    const k = 0.45 + 0.55 * wave * (0.55 + 0.45 * top);
+    col[i * 3] = 0.22 * k + 0.04;
+    col[i * 3 + 1] = 0.03 * k;
+    col[i * 3 + 2] = 0.62 * k + 0.1;
+  }
+  g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  return g;
+}
+
 function bodySilhouette(depth: number) {
   const sh = new THREE.Shape();
   // outline traced clockwise, x right, y toward feet (+z after rotate)
@@ -259,6 +300,9 @@ function MoldSet({ clock }: { clock: { t: number } }) {
   const fill = useRef<THREE.Group>(null);
   const stream = useRef<THREE.Mesh>(null);
   const jug = useRef<THREE.Group>(null);
+  const lip = useRef<THREE.Object3D>(null);
+  const setRoot = useRef<THREE.Group>(null);
+  const armRaised = useRef<THREE.Group | null>(null);
   const malv = useRef<THREE.Group>(null);
   const creature = useRef<THREE.Group>(null);
   const seam = useRef<THREE.Group>(null);
@@ -266,7 +310,7 @@ function MoldSet({ clock }: { clock: { t: number } }) {
   const leak = useRef<(THREE.Sprite | null)[]>([]);
   const glow = useRef<THREE.PointLight>(null);
   const splash = useRef<THREE.Mesh>(null);
-  const fillMat = useRef<THREE.MeshStandardMaterial>(null);
+  const fillMat = useRef<THREE.MeshBasicMaterial>(null);
 
   const geos = useMemo(() => {
     const base = slabGeo(1, 0.16, 0.2);
@@ -280,10 +324,10 @@ function MoldSet({ clock }: { clock: { t: number } }) {
     for (const [x, y] of holePts.slice(1)) hole.lineTo(x, y);
     hole.closePath();
     trayShape.holes.push(hole);
-    const tray = new THREE.ExtrudeGeometry(trayShape, { depth: 0.035, bevelEnabled: false });
+    const tray = new THREE.ExtrudeGeometry(trayShape, { depth: 0.16, bevelEnabled: false });
     tray.rotateX(-Math.PI / 2);
     const parts = soldierParts();
-    return { base, rim, lidG, tray, parts, stream: streamGeo(), hollow: bodySilhouette(0.02), liquid: bodySilhouette(0.035), walls: hollowWalls() };
+    return { base, rim, lidG, tray, parts, stream: streamGeo(), hollow: bodySilhouette(0.02), liquid: tintLiquid(bodySilhouette(0.1)), walls: hollowWalls() };
   }, []);
 
   const hollowMat = useMemo(() => new THREE.MeshLambertMaterial({ color: "#07040c" }), []);
@@ -316,7 +360,6 @@ function MoldSet({ clock }: { clock: { t: number } }) {
       fill.current.visible = f > 0.01 && t < MOLD_T.openStart + 0.6;
       fill.current.scale.y = 0.1 + 0.9 * f;
     }
-    if (fillMat.current) fillMat.current.emissiveIntensity = 0.9 + Math.sin(t * 5) * 0.2;
     // pour stream
     const pouring = t > MOLD_T.pourStart - 0.3 && t < MOLD_T.pourEnd + 0.2;
     if (splash.current) {
@@ -331,7 +374,7 @@ function MoldSet({ clock }: { clock: { t: number } }) {
     }
     // jug + Malverak tipping
     const tip = t < MOLD_T.pourStart - 0.6 ? 0 : t < MOLD_T.pourEnd ? moldU(t, MOLD_T.pourStart - 0.6, MOLD_T.pourStart + 0.4) : 1 - moldU(t, MOLD_T.pourEnd, MOLD_T.pourEnd + 0.8);
-    if (jug.current) jug.current.rotation.x = tip * 1.15;
+    if (jug.current) jug.current.rotation.x = tip * 1.7;
     if (malv.current) {
       malv.current.rotation.x = tip * 0.12;
       // shuts the lid: lean over during the close
@@ -388,6 +431,36 @@ function MoldSet({ clock }: { clock: { t: number } }) {
       (s.material as THREE.SpriteMaterial).opacity = 0.32 * Math.min(1, age * 2) * (1 - moldU(t, MOLD_T.eyesStart, MOLD_T.eyesStart + 1.6));
     });
 
+    // Raise his left arm and keep the jug in that hand, over the head end of the coffin.
+    if (malv.current && jug.current) {
+      if (!armRaised.current) {
+        malv.current.traverse((o) => {
+          if (!armRaised.current && (o as THREE.Group).isGroup && Math.abs(o.position.x + 0.52) < 0.001 && Math.abs(o.position.y - 0.55) < 0.001) armRaised.current = o as THREE.Group;
+        });
+      }
+      const arm = armRaised.current;
+      if (arm) {
+        arm.rotation.x = -1.45;
+        arm.rotation.z = 0.05;
+        arm.updateWorldMatrix(true, true);
+        const fore = arm.children.find((c) => (c as THREE.Group).isGroup) as THREE.Group | undefined;
+        const hand = fore?.children.find((c) => (c as THREE.Mesh).isMesh && Math.abs(c.position.y + 0.55) < 0.001);
+        if (hand && jug.current.parent) {
+          const hw = hand.getWorldPosition(new THREE.Vector3());
+          jug.current.parent.worldToLocal(hw);
+          jug.current.position.copy(hw);
+        }
+      }
+      jug.current.updateWorldMatrix(true, true);
+    }
+    if (stream.current && lip.current && setRoot.current) {
+      const lipW = lip.current.getWorldPosition(new THREE.Vector3());
+      const topL = setRoot.current.worldToLocal(lipW.clone());
+      const scaleY = fill.current ? fill.current.scale.y : 0.1;
+      const surf = 0.232 + 0.1 * scaleY;
+      const botL = new THREE.Vector3(topL.x, Math.min(surf, topL.y - 0.05), topL.z);
+      placeStream(stream.current.geometry, topL, botL);
+    }
     // camera
     const S = MOLD_SET;
     let cam: { x: number; y: number; z: number; lx: number; ly: number; lz: number };
@@ -399,10 +472,10 @@ function MoldSet({ clock }: { clock: { t: number } }) {
       cam = { x: 2.6 - u * 0.3, y: 2.6, z: 2.6 + u * 0.3, lx: -0.2, ly: 0.9, lz: -0.4 };
     } else if (t < MOLD_T.openStart) {
       const u = moldU(t, MOLD_T.lidStart, MOLD_T.openStart);
-      cam = { x: 2.3 - u * 0.5, y: 2.5 - u * 0.3, z: 3.3 - u * 0.3, lx: 0, ly: 0.6, lz: 0 };
+      cam = { x: 2.3 - u * 0.5, y: 3.15 - u * 0.3, z: 3.6 - u * 0.3, lx: 0, ly: 1.25, lz: -0.2 };
     } else if (t < MOLD_T.eyesStart) {
       const u = moldU(t, MOLD_T.openStart, MOLD_T.eyesStart);
-      cam = { x: 1.8 - u * 1.2, y: 2.2 - u * 0.4, z: 4.4 - u * 0.6, lx: 0, ly: 0.9, lz: 1.2 };
+      cam = { x: 1.6 - u * 0.7, y: 2.5 - u * 0.2, z: 5.6 - u * 0.4, lx: 0, ly: 1.25, lz: 1.5 };
     } else {
       const u = moldU(t, MOLD_T.eyesStart, MOLD_T.end);
       const cz = 0.1 + 2.3;
@@ -417,14 +490,14 @@ function MoldSet({ clock }: { clock: { t: number } }) {
       ly: S.y + cam.ly,
       lz: S.z + cam.lz,
     };
-  });
+  }, 1);
 
   const smokeMat = () => new THREE.SpriteMaterial({ map: softDot(), color: "#7a3cc8", transparent: opacity0, depthWrite: false, opacity: 0 });
   const leakMats = useMemo(() => Array.from({ length: 10 }, smokeMat), []);
   const rollMats = useMemo(() => Array.from({ length: 12 }, smokeMat), []);
 
   return (
-    <group position={[MOLD_SET.x, MOLD_SET.y, MOLD_SET.z]} userData={{ forestKeep: true, noCull: true }}>
+    <group ref={setRoot} position={[MOLD_SET.x, MOLD_SET.y, MOLD_SET.z]} userData={{ forestKeep: true, noCull: true }}>
       {/* closed dark room */}
       <mesh position={[0, -0.05, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[26, 26]} />
@@ -462,16 +535,16 @@ function MoldSet({ clock }: { clock: { t: number } }) {
           <meshLambertMaterial color="#5a5068" />
         </mesh>
         {/* the creature-shaped hollow: soldier silhouette pressed INTO the floor, dark */}
-        <mesh geometry={geos.hollow} position={[0, 0.2, 0.02]}>
+        <mesh geometry={geos.hollow} position={[0, 0.232, 0.02]}>
           <meshLambertMaterial color="#2a1040" side={THREE.DoubleSide} />
         </mesh>
         <mesh geometry={geos.walls} position={[0, 0, 0.02]}>
           <meshLambertMaterial color="#4a2a6a" side={THREE.DoubleSide} />
         </mesh>
         {/* glowing liquid rising inside the body shape */}
-        <group ref={fill} position={[0, 0.2, 0.02]} visible={false}>
+        <group ref={fill} position={[0, 0.232, 0.02]} visible={false}>
           <mesh geometry={geos.liquid}>
-            <meshStandardMaterial ref={fillMat} color="#5a12b8" emissive="#6a1fd0" emissiveIntensity={0.75} roughness={0.35} />
+            <meshBasicMaterial ref={fillMat} vertexColors color="#ffffff" toneMapped={false} />
           </mesh>
         </group>
         {/* splash where the pour lands */}
@@ -513,7 +586,7 @@ function MoldSet({ clock }: { clock: { t: number } }) {
       </group>
 
       {/* pour stream from the jug lip into the hollow */}
-      <mesh ref={stream} geometry={geos.stream} visible={false}>
+      <mesh ref={stream} geometry={geos.stream} visible={false} frustumCulled={false}>
         <meshBasicMaterial vertexColors transparent opacity={0} toneMapped={false} />
       </mesh>
 
@@ -523,7 +596,7 @@ function MoldSet({ clock }: { clock: { t: number } }) {
           <MalverakBoss pose="walk" seed={3} />
         </group>
         {/* jug held out in front of him, over the head end of the mold */}
-        <group ref={jug} position={[0.2, 1.85, 0.95]}>
+        <group ref={jug} position={[0.55, 1.22, 1.05]}>
           <mesh castShadow>
             <sphereGeometry args={[0.26, 12, 10]} />
             <meshLambertMaterial color="#3a2a22" />
@@ -536,6 +609,7 @@ function MoldSet({ clock }: { clock: { t: number } }) {
             <cylinderGeometry args={[0.07, 0.09, 0.14, 8]} />
             <meshLambertMaterial color="#4a362a" />
           </mesh>
+          <object3D ref={lip} position={[0, 0.418, 0.12]} />
           <mesh position={[0, 0.05, 0]}>
             <torusGeometry args={[0.25, 0.025, 6, 16]} />
             <meshBasicMaterial color="#9a4cff" />
@@ -545,7 +619,7 @@ function MoldSet({ clock }: { clock: { t: number } }) {
 
       {/* the creature: the same Rustback soldier, dark purple with violet flames and pale eyes */}
       <group ref={creature} visible={false}>
-        <group rotation={[0, -Math.PI / 2, 0]}>
+        <group rotation={[0, 0, 0]}>
           <ShadowClone seed={2} hideSmile>
             <CreatureBody head={geos.parts.rig.head} parts={geos.parts} />
           </ShadowClone>
