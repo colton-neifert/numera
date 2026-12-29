@@ -2,8 +2,8 @@
  * NUM-148 TELEPORT LAUNCH PADS: at every waystone arrival spot, a little round pad on the ground with a low wooden
  * picket fence round it (a gap on the outer side). Only a real teleport arrival launches the hero: after he lands on
  * the pad it shoots him high up, and a coil spring pops out under the pad and wobbles back and forth (see shortCine).
- * Walking onto a pad without teleporting does nothing. The fence is decoration only (no collision), so nobody gets
- * trapped inside. Each pad is two merged vertex-coloured meshes; the spring is one mesh per pad, hidden when idle.
+ * Walking onto a pad without teleporting does nothing. The low rail fence is solid except for its opening on the side
+ * away from the waystone, so he can always walk out (teleportShowRules.collideTeleportFence). Each pad is two merged vertex-coloured meshes; the spring is one mesh per pad, hidden when idle.
  */
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -13,6 +13,8 @@ import { useDisposable } from "../useDisposable";
 import { fieldHeight } from "../field";
 import { live } from "../live";
 import { TELEPORT_PADS, PAD_R, FENCE_R, FENCE_POSTS, springStretch, springFade, type PadSpot } from "./teleportPadRules";
+import { FENCE_GAP_HALF, markLit, placeColor } from "./teleportShowRules";
+import { tpFx } from "../teleportShowFx";
 
 function paint(g: THREE.BufferGeometry, hex: string) {
   const c = new THREE.Color(hex);
@@ -54,7 +56,7 @@ function padGeo(p: PadSpot) {
   for (let i = 0; i < FENCE_POSTS; i++) {
     const a = (i / FENCE_POSTS) * Math.PI * 2;
     const d = Math.abs(((a - gapA + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
-    if (d < 0.42) continue; // the gap
+    if (d < FENCE_GAP_HALF) continue; // the opening
     const lx = Math.sin(a) * FENCE_R;
     const lz = Math.cos(a) * FENCE_R;
     const g = ground(lx, lz) - y0;
@@ -110,18 +112,35 @@ function coilGeo() {
   return g;
 }
 
-function OnePad({ p, coil }: { p: PadSpot; coil: THREE.BufferGeometry }) {
+const MARK_N = 8;
+function marksGeo() {
+  const g = new THREE.PlaneGeometry(0.16, 0.34);
+  g.rotateX(-Math.PI / 2);
+  return g;
+}
+
+function OnePad({ p, coil, marks }: { p: PadSpot; coil: THREE.BufferGeometry; marks: THREE.BufferGeometry }) {
   const built = useMemo(() => padGeo(p), [p]);
   const rails = useMemo(() => railGeo(built.postAt), [built]);
   const pad = useDisposable(() => built.geo, [built]);
   const rail = useDisposable(() => rails, [rails]);
   const spring = useRef<THREE.Group>(null);
+  const markRef = useRef<THREE.InstancedMesh>(null);
+  const tint = useMemo(() => new THREE.Color(placeColor(p.id)), [p.id]);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+  const placed = useRef(false);
   const disc = useRef<THREE.Mesh>(null);
   useFrame(() => {
     const s = live.tpSpring;
     const on = Boolean(s && s.id === p.id);
     const g = spring.current;
-    if (g) {
+    // NUM-148: before the launch the coil sits squashed under the pad top, ready to boing.
+    const squash = !on && tpFx.on && tpFx.toPad === p.id && (tpFx.phase === "arrive" || tpFx.phase === "launch");
+    if (g && squash) {
+      g.visible = true;
+      g.scale.set(1.08, 0.16, 1.08);
+      g.rotation.set(0, 0, 0);
+    } else if (g) {
       g.visible = on;
       if (on && s) {
         const h = springStretch(s.t);
@@ -133,6 +152,31 @@ function OnePad({ p, coil }: { p: PadSpot; coil: THREE.BufferGeometry }) {
         g.rotation.x = Math.cos(s.t * 7.3) * 0.06 * Math.exp(-s.t * 0.8);
       }
     }
+    const mk = markRef.current;
+    if (mk) {
+      if (!placed.current) {
+        placed.current = true;
+        for (let i = 0; i < MARK_N; i++) {
+          const a = (i / MARK_N) * Math.PI * 2 + Math.PI / MARK_N;
+          dummy.position.set(Math.sin(a) * PAD_R * 0.74, 0.262, Math.cos(a) * PAD_R * 0.74);
+          dummy.rotation.set(0, a, 0);
+          dummy.updateMatrix();
+          mk.setMatrixAt(i, dummy.matrix);
+        }
+        mk.instanceMatrix.needsUpdate = true;
+      }
+      const leaving = tpFx.on && tpFx.phase === "out" && tpFx.fromPad === p.id;
+      const arriving = tpFx.on && tpFx.toPad === p.id && tpFx.phase !== "out";
+      const idle = on && s ? 0.5 * springFade(s.t) : 0;
+      for (let i = 0; i < MARK_N; i++) {
+        let lit = 0;
+        if (leaving) lit = markLit(i, MARK_N, "out", tpFx.u);
+        else if (arriving) lit = markLit(i, MARK_N, tpFx.phase, tpFx.u);
+        lit = Math.max(lit, idle);
+        mk.setColorAt(i, tint.clone().multiplyScalar(0.35 + lit * 1.6));
+      }
+      if (mk.instanceColor) mk.instanceColor.needsUpdate = true;
+    }
     if (disc.current) {
       // the pad top pops up a little with the spring
       disc.current.position.y = on && s ? 0.24 + springStretch(s.t) : 0.24;
@@ -143,6 +187,9 @@ function OnePad({ p, coil }: { p: PadSpot; coil: THREE.BufferGeometry }) {
       <mesh geometry={pad} castShadow receiveShadow>
         <meshStandardMaterial vertexColors flatShading roughness={0.85} />
       </mesh>
+      <instancedMesh ref={markRef} args={[marks, undefined, MARK_N]} frustumCulled={false}>
+        <meshBasicMaterial toneMapped={false} />
+      </instancedMesh>
       <mesh geometry={rail} castShadow>
         <meshStandardMaterial vertexColors flatShading roughness={0.9} />
       </mesh>
@@ -162,6 +209,7 @@ function OnePad({ p, coil }: { p: PadSpot; coil: THREE.BufferGeometry }) {
 
 export function TeleportPads() {
   const coil = useDisposable(() => coilGeo(), []);
+  const marks = useDisposable(() => marksGeo(), []);
   useFrame((_, dt) => {
     const s = live.tpSpring;
     if (!s) return;
@@ -171,7 +219,7 @@ export function TeleportPads() {
   return (
     <>
       {TELEPORT_PADS.map((p) => (
-        <OnePad key={p.id} p={p} coil={coil} />
+        <OnePad key={p.id} p={p} coil={coil} marks={marks} />
       ))}
     </>
   );

@@ -52,3 +52,10 @@ export function springFade(t: number): number {
   if (!(t >= 0) || t > SPRING_S) return 0;
   return Math.min(1, t / 0.12) * Math.min(1, (SPRING_S - t) / 0.6);
 }
+
+/** The pad whose circle is within r of (x, z), or null. */
+export function nearestPad(x: number, z: number, r: number): PadSpot | null {
+  let best: PadSpot | null = null;
+  for (const p of TELEPORT_PADS) if (Math.hypot(p.x - x, p.z - z) < r) { best = p; r = Math.hypot(p.x - x, p.z - z); }
+  return best;
+}

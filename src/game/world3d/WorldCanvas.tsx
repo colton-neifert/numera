@@ -366,6 +366,7 @@ import { collideCity } from "./cityShape";
 import { collideDuskspireCastle, nearDuskspireDoor, nearSoundFerry, DUSKSPIRE } from "./duskspireCastleRules";
 let duskspireReturn = false;
 import { collideAlderhaven, ALDERHAVEN_NPCS, alderhavenInteract } from "./alderhavenRules";
+import { collideTeleportFence } from "./island/teleportShowRules";
 import { collideRegions, stepRegions } from "./greatRegions";
 import { collideRidge, watchRidgeGate } from "./ridgeData";
 import { CASTLE, FIELD_LEDGES_ACTIVE } from "./openWorld";
@@ -1908,6 +1909,14 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
       if (colTrace.on) colTrace.tags.push("way");
       x = way.x;
       z = way.z;
+    }
+  }
+  // NUM-148: the low rail fence round each teleport landing circle is solid except its opening.
+  if (ow && !live.house) {
+    const tp = collideTeleportFence(x, z, live.y, heightAt);
+    if (tp) {
+      x = tp.x;
+      z = tp.z;
     }
   }
   return { x, z };
@@ -5488,7 +5497,7 @@ function Player({
               gliding: live.gliding,
               glidedRecently: live.playT - glideEnd.current < 0.25,
               water: live.swim || standingInWater(live.x, live.z),
-              exempt: Boolean(live.mounted || live.hop || live.cheatFly || live.cine || live.balloonRide || live.zipping || live.climbing || live.god || live.roomWarp || live.realmWarp || live.warpTo || live.liftUp || live.sled || live.leap || live.pit > 0 || live.hook),
+              exempt: Boolean(live.mounted || live.hop || live.cheatFly || live.cine || live.balloonRide || live.zipping || live.climbing || live.god || live.roomWarp || live.realmWarp || live.warpTo || live.liftUp || live.sled || live.leap || live.pit > 0 || live.hook || live.padSafeLand),
             });
             if (dmg > 0) {
               useGame.setState({ hp: gs0.hp - dmg });
@@ -5500,6 +5509,7 @@ function Player({
               sfx.ouch();
               live.hint = dmg >= 8 ? "Ouch! That was a long fall." : "Oof! Falling hurts.";
             }
+            live.padSafeLand = false; // NUM-148: only the first landing after a no-kite pad launch is safe
           }
           if (!live.grounded && vy.current < -2 && sink > -0.5) {
             const wet = standingInWater(live.x, live.z);

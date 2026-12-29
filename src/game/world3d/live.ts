@@ -1039,7 +1039,7 @@ export const live = {
   /** Brief 20 phase 5: the Waystone Hollow cutscene (walk-in, Garrow's talk, the ground giving way, the drop). */
   cine: null as null | {
     kind: "waystone" | "rise" | "roots" | "onyx" | "moss" | "hide" | "sapp" | "drain" | "lakedoor" | "fardoor" | "wake" | "teleport" | "magic" | "horse" | "story" | "mold";
-    phase: "walk" | "turn" | "talk" | "rumble" | "fall" | "rise" | "open" | "swoop" | "roar" | "fire" | "land" | "orbit" | "out" | "in" | "arrive" | "launch" | "pose";
+    phase: "walk" | "turn" | "talk" | "rumble" | "fall" | "rise" | "open" | "swoop" | "roar" | "fire" | "land" | "orbit" | "out" | "in" | "arrive" | "launch" | "travel" | "pose";
     t: number;
     short: boolean;
     skip?: boolean;
@@ -1051,6 +1051,8 @@ export const live = {
     hold?: boolean;
     /** NUM-148: the teleport pad this arrival landed on, if it is a waystone pad. */
     pad?: string;
+    /** NUM-148: the pad launch has fired (so a skip does not fire it twice). */
+    fired?: boolean;
   },
   /** Run 420 CUTSCENES: the villager in a story meet cutscene (faces the hero). Session only. */
   storyNpc: null as string | null,
@@ -1110,6 +1112,8 @@ export const live = {
   tpSpring: null as null | { id: string; t: number },
   /** NUM-148: true while the teleport pad launch is still rising, so letting go of jump does not cut the rise. */
   padRise: false,
+  /** NUM-148: set when a teleport pad launched a hero who has no kite; his landing then does no fall damage. */
+  padSafeLand: false,
   cling: 0,
   glance: 0,
   streak: 0,

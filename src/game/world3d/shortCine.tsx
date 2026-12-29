@@ -9,16 +9,21 @@ import { useGame } from "../store";
 import { loadClip, playClip, sfx, NUM111_CLIPS } from "../audio";
 import { live } from "./live";
 import { heightAt } from "./field";
-import { padAtArrival, LAUNCH_VY, PAD_WAIT_S, LAUNCH_SHOW_S } from "./island/teleportPadRules";
+import { padAtArrival, TELEPORT_PADS, LAUNCH_VY, LAUNCH_SHOW_S } from "./island/teleportPadRules";
+import { tpDurations, nextTpPhase, heroSolid, smooth, type TpPhase } from "./island/teleportShowRules";
+import { TeleportShowFx, beginTpFx, endTpFx, tpFx } from "./teleportShowFx";
 import { HORSE_CINE_S, trotInCam, turnToward } from "./horseCall";
 
 const WAKE_S = 2.6;
 // Run 430 TELEPORT_FLOAT (Payton): he rises and floats slowly up and fades out where he is; cut to the destination,
 // where he floats slowly down until his feet touch the ground; then a short beat and control comes back.
-const TP_OUT_S = 3.2;
-const TP_IN_S = 3.4;
-const TP_ARRIVE_S = 0.7;
-const TP_LIFT_M = 3.4;
+// NUM-148 TELEPORT SHOW: leaving (marks light, hero turns to light) -> travel (cloud tunnel) -> landing on the pad ->
+// launch. Timings live in island/teleportShowRules.ts. After the first teleport of a session the show is shorter.
+const TP_LIFT_SHOW = 1.3;
+let tpSeenThisSession = false;
+/** Seconds he stands on the pad (spring squashed) before it shoots him up. */
+const PAD_SQUASH_S = 0.5;
+const TP_LIFT_M = TP_LIFT_SHOW;
 /** Sound slots. Rise: placeholder until Payton picks one (null = silence). Landing: P2 (round 6), Payton's pick. */
 export const TELEPORT_SFX = { rise: null as string | null, land: "teleport-land" as string | null };
 function playTeleportSlot(slot: "rise" | "land") {
@@ -43,6 +48,8 @@ function launchFromPad(id: string) {
   live.springPop = LAUNCH_VY;
   live.padRise = true;
   live.tpSpring = { id, t: 0 };
+  // No kite yet: the fall back down must not hurt (WorldCanvas reads live.padSafeLand on landing).
+  live.padSafeLand = !useGame.getState().hasGlider;
   try {
     playClip(NUM111_CLIPS.hopBoing, 0.95, { rate: 0.72 });
   } catch {
@@ -56,10 +63,17 @@ let pendingLaunch: { id: string; wait: number } | null = null;
 function tickPendingLaunch(dt: number) {
   if (!pendingLaunch || live.cine) return;
   pendingLaunch.wait -= dt;
-  if (pendingLaunch.wait > 0) return;
+  // wait until the warp has actually moved him onto the pad
+  const p = padById(pendingLaunch.id);
+  const there = !p || Math.hypot(live.x - p.x, live.z - p.z) < 1.2;
+  if (pendingLaunch.wait > 0 || (!there && pendingLaunch.wait > -1.5)) return;
   const id = pendingLaunch.id;
   pendingLaunch = null;
-  if (!live.house && !live.dungeon) launchFromPad(id);
+  if (!live.house && !live.dungeon && there) launchFromPad(id);
+}
+
+function padById(id: string) {
+  return TELEPORT_PADS.find((q) => q.id === id) ?? null;
 }
 
 function endShortCine() {
@@ -98,16 +112,18 @@ export function startTeleportCine(x: number, z: number, yaw: number, name: strin
     live.yaw = yaw;
     live.camYaw = yaw;
     live.hint = `Arrived at ${name}.`;
-    sfx.warp();
+    clip("glider-open", 0.5, 0.8);
     const p = padAtArrival(x, z);
-    if (p) pendingLaunch = { id: p.id, wait: PAD_WAIT_S + 0.4 };
+    if (p) pendingLaunch = { id: p.id, wait: PAD_SQUASH_S + 0.4 };
     return;
   }
-  live.cine = { kind: "teleport", phase: "out", t: 0, short: true, tx: x, tz: z, tyaw: yaw, name, fade: 0 };
+  const short = tpSeenThisSession;
+  live.cine = { kind: "teleport", phase: "out", t: 0, short, tx: x, tz: z, tyaw: yaw, name, fade: 0 };
   live.cineLift = 0;
   live.cineHeroAlpha = 1;
-  if (TELEPORT_SFX.land) void loadClip(TELEPORT_SFX.land);
-  playTeleportSlot("rise");
+  live.padSafeLand = false;
+  beginTpFx(live.x, live.z, x, z);
+  for (const n of ["wind-2", "spin-hurricane-113", "glider-open", "teleport-land", NUM111_CLIPS.hopBoing]) void loadClip(n);
 }
 
 export function startMagicCine(name: string) {
@@ -218,15 +234,113 @@ function clearHeroCam(ang: number, r: number, up: number, lookY: number) {
   setCam(b.x, b.y, b.z, hx, hy + lookY, hz);
 }
 
+type CineState = NonNullable<typeof live.cine>;
+
+function clip(name: string, vol: number, rate = 1) {
+  try {
+    playClip(name, vol, { rate });
+  } catch {
+    /* silence */
+  }
+}
+
+function tpPhaseDur(c: CineState, phase: TpPhase) {
+  const d = tpDurations(c.short);
+  if (phase === "arrive") return d.arrive;
+  if (phase === "launch") return LAUNCH_SHOW_S + PAD_SQUASH_S;
+  return d[phase];
+}
+
+/** NUM-148: advance the teleport show one step, switching phases when each part's time is up. */
+function stepTeleportShow(c: CineState, dt: number) {
+  const phase = c.phase as TpPhase;
+  const dur = tpPhaseDur(c, phase);
+  const u = Math.min(1, c.t / dur);
+  c.fade = 0;
+  const gy = heightAt(live.x, live.z);
+  const bx = -Math.sin(live.yaw), bz = -Math.cos(live.yaw);
+  const sx = Math.cos(live.yaw), sz = -Math.sin(live.yaw);
+  tpFx.phase = phase;
+  tpFx.u = u;
+  if (phase === "out") {
+    // marks light up, wind rises, he lifts a little and turns into light; camera pulls back and tilts up
+    live.cineLift = TP_LIFT_SHOW * smooth((u - 0.35) / 0.6);
+    live.cineHeroAlpha = heroSolid("out", u);
+    const e = smooth(u);
+    const r = 5.4 + e * 3.6;
+    const ang = live.yaw + Math.PI * 0.85;
+    setCam(live.x + Math.sin(ang) * r, gy + 2.2 + e * 1.2, live.z + Math.cos(ang) * r, live.x, gy + 1.3 + e * 3.4 + live.cineLift, live.z);
+    if (c.t - dt < 0.05) clip("wind-2", 0.35, 1.1);
+    if (u > 0.45 && c.t - dt < 0.45 * dur) clip("spin-hurricane-113", 0.45, 1.15);
+  } else if (phase === "travel") {
+    live.cineHeroAlpha = 0;
+    live.cineLift = 0;
+    setCam(live.x + bx * 7, gy + 3.0, live.z + bz * 7, live.x, gy + 1.4, live.z);
+  } else if (phase === "in") {
+    // the streak comes down onto the circle and the motes gather back into him
+    live.cineHeroAlpha = heroSolid("in", u);
+    live.cineLift = 0;
+    const e = smooth(u);
+    setCam(live.x + bx * (8.5 - e * 1.8) + sx * 2.6, gy + 4.6 - e * 1.8, live.z + bz * (8.5 - e * 1.8) + sz * 2.6, live.x, gy + 1.2, live.z);
+  } else if (phase === "arrive") {
+    live.cineHeroAlpha = 1;
+    live.cineLift = 0;
+    setCam(live.x + bx * 6.4 + sx * 2.4, gy + 2.4, live.z + bz * 6.4 + sz * 2.4, live.x, gy + 1.0, live.z);
+  } else if (phase === "launch") {
+    live.cineHeroAlpha = 1;
+    const fired = c.t >= PAD_SQUASH_S;
+    if (!fired) {
+      setCam(live.x + bx * 6.2 + sx * 2.4, gy + 2.2, live.z + bz * 6.2 + sz * 2.4, live.x, gy + 0.9, live.z);
+    } else {
+      if (c.pad && !c.fired) {
+        c.fired = true; // launched once
+        launchFromPad(c.pad);
+      }
+      const h = Math.max(0, live.y - gy);
+      const back = 9 + Math.min(14, h * 0.25);
+      setCam(live.x + bx * back + sx * 3, gy + 3.2 + h * 0.55, live.z + bz * back + sz * 3, live.x, gy + h * 0.6 + 1.0, live.z);
+    }
+  }
+  if (c.t < dur) return;
+  const pad = c.tx != null && c.tz != null ? padAtArrival(c.tx, c.tz) : null;
+  const hasPad = Boolean(pad) && !live.house && !live.dungeon;
+  const next = nextTpPhase(phase, hasPad);
+  if (phase === "out") {
+    live.cineHeroAlpha = 0;
+    warpToDest();
+    clip("glider-open", 0.5, 0.8);
+  }
+  if (phase === "travel") {
+    clip("teleport-land", 0.8, 1.05);
+  }
+  if (next === "launch" && pad) {
+    c.pad = pad.id;
+    c.fired = false;
+  }
+  if (!next) {
+    tpSeenThisSession = true;
+    endTpFx();
+    endShortCine();
+    return;
+  }
+  c.phase = next;
+  c.t = 0;
+}
+
 function stepShortCine(dt: number) {
   const c = live.cine;
   if (!c || !isShortCine()) return;
   if (!c.hold) c.t += dt;
   if (c.skip) {
     if (c.kind === "teleport") {
-      if (c.phase === "out") warpToDest();
+      // NUM-148: skipping at any moment still lands him solid at the destination, then the pad launches him.
+      const launched = c.phase === "launch" && Boolean(c.fired);
+      if (c.phase === "out" || c.phase === "travel") warpToDest();
       const p = c.phase !== "launch" && c.tx != null && c.tz != null ? padAtArrival(c.tx, c.tz) : null;
-      if (p) pendingLaunch = { id: p.id, wait: PAD_WAIT_S };
+      if (p) pendingLaunch = { id: p.id, wait: PAD_SQUASH_S };
+      if (c.phase === "launch" && !launched && c.pad) pendingLaunch = { id: c.pad, wait: 0.05 };
+      tpSeenThisSession = true;
+      endTpFx();
     }
     endShortCine();
     return;
@@ -242,93 +356,11 @@ function stepShortCine(dt: number) {
     if (c.t >= WAKE_S) endShortCine();
     return;
   }
-  // NUM-148: the launch phase is handled below; without this guard the arrive step ran again and reset c.t every TP_ARRIVE_S.
-  if (c.kind === "teleport" && c.phase !== "launch") {
-    if (c.phase === "out") {
-      // Start where he is: rises and floats slowly up, fading out over the last part.
-      const u = Math.min(1, c.t / TP_OUT_S);
-      const e = easeInOut(u);
-      live.cineLift = TP_LIFT_M * e + Math.sin(c.t * 2.2) * 0.06 * e;
-      live.cineHeroAlpha = 1 - Math.max(0, (u - 0.45) / 0.55);
-      c.fade = 0;
-      const gy = heightAt(live.x, live.z);
-      const ang = tpCamAng(live.yaw + Math.PI * 0.8 + u * 0.3, 5.6, gy);
-      const r = 5.6;
-      setCam(live.x + Math.sin(ang) * r, gy + 2.6 + e * 2.2, live.z + Math.cos(ang) * r, live.x, gy + 1.2 + live.cineLift * 0.85, live.z);
-      if (c.t >= TP_OUT_S) {
-        live.cineHeroAlpha = 0;
-        warpToDest();
-        c.phase = "in";
-        c.t = 0;
-        live.cineLift = TP_LIFT_M;
-      }
-      return;
-    }
-    if (c.phase === "in") {
-      // Destination: the camera shows the place; he fades in up in the air and floats slowly down to the ground.
-      const u = Math.min(1, c.t / TP_IN_S);
-      const e = easeInOut(u);
-      live.cineLift = TP_LIFT_M * (1 - e) + Math.sin(c.t * 2.2) * 0.06 * (1 - e);
-      live.cineHeroAlpha = Math.min(1, u / 0.22);
-      c.fade = 0;
-      const gy = heightAt(live.x, live.z);
-      const ang = tpCamAng(live.yaw + Math.PI * 0.8 - 0.25 + u * 0.3, 7.0, gy);
-      const r = 7.0;
-      setCam(live.x + Math.sin(ang) * r, gy + 3.2 - e * 0.6, live.z + Math.cos(ang) * r, live.x, gy + 1.4 + live.cineLift * 0.6, live.z);
-      if (c.t >= TP_IN_S) {
-        live.cineLift = 0;
-        live.cineHeroAlpha = 1;
-        c.phase = "arrive";
-        c.t = 0;
-        c.fade = 0;
-        playTeleportSlot("land");
-      }
-      return;
-    }
-    const u = Math.min(1, c.t / TP_ARRIVE_S);
-    const gy = heightAt(live.x, live.z);
-    const back = -Math.sin(live.yaw);
-    const bz = -Math.cos(live.yaw);
-    const side = Math.cos(live.yaw);
-    const sz = -Math.sin(live.yaw);
-    setCam(
-      live.x - back * (5.6 + u * 0.4) + side * 2.2,
-      gy + 2.6,
-      live.z - bz * (5.6 + u * 0.4) + sz * 2.2,
-      live.x,
-      gy + 1.25,
-      live.z,
-    );
-    if (c.t >= TP_ARRIVE_S) {
-      const p = c.tx != null && c.tz != null ? padAtArrival(c.tx, c.tz) : null;
-      if (!p || live.house || live.dungeon) {
-        endShortCine();
-        return;
-      }
-      c.pad = p.id;
-      c.phase = "launch";
-      c.t = 0;
-    }
+  if (c.kind === "teleport") {
+    stepTeleportShow(c, dt);
     return;
   }
-  if (c.kind === "teleport" && c.phase === "launch") {
-    // NUM-148: he stands on the little pad inside its fence, then the pad shoots him really high.
-    const gy = heightAt(live.x, live.z);
-    const fired = c.t >= PAD_WAIT_S;
-    const bx = -Math.sin(live.yaw), bz = -Math.cos(live.yaw); // behind him
-    const sx = Math.cos(live.yaw), sz = -Math.sin(live.yaw);
-    if (!fired) {
-      setCam(live.x + bx * 6.2 + sx * 2.4, gy + 2.4, live.z + bz * 6.2 + sz * 2.4, live.x, gy + 1.0, live.z);
-    } else {
-      if (c.pad && c.t - dt < PAD_WAIT_S) launchFromPad(c.pad);
-      // follow him up, keeping the pad and its spring in view below
-      const h = Math.max(0, live.y - gy);
-      const back = 9 + Math.min(14, h * 0.25);
-      setCam(live.x + bx * back + sx * 3, gy + 3.2 + h * 0.55, live.z + bz * back + sz * 3, live.x, gy + h * 0.6 + 1.0, live.z);
-      if (c.t >= PAD_WAIT_S + LAUNCH_SHOW_S) endShortCine();
-    }
-    return;
-  }
+
   if (c.kind === "horse") {
     const hx = live.horseX ?? live.x;
     const hz = live.horseZ ?? live.z;
@@ -376,7 +408,7 @@ export function ShortCine() {
     }
     if (ring.current && c?.kind === "teleport") {
       ring.current.rotation.y += dt * 4.2;
-      const s = 1.05 + (c.phase === "out" ? (c.t / TP_OUT_S) * 0.7 : 0.55 - (c.t / TP_IN_S) * 0.2);
+      const s = 1.05 + (c.phase === "out" ? (c.t / 2.0) * 0.7 : 0.55 - (c.t / 1.3) * 0.2);
       ring.current.scale.set(s, 1, s);
     }
     if (glow.current && c?.kind === "magic") {
@@ -398,6 +430,7 @@ export function ShortCine() {
       </mesh>
       <pointLight ref={light} color="#d8ffb0" intensity={0} distance={8} />
       <FollowFx ring={ring} glow={glow} light={light} />
+      <TeleportShowFx />
     </group>
   );
 }
