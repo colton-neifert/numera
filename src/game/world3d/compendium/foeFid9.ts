@@ -68,7 +68,7 @@ export function lanternwispFid(): ModelDef {
 
 // ---------------------------------------------------------------- Stonesentry (sheet: Armos)
 export function stonesentryFid(): ModelDef {
-  const stone = "#7a7a72", stoneD = "#4a4a44", mortar = "#2e2e28", moss = "#4a6a28"; // STONE_FID: cooler grey Armos
+  const stone = "#8a48d0", stoneD = "#7c38c5", mortar = "#451977", moss = "#4a6a28"; // STONE_FID: cooler grey Armos
   const inRecess = (x: number, y: number, z: number) => Math.abs(x - 0.1) < 0.4 && y > 0.44 && y < 1.44 && z > 0.18;
   const block = sculpt([
     box([0.1, 0.85, 0], [0.56, 0.76, 0.46], stone, { rad: 0.05, pbr: "stone" }),

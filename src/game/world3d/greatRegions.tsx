@@ -433,7 +433,7 @@ function Wolf({ ox, oz, seed }: { ox: number; oz: number; seed: number }) {
   });
   return (
     <group ref={ref}>
-      <N64Foe kind="grayfang" seed={seed} pose="walk" />
+      <N64Foe kind="grayfang" purpleCoat seed={seed} pose="walk" />
     </group>
   );
 }
@@ -555,9 +555,9 @@ function SiteView({ s }: { s: Site }) {
       {k === "ruin" ? <RuinSite sx={s.x} sz={s.z} y0={y} /> : null}
       {k === "ancient" || k === "fort" ? (
         <>
-          <SBox p={[-1.5, 1.2, 0]} a={[0.6, 2.4, 2]} c={k === "fort" ? "#6a5848" : "#8a8478"} />
-          <SBox p={[1.6, 0.7, 0.4]} a={[0.5, 1.4, 1.6]} c="#6a6860" />
-          <SBox p={[0, 1.8, -1]} a={[0.4, 1.6, 0.4]} c="#5a5048" />
+          <SBox p={[-1.5, 1.2, 0]} a={[0.6, 2.4, 2]} c={k === "fort" ? "#6a5848" : "#8a48d0"} />
+          <SBox p={[1.6, 0.7, 0.4]} a={[0.5, 1.4, 1.6]} c={k === "fort" ? "#6a6860" : "#7c38c5"} />
+          <SBox p={[0, 1.8, -1]} a={[0.4, 1.6, 0.4]} c={k === "fort" ? "#5a5048" : "#451977"} />
         </>
       ) : null}
       {k === "beast" && enemiesOn() ? <Beast /> : null}
@@ -596,7 +596,7 @@ function SiteView({ s }: { s: Site }) {
       ) : null}
       {k === "machine" ? (
         <>
-          <SBox p={[0, 1.5, 0]} a={[3.4, 3, 2]} c="#6a6860" />
+          <SBox p={[0, 1.5, 0]} a={[3.4, 3, 2]} c="#7c38c5" />
           <mesh position={[0, 2.2, 1.1]} rotation={[Math.PI / 2, 0, 0]} castShadow>
             <cylinderGeometry args={[0.9, 0.9, 0.3, 8]} />
             {lamb("#a09060")}
@@ -673,7 +673,7 @@ function Beast() {
   });
   return (
     <group ref={ref} position={[6, 0, 2]} scale={2.6}>
-      <N64Foe kind="grayfang" seed={7} pose="idle" />
+      <N64Foe kind="grayfang" purpleCoat seed={7} pose="idle" />
     </group>
   );
 }

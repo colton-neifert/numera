@@ -628,11 +628,11 @@ function ChampionBody() {
     <group>
       <mesh position={[0, 1.04, 0.02]} scale={[1, 1, 0.62]} castShadow>
         <cylinderGeometry args={[0.4, 0.3, 0.82, 8]} />
-        {lamb("#5c6270", { kind: "metal" })}
+        {lamb("#7c38c5", { kind: "metal" })}
       </mesh>
       <mesh position={[0, 1.5, 0.02]} castShadow>
         <cylinderGeometry args={[0.15, 0.22, 0.18, 8]} />
-        {lamb("#4a505c", { kind: "metal" })}
+        {lamb("#451977", { kind: "metal" })}
       </mesh>
       <mesh position={[0, 1.14, 0.25]} rotation={[0, 0, Math.PI / 4]} scale={[1, 1, 0.35]}>
         <octahedronGeometry args={[0.11, 0]} />
@@ -825,12 +825,14 @@ export function N64Foe({
   pose = "walk",
   poseRef,
   side = 1,
+  purpleCoat = false,
   vary = false,
 }: {
   kind: string;
   seed?: number;
   /** Run 151 FANG_VARIETY: seeded green shade + upward tusks (field foes; the shape is set in FoeBody). */
   vary?: boolean;
+  purpleCoat?: boolean;
   act?: FighterAct;
   world?: string;
   pose?: FangPose;
@@ -867,7 +869,8 @@ export function N64Foe({
   const champion = boss;
   const trait = fangTrait(kind);
   const winged = (kind === "nag" || kind === "remainder") && !champion; // regional wolf wings live in FangKit
-  const coat = vary && !boss ? tintCoat(coatOf(kind, world), seed) : coatOf(kind, world);
+  const baseCoat = vary && !boss ? tintCoat(coatOf(kind, world), seed) : coatOf(kind, world);
+  const coat = purpleCoat ? { ...baseCoat, fur: "#7c38c5", shade: "#451977", dark: "#451977", snout: "#8a48d0", paw: "#451977" } : baseCoat;
   const tusk = vary && !boss ? foeTusk(seed) : null;
   const wolf = !coat.scaled || isRegionalFang(kind);
   const ghostOp = trait?.spectral;
@@ -1243,11 +1246,11 @@ export function N64Foe({
             <group>
               <mesh position={[0, 0, 0.03]} castShadow>
                 <cylinderGeometry args={[0.18, 0.19, 0.34, 8]} />
-                {lamb("#5c6270", { kind: "metal" })}
+                {lamb("#7c38c5", { kind: "metal" })}
               </mesh>
               <mesh position={[0, 0.17, 0.03]} scale={[1, 0.6, 1]} castShadow>
                 <sphereGeometry args={[0.18, 8, 6]} />
-                {lamb("#5c6270", { kind: "metal" })}
+                {lamb("#7c38c5", { kind: "metal" })}
               </mesh>
               <mesh position={[0, 0.3, 0]} castShadow>
                 <boxGeometry args={[0.05, 0.14, 0.36]} />
@@ -1404,7 +1407,7 @@ export function N64Foe({
             <group position={[-0.2, 0, 0]}>
               <mesh position={[0, -0.3, 0.02]} castShadow>
                 <capsuleGeometry args={[0.1, 0.42, 4, 8]} />
-                {lamb("#4a505c", { kind: "metal" })}
+                {lamb("#451977", { kind: "metal" })}
               </mesh>
               <mesh position={[0, -0.62, 0.04]} castShadow>
                 <boxGeometry args={[0.17, 0.16, 0.18]} />
@@ -1437,7 +1440,7 @@ export function N64Foe({
             <group position={[0.2, 0, 0]}>
               <mesh position={[0, -0.3, 0.02]} castShadow>
                 <capsuleGeometry args={[0.1, 0.42, 4, 8]} />
-                {lamb("#4a505c", { kind: "metal" })}
+                {lamb("#451977", { kind: "metal" })}
               </mesh>
               <mesh position={[0, -0.62, 0.04]} castShadow>
                 <boxGeometry args={[0.17, 0.16, 0.18]} />
@@ -1496,7 +1499,7 @@ export function N64Foe({
             <group>
               <mesh position={[0, -0.42, 0.02]} castShadow>
                 <capsuleGeometry args={[0.11, 0.64, 4, 8]} />
-                {lamb("#4a505c", { kind: "metal" })}
+                {lamb("#451977", { kind: "metal" })}
               </mesh>
               {/* Boot: same sole height as the old leg capsule (-0.91), so the feet stay on the floor. */}
               <mesh position={[0, -0.84, 0.06]} castShadow>
@@ -1524,7 +1527,7 @@ export function N64Foe({
             <group>
               <mesh position={[0, -0.42, 0.02]} castShadow>
                 <capsuleGeometry args={[0.11, 0.64, 4, 8]} />
-                {lamb("#4a505c", { kind: "metal" })}
+                {lamb("#451977", { kind: "metal" })}
               </mesh>
               {/* Boot: same sole height as the old leg capsule (-0.91), so the feet stay on the floor. */}
               <mesh position={[0, -0.84, 0.06]} castShadow>

@@ -294,6 +294,8 @@ function KnightStatue() {
   const dark = lamb("#7c776c", { kind: "stone" });
   const moss = lamb("#5f7a3a");
   const deep = lamb("#5e5a52", { kind: "stone" });
+  const knight = lamb("#7c38c5", { kind: "stone" });
+  const knightDark = lamb("#451977", { kind: "stone" });
   return (
     <group position={[K.x, y, K.z]} rotation={[0, face, 0]}>
       <mesh position={[0, 0.35, 0]} castShadow receiveShadow>
@@ -342,49 +344,49 @@ function KnightStatue() {
       {[-0.2, 0.2].map((lx) => (
         <mesh key={lx} position={[lx, 1.5, 0]} castShadow>
           <cylinderGeometry args={[0.13, 0.16, 0.9, 6]} />
-          {stone}
+          {knight}
         </mesh>
       ))}
       <mesh position={[0, 2.3, 0]} castShadow>
         <cylinderGeometry args={[0.36, 0.3, 0.9, 7]} />
-        {stone}
+        {knight}
       </mesh>
       <mesh position={[0, 2.82, 0]} castShadow>
         <boxGeometry args={[0.78, 0.2, 0.42]} />
-        {stone}
+        {knight}
       </mesh>
       <mesh geometry={rockGeo(0.24)} position={[0, 3.12, 0]} castShadow>
-        {stone}
+        {knight}
       </mesh>
       <mesh position={[0, 3.36, -0.04]}>
         <boxGeometry args={[0.06, 0.18, 0.36]} />
-        {dark}
+        {knightDark}
       </mesh>
       {/* Sword arm down the front, hands on the pommel, blade point on the plinth */}
       <mesh position={[0.24, 2.4, 0.26]} rotation={[0.5, 0, 0.15]} castShadow>
         <cylinderGeometry args={[0.08, 0.09, 0.6, 5]} />
-        {stone}
+        {knight}
       </mesh>
       <mesh position={[0.06, 1.62, 0.42]} castShadow>
         <boxGeometry args={[0.1, 1.2, 0.04]} />
-        {stone}
+        {knight}
       </mesh>
       <mesh position={[0.06, 2.24, 0.42]}>
         <boxGeometry args={[0.4, 0.07, 0.07]} />
-        {dark}
+        {knightDark}
       </mesh>
       {/* Broken shield arm: a stump at the shoulder, the arm and shield face-down in the grass */}
       <mesh geometry={rockGeo(0.12)} position={[-0.4, 2.62, 0]} castShadow>
-        {stone}
+        {knight}
       </mesh>
       <group position={[-1.7, 0.08, 0.9]} rotation={[0, 0.7, 0]}>
         <mesh rotation={[0, 0, Math.PI / 2]} castShadow>
           <cylinderGeometry args={[0.08, 0.09, 0.7, 5]} />
-          {stone}
+          {knight}
         </mesh>
         <mesh position={[0.5, 0.04, 0.1]} rotation={[-Math.PI / 2, 0, 0.3]} castShadow>
           <cylinderGeometry args={[0.4, 0.4, 0.08, 7]} />
-          {dark}
+          {knightDark}
         </mesh>
         <mesh position={[0.5, 0.09, 0.1]} rotation={[-Math.PI / 2, 0, 0]}>
           <circleGeometry args={[0.28, 7]} />
