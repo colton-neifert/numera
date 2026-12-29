@@ -25,6 +25,7 @@ import { FieldSpots } from "./fieldSpots";
 import { FLIP_DUR, applyFlip } from "./fangFlip";
 import { HorseCourse, hurdleAhead, hurdleBlock, lastJumped } from "./horseCourse";
 import { MapleRace } from "./mapleRace";
+import { KneeBall } from "./KneeBall";
 import { DarkWoods } from "./darkWoods";
 import { MossCine } from "./mossMeetCine";
 import { ShortCine } from "./shortCine";
@@ -9583,6 +9584,7 @@ function WorldScene({
       {worldId === "meadow" && !inside ? <SparkMagic /> : null}
       {worldId === "meadow" && !inside ? <HorseCourse /> : null}
       {worldId === "meadow" && !inside ? <MapleRace /> : null}
+      {worldId === "meadow" && !inside ? <KneeBall /> : null}
       {worldId === "meadow" && !inside ? <DarkWoods /> : null}
       {worldId === "meadow" ? <TreeChopFx /> : null}
       <ShortCine />
