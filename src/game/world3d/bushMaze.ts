@@ -116,7 +116,13 @@ function edgeInfo(x: number, z: number): EdgeInfo {
     const px = Math.min(bx1, Math.max(bx0, x)), pz = Math.min(bz1, Math.max(bz0, z));
     let vx = x - px, vz = z - pz;
     const l = Math.hypot(vx, vz);
-    if (l > 1e-9) { vx /= l; vz /= l; } else { vx = 0; vz = 0; }
+    if (l > 1e-9) { vx /= l; vz /= l; }
+    else {
+      // On the open cell's edge (distance 0): point away from that open cell's centre, into the wall.
+      vx = x - (bx0 + bx1) / 2; vz = z - (bz0 + bz1) / 2;
+      const ll = Math.hypot(vx, vz) || 1;
+      vx /= ll; vz /= ll;
+    }
     consider(dist, vx, vz);
   }
   const l = Math.hypot(ix, iz);
@@ -153,9 +159,13 @@ function topNormal(x: number, z: number): P {
   return [n[0] / l, n[1] / l, n[2] / l];
 }
 
-const SIDE_LOW = new THREE.Color("#1d4726");
-const SIDE_HIGH = new THREE.Color(LEAF.dark).lerp(new THREE.Color(LEAF.mid), 0.35);
-const TOP_BASE = new THREE.Color(LEAF.dark).lerp(new THREE.Color(LEAF.mid), 0.55);
+/** How far the solid mass sits inside the cut outline, so the leaf cards stand proud of it (m). */
+export const BUSH_BODY_INSET = 0.09;
+/** How far leaf cards may stick out past the cut outline (m). */
+export const BUSH_LEAF_STICK = 0.11;
+const SIDE_LOW = new THREE.Color(LEAF.dark).lerp(new THREE.Color(LEAF.deep), 0.45);
+const SIDE_HIGH = new THREE.Color(LEAF.dark).lerp(new THREE.Color(LEAF.mid), 0.6);
+const TOP_BASE = new THREE.Color(LEAF.dark).lerp(new THREE.Color(LEAF.mid), 0.7);
 
 function topColor(x: number, z: number) {
   const t = 0.5 + 0.5 * Math.sin(x * 1.9 + z * 1.3) * Math.sin(z * 0.7 - x * 1.1);
@@ -224,7 +234,27 @@ function buildBody(height: number) {
       }
     }
   }
+  insetBody(b);
   return b;
+}
+
+/**
+ * Pull the solid mass a little inside the cut outline on every exposed side (and down a touch on the top), so the
+ * leafy cards sit outside it instead of being buried in it. Collision is unchanged: it follows the cut outline,
+ * which is where the outer leaves are.
+ */
+function insetBody(b: Builder) {
+  const I = BUSH_BODY_INSET;
+  for (let i = 0; i < b.pos.length; i += 3) {
+    const x = b.pos[i]!, z = b.pos[i + 2]!;
+    const e = edgeInfo(x, z);
+    if (e.d < I + 0.3) {
+      const k = 1 - smooth(I, I + 0.3, e.d);
+      b.pos[i] = x + e.ix * I * k;
+      b.pos[i + 2] = z + e.iz * I * k;
+    }
+    if (b.nor[i + 1]! > 0.5 && e.d > 0.02) b.pos[i + 1] = b.pos[i + 1]! - 0.07 * smooth(0.02, 0.2, e.d);
+  }
 }
 
 // ---- Leaves: the bushes' small-leaf atlas region -------------------------------------------------------------
@@ -262,16 +292,16 @@ function buildLeaves(height: number, cut: number) {
   // Top: clusters lying on the clipped top, kept inside the wall outline.
   for (const { col, row } of cells) {
     const cx0 = X0 + col * CELL, cz0 = Z0 + row * CELL;
-    const n = 5;
+    const n = 6;
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
       const x = cx0 + ((i + 0.5) / n) * CELL + (random() - 0.5) * 0.3;
       const z = cz0 + ((j + 0.5) / n) * CELL + (random() - 0.5) * 0.3;
       const e = edgeInfo(x, z);
-      const size = 0.4 + random() * 0.14;
+      const size = 0.46 + random() * 0.16;
       // Keep the card inside the outline: its centre stays at least ~0.7 size from a cut face.
       const px = Math.min(cx0 + CELL - 0.05, Math.max(cx0 + 0.05, x));
       const pz = Math.min(cz0 + CELL - 0.05, Math.max(cz0 + 0.05, z));
-      const y = sampleH(px, pz) + bushTopHeight(px, pz, height) + 0.05 + random() * 0.05;
+      const y = sampleH(px, pz) + bushTopHeight(px, pz, height) + 0.02 + random() * 0.05;
       const a = random() * Math.PI * 2;
       const ux = Math.cos(a), uz = Math.sin(a);
       const tilt = 0.18 + random() * 0.2;
@@ -302,20 +332,20 @@ function buildLeaves(height: number, cut: number) {
     if (!wall(col, row - 1)) faces.push({ nx: 0, nz: -1, x: cx0, z: cz0, tx: 1, tz: 0 });
   }
   for (const f of faces) {
-    const cols = 5;
-    const rows = Math.max(3, Math.round((height - 0.3) / 0.55));
+    const cols = 7;
+    const rows = Math.max(4, Math.round((height - 0.1) / 0.42));
     for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
-      const size = 0.36 + random() * 0.1;
-      const margin = size * 0.75;
+      const size = 0.4 + random() * 0.1;
+      const margin = size * 0.45;
       const t = margin + ((i + 0.5) / cols) * (CELL - margin * 2) + (random() - 0.5) * 0.12;
       const tt = Math.min(CELL - margin, Math.max(margin, t));
       const yTop = height - R * 0.4;
-      const yLow = 0.28;
+      const yLow = 0.12;
       const yy = yLow + ((j + 0.5) / rows) * (yTop - yLow) + (random() - 0.5) * 0.12;
       const x = f.x + f.tx * tt + f.nx * 0.035;
       const z = f.z + f.tz * tt + f.nz * 0.035;
       const y = sampleH(f.x, z) + yy;
-      const out = 0.22 + random() * 0.12;
+      const out = 0.3 + random() * 0.15;
       // Across the face, and up the face but leaning slightly out.
       const ax: P = [f.tx * size, (random() - 0.5) * 0.15, f.tz * size];
       const ay: P = [f.nx * out * size, size * 0.95, f.nz * out * size];
@@ -323,9 +353,31 @@ function buildLeaves(height: number, cut: number) {
       const l = Math.hypot(...n);
       const q = random();
       const hf = yy / Math.max(0.1, height);
-      const base = LEAF_DARK.clone().lerp(LEAF_MID, 0.15 + hf * 0.35 + q * 0.2);
+      const base = LEAF_DARK.clone().lerp(LEAF_MID, 0.3 + hf * 0.35 + q * 0.25);
       const tip = LEAF_MID.clone().lerp(LEAF_LIT, 0.25 + hf * 0.45 + random() * 0.2);
       card(b, [x, y, z], ax, ay, [n[0] / l, n[1] / l, n[2] / l], base, tip, random() < 0.5);
+    }
+  }
+  // Top rim: clusters straddling the top edge and hanging a little over the side, so the square top edge is leafy.
+  for (const f of faces) {
+    const n = 7;
+    for (let i = 0; i < n; i++) {
+      const size = 0.36 + random() * 0.1;
+      const tt = ((i + 0.5) / n) * CELL + (random() - 0.5) * 0.15;
+      const back = 0.12 + random() * 0.1;
+      const x = f.x + f.tx * tt - f.nx * back;
+      const z = f.z + f.tz * tt - f.nz * back;
+      const y = sampleH(x, z) + bushTopHeight(x, z, height) + 0.05;
+      const a = random() * Math.PI;
+      const ux = Math.cos(a), uz = Math.sin(a);
+      const q = random();
+      const base = LEAF_DARK.clone().lerp(LEAF_MID, 0.4 + q * 0.3);
+      const tip = LEAF_MID.clone().lerp(q > 0.6 ? LEAF_TOP : LEAF_LIT, 0.5 + random() * 0.4);
+      card(b, [x, y, z], [ux * size, 0.02, uz * size], [-uz * size, 0.12, ux * size], [0, 1, 0], base, tip, random() < 0.5);
+      const hy = sampleH(f.x, f.z) + height - R * 0.6;
+      card(b, [f.x + f.tx * tt + f.nx * 0.04, hy, f.z + f.tz * tt + f.nz * 0.04],
+        [f.tx * size, (random() - 0.5) * 0.1, f.tz * size], [f.nx * size * 0.35, -size * 0.9, f.nz * size * 0.35],
+        [f.nx, 0.4, f.nz], base, tip, random() < 0.5);
     }
   }
   void cut;
@@ -336,24 +388,26 @@ function buildLeaves(height: number, cut: number) {
 }
 
 /**
- * Freshly trimmed cut faces: any leaf corner that would stick out past a wall cell into a path is pushed back
- * onto that cell's edge, so the leafy sides end exactly on the collision outline and the top edge stays square.
+ * Squared-off outline: leaf corners may stick out past the cut outline by up to BUSH_LEAF_STICK (a leafy, slightly
+ * uneven edge), but anything further is pulled back, so the sides stay straight and square like a trimmed hedge.
  */
 function trimLeavesToWalls(g: THREE.BufferGeometry) {
   const p = g.getAttribute("position") as THREE.BufferAttribute;
+  const S = BUSH_LEAF_STICK;
   const inside = (x: number, z: number) => {
     const c = Math.floor((x - X0) / CELL), r = Math.floor((z - Z0) / CELL);
     for (let rr = r - 1; rr <= r + 1; rr++) for (let cc = c - 1; cc <= c + 1; cc++) {
       if (!wall(cc, rr)) continue;
       const x0 = X0 + cc * CELL, z0 = Z0 + rr * CELL;
-      if (x >= x0 - 1e-6 && x <= x0 + CELL + 1e-6 && z >= z0 - 1e-6 && z <= z0 + CELL + 1e-6) return true;
+      const dx = Math.max(x0 - x, 0, x - (x0 + CELL));
+      const dz = Math.max(z0 - z, 0, z - (z0 + CELL));
+      if (Math.hypot(dx, dz) <= S + 1e-6) return true;
     }
     return false;
   };
   for (let i = 0; i < p.count; i++) {
     let x = p.getX(i), z = p.getZ(i);
     if (inside(x, z)) continue;
-    // Pull toward the middle of the wall cell the card belongs to, stopping at the wall outline.
     const c = Math.min(CORN_MAZE_COLS - 1, Math.max(0, Math.floor((x - X0) / CELL)));
     const r = Math.min(CORN_MAZE_ROW_COUNT - 1, Math.max(0, Math.floor((z - Z0) / CELL)));
     let best: [number, number] | null = null, bd = Infinity;

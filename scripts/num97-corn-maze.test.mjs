@@ -189,9 +189,76 @@ try {
     }),
     gearText: G.CORN_MAZE_GEAR.map((g) => g.powerText ?? ""),
     rewardText: after.map((l) => l.text),
+    leafy: leafOutsideBody(bush, R),
   };
 } finally {
   bush.dispose();
+}
+
+
+/**
+ * NUM-207: for every cut side of the bush (each exposed wall-cell face), the solid body must sit inside the cut
+ * outline and leaf cards must stand proud of the body, without sticking far past the outline. Also the top.
+ */
+function leafOutsideBody(bush, R) {
+  const CELL = R.CORN_MAZE_CELL;
+  const X0 = R.CORN_MAZE_CENTER.x - R.CORN_MAZE_HALF_W, Z0 = R.CORN_MAZE_CENTER.z - R.CORN_MAZE_HALF_D;
+  const body = Array.from(bush.bodyMesh.geometry.getAttribute("position").array);
+  const leaves = Array.from(bush.leafMesh.geometry.getAttribute("position").array);
+  const faces = [];
+  for (let row = 0; row < R.CORN_MAZE_ROW_COUNT; row++) for (let col = 0; col < R.CORN_MAZE_COLS; col++) {
+    if (!R.isWallCell(col, row)) continue;
+    for (const [dc, dr, nx, nz] of [[1, 0, 1, 0], [-1, 0, -1, 0], [0, 1, 0, 1], [0, -1, 0, -1]]) {
+      if (!R.isWallCell(col + dc, row + dr)) faces.push({ col, row, nx, nz });
+    }
+  }
+  const band = (arr, f) => {
+    const cx0 = X0 + f.col * CELL, cz0 = Z0 + f.row * CELL;
+    const out = [];
+    for (let i = 0; i < arr.length; i += 3) {
+      const x = arr[i], y = arr[i + 1], z = arr[i + 2];
+      let t, o;
+      if (f.nx) { t = z - cz0; o = (x - (f.nx > 0 ? cx0 + CELL : cx0)) * f.nx; }
+      else { t = x - cx0; o = (z - (f.nz > 0 ? cz0 + CELL : cz0)) * f.nz; }
+      if (t > 0.3 && t < CELL - 0.3 && o > -0.4 && o < 0.4) out.push({ o, y });
+    }
+    return out;
+  };
+  const sides = { "+x": 0, "-x": 0, "+z": 0, "-z": 0 };
+  const bad = [];
+  let minProud = Infinity, maxStick = -Infinity;
+  for (const f of faces) {
+    const b = band(body, f), l = band(leaves, f);
+    const top = Math.max(...b.map((v) => v.y));
+    const sideBody = b.filter((v) => v.y < top - 0.8 && v.y > top - 2.4);
+    const bodyOuter = Math.max(...sideBody.map((v) => v.o));
+    const sideLeaves = l.filter((v) => v.y < top - 0.6 && v.y > top - 2.6);
+    const proud = sideLeaves.filter((v) => v.o > bodyOuter + 0.05).length;
+    const leafOuter = Math.max(...sideLeaves.map((v) => v.o));
+    minProud = Math.min(minProud, proud);
+    maxStick = Math.max(maxStick, leafOuter);
+    const key = f.nx ? (f.nx > 0 ? "+x" : "-x") : (f.nz > 0 ? "+z" : "-z");
+    if (bodyOuter < -0.04 && proud >= 12 && leafOuter <= 0.16) sides[key]++;
+    else bad.push({ ...f, bodyOuter: +bodyOuter.toFixed(3), proud, leafOuter: +leafOuter.toFixed(3) });
+  }
+  let topCells = 0, topCovered = 0;
+  for (let row = 0; row < R.CORN_MAZE_ROW_COUNT; row++) for (let col = 0; col < R.CORN_MAZE_COLS; col++) {
+    if (!R.isWallCell(col, row)) continue;
+    const inMid = (arr) => {
+      const ys = [];
+      for (let i = 0; i < arr.length; i += 3) {
+        const x = arr[i], z = arr[i + 2];
+        if (x > X0 + (col + 0.25) * CELL && x < X0 + (col + 0.75) * CELL && z > Z0 + (row + 0.25) * CELL && z < Z0 + (row + 0.75) * CELL) ys.push(arr[i + 1]);
+      }
+      return ys;
+    };
+    const b = inMid(body), l = inMid(leaves);
+    if (!b.length) continue;
+    topCells++;
+    const bt = Math.max(...b);
+    if (l.filter((y) => y > bt + 0.03).length >= 20) topCovered++;
+  }
+  return { faces: faces.length, sides, bad: bad.slice(0, 5), minProud, maxStick: +maxStick.toFixed(3), topCells, topCovered };
 }
 
 console.log("__NUM97__" + JSON.stringify(out));
@@ -301,3 +368,77 @@ test("NUM-207: Farmer Barnaby's maze is one giant bush with mown paths and match
   assert.doesNotMatch(view, /cornMazeHedges|createCornHedges/);
 });
 
+
+/**
+ * NUM-207: for every cut side of the bush (each exposed wall-cell face), the solid body must sit inside the cut
+ * outline and leaf cards must stand proud of the body, without sticking far past the outline. Also the top.
+ */
+function leafOutsideBody(bush, R) {
+  const CELL = R.CORN_MAZE_CELL;
+  const X0 = R.CORN_MAZE_CENTER.x - R.CORN_MAZE_HALF_W, Z0 = R.CORN_MAZE_CENTER.z - R.CORN_MAZE_HALF_D;
+  const body = Array.from(bush.bodyMesh.geometry.getAttribute("position").array);
+  const leaves = Array.from(bush.leafMesh.geometry.getAttribute("position").array);
+  const faces = [];
+  for (let row = 0; row < R.CORN_MAZE_ROW_COUNT; row++) for (let col = 0; col < R.CORN_MAZE_COLS; col++) {
+    if (!R.isWallCell(col, row)) continue;
+    for (const [dc, dr, nx, nz] of [[1, 0, 1, 0], [-1, 0, -1, 0], [0, 1, 0, 1], [0, -1, 0, -1]]) {
+      if (!R.isWallCell(col + dc, row + dr)) faces.push({ col, row, nx, nz });
+    }
+  }
+  const band = (arr, f) => {
+    const cx0 = X0 + f.col * CELL, cz0 = Z0 + f.row * CELL;
+    const out = [];
+    for (let i = 0; i < arr.length; i += 3) {
+      const x = arr[i], y = arr[i + 1], z = arr[i + 2];
+      let t, o;
+      if (f.nx) { t = z - cz0; o = (x - (f.nx > 0 ? cx0 + CELL : cx0)) * f.nx; }
+      else { t = x - cx0; o = (z - (f.nz > 0 ? cz0 + CELL : cz0)) * f.nz; }
+      if (t > 0.3 && t < CELL - 0.3 && o > -0.4 && o < 0.4) out.push({ o, y });
+    }
+    return out;
+  };
+  const sides = { "+x": 0, "-x": 0, "+z": 0, "-z": 0 };
+  const bad = [];
+  let minProud = Infinity, maxStick = -Infinity;
+  for (const f of faces) {
+    const b = band(body, f), l = band(leaves, f);
+    const top = Math.max(...b.map((v) => v.y));
+    const sideBody = b.filter((v) => v.y < top - 0.8 && v.y > top - 2.4);
+    const bodyOuter = Math.max(...sideBody.map((v) => v.o));
+    const sideLeaves = l.filter((v) => v.y < top - 0.6 && v.y > top - 2.6);
+    const proud = sideLeaves.filter((v) => v.o > bodyOuter + 0.05).length;
+    const leafOuter = Math.max(...sideLeaves.map((v) => v.o));
+    minProud = Math.min(minProud, proud);
+    maxStick = Math.max(maxStick, leafOuter);
+    const key = f.nx ? (f.nx > 0 ? "+x" : "-x") : (f.nz > 0 ? "+z" : "-z");
+    if (bodyOuter < -0.04 && proud >= 12 && leafOuter <= 0.16) sides[key]++;
+    else bad.push({ ...f, bodyOuter: +bodyOuter.toFixed(3), proud, leafOuter: +leafOuter.toFixed(3) });
+  }
+  let topCells = 0, topCovered = 0;
+  for (let row = 0; row < R.CORN_MAZE_ROW_COUNT; row++) for (let col = 0; col < R.CORN_MAZE_COLS; col++) {
+    if (!R.isWallCell(col, row)) continue;
+    const inMid = (arr) => {
+      const ys = [];
+      for (let i = 0; i < arr.length; i += 3) {
+        const x = arr[i], z = arr[i + 2];
+        if (x > X0 + (col + 0.25) * CELL && x < X0 + (col + 0.75) * CELL && z > Z0 + (row + 0.25) * CELL && z < Z0 + (row + 0.75) * CELL) ys.push(arr[i + 1]);
+      }
+      return ys;
+    };
+    const b = inMid(body), l = inMid(leaves);
+    if (!b.length) continue;
+    topCells++;
+    const bt = Math.max(...b);
+    if (l.filter((y) => y > bt + 0.03).length >= 20) topCovered++;
+  }
+  return { faces: faces.length, sides, bad: bad.slice(0, 5), minProud, maxStick: +maxStick.toFixed(3), topCells, topCovered };
+}
+
+test("NUM-207: bush maze leaf cards stand outside the solid body on every cut side and on the top", () => {
+  const { leafy } = getData().bush;
+  assert.ok(leafy.faces > 100, "maze has many cut sides");
+  assert.deepEqual(leafy.bad, [], "every cut side has its body inset and leaves standing proud of it");
+  for (const k of ["+x", "-x", "+z", "-z"]) assert.ok(leafy.sides[k] > 0, `leaves outside the body on ${k} sides`);
+  assert.ok(leafy.maxStick <= 0.16, "leaves stay close to the square cut outline");
+  assert.equal(leafy.topCovered, leafy.topCells, "leaf cards sit above the solid top on every wall cell");
+});
