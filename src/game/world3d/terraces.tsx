@@ -1,3 +1,4 @@
+import { ChimneyTop } from "./chimneyTop";
 import { useMemo } from "react";
 import { rockGeo } from "./rockMat";
 import * as THREE from "three";
@@ -290,6 +291,9 @@ function Cottage({ x, z, h, yaw = 0, flip = false }: { x: number; z: number; h: 
         <mesh position={[flip ? -0.95 : 0.95, wallTop + 1.84, -0.45]} castShadow material={stone}>
           <boxGeometry args={[0.64, 0.12, 0.64]} />
         </mesh>
+      <group userData={{ live: true }}>
+          <ChimneyTop position={[flip ? -0.95 : 0.95, wallTop + 1.9, -0.45]} seed={x + z} />
+        </group>
       </StaticMerge>
     </group>
   );
