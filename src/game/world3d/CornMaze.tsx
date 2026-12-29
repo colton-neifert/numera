@@ -3,64 +3,25 @@
  * iPad-safe: uses THREE.InstancedMesh for all cornstalks, golden corn cobs, tassels, and leaves,
  * with lightweight standard/basic materials and zero dynamic lights. Every piece sits on heightAt(x, z).
  */
-import { useEffect, useMemo, useRef } from "react";
-import * as THREE from "three";
+import { useEffect, useMemo } from "react";
 import { heightAt } from "./field";
+import { createCornHedges } from "./cornMazeHedges";
 import {
-  CORN_MAZE_CELL,
-  CORN_MAZE_COLS,
-  CORN_MAZE_ROW_COUNT,
-  CORN_MAZE_WALL_H,
   FARMER_AT,
   FARMSTEAD_FENCES,
   FINISH_ARCH_AT,
   START_ARCH_AT,
-  cellCenter,
-  isWallCell,
 } from "./cornMazeRules";
 
-function hash01(n: number): number {
-  const x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
-  return x - Math.floor(x);
-}
-
-type StalkSample = { x: number; y: number; z: number; h: number; yaw: number; leanX: number; leanZ: number; cobY: number; cobYaw: number };
-
-function buildStalkSamples(): StalkSample[] {
-  const list: StalkSample[] = [];
-  const sub = 2; // 2x2 stalks per 3.2m wall cell + 2 inner jittered stalks = 6 dense stalks per cell
-  let seed = 9701;
-  for (let r = 0; r < CORN_MAZE_ROW_COUNT; r++) {
-    for (let c = 0; c < CORN_MAZE_COLS; c++) {
-      if (!isWallCell(c, r)) continue;
-      const center = cellCenter(c, r);
-      const offsets: [number, number][] = [];
-      for (let ix = 0; ix < sub; ix++) {
-        for (let iz = 0; iz < sub; iz++) {
-          const ox = (ix - 0.5) * (CORN_MAZE_CELL * 0.44) + (hash01(seed++) - 0.5) * 0.45;
-          const oz = (iz - 0.5) * (CORN_MAZE_CELL * 0.44) + (hash01(seed++) - 0.5) * 0.45;
-          offsets.push([ox, oz]);
-        }
-      }
-      // Two extra middle stalks to make the corn wall lush and solid-looking
-      offsets.push([(hash01(seed++) - 0.5) * 0.7, (hash01(seed++) - 0.5) * 0.7]);
-      offsets.push([(hash01(seed++) - 0.5) * 1.1, (hash01(seed++) - 0.5) * 1.1]);
-
-      for (const [ox, oz] of offsets) {
-        const x = center.x + ox;
-        const z = center.z + oz;
-        const y = heightAt(x, z);
-        const h = CORN_MAZE_WALL_H * (0.9 + hash01(seed++) * 0.2);
-        const yaw = hash01(seed++) * Math.PI * 2;
-        const leanX = (hash01(seed++) - 0.5) * 0.08;
-        const leanZ = (hash01(seed++) - 0.5) * 0.08;
-        const cobY = h * (0.48 + hash01(seed++) * 0.2);
-        const cobYaw = hash01(seed++) * Math.PI * 2;
-        list.push({ x, y, z, h, yaw, leanX, leanZ, cobY, cobYaw });
-      }
-    }
-  }
-  return list;
+function CornHedges() {
+  const hedges = useMemo(() => createCornHedges(), []);
+  useEffect(() => () => hedges.dispose(), [hedges]);
+  return (
+    <>
+      <primitive object={hedges.bodyMesh} />
+      <primitive object={hedges.leafMesh} />
+    </>
+  );
 }
 
 function WoodArch({
@@ -211,88 +172,13 @@ function SplitRailFence({ ax, az, bx, bz }: { ax: number; az: number; bx: number
 }
 
 export function CornMaze() {
-  const stalks = useMemo(() => buildStalkSamples(), []);
-  const stalkRef = useRef<THREE.InstancedMesh | null>(null);
-  const leafRef = useRef<THREE.InstancedMesh | null>(null);
-  const cobRef = useRef<THREE.InstancedMesh | null>(null);
-  const tasselRef = useRef<THREE.InstancedMesh | null>(null);
-
-  useEffect(() => {
-    const dummy = new THREE.Object3D();
-    const sMesh = stalkRef.current;
-    const lMesh = leafRef.current;
-    const cMesh = cobRef.current;
-    const tMesh = tasselRef.current;
-    if (!sMesh || !lMesh || !cMesh || !tMesh) return;
-
-    stalks.forEach((s, i) => {
-      // Main tall golden-green cornstalk
-      dummy.position.set(s.x, s.y + s.h * 0.5 - 0.08, s.z);
-      dummy.rotation.set(s.leanX, s.yaw, s.leanZ);
-      dummy.scale.set(1, s.h, 1);
-      dummy.updateMatrix();
-      sMesh.setMatrixAt(i, dummy.matrix);
-
-      // Lush arching corn leaf blades around mid-stalk
-      dummy.position.set(s.x, s.y + s.h * 0.54, s.z);
-      dummy.rotation.set(0.28 + s.leanX, s.yaw + 0.7, s.leanZ);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      lMesh.setMatrixAt(i, dummy.matrix);
-
-      // Bright yellow corn cob tucked beside the stalk
-      const cx = s.x + Math.cos(s.cobYaw) * 0.18;
-      const cz = s.z + Math.sin(s.cobYaw) * 0.18;
-      dummy.position.set(cx, s.y + s.cobY, cz);
-      dummy.rotation.set(0.32, s.cobYaw, 0.25);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      cMesh.setMatrixAt(i, dummy.matrix);
-
-      // Golden tassel crowning the top of each stalk
-      dummy.position.set(s.x + s.leanZ * s.h * 0.5, s.y + s.h + 0.12, s.z + s.leanX * s.h * 0.5);
-      dummy.rotation.set(0, s.yaw, 0);
-      dummy.scale.set(1, 1, 1);
-      dummy.updateMatrix();
-      tMesh.setMatrixAt(i, dummy.matrix);
-    });
-
-    sMesh.instanceMatrix.needsUpdate = true;
-    lMesh.instanceMatrix.needsUpdate = true;
-    cMesh.instanceMatrix.needsUpdate = true;
-    tMesh.instanceMatrix.needsUpdate = true;
-  }, [stalks]);
-
-  const count = stalks.length;
   const lanternX = FARMER_AT.x - 1.5;
   const lanternZ = FARMER_AT.z - 0.8;
   const lanternY = heightAt(lanternX, lanternZ);
 
   return (
     <group name="corn-maze-farmstead">
-      {/* Instanced tall golden-green cornstalks */}
-      <instancedMesh ref={stalkRef} args={[undefined, undefined, count]} castShadow receiveShadow frustumCulled={false}>
-        <cylinderGeometry args={[0.065, 0.095, 1, 5]} />
-        <meshStandardMaterial color="#7ea038" roughness={0.88} />
-      </instancedMesh>
-
-      {/* Instanced corn leaf tufts */}
-      <instancedMesh ref={leafRef} args={[undefined, undefined, count]} frustumCulled={false}>
-        <coneGeometry args={[0.52, 0.95, 4]} />
-        <meshStandardMaterial color="#9bb23c" roughness={0.86} />
-      </instancedMesh>
-
-      {/* Instanced bright yellow corn cobs */}
-      <instancedMesh ref={cobRef} args={[undefined, undefined, count]} frustumCulled={false}>
-        <capsuleGeometry args={[0.085, 0.28, 3, 5]} />
-        <meshStandardMaterial color="#ffd838" emissive="#c48a10" emissiveIntensity={0.18} roughness={0.62} />
-      </instancedMesh>
-
-      {/* Instanced golden-tan tassels atop the stalks */}
-      <instancedMesh ref={tasselRef} args={[undefined, undefined, count]} frustumCulled={false}>
-        <coneGeometry args={[0.14, 0.42, 4]} />
-        <meshStandardMaterial color="#e8c458" roughness={0.82} />
-      </instancedMesh>
+      <CornHedges />
 
       {/* Rustic wooden Start Arch & glowing golden Finish Arch */}
       <WoodArch x={START_ARCH_AT.x} z={START_ARCH_AT.z} label="start" />
