@@ -148,7 +148,28 @@ function fieldTexture(f: KneeField) {
   });
 }
 
-/** Ground-following grid in field-local coords. */
+/**
+ * The pitch is level. The town has not flattened heightAt under its field yet (it varies by about 2 m), so the
+ * pitch sits at the highest ground under it and the players, ball, bales and goals stand on that level.
+ */
+const levelCache = new Map<string, number>();
+export function kneeLevel(f: KneeField) {
+  const key = `${f.x},${f.z},${f.w},${f.d},${f.rotation}`;
+  const hit = levelCache.get(key);
+  if (hit != null) return hit;
+  let top = -Infinity;
+  for (let u = -f.w / 2 - 3; u <= f.w / 2 + 3; u += 1.5) {
+    for (let v = -f.d / 2 - 3; v <= f.d / 2 + 4; v += 1.5) {
+      const w = toWorld(f, u, v);
+      top = Math.max(top, heightAt(w.x, w.z));
+    }
+  }
+  const y = top + 0.06;
+  levelCache.set(key, y);
+  return y;
+}
+
+/** Ground-following skirt from the level pitch edge down to the real terrain. */
 function groundGrid(f: KneeField, mu: number, mv: number, step: number, lift: number) {
   const W = f.w + mu * 2;
   const D = f.d + mv * 2;
@@ -161,8 +182,7 @@ function groundGrid(f: KneeField, mu: number, mv: number, step: number, lift: nu
     for (let i = 0; i <= nu; i++) {
       const u = -W / 2 + (W * i) / nu;
       const v = -D / 2 + (D * j) / nv;
-      const wpos = toWorld(f, u, v);
-      pos.push(u, heightAt(wpos.x, wpos.z) + lift, v);
+      pos.push(u, kneeLevel(f) + lift, v);
       uv.push(i / nu, 1 - j / nv);
     }
   }
@@ -291,7 +311,8 @@ function KneeGoal({ f, side, net }: { f: KneeField; side: 1 | -1; net: THREE.Tex
     const w = toWorld(f, uu, vv);
     return heightAt(w.x, w.z);
   };
-  const base = Math.min(gy(u, -GOAL_HALF), gy(u, GOAL_HALF), gy(u + side * GOAL_DEPTH, 0));
+  const base = kneeLevel(f);
+  void gy;
   const post = "#f3efe2";
   const back = u + side * GOAL_DEPTH;
   const netMat = <meshLambertMaterial map={net ?? undefined} color="#ffffff" transparent opacity={0.85} alphaTest={0.3} side={THREE.DoubleSide} />;
@@ -343,7 +364,7 @@ function KneeGoal({ f, side, net }: { f: KneeField; side: 1 | -1; net: THREE.Tex
 
 function HayBale({ f, u, v, straw }: { f: KneeField; u: number; v: number; straw: THREE.Texture | null }) {
   const w = toWorld(f, u, v);
-  const y = heightAt(w.x, w.z);
+  const y = kneeLevel(f);
   const turn = ((u * 7 + v * 3) % 1.2) - 0.6;
   return (
     <group position={[u, y, v]} rotation={[0, turn, 0]}>
@@ -376,7 +397,7 @@ function KneeBallMesh({ m, leather }: { m: KneeMatch; leather: THREE.Texture | n
     const o = g.current;
     if (!o) return;
     const b = m.ball;
-    const gy = heightAt(b.x, b.z);
+    const gy = kneeLevel(m.field);
     o.position.set(b.x, gy + b.y, b.z);
     if (b.mode !== "held") spin.current += Math.hypot(b.vx, b.vz) * dt * 2;
     o.rotation.set(spin.current, 0.4, spin.current * 0.3);
@@ -580,7 +601,7 @@ function KneeVillager({ m, p }: { m: KneeMatch; p: KneePlayer }) {
   useFrame((st, dt) => {
     const o = place.current;
     if (!o) return;
-    const gy = heightAt(p.x, p.z);
+    const gy = kneeLevel(m.field);
     o.position.set(p.x, gy, p.z);
     o.rotation.y = p.yaw;
     const tm = timers.current;
@@ -636,7 +657,7 @@ function KneeTeams({ m }: { m: KneeMatch }) {
 
 /** Where the flag man stands, field-local: beside the middle of the +v touchline. */
 export function flagManSpot(f: KneeField) {
-  return { u: 1.5, v: f.d / 2 + 2.6 };
+  return { u: 26, v: f.d / 2 + 3.2 };
 }
 
 function FlagMan({ f }: { f: KneeField }) {
@@ -647,7 +668,7 @@ function FlagMan({ f }: { f: KneeField }) {
   const spec = useMemo(() => folkSpec({ tunic: "#3a3a3e", hair: "#2a2018", skin: "#e0b090", boots: "#2a2018", pants: "#2e2e32" }, "kneeball-flagman", false, "villager"), []);
   const spot = flagManSpot(f);
   const w = toWorld(f, spot.u, spot.v);
-  const y = heightAt(w.x, w.z);
+  const y = Math.max(kneeLevel(f), heightAt(w.x, w.z));
   // face the middle of the field
   const yaw = Math.atan2(-(f.x - w.x), -(f.z - w.z));
   useFrame((st) => {

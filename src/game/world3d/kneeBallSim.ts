@@ -271,7 +271,7 @@ function stepBall(m: KneeMatch, dt: number) {
     const L = toLocal(f, b.x, b.z);
     const g = goalAt(f, L.u, L.v, b.y);
     if (g >= 0 && Math.abs(pu) < f.w / 2 + 0.3) {
-      goalScored(m, g);
+      goalScored(m, g as Team);
       return;
     }
     // hay bales bounce a flying ball
@@ -322,7 +322,7 @@ function stepBall(m: KneeMatch, dt: number) {
   const L = toLocal(f, b.x, b.z);
   const g = goalAt(f, L.u, L.v, b.y);
   if (g >= 0) {
-    goalScored(m, g);
+    goalScored(m, g as Team);
     return;
   }
   const s = resolveSolids(f, b.x, b.z, BALL_R, false);

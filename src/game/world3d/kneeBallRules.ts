@@ -1,3 +1,4 @@
+import { KNEEBALL_FIELD } from "./newTownRules";
 /**
  * NUM-186 KNEE BALL: rules, field maths and ball flight. Pure (no React, no three), so it is unit-testable and does
  * not care where the field is. The game takes a field {x, z, w, d, rotation}: centre, length along its own x (goals
@@ -24,8 +25,9 @@ export type KneeField = { x: number; z: number; w: number; d: number; rotation: 
  */
 export const TEMP_KNEEBALL_FIELD: KneeField = { x: 500, z: 40, w: 60, d: 36, rotation: 0 };
 
+/** The new town landed (num185-town): its KNEEBALL_FIELD is the real home field. */
 export function kneeBallHome(): KneeField {
-  return TEMP_KNEEBALL_FIELD;
+  return KNEEBALL_FIELD;
 }
 
 /** Field-local (u along the length, v across) -> world x/z. */
