@@ -29,6 +29,7 @@ import { DarkWoods } from "./darkWoods";
 import { MossCine } from "./mossMeetCine";
 import { ShortCine } from "./shortCine";
 import { StoryCine } from "./StoryCine";
+import { MoldCine } from "./MoldCine";
 import { HorseDust } from "./horseDust";
 import { HideCine } from "./pipHideoutCine";
 import { SapphireCine } from "./pipCrystalCine";
@@ -9574,6 +9575,7 @@ function WorldScene({
       {worldId === "meadow" ? <TreeChopFx /> : null}
       <ShortCine />
       <StoryCine />
+      <MoldCine />
       {/* NUM-128 (Kal, Dec 22): the dragon is out of the story, so Onyx no longer swoops over the Field or perches on the Far Tower. */}
       {worldId === "meadow" && !inside ? <MossCine /> : null}
       {worldId === "meadow" && !inside ? <HideCine /> : null}

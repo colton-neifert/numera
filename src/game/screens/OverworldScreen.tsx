@@ -1732,7 +1732,7 @@ export function OverworldScreen() {
       ) : null}
       {/* Run 158 OOT_HUD (Payton, OoT reference; original art): hearts in rows top-left with the green magic bar right
           under them, B / A / C buttons top-right; minimap bottom-right. Run 274: no always-on coins or Find Pip chip. */}
-      <div className={`pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between ${smUi ? "gap-2 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]" : "gap-3 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))]"} ${pack || cineKind === "story" || cineKind === "teleport" ? "hidden" : ""}`}>
+      <div className={`pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between ${smUi ? "gap-2 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]" : "gap-3 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))]"} ${pack || cineKind === "story" || cineKind === "teleport" || cineKind === "mold" ? "hidden" : ""}`}>
         <div className={`flex flex-col items-start gap-1 ${smUi ? "max-w-[calc(100%-15rem)]" : "max-w-[46%]"}`}>
           <div
             className="oot-hearts pointer-events-auto cursor-pointer"
@@ -1797,7 +1797,7 @@ export function OverworldScreen() {
           </div>
           {/* NUM-109: bomb recharge ring where the touch Bombs button is not on screen (desktop, or Bombs not on a C button). */}
           {hasBombs && (!padUi || !cSlots(useGame.getState()).includes("bomb")) ? (
-            <BombRechargeBadge hidden={Boolean(pack || cineKind === "story" || cineKind === "teleport")} />
+            <BombRechargeBadge hidden={Boolean(pack || cineKind === "story" || cineKind === "teleport" || cineKind === "mold")} />
           ) : null}
           {(
             // Run 158 b34 (Payton): the ☰ menu on every screen, wide desktop too (no separate Backpack / Map buttons).
@@ -1854,14 +1854,14 @@ export function OverworldScreen() {
           )}
         </div>
         {/* NUM-106 (Kal): speedy-food countdown, fixed top-right, just left of the touch menu button. */}
-        <MealBuff touch={padUi} hidden={Boolean(pack || cineKind === "story" || cineKind === "teleport")} />
-        <CornMazeHud hidden={Boolean(pack || cineKind === "story" || cineKind === "teleport")} />
+        <MealBuff touch={padUi} hidden={Boolean(pack || cineKind === "story" || cineKind === "teleport" || cineKind === "mold")} />
+        <CornMazeHud hidden={Boolean(pack || cineKind === "story" || cineKind === "teleport" || cineKind === "mold")} />
       </div>
       {/* Run 430 HUD_CLEAN (Payton): the compass rose is gone from the play HUD; the corner minimap now carries N/E/S/W. */}
       {/* Run 380 HUD_MAP (Payton): the map sits in the true bottom-right corner like the picture (inside the safe area:
           home bar / rounded corners). The touch button stack, the flute Song button and the desktop whisper tip are lifted
           above it (TouchPad takes mapLift), so nothing is covered. Hidden in houses, dungeons and underground realms. */}
-      <div className={`pointer-events-none absolute z-30 bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-[max(0.75rem,env(safe-area-inset-right))] ${pack || cineKind === "story" || cineKind === "teleport" ? "hidden" : ""}`}>
+      <div className={`pointer-events-none absolute z-30 bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-[max(0.75rem,env(safe-area-inset-right))] ${pack || cineKind === "story" || cineKind === "teleport" || cineKind === "mold" ? "hidden" : ""}`}>
         <Minimap show={mapOn} size={mapSize} />
       </div>
       <CollectPopup hidden={pack} />
