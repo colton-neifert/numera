@@ -347,9 +347,6 @@ function GlowGlade() {
 
 function VillageHearths() {
   const stacks: [number, number][] = [
-    vPullT(VX - 8.4, VZ + 6.2),
-    vPullT(VX + 10.2, VZ - 4.4),
-    vPullT(VX + 3.2, VZ + 11.4),
     [POND.x + 14, POND.z + 6],
   ];
   return (
