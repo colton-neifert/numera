@@ -1,7 +1,7 @@
 import { ISLE_SLED_PATH, ISLE_SLED_PATH_HALF, inSledZone, sledHeight } from "./sledShape";
 import { WAYSTONES } from "./island/waystoneRules";
 import { basaltBridgeDeck } from "./island/volcanoPolishRules";
-import { ISLAND_ON, islandHeight, vnoise, coastQ, coreKeep, islandBiome, LOOKOUTS, WIND_CLIFF, VOLCANO, SEA_Y, LAKES , ALDERHAVEN_SITE, DUSKSPIRE_SITE } from "./island/islandShape";
+import { ISLAND_ON, islandHeight, islandMacro, vnoise, coastQ, coreKeep, islandBiome, LOOKOUTS, WIND_CLIFF, VOLCANO, SEA_Y, LAKES , ALDERHAVEN_SITE, DUSKSPIRE_SITE } from "./island/islandShape";
 import { inJailZone, JAIL_FLOOR } from "./jailShape";
 import { DEEP_FLOOR, ISLE_DEEP_PATH, ISLE_DEEP_PATH_HALF, inDeepZone, isleGladeLift } from "./deepShape";
 import { inMarketZone, MARKET_FLOOR } from "./marketShape";
@@ -3386,3 +3386,13 @@ export const WORLD_TINT: Record<
 
 // Run 331: everything above (paths, pads, POIs) exists now, so the ground relief may start answering.
 reliefLive = true;
+
+/** NUM-187 world map terrain. Land and sea come from the same functions as the changing coastline. */
+export function fieldMapHeight(x: number, z: number): number {
+  if (coreKeep(x, z) > 0.01) return fieldHeight(x, z);
+  return coastQ(x, z) > 1.28 ? SEA_Y - 9 : islandMacro(x, z);
+}
+export function fieldMapCoast(x: number, z: number): number {
+  return coastQ(x, z);
+}
+export { islandMacro as fieldMapPreviewHeight };

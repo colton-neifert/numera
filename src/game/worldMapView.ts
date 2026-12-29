@@ -204,9 +204,10 @@ function disc(x: number, z: number, cx: number, cz: number, rIn: number, rOut: n
   return 1 - t * t * (3 - 2 * t);
 }
 
-export function placeTrees(h: HeightFn, step = 62): MapTree[] {
+export function* placeTreesSteps(h: HeightFn, step = 62): Generator<void, MapTree[], void> {
   const out: MapTree[] = [];
   for (let gz = B.z0; gz <= B.z1; gz += step) {
+    yield;
     for (let gx = B.x0; gx <= B.x1; gx += step) {
       const ix = Math.round(gx / step), iz = Math.round(gz / step);
       const x = gx + (hash2(ix, iz) - 0.5) * step * 1.05;
@@ -239,8 +240,15 @@ export function placeTrees(h: HeightFn, step = 62): MapTree[] {
       out.push({ x, z, kind, s: 0.8 + hash2(ix - 9, iz + 4) * 0.45, tone: hash2(ix + 31, iz - 11) });
     }
   }
-  if (step === 62) out.push(...placeScatteredTrees(h, out));
+  if (step === 62) out.push(...(yield* placeScatteredTreesSteps(h, out)));
   return out.sort((a, b) => a.z - b.z || a.x - b.x);
+}
+
+export function placeTrees(h: HeightFn, step = 62): MapTree[] {
+  const it = placeTreesSteps(h, step);
+  let r = it.next();
+  while (!r.done) r = it.next();
+  return r.value;
 }
 
 // Same lattice and noise rules as islandPines(lite), sampled sparsely so each added tree is an actual game tree.
@@ -250,12 +258,14 @@ function pineHash(ix: number, iz: number) {
   return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
 }
 
-export function placeScatteredTrees(h: HeightFn, existing: MapTree[] = []): MapTree[] {
+export function* placeScatteredTreesSteps(h: HeightFn, existing: MapTree[] = []): Generator<void, MapTree[], void> {
   const out: MapTree[] = [];
   const st = 17;
   // Visit small groups of lattice cells across the outer lands.
   for (let row = 0; -2900 + row * st <= 3750; row += 12) {
+    yield;
     for (let col = 0; -4650 + col * st <= 4200; col += 12) {
+      if (col % 48 === 0) yield;
       let found = 0;
       const offset = Math.floor(hash2(col + 91, row - 37) * 144);
       for (let n = 0; n < 32 && found < 1; n++) {
@@ -299,6 +309,13 @@ export function placeScatteredTrees(h: HeightFn, existing: MapTree[] = []): MapT
   return out;
 }
 
+export function placeScatteredTrees(h: HeightFn, existing: MapTree[] = []): MapTree[] {
+  const it = placeScatteredTreesSteps(h, existing);
+  let r = it.next();
+  while (!r.done) r = it.next();
+  return r.value;
+}
+
 function sstepMap(a: number, b: number, x: number) {
   return smooth(Math.max(0, Math.min(1, (x - a) / (b - a))));
 }
@@ -308,10 +325,11 @@ function smooth(v: number) {
 }
 
 /** Side-view mountains at the real high points: local maxima of the shared height, plus points along the ridges. */
-export function placePeaks(h: HeightFn): MapPeak[] {
+export function* placePeaksSteps(h: HeightFn): Generator<void, MapPeak[], void> {
   const st = 40, R = 230;
   const cand: MapPeak[] = [];
   for (let z = B.z0; z <= B.z1; z += st) {
+    yield;
     for (let x = B.x0; x <= B.x1; x += st) {
       const y = h(x, z);
       if (y < 58) continue;
@@ -329,7 +347,9 @@ export function placePeaks(h: HeightFn): MapPeak[] {
   }
   // Ridges: add a peak every ~260 m along each blocking ridge if none is already close.
   for (const r of BLOCK_RIDGES) {
+    yield;
     for (let k = 0; k < r.pts.length; k++) {
+      yield;
       const [x, z] = r.pts[k]!;
       let bx = x, bz = z, by = h(x, z);
       for (let dz = -80; dz <= 80; dz += 20) for (let dx = -80; dx <= 80; dx += 20) {
@@ -371,6 +391,13 @@ export function placePeaks(h: HeightFn): MapPeak[] {
   return kept;
 }
 
+export function placePeaks(h: HeightFn): MapPeak[] {
+  const it = placePeaksSteps(h);
+  let r = it.next();
+  while (!r.done) r = it.next();
+  return r.value;
+}
+
 function mkPeak(x: number, z: number, y: number, seed: number): MapPeak {
   const vol = volcanoW(x, z) > 0.5 || Math.hypot(x - VOLCANO.x, z - VOLCANO.z) < VOLCANO.r * 0.45;
   const snow = Math.max(snowW(x, z), y > 175 ? 0.6 : 0);
@@ -395,5 +422,14 @@ export function placeHouses(oakstead: { x: number; z: number }[] = []): MapHouse
 }
 
 export function buildMapFeatures(h: HeightFn, oakstead: { x: number; z: number }[] = []): MapFeatures {
-  return { trees: placeTrees(h), peaks: placePeaks(h), houses: placeHouses(oakstead), castle: { x: DUSKSPIRE_SITE.x, z: DUSKSPIRE_SITE.z } };
+  const it = buildMapFeatureSteps(h, oakstead);
+  let r = it.next();
+  while (!r.done) r = it.next();
+  return r.value;
+}
+
+export function* buildMapFeatureSteps(h: HeightFn, oakstead: { x: number; z: number }[] = []): Generator<void, MapFeatures, void> {
+  const peaks = yield* placePeaksSteps(h);
+  const trees = yield* placeTreesSteps(h);
+  return { trees, peaks, houses: placeHouses(oakstead), castle: { x: DUSKSPIRE_SITE.x, z: DUSKSPIRE_SITE.z } };
 }
