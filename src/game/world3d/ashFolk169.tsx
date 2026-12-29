@@ -314,7 +314,7 @@ export function makeAshFolkModel() {
   return { spec, built, K, dims, grips, local, headband, tails, knot, trim, crossTrim, capeGeo, capeY, shieldGeo, rimGeo, front, emblemScale };
 }
 
-type Model = ReturnType<typeof makeModel>;
+type Model = ReturnType<typeof makeAshFolkModel>;
 
 function MetalShield({ model }: { model: Model }) {
   const emblem = useMemo(() => heroShieldEmblem(), []);
@@ -412,7 +412,7 @@ export function AshFolk169({ motion }: { motion: RefObject<AshMotion> }) {
   useLayoutEffect(() => {
     const found: THREE.Object3D[] = [];
     wrap.current?.traverse((o) => {
-      if ((o as THREE.Bone).isBone && /^folkd+$/.test(o.name)) found[Number(o.name.slice(4))] = o;
+      if ((o as THREE.Bone).isBone && /^folk\d+$/.test(o.name)) found[Number(o.name.slice(4))] = o;
     });
     setBones(found);
     return () => setBones(null);
@@ -439,7 +439,7 @@ export function AshFolk169({ motion }: { motion: RefObject<AshMotion> }) {
       if (final && bones?.[index]) bones[index]!.rotation.set(...value);
     }
     if (!final) return;
-    if (bones) {
+    if (bones && bones.length > 0) {
       bones[B.root]!.quaternion.identity();
       for (const hand of [B.handL, B.handR]) bones[hand]!.rotation.set(0, 0, 0);
       // Both closed fists hold equipment.

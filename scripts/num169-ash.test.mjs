@@ -25,7 +25,7 @@ before(async () => {
   globalThis.addEventListener ??= () => {};
   globalThis.removeEventListener ??= () => {};
   globalThis.document ??= {
-    createElement() { return { width: 1, height: 1, style: {}, getContext() { return ctx; }, toDataURL() { return ""; }, addEventListener() {} }; },
+    createElement() { return { width: 1, height: 1, style: {}, getContext() { return ctx; }, toDataURL() { return ""; }, addEventListener() {}, removeEventListener() {}, setAttribute() {}, removeAttribute() {} }; },
     addEventListener() {}, removeEventListener() {}, documentElement: { style: {} },
   };
   const { createServer } = await import("vite");
@@ -186,5 +186,55 @@ test("headband is one continuous band above the eyebrows with a centre-back knot
   for (const t of model.tails) {
     const tp = t.attributes.position;
     assert.ok(tp.getY(tp.count - 1) < -0.1);
+  }
+});
+
+test("equipment attaches to the villager bones, and the shield reuses the hero's emblem", async () => {
+  const src = readFileSync(new URL("../src/game/world3d/ashFolk169.tsx", import.meta.url), "utf8");
+  const rig = readFileSync(new URL("../src/game/world3d/people/folkRig.tsx", import.meta.url), "utf8");
+  assert.ok(rig.includes("b.name = `folk${j}`;"));
+  const m = src.match(/\/(.+)\/\.test\(o\.name\)/);
+  assert.ok(m, "bone matching expression");
+  const re = new RegExp(m[1]);
+  for (let j = 0; j < model.built.rest.length; j++) assert.ok(re.test("folk" + j), "matches folk" + j);
+  for (const other of ["folk", "folkd", "folk1x", "other1", "ash-sword-169"]) assert.equal(re.test(other), false);
+  assert.match(src, /if \(bones && bones\.length > 0\) \{/);
+  const shields = await server.ssrLoadModule("/src/game/world3d/dekuShield.ts".replace(".ts", ".tsx"));
+  const a = shields.heroShieldEmblem(), b = shields.heroShieldEmblem();
+  assert.equal(a.geometry, b.geometry);
+  assert.equal(a.texture, b.texture);
+  assert.match(src, /const emblem = useMemo\(\(\) => heroShieldEmblem\(\), \[\]\);/);
+  const p = model.shieldGeo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const r = Math.hypot(p.getX(i), p.getY(i));
+    assert.ok(r <= 0.255 + 1e-6);
+    if (r > 0.254) assert.ok(Math.abs(r - 0.255) < 1e-6);
+  }
+  const e = a.geometry.attributes.position;
+  for (let i = 0; i < e.count; i++) {
+    const x = e.getX(i) * model.emblemScale;
+    const z = e.getZ(i) * model.emblemScale + model.front(0) + 0.004 - 0.031 * model.emblemScale;
+    assert.ok(Math.abs(z - model.front(x) - 0.004) < 1e-5, "emblem lies just above the curved shield");
+  }
+});
+
+test("feet point forward and the whole swing joins up smoothly", () => {
+  for (const cycle of [null, 0, 0.2, 0.35, 0.5, 0.55, 0.85, 0.99]) {
+    const s = skeleton(cycle);
+    for (const foot of [s.B.footL, s.B.footR]) {
+      const toe = new THREE.Vector3(0, 0, -1).transformDirection(s.bones[foot].matrixWorld);
+      const up = new THREE.Vector3(0, 1, 0).transformDirection(s.bones[foot].matrixWorld);
+      assert.ok(toe.z < -0.99, "toe forward " + JSON.stringify(toe.toArray()));
+      assert.ok(up.y > 0.99, "sole flat");
+    }
+  }
+  let prev = skeleton(0);
+  for (let i = 1; i <= 200; i++) {
+    const s = skeleton(i === 200 ? 0 : i / 200);
+    for (const key of ["sword", "shield"]) {
+      const d = s.at(s[key]).distanceTo(prev.at(prev[key]));
+      assert.ok(d < 0.16, key + " jumps " + d + " at " + i / 200);
+    }
+    prev = s;
   }
 });
