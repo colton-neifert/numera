@@ -23,7 +23,7 @@ function ring(b: B, pts: THREE.Vector3[]) {
 function bridge(b: B, r0: number, r1: number, n: number) {
   for (let i = 0; i < n; i++) {
     const i1 = (i + 1) % n;
-    b.idx.push(r0 + i, r1 + i, r0 + i1, r0 + i1, r1 + i, r1 + i1);
+    b.idx.push(r0 + i, r0 + i1, r1 + i, r0 + i1, r1 + i1, r1 + i); // NUM-167: outward winding
   }
 }
 function cap(b: B, r: number, n: number, tip: THREE.Vector3, flip: boolean) {
@@ -31,8 +31,8 @@ function cap(b: B, r: number, n: number, tip: THREE.Vector3, flip: boolean) {
   b.pos.push(tip.x, tip.y, tip.z);
   for (let i = 0; i < n; i++) {
     const i1 = (i + 1) % n;
-    if (flip) b.idx.push(r + i, r + i1, t);
-    else b.idx.push(r + i1, r + i, t);
+    if (flip) b.idx.push(r + i1, r + i, t);
+    else b.idx.push(r + i, r + i1, t);
   }
 }
 
