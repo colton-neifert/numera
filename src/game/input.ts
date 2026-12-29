@@ -705,13 +705,20 @@ function resetInputForKneeBall() {
   if (typeof window !== "undefined") flushInputs();
   for (const code of heldKeys) if (!KNEE_MOVE_KEYS.has(code)) kneeSuppressed.add(code);
   for (const code of kneePhysicalKeys) if (!KNEE_MOVE_KEYS.has(code) && code !== "Escape") kneeSuppressed.add(code);
+  // A movement key or touch stick that is still physically held keeps moving the hero; only the
+  // next key repeat or stick move used to bring it back, so walking stopped for a moment.
+  const stickX = touchState.stickX;
+  const stickY = touchState.stickY;
   heldKeys.clear();
+  for (const code of kneePhysicalKeys) if (KNEE_MOVE_KEYS.has(code)) heldKeys.add(code);
   lookDrag.x = lookDrag.y = 0;
   padLookX.v = padLookY.v = 0;
   injectedKeys.clear();
   for (const k of Object.keys(touchState) as (keyof typeof touchState)[]) {
     (touchState as Record<string, unknown>)[k] = typeof touchState[k] === "number" ? 0 : false;
   }
+  touchState.stickX = stickX;
+  touchState.stickY = stickY;
   padADownAt = -1;
   padASprinted = false;
   padASprintHeld = false;
