@@ -986,6 +986,25 @@ export const CLIMATE_SPOTS = {
 const climDisc = (x: number, z: number, s: { x: number; z: number; rIn: number; rOut: number }) => 1 - sstep(s.rIn, s.rOut, Math.hypot(x - s.x, z - s.z));
 
 /**
+ * NUM-170: snow areas used to be perfect circles. Their edge now wanders in and out with noise (lobes, bays and
+ * small ragged bits), scaled to each area, and still fades softly into the grass. Deep inside, the snow is unchanged.
+ */
+function snowDisc(x: number, z: number, s: { x: number; z: number; rIn: number; rOut: number }, seed: number) {
+  const dx = x - s.x;
+  const dz = z - s.z;
+  const d = Math.hypot(dx, dz);
+  const band = s.rOut - s.rIn;
+  // Only the rim can change: skip the noise deep inside and far outside.
+  if (d < s.rIn - band * 0.75 || d > s.rOut + band * 0.75) return 1 - sstep(s.rIn, s.rOut, d);
+  const mid = (s.rIn + s.rOut) * 0.5;
+  const lobe = (vnoise(x / (mid * 0.62) + seed, z / (mid * 0.62) - seed * 0.7) - 0.5) * 2;
+  const cove = (vnoise(x / (mid * 0.27) - seed * 1.3, z / (mid * 0.27) + seed) - 0.5) * 2;
+  const rag = (vnoise(x / (mid * 0.11) + seed * 2.1, z / (mid * 0.11) - seed * 1.9) - 0.5) * 2;
+  const shift = (lobe * 0.5 + cove * 0.26 + rag * 0.1) * band;
+  return 1 - sstep(s.rIn, s.rOut, d - shift);
+}
+
+/**
  * Run 340 NO_SNOW_NEAR_VOLCANO (Payton): 0..1 how much snow is allowed here. Zero within ~1.6 volcano radii (about
  * 540 m of Ember Peak), easing back in by ~2.8 radii (about 950 m), so snow never shows near the lava.
  */
@@ -996,7 +1015,7 @@ export function snowAllowed(x: number, z: number) {
 /** Run 336: snow weight from both snowy places (the north peaks and Frostreach). */
 export function snowW(x: number, z: number) {
   const S = CLIMATE_SPOTS;
-  return Math.max(climDisc(x, z, S.snow), climDisc(x, z, S.snow2), climDisc(x, z, S.snow3)) * snowAllowed(x, z);
+  return Math.max(snowDisc(x, z, S.snow, 3.1), snowDisc(x, z, S.snow2, 7.7), snowDisc(x, z, S.snow3, 12.3)) * snowAllowed(x, z);
 }
 
 /** 0..1: snow, desert and the volcano stay bare of grass, pebbles and dirt scatter. */
