@@ -23,6 +23,7 @@ import { Component, useEffect, useId, useRef, useState, type ReactNode } from "r
 import { Button } from "@/components/ui/button";
 import { TouchPad } from "../components/TouchPad";
 import { useKneePlaying } from "../components/useKneePlaying";
+import { KneeBallHud } from "../components/KneeBallHud";
 import { WORLD_META, cleanName, gemForWorld, playerMaxHp, talk } from "../content";
 import { FRIEND_NAME, OPENING_GOAL, RESCUE_STEPS, entranceLine, foundLine, foundSteps, gateTease, rescueDone } from "../rescue";
 import { CornMazeHud, GemRow, HeartGain, Hearts, MealBuff, QuestWhisper } from "../components/Hud";
@@ -3168,6 +3169,7 @@ export function OverworldScreen() {
         </div>
       ) : null}
       <FightOverlay />
+      <KneeBallHud hidden={Boolean(pack || cineKind === "story" || cineKind === "teleport" || cineKind === "mold")} />
       <TouchPad hidden={Boolean(coach || pack || talkId || dinePhase || mailSend || got || nameHorse || skip || cineKind === "teleport")} mapLift={mapOn ? mapSize + 12 : 0} />
       <DevPanel />
       {/* Run 158 NO_CHEATS (Payton: "no cheats at bottom"): the cheat button and panel only exist in dev builds or
