@@ -1,7 +1,7 @@
 /**
  * NUM-54 VIEW MAP (Kal's Xbox list): the View button (gamepad 8) or M opens / closes a full-screen world map.
  * The whole island is visible from the start. Only awakened teleport stations (waystones) are marked, plus the hero.
- * No dungeon, boss, castle or keep markers. Pure state + rules here; drawing lives in components/WorldMapScreen.tsx.
+ * The illustrated map includes the castle on Duskspire Isle, as Kal requested. No dungeon, boss or other castle or keep markers. Pure state + rules here; drawing lives in components/WorldMapScreen.tsx.
  */
 import { live } from "./world3d/live";
 import { arriveAt } from "./world3d/island/waystoneRules";

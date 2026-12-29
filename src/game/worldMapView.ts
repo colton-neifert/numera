@@ -124,7 +124,19 @@ export function clampPan(view: MapView): { panU: number; panV: number } {
 // Illustrated features
 
 export type MapTree = { x: number; z: number; kind: "pine" | "leaf" | "snowpine"; s: number; tone: number };
-export type MapPeak = { x: number; z: number; h: number; size: number; snow: number; volcano: boolean; seed: number };
+export type MapPeak = {
+  x: number;
+  z: number;
+  h: number;
+  size: number;
+  snow: number;
+  volcano: boolean;
+  seed: number;
+  /** Actual terrain peak, before a small visual stagger. */
+  sourceX?: number;
+  sourceZ?: number;
+  squeeze?: number;
+};
 export type MapHouse = { x: number; z: number; s: number; roof: string; town: string };
 export type MapFeatures = { trees: MapTree[]; peaks: MapPeak[]; houses: MapHouse[]; castle: { x: number; z: number } };
 
@@ -247,9 +259,34 @@ export function placePeaks(h: HeightFn): MapPeak[] {
       cand.push(mkPeak(bx, bz, by, cand.length + 50));
     }
   }
-  // Far (north, small z) first so nearer mountains overlap them.
   cand.sort((a, b) => a.z - b.z || a.x - b.x);
-  return cand;
+  // Neighbouring samples on the same Eastreach crest are one mountain.
+  const kept: MapPeak[] = [];
+  for (const p of cand) {
+    if (p.x > 3000 && p.x < 3400 && p.z < 800) {
+      const near = kept.findIndex((q) => q.x > 3000 && q.x < 3400 && Math.hypot(q.x - p.x, q.z - p.z) < 140);
+      if (near >= 0) {
+        if (p.h > kept[near]!.h) kept[near] = p;
+        continue;
+      }
+    }
+    kept.push(p);
+  }
+  let east = 0;
+  for (const p of kept) {
+    p.sourceX = p.x;
+    p.sourceZ = p.z;
+    if (p.x > 3000 && p.x < 3400 && p.z < 800) {
+      const offsets = [-95, 105, -110, 115, 135, -80];
+      let off = offsets[east++ % offsets.length]!;
+      // Keep the southern ridge safely clear of the woods label to its west.
+      if (p.z > 600) off = 145;
+      if (isLand(h, p.x + off, p.z, 3)) p.x += off;
+    }
+  }
+  // Far (north, small z) first so nearer mountains overlap them.
+  kept.sort((a, b) => a.z - b.z || a.x - b.x);
+  return kept;
 }
 
 function mkPeak(x: number, z: number, y: number, seed: number): MapPeak {
