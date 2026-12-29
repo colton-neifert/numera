@@ -68,6 +68,19 @@ test("no garden, fence, well or tree blocks any town path", () => {
   assert.deepEqual(bad, []);
 });
 
+test("the path from the L-shaped house to the tall house goes around the L-shaped house", () => {
+  const h = T.TOWN_HOUSES.find((q) => q.id === "nt-lshape");
+  for (const box of h && T.houseBoxes(h)) {
+    const o = boxObstacle(h.id, box);
+    for (const a of T.TOWN_PATHS) {
+      for (let i = 1; i < a.pts.length; i++) {
+        const d = distance(seg(a.pts[i - 1][0], a.pts[i - 1][1], a.pts[i][0], a.pts[i][1]), o);
+        assert.ok(d >= a.half, "path crosses the L-shaped house, distance " + d.toFixed(2));
+      }
+    }
+  }
+});
+
 test("the moved garden keeps its surrounding fences and avoids houses, the field and the waystone", () => {
   T.TOWN_GARDENS.forEach((g, i) => {
     const f = T.TOWN_FENCES.slice(i * 3, i * 3 + 3);

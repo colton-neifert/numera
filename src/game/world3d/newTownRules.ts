@@ -134,7 +134,7 @@ export const TOWN_PATHS: { half: number; pts: [number, number][] }[] = [
   // from the long east road into town
   { half: 2.2, pts: [[226, 452], [240, 456], [252, 446], [276, 444], [296, 450], [306, 452]] },
   // north loop past the L house and tall house to the knee ball field
-  { half: 1.8, pts: [[276, 444], [270, 426], [262, 416], [276, 404], [290, 396]] },
+  { half: 1.8, pts: [[276, 444], [270, 426], [262, 416], [278, 415], [278.5, 403], [290, 396]] },
   { half: 1.6, pts: [[290, 396], [290, 404], [300, 414], [330, 416], [352, 412]] },
   // east to the long low house and wide stone house
   { half: 1.8, pts: [[306, 452], [330, 450], [350, 444], [354, 432], [372, 432]] },
