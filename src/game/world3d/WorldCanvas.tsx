@@ -508,6 +508,7 @@ import { RestLedges } from "./restLedges";
 import { restLedgeFloor } from "./restLedgeRules";
 import { HEAVY_RATE } from "./heavySword";
 import { camFollowStep } from "./cameraFollow";
+import { aimLockFrame, blendAround, blendLockLook, createLockCamera, limitLockEye, lockStrafeRight, lockWeight, resetLockCamera, updateLockCamera, usesLockCamera } from "./lockCamera";
 import { installMemShare, memShareOn } from "./memShare";
 import { MemSharePass } from "./MemSharePass";
 /** Run 294: the two-handed heavy combo is for the sword (not the throwing knife). */
@@ -2912,6 +2913,7 @@ function Player({
   const camPropLift = useRef(0);
   /** Smoothed look-at height, so a curb or stair step doesn't jerk the view. NaN = snap next frame. */
   const camLookY = useRef(NaN);
+  const lockCam = useRef(createLockCamera());
   const shake = useRef(0);
   const talkLatch = useRef(false);
   const bombLatch = useRef(false);
@@ -4492,8 +4494,11 @@ function Player({
         nx = crouching && !live.hop.up ? live.x : live.x + live.hop.vx * dt;
         nz = crouching && !live.hop.up ? live.z : live.z + live.hop.vz * dt;
       } else if (live.lock) {
-        const rx = Math.cos(live.yaw);
-        const rz = -Math.sin(live.yaw);
+        const sideRight = lockCam.current.active && live.lock.kind !== "focus"
+          ? lockStrafeRight(live.camFx, live.camFz, live.yaw)
+          : { x: Math.cos(live.yaw), z: -Math.sin(live.yaw) };
+        const rx = sideRight.x;
+        const rz = sideRight.z;
         // steer is +1 for A/left (see moveAxes); rx points to the hero's right, so left strafe is -steer.
         const lat = -steer * 8 * 0.78;
         // Forward and strafe used to add up (16.5 + 6.2 m/s diagonally); cap the sum at the larger of the two.
@@ -6981,6 +6986,58 @@ function Player({
       desired.x += Math.cos(yaw) * shoulder;
       desired.z += -Math.sin(yaw) * shoulder;
     }
+    // NUM-176: behind and a little above for near targets, higher and farther back for distant ones.
+    {
+      const lk = live.lock;
+      const fk = lk ? (live.foeKind[lk.id] ?? ((lk.kind === "foe" || lk.kind === "boss") ? fieldActors(worldId).enemies.find((e) => e.id === lk.id)?.kind : undefined)) : undefined;
+      const brine = live.bossTrack["brinecoil-boss"];
+      const custom = lk ? usesLockCamera({
+        lock: lk, house: live.house, zipping: live.zipping, diving: Boolean(live.swim && live.diveU > 0.01),
+        marsh: worldId === "marsh", bossTitle: live.bossTitle,
+        frog: worldId === "marsh" && live.dungeon && ((fk !== undefined && isTempleBoss(worldId, fk)) || live.bossTitle === "Second wind"),
+        brine: worldId === "marsh" && (brineMood(live.x, live.z) > 0 || Boolean(brine && Math.hypot(brine.x - live.x, brine.z - live.z) < 30)),
+      }) : false;
+      const lc = lockCam.current;
+      let target: { id: string; pos: { x: number; y: number; z: number }; height: number; radius: number } | null = null;
+      if (custom && lk) {
+        const npc = live.npcPos[lk.id];
+        const boss = lk.kind === "boss" || (fk !== undefined && (isTempleBoss(worldId, fk) || Boolean(ENEMIES[fk]?.boss)));
+        const small = fk === "minifang" || fk === "plusling" || fk === "timesprout" || Boolean(npc?.kid);
+        const size = lk.kind === "chest" || lk.kind === "switch" ? { height: 0.9, radius: 0.65 }
+          : lk.kind === "sign" ? { height: 1.6, radius: 0.5 }
+          : boss ? { height: 3.4, radius: Math.min(2.5, Math.max(1.1, fk ? foeBodyR(fk, worldId) : 1.1)) }
+          : small ? { height: 1.15, radius: 0.4 }
+          : { height: 1.9, radius: fk ? Math.min(1.5, Math.max(0.5, 0.4 + foeBodyR(fk, worldId) * 0.5)) : 0.5 };
+        const trackedY = (live.foeTrack[lk.id] as { y?: number } | undefined)?.y;
+        target = { id: lk.id, pos: { x: lk.x, y: trackedY ?? heightAt(lk.x, lk.z), z: lk.z }, ...size };
+      }
+      if (custom || lc.track.weight > 0 || lc.world !== worldId) {
+        const lens = camera as THREE.PerspectiveCamera;
+        const indoor = live.dungeon || inCave || !onSurface();
+        const room = inCave || (!onSurface() && live.realm !== "market");
+        const hero = { x: live.x, y: live.y, z: live.z };
+        const mounted = Boolean(live.mounted);
+        stallCamProbe.on = true;
+        updateLockCamera(lc, {
+          dt, world: worldId + ":" + String(live.realm), hero, target, desired,
+          fallbackAngle: Math.atan2(fx, fz),
+          lens: {
+            aspect: (lens.aspect || 16 / 9) * (splitCoop.on ? (splitCoop.layout === "side" ? 0.5 : 2) : 1),
+            fov: lens.fov || 50,
+            heroHeight: mounted ? 3.1 : 1.8,
+            heroRadius: mounted ? 0.8 : 0.45,
+          },
+          maxY: indoor ? live.y + (room ? 2.8 : 3.8) + (mounted ? 0.5 : 0) : undefined,
+          maxDist: indoor ? (room ? 4.8 : 6.6) : undefined,
+          blocked: live.chestOpen || live.house || live.zipping ? undefined : (pt) => {
+            const hit = collideWorld(pt.x, pt.z, worldId, puzzle.current, null, false);
+            return Boolean(hit && (Math.abs(hit.x - pt.x) > 0.06 || Math.abs(hit.z - pt.z) > 0.06));
+          },
+          reset: lk?.kind === "focus",
+        });
+        stallCamProbe.on = false;
+      } else lc.ran = true;
+    }
     if (live.house === "yours") {
       const plat = heightAt(TREE_HOME.x, TREE_HOME.z) + TREE_HOUSE_H;
       // Run 148 HOME_CAM (cutscene pass: waking up, the three-year skip): the camera sat 1.05 m off the room's centre,
@@ -7195,7 +7252,17 @@ function Player({
       }
     }
     // Run 150: on foot, never a top-down view of the hero (pull-ins near trunks and slopes used to leave it 9 m up).
-    if (!live.house && !live.mounted && !live.zipping && !live.swim && !lockOn) camPitchCap(live.x, live.y, live.z, desired);
+    if (!live.house && !live.mounted && !live.zipping && !live.swim && !lockOn && lockCam.current.track.weight > 0) {
+      const capped = desired.clone();
+      camPitchCap(live.x, live.y, live.z, capped);
+      desired.lerp(capped, 1 - lockWeight(lockCam.current.track));
+    } else if (!live.house && !live.mounted && !live.zipping && !live.swim && !lockOn) camPitchCap(live.x, live.y, live.z, desired);
+    if (lockCam.current.track.weight > 0 && lockCam.current.maxY !== undefined) {
+      const lc = lockCam.current;
+      const capped = limitLockEye(live, desired, lc.maxY, lc.maxDist);
+      const w = lockWeight(lc.track);
+      desired.set(desired.x + (capped.x - desired.x) * w, desired.y + (capped.y - desired.y) * w, desired.z + (capped.z - desired.z) * w);
+    }
     // Run 148 CAM_MIN (playtest: smith wall, the big trunk): wall and trunk pulls could leave the camera 0.8 m from him,
     // inside his hair. On foot outdoors it keeps at least 2.1 m (xz) and rises over him as it would have come closer;
     // whatever it then sits behind is dithered out by the near fade.
@@ -7238,7 +7305,12 @@ function Player({
       boot.current = false;
     } else {
       const camLerp = lockOn ? 10.2 : live.house ? 10.2 : wide || inCave ? 1.8 : 6.2;
-      camera.position.lerp(desired, 1 - Math.exp(-dt * camLerp));
+      if (lockCam.current.track.weight > 0) {
+        const lc = lockCam.current;
+        const rate = lc.active && lc.track.switching > 0 ? 7 : 9;
+        const next = blendAround(live, camera.position, desired, 1 - Math.exp(-dt * rate));
+        camera.position.set(next.x, next.y, next.z);
+      } else camera.position.lerp(desired, 1 - Math.exp(-dt * camLerp));
       boot.current = false;
     }
     }
@@ -7278,6 +7350,11 @@ function Player({
       }
     }
     if (worldId === "meadow" && !live.house && !live.shotCam) { clampForestCam(camera); clampDeepCam(camera); clampWayCam(camera); } // Run 148 FOREST_POCKET: never out over the wall
+    if (lockCam.current.track.weight > 0 && lockCam.current.maxY !== undefined && !live.shotCam && !live.house) {
+      const lc = lockCam.current;
+      const lim = Math.min(camera.position.y, lc.maxY!);
+      camera.position.y += (lim - camera.position.y) * lockWeight(lc.track);
+    }
     const calling = Boolean(live.horseCall && !live.mounted && live.horseX != null && !live.house);
     if (live.shotCam) {
       // Shot camera already set position + lookAt above; don't re-aim at the hero.
@@ -7291,7 +7368,7 @@ function Player({
       desired.set(live.x - (dx / len) * 3.4, live.y + 2.2, live.z - (dz / len) * 3.4);
       camera.position.lerp(desired, 1 - Math.exp(-dt * 2.8));
       camera.lookAt(hx, heightAt(hx, hz) + 1.35, hz);
-    } else if (lockOn && live.lock) {
+    } else if (lockOn && live.lock && !lockCam.current.active) {
       camera.lookAt((live.x + live.lock.x) * 0.5, live.y + 1.12, (live.z + live.lock.z) * 0.5);
     } else {
       const lookT = live.y + 1.32 + exploreW.current * 0.2 + gateTilt.current * 1.7 - pitchPos(camPitch.current) * 2.4 + (worldId === "marsh" ? brineCamLook.y : 0);
@@ -7315,6 +7392,17 @@ function Player({
         }
       }
     }
+    if (lockCam.current.track.weight > 0 && lockCam.current.input && !live.shotCam && !calling) {
+      const lc = lockCam.current;
+      const e = lc.input!;
+      const targetLook = aimLockFrame(camera.position, e, lc.dir);
+      const q = camera.quaternion;
+      const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(q);
+      const base = { x: camera.position.x + forward.x * 10, y: camera.position.y + forward.y * 10, z: camera.position.z + forward.z * 10 };
+      const look = blendLockLook(camera.position, base, targetLook, lockWeight(lc.track));
+      camera.lookAt(look.x, look.y, look.z);
+      camera.updateMatrixWorld();
+    }
     // Listener heading for stereo panning of world sounds (unit xz forward of the camera).
     {
       const e = camera.matrixWorld.elements;
@@ -7324,6 +7412,9 @@ function Player({
       live.camFz = fz / fl;
     }
     }
+
+    if (!lockCam.current.ran && lockCam.current.track.weight > 0) resetLockCamera(lockCam.current);
+    lockCam.current.ran = false;
 
     if (group.current) {
       // Wading in Blue Lake: the mesh sinks below the water (the opaque floor hides the shins), feet stay on heightAt.

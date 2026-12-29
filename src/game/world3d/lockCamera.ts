@@ -368,3 +368,146 @@ export function rotateAround(hero: V3, p: V3, a: number): V3 {
   const c = Math.cos(a), s = Math.sin(a);
   return { x: hero.x + x * c + z * s, y: p.y, z: hero.z - x * s + z * c };
 }
+
+export function usesLockCamera(c: {
+  lock: null | { id: string; kind: string };
+  house?: unknown;
+  zipping?: unknown;
+  diving?: boolean;
+  marsh?: boolean;
+  bossTitle?: string | null;
+  frog?: boolean;
+  brine?: boolean;
+}): boolean {
+  const l = c.lock;
+  if (!l || l.kind === "focus" || c.house || c.zipping || c.diving) return false;
+  if (c.marsh && (c.frog || c.brine || /giant frog|brinecoil/i.test(c.bossTitle ?? "") || /giant.?frog|brinecoil/i.test(l.id))) return false;
+  return true;
+}
+
+export function createLockCamera() {
+  return {
+    track: createLockTrack(),
+    active: false,
+    ran: false,
+    world: "",
+    input: null as LockFrameInput | null,
+    dir: { x: 0, z: -1 },
+    eye: { x: 0, y: 0, z: 0 },
+    detour: 0,
+    detourWant: 0,
+    probe: 0,
+    maxY: undefined as number | undefined,
+    maxDist: undefined as number | undefined,
+  };
+}
+export type LockCameraState = ReturnType<typeof createLockCamera>;
+
+export function resetLockCamera(c: LockCameraState) {
+  Object.assign(c, createLockCamera());
+}
+
+export function limitLockEye(hero: V3, eye: V3, maxY?: number, maxDist?: number): V3 {
+  let x = eye.x, z = eye.z;
+  const y = maxY !== undefined ? Math.min(eye.y, maxY) : eye.y;
+  const d = Math.hypot(x - hero.x, z - hero.z);
+  if (maxDist !== undefined && d > maxDist && d > 1e-6) {
+    x = hero.x + (x - hero.x) * maxDist / d;
+    z = hero.z + (z - hero.z) * maxDist / d;
+  }
+  return { x, y, z };
+}
+
+/** One frame of the lock camera. The caller still applies the world's collision and water limits. */
+export function updateLockCamera(
+  c: LockCameraState,
+  o: {
+    dt: number;
+    world: string;
+    hero: V3;
+    target: null | { id: string; pos: V3; height: number; radius: number };
+    desired: V3;
+    fallbackAngle: number;
+    lens: Pick<LockFrameInput, "aspect" | "fov" | "heroHeight" | "heroRadius">;
+    maxY?: number;
+    maxDist?: number;
+    blocked?: (p: V3) => boolean;
+    reset?: boolean;
+  },
+): boolean {
+  if (c.world !== o.world || o.reset) {
+    resetLockCamera(c);
+    c.world = o.world;
+  }
+  c.ran = true;
+  const s = c.track;
+  const fresh = s.weight <= 0;
+  stepLockTrack(s, o.dt, o.hero, o.reset ? null : o.target, o.fallbackAngle);
+  c.active = Boolean(o.target && !o.reset);
+  if (s.weight <= 0) {
+    if (!fresh) {
+      c.input = null;
+      c.detour = c.detourWant = 0;
+    }
+    return false;
+  }
+  if (fresh) {
+    c.detour = c.detourWant = 0;
+    c.probe = 0;
+  }
+  c.maxY = o.maxY;
+  c.maxDist = o.maxDist;
+  const { input, dir } = trackedFrameInput(s, o.hero, { ...o.lens, maxY: o.maxY });
+  const frame = lockFrameDir(input, dir);
+  let eye = limitLockEye(o.hero, frame.eye, o.maxY, o.maxDist);
+
+  if (o.blocked) {
+    const start = { x: o.hero.x, y: o.hero.y + 1.35, z: o.hero.z };
+    if (--c.probe <= 0) {
+      c.probe = 6;
+      const base = eye;
+      c.detourWant = chooseLockDetour(o.hero, base, (p) => lockLineFree(start, p, o.blocked!, 0.8), c.detour);
+    }
+  } else c.detourWant = 0;
+  c.detour += (c.detourWant - c.detour) * damp(o.dt, 4);
+  if (Math.abs(c.detour) < 1e-4 && c.detourWant === 0) c.detour = 0;
+  if (c.detour !== 0) {
+    eye = rotateAround(o.hero, eye, c.detour);
+    const r = rotateAround({ x: 0, y: 0, z: 0 }, { x: dir.x, y: 0, z: dir.z }, c.detour);
+    c.dir = { x: r.x, z: r.z };
+  } else c.dir = dir;
+  c.input = input;
+  c.eye = eye;
+
+  // While locked, the actual camera eases toward this eye. On release, ease the wanted eye back to the free camera.
+  const w = lockWeight(s);
+  const out = c.active ? eye : blendAround(o.hero, o.desired, eye, w);
+  o.desired.x = out.x;
+  o.desired.y = out.y;
+  o.desired.z = out.z;
+  return true;
+}
+
+/** Blend camera directions, including views that point in opposite directions. */
+export function blendLockLook(eye: V3, base: V3, target: V3, w: number): V3 {
+  if (w >= 1) return { x: target.x, y: target.y, z: target.z };
+  if (w <= 0) return { x: base.x, y: base.y, z: base.z };
+  const a = norm(sub(base, eye)), b = norm(sub(target, eye));
+  const ya = Math.atan2(a.x, a.z), yb = Math.atan2(b.x, b.z);
+  const pa = Math.atan2(a.y, Math.hypot(a.x, a.z)), pb = Math.atan2(b.y, Math.hypot(b.x, b.z));
+  const yaw = ya + wrap(yb - ya) * w, pitch = mix(pa, pb, w);
+  return {
+    x: eye.x + Math.sin(yaw) * Math.cos(pitch) * 10,
+    y: eye.y + Math.sin(pitch) * 10,
+    z: eye.z + Math.cos(yaw) * Math.cos(pitch) * 10,
+  };
+}
+
+/** Screen-right horizontal direction of a camera whose forward horizontal direction is (fx, fz). */
+export function lockStrafeRight(fx: number, fz: number, yaw: number): { x: number; z: number } {
+  const hx = Math.cos(yaw), hz = -Math.sin(yaw);
+  const l = Math.hypot(fx, fz);
+  if (l < 1e-5) return { x: hx, z: hz };
+  const x = -fz / l, z = fx / l;
+  return x * hx + z * hz > 0 ? { x, z } : { x: hx, z: hz };
+}
