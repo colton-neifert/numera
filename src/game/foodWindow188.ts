@@ -199,19 +199,44 @@ export function catchUpOrders(q: Quests | undefined, savedAtMs: number | undefin
 
 /* ------------------------------------------------------------------ cook show */
 
-export type CookAct = "wait" | "toKitchen" | "chop" | "stir" | "bake" | "toCounter" | "serve" | "idle";
+export type CookAct = "wait" | "toKitchen" | "chop" | "stir" | "taste" | "plate" | "toCounter" | "serve" | "idle";
 
-/** What the cook is doing, from the order progress. Walks back to the kitchen, chops, stirs, cooks, walks back. */
+/** What the cook is doing, from the order progress. Walks back to the kitchen, chops, stirs, tastes, plates, walks back. */
 export function cookActAt(v: OrderView, serveU = 1): { act: CookAct; u: number } {
   if (v.phase === "none") return { act: "idle", u: 0 };
   if (v.phase === "ready") return { act: serveU < 1 ? "serve" : "wait", u: serveU };
   const p = v.progress;
   const seg = (a: number, b: number, act: CookAct) => ({ act, u: Math.max(0, Math.min(1, (p - a) / (b - a))) });
-  if (p < 0.14) return seg(0, 0.14, "toKitchen");
-  if (p < 0.42) return seg(0.14, 0.42, "chop");
-  if (p < 0.7) return seg(0.42, 0.7, "stir");
-  if (p < 0.88) return seg(0.7, 0.88, "bake");
-  return seg(0.88, 1, "toCounter");
+  if (p < 0.1) return seg(0, 0.1, "toKitchen");
+  if (p < 0.34) return seg(0.1, 0.34, "chop");
+  if (p < 0.58) return seg(0.34, 0.58, "stir");
+  if (p < 0.72) return seg(0.58, 0.72, "taste");
+  if (p < 0.86) return seg(0.72, 0.86, "plate");
+  return seg(0.86, 1, "toCounter");
+}
+
+/** The cook's real-word line while cooking (shown over the cook's head). */
+export function cookSay(act: CookAct, dish: string): string {
+  const d = dishName(dish);
+  switch (act) {
+    case "toKitchen":
+      return `One ${d}, coming right up!`;
+    case "chop":
+      return "First, chop the fresh bits!";
+    case "stir":
+      return "Now stir it over the fire.";
+    case "taste":
+      return "Let me taste it... Yum!";
+    case "plate":
+      return "Onto a nice warm plate.";
+    case "toCounter":
+    case "serve":
+      return `Here comes your ${d}!`;
+    case "wait":
+      return `Your ${d} is ready!`;
+    default:
+      return "";
+  }
 }
 
 /** "0:12" */

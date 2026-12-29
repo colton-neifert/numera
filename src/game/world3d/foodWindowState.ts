@@ -69,6 +69,8 @@ export function buy(id: string, idx: number): string {
   useGame.setState({ quests: res.quests, coins: res.coins });
   sfx.chime();
   closePanel();
+  live.banner = `${foodWindowById(id)?.cookName ?? "The cook"}: ${res.line}`;
+  live.bannerMs = 3200;
   return res.line;
 }
 

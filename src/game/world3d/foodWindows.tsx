@@ -6,10 +6,10 @@ import * as THREE from "three";
 import { live } from "./live";
 import { heightAt } from "./field";
 import { offerPickup } from "../groundPickup";
-import { FOOD_WINDOWS, cookActAt, dishName, foodWindowById, recipeById, timerLabel, RECIPE_TEACHERS, wallNow, type CookAct } from "../foodWindow188";
+import { FOOD_WINDOWS, cookActAt, cookSay, dishName, foodWindowById, recipeById, timerLabel, RECIPE_TEACHERS, wallNow, type CookAct } from "../foodWindow188";
 import { COUNTER_TOP, BAY_DEPTH, BAY_HALF_W, collideWindows, customerSpot, windowPoint, windowSpots, type WindowSpot } from "./foodWindowSpots";
 import { askRecipe, closePanel, fwUi, openPanel, pickup, settleOrders, viewOf } from "./foodWindowState";
-import { FolkRig, type FolkLink, type FolkRefs } from "./people/folkRig";
+import { FolkKeep, FolkRig, type FolkLink, type FolkRefs } from "./people/folkRig";
 import { folkSpec } from "./people/folkSpec";
 import { FoodWindowOverlay } from "./foodWindowOverlay";
 import { StaticMerge } from "./staticMerge";
@@ -399,6 +399,9 @@ function Cook({ w, spot }: { w: (typeof FOOD_WINDOWS)[number]; spot: WindowSpot 
   const knife = useRef<THREE.Group>(null);
   const spoon = useRef<THREE.Group>(null);
   const held = useRef<THREE.Group>(null);
+  const plate = useRef<THREE.Group>(null);
+  const bubble = useRef<THREE.Sprite>(null);
+  const bubbleText = useRef("");
   const refs: FolkRefs = { root, torso, head, lArm, rArm, lFore, rFore, lHand, rHand, lLeg, rLeg, lShin, rShin, lBoot, rBoot };
   const spec = useMemo(
     () => folkSpec({ tunic: w.look.tunic, hair: w.look.hair, skin: w.look.skin, boots: "#4a3020", pants: "#4a3a2c", apron: w.look.apron, longHair: w.look.longHair }, "fw-" + w.id, false, "villager"),
@@ -431,7 +434,7 @@ function Cook({ w, spot }: { w: (typeof FOOD_WINDOWS)[number]; spot: WindowSpot 
     let face = 0; // yaw, 0 = toward customer (+z)
     const chopX = 0.78, chopZ = -1.83;
     const potX = -0.78, potZ = -1.83;
-    if (act === "toKitchen") {
+    if (act === "toKitchen" || act === "chop" || act === "plate") {
       tx = chopX;
       tz = chopZ;
       face = Math.PI - 0.62;
@@ -439,9 +442,9 @@ function Cook({ w, spot }: { w: (typeof FOOD_WINDOWS)[number]; spot: WindowSpot 
       tx = chopX;
       tz = chopZ;
       face = Math.PI - 0.62;
-    } else if (act === "stir" || act === "bake") {
+    } else if (act === "stir" || act === "taste") {
       tx = potX;
-      tz = act === "bake" ? potZ - 0.04 : potZ;
+      tz = potZ;
       face = -Math.PI + 0.62;
     } else if (act === "toCounter") {
       face = 0;
@@ -482,6 +485,7 @@ function Cook({ w, spot }: { w: (typeof FOOD_WINDOWS)[number]; spot: WindowSpot 
     let showKnife = false;
     let showSpoon = false;
     let showHeld = false;
+    let showPlate = false;
     if (!moving && act === "chop") {
       lax = F * 0.95;
       rax = F * 0.9 + Math.abs(Math.sin(t * 7)) * 0.45 * F;
@@ -498,6 +502,23 @@ function Cook({ w, spot }: { w: (typeof FOOD_WINDOWS)[number]; spot: WindowSpot 
       showSpoon = true;
       if (rArm.current) rArm.current.rotation.z = Math.sin(t * 5) * 0.25;
       if (rFore.current) rFore.current.rotation.z = Math.cos(t * 5) * 0.2;
+    } else if (!moving && act === "taste") {
+      // lifts the spoon from the pot up to the mouth for a taste
+      const lift = Math.min(1, u * 2.2);
+      lax = F * 1.0;
+      rax = F * (1.05 + 1.25 * lift);
+      lfx = F * 0.6;
+      rfx = F * (0.9 + 0.7 * lift);
+      torsoX = 0.1 - 0.12 * lift;
+      showSpoon = true;
+    } else if (!moving && act === "plate") {
+      lax = F * 0.9;
+      rax = F * 0.85 + Math.abs(Math.sin(t * 4)) * 0.3 * F;
+      lfx = F * 0.6;
+      rfx = F * 0.5;
+      torsoX = 0.2;
+      showSpoon = true;
+      showPlate = u > 0.35;
     } else if (!moving && act === "bake") {
       lax = F * 0.8;
       rax = F * 1.2;
@@ -527,6 +548,21 @@ function Cook({ w, spot }: { w: (typeof FOOD_WINDOWS)[number]; spot: WindowSpot 
     if (knife.current) knife.current.visible = showKnife;
     if (spoon.current) spoon.current.visible = showSpoon;
     if (held.current) held.current.visible = showHeld;
+    if (plate.current) plate.current.visible = showPlate;
+    const say = cookSay(act, v.dish);
+    if (bubble.current) {
+      bubble.current.visible = Boolean(say) && v.phase !== "none";
+      if (bubble.current.visible && bubbleText.current !== say) {
+        bubbleText.current = say;
+        const tex = makeBubble(say);
+        const mat = bubble.current.material as THREE.SpriteMaterial;
+        mat.map?.dispose();
+        mat.map = tex;
+        mat.needsUpdate = true;
+        bubble.current.scale.set(2.6, 0.65, 1);
+      }
+      bubble.current.position.set(a.x, 2.25 + Math.sin(t * 2) * 0.03, a.z);
+    }
     void spot;
   });
 
@@ -539,24 +575,14 @@ function Cook({ w, spot }: { w: (typeof FOOD_WINDOWS)[number]; spot: WindowSpot 
             <group ref={lArm} position={[-0.24, 0.41, 0]}>
               <group ref={lFore} position={[0, -0.28, 0.01]}>
                 <group ref={lHand} position={[0.006, -0.262, 0.035]}>
-                  <group ref={knife} visible={false} position={[0, -0.08, 0.05]} rotation={[Math.PI / 2, 0, 0]}>
-                    <mesh>
-                      <boxGeometry args={[0.03, 0.05, 0.34]} />
-                      <meshLambertMaterial color="#d0d4d8" />
-                    </mesh>
-                  </group>
-                  <group ref={spoon} visible={false} position={[0, -0.1, 0.04]}>
-                    <mesh>
-                      <cylinderGeometry args={[0.018, 0.018, 0.42, 6]} />
-                      <meshLambertMaterial color="#a8784a" />
-                    </mesh>
-                  </group>
                 </group>
               </group>
             </group>
             <group ref={rArm} position={[0.24, 0.41, 0]}>
               <group ref={rFore} position={[0, -0.28, 0.01]}>
-                <group ref={rHand} position={[-0.006, -0.262, 0.035]} />
+                <group ref={rHand} position={[-0.006, -0.262, 0.035]}>
+                  {/* Hand tools ride the new villager's right hand (FolkKeep); the old body group is hidden. */}
+                </group>
               </group>
             </group>
           </group>
@@ -575,15 +601,64 @@ function Cook({ w, spot }: { w: (typeof FOOD_WINDOWS)[number]; spot: WindowSpot 
       <group>
         <FolkRig spec={spec} refs={refs} link={link} lift={bodyLift} hideRoot={root} />
       </group>
-      <group ref={held} visible={false} position={[0, 1.0, 0.42]}>
+                  <FolkKeep link={link} slot="rHand">
+                    <group ref={knife} visible={false} position={[0, -0.08, 0.05]} rotation={[Math.PI / 2, 0, 0]}>
+                      <mesh>
+                        <boxGeometry args={[0.035, 0.06, 0.36]} />
+                        <meshLambertMaterial color="#d8dce0" />
+                      </mesh>
+                      <mesh position={[0, 0, 0.24]}>
+                        <boxGeometry args={[0.045, 0.05, 0.14]} />
+                        <meshLambertMaterial color="#6a3e1e" />
+                      </mesh>
+                    </group>
+                    <group ref={spoon} visible={false} position={[0, -0.06, 0.02]} rotation={[Math.PI / 2, 0, 0]}>
+                      <mesh position={[0, 0, 0.12]}>
+                        <cylinderGeometry args={[0.02, 0.02, 0.36, 6]} />
+                        <meshLambertMaterial color="#a8784a" />
+                      </mesh>
+                      <mesh position={[0, 0, 0.33]} scale={[1, 0.35, 1.35]}>
+                        <sphereGeometry args={[0.055, 8, 6]} />
+                        <meshLambertMaterial color="#a8784a" />
+                      </mesh>
+                    </group>
+                  </FolkKeep>
+      {/* folkSkip: hideOld() in folkRig hides every old mesh under the cook root, which hid this dish. */}
+      <group ref={held} visible={false} position={[0, 1.0, -0.42]} userData={{ folkSkip: true }}>
         <Dish />
       </group>
+      <sprite ref={bubble} visible={false} position={[0, 2.25, 0]} scale={[2.6, 0.65, 1]} userData={{ folkSkip: true }}>
+        <spriteMaterial transparent depthWrite={false} />
+      </sprite>
     </group>
   );
 }
 
 /** Which way arm rotation.x swings the arm forward. FolkRig faces -z? Checked in pictures; flip if needed. */
 const ARM_FWD = 1;
+
+/** Speech bubble texture with the cook's words. */
+function makeBubble(text: string) {
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 128;
+  const g = c.getContext("2d")!;
+  g.fillStyle = "rgba(255,248,230,0.95)";
+  g.strokeStyle = "#6a3a14";
+  g.lineWidth = 6;
+  g.beginPath();
+  g.roundRect(6, 6, 500, 100, 26);
+  g.fill();
+  g.stroke();
+  g.fillStyle = "#3a2614";
+  g.font = "bold 40px Georgia, serif";
+  g.textAlign = "center";
+  g.textBaseline = "middle";
+  g.fillText(text, 256, 58, 480);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
 
 function Dish() {
   return (
@@ -633,6 +708,7 @@ function Window3D({ spot: base, m }: { spot: WindowSpot; m: Mats }) {
   const w = foodWindowById(base.id)!;
   const root = useRef<THREE.Group>(null);
   const dish = useRef<THREE.Group>(null);
+  const plate = useRef<THREE.Group>(null);
   const spot = useMemo(() => {
     if (w.town !== "Oakstead") return base;
     const tall = houseTallOf(w.house);
@@ -647,7 +723,12 @@ function Window3D({ spot: base, m }: { spot: WindowSpot; m: Mats }) {
     if (!g) return;
     const near = Math.hypot(live.x - spot.x, live.z - spot.z) < 140;
     g.visible = !live.house && near;
-    if (dish.current) dish.current.visible = viewOf(w.id).phase === "ready";
+    const v = viewOf(w.id);
+    if (dish.current) dish.current.visible = v.phase === "ready";
+    if (plate.current) {
+      const { act, u } = cookActAt(v);
+      plate.current.visible = act === "plate" && u > 0.35;
+    }
     if (g.visible && (scan.current < 0 || clock.elapsedTime - scan.current > 0.6)) {
       scan.current = clock.elapsedTime;
       cutter.update(scene, g, spot);
@@ -659,6 +740,10 @@ function Window3D({ spot: base, m }: { spot: WindowSpot; m: Mats }) {
       <Bay m={m} w={w} spot={spot} />
       <Cook w={w} spot={spot} />
       <group ref={dish} position={[0, COUNTER_TOP + 0.06, 0.05]} visible={false}>
+        <Dish />
+      </group>
+      {/* the dish being plated on the chopping table */}
+      <group ref={plate} position={[1.25, 1.07, -2.45]} visible={false}>
         <Dish />
       </group>
       <Steam show={() => viewOf(w.id).phase === "ready"} x={0} y={COUNTER_TOP + 0.17} z={0.05} />
