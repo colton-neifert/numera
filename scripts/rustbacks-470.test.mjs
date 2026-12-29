@@ -37,7 +37,8 @@ test("data: rustback weapons are Payton's six, in rarity order; tiers tint the a
   assert.equal(rarityOf([100, 100]), "mythical");
   assert.equal(rarityOf([1, 15]), "common");
   assert.equal(SOLDIER_KINDS.rustback.tiers.length, 3);
-  for (const c of CAMPS) assert.ok(c.tiers.length >= 3 && c.tiers.length <= 5, "groups of about 4");
+  // NUM-165 stage 2: the small vp1 pair by the village is deliberately only two weak soldiers
+  for (const c of CAMPS) assert.ok(c.id === "vp1" ? c.tiers.length === 2 : c.tiers.length >= 3 && c.tiers.length <= 5, "groups of about 4");
 });
 
 test("hits for about 5-6 hearts (20-24 quarters) by tier", () => {
