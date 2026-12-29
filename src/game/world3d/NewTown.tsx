@@ -4,6 +4,7 @@ import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
+import { NewTownFolk } from "./NewTownFolk";
 import { heightAt } from "./field";
 import {
   DOOR_H,
@@ -565,6 +566,7 @@ export function NewTown() {
       ))}
       <KneeBallGround />
       <Signpost />
+      <NewTownFolk />
     </group>
   );
 }
