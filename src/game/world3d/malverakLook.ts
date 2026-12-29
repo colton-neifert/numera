@@ -858,8 +858,8 @@ export function malvNoseGeo() {
 export function browGeos(): [THREE.BufferGeometry, THREE.BufferGeometry] {
   return [-1, 1].map((s) =>
     sweep(
-      [V(s * 0.012, 0.148, 0.172), V(s * 0.064, 0.172, 0.164), V(s * 0.118, 0.190, 0.128)],
-      (t) => lerp(0.015, 0.009, Math.abs(t - 0.35) * 1.3),
+      [V(s * 0.010, 0.140, 0.176), V(s * 0.064, 0.176, 0.166), V(s * 0.122, 0.200, 0.128)],
+      (t) => lerp(0.021, 0.010, Math.abs(t - 0.3) * 1.2),
       { segs: 8, n: 8, flat: 0.65 }
     )
   ) as [THREE.BufferGeometry, THREE.BufferGeometry];
@@ -883,18 +883,26 @@ export function hairGeo() {
   cap.translate(0, 0.180, -0.012);
   parts.push(plain(cap));
 
-  const spikes: [number, number, number, number, number, number][] = [
-    [0.00, 0.345, 0.03, 0.034, 0.095, 0.0],
-    [-0.052, 0.335, 0.02, 0.030, 0.085, 0.16],
-    [0.052, 0.335, 0.02, 0.030, 0.085, -0.16],
-    [-0.090, 0.305, -0.01, 0.028, 0.075, 0.30],
-    [0.090, 0.305, -0.01, 0.028, 0.075, -0.30],
-    [-0.032, 0.335, -0.04, 0.032, 0.085, 0.08],
-    [0.032, 0.335, -0.04, 0.032, 0.085, -0.08],
-    [0.00, 0.315, -0.075, 0.032, 0.075, 0.0],
+  // Spiky dark hair: tall tufts that rise behind the crown and poke out between its spikes.
+  const spikes: [number, number, number, number, number, number, number][] = [
+    // x, base y, z, radius, height, tilt z, tilt x
+    [0.00, 0.30, -0.13, 0.040, 0.20, 0.0, -0.35],
+    [-0.07, 0.29, -0.12, 0.036, 0.19, 0.25, -0.3],
+    [0.07, 0.29, -0.12, 0.036, 0.19, -0.25, -0.3],
+    [-0.125, 0.27, -0.07, 0.032, 0.17, 0.45, -0.15],
+    [0.125, 0.27, -0.07, 0.032, 0.17, -0.45, -0.15],
+    [-0.04, 0.31, 0.06, 0.030, 0.17, 0.1, 0.05],
+    [0.04, 0.31, 0.06, 0.030, 0.17, -0.1, 0.05],
+    [-0.105, 0.29, 0.05, 0.028, 0.16, 0.3, 0.0],
+    [0.105, 0.29, 0.05, 0.028, 0.16, -0.3, 0.0],
+    [-0.15, 0.25, 0.0, 0.028, 0.14, 0.6, 0.0],
+    [0.15, 0.25, 0.0, 0.028, 0.14, -0.6, 0.0],
+    [0.0, 0.32, -0.03, 0.034, 0.18, 0.0, -0.1],
   ];
-  for (const [x, y, z, r, h, rz] of spikes) {
+  for (const [x, y, z, r, h, rz, rx] of spikes) {
     const c = new THREE.ConeGeometry(r, h, 5);
+    c.translate(0, h * 0.5, 0);
+    c.rotateX(rx);
     c.rotateZ(rz);
     c.translate(x, y, z);
     parts.push(plain(c));
@@ -982,14 +990,14 @@ export function crownGeo() {
 
   // Tall sharp regal spikes around the crown (front center spike tallest, matching Kal's reference!)
   const spikeDefs: [number, number, number][] = [
-    [0, 0.215, 0.056],          // tall front center spike!
-    [0.68, 0.155, 0.044],       // front-right spike
-    [-0.68, 0.155, 0.044],      // front-left spike
-    [1.42, 0.140, 0.042],       // right side spike
-    [-1.42, 0.140, 0.042],      // left side spike
-    [2.25, 0.115, 0.038],       // back-right spike
-    [-2.25, 0.115, 0.038],      // back-left spike
-    [Math.PI, 0.125, 0.040],    // back center spike
+    [0, 0.25, 0.052],          // tall front center spike!
+    [0.68, 0.19, 0.040],       // front-right spike
+    [-0.68, 0.19, 0.040],      // front-left spike
+    [1.42, 0.175, 0.038],       // right side spike
+    [-1.42, 0.175, 0.038],      // left side spike
+    [2.25, 0.15, 0.036],       // back-right spike
+    [-2.25, 0.15, 0.036],      // back-left spike
+    [Math.PI, 0.16, 0.038],    // back center spike
   ];
   for (const [ang, h, w] of spikeDefs) {
     const cone = new THREE.ConeGeometry(w, h, 4);
@@ -1009,7 +1017,11 @@ export function crownGeo() {
   bezel.translate(0, 0.072, 0.186);
   parts.push(plain(bezel));
 
-  return merge(parts, false);
+  const crown = merge(parts, false);
+  // About 20% bigger than before, still seated down on the head.
+  crown.scale(1.2, 1.2, 1.2);
+  crown.translate(0, -0.012, 0);
+  return crown;
 }
 
 export function flameGeo() {
