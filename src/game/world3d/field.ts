@@ -27,7 +27,8 @@ import { hushDelta, hushShallow, hushSwimU, DEER_TRAIL, CLIFF_TRAIL, SOUTH_TRAIL
 import { RIDGE_C, RIDGE_RX, RIDGE_RZ, angDiff, ellipseR, fieldBowl, ridgeLift } from "./ridgeData";
 import { treeLift } from "./giantTreeData";
 import { RANGE_HALF, RANGE_X0, RANGE_X1, RANGE_Z, rangeFoothillLift, rangeLift } from "./rangeData";
-import { canyonBankLift, canyonLift } from "./canyonData";
+import { canyonBankLift, canyonLift, RIVER_Z } from "./canyonData";
+import { GORGE_BANK_OUT, buildGorgeSurface, gorgeProfile, gorgeSurface, gorgeSurfaceReady } from "./canyonRiver";
 import { enemiesOn } from "../foesSwitch";
 import * as SELF from "./field";
 import { keepBrookCarve, keepBrookU, keepBrookZ, KEEP_BROOK, KEEP_BRIDGE, onKeepBridge } from "./keepBrook";
@@ -1588,6 +1589,15 @@ export function padRetainWalls() {
 }
 
 export function fieldHeight(x: number, z: number): number {
+  const y = fieldHeightOpen(x, z);
+  // NUM-172: the gorge river south of Oakstead gets a real carved bed with gentle banks.
+  if (z > RIVER_Z - GORGE_BANK_OUT && z < RIVER_Z + GORGE_BANK_OUT && x > -250 && x < 175) {
+    if (!gorgeSurfaceReady()) buildGorgeSurface(fieldHeightOpen);
+    return gorgeProfile(x, z, y, gorgeSurface(x));
+  }
+  return y;
+}
+function fieldHeightOpen(x: number, z: number): number {
   // Run 471 OAK_HILL: the rebuilt Oakstead's hill, path, terraces and stairs ride on the natural ground.
   // Run 475 SITE_HILLS: the three-cottage far towns ride on their own small hills the same way.
   return siteHillGround(x, z, oakHillGround(x, z, fieldHeightBase(x, z), fieldHeightBase, TERRAIN_REV), fieldHeightBase, TERRAIN_REV);

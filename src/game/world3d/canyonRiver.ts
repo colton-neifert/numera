@@ -7,6 +7,7 @@ export const GORGE_SEGMENTS = [
 ] as const;
 export const GORGE_FLOW_SPEED = 0.38;
 export const GORGE_OUTER = 4.9;
+// (bank blend distance is GORGE_BANK_OUT below)
 
 export function gorgeSmooth(a: number, b: number, v: number) {
   const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
@@ -53,7 +54,7 @@ export function gorgeDepth(x: number) {
 /** 0 at the centre line, 1 at the water's edge; Infinity away from the two reaches. */
 export function gorgeQ(x: number, z: number) {
   const d = z - RIVER_Z;
-  if (d <= -GORGE_OUTER || d >= GORGE_OUTER) return Infinity;
+  if (d <= -GORGE_BANK_OUT || d >= GORGE_BANK_OUT) return Infinity;
   const half = gorgeHalf(x, d);
   return half > 0 ? Math.abs(d) / half : Infinity;
 }
@@ -68,11 +69,12 @@ export function gorgeProfile(x: number, z: number, original: number, surface: nu
   if (q < 1) {
     // Broad deep middle, shallow shelves at both banks, flat tangents at centre and shore.
     // Integral of a rounded slope: lower peak grade than a single smoothstep.
-    y = surface - gorgeDepth(x) * gorgeRise(q);
+    // gorgeRise is 0 at the centre and 1 at the shore, so the bed meets the water line at the edge.
+    y = surface - gorgeDepth(x) * (1 - gorgeRise(q));
   } else {
     const d = Math.abs(z - RIVER_Z);
     const half = gorgeHalf(x, z - RIVER_Z);
-    const t = (d - half) / (GORGE_OUTER - half);
+    const t = (d - half) / (GORGE_BANK_OUT - half);
     // A low bank contains the water even where the surrounding meadow falls away.
     const rim = surface + 0.10;
     if (t < 0.3) y = surface + 0.10 * gorgeSmooth(0, 0.3, t);
@@ -90,4 +92,67 @@ function gorgeRise(q: number) {
   if (q < a) return v * (q * q) / (2 * a);
   if (q <= 1 - a) return v * (q - a / 2);
   return 1 - v * (1 - q) * (1 - q) / (2 * a);
+}
+
+/* ---- NUM-172: level water surface per reach, and helpers shared by terrain, water, movement ---- */
+
+/** Distance from the centre line where the banks have fully blended back into the meadow. */
+export const GORGE_BANK_OUT = 8.2;
+const SURF_STEP = 0.5;
+const SURF_X0 = -252;
+const SURF_N = Math.round((178 - SURF_X0) / SURF_STEP) + 1;
+let surfTable: Float32Array | null = null;
+
+/**
+ * Build the water level once from the ground as it was before the bed was carved: the average of the two banks
+ * 3.4 m either side of the centre line, smoothed along the river so the surface never steps. Each reach is its own.
+ */
+export function buildGorgeSurface(open: (x: number, z: number) => number) {
+  const raw = new Float32Array(SURF_N);
+  for (let i = 0; i < SURF_N; i++) {
+    const x = SURF_X0 + i * SURF_STEP;
+    raw[i] = (open(x, RIVER_Z - 3.4) + open(x, RIVER_Z + 3.4)) / 2;
+  }
+  const out = new Float32Array(SURF_N);
+  for (let i = 0; i < SURF_N; i++) {
+    const x = SURF_X0 + i * SURF_STEP;
+    const seg = gorgeSegment(x) ?? (x < 0 ? GORGE_SEGMENTS[0] : GORGE_SEGMENTS[1]);
+    let s = 0, w = 0;
+    for (let k = -8; k <= 8; k++) {
+      const xx = Math.max(seg.x0, Math.min(seg.x1, x + k * SURF_STEP));
+      const j = Math.max(0, Math.min(SURF_N - 1, Math.round((xx - SURF_X0) / SURF_STEP)));
+      const ww = 9 - Math.abs(k);
+      s += raw[j]! * ww;
+      w += ww;
+    }
+    out[i] = s / w;
+  }
+  surfTable = out;
+  return out;
+}
+
+export function gorgeSurfaceReady() {
+  return surfTable != null;
+}
+
+/** Level (across the channel) water height at x. */
+export function gorgeSurface(x: number) {
+  const t = surfTable;
+  if (!t) return 0;
+  const f = Math.max(0, Math.min(SURF_N - 1, (x - SURF_X0) / SURF_STEP));
+  const i = Math.min(SURF_N - 2, Math.floor(f));
+  const u = f - i;
+  return t[i]! * (1 - u) + t[i + 1]! * u;
+}
+
+/** Inside the drawn water (bed below the surface), with the channel fully cut. */
+export function gorgeInWater(x: number, z: number) {
+  if (Math.abs(z - RIVER_Z) >= GORGE_OUTER) return false;
+  if (gorgeWeight(x) < 0.5) return false;
+  return gorgeQ(x, z) < 1;
+}
+
+/** Half-width of the water at x on the side of z (for drawing the ribbon). */
+export function gorgeWaterHalf(x: number, z: number) {
+  return gorgeHalf(x, z - RIVER_Z);
 }
