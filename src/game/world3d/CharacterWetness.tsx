@@ -178,7 +178,7 @@ export function CharacterWetness({ worldId }: { worldId: WorldId }) {
       }
     }
     r.discovery -= rawDt;
-    if (r.discovery <= 0 || (!r.hero && r.discovery < 1.5)) {
+    if (r.discovery <= 0) {
       // Finding newly mounted characters: a bounded cadence keeps whole-scene walks rare.
       r.discovery = r.hero ? 3 : 0.5;
       discover(r, scene);
