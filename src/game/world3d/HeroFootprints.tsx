@@ -10,6 +10,7 @@ import { inSledZone, isleSledCover, sledHeight } from "./sledShape";
 import {
   HERO_PRINT_CAP,
   HERO_PRINT_STYLE,
+  heroPrintPose,
   createHeroPrints,
   heroPrintIndoor,
   phaseFoot,
@@ -319,17 +320,8 @@ function placePrints(mesh: THREE.InstancedMesh, world: WorldId) {
     if (count === 2 && n === 1) side = state.lastSide === -1 ? 1 : -1;
     state.lastSide = side;
 
-    let x: number;
-    let z: number;
-    if (have) {
-      const boot = side === -1 ? a : b;
-      x = boot.x;
-      z = boot.z;
-    } else {
-      // Character's right is (-cos yaw, sin yaw) for forward (sin yaw, cos yaw).
-      x = live.x - Math.cos(live.yaw) * side * 0.14;
-      z = live.z + Math.sin(live.yaw) * side * 0.14;
-    }
+    const pose = heroPrintPose(side, live, have ? (side === -1 ? a : b) : null);
+    const { x, z } = pose;
 
     const kind = groundAt(x, z, world);
     if (!printGround(kind)) continue;
@@ -352,7 +344,7 @@ function placePrints(mesh: THREE.InstancedMesh, world: WorldId) {
       const s = Math.sqrt(e[0]! * e[0]! + e[1]! * e[1]! + e[2]! * e[2]!);
       if (s > 0.4 && s < 2.5) scale = s;
     }
-    const i = state.add(kind, side, x, z, live.yaw, height, scale);
+    const i = state.add(kind, side, x, z, pose.yaw, height, scale);
     if (i >= 0) {
       writePrint(mesh, i);
       track.matrixDirty = true;

@@ -56,6 +56,19 @@ export type HeroPrint = {
 
 export const HERO_PRINT_LIFT = 0.015;
 
+/** Placement and print rotation for the hero, whose model faces local -z. Print toes are local +z. */
+export function heroPrintPose(
+  side: FootSide,
+  hero: { x: number; z: number; yaw: number },
+  boot: { x: number; z: number } | null = null,
+): { x: number; z: number; yaw: number } {
+  return {
+    x: boot ? boot.x : hero.x + Math.cos(hero.yaw) * side * 0.14,
+    z: boot ? boot.z : hero.z - Math.sin(hero.yaw) * side * 0.14,
+    yaw: hero.yaw + Math.PI,
+  };
+}
+
 export function createHeroPrints(cap = HERO_PRINT_CAP) {
   const prints: HeroPrint[] = [];
   for (let i = 0; i < cap; i++) {

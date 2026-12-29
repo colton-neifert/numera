@@ -188,3 +188,54 @@ test("NUM-166: walking, running and sprinting trigger both the step sound and th
     }
   }
 });
+
+test("NUM-166: toes follow the hero's travel direction and left and right prints stay on their own sides", async () => {
+  const THREE = await import("three");
+  const src = read("src/game/world3d/HeroFootprints.tsx");
+  assert.match(src, /heroPrintPose\(side, live, have \? \(side === -1 \? a : b\) : null\)/);
+  assert.match(src, /state\.add\(kind, side, x, z, pose\.yaw, height, scale\)/);
+
+  // Use the renderer's actual matrix writer to check the direction of the drawn toes.
+  const start = src.indexOf("function writePrint(");
+  const end = src.indexOf("function findBoots(", start);
+  assert.ok(start >= 0 && end > start);
+  const s = P.createHeroPrints();
+  const matrix = new THREE.Matrix4();
+  const ctx = {
+    state: s, matrix, normal: new THREE.Vector3(), forward: new THREE.Vector3(), right: new THREE.Vector3(),
+    Math, colors: { sand: new THREE.Color(), snow: new THREE.Color(), dirt: new THREE.Color() },
+  };
+  vm.createContext(ctx);
+  vm.runInContext(ts.transpileModule(src.slice(start, end), { compilerOptions: { target: ts.ScriptTarget.ES2022 } }).outputText, ctx);
+  const mesh = { setMatrixAt() {}, setColorAt() {} };
+
+  for (const yaw of [0, Math.PI / 4, Math.PI / 2, 2.4, Math.PI, -Math.PI / 2, -0.7]) {
+    const heroRoot = new THREE.Group();
+    heroRoot.position.set(12, 0, -8);
+    heroRoot.rotation.y = yaw;
+    heroRoot.updateMatrixWorld(true);
+    const origin = heroRoot.localToWorld(new THREE.Vector3(0, 0, 0));
+    const ahead = heroRoot.localToWorld(new THREE.Vector3(0, 0, -1)).sub(origin);
+    const travel = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
+    assert.ok(ahead.distanceTo(travel) < 1e-9, "hero model forward at yaw " + yaw);
+    const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+
+    for (const useBoots of [true, false]) {
+      for (const side of [-1, 1]) {
+        // The hero's left boot is on local -x and the right boot on local +x.
+        const boot = useBoots ? heroRoot.localToWorld(new THREE.Vector3(side * 0.16, 0.12, 0)) : null;
+        const pose = P.heroPrintPose(side, { x: origin.x, z: origin.z, yaw }, boot);
+        const i = s.add("sand", side, pose.x, pose.z, pose.yaw, flat);
+        assert.ok(i >= 0);
+        ctx.writePrint(mesh, i);
+        const heel = new THREE.Vector3(0, 0, -0.108).applyMatrix4(matrix);
+        const toe = new THREE.Vector3(0, 0, 0.065).applyMatrix4(matrix);
+        const direction = toe.sub(heel).normalize();
+        const label = (useBoots ? "boots" : "fallback") + ", side " + side + ", yaw " + yaw;
+        assert.ok(direction.dot(travel) > 0.99, label + ": toes point " + direction.toArray());
+        const lateral = (s.prints[i].x - origin.x) * right.x + (s.prints[i].z - origin.z) * right.z;
+        assert.ok(lateral * side > 0.1, label + ": lateral offset " + lateral);
+      }
+    }
+  }
+});
