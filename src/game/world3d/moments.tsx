@@ -28,7 +28,6 @@ export function Moments() {
   const glow = useRef<THREE.Group>(null);
   const bird = useRef({ y: 2.4, gone: 0 });
   const birdG = useRef<THREE.Group>(null);
-  const said = useRef(false);
 
   useFrame((_, dt) => {
     const f = frog.current;
@@ -97,14 +96,8 @@ export function Moments() {
       });
     }
 
-    const { x: sx, z: sz } = vPull(VX + 18, VZ + 4);
-    if (!said.current && Math.hypot(live.x - sx, live.z - sz) < 2.4 && !live.talking) {
-      said.current = true;
-      live.hint = "Oakstead. Travelers, traders, and people who are definitely not hiding anything.";
-    }
   });
 
-  const signY = heightAt(VX + 18, VZ + 4);
   return (
     <group>
       <group ref={frogG}>
@@ -159,20 +152,6 @@ export function Moments() {
         <mesh name="wingR" position={[0.08, 0.09, 0.01]} rotation={[0, 0, -0.15]}>
           <boxGeometry args={[0.12, 0.02, 0.14]} />
           {lamb("#5a4230")}
-        </mesh>
-      </group>
-      <group position={[VX + 18, signY, VZ + 4]}>
-        <mesh position={[0, 0.7, 0]} castShadow>
-          <boxGeometry args={[0.12, 1.4, 0.12]} />
-          {lamb("#5a3a22")}
-        </mesh>
-        <mesh position={[0, 1.35, 0]} castShadow>
-          <boxGeometry args={[1.15, 0.55, 0.08]} />
-          {lamb("#c4a56a")}
-        </mesh>
-        <mesh position={[0, 1.42, 0.05]}>
-          <boxGeometry args={[0.7, 0.08, 0.02]} />
-          {lamb("#3a2a18")}
         </mesh>
       </group>
     </group>

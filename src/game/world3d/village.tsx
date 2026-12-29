@@ -20,7 +20,7 @@ import { heightAt, padRetainWalls, pathU, POND, VX as FIELD_VX, VZ as FIELD_VZ, 
 import { pushAabb } from "./house";
 import { live } from "./live";
 import { sfx } from "../audio";
-import { N64Sign, N64Well, Flame } from "./actors";
+import { N64Well, Flame } from "./actors";
 import { TownSigns } from "./signs";
 import { lamb as stdLamb, type MatKind } from "./mats";
 import { sampleH } from "./lush/grid";
@@ -1260,7 +1260,6 @@ export function Village({ worldId }: { worldId: WorldId }) {
       <Wagon />
       <HayBale />
       {/* Run 177 OAKSTEAD outdoor polish: mill prop retired with the mill house. */}
-      <N64Sign {...vPull(VX + 4, VZ + 22)} />
     </group>
   );
 }

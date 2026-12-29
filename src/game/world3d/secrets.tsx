@@ -1374,7 +1374,6 @@ function WildToys() {
   return (
     <group>
       <LookoutTower />
-      <LookoutSign />
       {/* Run 177 OAKSTEAD_SMALL (Payton): no hot-air balloon / chart / balloon sign. */}
       <SwordCamp />
       {/* Run 177 FIELD_HUB day: sand disc + cactus at the Buried Dunes pocket (DESERT_AT relocated). */}
@@ -3981,7 +3980,6 @@ function ExtraWhimsy() {
       <RainWorm />
       <ShadowFive />
       <LookoutTower />
-      <LookoutSign />
       <KeepOffGrass />
       <SkipStones />
       <TalkMoon />
@@ -6929,15 +6927,6 @@ function LookoutTower() {
       </mesh>
     </group>
   );
-}
-
-function LookoutSign() {
-  useFrame(() => {
-    if (live.house) return;
-    const d = Math.hypot(live.x - (VX - 8), live.z - (VZ + 28));
-    if (d < 1.8) live.hint = "NORTH · the rest of the vale";
-  });
-  return <N64Sign {...vPull(VX - 8, VZ + 28)} />;
 }
 
 function KeepOffGrass() {
