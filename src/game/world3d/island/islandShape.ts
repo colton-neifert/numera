@@ -1,3 +1,4 @@
+import { EDGE_WALL_M, edgeSD } from "../worldEdgeRules";
 /**
  * Island Plan Phase 1 (Run 275): the seamless island prototype. PURE MATH ONLY — no three.js, no React, no imports
  * from field.ts (field imports this), so node tests can load it on its own.
@@ -582,7 +583,9 @@ export function islandStep(fx: number, fz: number, tx: number, tz: number, groun
     const h = ground(x, z);
     // NUM-8 COAST (Run 535): the sea is swimmable now, out to the SEA_EDGE_Q ring (a soft wall in the water);
     // a step that heads back toward land is always allowed, so nobody gets stuck past the ring.
-    if (h < SEA_Y - 1.05 && !seaOpen(x, z, q0)) return false;
+    // NUM-163: the old coast ring is open now; the sea runs out to the world rim, and only the wall 30 ft past the
+    // rim stops a swimmer (heading back in is always allowed).
+    if (h < SEA_Y - 1.05 && edgeSD(x, z) > EDGE_WALL_M && edgeSD(x, z) > edgeSD(fx, fz) + 1e-6) return false;
     if (airborne) return true;
     const s = Math.hypot(x - fx, z - fz);
     const rise = h - ground(fx, fz);

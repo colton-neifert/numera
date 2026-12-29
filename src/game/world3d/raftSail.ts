@@ -1,3 +1,4 @@
+import { edgeSD } from "./worldEdgeRules";
 /**
  * NUM-8 RAFT_SAIL (Run 532): wooden log rafts with a mast and a cloth sail on the three big meadow lakes, and the
  * Gale Leaf that sails them. Pure rules here (no three.js), so tests can drive the whole thing:
@@ -75,7 +76,8 @@ export const seaWater: WaterFn = (x, z) => {
   if (!ISLAND_ON || coreKeep(x, z) > 0.5) return null;
   const depth = SEA_Y - fieldHeight(x, z);
   if (!(depth > 0)) return null;
-  if (!inInnerSea(x, z) && coastQ(x, z) > SEA_EDGE_Q) return { surf: SEA_Y, depth: -1, edge: true };
+  // NUM-163: rafts may sail the outer sea now, but never over the world-edge waterfall rim.
+  if (edgeSD(x, z) > -1.5) return { surf: SEA_Y, depth: -1, edge: true };
   return { surf: SEA_Y, depth };
 };
 /** Any raft water: a big lake first, else the island sea. */

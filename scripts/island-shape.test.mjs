@@ -11,7 +11,11 @@ const dir = mkdtempSync(join(tmpdir(), "island-"));
 const js = ts.transpileModule(readFileSync("src/game/world3d/island/islandShape.ts", "utf8"), {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
 }).outputText;
-writeFileSync(join(dir, "islandShape.mjs"), js);
+const edgeJs = ts.transpileModule(readFileSync("src/game/world3d/worldEdgeRules.ts", "utf8"), {
+  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
+}).outputText.replace("./island/islandShape", "./islandShape.mjs");
+writeFileSync(join(dir, "worldEdgeRules.mjs"), edgeJs);
+writeFileSync(join(dir, "islandShape.mjs"), js.replace("../worldEdgeRules", "./worldEdgeRules.mjs"));
 const I = await import(pathToFileURL(join(dir, "islandShape.mjs")).href);
 const H = (x, z, old = 4) => I.islandHeight(x, z, old);
 const sledSrc = readFileSync("src/game/world3d/sledShape.ts", "utf8").replace(
@@ -110,8 +114,8 @@ test("walking rules: no straight up a cliff, no walking into deep sea, slopes an
   assert.deepEqual(I.islandStep(W.x, z, W.x, z + 0.3, ground, false), { x: W.x, z });
   // In the air (a jump or a fall) the rise rule does not apply.
   assert.equal(I.islandStep(W.x, z, W.x, z + 0.3, ground, true), null);
-  // Far out at sea is refused.
-  assert.ok(I.islandStep(0, -1700, 0, -1760, ground, false));
+  // NUM-163: the old coast ring is open; far out at sea is swimmable now, up to the wall 30 ft past the world rim.
+  assert.equal(I.islandStep(0, -1700, 0, -1760, ground, false), null);
   // Gentle ground is fine.
   assert.equal(I.islandStep(-800, -800, -800.2, -800.1, ground, false), null);
   // The heartland is never touched.

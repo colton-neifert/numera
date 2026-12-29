@@ -13,6 +13,7 @@ globalThis.window={location:{search:"?island=1"},localStorage:{getItem:()=>null,
 const FI = await import("./src/game/world3d/field.ts");
 const I = await import("./src/game/world3d/island/islandShape.ts");
 const R = await import("./src/game/world3d/raftSail.ts");
+const E = await import("./src/game/world3d/worldEdgeRules.ts");
 const V = await import("./src/game/world3d/island/valleyMarkRules.ts");
 const H = FI.fieldHeight;
 const out = { draft: R.RAFT_DRAFT, on: I.ISLAND_ON, sea: I.SEA_Y, edge: I.SEA_EDGE_Q };
@@ -37,17 +38,17 @@ out.fleet = fleet.map((r) => r.id);
 const sea = fleet.find((r) => r.id === "raft-sea-south");
 out.raft = { x: sea.x, z: sea.z, yaw: sea.yaw, q: I.coastQ(sea.x, sea.z), floats: R.hullFloats(R.raftWater, sea.x, sea.z, sea.yaw), depth: I.SEA_Y - H(sea.x, sea.z) };
 const s = { ...sea };
-let maxQ = 0, bad = 0, pushed = false;
+let maxQ = 0, bad = 0, pushed = false, maxSd = -1e9;
 const check = () => { for (const p of R.hullPoints(s.x, s.z, s.yaw)) { const w = R.raftWater(p.x, p.z); if (!w || w.edge || w.depth < R.RAFT_DRAFT) bad++; } };
-for (let i = 0; i < 30 * 40; i++) { if (i % 12 === 0) { s.fanCd = 0; R.fanGust(s); } R.stepRaftPhysics(s, 1 / 30, R.raftWater); maxQ = Math.max(maxQ, I.coastQ(s.x, s.z)); check(); if (s.vz > 0.3) pushed = true; }
-out.out = { maxQ, bad, pushed, vz: s.vz, pos: [s.x, s.z] };
+for (let i = 0; i < 30 * 40; i++) { if (i % 12 === 0) { s.fanCd = 0; R.fanGust(s); } R.stepRaftPhysics(s, 1 / 30, R.raftWater); maxQ = Math.max(maxQ, I.coastQ(s.x, s.z)); maxSd = Math.max(maxSd, E.edgeSD(s.x, s.z)); check(); if (s.vz > 0.3) pushed = true; }
+out.out = { maxQ, maxSd, bad, pushed, vz: s.vz, pos: [s.x, s.z] };
 // turn east and sail along the coast
 let f = 0; while (s.yaw > -Math.PI / 2 && f < 900) { R.stepRaftPhysics(s, 1 / 30, R.raftWater, 1, 0); f++; }
 let along = 0;
-for (let i = 0; i < 30 * 40; i++) { if (i % 12 === 0) { s.fanCd = 0; R.fanGust(s); } along += R.stepRaftPhysics(s, 1 / 30, R.raftWater).moved; maxQ = Math.max(maxQ, I.coastQ(s.x, s.z)); check(); }
+for (let i = 0; i < 30 * 40; i++) { if (i % 12 === 0) { s.fanCd = 0; R.fanGust(s); } along += R.stepRaftPhysics(s, 1 / 30, R.raftWater).moved; maxQ = Math.max(maxQ, I.coastQ(s.x, s.z)); maxSd = Math.max(maxSd, E.edgeSD(s.x, s.z)); check(); }
 const hop = R.hopDir(s, R.raftWater);
 const hopQ = I.coastQ(s.x + hop.x * 3.2, s.z + hop.z * 3.2);
-out.along = { x: s.x, along, maxQ, bad, hopQ };
+out.along = { x: s.x, along, maxQ, maxSd, bad, hopQ, hopSd: E.edgeSD(s.x + hop.x * 3.2, s.z + hop.z * 3.2) };
 // sailing home: the shallows stop it near the shore
 { const b = { ...sea }; b.yaw = Math.PI; let bumped = false;
   for (let i = 0; i < 30 * 40; i++) { if (i % 12 === 0) { b.fanCd = 0; R.fanGust(b); } bumped ||= R.stepRaftPhysics(b, 1 / 30, R.raftWater).bumped; }
@@ -65,6 +66,7 @@ out.step = {
   back: I.islandStep(0, ringZ - 1.5, 0, ringZ - 1.1, g, false),
   far: I.islandStep(0, -1700, 0, -1760, g, false),
   core: I.islandStep(0, -100, 0, -100.3, () => 999, false),
+  ...(() => { let wz = -1700; while (E.edgeSD(0, wz - 1) <= E.EDGE_WALL_M) wz -= 1; return { wallZ: wz, wallOut: I.islandStep(0, wz - 0.2, 0, wz - 0.8, g, false), wallOutAir: I.islandStep(0, wz - 0.2, 0, wz - 0.8, g, true), wallBack: I.islandStep(0, wz - 2, 0, wz - 1, g, false), rimRaft: R.seaWater(0, wz - 20) }; })(),
   deep: g(0, ringZ + 20) < I.SEA_Y - 1.05,
 };
 // 4) landmarks
@@ -120,26 +122,31 @@ test("Run 535: one coastal raft off the south beach, afloat, bow out to sea", ()
   for (const l of R.lakeRafts) assert.ok(l.floats, l.id + " still afloat");
 });
 
-test("Run 535: the outer sea ring stops the coastal raft and the swell pushes it back", () => {
-  assert.ok(R.out.maxQ <= R.edge + 0.002, "max q " + R.out.maxQ + " vs ring " + R.edge);
+test("Run 535 / NUM-163: the coastal raft may sail past the old sea ring but never over the world-edge rim", () => {
+  assert.ok(R.out.maxQ > R.edge + 0.01, "sailed past the old ring, max q " + R.out.maxQ);
+  assert.ok(R.out.maxSd <= -1.5 + 0.01, "never past the rim, max sd " + R.out.maxSd);
   assert.equal(R.out.bad, 0, "hull always in floatable water");
-  assert.ok(R.out.pushed, "at the ring the raft was pushed back north");
+  // NUM-163: the old ring no longer pushes; the rim is far out to sea.
   assert.ok(R.along.along > 80, "sailed " + R.along.along + " m along the coast");
-  assert.ok(R.along.maxQ <= R.edge + 0.002);
+  assert.ok(R.along.maxSd <= -1.5 + 0.01, "along the coast, never past the rim");
   assert.equal(R.along.bad, 0);
-  assert.ok(R.along.hopQ <= R.edge, "hop off never lands past the ring");
+  assert.ok(R.along.hopSd <= -1.5 + 0.01, "hop off never lands past the rim");
   assert.ok(R.home.moved > 2 && R.home.moved < 25, "sailing home moves toward the beach then stops (" + R.home.moved.toFixed(1) + " m)");
   assert.equal(R.home.speed, 0, "stopped in the shallows");
   assert.ok(R.home.minHull < R.draft + 0.15, "a hull point is in the shallows");
 });
 
-test("Run 535: swimming out stops at the sea ring, heading back is allowed, deep sea far out is refused", () => {
+test("Run 535 / NUM-163: swimming out passes the old sea ring; the wall 30 ft past the world rim stops him, heading back is allowed", () => {
   assert.ok(R.step.deep, "start is in deep water");
   assert.equal(R.step.inside, null);
-  assert.ok(R.step.outward, "stepping out past the ring is refused");
-  assert.ok(R.step.outwardAir);
+  assert.equal(R.step.outward, null, "stepping out past the old ring is open now");
+  assert.equal(R.step.outwardAir, null);
+  assert.ok(R.step.wallOut, "stepping out past the wall is refused");
+  assert.ok(R.step.wallOutAir);
+  assert.equal(R.step.wallBack, null, "heading back from past the wall is allowed");
+  assert.equal(R.step.rimRaft?.edge, true, "raft water past the rim is an edge");
   assert.equal(R.step.back, null, "heading home from past the ring is allowed");
-  assert.ok(R.step.far);
+  assert.equal(R.step.far, null, "far out at sea is open now");
   assert.equal(R.step.core, null);
 });
 

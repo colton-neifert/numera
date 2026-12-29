@@ -1,3 +1,4 @@
+import { edgeFallLoudness } from "../world3d/worldEdgeRules";
 import { PlaceReveal } from "../components/PlaceReveal";
 import { claimFolk } from "../world3d/folkClaim";
 import { enemiesOn } from "../foesSwitch";
@@ -813,7 +814,7 @@ export function OverworldScreen() {
         const fallX = POND.x - 7.4;
         const fallZ = POND.z - POND.r * 0.78;
         const fallLin = Math.max(0, 1 - Math.hypot(live.x - fallX, live.z - fallZ) / 28);
-        const fall = fallLin * fallLin;
+        const fall = Math.max(fallLin * fallLin, worldId === "meadow" && !live.house ? edgeFallLoudness(live.x, live.z) : 0);
         const nearCreek = live.x > -36 && live.x < 4 && live.z < -128 && live.z > -146;
         const creekLin = nearCreek ? Math.max(0, 1 - Math.abs(live.z + 136.4) / 8) : 0;
         const pondLin = Math.max(0, 1 - pondD / 22);

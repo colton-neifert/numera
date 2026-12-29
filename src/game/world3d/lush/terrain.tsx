@@ -12,6 +12,7 @@ import { GROUND, NIGHT_DESAT, NIGHT_DESAT_GLSL, groundShade, turfColor, turfTint
 import { applyDarkPatch } from "../grassFoliage105";
 import { treeSolids } from "../field";
 import { atmo } from "./atmo";
+import { EDGE_SD_GLSL, edgeSdRect, edgeSdTexture } from "../worldEdgeArt";
 import { ISLAND_ON, VOLCANO, duneSand, islandPaint, vnoise } from "../island/islandShape";
 import { regionGround } from "../island/regionGround";
 import { groundPatch, type Patch } from "../groundPatch";
@@ -584,6 +585,8 @@ function groundMaterial(level: number, shared: Shared) {
     sh.uniforms.uNightDesat = NIGHT_DESAT;
     // Run 334 VOLCANO_LOOK: Ember Peak's cliff bands are dark brown / charcoal rock, not the pale sandstone blocks.
     sh.uniforms.uVolc = { value: new THREE.Vector3(VOLCANO.x, VOLCANO.z, ISLAND_ON ? VOLCANO.r * 1.05 : 0) };
+    sh.uniforms.uEdgeSd = { value: ISLAND_ON ? edgeSdTexture() : null };
+    sh.uniforms.uEdgeRect = { value: edgeSdRect() };
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", `#include <common>\nvarying vec3 vLushPos;\nvarying float vLushSteep;\nvarying vec3 vLushCliff;\nvarying vec3 vLushGround;\nattribute vec2 lushCliff;\nattribute vec3 lushGround;\nuniform float uSink;\nuniform vec4 uFine;`)
       .replace(
@@ -599,6 +602,7 @@ function groundMaterial(level: number, shared: Shared) {
       .replace(
         "#include <common>",
         `#include <common>
+        ${ISLAND_ON ? EDGE_SD_GLSL : ""}
         varying vec3 vLushPos;
         varying float vLushSteep;
         varying vec3 vLushCliff;
@@ -610,6 +614,7 @@ function groundMaterial(level: number, shared: Shared) {
       .replace(
         "#include <color_fragment>",
         `#include <color_fragment>
+        ${ISLAND_ON ? "if (edgeSD(vLushPos.xz) > 0.0) discard;" : ""}
         {
           vec2 wp = vLushPos.xz;
           // Look pass 7 (Windcliff): smoothed steepness (vLushCliff.x) and triplanar noise on faces. Pass 6 mixed the

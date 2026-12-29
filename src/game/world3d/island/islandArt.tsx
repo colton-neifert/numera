@@ -20,6 +20,7 @@ import { CoastArt } from "./coastArt";
 import { MarshPuddles } from "./marshPuddles";
 import { DuskspireCastle } from "../duskspireCastle";
 import { AlderhavenVillage } from "../alderhaven";
+import { EDGE_SD_GLSL, WorldEdgeArt, edgeSdRect, edgeSdTexture } from "../worldEdgeArt";
 import { CORE, ISLE_SPOTS, LAKES, SEA_Y, WIND_CLIFF, coastQ, coreKeep, islandMacro, islandPines, islandTallU, vnoise } from "./islandShape";
 
 /**
@@ -90,12 +91,15 @@ uniform vec3 uSunDir;
 uniform vec3 uSunColor;
 uniform float uGlow;
 varying vec3 vW;
+${EDGE_SD_GLSL}
 float oHash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float oNoise(vec2 p){
   vec2 i = floor(p); vec2 f = fract(p); vec2 u = f*f*(3.0-2.0*f);
   return mix(mix(oHash(i), oHash(i+vec2(1,0)), u.x), mix(oHash(i+vec2(0,1)), oHash(i+vec2(1,1)), u.x), u.y);
 }
 void main() {
+  float eSd = edgeSD(vW.xz);
+  if (eSd > 0.0) discard;
   vec2 uv = (vW.xz - uRect.xy) / uRect.z;
   float inside = step(0.0, uv.x) * step(uv.x, 1.0) * step(0.0, uv.y) * step(uv.y, 1.0);
   float d = mix(uMaxD, texture2D(uDepth, clamp(uv, 0.0, 1.0)).r * uMaxD, inside);
@@ -140,6 +144,10 @@ void main() {
   // Sparkles.
   float sp = step(0.985, oNoise(vW.xz * 2.2 + t * 0.6)) * (1.0 - uDusk * 0.6) * (1.0 - near);
   col += sp * 0.25;
+  // Foam only right at the lip, streaked so the sea stays blue as it runs toward the edge.
+  float lipK = 1.0 - smoothstep(0.0, 7.0, -eSd);
+  float churn = 0.45 + 0.55 * oNoise(vW.xz * 0.22 + vec2(uTime * 0.5, -uTime * 0.15));
+  col = mix(col, uFoam, clamp(lipK * churn, 0.0, 1.0) * 0.9);
   gl_FragColor = vec4(col, 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -184,6 +192,8 @@ function IslandOcean() {
       ]),
     });
     m.uniforms.uDepth!.value = depth;
+    m.uniforms.uEdgeSd = { value: edgeSdTexture() };
+    m.uniforms.uEdgeRect = { value: edgeSdRect() };
     return m;
   }, [depth]);
   useEffect(() => () => mat.dispose(), [mat]);
@@ -429,6 +439,7 @@ export function IslandArt() {
   return (
     <>
       <IslandOcean />
+      <WorldEdgeArt />
       <CoastArt />
       <IslandPines />
       <IslandTallGrass />

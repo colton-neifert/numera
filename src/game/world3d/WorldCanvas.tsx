@@ -214,6 +214,7 @@ import {
 } from "./house";
 import { camPitchCap, camWall, sweepCamera3D } from "./camTerrain";
 import { checkFallRescue, makeSafeSpot, recordSafeGround } from "./fallRescue";
+import { edgeFallRespawn, edgeMoveLimit, edgeSD, edgeSafeSpotOk } from "./worldEdgeRules";
 import { clampPitch, elevOf, lookUpExtra, pitchPos, tiltUp } from "./camLookUp";
 import { sunDirAt } from "./sunPath";
 import {
@@ -3234,8 +3235,41 @@ function Player({
       // Run 553 NUM-90: track lastSafeGround on solid ground above water/void & run ironclad endless-fall rescue.
       if (!live.house && !live.dungeon && (!live.realm || live.realm === "surface")) {
         const gHere = heightAt(live.x, live.z);
-        recordSafeGround(lastSafeGround.current, live.x, live.y, live.z, gHere, Boolean(live.grounded && !live.swim && !live.climbing));
-        const rescue = checkFallRescue(live, gHere, lastSafeGround.current, heightAt);
+        recordSafeGround(
+          lastSafeGround.current,
+          live.x,
+          live.y,
+          live.z,
+          gHere,
+          Boolean(live.grounded && !live.swim && !live.climbing) &&
+            (!(ISLAND_ON && worldId === "meadow") ||
+              edgeSafeSpotOk(live.x, live.z, gHere, { raft: live.raft >= 0, onFoot: Boolean(live.grounded && !live.swim && !live.climbing) })),
+        );
+        // NUM-163: rafts and the kite stop at the waterfall rim; the wall 30 ft past it stops everyone else.
+        if (ISLAND_ON && worldId === "meadow") {
+          const lim = edgeMoveLimit(live.x, live.z, { raft: live.raft >= 0, kite: Boolean(live.gliding || live.balloonRide) });
+          if (lim) {
+            live.x = lim.x;
+            live.z = lim.z;
+          }
+        }
+        // NUM-163: fell off the world's edge -> back to the last safe spot with a half-heart bump (never the last heart).
+        const edgeBack = ISLAND_ON && worldId === "meadow" ? edgeFallRespawn(live, lastSafeGround.current, heightAt) : null;
+        if (edgeBack) {
+          live.x = edgeBack.x;
+          live.y = edgeBack.y;
+          live.z = edgeBack.z;
+          live.speed = 0;
+          live.vx = 0;
+          vy.current = 0;
+          live.grounded = true;
+          live.gliding = false;
+          const gsE = useGame.getState();
+          useGame.setState({ hp: Math.max(1, gsE.hp - edgeBack.hpLoss) });
+          live.hurtT = 0.35;
+          sfx.respawn();
+        }
+        const rescue = edgeBack ? null : checkFallRescue(live, gHere, lastSafeGround.current, heightAt);
         if (rescue) {
           live.x = rescue.x;
           live.y = rescue.y;
@@ -4863,6 +4897,8 @@ function Player({
       const inMainLake = openMeadow && (inMainPondBasin(live.x, live.z) || inBigLake(live.x, live.z) || inIslandSea(live.x, live.z));
       swimSurf.current = mainSwim;
       live.swim = ((inMainLake ? mainSwim != null : wet > 0.62) || inMoat || poolSwim) && !live.house && !live.mounted && live.raft < 0; // NUM-8: on a raft is not swimming
+      // NUM-163: past the world-edge waterfall rim there is nothing to swim in; he falls.
+      if (ISLAND_ON && worldId === "meadow" && !live.house && edgeSD(live.x, live.z) > 0) live.swim = false;
       // Wading in off the bank used to switch to swimming silently (only a fall splashed). Splash and ring once
       // on the way in, with a cooldown so bobbing at the edge doesn't machine-gun it.
       swimSplashCd.current = Math.max(0, swimSplashCd.current - dt);
@@ -5122,6 +5158,8 @@ function Player({
       if (worldId === "meadow" && !live.house && !live.dungeon && inBigLake(live.x, live.z)) ground = terrain + sink;
       // NUM-8 COAST (Run 535): the same out past the island beach, so he wades down into the sea instead of walking on air.
       if (worldId === "meadow" && !live.house && !live.dungeon && inIslandSea(live.x, live.z)) ground = terrain + sink;
+      // NUM-163: past the rim the sea has poured away; no floor until the fall respawn catches him.
+      if (ISLAND_ON && worldId === "meadow" && !live.house && !live.dungeon && edgeSD(live.x, live.z) > 0) ground = -600;
       // Run 158 NO_LAUNCH (Payton: "random spots near the woods fling me up"): walking into a floor that is suddenly
       // much higher (a big rock's top, a roof edge, a ledge or log lift overlapping the slope) used to snap the hero
       // straight up onto it in one frame, which read as a launch and let him onto cliff tops. More than a step up
