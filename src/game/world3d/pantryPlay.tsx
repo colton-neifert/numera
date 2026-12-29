@@ -320,27 +320,36 @@ function makeHeartfruitArt(lite: boolean) {
   const up = new THREE.Vector3(0, 1, 0);
   const forward = new THREE.Vector3(0, 0, 1);
 
-  // Find opaque leaves on the outside of the shrub; skip holes and leaves hidden deep inside it.
-  const middle = new THREE.Vector3(0, 0.32, 0);
-  const candidates: { hit: THREE.Intersection; dir: THREE.Vector3; depth: number }[] = [];
-  for (let j = 0; j < 96; j++) {
+  // Tuck fruit into dense foliage: each spot needs leaves behind it and around it.
+  const middle = new THREE.Vector3(0, 0.34, 0);
+  const candidates: { hit: THREE.Intersection; dir: THREE.Vector3; depth: number; dense: number }[] = [];
+  for (let j = 0; j < 144; j++) {
     const a = j * 2.399963;
-    const e = 0.02 + 0.86 * ((j * 37) % 96) / 95;
+    const e = 0.12 + 0.95 * ((j * 37) % 144) / 143;
     const dir = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
     const origin = middle.clone().addScaledVector(dir, 3);
-    const hit = new THREE.Raycaster(origin, dir.clone().negate()).intersectObject(probe, false).find(opaque);
-    if (!hit || hit.point.y < 0.18) continue;
+    const hits = new THREE.Raycaster(origin, dir.clone().negate()).intersectObject(probe, false).filter(opaque);
+    const hit = hits[0];
+    if (!hit || hit.point.y < 0.24) continue;
     const point = hit.point;
-    const depth = Math.hypot(point.x / 0.85, (point.y - 0.32) / 0.52, point.z / 0.8);
-    if (depth < 0.62) continue;
-    candidates.push({ hit, dir, depth });
+    const depth = Math.hypot(point.x / 0.85, (point.y - 0.34) / 0.52, point.z / 0.8);
+    if (depth < 0.42 || depth > 1.02) continue;
+    const side = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a));
+    let dense = hits.slice(1).filter((h) => h.point.distanceTo(point) < 0.32).length;
+    for (const [sx, sy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const nearbyOrigin = origin.clone().addScaledVector(side, sx * 0.12).addScaledVector(up, sy * 0.12);
+      const n = new THREE.Raycaster(nearbyOrigin, dir.clone().negate()).intersectObject(probe, false).find(opaque);
+      if (n && n.point.distanceTo(point) < 0.28) dense += 2;
+    }
+    if (dense < 8) continue;
+    candidates.push({ hit, dir, depth, dense });
   }
   const chosen: typeof candidates = [];
   while (chosen.length < 9 && candidates.length) {
     let best = 0, bestScore = -Infinity;
     candidates.forEach((c, ci) => {
       const gap = chosen.length ? Math.min(...chosen.map((o) => o.hit.point.distanceTo(c.hit.point))) : 1;
-      const score = Math.min(gap, 0.85) + Math.min(c.depth, 1.2) * 0.25;
+      const score = Math.min(gap, 0.7) + Math.min(c.dense, 14) * 0.025 - Math.abs(c.depth - 0.72) * 0.5;
       if (score > bestScore) {
         bestScore = score;
         best = ci;
@@ -369,7 +378,7 @@ function makeHeartfruitArt(lite: boolean) {
       .normalize();
 
     const size = 0.85 + (k % 4) * 0.1;
-    const center = anchor.clone().addScaledVector(dir, 0.035).addScaledVector(up, -0.025);
+    const center = anchor.clone().addScaledVector(dir, 0.012).addScaledVector(up, -0.015);
     const turn = new THREE.Quaternion().setFromUnitVectors(forward, dir);
     const matrix = new THREE.Matrix4().compose(center, turn, new THREE.Vector3(size, size, size));
     fruits.push({ geo: heart, matrix, anchor, normal, sway });
