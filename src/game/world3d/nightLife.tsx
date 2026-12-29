@@ -2,7 +2,7 @@ import { useMemo, useRef } from "react";
 import { lanternFrameGeo, lanternGlassGeo } from "./pathProps";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { heightAt, TREE_LADDER, VX, VZ, POND, LOOK_AT, WATCH_SPIRE, WOW_BRIDGE, vPullT, vWorld, VILLAGE_LOTS } from "./field";
+import { heightAt, POND, LOOK_AT, WATCH_SPIRE, WOW_BRIDGE, vWorld, VILLAGE_LOTS } from "./field";
 import { FIRE_PIT } from "./village";
 import { live } from "./live";
 import { lamb } from "./mats";
@@ -12,18 +12,15 @@ import { WOODS_AT } from "./darkWoodsData";
 import { FAR_TOWER_AT } from "./pipHideout";
 
 const POSTS: [number, number][] = [
-  [TREE_LADDER.x - 1.2, TREE_LADDER.z + 6.4],
-  [-16.8, -132.2],
-  vPullT(VX - 10, VZ - 16),
-  vPullT(VX + 6.4, VZ + 4.2),
-  [FIRE_PIT.x + 4.2, FIRE_PIT.z - 2.4],
   [POND.x + 10.4, POND.z + 4.2],
   [LOOK_AT.x + 1.6, LOOK_AT.z + 2.2],
   [WOW_BRIDGE.x + 2.4, WOW_BRIDGE.z - 2.2],
   [WATCH_SPIRE.x - 2.8, WATCH_SPIRE.z + 3.2],
-  [0.8, VZ + 28],
   [0.6, 18],
 ];
+
+// NUM-182: the old village green is open grass now.
+const onOldGreen = ([x, z]: [number, number]) => Math.hypot(x + 8, z + 121) < 45;
 
 export function NightLife() {
   return (
@@ -44,7 +41,7 @@ export function NightLife() {
 const HOUSE_LANTERNS: [number, number][] = VILLAGE_LOTS.map((l) => {
   const w = vWorld(l.ox + l.w / 2 - 0.6, l.oz + l.d / 2 - 0.6);
   return [w.x, w.z];
-});
+}).filter((p) => !onOldGreen(p));
 
 function LanternPost({ x, z, light = true }: { x: number; z: number; light?: boolean }) {
   const y = heightAt(x, z);
