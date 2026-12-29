@@ -160,8 +160,8 @@ export function TreeHouse() {
         </mesh>
         <DoorBlur />
         <DoorCurtains />
-        <mesh position={[0, TREE_CEIL - 0.08, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-          <circleGeometry args={[5.36, 40]} />
+        <mesh position={[0, TREE_CEIL - 0.08, 0]} rotation={[-Math.PI / 2, 0, 0]} userData={{ ceiling: true }}>
+          <circleGeometry args={[5.56, 40]} />
           <meshLambertMaterial color="#4a3018" side={THREE.DoubleSide} />
         </mesh>
 

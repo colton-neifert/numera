@@ -12,6 +12,12 @@ const _ray = new THREE.Ray();
 const _hit = new THREE.Vector3();
 const _head = new THREE.Vector3();
 
+/** NUM-174: a ceiling (or one of its beams) is tagged so it never fades; looking up indoors shows wood, not the sky. */
+export function isCeiling(o: THREE.Object3D | null): boolean {
+  for (let p = o; p; p = p.parent) if (p.userData && (p.userData as { ceiling?: boolean }).ceiling) return true;
+  return false;
+}
+
 /** Should a box (world space) fade for this camera and hero? Exported for tests. */
 export function blocksView(box: THREE.Box3, cam: THREE.Vector3, head: THREE.Vector3, heroY: number): boolean {
   // Ceiling or roof over the camera.
@@ -43,6 +49,7 @@ export function Dollhouse({ children }: { children: ReactNode }) {
       g.current.traverse((o) => {
         const m = o as THREE.Mesh;
         if (!m.isMesh || !m.geometry) return;
+        if (isCeiling(m)) return; // NUM-174: ceilings stay solid from inside
         const prev = old.get(m);
         const box = new THREE.Box3().setFromObject(m);
         const s = box.getSize(new THREE.Vector3());
