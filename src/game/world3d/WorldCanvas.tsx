@@ -258,7 +258,7 @@ import { woodsShadeEase, woodsShadeGrade, regionMoodEase, regionMoodGrade } from
 import { CORN_MAZE_CENTER, collideCornMaze } from "./cornMazeRules";
 import { isCornMazeActive, stepCornMazeRun } from "./cornMazeActs";
 import { checkKneeInterruptions, endKneeBall, followKneeHero, kneeCameraJump, kneePlay } from "./kneeBallActs";
-import { kneeLive } from "./kneeBallLive";
+import { kneeLive, kneeStandingUp } from "./kneeBallLive";
 import { QuietReturn } from "./quietReturn";
 import { lastRoomZ } from "./dungeonLayout";
 import { Ashmaw } from "./ashmaw";
@@ -3457,6 +3457,7 @@ function Player({
     let rawSteer = 0;
     let g = useGame.getState();
     kneeController: {
+      if (!kneeLive.playing && kneeStandingUp()) checkKneeInterruptions(worldId);
       if (kneeLive.playing || kneePlay.cameraJump) {
         if (kneeLive.playing) {
           checkKneeInterruptions(worldId);

@@ -1,6 +1,8 @@
 /** NUM-186: the hero on his knees during knee ball. */
 import * as THREE from "three";
-import { kneeLive } from "./kneeBallLive";
+import { kneeLive, registerKneePosesReset, setKneeStandingUp } from "./kneeBallLive";
+import { live } from "./live";
+import { heightAt } from "./field";
 import { heroOf, holderOf } from "./kneeBallSim";
 import { BALL_R } from "./kneeBallRules";
 import { KneeOverlay, groundKneeling, reachArm, shiftWorldY } from "./kneeOverlay";
@@ -201,7 +203,11 @@ export function applyHeroKnee(
   d.phase = stepKneeBlend(d.phase ?? 0, liveArgs ? 1 : 0, dt);
   if (!liveArgs && d.phase <= 0) {
     d.phase = 0;
+    d.weight = 0;
     d.lastT = undefined;
+    d.level = undefined;
+    d.args = null;
+    if (![...drivers.values()].some((other) => (other.phase ?? 0) > 0)) setKneeStandingUp(false);
     return false;
   }
   const args = liveArgs ?? { ...d.args!, speed: 0, hold: false, throwT: 0, catchT: 0, tackleT: 0, stunT: 0, t };
@@ -250,7 +256,7 @@ export function applyHeroKnee(
   const shins = [refs.lShin.current, refs.rShin.current].filter((s): s is THREE.Group => Boolean(s));
   let dy: number;
   if (sourceGround) {
-    dy = applyKneeGround(sourceGround, d.rig && !heroKneeActive() ? (d.level ?? kneeLive.level) : groundLevel(d));
+    dy = applyKneeGround(sourceGround, groundLevel(d));
     shiftWorldY(root, dy);
   } else dy = groundKneeling(root, shins, groundLevel(d), 0.065, false);
 
@@ -276,7 +282,12 @@ export function applyHeroKnee(
 let lastVisibleDelta = 0;
 
 function groundLevel(d: Driver) {
-  if (!heroKneeActive() && d.level !== undefined) return d.level;
+  // After a normal exit the hero stands beside the flag man, whose ground can differ from the pitch.
+  if (!heroKneeActive()) {
+    const ground = heightAt(live.x, live.z);
+    if (Number.isFinite(ground)) return ground;
+    if (d.level !== undefined) return d.level;
+  }
   return kneeLive.level;
 }
 
@@ -463,6 +474,10 @@ function restoreDriver(d: Driver) {
   d.visible.restore();
   d.overlay.restore();
 }
+
+registerKneePosesReset(() => {
+  for (const root of drivers.keys()) resetKneeRoot(root);
+});
 
 export function restoreKneeRoot(root: THREE.Object3D | null, forget = false) {
   if (!root) return;

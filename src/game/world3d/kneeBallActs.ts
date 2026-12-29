@@ -6,7 +6,7 @@ import { useGame } from "../store";
 import { sfx } from "../audio";
 import { live } from "./live";
 import { heightAt } from "./field";
-import { applyKneeRequests, heroHasBall, kneeLive, resetKneeInput, registerKneeEnd, setKneePlaying } from "./kneeBallLive";
+import { applyKneeRequests, heroHasBall, kneeLive, kneeStandingUp, resetKneeInput, registerKneeEnd, setKneePlaying, setKneeStandingUp, resetAllRegisteredKneePoses } from "./kneeBallLive";
 import { TEAM_NAMES, insideField, kneeBallHome, toWorld, type KneeField } from "./kneeBallRules";
 import { heroOf, holderOf, heroResult, leaveHeroMatch, startHeroMatch, stepMatch, yawTo, type KneeMatch } from "./kneeBallSim";
 
@@ -163,6 +163,7 @@ export function joinKneeBall(): boolean {
     return false;
   }
   const g = useGame.getState();
+  setKneeStandingUp(false);
   resetKneeInput();
   takeControl();
   kneePlay.hp = g.hp;
@@ -219,6 +220,19 @@ export function onKneePoseReset(fn: (immediate: boolean) => void) {
 /** Every way out of a match: clears the match session, stands the hero up and gives controls back. */
 export function endKneeBall(reason: KneeEndReason) {
   const was = kneeLive.playing;
+  if (!was && kneeStandingUp()) {
+    // The match is already cleaned up and paid. Only the pose and return fade remain.
+    if (reason === "end" || reason === "quit" || reason === "save") return;
+    setKneeStandingUp(false);
+    for (const fn of poseRestorers) fn(true);
+    resetAllRegisteredKneePoses();
+    returnTimer = 0;
+    drawFade(0);
+    resetKneeInput();
+    if (reason === "load" || reason === "death") setKneePlaying(false);
+    if (reason === "load") kneePlay.cameraJump = null;
+    return;
+  }
   const m = kneeLive.match;
   const result = was && m && m.phase === "over" ? kneeResultText(m) : "";
   // Pay only a finished match that ended normally. Quitting or being interrupted before the end pays nothing.
@@ -285,7 +299,9 @@ export function endKneeBall(reason: KneeEndReason) {
   if (reason === "load") kneePlay.cameraJump = null;
   else noteJump(before.x, before.y, before.z);
   const immediate = reason !== "end" && reason !== "quit";
+  setKneeStandingUp(!immediate);
   for (const fn of poseRestorers) fn(immediate);
+  if (immediate) resetAllRegisteredKneePoses();
   if (result && (reason === "end" || reason === "save")) live.hint = result;
   returnFade(reason, moved);
 }
@@ -302,7 +318,16 @@ registerKneeEnd(endKneeBall);
 
 /** Frame-to-frame check for interruptions. Called by both the match and the hero controller. */
 export function checkKneeInterruptions(worldId = "meadow"): boolean {
-  if (!kneeLive.playing) return false;
+  if (!kneeLive.playing) {
+    if (kneeStandingUp()) {
+      const g = useGame.getState();
+      if (live.passedOut || g.hp <= 0 || g.screen === "gameover") {
+        endKneeBall("death");
+        return true;
+      }
+    }
+    return false;
+  }
   if (!kneeLive.match) {
     endKneeBall("unmount");
     return true;
