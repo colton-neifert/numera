@@ -1,3 +1,4 @@
+import { LushTree, treeTop } from "./lush/trees";
 import { SunkenChest } from "./sunkenChest";
 import { lamb } from "./mats";
 import { rockGeo } from "./rockMat";
@@ -3629,14 +3630,7 @@ function SneezeTree() {
   });
   return (
     <group ref={g} position={[x, y, z]}>
-      <mesh position={[0, 0.9, 0]} castShadow>
-        <cylinderGeometry args={[0.16, 0.22, 1.8, 7]} />
-        <meshLambertMaterial color="#6a4a28" />
-      </mesh>
-      <mesh position={[0, 2.05, 0]} castShadow>
-        <sphereGeometry args={[1.05, 8, 6]} />
-        <meshLambertMaterial color="#3d8a68" />
-      </mesh>
+      <LushTree kind="short" variant={2} solid={false} scale={[0.64, 3.1 / treeTop("short", 2), 0.64]} />
     </group>
   );
 }

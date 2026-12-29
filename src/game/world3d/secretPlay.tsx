@@ -1,3 +1,4 @@
+import { LushTree, treeTop } from "./lush/trees";
 import { useRef } from "react";
 import { secretFound, toyCoins } from "./discovery";
 import { useFrame } from "@react-three/fiber";
@@ -216,14 +217,7 @@ function FallTree() {
         <meshLambertMaterial color="#4a3a28" />
       </mesh>
       <group ref={g} position={[base.x, y, base.z]}>
-        <mesh position={[0, 2.2, 0]}>
-          <cylinderGeometry args={[0.16, 0.22, 4.4, 6]} />
-          <meshLambertMaterial color="#5a3a22" />
-        </mesh>
-        <mesh position={[0, 4.4, 0]}>
-          <sphereGeometry args={[0.7, 6, 5]} />
-          <meshLambertMaterial color="#2a6a32" />
-        </mesh>
+        <LushTree kind="tall" variant={0} solid={false} scale={[0.46, 5.1 / treeTop("tall", 0), 0.46]} />
       </group>
     </group>
   );

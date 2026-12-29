@@ -1,3 +1,4 @@
+import { LushTree, treeGeo } from "./lush/trees";
 import { useEffect, useRef } from "react";
 import { secretFound, toyCoins } from "./discovery";
 import { useFrame } from "@react-three/fiber";
@@ -207,7 +208,59 @@ function StuckShed() {
   );
 }
 
+// A round leafy apple tree; each hanging apple is tucked into a dense patch of its leaves.
+const homeAppleCache = new WeakMap<THREE.BufferGeometry, { scale: [number, number, number]; apples: [number, number, number][] }>();
+function homeAppleArt(g: THREE.BufferGeometry) {
+  const hit = homeAppleCache.get(g);
+  if (hit) return hit;
+  if (!g.boundingBox) g.computeBoundingBox();
+  const box = g.boundingBox!;
+  const sy = 3.05 / box.max.y;
+  const width = (box.max.x - box.min.x + box.max.z - box.min.z) / 2;
+  const sx = Math.min(sy, 2.45 / width);
+  const scale: [number, number, number] = [sx, sy, sx];
+  const pos = g.getAttribute("position");
+  const bark = g.getAttribute("aBark");
+  const leaves: THREE.Vector3[] = [];
+  for (let i = 0; i < pos.count; i += 3) {
+    if (bark.getZ(i) >= 0.5) continue;
+    // Leaf cards are stored as vertices; use their positions to find the canopy surface.
+    leaves.push(new THREE.Vector3(pos.getX(i) * sx, pos.getY(i) * sy, pos.getZ(i) * sx));
+  }
+  const apples: [number, number, number][] = [];
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 2 + 0.35;
+    const dir = new THREE.Vector3(Math.sin(a), 0, Math.cos(a));
+    const side = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a));
+    let best = new THREE.Vector3(dir.x * 0.7, 1.85, dir.z * 0.7);
+    let bestScore = -Infinity;
+    for (let j = 0; j < leaves.length; j += 2) {
+      const p = leaves[j]!;
+      if (p.y < 1.5 || p.y > 2.35) continue;
+      const depth = p.dot(dir);
+      if (depth < 0.45 || Math.abs(p.dot(side)) > 0.75) continue;
+      let near = 0, front = 0;
+      for (const q of leaves) {
+        if (q.distanceToSquared(p) < 0.09) {
+          near++;
+          if (q.dot(dir) > depth + 0.04) front++;
+        }
+      }
+      const score = near * 0.5 - front + depth * 8 - Math.abs(p.dot(side)) * 5;
+      if (score > bestScore) {
+        bestScore = score;
+        best = p.clone().addScaledVector(dir, 0.025);
+      }
+    }
+    apples.push([best.x, best.y, best.z]);
+  }
+  const art = { scale, apples };
+  homeAppleCache.set(g, art);
+  return art;
+}
+
 function HomeApples() {
+  const appleArt = homeAppleArt(treeGeo("short", 1));
   const drops = useRef<{ x: number; z: number; y: number; vy: number; got: boolean }[]>([]);
   const left = useRef(4);
   const g = useRef<THREE.Group>(null);
@@ -275,16 +328,9 @@ function HomeApples() {
   });
   return (
     <group position={[appleAt.x, y, appleAt.z]}>
-      <mesh position={[0, 0.7, 0]} castShadow>
-        <cylinderGeometry args={[0.16, 0.22, 1.4, 6]} />
-        <meshLambertMaterial color="#5a3a22" />
-      </mesh>
-      <mesh position={[0, 1.85, 0]} castShadow>
-        <sphereGeometry args={[1.05, 8, 6]} />
-        <meshLambertMaterial color="#3a6a32" />
-      </mesh>
+      <LushTree kind="short" variant={1} solid={false} scale={appleArt.scale} />
       {[0, 1, 2, 3].map((i) => (
-        <mesh key={i} position={[Math.sin(i * 1.7) * 0.45, 1.7, Math.cos(i * 1.7) * 0.45]}>
+        <mesh key={i} position={appleArt.apples[i]!}>
           <sphereGeometry args={[0.12, 6, 5]} />
           <meshLambertMaterial color="#c42838" />
         </mesh>
