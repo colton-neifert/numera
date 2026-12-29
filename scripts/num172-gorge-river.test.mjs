@@ -71,6 +71,8 @@ describe("NUM-172 gorge river by Oakstead", () => {
 
   it("draws the river along its channel with soft edges and flow along the river", () => {
     assert.match(src("canyon.tsx"), /gorgeRiverMaterial\(\)/);
+    // a, b, c = (x, z), (x, next z), (next x, z): this winding makes the surface visible from above.
+    assert.match(src("canyon.tsx"), /idx\.push\(a, b, c, b, d, c\)/);
     assert.match(src("canyon.tsx"), /aFlow/);
     assert.doesNotMatch(src("canyon.tsx"), /edge\.fill\(0\.25\)/);
     assert.match(src("gorgeRiverMaterial.ts"), /vW\.x - dir \* uTime/);

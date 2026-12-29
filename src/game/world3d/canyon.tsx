@@ -291,7 +291,7 @@ function waterStrip(x0: number, x1: number, z: number, _w: number) {
       const b = a + 1;
       const c = a + R;
       const d = c + 1;
-      idx.push(a, c, b, b, c, d);
+      idx.push(a, b, c, b, d, c); // counterclockwise when viewed from above
     }
   }
   const g = new THREE.BufferGeometry();
