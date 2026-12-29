@@ -711,6 +711,123 @@ export function MoldCine() {
   );
 }
 
+/**
+ * NUM-196 build-up look: while moldEvent.mood rises (20 s build-up, held through the scene, 3 s return) the sky, fog
+ * and lights dim toward a dark purple and a few soft purple wisps drift past the camera. Everything is made once;
+ * each frame only writes positions, colours and intensities that DayNight / the sky already rewrote this frame.
+ */
+const MOOD_WISP_N = 12;
+const MOOD_DARK = new THREE.Color("#120818");
+const MOOD_PURPLE = new THREE.Color("#3a1a5c");
+const moodLights: THREE.Light[] = [];
+let moodLightsFor: THREE.Scene | null = null;
+const moodSkyMats = new Set<THREE.ShaderMaterial>();
+let moodSkyFor: THREE.Scene | null = null;
+const moodCol = new THREE.Color();
+const moodFwd = new THREE.Vector3();
+const moodRight = new THREE.Vector3();
+const moodUp = new THREE.Vector3();
+
 function MoldMood() {
-  return null;
+  const veil = useRef<THREE.Mesh>(null);
+  const wisps = useRef<(THREE.Sprite | null)[]>([]);
+  const veilMat = useMemo(
+    () => new THREE.MeshBasicMaterial({ color: "#1a0a2a", transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false, toneMapped: false }),
+    [],
+  );
+  const wispMats = useMemo(
+    () => Array.from({ length: MOOD_WISP_N }, () => new THREE.SpriteMaterial({ map: softDot(), color: "#8a48d8", transparent: true, opacity: 0, depthWrite: false, fog: false })),
+    [],
+  );
+  const seeds = useMemo(() => Array.from({ length: MOOD_WISP_N }, (_, i) => ({ a: (i * 0.618) % 1, b: (i * 0.371 + 0.2) % 1, c: (i * 0.529 + 0.5) % 1 })), []);
+
+  useFrame(({ scene, camera }, rawDt) => {
+    const m = moldEvent.mood;
+    moldEvent.clock = (moldEvent.clock + Math.min(0.1, rawDt)) % 3600;
+    const v = veil.current;
+    if (m <= 0.001) {
+      if (v && v.visible) v.visible = false;
+      for (const w of wisps.current) if (w && w.visible) w.visible = false;
+      return;
+    }
+    // A gentle veil in front of the camera: dims the sky and the world, with a purple tint. Works at night too.
+    if (v) {
+      v.visible = true;
+      camera.getWorldDirection(moodFwd);
+      v.position.copy(camera.position).addScaledVector(moodFwd, 0.8);
+      v.quaternion.copy(camera.quaternion);
+      const pc = camera as THREE.PerspectiveCamera;
+      const h = pc.isPerspectiveCamera ? 2 * 0.8 * Math.tan(THREE.MathUtils.degToRad(pc.fov) / 2) * 1.3 : 4;
+      v.scale.set(h * Math.max(1, pc.aspect ?? 1.6) * 1.2, h * 1.2, 1);
+      veilMat.opacity = 0.5 * m;
+    }
+    // Fog and background: darkened and pulled toward purple (rewritten by DayNight every frame).
+    const fog = scene.fog;
+    if (fog instanceof THREE.Fog) {
+      fog.color.lerp(moodCol.copy(MOOD_PURPLE), 0.55 * m);
+      fog.color.multiplyScalar(1 - 0.6 * m);
+      fog.far = fog.far * (1 - 0.45 * m) + fog.near * 0.45 * m;
+    }
+    if (scene.background instanceof THREE.Color) {
+      scene.background.lerp(moodCol.copy(MOOD_DARK), 0.7 * m);
+    }
+    // Sky dome shader colours (shared with the atmosphere), tinted after the sky wrote them.
+    if (moodSkyFor !== scene) {
+      moodSkyFor = scene;
+      moodSkyMats.clear();
+      scene.traverse((o) => {
+        const mat = (o as THREE.Mesh).material as THREE.ShaderMaterial | undefined;
+        if (mat && !Array.isArray(mat) && mat.uniforms && mat.uniforms.uZenith && mat.uniforms.uHorizon) moodSkyMats.add(mat);
+      });
+    }
+    for (const mat of moodSkyMats) {
+      for (const key of ["uZenith", "uHorizon", "uCloud", "uShade"]) {
+        const c = mat.uniforms[key]?.value as THREE.Color | undefined;
+        if (c && (c as THREE.Color).isColor) c.lerp(moodCol.copy(MOOD_DARK), 0.72 * m);
+      }
+    }
+    // Lights dim (DayNight sets them every frame, so this never piles up).
+    if (moodLightsFor !== scene) {
+      moodLightsFor = scene;
+      moodLights.length = 0;
+      scene.traverse((o) => {
+        const l = o as THREE.Light;
+        if (l.isLight && !(l as THREE.PointLight).isPointLight && !(l as THREE.SpotLight).isSpotLight) moodLights.push(l);
+      });
+    }
+    for (const l of moodLights) l.intensity *= 1 - 0.62 * m;
+
+    // Wisps: drift across the view in front of the camera, fading in and out.
+    camera.getWorldDirection(moodFwd);
+    moodRight.set(1, 0, 0).applyQuaternion(camera.quaternion);
+    moodUp.set(0, 1, 0).applyQuaternion(camera.quaternion);
+    const t = moldEvent.clock;
+    for (let i = 0; i < MOOD_WISP_N; i++) {
+      const w = wisps.current[i];
+      if (!w) continue;
+      const sd = seeds[i]!;
+      const u = (t * (0.045 + sd.c * 0.03) + sd.a) % 1;
+      const fade = Math.sin(u * Math.PI);
+      w.visible = fade > 0.02;
+      if (!w.visible) continue;
+      const side = (u - 0.5) * 16;
+      const up = (sd.b - 0.5) * 5 + Math.sin(t * 0.4 + i) * 0.4;
+      const dist = 5 + sd.c * 5;
+      w.position.copy(camera.position).addScaledVector(moodFwd, dist).addScaledVector(moodRight, side).addScaledVector(moodUp, up);
+      const sc = 3.2 + sd.b * 3.5;
+      w.scale.set(sc * 1.6, sc, 1);
+      (w.material as THREE.SpriteMaterial).opacity = 0.34 * m * fade;
+    }
+  });
+
+  return (
+    <group userData={{ forestKeep: true, noCull: true }}>
+      <mesh ref={veil} material={veilMat} visible={false} frustumCulled={false} renderOrder={900} userData={{ forestKeep: true, noCull: true }}>
+        <planeGeometry args={[1, 1]} />
+      </mesh>
+      {wispMats.map((mat, i) => (
+        <sprite key={i} ref={(o) => { wisps.current[i] = o; }} material={mat} visible={false} frustumCulled={false} renderOrder={901} />
+      ))}
+    </group>
+  );
 }
