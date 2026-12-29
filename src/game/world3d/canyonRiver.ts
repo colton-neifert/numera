@@ -7,6 +7,8 @@ export const GORGE_SEGMENTS = [
 ] as const;
 export const GORGE_FLOW_SPEED = 0.38;
 export const GORGE_OUTER = 4.9;
+/** Length of the rounded pool at each open end of a reach. */
+export const GORGE_END_ROUND = 4.5;
 // (bank blend distance is GORGE_BANK_OUT below)
 
 export function gorgeSmooth(a: number, b: number, v: number) {
@@ -29,7 +31,8 @@ export function gorgeFlow(x: number): { x: number; z: number; speed: number } {
 export function gorgeWeight(x: number) {
   const s = gorgeSegment(x);
   if (!s) return 0;
-  return gorgeSmooth(s.x0, s.x0 + 3, x) * gorgeSmooth(s.x1, s.x1 - 3, x) *
+  // The rounded end pools stay carved (the old 3 m fade left the tips uncut, so the water ended on a flat shelf).
+  return gorgeSmooth(s.x0, s.x0 + 1.0, x) * gorgeSmooth(s.x1, s.x1 - 1.0, x) *
     gorgeSmooth(1.3, 4.8, Math.abs(x - NOTCH_X));
 }
 
@@ -39,7 +42,11 @@ export function gorgeHalf(x: number, side: number) {
   const wave = side < 0
     ? 0.30 * Math.sin(x * 0.16 + 0.7) + 0.16 * Math.sin(x * 0.37 + 2.1)
     : 0.30 * Math.sin(x * 0.13 + 2.8) + 0.16 * Math.sin(x * 0.31 + 0.4);
-  const end = 0.35 + 0.65 * Math.min(gorgeSmooth(s.x0, s.x0 + 3, x), gorgeSmooth(s.x1, s.x1 - 3, x));
+  // NUM-172: the ends used to stop at 35% width on a straight cross-cut. Round them off into a pool instead:
+  // a circular cap over the last GORGE_END_ROUND metres, closing to a point at the very end.
+  const dEnd = Math.min(x - s.x0, s.x1 - x);
+  const u = Math.max(0, Math.min(1, dEnd / GORGE_END_ROUND));
+  const end = Math.sqrt(Math.max(0, 1 - (1 - u) * (1 - u)));
   return (s.half + wave) * end;
 }
 

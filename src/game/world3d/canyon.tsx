@@ -271,17 +271,22 @@ function waterStrip(x0: number, x1: number, z: number, _w: number) {
   const pos: number[] = [];
   const edge: number[] = [];
   const flow: number[] = [];
+  const endA: number[] = [];
   const idx: number[] = [];
   for (let i = 0; i <= nx; i++) {
     const x = x0 + ((x1 - x0) * i) / nx;
     const y = gorgeRiverY(x) + 0.02;
     const dir = x < 0 ? 1 : -1;
+    // 0 along the reach, rising to 1 at the rounded end pools so the tip melts into the bed.
+    const dEnd = Math.min(x - x0, x1 - x);
+    const tip = 1 - Math.max(0, Math.min(1, dEnd / 2.2));
     for (let r = 0; r < rows.length; r++) {
       const k = rows[r]!;
-      const half = gorgeWaterHalf(x, RIVER_Z + (k < 0 ? -1 : 1)) || 3;
+      const half = gorgeWaterHalf(x, RIVER_Z + (k < 0 ? -1 : 1));
       pos.push(x, y, z + k * half);
       edge.push(edges[r]!);
       flow.push(dir);
+      endA.push(tip * tip);
     }
   }
   const R = rows.length;
@@ -298,6 +303,7 @@ function waterStrip(x0: number, x1: number, z: number, _w: number) {
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute("aEdge", new THREE.Float32BufferAttribute(edge, 1));
   g.setAttribute("aFlow", new THREE.Float32BufferAttribute(flow, 1));
+  g.setAttribute("aEnd", new THREE.Float32BufferAttribute(endA, 1));
   g.setIndex(idx);
   g.computeBoundingBox();
   g.computeBoundingSphere();

@@ -30,7 +30,9 @@ export function gorgeRiverMaterial() {
       varying vec3 vW;
       varying float vEdge;
       varying float vFlow;
+      varying float vEnd;
       attribute float aEdge;
+      attribute float aEnd;
       attribute float aFlow;
       #include <fog_pars_vertex>
       void main() {
@@ -41,6 +43,7 @@ export function gorgeRiverMaterial() {
         vW = w.xyz;
         vEdge = aEdge;
         vFlow = dir;
+        vEnd = aEnd;
         vec4 mvPosition = viewMatrix * w;
         gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
@@ -51,6 +54,7 @@ export function gorgeRiverMaterial() {
       varying vec3 vW;
       varying float vEdge;
       varying float vFlow;
+      varying float vEnd;
       #include <fog_pars_fragment>
       float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float noise(vec2 p){
@@ -77,22 +81,28 @@ export function gorgeRiverMaterial() {
         body *= 0.85 + 0.3 * h0;
         vec3 R = reflect(-V, n);
         vec3 sky = mix(uSky, uZen, clamp(R.y * 1.4, 0.0, 1.0));
-        vec3 col = mix(body, sky, clamp(fres * 1.25, 0.0, 0.85));
-        float spec = pow(max(dot(R, uSunDir), 0.0), 180.0);
-        col += uSunColor * spec * 1.1;
+        // NUM-172: the old sky mirror and sun highlight turned into big cream blotches (sun glare broken up by
+        // leaf shadows) near the camera. Keep only a soft sky tint and small sparkles.
+        vec3 col = mix(body, sky, clamp(fres * 0.45, 0.0, 0.32));
+        float spec = pow(max(dot(R, uSunDir), 0.0), 260.0);
+        float sparkle = smoothstep(0.55, 0.8, noise(vec2(vW.x * 3.1 - dir * uTime * 0.5, vW.z * 3.1)));
+        col += uSunColor * spec * (0.12 + 0.28 * sparkle);
         // Soft foam along the banks: a broken, drifting band that fades into the water and out at the edge.
         float fn = noise(vec2(vW.x * 0.8 - dir * uTime * 0.3, vW.z * 2.2)) * 0.65 + noise(vec2(vW.x * 2.1 - dir * uTime * 0.5, vW.z * 4.0)) * 0.35;
-        float band = smoothstep(0.5, 0.78, shore) * (1.0 - smoothstep(0.9, 1.04, shore));
-        float foam = band * smoothstep(0.38, 0.7, fn + shore * 0.15);
+        // Narrow, even rim: a thin soft line right at the bank instead of a wide patchy band.
+        float band = smoothstep(0.74, 0.88, shore) * (1.0 - smoothstep(0.95, 1.04, shore));
+        float foam = band * (0.55 + 0.45 * smoothstep(0.35, 0.7, fn + shore * 0.15));
         vec3 foamCol = mix(vec3(0.86, 0.9, 0.88), vec3(0.12, 0.15, 0.19), uNight);
         vec3 nightBody = deep * 0.25;
         vec3 nsky = mix(vec3(dot(uSky, vec3(0.3, 0.5, 0.2))), uSky, 0.4) * 0.85;
         vec3 nightCol = mix(nightBody, nsky, clamp(fres * 1.4 + 0.05, 0.0, 0.9)) + vec3(0.75, 0.82, 1.0) * spec * 0.5;
         col = mix(col, nightCol, uNight);
-        col = mix(col, foamCol, foam * 0.55);
+        col = mix(col, foamCol, foam * 0.32);
         // Clear at the very edge so the ribbon melts into its bank instead of ending in a hard line.
-        float alpha = mix(0.9, 0.1, smoothstep(0.45, 1.0, shore));
-        alpha = max(alpha, max(fres * 0.9 * (1.0 - smoothstep(0.85, 1.0, shore)), foam * 0.6));
+        // Stay opaque further toward the bank so the pale bed does not show as a wide sandy rim.
+        float alpha = mix(0.94, 0.12, smoothstep(0.78, 1.0, shore));
+        alpha = max(alpha, max(fres * 0.5 * (1.0 - smoothstep(0.85, 1.0, shore)), foam * 0.5));
+        alpha *= 1.0 - 0.85 * clamp(vEnd, 0.0, 1.0);
         gl_FragColor = vec4(col, alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -102,5 +112,6 @@ export function gorgeRiverMaterial() {
   });
   (mat.defaultAttributeValues as Record<string, number[]>).aEdge = [0];
   (mat.defaultAttributeValues as Record<string, number[]>).aFlow = [1];
+  (mat.defaultAttributeValues as Record<string, number[]>).aEnd = [0];
   return mat;
 }
