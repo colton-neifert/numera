@@ -1587,7 +1587,33 @@ export function padRetainWalls() {
   return out;
 }
 
+// NUM-185: level landing pad under the new town's waystone (300, 430) and its arrival spot.
+// Fully flat out to 6.5 m, easing back into the meadow by 13 m; nowhere near the knee ball field.
+let townPadY = 0;
+let townPadRev = -1;
+
 export function fieldHeight(x: number, z: number): number {
+  const y = fieldHeightUnpadded(x, z);
+  if (x > 287 && x < 313 && z > 417 && z < 443) {
+    const d = Math.hypot(x - 300, z - 430);
+    if (d < 13) {
+      if (townPadRev !== TERRAIN_REV) {
+        let sum = fieldHeightUnpadded(300, 430);
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2;
+          sum += fieldHeightUnpadded(300 + Math.cos(a) * 8, 430 + Math.sin(a) * 8);
+        }
+        townPadY = sum / 9;
+        townPadRev = TERRAIN_REV;
+      }
+      if (d <= 6.5) return townPadY;
+      const t = (d - 6.5) / 6.5;
+      return townPadY + (y - townPadY) * t * t * (3 - 2 * t);
+    }
+  }
+  return y;
+}
+function fieldHeightUnpadded(x: number, z: number): number {
   // Run 471 OAK_HILL: the rebuilt Oakstead's hill, path, terraces and stairs ride on the natural ground.
   // Run 475 SITE_HILLS: the three-cottage far towns ride on their own small hills the same way.
   return siteHillGround(x, z, oakHillGround(x, z, fieldHeightBase(x, z), fieldHeightBase, TERRAIN_REV), fieldHeightBase, TERRAIN_REV);
