@@ -9,6 +9,7 @@ import {
 import { live } from "../live";
 import { getLifePose, type LifePose } from "../npcLifePose";
 import { dismountCurve, lieCrossedCurve, mountCurve, swimCurve } from "../npcLifeRules";
+import { applyRestLimbs, beginRestFrame, getRestContact, resolveRestContact, restTable } from "./restContact";
 
 const _lifeE = new THREE.Euler(0, 0, 0, "XYZ");
 const _lifeQ = new THREE.Quaternion();
@@ -1373,9 +1374,12 @@ export function FolkRig({ spec, refs, link, lift, talking, sleep, hideRoot, mood
   const grip = useRef(false);
   const K = FOLK_K * spec.scale;
   const place = useRef<THREE.Group>(null);
+  const bakedRest = useRef<Built | null>(null);
   const lifeRooted = useRef(false);
   useFrame((st, dt) => {
     const b = rig.bones;
+    const resting = getRestContact(moodId);
+    beginRestFrame(resting, place.current);
     if (place.current) place.current.position.y = -(lift.current?.position.y ?? 0) - built.soleY * K + 0.005;
     const cp = (j: number, src: G3) => {
       const o = src.current;
@@ -1507,6 +1511,27 @@ export function FolkRig({ spec, refs, link, lift, talking, sleep, hideRoot, mood
         f.o.matrix.copy(_m2.copy(par.matrixWorld).invert().multiply(_m));
         f.o.matrixWorldNeedsUpdate = true;
       }
+    }
+    if (resting && place.current) {
+      resting.place = place.current;
+      if (resting.active || !resting.table) {
+        if (resting.active) {
+          const kind = resting.kind;
+          if (!resting.table || resting.K !== K || bakedRest.current !== built) {
+            resting.table = restTable(built, PARENT, K, kind);
+            bakedRest.current = built;
+          }
+          resting.K = K;
+          resting.soleY = built.soleY;
+          applyRestLimbs(kind, resting.u, b, st.clock.elapsedTime, built.rest);
+          if (kind === "bed" && resting.u > 0.01) {
+            // Keep the villager's morning leg kicks, lifting the legs above the mattress.
+            b[J.legL]!.rotation.x += Math.abs(resting.kickL);
+            b[J.legR]!.rotation.x += Math.abs(resting.kickR);
+          }
+        }
+      }
+      resolveRestContact(resting);
     }
   });
   return (
