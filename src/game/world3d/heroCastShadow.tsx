@@ -34,7 +34,7 @@ function smooth(a: number, b: number, x: number) {
 /** Opacity of the hero's silhouette shadow: full by day on the ground, gone at night and high in the air. */
 export function heroCastOpacity(dusk: number, airHeight: number, indoor: boolean): number {
   const air = 1 - smooth(0.2, 10, Math.max(0, airHeight));
-  if (indoor) return BASE_OPACITY * 0.55 * air;
+  if (indoor) return BASE_OPACITY * 0.8 * air;
   const day = 1 - smooth(0.3, 1, dusk);
   return BASE_OPACITY * day * air;
 }
@@ -392,7 +392,10 @@ export function HeroCastShadow({ blob }: { blob: RefObject<THREE.Group | null> }
       // Lift the whole patch: every vertex is HERO_SHADOW_LIFT above the surface beneath it.
       const cx = placement.x;
       const cz = placement.z;
-      p.position.set(cx, groundY + HERO_SHADOW_LIFT, cz);
+      // House floors and rugs sit up to about 10 cm above the hero's ground position.
+      const raisedFloor = Boolean(live.house && live.house !== "yours");
+      p.position.set(cx, groundY + (raisedFloor ? 0.16 : HERO_SHADOW_LIFT), cz);
+      p.renderOrder = raisedFloor ? 2 : -1;
       p.rotation.set(-Math.PI / 2, 0, 0);
       p.updateMatrixWorld(true);
       if (!tmp.draped || tmp.x !== cx || tmp.z !== cz || tmp.y !== groundY || tmp.onTerrain !== onTerrain) {
