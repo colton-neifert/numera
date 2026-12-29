@@ -4,7 +4,7 @@
  */
 import {
   KNEEBALL_FIELD, NEW_TOWN, TOWN_FENCES, TOWN_GARDENS, TOWN_HOUSES, TOWN_NAME, TOWN_PATHS, TOWN_TREES, TOWN_WELLS,
-  doorSpot, houseBoxes, inTown, sideDir, type Box,
+  doorSpot, houseBoxes, inTown, sideDir, type Box, type TownHouse,
 } from "./newTownRules";
 import { homeRoute } from "./villageNight";
 
@@ -182,6 +182,21 @@ export function walkClear(a: P, b: P, pad = 0.4) {
   return true;
 }
 
+/** Clear standing space directly in front of a house door. */
+export function doorApproach(h: TownHouse): Box {
+  const d = doorSpot(h), f = sideDir(h.door);
+  const ex = d.x + f.x * 3, ez = d.z + f.z * 3;
+  const sx = Math.abs(f.z) * 1.4, sz = Math.abs(f.x) * 1.4;
+  return {
+    x0: Math.min(d.x, ex) - sx, x1: Math.max(d.x, ex) + sx,
+    z0: Math.min(d.z, ez) - sz, z1: Math.max(d.z, ez) + sz,
+  };
+}
+
+function otherDoorsClear(a: P, b: P, own?: string) {
+  return !TOWN_HOUSES.some((h) => h.id !== own && segmentBox(a, b, doorApproach(h)) !== null);
+}
+
 export function homeOf(v: TownVillager) {
   const h = TOWN_HOUSES.find((q) => q.id === v.home);
   if (!h) throw new Error("No home for " + v.name);
@@ -240,15 +255,19 @@ function buildGraph() {
     adj[j]!.push(i);
   };
 
-  const spots: P[] = [];
-  for (const v of TOWN_VILLAGERS) spots.push(...v.day, homeOf(v).step);
+  const spots: { q: P; home?: string }[] = [];
+  for (const v of TOWN_VILLAGERS) {
+    spots.push(...v.day.map((q) => ({ q })), { q: homeOf(v).step, home: v.home });
+  }
   const connectors: Edge[] = [];
-  for (const s of spots) {
+  for (const { q: s, home } of spots) {
     const candidates = base.map((e) => {
       const q = project(s, e.a, e.b);
       return { q, d: dist(s, q) };
     }).sort((x, y) => x.d - y.d);
-    const best = candidates.find((c) => walkClear(s, c.q));
+    // Keep daytime shortcuts out of doorways; residents still walk up to their own front door.
+    const outside = (c: { q: P }) => otherDoorsClear(c.q, c.q, home) && otherDoorsClear(s, c.q, home);
+    const best = candidates.find((c) => walkClear(s, c.q) && outside(c)) ?? candidates.find((c) => walkClear(s, c.q));
     if (!best) throw new Error("No clear path to town spot " + s.x + "," + s.z);
     connectors.push({ a: s, b: best.q });
   }
@@ -275,7 +294,7 @@ export function nodeIndex(q: P) {
 }
 
 /** Shortest walk over the path graph, including both ends. */
-export function graphPath(from: number, to: number): { nodes: number[]; length: number } {
+export function graphPath(from: number, to: number, ownHome?: string): { nodes: number[]; length: number } {
   const { nodes, adj } = townGraph();
   const cost = nodes.map(() => Infinity);
   const prev = nodes.map(() => -1);
@@ -287,6 +306,7 @@ export function graphPath(from: number, to: number): { nodes: number[]; length: 
     if (u < 0 || u === to) break;
     done[u] = true;
     for (const v of adj[u]!) {
+      if (ownHome !== undefined && !otherDoorsClear(nodes[u]!, nodes[v]!, ownHome)) continue;
       const c = cost[u]! + dist(nodes[u]!, nodes[v]!);
       if (c < cost[v]!) {
         cost[v] = c;
@@ -300,10 +320,19 @@ export function graphPath(from: number, to: number): { nodes: number[]; length: 
   return { nodes: out, length: cost[to]! };
 }
 
+/** Prefer a route that leaves other people's doorways clear. */
+function villagerPath(v: TownVillager, from: number, to: number) {
+  try {
+    return graphPath(from, to, v.home);
+  } catch {
+    return graphPath(from, to);
+  }
+}
+
 export function nightRoute(v: TownVillager, from: P = v.day[0]!): P[] {
   const g = townGraph();
   const home = homeOf(v);
-  return [...graphPath(nodeIndex(from), nodeIndex(home.step)).nodes.map((i) => ({ ...g.nodes[i]! })), { ...home.threshold }];
+  return [...villagerPath(v, nodeIndex(from), nodeIndex(home.step)).nodes.map((i) => ({ ...g.nodes[i]! })), { ...home.threshold }];
 }
 
 export type VillagerMode = "day" | "home" | "entering" | "inside" | "leaving";
@@ -340,10 +369,10 @@ export function createVillager(v: TownVillager, night: boolean, index = 0): Vill
 function setTarget(s: VillagerState, target: P) {
   const goal = nodeIndex(target);
   const g = townGraph();
-  let best = graphPath(s.a, goal);
+  let best = villagerPath(s.v, s.a, goal);
   const cost = best.length + dist(s.pos, g.nodes[s.a]!);
   if (s.b !== s.a) {
-    const other = graphPath(s.b, goal);
+    const other = villagerPath(s.v, s.b, goal);
     if (other.length + dist(s.pos, g.nodes[s.b]!) < cost) best = other;
   }
   s.queue = best.nodes.filter((n, i) => i > 0 || dist(s.pos, g.nodes[n]!) > 0.001);

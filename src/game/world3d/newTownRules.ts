@@ -115,6 +115,14 @@ export function doorSpot(h: TownHouse) {
   return { x: h.x + f.x * half, z: h.z + f.z * half };
 }
 
+/** Distance from the centre to a new town door. The town's w and d are world axes, not rotated dimensions. */
+export function newTownDoorDistance(h: { id?: string }): number | undefined {
+  if (!h.id?.startsWith("nt-")) return undefined;
+  const town = TOWN_HOUSES.find((t) => t.id === h.id);
+  if (!town) return undefined;
+  return sideDir(town.door).x !== 0 ? town.w / 2 : town.d / 2;
+}
+
 /** Knee ball field (branch num186-kneeball reads this shape). Length w along its own x. Empty apart from benches. */
 export const KNEEBALL_FIELD = { x: 352, z: 392, w: 60, d: 36, rotation: 0 };
 
