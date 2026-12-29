@@ -853,6 +853,7 @@ export function buildFolk(s: FolkSpec): Built {
     const legC = long ? (s.fem ? shade(s.pants, -0.2) : s.pants) : legCol;
     add(L(l.trousers), J.legL + i, "cloth", legC);
     add(L(l.trousersLo), J.shinL + i, "cloth", legC);
+    if (l.kneeCap) add(L(l.kneeCap), J.shinL + i, "cloth", legC);
     if (!s.shoes) {
       add(L(l.shaft), J.shinL + i, "solid", s.boots);
       add(L(l.cuff), J.shinL + i, "solid", bootLight);
