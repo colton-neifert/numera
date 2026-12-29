@@ -1,3 +1,4 @@
+import { RainSplats, useLegacyRain } from "./RainSplats";
 import { LushTree, treeTop } from "./lush/trees";
 import { SunkenChest } from "./sunkenChest";
 import { lamb } from "./mats";
@@ -2676,26 +2677,16 @@ function NightStar() {
 /** Run 491 RAIN_SEEN: this rain was never mounted, so rain only greyed the fog. Now drawn while it rains. */
 export function RainFall() {
   const g = useRef<THREE.Group>(null);
-  useFrame(({ clock }) => {
-    if (!g.current) return;
-    const on = (live.rainT > 0 || live.raining) && !live.house;
-    g.current.visible = on;
-    if (!on) return;
-    g.current.position.set(live.x, live.y + 4, live.z);
-    g.current.children.forEach((c, i) => {
-      const t = clock.elapsedTime * 8 + i * 0.37;
-      c.position.set(((i * 17) % 11) - 5, 2 - (t % 4.2), ((i * 13) % 11) - 5);
-    });
-  });
+  const drops = useLegacyRain(g);
   return (
-    <group ref={g} visible={false}>
+    <><group ref={g} visible={false}>
       {Array.from({ length: 40 }, (_, i) => (
         <mesh key={i}>
           <cylinderGeometry args={[0.012, 0.012, 0.35, 3]} />
           <meshBasicMaterial color="#a8c8e0" transparent opacity={0.45} />
         </mesh>
       ))}
-    </group>
+    </group><RainSplats pool={drops.pool} /></>
   );
 }
 

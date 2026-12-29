@@ -4,6 +4,9 @@ import * as THREE from "three";
 import { live } from "./live";
 import { playClip, playClipHandle } from "../audio";
 import { stormLook } from "./stormState";
+import { RainDrops } from "./rainImpact";
+import { RainSplats, rainSurfaces } from "./RainSplats";
+import { rainOutdoors } from "./rainSurface";
 
 /**
  * Run 493 STORM (NUM-65): dark, wet rainstorms with thunder you can see.
@@ -25,6 +28,7 @@ const _q = new THREE.Quaternion();
 const _s = new THREE.Vector3(1, 1, 1);
 const _axis = new THREE.Vector3(0, 0, 1);
 const _tilt = new THREE.Quaternion().setFromAxisAngle(_axis, -Math.atan2(WIND_X * 9, 9));
+const STORM_DIR = new THREE.Vector3(Math.sin(Math.atan(WIND_X)), Math.cos(Math.atan(WIND_X)), 0);
 const _stormTint = new THREE.Color("#080b11"); // Run 495: storm background tint
 // Run 497 STORM_HORIZON: the far silhouettes are fully fogged, so they show the fog colour. Colour.lerp mixes in
 // linear light, so even a 0.92 pull toward near-black left the fog a pale grey (~rgb 60) against the dark slate sky.
@@ -35,18 +39,14 @@ const _stormFogSRGB = _stormFog.getRGB({ r: 0, g: 0, b: 0 }, THREE.SRGBColorSpac
 const _flashCol = new THREE.Color("#e8eeff");
 const _wet = new THREE.Color(0.7, 0.72, 0.78);
 
-type Drop = { x: number; y: number; z: number; v: number; len: number };
-
 export function StormRain() {
-  const drops = useMemo<Drop[]>(
-    () =>
-      Array.from({ length: N }, (_, i) => ({
-        x: (((i * 7919) % 1000) / 1000 - 0.5) * BOX,
-        y: (((i * 104729) % 1000) / 1000) * FALL,
-        z: (((i * 15485863) % 1000) / 1000 - 0.5) * BOX,
-        v: 11 + (((i * 31) % 7) / 7) * 5,
-        len: 0.55 + (((i * 17) % 7) / 7) * 1.15, // Run 494: more length variation
-      })),
+  const drops = useMemo(
+    () => new RainDrops({
+      count: N, box: BOX, height: 14,
+      minSpeed: 11, maxSpeed: 16,
+      windX: WIND_X, windZ: WIND_Z,
+      minLen: 0.55, maxLen: 1.55, hideNear: 6,
+    }, rainSurfaces()),
     [],
   );
   const geo = useMemo(() => new THREE.CylinderGeometry(0.02, 0.013, 1, 4, 1, true), []);
@@ -147,30 +147,28 @@ export function StormRain() {
       }
     }
 
-    if (!on || !im) return;
-    // centred on the hero (in front of the camera), so no streak sits right on the lens and turns into a fat bar
-    const cx = live.x, cy = live.y, cz = live.z;
-    const camx = camera.position.x, camy = camera.position.y, camz = camera.position.z;
-    for (let i = 0; i < N; i++) {
-      const d = drops[i]!;
-      d.y -= d.v * dt;
-      d.x += WIND_X * d.v * dt;
-      d.z += WIND_Z * d.v * dt;
-      if (d.y < -2) {
-        d.y += FALL;
-        d.x = (Math.random() - 0.5) * BOX;
-        d.z = (Math.random() - 0.5) * BOX;
+    if (!on || !im) {
+      if (!rainOutdoors()) drops.reset();
+      else {
+        drops.pool.step(dt);
+        if (drops.pool.count === 0) drops.reset();
       }
-      if (d.x > BOX / 2) d.x -= BOX;
-      if (d.x < -BOX / 2) d.x += BOX;
-      // keep the box centred on the camera in x/z
-      _p.set(cx + d.x, cy - 3 + d.y, cz + d.z);
-      const near = Math.hypot(_p.x - camx, _p.y - camy, _p.z - camz) < 6;
-      _q.copy(_tilt);
-      if (near) _s.set(0, 0, 0);
-      else _s.set(1, d.len, 1);
+      return;
+    }
+    // centred on the hero (in front of the camera), so no streak sits right on the lens and turns into a fat bar
+    const cx = live.x, cz = live.z;
+    const camx = camera.position.x, camy = camera.position.y, camz = camera.position.z;
+    drops.step(dt, cx, cz, camx, camy, camz);
+    const arr = im.instanceMatrix.array as Float32Array;
+    _q.copy(_tilt);
+    for (let i = 0; i < N; i++) {
+      const half = drops.len[i]! * 0.5;
+      // Store the leading tip; draw the streak upward from it.
+      _p.set(drops.x[i]! + STORM_DIR.x * half, drops.y[i]! + STORM_DIR.y * half, drops.z[i]! + STORM_DIR.z * half);
+      if (!drops.shown[i]) _s.set(0, 0, 0);
+      else _s.set(1, drops.len[i]!, 1);
       _m.compose(_p, _q, _s);
-      im.setMatrixAt(i, _m);
+      _m.toArray(arr, i * 16);
     }
     im.instanceMatrix.needsUpdate = true;
   });
@@ -178,6 +176,7 @@ export function StormRain() {
   return (
     <>
       <instancedMesh ref={inst} args={[geo, mat, N]} frustumCulled={false} visible={false} renderOrder={5} />
+      <RainSplats pool={drops.pool} />
       <ambientLight ref={flash} intensity={0} color="#dfe8ff" />
     </>
   );

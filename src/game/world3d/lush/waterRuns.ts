@@ -205,3 +205,39 @@ export function waterSurfaceAt(x: number, z: number): number | null {
   }
   return best;
 }
+
+// Numeric version for per-impact rain queries: no temporary string keys.
+let rainCells: Map<number, [string, number][]> | null = null;
+let rainCellsFor: typeof ribbonCells = null;
+/** -Infinity when no drawn river covers the point. */
+export function rainWaterSurfaceAt(x: number, z: number): number {
+  if (!ribbons.size) return -Infinity;
+  const cells = cellsOf();
+  if (!rainCells || rainCellsFor !== cells) {
+    rainCells = new Map();
+    for (const [k, list] of cells) {
+      const comma = k.indexOf(",");
+      const i = Number(k.slice(0, comma)), j = Number(k.slice(comma + 1));
+      rainCells.set((i + 32768) * 65536 + (j + 32768), list);
+    }
+    rainCellsFor = cells;
+  }
+  const list = rainCells.get((Math.floor(x / RC) + 32768) * 65536 + (Math.floor(z / RC) + 32768));
+  if (!list) return -Infinity;
+  let best = -Infinity;
+  for (let n = 0; n < list.length; n++) {
+    const entry = list[n]!;
+    const r = ribbons.get(entry[0])!;
+    const t = entry[1];
+    const a = r.idx[t]! * 3, b = r.idx[t + 1]! * 3, c = r.idx[t + 2]! * 3;
+    const ax = r.pos[a]!, az = r.pos[a + 2]!, bx = r.pos[b]!, bz = r.pos[b + 2]!, cx = r.pos[c]!, cz = r.pos[c + 2]!;
+    const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+    if (Math.abs(d) < 1e-9) continue;
+    const u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d;
+    const v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d;
+    if (u < 0 || v < 0 || u + v > 1) continue;
+    const y = u * r.pos[a + 1]! + v * r.pos[b + 1]! + (1 - u - v) * r.pos[c + 1]!;
+    if (y > best) best = y;
+  }
+  return best;
+}

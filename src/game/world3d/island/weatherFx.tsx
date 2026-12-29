@@ -1,10 +1,13 @@
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "../live";
 import { softDot } from "../softDot";
 import { useDisposable } from "../useDisposable";
 import { climateNow } from "./climate";
+import { RainDrops } from "../rainImpact";
+import { RainSplats, rainSurfaces } from "../RainSplats";
+import { rainOutdoors } from "../rainSurface";
 
 /**
  * Run 330 CLIMATE particles: falling snow, rain streaks and drifting volcano ash/embers in a box that wraps round
@@ -156,11 +159,124 @@ function Fall({ kind }: { kind: "snow" | "rain" | "ash" | "glint" }) {
   );
 }
 
+const MARSH_VS = /* glsl */ `
+#include <common>
+#include <fog_pars_vertex>
+attribute float aFade;
+varying float vA;
+void main() {
+  vA = aFade;
+  vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+  gl_Position = projectionMatrix * mvPosition;
+  #include <fog_vertex>
+}`;
+const MARSH_FS = /* glsl */ `
+#include <common>
+#include <fog_pars_fragment>
+uniform vec3 uColor;
+uniform float uAlpha;
+varying float vA;
+void main() {
+  float a = vA * uAlpha;
+  if (a < 0.01) discard;
+  gl_FragColor = vec4(uColor, a);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+  #include <fog_fragment>
+}`;
+
+/** World-anchored marsh rain: each streak ends where it actually meets the ground, water or a roof. */
+function MarshRain() {
+  const k = KINDS.rain;
+  const lite = live.quality === "low";
+  const fx = useMemo(() => {
+    const n = Math.round(k.n * (lite ? 0.5 : 1));
+    const drops = new RainDrops({
+      count: n, box: BOX, height: 32,
+      minSpeed: k.fall * 0.8, maxSpeed: k.fall * 1.2,
+      windX: 0.025, windZ: 0.01,
+      minLen: k.streak, maxLen: k.streak,
+    }, rainSurfaces());
+    const geo = new THREE.BufferGeometry();
+    const pos = new THREE.BufferAttribute(new Float32Array(n * 6), 3).setUsage(THREE.DynamicDrawUsage);
+    const fade = new THREE.BufferAttribute(new Float32Array(n * 2), 1).setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute("position", pos);
+    geo.setAttribute("aFade", fade);
+    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e7);
+    const mat = new THREE.ShaderMaterial({
+      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
+        uColor: { value: new THREE.Color(k.color) },
+        uAlpha: { value: 0 },
+      }]),
+      vertexShader: MARSH_VS, fragmentShader: MARSH_FS,
+      transparent: true, depthWrite: false, fog: true,
+    });
+    const lines = new THREE.LineSegments(geo, mat);
+    lines.name = "marsh-rain";
+    lines.frustumCulled = false;
+    lines.renderOrder = 5;
+    lines.visible = false;
+    return { drops, geo, pos, fade, mat, lines };
+  }, [k, lite]);
+  useEffect(() => () => {
+    fx.geo.dispose();
+    fx.mat.dispose();
+  }, [fx]);
+  const active = useRef(false);
+  useFrame(({ camera }, raw) => {
+    const dt = Math.min(0.05, Math.max(0, raw));
+    const outdoor = rainOutdoors() && live.realm === "surface";
+    const w = outdoor ? climateNow.rain : 0;
+    const on = w > 0.04;
+    fx.lines.visible = on;
+    if (!on) {
+      if (outdoor) {
+        fx.drops.pool.step(dt);
+        if (active.current && fx.drops.pool.count === 0) {
+          fx.drops.reset();
+          active.current = false;
+        }
+      } else {
+        fx.drops.reset();
+        active.current = false;
+      }
+      return;
+    }
+    active.current = true;
+    const c = camera.position;
+    const d = fx.drops;
+    d.step(dt, c.x, c.z, c.x, c.y, c.z);
+    fx.mat.uniforms.uAlpha!.value = k.alpha * Math.min(1, (w - 0.04) * 1.6);
+    const p = fx.pos.array as Float32Array;
+    const f = fx.fade.array as Float32Array;
+    for (let i = 0; i < d.options.count; i++) {
+      const x = d.x[i]!, y = d.y[i]!, z = d.z[i]!;
+      const o = i * 6;
+      const len = d.len[i]!;
+      p[o] = x; p[o + 1] = y; p[o + 2] = z;
+      p[o + 3] = x - d.options.windX * len;
+      p[o + 4] = y + len;
+      p[o + 5] = z - d.options.windZ * len;
+      const dist = Math.sqrt((x - c.x) ** 2 + (y - c.y) ** 2 + (z - c.z) ** 2);
+      f[i * 2] = f[i * 2 + 1] = 1 - THREE.MathUtils.smoothstep(dist, BOX * 0.32, BOX / 2);
+    }
+    fx.pos.needsUpdate = true;
+    fx.fade.needsUpdate = true;
+  });
+  return (
+    <>
+      <primitive object={fx.lines} />
+      <RainSplats pool={fx.drops.pool} />
+    </>
+  );
+}
+
+
 export function WeatherFx() {
   return (
     <>
       <Fall kind="snow" />
-      <Fall kind="rain" />
+      <MarshRain />
       <Fall kind="ash" />
       <Fall kind="glint" />
     </>
