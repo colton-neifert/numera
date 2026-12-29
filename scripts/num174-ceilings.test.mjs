@@ -10,7 +10,7 @@ import ts from "typescript";
 
 // Keep the loader inside this committed test so a clean checkout can run it.
 const rootUrl = pathToFileURL(path.resolve("package.json")).href;
-const STORE_STUB = "const s = { quests: {}, gems: {}, heroOutfit: '', wearSuit: '' }; export const worldUnlocked = () => true; export const useGame = Object.assign((f) => (f ? f(s) : s), { getState: () => s, setState: (p) => Object.assign(s, typeof p === 'function' ? p(s) : p), subscribe: () => () => {} });";
+const STORE_STUB = "const s = { quests: {}, gems: {}, worldsCleared: [], gemsPlaced: [], heroOutfit: '', wearSuit: '' }; export const worldUnlocked = () => true; export const useGame = Object.assign((f) => (f ? f(s) : s), { getState: () => s, setState: (p) => Object.assign(s, typeof p === 'function' ? p(s) : p), subscribe: () => () => {} });";
 const hooks = moduleApi.registerHooks({
   resolve(spec, ctx, next) {
     if ((spec.startsWith(".") || spec.startsWith("/")) && ctx.parentURL?.startsWith("file:")) {
