@@ -38,7 +38,7 @@ import { CHAR_S, FALL_S, RISE_S, isDead, makeSoldier, soldierScale, rollSoldierD
 import { FOE_WEAPONS, gearKey, type FoeWeaponId } from "./foeWeapons";
 import { bounceArrow } from "../ArcheryRange";
 import { soldierRegistry } from "../VillagerReact";
-import { villagerKills, makePatrol, stepPatrol, patrolStartNow, PATROL_SPOT } from "../villagerReact";
+import { villagerKills, makePatrol, stepPatrol, PATROL_SPOT } from "../villagerReact";
 import { makeArcherArrow, arrowHitsHero, archerDrawU, ARCHER_DMG, type ArcherArrow } from "./archerRules";
 import { wearHit, swordHitMult, gearAttackMult, meleeGear } from "../../weaponWear";
 import { GEAR, CAMP_LEGEND, RARE_DROP_CHANCE, addGear, pickRareDrop, type GearPower } from "../../heroGear";
@@ -1477,8 +1477,6 @@ export function Soldiers() {
       if (pc && u) {
         const ps = patrol.current;
         const s = u.s;
-        const w = window as unknown as { __vp1Now?: boolean; __vp1?: unknown };
-        if (w.__vp1Now) { w.__vp1Now = false; patrolStartNow(ps); }
         const blocked = frozen || Boolean(live.talking) || Boolean(live.storybook);
         const gone = isDead(s) || s.st === "gone";
         const home = patrolHome.current;
@@ -1486,7 +1484,6 @@ export function Soldiers() {
         const arrived = tgt ? Math.hypot(s.x - tgt.x, s.z - tgt.z) < 1.5 : false;
         const before = ps.phase;
         const phase = pc.active ? stepPatrol(ps, dt, blocked, arrived, gone) : ps.phase;
-        w.__vp1 = { phase, t: +ps.t.toFixed(1), gap: +ps.gap.toFixed(0), x: +s.x.toFixed(1), z: +s.z.toFixed(1), st: s.st, hp: s.hp, active: pc.active };
         if (!gone && !s.alerted && pc.active) {
           if (phase === "out" || phase === "back") {
             if (!home) patrolHome.current = { x: s.seatX, z: s.seatZ };

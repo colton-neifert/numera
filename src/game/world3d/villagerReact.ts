@@ -127,7 +127,7 @@ export function stepPatrol(p: PatrolState, dt: number, blocked: boolean, arrived
   return p.phase;
 }
 
-/** QA only: start a visit at once (scratch probe sets window.__vp1Now). */
+/** Start a visit at once (used by tests). */
 export function patrolStartNow(p: PatrolState) {
   if (p.phase === "wait") { p.t = p.gap; }
 }
