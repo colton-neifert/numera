@@ -5,6 +5,7 @@ import { live } from "./live";
 import { treeSolids } from "./field";
 import { gfxLevel } from "./lush/atmo";
 import { NIGHT_DESAT, NIGHT_DESAT_GLSL } from "./lush/palette";
+import { roundedLeafWidth } from "./roundedLeaf";
 import { wildflowerPlantGeo, FLOWER_KINDS } from "./wildflowers";
 import { FLOWER_KINDS_105, flowerSpots, stemClusters, treePatch, type FoliageSpot } from "./grassFoliage105";
 
@@ -17,53 +18,88 @@ import { FLOWER_KINDS_105, flowerSpots, stemClusters, treePatch, type FoliageSpo
 const HI = { r: 46, stemCap: 900, flowerCap: 420 };
 const LO = { r: 26, stemCap: 320, flowerCap: 160 };
 
-/** An upright slightly curved stem with one leaf branching off to the side (and a small leaf near the top). ~14 tris. */
+/** A slender curved stem with one large rounded leaf and a pointed tip. */
 export function stemLeafGeo() {
   const pos: number[] = [];
   const col: number[] = [];
   const idx: number[] = [];
-  const SEG = 3;
+  // xy: amount of leaf motion (0 = rooted stem, 1 = leaf tip), z unused.
+  const flex: number[] = [];
+  const SEG = 8;
+  const SIDES = 5;
   const H = 0.42;
-  const base = 0;
+  const stemX = (t: number) => 0.075 * t * t - 0.025 * Math.sin(t * Math.PI);
   for (let k = 0; k <= SEG; k++) {
     const t = k / SEG;
-    const cx = 0.05 * t * t;
-    const w = 0.014 * (1 - t * 0.5);
-    pos.push(cx - w, H * t, 0, cx + w, H * t, 0);
-    const g = 0.62 + 0.38 * t;
-    col.push(0.3 * g, 0.62 * g, 0.2 * g, 0.3 * g, 0.62 * g, 0.2 * g);
+    const cx = stemX(t);
+    const cz = 0.018 * Math.sin(t * Math.PI);
+    const r = 0.0075 * (1 - t) + 0.0022 * t;
+    const g = 0.72 + 0.28 * t;
+    for (let j = 0; j < SIDES; j++) {
+      const a = (j / SIDES) * Math.PI * 2;
+      pos.push(cx + Math.cos(a) * r, H * t, cz + Math.sin(a) * r);
+      col.push(0.3 * g, 0.62 * g, 0.2 * g);
+      flex.push(0);
+    }
     if (k < SEG) {
-      const i = k * 2;
-      idx.push(i, i + 1, i + 2, i + 1, i + 3, i + 2);
+      for (let j = 0; j < SIDES; j++) {
+        const a = k * SIDES + j;
+        const b = k * SIDES + ((j + 1) % SIDES);
+        idx.push(a, a + SIDES, b, b, a + SIDES, b + SIDES);
+      }
     }
   }
+  // Cap the top of the tapered stem.
+  const cap = pos.length / 3;
+  pos.push(stemX(1), H + 0.002, 0);
+  col.push(0.3, 0.62, 0.2);
+  flex.push(0);
+  for (let j = 0; j < SIDES; j++) idx.push(cap, SEG * SIDES + ((j + 1) % SIDES), SEG * SIDES + j);
+
   const leaf = (y: number, dir: number, len: number, wid: number, rise: number) => {
+    const t0 = y / H;
+    const sx = stemX(t0), sz = 0.018 * Math.sin(t0 * Math.PI);
     const b = pos.length / 3;
-    const sx = 0.05 * (y / H) * (y / H);
-    const L = 4;
+    const L = 20;
+    const C = 4;
     for (let k = 0; k <= L; k++) {
-      const t = k / L;
-      const x = sx + dir * len * t;
-      const yy = y + rise * Math.sin(t * Math.PI * 0.6) - 0.05 * t * t;
-      const w = wid * Math.sin(Math.min(1, t * 1.1 + 0.08) * Math.PI) * (1 - t * 0.35) + 0.003;
-      // leaf lies mostly flat-ish, tilted, spread along z
-      pos.push(x, yy, -w, x, yy + w * 0.35, w);
-      const g = 0.7 + 0.3 * t;
-      col.push(0.26 * g, 0.58 * g, 0.18 * g, 0.34 * g, 0.68 * g, 0.22 * g);
+      // Cosine spacing keeps both rounded ends smooth.
+      const t = (1 - Math.cos((k / L) * Math.PI)) * 0.5;
+      const w = wid * roundedLeafWidth(t);
+      for (let j = 0; j <= C; j++) {
+        const u = (j / C) * 2 - 1;
+        const side = u * w;
+        // Tilted leaf, gently arched and cupped so it reads from above and from the side.
+        const arc = rise * Math.sin(t * Math.PI * 0.65) - 0.065 * t * t;
+        const cup = 0.018 * (1 - u * u) * Math.sin(t * Math.PI);
+        pos.push(
+          sx + dir * len * t,
+          y + arc + side * 0.52 - cup * 0.85,
+          sz + side * 0.85 + cup * 0.52,
+        );
+        const g = 0.76 + 0.24 * t;
+        const vein = j === C / 2 ? 0.09 * (1 - t * 0.5) : 0;
+        col.push(0.30 * g + vein * 0.5, 0.63 * g + vein, 0.20 * g + vein * 0.3);
+        flex.push(0.25 + 0.75 * t);
+      }
       if (k < L) {
-        const i = b + k * 2;
-        idx.push(i, i + 1, i + 2, i + 1, i + 3, i + 2);
+        for (let j = 0; j < C; j++) {
+          const a = b + k * (C + 1) + j;
+          const c = a + C + 1;
+          idx.push(a, c, a + 1, a + 1, c, c + 1);
+        }
       }
     }
   };
-  leaf(H * 0.42, 1, 0.24, 0.05, 0.07);
-  leaf(H * 0.78, -1, 0.13, 0.032, 0.05);
-  void base;
+  leaf(H * 0.42, 1, 0.36, 0.145, 0.115);
   const g = new THREE.BufferGeometry();
   g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  g.setAttribute("rainFlex", new THREE.Float32BufferAttribute(flex, 1));
   g.setIndex(idx);
   g.computeVertexNormals();
+  g.computeBoundingSphere();
+  if (g.boundingSphere) g.boundingSphere.radius += 0.1;
   return g;
 }
 

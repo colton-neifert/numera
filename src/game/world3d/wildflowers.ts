@@ -1,7 +1,8 @@
 // Look pass run303: real meadow wildflowers (Payton). Complete plants — 5–6 shaped petals,
-// a raised textured yellow centre, a thin curved green stem and 1–2 leaves — instanced by kind.
+// a raised textured yellow centre, a thin curved green stem and one large leaf per stem — instanced by kind.
 // Vertex colours carry the petal gradient, vein and stem green so a plant is never a tinted lollipop.
 import * as THREE from "three";
+import { roundedLeafWidth } from "./roundedLeaf";
 
 export const FLOWER_KINDS = ["daisy", "buttercup", "pink", "purple", "forget"] as const;
 export type FlowerKind = (typeof FLOWER_KINDS)[number];
@@ -125,22 +126,28 @@ function addStem(b: Buf, height: number, r0: number, r1: number, bend: number, y
 
 function addLeaf(
   b: Buf,
-  opt: { length: number; width: number; y: number; yaw: number; droop: number; bend: number },
+  opt: { length: number; width: number; y: number; yaw: number; droop: number; bend: number; stemYaw?: number; stemBend?: number },
 ) {
   const dark = hex("#2c5a20");
   const lit = hex("#4a8a32");
   const tmp = new THREE.Vector3();
   const eul = new THREE.Euler(opt.droop, opt.yaw, 0, "YXZ");
   const quat = new THREE.Quaternion().setFromEuler(eul);
-  pushGrid(b, 4, 3, (uu, vv) => {
+  pushGrid(b, 16, 2, (uu, kk) => {
+    const vv = (1 - Math.cos(kk * Math.PI)) * 0.5;
     const u = uu * 2 - 1;
-    const w = petalWidth(vv) * opt.width;
-    tmp.set(u * w, vv * opt.length, 0.008 * (1 - u * u) * (1 - vv));
+    const w = roundedLeafWidth(vv) * opt.width;
+    const z = opt.length * (0.07 * (1 - u * u) * Math.sin(vv * Math.PI) - 0.16 * vv * vv);
+    tmp.set(u * w, vv * opt.length, z);
     tmp.applyQuaternion(quat);
-    tmp.x += opt.bend;
+    const sy = opt.stemYaw ?? 0;
+    const sb = opt.stemBend;
+    tmp.x += sb === undefined ? opt.bend : sb * Math.cos(sy);
+    tmp.z -= sb === undefined ? 0 : sb * Math.sin(sy);
     tmp.y += opt.y;
+    const vein = uu === 0.5 ? 1.1 : 1;
     const c = mixC(dark, lit, vv);
-    return { x: tmp.x, y: tmp.y, z: tmp.z, r: c[0], g: c[1], bl: c[2], part: FLOWER_PART.leaf };
+    return { x: tmp.x, y: tmp.y, z: tmp.z, r: c[0] * vein, g: c[1] * vein, bl: c[2] * vein, part: FLOWER_PART.leaf };
   });
 }
 
@@ -251,7 +258,7 @@ const KIND: Record<FlowerKind, KindSpec> = {
     heartR: 0.02,
     heartH: 0.007,
     pips: 14,
-    leaves: 2,
+    leaves: 1,
   },
   buttercup: {
     petals: 5,
@@ -270,7 +277,7 @@ const KIND: Record<FlowerKind, KindSpec> = {
     heartR: 0.012,
     heartH: 0.01,
     pips: 10,
-    leaves: 2,
+    leaves: 1,
   },
   pink: {
     petals: 5,
@@ -289,7 +296,7 @@ const KIND: Record<FlowerKind, KindSpec> = {
     heartR: 0.011,
     heartH: 0.009,
     pips: 10,
-    leaves: 2,
+    leaves: 1,
   },
   purple: {
     petals: 6,
@@ -327,7 +334,7 @@ const KIND: Record<FlowerKind, KindSpec> = {
     heartR: 0.0032,
     heartH: 0.0016,
     pips: 3,
-    leaves: 2,
+    leaves: 1,
   },
 };
 
@@ -375,12 +382,14 @@ function buildPlant(kind: FlowerKind, variant: number) {
   const nL = spec.leaves;
   for (let i = 0; i < nL; i++) {
     addLeaf(b, {
-      length: 0.034 + hash(i, seed + 8) * 0.012,
-      width: 0.011 + hash(i, seed + 9) * 0.004,
+      length: spec.stemH * (0.57 + hash(i, seed + 8) * 0.06),
+      width: spec.stemH * (0.23 + hash(i, seed + 9) * 0.02),
       y: leafY * (0.32 + i * 0.22),
       yaw: stemYaw + 0.7 + i * 2.4,
       droop: 0.55 + hash(i, seed + 10) * 0.3,
-      bend: bend * (0.32 + i * 0.22) * 0.9,
+      bend: 0,
+      stemYaw,
+      stemBend: bend * (0.32 ** 2 * 0.85 + Math.sin(0.32 * Math.PI) * 0.2),
     });
   }
   return finish(b);
@@ -413,12 +422,14 @@ function buildForget(variant: number) {
   }
   for (let i = 0; i < spec.leaves; i++) {
     addLeaf(b, {
-      length: 0.03 + hash(i, seed + 8) * 0.01,
-      width: 0.01,
+      length: spec.stemH * (0.57 + hash(i, seed + 8) * 0.06),
+      width: spec.stemH * 0.23,
       y: spec.stemH * (0.3 + i * 0.2),
       yaw: stemYaw + 0.8 + i * 2.3,
       droop: 0.6,
-      bend: bend * 0.3,
+      bend: 0,
+      stemYaw,
+      stemBend: bend * (0.3 ** 2 * 0.85 + Math.sin(0.3 * Math.PI) * 0.2),
     });
   }
   return finish(b);
@@ -449,15 +460,14 @@ export function wildflowerHeadGeo(kind: FlowerKind = "daisy") {
   return g;
 }
 
-/** Thin curved stem with two leaves, vertex-coloured green. */
+/** Thin curved stem with one large rounded, pointed leaf, vertex-coloured green. */
 export function wildflowerStemGeo() {
   const key = "stem";
   const hit = cache.get(key);
   if (hit) return hit;
   const b = buf();
-  addStem(b, 0.18, 0.005, 0.003, 0.028, 0.4);
-  addLeaf(b, { length: 0.055, width: 0.016, y: 0.06, yaw: 0.6, droop: 0.6, bend: 0.008 });
-  addLeaf(b, { length: 0.048, width: 0.014, y: 0.1, yaw: 3.2, droop: 0.5, bend: 0.012 });
+  addStem(b, 0.18, 0.004, 0.0022, 0.028, 0.4);
+  addLeaf(b, { length: 0.11, width: 0.044, y: 0.06, yaw: 0.6, droop: 1.05, bend: 0, stemYaw: 0.4, stemBend: 0.028 * ((1 / 3) ** 2 * 0.85 + Math.sin(Math.PI / 3) * 0.2) });
   const g = finish(b);
   cache.set(key, g);
   return g;
