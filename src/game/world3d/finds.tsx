@@ -1,5 +1,7 @@
 import { payOnce } from "./discovery";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import * as THREE from "three";
+import { LushTree, treeGeo } from "./lush/trees";
 import { useFrame } from "@react-three/fiber";
 import { heightAt, WELL_AT, vPull } from "./field";
 import { FOUNTAIN } from "./village";
@@ -94,6 +96,61 @@ function openTree(t: Tree) {
     payOnce(`finds#3:${t.id}`, 1);
     sfx.chime();
   }
+}
+
+// Same leafy oak as the forest; the leaning group, knot and discovery state remain the find's own.
+const KNOT_DIR = new THREE.Vector3(0.32, 0, 0.2).normalize();
+function FindTree({ t }: { t: Tree }) {
+  const variant = t.id === "bent" ? 2 : t.id === "knot" ? 1 : 4;
+  const g = treeGeo("oak", variant);
+  const art = useMemo(() => {
+    if (!g.boundingBox) g.computeBoundingBox();
+    const sy = 3.95 / g.boundingBox!.max.y;
+    const scale: [number, number, number] = [0.62, sy, 0.62];
+    const sc = new THREE.Vector3(...scale);
+    const probe = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+    const bark = g.getAttribute("aBark");
+    const normals = g.getAttribute("normal");
+    let hit: THREE.Intersection | undefined;
+    // Keep the original front of the marking, moving only far enough to land on the new trunk.
+    for (const turn of [0, 0.25, -0.25, 0.5, -0.5, 0.8, -0.8]) {
+      const dir = KNOT_DIR.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), turn);
+      const ray = new THREE.Raycaster(dir.clone().multiplyScalar(4).setY(1.1 / sy), dir.clone().negate());
+      const hits = ray.intersectObject(probe, false).filter((h) => h.face && bark.getZ(h.face.a) > 0.5);
+      const h = hits[0];
+      if (!h?.face) continue;
+      const n = new THREE.Vector3().fromBufferAttribute(normals, h.face.a);
+      if (n.dot(dir) > 0.55) {
+        hit = h;
+        break;
+      }
+      hit ??= h;
+    }
+    (probe.material as THREE.Material).dispose();
+    const position = hit ? hit.point.clone().multiply(sc) : new THREE.Vector3(0.32, 1.1, 0.2);
+    const normal = KNOT_DIR.clone();
+    if (hit?.face) {
+      normal
+        .fromBufferAttribute(normals, hit.face.a)
+        .add(new THREE.Vector3().fromBufferAttribute(normals, hit.face.b))
+        .add(new THREE.Vector3().fromBufferAttribute(normals, hit.face.c))
+        .divide(sc)
+        .normalize();
+    }
+    const quaternion = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), normal);
+    return { scale, position, quaternion };
+  }, [g]);
+  return (
+    <>
+      <LushTree kind="oak" variant={variant} scale={art.scale} solid={false} name={"find-tree-" + t.id} />
+      {t.knot ? (
+        <mesh name={"find-knot-" + t.id} position={art.position} quaternion={art.quaternion} scale={[0.13, 0.18, 0.07]}>
+          <sphereGeometry args={[1, 10, 8]} />
+          {lamb("#2a2218")}
+        </mesh>
+      ) : null}
+    </>
+  );
 }
 
 export function Finds() {
@@ -210,20 +267,7 @@ export function Finds() {
         }
         return (
           <group key={t.id} position={[t.x, y, t.z]} rotation={[t.lean, 0.4, 0]}>
-            <mesh position={[0, 1.3, 0]} castShadow>
-              <cylinderGeometry args={[0.28, 0.4, 2.4, 6]} />
-              {lamb(t.knot ? "#5a4030" : "#6b4a32")}
-            </mesh>
-            <mesh position={[0.1, 2.8, 0]} castShadow>
-              <dodecahedronGeometry args={[1.15, 0]} />
-              {lamb("#2f6a34")}
-            </mesh>
-            {t.knot ? (
-              <mesh position={[0.32, 1.1, 0.2]}>
-                <sphereGeometry args={[0.16, 6, 5]} />
-                {lamb("#2a2218")}
-              </mesh>
-            ) : null}
+            <FindTree t={t} />
           </group>
         );
       })}

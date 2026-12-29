@@ -15,6 +15,8 @@ import { Flame } from "./actors";
 import { sparkSpots } from "./sparkSpotsRegistry";
 import { FIRE_PIT } from "./village";
 import { LushTree } from "./lush/trees";
+import { treeMaterial } from "./lush/trees";
+import { leafAtlas, shrubGeo } from "./lush/treeKit";
 import { palmTrunkGeo, palmFrondsGeo, bananaBunchGeo, trunkAt } from "./bananaPalm";
 import { FOREST } from "./forestPocket";
 import { RUIN_TOWER } from "./landmarks";
@@ -247,57 +249,200 @@ function FlowerClump({ x, z, i }: { x: number; z: number; i: number }) {
   );
 }
 
+const heartTime = { value: 0 };
+const heartArtCache: Partial<Record<"high" | "lite", ReturnType<typeof makeHeartfruitArt>>> = {};
+
+type HeartPiece = { geo: THREE.BufferGeometry; matrix: THREE.Matrix4; anchor: THREE.Vector3; normal: THREE.Vector3; sway: number };
+
+/** All fruit or all stems in one draw call. Each fruit moves with the leaf it grows from. */
+function heartMerge(parts: HeartPiece[]) {
+  let count = 0;
+  const flat = parts.map((p) => {
+    const g = p.geo.index ? p.geo.toNonIndexed() : p.geo.clone();
+    g.applyMatrix4(p.matrix);
+    count += g.getAttribute("position").count;
+    return { ...p, geo: g };
+  });
+  const pos = new Float32Array(count * 3), nrm = new Float32Array(count * 3);
+  const anchor = new Float32Array(count * 3), leafN = new Float32Array(count * 3), sway = new Float32Array(count);
+  let at = 0;
+  for (const p of flat) {
+    const g = p.geo, n = g.getAttribute("position").count;
+    pos.set(g.getAttribute("position").array as Float32Array, at * 3);
+    nrm.set(g.getAttribute("normal").array as Float32Array, at * 3);
+    for (let j = 0; j < n; j++) {
+      p.anchor.toArray(anchor, (at + j) * 3);
+      p.normal.toArray(leafN, (at + j) * 3);
+      sway[at + j] = p.sway;
+    }
+    at += n;
+    g.dispose();
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  out.setAttribute("normal", new THREE.BufferAttribute(nrm, 3));
+  out.setAttribute("aAnchor", new THREE.BufferAttribute(anchor, 3));
+  out.setAttribute("aLeafNormal", new THREE.BufferAttribute(leafN, 3));
+  out.setAttribute("aLeafSway", new THREE.BufferAttribute(sway, 1));
+  out.computeBoundingSphere();
+  if (out.boundingSphere) out.boundingSphere.radius += 0.15;
+  return out;
+}
+
+function makeHeartfruitArt(lite: boolean) {
+  const leaves = shrubGeo(2, lite);
+  leaves.scale(0.58, 0.58, 0.58);
+  const probeMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  const probe = new THREE.Mesh(leaves, probeMat);
+  const atlas = leafAtlas();
+  const cv = atlas?.image as HTMLCanvasElement | undefined;
+  const pixels = cv?.getContext("2d")?.getImageData(0, 0, cv.width, cv.height).data;
+  const bark = leaves.getAttribute("aBark");
+  const opaque = (h: THREE.Intersection) => {
+    if (!h.face || bark.getZ(h.face.a) > 0.5 || !h.uv) return false;
+    if (!pixels || !cv) return true;
+    const x = Math.min(cv.width - 1, Math.max(0, Math.floor(h.uv.x * cv.width)));
+    const y = Math.min(cv.height - 1, Math.max(0, Math.floor((1 - h.uv.y) * cv.height)));
+    return pixels[(y * cv.width + x) * 4 + 3]! >= 0.42 * 255;
+  };
+
+  // Small heart-shaped fruit, a rounded pair of lobes tapering to a soft point.
+  const shape = new THREE.Shape();
+  shape.moveTo(0, -0.065);
+  shape.bezierCurveTo(-0.025, -0.045, -0.07, -0.012, -0.068, 0.022);
+  shape.bezierCurveTo(-0.066, 0.062, -0.018, 0.066, 0, 0.035);
+  shape.bezierCurveTo(0.018, 0.066, 0.066, 0.062, 0.068, 0.022);
+  shape.bezierCurveTo(0.07, -0.012, 0.025, -0.045, 0, -0.065);
+  const heart = new THREE.ExtrudeGeometry(shape, { depth: 0.025, steps: 1, bevelEnabled: true, bevelSegments: 1, bevelSize: 0.012, bevelThickness: 0.018, curveSegments: 2 });
+  heart.translate(0, 0, -0.0125);
+  const stem = new THREE.CylinderGeometry(0.009, 0.014, 1, 4, 1, true);
+  const fruits: HeartPiece[] = [], stems: HeartPiece[] = [];
+  const up = new THREE.Vector3(0, 1, 0);
+  const forward = new THREE.Vector3(0, 0, 1);
+
+  // Find opaque leaves on the outside of the shrub; skip holes and leaves hidden deep inside it.
+  const middle = new THREE.Vector3(0, 0.32, 0);
+  const candidates: { hit: THREE.Intersection; dir: THREE.Vector3; depth: number }[] = [];
+  for (let j = 0; j < 96; j++) {
+    const a = j * 2.399963;
+    const e = 0.02 + 0.86 * ((j * 37) % 96) / 95;
+    const dir = new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e));
+    const origin = middle.clone().addScaledVector(dir, 3);
+    const hit = new THREE.Raycaster(origin, dir.clone().negate()).intersectObject(probe, false).find(opaque);
+    if (!hit || hit.point.y < 0.18) continue;
+    const point = hit.point;
+    const depth = Math.hypot(point.x / 0.85, (point.y - 0.32) / 0.52, point.z / 0.8);
+    if (depth < 0.62) continue;
+    candidates.push({ hit, dir, depth });
+  }
+  const chosen: typeof candidates = [];
+  while (chosen.length < 9 && candidates.length) {
+    let best = 0, bestScore = -Infinity;
+    candidates.forEach((c, ci) => {
+      const gap = chosen.length ? Math.min(...chosen.map((o) => o.hit.point.distanceTo(c.hit.point))) : 1;
+      const score = Math.min(gap, 0.85) + Math.min(c.depth, 1.2) * 0.25;
+      if (score > bestScore) {
+        bestScore = score;
+        best = ci;
+      }
+    });
+    chosen.push(candidates.splice(best, 1)[0]!);
+  }
+
+  for (let k = 0; k < chosen.length; k++) {
+    const { hit, dir } = chosen[k]!;
+    if (!hit?.face || !hit.uv) continue;
+    const anchor = hit.point.clone();
+    const face = hit.face;
+    const weights = new THREE.Triangle(
+      new THREE.Vector3().fromBufferAttribute(leaves.getAttribute("position"), face.a),
+      new THREE.Vector3().fromBufferAttribute(leaves.getAttribute("position"), face.b),
+      new THREE.Vector3().fromBufferAttribute(leaves.getAttribute("position"), face.c),
+    );
+    const bary = weights.getBarycoord(anchor, new THREE.Vector3()) ?? new THREE.Vector3(1, 0, 0);
+    const sw = leaves.getAttribute("aSway"), nr = leaves.getAttribute("normal");
+    const sway = sw.getX(face.a) * bary.x + sw.getX(face.b) * bary.y + sw.getX(face.c) * bary.z;
+    const normal = new THREE.Vector3()
+      .addScaledVector(new THREE.Vector3().fromBufferAttribute(nr, face.a), bary.x)
+      .addScaledVector(new THREE.Vector3().fromBufferAttribute(nr, face.b), bary.y)
+      .addScaledVector(new THREE.Vector3().fromBufferAttribute(nr, face.c), bary.z)
+      .normalize();
+
+    const size = 0.85 + (k % 4) * 0.1;
+    const center = anchor.clone().addScaledVector(dir, 0.035).addScaledVector(up, -0.025);
+    const turn = new THREE.Quaternion().setFromUnitVectors(forward, dir);
+    const matrix = new THREE.Matrix4().compose(center, turn, new THREE.Vector3(size, size, size));
+    fruits.push({ geo: heart, matrix, anchor, normal, sway });
+
+    // Short bent stem: starts just inside the leaf and ends in the top of the fruit.
+    const top = new THREE.Vector3(0, 0.032 * size, 0).applyMatrix4(matrix);
+    const root = anchor.clone().addScaledVector(dir, -0.012);
+    const bend = anchor.clone().addScaledVector(dir, 0.025).addScaledVector(up, 0.04);
+    for (const [from, to] of [[root, bend], [bend, top]] as const) {
+      const d = to.clone().sub(from);
+      const q = new THREE.Quaternion().setFromUnitVectors(up, d.clone().normalize());
+      const m = new THREE.Matrix4().compose(from.clone().add(to).multiplyScalar(0.5), q, new THREE.Vector3(1, d.length() + 0.008, 1));
+      stems.push({ geo: stem, matrix: m, anchor, normal, sway });
+    }
+  }
+  heart.dispose();
+  stem.dispose();
+  probeMat.dispose();
+  return { leaves, fruit: heartMerge(fruits), stems: heartMerge(stems) };
+}
+
+function heartfruitArt(lite: boolean) {
+  const key = lite ? "lite" : "high";
+  return (heartArtCache[key] ??= makeHeartfruitArt(lite));
+}
+
+let heartMaterials: { fruit: THREE.MeshPhongMaterial; stem: THREE.MeshLambertMaterial } | null = null;
+function heartfruitMaterials() {
+  if (heartMaterials) return heartMaterials;
+  const fruit = new THREE.MeshPhongMaterial({ color: "#d8183e", emissive: "#5a0818", shininess: 65, specular: "#ffb0be", side: THREE.DoubleSide });
+  const stem = new THREE.MeshLambertMaterial({ color: "#5b4328" });
+  for (const m of [fruit, stem]) {
+    m.customProgramCacheKey = () => "heartfruit-leaf-sway";
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.uHeartTime = heartTime;
+      sh.vertexShader = sh.vertexShader
+        .replace("#include <common>", "#include <common>\nattribute vec3 aAnchor; attribute vec3 aLeafNormal; attribute float aLeafSway; uniform float uHeartTime;")
+        .replace(
+          "#include <begin_vertex>",
+          `#include <begin_vertex>
+          {
+            vec3 wp = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+            float ph = wp.x * 0.13 + wp.z * 0.17;
+            float gust = sin(uHeartTime * 0.55 + wp.x * 0.045 + wp.z * 0.06) * 0.5 + 0.5;
+            float s = aLeafSway * (0.03 + gust * 0.07);
+            transformed.x += sin(uHeartTime * 1.3 + ph + aAnchor.y * 0.6) * s;
+            transformed.z += cos(uHeartTime * 1.1 + ph * 1.3 + aAnchor.x * 0.5) * s * 0.7;
+            transformed.y += sin(uHeartTime * 1.7 + ph + aAnchor.x * 0.9) * s * 0.25;
+            transformed += aLeafNormal * sin(uHeartTime * 3.3 + aAnchor.x * 2.1 + aAnchor.z * 1.7 + aAnchor.y * 2.9) * aLeafSway * 0.035;
+          }`,
+        );
+    };
+  }
+  heartMaterials = { fruit, stem };
+  return heartMaterials;
+}
+
 function HeartfruitBush({ x, z, i }: { x: number; z: number; i: number }) {
   const y = heightAt(x, z);
   const fruit = useRef<THREE.Group>(null);
-  const m = useMemo(
-    () => ({
-      leaf: mat("#2f6a34"),
-      leaf2: mat("#3d7e3a"),
-      stem: mat("#4a3a20"),
-      fruit: new THREE.MeshPhongMaterial({ color: "#d8183e", emissive: "#5a0818", shininess: 90, specular: "#ffd0da", flatShading: true }),
-      shine: new THREE.MeshBasicMaterial({ color: "#ffe0e8" }),
-      glow: new THREE.MeshBasicMaterial({ color: "#ff7a9a", transparent: true, opacity: 0.16, depthWrite: false }),
-    }),
-    [],
-  );
+  const art = heartfruitArt(live.quality !== "high");
+  const m = heartfruitMaterials();
   useFrame(({ clock }) => {
     if (!fruit.current) return;
     fruit.current.visible = pantryState.heartfruit[i] === 0;
-    const t = clock.elapsedTime;
-    fruit.current.position.y = 0.95 + Math.sin(t * 1.4 + i) * 0.015;
-    fruit.current.scale.setScalar(1 + Math.sin(t * 2.2 + i) * 0.025);
+    heartTime.value = clock.elapsedTime;
   });
   return (
-    <group position={[x, y, z]}>
-      {[0, 1.3, 2.6, 3.9, 5.2].map((a, k) => (
-        <mesh key={k} position={[Math.sin(a) * 0.32, 0.38 + (k % 2) * 0.12, Math.cos(a) * 0.32]} rotation={[0.3 * Math.cos(a), a, 0.3 * Math.sin(a)]} material={k % 2 ? m.leaf2 : m.leaf} castShadow>
-          <dodecahedronGeometry args={[0.32, 0]} />
-        </mesh>
-      ))}
-      <mesh position={[0, 0.78, 0]} material={m.stem}>
-        <cylinderGeometry args={[0.02, 0.03, 0.3, 4]} />
-      </mesh>
-      <group ref={fruit} position={[0, 0.95, 0]}>
-        {/* Plump heart-ish fruit: two lobes over a rounded point, glossy with a highlight and a soft glow. */}
-        <mesh position={[-0.07, 0.04, 0]} material={m.fruit} castShadow>
-          <icosahedronGeometry args={[0.13, 1]} />
-        </mesh>
-        <mesh position={[0.07, 0.04, 0]} material={m.fruit} castShadow>
-          <icosahedronGeometry args={[0.13, 1]} />
-        </mesh>
-        <mesh position={[0, -0.07, 0]} rotation={[Math.PI, 0, 0]} material={m.fruit}>
-          <coneGeometry args={[0.15, 0.18, 7]} />
-        </mesh>
-        <mesh position={[-0.09, 0.1, 0.1]} material={m.shine}>
-          <icosahedronGeometry args={[0.028, 0]} />
-        </mesh>
-        <mesh position={[0, 0.17, 0]} rotation={[0, 0, 0.5]} material={m.leaf2}>
-          <boxGeometry args={[0.16, 0.02, 0.07]} />
-        </mesh>
-        <mesh material={m.glow}>
-          <sphereGeometry args={[0.34, 10, 8]} />
-        </mesh>
+    <group name={"heartfruit-" + i} position={[x, y, z]}>
+      <mesh name="heartfruit-leaves" geometry={art.leaves} material={treeMaterial()} castShadow receiveShadow />
+      <group ref={fruit} name="heartfruit-ripe">
+        <mesh geometry={art.stems} material={m.stem} castShadow />
+        <mesh geometry={art.fruit} material={m.fruit} castShadow />
       </group>
     </group>
   );

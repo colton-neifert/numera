@@ -1,6 +1,6 @@
 import { payOnce } from "./discovery";
 import { rockGeo } from "./rockMat";
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt, POND, POND_FALL, POND_PLUNGE, POND_FULL_Y, pondU, pondSurfaceY, standingInWater, vPull } from "./field";
@@ -10,6 +10,8 @@ import { useGame } from "../store";
 import { revealItem } from "../items";
 import { lamb } from "./mats";
 import { LushRiver } from "./lush/water";
+import { LushForest, OAK_VARIANTS, treeGeo, type TreeSpec } from "./lush/trees";
+import { seeded } from "./lush/grid";
 import { RockFall, SpringHead } from "./waterArt";
 import { CREEK, creekU } from "./lush/waterRuns";
 
@@ -306,30 +308,37 @@ function WestGlade() {
   const x = -68;
   const z = -158;
   const y = heightAt(x, z);
-  const trees = [
-    { dx: -4.2, dz: -2.4, h: 4.6, r: 1.7, leaf: "#2f6a34" },
-    { dx: 4.6, dz: -1.2, h: 3.4, r: 1.25, leaf: "#3d7a40" },
-    { dx: 1.2, dz: 5.4, h: 5.2, r: 1.9, leaf: "#245c30" },
-    { dx: -5.1, dz: 3.6, h: 2.8, r: 1.05, leaf: "#4a8a48" },
-  ];
+  const spots = useMemo<TreeSpec[]>(() => {
+    const trees = [
+      { dx: -4.2, dz: -2.4, h: 4.6, r: 1.7, seed: 2 },
+      { dx: 4.6, dz: -1.2, h: 3.4, r: 1.25, seed: 4 },
+      { dx: 1.2, dz: 5.4, h: 5.2, r: 1.9, seed: 4 },
+      { dx: -5.1, dz: 3.6, h: 2.8, r: 1.05, seed: 2 },
+    ];
+    return trees.map((t) => {
+      const tx = x + t.dx, tz = z + t.dz;
+      const variant = Math.abs(Math.floor(t.seed * 2654435761)) % OAK_VARIANTS;
+      const g = treeGeo("oak", variant);
+      if (!g.boundingBox) g.computeBoundingBox();
+      const b = g.boundingBox!;
+      // Undo LushForest's per-instance spread so each tree keeps about its original size.
+      const rnd = seeded(Math.round(tx * 13 + tz * 7) + 3);
+      rnd();
+      rnd();
+      rnd();
+      const sy = 0.86 + rnd() * 0.3;
+      const sw = 0.9 + rnd() * 0.2;
+      const width = (b.max.x - b.min.x + b.max.z - b.min.z) / 2;
+      const tall = (t.h * 0.72 + t.r) / (b.max.y * sy);
+      const wide = (t.r * 2.25) / (width * sw);
+      return { x: tx, y, z: tz, kind: "oak" as const, seed: t.seed, s: Math.pow(tall, 0.55) * Math.pow(wide, 0.45) };
+    });
+  }, [x, y, z]);
+  // World-space forest, so its roots settle on the ground at the same four solid trunks.
   return (
+    <>
+    <LushForest spots={spots} solidKey={false} />
     <group position={[x, y, z]}>
-      {trees.map((t, i) => (
-        <group key={i} position={[t.dx, 0, t.dz]}>
-          <mesh position={[0, t.h * 0.32, 0]} castShadow>
-            <cylinderGeometry args={[0.16, 0.28, t.h * 0.64, 6]} />
-            {lamb("#5a3a24")}
-          </mesh>
-          <mesh position={[0, t.h * 0.72, 0]} castShadow>
-            <sphereGeometry args={[t.r, 8, 6]} />
-            {lamb(t.leaf)}
-          </mesh>
-          <mesh position={[t.r * 0.45, t.h * 0.62, 0.2]} castShadow>
-            <sphereGeometry args={[t.r * 0.62, 7, 5]} />
-            {lamb(i % 2 ? "#3f8a44" : "#2a6234")}
-          </mesh>
-        </group>
-      ))}
       <mesh position={[1.6, 0.28, 0.4]} rotation={[0.08, 0.4, 1.35]} castShadow>
         <cylinderGeometry args={[0.16, 0.2, 3.4, 6]} />
         {lamb("#6a4a2c")}
@@ -359,6 +368,7 @@ function WestGlade() {
         </mesh>
       ))}
     </group>
+    </>
   );
 }
 
