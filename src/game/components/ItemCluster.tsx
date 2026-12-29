@@ -13,6 +13,7 @@ import { queueSwing, touchState } from "../input";
 import { useSmallScreen } from "../useSmallScreen";
 import { isGamepadActive, selectedCIndex, subscribePad } from "../padState";
 import { HudIcon } from "./ItemArt";
+import { useKneePlaying } from "./useKneePlaying";
 import { BombCooldownRing } from "./BombCooldown";
 
 const C_NAME: Record<CItem, string> = { axe: "Axe", bow: "Bow", sling: "Sling", boom: "Boomerang", bomb: "Bombs", pole: "Rod", bottle: "Bottle", ocarina: "Harp", hook: "Grapple Hook", fire: "Fire Ring", freeze: "Time Freezer", grow: "Grow", light: "Light", dash: "Dash", spark: "Spark jump" };
@@ -236,6 +237,8 @@ export function ItemCluster(p: Props) {
   const actKey = useActionLabel();
   const padA = usePadA(p.pad);
   const act = p.pad ? padA : actKey;
+  const knee = useKneePlaying();
+  if (knee) return null;
   return (
     <div className={`item-cluster pointer-events-none flex items-start ${sm ? "gap-1" : "gap-1.5"} px-1 pt-1`} data-testid="item-cluster">
       <Press
