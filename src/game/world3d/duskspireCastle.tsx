@@ -252,23 +252,8 @@ function DuskspireGuards() {
             <mesh position={[0, 2.32, 0.04]}><boxGeometry args={[0.12, 0.28, 0.46]} /><meshStandardMaterial color="#4a2280" emissive="#6d2bc2" emissiveIntensity={0.55} /></mesh>
             <mesh position={[-0.12, 1.98, -0.27]}><boxGeometry args={[0.11, 0.06, 0.04]} /><meshStandardMaterial color="#faf4ff" emissive="#e5b8ff" emissiveIntensity={2.8} /></mesh>
             <mesh position={[0.12, 1.98, -0.27]}><boxGeometry args={[0.11, 0.06, 0.04]} /><meshStandardMaterial color="#faf4ff" emissive="#e5b8ff" emissiveIntensity={2.8} /></mesh>
-            {/* Flickering bright violet flames & wispy shadow-smoke around outline */}
-            <group ref={(el) => { flameRefs.current[i] = el; }}>
-              {auraSpots.map((pt, idx) => (
-                <mesh key={idx} position={[pt[0], pt[1], pt[2]]}>
-                  <coneGeometry args={[idx % 2 === 0 ? 0.19 : 0.23, idx % 2 === 0 ? 0.56 : 0.46, 6]} />
-                  <meshStandardMaterial
-                    color={idx % 2 === 0 ? "#c864ff" : "#5e22a8"}
-                    emissive={idx % 2 === 0 ? "#b03aff" : "#401278"}
-                    emissiveIntensity={idx % 2 === 0 ? 3.2 : 2.2}
-                    transparent
-                    opacity={0.95}
-                  />
-                </mesh>
-              ))}
-            </group>
             {/* NUM-165 stage 3B: more violet flames rising off the guard */}
-            <VioletFlames seed={i * 1.3} front={-1} fixed={{ cx: 0, cz: 0, r: 0.62, y0: 0.1, h: 2.3 }} />
+            <VioletFlames seed={i * 1.3} front={-1} fixed={{ cx: 0, cz: 0, r: 0.7, y0: 0.1, h: 2.3 }} />
             {/* Armored soldier spear with glowing violet flame tip */}
             <group ref={(el) => { spearRefs.current[i] = el; }} position={[0.56, 1.32, -0.35]} rotation={[Math.PI * 0.48, 0, 0]}>
               <mesh position={[0, 0, 0]}><cylinderGeometry args={[0.045, 0.055, 3.0, 6]} /><meshStandardMaterial color="#231436" metalness={0.5} roughness={0.45} /></mesh>
