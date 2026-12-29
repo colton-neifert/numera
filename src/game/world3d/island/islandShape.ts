@@ -1,4 +1,5 @@
 import { EDGE_WALL_M, edgeSD } from "../worldEdgeRules";
+import { COAST_KEEP, COAST_KEEP_PATHS } from "./coastProtect";
 /**
  * Island Plan Phase 1 (Run 275): the seamless island prototype. PURE MATH ONLY — no three.js, no React, no imports
  * from field.ts (field imports this), so node tests can load it on its own.
@@ -311,67 +312,278 @@ export function coastQBase(x: number, z: number) {
 
 /**
  * NUM-170 ROUGH COASTS (Kal Dec 29: "Look at this land, it's all rough, on ours it's just perfectly round").
- * The smooth base outline gets, in metres of shore movement:
- *   large  uneven headlands and bays (a few hundred metres wide),
- *   medium coves, points and spits (about 60-200 m),
- *   small  ragged edges (about 30-50 m, wider than the 24 m far terrain cells),
- * plus long winding tapering inlets cut along curved paths, and small islets off some points.
- * Everything fades to zero well inland and out at the far sea, and is masked around protected places.
+ * The smooth base outline gets, in metres of shore movement (positive = land grows out to sea):
+ *   large  uneven headlands and bays from low-frequency noise,
+ *   medium coves and points, small ragged edges,
+ *   shaped big bays, headlands and peninsulas, long winding inlets, and islets and rocks off the points.
+ * The shift fades out well inland, and protected places (coastProtect.ts) never lose land.
  */
 const coastClamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 
-/** Signed shore shift in metres (positive = land grows out to sea) from the three noise scales. */
-function coastRoughM(x: number, z: number, R: number, owner: string) {
-  // Small islands get roughness scaled to their size, and each one its own noise offset so no two match.
-  const k = coastClamp(R / 420, 0.3, 1);
-  let ox = 0;
-  let oz = 0;
-  if (R < 420) {
-    for (let i = 0; i < owner.length; i++) {
-      ox += owner.charCodeAt(i) * (i + 1) * 0.37;
-      oz -= owner.charCodeAt(i) * (i + 3) * 0.23;
+const SMALL_ISLAND_IDS = new Set<string>([
+  ...NAMED_ISLANDS.map((i) => i.id),
+  ...ISLAND_CHAINS.map((c) => c.id),
+]);
+
+function ownerSeed(owner: string) {
+  let s = 0;
+  for (let i = 0; i < owner.length; i++) s += owner.charCodeAt(i) * (i + 1) * 0.37;
+  return s;
+}
+
+/** Signed shore shift in metres from noise. */
+function coastRoughM(x: number, z: number, R: number, owner: string, smallIsle: boolean) {
+  let px = x;
+  let pz = z;
+  if (smallIsle) {
+    const s = ownerSeed(owner);
+    px += s * 90;
+    pz -= s * 60;
+  }
+  if (smallIsle) {
+    // Each small island: its own lumpy, lopsided outline (noise wavelength about the island size), plus ragged bits.
+    const L = Math.max(60, R * 0.9);
+    const lump = (vnoise(px / L + 2.3, pz / L - 1.1) - 0.5) * 2;
+    const lump2 = (vnoise(px / (L * 0.5) - 6.2, pz / (L * 0.5) + 3.7) - 0.5) * 2;
+    const rag = (vnoise(px / 34 + 5, pz / 34 - 9) - 0.5) * 2;
+    return lump * R * 0.34 + lump2 * R * 0.16 + rag * R * 0.06;
+  }
+  // Domain warp so bays and headlands bend.
+  const wx = px + (vnoise(px / 1300 + 3.1, pz / 1300 - 1.7) - 0.5) * 520;
+  const wz = pz + (vnoise(px / 1300 - 5.3, pz / 1300 + 8.9) - 0.5) * 520;
+  const large = (vnoise(wx / 820 + 11, wz / 820 - 4) - 0.5) * 2;
+  const med = (vnoise(px / 230 - 21, pz / 230 + 13) - 0.5) * 2;
+  const small = (vnoise(px / 70 + 5, pz / 70 - 9) - 0.5) * 2 + (vnoise(px / 36 - 13, pz / 36 + 3) - 0.5);
+  return large * 330 + med * 95 + small * 22;
+}
+
+type CoastBlob = { x: number; z: number; rx: number; rz: number; a: number; amt: number };
+/** Big bays (cut in) and headlands / peninsulas (grow out), as soft ellipses laid over the shore. */
+const COAST_BLOBS: readonly CoastBlob[] = [
+  // Westland: big bay on the west coast, headland on the north-west, peninsula to the south-west.
+  { x: -4560, z: 120, rx: 520, rz: 700, a: 0.2, amt: -330 },
+  { x: -4150, z: 1250, rx: 520, rz: 420, a: 0.6, amt: 300 },
+  { x: -3700, z: -2050, rx: 420, rz: 560, a: -0.4, amt: 330 },
+  { x: -2500, z: -2150, rx: 620, rz: 420, a: 0.1, amt: -280 },
+  // Heartland south and east.
+  { x: -900, z: -1700, rx: 520, rz: 380, a: 0.3, amt: -260 },
+  { x: 1500, z: -1250, rx: 380, rz: 520, a: -0.5, amt: 280 },
+  // North snow land.
+  { x: 1250, z: 2900, rx: 420, rz: 560, a: 0.4, amt: -320 },
+  { x: -1500, z: 3050, rx: 520, rz: 420, a: -0.3, amt: 300 },
+  { x: -1700, z: 1900, rx: 420, rz: 380, a: 0.2, amt: -240 },
+  // Eastreach.
+  { x: 4250, z: 300, rx: 380, rz: 560, a: 0.1, amt: -300 },
+  { x: 3900, z: -2300, rx: 460, rz: 420, a: 0.5, amt: 300 },
+  { x: 2300, z: 900, rx: 360, rz: 460, a: -0.2, amt: -260 },
+];
+
+function blobW(x: number, z: number, b: CoastBlob) {
+  const c = Math.cos(b.a);
+  const s = Math.sin(b.a);
+  const dx = x - b.x;
+  const dz = z - b.z;
+  const u = (dx * c + dz * s) / b.rx;
+  const v = (-dx * s + dz * c) / b.rz;
+  const t = u * u + v * v;
+  if (t >= 1) return 0;
+  const w = 1 - t;
+  return w * w;
+}
+
+type CoastInlet = { pts: readonly (readonly [number, number])[]; half: number; depth: number };
+/** Long winding inlets: the mouth is the first point (out at sea), the head the last (inland). */
+const COAST_INLETS: readonly CoastInlet[] = [
+  // Into the south coast of the heartland, winding north-west.
+  { pts: [[-1250, -2150], [-1180, -1900], [-1320, -1700], [-1240, -1500], [-1380, -1360]], half: 120, depth: 1 },
+  // Into the west coast of Westland.
+  { pts: [[-4700, -900], [-4400, -820], [-4150, -960], [-3900, -860], [-3700, -980]], half: 110, depth: 1 },
+  // Into the east coast of Eastreach, winding west.
+  { pts: [[4400, -900], [4100, -820], [3900, -960], [3680, -860]], half: 110, depth: 1 },
+];
+
+const INLET_LENS = new Map<CoastInlet, number[]>();
+for (const I of COAST_INLETS) {
+  const lens: number[] = [];
+  for (let i = 0; i < I.pts.length - 1; i++) lens.push(Math.hypot(I.pts[i + 1]![0] - I.pts[i]![0], I.pts[i + 1]![1] - I.pts[i]![1]));
+  INLET_LENS.set(I, lens);
+}
+const INLET_BOX = COAST_INLETS.map((I) => {
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (const p of I.pts) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); }
+  return { x0: x0 - I.half, x1: x1 + I.half, z0: z0 - I.half, z1: z1 + I.half };
+});
+
+function inletCut(x: number, z: number, I: CoastInlet) {
+  const P = I.pts;
+  let best = Infinity;
+  let bestAlong = 0;
+  const lens = INLET_LENS.get(I) ?? [];
+  let total = 0;
+  for (const l of lens) total += l;
+  let acc = 0;
+  for (let i = 0; i < P.length - 1; i++) {
+    const ax = P[i]![0];
+    const az = P[i]![1];
+    const vx = P[i + 1]![0] - ax;
+    const vz = P[i + 1]![1] - az;
+    const l2 = vx * vx + vz * vz;
+    let t = ((x - ax) * vx + (z - az) * vz) / l2;
+    t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const d = Math.hypot(x - (ax + vx * t), z - (az + vz * t));
+    if (d < best) {
+      best = d;
+      bestAlong = (acc + lens[i]! * t) / total;
+    }
+    acc += lens[i]!;
+  }
+  // Narrower toward the head.
+  const half = I.half * (1 - 0.55 * bestAlong);
+  if (best >= half) return 0;
+  const w = 1 - best / half;
+  return w * w * (3 - 2 * w);
+}
+
+type CoastIslet = { x: number; z: number; rx: number; rz: number; ph: number };
+/** Islets and rocks off the points. Kept apart from the mainland so islands stay separate. */
+const COAST_ISLETS: readonly CoastIslet[] = [
+  { x: -4350, z: 1650, rx: 70, rz: 48, ph: 0.4 },
+  { x: -4050, z: -2350, rx: 56, rz: 40, ph: 1.9 },
+  { x: 1750, z: -1700, rx: 60, rz: 42, ph: 2.7 },
+  { x: -1850, z: 3450, rx: 66, rz: 46, ph: 3.3 },
+  { x: 4450, z: -1900, rx: 52, rz: 38, ph: 4.2 },
+  { x: 1500, z: 3300, rx: 58, rz: 44, ph: 5.0 },
+];
+
+function isletQ(x: number, z: number, s: CoastIslet) {
+  const dx = (x - s.x) / s.rx;
+  const dz = (z - s.z) / s.rz;
+  if (Math.abs(dx) > 1.8 || Math.abs(dz) > 1.8) return 9;
+  const a = Math.atan2(dz, dx);
+  const wob = 1 + 0.16 * Math.sin(2 * a + s.ph) + 0.1 * Math.sin(3 * a - s.ph * 2) + 0.06 * Math.sin(5 * a + s.ph);
+  return Math.hypot(dx, dz) / wob;
+}
+
+// Protected discs, with path samples expanded once.
+type KeepDisc = { x: number; z: number; r: number; dry: boolean };
+const KEEP_DISCS: KeepDisc[] = (() => {
+  const out: KeepDisc[] = COAST_KEEP.map((k) => ({ x: k.x, z: k.z, r: k.r, dry: !!k.dry }));
+  for (const p of COAST_KEEP_PATHS) {
+    for (let i = 0; i < p.pts.length - 1; i++) {
+      const a = p.pts[i]!;
+      const b = p.pts[i + 1]!;
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const n = Math.max(1, Math.ceil(len / (p.r * 1.2)));
+      for (let k = 0; k <= n; k++) {
+        const t = k / n;
+        out.push({ x: a[0] + (b[0] - a[0]) * t, z: a[1] + (b[1] - a[1]) * t, r: p.r, dry: false });
+      }
     }
   }
-  const px = x + ox * 100;
-  const pz = z + oz * 100;
-  // Domain warp so bays and points bend instead of lining up.
-  const wx = px + (vnoise(px / 900 + 3.1, pz / 900 - 1.7) - 0.5) * 380;
-  const wz = pz + (vnoise(px / 900 - 5.3, pz / 900 + 8.9) - 0.5) * 380;
-  const large = (fbm(wx / 640 + 11, wz / 640 - 4) - 0.5) * 2;
-  const mx = px + (vnoise(px / 300 + 1.3, pz / 300 + 2.2) - 0.5) * 120;
-  const mz = pz + (vnoise(px / 300 - 7.7, pz / 300 + 4.4) - 0.5) * 120;
-  const med = (fbm(mx / 150 - 21, mz / 150 + 13) - 0.5) * 2;
-  // Ridged medium noise makes narrow points and sharp little coves.
-  const ridge = 1 - Math.abs(vnoise(mx / 210 + 31, mz / 210 - 17) * 2 - 1);
-  const small = (vnoise(px / 44 + 5, pz / 44 - 9) - 0.5) * 1.2 + (vnoise(px / 27 - 13, pz / 27 + 3) - 0.5) * 0.5;
-  // Some stretches stay smoother: a slow variation from calm (0.3) to ragged (1).
-  const vary = 0.3 + 0.7 * sstep(0.3, 0.7, fbm(px / 1100 + 51, pz / 1100 - 33));
-  const d =
-    large * 300 * (0.6 + 0.4 * vary) +
-    med * 120 * vary +
-    (ridge - 0.5) * 110 * vary +
-    small * 24 * vary;
-  return d * k;
+  return out;
+})();
+
+/**
+ * 0 where a protected place must keep its old land, 1 where the coast is free to change.
+ * Also reports whether a "dry" spot is near (chest that must not sit in wet sand).
+ */
+let keepDry = 0;
+const KEEP_CELL = 200;
+const KEEP_GRID = (() => {
+  const g = new Map<string, KeepDisc[]>();
+  for (const K of KEEP_DISCS) {
+    const R = K.r * 2.2;
+    for (let i = Math.floor((K.x - R) / KEEP_CELL); i <= Math.floor((K.x + R) / KEEP_CELL); i++) {
+      for (let j = Math.floor((K.z - R) / KEEP_CELL); j <= Math.floor((K.z + R) / KEEP_CELL); j++) {
+        const key = i + "," + j;
+        let arr = g.get(key);
+        if (!arr) g.set(key, (arr = []));
+        arr.push(K);
+      }
+    }
+  }
+  return g;
+})();
+function keepFree(x: number, z: number) {
+  let free = 1;
+  keepDry = 0;
+  const arr = KEEP_GRID.get(Math.floor(x / KEEP_CELL) + "," + Math.floor(z / KEEP_CELL));
+  if (!arr) return free;
+  for (let i = 0; i < arr.length; i++) {
+    const K = arr[i]!;
+    const dx = x - K.x;
+    const dz = z - K.z;
+    const R = K.r * 2.2;
+    if (dx > R || dx < -R || dz > R || dz < -R) continue;
+    const d = Math.sqrt(dx * dx + dz * dz);
+    const f = sstep(K.r, R, d);
+    if (f < free) free = f;
+    if (K.dry) {
+      const g = 1 - sstep(K.r * 0.6, K.r * 2.0, d);
+      if (g > keepDry) keepDry = g;
+    }
+  }
+  return free;
 }
+
+/** -1 headland .. +1 bay, from the last coastQ call (used to vary beach width). */
+let coastBayness = 0;
 
 /** 0 at the island centre, 1 on the coastline, > 1 out at sea (NUM-170: rough, natural shores). */
 export function coastQ(x: number, z: number) {
   const q0 = coastQBase(x, z);
+  coastBayness = 0;
   // Early reject: well inland or far out at sea the outline is unchanged.
-  if (q0 < 0.42 || q0 > 1.42) return q0;
-  const R = coastScaleR;
+  if (q0 < 0.5 || q0 > 1.6) return q0;
   const owner = coastOwner;
-  // Distance from the base shore in metres (approx.).
-  const dm = (1 - q0) * R;
-  // Fade: full strength within ~90 m of the shore, gone ~330 m inland and ~300 m out to sea.
-  const wIn = 1 - sstep(120, 560, dm);
-  const wOut = 1 - sstep(140, 420, -dm);
-  const w = Math.min(wIn, wOut);
-  let q = q0;
+  const smallIsle = SMALL_ISLAND_IDS.has(owner);
+  // Metres per unit of q. Interior connector lobes must not shrink this (they flattened inland peaks before).
+  const R = smallIsle ? coastScaleR : 1400;
+  // Fade: full near the shore, gone well inland and out at the far sea.
+  const wIn = 1 - sstep(0.56, 0.5, q0) ;
+  const wOut = 1 - sstep(1.3, 1.6, q0);
+  const w = Math.min(q0 < 0.56 ? sstep(0.5, 0.56, q0) : 1, wOut);
+  void wIn;
+  let d = 0;
   if (w > 0) {
-    let d = coastRoughM(x, z, R, owner) * w;
-    q = q0 - d / R;
+    d = coastRoughM(x, z, R, owner, smallIsle);
+    if (!smallIsle) {
+      for (let i = 0; i < COAST_BLOBS.length; i++) {
+        const b = COAST_BLOBS[i]!;
+        if (Math.abs(x - b.x) > b.rx + b.rz || Math.abs(z - b.z) > b.rx + b.rz) continue;
+        d += b.amt * blobW(x, z, b);
+      }
+      for (let i = 0; i < COAST_INLETS.length; i++) {
+        const I = COAST_INLETS[i]!;
+        const bx = INLET_BOX[i]!;
+        if (x < bx.x0 || x > bx.x1 || z < bx.z0 || z > bx.z1) continue;
+        d -= 900 * I.depth * inletCut(x, z, I);
+      }
+    } else if (owner === "duskspire") {
+      // The castle covers almost the whole island: only a little raggedness, never a big bite.
+      d *= 0.25;
+    }
+    d *= w;
   }
+  // Protection: never cut land away from protected places; dry spots get the shore pushed out.
+  {
+    const free = d < 0 ? keepFree(x, z) : (keepFree(x, z), keepDry > 0 ? 1 : 1);
+    if (d < 0) d *= free;
+    if (keepDry > 0) {
+      const want = (q0 - 0.9) * R;
+      if (want > d) d += (want - d) * keepDry;
+    }
+  }
+  let q = q0 - d / R;
+  // Islets: small lumps of land in the sea.
+  if (!smallIsle || true) {
+    for (let i = 0; i < COAST_ISLETS.length; i++) {
+      const s = COAST_ISLETS[i]!;
+      if (Math.abs(x - s.x) > s.rx * 1.8 || Math.abs(z - s.z) > s.rz * 1.8) continue;
+      q = smin(q, isletQ(x, z, s), 0.03);
+    }
+  }
+  coastBayness = coastClamp((q - q0) * 6, -1, 1);
   return q;
 }
 
