@@ -5,7 +5,7 @@ import * as THREE from "three";
 import { live } from "./live";
 import { heightAt } from "./field";
 import {
-  advanceMazeCamera, mazeBlend, mazeFrame, mazeCamera, resetMazeCamera, updateMazeCamera,
+  advanceMazeCamera, interruptMazeCamera, mazeBlend, mazeFrame, mazeCamera, resetMazeCamera, updateMazeCamera,
   type MazeArea,
 } from "./mazeCamera";
 
@@ -22,7 +22,7 @@ export function syncMazeCamera(world: string, dead = false, teleport = false): M
       live.warp || live.warpTo || live.roomWarp || live.realmWarp || live.tunnel || live.swirl ||
       live.gateCross || live.doorUse,
     ),
-    dead: dead || live.passedOut || live.wakeHome,
+    dead: dead || live.passedOut || live.wakeHome || live.reviveT > 0,
     cutscene: Boolean(live.cine || live.shotCam || live.flyover || live.ceremony || live.storyOpen || live.sleepPhase),
     talking: Boolean(live.talking),
   });
@@ -57,6 +57,11 @@ export function restoreBeforeMazeCamera(camera: THREE.Camera) {
     pc.updateProjectionMatrix();
   }
   camera.updateMatrixWorld();
+}
+
+export function releaseMazeCamera(camera: THREE.Camera, reason: "teleport" | "world" | "death" | "load") {
+  restoreBeforeMazeCamera(camera);
+  interruptMazeCamera(mazeCamera, reason);
 }
 
 export function applyMazeCamera(camera: THREE.Camera, fallbackDt: number) {

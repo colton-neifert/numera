@@ -251,6 +251,8 @@ import { Ranch } from "./ranch";
 import { HenFx } from "./henFx";
 import { RANCH } from "./ranchRules";
 import { CornMaze } from "./CornMaze";
+import { applyMazeCamera, clearMazeFog, MazeHeroMarker, releaseMazeCamera, restoreBeforeMazeCamera, syncMazeCamera, unmountMazeCamera } from "./mazeCameraView";
+import { mazeCamera, mazeMovement } from "./mazeCamera";
 import { DarkGroves108 } from "./DarkGroves108";
 import { woodsShadeEase, woodsShadeGrade, regionMoodEase, regionMoodGrade } from "./darkGroves108";
 import { CORN_MAZE_CENTER, collideCornMaze } from "./cornMazeRules";
@@ -2638,6 +2640,7 @@ function DayNight({ worldId }: { worldId: WorldId }) {
         fog.color.lerp(tmpA.current.set(sigAtmos.tint), sigAtmos.k);
       }
     }
+    if (fog instanceof THREE.Fog) clearMazeFog(fog);
     // NUM-105 follow-up (Kal t1787u "every thing brighter pls!"): daytime overworld exposure lifted (was 1.02 on the
     // Field, 1.12 elsewhere). Night, dungeons and house interiors keep their old exposure.
     const brightDay = !live.night && !live.house;
@@ -2958,6 +2961,7 @@ function Player({
     const spawnKey = `${worldId}|${spawn ? `${spawn.x},${spawn.y}` : "-"}`;
     if (!live.warpTo && spawnedFor.current === spawnKey) return;
     spawnedFor.current = spawnKey;
+    releaseMazeCamera(camera, "world");
     if (worldId === "meadow") resetTownEdge();
     // A pending Continue spot for this world wins even if a previous mount already consumed warpTo.
     if (!live.warpTo && live.spawnAt && live.spawnAt.world === worldId) live.warpTo = { x: live.spawnAt.x, z: live.spawnAt.z };
@@ -3200,7 +3204,9 @@ function Player({
       }),
     [],
   );
+  useEffect(() => () => unmountMazeCamera(camera), [camera]);
   useFrame((_, rawDt) => {
+    restoreBeforeMazeCamera(camera);
     const raw = Math.min(0.05, Math.max(0, rawDt));
     if (live.hitStop > 0) live.hitStop = Math.max(0, live.hitStop - raw);
     const dt = live.hitStop > 0 ? raw * 0.12 : raw;
@@ -3440,6 +3446,7 @@ function Player({
     }
 
     if (live.warp) {
+      releaseMazeCamera(camera, "teleport");
       const w = live.warp;
       live.warp = null;
       live.warpTo = { x: w.x, z: w.z };
@@ -3586,6 +3593,7 @@ function Player({
 
     if (live.warpTo && !finiteXZ(live.warpTo)) live.warpTo = null;
     if (live.warpTo && !live.roomWarp) {
+      releaseMazeCamera(camera, "teleport");
       live.x = live.warpTo.x;
       live.z = live.warpTo.z;
       live.y = heightAt(live.x, live.z);
@@ -4321,8 +4329,15 @@ function Player({
         const view = live.yaw + orbit.current;
         const fxv = -Math.sin(view);
         const fzv = -Math.cos(view);
-        wishX = fxv * throttle - Math.cos(view) * steer;
-        wishZ = fzv * throttle + Math.sin(view) * steer;
+        const maze = syncMazeCamera(worldId, useGame.getState().hp <= 0);
+        if (maze) {
+          const move = mazeMovement(maze, throttle, steer);
+          wishX = move.x;
+          wishZ = move.z;
+        } else {
+          wishX = fxv * throttle - Math.cos(view) * steer;
+          wishZ = fzv * throttle + Math.sin(view) * steer;
+        }
         wish = Math.min(1, Math.hypot(wishX, wishZ));
         drive = wish;
       } else if (drive < 0) drive *= 0.42;
@@ -4494,8 +4509,9 @@ function Player({
         // steer is +1 for A/left (see moveAxes); rx points to the hero's right, so left strafe is -steer.
         const lat = -steer * 8 * 0.78;
         // Forward and strafe used to add up (16.5 + 6.2 m/s diagonally); cap the sum at the larger of the two.
-        let vxL = fx * live.speed + rx * lat;
-        let vzL = fz * live.speed + rz * lat;
+        const overheadMove = mazeCamera.active ? mazeMovement(mazeCamera.active, live.speed, -lat) : null;
+        let vxL = overheadMove ? overheadMove.x : fx * live.speed + rx * lat;
+        let vzL = overheadMove ? overheadMove.z : fz * live.speed + rz * lat;
         const capL = Math.max(Math.abs(live.speed), Math.abs(lat));
         const magL = Math.hypot(vxL, vzL);
         if (magL > capL && magL > 1e-6) {
@@ -7312,6 +7328,8 @@ function Player({
         }
       }
     }
+    syncMazeCamera(worldId, useGame.getState().hp <= 0);
+    applyMazeCamera(camera, rawDt);
     // Listener heading for stereo panning of world sounds (unit xz forward of the camera).
     {
       const e = camera.matrixWorld.elements;
@@ -9594,6 +9612,7 @@ function WorldScene({
       {worldId === "meadow" && !inside ? <FieldSpots /> : null}
       <PerfDistanceCull />
       <Player worldId={worldId} spawn={spawn} hooks={hooks} paused={paused} puzzle={puzzle} />
+      <MazeHeroMarker />
       <HeroFootprints worldId={worldId} />
       <SplitCoopHost worldId={worldId} puzzle={puzzle} paused={paused} />
       <OnlinePlayersHost worldId={worldId} />

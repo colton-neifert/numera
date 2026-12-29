@@ -90,6 +90,12 @@ export function resetMazeCamera(s: MazeCameraState, reason: NonNullable<MazeCame
   s.frame = null;
 }
 
+/** Explicit interruption consumed by the game before the camera updates (warp, save load, Continue). */
+export function interruptMazeCamera(s: MazeCameraState, reason: NonNullable<MazeCameraState["released"]>) {
+  resetMazeCamera(s, reason);
+  s.teleportHold = true;
+}
+
 /** Update which maze owns the camera. Safe to call before movement and again before the camera in one frame. */
 export function updateMazeCamera(s: MazeCameraState, i: MazeInput, areas: readonly MazeArea[] = MAZE_AREAS): MazeArea | null {
   const moved = Number.isFinite(s.lastX) ? Math.hypot(i.x - s.lastX, i.z - s.lastZ) : 0;
@@ -113,6 +119,7 @@ export function updateMazeCamera(s: MazeCameraState, i: MazeInput, areas: readon
       s.active = null;
       return null;
     }
+    if (teleported) s.teleportHold = true;
     if (s.active || s.shown) {
       resetMazeCamera(s, reason);
       s.lastX = i.x;
@@ -173,7 +180,7 @@ const dot = (a: Vec3, b: Vec3) => a.x * b.x + a.y * b.y + a.z * b.z;
 /** Normalized device coordinates reserved for the maze; the top strip holds the timer and banner. */
 export function mazeSafeArea(viewportHeight = 720) {
   const h = viewportHeight > 0 && Number.isFinite(viewportHeight) ? viewportHeight : 720;
-  const topPx = Math.min(h * 0.34, Math.max(h * 0.14, 104));
+  const topPx = Math.min(h * 0.34, Math.max(h * 0.14, 152));
   const bottomPx = Math.min(h * 0.22, Math.max(h * 0.1, 28));
   return { left: -0.94, right: 0.94, top: 1 - (2 * topPx) / h, bottom: -1 + (2 * bottomPx) / h };
 }

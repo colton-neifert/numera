@@ -1,3 +1,4 @@
+import { interruptMazeCamera, mazeCamera } from "./world3d/mazeCamera";
 import { normStaminaMax } from "./stamina";
 import { migrateRelics, type SuitWear } from "./relics";
 import { migrateTemplePlan8 } from "./templePlan";
@@ -436,6 +437,7 @@ export function writeActive(fresh = false) {
 export const SAVED_EVENT = "numeria:saved";
 
 export function loadSlot(i: number) {
+  interruptMazeCamera(mazeCamera, "load");
   resetVillagersOnLoad();
   setActiveSlot(i);
   sessionSlot = i;
@@ -528,6 +530,7 @@ export function patchSlotHero(i: number, name: string, gender: "boy" | "girl", l
 }
 
 export function continueSlot() {
+  interruptMazeCamera(mazeCamera, "load");
   resetVillagersOnLoad();
   const i = activeSlot();
   sessionSlot = i;
@@ -598,6 +601,7 @@ export function continueSlot() {
 }
 
 export function startNew(i: number, name: string, grade: GradeBand, gender: "boy" | "girl", look?: HeroLookPick) {
+  interruptMazeCamera(mazeCamera, "load");
   setActiveSlot(i);
   sessionSlot = i;
   const data = emptySave(name);
@@ -659,6 +663,7 @@ function dryGround(world: string, x: number, z: number) {
 }
 
 export function enterSavedPlace() {
+  interruptMazeCamera(mazeCamera, "load");
   // Run 290: move old far-realm save spots onto the island (or keep far interiors in-realm) before the
   // dry-ground check, so a Waystone / Sled / cave file is not thrown away as "in the sea".
   if (live.place && live.place.world === "meadow" && !live.place.house) {
