@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { ChimneyTop } from "./chimneyTop";
 import { OAK_HOUSE_AT, OAK_HOUSE_SIZE } from "./oakHill";
 import { npcDoorOpen } from "./villageNight";
 import { IndoorNpcLife } from "./freeNpcLife";
@@ -1457,21 +1458,6 @@ function chimneyY(d) {
 	return yE + (yR - yE) * (.8 * s + .2 * s * s) - .5;
 }
 function Chimney({ seed = 0, y = 5.45 }) {
-	const puffs = useRef([]);
-	useFrame(({ clock }) => {
-		const t = clock.elapsedTime + seed * .37;
-		for (let i = 0; i < puffs.current.length; i++) {
-			const m = puffs.current[i];
-			if (!m) continue;
-			const u = (t * .16 + i * .14) % 1;
-			const wind = Math.sin(t * .35 + i * .8) * .32 + u * .55;
-			m.position.set(wind, 1.15 + u * 2.6, u * .22 + Math.cos(t * .28 + i) * .12);
-			const s = .32 + u * 1.05;
-			m.scale.set(s * 1.15, s, s * 1.15);
-			const mat = m.material;
-			mat.opacity = Math.max(0, (1 - u) * (1 - u) * .42);
-		}
-	});
 	return _jsxs("group", {
 		position: [
 			2.15,
@@ -1498,10 +1484,6 @@ function Chimney({ seed = 0, y = 5.45 }) {
 				children: [_jsx("boxGeometry", { args: [.78, .14, .78] }), _jsx("meshStandardMaterial", { color: "#7a7062", roughness: .95 })]
 			}),
 			_jsxs("mesh", {
-				position: [.1, 1.68, .06],
-				children: [_jsx("cylinderGeometry", { args: [.12, .15, .36, 8] }), _jsx("meshStandardMaterial", { color: "#9a5a3a", roughness: .9 })]
-			}),
-			_jsxs("mesh", {
 				position: [
 					0,
 					1.42,
@@ -1513,21 +1495,7 @@ function Chimney({ seed = 0, y = 5.45 }) {
 					.74
 				] }), _jsx("meshStandardMaterial", { color: "#5a5248", roughness: .95 })]
 			}),
-			Array.from({ length: 7 }, (_, i) => _jsxs("mesh", {
-				ref: (el) => {
-					puffs.current[i] = el;
-				},
-				children: [_jsx("sphereGeometry", { args: [
-					.26,
-					7,
-					6
-				] }), _jsx("meshBasicMaterial", {
-					color: i % 2 ? "#d4cec4" : "#c4bdb2",
-					transparent: true,
-					opacity: .3,
-					depthWrite: false
-				})]
-			}, i))
+			_jsx(ChimneyTop, { position: [0, 1.48, 0], seed })
 		]
 	});
 }
