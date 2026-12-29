@@ -145,8 +145,23 @@ function MoldSet({ clock }: { clock: { t: number } }) {
   const hollowMat = useMemo(() => new THREE.MeshLambertMaterial({ color: "#1a1224" }), []);
   const rimMat = useMemo(() => new THREE.MeshLambertMaterial({ color: MOLD_STONE }), []);
 
-  useFrame(({ camera }) => {
+  useFrame(({ camera, scene }) => {
     const t = clock.t;
+    // scratch QA probe
+    if (typeof window !== "undefined") {
+      const fog = scene.fog as THREE.Fog | null;
+      const rows: unknown[] = [];
+      scene.traverse((o) => {
+        const m = o as THREE.Mesh;
+        if (!m.isMesh) return;
+        const wp = new THREE.Vector3();
+        m.getWorldPosition(wp);
+        if (Math.abs(wp.y - 700) > 25) return;
+        const mat = m.material as THREE.MeshLambertMaterial;
+        rows.push([m.geometry?.type, m.visible, m.layers.mask, mat?.type, mat?.fog, mat?.color?.getHexString(), wp.toArray().map((v) => +v.toFixed(2)), m.parent?.visible]);
+      });
+      (window as unknown as { __moldProbe?: unknown }).__moldProbe = { cam: camera.position.toArray(), fog: fog ? [fog.near, fog.far, fog.color.getHexString()] : null, rows };
+    }
     // lid
     const shut = lidShutU(t);
     if (lid.current) {
