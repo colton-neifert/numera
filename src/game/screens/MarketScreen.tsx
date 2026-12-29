@@ -11,7 +11,7 @@ const TUMBLE = (name: string, cleared: string[]) => [
   "Nora sent you? Fine. I sold the Fallen King the last stick of chalk the night the windows went dark. He did not pay. I do not like to say that.",
   cleared.includes("meadow")
     ? "Sum woke. Mira’s bird told me. Ember Oak will burn a shade if you have the glimmers."
-    : "Mira in the meadow still waits by the Oak’s last green. Buy Leaf if you have nothing else.",
+    : "Mira in the meadow still waits by her apple ladder. Buy Leaf if you have nothing else.",
   cleared.includes("grove")
     ? "Bram sent word: Product sits. The keep will want a truer staff. Storm for stone. Leaf for the king."
     : "If you walk the grove, take two proofs. Bram is fussy that way.",

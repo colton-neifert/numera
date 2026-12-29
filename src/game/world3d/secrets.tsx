@@ -776,7 +776,7 @@ function WellBoy() {
       }
     }
     if (got.current || live.house) return;
-    const oak = Boolean(live.songOk && live.songOk.toLowerCase().includes("oak"));
+    const oak = Boolean(live.songOk && /oak|vale/i.test(live.songOk)); // NUM-153: the song is now "Vale Song" (was "Oak’s Song")
     if (oak && d < 2.8) {
       if (!live.night) {
         live.hint = "The well is quiet until night.";

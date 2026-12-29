@@ -17,14 +17,6 @@ export const PROLOGUE: StoryBeat[] = [
     ],
   },
   {
-    kicker: "The Lesson",
-    vid: "/game/story/oak.mp4",
-    lines: [
-      "Under the old oak, children learned one rule.",
-      "Be kind. Tell the truth. Leave sleeping doors alone.",
-    ],
-  },
-  {
     kicker: "The Fallen King",
     vid: "/game/story/thief.mp4",
     lines: [
@@ -38,14 +30,6 @@ export const PROLOGUE: StoryBeat[] = [
     lines: [
       "Beneath that trap door waits the Book of True Names—holding the true name of every villager and creature in Numeria.",
       "King Malverak wants those three jewels so he can twist every name into his shadow army.",
-    ],
-  },
-  {
-    kicker: "The Last Leaf",
-    vid: "/game/story/you.mp4",
-    lines: [
-      "Now the old oak has only one green leaf left.",
-      "And it is pointing at you.",
     ],
   },
   {
@@ -172,7 +156,7 @@ export const SPIRE_OPEN: StoryBeat[] = [
   {
     kicker: "Clock Tower",
     vid: "/game/story/jewels.mp4",
-    lines: ["A tall clock tower. The Fallen King hid a piece of the oak's magic inside.", "Climb to the top."],
+    lines: ["A tall clock tower. The Fallen King hid a piece of his magic inside.", "Climb to the top."],
   },
 ];
 
@@ -217,7 +201,7 @@ export const VAULT_END: StoryBeat[] = [
 export const GROVE_OPEN: StoryBeat[] = [
   {
     kicker: "Green Forest",
-    vid: "/game/story/oak.mp4",
+    vid: "/game/story/vale.mp4",
     lines: [
       "A piece of his magic hid in the trees.",
       "Walk the halls, {name}. The light at the end is a long walk.",

@@ -23,7 +23,7 @@ const STORY: { id: string; from: string; need?: (met: string[], cleared: string[
     from: "Mira",
     lines: (name) => [
       `${name}. I put this in your box so it would find you.`,
-      "The big oak is sick. The Fallen King took its magic. Come see me. I will be on the ladder.",
+      "The apples are getting smaller. A greedy king named Malverak wants the three jewels. Come see me. I will be on the ladder.",
       "If a letter waits, prove the box open. Then put your hand in. That is how mail works in the Vale.",
     ],
   },
@@ -75,7 +75,7 @@ const REPLIES: Record<string, Letter> = {
     from: "Mira",
     lines: (name) => [
       `${name}. I got your letter. I read it twice, to be sure.`,
-      "The Oak says keep counting. I say the same.",
+      "Keep counting, and be sure to count correctly.",
     ],
   },
   tallow: {
@@ -218,7 +218,7 @@ function clip(body: string) {
 export function craftReply(from: string, name: string, body: string): string[] {
   const q = clip(body);
   if (from === "Mira") {
-    return [`${name}. I sat with ${q} until the Oak went quiet.`, "Thank you for writing back. Count true."];
+    return [`${name}. I sat with ${q} until the orchard went quiet.`, "Thank you for writing back. Count true."];
   }
   if (from === "Tallow") {
     return [`${name}!! You wrote ${q}!!`, "I am going to read it to the sheep. They will not understand. I do not care."];

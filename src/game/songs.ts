@@ -35,7 +35,7 @@ export const SONGS: {
   teacher: string;
   blurb: string;
 }[] = [
-  { id: "oak", name: "Oak’s Song", notes: "ADGFDSAD", beats: [1, 1, 1.5, 0.5, 1, 1, 0.5, 2], teacher: "mira", blurb: "The vale knows you. Doors listen." },
+  { id: "oak", name: "Vale Song", notes: "ADGFDSAD", beats: [1, 1, 1.5, 0.5, 1, 1, 0.5, 2], teacher: "mira", blurb: "The vale knows you. Doors listen." },
   { id: "sun", name: "Dawn Gleam", notes: "DGHGFDSA", beats: [0.75, 0.75, 1.5, 0.75, 0.75, 1, 0.75, 2], teacher: "tallow", blurb: "Turns night to morning. Fills hearts." },
   { id: "horse", name: "Bramble's Call", notes: "SDFGDSAS", beats: [0.5, 0.5, 0.5, 1.5, 0.75, 0.75, 1, 2], teacher: "hal", blurb: "Bramble knows this. She comes running." },
   { id: "time", name: "Homeward Hymn", notes: "ASDFGDSA", beats: [1, 1, 1, 1, 1.5, 1, 1, 2], teacher: "bram", blurb: "Takes you home. Opens the old clock." },
@@ -116,14 +116,14 @@ function applySong(id: SongId) {
       live.dungeonExitAt = { x: mouth.x, z: mouth.z };
       // Nothing animates gateUse, so it only jammed secrets; warp straight in (same spot the gate walk-in used).
       live.warp = { to: mouth.world, x: 0, z: 16.2 };
-      live.hint = "Oak’s Song. The door knows you.";
+      live.hint = "Vale Song. The door knows you.";
     } else if (!live.house && g.currentWorld === "meadow" && Math.hypot(live.x - SHRINE.x, live.z - (SHRINE.z + 21)) < 14) {
       // Played at the Sun Shrine's front: the bars open (same saved flag as the stone plates).
       openShrine();
       live.shrineOpen = true;
-      live.hint = "Oak’s Song. The Sun Shrine opens.";
+      live.hint = "Vale Song. The Sun Shrine opens.";
     } else {
-      live.hint = "Oak’s Song. The vale knows you.";
+      live.hint = "Vale Song. The vale knows you.";
     }
   } else if (id === "sun") {
     const dark = live.dusk > 0.55;

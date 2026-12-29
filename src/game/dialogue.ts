@@ -890,7 +890,7 @@ const NPCS_RAW: NpcDef[] = [
         ];
       }
       return [
-        { speaker: "Reed", text: `Wood for the fire. Grain for the mill. Names for the Oak, ${name}.` },
+        { speaker: "Reed", text: `Wood for the fire. Grain for the mill. Names for Oakstead, ${name}.` },
         { speaker: "Reed", text: "My crossing rolled off the brook by the trees. It wants to lie across, not beside. Walk into it until it sits." },
         { speaker: "Reed", text: "A long walk south. A wet hole sits by the wild pond. I would not go without a blade." },
       ];
@@ -1386,7 +1386,7 @@ const NPCS_RAW: NpcDef[] = [
       { speaker: "Ink", text: "The dummies by the door are you and a lizard, both facing in. Walk around them. Faces meet the way you entered." },
       { speaker: "Ink", text: "If a lizard ever moonwalked at you, that was us. We fixed it. They face their snouts now." },
       { speaker: "Ink", text: "The little vale on the table is the map we kept when the dirt would not sit still. Oakstead north. Keep south. Temples as the count opens them." },
-      { speaker: "Ink", text: "The easels are old takes. Oak. Gems. The king before he had a crown. The credits board names who counted. Look, then go count." },
+      { speaker: "Ink", text: "The easels are old takes. Gems. The king before he had a crown. The credits board names who counted. Look, then go count." },
     ],
   },
   {
@@ -1963,7 +1963,7 @@ const NPCS_RAW: NpcDef[] = [
     z: 36,
     facing: 0,
     lines: () => [
-      { speaker: "Page", text: "The oak would not finish my name. It left a remainder. I will not be the remainder." },
+      { speaker: "Page", text: "Nobody ever finished writing my name. I want my whole name back." },
       { speaker: "Page", text: "If a crown is the only thing that completes a count, then I will wear it. — V" },
     ],
   },
@@ -2051,7 +2051,6 @@ export function garrowLines({ name, met, gems, quests }: TalkCtx): TalkLine[] {
     return [
       G(`Three rings. The Waystone is whole. That's the lock, ${name}.`),
       G("Take the jewels to the castle. The altar in the great hall has three holes. You know what to do."),
-      G(`And ${name}? The oak's leaf looked greener this morning.`),
       ...(() => {
         const nt = nextTemple(clearedNow);
         return nt ? [G(`The jewel trail goes on too. Next is ${TEMPLE_NAME[nt]}.`)] : [];
@@ -2536,9 +2535,9 @@ export function passerBy(id: string): { id: string; name: string; lines: (hero: 
 }
 
 const TALES: Record<string, string> = {
-  "oak-note": "The Oak pinned a note: Ash has a blade — or a cedar on the keep road does.",
+  "oak-note": "A note pinned to a tree: Ash has a blade — or a cedar on the keep road does.",
   ink: "East of Pell’s table, a loft still keeps the first drawings of the Vale.",
-  mira: "The Oak chose a child who still counted true. The Fallen King would not leave a leftover.",
+  mira: "A child who still counted true was chosen. The Fallen King would not leave a leftover.",
   tallow: "The sheep come home one short when a remainder walks.",
   nora: "A peddler sold chalk to the Fallen King, and pretends he did not.",
   willow: "Willow kept a seat for the boy who would not finish.",
