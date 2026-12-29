@@ -24,6 +24,7 @@ import { sparkAt, puffAt, heroShieldSpark } from "../fx";
 import { npcSolidAt } from "../npcSolid";
 import { Flame } from "../actors";
 import { ShadowClone, ShadowEyes, spawnShadowCloud } from "../shadowCloneLook";
+import { foeDeathBoom } from "../../enemyVoices";
 import { FOE_MAT } from "../compendium/foeMats";
 import { blob, lathe, merge, paint, paint2, petal, surf } from "../compendium/foeGeo";
 import { CAMPS, kindOf, type Camp } from "./soldierDefs";
@@ -1273,6 +1274,7 @@ export function Soldiers() {
               if (rocks.current.length > 12) rocks.current.shift();
             } else if (e.k === "shootArrow") {
               // NUM-165: arrow leaves toward where the hero was at release
+              foeClip("bow-release", s.x, s.z, 0.85); // NUM-165 stage 3A: bow release was silent
               const sc = soldierScale(s);
               const sx = s.x + Math.sin(s.yaw) * 0.5 * sc, sz = s.z + Math.cos(s.yaw) * 0.5 * sc;
               const sy = heightAt(s.x, s.z) + 1.35 * sc;
@@ -1347,7 +1349,7 @@ export function Soldiers() {
                 const wl = Math.hypot(wx, wz) || 1;
                 // NUM-155: purple cloud burst with the low bomb boom instead of the dust
                 spawnShadowCloud(s.x, heightAt(s.x, s.z) + 0.6, s.z, 1.1 * soldierScale(s));
-                try { sfx.bomb(); } catch { /* ignore */ }
+                try { foeDeathBoom(s.x, s.z); } catch { /* ignore */ } // NUM-165 stage 3A: recorded boom, no rumble
                 u.root.visible = false;
               }
               const y = heightAt(s.x, s.z);

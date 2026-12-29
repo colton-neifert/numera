@@ -95,6 +95,7 @@ import * as THREE from "three";
 import type { Encounter, WorldId } from "../types";
 import { ENEMIES } from "../content";
 import { fangFieldHits, isRegionalFang, isWolfishFoe } from "./fangTypes";
+import { fieldFoeVoice, fieldVoiceFamily, foeDeathBoom } from "../enemyVoices";
 import { useGame, shieldFacing, worldUnlocked } from "../store";
 import { revealItem } from "../items";
 import { chestItemAlreadyOwned, OWNED_CHEST_RUPEES } from "../relics";
@@ -1096,6 +1097,7 @@ function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: n
       live.foeFreeze[id] = live.playT + FREEZE_S;
       sfx.frost();
     }
+    fieldFoeVoice(kind, "hurt", x, z, id, 0.7); // NUM-165 stage 3A: its own hurt voice (no-op for other kinds)
     return "hit";
   }
   const def = ENEMIES[kind];
@@ -8373,7 +8375,9 @@ function FoeBody({
         root.current.userData.poofed = true;
         setFlash(false);
         spawnShadowCloud(pos.current.x, gy + 0.45, pos.current.z, 1.15 * Math.max(vary.sx, vary.sy));
-        try { sfx.bomb(); } catch { /* ignore */ }
+        // NUM-165 stage 3A: its own death voice plus the recorded boom with no synthesized rumble
+        fieldFoeVoice(spot.kind, "death", pos.current.x, pos.current.z, spot.id, 0.9);
+        try { foeDeathBoom(pos.current.x, pos.current.z); } catch { /* ignore */ }
       }
       if (ph === "gone") setDead(true);
       return;
@@ -8462,7 +8466,11 @@ function FoeBody({
       if (d < aggroR) {
         // Run 457 WARCRY (round 13 WARCRY 2): the first time this enemy notices the hero it gives a war cry (cooldown so a group
         // does not shout all at once).
-        if (!live.aggroIds.has(spot.id) && !boss) sfx.warCry();
+        if (!live.aggroIds.has(spot.id) && !boss) {
+          // NUM-165 stage 3A: voiced field foes notice you with their own voice; others keep the shared war cry.
+          if (fieldVoiceFamily(spot.kind)) fieldFoeVoice(spot.kind, "notice", pos.current.x, pos.current.z, spot.id);
+          else sfx.warCry();
+        }
         live.aggroIds.add(spot.id);
         // Run 89: the first time a kind of enemy notices you, the helper bubble names it and says what beats it.
         if (isTempleBoss(worldId, spot.kind)) noteFoe(`boss-${worldId}`, TEMPLE_BOSS_BODY[worldId]!.tip);
@@ -8954,7 +8962,9 @@ function FoeBody({
       if (telling && !wasTell.current && live.playT - tellSaid.current > 0.9) {
         // Debounced 0.9 s (attacks are >= 1.08 s apart): a hopping lizard drops in and out of the tell pose mid-wind-up.
         tellSaid.current = live.playT;
-        if (isWolfishFoe(spot.kind)) sfx.growl();
+        // NUM-165 stage 3A: each voiced kind winds up with its own attack sound (bosses keep the old tells).
+        if (!boss && fieldVoiceFamily(spot.kind)) fieldFoeVoice(spot.kind, "attack", pos.current.x, pos.current.z, spot.id);
+        else if (isWolfishFoe(spot.kind)) sfx.growl();
         else sfx.tell();
         if (import.meta.env.DEV) {
           const w = window as unknown as { __tells?: [string, number][] };

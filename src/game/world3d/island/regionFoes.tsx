@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useGame } from "../../store";
 import { sfx } from "../../audio";
+import { enemyVoice, foeDeathBoom } from "../../enemyVoices";
 import { gentleHurt } from "../../relics";
 import { live } from "../live";
 import { splitCoop } from "../splitCoop";
@@ -236,6 +237,8 @@ export function RegionFoes() {
   const geos = useDisposable<Geos>(() => makeGeos(), []);
   const cool = useRef(0);
   const told = useRef(new Set<FoeKind>());
+  /** NUM-165 stage 3A: hoppers that already gave their notice sound (cleared when the hero is far). */
+  const noticed = useRef(new Set<number>());
   const pending = useRef<{ t: number; kind: LootKind; x: number; y: number; z: number }[]>([]);
   useEffect(() => {
     (window as unknown as { __regionFoes?: unknown }).__regionFoes = { states, stats: regionFoeStats };
@@ -266,7 +269,9 @@ export function RegionFoes() {
           if (st.dieT >= SHADOW_FALL_S && !st.clouded) {
             st.clouded = true;
             spawnShadowCloud(st.x, fieldHeight(st.x, st.z) + 0.35, st.z, 0.8);
-            try { sfx.bomb(); } catch { /* ignore */ }
+            // NUM-165 stage 3A: the hopper's own death voice plus the recorded boom (no synthesized rumble)
+            enemyVoice("hop" + spot.kind, "death", st.x, st.z, "hopper-" + i, 1, 0.9);
+            try { foeDeathBoom(st.x, st.z); } catch { /* ignore */ }
           }
           if (st.dieT > SHADOW_FALL_S + 1.2) st.dieT = undefined;
         }
@@ -295,7 +300,7 @@ export function RegionFoes() {
         st.alive = false;
         st.tongue = 0;
         regionFoeStats.defeated++;
-        sfx.hit();
+        enemyVoice("hop" + spot.kind, "hurt", st.x, st.z, "hopper-" + i, 1, 0.7);
         const y = fieldHeight(st.x, st.z);
         st.dieT = 0;
         st.clouded = false;
@@ -304,6 +309,11 @@ export function RegionFoes() {
       }
       if (far > 110) return;
       foeStep(st, spot, live.x, live.z, dt, Math.random);
+      // NUM-165 stage 3A: the first time a hopper notices the hero it gives its own notice sound.
+      if (d < 12 && !noticed.current.has(i)) {
+        noticed.current.add(i);
+        enemyVoice("hop" + spot.kind, "notice", st.x, st.z, "hopper-" + i);
+      } else if (d > 24) noticed.current.delete(i);
       if (d < 12 && !told.current.has(spot.kind)) {
         told.current.add(spot.kind);
         live.hint = `${NAMES[spot.kind]}! One sword cut beats it.`;
@@ -331,7 +341,7 @@ export function RegionFoes() {
         if (d < TONGUE_MAX + 0.55 && st.tongueCool <= 0 && far < 90) {
           st.tongue = 0.001;
           st.tongueCool = TONGUE_COOL;
-          sfx.hiss();
+          enemyVoice("hop" + spot.kind, "attack", st.x, st.z, "hopper-" + i);
         }
       }
       if (d < FOE_TOUCH_R && cool.current <= 0 && live.heroFlash < 0.2) {

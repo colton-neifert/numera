@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
 import { sfx } from "../audio";
+import { enemyVoice, foeDeathBoom } from "../enemyVoices";
 import { useGame } from "../store";
 import { SEA_Y } from "./island/islandShape";
 import {
@@ -153,6 +154,8 @@ export function DuskspireCastle() {
 /** Armored dark-purple shadowy humanoid spear soldiers with flickering bright violet flames & smoke. */
 function DuskspireGuards() {
   const states = useRef<GhostGuardState[]>(createGhostGuards());
+  /** NUM-165 stage 3A: last frame's phase per guard, to hear when one starts chasing. */
+  const guardPhase = useRef<string[]>([]);
   const refs = useRef<(THREE.Group | null)[]>([]);
   const cloudRefs = useRef<(THREE.Group | null)[]>([]);
   const spearRefs = useRef<(THREE.Group | null)[]>([]);
@@ -188,12 +191,20 @@ function DuskspireGuards() {
         let hit = live.swinging && live.swingU > 0.25 && live.swingU < 0.78 && dHero < 3.4;
         if (!hit && live.playT - (live.foeHitT[g.id] ?? -99) < 0.5) hit = true;
         if (hit && damageGhostGuard(g, live.x, live.z, 1)) {
-          try { sfx.hit?.(); } catch { /* ignore */ }
+          // NUM-165 stage 3A: hurt voice, or its death voice when this hit fells it
+          enemyVoice("duskguard", g.hp <= 0 ? "death" : "hurt", g.x, g.z, g.id, 1, g.hp <= 0 ? 0.9 : 0.7);
         }
       }
 
       const struckHero = stepGhostGuard(g, spot, live.x, live.z, airborneHigh, dt);
-      if (g.boomPending) { try { sfx.bomb(); } catch { /* ignore */ } }
+      if (g.boomPending) { try { foeDeathBoom(g.x, g.z); } catch { /* ignore */ } }
+      // NUM-165 stage 3A: notice when it starts chasing, attack sound when the spear strikes
+      {
+        const was = guardPhase.current[i];
+        if (g.phase === "chase" && was !== "chase") enemyVoice("duskguard", "notice", g.x, g.z, g.id);
+        guardPhase.current[i] = g.phase;
+      }
+      if (struckHero) enemyVoice("duskguard", "attack", g.x, g.z, g.id);
       if (struckHero && live.heroFlash < 0.2 && !live.shieldUp) {
         const gs = useGame.getState();
         const hp = Math.max(2, gs.hp - 2);

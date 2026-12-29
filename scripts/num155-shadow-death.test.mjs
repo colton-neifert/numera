@@ -22,7 +22,7 @@ test("NUM-155: soldiers and hoppers burst into the purple cloud with the bomb bo
   for (const f of ["src/game/world3d/soldiers/Soldiers.tsx", "src/game/world3d/island/regionFoes.tsx"]) {
     const s = src(f);
     assert.match(s, /spawnShadowCloud\(/, f + " spawns the cloud");
-    assert.match(s, /sfx\.bomb\(\)/, f + " plays the boom");
+    assert.match(s, /foeDeathBoom\(/, f + " plays the recorded boom (NUM-165 stage 3A: no synthesized rumble)");
   }
   assert.match(src("src/game/world3d/WorldCanvas.tsx"), /spawnShadowCloud\(/, "field foes spawn the cloud");
   assert.match(src("src/game/world3d/WorldCanvas.tsx"), /<ShadowDeathClouds \/>/, "cloud renderer mounted");
