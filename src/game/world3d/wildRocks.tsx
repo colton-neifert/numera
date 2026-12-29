@@ -1,3 +1,5 @@
+import { cachedSeat } from "./rockSeating";
+import { rockGround } from "./rockGround";
 import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -63,11 +65,8 @@ export function WildRocks() {
         if (c >= PER) continue;
         const big = hash(i, j, 5);
         const s = 0.35 + big * big * 1.05 + (hash(i, j, 6) > 0.9 ? 0.45 : 0);
-        o.position.set(px, y - s * 0.25, pz);
-        o.rotation.set(0, hash(i, j, 7) * 6.28, 0);
-        o.scale.set(s * (1 + hash(i, j, 8) * 0.35), s * (0.7 + hash(i, j, 9) * 0.45), s);
-        o.updateMatrix();
-        meshes.current[sh]!.setMatrixAt(c, o.matrix);
+        const seat = cachedSeat(geos[sh]!, px, pz, [s * (1 + hash(i, j, 8) * 0.35), s * (0.7 + hash(i, j, 9) * 0.45), s], hash(i, j, 7) * 6.28, rockGround);
+        meshes.current[sh]!.setMatrixAt(c, seat.matrix);
         counts[sh] = c + 1;
       }
     }
