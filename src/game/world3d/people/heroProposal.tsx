@@ -1305,9 +1305,25 @@ function bodyGeos(straight = false) {
   // A visible crotch gusset so the pant legs read as two separate legs (front and back).
   const crotchF = sweep([V(-0.045, 0.885, -0.014), V(-0.016, 0.835, -0.028), V(0, 0.81, -0.026), V(0.016, 0.835, -0.028), V(0.045, 0.885, -0.014)], () => 0.018, { segs: 16, n: 14, capStart: true, capEnd: true, up: V(0, 0, 1) });
   const crotchB = sweep([V(-0.045, 0.885, 0.014), V(-0.016, 0.835, 0.028), V(0, 0.81, 0.026), V(0.016, 0.835, 0.028), V(0.045, 0.885, 0.014)], () => 0.016, { segs: 16, n: 14, capStart: true, capEnd: true, up: V(0, 0, 1) });
+  // NUM-178: a seat / pelvis in torso space. It rises into the waistband and shirt hem and spreads out and down
+  // into both thighs, so the hips stay joined when the leg-length pick or a walk bob lifts the body off the gusset.
+  const pelvis = lath([[0.001, 0.945], [0.06, 0.938], [0.1, 0.915], [0.118, 0.875], [0.12, 0.83], [0.108, 0.785], [0.08, 0.745], [0.04, 0.715], [0.001, 0.705]], 28, { sz: 0.66 });
   // Arms: cream shirt sleeve from shoulder to wrist (no tunic cap — those had jagged dark edges), bracer on the forearm.
   const arm = (sd: number) => {
     const sh = V(sd * 0.188, 1.19, 0.0);
+    // NUM-178: rounded shoulder ball centred on the shoulder joint, sunk into the chest and the sleeve top, so the
+    // sleeve stays joined to the torso when the arm lifts or swings out.
+    const shoulder = new THREE.SphereGeometry(0.046, 20, 14);
+    shoulder.scale(1, 1.0, 0.86);
+    // Stretch only the inward half toward the chest, so the ball sinks into the torso without bulging outward.
+    {
+      const pos = shoulder.getAttribute("position") as THREE.BufferAttribute;
+      for (let k = 0; k < pos.count; k++) {
+        const x = pos.getX(k);
+        if (x * sd < 0) pos.setX(k, x * 1.6);
+      }
+      shoulder.computeVertexNormals();
+    }
     // Run 293: relaxed, softly bent elbows (was straight down: el z 0.012, wr 0.72 / z -0.03).
     // Rigged (straight): the arm hangs straight down at rest and the animation bends it, like the live hero's anchors.
     // Run 304: a little longer so, after the shorter torso squash, the hands still hang a bit past the waist.
@@ -1331,11 +1347,11 @@ function bodyGeos(straight = false) {
       upper.computeVertexNormals();
     }
     const sleeveCap = upper;
-    const fore = sweep([el.clone().add(V(0, 0.03, -0.004)), el, wr], (t, th) => (0.04 - 0.008 * t) * (1 + 0.05 * Math.sin(th * 2 + t * 14) * sm(0.0, 0.3, t) * (1 - sm(0.3, 0.5, t))), { segs: 18, n: 16, up: V(0, 0, 1) });
-    const bracer = sweep([el.clone().lerp(wr, 0.42), el.clone().lerp(wr, 1.07)], (t) => 0.043 - 0.005 * t + 0.002 * Math.exp(-((t - 0.05) ** 2) / 0.003) + 0.002 * Math.exp(-((t - 0.95) ** 2) / 0.003), { segs: 8, n: 16, up: V(0, 0, 1) });
+    const fore = sweep([el.clone().add(V(0, 0.03, -0.004)), el, wr], (t, th) => (0.04 - 0.008 * t) * (1 + 0.05 * Math.sin(th * 2 + t * 14) * sm(0.0, 0.3, t) * (1 - sm(0.3, 0.5, t))), { segs: 18, n: 16, capStart: true, capEnd: true, up: V(0, 0, 1) }); // NUM-178: closed ends
+    const bracer = sweep([el.clone().lerp(wr, 0.42), el.clone().lerp(wr, 1.07)], (t) => 0.043 - 0.005 * t + 0.002 * Math.exp(-((t - 0.05) ** 2) / 0.003) + 0.002 * Math.exp(-((t - 0.95) ** 2) / 0.003), { segs: 8, n: 16, capStart: true, capEnd: true, up: V(0, 0, 1) }); // NUM-178: closed ends
     // Unused: kept so the rig's empty CapPart joint type stays stable.
     const cap = sleeveCap;
-    return { upper, fore, bracer, cap, sleeveCap, sh, el, wr };
+    return { upper, fore, bracer, cap, sleeveCap, shoulder, sh, el, wr };
   };
   // Legs: two clearly separate brown overall legs from hip to ankle; a little more space at the inseam.
   const leg = (sd: number) => {
@@ -1436,7 +1452,7 @@ function bodyGeos(straight = false) {
     const eyelets = mergeGeos(eyeSegs);
     return { trousers, trousersLo, kneeCap, shaft, cuff, foot, sole, tongue, laces, eyelets, hip, knee, ank };
   };
-  return { neck, torso, bib, bibPocket, waistband, ovStrap, strapJoin, strapBuckle, strapBtn, collar, belt, strap, buckle, pouch, crotchF, crotchB, arms: [arm(-1), arm(1)], legs: [leg(-1), leg(1)] };
+  return { neck, torso, bib, bibPocket, waistband, ovStrap, strapJoin, strapBuckle, strapBtn, collar, belt, strap, buckle, pouch, crotchF, crotchB, pelvis, arms: [arm(-1), arm(1)], legs: [leg(-1), leg(1)] };
 
 }
 
@@ -1822,6 +1838,12 @@ function UpperArmPart({ B, i }: { B: Body; i: number; cap?: boolean }) {
   );
 }
 /** Run 304: overalls have no tunic cap; the joint stays so the live rig's cap anchors are unchanged. */
+/** NUM-178: rounded shoulder ball fixed at the shoulder joint on the torso (it does not turn with the arm), so it stays centred on the
+ *  joint for every age and build and keeps the sleeve joined to the chest when the arm lifts. */
+function ShoulderJoin({ B, i }: { B: Body; i: number }) {
+  const pal = usePal();
+  return <mesh geometry={B.arms[i]!.shoulder} material={cloth(pal.shirt)} castShadow />;
+}
 function CapPart({ B: _B, i: _i }: { B: Body; i: number }) {
   return null;
 }
@@ -1933,15 +1955,21 @@ function FootPart({ B, i }: { B: Body; i: number }) {
     </LegSpace>
   );
 }
-/** Crotch gusset in leg space (not squashed with the torso), so the two pant legs stay clearly separate. */
+/** Crotch gusset in leg space (not squashed with the torso), so the two pant legs stay clearly separate.
+ *  NUM-178: plus the seat / pelvis, drawn in torso space so it rides with the shirt hem and waistband. */
 function CrotchPart({ B }: { B: Body }) {
   const pal = usePal();
   const ov = cloth(pal.overalls);
   return (
-    <LegSpace>
-      <mesh geometry={B.crotchF} material={ov} castShadow />
-      <mesh geometry={B.crotchB} material={ov} castShadow />
-    </LegSpace>
+    <>
+      <LegSpace>
+        <mesh geometry={B.crotchF} material={ov} castShadow />
+        <mesh geometry={B.crotchB} material={ov} castShadow />
+      </LegSpace>
+      <TorsoSpace>
+        <mesh geometry={B.pelvis} material={ov} castShadow />
+      </TorsoSpace>
+    </>
   );
 }
 
@@ -1956,6 +1984,9 @@ export function HeroProposal() {
       {[0, 1].map((i) => (
         <group key={i}>
           <UpperArmPart B={B} i={i} />
+          <group position={torsoPt(B.arms[i]!.sh).toArray()}>
+            <ShoulderJoin B={B} i={i} />
+          </group>
           <ForeArmPart B={B} i={i} />
           <HandPart G={G} B={B} i={i} tilt={0.4} />
           <ThighPart B={B} i={i} />
@@ -2523,6 +2554,7 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
         <group scale={[AB.chest, 1, AB.chestDepth]}>
         <group position={back(P.waist)}>
           <TorsoPart B={B} />
+          <CrotchPart B={B} />
         </group>
         </group>
         {/* NUM-116 CHEST_MOUNT: live-torso point p lands on his torso joint at backY + p / RIG_K (same mapping as the back mount). */}
@@ -2545,6 +2577,16 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
             <group key={`cap${i}`} ref={J.cap[i]} position={at(A.sh, P.waist)}>
               <group position={back(A.sh)}>
                 <CapPart B={B} i={i} />
+              </group>
+            </group>
+          );
+        })}
+        {[0, 1].map((i) => {
+          const A = P.arm[i]!;
+          return (
+            <group key={`sh${i}`} position={at(A.sh, P.waist)}>
+              <group scale={[AB.arm, 1, AB.arm]}>
+                <ShoulderJoin B={B} i={i} />
               </group>
             </group>
           );
@@ -2577,7 +2619,6 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
           );
         })}
       </group>
-      <CrotchPart B={B} />
       {[0, 1].map((i) => {
         const L = P.leg[i]!;
         return (
