@@ -272,12 +272,14 @@ export class CharacterWetLook {
           vec3 cwH = normalize(cwV + cwU * 0.55 + normalize(cross(cwU, cwV) + vec3(0.0001)) * -0.35);
           vec3 cwH2 = normalize(cwL + cwV + vec3(0.0001));
           float cwW = ${wetExpr};
-          float cwSpec = pow(max(dot(cwN, cwH), 0.0), ${kind === "hair" ? "22.0" : "16.0"});
-          float cwSpec2 = pow(max(dot(cwN, cwH2), 0.0), 24.0);
+          float cwSpec = pow(max(dot(cwN, cwH), 0.0), 5.0);
+          float cwSpec2 = pow(max(dot(cwN, cwH2), 0.0), 7.0);
           float cwRim = pow(1.0 - max(dot(cwN, cwV), 0.0), 3.5);
-          totalEmissiveRadiance += cwW * (vec3(0.78, 0.86, 0.94) *
-            (cwSpec * ${kind === "hair" ? "0.20" : "0.105"} + cwSpec2 * 0.10) +
-            (diffuseColor.rgb * 0.35 + vec3(0.025, 0.035, 0.045)) * cwRim);
+          // Keep wet highlights broad and tinted by the material so cloth and hair stay soft.
+          vec3 cwSheen = diffuseColor.rgb * ${kind === "hair" ? "1.25" : "0.85"} + vec3(0.012, 0.014, 0.016);
+          totalEmissiveRadiance += cwW * (cwSheen *
+            (cwSpec * ${kind === "hair" ? "0.65" : "0.55"} + cwSpec2 * 0.30) +
+            (diffuseColor.rgb * 0.18 + vec3(0.004, 0.005, 0.006)) * cwRim);
         }`;
       shader.fragmentShader = shader.fragmentShader
         .replace(
