@@ -25,6 +25,7 @@ const RepeatWrapping = THREE.RepeatWrapping;
 const NearestFilter = THREE.NearestFilter;
 const SRGBColorSpace = THREE.SRGBColorSpace;
 import { N64Person, type HumanLook, Humanoid, Flame } from "./actors";
+import { AshTraining143 } from "./ashTraining143";
 import { N64Foe } from "./n64";
 import { heightAt, vWorld, KEEP_Z, JAIL_Z, VX, VZ, TREE_HOME, TREE_TRUNK, TREE_HOUSE_H, TREE_HW, TREE_HD, TREE_DOOR, TREE_DECK_D } from "./field";
 import { live, gameClock, afterMeal } from "./live";
@@ -3845,94 +3846,7 @@ function AshHall({ hut, y }) {
 					receiveShadow: true,
 					children: [_jsx("planeGeometry", { args: [8.4, 5.2] }), _jsx("meshStandardMaterial", { color: "#6a4a28" })]
 				}),
-				dummies.map((d, i) => _jsxs("group", {
-					position: [
-						d.x,
-						0,
-						d.z
-					],
-					children: [
-						_jsxs("mesh", {
-							position: [
-								0,
-								.85,
-								0
-							],
-							castShadow: true,
-							children: [_jsx("cylinderGeometry", { args: [
-								.08,
-								.1,
-								1.7,
-								6
-							] }), _jsx("meshStandardMaterial", { color: "#5a3d24" })]
-						}),
-						_jsxs("mesh", {
-							position: [
-								0,
-								1.55,
-								0
-							],
-							castShadow: true,
-							children: [_jsx("sphereGeometry", { args: [
-								.22,
-								8,
-								6
-							] }), _jsx("meshStandardMaterial", { color: "#c49674" })]
-						}),
-						_jsxs("mesh", {
-							position: [
-								0,
-								1.05,
-								0
-							],
-							castShadow: true,
-							children: [_jsx("boxGeometry", { args: [
-								.42,
-								.55,
-								.18
-							] }), _jsx("meshStandardMaterial", { color: "#6a4a28" })]
-						}),
-						_jsxs("mesh", {
-							position: [
-								.38,
-								1.15,
-								0
-							],
-							rotation: [
-								0,
-								0,
-								-.4
-							],
-							castShadow: true,
-							children: [_jsx("boxGeometry", { args: [
-								.55,
-								.08,
-								.08
-							] }), _jsx("meshStandardMaterial", { color: "#8a8a82" })]
-						})
-					]
-				}, i)),
-				_jsx(N64Person, {
-					look: {
-						tunic: "#3a5a48",
-						sash: "#c9a227",
-						hair: "#2a2018",
-						skin: "#c49674",
-						boots: "#1a1410",
-						pants: "#3a3228",
-						mouth: "smile",
-						brows: "neutral",
-						eyes: "#3a5a38"
-					},
-					x: hut.x + 2.2,
-					z: hut.z + 1.4,
-					seed: 11,
-					facing: Math.PI,
-					id: "ash",
-					stay: true,
-					holdTray: false,
-					floorY: y
-				}),
+				_jsx(AshTraining143, { hut, y }),
 				_jsx("pointLight", {
 					position: [
 						0,
