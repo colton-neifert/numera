@@ -24,7 +24,7 @@ export type MazeArea = {
 export const MAZE_ENTER_MARGIN = -0.15;
 export const MAZE_LEAVE_MARGIN = 0.9;
 export const MAZE_TRANSITION_S = 1;
-const TILT = (12 * Math.PI) / 180;
+const TILT = (6 * Math.PI) / 180;
 
 export const CORN_MAZE_AREA: MazeArea = {
   id: "corn-maze",
@@ -177,12 +177,29 @@ export function mazeMovement(area: MazeArea, throttle: number, steer: number) {
 
 const dot = (a: Vec3, b: Vec3) => a.x * b.x + a.y * b.y + a.z * b.z;
 
-/** Normalized device coordinates reserved for the maze; the top strip holds the timer and banner. */
-export function mazeSafeArea(viewportHeight = 720) {
+/** Normalized device coordinates reserved for the maze and its small margin.
+ * Wide screens: the square maze sits in the middle and fills 90% of the height, between the corner HUD.
+ * Narrower tablets use a little less height and leave horizontal room for the hearts, map and touch sticks.
+ */
+export function mazeSafeArea(viewportHeight = 720, aspect = 16 / 9) {
   const h = viewportHeight > 0 && Number.isFinite(viewportHeight) ? viewportHeight : 720;
-  const topPx = Math.min(h * 0.34, Math.max(h * 0.14, 152));
-  const bottomPx = Math.min(h * 0.22, Math.max(h * 0.1, 28));
-  return { left: -0.94, right: 0.94, top: 1 - (2 * topPx) / h, bottom: -1 + (2 * bottomPx) / h };
+  const a = aspect > 0 && Number.isFinite(aspect) ? aspect : 16 / 9;
+  let top: number, bottom: number, side: number;
+  if (a >= 1.6) {
+    // Landscape phones have shorter screens; keep a touch more room below the timer.
+    top = h < 450 ? 0.06 : 0.05;
+    bottom = h < 450 ? 0.04 : 0.05;
+    side = a >= 1.7 ? 0.94 : 0.9;
+  } else if (a >= 1) {
+    top = 0.09;
+    bottom = 0.07;
+    side = 0.84;
+  } else {
+    top = 0.12;
+    bottom = 0.1;
+    side = 0.94;
+  }
+  return { left: -side, right: side, top: 1 - 2 * top, bottom: -1 + 2 * bottom };
 }
 
 export type MazeFrame = {
@@ -201,7 +218,7 @@ export function mazeFrame(area: MazeArea, lens: MazeLens, groundMin: number, gro
   const cx = (area.minX + area.maxX) / 2;
   const cz = (area.minZ + area.maxZ) / 2;
   const center = { x: cx, y: (groundMin + groundMax) / 2, z: cz };
-  const pad = MAZE_LEAVE_MARGIN + 0.3;
+  const pad = 1.1;
   const points: Vec3[] = [];
   for (const x of [area.minX - pad, area.maxX + pad])
     for (const z of [area.minZ - pad, area.maxZ + pad])
@@ -222,7 +239,7 @@ export function mazeFrame(area: MazeArea, lens: MazeLens, groundMin: number, gro
   const zoom = lens.zoom && lens.zoom > 0 ? lens.zoom : 1;
   const tanY = Math.tan((fov * Math.PI) / 360) / zoom;
   const tanX = tanY * aspect;
-  const safe = mazeSafeArea(lens.viewportHeight);
+  const safe = mazeSafeArea(lens.viewportHeight, aspect);
   const local = points.map((p) => {
     const v = { x: p.x - center.x, y: p.y - center.y, z: p.z - center.z };
     return { x: dot(v, b.right), y: dot(v, b.up), d: dot(v, b.look) };
