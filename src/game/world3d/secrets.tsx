@@ -5001,8 +5001,6 @@ function DuskLamps() {
     [TREE_TRUNK.x + 18, TREE_TRUNK.z + 22],
     [TREE_TRUNK.x + 32, TREE_TRUNK.z + 36],
     [(TREE_TRUNK.x + VX) / 2, (TREE_TRUNK.z + VZ) / 2],
-    vPullT(VX - 12, VZ - 8),
-    vPullT(VX - 4, VZ - 2),
   ] as const;
   const mats = useRef<(THREE.MeshLambertMaterial | null)[]>([]);
   useFrame(() => {
