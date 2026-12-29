@@ -18,13 +18,17 @@ import { drawMeadowDetail, drawOakstead, heroNearOakstead, OAKSTEAD } from "../w
 import { buildMapFeatures, clampPan, mapFit, mapProject, mapUnproject, type MapView } from "../worldMapView";
 import { useGame } from "../store";
 import { MAP_BOUNDS, mapMarkers, worldToMap } from "../worldMapRules";
-import { closeWorldMap, subscribeWorldMap, toggleWorldMap, travelToHovered, worldMap } from "../worldMap";
+import { closeWorldMap, selectMapPoint, setMapStickNavigation, subscribeWorldMap, toggleWorldMap, travelToHovered, worldMap } from "../worldMap";
+import { attachMapControls, followMapCursor } from "../worldMapControls";
+import { mapStations } from "../worldMapRules";
 
 const MPP = 15; // NUM-187: metres per baked pixel (~614 x 467) so trees, shores and ridges stay crisp when zoomed.
 const B = MAP_BOUNDS;
 const W = Math.ceil((B.x1 - B.x0) / MPP);
 const H = Math.ceil((B.z1 - B.z0) / MPP);
 const HALO = 3;
+const SX = (B.x1 - B.x0) / W;
+const SZ = (B.z1 - B.z0) / H;
 const GW = W + HALO * 2;
 const GH = H + HALO * 2;
 
@@ -37,7 +41,7 @@ let baked: HTMLCanvasElement | null = null;
 let bakeVersion = 0;
 
 /** NUM-187: zoom / pan of the tilted map view (1 = whole map). */
-export const mapView = { zoom: 1, panU: 0, panV: 0 };
+export const mapView = { zoom: 1, panU: W / 2, panV: H / 2 };
 
 const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
 const sstep = (a: number, b: number, v: number) => {
@@ -60,9 +64,9 @@ function bakeOneRow() {
     bakeK = new Uint8Array(GW * GH);
   }
   const j = bakeRow;
-  const z = B.z0 + (j - HALO + 0.5) * MPP;
+  const z = B.z0 + (j - HALO + 0.5) * SZ;
   for (let i = 0; i < GW; i++) {
-    const x = B.x0 + (i - HALO + 0.5) * MPP;
+    const x = B.x0 + (i - HALO + 0.5) * SX;
     const q = coastQ(x, z);
     if (q > 1.28) {
       bakeH[j * GW + i] = SEA_Y - 9;
@@ -112,8 +116,8 @@ function paint() {
   const land = [0, 0, 0];
   const water = [0, 0, 0];
   const landRGB = (i: number, j: number, h: number, k: number) => {
-    const dx = (at(i + 2, j) - at(i - 2, j)) / (4 * MPP);
-    const dz = (at(i, j + 2) - at(i, j - 2)) / (4 * MPP);
+    const dx = (at(i + 2, j) - at(i - 2, j)) / (4 * SX);
+    const dz = (at(i, j + 2) - at(i, j - 2)) / (4 * SZ);
     const s = Math.hypot(dx, dz);
     const rockF = sstep(0.45, 0.95, s);
     let br: number, bg: number, bb: number;
@@ -133,8 +137,8 @@ function paint() {
       bg = mix(148, 214, f);
       bb = mix(92, 218, f);
     }
-    const wx = B.x0 + (i + 0.5) * MPP;
-    const wz = B.z0 + (j + 0.5) * MPP;
+    const wx = B.x0 + (i + 0.5) * SX;
+    const wz = B.z0 + (j + 0.5) * SZ;
     const bio = islandBiome(wx, wz);
     if (bio.pine > 0.05) {
       const pf = Math.min(1, bio.pine * 0.76);
@@ -275,8 +279,8 @@ function bakeSlice(budgetMs: number) {
 // ---------------------------------------------------------------------------------------------------------------
 // NUM-187: illustrated features painted once onto the baked map (map-pixel space, flat), then cached with it.
 
-const mpx = (x: number) => (x - B.x0) / MPP;
-const mpz = (z: number) => (z - B.z0) / MPP;
+const mpx = (x: number) => ((x - B.x0) / (B.x1 - B.x0)) * W;
+const mpz = (z: number) => ((z - B.z0) / (B.z1 - B.z0)) * H;
 
 function drawTree(g: CanvasRenderingContext2D, px: number, py: number, kind: string, s: number, tone: number) {
   const k = 5.2 * s;
@@ -431,7 +435,7 @@ function illustrate(c: HTMLCanvasElement) {
   const basePixels = new Uint8ClampedArray(d);
   const ground = (i: number, j: number) => {
     const idx = (j + HALO) * GW + i + HALO;
-    const x = B.x0 + (i + 0.5) * MPP, z = B.z0 + (j + 0.5) * MPP;
+    const x = B.x0 + (i + 0.5) * SX, z = B.z0 + (j + 0.5) * SZ;
     const h = bakeH![idx]!;
     const o = (j * W + i) * 4;
     return { x, z, h, meadow: bakeK![idx] === 0 && h > SEA_Y + 2.6 && h < 100 && basePixels[o + 1]! > basePixels[o]! + 18 && basePixels[o + 1]! > basePixels[o + 2]! + 25 };
@@ -547,7 +551,7 @@ export function WorldMapScreen() {
           c.width = cw;
           c.height = ch;
         }
-        const key = [cw, ch, bakeVersion, Math.round(worldMap.cx), Math.round(worldMap.cz), worldMap.hover, Math.round(live.x), Math.round(live.z), Math.round(live.yaw * 50)].join(",");
+        const key = [cw, ch, bakeVersion, Math.round(worldMap.cx), Math.round(worldMap.cz), worldMap.hover, Math.round(live.x), Math.round(live.z), Math.round(live.yaw * 50), mapView.zoom, mapView.panU, mapView.panV].join(",");
         const g = c.getContext("2d");
         if (g && key !== last) {
           last = key;
@@ -560,6 +564,50 @@ export function WorldMapScreen() {
     return () => {
       window.cancelAnimationFrame(id);
       window.clearTimeout(bakeId);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const c = cv.current;
+    if (!c) return;
+    const getView = () => {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      return currentMapView(c.width || Math.round(c.clientWidth * dpr), c.height || Math.round(c.clientHeight * dpr), dpr);
+    };
+    const setView = (view: MapView) => {
+      mapView.zoom = view.zoom ?? 1;
+      mapView.panU = view.panU ?? W / 2;
+      mapView.panV = view.panV ?? H / 2;
+    };
+    mapView.zoom = 1;
+    mapView.panU = W / 2;
+    mapView.panV = H / 2;
+    const detach = attachMapControls(c, {
+      getView,
+      setView,
+      tap: (point, screen, view) => {
+        let station: string | null = null;
+        let best = 26 * view.dpr;
+        for (const w of mapStations(useGame.getState().quests)) {
+          const f = worldToMap(w.x, w.z);
+          const p = mapProject(view, f.u * W, f.v * H);
+          const d = Math.hypot(p.x - screen.x, p.y - screen.y);
+          if (d <= best) {
+            best = d;
+            station = w.id;
+          }
+        }
+        selectMapPoint(point.x, point.z, station);
+      },
+    });
+    setMapStickNavigation({
+      scale: () => mapView.zoom,
+      moved: () => setView(followMapCursor(getView(), worldMap.cx, worldMap.cz)),
+    });
+    return () => {
+      detach();
+      setMapStickNavigation(null);
     };
   }, [open]);
 
@@ -598,7 +646,7 @@ export function WorldMapScreen() {
 
 /** Current view of the tilted map for a canvas of this size. */
 export function currentMapView(cw: number, ch: number, dpr: number): MapView {
-  const pan = clampPan({ W, H, cw, ch, dpr, zoom: mapView.zoom, panU: mapView.panU || W / 2, panV: mapView.panV || H / 2 });
+  const pan = clampPan({ W, H, cw, ch, dpr, zoom: mapView.zoom, panU: mapView.panU, panV: mapView.panV });
   return { W, H, cw, ch, dpr, zoom: mapView.zoom, panU: pan.panU, panV: pan.panV };
 }
 
@@ -721,6 +769,7 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
       const sz = lb.kind === "region" ? 13 : lb.kind === "sea" ? 12 : 11;
       g.font = (lb.kind === "sea" ? "italic " : "bold ") + Math.round(sz * dpr) + "px sans-serif";
       const tw = g.measureText(lb.text).width * 0.5 + 8 * dpr;
+      if ((view.zoom ?? 1) > 1 && (lp.x < -tw || lp.x > cw + tw || lp.y < -20 * dpr || lp.y > ch + 20 * dpr)) continue;
       const lx = Math.max(ox + tw, Math.min(ox + dw - tw, lp.x));
       const ly = Math.max(oy + 12 * dpr, Math.min(oy + dh - 12 * dpr, lp.y));
       g.lineWidth = 3 * dpr;
@@ -833,7 +882,10 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
     ["E", Math.max(corners[1]!.x, corners[2]!.x) + 16 * dpr, (corners[1]!.y + corners[2]!.y) / 2],
     ["W", Math.min(corners[0]!.x, corners[3]!.x) - 16 * dpr, (corners[0]!.y + corners[3]!.y) / 2],
   ];
-  for (const [letter, x, y] of dirs) {
+  for (const [letter, dx, dy] of dirs) {
+    const pad = 16 * dpr;
+    const x = (view.zoom ?? 1) > 1 ? Math.max(pad, Math.min(cw - pad, dx)) : dx;
+    const y = (view.zoom ?? 1) > 1 ? Math.max(pad, Math.min(ch - pad, dy)) : dy;
     g.fillStyle = "rgba(24, 18, 8, 0.78)";
     g.beginPath();
     g.arc(x, y, 12 * dpr, 0, Math.PI * 2);

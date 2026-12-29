@@ -113,15 +113,31 @@ export function mapUnproject(view: MapView, sx: number, sy: number): { u: number
   return { u: mx + f.W / 2, v: my + f.H / 2 };
 }
 
-/** Keep the pan so the zoomed map still covers the view (no empty gaps pulled in from outside). */
+/** Keep the zoomed, tilted map covering the original map area (also on tall phone screens). */
 export function clampPan(view: MapView): { panU: number; panV: number } {
   const W = view.W, H = view.H;
   const zoom = Math.max(1, view.zoom ?? 1);
-  const halfU = W / 2 / zoom;
-  const halfV = H / 2 / zoom;
-  const panU = Math.max(halfU, Math.min(W - halfU, view.panU ?? W / 2));
-  const panV = Math.max(halfV, Math.min(H - halfV, view.panV ?? H / 2));
-  return { panU, panV };
+  if (zoom <= 1.001) return { panU: W / 2, panV: H / 2 };
+  const cur = { ...view, panU: Number.isFinite(view.panU) ? view.panU! : W / 2, panV: Number.isFinite(view.panV) ? view.panV! : H / 2 };
+  const flat = { ...cur, zoom: 1 };
+  const o = [mapProject(flat, 0, 0), mapProject(flat, W, 0), mapProject(flat, W, H), mapProject(flat, 0, H)];
+  const c = [mapProject(cur, 0, 0), mapProject(cur, W, 0), mapProject(cur, W, H), mapProject(cur, 0, H)];
+  const limit = (x: number, a: number, b: number) => (a > b ? (a + b) / 2 : Math.max(a, Math.min(b, x)));
+  const dy = limit(0, o[3]!.y - c[3]!.y, o[0]!.y - c[0]!.y);
+  const sl = (c[3]!.x - c[0]!.x) / (c[3]!.y - c[0]!.y);
+  const sr = (c[2]!.x - c[1]!.x) / (c[2]!.y - c[1]!.y);
+  let minX = -Infinity, maxX = Infinity;
+  for (const [l, r] of [[o[0]!, o[1]!], [o[3]!, o[2]!]] as const) {
+    const left = c[0]!.x + sl * (l.y - c[0]!.y);
+    const right = c[1]!.x + sr * (r.y - c[1]!.y);
+    maxX = Math.min(maxX, l.x - left + sl * dy);
+    minX = Math.max(minX, r.x - right + sr * dy);
+  }
+  const dx = limit(0, minX, maxX);
+  if (Math.abs(dx) < 1e-8 && Math.abs(dy) < 1e-8) return { panU: cur.panU, panV: cur.panV };
+  const p = mapProject(flat, cur.panU, cur.panV);
+  const pan = mapUnproject(flat, p.x + dx / (1 - zoom), p.y + dy / (1 - zoom));
+  return { panU: pan.u, panV: pan.v };
 }
 
 // ---------------------------------------------------------------------------------------------------------------

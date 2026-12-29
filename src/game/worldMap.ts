@@ -85,13 +85,29 @@ export function refreshHover(quests: Record<string, number> | undefined | null) 
   setHover(h ? h.id : null);
 }
 
+let stickNavigation: { scale: () => number; moved: () => void } | null = null;
+export function setMapStickNavigation(nav: typeof stickNavigation) {
+  stickNavigation = nav;
+}
+
+export function selectMapPoint(x: number, z: number, station?: string | null) {
+  if (!worldMap.open) return;
+  worldMap.cx = x;
+  worldMap.cz = z;
+  clampCursor();
+  refreshHover(questsNow());
+  if (station !== undefined) setHover(station);
+  notify();
+}
+
 /** Move the cursor by a stick sample (sx right +, sy down +), dt seconds. */
 export function moveCursor(sx: number, sy: number, dt: number) {
   if (!worldMap.open) return;
-  const speed = (MAP_BOUNDS.x1 - MAP_BOUNDS.x0) * 0.3; // cross the map in ~3.3 s
+  const speed = ((MAP_BOUNDS.x1 - MAP_BOUNDS.x0) * 0.3) / (stickNavigation?.scale() ?? 1); // cross the map in ~3.3 s
   worldMap.cx += sx * speed * dt;
   worldMap.cz += sy * speed * dt;
   clampCursor();
+  stickNavigation?.moved();
   notify();
   refreshHover(questsNow());
 }
