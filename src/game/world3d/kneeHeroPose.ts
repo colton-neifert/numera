@@ -4,7 +4,7 @@ import { kneeLive } from "./kneeBallLive";
 import { heroOf, holderOf } from "./kneeBallSim";
 import { BALL_R } from "./kneeBallRules";
 import { KneeOverlay, groundKneeling, reachArm, shiftWorldY } from "./kneeOverlay";
-import { applyKneeGround, calibrateKnees, easeKnee, stepKneeBlend, type GroundLeg } from "./kneeGround";
+import { applyKneeGround, calibrateKnees, easeKnee, kneeTransitionLift, stepKneeBlend, type GroundLeg } from "./kneeGround";
 
 type R = { current: THREE.Group | null };
 export type KneeJointName = "torso" | "head" | "lArm" | "rArm" | "lFore" | "rFore" | "lLeg" | "rLeg" | "lShin" | "rShin" | "lBoot" | "rBoot";
@@ -257,11 +257,16 @@ export function applyHeroKnee(
   d.level = groundLevel(d);
   const w = d.weight ?? 1;
   if (w < 1) o.blend(w, refs.blob?.current ? [refs.blob.current] : []);
+  let sourceLift = 0;
+  if (sourceGround && w > 0 && w < 1) {
+    sourceLift = kneeTransitionLift(sourceGround, groundLevel(d));
+    shiftWorldY(root, sourceLift);
+  }
 
   if (d.rig) applyVisible(d);
   // Keep the contact shadow on the ground when the body goes down.
   if (refs.blob?.current) {
-    const total = d.rig ? lastVisibleDelta + dy * w : dy * w;
+    const total = d.rig ? lastVisibleDelta + dy * w : dy * w + sourceLift;
     shiftWorldY(refs.blob.current, -total);
   }
   o.seal();
@@ -377,6 +382,11 @@ function applyVisible(d: Driver) {
       map(v.boot[i]?.current, (i === 0 ? src.lBoot : src.rBoot).current);
     }
     o.blend(w, [v.root.current], from);
+    if (ground && w > 0) {
+      const lift = kneeTransitionLift(ground, groundLevel(d));
+      shiftWorldY(v.root.current, lift);
+      lastVisibleDelta += lift;
+    }
   }
   o.seal();
 }

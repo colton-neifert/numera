@@ -13,6 +13,7 @@ type Side = {
   footAngle: number;
   shinLow: number;
   footLow: number;
+  contact: { joint: THREE.Object3D; points: P3[] }[];
 };
 export type KneeGround = {
   body: THREE.Object3D;
@@ -203,7 +204,14 @@ export function calibrateKnees(body: THREE.Object3D, legs: GroundLeg[]): KneeGro
       }
       const shinLow = low(sh, chosenShin);
       const footLow = ry(ankleRel, chosenShin) + low(ft, footAngle);
-      sides.push({ joint: l, hip, knee: kneeRel, ankle: ankleRel, thigh: th, shinAngle: chosenShin, footAngle, shinLow, footLow });
+      const contact = [th, sh, ft].map((points, part) => {
+        const joint = joints[part]!;
+        return {
+          joint,
+          points: points.map((p) => joint.worldToLocal(body.localToWorld(p.clone().add(origins[part]!)))),
+        };
+      });
+      sides.push({ joint: l, hip, knee: kneeRel, ankle: ankleRel, thigh: th, shinAngle: chosenShin, footAngle, shinLow, footLow, contact });
     }
     const result = { body, signature: sig, scale, sides };
     cache.set(body, result);
@@ -241,6 +249,22 @@ export function applyKneeGround(g: KneeGround, level: number): number {
   return level + 0.003 - _b.y;
 }
 
+/** Keep cached leg outlines above the grass while blending between standing and kneeling. */
+export function kneeTransitionLift(g: KneeGround, level: number): number {
+  g.body.updateWorldMatrix(true, true);
+  let lowest = Infinity;
+  for (const s of g.sides) {
+    for (const c of s.contact) {
+      const e = c.joint.matrixWorld.elements;
+      for (const p of c.points) {
+        const y = e[1]! * p.x + e[5]! * p.y + e[9]! * p.z + e[13]!;
+        if (y < lowest) lowest = y;
+      }
+    }
+  }
+  return Number.isFinite(lowest) ? Math.max(0, level - lowest) : 0;
+}
+
 const _identity = new THREE.Quaternion();
 const _tmpScale = new THREE.Vector3();
 const _blend = new THREE.Quaternion();
@@ -271,8 +295,14 @@ export function applyFolkKneel(state: FolkKneel, body: THREE.Object3D, bones: TH
   state.drop = (dy * w) / parentScale;
   layer.position.y += state.drop;
   layer.updateWorldMatrix(false, true);
+  let lift = 0;
+  if (w > 0 && w < 1) {
+    lift = kneeTransitionLift(g, state.level);
+    state.drop += lift / parentScale;
+    layer.position.y += lift / parentScale;
+    if (lift) layer.updateWorldMatrix(false, true);
+  }
   if (state.sash) {
-    state.sash.position.y = dy * w;
-
+    state.sash.position.y = dy * w + lift;
   }
 }
