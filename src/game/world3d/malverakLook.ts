@@ -16,6 +16,7 @@
 import * as THREE from "three";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { sculpt } from "./lush/skull";
+import { MALVERAK_BAKED, type BakedPart } from "./malverakBaked";
 
 export const MALV_LOOK = {
   skin: "#ffffff",
@@ -250,81 +251,74 @@ function torsoRelief(x: number, y: number, th: number): Relief {
   return { d, ao: clamp(ao, 0, 1), hi: clamp(hi, 0, 1) };
 }
 
-export function torsoGeos() {
-  const rows = 64, n = 56;
-  const y0 = -0.56, y1 = 1.14;
-  const pos: number[] = [], idx: number[] = [], aoA: number[] = [], hiA: number[] = [];
-  for (let j = 0; j <= rows; j++) {
-    const y = lerp(y0, y1, j / rows);
-    const w = torsoW(y), f = torsoF(y), b = keys(TB, y);
-    for (let i = 0; i < n; i++) {
-      const th = (i / n) * Math.PI * 2;
-      const ct = Math.cos(th), st = Math.sin(th);
-      // slightly squared cross-section (heroic, not a tube)
-      const e = 2.5;
-      const cx = Math.sign(st) * Math.pow(Math.abs(st), 2 / e);
-      const cz = Math.sign(ct) * Math.pow(Math.abs(ct), 2 / e);
-      const depth = ct >= 0 ? f : b;
-      let x = cx * w, z = cz * depth;
-      const r = torsoRelief(x, y, th);
-      const l = Math.hypot(x / (w * w), z / (depth * depth)) || 1;
-      x += (x / (w * w) / l) * r.d;
-      z += (z / (depth * depth) / l) * r.d;
-      pos.push(x, y, z);
-      aoA.push(r.ao); hiA.push(r.hi);
-    }
+
+/* ===================== Baked SDF Mesh Decoder ===================== */
+function decodeB64(b64: string): Uint8Array {
+  if (typeof atob === "function") {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
   }
-  for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) {
-    const i1 = (i + 1) % n;
-    const a = j * n + i, b2 = j * n + i1, c = (j + 1) * n + i, d = (j + 1) * n + i1;
-    idx.push(a, c, b2, b2, c, d);
+  return new Uint8Array(Buffer.from(b64, "base64"));
+}
+
+function decodeBaked(part: BakedPart, mirrorX = false): THREE.BufferGeometry {
+  const bytes = decodeB64(part.b64);
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const nV = part.v;
+  const nI = part.t * 3;
+  const [minX, minY, minZ] = part.min;
+  const sx = (part.max[0] - minX) / 65535;
+  const sy = (part.max[1] - minY) / 65535;
+  const sz = (part.max[2] - minZ) / 65535;
+
+  const pos = new Float32Array(nV * 3);
+  const norm = new Float32Array(nV * 3);
+  const col = new Float32Array(nV * 3);
+  const idx = new Uint16Array(nI);
+
+  let off = 0;
+  for (let i = 0; i < nV; i++) {
+    const i3 = i * 3;
+    const x = minX + dv.getUint16(off, true) * sx; off += 2;
+    const y = minY + dv.getUint16(off, true) * sy; off += 2;
+    const z = minZ + dv.getUint16(off, true) * sz; off += 2;
+    pos[i3] = mirrorX ? -x : x;
+    pos[i3 + 1] = y;
+    pos[i3 + 2] = z;
   }
-  // caps
-  for (const [j, y, up] of [[0, y0, false], [rows, y1, true]] as const) {
-    const k = pos.length / 3;
-    pos.push(0, y + (up ? 0.005 : -0.005), 0); aoA.push(0); hiA.push(0);
-    for (let i = 0; i < n; i++) {
-      const i1 = (i + 1) % n;
-      if (up) idx.push(j * n + i, j * n + i1, k); else idx.push(j * n + i1, j * n + i, k);
-    }
+  for (let i = 0; i < nV; i++) {
+    const i3 = i * 3;
+    const nx = dv.getInt8(off++) / 127;
+    const ny = dv.getInt8(off++) / 127;
+    const nz = dv.getInt8(off++) / 127;
+    norm[i3] = mirrorX ? -nx : nx;
+    norm[i3 + 1] = ny;
+    norm[i3 + 2] = nz;
   }
-  const body = new THREE.BufferGeometry();
-  body.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  body.setIndex(idx);
-  // huge round shoulder caps (deltoids) wrapping the shoulder joints, blended into the traps
-  const delts = [-1, 1].map((s) => {
-    const g = ball(s * 0.6, 0.55, 0.0, 0.27, 1.05, 0.92, 0.98, 26);
-    const p = g.getAttribute("position");
-    for (let i = 0; i < p.count; i++) {
-      let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-      // flatten the inner side into the chest, pull the top up toward the trap
-      if ((x - s * 0.6) * s < 0) x = s * 0.6 + (x - s * 0.6) * 0.8;
-      if (y > 0.55) y = 0.55 + (y - 0.55) * 1.08;
-      p.setXYZ(i, x, y, z);
-    }
-    return g;
-  });
-  const g = merge([body, ...delts]);
-  // painted creases: recompute relief by nearest direction for merged vertices
-  paint(g, {
-    ...SKIN_PAINT,
-    ao: (x, y, z) => {
-      const th = Math.atan2(x, z);
-      const r = torsoRelief(x, y, th);
-      let a = r.ao;
-      // deltoid separation: crease where the shoulder cap meets the chest and arm
-      for (const s of [-1, 1]) {
-        const dx = (x - s * 0.6), dy = y - 0.55;
-        const rr = Math.hypot(dx / 1.0, dy / 0.95, z / 0.98);
-        if (Math.abs(rr - 0.27) < 0.05 && dx * s < 0.05 && y < 0.62) a += 0.35 * (1 - Math.abs(rr - 0.27) / 0.05);
-      }
-      // neck base shadow
-      a += 0.25 * gs(((y - 0.84) ** 2) / 0.002) * Math.max(0, z);
-      return clamp(a, 0, 1);
-    },
-    hi: (x, y, z) => torsoRelief(x, y, Math.atan2(x, z)).hi,
-  });
+  for (let i = 0; i < nV * 3; i++) {
+    const s = bytes[off++] / 255;
+    col[i] = s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.2);
+  }
+  for (let i = 0; i < nI; i += 3) {
+    const a = dv.getUint16(off, true); off += 2;
+    const b = dv.getUint16(off, true); off += 2;
+    const c = dv.getUint16(off, true); off += 2;
+    if (mirrorX) { idx[i] = a; idx[i + 1] = c; idx[i + 2] = b; }
+    else { idx[i] = a; idx[i + 1] = b; idx[i + 2] = c; }
+  }
+
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+  g.setAttribute("normal", new THREE.BufferAttribute(norm, 3));
+  g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
   return g;
+}
+
+export function torsoGeos() {
+  return decodeBaked(MALVERAK_BAKED.torso, false);
 }
 
 /* ------------------------------------------------------------ cape, collar, clasp */
@@ -552,63 +546,7 @@ function ramp(R: number[], t: number) {
 
 /** Whole arm in arm space (s = +1 right, -1 left): buried root, out from the side, huge biceps, elbow out, forearm bent forward, wrist. */
 export function armGeo(s: number) {
-  const P = (x: number, y: number, z: number) => V(s * x, y, z);
-  const pts = [P(-0.14, 0.2, 0), P(-0.02, 0.06, 0), P(0.1, -0.14, 0.0), P(0.18, -0.34, 0.0), P(0.2, -0.56, 0.0), P(0.21, -0.72, 0.07), P(0.21, -0.88, 0.15), P(0.2, -1.02, 0.21)];
-  const R = [0.2, 0.25, 0.25, 0.225, 0.19, 0.225, 0.2, 0.15];
-  const g = sweep(pts, (t) => ramp(R, t), { segs: 36, n: 22, capEnd: true, capStart: true, up: V(0, 0, 1) });
-  // sculpt muscles into the tube: biceps in front, triceps behind, forearm bulge
-  const p = g.getAttribute("position");
-  const curve = new THREE.CatmullRomCurve3(pts, false, "centripetal");
-  const ao = new Float32Array(p.count), hi = new Float32Array(p.count);
-  const c = new THREE.Vector3();
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    // nearest t along the centre line (coarse)
-    let bt = 0, bd = Infinity;
-    for (let k = 0; k <= 40; k++) {
-      curve.getPointAt(k / 40, c);
-      const d = (c.x - x) ** 2 + (c.y - y) ** 2 + (c.z - z) ** 2;
-      if (d < bd) { bd = d; bt = k / 40; }
-    }
-    curve.getPointAt(bt, c);
-    const ox = x - c.x, oy = y - c.y, oz = z - c.z;
-    const ol = Math.hypot(ox, oy, oz) || 1;
-    const frontness = oz / ol, backness = -oz / ol, outward = (ox * s) / ol;
-    let d = 0, a = 0, h = 0;
-    // biceps: bulge on the front of the upper arm
-    const bi = gs(((bt - 0.4) ** 2) / 0.012) * Math.max(0, frontness);
-    d += 0.075 * bi * bi; h += 0.4 * bi;
-    // triceps behind
-    const tri = gs(((bt - 0.44) ** 2) / 0.016) * Math.max(0, backness);
-    d += 0.045 * tri;
-    // separation groove between biceps and triceps on the outside
-    const sep = gs(((bt - 0.42) ** 2) / 0.03) * Math.max(0, outward) * (1 - Math.abs(frontness));
-    a += 0.4 * sep;
-    // groove under the biceps where it meets the elbow
-    const eg = gs(((bt - 0.56) ** 2) / 0.0012) * Math.max(0, frontness);
-    a += 0.45 * eg; d -= 0.012 * eg;
-    // forearm: big brachioradialis bulge just below the elbow, tapering to the wrist
-    const fb = gs(((bt - 0.66) ** 2) / 0.006) * Math.max(0, frontness * 0.7 + outward * 0.7);
-    d += 0.05 * fb; h += 0.3 * fb;
-    // forearm muscle lines
-    const fl = gs(((bt - 0.78) ** 2) / 0.01) * Math.max(0, frontness);
-    a += 0.2 * fl * (0.5 + 0.5 * Math.sin(ox * 60));
-    p.setXYZ(i, x + (ox / ol) * d, y + (oy / ol) * d, z + (oz / ol) * d);
-    ao[i] = a; hi[i] = h;
-  }
-  g.computeVertexNormals();
-  paint(g, { ...SKIN_PAINT, ao: () => 0, hi: () => 0 });
-  // paint from stored values by nearest vertex is messy after normal recompute; recompute colours directly
-  const col = g.getAttribute("color");
-  const pos = g.getAttribute("position");
-  // positions unchanged by paint; map by index
-  const base = new THREE.Color(SKIN_PAINT.base), light = new THREE.Color(SKIN_PAINT.light), dark = new THREE.Color(SKIN_PAINT.dark);
-  const nor = g.getAttribute("normal");
-  for (let i = 0; i < pos.count; i++) {
-    const cc = base.clone().lerp(light, clamp(Math.max(0, nor.getY(i)) * 0.5 + hi[i]!, 0, 1)).lerp(dark, clamp(Math.max(0, -nor.getY(i)) * 0.45 + ao[i]!, 0, 1));
-    col.setXYZ(i, cc.r, cc.g, cc.b);
-  }
-  return g;
+  return decodeBaked(MALVERAK_BAKED.arm, s < 0);
 }
 
 /** Forearm cuff: wide dark purple band with gold edges and a gold-set diamond gem on the outside. Built in arm space on the sculpted forearm, then moved into forearm-group space. */
@@ -664,41 +602,17 @@ function fistLocal() {
 
 /** Giant closed fist. Hand space: wrist origin, fingers -y. Placed on the sculpted wrist and turned to follow the forearm. */
 export function fistGeo(side: 1 | -1) {
-  const g = fistLocal();
-  g.scale(1.12, 1.12, 1.12);
-  // finger direction: continue the forearm, a bit more curled inward
-  const dir = WRIST_AT.clone().sub(ELBOW_AT).normalize();
-  const q = new THREE.Quaternion().setFromUnitVectors(V(0, -1, 0), dir);
-  const m = new THREE.Matrix4().compose(WRIST_AT.clone().addScaledVector(dir, -0.02), q, V(1, 1, 1));
-  g.applyMatrix4(FORE_INV.clone().multiply(m));
-  if (side < 0) {
-    g.scale(-1, 1, 1);
-    const ix = g.getIndex()!;
-    for (let i = 0; i < ix.count; i += 3) { const t = ix.getX(i + 1); ix.setX(i + 1, ix.getX(i + 2)); ix.setX(i + 2, t); }
-  }
-  paint(g, {
-    ...SKIN_PAINT,
-    ao: (x, y, z) => 0,
-  });
-  return g;
+  return decodeBaked(MALVERAK_BAKED.fist, side < 0);
 }
 
 /* ------------------------------------------------------------------ legs */
 export function legGeo() {
-  const pts = [V(0, 0.24, 0), V(0, 0.02, 0), V(0, -0.28, 0.01), V(0, -0.6, 0.0), V(0, -0.8, -0.02), V(0, -1.0, -0.01), V(0, -1.16, 0)];
-  const R = [0.23, 0.245, 0.225, 0.18, 0.185, 0.15, 0.12];
-  const g = sweep(pts, (t, th) => ramp(R, t) * (1 + 0.06 * Math.max(0, Math.cos(th)) * gs(((t - 0.25) ** 2) / 0.02)), { segs: 26, n: 18, capEnd: true, capStart: true, up: V(0, 0, 1) });
-  paint(g, { base: "#2c1548", light: "#43246a", dark: "#1c0c30" });
-  return g;
+  return decodeBaked(MALVERAK_BAKED.leg, false);
 }
 
 /** Tall boot in shin-group space (knee at origin, ankle at -0.55), rounded toe toward +z. */
 export function bootGeo() {
-  const shaft = lath([[0.1, -0.64], [0.16, -0.62], [0.175, -0.5], [0.18, -0.3], [0.19, -0.1], [0.2, 0.0], [0.185, 0.03]], 20);
-  const foot = sweep([V(0, -0.53, -0.12), V(0, -0.58, 0.02), V(0, -0.595, 0.18), V(0, -0.585, 0.32)], (t) => 0.15 * (1 - 0.35 * t * t) + 0.005, { segs: 12, n: 14, flat: 0.72, capEnd: true, capStart: true, up: V(0, 1, 0) });
-  const g = merge([shaft, foot]);
-  paint(g, { base: "#22103a", light: "#3a2058", dark: "#140824" });
-  return g;
+  return decodeBaked(MALVERAK_BAKED.boot, false);
 }
 
 /* ------------------------------------------------------------------ head */
@@ -728,57 +642,7 @@ const MOUTH_Y = 0.63, MOUTH_HW = 0.13, MOUTH_HH = 0.062;
 
 /** Heavy, square-jawed, angry face: brow ridge, sunken sockets, cheekbones, broad square jaw and chin, open yelling mouth. */
 export function malvHeadGeo() {
-  const g = skullGeo();
-  const p = g.getAttribute("position");
-  for (let i = 0; i < p.count; i++) {
-    let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    const dx = x, dy = y - 0.8, dz = z - 0.02;
-    const front = Math.max(0, -dz / 0.25);
-    // brow ridge: heavy shelf
-    const brow = gs(((dy - 0.085) ** 2) / 0.0016) * front * (1 - smooth(0.2, 0.27, Math.abs(dx)));
-    z -= 0.05 * brow;
-    for (const s of [-1, 1]) {
-      const sock = gs(((dx - s * 0.105) ** 2) / 0.004 + ((dy - 0.02) ** 2) / 0.002) * front;
-      z += 0.03 * sock;
-      // cheekbones
-      const cheek = gs(((dx - s * 0.2) ** 2) / 0.005 + ((dy + 0.045) ** 2) / 0.003) * (front * 0.6 + 0.4 * Math.max(0, Math.abs(dx) / 0.29));
-      x += s * 0.025 * cheek;
-      z -= 0.02 * cheek * front;
-      // hollow under the cheekbone
-      const hollow = gs(((dx - s * 0.17) ** 2) / 0.004 + ((dy + 0.13) ** 2) / 0.002) * front;
-      z += 0.012 * hollow;
-    }
-    // square jaw: keep the lower face wide, square the jaw corners, flatten the chin
-    const jaw = Math.max(0, Math.min(1, (-dy - 0.06) / 0.16));
-    x *= 1 + 0.34 * jaw;
-    const corner = gs(((Math.abs(dx) - 0.25) ** 2) / 0.004) * gs(((dy + 0.24) ** 2) / 0.004);
-    x += Math.sign(dx) * 0.012 * corner;
-    if (dy < -0.25) y = -0.25 + 0.8 + (dy + 0.25) * 0.72;
-    // flatten the face a little so it is not a ball: push the sides in slightly at the temples
-    const temple = gs(((dy - 0.2) ** 2) / 0.01) * (1 - front);
-    x *= 1 - 0.04 * temple;
-    // mouth cavity: sink the face where the mouth opens
-    const mx = dx / MOUTH_HW, my = (y - MOUTH_Y) / MOUTH_HH;
-    const inMouth = mx * mx + my * my;
-    if (front > 0.3 && inMouth < 1.6) {
-      const k = 1 - smooth(1.0, 1.6, inMouth);
-      z += 0.075 * k * front;
-    }
-    p.setXYZ(i, x, y, z);
-  }
-  g.computeVertexNormals();
-  const h = toHead(g);
-  paint(h, {
-    ...SKIN_PAINT,
-    ao: (x, y, z, nx, ny, nz) => {
-      let a = 0;
-      // sockets and under the brow
-      for (const s of [-1, 1]) a += 0.45 * gs(((x - s * 0.09) ** 2) / 0.003 + ((y - 0.03) ** 2) / 0.0015) * Math.max(0, nz);
-      a += 0.3 * gs(((y + 0.2) ** 2) / 0.002) * Math.max(0, nz); // under the lower lip / chin crease
-      return clamp(a, 0, 1);
-    },
-  });
-  return h;
+  return decodeBaked(MALVERAK_BAKED.head, false);
 }
 
 /** Strong nose: bridge, tip and nostrils, part of the face. */
