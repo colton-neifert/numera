@@ -77,4 +77,29 @@ describe("NUM-172 gorge river by Oakstead", () => {
     assert.doesNotMatch(src("canyon.tsx"), /edge\.fill\(0\.25\)/);
     assert.match(src("gorgeRiverMaterial.ts"), /vW\.x - dir \* uTime/);
   });
+
+  it("rounds the open ends off into tapered pools and keeps the east reach away from the waystone", () => {
+    const r = probe([
+      "const R = await import('./src/game/world3d/canyonRiver.ts');",
+      "const out = { ends: [], waystone: R.gorgeSegment(16) == null };",
+      "for (const [x0, x1] of [[-250, -20], [20, 175]]) {",
+      "  const mid = (R.gorgeHalf((x0 + x1) / 2, 1) + R.gorgeHalf((x0 + x1) / 2, -1)) / 2;",
+      "  for (const [end, dir] of [[x0, 1], [x1, -1]]) {",
+      "    const w = [];",
+      "    for (const d of [0, 0.5, 1.5, 3, 4.5, 8]) w.push((R.gorgeHalf(end + dir * d, 1) + R.gorgeHalf(end + dir * d, -1)) / 2 / mid);",
+      "    out.ends.push(w);",
+      "  }",
+      "}",
+      "console.log(JSON.stringify(out));",
+    ].join("\n"));
+    assert.equal(r.waystone, true, "east reach must not extend to the waystone at x=16");
+    for (const w of r.ends) {
+      assert.ok(w[0] < 0.05, "tip closes to a point: " + w[0]);
+      for (let i = 1; i < w.length; i++) assert.ok(w[i] >= w[i - 1] - 0.02, "end widens smoothly: " + w.join(","));
+      assert.ok(w[2] > 0.6 && w[2] < 0.97, "rounded, not a straight cut: " + w[2]);
+      assert.ok(w[4] > 0.9 && w[5] > 0.9, "full width past the rounded pool");
+    }
+    assert.match(src("canyon.tsx"), /aEnd/);
+    assert.match(src("lush/water.tsx"), /gJoin/);
+  });
 });

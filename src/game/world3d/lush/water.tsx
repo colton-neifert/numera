@@ -173,6 +173,20 @@ export function waterMaterial(kind: WaterKind = "river") {
         // Clear at the very edge so the ribbon melts into its bank instead of ending in a hard line.
         float alpha = mix(0.93, 0.14, smoothstep(0.32, 1.0, shore));
         alpha = max(alpha, fres * 0.9 * (1.0 - smoothstep(0.85, 1.0, shore)));
+        #ifndef CALM
+        // NUM-172: the north-south vale river crosses the gorge river by Oakstead (z = -289, x 20..175). It is
+        // lighter and its rim makes a sharp line across the gorge, so over about 3.5 m it takes the gorge river's
+        // softer sky tint and then fades out, letting the gorge water underneath show through.
+        float gIn = smoothstep(20.0, 23.0, vW.x) * (1.0 - smoothstep(172.0, 175.0, vW.x));
+        float gJoin = gIn * (1.0 - smoothstep(1.2, 6.6, abs(vW.z + 289.0)));
+        if (gJoin > 0.001) {
+          vec3 gCol = mix(body, sky, clamp(fres * 0.45, 0.0, 0.32));
+          gCol = mix(gCol, nightCol, uNight);
+          col = mix(col, gCol, smoothstep(0.0, 0.6, gJoin));
+          alpha *= 1.0 - smoothstep(0.35, 1.0, gJoin);
+          if (alpha < 0.01) discard;
+        }
+        #endif
         gl_FragColor = vec4(col, alpha);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
