@@ -64,6 +64,12 @@ export function releaseMazeCamera(camera: THREE.Camera, reason: "teleport" | "wo
   interruptMazeCamera(mazeCamera, reason);
 }
 
+const frameCache = {
+  frame: null as unknown,
+  area: null as MazeArea | null,
+  fov: 0, aspect: 0, zoom: 0, height: 0, outside: false, x: 0, y: 0, z: 0,
+};
+
 export function applyMazeCamera(camera: THREE.Camera, fallbackDt: number) {
   const now = performance.now();
   // Wall time keeps the rise and return near one second even when slow frames clamp the simulation step.
@@ -98,12 +104,15 @@ export function applyMazeCamera(camera: THREE.Camera, fallbackDt: number) {
     live.x < area.minX || live.x > area.maxX || live.z < area.minZ || live.z > area.maxZ ||
     live.y + 2 > ground.max + area.top || live.y < ground.min;
   // Keep the settled map steady; only reframe when the screen changes or the hero leaves the usual volume.
-  let key = [area.id, pc.fov, pc.aspect, pc.zoom, viewportHeight].join("|");
-  if (heroOutside) key += "|" + [live.x.toFixed(2), live.y.toFixed(2), live.z.toFixed(2)].join("|");
-  if (!s.frame || s.frameKey !== key) {
+  const c = frameCache;
+  const heroX = heroOutside ? live.x : 0, heroY = heroOutside ? live.y : 0, heroZ = heroOutside ? live.z : 0;
+  if (!s.frame || c.frame !== s.frame || c.area !== area || c.fov !== pc.fov || c.aspect !== pc.aspect ||
+      c.zoom !== pc.zoom || c.height !== viewportHeight || c.outside !== heroOutside ||
+      c.x !== heroX || c.y !== heroY || c.z !== heroZ) {
     s.frame = mazeFrame(area, { fov: pc.fov, aspect: pc.aspect, zoom: pc.zoom, viewportHeight },
       ground.min, ground.max, heroOutside ? live : undefined);
-    s.frameKey = key;
+    c.frame = s.frame; c.area = area; c.fov = pc.fov; c.aspect = pc.aspect; c.zoom = pc.zoom;
+    c.height = viewportHeight; c.outside = heroOutside; c.x = heroX; c.y = heroY; c.z = heroZ;
   }
   const f = s.frame;
   s.distance = f.farthest;
@@ -154,27 +163,54 @@ export function MazeHeroMarker() {
   const ref = useRef<THREE.Mesh>(null);
   const assets = useMemo(() => {
     const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = 128;
+    canvas.width = canvas.height = 256;
     const g = canvas.getContext("2d");
     if (g) {
-      const grad = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-      grad.addColorStop(0, "rgba(255,248,210,0.12)");
-      grad.addColorStop(0.48, "rgba(255,248,210,0.18)");
-      grad.addColorStop(0.62, "rgba(30,45,65,0.65)");
-      grad.addColorStop(0.72, "rgba(120,235,255,1)");
-      grad.addColorStop(0.83, "rgba(255,255,255,0.95)");
-      grad.addColorStop(0.91, "rgba(30,65,90,0.65)");
-      grad.addColorStop(1, "rgba(30,65,90,0)");
-      g.fillStyle = grad;
-      g.fillRect(0, 0, 128, 128);
+      const cx = 128, cy = 148;
+      g.lineJoin = "round";
+      g.lineCap = "round";
+
+      g.beginPath();
+      g.arc(cx, cy, 76, 0, Math.PI * 2);
+      g.fillStyle = "rgba(70,235,255,0.16)";
+      g.fill();
+
+      // Dark outline keeps the bright marker readable on dirt, grass and snow.
+      g.strokeStyle = "rgba(12,35,52,0.95)";
+      g.lineWidth = 30;
+      g.stroke();
+      g.strokeStyle = "#24e6ff";
+      g.lineWidth = 20;
+      g.stroke();
+      g.strokeStyle = "#efffff";
+      g.lineWidth = 6;
+      g.stroke();
+
+      // Forward arrow; the top of the canvas is the hero's forward direction.
+      g.beginPath();
+      g.moveTo(128, 8);
+      g.lineTo(177, 64);
+      g.lineTo(128, 49);
+      g.lineTo(79, 64);
+      g.closePath();
+      g.strokeStyle = "rgba(12,35,52,0.96)";
+      g.lineWidth = 13;
+      g.stroke();
+      g.fillStyle = "#fff36b";
+      g.fill();
+      g.strokeStyle = "#ffffff";
+      g.lineWidth = 3;
+      g.stroke();
     }
     const texture = new THREE.CanvasTexture(canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
-    const geometry = new THREE.PlaneGeometry(2, 2);
+    const width = 2.7;
+    const geometry = new THREE.PlaneGeometry(width, width);
     geometry.rotateX(-Math.PI / 2);
+    // Center the ring, rather than the arrow-extended image, on the hero.
+    geometry.translate(0, 0, -((148 - 128) / 256) * width);
     const material = new THREE.MeshBasicMaterial({
-      map: texture, transparent: true, depthWrite: false, fog: false, toneMapped: false,
-      polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+      map: texture, transparent: true, depthWrite: false, depthTest: false, fog: false, toneMapped: false,
     });
     return { texture, geometry, material };
   }, []);
@@ -189,9 +225,11 @@ export function MazeHeroMarker() {
     const w = mazeCamera.shown ? mazeBlend(mazeCamera) : 0;
     m.visible = w > 0.01;
     if (!m.visible) return;
-    m.position.set(live.x, heightAt(live.x, live.z) + 0.12, live.z);
-    m.scale.setScalar(size.width < size.height ? 1.65 : 1.4);
-    assets.material.opacity = 0.92 * w;
+    m.position.set(live.x, heightAt(live.x, live.z) + 0.18, live.z);
+    m.rotation.y = Number.isFinite(live.yaw) ? live.yaw : 0;
+    // Narrower and shorter tablet views need a slightly larger marker, still well inside a 3.2 m lane.
+    m.scale.setScalar(size.width / Math.max(1, size.height) < 1.6 ? 1.08 : 1);
+    assets.material.opacity = w;
   });
   return (
     <mesh

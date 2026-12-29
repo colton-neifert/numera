@@ -3,7 +3,10 @@
  * iPad-safe: uses THREE.InstancedMesh for all cornstalks, golden corn cobs, tassels, and leaves,
  * with lightweight standard/basic materials and zero dynamic lights. Every piece sits on heightAt(x, z).
  */
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
+import * as THREE from "three";
+import { CORN_MAZE_AREA, mazeBlend, mazeCamera } from "./mazeCamera";
 import { heightAt } from "./field";
 import { createCornHedges } from "./cornMazeHedges";
 import {
@@ -20,6 +23,74 @@ function CornHedges() {
     <>
       <primitive object={hedges.bodyMesh} />
       <primitive object={hedges.leafMesh} />
+    </>
+  );
+}
+
+function signTexture(text: string, golden: boolean) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 160;
+  const g = canvas.getContext("2d");
+  if (g) {
+    g.fillStyle = "#4b2e17";
+    g.fillRect(0, 0, 512, 160);
+    g.fillStyle = golden ? "#ffe060" : "#fff0c9";
+    g.fillRect(10, 10, 492, 140);
+    g.strokeStyle = golden ? "#b97816" : "#9a6532";
+    g.lineWidth = 5;
+    g.strokeRect(19, 19, 474, 122);
+    g.fillStyle = "#3d2412";
+    g.font = "900 108px 'Trebuchet MS', Arial, sans-serif";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillText(text, 256, 85, 450);
+  }
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+function ArchSigns({ y, label }: { y: number; label: "start" | "finish" }) {
+  const top = useRef<THREE.Mesh>(null);
+  const assets = useMemo(() => {
+    const golden = label === "finish";
+    const texture = signTexture(golden ? "EXIT" : "START", golden);
+    const w = 5.8, d = 1.85;
+    const geometry = new THREE.BufferGeometry();
+    // Overhead camera: screen right is -X and screen up is +Z.
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute([
+      w / 2, 0, -d / 2, -w / 2, 0, -d / 2, -w / 2, 0, d / 2, w / 2, 0, d / 2,
+    ], 3));
+    geometry.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
+    geometry.setIndex([0, 1, 2, 0, 2, 3]);
+    geometry.computeVertexNormals();
+    geometry.computeBoundingSphere();
+    const overhead = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, toneMapped: false });
+    const standing = new THREE.MeshBasicMaterial({ map: texture, toneMapped: false });
+    const vertical = new THREE.PlaneGeometry(2.65, 0.6);
+    return { texture, geometry, overhead, standing, vertical };
+  }, [label]);
+  useEffect(() => () => {
+    assets.texture.dispose(); assets.geometry.dispose(); assets.overhead.dispose();
+    assets.standing.dispose(); assets.vertical.dispose();
+  }, [assets]);
+  const inward = label === "start" ? 0.65 : -0.65;
+  useFrame(() => {
+    const m = top.current;
+    if (!m) return;
+    const w = mazeCamera.shown?.id === CORN_MAZE_AREA.id ? mazeBlend(mazeCamera) : 0;
+    m.visible = w > 0.35;
+    assets.overhead.opacity = Math.min(1, Math.max(0, (w - 0.35) / 0.5));
+  });
+  return (
+    <>
+      <mesh ref={top} name={"corn-maze-sign-" + label} position={[0, y + 1.0, inward]}
+        geometry={assets.geometry} material={assets.overhead} renderOrder={3}
+        userData={{ noCull: true, noCamHit: true, noCamFade: true }} visible={false} frustumCulled={false} />
+      <mesh position={[0, y + 0.48, 0.145]} geometry={assets.vertical} material={assets.standing} />
+      <mesh position={[0, y + 0.48, -0.145]} rotation={[0, Math.PI, 0]} geometry={assets.vertical} material={assets.standing} />
     </>
   );
 }
@@ -43,6 +114,7 @@ function WoodArch({
 
   return (
     <group name={`corn-maze-arch-${label}`}>
+      <group position={[x, 0, z]}><ArchSigns y={beamY} label={label} /></group>
       {/* Left & right rustic timber posts */}
       <mesh position={[x - 1.75, yL + postH / 2 - 0.1, z]} castShadow receiveShadow>
         <cylinderGeometry args={[0.16, 0.2, postH + 0.2, 8]} />
