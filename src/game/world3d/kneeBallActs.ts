@@ -56,7 +56,7 @@ export const kneePlay = {
   lastX: 0,
   lastZ: 0,
   synced: false,
-  interrupted: null as KneeEndReason | null,
+  cameraJump: null as null | { dx: number; dy: number; dz: number },
 };
 
 let overlay: HTMLDivElement | null = null;
@@ -173,7 +173,6 @@ export function joinKneeBall(): boolean {
   kneePlay.t = 0;
   kneePlay.kneeling = false;
   kneePlay.synced = false;
-  kneePlay.interrupted = null;
   live.holding = "none";
   live.swordDrawn = false;
   m.events.length = 0;
@@ -230,7 +229,7 @@ export function endKneeBall(reason: KneeEndReason) {
   kneeLive.message = "";
   kneeLive.messageT = 0;
   const f = m?.field ?? kneeBallHome();
-  if (m) {
+  if (m && was) {
     leaveHeroMatch(m);
     m.events.length = 0;
     (m as KneeMatch & { kickNext?: boolean }).kickNext = false;
@@ -244,13 +243,13 @@ export function endKneeBall(reason: KneeEndReason) {
   }
   const holding = kneePlay.holding;
   const moved = kneePlay.kneeling;
+  const before = { x: live.x, y: live.y, z: live.z };
   kneePlay.stage = "off";
   kneePlay.t = 0;
   kneePlay.kneeling = false;
   kneePlay.paid = false;
   kneePlay.prize = 0;
   kneePlay.synced = false;
-  kneePlay.interrupted = null;
   drawFade(0);
   if (!was) return;
 
@@ -264,7 +263,7 @@ export function endKneeBall(reason: KneeEndReason) {
     reason === "death" ||
     reason === "house" ||
     reason === "dungeon" ||
-    (reason === "teleport" && Boolean(live.warp || live.warpTo || live.realmWarp || live.roomWarp || live.gateCross || live.tunnel)) ||
+    reason === "teleport" ||
     (reason === "cutscene" && !moved);
   if (!keepThere) {
     if (moved || reason === "end" || reason === "save") {
@@ -283,15 +282,17 @@ export function endKneeBall(reason: KneeEndReason) {
     // The death routine takes him home; stand him on the ground until it does.
     live.grounded = true;
   }
+  if (reason === "load") kneePlay.cameraJump = null;
+  else noteJump(before.x, before.y, before.z);
   for (const fn of poseRestorers) fn();
   if (result && (reason === "end" || reason === "save")) live.hint = result;
-  void returnFade(reason);
+  returnFade(reason, moved);
 }
 
 let returnTimer = 0;
-function returnFade(reason: KneeEndReason) {
-  // A short fade back in after a voluntary or finished match; the caller already made the screen black.
-  returnTimer = reason === "end" || reason === "quit" ? FADE_S : 0;
+function returnFade(reason: KneeEndReason, moved: boolean) {
+  // Fade back in after the hero was moved. Quit ends the match at once; the fade only softens the return.
+  returnTimer = moved && (reason === "end" || reason === "quit") ? FADE_S : 0;
   if (returnTimer > 0 && typeof document !== "undefined") drawFade(1);
   else returnTimer = 0;
 }
@@ -303,7 +304,8 @@ export function checkKneeInterruptions(worldId = "meadow"): boolean {
     endKneeBall("unmount");
     return true;
   }
-  const why = interruption(worldId);
+  let why = interruption(worldId);
+  if (!why && kneePlay.synced && Math.hypot(live.x - kneePlay.lastX, live.z - kneePlay.lastZ) > 2.5) why = "teleport";
   if (why) {
     endKneeBall(why);
     return true;
@@ -328,8 +330,6 @@ function handleEvents(m: KneeMatch, before: {
   const h = heroOf(m);
   const holder = holderOf(m);
   for (const e of events) {
-    const d = Math.hypot(live.x - m.field.x, live.z - m.field.z);
-    void d;
     switch (e) {
       case "start":
         sfx.ok();
@@ -491,9 +491,27 @@ export function tickKneeBall(m: KneeMatch, dt0: number) {
 type Kick = KneeMatch & { kickNext?: boolean };
 
 /** Copy the match position onto the real hero. */
+/** Shift the camera with the hero while the screen is black, so it doesn't sweep across the field afterwards. */
+function noteJump(x: number, y: number, z: number) {
+  const dx = live.x - x, dy = live.y - y, dz = live.z - z;
+  if (Math.hypot(dx, dz) < 1.5) return;
+  const old = kneePlay.cameraJump;
+  kneePlay.cameraJump = { dx: dx + (old?.dx ?? 0), dy: dy + (old?.dy ?? 0), dz: dz + (old?.dz ?? 0) };
+}
+
+export function kneeCameraJump(camera: { position: { x: number; y: number; z: number } }) {
+  const j = kneePlay.cameraJump;
+  if (!j) return;
+  camera.position.x += j.dx;
+  camera.position.y += j.dy;
+  camera.position.z += j.dz;
+  kneePlay.cameraJump = null;
+}
+
 export function followKneeHero() {
   const m = kneeLive.match;
   if (!kneeLive.playing || !m) return;
+  const before = { x: live.x, y: live.y, z: live.z };
   if (kneePlay.kneeling) {
     const h = heroOf(m);
     live.x = h.x;
@@ -509,6 +527,7 @@ export function followKneeHero() {
   live.grounded = true;
   live.speed = kneePlay.kneeling ? heroOf(m).speed : 0;
   live.groundSpeed = 0;
+  if (kneePlay.kneeling) noteJump(before.x, before.y, before.z);
   kneePlay.lastX = live.x;
   kneePlay.lastZ = live.z;
   kneePlay.synced = true;

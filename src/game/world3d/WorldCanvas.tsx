@@ -255,6 +255,8 @@ import { DarkGroves108 } from "./DarkGroves108";
 import { woodsShadeEase, woodsShadeGrade, regionMoodEase, regionMoodGrade } from "./darkGroves108";
 import { CORN_MAZE_CENTER, collideCornMaze } from "./cornMazeRules";
 import { isCornMazeActive, stepCornMazeRun } from "./cornMazeActs";
+import { checkKneeInterruptions, endKneeBall, followKneeHero, kneeCameraJump, kneePlay } from "./kneeBallActs";
+import { kneeLive } from "./kneeBallLive";
 import { QuietReturn } from "./quietReturn";
 import { lastRoomZ } from "./dungeonLayout";
 import { Ashmaw } from "./ashmaw";
@@ -3447,6 +3449,38 @@ function Player({
       };
     }
 
+    // NUM-186 KNEE BALL: the match moves the hero; the normal controls are skipped and the camera keeps running.
+    let freeze = false;
+    let throttle = 0;
+    let rawSteer = 0;
+    let g = useGame.getState();
+    kneeController: {
+      if (kneeLive.playing || kneePlay.cameraJump) {
+        if (kneeLive.playing) {
+          checkKneeInterruptions(worldId);
+          // Something else moved him directly (a teleport that sets the position itself).
+          if (kneeLive.playing && kneePlay.synced && Math.hypot(live.x - kneePlay.lastX, live.z - kneePlay.lastZ) > 2.5) {
+            endKneeBall("teleport");
+          }
+        }
+        kneeCameraJump(camera);
+        if (kneeLive.playing) {
+          followKneeHero();
+          vy.current = 0;
+          wasMounted.current = false;
+          dismount.current = null;
+          live.dismountT = 0;
+          live.landSquash = 0;
+          live.jumpStretch = 0;
+          live.nearNpc = null;
+          live.nearHorse = false;
+          live.nearHouse = null;
+          live.nearExit = false;
+          freeze = true;
+          live.place = { world: worldId, x: live.x, z: live.z, house: null };
+          break kneeController;
+        }
+      }
     if (live.warp) {
       const w = live.warp;
       live.warp = null;
@@ -4021,7 +4055,7 @@ function Player({
         if (p) strikeFoe(worldId, struck, live.foeKind[struck] ?? "plusling", 1, p.x, p.z, "steel");
       }
     }
-    const freeze =
+    freeze =
       paused ||
       quickSel.open || // NUM-54: the D-pad quick-select pauses the hero
       worldMap.open || // NUM-54: the View map pauses the hero
@@ -4103,8 +4137,8 @@ function Player({
     // Run 34: after topping a vine wall the stick is ignored for a moment, so a held "up" doesn't walk
     // straight off the back of the ledge you just climbed onto.
     if (live.crestT > 0) live.crestT = Math.max(0, live.crestT - dt);
-    const throttle = live.crestT > 0 ? 0 : axes.throttle;
-    const rawSteer = live.crestT > 0 ? 0 : axes.steer;
+    throttle = live.crestT > 0 ? 0 : axes.throttle;
+    rawSteer = live.crestT > 0 ? 0 : axes.steer;
     const steer = live.steerOverride != null ? live.steerOverride : rawSteer;
 
     if (!freeze) {
@@ -5610,7 +5644,7 @@ function Player({
       }
     }
 
-    const g = useGame.getState();
+    g = useGame.getState();
     live.hasSword = g.hasSword;
     live.hasShield = g.hasShield;
     live.hasHorse = g.hasHorse;
@@ -6549,6 +6583,7 @@ function Player({
       moveT.current = 0;
     }
 
+    }
     if (consumeCamAlign()) orbit.current = 0;
     // Run 277 CAM_SAFETY (Payton: "I can move but I can't see myself"): a cutscene shot camera left behind with no
     // cutscene running froze the view far from the hero. Outside a cutscene, a shot camera that sits far from him
