@@ -42,6 +42,7 @@ import {
   createTagGame,
   dismountCurve,
   mountCurve,
+  RIDER_LIFT,
   stepDoorVisitorState,
   stepLoungerState,
   stepRiderState,
@@ -396,7 +397,7 @@ function HorseRiderActor({
       gait.current = false;
       setLifePose(id, { kind: "mount", u });
     } else if (s.phase === "riding") {
-      liftY = 1.06;
+      liftY = RIDER_LIFT;
       gait.current = false;
       setLifePose(id, { kind: "ride", u: 1, speed: s.horseSpeed });
     } else if (s.phase === "dismounting") {

@@ -19,6 +19,9 @@ export function approachAngle(cur: number, want: number, maxStep: number) {
   return cur + Math.sign(d) * maxStep;
 }
 
+/** Base lift of a seated villager; FolkRig fine-tunes it for the villager's own leg length. */
+export const RIDER_LIFT = 0.64;
+
 export function mountCurve(u: number) {
   const t = clamp01(u);
   const reach = smoothStep(t / 0.3);
@@ -28,7 +31,7 @@ export function mountCurve(u: number) {
   return {
     reach,
     sideOffset: lerp(-0.82, 0, smoothStep((t - 0.28) / 0.52)),
-    heightOffset: lift * 1.06 + legSwing * 0.14,
+    heightOffset: lift * RIDER_LIFT + legSwing * 0.14,
     legSwing,
     seatBlend: seat,
   };

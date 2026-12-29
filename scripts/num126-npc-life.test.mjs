@@ -43,7 +43,7 @@ test("mount and dismount curves are continuous with no sudden snapping", () => {
   assert.equal(start.heightOffset, 0);
   assert.equal(start.seatBlend, 0);
   assert.ok(mid.legSwing > 0.5, "right leg swings over the saddle mid-mount");
-  assert.ok(end.heightOffset > 1.0 && end.seatBlend === 1);
+  assert.ok(end.heightOffset > 0.5 && end.heightOffset < 0.8 && end.seatBlend === 1);
 
   // Check continuity across 100 steps (no sudden jump > 0.05 m per 1% step)
   let prevH = start.heightOffset;

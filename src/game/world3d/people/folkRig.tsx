@@ -9,6 +9,7 @@ import {
 import { live } from "../live";
 import { getLifePose, type LifePose } from "../npcLifePose";
 import { dismountCurve, lieCrossedCurve, mountCurve, swimCurve } from "../npcLifeRules";
+import { alignFolkRide, applyFolkRide } from "./folkRide";
 
 const _lifeE = new THREE.Euler(0, 0, 0, "XYZ");
 const _lifeQ = new THREE.Quaternion();
@@ -26,26 +27,13 @@ function applyLifePose(
   place: THREE.Group | null,
   tSec: number,
   kBlend: number,
+  ride?: { rest: readonly THREE.Vector3[]; k: number },
 ) {
   const u = Math.max(0, Math.min(1, pose.u));
   if (pose.kind === "ride" || pose.kind === "mount" || pose.kind === "dismount") {
-    const c = pose.kind === "mount" ? mountCurve(u) : pose.kind === "dismount" ? dismountCurve(u) : { reach: 1, sideOffset: 0, heightOffset: 1.06, legSwing: 0, seatBlend: 1 };
-    const sb = c.seatBlend;
+    const c = pose.kind === "mount" ? mountCurve(u) : pose.kind === "dismount" ? dismountCurve(u) : { reach: 1, legSwing: 0, seatBlend: 1 };
     const bob = pose.kind === "ride" ? Math.sin(tSec * (5.5 + (pose.speed ?? 0) * 1.1)) * 0.045 * Math.min(1, (pose.speed ?? 0) / 3) : 0;
-    const blend = Math.max(sb, c.reach * 0.85, c.legSwing) * kBlend;
-    setBoneE(b[J.root]!, -0.06 * sb, 0, 0, blend);
-    setBoneE(b[J.torso]!, 0.12 * sb + bob, 0, 0, blend);
-    setBoneE(b[J.head]!, -0.08 * sb, 0, 0, blend);
-    // Seated astride with knees gripping saddle; right leg swings cleanly up and over during mount/dismount
-    setBoneE(b[J.legL]!, 0.82 * sb, 0.18 * sb, 0.42 * sb, blend);
-    setBoneE(b[J.shinL]!, -0.95 * sb, 0, 0, blend);
-    setBoneE(b[J.legR]!, 0.82 * sb + c.legSwing * 0.35, -0.18 * sb, -0.42 * sb - c.legSwing * 1.15, blend);
-    setBoneE(b[J.shinR]!, -0.95 * sb - c.legSwing * 0.45, 0, 0, blend);
-    // Hands forward gripping reins (or reaching up to saddle during mount)
-    setBoneE(b[J.armL]!, 0.62 * sb + 0.55 * c.reach * (1 - sb), 0.1, 0.18, blend);
-    setBoneE(b[J.armR]!, 0.62 * sb + 0.45 * c.reach * (1 - sb), -0.1, -0.18, blend);
-    setBoneE(b[J.foreL]!, 0.85 * sb + 0.4 * c.reach * (1 - sb), 0, 0.08, blend);
-    setBoneE(b[J.foreR]!, 0.85 * sb + 0.4 * c.reach * (1 - sb), 0, -0.08, blend);
+    applyFolkRide(b, ride!.rest, ride!.k, c, bob, kBlend);
     return;
   }
 
@@ -1374,6 +1362,7 @@ export function FolkRig({ spec, refs, link, lift, talking, sleep, hideRoot, mood
   const K = FOLK_K * spec.scale;
   const place = useRef<THREE.Group>(null);
   const lifeRooted = useRef(false);
+  const ridePlaced = useRef(false);
   useFrame((st, dt) => {
     const b = rig.bones;
     if (place.current) place.current.position.y = -(lift.current?.position.y ?? 0) - built.soleY * K + 0.005;
@@ -1416,9 +1405,20 @@ export function FolkRig({ spec, refs, link, lift, talking, sleep, hideRoot, mood
     // Only villagers that have (or just had) a free-living pose touch the root bone, so every other villager keeps
     // exactly the root it had before.
     const lifePose = getLifePose(moodId);
+    const riding = lifePose?.kind === "ride" || lifePose?.kind === "mount" || lifePose?.kind === "dismount";
+    if (riding || ridePlaced.current) {
+      b[J.legL]!.position.copy(rest[J.legL]!);
+      b[J.legR]!.position.copy(rest[J.legR]!);
+      if (place.current) {
+        place.current.position.x = 0;
+        place.current.position.z = 0;
+        place.current.quaternion.identity();
+      }
+      ridePlaced.current = riding;
+    }
     if (lifePose) {
       b[J.root]!.quaternion.identity();
-      applyLifePose(lifePose, b, place.current, st.clock.elapsedTime, 1);
+      applyLifePose(lifePose, b, place.current, st.clock.elapsedTime, 1, { rest, k: K });
       lifeRooted.current = true;
     } else if (lifeRooted.current) {
       b[J.root]!.quaternion.identity();
@@ -1430,6 +1430,14 @@ export function FolkRig({ spec, refs, link, lift, talking, sleep, hideRoot, mood
     sk.rotation.set(Math.max(-0.5, Math.min(0.5, (lx + rx) * 0.5 * 0.6)), 0, 0);
     const spread = Math.abs(lx - rx);
     sk.scale.set(1 + spread * 0.12, 1, 1 + spread * 0.25);
+    if (riding && lifePose && place.current) {
+      const seat = lifePose.kind === "ride" ? 1 : lifePose.kind === "mount" ? mountCurve(lifePose.u).seatBlend : dismountCurve(lifePose.u).seatBlend;
+      sk.quaternion.slerp(_lifeQ.identity(), seat);
+      let container: THREE.Object3D | null = place.current.parent;
+      while (container && container.name !== "rider-" + moodId) container = container.parent;
+      const horseGroup = container?.children.find((ch) => ch.children.some((n) => n.name === "life-horse"));
+      if (horseGroup) alignFolkRide(b, place.current, horseGroup, K, seat);
+    }
     // Blink, sleep, talk.
     const bl = blink.current;
     bl.t -= dt;
