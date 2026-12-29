@@ -13,6 +13,7 @@ import { ISLE_MOUTH, ISLE_MOUTH_FLOOR, ISLE_OLDROOT_PATH, ISLE_OLDROOT_PATH_HALF
 import { CAVE_AT, CAVE_FLOOR } from "./realms";
 import { remapIsleSave } from "./isleSave";
 import type { WorldId } from "../types";
+import { KNEEBALL_FIELD, TOWN_HOUSES, houseBounds } from "./newTownRules";
 import { LEVELS } from "../phaser/levels";
 import { live } from "./live";
 import { CASTLE } from "./openWorld";
@@ -1587,12 +1588,73 @@ export function padRetainWalls() {
   return out;
 }
 
+// NUM-186: the knee ball field is real level ground, cut and filled to the middle of the hillside.
+// 4 m flat margin holds the goals, benches and flag man. Nearby houses and the waystone share the level,
+// and the surrounding hillside eases back to the natural ground over a wide, gentle slope.
+const KNEE_MARGIN = 4;
+const KNEE_BLEND = 100;
+let kneePads: { x0: number; x1: number; z0: number; z1: number }[] | null = null;
+let kneeGroundY = 0;
+let kneeGroundRev = -1;
+
+export function fieldHeight(x: number, z: number): number {
+  if (x > 135 && x < 510 && z > 260 && z < 655) {
+    if (!kneePads) {
+      const f = KNEEBALL_FIELD;
+      kneePads = [
+        { x0: f.x - f.w / 2 - KNEE_MARGIN, x1: f.x + f.w / 2 + KNEE_MARGIN, z0: f.z - f.d / 2 - KNEE_MARGIN, z1: f.z + f.d / 2 + KNEE_MARGIN },
+        // Level strip joining the field to the tall house, the long low house and the waystone.
+        { x0: 278, x1: 390, z0: 373, z1: 442 },
+        { x0: 247, x1: 300, z0: 365, z1: 442 },
+        // The other town houses and the paths between them also stand on level ground.
+        { x0: 284, x1: 350, z0: 442, z1: 456 },
+        ...TOWN_HOUSES.map((h) => {
+          const b = houseBounds(h);
+          return { x0: b.x0 - 4, x1: b.x1 + 4, z0: b.z0 - 4, z1: b.z1 + 4 };
+        }),
+      ];
+    }
+    let d = Infinity;
+    for (const b of kneePads) {
+      const dx = Math.max(b.x0 - x, 0, x - b.x1);
+      const dz = Math.max(b.z0 - z, 0, z - b.z1);
+      d = Math.min(d, Math.hypot(dx, dz));
+    }
+    if (d < KNEE_BLEND) {
+      if (kneeGroundRev !== TERRAIN_REV) {
+        const f = KNEEBALL_FIELD;
+        const samples: number[] = [];
+        for (let i = 0; i <= 10; i++) {
+          for (let j = 0; j <= 8; j++) {
+            samples.push(fieldHeightUnpadded(f.x - f.w / 2 + (f.w * i) / 10, f.z - f.d / 2 + (f.d * j) / 8));
+          }
+        }
+        samples.sort((a, b) => a - b);
+        kneeGroundY = samples[samples.length >> 1]!;
+        kneeGroundRev = TERRAIN_REV;
+      }
+      if (d === 0) return kneeGroundY;
+      const y = fieldHeightTownPad(x, z);
+      const t = d / KNEE_BLEND;
+      let w = t * t * t * (t * (t * 6 - 15) + 10);
+      // Leave Wind Cliff as it was.
+      if (ISLAND_ON) {
+        const c = Math.max(0, Math.min(1, (Math.hypot(x - WIND_CLIFF.x, z - WIND_CLIFF.z) - WIND_CLIFF.rOut - 9) / 45));
+        const keep = c * c * (3 - 2 * c);
+        w = 1 - (1 - w) * keep;
+      }
+      return kneeGroundY + (y - kneeGroundY) * w;
+    }
+  }
+  return fieldHeightTownPad(x, z);
+}
+
 // NUM-185: level landing pad under the new town's waystone (300, 430) and its arrival spot.
 // Fully flat out to 6.5 m, easing back into the meadow by 13 m; nowhere near the knee ball field.
 let townPadY = 0;
 let townPadRev = -1;
 
-export function fieldHeight(x: number, z: number): number {
+function fieldHeightTownPad(x: number, z: number): number {
   const y = fieldHeightUnpadded(x, z);
   if (x > 287 && x < 313 && z > 417 && z < 443) {
     const d = Math.hypot(x - 300, z - 430);
