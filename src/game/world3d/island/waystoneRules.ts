@@ -37,6 +37,8 @@ export const WAYSTONES: readonly Waystone[] = [
   { id: "cinderwake", name: "Cinderwake Atoll", x: -2150, z: -2050, yaw: 0 },
   { id: "driftwood", name: "Driftwood Isle", x: 3760, z: 1680, yaw: Math.PI },
   { id: "silverleaf", name: "Silverleaf Woods", x: 2950, z: 620, yaw: Math.PI },
+  // NUM-185: the big new town east of the long east road (name is a placeholder until Kal names it).
+  { id: "newtown", name: "New Town", x: 312, z: 452, yaw: Math.PI },
 ];
 
 export const WAY_TOUCH_R = 3.2;

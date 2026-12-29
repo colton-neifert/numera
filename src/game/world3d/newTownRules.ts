@@ -10,7 +10,7 @@
 /** Placeholder name: Kal will pick the real name. Change it here only. */
 export const TOWN_NAME = "New Town";
 
-export const NEW_TOWN = { x: 300, z: 460, rx: 118, rz: 112 } as const;
+export const NEW_TOWN = { x: 300, z: 460, rx: 130, rz: 126 } as const;
 /** Oakstead is the hill village (oakHill.ts OAK_HILL, r 112). */
 export const OAKSTEAD_AREA = { rx: 112, rz: 112 } as const;
 
