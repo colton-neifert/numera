@@ -8,9 +8,9 @@ import { lakeWadeAt } from "./lakePool";
 import { CharacterDrips } from "./characterDrips";
 import {
   CharacterWetLook, DRIP_CLOTH, DRIP_HAIR, DRIP_LEGS, DRIP_SLEEVE,
-  faceShine, visibleUnder, type DripAnchor,
+  visibleUnder, type DripAnchor,
 } from "./characterWetMaterial";
-import { dripRate, observeSplashes, stepLookWet, type LookInput } from "./characterWetState";
+import { dripRate, faceShine, observeSplashes, stepLookWet, type LookInput } from "./characterWetState";
 
 type Person = {
   look: CharacterWetLook;

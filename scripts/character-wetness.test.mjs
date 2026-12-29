@@ -2,9 +2,32 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import * as THREE from "three";
-import { createLookWet, stepLookWet, faceShine, dripRate, observeSplashes, DRY_SECONDS } from "../src/game/world3d/characterWetState.ts";
-import { CharacterWetLook } from "../src/game/world3d/characterWetMaterial.ts";
-import { CharacterDrips, MAX_DRIPS, MAX_MARKS } from "../src/game/world3d/characterDrips.ts";
+import { registerHooks } from "node:module";
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+// Resolve the same extensionless TypeScript imports that the game bundler uses.
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    try {
+      return nextResolve(specifier, context);
+    } catch (error) {
+      if (error?.code !== "ERR_MODULE_NOT_FOUND" || !specifier.startsWith(".") || !context.parentURL) throw error;
+      for (const suffix of [".ts", ".tsx", "/index.ts", "/index.tsx"]) {
+        const url = new URL(specifier + suffix, context.parentURL);
+        if (url.protocol === "file:" && existsSync(fileURLToPath(url))) return nextResolve(url.href, context);
+      }
+      throw error;
+    }
+  },
+});
+
+globalThis.window ??= { location: { search: "" }, localStorage: { getItem() { return null; }, setItem() {} }, addEventListener() {} };
+globalThis.localStorage ??= globalThis.window.localStorage;
+
+const { createLookWet, stepLookWet, faceShine, dripRate, observeSplashes, DRY_SECONDS } = await import("../src/game/world3d/characterWetState.ts");
+const { CharacterWetLook } = await import("../src/game/world3d/characterWetMaterial.ts");
+const { CharacterDrips, MAX_DRIPS, MAX_MARKS } = await import("../src/game/world3d/characterDrips.ts");
 
 const input = (o = {}) => ({ swim: false, wade: false, rain: false, running: false, gameplay: 0, splash: 0, ...o });
 function run(s, seconds, o = {}) {

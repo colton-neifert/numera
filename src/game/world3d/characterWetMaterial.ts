@@ -1,6 +1,6 @@
 import * as THREE from "three";
-import { atmo } from "./lush/atmo.ts";
-import { createLookWet, faceShine, type LookWet } from "./characterWetState.ts";
+import { atmo } from "./lush/atmo";
+import { createLookWet, faceShine, type LookWet } from "./characterWetState";
 
 type Lit = THREE.MeshLambertMaterial | THREE.MeshPhongMaterial | THREE.MeshStandardMaterial | THREE.MeshToonMaterial;
 type Kind = "cloth" | "hair" | "face";
@@ -52,7 +52,10 @@ function attachedTo(o: THREE.Object3D, root: THREE.Object3D) {
 }
 
 function materialKind(m: THREE.Material, key: string): Kind | null {
-  const l = m as Lit;
+  const l = m as Lit & Partial<Pick<THREE.MeshLambertMaterial, "isMeshLambertMaterial">> &
+    Partial<Pick<THREE.MeshPhongMaterial, "isMeshPhongMaterial">> &
+    Partial<Pick<THREE.MeshStandardMaterial, "isMeshStandardMaterial">> &
+    Partial<Pick<THREE.MeshToonMaterial, "isMeshToonMaterial">>;
   if (!(l.isMeshLambertMaterial || l.isMeshPhongMaterial || l.isMeshStandardMaterial || l.isMeshToonMaterial)) return null;
   if (m.transparent || !m.depthWrite || !m.colorWrite) return null;
   if (/eye|iris|brow|mouth|glow|metal|mt\b/i.test(key) || /eye|brow|mouth|blade|shield/i.test(m.name)) return null;
@@ -82,7 +85,12 @@ export class CharacterWetLook {
   private scanId = 0;
   private scanning: THREE.Object3D | null = null;
 
-  constructor(readonly root: THREE.Object3D, readonly hero: boolean) {
+  readonly root: THREE.Object3D;
+  readonly hero: boolean;
+
+  constructor(root: THREE.Object3D, hero: boolean) {
+    this.root = root;
+    this.hero = hero;
     this.body = root;
     if (!hero) this.head = root.getObjectByName("folk2") ?? null;
   }
