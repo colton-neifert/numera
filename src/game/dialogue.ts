@@ -1845,8 +1845,8 @@ const NPCS_RAW: NpcDef[] = [
     world: "meadow",
     worldAt: true,
     stay: true,
-    x: -328,
-    z: -150,
+    x: -328.3,
+    z: -149.7,
     facing: 0.4,
     look: L("#7a2a38", "#d4a060", { hair: "#8a3a22", hairStyle: "bun", kit: "dress", shirt: "#f0e0d8", pants: "#7a2a38", kerchief: "#d8a0a0", lashes: "long", mouth: "smile", build: "stocky", size: 0.97, nose: "button", face: "round", eyes: "#6b6a32", eyeShape: "round", skin: "#e8b898", boots: "#4a2a20" }),
     lines: ({ name, quests }) => {
