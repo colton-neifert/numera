@@ -5,7 +5,7 @@ import { heroWearShown } from "../freshStart";
 import { useFreshHero } from "./freshHero";
 import { poseKneel } from "./KneeBall";
 import { onKneePoseReset } from "./kneeBallActs";
-import { applyHeroKnee, heroKneeActive, restoreKneeRoot, type HeroKneeRefs, type KneePoser } from "./kneeHeroPose";
+import { applyHeroKnee, heroKneeActive, heroKneeTransition, resetKneeRoot, restoreKneeRoot, type HeroKneeRefs, type KneePoser } from "./kneeHeroPose";
 import { useHeroLookCtx } from "./heroLookCtx";
 import { HeldGear } from "./HeldGear";
 import { equippedGear } from "../heroGear";
@@ -4092,7 +4092,10 @@ export function Humanoid({
   const kneeRoot = useRef<THREE.Group | null>(null);
   useEffect(() => {
     if (!kneeHero) return;
-    const reset = () => restoreKneeRoot(kneeRoot.current);
+    const reset = (immediate: boolean) => {
+      if (immediate) resetKneeRoot(kneeRoot.current);
+      else restoreKneeRoot(kneeRoot.current);
+    };
     const off = onKneePoseReset(reset);
     return () => {
       off();
@@ -4503,7 +4506,7 @@ export function Humanoid({
   // into the grass. While landing, lift the body by however far the lowest sole is under where it stands still.
   useFrame(() => {
     // Run 147x: also while moving on foot (a planted stride dipped the soles up to 15 cm on flat grass).
-    if (kneeHero && heroKneeActive()) return;
+    if (kneeHero && (heroKneeActive() || heroKneeTransition(root.current))) return;
     if (!hero || !root.current || !lLeg.current || !rLeg.current || (live.landSquash <= 0.01 && Math.abs(live.groundSpeed ?? 0) < 0.3)) return;
     if (!live.grounded || live.mounted || live.swim || live.climbing || live.crouch || live.sit || live.bed || live.passedOut || act) return;
     const hc = heightAt(live.x, live.z);
@@ -4546,11 +4549,11 @@ export function Humanoid({
   });
 
   // NUM-186 KNEE BALL: last animation step, after every other layer has set the hero's joints.
-  useFrame((st) => {
-    if (!kneeHero || !root.current || !heroKneeActive()) return;
+  useFrame((st, dt) => {
+    if (!kneeHero || !root.current || (!heroKneeActive() && !heroKneeTransition(root.current))) return;
     kneeRoot.current = root.current;
     const refs: HeroKneeRefs = { root, torso, head, lArm, rArm, lFore, rFore, lHand, rHand, lLeg, rLeg, lShin, rShin, lBoot, rBoot, chest, blob };
-    applyHeroKnee(refs, [blade, axe, bow, nocked, strA, strB, sling, boom, bomb, poleG, bottleG, hookG, shield, shieldUpG, sheath, flute, rockG], poseKneel as unknown as KneePoser, st.clock.elapsedTime);
+    applyHeroKnee(refs, [blade, axe, bow, nocked, strA, strB, sling, boom, bomb, poleG, bottleG, hookG, shield, shieldUpG, sheath, flute, rockG], poseKneel as unknown as KneePoser, st.clock.elapsedTime, dt);
   });
 
   if (hero) return <AuthoredHeroPart refs={{ standLift, root, bodyLift, torso, chest, blob, head, hairSwing, lArm, rArm, lFore, rFore, lHand, rHand, lLeg, rLeg, lShin, rShin, lBoot, rBoot, blade }} legacy={{ axe, bow, nocked, strA, strB, sling, boom, bomb, pole: poleG, bottle: bottleG, hook: hookG, shield, shieldUp: shieldUpG, sheath, flute, rock: rockG, bottleIn }} />;

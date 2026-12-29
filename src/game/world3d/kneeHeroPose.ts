@@ -4,6 +4,7 @@ import { kneeLive } from "./kneeBallLive";
 import { heroOf, holderOf } from "./kneeBallSim";
 import { BALL_R } from "./kneeBallRules";
 import { KneeOverlay, groundKneeling, reachArm, shiftWorldY } from "./kneeOverlay";
+import { applyKneeGround, calibrateKnees, easeKnee, stepKneeBlend, type GroundLeg } from "./kneeGround";
 
 type R = { current: THREE.Group | null };
 export type KneeJointName = "torso" | "head" | "lArm" | "rArm" | "lFore" | "rFore" | "lLeg" | "rLeg" | "lShin" | "rShin" | "lBoot" | "rBoot";
@@ -43,13 +44,6 @@ export function heroKneePose(t: number): KneePoseArgs | null {
   };
 }
 
-/** The hero's ankles: the instep lies back along the ground, continuing the shin, instead of toes digging in. */
-function flatFeet(j: { lLeg?: THREE.Object3D | null; rLeg?: THREE.Object3D | null; lShin?: THREE.Object3D | null; rShin?: THREE.Object3D | null; lBoot?: THREE.Object3D | null; rBoot?: THREE.Object3D | null }) {
-  for (const [l, s, b] of [[j.lLeg, j.lShin, j.lBoot], [j.rLeg, j.rShin, j.rBoot]] as const) {
-    if (l && s && b) b.rotation.set(-Math.PI - 0.12 - l.rotation.x - s.rotation.x, 0, 0);
-  }
-}
-
 export type HeroKneeRefs = KneeJoints & {
   root: R;
   lHand: R;
@@ -87,6 +81,13 @@ type Driver = {
   args: KneePoseArgs | null;
   refs: HeroKneeRefs;
   seals: number;
+  phase?: number;
+  lastT?: number;
+  weight?: number;
+  legs?: GroundLeg[];
+  legsKey?: THREE.Object3D;
+  level?: number;
+  visibleLegs?: GroundLeg[];
 };
 
 const drivers = new Map<THREE.Object3D, Driver>();
@@ -184,13 +185,27 @@ export function applyHeroKnee(
   gear: { current: THREE.Object3D | null }[],
   poser: KneePoser,
   t: number,
+  delta?: number,
 ) {
-  const args = heroKneePose(t);
-  if (!args) return false;
+  const liveArgs = heroKneePose(t);
+  const existing = refs.root.current ? drivers.get(refs.root.current) : undefined;
+  if (!liveArgs && (!existing || !existing.phase || !existing.args || existing.phase <= 0)) return false;
   const d = driverFor(refs);
   const root = refs.root.current;
   if (!d || !root) return false;
   if (d.visible.active || d.overlay.active) restoreHeroKnee(refs);
+
+  const prev = d.lastT;
+  const dt = delta ?? (prev === undefined ? 0 : Math.max(0, t - prev));
+  d.lastT = t;
+  d.phase = stepKneeBlend(d.phase ?? 0, liveArgs ? 1 : 0, dt);
+  if (!liveArgs && d.phase <= 0) {
+    d.phase = 0;
+    d.lastT = undefined;
+    return false;
+  }
+  const args = liveArgs ?? { ...d.args!, speed: 0, hold: false, throwT: 0, catchT: 0, tackleT: 0, stunT: 0, t };
+  d.weight = easeKnee(d.phase);
   d.args = args;
   current = d;
 
@@ -203,7 +218,19 @@ export function applyHeroKnee(
   o.save(refs.blob?.current);
 
   poser(refs, args);
-  flatFeet({ lLeg: refs.lLeg.current, rLeg: refs.rLeg.current, lShin: refs.lShin.current, rShin: refs.rShin.current, lBoot: refs.lBoot.current, rBoot: refs.rBoot.current });
+  const sourceGround = (() => {
+    const legs = [
+      [refs.lLeg.current, refs.lShin.current, refs.lBoot.current],
+      [refs.rLeg.current, refs.rShin.current, refs.rBoot.current],
+    ];
+    if (d.rig || legs.some((l) => l.some((o) => !o))) return null;
+    const key = legs[0]![1]!;
+    if (!d.legs || d.legsKey !== key) {
+      d.legs = legs.map(([hip, shin, boot]) => ({ hip: hip!, shin: shin!, boot: boot! }));
+      d.legsKey = key;
+    }
+    return calibrateKnees(root, d.legs);
+  })();
   refs.lHand.current?.quaternion.identity();
   refs.rHand.current?.quaternion.identity();
   refs.chest?.current?.quaternion.identity();
@@ -221,12 +248,20 @@ export function applyHeroKnee(
   for (const g of gear) o.hide(g.current);
 
   const shins = [refs.lShin.current, refs.rShin.current].filter((s): s is THREE.Group => Boolean(s));
-  const dy = groundKneeling(root, shins, kneeLive.level, 0.065, false);
+  let dy: number;
+  if (sourceGround) {
+    dy = applyKneeGround(sourceGround, d.rig && !heroKneeActive() ? (d.level ?? kneeLive.level) : groundLevel(d));
+    shiftWorldY(root, dy);
+  } else dy = groundKneeling(root, shins, groundLevel(d), 0.065, false);
+
+  d.level = groundLevel(d);
+  const w = d.weight ?? 1;
+  if (w < 1) o.blend(w, refs.blob?.current ? [refs.blob.current] : []);
 
   if (d.rig) applyVisible(d);
   // Keep the contact shadow on the ground when the body goes down.
   if (refs.blob?.current) {
-    const total = d.rig ? lastVisibleDelta + dy : dy;
+    const total = d.rig ? lastVisibleDelta + dy * w : dy * w;
     shiftWorldY(refs.blob.current, -total);
   }
   o.seal();
@@ -234,6 +269,11 @@ export function applyHeroKnee(
 }
 
 let lastVisibleDelta = 0;
+
+function groundLevel(d: Driver) {
+  if (!heroKneeActive() && d.level !== undefined) return d.level;
+  return kneeLive.level;
+}
 
 function applyVisible(d: Driver) {
   lastVisibleDelta = 0;
@@ -296,8 +336,54 @@ function applyVisible(d: Driver) {
   for (const mount of v.mounts) for (const c of mount.current?.children ?? []) o.hide(c);
 
   const shins = v.shin.map((s) => s.current).filter((s): s is THREE.Group => Boolean(s));
-  lastVisibleDelta = groundKneeling(v.root.current, shins, kneeLive.level, 0.06, true);
+  const w = d.weight ?? 1;
+  // The visible hero is a child of the source root, which has already been lowered.
+  // Fit his own legs independently to the pitch.
+  const complete = [0, 1].every((i) => v.leg[i]?.current && v.shin[i]?.current && v.boot[i]?.current);
+  let ground = null;
+  if (complete) {
+    if (!d.visibleLegs || d.visibleLegs[0]!.hip !== v.leg[0]!.current) {
+      d.visibleLegs = [0, 1].map((i) => ({ hip: v.leg[i]!.current!, shin: v.shin[i]!.current!, boot: v.boot[i]!.current! }));
+    }
+    // Apply the full kneeling rotations to the visible joints; blend afterwards.
+    for (let i = 0; i < 2; i++) {
+      const fromLeg = i === 0 ? src.lLeg.current : src.rLeg.current;
+      const leg = d.visibleLegs[i]!.hip;
+      if (fromLeg) leg.rotation.set(poseThigh(args, i), 0, i === 0 ? 0.03 : -0.03);
+    }
+    ground = calibrateKnees(v.root.current, d.visibleLegs);
+  }
+  if (ground) {
+    const full = applyKneeGround(ground, groundLevel(d));
+    lastVisibleDelta = full * w;
+    shiftWorldY(v.root.current, lastVisibleDelta);
+  } else {
+    lastVisibleDelta = groundKneeling(v.root.current, shins, groundLevel(d), 0.06, false) * w;
+  }
+  if (w < 1) {
+    const from = new Map<THREE.Object3D, THREE.Quaternion>();
+    const map = (mine: THREE.Object3D | null | undefined, original: THREE.Object3D | null | undefined) => {
+      const q = d.overlay.savedQuaternion(original);
+      if (mine && q) from.set(mine, q);
+    };
+    map(v.torso.current, src.torso.current);
+    map(v.head.current, src.head.current);
+    for (let i = 0; i < 2; i++) {
+      map(v.arm[i]?.current, (i === 0 ? src.lArm : src.rArm).current);
+      map(v.fore[i]?.current, (i === 0 ? src.lFore : src.rFore).current);
+      map(v.hand[i]?.current, (i === 0 ? src.lHand : src.rHand).current);
+      map(v.leg[i]?.current, (i === 0 ? src.lLeg : src.rLeg).current);
+      map(v.shin[i]?.current, (i === 0 ? src.lShin : src.rShin).current);
+      map(v.boot[i]?.current, (i === 0 ? src.lBoot : src.rBoot).current);
+    }
+    o.blend(w, [v.root.current], from);
+  }
   o.seal();
+}
+
+function poseThigh(p: KneePoseArgs, i: number) {
+  const move = Math.min(1, p.speed / 1.2);
+  return 0.1 * (1 - move) + Math.sin(p.gait) * 0.24 * move * (i === 0 ? 1 : -1);
 }
 
 export function registerVisibleKneeHero(sourceRoot: THREE.Object3D, refs: HeroKneeRefs, rig: () => VisibleKneeRig) {
@@ -326,7 +412,7 @@ export function endVisibleKnee(sourceRoot: THREE.Object3D | null) {
   if (!sourceRoot) return;
   const d = drivers.get(sourceRoot);
   if (!d) return;
-  if (heroKneeActive() && d.overlay.active) {
+  if (d.overlay.active && (d.phase ?? 0) > 0) {
     // Source root already lowered; the visible body only corrects the remaining difference.
     const delta = (() => {
       applyVisible(d);
@@ -334,6 +420,25 @@ export function endVisibleKnee(sourceRoot: THREE.Object3D | null) {
     })();
     void delta;
   } else d.visible.restore();
+}
+
+/** True while the hero is kneeling or easing back up after a normal finish or quit. */
+export function heroKneeTransition(root: THREE.Object3D | null) {
+  return Boolean(root && (drivers.get(root)?.phase ?? 0) > 0);
+}
+
+/** Restore the base pose and forget the kneeling transition (load, death, travel, unmount). */
+export function resetKneeRoot(root: THREE.Object3D | null) {
+  if (!root) return;
+  const d = drivers.get(root);
+  if (!d) return;
+  restoreDriver(d);
+  d.phase = 0;
+  d.weight = 0;
+  d.lastT = undefined;
+  d.level = undefined;
+  d.args = null;
+  if (current === d) current = null;
 }
 
 /** Put back everything the kneeling overlay changed. */

@@ -44,6 +44,20 @@ export class KneeOverlay {
     }
   }
 
+  savedQuaternion(o: THREE.Object3D | null | undefined) {
+    return o ? this.saved.get(o)?.quaternion : undefined;
+  }
+
+  /** Ease between normal posing (0) and kneeling (1). */
+  blend(w: number, skipPosition: THREE.Object3D[] = [], from?: Map<THREE.Object3D, THREE.Quaternion>) {
+    for (const [o, s] of this.saved) {
+      if (!skipPosition.includes(o)) o.position.lerpVectors(s.position, o.position, w);
+      const base = from?.get(o) ?? s.quaternion;
+      _blendQ.copy(o.quaternion);
+      o.quaternion.copy(base).slerp(_blendQ, w);
+    }
+  }
+
   restore() {
     for (const [o, s] of this.saved) {
       if (!s.appliedPosition || o.position.equals(s.appliedPosition)) o.position.copy(s.position);
@@ -55,6 +69,8 @@ export class KneeOverlay {
     this.hidden.clear();
   }
 }
+
+const _blendQ = new THREE.Quaternion();
 
 export function shiftWorldY(o: THREE.Object3D, dy: number) {
   if (!dy) return;

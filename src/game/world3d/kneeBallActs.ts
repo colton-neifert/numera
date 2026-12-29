@@ -208,8 +208,8 @@ export function kneeResultText(m: KneeMatch) {
 }
 
 /** Pose callbacks register here to put the hero's joints back upright at once. */
-const poseRestorers = new Set<() => void>();
-export function onKneePoseReset(fn: () => void) {
+const poseRestorers = new Set<(immediate: boolean) => void>();
+export function onKneePoseReset(fn: (immediate: boolean) => void) {
   poseRestorers.add(fn);
   return () => {
     poseRestorers.delete(fn);
@@ -284,7 +284,8 @@ export function endKneeBall(reason: KneeEndReason) {
   }
   if (reason === "load") kneePlay.cameraJump = null;
   else noteJump(before.x, before.y, before.z);
-  for (const fn of poseRestorers) fn();
+  const immediate = reason !== "end" && reason !== "quit";
+  for (const fn of poseRestorers) fn(immediate);
   if (result && (reason === "end" || reason === "save")) live.hint = result;
   returnFade(reason, moved);
 }
