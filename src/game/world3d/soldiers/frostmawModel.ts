@@ -141,7 +141,7 @@ function build(tier: number): SoldierRig {
   };
   return {
     body, head, armL: arm(-1), armR: arm(1), legL: leg(-1), legR: leg(1),
-    fur: furTufts("frostmaw", kindOf("frostmaw").tiers[tier]?.armor ?? "#6e6258")[0], // Run 557
+    fur: furTufts("frostmaw", kindOf("frostmaw").tiers[tier]?.armor ?? "#6e6258", body)[0], // Run 557
     at: { body: [0, 0.66, 0], head: [0, 0.98, 0.04], armL: [0.6, 0.7, 0], armR: [-0.6, 0.7, 0], legL: [0.24, 0.64, 0], legR: [-0.24, 0.64, 0] },
     handR: [0, -0.74, 0.05],
     handL: [0.1, -0.5, 0.08],

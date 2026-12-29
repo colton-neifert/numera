@@ -33,10 +33,16 @@ function spike(len: number, w: number, col: string, seed: number): { g: G; wts: 
   return { g: surf(paint(g, col, 0.1, seed), "fur"), wts };
 }
 
-export function furTufts(kind: "rustback" | "frostmaw", tint: string): G[] {
+export function furTufts(kind: "rustback" | "frostmaw", tint: string, body: G): G[] {
   const S = SHELL[kind];
   const base = new THREE.Color(tint);
   const out: G[] = [];
+  // The torsos were slimmed and shaped independently of these shells: seat every root on the actual body.
+  const surfaceMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  const surface = new THREE.Mesh(body, surfaceMat);
+  surface.updateMatrixWorld(true);
+  const ray = new THREE.Raycaster();
+  const center = new THREE.Vector3(...S.c);
   const up = new THREE.Vector3(0, 1, 0);
   const golden = (Math.sqrt(5) - 1) / 2;
   for (let i = 0; i < S.n; i++) {
@@ -57,12 +63,27 @@ export function furTufts(kind: "rustback" | "frostmaw", tint: string): G[] {
     const len = S.len * (0.75 + hash(i, 3) * 0.6);
     const shade = kind === "rustback" ? (i % 3 === 0 ? "#7a6858" : i % 3 === 1 ? "#4a3e34" : "#5c4e42") : base.clone().offsetHSL(0, 0, (hash(i, 5) - 0.5) * 0.14).getStyle();
     const { g, wts } = spike(len, S.w * (0.85 + hash(i, 7) * 0.3), shade, i + 1);
+    const dir = new THREE.Vector3(px, py, pz).sub(center).normalize();
+    ray.set(center, dir);
+    const hits = ray.intersectObject(surface, false);
+    const at = new THREE.Vector3(px, py, pz);
+    if (hits.length) {
+      const hit = hits[hits.length - 1]!;
+      // Bury the base slightly so the whole root sits inside the body rather than floating above it.
+      at.copy(hit.point).addScaledVector(dir, -0.035);
+      if (hit.face) {
+        const sn = hit.face.normal.clone();
+        if (sn.dot(dir) < 0) sn.negate();
+        n.lerp(sn, 0.35).normalize();
+      }
+    }
     g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(up, n));
     g.rotateY(hash(i, 9) * Math.PI);
-    g.translate(px, py, pz);
+    g.translate(at.x, at.y, at.z);
     g.setAttribute("tuftW", new THREE.Float32BufferAttribute(wts, 1));
     out.push(g);
   }
+  surfaceMat.dispose();
   return [merge(out)];
 }
 

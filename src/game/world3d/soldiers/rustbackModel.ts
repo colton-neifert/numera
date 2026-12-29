@@ -127,7 +127,7 @@ function build(tier: number): SoldierRig {
   };
   return {
     body, head, armL: arm(-1), armR: arm(1), legL: leg(-1), legR: leg(1),
-    fur: furTufts("rustback", armor)[0],
+    fur: furTufts("rustback", armor, body)[0],
     at: { body: [0, 0.62, 0], head: [0, 0.86, 0.06], armL: [0.55, 0.62, 0], armR: [-0.55, 0.62, 0], legL: [0.21, 0.62, 0], legR: [-0.21, 0.62, 0] },
     handR: [0, -0.66, 0.05],
     handL: [0.1, -0.44, 0.06],
