@@ -1,7 +1,7 @@
 import { ISLE_SLED_PATH, ISLE_SLED_PATH_HALF, inSledZone, sledHeight } from "./sledShape";
 import { WAYSTONES } from "./island/waystoneRules";
 import { basaltBridgeDeck } from "./island/volcanoPolishRules";
-import { ISLAND_ON, islandHeight, vnoise, coastQ, coreKeep, islandBiome, LOOKOUTS, WIND_CLIFF, VOLCANO, SEA_Y, LAKES , ALDERHAVEN_SITE, DUSKSPIRE_SITE } from "./island/islandShape";
+import { ISLAND_ON, islandHeight, vnoise, coastQ, coastReliefQ, coreKeep, islandBiome, LOOKOUTS, WIND_CLIFF, VOLCANO, SEA_Y, LAKES , ALDERHAVEN_SITE, DUSKSPIRE_SITE } from "./island/islandShape";
 import { inJailZone, JAIL_FLOOR } from "./jailShape";
 import { DEEP_FLOOR, ISLE_DEEP_PATH, ISLE_DEEP_PATH_HALF, inDeepZone, isleGladeLift } from "./deepShape";
 import { inMarketZone, MARKET_FLOOR } from "./marketShape";
@@ -421,7 +421,7 @@ function reliefMaskAt(x: number, z: number): [number, number] {
   both(reliefRamp(WALL_OUT + GATE_DEPTH, WALL_OUT + GATE_DEPTH + 14, Math.hypot(x - CITY.x, z - CITY.z)));
   // The island: nothing in the sea, on beaches, up the big mountains, in the canyon or on the volcano.
   if (ISLAND_ON) {
-    const q = coastQ(x, z);
+    const q = coastReliefQ(x, z);
     if (q > 0.74) both(1 - reliefRamp(0.74, 0.86, q));
     if (coreKeep(x, z) < 1) {
       const b = islandBiome(x, z);
@@ -567,7 +567,7 @@ function wildMaskAt(x: number, z: number): [number, number] {
   if (oc > 0) w *= 1 - 0.9 * oc;
   let mw = w;
   if (ISLAND_ON) {
-    const q = coastQ(x, z);
+    const q = coastReliefQ(x, z);
     if (q > 0.55) w = Math.min(w, 1 - reliefRamp(0.55, 0.85, q));
     const b = islandBiome(x, z);
     w = Math.min(w, 1 - 0.75 * b.mount, 1 - b.mesa);
@@ -625,7 +625,7 @@ function wildBumpMask(x: number, z: number): number {
     if (rz < RANGE_HALF + 30) w = Math.min(w, reliefRamp(RANGE_HALF + 4, RANGE_HALF + 30, rz));
   }
   if (ISLAND_ON) {
-    const q = coastQ(x, z);
+    const q = coastReliefQ(x, z);
     if (q > 0.55) w = Math.min(w, 1 - reliefRamp(0.55, 0.85, q));
     const b = islandBiome(x, z);
     w = Math.min(w, 1 - 0.75 * b.mount, 1 - b.mesa);

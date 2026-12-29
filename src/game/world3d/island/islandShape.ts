@@ -1,5 +1,5 @@
 import { EDGE_WALL_M, edgeSD } from "../worldEdgeRules";
-import { COAST_KEEP, COAST_KEEP_PATHS } from "./coastProtect";
+import { COAST_KEEP, COAST_KEEP_PATHS, COAST_KEEP_FERRIES } from "./coastProtect";
 /**
  * Island Plan Phase 1 (Run 275): the seamless island prototype. PURE MATH ONLY — no three.js, no React, no imports
  * from field.ts (field imports this), so node tests can load it on its own.
@@ -470,7 +470,7 @@ function isletQ(x: number, z: number, s: CoastIslet) {
 type KeepDisc = { x: number; z: number; r: number; dry: boolean };
 const KEEP_DISCS: KeepDisc[] = (() => {
   const out: KeepDisc[] = COAST_KEEP.map((k) => ({ x: k.x, z: k.z, r: k.r, dry: !!k.dry }));
-  for (const p of COAST_KEEP_PATHS) {
+  for (const p of [...COAST_KEEP_PATHS, ...COAST_KEEP_FERRIES]) {
     for (let i = 0; i < p.pts.length - 1; i++) {
       const a = p.pts[i]!;
       const b = p.pts[i + 1]!;
@@ -491,13 +491,14 @@ const KEEP_DISCS: KeepDisc[] = (() => {
  */
 let keepDry = 0;
 const KEEP_CELL = 200;
+const keepKey = (i: number, j: number) => (i + 2048) * 4096 + (j + 2048);
 const KEEP_GRID = (() => {
-  const g = new Map<string, KeepDisc[]>();
+  const g = new Map<number, KeepDisc[]>();
   for (const K of KEEP_DISCS) {
-    const R = K.r * 2.2;
+    const R = K.r * (K.r > 200 ? 1.2 : 2.2);
     for (let i = Math.floor((K.x - R) / KEEP_CELL); i <= Math.floor((K.x + R) / KEEP_CELL); i++) {
       for (let j = Math.floor((K.z - R) / KEEP_CELL); j <= Math.floor((K.z + R) / KEEP_CELL); j++) {
-        const key = i + "," + j;
+        const key = keepKey(i, j);
         let arr = g.get(key);
         if (!arr) g.set(key, (arr = []));
         arr.push(K);
@@ -509,19 +510,19 @@ const KEEP_GRID = (() => {
 function keepFree(x: number, z: number) {
   let free = 1;
   keepDry = 0;
-  const arr = KEEP_GRID.get(Math.floor(x / KEEP_CELL) + "," + Math.floor(z / KEEP_CELL));
+  const arr = KEEP_GRID.get(keepKey(Math.floor(x / KEEP_CELL), Math.floor(z / KEEP_CELL)));
   if (!arr) return free;
   for (let i = 0; i < arr.length; i++) {
     const K = arr[i]!;
     const dx = x - K.x;
     const dz = z - K.z;
-    const R = K.r * 2.2;
+    const R = K.r * (K.r > 200 ? 1.2 : 2.2);
     if (dx > R || dx < -R || dz > R || dz < -R) continue;
     const d = Math.sqrt(dx * dx + dz * dz);
     const f = sstep(K.r, R, d);
     if (f < free) free = f;
     if (K.dry) {
-      const g = 1 - sstep(K.r * 0.6, K.r * 2.0, d);
+      const g = 1 - sstep(K.r * 0.35, K.r, d);
       if (g > keepDry) keepDry = g;
     }
   }
@@ -530,11 +531,17 @@ function keepFree(x: number, z: number) {
 
 /** -1 headland .. +1 bay, from the last coastQ call (used to vary beach width). */
 let coastBayness = 0;
+let coastBaseLast = 0;
+let coastFreeLast = 1;
+let coastDryLast = 0;
 
 /** 0 at the island centre, 1 on the coastline, > 1 out at sea (NUM-170: rough, natural shores). */
 export function coastQ(x: number, z: number) {
   const q0 = coastQBase(x, z);
   coastBayness = 0;
+  coastBaseLast = q0;
+  coastFreeLast = 1;
+  coastDryLast = 0;
   // Early reject: well inland or far out at sea the outline is unchanged.
   if (q0 < 0.5 || q0 > 1.6) return q0;
   const owner = coastOwner;
@@ -567,26 +574,132 @@ export function coastQ(x: number, z: number) {
     }
     d *= w;
   }
-  // Protection: never cut land away from protected places; dry spots get the shore pushed out.
-  {
-    const free = d < 0 ? keepFree(x, z) : (keepFree(x, z), keepDry > 0 ? 1 : 1);
-    if (d < 0) d *= free;
-    if (keepDry > 0) {
-      const want = (q0 - 0.9) * R;
-      if (want > d) d += (want - d) * keepDry;
-    }
-  }
+  // Protect both land and water: outward growth buried docks and filled ferry crossings.
+  const free = keepFree(x, z);
+  const dry = keepDry;
+  d *= free;
   let q = q0 - d / R;
   // Islets: small lumps of land in the sea.
-  if (!smallIsle || true) {
-    for (let i = 0; i < COAST_ISLETS.length; i++) {
-      const s = COAST_ISLETS[i]!;
-      if (Math.abs(x - s.x) > s.rx * 1.8 || Math.abs(z - s.z) > s.rz * 1.8) continue;
-      q = smin(q, isletQ(x, z, s), 0.03);
-    }
+  for (let i = 0; i < COAST_ISLETS.length; i++) {
+    const s = COAST_ISLETS[i]!;
+    if (Math.abs(x - s.x) > s.rx * 1.8 || Math.abs(z - s.z) > s.rz * 1.8) continue;
+    const island = smin(q, isletQ(x, z, s), 0.03);
+    q = free >= 1 ? island : q + (island - q) * free;
   }
+  if (free <= 0) q = q0;
+  coastFreeLast = free;
+  coastDryLast = dry;
   coastBayness = coastClamp((q - q0) * 6, -1, 1);
   return q;
+}
+
+/**
+ * Original inland ground stays untouched. Only the strip leading to a new shore, and land newly
+ * grown over the former beach or sea, takes the reshaped coastal profile.
+ */
+function coastChangeW(q0: number, q: number) {
+  if (q0 < 0.5 || q0 > 1.6) return 0;
+  const nearNewShore = sstep(0.84, 0.98, q);
+  const formerBeachOrSea = sstep(0.86, 0.96, q0);
+  return Math.max(nearNewShore, formerBeachOrSea);
+}
+
+/** Coast value used by inland hills and ground relief. */
+export function coastReliefQ(x: number, z: number) {
+  const q = coastQ(x, z);
+  const q0 = coastBaseLast;
+  if (q === q0 || coastFreeLast <= 0) return q0;
+  let w = coastChangeW(q0, q);
+  // Relief settles back to the water's edge before the original beach begins.
+  if (q > q0) w = Math.max(w, sstep(0.78, 0.9, q) * sstep(0, 0.04, q - q0));
+  w *= coastFreeLast;
+  if (w > 0) w *= inlandRestoreFactor(x, z, q0, q);
+  return w <= 0 ? q0 : w >= 1 ? q : q0 + (q - q0) * w;
+}
+
+// Some low-frequency coast noise raises q far inland without reaching the sea.
+// Restore those inland areas; retain the new profile beside actual shores and inlets.
+const SHORE_X0 = -5400;
+const SHORE_Z0 = -3800;
+const SHORE_STEP = 32;
+const SHORE_NX = 339;
+const SHORE_NZ = 258;
+let shoreNear: Float32Array | null = null;
+
+function shoreDistanceNear(x: number, z: number): number {
+  if (!shoreNear) {
+    const nx = SHORE_NX, nz = SHORE_NZ;
+    const d = new Float32Array(nx * nz);
+    for (let j = 0; j < nz; j++) {
+      for (let i = 0; i < nx; i++) {
+        d[j * nx + i] = coastQ(SHORE_X0 + i * SHORE_STEP, SHORE_Z0 + j * SHORE_STEP) >= 0.985 ? 0 : 1e6;
+      }
+    }
+    const a = SHORE_STEP, b = SHORE_STEP * Math.SQRT2;
+    for (let j = 0; j < nz; j++) {
+      for (let i = 0; i < nx; i++) {
+        const k = j * nx + i;
+        let v = d[k]!;
+        if (i > 0) v = Math.min(v, d[k - 1]! + a);
+        if (j > 0) {
+          v = Math.min(v, d[k - nx]! + a);
+          if (i > 0) v = Math.min(v, d[k - nx - 1]! + b);
+          if (i + 1 < nx) v = Math.min(v, d[k - nx + 1]! + b);
+        }
+        d[k] = v;
+      }
+    }
+    for (let j = nz - 1; j >= 0; j--) {
+      for (let i = nx - 1; i >= 0; i--) {
+        const k = j * nx + i;
+        let v = d[k]!;
+        if (i + 1 < nx) v = Math.min(v, d[k + 1]! + a);
+        if (j + 1 < nz) {
+          v = Math.min(v, d[k + nx]! + a);
+          if (i + 1 < nx) v = Math.min(v, d[k + nx + 1]! + b);
+          if (i > 0) v = Math.min(v, d[k + nx - 1]! + b);
+        }
+        d[k] = v;
+      }
+    }
+    for (let k = 0; k < d.length; k++) d[k] = 1 - sstep(96, 224, d[k]!);
+    shoreNear = d;
+  }
+  const gx = (x - SHORE_X0) / SHORE_STEP;
+  const gz = (z - SHORE_Z0) / SHORE_STEP;
+  const i = Math.floor(gx), j = Math.floor(gz);
+  if (i < 0 || j < 0 || i >= SHORE_NX - 1 || j >= SHORE_NZ - 1) return 1;
+  const u = gx - i, v = gz - j;
+  const k = j * SHORE_NX + i;
+  const top = shoreNear[k]! + (shoreNear[k + 1]! - shoreNear[k]!) * u;
+  const bot = shoreNear[k + SHORE_NX]! + (shoreNear[k + SHORE_NX + 1]! - shoreNear[k + SHORE_NX]!) * u;
+  return top + (bot - top) * v;
+}
+
+/** 1 where the new coast may change ground; 0 on original inland ground away from actual new water. */
+function inlandRestoreFactor(x: number, z: number, q0: number, q: number): number {
+  if (q0 >= 0.9 || q >= 1) return 1;
+  const near = shoreDistanceNear(x, z);
+  if (near >= 1) return 1;
+  const outer = sstep(0.8, 0.9, q0);
+  return near + (1 - near) * outer;
+}
+
+function coastalProfile(y: number, q: number, bStart: number, bEdge: number) {
+  const beachTop = SEA_Y + 2.1;
+  if (q > bStart) {
+    const t = sstep(bStart, bEdge, q);
+    y += (beachTop - y) * t;
+  }
+  if (q > bEdge) {
+    const t = Math.min(1, (q - bEdge) / (1 - bEdge));
+    y = beachTop + (SEA_Y - 0.35 - beachTop) * t;
+  }
+  if (q > 1) {
+    y = SEA_Y - 0.35 - (q - 1) * 1500 * 0.045;
+    y = Math.max(y, SEA_Y - 36);
+  }
+  return y;
 }
 
 /** Run 336: 0..1 how much (x, z) is inside new lobe `id` (1 well inside, 0 on the old island or the sea). */
@@ -792,25 +905,36 @@ function islandMacroRaw(x: number, z: number): number {
     }
   }
   // Coast: inland ground eases down to a wide gentle beach, then a shallow shelf into the sea.
-  const beachTop = SEA_Y + 2.1;
-  // NUM-170: sand is wide in bays and narrow on points. coastBayness is from the coastQ call just above.
-  const bay = coastBayness;
-  const head = Math.max(0, -bay);
-  const bStart = 0.885 - 0.075 * Math.max(0, bay) + 0.075 * head;
-  const bEdge = 0.962 - 0.018 * Math.max(0, bay) + 0.03 * head;
-  if (q > bStart) {
-    const t = sstep(bStart, bEdge, q);
-    y += (beachTop - y) * t;
+  const q0 = coastBaseLast;
+  const free = coastFreeLast;
+  const dry = coastDryLast;
+  const original = () => coastalProfile(y, q0, 0.86, 0.955);
+  let result: number;
+  if (free <= 0 || q0 < 0.5 || q0 > 1.6) {
+    result = original();
+  } else {
+    // NUM-170: sand is wide in bays and narrow on points.
+    const bay = coastBayness;
+    const head = Math.max(0, -bay);
+    const bStart = 0.885 - 0.075 * Math.max(0, bay) + 0.075 * head;
+    const bEdge = 0.962 - 0.018 * Math.max(0, bay) + 0.03 * head;
+    let change = coastChangeW(q0, q);
+    // An inward bay must begin descending before its water, with a gentle bank.
+    if (q > q0) {
+      const bank = sstep(Math.min(bStart, 0.84), 0.975, q) * sstep(0, 0.02, q - q0);
+      change = Math.max(change, bank);
+    }
+    change *= free;
+    if (change > 0) change *= inlandRestoreFactor(x, z, q0, q);
+    if (change <= 0) result = original();
+    else {
+      const rough = coastalProfile(y, q, bStart, bEdge);
+      result = change >= 1 ? rough : original() + (rough - original()) * change;
+    }
   }
-  if (q > bEdge) {
-    const t = Math.min(1, (q - bEdge) / (1 - bEdge));
-    y = beachTop + (SEA_Y - 0.35 - beachTop) * t;
-  }
-  if (q > 1) {
-    y = SEA_Y - 0.35 - (q - 1) * 1500 * 0.045;
-    y = Math.max(y, SEA_Y - 36);
-  }
-  return y;
+  // The desert chest sat in wet sand: lift only its small footprint onto a dry sandy patch.
+  if (dry > 0 && result < SEA_Y + 0.9) result += (SEA_Y + 0.9 - result) * dry;
+  return result;
 }
 
 /** Island ground at (x, z), with lookout ledges. */
