@@ -20,6 +20,42 @@ import {
   MOLD_QUEST, MOLD_T, fillU, lidShutU, moldFade, moldMigrate, moldShouldStart, moldU, shakeAmp, type MoldSave,
 } from "./moldCine";
 
+
+/** While the mold scene plays: near-black violet fog and background, pushed past the room walls. Restored exactly after. */
+let fogSaved: { fog: THREE.Fog | null; near: number; far: number; color: THREE.Color; bg: THREE.Scene["background"]; bgColor: THREE.Color | null } | null = null;
+function applyMoldFog(scene: THREE.Scene) {
+  const fog = scene.fog instanceof THREE.Fog ? scene.fog : null;
+  if (!fogSaved) {
+    fogSaved = {
+      fog,
+      near: fog?.near ?? 0,
+      far: fog?.far ?? 0,
+      color: fog ? fog.color.clone() : new THREE.Color(),
+      bg: scene.background,
+      bgColor: scene.background instanceof THREE.Color ? scene.background.clone() : null,
+    };
+  }
+  if (fog) {
+    fog.near = 30;
+    fog.far = 90;
+    fog.color.set("#0c0614");
+  }
+  if (scene.background instanceof THREE.Color) scene.background.set("#0c0614");
+  else scene.background = new THREE.Color("#0c0614");
+}
+function restoreMoldFog(scene: THREE.Scene | null) {
+  if (!fogSaved) return;
+  const f = fogSaved;
+  fogSaved = null;
+  if (f.fog) {
+    f.fog.near = f.near;
+    f.fog.far = f.far;
+    f.fog.color.copy(f.color);
+  }
+  if (f.bg instanceof THREE.Color && f.bgColor) f.bg.copy(f.bgColor);
+  scene && (scene.background = f.bg);
+}
+
 export const MOLD_SET = { x: 0, y: 700, z: 0 } as const;
 
 // ------------------------------------------------------------------ trigger
@@ -66,7 +102,9 @@ export function startMoldCine() {
   return true;
 }
 
+let moldScene: THREE.Scene | null = null;
 function endMoldCine() {
+  restoreMoldFog(moldScene);
   live.cine = null;
   live.shotCam = null;
 }
@@ -145,23 +183,10 @@ function MoldSet({ clock }: { clock: { t: number } }) {
   const hollowMat = useMemo(() => new THREE.MeshLambertMaterial({ color: "#1a1224" }), []);
   const rimMat = useMemo(() => new THREE.MeshLambertMaterial({ color: MOLD_STONE }), []);
 
-  useFrame(({ camera, scene }) => {
+  useFrame(({ scene }) => {
     const t = clock.t;
-    // scratch QA probe
-    if (typeof window !== "undefined") {
-      const fog = scene.fog as THREE.Fog | null;
-      const rows: unknown[] = [];
-      scene.traverse((o) => {
-        const m = o as THREE.Mesh;
-        if (!m.isMesh) return;
-        const wp = new THREE.Vector3();
-        m.getWorldPosition(wp);
-        if (Math.abs(wp.y - 700) > 25) return;
-        const mat = m.material as THREE.MeshLambertMaterial;
-        rows.push([m.geometry?.type, m.visible, m.layers.mask, mat?.type, mat?.fog, mat?.color?.getHexString(), wp.toArray().map((v) => +v.toFixed(2)), m.parent?.visible]);
-      });
-      (window as unknown as { __moldProbe?: unknown }).__moldProbe = { cam: camera.position.toArray(), fog: fog ? [fog.near, fog.far, fog.color.getHexString()] : null, rows };
-    }
+    moldScene = scene;
+    applyMoldFog(scene);
     // lid
     const shut = lidShutU(t);
     if (lid.current) {
@@ -280,7 +305,10 @@ function MoldSet({ clock }: { clock: { t: number } }) {
       ly: S.y + cam.ly,
       lz: S.z + cam.lz,
     };
-    void camera;
+    // scratch QA wide camera
+    if (typeof window !== "undefined" && /[?&]moldwide\b/.test(window.location.search)) {
+      live.shotCam = { x: S.x + 5.5, y: S.y + 5.2, z: S.z + 6.5, lx: S.x, ly: S.y + 0.9, lz: S.z - 0.6 };
+    }
   });
 
   const smokeMat = () => new THREE.SpriteMaterial({ map: softDot(), color: "#7a3cc8", transparent: opacity0, depthWrite: false, opacity: 0 });
@@ -288,7 +316,7 @@ function MoldSet({ clock }: { clock: { t: number } }) {
   const rollMats = useMemo(() => Array.from({ length: 12 }, smokeMat), []);
 
   return (
-    <group position={[MOLD_SET.x, MOLD_SET.y, MOLD_SET.z]}>
+    <group position={[MOLD_SET.x, MOLD_SET.y, MOLD_SET.z]} userData={{ forestKeep: true, noCull: true }}>
       {/* closed dark room */}
       <mesh position={[0, -0.05, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <planeGeometry args={[26, 26]} />
@@ -451,7 +479,7 @@ export function MoldCine() {
   const active = useRef(false);
   const [on, setOn] = useState(false);
 
-  useEffect(() => () => { if (active.current) endMoldCine(); }, []);
+  useEffect(() => () => { if (active.current) endMoldCine(); restoreMoldFog(moldScene); }, []);
 
   useFrame((_, rawDt) => {
     const dt = Math.min(0.05, rawDt);
@@ -472,6 +500,8 @@ export function MoldCine() {
       if (!c.hold) c.t += dt;
       clock.current.t = c.t;
       live.speed = 0;
+      // The forest pocket hides every mesh outside its ring (the QA start is inside it), which hid this set.
+      live.inForest = false;
       cue(c.t, "pour", MOLD_T.pourStart, "mold-pour", 0.9);
       cue(c.t, "slam", MOLD_T.lidShut - 0.05, "mold-lid", 1);
       cue(c.t, "rattle", MOLD_T.shakeStart, "mold-rattle", 0.9);
@@ -479,7 +509,7 @@ export function MoldCine() {
       cue(c.t, "creature", MOLD_T.stepStart, "ev-stone-notice", 0.8, 0.8);
       return;
     }
-    if (active.current) { active.current = false; setOn(false); }
+    if (active.current) { active.current = false; setOn(false); restoreMoldFog(moldScene); }
     // old saves: check once
     if (g.screen === "overworld" && checkedFor !== g.quests && !((g.quests ?? {}).moldCineChecked >= 1)) {
       checkedFor = g.quests;
