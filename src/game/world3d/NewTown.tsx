@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { live } from "./live";
 import { NewTownFolk } from "./NewTownFolk";
 import { heightAt } from "./field";
+import { GABLE_THICKNESS, townBarn, townGable } from "./newTownGables";
 import {
   DOOR_H,
   DOOR_W,
@@ -40,13 +41,12 @@ function Box({ p, s, c, ry = 0, rz = 0 }: { p: [number, number, number]; s: [num
 }
 
 /** Gable roof: ridge along x (or along z when alongZ). */
-function Gable({ w, d, y, rise, c, alongZ = false, over = 0.7 }: { w: number; d: number; y: number; rise: number; c: string; alongZ?: boolean; over?: number }) {
+function Gable({ w, d, y, rise, c, alongZ = false, over = 0.7, noEnds = false }: { w: number; d: number; y: number; rise: number; c: string; alongZ?: boolean; over?: number; noEnds?: boolean }) {
   const span = alongZ ? w : d;
   const len = (alongZ ? d : w) + over * 2;
-  const half = span / 2 + over;
+  const { half, ang, points } = townGable(span, rise, over);
   const slope = Math.hypot(half, rise);
-  const ang = Math.atan2(rise, half);
-  const thick = 0.28;
+  const thick = GABLE_THICKNESS;
   return (
     <group position={[0, y, 0]} rotation={[0, alongZ ? Math.PI / 2 : 0, 0]}>
       <mesh position={[0, rise / 2, half / 2]} rotation={[ang, 0, 0]} castShadow receiveShadow>
@@ -57,9 +57,9 @@ function Gable({ w, d, y, rise, c, alongZ = false, over = 0.7 }: { w: number; d:
         <boxGeometry args={[len, thick, slope]} />
         <meshStandardMaterial color={c} roughness={0.85} />
       </mesh>
-      {[1, -1].map((s) => (
-        <mesh key={s} position={[s * ((alongZ ? d : w) / 2 - 0.02), rise / 2 - 0.05, 0]} rotation={[0, Math.PI / 2, 0]}>
-          <shapeGeometry args={[gableShape(half - over * 0.4, rise)]} />
+      {(noEnds ? [] : [1, -1]).map((s) => (
+        <mesh key={s} name="town-gable" position={[s * ((alongZ ? d : w) / 2 - 0.02), 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+          <shapeGeometry args={[gableShape(points)]} />
           <meshStandardMaterial color="#e2d4b6" roughness={0.9} side={THREE.DoubleSide} />
         </mesh>
       ))}
@@ -67,13 +67,34 @@ function Gable({ w, d, y, rise, c, alongZ = false, over = 0.7 }: { w: number; d:
     </group>
   );
 }
-function gableShape(half: number, rise: number) {
+function gableShape(points: [number, number][]) {
   const s = new THREE.Shape();
-  s.moveTo(-half, 0);
-  s.lineTo(half, 0);
-  s.lineTo(0, rise);
+  points.forEach(([x, y], i) => (i === 0 ? s.moveTo(x, y) : s.lineTo(x, y)));
   s.closePath();
   return s;
+}
+
+function BarnRoof({ w, d, y, c }: { w: number; d: number; y: number; c: string }) {
+  const g = townBarn(w);
+  return (
+    <group position={[0, y, 0]}>
+      <Gable w={g.upperSpan} d={d} y={g.lift} rise={2.4} c={c} alongZ noEnds />
+      {[1, -1].map((s) => (
+        <mesh key={"roof" + s} position={[s * g.mid, g.midY, 0]} rotation={[0, 0, -s * g.ang]} castShadow receiveShadow>
+          <boxGeometry args={[g.length, GABLE_THICKNESS, d + 1.2]} />
+          <meshStandardMaterial color={c} roughness={0.85} />
+        </mesh>
+      ))}
+      {[1, -1].map((s) => (
+        <group key={"end" + s} rotation={[0, Math.PI / 2, 0]}>
+          <mesh name="town-gable" position={[s * (d / 2 - 0.02), 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+            <shapeGeometry args={[gableShape(g.points)]} />
+            <meshStandardMaterial color="#e2d4b6" roughness={0.9} side={THREE.DoubleSide} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
 }
 
 /** Front door about 2.2 m tall with a frame, placed on the door side of the main block. */
@@ -279,13 +300,7 @@ function House({ h }: { h: TownHouse }) {
         <Plinth w={w} d={d} />
         <Box p={[0, h.h / 2, 0]} s={[w, h.h, d]} c={h.wall} />
         {/* gambrel roof */}
-        <Gable w={w} d={d * 0.55} y={h.h + 2.2} rise={2.4} c={h.roof} alongZ />
-        {[1, -1].map((s) => (
-          <mesh key={s} position={[s * (w / 2 - 1.1), h.h + 1.1, 0]} rotation={[0, 0, s * 0.95]} castShadow>
-            <boxGeometry args={[3.4, 0.28, d + 1.2]} />
-            <meshStandardMaterial color={h.roof} roughness={0.85} />
-          </mesh>
-        ))}
+        <BarnRoof w={w} d={d} y={h.h} c={h.roof} />
         {/* big barn doors on the front, plus the house door beside them */}
         <Box p={[2.6, 2.0, -d / 2 - 0.06]} s={[4.2, 4.0, 0.12]} c="#6a3a26" />
         <Box p={[2.6, 2.0, -d / 2 - 0.13]} s={[0.16, 4.0, 0.06]} c="#e8dcc0" />
