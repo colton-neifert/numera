@@ -1,10 +1,10 @@
-import { POND, WELL_AT, VX, VZ, BELL_AT, vPull } from "./field";
+import { POND, WELL_AT, VX, VZ, BELL_AT, vPull, standingInWater, onStreamBridge, onDrawbridge, onKeepBridge } from "./field";
 import { FIRE_PIT, FOUNTAIN, HAY, MILL_AT, PADDOCK, STALL } from "./village";
 import { FARM_AT } from "./townLife";
 import { gameClock, live } from "./live";
 import { useGame } from "../store";
 import { HOUSES, houseSize } from "./house";
-import { oakErrand } from "./oakHill";
+import { oakErrand, OAK_HILL } from "./oakHill";
 import { villagerOrders } from "./villagerReact";
 
 type Spot = { x: number; z: number };
@@ -62,7 +62,52 @@ export function npcErrand(id: string | undefined, homeX: number, homeZ: number):
   if (order) return { x: order.x, z: order.z };
   // Run 471 OAK_HILL: hill folk run their errands along their own stretch of the village path.
   const hill = oakErrand(errandRaw(id, homeX, homeZ), homeX, homeZ, id ?? "", Math.floor(gameClock().t));
-  return clearOfFire(clearOfDoors(hill, id ?? ""));
+  const spot = clearOfFire(clearOfDoors(hill, id ?? ""));
+  if (!spot || Math.hypot(homeX - OAK_HILL.x, homeZ - OAK_HILL.z) > OAK_HILL.r) return spot;
+  return dryHillErrand(id ?? "", homeX, homeZ, spot);
+}
+
+const errandWet = (x: number, z: number) =>
+  standingInWater(x, z) && !onStreamBridge(x, z) && !onDrawbridge(x, z) && !onKeepBridge(x, z);
+
+/** Distance along a straight walk before it first enters water, or Infinity if the whole walk is dry. */
+function firstWater(hx: number, hz: number, to: Spot): number {
+  const len = Math.hypot(to.x - hx, to.z - hz);
+  const n = Math.max(1, Math.ceil(len / 0.25));
+  for (let k = 1; k <= n; k++) {
+    const f = k / n;
+    if (errandWet(hx + (to.x - hx) * f, hz + (to.z - hz) * f)) return (k - 1) / n * len;
+  }
+  return Infinity;
+}
+
+const dryErrands = new Map<string, { key: string; spot: Spot }>();
+
+/** NUM-165: the hill paths have no bridge over the stream, so a hill villager's normal errand stays on their own side. */
+function dryHillErrand(id: string, hx: number, hz: number, to: Spot): Spot {
+  const key = [hx, hz, to.x, to.z].join(",");
+  const hit = dryErrands.get(id);
+  if (hit && hit.key === key) return { ...hit.spot };
+  let out = to;
+  const water = firstWater(hx, hz, to);
+  if (water !== Infinity) {
+    const len = Math.hypot(to.x - hx, to.z - hz);
+    const ux = (to.x - hx) / len, uz = (to.z - hz) / len;
+    // Spend the errand on the other, open side of home when there is room there; otherwise stop short of the water.
+    const away = 2 + (len % 12);
+    const back = { x: hx - ux * away, z: hz - uz * away };
+    const backWater = firstWater(hx, hz, back);
+    const backLen = backWater === Infinity ? away : Math.max(0, backWater - 1.2);
+    if (backLen >= 2) out = { x: hx - ux * backLen, z: hz - uz * backLen };
+    else {
+      const d = Math.max(0, water - 1.2);
+      out = { x: hx + ux * d, z: hz + uz * d };
+    }
+    // Final check on the complete link, including a home already close to water.
+    if (firstWater(hx, hz, out) !== Infinity || errandWet(out.x, out.z)) out = { x: hx, z: hz };
+  }
+  dryErrands.set(id, { key, spot: { ...out } });
+  return { ...out };
 }
 
 /** Run 148: fire-pit errands stand round the ring (outside the stump seats), never in the flames. */
