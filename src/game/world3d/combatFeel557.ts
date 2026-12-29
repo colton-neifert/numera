@@ -140,7 +140,7 @@ export function stepDrama(realDt: number): number {
   }
   const u = 1 - drama.t / DRAMA_S;
   const k = dramaCurve(u);
-  drama.k = 1 - (1 - DRAMA_SCALE) * k;
+  drama.k = Math.max(DRAMA_SCALE, Math.min(1, 1 - (1 - DRAMA_SCALE) * k));
   return drama.k;
 }
 
