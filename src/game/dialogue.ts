@@ -1,3 +1,4 @@
+import { townVillagerById } from "./world3d/newTownFolk";
 import { enemiesOn } from "./foesSwitch";
 import { folkById, folkLines } from "./world3d/folkSites";
 import { ambushLines, isAmbushId } from "./world3d/malverakAmbush104";
@@ -2522,6 +2523,8 @@ const PASSER: Record<string, { name: string; say: string }> = {
 };
 
 export function passerBy(id: string): { id: string; name: string; lines: (hero: string) => TalkLine[] } | undefined {
+  const townFolk = townVillagerById(id);
+  if (townFolk) return { id, name: townFolk.name, lines: () => townFolk.lines.map((text) => ({ speaker: townFolk.name, text })) };
   // NUM-104 MALVERAK_AMBUSH: disguised backpack travelers, friendly for two lines, then "For King Malverak!"
   if (isAmbushId(id)) return { id, name: "Traveler", lines: (hero: string) => ambushLines(id, hero) as TalkLine[] };
   const folk = folkById(id); // Run 416 ALIVE_FOLK
