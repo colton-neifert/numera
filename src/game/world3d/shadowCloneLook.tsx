@@ -66,7 +66,7 @@ const RECOLOR = `
 /** Bright violet rim + flames licking up and outward around the outline, in world space so parts line up. */
 const FLAME_BODY = `
 {
-  float rimC = pow(1.0 - clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0), 1.7);
+  float rimC = pow(1.0 - clamp(dot(normalize(nonPerturbedNormal), normalize(vViewPosition)), 0.0, 1.0), 1.7);
   vec3 wp = vCloneW;
   float ft = uCloneT;
   float fn = sin(wp.x * 9.0 + ft * 1.9) * 0.5 + sin(wp.z * 8.0 - ft * 1.5 + wp.x * 2.3) * 0.3 + sin((wp.x + wp.z) * 13.0 + ft * 2.7) * 0.2;
@@ -79,7 +79,7 @@ const FLAME_BODY = `
 
 const RIM_POST = `
 {
-  float rimP = pow(1.0 - clamp(dot(normalize(vNormal), normalize(vViewPosition)), 0.0, 1.0), 1.6);
+  float rimP = pow(1.0 - clamp(dot(normalize(nonPerturbedNormal), normalize(vViewPosition)), 0.0, 1.0), 1.6);
   float edge = smoothstep(0.30, 0.85, rimP);
   float fl = 0.8 + 0.2 * sin(uCloneT * 6.0 + vCloneW.y * 9.0 + vCloneW.x * 4.0);
   gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.706, 0.361, 1.0), edge * fl);

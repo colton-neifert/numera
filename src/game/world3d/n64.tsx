@@ -288,7 +288,7 @@ const WOLF_NECK_FLAMES = {
 const WOLF_HEAD_FLAMES = { flameAnchors: [{ index: 0, point: [0, 0.115, -0.035] as [number, number, number] }] };
 const WOLF_TAIL_FLAMES = { flameAnchors: [{ index: 3, point: [0, -0.08, -0.045] as [number, number, number] }] };
 
-function WolfBody({ fur, dark, belly }: { fur: string; dark: string; belly: string }) {
+function WolfBody({ fur, dark, belly, highlight = false }: { fur: string; dark: string; belly: string; highlight?: boolean }) {
   // Run 146b: one smooth torso (was chest ball + waist capsule + hip ball, which read as lumps) with the wolf
   // colouring painted on: dark saddle along the back, grey flanks, pale belly and throat.
   const geo = useMemo(() => {
@@ -300,7 +300,13 @@ function WolfBody({ fur, dark, belly }: { fur: string; dark: string; belly: stri
         const z = WOLF_TORSO[i]!.z;
         const saddle = smooth01(-0.05, 0.5, up) * smooth01(-0.48, -0.32, z) * (1 - smooth01(0.4, 0.52, z));
         const pale = smooth01(-0.15, -0.6, up);
-        return F.clone().lerp(D, saddle * 0.8).lerp(B, pale * 0.92);
+        const c = F.clone().lerp(D, saddle * 0.8).lerp(B, pale * 0.92);
+        if (highlight) {
+          // Lavender streaks along the Hollow Warden's upper flanks.
+          const streak = Math.max(0, 1 - Math.abs(Math.abs(up) - 0.45) / 0.3) * (up > 0 ? 1 : 0);
+          c.lerp(new THREE.Color("#a987c4"), streak * (0.45 + 0.25 * Math.sin(i * 1.7) ** 2));
+        }
+        return c;
       },
       [0.07, 0.05],
     );
@@ -315,7 +321,7 @@ function WolfBody({ fur, dark, belly }: { fur: string; dark: string; belly: stri
       [0.04, 0.04],
     );
     return { torso, neck };
-  }, [fur, dark, belly]);
+  }, [fur, dark, belly, highlight]);
   return (
     <group>
       <mesh geometry={geo.torso} castShadow userData={WOLF_TORSO_FLAMES}>
@@ -870,7 +876,11 @@ export function N64Foe({
   const trait = fangTrait(kind);
   const winged = (kind === "nag" || kind === "remainder") && !champion; // regional wolf wings live in FangKit
   const baseCoat = vary && !boss ? tintCoat(coatOf(kind, world), seed) : coatOf(kind, world);
-  const coat = purpleCoat ? { ...baseCoat, fur: "#7c38c5", shade: "#451977", dark: "#451977", snout: "#8a48d0", paw: "#451977" } : baseCoat;
+  const coat = purpleCoat
+    ? { ...baseCoat, fur: "#7c38c5", shade: "#451977", dark: "#451977", snout: "#8a48d0", paw: "#451977" }
+    : kind === "warden"
+      ? { ...baseCoat, fur: "#4b2455", shade: "#351a40", dark: "#29132f", belly: "#b79acb", snout: "#6b3c78", paw: "#8d68a5" }
+      : baseCoat;
   const tusk = vary && !boss ? foeTusk(seed) : null;
   const wolf = !coat.scaled || isRegionalFang(kind);
   const ghostOp = trait?.spectral;
@@ -1158,7 +1168,7 @@ export function N64Foe({
       <group ref={root}>
         {wolf ? (
           <>
-        <WolfBody fur={fur} dark={dark} belly={belly} />
+        <WolfBody fur={fur} dark={dark} belly={belly} highlight={kind === "warden" && !purpleCoat} />
         {wolf ? null : (
           <>
             <mesh position={[-0.09, 1.06, 0.14]} scale={[1.05, 0.72, 0.82]} castShadow>

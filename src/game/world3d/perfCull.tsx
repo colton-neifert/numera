@@ -110,8 +110,10 @@ export function PerfDistanceCull() {
           // NUM-155: soldier-camps holds every soldier camp on the island, spread over ~2000 m. As one named detail
           // group its single centre sits far from most camps, so the whole group (bodies) vanished while the hero
           // stood right next to a camp. Never cull the parent; judge each camp / soldier child by its own centre.
+          // NUM-159: great-regions holds nearby sites and a roaming wagon, which can be anywhere on the island.
+          // Cull each site and the wagon separately using their own centres.
           // NUM-155: region-foes (hoppers) are spread across the island the same way; each hopper hides itself past 90 m.
-          if (ch.name === "soldier-camps" || ch.name === "region-foes") {
+          if (ch.name === "soldier-camps" || ch.name === "region-foes" || ch.name === "great-regions") {
             const prev = s.known.get(ch);
             if (prev) restore(prev);
             visit(ch);

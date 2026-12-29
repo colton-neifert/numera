@@ -17,6 +17,7 @@ import * as THREE from "three";
 import { fieldHeight, heightAt } from "./field";
 import { live } from "./live";
 import { lamb } from "./mats";
+import { AncientStatues } from "./AncientStatues";
 import { rockGeo, rockSolidMaterial } from "./rockMat";
 import { LushTree } from "./lush/trees";
 import { useGame } from "../store";
@@ -553,11 +554,12 @@ function SiteView({ s }: { s: Site }) {
         </>
       ) : null}
       {k === "ruin" ? <RuinSite sx={s.x} sz={s.z} y0={y} /> : null}
-      {k === "ancient" || k === "fort" ? (
+      {k === "ancient" ? <AncientStatues x={s.x} y={y} z={s.z} /> : null}
+      {k === "fort" ? (
         <>
-          <SBox p={[-1.5, 1.2, 0]} a={[0.6, 2.4, 2]} c={k === "fort" ? "#6a5848" : "#8a48d0"} />
-          <SBox p={[1.6, 0.7, 0.4]} a={[0.5, 1.4, 1.6]} c={k === "fort" ? "#6a6860" : "#7c38c5"} />
-          <SBox p={[0, 1.8, -1]} a={[0.4, 1.6, 0.4]} c={k === "fort" ? "#5a5048" : "#451977"} />
+          <SBox p={[-1.5, 1.2, 0]} a={[0.6, 2.4, 2]} c="#6a5848" />
+          <SBox p={[1.6, 0.7, 0.4]} a={[0.5, 1.4, 1.6]} c="#6a6860" />
+          <SBox p={[0, 1.8, -1]} a={[0.4, 1.6, 0.4]} c="#5a5048" />
         </>
       ) : null}
       {k === "beast" && enemiesOn() ? <Beast /> : null}
@@ -823,7 +825,7 @@ export function GreatRegions() {
     }
   });
   return (
-    <group>
+    <group name="great-regions">
       {near.map((id) => (
         <SiteView key={id} s={site(id)} />
       ))}
