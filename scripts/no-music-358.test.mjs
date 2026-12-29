@@ -17,5 +17,6 @@ test("Run 358: music is off, tunes are sfx", () => {
 test("Run 358: birdsong has several species and footsteps stay surface aware", () => {
   assert.match(src, /morning birdsong/);
   const audio = readFileSync(new URL("../src/game/audio.ts", import.meta.url), "utf8");
-  assert.match(audio, /step: \(kind: Surface = "grass", heavy = false\)/);
+  assert.match(audio, /step: \(kind: Surface \| StepGround = "grass", heavy = false\)/);
+  assert.match(audio, /const takes = STEP_CLIPS\[ground\] \?\? STEP_CLIPS\.grass;/);
 });
