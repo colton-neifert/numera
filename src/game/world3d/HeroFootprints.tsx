@@ -318,6 +318,7 @@ function placePrints(mesh: THREE.InstancedMesh, world: WorldId) {
       side = state.lastSide === 0 ? phaseFoot(track.phase) : state.lastSide === -1 ? 1 : -1;
     }
     if (count === 2 && n === 1) side = state.lastSide === -1 ? 1 : -1;
+    side = state.chooseSide(side, live.playT);
     state.lastSide = side;
 
     const pose = heroPrintPose(side, live, have ? (side === -1 ? a : b) : null);
@@ -346,6 +347,7 @@ function placePrints(mesh: THREE.InstancedMesh, world: WorldId) {
     }
     const i = state.add(kind, side, x, z, pose.yaw, height, scale);
     if (i >= 0) {
+      state.rememberPrint(side, live.playT);
       writePrint(mesh, i);
       track.matrixDirty = true;
     }

@@ -239,3 +239,39 @@ test("NUM-166: toes follow the hero's travel direction and left and right prints
     }
   }
 });
+
+test("NUM-166: dirt prints are clearly stronger than before but still lighter than sand", () => {
+  const s = P.createHeroPrints();
+  const dirt = s.prints[s.add("dirt", -1, 0, 0, 0, flat)];
+  assert.ok(dirt.strength >= 0.4, "dirt starting opacity " + dirt.strength);
+  assert.ok(dirt.strength < P.HERO_PRINT_STYLE.sand.alpha);
+  assert.equal(P.printAlpha(0, dirt.life, dirt.strength), dirt.strength);
+  assert.equal(dirt.life, 6);
+});
+
+test("NUM-166: consecutive prints alternate when skipped frames detect the same foot twice", () => {
+  const src = read("src/game/world3d/HeroFootprints.tsx");
+  assert.match(src, /side = state\.chooseSide\(side, live\.playT\)/);
+  assert.match(src, /state\.rememberPrint\(side, live\.playT\)/);
+
+  const s = P.createHeroPrints();
+  const place = (detected, time, ground = "sand") => {
+    const side = s.chooseSide(detected, time);
+    s.lastSide = side;
+    const i = s.add(ground, side, 0, time, 0, flat);
+    if (i >= 0) s.rememberPrint(side, time);
+    return i >= 0 ? s.prints[i].side : null;
+  };
+  const detected = [-1, -1, 1, 1, -1, 1, -1, -1];
+  assert.deepEqual(detected.map((d, n) => place(d, 10 + n * 0.1)), [-1, 1, -1, 1, -1, 1, -1, 1]);
+
+  // Crossing hard ground and returning during the same walk still alternates with the last print.
+  assert.equal(place(1, 10.8, "grass"), null);
+  assert.equal(place(1, 10.9), -1);
+
+  // A new walk after a pause starts with the detected foot.
+  assert.equal(place(-1, 10.9 + P.HERO_PRINT_WALK_GAP + 0.1), -1);
+  s.clear();
+  assert.equal(place(1, 20), 1);
+  assert.equal(place(1, 20.1), -1);
+});

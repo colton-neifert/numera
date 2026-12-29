@@ -6,7 +6,7 @@ export const HERO_PRINT_CAP = 60;
 export const HERO_PRINT_STYLE = {
   sand: { life: 12, alpha: 0.48, color: "#79552f" },
   snow: { life: 12, alpha: 0.52, color: "#506f98" },
-  dirt: { life: 6, alpha: 0.25, color: "#2e2117" },
+  dirt: { life: 6, alpha: 0.42, color: "#2e2117" },
 } as const;
 
 export type PrintGround = keyof typeof HERO_PRINT_STYLE;
@@ -69,6 +69,9 @@ export function heroPrintPose(
   };
 }
 
+/** A pause longer than this starts a new walk, whose first print may use the detected foot. */
+export const HERO_PRINT_WALK_GAP = 1.2;
+
 export function createHeroPrints(cap = HERO_PRINT_CAP) {
   const prints: HeroPrint[] = [];
   for (let i = 0; i < cap; i++) {
@@ -80,6 +83,15 @@ export function createHeroPrints(cap = HERO_PRINT_CAP) {
     used: 0,
     active: 0,
     lastSide: 0 as 0 | FootSide,
+    lastPrintSide: 0 as 0 | FootSide,
+    lastPrintTime: -Infinity,
+    /** Frames may skip a boot pose; consecutive prints in one continuous walk must still alternate. */
+    chooseSide(detected: FootSide, time: number): FootSide {
+      if (s.lastPrintSide !== 0 && time - s.lastPrintTime <= HERO_PRINT_WALK_GAP && detected === s.lastPrintSide) {
+        return detected === -1 ? 1 : -1;
+      }
+      return detected;
+    },
     /** Every step advances the gait, even on hard ground, so soft-ground prints match the animated feet. */
     step(initial: FootSide = -1): FootSide {
       const side: FootSide = s.lastSide === 0 ? initial : s.lastSide === -1 ? 1 : -1;
@@ -119,6 +131,10 @@ export function createHeroPrints(cap = HERO_PRINT_CAP) {
       if (s.used < cap) s.used++;
       return i;
     },
+    rememberPrint(side: FootSide, time: number) {
+      s.lastPrintSide = side;
+      s.lastPrintTime = time;
+    },
     advance(dt: number) {
       if (s.active === 0 || !(dt > 0)) return;
       for (let i = 0; i < s.used; i++) {
@@ -142,6 +158,8 @@ export function createHeroPrints(cap = HERO_PRINT_CAP) {
       s.used = 0;
       s.active = 0;
       s.lastSide = 0;
+      s.lastPrintSide = 0;
+      s.lastPrintTime = -Infinity;
     },
   };
   return s;
