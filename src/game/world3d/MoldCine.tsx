@@ -9,16 +9,14 @@ import * as THREE from "three";
 import { live } from "./live";
 import { useGame } from "../store";
 import { loadClip, playClipHandle } from "../audio";
-import { heroFree } from "./StoryCine";
-import { onSurface } from "./realms";
-import { CAMPS } from "./soldiers/soldierDefs";
 import { rustbackRig } from "./soldiers/rustbackModel";
 import { MalverakBoss } from "./malverakBoss";
 import { ShadowClone, ShadowEyes } from "./shadowCloneLook";
 import { softDot } from "./softDot";
 import {
-  MOLD_QUEST, MOLD_SFX, MOLD_T, moldMarkSeen, fillU, lidShutU, moldFade, moldMigrate, moldShouldStart, moldU, shakeAmp, type MoldSave,
+  MOLD_QUEST, MOLD_SFX, MOLD_T, MOLD_WATCHED, moldMarkSeen, fillU, lidShutU, moldClockRate, moldFade, moldMigrate, moldU, shakeAmp,
 } from "./moldCine";
+import { abortMoldScene, bindMoldScene, moldEvent, resetMoldEvent, stepMoldEvent } from "./moldEvent";
 
 
 /** While the mold scene plays: near-black violet fog and background, pushed past the room walls. Restored exactly after. */
@@ -58,49 +56,21 @@ function restoreMoldFog(scene: THREE.Scene | null) {
 
 export const MOLD_SET = { x: 0, y: 700, z: 0 } as const;
 
-// ------------------------------------------------------------------ trigger
+// ------------------------------------------------------------------ trigger (NUM-196: driven by moldEvent)
 
-let settle = 0;
 let checkedFor: object | null = null;
 
-function defeatedCount() {
-  const d = useGame.getState().defeated ?? {};
-  let n = 0;
-  for (const k of Object.keys(d)) n += (d as Record<string, string[]>)[k]?.length ?? 0;
-  return n;
-}
-
-function nearPurple() {
-  if (!onSurface()) return false;
-  for (const c of CAMPS) if (Math.hypot(c.x - live.x, c.z - live.z) < 34) return true;
-  for (const id of Object.keys(live.foeTrack)) {
-    const f = live.foeTrack[id]!;
-    if (Math.hypot(f.x - live.x, f.z - live.z) < 26) return true;
-  }
-  return false;
-}
-
-function moldSave(): MoldSave {
-  const g = useGame.getState();
-  const q = g.quests ?? {};
-  return {
-    quests: q,
-    cleared: g.worldsCleared ?? [],
-    met: g.metNpcs ?? [],
-    defeated: defeatedCount(),
-    metPurple: nearPurple(),
-    introSeen: (q.sc_intro ?? 0) >= 1,
-    fighting: Boolean(live.engaged || live.aggroIds.size > 0 || live.bossHp > 0 || live.rookFight),
-  };
-}
-
-export function startMoldCine() {
+/** NUM-196: start the scene. Called by the mold event after its dark purple build-up (short = a repeat). */
+export function startMoldCine(short = false) {
   if (live.cine) return false;
-  useGame.getState().setQuest(MOLD_QUEST, 1);
-  live.cine = { kind: "mold", phase: "pose", t: 0, short: false };
+  const q = useGame.getState().quests ?? {};
+  // Watched only once the scene really starts, so a save that never saw it still gets it.
+  useGame.setState({ quests: { ...q, [MOLD_QUEST]: 1, [MOLD_WATCHED]: 1 } });
+  live.cine = { kind: "mold", phase: "pose", t: 0, short };
   live.speed = 0;
   return true;
 }
+bindMoldScene(startMoldCine, () => live.cine?.kind === "mold");
 
 const sfxDone = new Set<string>();
 const sceneSounds: ReturnType<typeof playClipHandle>[] = [];
@@ -117,15 +87,17 @@ function stopSceneSounds() {
 }
 
 let moldScene: THREE.Scene | null = null;
-function endMoldCine() {
+function endMoldCine(aborted = false) {
   stopSceneSounds();
   if (live.cine?.kind === "mold") {
     const q = useGame.getState().quests ?? {};
-    if ((q[MOLD_QUEST] ?? 0) < 1) useGame.setState({ quests: moldMarkSeen(q) });
+    // A scene cut off by a load must not write into the save that was just loaded.
+    if (!aborted && ((q[MOLD_QUEST] ?? 0) < 1 || (q[MOLD_WATCHED] ?? 0) < 1)) useGame.setState({ quests: moldMarkSeen(q) });
+    live.cine = null;
+    live.shotCam = null;
   }
+  if (aborted) abortMoldScene();
   restoreMoldFog(moldScene);
-  live.cine = null;
-  live.shotCam = null;
 }
 
 // ------------------------------------------------------------------ shapes
@@ -673,7 +645,11 @@ export function MoldCine() {
   const active = useRef(false);
   const [on, setOn] = useState(false);
 
-  useEffect(() => () => { if (active.current) endMoldCine(); restoreMoldFog(moldScene); }, []);
+  useEffect(() => () => {
+    if (active.current) endMoldCine(true);
+    restoreMoldFog(moldScene);
+    resetMoldEvent();
+  }, []);
 
   useFrame((_, rawDt) => {
     const dt = Math.min(0.05, rawDt);
@@ -687,13 +663,17 @@ export function MoldCine() {
         sfxDone.clear();
         for (const clip of [...Object.values(MOLD_SFX), "ev-stone-notice"]) void loadClip(clip);
       }
-      if (c.skip || c.t >= MOLD_T.end) {
+      // Cut off by death, a load or leaving the world: restore everything cleanly.
+      const cut = g.hp <= 0 || live.passedOut || g.screen !== "overworld";
+      if (c.skip || c.t >= MOLD_T.end || cut) {
         active.current = false;
         setOn(false);
-        endMoldCine();
+        endMoldCine(cut);
+        if (g.screen !== "overworld") resetMoldEvent(false);
         return;
       }
-      if (!c.hold) c.t += dt;
+      // Repeats play a short cut of about 10 s.
+      if (!c.hold) c.t += dt * moldClockRate(Boolean(c.short));
       clock.current.t = c.t;
       live.speed = 0;
       // The forest pocket hides every mesh outside its ring (the QA start is inside it), which hid this set.
@@ -705,20 +685,32 @@ export function MoldCine() {
       cue(c.t, "creature", MOLD_T.stepStart, "ev-stone-notice", 0.8, 0.8);
       return;
     }
-    if (active.current) { active.current = false; setOn(false); stopSceneSounds(); restoreMoldFog(moldScene); }
-    // old saves: check once
+    if (active.current) {
+      // The scene was replaced or cleared from outside.
+      active.current = false;
+      setOn(false);
+      stopSceneSounds();
+      restoreMoldFog(moldScene);
+      live.shotCam = null;
+      abortMoldScene();
+    }
+    // old saves: check once (NUM-196: only records the check, never marks the scene seen)
     if (g.screen === "overworld" && checkedFor !== g.quests && !((g.quests ?? {}).moldCineChecked >= 1)) {
       checkedFor = g.quests;
-      const keys = moldMigrate(moldSave());
+      const keys = moldMigrate({ quests: g.quests ?? {}, cleared: [], met: [], defeated: 0, metPurple: false, introSeen: true });
       if (keys.length) useGame.setState({ quests: { ...(g.quests ?? {}), ...Object.fromEntries(keys.map((k) => [k, 1])) } });
     }
-    if ((g.quests?.[MOLD_QUEST] ?? 0) >= 1) { settle = 0; return; }
-    if (live.storyOff || !heroFree() || live.storybook) { settle = 0; return; }
-    settle += dt;
-    if (settle < 2.0) return;
-    settle = 0;
-    if (moldShouldStart(moldSave())) startMoldCine();
+    stepMoldEvent(dt);
   });
 
-  return on ? <MoldSet clock={clock.current} /> : null;
+  return (
+    <>
+      {on ? <MoldSet clock={clock.current} /> : null}
+      <MoldMood />
+    </>
+  );
+}
+
+function MoldMood() {
+  return null;
 }

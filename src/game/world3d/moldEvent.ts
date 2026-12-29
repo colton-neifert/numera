@@ -27,6 +27,12 @@ export const moldEvent = {
   /** Current darkness / purple strength 0..1 (read by the visuals). */
   mood: 0,
   kind: "first" as "first" | "repeat" | "replay",
+  /** The running scene is a short repeat. */
+  short: false,
+  /** The scene was cut off by death, a load or leaving the world (no soldier return, no save writes). */
+  aborted: false,
+  /** Wall clock for the wisps (seconds, wraps). */
+  clock: 0,
   /** Free outdoor seconds this session, for the first showing. */
   firstFree: 0,
   /** A scene already played this session (first, repeat or replay). */
@@ -89,9 +95,10 @@ function stopSounds(fade: number) {
   }
 }
 
-function beginBuild(kind: "first" | "repeat") {
+function beginBuild(kind: "first" | "repeat" | "replay") {
   moldEvent.phase = "build";
   moldEvent.kind = kind;
+  moldEvent.aborted = false;
   moldEvent.buildT = 0;
   moldEvent.busyT = 0;
   startSounds();
@@ -109,7 +116,26 @@ export function moldEventState() {
 
 let startScene: (short: boolean) => boolean = () => false;
 let scenePlaying: () => boolean = () => false;
-let sceneEnded: (() => boolean) | null = null;
+
+/** The scene was cut off (death, load, leaving the world, a new busy state): no soldier return, no save writes. */
+export function abortMoldScene() {
+  moldEvent.aborted = true;
+}
+
+/** Leaving the world or loading a save: drop any build-up or light return and the session counters. */
+export function resetMoldEvent(session = true) {
+  const e = moldEvent;
+  if (e.phase === "build" || e.phase === "back") e.phase = "idle";
+  e.mood = 0;
+  e.buildT = 0;
+  e.busyT = 0;
+  e.replayWanted = false;
+  stopSounds(0.3);
+  if (session) {
+    e.sessionShown = false;
+    e.firstFree = 0;
+  }
+}
 
 /** MoldCine registers how to start its scene. */
 export function bindMoldScene(start: (short: boolean) => boolean, playing: () => boolean) {
@@ -130,6 +156,12 @@ export function stepMoldEvent(dt: number) {
     if (scenePlaying()) return;
     // scene finished (or was skipped)
     e.sessionShown = true;
+    if (e.aborted) {
+      e.aborted = false;
+      e.phase = "back";
+      stopSounds(0.6);
+      return;
+    }
     restoreCamps();
     const play = (q[MOLD_PLAY] ?? 0) + e.unsaved;
     e.unsaved = 0;
@@ -145,6 +177,11 @@ export function stepMoldEvent(dt: number) {
     return;
   }
 
+  if (g.screen !== "overworld") {
+    if (e.phase !== "idle" || e.mood > 0) resetMoldEvent(false);
+    return;
+  }
+  stepPendingRestores();
   const outdoors = moldOutdoors();
   const busy = moldBusy();
 
@@ -167,6 +204,7 @@ export function stepMoldEvent(dt: number) {
     if (e.buildT >= MOLD_BUILD_S) {
       if (startScene(e.kind === "repeat")) {
         e.phase = "scene";
+        e.short = e.kind === "repeat";
         e.mood = 1;
         stopSounds(0.8);
       }
@@ -182,10 +220,8 @@ export function stepMoldEvent(dt: number) {
   }
   if (e.replayWanted && !busy && !live.cine) {
     e.replayWanted = false;
-    if (startScene(false)) {
-      e.kind = "replay";
-      e.phase = "scene";
-    }
+    // Settings replay: same darkness and purple smoke first, full-length scene.
+    beginBuild("replay");
     return;
   }
   if (busy) return;
@@ -261,4 +297,3 @@ export function moldFlushPlay() {
   flushPlay();
 }
 
-void sceneEnded;
