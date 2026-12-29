@@ -129,9 +129,9 @@ function Dummy({ i }: { i: number }) {
     const dt = live.playT - h.t;
     const k = dt < 1.2 ? Math.exp(-dt * 4.5) * Math.sin(dt * 22) : 0;
     if (tilt.current) {
-      // The dummy faces the doorway (turned 180 degrees). Lean away from both Ash and the hero.
-      tilt.current.rotation.x = -k * 0.22 * h.dz;
-      tilt.current.rotation.z = k * 0.22 * h.dx;
+      // Lean away from both Ash and the hero, independently of which way the dummy faces.
+      tilt.current.rotation.x = k * 0.22 * h.dz;
+      tilt.current.rotation.z = -k * 0.22 * h.dx;
     }
     if (squash.current) {
       const s = dt < 0.25 ? Math.sin((dt / 0.25) * Math.PI) * 0.12 : 0;
@@ -139,7 +139,7 @@ function Dummy({ i }: { i: number }) {
     }
   });
   return (
-    <group ref={tilt} rotation={[0, Math.PI, 0]} name={`ash-dummy-${i}`}>
+    <group ref={tilt} name={`ash-dummy-${i}`}>
       {/* wooden post and little base */}
       <mesh position={[0, 0.42, 0]} castShadow>
         <cylinderGeometry args={[0.07, 0.09, 0.84, 8]} />
@@ -149,6 +149,7 @@ function Dummy({ i }: { i: number }) {
         <cylinderGeometry args={[0.34, 0.38, 0.08, 12]} />
         <meshStandardMaterial color="#4a3220" roughness={0.9} />
       </mesh>
+      <group rotation={[0, Math.PI, 0]}>
       <group ref={squash}>
         {/* plump stuffed body */}
         <mesh position={[0, 1.12, 0]} scale={[0.42, 0.5, 0.37]} castShadow>
@@ -223,6 +224,7 @@ function Dummy({ i }: { i: number }) {
             ))}
           </group>
         ))}
+      </group>
       </group>
     </group>
   );
