@@ -81,8 +81,7 @@ function bodyGeometry() {
       const t1 = -HALF + (CORN_MAZE_CELL * (i + 1)) / strips;
       const low = i % 2 ? "#1d3519" : "#233d1b";
       const high = i % 3 === 0 ? "#3d6025" : i % 2 ? "#2c5020" : "#355a22";
-      b.quad(s.at(t0, -0.9), s.at(t1, -0.9), s.at(t1, 1.25), s.at(t0, 1.25), low, high, s.n);
-      b.quad(s.at(t0, 1.25), s.at(t1, 1.25), s.at(t1, BODY_TOP), s.at(t0, BODY_TOP), high, high, s.n);
+      b.quad(s.at(t0, -0.9), s.at(t1, -0.9), s.at(t1, BODY_TOP), s.at(t0, BODY_TOP), low, high, s.n);
     }
   }
   return b.build();
