@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { clamp01, lieCrossedCurve, smoothStep } from "../npcLifeRules";
+import { clamp01, smoothStep } from "../npcLifeRules";
+const _fire = { kneel: 0, recline: 0, crossLegs: 0 };
 
 /** Shared resting rule: bake each body's lowest point once per pose kind, then only read the table. */
 export type RestKind = "fire" | "nap" | "bed";
@@ -43,6 +44,10 @@ export interface RestContact {
   baseQuat: THREE.Quaternion;
   applied: boolean;
   current: boolean;
+  heightAt: ((x: number, z: number) => number) | null;
+  terrainTable: Float32Array | null;
+  terrainBase: Float32Array | null;
+  terrainDone: Uint8Array;
 }
 
 const contacts = new Map<string, RestContact>();
@@ -51,6 +56,8 @@ export function createRestContact(kind: RestKind, outer: { current: THREE.Object
     kind, active: false, u: 0, outer, surfaceY: 0, yaw: 0, gx: 0, gz: 0, hop: 0, lean: 0, twitch: 0,
     kickL: 0, kickR: 0, tx: NaN, tz: NaN, tyaw: NaN, place: null, table: null, K: 1, soleY: 0, shiftZ: 0,
     basePos: new THREE.Vector3(), baseQuat: new THREE.Quaternion(), applied: false, current: false,
+    heightAt: null, terrainTable: null, terrainBase: null,
+    terrainDone: new Uint8Array(N + 1),
   };
   return c;
 }
@@ -62,24 +69,34 @@ export function getRestContact(id?: string): RestContact | undefined {
   return id ? contacts.get(id) : undefined;
 }
 
-/** Fit a plane to the ground around the resting spot; resample only after the spot or facing changes. */
+/** Fit a plane to the ground under the resting body; resample only after the spot or facing changes. */
 export function setRestGround(c: RestContact, x: number, z: number, yaw: number, heightAt: (x: number, z: number) => number) {
   c.yaw = yaw;
-  if (Math.abs(x - c.tx) < 0.001 && Math.abs(z - c.tz) < 0.001 && Math.abs(yaw - c.tyaw) < 0.01) {
-    return;
-  }
+  if (Math.abs(x - c.tx) < 0.001 && Math.abs(z - c.tz) < 0.001 && Math.abs(yaw - c.tyaw) < 0.01) return;
   c.tx = x; c.tz = z; c.tyaw = yaw;
-  const h = heightAt(x, z);
-  // The villagers rest head-first along -x (napper) or toward the outer side; sample both sides of the spot.
-  const ax = -Math.cos(yaw), az = Math.sin(yaw);
-  const bx = Math.sin(yaw), bz = Math.cos(yaw);
-  const d = 0.85;
-  // World-axis differences give the same least-squares plane for an orthogonal pair.
-  const a = (heightAt(x + ax * d, z + az * d) - heightAt(x - ax * d, z - az * d)) / (2 * d);
-  const b = (heightAt(x + bx * d, z + bz * d) - heightAt(x - bx * d, z - bz * d)) / (2 * d);
-  c.gx = a * ax + b * bx;
-  c.gz = a * az + b * bz;
-  c.surfaceY = h;
+  c.heightAt = heightAt;
+  c.terrainDone.fill(0);
+  const scale = c.K > 0 && c.table ? c.K / 1.2 : 1;
+  // Local forward (+z) for a person reclining by the fire; local -x for the napper.
+  let sn = 0, sa = 0, sb = 0, sh = 0, saa = 0, sbb = 0, sab = 0, sah = 0, sbh = 0;
+  const co = Math.cos(yaw), si = Math.sin(yaw);
+  for (let i = 0; i < 5; i++) {
+    for (let j = -1; j <= 1; j++) {
+      const along = i / 4;
+      const lx = c.kind === "nap" ? (0.15 - along * 1.9) * scale : j * 0.4 * scale;
+      const lz = c.kind === "nap" ? j * 0.4 * scale : (-0.25 + along * 1.9) * scale;
+      const dx = co * lx + si * lz, dz = -si * lx + co * lz;
+      const h = heightAt(x + dx, z + dz);
+      sn++; sa += dx; sb += dz; sh += h;
+      saa += dx * dx; sbb += dz * dz; sab += dx * dz; sah += dx * h; sbh += dz * h;
+    }
+  }
+  const xx = saa - sa * sa / sn, zz = sbb - sb * sb / sn, xz = sab - sa * sb / sn;
+  const xh = sah - sa * sh / sn, zh = sbh - sb * sh / sn;
+  const det = xx * zz - xz * xz;
+  c.gx = (xh * zz - zh * xz) / det;
+  c.gz = (zh * xx - xh * xz) / det;
+  c.surfaceY = heightAt(x, z);
 }
 
 const _e = new THREE.Euler(0, 0, 0, "XYZ");
@@ -108,7 +125,10 @@ export function restBodyRotation(c: Pick<RestContact, "kind" | "lean" | "twitch"
 export function applyRestLimbs(kind: RestKind, u: number, b: THREE.Bone[], tSec = 0, rest?: THREE.Vector3[]) {
   const w = smoothStep(Math.abs(u) / 0.16);
   if (kind === "fire") {
-    const c = lieCrossedCurve(u);
+    const c = _fire;
+    c.kneel = smoothStep(Math.max(0, u) / 0.42);
+    c.recline = smoothStep((u - 0.38) / 0.44);
+    c.crossLegs = smoothStep((u - 0.68) / 0.32);
     const breath = Math.sin(tSec * 1.35) * 0.025 * c.recline;
     const kn = c.kneel * (1 - c.recline);
     const cr = c.crossLegs;
@@ -259,6 +279,7 @@ export function restTable(body: RestBody, parent: readonly number[], K: number, 
   const q = new THREE.Quaternion();
   const m = new THREE.Matrix4();
   const table = new Float32Array(N + 1);
+  const underside: number[][] = [];
   const tmp = { kind, lean: 0, twitch: 0 };
   for (let n = 0; n <= N; n++) {
     const u = n / N;
@@ -269,24 +290,84 @@ export function restTable(body: RestBody, parent: readonly number[], K: number, 
     m.multiplyMatrices(rot, place);
     for (let j = 0; j < bones.length; j++) skin[j]!.multiplyMatrices(m, bones[j]!.matrixWorld).multiply(inv[j]!);
     let lo = Infinity;
+    const cells = new Map<number, number[]>();
     const d = pts.data;
     for (let i = 0; i < pts.count; i++) {
       const o = i * 7, x = d[o]!, y = d[o + 1]!, z = d[o + 2]!;
       const a = skin[d[o + 3]!]!.elements;
-      let h = (a[1]! * x + a[5]! * y + a[9]! * z + a[13]!) * d[o + 5]!;
-      if (d[o + 6]! > 0) {
+      const w0 = d[o + 5]!, w1 = d[o + 6]!;
+      let px = (a[0]! * x + a[4]! * y + a[8]! * z + a[12]!) * w0;
+      let h = (a[1]! * x + a[5]! * y + a[9]! * z + a[13]!) * w0;
+      let pz = (a[2]! * x + a[6]! * y + a[10]! * z + a[14]!) * w0;
+      if (w1 > 0) {
         const b = skin[d[o + 4]!]!.elements;
-        h += (b[1]! * x + b[5]! * y + b[9]! * z + b[13]!) * d[o + 6]!;
+        px += (b[0]! * x + b[4]! * y + b[8]! * z + b[12]!) * w1;
+        h += (b[1]! * x + b[5]! * y + b[9]! * z + b[13]!) * w1;
+        pz += (b[2]! * x + b[6]! * y + b[10]! * z + b[14]!) * w1;
       }
       if (h < lo) lo = h;
+      const key = (Math.floor(px / 0.1) + 100) * 1000 + Math.floor(pz / 0.1) + 100;
+      const cell = cells.get(key);
+      if (!cell) cells.set(key, [px, h, pz]);
+      else if (h < cell[1]!) { cell[0] = px; cell[1] = h; cell[2] = pz; }
     }
+    underside.push(Array.from(cells.values()).flat());
     // Stand unchanged at the start; reach full soft contact quickly.
     const target = -lo - SINK;
     const w = smoothStep(u / 0.16);
     table[n] = 0.005 + (target - 0.005) * w;
   }
+  underCache.set(table, underside.map((p) => new Float32Array(p)));
   byKind[kind] = { K, table };
   return table;
+}
+
+// Lower surface of each baked pose, used once per location to adjust for uneven ground.
+const underCache = new WeakMap<Float32Array, Float32Array[]>();
+
+function terrainCorrection(c: RestContact, n: number): number {
+  if (!c.heightAt || !c.table) return 0;
+  if (c.terrainBase !== c.table) {
+    c.terrainBase = c.table;
+    c.terrainDone.fill(0);
+    if (!c.terrainTable) c.terrainTable = new Float32Array(N + 1);
+  }
+  if (c.terrainDone[n]) return c.terrainTable![n]!;
+  const pts = underCache.get(c.table)?.[n];
+  let correction = 0;
+  if (pts && n > 0) {
+    const u = n / N;
+    const amount = smoothStep(u / 0.16);
+    const gx = c.gx * amount, gz = c.gz * amount;
+    _normal.set(-gx, 1, -gz).normalize();
+    _tilt.setFromUnitVectors(UP, _normal);
+    _yaw.setFromAxisAngle(UP, c.tx === c.tx ? c.tyaw : c.yaw);
+    _worldQ.copy(_tilt).multiply(_yaw);
+    const off = c.table[n]!;
+    let lo = Infinity;
+    for (let i = 0; i < pts.length; i += 3) {
+      _v.set(pts[i]!, pts[i + 1]! + off, pts[i + 2]!).applyQuaternion(_worldQ);
+      const wx = c.tx + _v.x, wz = c.tz + _v.z;
+      const gap = c.surfaceY + _v.y - c.heightAt(wx, wz);
+      if (gap < lo) lo = gap;
+    }
+    const target = -SINK;
+    // Blend to the existing standing contact at the beginning.
+     const desired = n / N < 0.16 ? 0.005 + (target - 0.005) * amount : target;
+    correction = (desired - lo) / Math.max(0.5, _normal.y);
+  }
+  c.terrainTable![n] = correction;
+  c.terrainDone[n] = 1;
+  return correction;
+}
+
+function correctedOffset(c: RestContact, u: number): number {
+  const base = restOffset(c.table!, u);
+  if (!c.heightAt || u <= 0) return base;
+  const f = clamp01(u) * N;
+  const i = Math.min(N - 1, Math.floor(f));
+  const a = terrainCorrection(c, i), b = terrainCorrection(c, i + 1);
+  return base + a + (b - a) * (f - i);
 }
 
 export function restOffset(table: Float32Array, u: number) {
@@ -296,6 +377,7 @@ export function restOffset(table: Float32Array, u: number) {
 }
 
 const UP = new THREE.Vector3(0, 1, 0);
+const _savedQ = new THREE.Quaternion();
 const _normal = new THREE.Vector3();
 const _tilt = new THREE.Quaternion(), _yaw = new THREE.Quaternion(), _body = new THREE.Quaternion(), _worldQ = new THREE.Quaternion();
 const _pos = new THREE.Vector3(), _scale = new THREE.Vector3(), _actualScale = new THREE.Vector3(), _v = new THREE.Vector3();
@@ -348,7 +430,10 @@ export function resolveRestContact(c: RestContact) {
     _v.set(0, 0, c.shiftZ).applyAxisAngle(UP, c.yaw);
     _pos.add(_v);
   }
-  const off = u < 0 ? restOffset(c.table, 0) : restOffset(c.table, u);
+  _savedQ.copy(_worldQ);
+  const off = u < 0 ? restOffset(c.table, 0) : correctedOffset(c, u);
+  _worldQ.copy(_savedQ);
+  _normal.set(-c.gx * amount, 1, -c.gz * amount).normalize();
   _v.copy(_normal).multiplyScalar(off);
   _pos.add(_v);
   _pos.y += c.hop;
