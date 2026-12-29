@@ -24,7 +24,9 @@ import {
   toWorld,
   type KneeField,
 } from "./kneeBallRules";
-import { makeMatch, stepMatch, type KneeMatch, type KneePlayer } from "./kneeBallSim";
+import { makeMatch, type KneeMatch, type KneePlayer } from "./kneeBallSim";
+import { attachKneeMatch, detachKneeMatch, flagManSpot, tickKneeBall } from "./kneeBallActs";
+import { kneeLive } from "./kneeBallLive";
 
 /** How close the hero must be (m from the field centre) before the match runs and is drawn. */
 export const KNEEBALL_NEAR = 150;
@@ -655,10 +657,7 @@ function KneeTeams({ m }: { m: KneeMatch }) {
 
 /* ------------------------------------------------------------------ the flag man */
 
-/** Where the flag man stands, field-local: beside the middle of the +v touchline. */
-export function flagManSpot(f: KneeField) {
-  return { u: 26, v: f.d / 2 + 3.2 };
-}
+export { flagManSpot } from "./kneeBallActs";
 
 function FlagMan({ f }: { f: KneeField }) {
   const { refs, bodyLift, link, root } = useFolkRefs();
@@ -720,6 +719,10 @@ export function KneeBall({ field }: { field?: KneeField }) {
   const leather = useMemo(() => leatherTexture(), []);
   const straw = useMemo(() => strawTexture(), []);
   const net = useMemo(() => netTexture(), []);
+  useEffect(() => {
+    attachKneeMatch(match, kneeLevel(f));
+    return () => detachKneeMatch(match);
+  }, [match, f]);
   useFrame((_, dt0) => {
     const d = Math.hypot(live.x - f.x, live.z - f.z);
     check.current -= dt0;
@@ -731,10 +734,8 @@ export function KneeBall({ field }: { field?: KneeField }) {
         setNear(n);
       }
     }
-    if (!nearRef.current) return;
-    // villagers play on their own; the hero joins in the next pass
-    stepMatch(match, Math.min(0.05, dt0));
-    match.events.length = 0;
+    if (!nearRef.current && !kneeLive.playing) return;
+    tickKneeBall(match, Math.min(0.05, dt0));
   });
   if (!near) return null;
   return (
