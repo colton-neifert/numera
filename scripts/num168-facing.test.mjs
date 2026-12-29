@@ -307,11 +307,39 @@ function swimRig(yaw = 0) {
   return { n, live, set, pos, along, dir, forward };
 }
 
+// The animation writes anchor coordinates; heroProposal.tsx maps them onto the visible body.
+// Use the visible body's mouth and back when measuring against the water surface.
+function visiblePoint(r, point) {
+  const torso = r.n.torso;
+  const anchorY = torso.position.y;
+  torso.position.y = HIP * K + 0.04 + (anchorY - 0.58) / (1.2 / 1.1);
+  torso.updateMatrixWorld(true);
+  let result;
+  if (point === "mouth") {
+    const y = (1.392 - 0.6 * 0.099 - 1.3) * 1.2;
+    result = r.n.head.localToWorld(V(0, y, -0.075 * 1.2));
+  } else if (point === "back") {
+    result = torso.localToWorld(V(0, tp(V(0, 1.08, 0)).y - (HIP * K + 0.04), 0.162 * 0.68));
+  } else {
+    result = r.n[point].getWorldPosition(V(0, 0, 0));
+  }
+  torso.position.y = anchorY;
+  torso.updateMatrixWorld(true);
+  return result;
+}
+
+function assertCrawlOnSurface(r, water, label = "") {
+  const back = visiblePoint(r, "back").y - water;
+  const waist = visiblePoint(r, "torso").y - water;
+  assert.ok(back > -0.04 && back < 0.05, label + (label ? " " : "") + " back is at the water surface: " + back.toFixed(3));
+  assert.ok(waist < -0.1 && waist > -0.3, label + (label ? " " : "") + " waist stays under the water: " + waist.toFixed(3));
+}
+
 describe("NUM-168 hero swims the right way up", () => {
   const water = 1; // the hero's position is MAIN_SWIM_SINK (1 m) under the surface
   const samples = Array.from({ length: 48 }, (_, i) => (i / 48) * Math.PI * 4);
 
-  it("crawls chest down, head first along his travel, with his face above water and hands reaching forward", () => {
+  it("crawls chest down, head first along his travel, breathing above water with hands reaching forward", () => {
     for (const yaw of [0, 1.1, -2.2, Math.PI]) {
       const r = swimRig(yaw);
       for (const s of samples) {
@@ -321,11 +349,24 @@ describe("NUM-168 hero swims the right way up", () => {
         for (const foot of ["lBoot", "rBoot"]) {
           assert.ok(r.along("head") > r.along(foot) + 1, "head is ahead of feet along travel");
         }
-        assert.ok(r.pos("face").y > water && r.pos("mouth").y > water, "face above water: " + fmt(r.pos("face")));
-        assert.ok(Math.abs(r.pos("torso").y - water) < 0.08, "waist near the water line");
+        assertCrawlOnSurface(r, water);
         for (const hand of ["lFist", "rFist"]) {
           assert.ok(r.along(hand) > r.along("torso") + 0.3, hand + " reaches forward of the waist: " + fmt(r.pos(hand)));
         }
+      }
+      // Check every other stroke's breath. Between breaths the face may drop into the water.
+      for (const cycle of [0, 1]) {
+        for (const f of [0.64, 0.67, 0.7, 0.73, 0.76]) {
+          r.set({ speed: 4 }, (cycle + f) * Math.PI * 4, 0);
+          assert.ok(r.live.swimBreath > 0.8, "breath phase at " + f);
+          const mouth = visiblePoint(r, "mouth").y - water;
+          assert.ok(mouth > 0.03 && mouth < 0.12, "mouth clears the water to breathe: " + mouth.toFixed(3));
+        }
+        r.set({ speed: 4 }, (cycle + 0.7) * Math.PI * 4);
+        const breathing = visiblePoint(r, "mouth").y;
+        r.set({ speed: 4 }, (cycle + 0.2) * Math.PI * 4);
+        assert.equal(r.live.swimBreath, 0, "not breathing between breaths");
+        assert.ok(visiblePoint(r, "mouth").y < breathing - 0.03, "head lowers between breaths");
       }
       r.set({ speed: 4 }, Math.PI / 2);
       assert.ok(r.along("lFist") > r.along("head"), "left hand reaches past the head");
@@ -396,8 +437,21 @@ describe("NUM-168 hero swims the right way up", () => {
       for (const speed of under ? [0, 4] : [2.6, 4]) {
         for (const s of samples) {
           r.set({ speed, diveU: under ? 1 : 0 }, s, s);
-          assert.ok(Math.abs(r.pos("head").y - r.pos("torso").y) < 0.06, "torso lies flat");
-          assert.ok(Math.abs(r.n.torso.rotation.x) < 1e-9, "torso is not hunched");
+          if (under) {
+            assert.ok(Math.abs(r.pos("head").y - r.pos("torso").y) < 0.06, "diving torso lies flat");
+            assert.ok(Math.abs(r.n.torso.rotation.x) < 1e-9, "diving torso is not hunched");
+          } else {
+            assertCrawlOnSurface(r, water);
+            const f = ((r.live.swimPhase / (Math.PI * 4)) % 1 + 1) % 1;
+            const breathing = f > 0.55 && f < 0.85;
+            const spine = r.pos("head").sub(r.pos("torso"));
+            const tilt = Math.abs(deg(Math.asin(spine.y / spine.length())));
+            // A slight upward slope raises the head; breathing raises the chest a little more.
+            assert.ok(tilt <= (breathing ? 20 : 13), "torso stays close to level: " + tilt.toFixed(2) + " degrees");
+            const bend = r.n.torso.rotation.x;
+            if (breathing) assert.ok(bend >= -1e-9 && bend <= 0.13, "torso only lifts slightly to breathe: " + bend);
+            else assert.ok(Math.abs(bend) < 1e-9, "torso is not hunched");
+          }
           for (const L of ["l", "r"]) {
             const hip = r.pos(L + "Leg"), knee = r.pos(L + "Shin"), boot = r.pos(L + "Boot");
             assert.ok(r.along(L + "Boot") < r.along(L + "Shin") && r.along(L + "Shin") < r.along(L + "Leg"), "legs trail behind");
