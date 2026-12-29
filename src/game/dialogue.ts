@@ -1963,7 +1963,7 @@ const NPCS_RAW: NpcDef[] = [
     z: 36,
     facing: 0,
     lines: () => [
-      { speaker: "Page", text: "My name would not be finished. It left a remainder. I will not be the remainder." },
+      { speaker: "Page", text: "Nobody ever finished writing my name. I want my whole name back." },
       { speaker: "Page", text: "If a crown is the only thing that completes a count, then I will wear it. — V" },
     ],
   },

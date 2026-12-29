@@ -75,7 +75,7 @@ const REPLIES: Record<string, Letter> = {
     from: "Mira",
     lines: (name) => [
       `${name}. I got your letter. I read it twice, to be sure.`,
-      "Keep counting. I say the same.",
+      "Keep counting, and be sure to count correctly.",
     ],
   },
   tallow: {

@@ -2,6 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 const read = (p) => readFileSync(new URL("../" + p, import.meta.url), "utf8");
 const FILES = [
@@ -42,4 +44,15 @@ test("NUM-153: the jewels, trap door, Book of True Names and Malverak stay", () 
 test("NUM-153: Vale Song still opens the night well (songOk is the song name)", () => {
   assert.match(read("src/game/songs.ts"), /id: "oak", name: "Vale Song"/);
   assert.match(read("src/game/world3d/secrets.tsx"), /oak\|vale/);
+});
+
+test("NUM-153: the rewritten opening line never plays the old oak recording", () => {
+  const cines = read("src/game/world3d/storyCines.ts");
+  assert.ok(cines.includes("This morning, one brave kid from Oakstead sets out to find the three jewels before Malverak does."));
+  const clip = fileURLToPath(new URL("../public/game/sfx/cutscenes/intro-5.mp3", import.meta.url));
+  const pcm = execFileSync("ffmpeg", ["-v", "error", "-i", clip, "-f", "s16le", "-ac", "1", "-"]);
+  assert.ok(pcm.length > 0);
+  let peak = 0;
+  for (let i = 0; i + 1 < pcm.length; i += 2) peak = Math.max(peak, Math.abs(pcm.readInt16LE(i)));
+  assert.ok(peak <= 2, "intro-5 must remain silent until the rewritten line has matching narration");
 });
