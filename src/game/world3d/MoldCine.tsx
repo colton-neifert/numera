@@ -8,7 +8,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
 import { useGame } from "../store";
-import { playClip } from "../audio";
+import { loadClip, playClipHandle } from "../audio";
 import { heroFree } from "./StoryCine";
 import { onSurface } from "./realms";
 import { CAMPS } from "./soldiers/soldierDefs";
@@ -17,7 +17,7 @@ import { MalverakBoss } from "./malverakBoss";
 import { ShadowClone, ShadowEyes } from "./shadowCloneLook";
 import { softDot } from "./softDot";
 import {
-  MOLD_QUEST, MOLD_T, fillU, lidShutU, moldFade, moldMigrate, moldShouldStart, moldU, shakeAmp, type MoldSave,
+  MOLD_QUEST, MOLD_SFX, MOLD_T, moldMarkSeen, fillU, lidShutU, moldFade, moldMigrate, moldShouldStart, moldU, shakeAmp, type MoldSave,
 } from "./moldCine";
 
 
@@ -60,7 +60,6 @@ export const MOLD_SET = { x: 0, y: 700, z: 0 } as const;
 
 // ------------------------------------------------------------------ trigger
 
-let metPurple = false;
 let settle = 0;
 let checkedFor: object | null = null;
 
@@ -89,8 +88,9 @@ function moldSave(): MoldSave {
     cleared: g.worldsCleared ?? [],
     met: g.metNpcs ?? [],
     defeated: defeatedCount(),
-    metPurple,
+    metPurple: nearPurple(),
     introSeen: (q.sc_intro ?? 0) >= 1,
+    fighting: Boolean(live.engaged || live.aggroIds.size > 0 || live.bossHp > 0 || live.rookFight),
   };
 }
 
@@ -102,8 +102,27 @@ export function startMoldCine() {
   return true;
 }
 
+const sfxDone = new Set<string>();
+const sceneSounds: ReturnType<typeof playClipHandle>[] = [];
+function cue(t: number, name: string, at: number, clip: string, vol: number, rate = 1) {
+  if (t >= at && !sfxDone.has(name)) {
+    sfxDone.add(name);
+    try { sceneSounds.push(playClipHandle(clip, vol, rate)); } catch { /* silence */ }
+  }
+}
+function stopSceneSounds() {
+  for (const h of sceneSounds.splice(0)) {
+    try { h.stop(0.02); } catch { /* ended */ }
+  }
+}
+
 let moldScene: THREE.Scene | null = null;
 function endMoldCine() {
+  stopSceneSounds();
+  if (live.cine?.kind === "mold") {
+    const q = useGame.getState().quests ?? {};
+    if ((q[MOLD_QUEST] ?? 0) < 1) useGame.setState({ quests: moldMarkSeen(q) });
+  }
   restoreMoldFog(moldScene);
   live.cine = null;
   live.shotCam = null;
@@ -649,14 +668,6 @@ function CreatureBody({ head, parts }: { head: THREE.BufferGeometry; parts: Retu
 
 // ------------------------------------------------------------------ director
 
-const sfxDone = new Set<string>();
-function cue(t: number, name: string, at: number, clip: string, vol: number, rate = 1) {
-  if (t >= at && !sfxDone.has(name)) {
-    sfxDone.add(name);
-    try { playClip(clip, vol, { rate }); } catch { /* silence */ }
-  }
-}
-
 export function MoldCine() {
   const clock = useRef({ t: 0 });
   const active = useRef(false);
@@ -672,7 +683,9 @@ export function MoldCine() {
       if (!active.current) {
         active.current = true;
         setOn(true);
+        stopSceneSounds();
         sfxDone.clear();
+        for (const clip of [...Object.values(MOLD_SFX), "ev-stone-notice"]) void loadClip(clip);
       }
       if (c.skip || c.t >= MOLD_T.end) {
         active.current = false;
@@ -685,21 +698,20 @@ export function MoldCine() {
       live.speed = 0;
       // The forest pocket hides every mesh outside its ring (the QA start is inside it), which hid this set.
       live.inForest = false;
-      cue(c.t, "pour", MOLD_T.pourStart, "mold-pour", 0.9);
-      cue(c.t, "slam", MOLD_T.lidShut - 0.05, "mold-lid", 1);
-      cue(c.t, "rattle", MOLD_T.shakeStart, "mold-rattle", 0.9);
-      cue(c.t, "creak", MOLD_T.openStart, "mold-creak", 0.9);
+      cue(c.t, "pour", MOLD_T.pourStart, MOLD_SFX.pour, 0.9);
+      cue(c.t, "slam", MOLD_T.lidShut - 0.05, MOLD_SFX.lid, 1);
+      cue(c.t, "rattle", MOLD_T.shakeStart, MOLD_SFX.rattle, 0.9);
+      cue(c.t, "creak", MOLD_T.openStart, MOLD_SFX.creak, 0.9);
       cue(c.t, "creature", MOLD_T.stepStart, "ev-stone-notice", 0.8, 0.8);
       return;
     }
-    if (active.current) { active.current = false; setOn(false); restoreMoldFog(moldScene); }
+    if (active.current) { active.current = false; setOn(false); stopSceneSounds(); restoreMoldFog(moldScene); }
     // old saves: check once
     if (g.screen === "overworld" && checkedFor !== g.quests && !((g.quests ?? {}).moldCineChecked >= 1)) {
       checkedFor = g.quests;
       const keys = moldMigrate(moldSave());
       if (keys.length) useGame.setState({ quests: { ...(g.quests ?? {}), ...Object.fromEntries(keys.map((k) => [k, 1])) } });
     }
-    if (!metPurple && g.screen === "overworld" && nearPurple()) metPurple = true;
     if ((g.quests?.[MOLD_QUEST] ?? 0) >= 1) { settle = 0; return; }
     if (live.storyOff || !heroFree() || live.storybook) { settle = 0; return; }
     settle += dt;

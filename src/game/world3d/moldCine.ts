@@ -87,6 +87,8 @@ export type MoldSave = {
   /** Has the hero met or beaten a purple enemy (soldier camp, wolf, hopper, lizard...)? */
   metPurple: boolean;
   introSeen: boolean;
+  /** In a fight right now: never interrupt it. */
+  fighting?: boolean;
 };
 
 const seen = (q: Record<string, number>, k: string) => (q[k] ?? 0) >= 1;
@@ -118,6 +120,20 @@ export function moldMigrate(s: MoldSave): string[] {
 export function moldShouldStart(s: MoldSave): boolean {
   if (seen(s.quests, MOLD_QUEST)) return false;
   if (!s.introSeen) return false;
+  if (s.fighting) return false;
   if (moldFarPast(s)) return false;
-  return s.metPurple || s.defeated > 0;
+  return s.metPurple;
 }
+
+/** Quest flags after the scene starts or is skipped. */
+export function moldMarkSeen(q: Record<string, number>): Record<string, number> {
+  return { ...q, [MOLD_QUEST]: 1 };
+}
+
+/** Registered cutscene sound effects: public/game/sfx/<name>.mp3. */
+export const MOLD_SFX = {
+  pour: "mold-pour",
+  lid: "mold-lid",
+  rattle: "mold-rattle",
+  creak: "mold-creak",
+} as const;
