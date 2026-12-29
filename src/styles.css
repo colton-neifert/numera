@@ -1469,6 +1469,44 @@ body.cine .z-20 *, body.cine .z-30 * { pointer-events: none !important; }
   transform: translateX(-50%);
   max-width: min(90vw, 28rem);
 }
+/* Landscape: the maze timer sits in the free strip beside the enlarged overhead maze. */
+@media (min-aspect-ratio: 1/1) {
+  .corn-maze-timer {
+    left: auto;
+    right: max(0.75rem, env(safe-area-inset-right));
+    top: max(5rem, 16vh);
+    transform: none;
+    white-space: nowrap;
+  }
+  .corn-maze-urgent { animation: cornMazePulseSide 0.65s ease-in-out infinite alternate; transform-origin: right center; }
+  .corn-maze-banner {
+    left: auto;
+    right: max(0.75rem, env(safe-area-inset-right));
+    top: calc(max(5rem, 16vh) + 3.4rem);
+    transform: none;
+    width: 17vw;
+    max-width: 20rem;
+    box-sizing: border-box;
+    padding: 8px 10px !important;
+  }
+}
+@media (min-aspect-ratio: 16/10) {
+  .corn-maze-banner { width: 22vw; }
+}
+@media (min-aspect-ratio: 1/1) and (max-aspect-ratio: 16/10) {
+  .corn-maze-timer { padding: 4px 7px !important; gap: 3px !important; }
+  .corn-maze-banner > div:first-child { font-size: 14px !important; }
+  .corn-maze-banner > div:last-child { font-size: 12px !important; }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 450px) {
+  .corn-maze-timer { top: 4.5rem; padding: 3px 9px !important; font-size: 13px !important; }
+  .corn-maze-banner { top: calc(4.5rem + 2.6rem); padding: 5px 8px !important; }
+}
+@keyframes cornMazePulseSide {
+  from { transform: scale(1); }
+  to { transform: scale(1.07); }
+}
+
 @keyframes cornMazePulse {
   from { transform: translateX(-50%) scale(1); }
   to { transform: translateX(-50%) scale(1.07); }
