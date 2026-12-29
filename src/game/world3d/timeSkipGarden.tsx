@@ -14,6 +14,8 @@ import { live } from "./live";
 import { heightAt, VX, VZ, vPull } from "./field";
 import { N64Person, HERO_LOOK } from "./actors";
 import { LushTree } from "./lush/trees";
+import { wildflowerStemGeo } from "./wildflowers";
+import { roundedLeafGeo } from "./roundedLeaf";
 import { PLOTS, PLANT_DWELL, PLOT_R, PLANT_NAME, PLANT_REWARD, GROWN_SCALE, SPROUT_SCALE, NEW_FOLK, canPlant, plotKey, pickKey, plotStage, yearsGone, type PlantKind } from "../timeSkip";
 
 /** The old years-garden spot (years.tsx GARDEN); the patches sit around it. */
@@ -23,17 +25,14 @@ export const plotAt = (i: number) => ({ x: GARDEN_AT.x + PLOTS[i]!.dx, z: GARDEN
 const M: Record<string, THREE.MeshLambertMaterial> = {};
 const lam = (c: string) => (M[c] ??= new THREE.MeshLambertMaterial({ color: c }));
 
+const SPROUT_MAT = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+let gardenLeaf: THREE.BufferGeometry | null = null;
+const SUNFLOWER_LEAF_MAT = new THREE.MeshLambertMaterial({ color: "#5c9638", side: THREE.DoubleSide });
+
 function Sprout() {
   return (
     <group scale={SPROUT_SCALE * 6}>
-      <mesh position={[0, 0.12, 0]} material={lam("#4f8a34")}>
-        <cylinderGeometry args={[0.012, 0.016, 0.24, 5]} />
-      </mesh>
-      {[-1, 1].map((s) => (
-        <mesh key={s} position={[s * 0.06, 0.22, 0]} rotation={[0, 0, -s * 0.9]} scale={[1, 0.35, 0.6]} material={lam("#6aae44")}>
-          <sphereGeometry args={[0.07, 8, 6]} />
-        </mesh>
-      ))}
+      <mesh name="garden-sprout" geometry={wildflowerStemGeo()} scale={1.8} material={SPROUT_MAT} />
     </group>
   );
 }
@@ -84,11 +83,7 @@ function Grown({ kind, picked }: { kind: PlantKind; picked: boolean }) {
               <mesh position={[0, h / 2, 0]} material={lam("#4d7f2e")}>
                 <cylinderGeometry args={[0.025, 0.035, h, 6]} />
               </mesh>
-              {[0.4, 0.8].map((y) => (
-                <mesh key={y} position={[0.1, h * y, 0]} rotation={[0, 0, -0.8]} scale={[1, 0.25, 0.55]} material={lam("#5c9638")}>
-                  <sphereGeometry args={[0.14, 8, 6]} />
-                </mesh>
-              ))}
+              <mesh name="sunflower-leaf" geometry={(gardenLeaf ??= roundedLeafGeo())} position={[0, h * 0.4, 0]} scale={0.65} material={SUNFLOWER_LEAF_MAT} />
               <group position={[0, h, 0.04]} rotation={[-0.35, 0, 0]}>
                 <mesh rotation={[Math.PI / 2, 0, 0]} material={lam("#f0b81c")}>
                   <cylinderGeometry args={[0.2, 0.2, 0.03, 14]} />

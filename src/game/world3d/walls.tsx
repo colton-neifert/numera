@@ -6,6 +6,7 @@ import { sampleH } from "./lush/grid";
 import { terraceLift } from "./terraces";
 import { live } from "./live";
 import { lamb } from "./mats";
+import { roundedLeafGeo } from "./roundedLeaf";
 import { sfx } from "../audio";
 import { useGame } from "../store";
 import { playerMaxHp } from "../content";
@@ -237,14 +238,9 @@ function vineStemGeo(h: number, r: number, i: number) {
   }
   return g;
 }
-/** A pointed leaf, ~0.26 m, from its stalk end at the origin out along +x. */
-const VINE_LEAF = (() => {
-  const sh = new THREE.Shape();
-  sh.moveTo(0, 0);
-  sh.quadraticCurveTo(0.08, 0.075, 0.26, 0);
-  sh.quadraticCurveTo(0.08, -0.075, 0, 0);
-  return new THREE.ShapeGeometry(sh, 4);
-})();
+/** A large rounded leaf with a pointed tip, from its stalk end at the origin out along +x. */
+const VINE_LEAF = roundedLeafGeo().rotateX(-Math.PI / 2).scale(0.46, 0.46, 0.46);
+
 /** Forge trellis: two round posts and a lattice of thin laths for the vines to climb. */
 function Trellis({ half, h }: { half: number; h: number }) {
   const laths: { x: number; y: number; rz: number; len: number }[] = [];
@@ -335,7 +331,7 @@ function FaceMesh({ f }: { f: Face }) {
       ) : (
         <group ref={vines} userData={{ grapple: "vine" }}>
           {/* Look pass 3g: real climbing vines (were green poles with box leaves): wavy round stems with a thinner
-              twin, pointed leaves in pairs, and on the forge a wooden trellis to grow up. */}
+              twin, alternating large rounded leaves, and on the forge a wooden trellis to grow up. */}
           {f.id === "roof" ? <Trellis half={f.half} h={f.h} /> : null}
           {stems.map((s, i) => (
             <group key={`stem-${i}`} position={[s.x, 0, 0.5]}>
@@ -349,14 +345,14 @@ function FaceMesh({ f }: { f: Face }) {
           ))}
           {leafRows.flatMap((t, row) =>
             stems.map((s, col) =>
-              [-1, 1].map((side) => {
+              [((row + col) % 2 === 0 ? -1 : 1)].map((side) => {
                 const k = row * 8 + col * 2 + (side > 0 ? 1 : 0);
                 const wob = Math.sin(k * 2.3) * 0.06;
                 return (
                   <mesh
                     key={`lf-${row}-${col}-${side}`}
                     geometry={VINE_LEAF}
-                    position={[s.x + vineSway(t * f.h, col) + side * 0.05, f.h * t + wob, 0.56 + (k % 3) * 0.03]}
+                    position={[s.x + vineSway(t * f.h, col), f.h * t + wob, 0.56 + (k % 3) * 0.03]}
                     rotation={[-0.5 + wob, side * 0.5, side * (0.9 + wob * 3)]}
                     scale={0.8 + (k % 4) * 0.12}
                   >
