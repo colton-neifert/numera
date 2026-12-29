@@ -271,7 +271,7 @@ function Gate() {
         const h = 9 + hash(i * 5) * 4;
         return (
           <group key={`t${i}`} position={[x, heightAt(x, z), z]} rotation={[0, i * 1.7, 0]}>
-            <LushTree kind="pine" variant={i % 4} solid={false} scale={[i % 4 === 3 ? 0.92 : 1.08, (h * 1.03) / treeTop("pine", i % 4), i % 4 === 3 ? 0.92 : 1.08]} />
+            <LushTree kind="pine" variant={i % 4} solid={false} scale={[i % 4 === 3 ? 1.35 : 1.55, (h * 1.03) / treeTop("pine", i % 4), i % 4 === 3 ? 1.35 : 1.55]} />
           </group>
         );
       })}

@@ -217,42 +217,57 @@ function homeAppleArt(g: THREE.BufferGeometry) {
   const box = g.boundingBox!;
   const sy = 3.05 / box.max.y;
   const width = (box.max.x - box.min.x + box.max.z - box.min.z) / 2;
-  const sx = Math.min(sy, 2.45 / width);
+  const sx = Math.min(sy, 2.9 / width);
   const scale: [number, number, number] = [sx, sy, sx];
+  const sc = new THREE.Vector3(...scale);
   const pos = g.getAttribute("position");
   const bark = g.getAttribute("aBark");
-  const leaves: THREE.Vector3[] = [];
-  for (let i = 0; i < pos.count; i += 3) {
-    if (bark.getZ(i) >= 0.5) continue;
-    // Leaf cards are stored as vertices; use their positions to find the canopy surface.
-    leaves.push(new THREE.Vector3(pos.getX(i) * sx, pos.getY(i) * sy, pos.getZ(i) * sx));
+  // Leaf cards consist of triangles; use their centres so apples sit inside a card rather than at an outer corner.
+  const centres: THREE.Vector3[] = [];
+  const idx = g.index;
+  const count = idx ? idx.count : pos.count;
+  for (let i = 0; i + 2 < count; i += 3) {
+    const a = idx ? idx.getX(i) : i;
+    const b = idx ? idx.getX(i + 1) : i + 1;
+    const c = idx ? idx.getX(i + 2) : i + 2;
+    if (bark.getZ(a) >= 0.5) continue;
+    centres.push(new THREE.Vector3(
+      (pos.getX(a) + pos.getX(b) + pos.getX(c)) / 3,
+      (pos.getY(a) + pos.getY(b) + pos.getY(c)) / 3,
+      (pos.getZ(a) + pos.getZ(b) + pos.getZ(c)) / 3,
+    ).multiply(sc));
   }
+  // Centre of the foliage, which is not necessarily straight above the trunk.
+  const centre = new THREE.Vector3((box.min.x + box.max.x) * sx / 2, 0, (box.min.z + box.max.z) * sx / 2);
   const apples: [number, number, number][] = [];
   for (let i = 0; i < 4; i++) {
     const a = i * Math.PI / 2 + 0.35;
-    const dir = new THREE.Vector3(Math.sin(a), 0, Math.cos(a));
-    const side = new THREE.Vector3(Math.cos(a), 0, -Math.sin(a));
-    let best = new THREE.Vector3(dir.x * 0.7, 1.85, dir.z * 0.7);
+    const dir = new THREE.Vector3(Math.sin(a), 0.18, Math.cos(a)).normalize();
+    let best: THREE.Vector3 | null = null;
     let bestScore = -Infinity;
-    for (let j = 0; j < leaves.length; j += 2) {
-      const p = leaves[j]!;
-      if (p.y < 1.5 || p.y > 2.35) continue;
-      const depth = p.dot(dir);
-      if (depth < 0.45 || Math.abs(p.dot(side)) > 0.75) continue;
-      let near = 0, front = 0;
-      for (const q of leaves) {
-        if (q.distanceToSquared(p) < 0.09) {
-          near++;
-          if (q.dot(dir) > depth + 0.04) front++;
-        }
+    for (let j = 0; j < centres.length; j += 2) {
+      const p = centres[j]!;
+      if (p.y < 1.65 || p.y > 2.35) continue;
+      const rel = new THREE.Vector3(p.x - centre.x, 0, p.z - centre.z);
+      const facing = rel.lengthSq() > 0 ? rel.clone().normalize().dot(dir) : 0;
+      if (facing < 0.65) continue;
+      let behind = 0, around = 0, front = 0;
+      for (const q of centres) {
+        const dx = q.x - p.x, dy = q.y - p.y, dz = q.z - p.z;
+        if (dx * dx + dy * dy + dz * dz > 0.16) continue;
+        const depth = dx * dir.x + dy * dir.y + dz * dir.z;
+        if (depth < -0.03) behind++;
+        else if (depth > 0.08) front++;
+        around++;
       }
-      const score = near * 0.5 - front + depth * 8 - Math.abs(p.dot(side)) * 5;
+      const score = Math.min(behind, 8) + Math.min(around, 16) * 0.5 - front * 0.8 + facing * 5 + rel.length() * 14;
       if (score > bestScore) {
         bestScore = score;
-        best = p.clone().addScaledVector(dir, 0.025);
+        best = p.clone();
       }
     }
-    apples.push([best.x, best.y, best.z]);
+    const p = best ?? new THREE.Vector3(dir.x * 0.6, 1.9, dir.z * 0.6);
+    apples.push([p.x, p.y, p.z]);
   }
   const art = { scale, apples };
   homeAppleCache.set(g, art);
@@ -260,7 +275,7 @@ function homeAppleArt(g: THREE.BufferGeometry) {
 }
 
 function HomeApples() {
-  const appleArt = homeAppleArt(treeGeo("short", 1));
+  const appleArt = homeAppleArt(treeGeo("oak", 4));
   const drops = useRef<{ x: number; z: number; y: number; vy: number; got: boolean }[]>([]);
   const left = useRef(4);
   const g = useRef<THREE.Group>(null);
@@ -328,7 +343,7 @@ function HomeApples() {
   });
   return (
     <group position={[appleAt.x, y, appleAt.z]}>
-      <LushTree kind="short" variant={1} solid={false} scale={appleArt.scale} />
+      <LushTree kind="oak" variant={4} solid={false} scale={appleArt.scale} />
       {[0, 1, 2, 3].map((i) => (
         <mesh key={i} position={appleArt.apples[i]!}>
           <sphereGeometry args={[0.12, 6, 5]} />
