@@ -363,6 +363,8 @@ import { isTraderId } from "./traderRules";
 import { openTrader } from "./traderShop";
 import { RoundCity } from "./cityArt";
 import { collideCity } from "./cityShape";
+import { NewTown } from "./NewTown";
+import { NEW_TOWN, collideNewTown } from "./newTownRules";
 import { collideDuskspireCastle, nearDuskspireDoor, nearSoundFerry, DUSKSPIRE } from "./duskspireCastleRules";
 let duskspireReturn = false;
 import { collideAlderhaven, ALDERHAVEN_NPCS, alderhavenInteract } from "./alderhavenRules";
@@ -1607,6 +1609,8 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
     const dusk = collideDuskspireCastle(x, z, live.y);
     if (dusk) { x = dusk.x; z = dusk.z; }
     const alder = collideAlderhaven(x, z, live.y);
+    const ntown = collideNewTown(x, z, live.y, heightAt);
+    if (ntown) { x = ntown.x; z = ntown.z; }
     if (alder) { x = alder.x; z = alder.z; }
   }
   const k = ow ? collideKeep(x, z) : null;
@@ -9656,6 +9660,7 @@ function WorldScene({
                     <TownLife />
                   </Near>
                   {/* NUM-97 CORN_MAZE: Farmer Barnaby's 30-second Golden Corn Maze & Cozy Farmstead. */}
+                  {worldId === "meadow" ? <Near x={NEW_TOWN.x} z={NEW_TOWN.z} r={420}><NewTown /></Near> : null}
                   <Near x={CORN_MAZE_CENTER.x} z={CORN_MAZE_CENTER.z} r={145}>
                     <CornMaze />
                   </Near>

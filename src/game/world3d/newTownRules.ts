@@ -71,7 +71,7 @@ export const DOOR_W = 1.5;
  */
 export const TOWN_HOUSES: TownHouse[] = [
   { id: "nt-lshape", name: "L-shaped house", shape: "lshape", x: 262, z: 404, w: 24, d: 15, h: 4.6, door: "+z", wall: "#efe3c8", roof: "#9a4a34" },
-  { id: "nt-tall", name: "Tall house", shape: "twostorey", x: 334, z: 392, w: 18, d: 16, h: 8.2, door: "+z", wall: "#e6dcc6", roof: "#5d6b78" },
+  { id: "nt-tall", name: "Tall house", shape: "twostorey", x: 290, z: 384, w: 18, d: 16, h: 8.2, door: "+z", wall: "#e6dcc6", roof: "#5d6b78" },
   { id: "nt-long", name: "Long low house", shape: "longlow", x: 372, z: 432, w: 30, d: 13, h: 4.0, door: "-x", wall: "#efe3c8", roof: "#8a5a36" },
   { id: "nt-tower", name: "Round tower house", shape: "tower", x: 250, z: 470, w: 16, d: 16, h: 11, door: "+x", wall: "#b9b3a6", roof: "#4f5f6e" },
   { id: "nt-porch", name: "Porch house", shape: "porch", x: 262, z: 528, w: 22, d: 16, h: 4.8, door: "-z", wall: "#f1e6cc", roof: "#7a4a32" },
@@ -134,8 +134,8 @@ export const TOWN_PATHS: { half: number; pts: [number, number][] }[] = [
   // from the long east road into town
   { half: 2.2, pts: [[226, 452], [240, 456], [252, 446], [276, 444], [296, 450], [306, 452]] },
   // north loop past the L house and tall house to the knee ball field
-  { half: 1.8, pts: [[276, 444], [270, 426], [262, 416], [290, 410], [318, 412], [334, 404]] },
-  { half: 1.6, pts: [[334, 404], [346, 410], [352, 412]] },
+  { half: 1.8, pts: [[276, 444], [270, 426], [262, 416], [276, 404], [290, 396]] },
+  { half: 1.6, pts: [[290, 396], [290, 404], [300, 414], [330, 416], [352, 412]] },
   // east to the long low house and wide stone house
   { half: 1.8, pts: [[306, 452], [330, 450], [350, 444], [354, 432], [372, 432]] },
   { half: 1.6, pts: [[350, 444], [362, 466], [366, 486], [380, 492]] },

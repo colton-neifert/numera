@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { newTownHouses } from "./newTownRules";
 import { OAK_HOUSE_AT, OAK_HOUSE_SIZE } from "./oakHill";
 import { npcDoorOpen } from "./villageNight";
 import { IndoorNpcLife } from "./freeNpcLife";
@@ -308,7 +309,7 @@ export const HOUSES: {
 	lockSay?: string;
 	plaster?: string;
 	site?: string;
-}[] = [...OAKSTEAD_HOUSES, ...farSiteHouses(SITES), ...marketTownHouses(MARKET, PLAZA_R), ...cityEnterHouses()];
+}[] = [...OAKSTEAD_HOUSES, ...farSiteHouses(SITES), ...marketTownHouses(MARKET, PLAZA_R), ...cityEnterHouses(), ...newTownHouses()];
 
 export function doorOutSpot(h) {
 	const { d } = houseSize(h);
