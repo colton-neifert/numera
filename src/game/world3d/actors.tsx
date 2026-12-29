@@ -111,6 +111,7 @@ import { DADDY_POSE } from "./bigDaddyPose";
 import { horseBodyGeo, horseHeadGeo, horseLowerLegGeo, horseManeGeo, horseNeckGeo, horseTailGeo, horseUpperLegGeo } from "./horseGeo";
 import { BIKE_REAR_Z, BIKE_WHEEL_R } from "./bikeGeo";
 import { chaseStep, makeChase } from "./animalCalm";
+import { ladderClimbPose } from "./climbPose";
 /** Run 177 ANIMAL_CALM: the horse's run-at tracker (she only bolts from a long unbroken run straight at her). */
 const horseChase = makeChase();
 
@@ -2150,24 +2151,26 @@ export function Humanoid({
       const reach = moving ? e : 0.35;
       // Run 148 CLIMB_REACH: a bigger hand-over-hand: the reaching arm goes higher and straightens, the pulling
       // arm comes down with the elbow folded (was +-0.95 at the shoulder, +-0.35 at the elbow).
-      setArms(-2.62 + reach * 1.15, 0.18, 0.28, -2.62 - reach * 1.15, -0.18, -0.28);
-      if (lFore.current) lFore.current.rotation.set(-0.9 - reach * 0.75, 0.08, 0.18);
-      if (rFore.current) rFore.current.rotation.set(-0.9 + reach * 0.75, -0.08, -0.18);
+      // NUM-168: lean toward the ladder, hands on the rungs in front, knees bent with feet toward it (climbPose.ts).
+      const cp = ladderClimbPose(reach, moving, e);
+      setArms(cp.lArm, 0.18, 0.28, cp.rArm, -0.18, -0.28);
+      if (lFore.current) lFore.current.rotation.set(cp.lFore, 0.08, 0.18);
+      if (rFore.current) rFore.current.rotation.set(cp.rFore, -0.08, -0.18);
       if (lLeg.current) {
         lLeg.current.position.set(-0.12, 0.5, 0.08);
-        lLeg.current.rotation.set(0.42 + reach * 1.12, 0.1, 0.1);
+        lLeg.current.rotation.set(cp.lLeg, 0.1, 0.1);
       }
       if (rLeg.current) {
         rLeg.current.position.set(0.12, 0.5, 0.08);
-        rLeg.current.rotation.set(0.42 - reach * 1.12, -0.1, -0.1);
+        rLeg.current.rotation.set(cp.rLeg, -0.1, -0.1);
       }
-      if (lShin.current) lShin.current.rotation.x = -(0.55 + Math.max(0, -reach) * 0.85);
-      if (rShin.current) rShin.current.rotation.x = -(0.55 + Math.max(0, reach) * 0.85);
+      if (lShin.current) lShin.current.rotation.x = cp.lShin;
+      if (rShin.current) rShin.current.rotation.x = cp.rShin;
       if (torso.current) {
-        torso.current.position.y = 0.58 + (moving ? Math.abs(e) * 0.05 : 0);
-        torso.current.rotation.set(0.22, reach * 0.12, 0);
+        torso.current.position.y = cp.torsoY;
+        torso.current.rotation.set(cp.torsoX, reach * 0.12, 0);
       }
-      root.current.rotation.x = 0.18;
+      root.current.rotation.x = cp.rootX;
       root.current.position.y = hopY.current + (moving ? Math.sin(live.climbPhase) * 0.05 : 0);
       if (live.climbing === "cliff") {
         // Run 419 CLIMB_ANYTHING pose: chest INTO the rock. On this rig a NEGATIVE root pitch tips the shoulders
