@@ -1,4 +1,4 @@
-// NUM-97 CORN_MAZE: Farmer Barnaby's 30-second Golden Corn Maze & Giant Glowing Sword reward.
+// NUM-97 / NUM-207: Farmer Barnaby's 30-second Bush Maze & Giant Glowing Sword reward.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -174,6 +174,26 @@ out.farmer = {
   hasStartAct: Boolean(preLines[0]?.picks?.some((p) => p.act === "corn-maze-start")),
 };
 
+const B = await server.ssrLoadModule("/src/game/world3d/bushMaze.ts");
+const BF = await server.ssrLoadModule("/src/game/world3d/bushMazeFloor.ts");
+const bush = B.createBushMaze();
+try {
+  const after = farmer ? farmer.lines({ name: "Kal", quests: { cornMazeWon: 1 } }) : [];
+  out.bush = {
+    meshes: [bush.bodyMesh.name, bush.leafMesh.name],
+    continuous: !bush.bodyMesh.isInstancedMesh && !bush.leafMesh.isInstancedMesh,
+    triangles: [bush.bodyMesh, bush.leafMesh].map((m) => m.geometry.getAttribute("position").count / 3),
+    pathMown: path.every(({ col, row }) => {
+      const p = R.cellCenter(col, row);
+      return BF.bushMazeMown(p.x, p.z) > 0.99;
+    }),
+    gearText: G.CORN_MAZE_GEAR.map((g) => g.powerText ?? ""),
+    rewardText: after.map((l) => l.text),
+  };
+} finally {
+  bush.dispose();
+}
+
 console.log("__NUM97__" + JSON.stringify(out));
 await server.close();
 `;
@@ -193,7 +213,7 @@ function getData() {
   return data;
 }
 
-test("NUM-97: Golden Corn Maze grid is connected, non-trivial (12s < solve < 30s), with turns on dry flat terrain", () => {
+test("NUM-97: Bush Maze grid is connected, non-trivial (12s < solve < 30s), with turns on dry flat terrain", () => {
   const d = getData();
   assert.ok(d.pathLen > 20, "maze has a connected path from Start Arch to Finish Arch");
   assert.ok(d.metrics.solveTimeS > 12, `solve time ${d.metrics.solveTimeS}s > 12s`);
@@ -204,7 +224,7 @@ test("NUM-97: Golden Corn Maze grid is connected, non-trivial (12s < solve < 30s
   assert.ok(d.terrain.spanY <= 2.5, `terrain span ${d.terrain.spanY}m is gentle`);
 });
 
-test("NUM-97: Cornstalk walls have solid collision and open lanes stay clear", () => {
+test("NUM-97: Bush walls have solid collision and open lanes stay clear", () => {
   const d = getData();
   assert.equal(d.collision.blockedWall, true);
   assert.equal(d.collision.outsideWallAfterPush, true);
@@ -264,3 +284,20 @@ test("NUM-97: Top-center CornMazeHud & WorldCanvas hooks are wired cleanly", () 
   assert.match(wc, /stepCornMazeRun/);
   assert.match(wc, /<CornMaze \/>/);
 });
+
+test("NUM-207: Farmer Barnaby's maze is one giant bush with mown paths and matching words", () => {
+  const d = getData();
+  assert.deepEqual(d.bush.meshes, ["bush-maze-body", "bush-maze-leaves"]);
+  assert.equal(d.bush.continuous, true, "one continuous bush, not a row of separate bushes");
+  assert.ok(d.bush.triangles.every((n) => n > 0), "bush body and leaves are both drawn");
+  assert.equal(d.bush.pathMown, true, "every step of the solution follows a mown path");
+  assert.match(d.farmer.challengeLine, /bush maze/i);
+  assert.ok(d.bush.gearText.some((t) => /bush maze/i.test(t)));
+  for (const t of [d.farmer.challengeLine, ...d.bush.gearText, ...d.bush.rewardText]) {
+    assert.doesNotMatch(t, /\bcorn\b|golden stalks/i);
+  }
+  const view = read("src/game/world3d/CornMaze.tsx");
+  assert.match(view, /createBushMaze/);
+  assert.doesNotMatch(view, /cornMazeHedges|createCornHedges/);
+});
+
