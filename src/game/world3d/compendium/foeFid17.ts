@@ -12,7 +12,7 @@ const T = (g: G, x: number, y: number, z: number) => (g.translate(x, y, z), g);
 
 export function gloomknightFid(): ModelDef {
   // GLOOM_FID5: V-torso + bigger forward glow eyes + wider stance (Darknut card)
-  const plate = "#2a2e38", plateL = "#3e4450", plateD = "#14161c";
+  const plate = "#7c38c5", plateL = "#8a48d0", plateD = "#451977";
   const gold = "#c09030", glow = "#ffe028", cloth = "#3a2030";
   const CL = { lump: 0.003, freq: 8, pbr: "metal" as const };
 
@@ -106,7 +106,7 @@ export function gloomknightFid(): ModelDef {
 export function bonesarcherFid(): ModelDef {
   // BONESA_FID3: Stalfos Archer — silver spiky helm + brighter lit eye (card)
   const bone = "#c8b090", boneL = "#e0d0b0", boneD = "#8a7048";
-  const helm = "#a8b0bc", helmL = "#d0d8e0", helmD = "#5a6470", wood = "#7a5030", glow = "#ffe020", leather = "#3a2818";
+  const helm = "#7c38c5", helmL = "#8a48d0", helmD = "#451977", wood = "#7a5030", glow = "#ffe020", leather = "#3a2818";
   const CL = { lump: 0.004, freq: 9, pbr: "bone" as const };
 
   const torso = sculpt([

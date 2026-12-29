@@ -1,6 +1,6 @@
 /**
  * MALVERAK_BOSS: the king in the castle keep, the last fight of the main story (Payton: a once-good king who got
- * greedy). Bloodless. Dark iron armor, a deep red cape, a tall gold crown with a glowing purple stone, and a big
+ * greedy). Bloodless. Deep purple armor, a deep red cape, a tall gold crown with a glowing purple stone, and a big
  * greatsword. Same fight rules as every warden (FoeBody in WorldCanvas); this file is only body, name and tip.
  * Built facing +z and turned round (foes face -z here).
  * Poses: tell/hiss/yell = sword raised high over his head, crown stone flares (a swing is coming);
@@ -21,8 +21,8 @@ export const MALVERAK_NAME = "King Malverak";
 export const MALVERAK_TIP =
   "It's King Malverak! Hop aside from his big sword chop. When he turns into a giant dust ghost you can still hit him, and when his claw flashes, hold your shield up! When he stops to catch his breath, hit him hard.";
 
-const IRON = "#3a3d4a";
-const IRON_LIGHT = "#5a5f72";
+const IRON = "#451977"; // Deep purple armor, matching the arguing skeletons (shadowCloneLook.tsx).
+const IRON_LIGHT = "#7c38c5";
 const CAPE = "#7a1d2c";
 const CAPE_TRIM = "#c9a227";
 const GOLD = "#e8c040";

@@ -164,7 +164,7 @@ export function PaleStones() {
       <group ref={wolf}>
         <mesh position={[0, 0.35, 0]}>
           <boxGeometry args={[0.4, 0.32, 0.9]} />
-          {lamb("#4a4e56")}
+          {lamb("#7c38c5")}
         </mesh>
       </group>
     </group>
