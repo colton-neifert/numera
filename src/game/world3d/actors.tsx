@@ -113,7 +113,7 @@ import { BIKE_REAR_Z, BIKE_WHEEL_R } from "./bikeGeo";
 import { chaseStep, makeChase } from "./animalCalm";
 import { ladderClimbPose } from "./climbPose";
 import { zipPose } from "./zipPose";
-import { divePose, readSwimBody, surfaceSwimPose, swimBlend, swimBreath, type SwimPose } from "./swimPose";
+import { divePose, isMainSwimHero, readSwimBody, setSwimSplashRoot, surfaceSwimPose, swimBlend, swimBreath, type SwimPose } from "./swimPose";
 /** Run 177 ANIMAL_CALM: the horse's run-at tracker (she only bolts from a long unbroken run straight at her). */
 const horseChase = makeChase();
 
@@ -1419,7 +1419,8 @@ export function Humanoid({
 
   // Pose blend: the climb/swim/ride/ground branches each write absolute joint angles, so switching between them
   // popped. For a short window after the state changes, ease every joint from what was on screen last frame.
-  const blendRef = useRef<{ key: string; t: number; rate?: number; prev: Float32Array | null }>({ key: "", t: 0, prev: null });
+  const swimOwner = useRef<THREE.Group | null>(null);
+  const blendRef = useRef<{ key: string; t: number; rate?: number; prev: Float32Array | null; z?: number; swim?: boolean }>({ key: "", t: 0, prev: null });
   const blendPose = (dt: number) => {
     const b = blendRef.current;
     // Run 158 SHIELD_EASE (Payton): raising and dropping the shield snapped the arm, torso and legs in one frame.
@@ -1427,7 +1428,12 @@ export function Humanoid({
     const key = live.bigDaddy ? "daddy" : live.mounted || live.wildRide >= 0 || live.mountT > 0 || live.dismountT > 0 || live.dragonRide ? "ride" : live.zipping ? "zip" : live.swim ? "swim" : live.climbing ? "climb" : live.shieldUp && live.hasShield ? (live.shieldKneel ? "kneel" : "guard") : "base";
     // Leaving the guard eases out a little slower (0.4 s), so the shield comes back down rather than dropping.
     const leaveGuard = (b.key === "guard" || b.key === "kneel") && key === "base";
-    if (b.key && key !== b.key) { b.t = leaveGuard ? 0.42 : 0.26; b.rate = leaveGuard ? 8 : 15; }
+    const swimChange = b.key !== "" && (b.key === "swim") !== (key === "swim");
+    if (b.key && key !== b.key) {
+      b.t = leaveGuard ? 0.42 : swimChange ? 0.36 : 0.26;
+      b.rate = leaveGuard ? 8 : swimChange ? 12 : 15;
+      b.swim = swimChange;
+    } else if (b.t <= 0) b.swim = false;
     b.key = key;
     const joints = [root.current, torso.current, head.current, lArm.current, rArm.current, lFore.current, rFore.current, lLeg.current, rLeg.current, lShin.current, rShin.current];
     if (!b.prev) b.prev = new Float32Array(joints.length * 4);
@@ -1447,6 +1453,13 @@ export function Humanoid({
       p[q + 1] = o.rotation.y;
       p[q + 2] = o.rotation.z;
       p[q + 3] = o.position.y;
+    }
+    // Swimming shifts the root forward/back too; ease that offset into and out of the water.
+    if (root.current) {
+      if (b.swim && k < 1 && b.z !== undefined) {
+        root.current.position.z = b.z + (root.current.position.z - b.z) * k;
+      }
+      b.z = root.current.position.z;
     }
     if (b.t > 0) b.t -= dt;
   };
@@ -4076,6 +4089,10 @@ export function Humanoid({
     poseFrame(dt);
     if (hero && root.current) blendPose(dt);
     placeHeroShadow();
+    if (hero && root.current) {
+      if (live.swim && !act && isMainSwimHero(root.current)) { swimOwner.current = root.current; setSwimSplashRoot(root.current); }
+      else setSwimSplashRoot(null, root.current);
+    }
   });
   // Secondary motion (hero): the skirt and hair lag behind accelerations, swing out on turns and bounce on
   // landings, then settle on under-damped springs. Pure numbers on refs; no allocation.
@@ -4511,6 +4528,36 @@ export function Humanoid({
     }
   });
 
+  useEffect(() => () => { if (swimOwner.current) setSwimSplashRoot(null, swimOwner.current); }, []);
+
+  // The controller can change its floor as the hero crosses the swimming boundary. Keep that change visual-only,
+  // and ease the displayed body over it; live.y and the movement rules stay as they are.
+  const swimMove = useRef({ init: false, swim: false, x: 0, y: 0, z: 0, window: 0, offset: 0 });
+  const swimMoveV = useMemo(() => new THREE.Vector3(), []);
+  const swimMoveScale = useMemo(() => new THREE.Vector3(), []);
+  useFrame((_, dtRaw) => {
+    const r = root.current;
+    const place = standLift.current?.parent ?? r?.parent;
+    if (!hero || !r || !place) return;
+    const s = swimMove.current;
+    place.getWorldPosition(swimMoveV);
+    const swimming = Boolean(live.swim);
+    if (s.init && s.swim !== swimming) s.window = 0.12;
+    if (s.init && s.window > 0) {
+      const dy = swimMoveV.y - s.y;
+      const horizontal = Math.hypot(swimMoveV.x - s.x, swimMoveV.z - s.z);
+      if (horizontal < 1.5 && Math.abs(dy) > 0.18 && Math.abs(dy) < 1.8) {
+        s.offset -= dy;
+      } else s.offset *= Math.exp(-Math.min(dtRaw, 0.05) * 12);
+      s.window -= dtRaw;
+    } else {
+      s.offset *= Math.exp(-Math.min(dtRaw, 0.05) * 12);
+    }
+    if (Math.abs(s.offset) < 0.0005) s.offset = 0;
+    if (s.offset) r.position.y += s.offset / (r.parent?.getWorldScale(swimMoveScale).y || 1);
+    s.init = true; s.swim = swimming;
+    s.x = swimMoveV.x; s.y = swimMoveV.y; s.z = swimMoveV.z;
+  });
   if (hero) return <AuthoredHeroPart refs={{ standLift, root, bodyLift, torso, chest, blob, head, hairSwing, lArm, rArm, lFore, rFore, lHand, rHand, lLeg, rLeg, lShin, rShin, lBoot, rBoot, blade }} legacy={{ axe, bow, nocked, strA, strB, sling, boom, bomb, pole: poleG, bottle: bottleG, hook: hookG, shield, shieldUp: shieldUpG, sheath, flute, rock: rockG, bottleIn }} />;
   return (
     <group ref={standLift} userData={{ noCamHit: true, noCamFade: true }}> {/* Run 452 (Payton t1304u): camera fade never fades villagers */}
