@@ -346,7 +346,9 @@ function coastRoughM(x: number, z: number, R: number, owner: string, smallIsle: 
     const lump = (vnoise(px / L + 2.3, pz / L - 1.1) - 0.5) * 2;
     const lump2 = (vnoise(px / (L * 0.5) - 6.2, pz / (L * 0.5) + 3.7) - 0.5) * 2;
     const rag = (vnoise(px / 34 + 5, pz / 34 - 9) - 0.5) * 2;
-    return lump * R * 0.34 + lump2 * R * 0.16 + rag * R * 0.06;
+    // NUM-170: stronger lumps and a stretched, lopsided outline so small islands stop looking round.
+    const lop = (vnoise(px / (L * 1.6) + 9.1, pz / (L * 1.6) + 4.4) - 0.5) * 2;
+    return lump * R * 0.5 + lump2 * R * 0.24 + lop * R * 0.3 + rag * R * 0.08;
   }
   // Domain warp so bays and headlands bend.
   const wx = px + (vnoise(px / 1300 + 3.1, pz / 1300 - 1.7) - 0.5) * 520;
@@ -399,7 +401,7 @@ const COAST_INLETS: readonly CoastInlet[] = [
   // Into the west coast of Westland.
   { pts: [[-4700, -900], [-4400, -820], [-4150, -960], [-3900, -860], [-3700, -980]], half: 110, depth: 1 },
   // Into the east coast of Eastreach, winding west.
-  { pts: [[4400, -900], [4100, -820], [3900, -960], [3680, -860]], half: 110, depth: 1 },
+  { pts: [[4400, -900], [4100, -820], [3900, -960], [3680, -860], [3480, -800], [3320, -900]], half: 150, depth: 1 },
 ];
 
 const INLET_LENS = new Map<CoastInlet, number[]>();
@@ -791,12 +793,17 @@ function islandMacroRaw(x: number, z: number): number {
   }
   // Coast: inland ground eases down to a wide gentle beach, then a shallow shelf into the sea.
   const beachTop = SEA_Y + 2.1;
-  if (q > 0.86) {
-    const t = sstep(0.86, 0.955, q);
+  // NUM-170: sand is wide in bays and narrow on points. coastBayness is from the coastQ call just above.
+  const bay = coastBayness;
+  const head = Math.max(0, -bay);
+  const bStart = 0.885 - 0.075 * Math.max(0, bay) + 0.075 * head;
+  const bEdge = 0.962 - 0.018 * Math.max(0, bay) + 0.03 * head;
+  if (q > bStart) {
+    const t = sstep(bStart, bEdge, q);
     y += (beachTop - y) * t;
   }
-  if (q > 0.955) {
-    const t = Math.min(1, (q - 0.955) / 0.045);
+  if (q > bEdge) {
+    const t = Math.min(1, (q - bEdge) / (1 - bEdge));
     y = beachTop + (SEA_Y - 0.35 - beachTop) * t;
   }
   if (q > 1) {
