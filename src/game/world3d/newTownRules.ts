@@ -161,17 +161,19 @@ export const TOWN_TREES: { x: number; z: number; s: number }[] = [
 
 /** Gardens: small fenced vegetable patches. */
 export const TOWN_GARDENS: Box[] = [
-  { x0: 282, x1: 296, z0: 392, z1: 402 },
+  // Beside the tall house, east of its door and west of the knee ball field.
+  { x0: 303, x1: 317, z0: 378, z1: 388 },
   { x0: 236, x1: 248, z0: 512, z1: 524 },
   { x0: 356, x1: 372, z0: 506, z1: 518 },
 ];
 
 /** Fences: straight runs [x0, z0, x1, z1], axis-aligned or diagonal. */
 export const TOWN_FENCES: [number, number, number, number][] = [
-  [282, 392, 296, 392], [282, 402, 296, 402], [282, 392, 282, 402],
+  [303, 378, 317, 378], [303, 388, 317, 388], [303, 378, 303, 388],
   [236, 512, 248, 512], [236, 524, 248, 524], [248, 512, 248, 524],
   [356, 506, 372, 506], [356, 518, 372, 518], [372, 506, 372, 518],
-  [228, 436, 228, 470], [228, 484, 228, 512],
+  // Open gateway where the entrance path comes in from the long east road.
+  [228, 436, 228, 448.5], [228, 457, 228, 470], [228, 484, 228, 512],
 ];
 
 /** Signpost where the town path leaves the long east road. */
