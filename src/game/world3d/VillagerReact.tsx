@@ -45,7 +45,16 @@ export function VillagerReact() {
       if (isDead(s) || s.st === "gone") continue;
       if (Math.hypot(s.x - OAK_HILL.x, s.z - OAK_HILL.z) < NEAR_VILLAGE_R) foes.push(s);
     }
-    const danger = foes.length > 0;
+    // A scare starts when an enemy comes within reach of a villager on the hill (the vp1 camp itself is "near the
+    // village" but far from everyone, so it must not hold one scare open forever and freeze who fights).
+    let danger = false;
+    for (const f of foes) {
+      for (const [id, p] of Object.entries(live.npcPos)) {
+        if (!p || Math.hypot(p.x - OAK_HILL.x, p.z - OAK_HILL.z) > OAK_HILL.r + 20) continue;
+        if (Math.hypot(f.x - p.x, f.z - p.z) < 22) { danger = true; break; }
+      }
+      if (danger) break;
+    }
     if (danger && !wasDanger.current) scare.current++;
     wasDanger.current = danger;
     villagerDebug.danger = danger;
