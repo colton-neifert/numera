@@ -18,7 +18,7 @@ const js = ts.transpileModule(shadow.slice(start, end), {
 const out = {};
 const num = (name) => Number(shadow.match(new RegExp("const " + name + " = ([0-9.]+)"))?.[1]);
 new Function("exports", "BASE_OPACITY", "HERO_SHADOW_MAX_RATIO", js)(out, num("BASE_OPACITY"), num("HERO_SHADOW_MAX_RATIO"));
-const { heroCastOpacity, heroShadowRatio, heroShadowPlacement, heroHasRealShadow } = out;
+const { heroCastOpacity, heroShadowRatio, heroShadowPlacement } = out;
 const MAX = num("HERO_SHADOW_MAX_RATIO");
 
 test("the old round disc is hidden for the player hero only", () => {
@@ -64,13 +64,12 @@ test("the ground patch shifts away from the sun, reusing its output", () => {
   assert.equal(p.z, 20);
 });
 
-test("the silhouette is only needed when the real sun shadow is absent", () => {
-  assert.equal(heroHasRealShadow(true, true, true, true), true);
-  assert.equal(heroHasRealShadow(false, true, true, true), false);
-  assert.equal(heroHasRealShadow(true, false, true, true), false);
-  assert.equal(heroHasRealShadow(true, true, false, true), false);
-  assert.equal(heroHasRealShadow(true, true, true, false), false);
-  assert.doesNotMatch(shadow, /\.castShadow\s*=\s*false/);
+test("the hero uses one soft silhouette and restores his regular shadow when it is inactive", () => {
+  assert.match(shadow, /root\.traverse\(disableRegular\)/);
+  assert.match(shadow, /o\.castShadow = false/);
+  assert.match(shadow, /o\.castShadow = true/);
+  assert.match(shadow, /subscription\.unsubscribe\(\);\s*restoreRegular\(\);/);
+  assert.doesNotMatch(shadow, /scene\.traverse\(disableRegular\)/);
 });
 
 test("the silhouette uses the hero's posed meshes in a separate scene", () => {

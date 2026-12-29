@@ -72,11 +72,6 @@ export function heroShadowPlacement(
   return out;
 }
 
-/** True when the renderer and the sun already cast a real shadow from the hero. */
-export function heroHasRealShadow(rendererShadows: boolean, sunVisible: boolean, sunCasts: boolean, heroCasts: boolean): boolean {
-  return rendererShadows && sunVisible && sunCasts && heroCasts;
-}
-
 const MASK_VERT = [
   "#include <common>",
   "#include <morphtarget_pars_vertex>",
@@ -301,6 +296,21 @@ export function HeroCastShadow({ blob }: { blob: RefObject<THREE.Group | null> }
       tmp.casters.push(m);
     };
 
+    let replaced = false;
+    const replacedMeshes = new Set<THREE.Object3D>();
+    const disableRegular = (o: THREE.Object3D) => {
+      if ((o as THREE.Mesh).isMesh && o.castShadow) {
+        o.castShadow = false;
+        replacedMeshes.add(o);
+      }
+    };
+    const restoreRegular = () => {
+      if (replacedMeshes.size === 0) return false;
+      for (const o of replacedMeshes) o.castShadow = true;
+      replacedMeshes.clear();
+      return true;
+    };
+
     const update = (gl: THREE.WebGLRenderer) => {
       const b = blob.current;
       const p = patch.current;
@@ -322,50 +332,6 @@ export function HeroCastShadow({ blob }: { blob: RefObject<THREE.Group | null> }
       const casters = tmp.casters;
       if (casters.length === 0) return;
 
-      // Find the sun without rescanning the whole world every frame.
-      const lights = reg.lights;
-      let stale = reg.lightScans === 0;
-      if (!stale && reg.childCount !== scene.children.length) {
-        reg.childCount = scene.children.length;
-        // New top-level lights are usually direct children of the scene.
-        for (let i = 0; i < scene.children.length; i++) {
-          const c = scene.children[i]! as THREE.DirectionalLight;
-          if (c.isDirectionalLight && !lights.includes(c)) lights.push(c);
-        }
-      }
-      for (let i = 0; i < lights.length && !stale; i++) {
-        let q: THREE.Object3D | null = lights[i]!;
-        while (q && q !== scene) q = q.parent;
-        if (!q) stale = true;
-      }
-      if (stale || (lights.length === 0 && reg.lightScans < 1)) {
-        lights.length = 0;
-        scene.traverse(reg.scanLights);
-        reg.childCount = scene.children.length;
-        reg.lightScans++;
-      }
-
-      let sunVisible = false;
-      let sunCasts = false;
-      if (gl.shadowMap.enabled && tmp.heroCasts) {
-        for (let i = 0; i < lights.length; i++) {
-          const l = lights[i]!;
-          if (!l.castShadow || l.intensity <= 0 || !visibleInScene(l, scene)) continue;
-          // Only the key light, which points the same way as the sun.
-          l.getWorldPosition(tmp.light);
-          l.target.getWorldPosition(tmp.lightTarget);
-          tmp.light.sub(tmp.lightTarget).normalize();
-          if (tmp.light.dot(atmo.sunDir) < 0.98) continue;
-          sunVisible = true;
-          sunCasts = true;
-          break;
-        }
-      }
-      if (heroHasRealShadow(gl.shadowMap.enabled, sunVisible, sunCasts, tmp.heroCasts)) {
-        casters.length = 0;
-        return;
-      }
-
       const fx = tmp.anchor.x;
       const fz = tmp.anchor.z;
       const terrainY = heightAt(fx, fz);
@@ -383,7 +349,9 @@ export function HeroCastShadow({ blob }: { blob: RefObject<THREE.Group | null> }
       let op = heroCastOpacity(atmo.dusk, airH, indoor);
       if (live.swim) op *= 0.45;
       if (place.userData.heroRoot) op *= clamp01(live.cineHeroAlpha ?? 1);
+      replaced = true;
       if (op < 0.004) {
+        // Intentional fade at night or high in the air: don't bring back the regular shadow.
         casters.length = 0;
         return;
       }
@@ -530,11 +498,34 @@ export function HeroCastShadow({ blob }: { blob: RefObject<THREE.Group | null> }
       p.visible = true;
     };
 
-    const subscription = subscribe(scene, update);
+    // The shared sun shadow map draws a faint, hatched hero shadow. The hero alone uses this soft silhouette
+    // at every quality level, so there is never a double shadow and other characters keep their own shadows.
+    const updateExclusive = (gl: THREE.WebGLRenderer) => {
+      replaced = false;
+      try {
+        update(gl);
+      } catch (e) {
+        replaced = false;
+        if (patch.current) patch.current.visible = false;
+        throw e;
+      } finally {
+        const root = blob.current?.parent;
+        if (replaced && root) {
+          const before = replacedMeshes.size;
+          root.traverse(disableRegular);
+          if (replacedMeshes.size !== before) gl.shadowMap.needsUpdate = true;
+        } else if (restoreRegular()) {
+          gl.shadowMap.needsUpdate = true;
+        }
+      }
+    };
+
+    const subscription = subscribe(scene, updateExclusive);
     const reg = subscription.reg;
     // The callback only runs later, after reg has been assigned.
     return () => {
       subscription.unsubscribe();
+      restoreRegular();
       tmp.torso = null;
       tmp.heroRoot = null;
       tmp.blob = null;
