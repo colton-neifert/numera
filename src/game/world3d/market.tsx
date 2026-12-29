@@ -203,7 +203,7 @@ function stepMarket() {
 
 const PLASTERS = ["#e4d5b8", "#e6d0ac", "#d8d0c0", "#e8d6b0", "#dcc8a8", "#d4c6b0"];
 /** Run 477 MARKET_HILL: 12 different warm natural roof colours, one per Market house, with varied pitch. */
-const MKT_ROOFS = [
+export const MKT_ROOFS = [
   { col: "#66798a", pitch: 1.0 },
   { col: "#c4653a", pitch: 1.15 },
   { col: "#5f7a45", pitch: 0.9 },

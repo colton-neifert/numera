@@ -16,6 +16,21 @@ export function roofStyleFor(hex: string): RoofStyle {
 }
 
 /** Roof envelope shared with the house shell: eave height, ridge height, eave half-depth. */
+/** Ridge-end overhang past the wall: 0.55, or 0.7 for thatch (roofGeo draws the slopes out to w/2 + this). */
+export function roofEndOver(style: RoofStyle) {
+  return style === "thatch" ? 0.7 : 0.55;
+}
+
+/**
+ * NUM-206: height of the drawn roof deck (the tile undersides) above the house base at local z, before the
+ * houseTallOf vertical scale. Same bell-cast profile roofGeo draws: eave (s=0) to ridge (s=1).
+ */
+export function roofDeckY(d: number, lz: number) {
+  const { half, yE, yR } = roofDims(d);
+  const s = Math.max(0, Math.min(1, 1 - Math.abs(lz) / half));
+  return yE + (yR - yE) * (0.8 * s + 0.2 * s * s);
+}
+
 export function roofDims(d: number) {
   const half = d * 0.5 + 0.62;
   const rise = Math.tan(0.82) * half * 0.72;
