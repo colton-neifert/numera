@@ -22,6 +22,8 @@ import { HookModel } from "./hookshot";
 import { ShinySword, NightfallSword } from "./treasureModels";
 import { HeroCrown } from "./lakeTreasureArt";
 import { GroundBlob } from "./mats";
+import { HeroCastShadow } from "./heroCastShadow";
+import { useThree } from "@react-three/fiber";
 import { HeroProposalRig } from "./people/heroProposal";
 import { KiteGlider } from "./kiteGlider";
 import { BOW_DEPTH, BOW_HALF } from "../bowAim";
@@ -106,6 +108,7 @@ const GLB = "/game/hero-skinned.glb?v=197";
 
 export function AuthoredHeroPart({ refs, legacy }: Props) {
   const { scene } = useGLTF(GLB);
+  const worldScene = useThree((s) => s.scene);
   const skinnedRoot = useMemo(() => {
     const root = cloneSkinned(scene);
     root.traverse((o) => {
@@ -220,8 +223,12 @@ export function AuthoredHeroPart({ refs, legacy }: Props) {
     <group ref={refs.standLift}>
       <group ref={refs.root} scale={1.1}>
         <group ref={refs.blob}>
-          <GroundBlob radius={0.5} opacity={0.32} y={0.02} />
+          {/* NUM-138: the old round disc stays built (it still drives visibility / airborne fade) but is not drawn. */}
+          <group visible={false}>
+            <GroundBlob radius={0.5} opacity={0.32} y={0.02} />
+          </group>
         </group>
+        {createPortal(<HeroCastShadow blob={refs.blob} />, worldScene)}
         <group ref={refs.bodyLift} position={[0, 0.04, 0]}>
           {/* Continuous skinned body; armature driven by the anchors below. */}
           <primitive object={skinnedRoot} visible={!NEW_HERO} />
