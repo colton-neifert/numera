@@ -483,6 +483,7 @@ import { HiddenLands, tryHiddenRead } from "./hiddenLands";
 import { collideHidden, hiddenMood } from "./hidden";
 import { useDisposable } from "./useDisposable";
 import { StaminaWheel, SweatDrops, tickHeroStamina } from "./staminaPlay";
+import { CharacterWetness } from "./CharacterWetness";
 import { dropCliff, maybeStartCliff, maybeStartSolid, propPerch, tickCliff } from "./cliffPlay";
 import { consumeLastClimbFall } from "./cliffPlay"; // NUM-129
 import { cliffNow } from "./cliffPlay"; // NUM-89
@@ -9744,6 +9745,7 @@ function WorldScene({
           <LedgeStones />
           <StaminaWheel />
           <SweatDrops />
+          <CharacterWetness worldId={worldId} />
           <ClimbSteps worldId={worldId} />
           <ClimbRoom worldId={worldId} />
           <FieldNpcs worldId={worldId} />

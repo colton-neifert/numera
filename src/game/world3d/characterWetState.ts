@@ -7,6 +7,7 @@ export type LookWet = {
   sweat: number;
   runT: number;
   lastGameplay: number;
+  pending: number;
 };
 
 export type LookInput = {
@@ -15,10 +16,11 @@ export type LookInput = {
   rain: boolean;
   running: boolean;
   gameplay: number;
+  splash?: number;
 };
 
 export function createLookWet(): LookWet {
-  return { body: 0, legs: 0, sweat: 0, runT: 0, lastGameplay: 0 };
+  return { body: 0, legs: 0, sweat: 0, runT: 0, lastGameplay: 0, pending: 0 };
 }
 
 const rise = (v: number, target: number, amount: number) => (v < target ? Math.min(target, v + amount) : v);
@@ -48,24 +50,18 @@ export function stepLookWet(s: LookWet, i: Readonly<LookInput>, dt: number) {
 
   if (i.wade && !i.swim) s.legs = rise(s.legs, 1, dt * 3);
 
-  // Other scenes only raise the short gameplay timer when they splash the hero.
-  // Read it; do not change it. Wading itself is a leg-only value (0.7).
   if (!i.swim) {
-    const refreshed = w > previous + 0.00001;
-    if (i.wade) {
-      if (w > 0.7001 && (refreshed || w >= 1.0)) {
-        const target = Math.min(1, 0.45 + w * 0.2);
-        s.body = rise(s.body, target, dt * 3);
-      }
-    } else if (w > 0) {
-      // Leaving the water keeps the residual wading timer below 0.7 for a moment.
-      // Only values no ordinary wade can produce, or a rise from a new splash, count.
-      if (w > 0.7001 || (refreshed && w <= 0.7001 && previous > 0)) {
-        // 1.4 is also the timer left behind when exiting deep water; it is harmless to add it
-        // after leaving deep water because the whole body is already wet.
-        s.body = rise(s.body, Math.min(1, 0.4 + w * 0.22), dt * 3.5);
-      }
+    // A splash observed when the gameplay timer rose above the ordinary wading value.
+    const splash = i.splash ?? (i.gameplay > previous + 0.00001 ? i.gameplay : 0);
+    if (splash > 0.7001) {
+      s.pending = Math.max(s.pending, Math.min(1, 0.4 + splash * 0.22));
     }
+    if (s.pending > 0) {
+      s.body = rise(s.body, s.pending, dt * 4);
+      if (s.body >= s.pending) s.pending = 0;
+    }
+  } else {
+    s.pending = 0;
   }
 
   if (s.legs < s.body) s.legs = s.body;
@@ -84,4 +80,36 @@ export function dripRate(s: Readonly<LookWet>, legsOnly: boolean): number {
   const w = legsOnly ? s.legs : s.body;
   if (w <= 0.015) return 0;
   return 19 * Math.pow(w, 1.8);
+}
+
+/**
+ * Observe writes to the gameplay wetness timer without changing any value or its timing.
+ * Only increases above ordinary wading are remembered as possible splashes.
+ */
+export function observeSplashes(target: { wetT: number }) {
+  const descriptor = Object.getOwnPropertyDescriptor(target, "wetT");
+  const observed = {
+    pending: 0,
+    stop() {
+      if (!descriptor) return;
+      const current = Object.getOwnPropertyDescriptor(target, "wetT");
+      if (current?.get === getter) {
+        Object.defineProperty(target, "wetT", { ...descriptor, value });
+      }
+    },
+  };
+  let value = target.wetT;
+  function getter() { return value; }
+  if (descriptor && descriptor.configurable && "value" in descriptor && descriptor.writable) {
+    Object.defineProperty(target, "wetT", {
+      configurable: descriptor.configurable,
+      enumerable: descriptor.enumerable,
+      get: getter,
+      set(next: number) {
+        if (next > value && next > 0.7001 && next > observed.pending) observed.pending = next;
+        value = next;
+      },
+    });
+  }
+  return observed;
 }
