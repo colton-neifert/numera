@@ -82,7 +82,7 @@ export type HeroIn = {
 export type FoeEvent =
   | { k: "hurtHero"; n: number; fromX: number; fromZ: number; chill?: boolean }
   | { k: "blocked" }
-  | { k: "struck"; dmg: number; glance: boolean }
+  | { k: "struck"; dmg: number; glance: boolean; armorFront?: boolean }
   | { k: "defeated" }
   | { k: "noticed" }
   | { k: "attack" }
@@ -225,8 +225,14 @@ export function hitFoeFrom(f: Foe, hero: HeroIn, solid: Solid | null): FoeEvent[
     return ev;
   }
   const dmg = Math.max(1, Math.round(rule.mult * (1 + hero.power)));
+  const hpBefore = f.hp;
   f.hp -= dmg;
-  ev.push({ k: "struck", dmg, glance: false });
+  // NUM-177: remember whether this hit met intact frontal metal armor (before damage).
+  const before = hpBefore;
+  const open = f.st === "stun" || f.st === "recover";
+  const armorFront = !open && inFront(f, hero.x, hero.z, 0.35) &&
+    (f.sp === "ironback" || ((f.sp === "gloomknight" || f.sp === "ironhulk") && before > def.hp * 0.5));
+  ev.push(armorFront ? { k: "struck", dmg, glance: false, armorFront: true } : { k: "struck", dmg, glance: false });
   f.noticed = true;
   if (f.hp <= 0) {
     set(f, "defeat", 0.6);
@@ -284,8 +290,14 @@ export function stepFoe(f: Foe, dt: number, hero: HeroIn | null, solid: Solid | 
         }
       } else {
         const dmg = Math.max(1, Math.round(rule.mult * (1 + hero.power)));
+        const hpBefore = f.hp;
         f.hp -= dmg;
-        ev.push({ k: "struck", dmg, glance: false });
+        // NUM-177: remember whether this hit met intact frontal metal armor (before damage).
+        const before = hpBefore;
+        const open = f.st === "stun" || f.st === "recover";
+        const armorFront = !open && inFront(f, hero.x, hero.z, 0.35) &&
+          (f.sp === "ironback" || ((f.sp === "gloomknight" || f.sp === "ironhulk") && before > def.hp * 0.5));
+        ev.push(armorFront ? { k: "struck", dmg, glance: false, armorFront: true } : { k: "struck", dmg, glance: false });
         f.noticed = true;
         if (f.hp <= 0) {
           set(f, "defeat", 0.6);

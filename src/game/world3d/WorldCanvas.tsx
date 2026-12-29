@@ -102,7 +102,7 @@ import { revealItem } from "../items";
 import { chestItemAlreadyOwned, OWNED_CHEST_RUPEES } from "../relics";
 import { footContacts } from "../sfxSched";
 import { soundCue } from "./heroFace";
-import { sfx, playClip, heroVoice, playHeroVocal, setShieldMetalProbe, sparkHitSfx } from "../audio";
+import { sfx, playClip, heroVoice, playHeroVocal, setShieldMetalProbe, foeHitSfx } from "../audio";
 import { npcsIn, npcById, passerBy } from "../dialogue";
 import {
   bindGameKeys,
@@ -155,6 +155,7 @@ import { ForestPocket, clampForestCam } from "./forestPocket";
 import { Deepwood, clampDeepCam, collideDeep, onDeepwood, stepDeep, watchIsleDeep } from "./deepwood";
 import { rumble } from "../rumble";
 import { nextSwordHit, playSlot } from "../sfxSlots";
+import { fieldHitSound } from "../hitSounds";
 import { live, MORNING_8, gameClock, duskAmt } from "./live";
 import { HeroBedAnimator } from "./BedRoutines";
 import { roomFlip } from "./roomFinds";
@@ -1060,16 +1061,11 @@ function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: n
     // NUM-111 (Kal): bigger, sparkier hits; strong hits (and finishing blows) get the heavy burst + sparkle sound
     const heavy = dmg * mult > 1 || hp <= 0;
     sparkAt(x - (ax / al) * pull, heightAt(x, z) + 0.8, z - (az / al) * pull, heavy ? 22 : 12, ax, az, heavy ? "heavy" : "hit");
-    sparkHitSfx(heavy, gearSplash ? 0.35 : 0.55);
   }
   crackAt(x, z);
-  const mat =
-    /bat|moth|wing/i.test(kind) ? "bat" :
-    /stone|rock|glyph/i.test(kind) ? "stone" :
-    /metal|armor|guard/i.test(kind) ? "metal" :
-    /wood|stump|door/i.test(kind) ? "wood" :
-    "flesh";
-  sfx.material(mat, dmg > 1);
+  // NUM-177: creatures and people thump; only real metal armor clangs.
+  const heavySound = dmg > 1 || (!p2Strike && !splash && live.swinging && (live.spinning || live.swingKind === 2 || live.swingKind === 3)) || hp <= 0;
+  foeHitSfx(fieldHitSound(kind, worldId), heavySound);
   swingStruck = true;
   if (!splash) wearHit(); // Run 488 DURABILITY: a connecting sword hit wears the held sword
   if (pw) gearPowerHit(pw, worldId, id, x, z, hp); // Run 503: legendary power
@@ -8845,7 +8841,7 @@ function FoeBody({
       if (bossGuard && live.slash && Math.hypot(live.slash.x - pos.current.x, live.slash.z - pos.current.z) < (live.slash.r ?? 1.2) + bodyR) {
         if (live.playT - (live.foeHitT[`g-${spot.id}`] ?? -9) > 0.42) {
           live.foeHitT[`g-${spot.id}`] = live.playT;
-          sfx.block(false);
+          sfx.foeGuard(fieldHitSound(spot.kind, worldId));
           sparkAt(pos.current.x, heightAt(pos.current.x, pos.current.z) + 1, pos.current.z, 9, pos.current.x - live.x, pos.current.z - live.z);
           if (!live.smashed[boss ? "bossguard" : "glyphguard"]) {
             live.smashed[boss ? "bossguard" : "glyphguard"] = true;
@@ -8888,7 +8884,7 @@ function FoeBody({
         // The same guard as Player 1's frontal cut: a boss outside its winded window / the glyphite guard blocks.
         const p2Guarded = ((boss && recoverT.current <= 0) || guardUp) && bd > 0.01 && (-Math.sin(yaw.current) * bx + -Math.cos(yaw.current) * bz) / bd > 0.2;
         if (p2Guarded) {
-          sfx.block(false);
+          sfx.foeGuard(fieldHitSound(spot.kind, worldId));
           sparkAt(pos.current.x, heightAt(pos.current.x, pos.current.z) + 1, pos.current.z, 9, pos.current.x - p2.x, pos.current.z - p2.z);
         } else {
           const r2 = strikeFoeP2(worldId, spot.id, spot.kind, pos.current.x, pos.current.z);

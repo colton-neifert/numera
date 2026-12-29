@@ -41,6 +41,7 @@ export {
 };
 
 import * as V from "./sfxVoices";
+import { BODY_HIT_CLIPS, pickBodyHit, type FoeHitSound } from "./hitSounds";
 import { setClipMusicHost, setClipMuted } from "./clipMusic";
 import { setAmbienceHost, setAmbienceMuted } from "./ambience";
 import { landIntensity, stepVoice, type Surface } from "./sfxSched";
@@ -753,33 +754,26 @@ export const sfx = {
     tone(620, 0.07, "sine", 0.028);
     window.setTimeout(() => tone(480, 0.1, "sine", 0.022), 50);
   },
-  hit: () => {
+  hitRumble: () => rumble(180, 1, 0.78),
+  hit: (heavy = false) => {
     rumble(180, 1, 0.78);
-    noise(0.12, 0.04, 380);
-    tone(196, 0.12, "triangle", 0.032);
-    window.setTimeout(() => tone(147, 0.1, "sine", 0.02), 40);
+    foeHitSfx("thump", heavy);
+  },
+  /** An enemy deflects a hit. This is not the hero's shield and does not wear it. */
+  foeGuard: (sound: FoeHitSound) => {
+    rumbleKind("block");
+    foeHitSfx(sound, false, 0.9);
   },
   /** One impact voice. Material picks the body of the sound. Strength picks the size. */
   material: (kind: "flesh" | "wood" | "stone" | "metal" | "grass" | "bat" = "flesh", heavy = false) => {
-    count(`mat-${kind}`);
-    const g = heavy ? 1.4 : 1;
-    // Run 457 ROUND13 (Payton t1401u/t1404u): recorded hits. Flesh = a soft juicy splat (round 13 SPLAT 2) mixed with the old soft
-    // body thump; wood / stone / metal = the round 13 hit clips. Grass and bat keep the old voices.
-    if (kind === "flesh" || kind === "wood" || kind === "stone" || kind === "metal") {
+    count("mat-" + kind);
+    if (kind === "flesh" || kind === "bat") {
+      foeHitSfx("thump", heavy);
+    } else if (kind === "wood" || kind === "stone" || kind === "metal") {
       const rate = (heavy ? 0.92 : 1) * (0.96 + Math.random() * 0.08);
-      if (kind === "flesh") {
-        playClip("hit-splat", heavy ? 1 : 0.9, { rate });
-        noise(0.09, 0.03 * g, 200);
-      } else playClip(kind === "wood" ? "hit-wood" : kind === "stone" ? "hit-rock" : "hit-metal", heavy ? 1 : 0.85, { rate });
+      playClip(kind === "wood" ? "hit-wood" : kind === "stone" ? "hit-rock" : "hit-metal", heavy ? 1 : 0.85, { rate });
     } else {
-      // Grass and bat keep the old synthesized voices (Run 457: the other materials play recorded clips above).
-      if (kind === "bat") onBus((a, out, t) => V.swordImpact(a, out, t, heavy));
-      if (kind === "grass") {
-        noise(0.08, 0.02, 520);
-      } else {
-        noise(0.05, 0.04 * g, 360);
-        tone(150, 0.06, "triangle", 0.02);
-      }
+      noise(0.08, 0.02, 520);
     }
   },
   doorSlam: () => {
@@ -796,6 +790,10 @@ export const sfx = {
    * Light = short bright cut; heavy (combo finisher, jump slam) = longer, lower, fuller sweep. */
   swing: (heavy = false) => {
     count("swing");
+    if (!muted && !bodyHitsPreloaded && ac()) {
+      bodyHitsPreloaded = true;
+      for (const clip of BODY_HIT_CLIPS) void loadClip(clip);
+    }
     // Run 457 ROUND13 (Payton t1404u "add all"): the recorded sword-swing whoosh (round 13 SWING 1) replaces the synthesized swish.
     playClip("sword-swing", heavy ? 0.95 : 0.8, { rate: heavy ? 0.86 : 0.97 + Math.random() * 0.06 });
     return;
@@ -2904,12 +2902,7 @@ export function setShieldMetalProbe(fn: () => boolean) {
   shieldMetal = fn;
 }
 
-/**
- * NUM-111 (Kal, Dec 21: "make the sparks when you hit people way sparkier and bigger. And make sound effects."):
- * stylized (a bit cartoony) sparkle-hit clips layered on hits, and a soft boing on jumpy foes' hops.
- * Each plays with a little pitch / volume variety. If a clip fails to load, the old sound plays instead
- * (sparkle hits fall back to the classic hit-metal ring; hops fall back to foe-hop).
- */
+/** NUM-111: sparkle clips retained for reference; NUM-177 hits use recorded body thumps. */
 export const NUM111_CLIPS = { sparkHit: "spark-hit-111", sparkHeavy: "spark-heavy-111", hopBoing: "hop-boing-111" } as const;
 function playClipOrFallback(name: string, fallback: string, vol: number, rate: number, pan?: number) {
   if (muted) return;
@@ -2919,20 +2912,38 @@ function playClipOrFallback(name: string, fallback: string, vol: number, rate: n
     playClip(buf ? name : fallback, buf ? vol : vol * 0.7, { rate, pan });
   });
 }
-let sparkSfxAt = -1e9;
-/** Sparkle burst on a hit. heavy = strong / finishing blows (bigger, lower sparkle). */
-export function sparkHitSfx(heavy = false, vol = 0.55) {
-  try {
-    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
-    if (now - sparkSfxAt < 60) return; // one sparkle per swing, even if it hits several foes
-    sparkSfxAt = now;
-    count(heavy ? "spark-heavy-111" : "spark-hit-111");
-    const v = vol * (heavy ? 1.2 : 1) * (0.92 + Math.random() * 0.16);
-    playClipOrFallback(heavy ? NUM111_CLIPS.sparkHeavy : NUM111_CLIPS.sparkHit, "hit-metal", v, (heavy ? 0.9 : 1) * (0.94 + Math.random() * 0.12));
-  } catch {
-    /* stay silent */
+let bodyHitsPreloaded = false;
+/** NUM-177: one recorded impact per hit; metal only for actual armor or shields. */
+export function foeHitSfx(sound: FoeHitSound, heavy = false, volume = 1) {
+  if (muted || volume <= 0) return;
+  count(sound === "thump" ? (heavy ? "body-hit-heavy" : "body-hit") : "foe-hit-" + sound);
+  if (sound === "thump") {
+    const hit = pickBodyHit(heavy);
+    if (!ac()) return;
+    void loadClip(hit.clip).then(async (buf) => {
+      if (muted) return;
+      const vol = Math.min(1.35, hit.volume * volume);
+      if (buf) {
+        playClip(hit.clip, vol, { rate: hit.rate });
+        return;
+      }
+      for (const other of BODY_HIT_CLIPS) {
+        if (other === hit.clip) continue;
+        if (await loadClip(other)) {
+          if (!muted) playClip(other, vol, { rate: hit.rate });
+          return;
+        }
+      }
+    });
+    return;
   }
+  const rate = (heavy ? 0.92 : 1) * (0.96 + Math.random() * 0.08);
+  const clip = sound === "wood"
+    ? (Math.random() < 0.5 ? "shield-wood-1" : "shield-wood-2")
+    : sound === "stone" ? "hit-rock" : "hit-metal";
+  playClip(clip, Math.min(1, (heavy ? 1 : 0.85) * volume), { rate });
 }
+
 let hopSfxAt = -1e9;
 /** Soft boing when a nearby jumpy foe / critter hops. sx/sz: where it hopped (fades with distance). */
 export function hopBoingSfx(sx: number, sz: number, heroX: number, heroZ: number, vol = 0.22, pitch = 1) {
