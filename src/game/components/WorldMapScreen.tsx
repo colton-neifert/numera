@@ -9,11 +9,12 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { live } from "../world3d/live";
-import { fieldHeight, pathU, standingInWater, VX, VZ, VR } from "../world3d/field";
+import { fieldHeight, pathU, standingInWater, VX, VZ, VR, VILLAGE_LOTS, vWorld } from "../world3d/field";
 import { CITY, CITY_R, CITY_NAME, GATES, PLAZA_R } from "../world3d/cityShape";
 import { ALDERHAVEN_SITE, NAMED_ISLANDS, SEA_Y, coastQ, coreKeep, islandBiome, islandMacro, snowW, vnoise } from "../world3d/island/islandShape";
 import { ALDERHAVEN_BUILDINGS } from "../world3d/alderhavenRules";
-import { drawPeak } from "../worldMapArt";
+import { drawPeak, fitPeakToLand } from "../worldMapArt";
+import { drawMeadowDetail, drawOakstead, heroNearOakstead, OAKSTEAD } from "../worldMapVillage";
 import { buildMapFeatures, clampPan, mapFit, mapProject, mapUnproject, type MapView } from "../worldMapView";
 import { useGame } from "../store";
 import { MAP_BOUNDS, mapMarkers, worldToMap } from "../worldMapRules";
@@ -186,6 +187,15 @@ function paint() {
       }
       const grain = (n2 - 0.5) * 0.09 * (1 - sand) + (n1 - 0.5) * 0.06;
       br *= 1 + grain; bg *= 1 + grain; bb *= 1 + grain;
+    }
+    if ((wx < -1800 || wx > 2200) && k === 0 && h > SEA_Y + 2.6 && h < 100) {
+      const meadow = (1 - sn) * (1 - Math.min(1, bio.dry)) * (1 - sand);
+      const patch = vnoise(wx * 0.006 + 11.4, wz * 0.007 - 4.2) - 0.5;
+      const ridge = vnoise(wx * 0.014 - 3.7, wz * 0.018 + 8.1) - 0.5;
+      const t = meadow * (patch * 0.16 + ridge * 0.07);
+      br *= 1 + t * 1.15;
+      bg *= 1 + t;
+      bb *= 1 + t * 0.65;
     }
     br = mix(br, 150, rockF * (1 - sand));
     bg = mix(bg, 144, rockF * (1 - sand));
@@ -375,7 +385,7 @@ function drawCastle(g: CanvasRenderingContext2D, px: number, py: number) {
 
 function illustrate(c: HTMLCanvasElement) {
   const g = c.getContext("2d")!;
-  const feat = buildMapFeatures((x, z) => (coreKeep(x, z) > 0.01 ? fieldHeight(x, z) : islandMacro(x, z)));
+  const feat = buildMapFeatures((x, z) => (coreKeep(x, z) > 0.01 ? fieldHeight(x, z) : islandMacro(x, z)), VILLAGE_LOTS.map((l) => vWorld(l.ox, l.oz)));
   // Shoreline shading: just off the light shallow shelf, a slightly deeper band gives the coast depth.
   const img = g.getImageData(0, 0, W, H);
   const d = img.data;
@@ -409,6 +419,24 @@ function illustrate(c: HTMLCanvasElement) {
     }
   }
   g.putImageData(img, 0, 0);
+  // Every illustrated feature is kept on dry land, including the whole side-view silhouette.
+  const landMask = new Uint8Array(W * H);
+  for (let j = 0; j < H; j++) {
+    for (let i = 0; i < W; i++) {
+      const idx = (j + HALO) * GW + i + HALO;
+      const k = bakeK![idx]!;
+      landMask[j * W + i] = k !== 2 && k !== 3 && !waterAt(i, j) ? 1 : 0;
+    }
+  }
+  const basePixels = new Uint8ClampedArray(d);
+  const ground = (i: number, j: number) => {
+    const idx = (j + HALO) * GW + i + HALO;
+    const x = B.x0 + (i + 0.5) * MPP, z = B.z0 + (j + 0.5) * MPP;
+    const h = bakeH![idx]!;
+    const o = (j * W + i) * 4;
+    return { x, z, h, meadow: bakeK![idx] === 0 && h > SEA_Y + 2.6 && h < 100 && basePixels[o + 1]! > basePixels[o]! + 18 && basePixels[o + 1]! > basePixels[o + 2]! + 25 };
+  };
+  for (const _ of drawMeadowDetail(g, W, H, landMask, ground)) { /* synchronous for now */ }
 
   {
     // Ringhold's round wall, gates and plaza, baked so they lean back with the map.
@@ -433,15 +461,37 @@ function illustrate(c: HTMLCanvasElement) {
     }
   }
   for (const t of feat.trees) drawTree(g, mpx(t.x), mpz(t.z), t.kind, t.s, t.tone);
-  const houses = feat.houses.map((hs) => ({ ...hs }));
+  const houses = feat.houses.filter((hs) => hs.town !== "oakstead").map((hs) => ({ ...hs }));
   for (const b of ALDERHAVEN_BUILDINGS) houses.push({ x: b.x, z: b.z, s: b.kind === "inn" ? 1.5 : b.kind === "snack" ? 0.75 : 1.05, roof: b.roof, town: "alderhaven" });
   type Item = { z: number; draw: () => void };
   const items: Item[] = [];
   for (const hs of houses) items.push({ z: hs.z, draw: () => drawHouse(g, mpx(hs.x), mpz(hs.z), hs.s, hs.roof) });
   items.push({ z: feat.castle.z, draw: () => drawCastle(g, mpx(feat.castle.x), mpz(feat.castle.z)) });
-  for (const p of feat.peaks) items.push({ z: p.z, draw: () => drawPeak(g, mpx(p.x), mpz(p.z), p) });
+  for (const p of feat.peaks) items.push({ z: p.z, draw: () => {
+    const fit = fitPeakToLand(p, (dx, dy) => {
+      const i = Math.floor(mpx(p.x) + dx), j = Math.floor(mpz(p.z) + dy);
+      return i >= 0 && j >= 0 && i < W && j < H && landMask[j * W + i] === 1;
+    });
+    g.save();
+    g.translate(mpx(p.x), mpz(p.z));
+    g.scale(fit, fit);
+    drawPeak(g, 0, 0, p);
+    g.restore();
+  } });
   items.sort((a, b) => a.z - b.z);
   for (const it of items) it.draw();
+  const finished = g.getImageData(0, 0, W, H);
+  const fd = finished.data;
+  for (let n = 0; n < W * H; n++) {
+    if (!landMask[n]) {
+      const o = n * 4;
+      fd[o] = basePixels[o]!;
+      fd[o + 1] = basePixels[o + 1]!;
+      fd[o + 2] = basePixels[o + 2]!;
+      fd[o + 3] = basePixels[o + 3]!;
+    }
+  }
+  g.putImageData(finished, 0, 0);
 }
 
 function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -682,6 +732,8 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
     }
   }
 
+  if (baked) drawOakstead(g, P(OAKSTEAD.x, OAKSTEAD.z), P(live.x, live.z), dpr, cw, view.zoom ?? 1);
+
   // Markers: awakened stations and the hero only.
   const quests = useGame.getState().quests;
   const markers = mapMarkers(quests, { x: live.x, z: live.z, yaw: live.yaw });
@@ -725,7 +777,8 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
   // Hero arrow, turned with his facing (yaw 0 faces -z = north = up; screen rotation is -yaw).
   {
     const p = P(live.x, live.z);
-    const s = 15 * dpr;
+    const crowded = heroNearOakstead(p, P(OAKSTEAD.x, OAKSTEAD.z), dpr, cw, view.zoom ?? 1);
+    const s = (crowded ? (cw / dpr < 600 ? 7 : 9) : 15) * dpr;
     g.save();
     g.translate(p.x, p.y);
     g.rotate(-live.yaw);

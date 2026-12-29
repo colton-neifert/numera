@@ -277,3 +277,25 @@ export function drawPeak(
     fill([[cx + rw * 0.4, cy - rh * 1.15], [cx + rw, cy + rh * 0.1], [cx + rw * 0.2, cy + rh * 0.55], [cx - rw * 0.1, cy]], pal[4]!);
   }
 }
+
+/** Shrink a mountain only when its side-view silhouette would reach water. */
+export function fitPeakToLand(p: MapPeak, dry: (dx: number, dy: number) => boolean): number {
+  const { width, height } = peakShape(p);
+  for (let fit = 1; fit > 0.2; fit -= 0.1) {
+    let ok = true;
+    // Samples follow a conservative envelope of the mountain, foothills and rubble.
+    for (let row = 0; row <= 6 && ok; row++) {
+      const t = row / 6;
+      const y = -height + t * height * 1.25;
+      const half = width * (0.12 + 0.62 * Math.min(1, t * 1.35));
+      for (let col = -6; col <= 6; col++) {
+        if (!dry((col / 6) * half * fit, y * fit)) {
+          ok = false;
+          break;
+        }
+      }
+    }
+    if (ok) return fit;
+  }
+  return 0.2;
+}

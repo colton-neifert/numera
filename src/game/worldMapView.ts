@@ -15,6 +15,8 @@ import {
   DUSKSPIRE_SITE,
   SEA_Y,
   VOLCANO,
+  WIND_CLIFF,
+  vnoise,
   coastQ,
   coreKeep,
   islandBiome,
@@ -23,6 +25,8 @@ import {
   volcanoW,
 } from "./world3d/island/islandShape";
 import { MAP_BOUNDS } from "./worldMapRules";
+import { OAKSTEAD } from "./worldMapVillage";
+export { OAKSTEAD } from "./worldMapVillage";
 
 /** How far the map leans back, in degrees (0 = straight down). Judged by eye: slight, not too much. */
 export const MAP_TILT_DEG = 19;
@@ -123,7 +127,7 @@ export function clampPan(view: MapView): { panU: number; panV: number } {
 // ---------------------------------------------------------------------------------------------------------------
 // Illustrated features
 
-export type MapTree = { x: number; z: number; kind: "pine" | "leaf" | "snowpine"; s: number; tone: number };
+export type MapTree = { x: number; z: number; kind: "pine" | "leaf" | "snowpine"; s: number; tone: number; scattered?: boolean };
 export type MapPeak = {
   x: number;
   z: number;
@@ -212,13 +216,75 @@ export function placeTrees(h: HeightFn, step = 62): MapTree[] {
       const sl = Math.abs(h(x + 6, z) - h(x - 6, z)) + Math.abs(h(x, z + 6) - h(x, z - 6));
       if (sl > 9) continue;
       if (volcanoW(x, z) > 0.25) continue;
+      if (Math.hypot(x - OAKSTEAD.x, z - OAKSTEAD.z) < 100) continue;
       if (Math.hypot(x - ALDERHAVEN_SITE.x, z - ALDERHAVEN_SITE.z) < ALDERHAVEN_SITE.rIn) continue;
       if (Math.hypot(x - DUSKSPIRE_SITE.x, z - DUSKSPIRE_SITE.z) < DUSKSPIRE_SITE.rOut) continue;
       const kind: MapTree["kind"] = snow > 0.35 && pine >= leaf ? "snowpine" : leaf > pine ? "leaf" : "pine";
       out.push({ x, z, kind, s: 0.8 + hash2(ix - 9, iz + 4) * 0.45, tone: hash2(ix + 31, iz - 11) });
     }
   }
+  if (step === 62) out.push(...placeScatteredTrees(h, out));
+  return out.sort((a, b) => a.z - b.z || a.x - b.x);
+}
+
+// Same lattice and noise rules as islandPines(lite), sampled sparsely so each added tree is an actual game tree.
+function pineHash(ix: number, iz: number) {
+  let h = (ix * 374761393 + iz * 668265263) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+}
+
+export function placeScatteredTrees(h: HeightFn, existing: MapTree[] = []): MapTree[] {
+  const out: MapTree[] = [];
+  const st = 17;
+  // Visit small groups of lattice cells across the outer lands.
+  for (let row = 0; -2900 + row * st <= 3750; row += 12) {
+    for (let col = 0; -4650 + col * st <= 4200; col += 12) {
+      let found = 0;
+      const offset = Math.floor(hash2(col + 91, row - 37) * 144);
+      for (let n = 0; n < 32 && found < 1; n++) {
+        const qn = (offset + n * 37) % 144;
+        const rr = row + Math.floor(qn / 12), cc = col + (qn % 12);
+        const gx = -4650 + cc * st, gz = -2900 + rr * st;
+        if (gx > 4200 || gz > 3750) continue;
+        if (!(gx < -1800 || gx > 2200)) continue;
+        if (((Math.round(gx / st) & 1) || (Math.round(gz / st) & 1))) continue;
+        const ix = Math.round(gx / st), iz = Math.round(gz / st);
+        const x = gx + (pineHash(ix, iz) - 0.5) * st * 0.9;
+        const z = gz + (pineHash(iz + 7, ix - 3) - 0.5) * st * 0.9;
+        if (n === 0) {
+          // Open meadows and deep sea have no pines; skip the whole group cheaply.
+          const near = woodAt(gx + 100, gz + 100);
+          const b0 = islandBiome(gx + 100, gz + 100);
+          if (near.pine < 0.001 && b0.mount < 0.001) break;
+        }
+        const chance = pineHash(ix * 3 + 1, iz * 5 - 2);
+        if (chance > 0.65) continue;
+        const b = islandBiome(x, z);
+        let want = b.pine * (0.35 + 0.65 * sstepMap(0.35, 0.62, vnoise(x * 0.012, z * 0.012)));
+        want = Math.max(want, b.mount * 0.28 * sstepMap(0.5, 0.7, vnoise(x * 0.02 + 4, z * 0.02)));
+        want *= (1 - b.dry) * (1 - b.mesa * 0.85) * (1 - volcanoW(x, z));
+        if (chance > want || want < 0.001) continue;
+        if (coreKeep(x, z) > 0.02 || coastQ(x, z) > 0.9) continue;
+        const y = h(x, z);
+        if (y < SEA_Y + 2.6 || y > 150) continue;
+        const sl = Math.abs(h(x + 2, z) - h(x - 2, z)) + Math.abs(h(x, z + 2) - h(x, z - 2));
+        if (sl > 3.2) continue;
+        if (Math.hypot(x - WIND_CLIFF.x, z - WIND_CLIFF.z) < WIND_CLIFF.rOut + 8) continue;
+        if (Math.hypot(x - ALDERHAVEN_SITE.x, z - ALDERHAVEN_SITE.z) < ALDERHAVEN_SITE.rOut) continue;
+        if (Math.hypot(x - DUSKSPIRE_SITE.x, z - DUSKSPIRE_SITE.z) < DUSKSPIRE_SITE.rOut) continue;
+        found++;
+        if (snowW(x, z) > 0.5) continue;
+        if (existing.some((t) => Math.abs(t.x - x) < 110 && Math.abs(t.z - z) < 110)) continue;
+        out.push({ x, z, kind: "pine", s: 0.8 + pineHash(ix - 9, iz + 4) * 0.3, tone: hash2(ix + 31, iz - 11), scattered: true });
+      }
+    }
+  }
   return out;
+}
+
+function sstepMap(a: number, b: number, x: number) {
+  return smooth(Math.max(0, Math.min(1, (x - a) / (b - a))));
 }
 
 function smooth(v: number) {
@@ -296,11 +362,10 @@ function mkPeak(x: number, z: number, y: number, seed: number): MapPeak {
   return { x, z, h: y, size, snow: vol ? 0 : snow, volcano: vol, seed };
 }
 
-export function placeHouses(): MapHouse[] {
+export function placeHouses(oakstead: { x: number; z: number }[] = []): MapHouse[] {
   const out: MapHouse[] = [];
-  // Oakstead village lots (local offsets from field VILLAGE_LOTS, relative to the village pull origin).
-  const lots: [number, number][] = [[-24, -66], [0, -50], [16, -52], [-14, -74], [24, -66], [-24, -88], [8, -96], [22, -90], [-36, -78], [34, -98], [2, -116], [-34, -126], [32, -112], [46, -94]];
-  for (const [ox, oz] of lots) out.push({ x: ox, z: oz, s: 1, roof: "#b5563a", town: "oakstead" });
+  // Actual Oakstead lots, converted to world space by the field's village transform.
+  oakstead.forEach((p, i) => out.push({ x: p.x, z: p.z, s: 1, roof: i % 3 === 0 ? "#c46a3c" : "#b5563a", town: "oakstead" }));
   // Ringhold: houses in rings inside the round wall.
   for (let k = 0; k < 10; k++) {
     const a = (k / 10) * Math.PI * 2 + 0.3;
@@ -313,6 +378,6 @@ export function placeHouses(): MapHouse[] {
   return out;
 }
 
-export function buildMapFeatures(h: HeightFn): MapFeatures {
-  return { trees: placeTrees(h), peaks: placePeaks(h), houses: placeHouses(), castle: { x: DUSKSPIRE_SITE.x, z: DUSKSPIRE_SITE.z } };
+export function buildMapFeatures(h: HeightFn, oakstead: { x: number; z: number }[] = []): MapFeatures {
+  return { trees: placeTrees(h), peaks: placePeaks(h), houses: placeHouses(oakstead), castle: { x: DUSKSPIRE_SITE.x, z: DUSKSPIRE_SITE.z } };
 }
