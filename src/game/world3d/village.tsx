@@ -7,7 +7,6 @@ import { FIRE_NEEDS_WAYSTONE, MARSH_BY_POND } from "../order";
 import { payOnce } from "./discovery";
 import { rockGeo, rockSolidMaterial } from "./rockMat";
 import { useFrame } from "@react-three/fiber";
-import { Stump } from "./stump";
 import { LushRiver, pondDisc, waterMaterial } from "./lush/water";
 import { TOWN_DRAIN } from "./lush/waterRuns";
 import { SpringHead } from "./waterArt";
@@ -215,7 +214,12 @@ export function collideVillage(nx: number, nz: number, _sprint = false): { x: nu
     hit = true;
   };
   apply(pushRing(x, z, FIRE_PIT.x, FIRE_PIT.z, 1.05), "fire");
-  for (const c of fireChairs) apply(pushRing(x, z, c.x, c.z, 0.32), "chair");
+  for (const c of fireChairs) {
+    // A log seat is a capsule along its length; yaw's local x axis is (cos yaw, -sin yaw).
+    const tx = Math.cos(c.yaw), tz = -Math.sin(c.yaw);
+    const t = Math.max(-0.5, Math.min(0.5, (x - c.x) * tx + (z - c.z) * tz));
+    apply(pushRing(x, z, c.x + tx * t, c.z + tz * t, 0.4), "chair");
+  }
   // Run 471 OAK_HILL: the old green's fire, wells, fountain, wagon and hay went with the town (oakHillArt draws and
   // collides the new ones); the beacons now stand round Oakstead's well on the hill.
   if (OLD_GREEN_DRESS) {
@@ -247,8 +251,17 @@ export function collideGates(_nx: number, _nz: number): { x: number; z: number }
 function LogSeat({ x, z, yaw }: { x: number; z: number; yaw: number }) {
   const y = heightAt(FIRE_PIT.x + x, FIRE_PIT.z + z) - heightAt(FIRE_PIT.x, FIRE_PIT.z);
   return (
-    <group position={[x, y, z]} rotation={[0, yaw, 0]}>
-      <Stump r={0.3} h={0.32} rotation={yaw * 3} />
+    <group name="green-camp-log-seat" position={[x, y, z]} rotation={[0, yaw, 0]}>
+      <mesh position={[0, 0.17, 0]} rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.18, 0.2, 1.35, 9]} />
+        {lamb("#6b4529", { kind: "wood" })}
+      </mesh>
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * 0.678, 0.17, 0]} rotation={[0, side * Math.PI / 2, 0]}>
+          <circleGeometry args={[0.15, 9]} />
+          {lamb("#c7a477")}
+        </mesh>
+      ))}
     </group>
   );
 }
@@ -317,21 +330,6 @@ function VillageFire() {
       {fireChairs.map((c, i) => (
         <LogSeat key={i} x={c.x - FIRE_PIT.x} z={c.z - FIRE_PIT.z} yaw={c.yaw} />
       ))}
-      <group position={[-5.6, 0, 1.8]}>
-        {[0, 1, 2, 3].map((i) => (
-          <mesh key={i} position={[(i % 2) * 0.28, 0.14 + Math.floor(i / 2) * 0.16, (i % 2) * 0.06]} rotation={[0.05, 0.4, Math.PI / 2]} castShadow>
-            <cylinderGeometry args={[0.09, 0.1, 0.72, 6]} />
-            {lamb("#6a4428", { kind: "wood" })}
-          </mesh>
-        ))}
-      </group>
-      <group position={[5.4, 0, -1.5]}>
-        <Stump r={0.3} h={0.62} rotation={0.8} />
-        <mesh position={[0.72, 0.22, 0.25]} castShadow>
-          <cylinderGeometry args={[0.2, 0.22, 0.42, 8]} />
-          {lamb("#5a4630", { kind: "wood" })}
-        </mesh>
-      </group>
     </group>
   );
 }
