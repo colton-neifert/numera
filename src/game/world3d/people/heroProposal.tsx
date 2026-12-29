@@ -10,6 +10,7 @@ import { reachBackPose } from "../reachBack";
 import { climbLimbs, climbState } from "../climbLimbs";
 import { applySummitPose } from "../titlePeak";
 import { kitTucksHair, useKitId, KitSlot, usePal } from "./heroOutfitKit";
+import { buildLooseClothes } from "./heroLooseClothes";
 import { HERO_EAR, HERO_EAR_ROT, heroEarGeo } from "./heroEar";
 import { SecretSkullMask } from "../secretSkullMask";
 import { EXPR_POSES, HERO_GESTURES, gestureW, headTurn, heroFace, kneeBend, newHeroFace, newInputs, stepHeroFace, type FacePose } from "../heroExpr";
@@ -1811,9 +1812,27 @@ function TorsoPart({ B }: { B: Body }) {
     </TorsoSpace>
   );
 }
+/* ---------------------------------------------------------------- NUM-171 loose everyday hero clothes */
+const looseCache = new WeakMap<Body, ReturnType<typeof buildLooseClothes>>();
+export function looseHeroClothes(B: Body) {
+  let g = looseCache.get(B);
+  if (!g) {
+    g = buildLooseClothes(B, TORSO_K);
+    looseCache.set(B, g);
+  }
+  return g;
+}
+/** Armor and suits are cut for the original body; keep those bodies exactly as they were. */
+function useLooseClothes(B: Body) {
+  const id = useKitId();
+  return id ? null : looseHeroClothes(B);
+}
+const stitchMat = () => plain("#f1dfb8");
+
 function UpperArmPart({ B, i }: { B: Body; i: number; cap?: boolean }) {
   const pal = usePal();
-  const a = B.arms[i]!;
+  const loose = useLooseClothes(B);
+  const a = loose ? loose.arms[i]! : B.arms[i]!;
   return (
     <TorsoSpace>
       <mesh geometry={a.upper} material={cloth(pal.shirt)} castShadow />
@@ -1859,7 +1878,8 @@ function Scabbard({ g }: { g: ReturnType<typeof scabbardGeos> }) {
 }
 function ForeArmPart({ B, i }: { B: Body; i: number }) {
   const pal = usePal();
-  const a = B.arms[i]!;
+  const loose = useLooseClothes(B);
+  const a = loose ? loose.arms[i]! : B.arms[i]!;
   return (
     <TorsoSpace>
       <mesh geometry={a.fore} material={cloth(pal.shirt)} castShadow />
@@ -1899,9 +1919,16 @@ function HandPart({ G, B, i, tilt, open, fist, mudra }: { G: Geos; B: Body; i: n
 }
 function ThighPart({ B, i }: { B: Body; i: number }) {
   const pal = usePal();
+  const loose = useLooseClothes(B);
   return (
     <LegSpace>
-      <mesh geometry={B.legs[i]!.trousers} material={cloth(pal.overalls)} castShadow />
+      <mesh geometry={loose ? loose.legs[i]!.trousers : B.legs[i]!.trousers} material={cloth(pal.overalls)} castShadow />
+      {loose?.legs[i]!.patches.map((p) => (
+        <group key={p.name} name={`nhDenimPatch-${p.name}`}>
+          <mesh geometry={p.cloth} material={cloth(p.color)} castShadow />
+          <mesh geometry={p.stitches} material={stitchMat()} />
+        </group>
+      ))}
       <KitSlot slot="thigh" i={i} B={B} />
     </LegSpace>
   );
@@ -1909,10 +1936,11 @@ function ThighPart({ B, i }: { B: Body; i: number }) {
 function ShinPart({ B, i }: { B: Body; i: number }) {
   const pal = usePal();
   const l = B.legs[i]!;
+  const loose = useLooseClothes(B);
   return (
     <LegSpace>
-      <mesh geometry={l.trousersLo} material={cloth(pal.overalls)} castShadow />
-      <mesh geometry={l.kneeCap} material={cloth(pal.overalls)} castShadow />
+      <mesh geometry={loose ? loose.legs[i]!.trousersLo : l.trousersLo} material={cloth(pal.overalls)} castShadow />
+      <mesh geometry={loose ? loose.legs[i]!.kneeCap : l.kneeCap} material={cloth(pal.overalls)} castShadow />
       <mesh geometry={l.shaft} material={leather(pal.boot)} castShadow />
       <mesh geometry={l.cuff} material={leather(pal.bootLight)} castShadow />
       <mesh geometry={l.tongue} material={leather(pal.tongue)} castShadow />
