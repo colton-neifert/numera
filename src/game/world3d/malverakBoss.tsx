@@ -44,18 +44,27 @@ const SKIN = "#d9a77e";
 
 /** Smaller dark near-black purple flames licking off Malverak's shoulders, upper back and outer arms (torso space). */
 const MALV_FLAME_SPOTS = [
-  { x: -0.62, y: 0.62, z: -0.08, w: 0.34, h: 0.56 }, // left shoulder/deltoid
-  { x:  0.62, y: 0.62, z: -0.08, w: 0.34, h: 0.56 }, // right shoulder/deltoid
-  { x: -0.34, y: 0.72, z: -0.18, w: 0.32, h: 0.52 }, // left upper trap/collar back
-  { x:  0.34, y: 0.72, z: -0.18, w: 0.32, h: 0.52 }, // right upper trap/collar back
-  { x:  0.00, y: 0.52, z: -0.26, w: 0.38, h: 0.58 }, // center upper back
-  { x: -0.76, y: 0.28, z: -0.04, w: 0.26, h: 0.44 }, // left outer bicep/arm
-  { x:  0.76, y: 0.28, z: -0.04, w: 0.26, h: 0.44 }, // right outer bicep/arm
-  { x:  0.00, y: 0.16, z: -0.28, w: 0.34, h: 0.48 }, // lower back
-  { x: -0.78, y: -0.22, z:  0.06, w: 0.22, h: 0.36 }, // left forearm
-  { x:  0.78, y: -0.22, z:  0.06, w: 0.22, h: 0.36 }, // right forearm
-  { x:  0.82, y: -0.72, z: -0.46, w: 0.30, h: 0.42 }, // sweeping cape hem right
-  { x: -0.46, y: -0.80, z: -0.46, w: 0.28, h: 0.38 }, // cape hem left
+  // Bases sit inside the body so each flame grows out of the skin instead of floating beside it.
+  { x: -0.56, y: 0.66, z: -0.12, w: 0.32, h: 0.62 }, // left shoulder/deltoid
+  { x:  0.56, y: 0.66, z: -0.12, w: 0.32, h: 0.62 }, // right shoulder/deltoid
+  { x: -0.30, y: 0.74, z: -0.20, w: 0.30, h: 0.58 }, // left upper trap/collar back
+  { x:  0.30, y: 0.74, z: -0.20, w: 0.30, h: 0.58 }, // right upper trap/collar back
+  { x:  0.00, y: 0.62, z: -0.30, w: 0.34, h: 0.62 }, // center upper back
+  { x:  0.00, y: 0.30, z: -0.32, w: 0.30, h: 0.50 }, // lower back
+] as const;
+/** Arm flames, in arm space, so they stay on the arm through the tell, swipe and guard. */
+const MALV_ARM_FLAME_R = [
+  { x: 0.26, y: -0.10, z: -0.08, w: 0.22, h: 0.42 },
+  { x: 0.34, y: -0.52, z: -0.06, w: 0.18, h: 0.34 },
+] as const;
+const MALV_ARM_FLAME_L = [
+  { x: -0.26, y: -0.10, z: -0.08, w: 0.22, h: 0.42 },
+  { x: -0.34, y: -0.52, z: -0.06, w: 0.18, h: 0.34 },
+] as const;
+/** Cape-hem flames, in cape-group space, rooted on the cloth near the torn hem. */
+const MALV_CAPE_FLAME_SPOTS = [
+  { x: 1.05, y: -1.28, z: -0.50, w: 0.28, h: 0.42 },
+  { x: -0.42, y: -1.38, z: -0.52, w: 0.26, h: 0.40 },
 ] as const;
 
 export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?: FangPose; poseRef?: MutableRefObject<FangPose>; act?: FighterAct; seed?: number }) {
@@ -157,6 +166,7 @@ export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?:
           </mesh>
           {/* sweeping torn cape with real 3D folds and gold trim */}
           <group ref={cape} position={[0, 0.6, -0.28]}>
+            <VioletFlames seed={4.1} dark spots={MALV_CAPE_FLAME_SPOTS} />
             <mesh geometry={G.cape} castShadow>
               <meshToonMaterial color="#ffffff" gradientMap={grad} side={THREE.DoubleSide} vertexColors />
             </mesh>
@@ -209,6 +219,7 @@ export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?:
           </mesh>
           {/* right arm + giant sculpted fist (no sword; empty group kept for pose-contract test) */}
           <group ref={armR} position={[0.52, 0.55, 0]} rotation={[0, 0, -0.15]}>
+            <VioletFlames seed={3.2} dark spots={MALV_ARM_FLAME_R} />
             <mesh geometry={G.arm[1]} castShadow>
               <meshToonMaterial color="#ffffff" gradientMap={grad} vertexColors />
             </mesh>
@@ -231,6 +242,7 @@ export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?:
           </group>
           {/* left arm + giant sculpted fist */}
           <group ref={armL} position={[-0.52, 0.55, 0]} rotation={[0, 0, 0.15]}>
+            <VioletFlames seed={3.7} dark spots={MALV_ARM_FLAME_L} />
             <mesh geometry={G.arm[0]} castShadow>
               <meshToonMaterial color="#ffffff" gradientMap={grad} vertexColors />
             </mesh>

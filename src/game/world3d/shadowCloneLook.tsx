@@ -507,7 +507,9 @@ function getDarkVioletFlameMat() {
       "col = mix(col, vec3(0.64, 0.34, 0.95), thin * 0.7);",
       "col = mix(col, vec3(0.32, 0.07, 0.54), thin * 0.42);"
     )
-    .replace("alpha = min(0.95, alpha);", "alpha = min(0.88, alpha);");
+    .replace("alpha = min(0.95, alpha);", "alpha = min(0.88, alpha);")
+    // Malverak only: fade the flame in from its root so the card's flat bottom never shows as a cut edge.
+    .replace("smoothstep(0.0, 0.06, y)", "smoothstep(0.0, 0.22, y)");
   darkVioletFlameMat = m;
   return m;
 }
