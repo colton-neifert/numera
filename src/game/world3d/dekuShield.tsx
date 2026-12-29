@@ -215,6 +215,12 @@ export function emblemTex(carved = false) {
 /** QA: the emblem canvas as a PNG data URL (screenshots/_r158emblem.mjs). */
 export const __emblemDataUrl = () => (emblemTex().image as HTMLCanvasElement).toDataURL();
 
+/** The hero's metal-shield emblem, shared without changing either of the hero's shields. */
+export function heroShieldEmblem() {
+  const P = parts();
+  return { geometry: P.mark, texture: P.emblem, size: 0.64 };
+}
+
 const PLANK_COLS = ["#b98e58", "#a87c48", "#c29a62", "#ab8250", "#b48a56"];
 // Run 158 b17: the Market's fireproof steel shield. Same heater shape; brushed steel plates (no mirror shine),
 // a gold rim and gold rivets, and the Oakstead mark in gold on the face.

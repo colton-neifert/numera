@@ -13,8 +13,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
 import { playClip } from "../audio";
-import { LushBrows, LushMouth, LushSkull, SoftEyes } from "./lush/face";
-import { EYE_PRESETS } from "./people/facePresets";
+import { AshFolk169, type AshMotion } from "./ashFolk169";
 
 export const ASH_DUMMIES = [
   { x: -3.2, z: -2.4 },
@@ -294,28 +293,17 @@ function AshTrainer({ hut }: { hut: { x: number; z: number } }) {
     delete live.npcPos.ash;
   }, []);
   const root = useRef<THREE.Group>(null);
-  const body = useRef<THREE.Group>(null);
-  const torso = useRef<THREE.Group>(null);
-  const rArm = useRef<THREE.Group>(null);
-  const rFore = useRef<THREE.Group>(null);
-  const lArm = useRef<THREE.Group>(null);
-  const lFore = useRef<THREE.Group>(null);
-  const lLeg = useRef<THREE.Group>(null);
-  const rLeg = useRef<THREE.Group>(null);
-  const cape = useRef<THREE.Group>(null);
-  const tails = useRef<THREE.Group>(null);
+  const motion = useRef<AshMotion>({ walking: false, walk: 0, cycle: null });
   const st = useRef({ x: 1.5, z: -1.3, yaw: Math.PI, target: 1, phase: "strike" as "walk" | "strike", t: 0, hits: 0, lastSwing: -1, walk: 0, side: 0, blocked: 0, moving: false });
   useFrame((state, dt0) => {
     const dt = Math.min(dt0, 0.05);
     const s = st.current;
-    const T = state.clock.elapsedTime;
     s.t += dt;
     const d = ASH_DUMMIES[s.target]!;
     // stand a stride in front of the dummy (toward the room, +z)
     const gx = d.x + (s.target === 0 ? 0.35 : s.target === 2 ? -0.35 : 0.1);
     const gz = d.z + 1.25;
-    let swing = 0; // 0 guard .. 1 full strike
-    let windup = 0;
+    let poseCycle: number | null = null;
     s.moving = false;
     if (s.phase === "walk") {
       const dx = gx - s.x, dz = gz - s.z;
@@ -400,12 +388,8 @@ function AshTrainer({ hut }: { hut: { x: number; z: number } }) {
       // strike cycle: 0.95 s; wind up 0-0.35, cut 0.35-0.55 (contact ~0.5), recover
       const cyc = 0.95;
       const u = (s.t % cyc) / cyc;
+      poseCycle = u;
       const idx = Math.floor(s.t / cyc);
-      if (u < 0.35) windup = u / 0.35;
-      else if (u < 0.55) {
-        windup = 1 - (u - 0.35) / 0.2;
-        swing = (u - 0.35) / 0.2;
-      } else swing = Math.max(0, 1 - (u - 0.55) / 0.3);
       if (u >= 0.5 && idx !== s.lastSwing && s.t > 0.3) {
         s.lastSwing = idx;
         s.hits++;
@@ -425,183 +409,13 @@ function AshTrainer({ hut }: { hut: { x: number; z: number } }) {
       root.current.position.set(s.x, walking ? Math.abs(Math.sin(s.walk)) * 0.04 : 0, s.z);
       root.current.rotation.y = s.yaw;
     }
-    const bob = Math.sin(T * 2.2) * 0.012;
-    if (body.current) body.current.position.y = bob - swing * 0.06;
-    // torso twists into the cut
-    if (torso.current) {
-      torso.current.rotation.y = windup * 0.55 - swing * 0.6;
-      torso.current.rotation.x = 0.06 + swing * 0.18;
-    }
-    // sword arm: raised back over the shoulder on wind-up, sweeps down and across on the strike
-    if (rArm.current) {
-      if (walking) rArm.current.rotation.set(-0.9 + Math.sin(s.walk) * 0.2, 0, -0.25);
-      else rArm.current.rotation.set(-0.9 - windup * 1.5 + swing * 0.9, -windup * 0.5 + swing * 0.9, -0.25 - windup * 0.5 + swing * 0.3);
-    }
-    if (rFore.current) rFore.current.rotation.x = walking ? -0.5 : -0.6 - windup * 0.9 + swing * 0.5;
-    // shield arm stays up in guard
-    if (lArm.current) lArm.current.rotation.set(walking ? -0.3 - Math.sin(s.walk) * 0.25 : -0.85 + swing * 0.15, 0, 0.35);
-    if (lFore.current) lFore.current.rotation.x = -1.1;
-    const lw = walking ? Math.sin(s.walk) * 0.55 : 0;
-    if (lLeg.current) lLeg.current.rotation.x = lw - (walking ? 0 : 0.18);
-    if (rLeg.current) rLeg.current.rotation.x = -lw + (walking ? 0 : 0.12);
-    if (cape.current) cape.current.rotation.x = -0.08 - Math.sin(T * 3.1) * 0.025 - swing * 0.12 - (walking ? 0.08 : 0);
-    if (tails.current) tails.current.rotation.x = 0.3 + Math.sin(T * 4.3) * 0.12 + swing * 0.6 + (walking ? 0.35 : 0);
-  });
-  const skin = "#c9926a";
-  const cloth = "#1f2a3a";
-  const gold = "#d9b24a";
-  const red = "#a8262a";
+    motion.current.walking = walking;
+    motion.current.walk = s.walk;
+    motion.current.cycle = poseCycle;
+  }, -2);
   return (
     <group ref={root} name="ash-trainer-143" position={[1.5, 0, -1.3]}>
-      <group ref={body}>
-        {/* legs */}
-        {([[-1, lLeg], [1, rLeg]] as const).map(([sd, ref]) => (
-          <group key={sd} ref={ref} position={[sd * 0.12, 0.86, 0]} rotation={[0, 0, sd * -0.06]}>
-            <mesh position={[0, -0.22, 0]} castShadow>
-              <capsuleGeometry args={[0.085, 0.3, 4, 10]} />
-              <meshStandardMaterial color="#2b2b33" roughness={0.9} />
-            </mesh>
-            <mesh position={[0, -0.62, 0]} castShadow>
-              <capsuleGeometry args={[0.075, 0.26, 4, 10]} />
-              <meshStandardMaterial color="#3a2a20" roughness={0.9} />
-            </mesh>
-            <mesh position={[0, -0.82, -0.05]} castShadow>
-              <boxGeometry args={[0.15, 0.1, 0.26]} />
-              <meshStandardMaterial color="#1a1410" roughness={0.7} />
-            </mesh>
-          </group>
-        ))}
-        <group ref={torso}>
-          {/* tunic */}
-          <mesh position={[0, 1.12, 0]} scale={[1, 1, 0.78]} castShadow>
-            <capsuleGeometry args={[0.21, 0.3, 4, 14]} />
-            <meshStandardMaterial color={cloth} roughness={0.85} />
-          </mesh>
-          {/* gold chest trim and belt */}
-          <mesh position={[0, 1.2, -0.16]}>
-            <boxGeometry args={[0.05, 0.42, 0.02]} />
-            <meshStandardMaterial color={gold} metalness={0.5} roughness={0.4} />
-          </mesh>
-          <mesh position={[0, 0.9, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 0.8, 1]}>
-            <torusGeometry args={[0.215, 0.035, 6, 18]} />
-            <meshStandardMaterial color="#5a3a22" roughness={0.8} />
-          </mesh>
-          <mesh position={[0, 0.9, -0.18]}>
-            <boxGeometry args={[0.07, 0.07, 0.025]} />
-            <meshStandardMaterial color={gold} metalness={0.6} roughness={0.35} />
-          </mesh>
-          {/* short shoulder cape, hanging down his back (+z) */}
-          <group ref={cape} name="ash-cape-143" position={[0, 1.43, 0.06]}>
-            <mesh position={[0, -0.2, 0.04]} scale={[1, 1, 0.65]} castShadow>
-              <cylinderGeometry args={[0.23, 0.29, 0.4, 12, 1, true, -Math.PI * 0.4, Math.PI * 0.8]} />
-              <meshStandardMaterial color={red} side={THREE.DoubleSide} roughness={0.9} />
-            </mesh>
-          </group>
-          {/* shoulder guards */}
-          {[-1, 1].map((sd) => (
-            <mesh key={sd} position={[sd * 0.26, 1.4, 0]} scale={[1.1, 0.7, 1]} castShadow>
-              <sphereGeometry args={[0.11, 12, 8]} />
-              <meshStandardMaterial color="#3b4a63" roughness={0.6} metalness={0.2} />
-            </mesh>
-          ))}
-          {/* shared head and face parts used by the game's other people */}
-          <group position={[0, 1.6, -0.005]} scale={0.57}>
-            <group position={[0, -0.805, -0.035]}>
-              <LushSkull skin={skin} nose="round" human />
-              <SoftEyes color="#3d6a38" wide={0.78} preset={EYE_PRESETS.keen} skin={skin} />
-              {/* hero-style brows slope inward; lowered to sit just above Ash's eyes */}
-              <group position={[0, -0.075, -0.038]}>
-                <LushBrows kind="brave" hero color="#2a2018" eyeTop={0.03} />
-              </group>
-              <LushMouth kind="smirk" skin={skin} />
-            </group>
-          </group>
-          {/* hair */}
-          <mesh position={[0, 1.655, 0.025]} scale={[1.04, 0.88, 1.04]} rotation={[0.55, 0, 0]} castShadow>
-            <sphereGeometry args={[0.175, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.55]} />
-            <meshStandardMaterial color="#2a2018" roughness={1} />
-          </mesh>
-          {/* red headband with trailing tails */}
-          <mesh position={[0, 1.715, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[1, 0.96, 1]}>
-            <torusGeometry args={[0.151, 0.022, 6, 20]} />
-            <meshStandardMaterial color={red} roughness={0.9} />
-          </mesh>
-          <group ref={tails} position={[0, 1.715, 0.145]}>
-            {[-1, 1].map((sd) => (
-              <mesh key={sd} position={[sd * 0.035, -0.16, 0.06]} rotation={[0.25, 0, sd * 0.15]} castShadow>
-                <boxGeometry args={[0.045, 0.34, 0.012]} />
-                <meshStandardMaterial color={red} side={THREE.DoubleSide} roughness={0.9} />
-              </mesh>
-            ))}
-          </group>
-          {/* right arm with sword */}
-          <group ref={rArm} position={[0.27, 1.38, 0]}>
-            <mesh position={[0, -0.14, 0]} castShadow>
-              <capsuleGeometry args={[0.065, 0.18, 4, 8]} />
-              <meshStandardMaterial color={cloth} roughness={0.85} />
-            </mesh>
-            <group ref={rFore} position={[0, -0.28, 0]}>
-              <mesh position={[0, -0.12, 0]} castShadow>
-                <capsuleGeometry args={[0.055, 0.16, 4, 8]} />
-                <meshStandardMaterial color="#3a2a20" roughness={0.8} />
-              </mesh>
-              <mesh position={[0, -0.25, 0]}>
-                <sphereGeometry args={[0.06, 10, 8]} />
-                <meshStandardMaterial color={skin} roughness={0.8} />
-              </mesh>
-              <group position={[0, -0.27, -0.02]} rotation={[-Math.PI / 2 + 0.25, 0, 0]}>
-                <mesh position={[0, 0.0, 0]}>
-                  <cylinderGeometry args={[0.02, 0.022, 0.16, 8]} />
-                  <meshStandardMaterial color="#3a2418" />
-                </mesh>
-                <mesh position={[0, 0.09, 0]}>
-                  <boxGeometry args={[0.2, 0.035, 0.05]} />
-                  <meshStandardMaterial color={gold} metalness={0.6} roughness={0.35} />
-                </mesh>
-                <mesh position={[0, 0.5, 0]} castShadow>
-                  <boxGeometry args={[0.06, 0.8, 0.016]} />
-                  <meshStandardMaterial color="#d8dde3" metalness={0.7} roughness={0.3} />
-                </mesh>
-                <mesh position={[0, 0.93, 0]} rotation={[0, Math.PI / 4, 0]}>
-                  <coneGeometry args={[0.042, 0.1, 4]} />
-                  <meshStandardMaterial color="#d8dde3" metalness={0.7} roughness={0.3} />
-                </mesh>
-              </group>
-            </group>
-          </group>
-          {/* left arm with round shield */}
-          <group ref={lArm} position={[-0.27, 1.38, 0]}>
-            <mesh position={[0, -0.14, 0]} castShadow>
-              <capsuleGeometry args={[0.065, 0.18, 4, 8]} />
-              <meshStandardMaterial color={cloth} roughness={0.85} />
-            </mesh>
-            <group ref={lFore} position={[0, -0.28, 0]}>
-              <mesh position={[0, -0.12, 0]} castShadow>
-                <capsuleGeometry args={[0.055, 0.16, 4, 8]} />
-                <meshStandardMaterial color="#3a2a20" roughness={0.8} />
-              </mesh>
-              <mesh position={[0, -0.25, 0]}>
-                <sphereGeometry args={[0.06, 10, 8]} />
-                <meshStandardMaterial color={skin} roughness={0.8} />
-              </mesh>
-              <group position={[-0.06, -0.16, -0.08]} rotation={[Math.PI / 2, 0, 0]}>
-                <mesh castShadow>
-                  <cylinderGeometry args={[0.24, 0.24, 0.04, 18]} />
-                  <meshStandardMaterial color="#6a4a2a" roughness={0.8} />
-                </mesh>
-                <mesh position={[0, -0.025, 0]}>
-                  <torusGeometry args={[0.22, 0.022, 6, 20]} />
-                  <meshStandardMaterial color={gold} metalness={0.5} roughness={0.4} />
-                </mesh>
-                <mesh position={[0, -0.03, 0]} rotation={[Math.PI / 2, 0, 0]}>
-                  <sphereGeometry args={[0.06, 10, 8]} />
-                  <meshStandardMaterial color="#8a8a92" metalness={0.6} roughness={0.35} />
-                </mesh>
-              </group>
-            </group>
-          </group>
-        </group>
-      </group>
+      <AshFolk169 motion={motion} />
     </group>
   );
 }
