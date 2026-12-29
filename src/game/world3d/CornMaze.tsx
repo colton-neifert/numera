@@ -1,6 +1,7 @@
 /**
- * NUM-97 CORN_MAZE: Farmer Barnaby's Golden Corn Maze & Cozy Farmstead in the meadow overworld.
- * iPad-safe: uses THREE.InstancedMesh for all cornstalks, golden corn cobs, tassels, and leaves,
+ * NUM-97 / NUM-207: Farmer Barnaby's Bush Maze & Cozy Farmstead in the meadow overworld.
+ * The maze itself is one giant squared leafy bush (bushMaze.ts).
+ * iPad-safe: a single solid mass plus one leaf mesh,
  * with lightweight standard/basic materials and zero dynamic lights. Every piece sits on heightAt(x, z).
  */
 import { useEffect, useMemo, useRef } from "react";
@@ -8,7 +9,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { CORN_MAZE_AREA, mazeBlend, mazeCamera } from "./mazeCamera";
 import { heightAt } from "./field";
-import { createCornHedges } from "./cornMazeHedges";
+import { createBushMaze } from "./bushMaze";
 import {
   FARMER_AT,
   FARMSTEAD_FENCES,
@@ -16,8 +17,8 @@ import {
   START_ARCH_AT,
 } from "./cornMazeRules";
 
-function CornHedges() {
-  const hedges = useMemo(() => createCornHedges(), []);
+function BushHedge() {
+  const hedges = useMemo(() => createBushMaze(), []);
   useEffect(() => () => hedges.dispose(), [hedges]);
   return (
     <>
@@ -250,7 +251,7 @@ export function CornMaze() {
 
   return (
     <group name="corn-maze-farmstead">
-      <CornHedges />
+      <BushHedge />
 
       {/* Rustic wooden Start Arch & glowing golden Finish Arch */}
       <WoodArch x={START_ARCH_AT.x} z={START_ARCH_AT.z} label="start" />

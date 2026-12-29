@@ -1,4 +1,4 @@
-/** Packed dirt inside Farmer Barnaby's maze. Painted by the terrain itself, so it cannot float or z-fight. */
+/** NUM-207: short mown-grass paths cut through Farmer Barnaby's bush maze. Painted by the terrain itself, so it cannot float or z-fight. */
 import * as THREE from "three";
 import {
   CORN_MAZE_CELL, CORN_MAZE_CENTER, CORN_MAZE_COLS, CORN_MAZE_HALF_D, CORN_MAZE_HALF_W,
@@ -6,7 +6,7 @@ import {
 } from "./cornMazeRules";
 
 const MARGIN = 3;
-export const CORN_FLOOR_RECT = {
+export const BUSH_MAZE_FLOOR_RECT = {
   x0: CORN_MAZE_CENTER.x - CORN_MAZE_HALF_W - MARGIN,
   z0: CORN_MAZE_CENTER.z - CORN_MAZE_HALF_D - MARGIN,
   w: CORN_MAZE_HALF_W * 2 + MARGIN * 2,
@@ -72,29 +72,29 @@ function gateOpen(c: number, r: number): number {
   return 0;
 }
 
-/** 0 = grass, 1 = packed brown dirt. */
-export function cornMazeDirt(x: number, z: number): number {
-  const q = CORN_FLOOR_RECT;
+/** 0 = surrounding grass, 1 = short pale mown grass of the cut paths. */
+export function bushMazeMown(x: number, z: number): number {
+  const q = BUSH_MAZE_FLOOR_RECT;
   if (x <= q.x0 || z <= q.z0 || x >= q.x0 + q.w || z >= q.z0 + q.d) return 0;
   const depth = laneDepth(x, z);
   const wobble =
     Math.sin(x * 1.71 + Math.sin(z * 1.13) * 1.7) * 0.17 +
     Math.sin(z * 2.37 + x * 0.63) * 0.12 +
     Math.sin((x - z) * 4.1) * 0.06;
-  // Fade just under the corn so the soft edge is visible beside the hedge, and continue underneath it.
+  // Fade just under the bush so the soft edge is visible beside it, and continue underneath it.
   return smooth(-0.72, 0.18, depth + wobble);
 }
 
 let texture: THREE.DataTexture | null = null;
-export function cornMazeFloorTexture() {
+export function bushMazeFloorTexture() {
   if (texture) return texture;
   const n = 256;
   const data = new Uint8Array(n * n * 4);
-  const q = CORN_FLOOR_RECT;
+  const q = BUSH_MAZE_FLOOR_RECT;
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const x = q.x0 + ((i + 0.5) / n) * q.w;
     const z = q.z0 + ((j + 0.5) / n) * q.d;
-    const v = Math.round(cornMazeDirt(x, z) * 255);
+    const v = Math.round(bushMazeMown(x, z) * 255);
     const k = (j * n + i) * 4;
     data[k] = v; data[k + 1] = v; data[k + 2] = v; data[k + 3] = 255;
   }

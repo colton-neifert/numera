@@ -153,7 +153,7 @@ export const CORN_MAZE_GEAR: Gear[] = [
     heavy: true,
     model: "giant_glowing_sword",
     glow: "#ffe45a",
-    powerText: "Won from Farmer Barnaby's Golden Corn Maze. A huge radiant golden greatsword with wider swing reach.",
+    powerText: "Won from Farmer Barnaby's bush maze. A huge radiant golden greatsword with wider swing reach.",
   },
 ];
 

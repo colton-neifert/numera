@@ -91,14 +91,14 @@ export function stepCornMazeRun(dt: number, worldId: string) {
   if (live.gliding || live.henGlide) {
     live.gliding = false;
     live.henGlide = false;
-    live.hint = "No gliding during the Corn Maze race — run on foot!";
+    live.hint = "No gliding during the bush maze race — run on foot!";
   }
   // Anti-cheese: cancel cleanly if mounted, flying, or airborne over the cornstalk walls
   const gy = heightAt(live.x, live.z);
   if (live.mounted || live.balloonRide || live.cheatFly || (inCornMazeBounds(live.x, live.z, 1) && live.y > gy + 2.4)) {
     resetCornMazeRun();
     sfx.miss();
-    setCornMazeBanner("timeout", "Run Cancelled", "Stay on foot inside the corn maze! Talk to Farmer Barnaby to retry.", 3600);
+    setCornMazeBanner("timeout", "Run Cancelled", "Stay on foot inside the bush maze! Talk to Farmer Barnaby to retry.", 3600);
     live.hint = "On foot only! Talk to Farmer Barnaby to try again.";
     return;
   }
@@ -150,7 +150,7 @@ export function stepCornMazeRun(dt: number, worldId: string) {
     );
     live.hint = "Time's up! Talk to Farmer Barnaby outside the Start Arch to retry.";
   } else if (res === "cancelled") {
-    live.hint = "Left the Corn Maze — talk to Farmer Barnaby anytime to race again.";
+    live.hint = "Left the bush maze — talk to Farmer Barnaby anytime to race again.";
   }
 }
 

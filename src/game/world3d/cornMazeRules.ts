@@ -12,7 +12,12 @@ export const CORN_MAZE_HERO_RUN_SPEED = 10.0;
 /** Max distance from maze center before an active run cancels cleanly as "left farm area". */
 export const CORN_MAZE_AREA_RADIUS = 52;
 /** Solid cornstalk wall height (m) — tall enough that you must navigate the lanes. */
-export const CORN_MAZE_WALL_H = 3.1;
+/** NUM-207: full-grown bush height (m). Later the farmer's bush grows up to this over several days. */
+export const BUSH_MAZE_HEIGHT = 3.1;
+/** NUM-207: how much of the paths is cut, 0 = solid uncut bush, 1 = fully cut maze (later: the farmer's cutting day). */
+export const BUSH_MAZE_CUT = 1;
+/** Solid bush wall height (m) — tall enough that you must navigate the lanes. */
+export const CORN_MAZE_WALL_H = BUSH_MAZE_HEIGHT;
 
 /**
  * 13 x 13 corn maze grid (row 0 = south edge / Start Arch, row 12 = north edge / Finish Arch).

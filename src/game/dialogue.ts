@@ -2246,10 +2246,10 @@ export const NPCS: NpcDef[] = distinctLooks([...NPCS_RAW, ...sceneNpcs(L)]).map(
         return [
           {
             speaker: "Farmer Barnaby",
-            text: "Howdy, " + name + "! You blazed through my golden corn maze!" + bestText + " Hope that Giant Glowing Sword serves you well. Want to run the maze again for fun?",
+            text: "Howdy, " + name + "! You blazed through my bush maze!" + bestText + " Hope that Giant Glowing Sword serves you well. Want to run the maze again for fun?",
             picks: [
               { label: "Let's race my best time!", say: [{ speaker: "Farmer Barnaby", text: "That's the spirit! On your mark — go!" }], act: "corn-maze-start" },
-              { label: "Just visiting.", say: [{ speaker: "Farmer Barnaby", text: "My golden stalks are always open for a friendly sprint!" }] },
+              { label: "Just visiting.", say: [{ speaker: "Farmer Barnaby", text: "My bush maze is always open for a friendly sprint!" }] },
             ],
           },
         ];
@@ -2257,7 +2257,7 @@ export const NPCS: NpcDef[] = distinctLooks([...NPCS_RAW, ...sceneNpcs(L)]).map(
       return [
         {
           speaker: "Farmer Barnaby",
-          text: "If you can make it through my corn maze in under 30 seconds, I'll give you something special!",
+          text: "If you can make it through my bush maze in under 30 seconds, I'll give you something special!",
           picks: [
             { label: "I'm ready — start the 30s timer!", say: [{ speaker: "Farmer Barnaby", text: "Step right under the Start Arch and sprint for the glowing golden Finish Arch on the north side. On foot only — good luck!" }], act: "corn-maze-start" },
             { label: "Maybe in a minute.", say: [{ speaker: "Farmer Barnaby", text: "Take your time, " + name + ". I'll be right here with the stopwatch!" }] },

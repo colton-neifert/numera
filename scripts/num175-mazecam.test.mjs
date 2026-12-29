@@ -1,4 +1,4 @@
-// NUM-175: overhead corn maze camera.
+// NUM-175: overhead bush maze camera (NUM-207 turned the corn maze into a bush maze).
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -39,7 +39,7 @@ function released(s) {
   assert.equal(s.progress, 0);
 }
 
-test("camera rises on entering the corn maze, not in other worlds or indoors", () => {
+test("camera rises on entering the bush maze, not in other worlds or indoors", () => {
   const s = M.createMazeCameraState();
   assert.equal(tick(s, outside()), null);
   released(s);
@@ -58,7 +58,7 @@ test("camera rises on entering the corn maze, not in other worlds or indoors", (
   }
 });
 
-test("leaving the corn maze returns smoothly to the normal camera", () => {
+test("leaving the bush maze returns smoothly to the normal camera", () => {
   const s = M.createMazeCameraState();
   const at = (z) => ({ ...outside(), z: M.CORN_MAZE_AREA.minZ + z });
   active(s, at(0.6));
@@ -251,58 +251,92 @@ test("maze framing fills wide screens and fits 16:9, 4:3 and 19.5:9", async () =
   }
 });
 
-test("rendered corn hedges match collision walls and leave every lane open", async () => {
-  const H = await server.ssrLoadModule("/src/game/world3d/cornMazeHedges.ts");
-  const D = await server.ssrLoadModule("/src/game/world3d/cornMazeFloor.ts");
+test("rendered bush maze walls match collision walls and leave every lane open", async () => {
+  const H = await server.ssrLoadModule("/src/game/world3d/bushMaze.ts");
+  const D = await server.ssrLoadModule("/src/game/world3d/bushMazeFloor.ts");
   const THREE = await import("three");
-  const hedges = H.createCornHedges();
+  const hedges = H.createBushMaze();
   try {
     const body = hedges.bodyMesh, leaves = hedges.leafMesh;
+    assert.ok(!body.isInstancedMesh && !leaves.isInstancedMesh, "one continuous bush, not repeated blocks");
     const walls = [];
     for (let r = 0; r < R.CORN_MAZE_ROW_COUNT; r++) for (let c = 0; c < R.CORN_MAZE_COLS; c++) {
       if (R.isWallCell(c, r)) walls.push({ c, r });
     }
-    assert.equal(body.count, walls.length);
-    assert.equal(leaves.count, walls.length);
-    const matrix = new THREE.Matrix4();
-    const v = new THREE.Vector3();
-    const seen = new Set();
-    for (let i = 0; i < body.count; i++) {
-      const cell = hedges.cells[i];
-      const box = R.cellBox(cell.col, cell.row);
-      assert.ok(R.isWallCell(cell.col, cell.row));
-      seen.add(cell.col + "," + cell.row);
-      for (const mesh of [body, leaves]) {
-        mesh.getMatrixAt(i, matrix);
-        const pos = mesh.geometry.getAttribute("position");
-        let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
-        for (let j = 0; j < pos.count; j++) {
-          v.fromBufferAttribute(pos, j).applyMatrix4(matrix);
-          minX = Math.min(minX, v.x); maxX = Math.max(maxX, v.x);
-          minZ = Math.min(minZ, v.z); maxZ = Math.max(maxZ, v.z);
-        }
-        assert.ok(minX >= box.minX - 1e-4 && maxX <= box.maxX + 1e-4 && minZ >= box.minZ - 1e-4 && maxZ <= box.maxZ + 1e-4,
-          mesh.name + " stays inside collision cell " + cell.col + "," + cell.row);
-        if (mesh === body) {
-          assert.ok(Math.abs(minX - box.minX) < 1e-4 && Math.abs(maxX - box.maxX) < 1e-4);
-          assert.ok(Math.abs(minZ - box.minZ) < 1e-4 && Math.abs(maxZ - box.maxZ) < 1e-4);
-        }
+    assert.equal(hedges.cells.length, walls.length);
+    const seen = new Set(hedges.cells.map((cell) => cell.col + "," + cell.row));
+    const inWall = (x, z, eps = 1e-4) => {
+      const X0 = R.CORN_MAZE_CENTER.x - R.CORN_MAZE_HALF_W, Z0 = R.CORN_MAZE_CENTER.z - R.CORN_MAZE_HALF_D;
+      const c0 = Math.floor((x - X0) / R.CORN_MAZE_CELL), r0 = Math.floor((z - Z0) / R.CORN_MAZE_CELL);
+      for (let r = r0 - 1; r <= r0 + 1; r++) for (let c = c0 - 1; c <= c0 + 1; c++) {
+        if (!R.isWallCell(c, r)) continue;
+        const b = R.cellBox(c, r);
+        if (x >= b.minX - eps && x <= b.maxX + eps && z >= b.minZ - eps && z <= b.maxZ + eps) return true;
+      }
+      return false;
+    };
+    for (const mesh of [body, leaves]) {
+      const pos = mesh.geometry.getAttribute("position");
+      for (let j = 0; j < pos.count; j++) {
+        assert.ok(inWall(pos.getX(j), pos.getZ(j)), mesh.name + " vertex stays inside the collision walls");
       }
     }
+    // Every cut face of every wall cell is drawn exactly on the collision edge.
+    const pos = body.geometry.getAttribute("position");
+    for (const { c, r } of walls) {
+      const box = R.cellBox(c, r);
+      const faces = [
+        [!R.isWallCell(c + 1, r), "x", box.maxX], [!R.isWallCell(c - 1, r), "x", box.minX],
+        [!R.isWallCell(c, r + 1), "z", box.maxZ], [!R.isWallCell(c, r - 1), "z", box.minZ],
+      ];
+      for (const [open, axis, at] of faces) {
+        if (!open) continue;
+        let hits = 0;
+        for (let j = 0; j < pos.count; j++) {
+          const v = axis === "x" ? pos.getX(j) : pos.getZ(j);
+          const t = axis === "x" ? pos.getZ(j) : pos.getX(j);
+          const lo = axis === "x" ? box.minZ : box.minX, hi = axis === "x" ? box.maxZ : box.maxX;
+          if (Math.abs(v - at) < 1e-4 && t >= lo - 1e-4 && t <= hi + 1e-4) hits++;
+        }
+        assert.ok(hits >= 4, `cut face of wall ${c},${r} is drawn on the collision edge`);
+      }
+    }
+    assert.ok(R.BUSH_MAZE_HEIGHT > 1.6 * 1.5, "bush is taller than the hero");
     for (let r = 0; r < R.CORN_MAZE_ROW_COUNT; r++) for (let c = 0; c < R.CORN_MAZE_COLS; c++) {
       const p = R.cellCenter(c, r);
       if (seen.has(c + "," + r)) {
         assert.ok(R.collideCornMaze(p.x, p.z, 0.01), "drawn wall blocks movement");
       } else {
         assert.equal(R.collideCornMaze(p.x, p.z, 0.52), null, "open lane remains walkable");
-        assert.ok(D.cornMazeDirt(p.x, p.z) > 0.99, "open lane has a dirt floor");
+        assert.ok(D.bushMazeMown(p.x, p.z) > 0.99, "open lane has a mown-grass floor");
       }
     }
-    // Outside the long outer walls, grass remains; short dirt approaches lead through the gates.
-    assert.equal(D.cornMazeDirt(R.CORN_MAZE_CENTER.x - R.CORN_MAZE_HALF_W - 1, R.CORN_MAZE_CENTER.z), 0);
-    assert.ok(D.cornMazeDirt(R.START_ARCH_AT.x, R.START_ARCH_AT.z - 0.6) > 0.9);
-    assert.ok(D.cornMazeDirt(R.FINISH_ARCH_AT.x, R.FINISH_ARCH_AT.z + 0.6) > 0.9);
+    // Outside the long outer walls, grass remains; short mown approaches lead through the gates.
+    assert.equal(D.bushMazeMown(R.CORN_MAZE_CENTER.x - R.CORN_MAZE_HALF_W - 1, R.CORN_MAZE_CENTER.z), 0);
+    assert.ok(D.bushMazeMown(R.START_ARCH_AT.x, R.START_ARCH_AT.z - 0.6) > 0.9);
+    assert.ok(D.bushMazeMown(R.FINISH_ARCH_AT.x, R.FINISH_ARCH_AT.z + 0.6) > 0.9);
   } finally {
     hedges.dispose();
   }
+});
+
+test("NUM-207: no player-facing corn maze wording remains", async () => {
+  const { readdirSync, statSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const files = [];
+  const walk = (d) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (/\.(tsx?|css)$/.test(f) && f !== "routeTree.gen.ts") files.push(p); } };
+  walk("src");
+  const bad = [];
+  for (const f of files) {
+    const text = readFileSync(f, "utf8");
+    for (const line of text.split("\n")) {
+      if (/^\s*(\/\/|\*|\/\*)/.test(line)) continue;
+      if (!/\bcorn[ -]?maze\b/i.test(line)) continue;
+      const quoted = [...line.matchAll(/"([^"]*)"|'([^']*)'|`([^`]*)`/g)].map((q) => q[1] ?? q[2] ?? q[3]);
+      if (/className|data-testid|^\s*import /.test(line)) continue; // CSS classes and test ids are not shown
+      if (quoted.some((q) => /\bcorn[ -]?maze\b/i.test(q) && /\s/.test(q))) bad.push(f + ": " + line.trim());
+    }
+    if (/golden stalks/i.test(text)) bad.push(f + ": golden stalks");
+  }
+  assert.deepEqual(bad, []);
 });
