@@ -19,7 +19,7 @@ import { sparkSpots } from "./sparkSpotsRegistry";
 import { DEEP_FLOOR, GLADES, inDeepZone } from "./deepShape";
 import { heightAt } from "./field";
 import { collideRootArch, RootArch, stepRootArch, stepRootsCine } from "./rootArch";
-import { DEEP_A, DEEP_IN, FOREST, HollowLog, LOG_R, Trees, hash, type Tree } from "./forestPocket";
+import { DEEP_A, DEEP_IN, FOREST, HollowLog, LOG_R, Trees, hash, shaftTexture, type Tree } from "./forestPocket";
 
 type Glade = (typeof GLADES)[number];
 /** Logs: [glade index, angle (0 = +z/north), goes to]. */
@@ -437,6 +437,9 @@ function Ferns() {
   );
 }
 
+/** NUM-179: the heart mushrooms read as plain red balls in the grass. Now each is a clear toadstool: a tall cream
+ * stem with a skirt ring, a wide domed red cap with a pale rim and cream spots, and a small heart mark on the front
+ * of the cap. Pickup (touch) is unchanged. */
 function Mushrooms() {
   const refs = useRef<(THREE.Group | null)[]>([]);
   useFrame(({ clock }) => {
@@ -447,30 +450,62 @@ function Mushrooms() {
       g.scale.setScalar(1 + Math.sin(clock.elapsedTime * 2.4 + i) * 0.05);
     });
   });
+  const spots: [number, number, number, number][] = [
+    [0.0, 0.2, 0.3, 0.075],
+    [0.2, 0.12, 0.2, 0.055],
+    [-0.19, 0.13, 0.21, 0.06],
+    [0.1, 0.1, -0.26, 0.06],
+    [-0.12, 0.11, -0.25, 0.05],
+    [0.27, 0.07, -0.05, 0.045],
+    [-0.28, 0.06, -0.02, 0.05],
+  ];
   return (
     <group>
       {MUSHROOMS.map((m, i) => (
-        <group key={i} ref={(r) => { refs.current[i] = r; }} position={[m.x, floorY(m.x, m.z), m.z]}>
-          <mesh position={[0, 0.22, 0]}>
-            <cylinderGeometry args={[0.09, 0.12, 0.44, 7]} />
-            <meshLambertMaterial color="#f2e6d0" />
+        <group key={i} ref={(r) => { refs.current[i] = r; }} position={[m.x, floorY(m.x, m.z), m.z]} rotation={[0, i * 1.3, 0]}>
+          {/* Stem: thick, slightly wider at the foot, rising well above the grass. */}
+          <mesh position={[0, 0.3, 0]} castShadow>
+            <cylinderGeometry args={[0.1, 0.16, 0.6, 9]} />
+            <meshLambertMaterial color="#f4ead6" />
           </mesh>
-          <mesh position={[0, 0.46, 0]} scale={[1, 0.62, 1]}>
-            <sphereGeometry args={[0.3, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
-            <meshLambertMaterial color="#e0304a" emissive="#ff3050" emissiveIntensity={0.45} />
+          <mesh position={[0, 0.4, 0]}>
+            <cylinderGeometry args={[0.17, 0.13, 0.06, 9]} />
+            <meshLambertMaterial color="#e6d6b8" />
           </mesh>
-          {/* A little heart on top so it reads as a heart mushroom. */}
-          {[-1, 1].map((s) => (
-            <mesh key={s} position={[s * 0.055, 0.66, 0]}>
-              <sphereGeometry args={[0.07, 8, 6]} />
-              <meshBasicMaterial color="#ffd0d8" />
+          {/* Pale gills under the cap. */}
+          <mesh position={[0, 0.585, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <circleGeometry args={[0.37, 18]} />
+            <meshLambertMaterial color="#e8d2a8" side={THREE.DoubleSide} />
+          </mesh>
+          {/* Domed cap with a pale rim. */}
+          <mesh position={[0, 0.58, 0]} scale={[1, 0.72, 1]} castShadow>
+            <sphereGeometry args={[0.4, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
+            <meshLambertMaterial color="#d8283e" emissive="#a01828" emissiveIntensity={0.25} />
+          </mesh>
+          <mesh position={[0, 0.585, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.385, 0.025, 6, 20]} />
+            <meshLambertMaterial color="#f6e8cc" />
+          </mesh>
+          {spots.map(([x, y, z, r], k) => (
+            <mesh key={k} position={[x, 0.58 + y, z]} scale={[1, 0.45, 1]}>
+              <sphereGeometry args={[r, 8, 6]} />
+              <meshLambertMaterial color="#fbeed6" />
             </mesh>
           ))}
-          <mesh position={[0, 0.6, 0]} rotation={[0, 0, Math.PI / 4]}>
-            <boxGeometry args={[0.1, 0.1, 0.06]} />
-            <meshBasicMaterial color="#ffd0d8" />
-          </mesh>
-          <pointLight color="#ff6a80" intensity={0.5} distance={3} position={[0, 0.7, 0]} />
+          {/* A little heart on the front of the cap so it still reads as a heart mushroom. */}
+          <group position={[0, 0.7, 0.31]} rotation={[-0.75, 0, 0]}>
+            {[-1, 1].map((sd) => (
+              <mesh key={sd} position={[sd * 0.04, 0.035, 0]}>
+                <sphereGeometry args={[0.05, 8, 6]} />
+                <meshBasicMaterial color="#ffe0e6" />
+              </mesh>
+            ))}
+            <mesh position={[0, -0.005, 0]} rotation={[0, 0, Math.PI / 4]}>
+              <boxGeometry args={[0.072, 0.072, 0.03]} />
+              <meshBasicMaterial color="#ffe0e6" />
+            </mesh>
+          </group>
+          <pointLight color="#ff6a80" intensity={0.5} distance={3} position={[0, 0.8, 0]} />
         </group>
       ))}
     </group>
@@ -524,11 +559,11 @@ function OwlGlade() {
       {/* Stone owl on a round plinth, facing the north walk-in. Soft shaft so the clearing isn't a dark pit. */}
       <mesh position={[POOL.x, floorY(POOL.x, POOL.z) + 8.4, POOL.z]} rotation={[0.18, 0.4, 0]}>
         <planeGeometry args={[3.0, 10]} />
-        <meshBasicMaterial color="#fff4c0" transparent opacity={0.14} depthWrite={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} />
+        <meshBasicMaterial color="#fff4c0" map={shaftTexture()} transparent opacity={0.16} depthWrite={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} />
       </mesh>
       <mesh position={[OWL.x, floorY(OWL.x, OWL.z) + 8.0, OWL.z]} rotation={[0.12, -0.2, 0]}>
         <planeGeometry args={[2.0, 9]} />
-        <meshBasicMaterial color="#ffe9a0" transparent opacity={0.12} depthWrite={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} />
+        <meshBasicMaterial color="#ffe9a0" map={shaftTexture()} transparent opacity={0.14} depthWrite={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} />
       </mesh>
       <pointLight color="#ffe7a8" intensity={0.7} distance={10} position={[OWL.x, floorY(OWL.x, OWL.z) + 3.2, OWL.z]} />
       <group position={[OWL.x, floorY(OWL.x, OWL.z), OWL.z]} rotation={[0, Math.PI, 0]}>
@@ -609,8 +644,8 @@ function Shafts() {
           const rr = 3 + hash(i * 5 + gi) * (g.r - 7);
           return (
             <mesh key={`${gi}${i}`} position={[g.x + Math.sin(a) * rr, floorY(g.x + Math.sin(a) * rr, g.z + Math.cos(a) * rr) + 6, g.z + Math.cos(a) * rr]} rotation={[0, a, 0.25]}>
-              <planeGeometry args={[1.6, 13]} />
-              <meshBasicMaterial color="#fff4c0" transparent opacity={0.08} depthWrite={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} />
+              <planeGeometry args={[2.0, 13]} />
+              <meshBasicMaterial color="#fff4c0" map={shaftTexture()} transparent opacity={0.1} depthWrite={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} />
             </mesh>
           );
         }),

@@ -203,34 +203,174 @@ function woodTextures() {
   return woodTex;
 }
 
-/** A big hollow log (Run 149: 1.5x wider, longer), mouth toward -z (local). Dark heartwood inside; a ringed plug
- * fading to shadow sits 1.6 m in from each mouth, so nothing past it shows from either side. */
+/** A big hollow log (Run 149: 1.5x wider, longer), mouth toward -z (local). NUM-179: the old end was a flat tan
+ * polygon ring ("cracked ring"). Now: ridged bark outside, an uneven broken rim, a cut end face with growth rings
+ * and a split, and a natural hollow inside (pale wood at the mouth fading into the dark). */
 export const LOG_R = 2.2;
+
+const LOG_SEG = 44;
+/** How far the rim sticks out (or is broken back) at angle a, for end sg. */
+function rimOut(a: number, sg: number) {
+  const ph = sg > 0 ? 0.9 : 2.6;
+  let j = 0.1 * Math.sin(a * 3 + ph) + 0.07 * Math.sin(a * 7 + ph * 2.1) + 0.04 * Math.sin(a * 13 + ph * 0.7);
+  // Two broken bites where a chunk of the rim snapped off.
+  for (const [c, w, d] of [[ph + 1.3, 0.42, 0.55], [ph + 4.1, 0.3, 0.38]] as const) {
+    let da = a - c;
+    da -= Math.round(da / (Math.PI * 2)) * Math.PI * 2;
+    if (Math.abs(da) < w) j -= d * (0.5 + 0.5 * Math.cos((da / w) * Math.PI));
+  }
+  return j;
+}
+/** Outer bark radius: long ridges and grooves running along the log, plus small lumps. */
+function barkR(a: number, z: number, base: number) {
+  const ridge =
+    0.05 * Math.sin(a * 9 + 0.8 * Math.sin(z * 0.6 + a)) +
+    0.028 * Math.sin(a * 19 + z * 0.9) +
+    0.02 * Math.sin(a * 4 - z * 0.45) +
+    0.012 * Math.sin(z * 2.7 + a * 3);
+  return base * (1.0 + ridge);
+}
+function innerR(a: number, base: number) {
+  return base * (1 + 0.025 * Math.sin(a * 6 + 1.1) + 0.015 * Math.sin(a * 11));
+}
+
+type Built = { pos: number[]; col: number[]; idx: number[] };
+const mk = (): Built => ({ pos: [], col: [], idx: [] });
+function toGeo(b: Built) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(b.pos, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(b.col, 3));
+  g.setIndex(b.idx);
+  g.computeVertexNormals();
+  return g;
+}
+function push(b: Built, x: number, y: number, z: number, c: THREE.Color) {
+  b.pos.push(x, y, z);
+  b.col.push(c.r, c.g, c.b);
+}
+
+const logGeos: { bark: THREE.BufferGeometry; face: THREE.BufferGeometry; inside: THREE.BufferGeometry; len: number }[] = [];
+function hollowLogGeos(len: number) {
+  const hit = logGeos.find((g) => g.len === len);
+  if (hit) return hit;
+  const h = len / 2;
+  const ri = LOG_R * 0.78;
+  const N = LOG_SEG;
+  const tmp = new THREE.Color();
+
+  // Bark: outer wall, rows from one broken end to the other.
+  const bark = mk();
+  const ROWS = 9;
+  const barkCol = new THREE.Color("#5e4129");
+  const groove = new THREE.Color("#34210f");
+  const ridgeC = new THREE.Color("#7a5838");
+  for (let r = 0; r <= ROWS; r++) {
+    const t = r / ROWS;
+    for (let i = 0; i <= N; i++) {
+      const a = (i / N) * Math.PI * 2;
+      const z0 = -h + rimOut(a, -1) * 0.6;
+      const z1 = h + rimOut(a, 1) * 0.6;
+      const z = z0 + (z1 - z0) * t;
+      const rr = barkR(a, z, LOG_R);
+      const k = (rr / LOG_R - 1) / 0.09; // -1 groove .. 1 ridge
+      tmp.copy(barkCol).lerp(k > 0 ? ridgeC : groove, Math.min(1, Math.abs(k)) * 0.85);
+      tmp.multiplyScalar(0.94 + 0.1 * hash(i * 1.7 + r * 3.1));
+      push(bark, Math.cos(a) * rr, Math.sin(a) * rr, z, tmp);
+    }
+  }
+  for (let r = 0; r < ROWS; r++)
+    for (let i = 0; i < N; i++) {
+      const a0 = r * (N + 1) + i;
+      const b0 = a0 + N + 1;
+      bark.idx.push(a0, b0, a0 + 1, a0 + 1, b0, b0 + 1);
+    }
+
+  // Cut end faces with growth rings and a radial split.
+  const face = mk();
+  const sap = new THREE.Color("#d2aa74");
+  const heart = new THREE.Color("#a87a48");
+  const ringDark = new THREE.Color("#7a5230");
+  const splitC = new THREE.Color("#4a2e18");
+  const BANDS = 12;
+  for (const sg of [-1, 1]) {
+    const base = face.pos.length / 3;
+    for (let k = 0; k <= BANDS; k++) {
+      const f = k / BANDS;
+      for (let i = 0; i <= N; i++) {
+        const a = (i / N) * Math.PI * 2;
+        const rIn = innerR(a, ri);
+        const rOut = barkR(a, sg * h, LOG_R);
+        const rr = rIn + (rOut - rIn) * f;
+        const ring = Math.sin(f * Math.PI * 2 * 7 + 0.6 * Math.sin(a * 2 + sg) + 0.3 * Math.sin(a * 5));
+        tmp.copy(heart).lerp(sap, f);
+        if (ring > 0.72) tmp.lerp(ringDark, (ring - 0.72) / 0.28);
+        let ds = a - (sg > 0 ? 0.7 : 3.9);
+        ds -= Math.round(ds / (Math.PI * 2)) * Math.PI * 2;
+        if (Math.abs(ds) < 0.035 + 0.02 * f) tmp.lerp(splitC, 0.8);
+        const zEnd = sg * (h + rimOut(a, sg) * 0.6 * f);
+        push(face, Math.cos(a) * rr, Math.sin(a) * rr, zEnd, tmp);
+      }
+    }
+    for (let k = 0; k < BANDS; k++)
+      for (let i = 0; i < N; i++) {
+        const a0 = base + k * (N + 1) + i;
+        const b0 = a0 + N + 1;
+        if (sg > 0) face.idx.push(a0, a0 + 1, b0, a0 + 1, b0 + 1, b0);
+        else face.idx.push(a0, b0, a0 + 1, a0 + 1, b0, b0 + 1);
+      }
+  }
+
+  // Inside: hollow wall from each mouth to the dark plug, pale near the mouth, dark deeper in.
+  const inside = mk();
+  const inNear = new THREE.Color("#9a7046");
+  const inFar = new THREE.Color("#1c110a");
+  const IR = 6;
+  for (const sg of [-1, 1]) {
+    const base = inside.pos.length / 3;
+    for (let r = 0; r <= IR; r++) {
+      const t = r / IR;
+      for (let i = 0; i <= N; i++) {
+        const a = (i / N) * Math.PI * 2;
+        const zMouth = sg * (h + rimOut(a, sg) * 0.6);
+        const z = zMouth - sg * t * 1.7;
+        const rr = innerR(a, ri) * (1 + 0.02 * Math.sin(a * 15 + t * 4));
+        tmp.copy(inNear).lerp(inFar, Math.pow(t, 0.7));
+        const streak = 0.5 + 0.5 * Math.sin(a * 23 + 0.5 * Math.sin(t * 5));
+        tmp.multiplyScalar(0.86 + 0.2 * streak);
+        push(inside, Math.cos(a) * rr, Math.sin(a) * rr, z, tmp);
+      }
+    }
+    for (let r = 0; r < IR; r++)
+      for (let i = 0; i < N; i++) {
+        const a0 = base + r * (N + 1) + i;
+        const b0 = a0 + N + 1;
+        inside.idx.push(a0, a0 + 1, b0, a0 + 1, b0 + 1, b0);
+      }
+  }
+  const out = { bark: toGeo(bark), face: toGeo(face), inside: toGeo(inside), len };
+  logGeos.push(out);
+  return out;
+}
+
 export function HollowLog({ len }: { len: number }) {
   const h = len / 2;
   const ri = LOG_R * 0.78;
   const t = useMemo(() => woodTextures(), []);
+  const g = useMemo(() => hollowLogGeos(len), [len]);
   return (
     <group>
-      <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
-        <cylinderGeometry args={[LOG_R, LOG_R * 1.06, len, 14, 1, true]} />
-        <meshLambertMaterial color="#5a3e26" side={THREE.FrontSide} flatShading />
+      <mesh geometry={g.bark} castShadow>
+        <meshLambertMaterial vertexColors side={THREE.DoubleSide} />
+      </mesh>
+      <mesh geometry={g.face}>
+        <meshLambertMaterial vertexColors side={THREE.DoubleSide} />
+      </mesh>
+      <mesh geometry={g.inside}>
+        <meshLambertMaterial vertexColors side={THREE.DoubleSide} />
       </mesh>
       {[-1, 1].map((sg) => (
-        <mesh key={sg} position={[0, 0, sg * h]}>
-          <ringGeometry args={[ri, LOG_R * 1.03, 16]} />
-          <meshLambertMaterial color="#b48a58" side={THREE.DoubleSide} />
-        </mesh>
-      ))}
-      {[-1, 1].map((sg) => (
-        <mesh key={`in${sg}`} position={[0, 0, sg * (h - 0.8)]} rotation={[sg * Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[ri, ri, 1.6, 14, 1, true]} />
-          <meshBasicMaterial map={t.grain} color="#c8a080" side={THREE.BackSide} fog={false} />
-        </mesh>
-      ))}
-      {[-1, 1].map((sg) => (
-        <mesh key={`p${sg}`} position={[0, 0, sg * (h - 1.6)]} rotation={[0, sg > 0 ? 0 : Math.PI, 0]}>
-          <circleGeometry args={[ri + 0.02, 24]} />
+        <mesh key={"p" + sg} position={[0, 0, sg * (h - 1.6)]} rotation={[0, sg > 0 ? 0 : Math.PI, 0]}>
+          <circleGeometry args={[ri + 0.06, 24]} />
           <meshBasicMaterial map={t.rings} side={THREE.DoubleSide} fog={false} />
         </mesh>
       ))}
@@ -343,6 +483,34 @@ function Isolate() {
   return null;
 }
 
+/** NUM-179: soft light-shaft texture: fades out at both side edges and at the top and bottom, so a shaft is a faint
+ * glow instead of a flat rectangle. Shared by the home wood and the deep woods. */
+let shaftTexCache: THREE.Texture | null = null;
+export function shaftTexture() {
+  if (shaftTexCache) return shaftTexCache;
+  const c = document.createElement("canvas");
+  c.width = 64;
+  c.height = 128;
+  const x = c.getContext("2d")!;
+  const img = x.createImageData(64, 128);
+  for (let j = 0; j < 128; j++) {
+    const v = j / 127;
+    const ends = Math.pow(Math.sin(Math.PI * v), 1.3);
+    for (let i = 0; i < 64; i++) {
+      const u = i / 63;
+      const side = Math.pow(Math.sin(Math.PI * u), 1.6);
+      const streak = 0.8 + 0.2 * Math.sin(u * 19 + v * 3);
+      const a = Math.round(255 * ends * side * streak);
+      const o = (j * 64 + i) * 4;
+      img.data[o] = img.data[o + 1] = img.data[o + 2] = 255;
+      img.data[o + 3] = a;
+    }
+  }
+  x.putImageData(img, 0, 0);
+  shaftTexCache = new THREE.CanvasTexture(c);
+  return shaftTexCache;
+}
+
 /** Dappled light: soft sun flecks on the forest floor and two faint light shafts. */
 function Dapple() {
   const flecks = useMemo(() => {
@@ -383,8 +551,8 @@ function Dapple() {
         const f = flecks[i * 5]!;
         return (
           <mesh key={`s${i}`} position={[f.x, heightAt(f.x, f.z) + 6, f.z]} rotation={[0, hash(i) * 3, 0.25]}>
-            <planeGeometry args={[1.4, 13]} />
-            <meshBasicMaterial color="#fff4c0" transparent opacity={0.07} depthWrite={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} />
+            <planeGeometry args={[1.8, 13]} />
+            <meshBasicMaterial color="#fff4c0" map={shaftTexture()} transparent opacity={0.09} depthWrite={false} side={THREE.DoubleSide} blending={THREE.AdditiveBlending} />
           </mesh>
         );
       })}
