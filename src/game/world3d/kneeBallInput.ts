@@ -4,7 +4,8 @@
  */
 import { kneeLive, heroHasBall, type KneeAim } from "./kneeBallLive";
 import {
-  BALES, BALE_R, CATCH_R, THROW_MAX, THROW_MIN, clampThrowDist, planThrow, toLocal, toWorld, dirToWorld,
+  BALL_R, GOAL_HALF, GRAVITY, HOLD_Y, THROW_SPEED, goalAt,
+  BALES, BALE_R, CATCH_R, THROW_MAX, THROW_MIN, clampThrowDist, toWorld, dirToWorld,
   type ThrowArc,
 } from "./kneeBallRules";
 import { heroOf, type KneeMatch } from "./kneeBallSim";
@@ -108,24 +109,27 @@ export function nearestOpenTeammate(m: KneeMatch): number {
   return best;
 }
 
-export type AimKind = "ground" | "mate" | "goal" | "limit";
+export type AimKind = "ground" | "mate" | "goal" | "limit" | "goalLimit" | "mateLimit";
 export const AIM_COLORS: Record<AimKind, number> = {
   ground: 0xfff6d8,
   mate: 0x62e6ff,
   goal: 0x8dff7a,
   limit: 0xff6a5c,
+  goalLimit: 0xffa36b,
+  mateLimit: 0xf59ab8,
 };
 
 export function aimKind(m: KneeMatch, a: ThrowArc): AimKind {
-  const h = heroOf(m);
-  const L = toLocal(m.field, a.land.x, a.land.z);
-  const along = (h.team === 0 ? 1 : -1) * L.u;
-  if (a.goalShot && along >= m.field.w / 2 - 0.2) return "goal";
-  for (const p of m.players) {
+  const h = quickHero(m);
+  const along = (h.team === 0 ? 1 : -1) * localU(m, a.land.x, a.land.z);
+  const limit = a.dist >= THROW_MAX - 0.001;
+  if (a.goalShot && along >= m.field.w / 2 - 0.2) return limit ? "goalLimit" : "goal";
+  for (let i = 0; i < m.players.length; i++) {
+    const p = m.players[i]!;
     if (p.hero || p.team !== h.team) continue;
-    if (Math.hypot(p.x - a.land.x, p.z - a.land.z) <= CATCH_R) return "mate";
+    if (Math.hypot(p.x - a.land.x, p.z - a.land.z) <= CATCH_R) return limit ? "mateLimit" : "mate";
   }
-  return a.dist >= THROW_MAX - 0.001 ? "limit" : "ground";
+  return limit ? "limit" : "ground";
 }
 
 function startAim(s: KneeControlState, m: KneeMatch, view: number) {
@@ -246,9 +250,70 @@ export function stepKneeControls(s: KneeControlState, input: KneeControlInput, d
   }
 }
 
-export function previewKneeThrow(): ThrowArc | null {
+/** Reusable aim preview for drawing every frame without allocating. Same maths as aimArc() and arcPoints(). */
+const scratchArc: ThrowArc = {
+  from: { x: 0, y: 0, z: 0 },
+  vel: { x: 0, y: 0, z: 0 },
+  land: { x: 0, z: 0 },
+  flight: 0,
+  dist: 0,
+  goalShot: false,
+};
+
+export function reuseAimArc(): ThrowArc | null {
   const m = kneeLive.match;
-  if (!m || !kneeLive.aim) return null;
-  const h = heroOf(m);
-  return planThrow(m.field, h.x, 0.92, h.z, kneeLive.aim.yaw, kneeLive.aim.dist);
+  const a = kneeLive.aim;
+  if (!m || !a || !heroHasBall()) return null;
+  const h = quickHero(m);
+  const d = clampThrowDist(a.dist);
+  const dx = -Math.sin(a.yaw);
+  const dz = -Math.cos(a.yaw);
+  const o = scratchArc;
+  o.from.x = h.x;
+  o.from.y = HOLD_Y;
+  o.from.z = h.z;
+  o.land.x = h.x + dx * d;
+  o.land.z = h.z + dz * d;
+  const lu = localU(m, o.land.x, o.land.z);
+  const lv = localV(m, o.land.x, o.land.z);
+  o.goalShot =
+    goalAt(m.field, lu, lv, 0) >= 0 || (Math.abs(lu) > m.field.w / 2 - 0.2 && Math.abs(lv) <= GOAL_HALF);
+  o.flight = Math.max(0.35, d / THROW_SPEED);
+  o.vel.x = (dx * d) / o.flight;
+  o.vel.y = (BALL_R - HOLD_Y) / o.flight + 0.5 * GRAVITY * o.flight;
+  o.vel.z = (dz * d) / o.flight;
+  o.dist = d;
+  return o;
+}
+
+function quickHero(m: KneeMatch) {
+  for (let i = 0; i < m.players.length; i++) if (m.players[i]!.hero) return m.players[i]!;
+  return heroOf(m);
+}
+function localU(m: KneeMatch, x: number, z: number) {
+  const f = m.field;
+  return (x - f.x) * Math.cos(f.rotation) - (z - f.z) * Math.sin(f.rotation);
+}
+function localV(m: KneeMatch, x: number, z: number) {
+  const f = m.field;
+  return (x - f.x) * Math.sin(f.rotation) + (z - f.z) * Math.cos(f.rotation);
+}
+
+export type ArcPoint = { x: number; y: number; z: number };
+
+export function makeArcBuffer(n: number): ArcPoint[] {
+  return Array.from({ length: n + 1 }, () => ({ x: 0, y: 0, z: 0 }));
+}
+
+/** Fills a reusable buffer with the points arcPoints() would return. */
+export function fillArcPoints(a: ThrowArc, out: ArcPoint[]): ArcPoint[] {
+  const n = out.length - 1;
+  for (let i = 0; i <= n; i++) {
+    const t = (a.flight * i) / n;
+    const p = out[i]!;
+    p.x = a.from.x + a.vel.x * t;
+    p.y = a.from.y + a.vel.y * t - 0.5 * GRAVITY * t * t;
+    p.z = a.from.z + a.vel.z * t;
+  }
+  return out;
 }

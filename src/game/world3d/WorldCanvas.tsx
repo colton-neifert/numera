@@ -26,6 +26,8 @@ import { FLIP_DUR, applyFlip } from "./fangFlip";
 import { HorseCourse, hurdleAhead, hurdleBlock, lastJumped } from "./horseCourse";
 import { MapleRace } from "./mapleRace";
 import { KneeBall } from "./KneeBall";
+import { KneeBallAim } from "./kneeBallAim";
+import { restoreKneeCameraFov, updateKneeCamera } from "./kneeBallCamera";
 import { DarkWoods } from "./darkWoods";
 import { MossCine } from "./mossMeetCine";
 import { ShortCine } from "./shortCine";
@@ -6613,6 +6615,7 @@ function Player({
     // Run 158 BALLOON_CHART: the camera sits where his eyes are while he reads Gale's map, so his hair is hidden.
     if (group.current) group.current.visible = !(live.balloonRide && live.balloonMap);
     if (!(worldId === "meadow" && marketCamOn())) mktCam.current = false;
+    restoreKneeCameraFov(); // NUM-186
     if (live.balloonRide && (live.balloonMap || live.balloonFlying)) {
       // Run 152 BALLOON: the map pulls the camera way up over the balloon; in flight it rides behind and above.
       const desired = camDesired.current;
@@ -6933,6 +6936,8 @@ function Player({
       const tx = tc.tx ?? 0.52;
       const ty = tc.ty ?? 0.38;
       camera.lookAt(who.x + sx * tx * sd, face - ty, who.z + sz * tx * sd);
+    } else if (kneeLive.playing && kneeLive.match) { // NUM-186 KNEE BALL
+      updateKneeCamera(camera, orbit, dt, heightAt);
     } else {
     const lookAmt = lookAxes();
     const lookDragX = lookDrag.x; // Run 498: read before the consume below
@@ -9621,6 +9626,7 @@ function WorldScene({
       {worldId === "meadow" && !inside ? <SparkMagic /> : null}
       {worldId === "meadow" && !inside ? <HorseCourse /> : null}
       {worldId === "meadow" && !inside ? <MapleRace /> : null}
+      {worldId === "meadow" && !inside ? <KneeBallAim /> : null}
       {worldId === "meadow" && !inside ? <KneeBall /> : null}
       {worldId === "meadow" && !inside ? <DarkWoods /> : null}
       {worldId === "meadow" ? <TreeChopFx /> : null}
