@@ -112,6 +112,7 @@ import { horseBodyGeo, horseHeadGeo, horseLowerLegGeo, horseManeGeo, horseNeckGe
 import { BIKE_REAR_Z, BIKE_WHEEL_R } from "./bikeGeo";
 import { chaseStep, makeChase } from "./animalCalm";
 import { ladderClimbPose } from "./climbPose";
+import { zipPose } from "./zipPose";
 /** Run 177 ANIMAL_CALM: the horse's run-at tracker (she only bolts from a long unbroken run straight at her). */
 const horseChase = makeChase();
 
@@ -2063,26 +2064,28 @@ export function Humanoid({
     }
 
     if (hero && live.zipping && !act) {
-      const e = Math.sin(live.playT * 9.4);
-      setArms(-2.92, 0.16, 0.12, -2.92, -0.16, -0.12);
-      if (lFore.current) lFore.current.rotation.set(-0.72, 0.1, 0.22);
-      if (rFore.current) rFore.current.rotation.set(-0.72, -0.1, -0.22);
+      const p = zipPose(Math.sin(live.playT * 9.4));
+      // NUM-168: chest toward travel, hands overhead and slightly in front, legs trailing behind.
+      setArms(p.armX, 0, 0.12, p.armX, 0, -0.12);
+      if (lFore.current) lFore.current.rotation.set(p.foreX, 0, 0);
+      if (rFore.current) rFore.current.rotation.set(p.foreX, 0, 0);
       if (lLeg.current) {
         lLeg.current.position.set(-0.12, 0.5, 0.04);
-        lLeg.current.rotation.set(0.22 + e * 0.28, 0.08, 0.08);
+        lLeg.current.rotation.set(p.lLegX, 0.08, 0.08);
       }
       if (rLeg.current) {
         rLeg.current.position.set(0.12, 0.5, 0.04);
-        rLeg.current.rotation.set(0.22 - e * 0.28, -0.08, -0.08);
+        rLeg.current.rotation.set(p.rLegX, -0.08, -0.08);
       }
-      if (lShin.current) lShin.current.rotation.x = -0.18;
-      if (rShin.current) rShin.current.rotation.x = -0.18;
+      if (lShin.current) lShin.current.rotation.x = p.shinX;
+      if (rShin.current) rShin.current.rotation.x = p.shinX;
       if (torso.current) {
         torso.current.position.y = 0.58;
-        torso.current.rotation.set(0.28, 0, 0);
+        torso.current.rotation.set(p.torsoX, 0, 0);
       }
-      root.current.rotation.x = 0.42;
+      root.current.rotation.x = p.rootX;
       root.current.position.y = hopY.current;
+      root.current.position.z = p.rootZ;
       return;
     }
 

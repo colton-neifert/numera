@@ -7,6 +7,8 @@ import {
   minusToPlusYaw, plusToMinusYaw, forgeKingYaw, wrapAngle,
 } from "../src/game/world3d/facing.ts";
 import { ladderClimbPose } from "../src/game/world3d/climbPose.ts";
+import { zipPose } from "../src/game/world3d/zipPose.ts";
+import { readFileSync } from "node:fs";
 
 const close = (a, b, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} != ${b}`);
 const deg = (r) => (r * 180) / Math.PI;
@@ -188,5 +190,40 @@ describe("NUM-168 ladder / wall / vine climb faces the ladder", () => {
     assert.ok(b.rh.y > b.lh.y + 0.1, "reach -1: right hand higher");
     assert.ok(a.ra.y > a.la.y + 0.1, "reach 1: right foot higher (opposite the high hand)");
     assert.ok(b.la.y > b.ra.y + 0.1, "reach -1: left foot higher");
+  });
+});
+
+
+describe("NUM-168 zipline faces the direction of travel", () => {
+  it("travels from the tree house toward the landing with the -z facing rule", async () => {
+    const zip = readFileSync(new URL("../src/game/world3d/zipPlay.tsx", import.meta.url), "utf8");
+    assert.ok(zip.includes("return Math.atan2(-(e.x - s.x), -(e.z - s.z));"));
+    assert.ok(zip.includes("live.yaw = zipYaw();"));
+    const field = await import("../src/game/world3d/field.ts");
+    const start = { x: field.TREE_HOME.x + field.TREE_HW - 0.72, z: field.TREE_HOME.z + field.TREE_HD + field.TREE_DECK_D * 0.62 };
+    const dx = field.ZIP_LAND.x - start.x, dz = field.ZIP_LAND.z - start.z;
+    const yaw = yawToward(dx, dz), f = forwardOf(yaw), len = Math.hypot(dx, dz);
+    close(f.x, dx / len);
+    close(f.z, dz / len);
+    const chest = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+    assert.ok((chest.x * dx + chest.z * dz) / len > 0.999, "chest faces travel");
+  });
+
+  it("hangs with hands overhead and in front, and legs trailing behind", () => {
+    const actors = readFileSync(new URL("../src/game/world3d/actors.tsx", import.meta.url), "utf8");
+    const block = actors.slice(actors.indexOf("if (hero && live.zipping && !act) {")).slice(0, 300);
+    assert.ok(block.includes("zipPose("));
+    for (const e of [-1, -0.5, 0, 0.5, 1]) {
+      const p = zipPose(e);
+      assert.ok(p.rootX < 0 && p.torsoX <= 0, "negative pitch leans forward");
+      for (const leg of [p.lLegX, p.rLegX]) {
+        const r = real({ rx: p.rootX, tx: p.torsoX, a: p.armX, f: p.foreX, l: leg, s: p.shinX }, p.rootZ * 1.1);
+        assert.ok(r.fist.y > r.head.y + 0.1, "hands above head");
+        assert.ok(r.fist.z < r.head.z && r.head.z - r.fist.z < 0.3, "hands slightly in front of head");
+        assert.ok(r.ankle.z > r.hip.z + 0.1, "legs trail behind hips");
+        assert.ok(p.shinX < 0, "knees bend naturally");
+        assert.ok(Math.abs(r.fist.z) < 0.15, "hands near the zipline's horizontal position: " + r.fist.z);
+      }
+    }
   });
 });
