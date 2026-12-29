@@ -206,7 +206,9 @@ export function proximityVoiceGain(
     maxDist?: number;
   },
 ): number {
-  if (!opts.localMicOn || !opts.remoteMicOn || opts.muted || !opts.sameRoom) return 0;
+  // NUM-164: hearing a friend only needs the friend's mic on; your own mic can stay off while you listen.
+  void opts.localMicOn;
+  if (!opts.remoteMicOn || opts.muted || !opts.sameRoom) return 0;
   if (!Number.isFinite(dist) || dist < 0) return 0;
   const near = opts.nearDist ?? VOICE_NEAR_DIST;
   const max = opts.maxDist ?? VOICE_MAX_DIST;

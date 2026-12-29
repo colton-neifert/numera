@@ -239,6 +239,7 @@ interface VoiceSlot {
   gainNode: GainNode | null;
   sourceNode: MediaStreamAudioSourceNode | null;
   remoteStream: MediaStream | null;
+  viaWebAudio?: boolean;
 }
 
 const voiceSlots = new Map<string, VoiceSlot>();
@@ -335,6 +336,7 @@ function attachRemoteStream(peerId: string, slot: VoiceSlot, stream: MediaStream
       slot.gainNode = gain;
       // Mute direct element playback when Web Audio GainNode owns output so we don't double-play.
       if (slot.audioEl) slot.audioEl.muted = true;
+      slot.viaWebAudio = true;
     } catch {
       // Fallback: control slot.audioEl.volume directly in updateVoiceGains
     }
@@ -369,6 +371,13 @@ function ensureVoiceSlot(peerId: string): VoiceSlot | null {
     for (const track of localMicStream.getAudioTracks()) {
       pc.addTrack(track, localMicStream);
     }
+  } else {
+    // Listening only: still negotiate a receive line so the friend's voice arrives.
+    try {
+      pc.addTransceiver("audio", { direction: "recvonly" });
+    } catch {
+      /* ignore */
+    }
   }
 
   pc.onicecandidate = (ev) => {
@@ -395,7 +404,7 @@ function ensureVoiceSlot(peerId: string): VoiceSlot | null {
   };
 
   pc.onnegotiationneeded = async () => {
-    if (!onlineState.micOn || onlineState.status !== "connected") return;
+    if (onlineState.status !== "connected") return;
     try {
       slot.makingOffer = true;
       await pc.setLocalDescription();
@@ -469,11 +478,7 @@ function reconcileVoiceConnections(): void {
   for (const pid of Array.from(voiceSlots.keys())) {
     if (!activeIds.has(pid)) closeVoiceSlot(pid);
   }
-  if (!onlineState.micOn) {
-    // Only keep voice slots alive when both mics are on
-    closeAllVoiceSlots();
-    return;
-  }
+  // NUM-164: a player with their own mic off can still hear a friend whose mic is on (listening needs no mic).
   for (const peer of onlineState.peers) {
     if (peer.state.micOn) {
       ensureVoiceSlot(peer.id);
@@ -499,9 +504,13 @@ export function updateVoiceGains(): void {
     });
     const slot = voiceSlots.get(peer.id);
     if (slot) {
-      if (slot.gainNode && voiceAudioCtx) {
+      if (slot.gainNode && voiceAudioCtx && voiceAudioCtx.state === "running") {
         slot.gainNode.gain.setTargetAtTime(gain, voiceAudioCtx.currentTime, 0.05);
+        if (slot.audioEl) slot.audioEl.muted = true;
       } else if (slot.audioEl) {
+        // iPhone Safari can leave the AudioContext suspended outside a tap: play through the element instead.
+        if (voiceAudioCtx && voiceAudioCtx.state !== "running") void voiceAudioCtx.resume().catch(() => {});
+        slot.audioEl.muted = gain <= 0.001;
         slot.audioEl.muted = gain <= 0.001;
         slot.audioEl.volume = Math.max(0, Math.min(1, gain));
       }
@@ -541,6 +550,24 @@ export async function setOnlineMicEnabled(on: boolean): Promise<boolean> {
       },
     });
     onlineState.micOn = true;
+    // Slots opened while listening only: add our mic so the friend hears us too.
+    for (const slot of voiceSlots.values()) {
+      const transceivers = slot.pc.getTransceivers();
+      for (const track of localMicStream.getAudioTracks()) {
+        const tr = transceivers.find((t) => t.receiver.track?.kind === "audio" || !t.sender.track);
+        const sender = tr?.sender;
+        if (tr && sender) {
+          // A listening-only line must become sendrecv, or the mic track is never sent.
+          try {
+            if (tr.direction === "recvonly") tr.direction = "sendrecv";
+          } catch {
+            /* ignore */
+          }
+          void sender.replaceTrack(track).catch(() => {});
+        }
+        else slot.pc.addTrack(track, localMicStream);
+      }
+    }
     reconcileVoiceConnections();
     notifyOnline();
     return true;

@@ -20,13 +20,21 @@ import {
   FD_SEEN_QUEST, FD_OPEN_QUEST, FD_DIR, FD_BALCONY,
   doorLocal, doorWorld, wallR, marksLit, doorOpens, farDoorLines, farDoorNearHint, farDoorCam, canSkipFarDoor, fdU,
   farDoorEnters, FD_ENTER_AT, TOWER_SPAWN,
+  onBalconyNearFarDoor, walkedIntoFarDoor, FD_BALCONY_BUBBLE_S,
 } from "./farDoor";
+import { consumeTalkOrSpare } from "../input";
 
 const _bubblePos = new THREE.Vector3();
 const _shotCam = new THREE.PerspectiveCamera(50, 1, 0.1, 400);
 const BUBBLE = { w: 4.2, h: 1.3 };
 
 const ground = () => heightAt(FD_TOWER.x, FD_TOWER.z) - 0.12;
+
+/** NUM-164: unlit lock marks are nearly black so they never read as gold; lit ones glow bright gold. */
+const FD_MARK_OFF_DARK = "#1c1626";
+
+/** Balcony door bubble (shown when he tries the door while standing up there). */
+const balconyBubble = { text: "", until: 0 };
 
 /** Saved where he fired from, so the drop puts him back on the grass he stood on. */
 let from = { x: 0, z: 0, y: 0, yaw: 0 };
@@ -107,7 +115,7 @@ function DoorArt() {
     const pulse = 0.75 + Math.sin(clock.elapsedTime * 2.4) * 0.25;
     for (let i = 0; i < marks.current.length; i++) {
       const m = marks.current[i];
-      if (m) m.color.set(i < lit ? FD_LOOK.markOn : FD_LOOK.markOff).multiplyScalar(i < lit ? pulse * 0.4 + 0.6 : 1);
+      if (m) m.color.set(i < lit ? FD_LOOK.markOn : FD_MARK_OFF_DARK).multiplyScalar(i < lit ? pulse * 0.35 + 0.75 : 1);
     }
     if (ringMat.current) ringMat.current.emissiveIntensity = 0.45 + Math.sin(clock.elapsedTime * 1.8) * 0.2;
   });
@@ -137,7 +145,7 @@ function DoorArt() {
         {markPos.map(([x, y], i) => (
           <mesh key={i} position={[x, y, 0.06]}>
             <circleGeometry args={[0.09, 12]} />
-            <meshBasicMaterial ref={(m) => { marks.current[i] = m; }} color={i < lit ? FD_LOOK.markOn : FD_LOOK.markOff} toneMapped={false} />
+            <meshBasicMaterial ref={(m) => { marks.current[i] = m; }} color={i < lit ? FD_LOOK.markOn : FD_MARK_OFF_DARK} toneMapped={false} />
           </mesh>
         ))}
         {/* Keyhole-like round lock in the middle. */}
@@ -279,6 +287,74 @@ function RingAndHint() {
   return null;
 }
 
+/** NUM-164: try the high door while standing on the balcony (walk into it, or press the action button). */
+function BalconyDoorTry() {
+  const bubble = useRef<THREE.Sprite>(null);
+  const bubbleMap = useRef<THREE.CanvasTexture | null>(null);
+  const lastText = useRef("");
+  const wasIn = useRef(false);
+  const cool = useRef(0);
+  useEffect(() => () => { bubbleMap.current?.dispose(); }, []);
+  useFrame((state, dt) => {
+    cool.current = Math.max(0, cool.current - dt);
+    const now = performance.now() / 1000;
+    const near =
+      !live.cine && !live.house && !live.roomWarp && !live.warp && live.grounded &&
+      onBalconyNearFarDoor(live.x, live.z, live.y, ground());
+    const pressed = near ? consumeTalkOrSpare() : false;
+    const walked = near && walkedIntoFarDoor(live.x, live.z);
+    const entered = walked && !wasIn.current;
+    wasIn.current = walked;
+    if (near && cool.current <= 0 && (pressed || entered)) {
+      cool.current = 1.2;
+      const cleared = useGame.getState().worldsCleared ?? [];
+      if (farDoorEnters(cleared)) {
+        useGame.getState().setQuest(FD_OPEN_QUEST, 1);
+        live.speed = 0;
+        live.hint = "Into the Far Tower! The magic crystal is at the top.";
+        sfx.ok();
+        if (!live.roomWarp && !live.warp) live.roomWarp = { to: "tower", x: TOWER_SPAWN.x, z: TOWER_SPAWN.z, t: 0, phase: "out" };
+        balconyBubble.text = "";
+      } else {
+        balconyBubble.text = farDoorLines(cleared).bubble;
+        balconyBubble.until = now + FD_BALCONY_BUBBLE_S;
+        live.hint = farDoorLines(cleared).hint;
+        sfx.locked();
+      }
+    }
+    if (!near && !live.cine) balconyBubble.text = "";
+    const b = bubble.current;
+    if (!b) return;
+    const text = !live.cine && balconyBubble.text && now < balconyBubble.until ? balconyBubble.text : "";
+    b.visible = Boolean(text);
+    if (!text) return;
+    if (text !== lastText.current) {
+      bubbleMap.current?.dispose();
+      bubbleMap.current = bubbleTex(text);
+      lastText.current = text;
+      (b.material as THREE.SpriteMaterial).map = bubbleMap.current;
+      (b.material as THREE.SpriteMaterial).needsUpdate = true;
+    }
+    const gy = ground();
+    const top = doorLocal(FD_BALCONY.r + 0.4, FD_LOOK.bottom + FD_LOOK.height + 1.6);
+    _bubblePos.set(FD_TOWER.x + top.x, gy + top.y, FD_TOWER.z + top.z);
+    const cam3 = state.camera as THREE.PerspectiveCamera;
+    _shotCam.fov = cam3.fov;
+    _shotCam.aspect = cam3.aspect;
+    _shotCam.position.copy(cam3.position);
+    _shotCam.quaternion.copy(cam3.quaternion);
+    _shotCam.updateMatrixWorld();
+    _shotCam.updateProjectionMatrix();
+    clampWorldToView(_bubblePos, _shotCam, BUBBLE.w, BUBBLE.h, _bubblePos);
+    b.position.copy(_bubblePos);
+  });
+  return (
+    <sprite ref={bubble} renderOrder={999} scale={[BUBBLE.w, BUBBLE.h, 1]} visible={false} userData={{ noCull: true, noCamHit: true, noCamFade: true }}>
+      <spriteMaterial transparent depthTest={false} depthWrite={false} toneMapped={false} fog={false} />
+    </sprite>
+  );
+}
+
 export function FarDoor() {
   const gy = useMemo(ground, []);
   return (
@@ -288,6 +364,7 @@ export function FarDoor() {
       </group>
       <DoorCine />
       <RingAndHint />
+      <BalconyDoorTry />
     </>
   );
 }

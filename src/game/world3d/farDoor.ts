@@ -222,3 +222,25 @@ export function collideFarTower(x: number, z: number, feetY: number, groupY: num
   }
   return hit ? { x: nx, z: nz } : null;
 }
+
+/**
+ * NUM-164: once the ledge fix leaves him standing on the balcony, the gold ring's hook target sits out past the
+ * balcony (behind him), so he could not try the door again from up there. Standing on the balcony near the door,
+ * walking into it or pressing the action button tries it: all 8 lit opens it and takes him in, otherwise the
+ * bubble says how many marks glow.
+ */
+export function onBalconyNearFarDoor(x: number, z: number, feetY: number, groupY: number) {
+  const top = farBalconyTopY(groupY);
+  if (feetY < top - 0.6 || feetY > top + 1.2) return false;
+  return onFarBalcony(x, z, 0.45);
+}
+
+/** He has walked in toward the door from the standing spot (stand is at radius FD_BALCONY.r + 0.35). The door
+ *  stops him at about FD_BALCONY.r + 0.08, so the line sits between that and the standing spot. */
+export function walkedIntoFarDoor(x: number, z: number) {
+  const along = (x - FD_TOWER.x) * dir.x + (z - FD_TOWER.z) * dir.z;
+  return along < FD_BALCONY.r + 0.22;
+}
+
+/** Seconds the balcony door bubble stays up. */
+export const FD_BALCONY_BUBBLE_S = 3.2;

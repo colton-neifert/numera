@@ -113,7 +113,7 @@ test("friends-only private room registry: create, reject unknown codes, join, sy
   assert.equal(reg.roomCount, 0);
 });
 
-test("proximity voice gain requires BOTH mics on, unmuted, same room, and rolls off smoothly with distance", () => {
+test("proximity voice gain needs the friend's mic on, unmuted, same room, and rolls off smoothly with distance", () => {
   const base = { localMicOn: true, remoteMicOn: true, muted: false, sameRoom: true };
   assert.equal(rules.proximityVoiceGain(0, base), 1);
   assert.equal(rules.proximityVoiceGain(rules.VOICE_NEAR_DIST, base), 1);
@@ -122,8 +122,8 @@ test("proximity voice gain requires BOTH mics on, unmuted, same room, and rolls 
   assert.equal(rules.proximityVoiceGain(rules.VOICE_MAX_DIST, base), 0);
   assert.equal(rules.proximityVoiceGain(100, base), 0);
 
-  // Off when either mic is off, muted, or in another building/world
-  assert.equal(rules.proximityVoiceGain(1, { ...base, localMicOn: false }), 0);
+  // NUM-164: your own mic can be off while you listen. Off when the friend's mic is off, muted, or in another building/world
+  assert.equal(rules.proximityVoiceGain(1, { ...base, localMicOn: false }), 1);
   assert.equal(rules.proximityVoiceGain(1, { ...base, remoteMicOn: false }), 0);
   assert.equal(rules.proximityVoiceGain(1, { ...base, muted: true }), 0);
   assert.equal(rules.proximityVoiceGain(1, { ...base, sameRoom: false }), 0);
