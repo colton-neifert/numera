@@ -231,7 +231,7 @@ export const ALDERHAVEN_NPCS: readonly AlderNpc[] = [
 ];
 
 /** Solid collision for Alderhaven buildings and central fountain. Returns pushed (x, z) or null. */
-export function collideAlderhaven(px: number, pz: number, py: number = ALDERHAVEN.y, heroR = 0.65): { x: number; z: number } | null {
+export function collideAlderhaven(px: number, pz: number, py: number = ALDERHAVEN.y, heroR = 0.65, people = true): { x: number; z: number } | null {
   if (Math.hypot(px - ALDERHAVEN.x, pz - ALDERHAVEN.z) > ALDERHAVEN.r + 14) return null;
   let x = px;
   let z = pz;
@@ -248,6 +248,23 @@ export function collideAlderhaven(px: number, pz: number, py: number = ALDERHAVE
       hit = true;
     }
   }
+  // Inn front porch posts (derived from ALDERHAVEN_INN)
+  if (py < ALDERHAVEN.y + 4.0) {
+    const postZ = ALDERHAVEN_INN.z - ALDERHAVEN_INN.hz - 2.6;
+    const postR = 0.24 + heroR * 0.55;
+    for (const sx of [-4.8, 4.8]) {
+      const cx = ALDERHAVEN_INN.x + sx;
+      const dx = x - cx;
+      const dz = z - postZ;
+      const d = Math.hypot(dx, dz);
+      if (d < postR) {
+        const k = d > 1e-4 ? postR / d : 1;
+        x = cx + (d > 1e-4 ? dx * k : postR);
+        z = postZ + (d > 1e-4 ? dz * k : 0);
+        hit = true;
+      }
+    }
+  }
   // Central fountain
   if (py < ALDERHAVEN.y + 3.5) {
     const dx = x - ALDERHAVEN.x;
@@ -259,6 +276,21 @@ export function collideAlderhaven(px: number, pz: number, py: number = ALDERHAVE
       x = ALDERHAVEN.x + (d > 1e-4 ? dx * k : minD);
       z = ALDERHAVEN.z + (d > 1e-4 ? dz * k : 0);
       hit = true;
+    }
+  }
+  // Static Alderhaven villagers (not registered in live.npcPos)
+  if (people && py < ALDERHAVEN.y + 2.4) {
+    const npcR = 0.46;
+    for (const n of ALDERHAVEN_NPCS) {
+      const dx = x - n.x;
+      const dz = z - n.z;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < npcR * npcR) {
+        const d = Math.sqrt(d2);
+        x = n.x + (d > 1e-4 ? (dx / d) * npcR : npcR);
+        z = n.z + (d > 1e-4 ? (dz / d) * npcR : 0);
+        hit = true;
+      }
     }
   }
   return hit ? { x, z } : null;

@@ -1603,7 +1603,7 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
   if (worldId === "meadow" && ISLAND_ON && ow && !live.house && !live.doorUse) {
     const dusk = collideDuskspireCastle(x, z, live.y);
     if (dusk) { x = dusk.x; z = dusk.z; }
-    const alder = collideAlderhaven(x, z, live.y);
+    const alder = collideAlderhaven(x, z, live.y, 0.65, people);
     if (alder) { x = alder.x; z = alder.z; }
   }
   const k = ow ? collideKeep(x, z) : null;
