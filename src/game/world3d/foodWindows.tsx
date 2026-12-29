@@ -1,18 +1,21 @@
 // NUM-188 FOOD WINDOWS: the 3D serving window (wide open counter in a house wall, kitchen behind it, the cook
 // inside), the cook's cooking show, steam, interaction prompts and collision. Mounted from PantryWorld.
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import * as THREE from "three";
 import { live } from "./live";
 import { heightAt } from "./field";
 import { consumeTalk } from "../input";
 import { offerPickup } from "../groundPickup";
 import { FOOD_WINDOWS, cookActAt, dishName, foodWindowById, recipeById, timerLabel, RECIPE_TEACHERS, wallNow, type CookAct } from "../foodWindow188";
-import { BAY_DEPTH, BAY_HALF_W, collideWindows, customerSpot, windowSpots, type WindowSpot } from "./foodWindowSpots";
+import { COUNTER_TOP, BAY_DEPTH, BAY_HALF_W, collideWindows, customerSpot, windowSpots, type WindowSpot } from "./foodWindowSpots";
 import { askRecipe, closePanel, fwUi, openPanel, pickup, settleOrders, viewOf } from "./foodWindowState";
 import { FolkRig, type FolkLink, type FolkRefs } from "./people/folkRig";
 import { folkSpec } from "./people/folkSpec";
 import { FoodWindowOverlay } from "./foodWindowOverlay";
+import { StaticMerge } from "./staticMerge";
+import { HOUSE_LOOKS, houseTallOf } from "./houseLook";
+import { HouseCutter } from "./foodWindowCut";
 
 const lam = (c: string, extra?: Partial<THREE.MeshLambertMaterialParameters>) => new THREE.MeshLambertMaterial({ color: c, flatShading: true, ...extra });
 
@@ -43,85 +46,282 @@ function useMats() {
 }
 type Mats = ReturnType<typeof useMats>;
 
-function Box({ p, s, m, shadow = true }: { p: [number, number, number]; s: [number, number, number]; m: THREE.Material; shadow?: boolean }) {
+function Box({ p, s, m, r, shadow = true }: { p: [number, number, number]; s: [number, number, number]; m: THREE.Material; r?: [number, number, number]; shadow?: boolean }) {
   return (
-    <mesh position={p} material={m} castShadow={shadow} receiveShadow>
+    <mesh position={p} rotation={r} material={m} castShadow={shadow} receiveShadow>
       <boxGeometry args={s} />
     </mesh>
   );
 }
 
-/** The serving bay: built outward from the house wall, open toward the customer (+z local). */
-function Bay({ m, w }: { m: Mats; w: (typeof FOOD_WINDOWS)[number] }) {
-  const D = BAY_DEPTH;
+function Cyl({ p, r, h, m, rot, r2, n = 12 }: { p: [number, number, number]; r: number; h: number; m: THREE.Material; rot?: [number, number, number]; r2?: number; n?: number }) {
+  return (
+    <mesh position={p} rotation={rot} material={m} castShadow receiveShadow>
+      <cylinderGeometry args={[r, r2 ?? r, h, n]} />
+    </mesh>
+  );
+}
+
+function shade(hex: string, k: number) {
+  const c = new THREE.Color(hex);
+  if (k < 1) c.multiplyScalar(k);
+  else c.lerp(new THREE.Color("#ffffff"), Math.min(1, k - 1));
+  return "#" + c.getHexString();
+}
+
+/** Kitchen built inward from a real opening in the house wall; the counter sits in the opening. */
+function Bay({ m, w, spot }: { m: Mats; w: (typeof FOOD_WINDOWS)[number]; spot: WindowSpot }) {
   const W = BAY_HALF_W;
+  const D = spot.depth;
+  const T = spot.top;
+  const look = w.town === "Oakstead" ? HOUSE_LOOKS[w.house] : undefined;
+  const roof = look?.roof ?? spot.roof;
+  const k = useMemo(() => {
+    const warm = (c: string, e = 0.28) => new THREE.MeshLambertMaterial({ color: c, emissive: new THREE.Color(c).multiplyScalar(e), flatShading: true, side: THREE.DoubleSide });
+    return {
+      planks: ["#a87443", "#b9804a", "#9c6838", "#c28c52", "#ad7745"].map((c) => warm(c, 0.16)),
+      inner: ["#c99a62", "#bd8d55", "#d2a46c", "#c4935c"].map((c) => warm(c, 0.42)),
+      roof: [roof, shade(roof, 0.82), shade(roof, 1.12), shade(roof, 0.92)].map((c) => lam(c, { side: THREE.DoubleSide })),
+      stone: ["#8d8478", "#a09688", "#7b746b", "#968b79"].map((c) => warm(c, 0.2)),
+      jars: ["#b8543c", "#6f8f4e", "#d8b45c", "#5d8290", "#a56b8e"].map((c) => warm(c, 0.25)),
+      lid: lam("#e8d8b0"),
+      glow: new THREE.MeshBasicMaterial({ color: "#ffd98a" }),
+      flame: new THREE.MeshBasicMaterial({ color: "#ffcf4a" }),
+      dark: new THREE.MeshBasicMaterial({ color: "#2a140a" }),
+      copper: warm("#b8733e", 0.25),
+    };
+  }, [roof]);
   const signTex = useMemo(() => makeSign(w.shopName), [w.shopName]);
+  const signMat = useMemo(() => new THREE.MeshLambertMaterial({ map: signTex, emissive: "#ffffff", emissiveMap: signTex, emissiveIntensity: 0.22, side: THREE.DoubleSide }), [signTex]);
+  const fire = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    if (!fire.current) return;
+    const t = clock.elapsedTime;
+    fire.current.children.forEach((c, i) => {
+      c.scale.set(1, 0.85 + Math.sin(t * 9 + i * 1.7) * 0.15 + Math.sin(t * 13.3 + i) * 0.08, 1);
+    });
+  });
+
+  const parts = useMemo(() => {
+    const P: ReactNode[] = [];
+    let id = 0;
+    const box = (p: [number, number, number], s: [number, number, number], mat: THREE.Material, r?: [number, number, number], shadow = true) =>
+      P.push(<Box key={id++} p={p} s={s} m={mat} r={r} shadow={shadow} />);
+    const cyl = (p: [number, number, number], r: number, h: number, mat: THREE.Material, rot?: [number, number, number], r2?: number, n?: number) =>
+      P.push(<Cyl key={id++} p={p} r={r} h={h} m={mat} rot={rot} r2={r2} n={n} />);
+
+    // Floor, side walls, back wall and ceiling, all inside the house.
+    box([0, -0.12, -D / 2], [W * 2 + 0.1, 0.36, D + 0.2], m.woodDark, undefined, false);
+    for (let i = 0; i < 9; i++) {
+      const fw = (W * 2) / 9;
+      box([-W + fw * (i + 0.5), 0.065, -D / 2], [fw - 0.018, 0.03, D], k.planks[i % 5]!, undefined, false);
+    }
+    const rows = 11;
+    for (let i = 0; i < rows; i++) {
+      const h = (T + 0.1) / rows;
+      const y = h * (i + 0.5);
+      box([0, y, -D - 0.04], [W * 2 + 0.16, h - 0.015, 0.1], k.inner[i % 4]!, undefined, false);
+      for (const sx of [-1, 1]) box([sx * (W + 0.04), y, -D / 2], [0.1, h - 0.015, D + 0.1], k.inner[(i + 1) % 4]!, undefined, false);
+    }
+    box([0, T + 0.06, -D / 2], [W * 2 + 0.2, 0.12, D + 0.2], k.inner[1]!, undefined, false);
+    for (const zz of [-0.8, -1.9, -3.0]) box([0, T - 0.05, zz * D / 3.4], [W * 2, 0.13, 0.14], m.woodDark, undefined, false);
+    for (const sx of [-1, 1]) box([sx * (W - 0.16), T / 2, -D + 0.06], [0.16, T, 0.14], m.woodDark, undefined, false);
+
+    // Timber frame lining the cut wall.
+    for (const sx of [-1, 1]) {
+      box([sx * (W + 0.07), T / 2, 0.02], [0.22, T + 0.22, 0.62], m.woodDark);
+      box([sx * (W + 0.07), T / 2, 0.35], [0.14, T, 0.05], k.planks[1]!);
+      // Open shutters folded against the outside wall.
+      for (let j = 0; j < 2; j++) box([sx * (W + 0.28 + j * 0.19), 1.98, 0.25], [0.18, 1.65, 0.08], j ? m.wood : k.planks[2]!);
+      for (const yy of [1.4, 2.55]) box([sx * (W + 0.37), yy, 0.31], [0.42, 0.09, 0.05], m.woodDark);
+    }
+    box([0, T + 0.08, 0.02], [W * 2 + 0.4, 0.22, 0.64], m.woodDark);
+
+    // Plank counter: individual upright boards, dark rails and a top made of long boards.
+    box([0, 0.42, -0.08], [W * 2, 1.12, 0.62], m.woodDark, undefined, false);
+    const n = 12;
+    for (let i = 0; i < n; i++) {
+      const bw = (W * 2) / n;
+      const x = -W + bw * (i + 0.5);
+      box([x, 0.48, 0.26], [bw - 0.025, 1.04, 0.09], k.planks[i % 5]!);
+      box([x, 0.5, -0.42], [bw - 0.025, 1.0, 0.07], k.planks[(i + 2) % 5]!, undefined, false);
+    }
+    for (const yy of [0.13, 0.88]) {
+      box([0, yy, 0.33], [W * 2 + 0.06, 0.12, 0.07], m.woodDark);
+      for (const sx of [-1, -0.5, 0, 0.5, 1]) cyl([sx * (W - 0.12), yy, 0.375], 0.025, 0.025, m.iron, [Math.PI / 2, 0, 0], 0.025, 6);
+    }
+    for (let j = 0; j < 4; j++) box([0, COUNTER_TOP - 0.05, -0.45 + j * 0.24 + 0.12], [W * 2 + 0.22, 0.1, 0.225], k.planks[(j + 1) % 5]!);
+    for (const sx of [-1, 1]) {
+      box([sx * 1.35, 0.82, 0.4], [0.12, 0.36, 0.12], m.woodDark, [-0.5, 0, 0]);
+    }
+    // A small stack of bowls at one end of the counter.
+    for (let j = 0; j < 2; j++) cyl([-1.38, COUNTER_TOP + 0.05 + j * 0.09, -0.02], 0.17, 0.09, j ? k.lid : m.bowl, undefined, 0.12);
+    // Apples in a little basket at the other end.
+    cyl([1.4, COUNTER_TOP + 0.08, -0.03], 0.22, 0.16, m.woodDark, undefined, 0.17);
+    for (let j = 0; j < 4; j++)
+      P.push(
+        <mesh key={id++} position={[1.4 + Math.cos(j * 1.57) * 0.1, COUNTER_TOP + 0.19, -0.03 + Math.sin(j * 1.57) * 0.1]} material={j % 2 ? m.cloth : m.green} castShadow>
+          <sphereGeometry args={[0.085, 8, 6]} />
+        </mesh>,
+      );
+
+    // Sloping shingled awning, attached below the house eaves.
+    const awnW = W * 2 + 0.7;
+    const angle = 0.32;
+    const at = (dist: number, lift = 0): [number, number] => [T + 0.48 - Math.sin(angle) * dist + lift, -0.05 + Math.cos(angle) * dist];
+    {
+      const [yy, zz] = at(0.65);
+      box([0, yy, zz], [awnW, 0.07, 1.4], m.woodDark, [angle, 0, 0]);
+    }
+    for (let r = 0; r < 4; r++) {
+      const cols = 10;
+      for (let c = 0; c <= cols; c++) {
+        const sw = awnW / cols;
+        let x0 = -awnW / 2 + (c - (r % 2 ? 0.5 : 0)) * sw;
+        let x1 = x0 + sw;
+        x0 = Math.max(-awnW / 2, x0);
+        x1 = Math.min(awnW / 2, x1);
+        if (x1 - x0 < 0.05) continue;
+        const [yy, zz] = at(0.17 + r * 0.32, 0.075 + (3 - r) * 0.012);
+        box([(x0 + x1) / 2, yy, zz], [x1 - x0 - 0.018, 0.065, 0.4], k.roof[(r * 3 + c * 7) % 4]!, [angle, 0, 0]);
+      }
+    }
+    {
+      const [yy, zz] = at(1.32, -0.03);
+      box([0, yy, zz], [awnW + 0.06, 0.15, 0.1], m.woodDark);
+    }
+    for (const sx of [-1, 1]) {
+      // Diagonal braces from the frame up to the awning edge.
+      const [yy, zz] = at(1.12, -0.08);
+      const y0 = T - 0.55;
+      const dy = yy - y0, dz = zz - 0.3;
+      const len = Math.hypot(dy, dz);
+      box([sx * (W + 0.08), (yy + y0) / 2, (zz + 0.3) / 2], [0.11, 0.11, len], m.woodDark, [-Math.atan2(dy, dz), 0, 0]);
+    }
+
+    // Hanging bowl sign: an iron bracket out from the right-hand post, two chains, and a painted board facing out.
+    // It sits at the edge so the kitchen stays in view.
+    {
+      const [yy, zz] = at(1.32, -0.1);
+      box([1.22, yy, zz], [1.3, 0.1, 0.1], m.iron);
+      for (const sx of [-1, 1]) {
+        for (let j = 0; j < 3; j++) {
+          P.push(
+            <mesh key={id++} position={[1.22 + sx * 0.4, yy - 0.09 - j * 0.075, zz]} rotation={[0, j % 2 ? Math.PI / 2 : 0, 0]} material={m.iron}>
+              <torusGeometry args={[0.035, 0.011, 5, 8]} />
+            </mesh>,
+          );
+        }
+      }
+    }
+
+    // Stove on the left, its fire facing into the room and slightly toward the customer.
+    const stX = -1.25, stZ = -2.45;
+    P.push(
+      <group key={id++} position={[stX, 0, stZ]} rotation={[0, 0.62, 0]}>
+        <Box p={[0, 0.5, 0]} s={[1.2, 0.9, 0.82]} m={m.stone} shadow={false} />
+        {Array.from({ length: 4 }, (_, r) =>
+          Array.from({ length: 3 }, (_, c) => (
+            <Box key={r + ":" + c} p={[-0.4 + c * 0.4 + (r % 2 ? 0.04 : -0.02), 0.16 + r * 0.21, 0.425]} s={[0.37, 0.18, 0.05]} m={k.stone[(r + c) % 4]!} shadow={false} />
+          )),
+        )}
+        <Box p={[0, 0.98, 0]} s={[1.32, 0.1, 0.94]} m={m.iron} />
+        <Box p={[0, 0.4, 0.46]} s={[0.72, 0.53, 0.05]} m={k.dark} shadow={false} />
+        <Box p={[0, 0.7, 0.48]} s={[0.86, 0.1, 0.1]} m={m.iron} />
+        {[-0.15, 0.13].map((x, i) => (
+          <Cyl key={i} p={[x, 0.2, 0.5]} r={0.065} h={0.55} m={m.woodDark} rot={[0, i ? 0.35 : -0.3, Math.PI / 2]} n={7} />
+        ))}
+        {/* pot */}
+        <Cyl p={[0.12, 1.22, 0.02]} r={0.34} r2={0.27} h={0.38} m={m.pot} n={14} />
+        <Cyl p={[0.12, 1.415, 0.02]} r={0.37} h={0.06} m={m.iron} n={14} />
+        <Cyl p={[0.12, 1.45, 0.02]} r={0.31} h={0.015} m={m.soup} n={14} />
+        {[-1, 1].map((sx) => (
+          <Box key={sx} p={[0.12 + sx * 0.4, 1.29, 0.02]} s={[0.14, 0.07, 0.1]} m={m.iron} />
+        ))}
+        <Cyl p={[-0.43, 1.16, -0.1]} r={0.15} r2={0.18} h={0.24} m={k.copper} n={10} />
+        {/* chimney hood */}
+        <Box p={[0, T - 0.28, -0.17]} s={[1.1, 0.16, 0.65]} m={m.stone} shadow={false} />
+        <Box p={[0, T - 0.12, -0.2]} s={[0.55, 0.25, 0.42]} m={m.stone} shadow={false} />
+      </group>,
+    );
+
+    // Chopping table on the right.
+    P.push(
+      <group key={id++} position={[1.25, 0, -2.45]} rotation={[0, -0.62, 0]}>
+        {[-1, 1].flatMap((sx) =>
+          [-1, 1].map((sz) => <Box key={sx + ":" + sz} p={[sx * 0.48, 0.48, sz * 0.27]} s={[0.1, 0.86, 0.1]} m={m.woodDark} shadow={false} />),
+        )}
+        {[0, 1, 2].map((j) => (
+          <Box key={"t" + j} p={[0, 0.92, -0.24 + j * 0.24]} s={[1.2, 0.08, 0.225]} m={k.planks[j + 1]!} />
+        ))}
+        <Box p={[0, 0.32, 0]} s={[1.02, 0.05, 0.55]} m={m.wood} shadow={false} />
+        <Box p={[0, 0.985, 0]} s={[0.76, 0.05, 0.46]} m={k.lid} />
+        <Cyl p={[0.46, 0.985, 0.05]} r={0.09} h={0.04} m={m.board} />
+        {[-0.2, -0.08, 0.05].map((x, i) => (
+          <Cyl key={"v" + i} p={[x, 1.035, 0.08 - i * 0.025]} r={0.055} h={0.035} m={m.veg} n={8} />
+        ))}
+        <Cyl p={[0.22, 1.055, -0.05]} r={0.025} r2={0.065} h={0.3} m={m.veg} rot={[0, 0.4, Math.PI / 2]} n={8} />
+        <mesh position={[-0.18, 1.1, -0.12]} material={m.green} castShadow>
+          <sphereGeometry args={[0.11, 8, 6]} />
+        </mesh>
+        <Cyl p={[-0.15, 0.49, 0]} r={0.22} r2={0.17} h={0.28} m={k.copper} />
+        <Cyl p={[0.3, 0.47, 0]} r={0.15} h={0.25} m={m.board} />
+      </group>,
+    );
+
+    // Shelves with jars across the middle of the back wall.
+    {[1.25, 1.95, 2.55].map((yy, si) => {
+      box([0, yy, -D + 0.2], [1.55, 0.07, 0.36], m.woodDark, undefined, false);
+      for (const sx of [-1, 1]) box([sx * 0.6, yy - 0.12, -D + 0.12], [0.06, 0.2, 0.2], m.woodDark, undefined, false);
+      for (let j = 0; j < 5; j++) {
+        const x = -0.6 + j * 0.3;
+        const h = 0.22 + ((j + si * 2) % 3) * 0.065;
+        cyl([x, yy + 0.035 + h / 2, -D + 0.21], 0.095, h, k.jars[(j + si * 2) % 5]!, undefined, 0.105, 10);
+        cyl([x, yy + 0.055 + h, -D + 0.21], 0.08, 0.045, si === 1 ? m.woodDark : k.lid, undefined, 0.08, 10);
+        cyl([x, yy + 0.035 + h * 0.5, -D + 0.21], 0.103, 0.065, k.lid, undefined, 0.103, 10);
+      }
+    })}
+    // Hanging pans on the side walls and a warm lantern.
+    for (const sx of [-1, 1]) {
+      box([sx * (W - 0.03), 2.25, -1.25], [0.06, 0.07, 1.25], m.woodDark, undefined, false);
+      for (let j = 0; j < 2; j++) {
+        const zz = -0.95 - j * 0.58;
+        box([sx * (W - 0.08), 2.08, zz], [0.035, 0.3, 0.055], m.iron, undefined, false);
+        cyl([sx * (W - 0.08), 1.78, zz], 0.2, 0.045, j ? k.copper : m.iron, [0, 0, Math.PI / 2], 0.2, 12);
+      }
+    }
+    cyl([0, T - 0.2, -1.35], 0.015, 0.35, m.iron, undefined, 0.015, 5);
+    box([0, T - 0.5, -1.35], [0.2, 0.26, 0.2], k.glow, undefined, false);
+    box([0, T - 0.35, -1.35], [0.29, 0.06, 0.29], m.iron, undefined, false);
+    box([0, T - 0.65, -1.35], [0.27, 0.05, 0.27], m.iron, undefined, false);
+
+    return P;
+  }, [D, T, W, k, m]);
+
+  const signY = T + 0.48 - Math.sin(0.32) * 1.32 - 0.1;
+  const signZ = -0.05 + Math.cos(0.32) * 1.32;
   return (
     <group name={"food-window-" + w.id}>
-      {/* floor and inside walls */}
-      <Box p={[0, 0.04, D / 2]} s={[W * 2, 0.08, D]} m={m.floor} shadow={false} />
-      <Box p={[0, 1.75, 0.06]} s={[W * 2, 3.5, 0.12]} m={m.plaster} />
-      <Box p={[-W + 0.06, 1.75, D / 2]} s={[0.12, 3.5, D]} m={m.wood} />
-      <Box p={[W - 0.06, 1.75, D / 2]} s={[0.12, 3.5, D]} m={m.wood} />
-      {/* roof over the bay with a little awning lip */}
-      <Box p={[0, 3.55, D / 2 + 0.15]} s={[W * 2 + 0.4, 0.18, D + 0.6]} m={m.woodDark} />
-      <Box p={[0, 3.25, D + 0.38]} s={[W * 2 + 0.4, 0.42, 0.1]} m={m.cloth} />
-      {/* front posts and the beam over the opening */}
-      <Box p={[-W + 0.1, 1.75, D]} s={[0.22, 3.5, 0.22]} m={m.woodDark} />
-      <Box p={[W - 0.1, 1.75, D]} s={[0.22, 3.5, 0.22]} m={m.woodDark} />
-      <Box p={[0, 3.0, D]} s={[W * 2, 0.3, 0.22]} m={m.woodDark} />
-      {/* wide counter */}
-      <Box p={[0, 0.52, D - 0.05]} s={[W * 2 - 0.2, 1.04, 0.7]} m={m.wood} />
-      <Box p={[0, 1.08, D - 0.02]} s={[W * 2 + 0.1, 0.1, 0.9]} m={m.counter} />
-      {/* sign */}
-      <mesh position={[0, 3.95, D + 0.2]}>
-        <boxGeometry args={[2.8, 0.62, 0.08]} />
-        <meshLambertMaterial map={signTex} />
-      </mesh>
-      {/* kitchen: stone stove with fire, pot */}
-      <Box p={[-1.25, 0.5, 0.55]} s={[1.3, 0.9, 0.8]} m={m.stone} />
-      <mesh position={[-1.25, 0.62, 0.96]}>
-        <boxGeometry args={[0.7, 0.42, 0.04]} />
-        <meshBasicMaterial color="#1a1008" />
-      </mesh>
-      <mesh position={[-1.25, 0.56, 0.97]} material={m.fire}>
-        <coneGeometry args={[0.2, 0.34, 6]} />
-      </mesh>
-      <mesh position={[-1.25, 1.12, 0.55]} material={m.pot} castShadow>
-        <cylinderGeometry args={[0.34, 0.3, 0.36, 12]} />
-      </mesh>
-      <mesh position={[-1.25, 1.305, 0.55]} rotation={[-Math.PI / 2, 0, 0]} material={m.soup}>
-        <circleGeometry args={[0.31, 12]} />
-      </mesh>
-      {/* chopping table */}
-      <Box p={[1.25, 0.45, 0.6]} s={[1.2, 0.9, 0.75]} m={m.wood} />
-      <Box p={[1.25, 0.93, 0.6]} s={[0.8, 0.06, 0.5]} m={m.board} />
-      <mesh position={[1.1, 1.02, 0.6]} material={m.veg} castShadow>
-        <sphereGeometry args={[0.11, 8, 6]} />
-      </mesh>
-      <mesh position={[1.38, 1.01, 0.52]} material={m.green} castShadow>
-        <sphereGeometry args={[0.09, 8, 6]} />
-      </mesh>
-      {/* shelves on the back wall with jars and pots */}
-      {[2.05, 2.6].map((y) => (
-        <Box key={y} p={[0, y, 0.28]} s={[2.2, 0.07, 0.34]} m={m.woodDark} />
-      ))}
-      {[-0.8, -0.3, 0.25, 0.8].map((x, i) => (
-        <mesh key={x} position={[x, 2.24, 0.28]} material={i % 2 ? m.bowl : m.veg}>
-          <cylinderGeometry args={[0.12, 0.1, 0.3, 8]} />
+      <StaticMerge>{parts}</StaticMerge>
+      <group position={[1.22, signY - 0.55, signZ]}>
+        <Box p={[0, 0, 0]} s={[1.12, 0.66, 0.07]} m={m.woodDark} />
+        <mesh position={[0, 0, 0.039]} material={signMat}>
+          <planeGeometry args={[1.04, 0.58]} />
         </mesh>
-      ))}
-      {[-0.6, 0.1, 0.65].map((x, i) => (
-        <mesh key={x} position={[x, 2.78, 0.28]} material={i === 1 ? m.pot : m.board}>
-          <cylinderGeometry args={[0.14, 0.12, 0.26, 8]} />
+        <mesh position={[0, 0, -0.039]} rotation={[0, Math.PI, 0]} material={signMat}>
+          <planeGeometry args={[1.04, 0.58]} />
         </mesh>
-      ))}
-      {/* pans hanging */}
-      {[-1.75, 1.75].map((x) => (
-        <mesh key={x} position={[x, 2.3, 0.2]} rotation={[0, 0, 0]} material={m.iron}>
-          <cylinderGeometry args={[0.24, 0.24, 0.05, 12]} />
-        </mesh>
-      ))}
+      </group>
+      <group position={[-1.25, 0, -2.45]} rotation={[0, 0.62, 0]}>
+        <group ref={fire} position={[0, 0.2, 0.51]}>
+          {[-0.2, 0, 0.2].map((x, i) => (
+            <mesh key={i} position={[x, i === 1 ? 0.2 : 0.14, 0]} material={i === 1 ? k.flame : m.fire}>
+              <coneGeometry args={[i === 1 ? 0.14 : 0.1, i === 1 ? 0.43 : 0.3, 6]} />
+            </mesh>
+          ))}
+        </group>
+      </group>
+      <pointLight position={[0, T - 0.65, -1.25]} color="#ffc27a" intensity={5.5} distance={6.5} decay={1.4} />
     </group>
   );
 }
@@ -129,18 +329,50 @@ function Bay({ m, w }: { m: Mats; w: (typeof FOOD_WINDOWS)[number] }) {
 function makeSign(text: string): THREE.Texture {
   const c = document.createElement("canvas");
   c.width = 512;
-  c.height = 112;
+  c.height = 288;
   const g = c.getContext("2d")!;
-  g.fillStyle = "#3e2a18";
-  g.fillRect(0, 0, 512, 112);
-  g.strokeStyle = "#d8b060";
-  g.lineWidth = 8;
-  g.strokeRect(8, 8, 496, 96);
-  g.fillStyle = "#ffe9b0";
-  g.font = "bold 58px Georgia, serif";
+  g.fillStyle = "#f0dfb8";
+  g.fillRect(0, 0, 512, 288);
+  // painted wooden boards behind the bowl
+  g.strokeStyle = "rgba(120,80,40,.28)";
+  g.lineWidth = 4;
+  for (const y of [72, 144, 216]) {
+    g.beginPath(); g.moveTo(0, y); g.lineTo(512, y); g.stroke();
+  }
+  g.strokeStyle = "#7a4a24";
+  g.lineWidth = 12;
+  g.strokeRect(6, 6, 500, 276);
+  // steam
+  g.strokeStyle = "#9a5a32";
+  g.lineWidth = 11;
+  g.lineCap = "round";
+  for (const x of [135, 180, 225]) {
+    g.beginPath();
+    g.moveTo(x, 112);
+    g.bezierCurveTo(x - 22, 88, x + 22, 70, x, 40);
+    g.stroke();
+  }
+  // bowl
+  g.fillStyle = "#e0a03a";
+  g.beginPath(); g.ellipse(180, 126, 112, 25, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#b94b32";
+  g.beginPath(); g.moveTo(65, 128);
+  g.bezierCurveTo(75, 230, 120, 238, 180, 238);
+  g.bezierCurveTo(240, 238, 285, 230, 295, 128);
+  g.closePath(); g.fill();
+  g.strokeStyle = "#5a2e18"; g.lineWidth = 9; g.stroke();
+  g.fillStyle = "#5a2e18"; g.fillRect(140, 236, 80, 18);
+  g.strokeStyle = "#f4e3bd"; g.lineWidth = 9;
+  g.beginPath(); g.moveTo(91, 164); g.quadraticCurveTo(180, 188, 269, 164); g.stroke();
+  // spoon
+  g.strokeStyle = "#70431f"; g.lineWidth = 14;
+  g.beginPath(); g.moveTo(240, 120); g.lineTo(315, 48); g.stroke();
+  const words = text.split(" ");
+  g.fillStyle = "#4e2e16";
+  g.font = "bold 45px Georgia, serif";
   g.textAlign = "center";
   g.textBaseline = "middle";
-  g.fillText(text, 256, 60);
+  words.forEach((word, i) => g.fillText(word, 407, 144 + (i - (words.length - 1) / 2) * 52, 170));
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
@@ -173,7 +405,7 @@ function Cook({ w, spot }: { w: (typeof FOOD_WINDOWS)[number]; spot: WindowSpot 
     () => folkSpec({ tunic: w.look.tunic, hair: w.look.hair, skin: w.look.skin, boots: "#4a3020", pants: "#4a3a2c", apron: w.look.apron, longHair: w.look.longHair }, "fw-" + w.id, false, "villager"),
     [w],
   );
-  const anim = useRef({ x: 0, z: 1.55, yaw: 0, walk: 0, serveT: 9 });
+  const anim = useRef({ x: 0, z: -0.95, yaw: 0, walk: 0, serveT: 9 });
   const serveSeen = useRef("");
 
   useFrame(({ clock }, dt) => {
@@ -194,28 +426,26 @@ function Cook({ w, spot }: { w: (typeof FOOD_WINDOWS)[number]; spot: WindowSpot 
     const serveU = Math.min(1, a.serveT / 1.6);
     const { act, u } = cookActAt(v, serveU);
 
-    // stations (local to the bay): counter z 1.55, chop table at x 1.25 z 0.6 (stand at z 1.25), stove x -1.25
+    // Stations inside the house: counter, chopping table (right), stove (left).
     let tx = 0;
-    let tz = 1.55;
+    let tz = -0.95;
     let face = 0; // yaw, 0 = toward customer (+z)
+    const chopX = 0.78, chopZ = -1.83;
+    const potX = -0.78, potZ = -1.83;
     if (act === "toKitchen") {
-      const k = u;
-      tx = 1.25 * k;
-      tz = 1.55 - 0.3 * k;
-      face = Math.PI;
+      tx = chopX;
+      tz = chopZ;
+      face = Math.PI - 0.62;
     } else if (act === "chop") {
-      tx = 1.25;
-      tz = 1.25;
-      face = Math.PI;
+      tx = chopX;
+      tz = chopZ;
+      face = Math.PI - 0.62;
     } else if (act === "stir" || act === "bake") {
-      const k = act === "stir" ? Math.min(1, u * 3) : 1;
-      tx = 1.25 - 2.5 * k;
-      tz = 1.25;
-      face = Math.PI;
+      tx = potX;
+      tz = act === "bake" ? potZ - 0.04 : potZ;
+      face = -Math.PI + 0.62;
     } else if (act === "toCounter") {
-      tx = -1.25 * (1 - u);
-      tz = 1.25 + 0.3 * u;
-      face = u < 0.8 ? 0 : 0;
+      face = 0;
     }
     const dx = tx - a.x;
     const dz = tz - a.z;
@@ -233,7 +463,8 @@ function Cook({ w, spot }: { w: (typeof FOOD_WINDOWS)[number]; spot: WindowSpot 
     while (dy < -Math.PI) dy += Math.PI * 2;
     a.yaw += dy * Math.min(1, dt * 8);
     g.position.set(a.x, 0.08, a.z);
-    g.rotation.y = a.yaw;
+    // FolkRig faces -z; the animation yaw below measures from the customer's side (+z).
+    g.rotation.y = a.yaw + Math.PI;
 
     const set = (r: { current: THREE.Group | null }, x: number, y = 0, zz = 0) => r.current?.rotation.set(x, y, zz);
     const breathe = Math.sin(t * 1.8) * 0.03;
@@ -399,26 +630,40 @@ function Steam({ show, x, y, z }: { show: () => boolean; x: number; y: number; z
   );
 }
 
-function Window3D({ spot, m }: { spot: WindowSpot; m: Mats }) {
-  const w = foodWindowById(spot.id)!;
+function Window3D({ spot: base, m }: { spot: WindowSpot; m: Mats }) {
+  const w = foodWindowById(base.id)!;
   const root = useRef<THREE.Group>(null);
   const dish = useRef<THREE.Group>(null);
-  const y = useMemo(() => heightAt(spot.x + spot.nx * 1.2, spot.z + spot.nz * 1.2), [spot]);
-  useFrame(() => {
+  const spot = useMemo(() => {
+    if (w.town !== "Oakstead") return base;
+    const tall = houseTallOf(w.house);
+    return { ...base, top: Math.min(3.15, 2.8 * tall) };
+  }, [base, w]);
+  const y = useMemo(() => spot.y ?? heightAt(spot.hx, spot.hz), [spot]);
+  const cutter = useMemo(() => new HouseCutter(), []);
+  const scan = useRef(-1);
+  useEffect(() => () => cutter.dispose(), [cutter]);
+  useFrame(({ scene, clock }) => {
     const g = root.current;
     if (!g) return;
-    g.visible = !live.house && Math.hypot(live.x - spot.x, live.z - spot.z) < 140;
+    const near = Math.hypot(live.x - spot.x, live.z - spot.z) < 140;
+    g.visible = !live.house && near;
     if (dish.current) dish.current.visible = viewOf(w.id).phase === "ready";
+    if (g.visible && (scan.current < 0 || clock.elapsedTime - scan.current > 0.6)) {
+      scan.current = clock.elapsedTime;
+      cutter.update(scene, g, spot);
+    }
   });
   return (
-    <group ref={root} position={[spot.x, y, spot.z]} rotation={[0, spot.yaw, 0]}>
-      <Bay m={m} w={w} />
+    // The window is part of the house: never fade it away as camera clutter (the old counter vanished from the front).
+    <group ref={root} name={"food-window-root-" + w.id} position={[spot.x, y, spot.z]} rotation={[0, spot.yaw, 0]} userData={{ noCamFade: true }}>
+      <Bay m={m} w={w} spot={spot} />
       <Cook w={w} spot={spot} />
-      <group ref={dish} position={[0, 1.2, BAY_DEPTH - 0.05]} visible={false}>
+      <group ref={dish} position={[0, COUNTER_TOP + 0.06, 0.05]} visible={false}>
         <Dish />
       </group>
-      <Steam show={() => viewOf(w.id).phase === "ready"} x={0} y={1.3} z={BAY_DEPTH - 0.05} />
-      <Steam show={() => viewOf(w.id).phase === "cooking"} x={-1.25} y={1.35} z={0.55} />
+      <Steam show={() => viewOf(w.id).phase === "ready"} x={0} y={COUNTER_TOP + 0.17} z={0.05} />
+      <Steam show={() => viewOf(w.id).phase === "cooking"} x={-1.14} y={1.5} z={-2.5} />
     </group>
   );
 }

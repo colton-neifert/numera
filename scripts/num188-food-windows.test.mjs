@@ -116,8 +116,10 @@ describe("NUM-188 food windows", () => {
     for (const s of windowSpots()) {
       const c = customerSpot(s);
       assert.equal(collideWindows(c.x, c.z), null);
-      const inside = { x: s.x + s.nx * 1.2, z: s.z + s.nz * 1.2 };
+      const inside = { x: s.x - s.nx * 1.2, z: s.z - s.nz * 1.2 };
       assert.ok(collideWindows(inside.x, inside.z));
+      const counter = { x: s.x + s.nx * 0.2, z: s.z + s.nz * 0.2 };
+      assert.ok(collideWindows(counter.x, counter.z));
     }
   });
 });

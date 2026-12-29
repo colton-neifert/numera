@@ -1700,6 +1700,7 @@ function Hut({ id, x, z, warm, chimney, brick, logs, w = HOUSE_W, d = HOUSE_D })
 	// Run 69 (iPad perf): the house shell, trim, roof and dressing bake into a few draws (StaticMerge); the door,
 	// the glowing windows, the chimney smoke and the magic yard stay live.
 	return _jsxs(_Fragment, { children: [_jsxs("group", {
+		name: "fw188-house-" + id,
 		position: [
 			x,
 			y,

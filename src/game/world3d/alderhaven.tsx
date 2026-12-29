@@ -179,7 +179,7 @@ export function AlderhavenVillage() {
         </group>
       ))}
       {ALDERHAVEN_COTTAGES.map((c) => (
-        <group key={c.id} position={[c.x - cx, 0, c.z - cz]}>
+        <group key={c.id} name={"fw188-house-" + c.id} position={[c.x - cx, 0, c.z - cz]}>
           <mesh position={[0, c.h * 0.5, 0]} castShadow receiveShadow>
             <boxGeometry args={[c.hx * 2, c.h, c.hz * 2]} />
             <meshStandardMaterial color={c.wall} roughness={0.88} />

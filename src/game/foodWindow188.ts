@@ -40,7 +40,7 @@ export type FoodWindow = {
 export const FOOD_WINDOWS: readonly FoodWindow[] = [
   {
     id: "oak-hearth",
-    house: "cabin",
+    house: "oak0",
     town: "Oakstead",
     shopName: "Hearth Kitchen",
     cookName: "Cook Marigold",

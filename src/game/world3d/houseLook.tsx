@@ -97,7 +97,7 @@ function Extras({ s }: { s: Spot }) {
       break;
   }
   return (
-    <group position={[s.x, y, s.z]} scale={[1, houseTallOf(s.id), 1]}>
+    <group name={"fw188-house-" + s.id} position={[s.x, y, s.z]} scale={[1, houseTallOf(s.id), 1]}>
       <StaticMerge>{parts}</StaticMerge>
     </group>
   );
