@@ -778,11 +778,6 @@ export function spawnShadowCloud(x: number, y: number, z: number, s = 1) {
 }
 
 export const shadowCloudStats = { spawned: 0 };
-// Dev-only probe so screenshot scripts can read the death clouds' own age.
-// scratch QA: read cloud age (remove before commit)
-if (typeof window !== "undefined") (window as unknown as { __shadowClouds?: Cloud[] }).__shadowClouds = clouds;
-// scratch QA: spawn the death cloud directly (remove before commit)
-(window as unknown as { __spawnShadowCloud?: typeof spawnShadowCloud }).__spawnShadowCloud = spawnShadowCloud;
 
 let puffGeo: THREE.PlaneGeometry | null = null;
 let puffMat: THREE.ShaderMaterial | null = null;
