@@ -3,7 +3,7 @@
 // (villagerReact.ts rules) and writes an order that npcErrand follows, so villagers keep their normal walking,
 // collision and gait. Armed villagers who fight walk up and swing; the enemy loses health and, if beaten, falls
 // and bursts the normal purple way, but drops nothing and gives no quest credit.
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import { live } from "./live";
 import { OAK_HILL } from "./oakHill";
@@ -11,7 +11,7 @@ import { setLifePose, clearLifePose, getLifePose } from "./npcLifePose";
 import { FALL_S, isDead, type Soldier } from "./soldiers/soldierBrain";
 import { standingInWater } from "./field";
 import {
-  chooseVillagerAct, isArmedVillager, isExemptVillager, villagerOrders, villagerHome, villagerKills, villagerDebug,
+  villagerReload, chooseVillagerAct, isArmedVillager, isExemptVillager, villagerOrders, villagerHome, villagerKills, villagerDebug,
   SWING_R, SAFE_R, drySpot, type VillagerAct,
 } from "./villagerReact";
 
@@ -33,6 +33,17 @@ export function VillagerReact() {
   const wasDanger = useRef(false);
   const swingT = useRef<Record<string, number>>({});
   const reacting = useRef(new Set<string>());
+  useEffect(() => {
+    const reset = () => {
+      acc.current = 0;
+      scare.current = 0;
+      wasDanger.current = false;
+      swingT.current = {};
+      reacting.current.clear();
+    };
+    villagerReload.hooks.add(reset);
+    return () => { villagerReload.hooks.delete(reset); };
+  }, []);
   useFrame((_, dt) => {
     acc.current += dt;
     for (const k of Object.keys(swingT.current)) swingT.current[k]! -= dt;

@@ -16,7 +16,7 @@ import { Flame, HERO_LOOK, Humanoid, type HumanLook } from "./actors";
 import { heightAt, POND, pondSurfaceY } from "./field";
 import { SEA_Y } from "./island/islandShape";
 import { live } from "./live";
-import { stepLifeOrder } from "./villagerReact";
+import { stepLifeOrder, villagerReload } from "./villagerReact";
 import { standingInWater } from "./field";
 import { npcSolidAt } from "./npcSolid";
 import { openNpcDoor } from "./villageNight";
@@ -536,6 +536,7 @@ function KidsTagGroup({ centerX, centerZ, radius = 6.2, debugKey = "tag" }: { ce
   const stateRef = useRef<TagState>(createTagGame(centerX, centerZ, radius, ids));
   const refs = useRef<(THREE.Group | null)[]>([null, null, null]);
   const gaits = useRef([{ current: true }, { current: true }, { current: true }]);
+  const scareLoadSeen = useRef(villagerReload.epoch);
   const shoutRef = useRef<THREE.Sprite>(null);
   const shoutMat = useMemo(() => new THREE.SpriteMaterial({ transparent: true, depthWrite: false, depthTest: false, fog: false }), []);
 
@@ -543,6 +544,13 @@ function KidsTagGroup({ centerX, centerZ, radius = 6.2, debugKey = "tag" }: { ce
 
   useFrame(({ clock }, dt) => {
     const s = stateRef.current;
+    if (scareLoadSeen.current !== villagerReload.epoch) {
+      for (const k of s.kids) {
+        const back = villagerReload.places[k.id];
+        if (back && back.epoch > scareLoadSeen.current) { k.x = back.x; k.z = back.z; k.vx = 0; k.vz = 0; }
+      }
+      scareLoadSeen.current = villagerReload.epoch;
+    }
     stepTagGame(s, dt, clock.elapsedTime);
     // NUM-165 stage 2: tag kids run from a nearby enemy (or walk back) when the villager director orders it.
     for (const k of s.kids) {
@@ -631,9 +639,15 @@ function FireLoungerActor({
   const gait = useRef(false);
 
   useEffect(() => () => clearLifePose(id), [id]);
+  const scareLoadSeen = useRef(villagerReload.epoch);
 
   useFrame((_, dt) => {
     const s = stateRef.current;
+    if (scareLoadSeen.current !== villagerReload.epoch) {
+      const back = villagerReload.places[id];
+      if (back && back.epoch > scareLoadSeen.current) { s.x = back.x; s.z = back.z; }
+      scareLoadSeen.current = villagerReload.epoch;
+    }
     stepLoungerState(s, dt);
     // NUM-165 stage 2: a lounger gets up and runs from a nearby enemy when ordered.
     const mvL = stepLifeOrder(id, s.x, s.z, dt, standingInWater, npcSolidAt);

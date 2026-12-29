@@ -81,6 +81,12 @@ export const villagerHome: Record<string, { x: number; z: number }> = {};
 export const villagerKills = new Set<string>();
 /** Debug readings for QA probes. */
 export const villagerDebug = { scare: 0, danger: false, foes: [] as { id: string; x: number; z: number; hp: number }[], acts: {} as Record<string, VillagerAct> };
+/** Changes whenever a save is loaded or a new game starts, so villagers still mounted go back to where they were. */
+export const villagerReload = {
+  epoch: 0,
+  places: {} as Record<string, { x: number; z: number; epoch: number }>,
+  hooks: new Set<(killed: Set<string>) => void>(),
+};
 
 // ---- vp1 patrol timing (pure) ----
 /** Quiet time at camp before the next visit (seconds), plus a seeded extra. */

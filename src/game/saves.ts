@@ -14,6 +14,7 @@ import { resetCornMazeRun } from "./world3d/cornMazeActs";
 import { freshStateFrom, scrubRemovedGear, standY } from "./freshStart";
 import type { HeroOutfitId } from "./heroOutfits";
 import { forgetRuntimes } from "./world3d/puzzles";
+import { resetVillagersOnLoad } from "./world3d/villagerReload";
 import { safeFromRing } from "./world3d/castleField";
 import { horseSpotIsSafe, normalizeLook, placeIsSafe } from "./saveRules";
 import { WAY_SPAWN, inWayZone } from "./world3d/waystoneShape";
@@ -435,6 +436,7 @@ export function writeActive(fresh = false) {
 export const SAVED_EVENT = "numeria:saved";
 
 export function loadSlot(i: number) {
+  resetVillagersOnLoad();
   setActiveSlot(i);
   sessionSlot = i;
   const slot = readSlots()[i];
@@ -526,6 +528,7 @@ export function patchSlotHero(i: number, name: string, gender: "boy" | "girl", l
 }
 
 export function continueSlot() {
+  resetVillagersOnLoad();
   const i = activeSlot();
   sessionSlot = i;
   const slot = readSlots()[i];
@@ -639,6 +642,7 @@ export function startNew(i: number, name: string, grade: GradeBand, gender: "boy
   restoreBalloon(null);
   live.mealFastLeft = 0; // NUM-106: a loaded / new game starts with no speedy-food timer
   resetCornMazeRun(); // NUM-97: loaded / new game clears any active corn maze run
+  resetVillagersOnLoad();
   live.bossTitle = null;
   live.bossTitleT = 0;
   live.bossHp = 0;

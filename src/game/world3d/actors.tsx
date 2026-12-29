@@ -45,7 +45,7 @@ import { SPARK_POSE, sparkCastPose } from "./sparkRules";
 import { lineExpr } from "./expression";
 import { heroGaze } from "./heroFace";
 import { npcErrand } from "./npcLife";
-import { villagerOrders } from "./villagerReact";
+import { villagerOrders, villagerReload } from "./villagerReact";
 import { npcBody, npcFace } from "./npcBody";
 import { collideHouses, collideSheep, doorOutSpot, HOUSES, houseLive, interiorHalf } from "./house";
 import { homeRoute, homeStep, inVillage, openNpcDoor, type HomeRoute } from "./villageNight";
@@ -5465,6 +5465,7 @@ export function N64Person({
     return kid || !id ? base : { ...base, build: body.build, stoop: body.stoop };
   }, [kid, id, look, body]);
   const pos = useRef(id && live.npcPos[id] ? { ...live.npcPos[id]! } : { x, z });
+  const scareLoadSeen = useRef(villagerReload.epoch);
   // A remount (LOD/area swap) resumes the last shown heading, like pos, instead of snapping back to `facing`.
   const lastYaw = id ? live.npcPos[id]?.yaw : undefined;
   const yaw = useRef(typeof lastYaw === "number" ? lastYaw : facing);
@@ -5494,6 +5495,26 @@ export function N64Person({
   const farAcc = useRef(0);
   const farN = useRef(seed % 4);
   useFrame((st, dt0) => {
+    // NUM-165: loaded during a scare while this villager stayed on screen: back to where the scare began.
+    if (scareLoadSeen.current !== villagerReload.epoch) {
+      const back = id ? villagerReload.places[id] : undefined;
+      if (id && back && back.epoch > scareLoadSeen.current) {
+        pos.current = { x: back.x, z: back.z };
+        dest.current = { x: back.x, z: back.z };
+        yaw.current = facing;
+        shownYaw.current = facing;
+        parked.current = null;
+        detT.current = 0;
+        prog.current = { d: Infinity, t: 0 };
+        flips.current = 0;
+        wait.current = 1;
+        bedT.current = 0;
+        inT.current = 0;
+        gait.current = false;
+        delete npcGoal[id];
+      }
+      scareLoadSeen.current = villagerReload.epoch;
+    }
     if (!root.current) return;
     let dt = dt0;
     const talking = Boolean(id && live.talkNpc === id && live.talking);

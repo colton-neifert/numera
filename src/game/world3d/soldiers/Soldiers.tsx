@@ -39,7 +39,7 @@ import { CHAR_S, FALL_S, RISE_S, isDead, makeSoldier, soldierScale, rollSoldierD
 import { FOE_WEAPONS, gearKey, type FoeWeaponId } from "./foeWeapons";
 import { bounceArrow } from "../ArcheryRange";
 import { soldierRegistry } from "../VillagerReact";
-import { villagerKills, makePatrol, stepPatrol, PATROL_SPOT } from "../villagerReact";
+import { villagerKills, villagerReload, makePatrol, stepPatrol, PATROL_SPOT } from "../villagerReact";
 import { makeArcherArrow, arrowHitsHero, archerDrawU, ARCHER_DMG, type ArcherArrow } from "./archerRules";
 import { wearHit, swordHitMult, gearAttackMult, meleeGear } from "../../weaponWear";
 import { GEAR, CAMP_LEGEND, RARE_DROP_CHANCE, addGear, pickRareDrop, type GearPower } from "../../heroGear";
@@ -1107,8 +1107,25 @@ export function Soldiers() {
     const w = window as unknown as { __soldiers?: unknown };
     w.__soldiers = { camps, stats: soldierStats, dust };
     soldierRegistry.camps = camps as unknown as typeof soldierRegistry.camps;
+    // NUM-165: a loaded game starts with no village visit; the visitor (and anyone villagers had just beaten) is back at camp.
+    const resetScare = (killed: Set<string>) => {
+      patrol.current = makePatrol(1);
+      patrolHome.current = null;
+      for (const c of camps) c.units.forEach((u, i) => {
+        const visitor = c.camp.id === "vp1" && i === 0;
+        if (visitor || killed.has(u.s.id)) {
+          Object.assign(u.s, makeSoldier(c.camp, i, u.seed));
+          u.goneT = 0;
+          delete live.foeTrack[lockId(u.s)];
+          sneakFoes.delete(u.s.id);
+        }
+        delete u.s.villagerHold;
+      });
+    };
+    villagerReload.hooks.add(resetScare);
     publishSoldierCamps(camps); // Run 515 ENEMY_MUSIC: the music check reads which soldiers are alerted
     return () => {
+      villagerReload.hooks.delete(resetScare);
       scene.remove(dust.points);
       delete w.__soldiers;
       publishSoldierCamps(null);
