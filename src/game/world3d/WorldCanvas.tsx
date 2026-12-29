@@ -7328,8 +7328,6 @@ function Player({
         }
       }
     }
-    syncMazeCamera(worldId, useGame.getState().hp <= 0);
-    applyMazeCamera(camera, rawDt);
     // Listener heading for stereo panning of world sounds (unit xz forward of the camera).
     {
       const e = camera.matrixWorld.elements;
@@ -7338,6 +7336,14 @@ function Player({
       live.camFx = fx / fl;
       live.camFz = fz / fl;
     }
+    }
+    syncMazeCamera(worldId, useGame.getState().hp <= 0);
+    applyMazeCamera(camera, rawDt);
+    if (mazeCamera.shown) {
+      const e = camera.matrixWorld.elements;
+      const fl = Math.hypot(e[8], e[10]) || 1;
+      live.camFx = -e[8] / fl;
+      live.camFz = -e[10] / fl;
     }
 
     if (group.current) {
