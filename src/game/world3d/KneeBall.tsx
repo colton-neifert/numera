@@ -442,7 +442,7 @@ function setJ(r: RefObject<THREE.Group | null>, x: number, y = 0, z = 0) {
  * shins folded back flat on the ground, body leaning forward a little. Knee-shuffle: the knees rock forward one
  * after the other and the arms swing. Forward is local -z.
  */
-function poseKneel(j: Joints, p: { gait: number; speed: number; hold: boolean; throwT: number; catchT: number; tackleT: number; stunT: number; t: number; seed: number }) {
+export function poseKneel(j: Joints, p: { gait: number; speed: number; hold: boolean; throwT: number; catchT: number; tackleT: number; stunT: number; t: number; seed: number }) {
   const move = Math.min(1, p.speed / 1.2);
   const g = p.gait;
   const rock = Math.sin(g);
