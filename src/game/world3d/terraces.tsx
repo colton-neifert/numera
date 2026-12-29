@@ -25,6 +25,7 @@ const TOP = 4.0;
 // Run 538: one import + a direct re-export from the source module. The old `export { terraceLift }` of a separately
 // imported binding failed in the Vite dev server ("Export 'terraceLift' is not defined").
 import { COTTAGES, WALL, WALLS, terraceLift, type Box } from "./terraceWalls";
+import { TerraceCottages } from "./terraceCottages";
 
 export { COTTAGES, WALL, WALLS, terraceLift } from "./terraceWalls";
 /** The stair runs (not the flat terraces): too steep and narrow to ride up. */
@@ -470,9 +471,8 @@ export function Terraces() {
       <TerraceStairs flights={HEARTH_FLIGHTS} />
       <Slab x={-66} z={-110} hx={12} hz={8.2} h={MID} />
       <Slab x={-66} z={-86.5} hx={10} hz={6.2} h={TOP} />
-      <Cottage x={-68.2} z={-111.2} h={MID} />
-      <Cottage x={-59.4} z={-111.2} h={MID} yaw={0.04} flip />
-      <Cottage x={-66} z={-86.2} h={TOP} yaw={Math.PI} />
+      {/* NUM-184: bigger cottages in three shapes (porch, L-shaped, two-storey). */}
+      <TerraceCottages />
       <Walls />
       <mesh position={[-90, sampleH(-90, -68) + WALL + 0.12, -68]} receiveShadow>
         <boxGeometry args={[1.5, 0.24, 11]} />

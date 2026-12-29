@@ -1,12 +1,10 @@
+import { terraceCottageBoxes } from "./terraceCottageShapes";
 /** Hearth terrace walls and cottages (solid boxes) and the terrace wall height. Pure data, shared by terraces.tsx and wallSolids.ts. */
 export const WALL = 2.7;
 export type Box = { x: number; z: number; hx: number; hz: number };
 
-export const COTTAGES: Box[] = [
-  { x: -68.2, z: -111.2, hx: 1.75, hz: 1.45 },
-  { x: -59.4, z: -111.2, hx: 1.75, hz: 1.45 },
-  { x: -66, z: -86.2, hx: 1.85, hz: 1.5 },
-];
+// NUM-184: the bigger cottages (main block plus B's side wing). Boxes come from terraceCottageShapes.ts.
+export const COTTAGES: Box[] = terraceCottageBoxes();
 
 export const WALLS: Box[] = [
   { x: -90, z: -68, hx: 0.55, hz: 8 },
