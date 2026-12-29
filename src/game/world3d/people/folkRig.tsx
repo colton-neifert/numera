@@ -251,6 +251,7 @@ export const FOLK_ON: boolean =
 // like the open/fist hands, so villagers can look happy, mad, scared, surprised, sleepy and sad.
 const J = { root: 0, torso: 1, head: 2, armL: 3, armR: 4, foreL: 5, foreR: 6, handL: 7, handR: 8, legL: 9, legR: 10, shinL: 11, shinR: 12, footL: 13, footR: 14, eyes: 15, mouth: 16, openL: 17, openR: 18, fistL: 19, fistR: 20, skirt: 21, browL: 22, browR: 23, mSmile: 24, mFrown: 25, mO: 26 } as const;
 const PARENT = [-1, 0, 1, 1, 1, 3, 4, 5, 6, 0, 0, 9, 10, 11, 12, 2, 2, 7, 8, 7, 8, 0, 2, 2, 2, 2, 2];
+export { J as FOLK_BONES, PARENT as FOLK_PARENT, FOLK_K as FOLK_SCALE };
 const NB = PARENT.length;
 const HEAD_SHRINK = 0.12;
 
@@ -1492,6 +1493,25 @@ export function FolkRig({ spec, refs, link, lift, talking, sleep, hideRoot, mood
       }
       grip.current = held;
     }
+    if (resting && place.current) {
+      resting.place = place.current;
+      if (resting.active) {
+        const kind = resting.kind;
+        if (!resting.table || resting.K !== K || bakedRest.current !== built) {
+          resting.table = restTable(built, PARENT, K, kind);
+          bakedRest.current = built;
+        }
+        resting.K = K;
+        resting.soleY = built.soleY;
+        applyRestLimbs(kind, resting.u, b, st.clock.elapsedTime, built.rest);
+        if (kind === "bed" && resting.u > 0.01) {
+          // Keep the villager's morning leg kicks, lifting the legs above the mattress.
+          b[J.legL]!.rotation.x += Math.abs(resting.kickL);
+          b[J.legR]!.rotation.x += Math.abs(resting.kickR);
+        }
+      }
+      resolveRestContact(resting);
+    }
     // Props ride the new joints: follower = inverse(old parent) × mount × fit (world scale kept, old anchor → mount).
     const followers = link.current.followers;
     if (followers.length) {
@@ -1511,27 +1531,6 @@ export function FolkRig({ spec, refs, link, lift, talking, sleep, hideRoot, mood
         f.o.matrix.copy(_m2.copy(par.matrixWorld).invert().multiply(_m));
         f.o.matrixWorldNeedsUpdate = true;
       }
-    }
-    if (resting && place.current) {
-      resting.place = place.current;
-      if (resting.active || !resting.table) {
-        if (resting.active) {
-          const kind = resting.kind;
-          if (!resting.table || resting.K !== K || bakedRest.current !== built) {
-            resting.table = restTable(built, PARENT, K, kind);
-            bakedRest.current = built;
-          }
-          resting.K = K;
-          resting.soleY = built.soleY;
-          applyRestLimbs(kind, resting.u, b, st.clock.elapsedTime, built.rest);
-          if (kind === "bed" && resting.u > 0.01) {
-            // Keep the villager's morning leg kicks, lifting the legs above the mattress.
-            b[J.legL]!.rotation.x += Math.abs(resting.kickL);
-            b[J.legR]!.rotation.x += Math.abs(resting.kickR);
-          }
-        }
-      }
-      resolveRestContact(resting);
     }
   });
   return (

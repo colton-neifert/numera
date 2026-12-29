@@ -345,7 +345,7 @@ export function IndoorBedVillager({ hut }: { hut: { id: string; x: number; z: nu
   if (!isOak || !npc || !npc.look) return null;
 
   return (
-    <group ref={rootRef} visible={false}>
+    <group ref={rootRef} name={"bed-villager-" + hut.id} visible={false}>
       <group ref={bodyRef}>
         <Humanoid look={npc.look} kid={npc.kid} sleep={sleepRef} gait={gaitRef} moodId={npc.id} />
       </group>
