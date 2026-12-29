@@ -130,7 +130,15 @@ export function updateKneeInput(dt: number) {
   }
   if (!padHeld && d.padPrev && !combined()) d.released = true;
   d.padPrev = padHeld;
-  if (padCancel && !d.cancelPrev) d.cancel = true;
+  if (padCancel && !d.cancelPrev) {
+    // First press cancels an aim; otherwise B leaves the match.
+    if (kneeLive.aim || controls.mode === "aim") d.cancel = true;
+    else {
+      d.cancelPrev = padCancel;
+      kneeQuit();
+      return;
+    }
+  }
   d.cancelPrev = padCancel;
 
   const look = padLookFromStick(pad.axes[2] ?? 0, pad.axes[3] ?? 0);
@@ -207,7 +215,10 @@ export function installKneeInput(): () => void {
     if (e.code === "KeyV") {
       if (!e.repeat && !d.key) kneeButton("key", true);
     } else if (e.code === "KeyR") {
-      if (!e.repeat && kneeLive.aim) kneeCancel();
+      if (!e.repeat) {
+        if (kneeLive.aim || controls.mode === "aim") kneeCancel();
+        else kneeQuit();
+      }
     }
     if (e.code === "KeyQ" || e.code === "KeyT" || e.code === "KeyZ" || e.code === "KeyC") kneeKeys.add(e.code);
   };

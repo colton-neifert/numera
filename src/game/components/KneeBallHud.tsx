@@ -11,12 +11,12 @@ const HINTS: Record<KneeDevice, [string, string, string]> = {
     "Drag to aim · Let go to throw · Cancel to keep it",
   ],
   gamepad: [
-    "Left stick moves · X tackles",
+    "Left stick moves · X tackles · B leaves",
     "Hold X to aim · Right stick aims · Let go to throw",
     "Right stick aims · Let go of X to throw · B cancels",
   ],
   keyboard: [
-    "WASD moves · V or left click tackles",
+    "WASD moves · V or left click tackles · R leaves",
     "Hold V or left click, move the mouse to aim, let go to throw",
     "Mouse or Q/T aims · Z/C distance · Esc / R cancels",
   ],
