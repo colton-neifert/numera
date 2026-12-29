@@ -654,7 +654,61 @@ export function waistPanelGeos() {
     trimParts.push(sweep(botPts, () => 0.014, { segs: cols, n: 6 }));
   }
 
-  return { cloth: merge(clothParts, false), trim: merge(trimParts, false) };
+  const cloth = merge(clothParts, false);
+  const trim = merge(trimParts, false);
+  // Hips and thighs are wider than the panels in places, so the lighter skin showed through as blotches.
+  // Push the cloth (and its gold edges) out past the skin wherever the skin would poke through.
+  pushOutsideSkin(cloth, 0.016);
+  pushOutsideSkin(trim, 0.024);
+  return { cloth, trim };
+}
+
+/** Radial push of waist-cloth vertices that sit inside the torso or thigh skin (torso space). */
+function pushOutsideSkin(g: THREE.BufferGeometry, margin: number) {
+  const skin: THREE.BufferGeometry[] = [];
+  const torso = torsoGeos();
+  skin.push(torso);
+  for (const s of [1, -1]) {
+    const leg = legGeo();
+    leg.translate(s * 0.2, -0.32, 0);
+    skin.push(leg);
+  }
+  const tris: [THREE.Vector3, THREE.Vector3, THREE.Vector3][] = [];
+  for (const sg of skin) {
+    const p = sg.getAttribute("position");
+    const idx = sg.getIndex();
+    const n = idx ? idx.count : p.count;
+    for (let i = 0; i < n; i += 3) {
+      const tri = [0, 1, 2].map((k) => {
+        const vi = idx ? idx.getX(i + k) : i + k;
+        return new THREE.Vector3().fromBufferAttribute(p, vi);
+      }) as [THREE.Vector3, THREE.Vector3, THREE.Vector3];
+      tris.push(tri);
+    }
+  }
+  const pos = g.getAttribute("position");
+  const org = new THREE.Vector3();
+  const dir = new THREE.Vector3();
+  const hit = new THREE.Vector3();
+  const ray = new THREE.Ray();
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const rr = Math.hypot(x, z);
+    if (rr < 1e-4) continue;
+    org.set(0, y, 0);
+    dir.set(x / rr, 0, z / rr);
+    ray.set(org, dir);
+    let skinR = 0;
+    for (const tr of tris) {
+      if (ray.intersectTriangle(tr[0], tr[1], tr[2], false, hit)) skinR = Math.max(skinR, Math.hypot(hit.x, hit.z));
+    }
+    if (skinR + margin > rr) {
+      const k = (skinR + margin) / rr;
+      pos.setXYZ(i, x * k, y, z * k);
+    }
+  }
+  pos.needsUpdate = true;
+  g.computeVertexNormals();
 }
 
 function ramp(R: number[], t: number) {
