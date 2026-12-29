@@ -75,3 +75,53 @@ export const villagerHome: Record<string, { x: number; z: number }> = {};
 export const villagerKills = new Set<string>();
 /** Debug readings for QA probes. */
 export const villagerDebug = { scare: 0, danger: false, foes: [] as { id: string; x: number; z: number; hp: number }[], acts: {} as Record<string, VillagerAct> };
+
+// ---- vp1 patrol timing (pure) ----
+/** Quiet time at camp before the next visit (seconds), plus a seeded extra. */
+export const PATROL_GAP_S = 150;
+export const PATROL_GAP_EXTRA_S = 90;
+/** How long the visitor stays at the village edge. */
+export const PATROL_STAY_S = 20;
+/** Give up walking if a leg takes longer than this (stuck on something). */
+export const PATROL_LEG_MAX_S = 60;
+/** Where the visitor goes: the north edge path of the Oakstead hill. */
+export const PATROL_SPOT = { x: 112, z: -292 };
+
+export type PatrolPhase = "wait" | "out" | "stay" | "back";
+export type PatrolState = { phase: PatrolPhase; t: number; gap: number; visits: number };
+
+export function makePatrol(seed = 1): PatrolState {
+  return { phase: "wait", t: 0, gap: PATROL_GAP_S + ((seed * 37) % 1) * PATROL_GAP_EXTRA_S, visits: 0 };
+}
+
+/**
+ * Advance the patrol clock. blocked = cutscene, indoor, paused or talking: no new visit starts and the clock waits.
+ * arrived = the visitor reached its target this tick. Returns the phase after the tick.
+ */
+export function stepPatrol(p: PatrolState, dt: number, blocked: boolean, arrived: boolean, visitorGone: boolean): PatrolPhase {
+  if (blocked && p.phase === "wait") return p.phase;
+  p.t += dt;
+  if (p.phase === "wait") {
+    if (!blocked && p.t >= p.gap) { p.phase = "out"; p.t = 0; p.visits++; }
+  } else if (visitorGone) {
+    // beaten or reset: back to a quiet gap
+    p.phase = "wait"; p.t = 0;
+    p.gap = PATROL_GAP_S + ((p.visits * 53) % 100) / 100 * PATROL_GAP_EXTRA_S;
+  } else if (p.phase === "out") {
+    if (arrived) { p.phase = "stay"; p.t = 0; }
+    else if (p.t > PATROL_LEG_MAX_S) { p.phase = "back"; p.t = 0; }
+  } else if (p.phase === "stay") {
+    if (p.t >= PATROL_STAY_S) { p.phase = "back"; p.t = 0; }
+  } else if (p.phase === "back") {
+    if (arrived || p.t > PATROL_LEG_MAX_S * 2) {
+      p.phase = "wait"; p.t = 0;
+      p.gap = PATROL_GAP_S + ((p.visits * 53) % 100) / 100 * PATROL_GAP_EXTRA_S;
+    }
+  }
+  return p.phase;
+}
+
+/** QA only: start a visit at once (scratch probe sets window.__vp1Now). */
+export function patrolStartNow(p: PatrolState) {
+  if (p.phase === "wait") { p.t = p.gap; }
+}

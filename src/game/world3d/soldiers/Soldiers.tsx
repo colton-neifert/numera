@@ -38,7 +38,7 @@ import { CHAR_S, FALL_S, RISE_S, isDead, makeSoldier, soldierScale, rollSoldierD
 import { FOE_WEAPONS, gearKey, type FoeWeaponId } from "./foeWeapons";
 import { bounceArrow } from "../ArcheryRange";
 import { soldierRegistry } from "../VillagerReact";
-import { villagerKills } from "../villagerReact";
+import { villagerKills, makePatrol, stepPatrol, patrolStartNow, PATROL_SPOT } from "../villagerReact";
 import { makeArcherArrow, arrowHitsHero, archerDrawU, ARCHER_DMG, type ArcherArrow } from "./archerRules";
 import { wearHit, swordHitMult, gearAttackMult, meleeGear } from "../../weaponWear";
 import { GEAR, CAMP_LEGEND, RARE_DROP_CHANCE, addGear, pickRareDrop, type GearPower } from "../../heroGear";
@@ -1092,6 +1092,8 @@ export function Soldiers() {
   const rockMesh = useRef<THREE.InstancedMesh>(null);
   /** NUM-165: archer arrows in flight (plain data + one instanced mesh). */
   const foeArrows = useRef<ArcherArrow[]>([]);
+  const patrol = useRef(makePatrol(1));
+  const patrolHome = useRef<{ x: number; z: number } | null>(null);
   const arrowMesh = useRef<THREE.InstancedMesh>(null);
   const groundRef = useRef<GroundWeapon[]>([]);
   groundRef.current = ground;
@@ -1465,6 +1467,37 @@ export function Soldiers() {
           live.foeTrack[lockId(s)] = { x: s.x, z: s.z };
           live.foeHp[lockId(s)] = s.hp;
         } else delete live.foeTrack[lockId(s)];
+      }
+    }
+    // NUM-165 stage 2: vp1 patrol. Now and then one weak Rustback walks from its camp to the village edge, stays a
+    // short while, then walks back. It walks by moving its "seat" and letting the normal walk-home state carry it.
+    {
+      const pc = camps.find((c) => c.camp.id === "vp1");
+      const u = pc?.units[0];
+      if (pc && u) {
+        const ps = patrol.current;
+        const s = u.s;
+        const w = window as unknown as { __vp1Now?: boolean; __vp1?: unknown };
+        if (w.__vp1Now) { w.__vp1Now = false; patrolStartNow(ps); }
+        const blocked = frozen || Boolean(live.talking) || Boolean(live.storybook);
+        const gone = isDead(s) || s.st === "gone";
+        const home = patrolHome.current;
+        const tgt = ps.phase === "back" ? home : PATROL_SPOT;
+        const arrived = tgt ? Math.hypot(s.x - tgt.x, s.z - tgt.z) < 1.5 : false;
+        const before = ps.phase;
+        const phase = pc.active ? stepPatrol(ps, dt, blocked, arrived, gone) : ps.phase;
+        w.__vp1 = { phase, t: +ps.t.toFixed(1), gap: +ps.gap.toFixed(0), x: +s.x.toFixed(1), z: +s.z.toFixed(1), st: s.st, hp: s.hp, active: pc.active };
+        if (!gone && !s.alerted && pc.active) {
+          if (phase === "out" || phase === "back") {
+            if (!home) patrolHome.current = { x: s.seatX, z: s.seatZ };
+            const goal = phase === "out" ? PATROL_SPOT : patrolHome.current!;
+            if (Math.hypot(s.seatX - goal.x, s.seatZ - goal.z) > 0.1) { s.seatX = goal.x; s.seatZ = goal.z; }
+            if (s.st === "sit" || s.st === "rise") { s.st = "home"; s.t = 0; }
+          } else if (phase === "wait" && before === "back" && patrolHome.current) {
+            s.seatX = patrolHome.current.x; s.seatZ = patrolHome.current.z;
+          }
+        }
+        if (gone && patrolHome.current) { /* respawn uses the camp seat from makeSoldier */ }
       }
     }
     // Run 477: loot pickup sound when a soldier drop (id "rb-...") is taken by the hero

@@ -45,3 +45,37 @@ test("NUM-165: everyone walks back once the danger is gone, then carries on", ()
 test("NUM-165: villagers never die", () => {
   assert.equal(out.canDie, false);
 });
+
+const probe2 = String.raw`
+const V = await import("./src/game/world3d/villagerReact.ts");
+const p = V.makePatrol(1);
+const log = [];
+let t = 0;
+const run = (secs, blocked, arrived) => { for (let i = 0; i < secs * 10; i++) { V.stepPatrol(p, 0.1, blocked, arrived ? arrived() : false, false); t += 0.1; } };
+run(100, false); log.push(["at100", p.phase]);
+run(60, true); log.push(["blocked", p.phase]);
+run(90, false); log.push(["afterGap", p.phase]);
+V.stepPatrol(p, 0.1, false, true, false); log.push(["arrived", p.phase]);
+run(10, false); log.push(["stay10", p.phase]);
+run(11, false); log.push(["stay21", p.phase]);
+V.stepPatrol(p, 0.1, false, true, false); log.push(["backHome", p.phase]);
+const tBack = p.gap;
+run(p.gap - 1, false); log.push(["gapAgain", p.phase]);
+const q = V.makePatrol(1); V.patrolStartNow(q); V.stepPatrol(q, 0.1, false, false, false);
+console.log(JSON.stringify({ log, gap: tBack, now: q.phase }));
+`;
+const raw2 = execFileSync(process.execPath, ["--import", "./scripts/_tsregister.mjs", "--input-type=module", "-e", probe2], { cwd: root, encoding: "utf8", maxBuffer: 1 << 24 });
+const o2 = JSON.parse(raw2.trim().split("\n").pop());
+const ph = Object.fromEntries(o2.log);
+test("NUM-165: vp1 patrol waits a long quiet gap, visits, stays a short while, walks back, then waits again", () => {
+  assert.equal(ph.at100, "wait");
+  assert.equal(ph.blocked, "wait");
+  assert.equal(ph.afterGap, "out");
+  assert.equal(ph.arrived, "stay");
+  assert.equal(ph.stay10, "stay");
+  assert.equal(ph.stay21, "back");
+  assert.equal(ph.backHome, "wait");
+  assert.equal(ph.gapAgain, "wait");
+  assert.ok(o2.gap >= 150, "gap " + o2.gap);
+  assert.equal(o2.now, "out");
+});
