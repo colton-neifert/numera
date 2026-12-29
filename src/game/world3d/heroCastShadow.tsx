@@ -2,7 +2,7 @@
  * NUM-138 (Kal t1897u: "fix the shadow to be like in real life now and not just be a circle under you").
  * The hero's ground shadow used to be GroundBlob: a flat 14-sided dark disc (r 0.5) under his boots.
  * Now his real shape is drawn from the sun's point of view into a small mask, softened, and laid on the ground
- * under him. When the sun's own shadow map already casts his shadow, that real shadow is used instead.
+ * under him. This replaces the regular sun shadow for the player hero only; other characters are unchanged.
  */
 import { useEffect, useMemo, useRef, type RefObject } from "react";
 import { useThree } from "@react-three/fiber";
@@ -18,7 +18,7 @@ const GLIDE_VIEW_HALF = 3.4;
 /** Half-size (m) of the ground patch that shows the shadow. */
 const PATCH_HALF = 7;
 const SHADOW_LAYER = 9;
-const BASE_OPACITY = 0.42;
+const BASE_OPACITY = 0.46;
 export const HERO_SHADOW_LIFT = 0.04;
 /** Longest shadow per metre of height (about 4.6 m for a 2 m hero). */
 export const HERO_SHADOW_MAX_RATIO = 2.3;
@@ -123,6 +123,8 @@ const GROUND_FRAG = [
   "  vec2 uv = lp.xy / lp.w * 0.5 + 0.5;",
   "  if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) discard;",
   "  float a = texture2D(tMask, uv).a;",
+  // Keep thin legs and arms readable after blurring, with a smooth edge.
+  "  a = smoothstep(0.02, 0.72, a);",
   "  vec2 d = abs(vPatch);",
   "  float edge = 1.0 - smoothstep(0.8, 1.0, max(d.x, d.y));",
   "  vec2 m = min(uv, 1.0 - uv);",
@@ -459,7 +461,7 @@ export function HeroCastShadow({ blob }: { blob: RefObject<THREE.Group | null> }
         gl.clear(true, true, false);
         gl.render(res.maskScene, lc);
 
-        const softness = indoor ? 4.2 : 2.2 + 2.4 * smooth(0.2, 6, airH);
+        const softness = indoor ? 3.0 : 1.4 + 2.4 * smooth(0.2, 6, airH);
         const texel = softness / MASK;
         res.blurMat.uniforms.tSrc!.value = res.mask.texture;
         res.blurMat.uniforms.uDir!.value.set(texel, 0);
