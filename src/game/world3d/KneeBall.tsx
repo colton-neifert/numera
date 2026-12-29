@@ -353,7 +353,7 @@ function HayBale({ f, u, v, straw }: { f: KneeField; u: number; v: number; straw
         <meshLambertMaterial map={straw ?? undefined} color={straw ? "#ffffff" : "#d2ad55"} />
       </mesh>
       {[-0.32, 0.32].map((z) => (
-        <mesh key={z} position={[0, 0.62, z]} rotation={[Math.PI / 2, 0, 0]}>
+        <mesh key={z} position={[0, 0.62, z]}>
           <torusGeometry args={[0.645, 0.022, 6, 24]} />
           {lamb("#7a5a2a", { kind: "wood" })}
         </mesh>
