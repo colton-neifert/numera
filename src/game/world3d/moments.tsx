@@ -6,9 +6,6 @@ import { live } from "./live";
 import { dayCritterAmt } from "../nightCritters";
 import { POND, VX, VZ, heightAt, vPull, mainPondDrained, inMainPondBasin } from "./field";
 
-/** Height of the fence post the village sparrow sits on. */
-const BIRD_PERCH = 1.15;
-
 function lamb(color: string) {
   return <meshLambertMaterial color={color} />;
 }
@@ -26,8 +23,6 @@ export function Moments() {
   const flies = useRef(FLIES.map((p) => ({ ...p, y: 1.4, flee: 0 })));
   const flyG = useRef<THREE.Group>(null);
   const glow = useRef<THREE.Group>(null);
-  const bird = useRef({ y: 2.4, gone: 0 });
-  const birdG = useRef<THREE.Group>(null);
 
   useFrame((_, dt) => {
     const f = frog.current;
@@ -82,18 +77,7 @@ export function Moments() {
       });
     }
 
-    if (birdG.current && bird.current.gone < 1) {
-      const { x: bx, z: bz } = vPull(VX - 16, VZ - 8);
-      if (Math.hypot(live.x - bx, live.z - bz) < 4) bird.current.gone += dt * 0.7;
-      const g = bird.current.gone;
-      birdG.current.position.set(bx + g * 8, heightAt(bx, bz) + BIRD_PERCH + 0.06 + g * 6, bz - g * 4);
-      birdG.current.visible = g < 0.95;
-      // Folded on the post; flapping once it lifts off.
-      const flap = g > 0 ? Math.sin(live.playT * 26) * 0.9 : 0;
-      birdG.current.children.forEach((c) => {
-        if (c.name === "wingL") c.rotation.z = 0.15 + flap;
-        if (c.name === "wingR") c.rotation.z = -0.15 - flap;
-      });
+  });
     }
 
   });
@@ -122,37 +106,6 @@ export function Moments() {
             <meshBasicMaterial color="#f4e7a0" />
           </mesh>
         ))}
-      </group>
-      {/* The bird used to be a lone plank hanging 2.2 m up in the air with nothing under it: now a sparrow on a post. */}
-      <mesh position={[VX - 16, heightAt(VX - 16, VZ - 8) + BIRD_PERCH / 2 - 0.1, VZ - 8]} castShadow>
-        <cylinderGeometry args={[0.07, 0.09, BIRD_PERCH + 0.2, 6]} />
-        {lamb("#6b4a2e")}
-      </mesh>
-      <group ref={birdG} position={[VX - 16, heightAt(VX - 16, VZ - 8) + BIRD_PERCH + 0.06, VZ - 8]}>
-        <mesh position={[0, 0.07, 0]} scale={[0.9, 0.8, 1.25]}>
-          <sphereGeometry args={[0.1, 7, 5]} />
-          {lamb("#6a5038")}
-        </mesh>
-        <mesh position={[0, 0.16, -0.1]}>
-          <sphereGeometry args={[0.065, 7, 5]} />
-          {lamb("#7a5c42")}
-        </mesh>
-        <mesh position={[0, 0.15, -0.17]} rotation={[-Math.PI / 2, 0, 0]}>
-          <coneGeometry args={[0.02, 0.06, 4]} />
-          {lamb("#e0a040")}
-        </mesh>
-        <mesh position={[0, 0.09, 0.14]} rotation={[0.5, 0, 0]}>
-          <boxGeometry args={[0.07, 0.02, 0.12]} />
-          {lamb("#4a3626")}
-        </mesh>
-        <mesh name="wingL" position={[-0.08, 0.09, 0.01]} rotation={[0, 0, 0.15]}>
-          <boxGeometry args={[0.12, 0.02, 0.14]} />
-          {lamb("#5a4230")}
-        </mesh>
-        <mesh name="wingR" position={[0.08, 0.09, 0.01]} rotation={[0, 0, -0.15]}>
-          <boxGeometry args={[0.12, 0.02, 0.14]} />
-          {lamb("#5a4230")}
-        </mesh>
       </group>
     </group>
   );
