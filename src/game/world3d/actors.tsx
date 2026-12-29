@@ -45,6 +45,7 @@ import { SPARK_POSE, sparkCastPose } from "./sparkRules";
 import { lineExpr } from "./expression";
 import { heroGaze } from "./heroFace";
 import { npcErrand } from "./npcLife";
+import { villagerOrders } from "./villagerReact";
 import { npcBody, npcFace } from "./npcBody";
 import { collideHouses, collideSheep, doorOutSpot, HOUSES, houseLive, interiorHalf } from "./house";
 import { homeRoute, homeStep, inVillage, openNpcDoor, type HomeRoute } from "./villageNight";
@@ -5572,7 +5573,7 @@ export function N64Person({
       pz = ORCHARD_LADDER.z;
       yaw.current = ORCHARD_LADDER_YAW;
       gait.current = false;
-    } else if (!stay && !talking && !sit && !hearth) {
+    } else if ((!stay || Boolean(id && villagerOrders[id])) && !talking && !sit && !hearth) {
       let job = id && !live.house ? npcErrand(id, x, z) : null;
       // Run 150: an errand spot it could not reach (the way round failed twice): stand and wait there until the
       // errand changes, instead of treading on the spot against a fence.
