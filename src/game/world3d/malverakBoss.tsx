@@ -16,6 +16,19 @@ import * as THREE from "three";
 import type { FangPose, FighterAct } from "./n64";
 import { MALV, moveTimes, SLAM_R, currentMove } from "./malverakPhases";
 import { setThinWords } from "./overheadWords";
+import { malverakGeos, MALV_LOOK, EYE_AT } from "./malverakLook";
+import { VioletFlames } from "./shadowCloneLook";
+
+let TOON: THREE.DataTexture | null = null;
+/** Three-step cel ramp for the bold cel-shaded look of Kal's reference. */
+export function malvToonGradient() {
+  if (TOON) return TOON;
+  const d = new Uint8Array([70, 70, 70, 255, 150, 150, 150, 255, 215, 215, 215, 255, 255, 255, 255, 255]);
+  TOON = new THREE.DataTexture(d, 4, 1, THREE.RGBAFormat);
+  TOON.minFilter = TOON.magFilter = THREE.NearestFilter;
+  TOON.needsUpdate = true;
+  return TOON;
+}
 
 export const MALVERAK_NAME = "King Malverak";
 export const MALVERAK_TIP =
@@ -111,56 +124,83 @@ export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?:
     if (cape.current) cape.current.rotation.x = 0.12 + (walking ? Math.abs(Math.sin(t)) * 0.12 : 0) + f.up * 0.25;
   });
 
-  const limb = (r: number, len: number, color: string) => (
-    <mesh position={[0, -len / 2, 0]} castShadow>
-      <cylinderGeometry args={[r, r * 0.88, len, 8]} />
-      <meshLambertMaterial color={color} />
-    </mesh>
-  );
+  // NUM-201: Kal's purple Hulk king (malverakLook.ts). Same joints, refs and animation as before.
+  const G = malverakGeos();
+  const C = MALV_LOOK;
+  const grad = malvToonGradient();
 
   return (
-    <group rotation={[0, Math.PI, 0]}>
+    <group rotation={[0, Math.PI, 0]} name="malverakShared">
+      {/* purple flames rising behind and around him (the enemies' own violet flame cards) */}
+      <VioletFlames seed={2.3} fixed={{ cx: 0, cz: -0.2, r: 1.25, rd: 0.8, y0: 0.1, h: 3.0 }} />
       <group ref={root}>
         <group ref={torso} position={[0, 1.25, 0]}>
-          {/* chest plate and belly */}
-          <mesh position={[0, 0.3, 0]} scale={[1.15, 1, 0.8]} castShadow>
-            <boxGeometry args={[0.7, 0.65, 0.5]} />
-            <meshLambertMaterial color={IRON} />
+          {/* bare purple muscles: pecs, abs, traps, thick neck, huge deltoids */}
+          <mesh geometry={G.torsoSkin} castShadow>
+            <meshToonMaterial color={C.skin} gradientMap={grad} />
           </mesh>
-          <mesh position={[0, -0.12, 0]} scale={[1.05, 1, 0.8]}>
-            <boxGeometry args={[0.62, 0.3, 0.5]} />
-            <meshLambertMaterial color={IRON_LIGHT} />
-          </mesh>
-          <mesh position={[0, 0.34, 0.26]}>
-            <octahedronGeometry args={[0.1, 0]} />
-            <meshBasicMaterial color={GOLD} toneMapped={false} />
-          </mesh>
-          {/* shoulder plates */}
-          {[-1, 1].map((s) => (
-            <mesh key={s} position={[s * 0.46, 0.56, 0]} scale={[1, 0.7, 1]} castShadow>
-              <sphereGeometry args={[0.22, 10, 8]} />
-              <meshLambertMaterial color={IRON_LIGHT} />
-            </mesh>
-          ))}
-          {/* cape on the back (-z is behind; we face +z) */}
+          {/* cape over both shoulders, tall collar, gold edging */}
           <group ref={cape} position={[0, 0.6, -0.28]}>
-            <mesh position={[0, -0.7, -0.04]} scale={[1, 1, 0.1]} castShadow>
-              <boxGeometry args={[1.0, 1.7, 1]} />
-              <meshLambertMaterial color={CAPE} side={THREE.DoubleSide} />
+            <mesh geometry={G.cape} castShadow>
+              <meshToonMaterial color={C.cape} gradientMap={grad} side={THREE.DoubleSide} />
             </mesh>
-            <mesh position={[0, -1.54, -0.05]} scale={[1, 1, 0.12]}>
-              <boxGeometry args={[1.02, 0.08, 1]} />
-              <meshLambertMaterial color={CAPE_TRIM} />
+            <mesh geometry={G.capeTrim}>
+              <meshToonMaterial color={C.gold} gradientMap={grad} />
             </mesh>
           </group>
-          {/* right arm + greatsword */}
+          <mesh geometry={G.collar} castShadow>
+            <meshToonMaterial color={C.cape} gradientMap={grad} side={THREE.DoubleSide} />
+          </mesh>
+          <mesh geometry={G.collarTrim}>
+            <meshToonMaterial color={C.gold} gradientMap={grad} />
+          </mesh>
+          <mesh geometry={G.drape} castShadow>
+            <meshToonMaterial color={C.cape} gradientMap={grad} />
+          </mesh>
+          {/* round gold clasp with a purple gem at the chest */}
+          <mesh geometry={G.claspGold}>
+            <meshToonMaterial color={C.gold} gradientMap={grad} />
+          </mesh>
+          <mesh position={[0, 0.55, G.claspZ]} scale={[1, 1, 0.6]}>
+            <sphereGeometry args={[0.05, 12, 8]} />
+            <meshBasicMaterial color={C.gem} toneMapped={false} />
+          </mesh>
+          {/* wide gold-and-purple belt with a big diamond gem */}
+          <mesh geometry={G.beltBand}>
+            <meshToonMaterial color={C.gold} gradientMap={grad} />
+          </mesh>
+          <mesh geometry={G.beltPlate}>
+            <meshToonMaterial color={C.gold} gradientMap={grad} />
+          </mesh>
+          <mesh position={[0, -0.2, G.beltGemZ]} scale={[1, 1.2, 0.5]}>
+            <octahedronGeometry args={[0.11, 0]} />
+            <meshBasicMaterial color={C.gem} toneMapped={false} />
+          </mesh>
+          {/* purple waist cloth panels edged in gold */}
+          <mesh geometry={G.waistCloth} castShadow>
+            <meshToonMaterial color={C.cloth} gradientMap={grad} side={THREE.DoubleSide} />
+          </mesh>
+          <mesh geometry={G.waistTrim}>
+            <meshToonMaterial color={C.gold} gradientMap={grad} />
+          </mesh>
+          {/* right arm + greatsword (the fight's sword bout keeps its sword) */}
           <group ref={armR} position={[0.52, 0.55, 0]} rotation={[0, 0, -0.15]}>
-            {limb(0.1, 0.55, IRON)}
+            <mesh geometry={G.arm[1]} castShadow>
+              <meshToonMaterial color={C.skin} gradientMap={grad} />
+            </mesh>
             <group position={[0, -0.55, 0]} rotation={[0.25, 0, 0]}>
-              {limb(0.09, 0.5, IRON_LIGHT)}
-              <mesh position={[0, -0.55, 0]}>
-                <sphereGeometry args={[0.1, 8, 6]} />
-                <meshLambertMaterial color={IRON} />
+              <mesh geometry={G.cuff[1]} castShadow>
+                <meshToonMaterial color={C.cuff} gradientMap={grad} />
+              </mesh>
+              <mesh geometry={G.cuffGold[1]}>
+                <meshToonMaterial color={C.gold} gradientMap={grad} />
+              </mesh>
+              <mesh position={G.cuffGemAt[1]} scale={[0.45, 1.1, 0.8]}>
+                <octahedronGeometry args={[0.06, 0]} />
+                <meshBasicMaterial color={C.gem} toneMapped={false} />
+              </mesh>
+              <mesh geometry={G.fist[1]} position={[0, -0.55, 0]} castShadow>
+                <meshToonMaterial color={C.skin} gradientMap={grad} />
               </mesh>
               <group position={[0, -0.55, 0]} rotation={[-1.25, 0, 0]}>
                 <mesh position={[0, 0.0, 0]}>
@@ -184,70 +224,86 @@ export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?:
           </group>
           {/* left arm */}
           <group ref={armL} position={[-0.52, 0.55, 0]} rotation={[0, 0, 0.15]}>
-            {limb(0.1, 0.55, IRON)}
+            <mesh geometry={G.arm[0]} castShadow>
+              <meshToonMaterial color={C.skin} gradientMap={grad} />
+            </mesh>
             <group position={[0, -0.55, 0]} rotation={[0.25, 0, 0]}>
-              {limb(0.09, 0.5, IRON_LIGHT)}
-              <mesh position={[0, -0.55, 0]}>
-                <sphereGeometry args={[0.1, 8, 6]} />
-                <meshLambertMaterial color={IRON} />
+              <mesh geometry={G.cuff[0]} castShadow>
+                <meshToonMaterial color={C.cuff} gradientMap={grad} />
+              </mesh>
+              <mesh geometry={G.cuffGold[0]}>
+                <meshToonMaterial color={C.gold} gradientMap={grad} />
+              </mesh>
+              <mesh position={G.cuffGemAt[0]} scale={[0.45, 1.1, 0.8]}>
+                <octahedronGeometry args={[0.06, 0]} />
+                <meshBasicMaterial color={C.gem} toneMapped={false} />
+              </mesh>
+              <mesh geometry={G.fist[0]} position={[0, -0.55, 0]} castShadow>
+                <meshToonMaterial color={C.skin} gradientMap={grad} />
               </mesh>
             </group>
           </group>
-          {/* legs */}
+          {/* legs: dark purple trousers and boots */}
           {[
             { ref: legR, x: 0.2 },
             { ref: legL, x: -0.2 },
           ].map((l, i) => (
             <group key={i} ref={l.ref} position={[l.x, -0.32, 0]}>
-              {limb(0.12, 0.6, IRON)}
+              <mesh geometry={G.leg} castShadow>
+                <meshToonMaterial color={C.trousers} gradientMap={grad} />
+              </mesh>
               <group position={[0, -0.6, 0]}>
-                {limb(0.1, 0.55, IRON_LIGHT)}
-                <mesh position={[0, -0.58, 0.08]} scale={[1, 0.5, 1.8]}>
-                  <sphereGeometry args={[0.13, 8, 6]} />
-                  <meshLambertMaterial color={IRON} />
+                <mesh geometry={G.boot} castShadow>
+                  <meshToonMaterial color={C.capeIn} gradientMap={grad} />
                 </mesh>
               </group>
             </group>
           ))}
         </group>
-        {/* head with a tall gold crown */}
+        {/* head: bald, square jaw, angry brow, glowing white-violet eyes, yelling mouth, tall spiky gold crown */}
         <group ref={head} position={[0, 2.2, 0.02]}>
-          <mesh castShadow>
-            <sphereGeometry args={[0.28, 14, 10]} />
-            <meshLambertMaterial color={SKIN} />
+          <mesh geometry={G.head} castShadow>
+            <meshToonMaterial color={C.skin} gradientMap={grad} />
           </mesh>
-          {/* stern brow and a gray beard */}
-          <mesh position={[0, -0.18, 0.12]} scale={[1, 1.1, 0.8]}>
-            <sphereGeometry args={[0.2, 10, 8]} />
-            <meshLambertMaterial color="#8a8d96" />
-          </mesh>
-          {[-1, 1].map((s) => (
-            <mesh key={s} position={[s * 0.1, 0.05, 0.25]}>
-              <sphereGeometry args={[0.04, 6, 5]} />
-              <meshBasicMaterial color="#f2d36a" toneMapped={false} />
+          {G.ears.map((g, i) => (
+            <mesh key={i} geometry={g}>
+              <meshToonMaterial color={C.skin} gradientMap={grad} />
             </mesh>
           ))}
+          <mesh geometry={G.nose} castShadow>
+            <meshToonMaterial color={C.skin} gradientMap={grad} />
+          </mesh>
+          {G.brows.map((g, i) => (
+            <mesh key={i} geometry={g} castShadow>
+              <meshToonMaterial color={C.brow} gradientMap={grad} />
+            </mesh>
+          ))}
+          {EYE_AT.map(([x, y, z], i) => (
+            <mesh key={i} position={[x, y, z + 0.01]} scale={[1.35, 0.62, 0.5]} rotation={[0, 0, i === 0 ? -0.25 : 0.25]}>
+              <sphereGeometry args={[0.04, 12, 8]} />
+              <meshBasicMaterial color={C.eye} toneMapped={false} />
+            </mesh>
+          ))}
+          <mesh geometry={G.mouth}>
+            <meshLambertMaterial color={C.mouth} />
+          </mesh>
+          <mesh geometry={G.teeth}>
+            <meshLambertMaterial color={C.teeth} />
+          </mesh>
+          <mesh geometry={G.lips}>
+            <meshToonMaterial color={C.skinDeep} gradientMap={grad} />
+          </mesh>
           {/* NUM-61: puffs of breath while he pants in the breather */}
           <mesh ref={breath} visible={false}>
             <sphereGeometry args={[1, 8, 6]} />
             <meshBasicMaterial color="#f2f0ff" transparent opacity={0} depthWrite={false} />
           </mesh>
           <group ref={crown} position={[0, 0.27, 0]}>
-            <mesh>
-              <cylinderGeometry args={[0.26, 0.3, 0.14, 10]} />
-              <meshLambertMaterial color={GOLD} />
+            <mesh geometry={G.crown} castShadow>
+              <meshToonMaterial color={C.gold} gradientMap={grad} />
             </mesh>
-            {[0, 1, 2, 3, 4].map((i) => {
-              const a = (i / 5) * Math.PI * 2;
-              return (
-                <mesh key={i} position={[Math.sin(a) * 0.25, 0.2, Math.cos(a) * 0.25]}>
-                  <coneGeometry args={[0.07, 0.3, 5]} />
-                  <meshLambertMaterial color={GOLD} />
-                </mesh>
-              );
-            })}
-            <mesh position={[0, 0.02, 0.3]}>
-              <octahedronGeometry args={[0.07, 0]} />
+            <mesh position={[0, 0.075, 0.285]} scale={[1, 1.3, 0.5]}>
+              <octahedronGeometry args={[0.06, 0]} />
               <meshBasicMaterial ref={gem} color={STONE} toneMapped={false} />
             </mesh>
           </group>
