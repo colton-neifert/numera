@@ -317,7 +317,9 @@ export function stepCornMazeState(
 ): "running" | "won" | "timeout" | "cancelled" | "idle" {
   if (!st.active) return "idle";
   const dist = Math.hypot(heroX - CORN_MAZE_CENTER.x, heroZ - CORN_MAZE_CENTER.z);
-  if (dist > CORN_MAZE_AREA_RADIUS) {
+  // Walking back out through the Start Arch ends the timed run.
+  const backOut = mazeWorldToLocal(heroX, heroZ).lz < -CORN_MAZE_HALF_D - 0.6;
+  if (dist > CORN_MAZE_AREA_RADIUS || backOut) {
     cancelCornMazeState(st);
     return "cancelled";
   }

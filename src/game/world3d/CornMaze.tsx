@@ -60,9 +60,9 @@ function ArchSigns({ y, label }: { y: number; label: "start" | "finish" }) {
     const texture = signTexture(golden ? "EXIT" : "START", golden);
     const w = 5.8, d = 1.85;
     const geometry = new THREE.BufferGeometry();
-    // Overhead camera: screen right is -X and screen up is +Z.
+    // World-aligned overhead sign: screen right is +Z and screen up is +X.
     geometry.setAttribute("position", new THREE.Float32BufferAttribute([
-      w / 2, 0, -d / 2, -w / 2, 0, -d / 2, -w / 2, 0, d / 2, w / 2, 0, d / 2,
+      -d / 2, 0, -w / 2, -d / 2, 0, w / 2, d / 2, 0, w / 2, d / 2, 0, -w / 2,
     ], 3));
     geometry.setAttribute("uv", new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2));
     geometry.setIndex([0, 1, 2, 0, 2, 3]);
@@ -87,7 +87,8 @@ function ArchSigns({ y, label }: { y: number; label: "start" | "finish" }) {
   });
   return (
     <>
-      <mesh ref={top} name={"corn-maze-sign-" + label} position={[0, y + 1.0, inward]}
+      <mesh ref={top} name={"corn-maze-sign-" + label} rotation={[0, -Math.PI / 2, 0]}
+        position={[0, y + 1.0, inward]}
         geometry={assets.geometry} material={assets.overhead} renderOrder={3}
         userData={{ noCull: true, noCamHit: true, noCamFade: true }} visible={false} frustumCulled={false} />
       <mesh position={[0, y + 0.48, 0.145]} geometry={assets.vertical} material={assets.standing} />
@@ -107,40 +108,40 @@ function WoodArch({
   label: "start" | "finish";
   golden?: boolean;
 }) {
-  const yL = heightAt(x - 1.75, z);
-  const yR = heightAt(x + 1.75, z);
+  const yL = heightAt(x, z + 1.75);
+  const yR = heightAt(x, z - 1.75);
   const yMid = Math.max(yL, yR);
   const postH = 3.8;
   const beamY = yMid + postH;
 
   return (
-    <group name={`corn-maze-arch-${label}`} rotation={[0, Math.PI / 2, 0]}>
-      <group position={[x, 0, z]}><ArchSigns y={beamY} label={label} /></group>
+    <group name={`corn-maze-arch-${label}`} position={[x, 0, z]} rotation={[0, Math.PI / 2, 0]}>
+      <group position={[0, 0, 0]}><ArchSigns y={beamY} label={label} /></group>
       {/* Left & right rustic timber posts */}
-      <mesh position={[x - 1.75, yL + postH / 2 - 0.1, z]} castShadow receiveShadow>
+      <mesh position={[-1.75, yL + postH / 2 - 0.1, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[0.16, 0.2, postH + 0.2, 8]} />
         <meshStandardMaterial color="#6e4726" roughness={0.92} />
       </mesh>
-      <mesh position={[x + 1.75, yR + postH / 2 - 0.1, z]} castShadow receiveShadow>
+      <mesh position={[1.75, yR + postH / 2 - 0.1, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[0.16, 0.2, postH + 0.2, 8]} />
         <meshStandardMaterial color="#6e4726" roughness={0.92} />
       </mesh>
       {/* Top crossbeam + angled timber braces */}
-      <mesh position={[x, beamY, z]} castShadow receiveShadow>
+      <mesh position={[0, beamY, 0]} castShadow receiveShadow>
         <boxGeometry args={[4.3, 0.28, 0.34]} />
         <meshStandardMaterial color={golden ? "#8c5c22" : "#784d28"} roughness={0.86} />
       </mesh>
-      <mesh position={[x - 1.35, beamY - 0.42, z]} rotation={[0, 0, -0.7]}>
+      <mesh position={[-1.35, beamY - 0.42, 0]} rotation={[0, 0, -0.7]}>
         <boxGeometry args={[0.9, 0.14, 0.18]} />
         <meshStandardMaterial color="#5e3a1e" roughness={0.92} />
       </mesh>
-      <mesh position={[x + 1.35, beamY - 0.42, z]} rotation={[0, 0, 0.7]}>
+      <mesh position={[1.35, beamY - 0.42, 0]} rotation={[0, 0, 0.7]}>
         <boxGeometry args={[0.9, 0.14, 0.18]} />
         <meshStandardMaterial color="#5e3a1e" roughness={0.92} />
       </mesh>
 
       {/* Banner board */}
-      <mesh position={[x, beamY + 0.48, z]} castShadow>
+      <mesh position={[0, beamY + 0.48, 0]} castShadow>
         <boxGeometry args={[2.7, 0.62, 0.12]} />
         <meshStandardMaterial
           color={golden ? "#ffd84a" : "#b87a38"}
@@ -153,17 +154,17 @@ function WoodArch({
       {/* Finish Arch: glowing golden banner halo & twin golden lanterns */}
       {golden ? (
         <>
-          <mesh position={[x, beamY + 0.48, z]}>
+          <mesh position={[0, beamY + 0.48, 0]}>
             <boxGeometry args={[2.95, 0.82, 0.26]} />
             <meshBasicMaterial color="#ffe878" transparent opacity={0.28} depthWrite={false} blending={THREE.AdditiveBlending} />
           </mesh>
           {/* Hanging golden pennant */}
-          <mesh position={[x, beamY - 0.52, z]}>
+          <mesh position={[0, beamY - 0.52, 0]}>
             <coneGeometry args={[0.55, 0.85, 4]} />
             <meshStandardMaterial color="#ffe25a" emissive="#ffb820" emissiveIntensity={0.75} roughness={0.35} />
           </mesh>
           {[-1.35, 1.35].map((dx, i) => (
-            <group key={i} position={[x + dx, beamY - 0.38, z]}>
+            <group key={i} position={[dx, beamY - 0.38, 0]}>
               <mesh>
                 <cylinderGeometry args={[0.14, 0.12, 0.34, 6]} />
                 <meshStandardMaterial color="#fff29a" emissive="#ffbe2e" emissiveIntensity={1.1} roughness={0.25} />
@@ -177,7 +178,7 @@ function WoodArch({
         </>
       ) : (
         /* Start Arch: cozy warm lantern hanging from the right side */
-        <group position={[x + 1.3, beamY - 0.38, z]}>
+        <group position={[1.3, beamY - 0.38, 0]}>
           <mesh>
             <cylinderGeometry args={[0.12, 0.1, 0.28, 6]} />
             <meshStandardMaterial color="#ffe49a" emissive="#f29a2e" emissiveIntensity={0.85} roughness={0.35} />
