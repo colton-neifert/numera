@@ -34,7 +34,7 @@ out.islands = I.NAMED_ISLANDS.map((is) => ({
   snow: +I.snowW(is.x, is.z).toFixed(3),
 }));
 
-// 3. Snow is a whole big northern area (not a tiny dusting on a peak), and NOT on Duskspire Isle
+// 3. Snow is a whole big northern area (not a tiny dusting on a peak), and NOT on Numeria Island
 out.snowArea = [
   I.snowW(-200, 2450),
   I.snowW(-800, 2600),
@@ -48,7 +48,7 @@ out.stonetoothPeak = I.islandMacro(3220, -610);
 out.stonetoothPass = I.islandMacro(3180, -110);
 out.ironbarkPeak = I.islandMacro(-2520, 480);
 
-// 5. Duskspire Keep covers almost all of Duskspire Isle, has solid walls, open gatehouse, Great Hall door, and purple ghostly spear guards
+// 5. Duskspire Keep covers almost all of Numeria Island, has solid walls, open gatehouse, Great Hall door, and purple ghostly spear guards
 out.dusk = {
   coverageX: +(D.DUSKSPIRE.wallHalfX / I.NAMED_ISLANDS[0].rx).toFixed(2),
   northWallBlocked: !!D.collideDuskspireCastle(D.DUSKSPIRE.x, D.DUSKSPIRE.z + D.DUSKSPIRE.wallHalfZ),
@@ -110,6 +110,13 @@ out.pass2 = {
   rollAct: A.alderhavenInteract(A.ALDERHAVEN_GAMES.pebbleRoll.laneX, A.ALDERHAVEN_GAMES.pebbleRoll.laneZ)?.kind,
 };
 
+out.bookIsland = {
+  place: (await import("./src/game/world3d/island/placeNames.ts")).placeAt(D.DUSKSPIRE.x, D.DUSKSPIRE.z),
+  way: W.WAYSTONES.find((w) => w.id === "duskspire"),
+  marker: mk.find((m) => m.x === 1858 && m.z === -220),
+  ferries: D.SOUND_FERRIES.filter((f) => f.id === "ferry-west-sound" || f.id === "ferry-alderhaven"),
+};
+
 console.log(JSON.stringify(out));
 `;
 
@@ -137,9 +144,9 @@ test("NUM-162: five original named islands surrounded by real sea", () => {
   }
 });
 
-test("NUM-162: snow is a whole northern area, and Duskspire Isle is NOT a snow island", () => {
+test("NUM-162: snow is a whole northern area, and Numeria Island is NOT a snow island", () => {
   for (const w of R.snowArea) assert.ok(w > 0.7, "deep snow across northern region: " + w);
-  assert.equal(R.duskspireSnow, 0, "Duskspire Isle has zero snow");
+  assert.equal(R.duskspireSnow, 0, "Numeria Island has zero snow");
 });
 
 test("NUM-162: blocking little mountain ridges rise sharply with a walkable pass", () => {
@@ -148,7 +155,7 @@ test("NUM-162: blocking little mountain ridges rise sharply with a walkable pass
   assert.ok(R.ironbarkPeak > 70, "Ironbark Crags peak " + R.ironbarkPeak);
 });
 
-test("NUM-162: Duskspire Keep covers almost all of Duskspire Isle with purple ghostly spear guards", () => {
+test("NUM-162: Duskspire Keep covers almost all of Numeria Island with purple ghostly spear guards", () => {
   assert.ok(R.dusk.coverageX >= 0.45, "castle covers most of the small island");
   assert.equal(R.dusk.northWallBlocked, true);
   assert.equal(R.dusk.gateOpen, true);
@@ -189,4 +196,24 @@ test("NUM-162 Pass 2: coastal island chains, Middle Sound ferries, keep-hall exi
   assert.equal(R.pass2.innAct, "inn");
   assert.equal(R.pass2.starAct, "starpeg");
   assert.equal(R.pass2.rollAct, "pebbleRoll");
+});
+
+test("NUM-235: the castle island is named Numeria Island on the map, area titles, and ferries", async () => {
+  const { readFileSync } = await import("node:fs");
+  const island = R.islands.find((is) => is.kind === undefined && is.id === "duskspire");
+  assert.equal(island.name, "Numeria Island");
+  assert.equal(R.bookIsland.way.name, "Numeria Island");
+  assert.equal(R.bookIsland.place.name, "Numeria Island");
+  assert.equal(R.bookIsland.place.id, "duskspire");
+  assert.equal(R.bookIsland.marker.name, "Numeria Island");
+  assert.equal(R.bookIsland.ferries.length, 2);
+  for (const f of R.bookIsland.ferries) {
+    assert.equal(f.label, "Sail to Numeria Island");
+    assert.equal(f.destName, "Numeria Island");
+  }
+  const map = readFileSync(root + "src/game/components/WorldMapScreen.tsx", "utf8");
+  assert.match(map, /NAMED_ISLANDS\.map\(\(is\) => \(\{ text: is\.name/);
+  for (const file of ["src/game/world3d/island/waystoneRules.ts", "src/game/world3d/island/islandShape.ts", "src/game/world3d/duskspireCastleRules.ts"]) {
+    assert.doesNotMatch(readFileSync(root + file, "utf8"), /Duskspire Isle/);
+  }
 });

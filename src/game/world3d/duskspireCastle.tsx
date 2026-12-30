@@ -23,7 +23,7 @@ import {
 const CULL_R = 540;
 const GUARD_CULL_R = 145;
 
-/** Wooden coastal ferry skiffs moored on The Middle Sound shores (Westland, Duskspire Isle, Alderhaven). */
+/** Wooden coastal ferry skiffs moored on The Middle Sound shores (Westland, Numeria Island, Alderhaven). */
 function MiddleSoundFerries() {
   const refs = useRef<(THREE.Group | null)[]>([]);
   useFrame(({ clock }) => {
