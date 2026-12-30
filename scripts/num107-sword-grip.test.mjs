@@ -86,7 +86,7 @@ test("the hero's own swords are built down -Y from the grip (reference orientati
   assert.match(body, /position=\{\[0, -0\.085, 0\]\}/, "steel crossguard sits below the grip (-Y)");
   assert.match(body, /position=\{\[0, 0\.06, 0\]\}/, "steel grip wraps around the origin");
   // Sword trail samples the blade along -Y of heroBlade.
-  assert.match(read("src/game/world3d/swordTrail.tsx"), /new THREE\.Vector3\(0, -0\.74, 0\)/);
+  assert.match(read("src/game/world3d/weaponTrail.ts"), /b\.set\(0, -tip, 0\)/);
 });
 
 test("the flip lives only in HeldGear: bows, shields and back-sheathed gear are not touched", () => {

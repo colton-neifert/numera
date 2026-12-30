@@ -4635,6 +4635,10 @@ export function Humanoid({
     const stab = on && live.swinging && !live.spinning ? stabCurve(live.swingU) : null;
     b.userData.spearThrust = stab ? stab.thrust : 0;
     b.userData.spearLevel = stab ? stab.level : 0;
+    if (live.swinging && (!b.userData.meleeSwinging || live.swingU < Number(b.userData.trailU ?? 0))) {
+      b.userData.trailSeq = Number(b.userData.trailSeq ?? 0) + 1;
+    }
+    b.userData.trailU = live.swingU;
     b.userData.meleeSwinging = live.swinging;
     if (!on || !root.current || !torso.current) return;
     // The default hero's visible rig sets the final pose on its own joints and the shared blade.
