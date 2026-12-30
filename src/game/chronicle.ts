@@ -5,6 +5,7 @@ import { live } from "./world3d/live";
 import { sfx } from "./audio";
 import { applyRanchAct } from "./world3d/ranchActs";
 import { applyCornMazeAct } from "./world3d/cornMazeActs";
+import { applyKneeBallAct } from "./world3d/kneeBallActs";
 import { seenCave, seenHush, seenVeil } from "./world3d/hidden";
 
 /**
@@ -246,6 +247,7 @@ export function applyTalkAct(act: string | undefined) {
   if (!act) return;
   if (applyRanchAct(act)) return; // Run 502 RANCH (NUM-58)
   if (applyCornMazeAct(act)) return; // NUM-97 CORN_MAZE
+  if (applyKneeBallAct(act)) return; // NUM-186 KNEE BALL
   if (act === "learn-spin") {
     useGame.getState().learnSpin();
     sfx.ok();

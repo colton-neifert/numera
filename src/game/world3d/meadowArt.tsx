@@ -846,7 +846,7 @@ export function MeadowJail() {
 export function MeadowRiver() {
   return (
     <group>
-      <LushRiver pts={RIVER} w={7.0} bank={0.45} />
+      <LushRiver pts={RIVER} w={7.0} bank={0.45} meetGorge />
       <LushRiver pts={STREAM} w={3.9} bank={0.4} join />
       <SpringHead pts={RIVER} half={3.35} bank={0.45} />
       <SpringHead pts={STREAM} half={1.85} bank={0.4} />

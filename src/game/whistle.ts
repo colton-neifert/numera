@@ -5,6 +5,7 @@
  */
 import { useGame } from "./store";
 import { live } from "./world3d/live";
+import { kneeLive } from "./world3d/kneeBallLive";
 import { sfx } from "./audio";
 import { deepForHorse, trotInStart } from "./world3d/horseCall";
 import { startHorseCine } from "./world3d/shortCine";
@@ -29,6 +30,7 @@ export function firefliesCalled(): boolean {
 }
 
 export function blowWhistle(): string {
+  if (kneeLive.playing) return live.hint;
   const g = useGame.getState();
   if (!hasWhistle()) return "You have no whistle yet.";
   sfx.ok();

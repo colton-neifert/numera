@@ -302,7 +302,7 @@ export const OAK_SIGN = { x: 14, z: -296.6 };
 /** The horse and sheep paddock: level natural ground at the foot of the hill, just off the south road. */
 export const OAK_PADDOCK = { x: 44, z: -268 };
 /** The "oakstead" teleport stone, at the foot of the hill beside the path's first corner. */
-export const OAK_WAYSTONE = { x: 26, z: -293.5 };
+export const OAK_WAYSTONE = { x: 16, z: -290.5 };
 
 /**
  * Run 551 SOLID_STAIRS: the drawn ground is a 1.5 m grid, so over a flight it interpolates into a smooth ramp that

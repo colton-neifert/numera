@@ -8,6 +8,7 @@ import { readFileSync, statSync } from "node:fs";
 
 const sfx = (n) => new URL("../public/game/sfx/" + n + ".mp3", import.meta.url);
 const clip = readFileSync(new URL("../src/game/clipMusic.ts", import.meta.url), "utf8");
+const villages = readFileSync(new URL("../src/game/villageMusic.ts", import.meta.url), "utf8");
 const audio = readFileSync(new URL("../src/game/audio.ts", import.meta.url), "utf8");
 
 function mp3Info(buf) {
@@ -46,9 +47,12 @@ for (const [name, lenRe] of [
 
 test("village and battle hooks still use music-village / music-battle, with the Run 549 cache buster (village now ?v=149, NUM-149)", () => {
   assert.match(clip, /src\.loop = true/);
-  assert.match(clip, /src\.loopEnd = Math\.min\(VILLAGE\.len, buf\.duration\)/);
+  assert.match(villages, /id: "oakstead".*file: "music-village", len: 44\.444444/);
+  const villageCode = clip.slice(clip.indexOf("function villageApply("), clip.indexOf("export function clipMusicState("));
+  assert.match(villageCode, /const spec = villageMusicArea\(track\);/);
+  assert.match(villageCode, /src\.loopEnd = Math\.min\(spec\.len, buf\.duration\)/);
   assert.match(clip, /src\.loopEnd = Math\.min\(spec\.len, buf\.duration\)/);
-  assert.match(clip, /host\.load\(VILLAGE\.file\)/);
+  assert.match(villageCode, /host\.load\(track\)/);
   assert.match(clip, /host\.load\(spec\.file\)/);
   assert.match(audio, /"music-village": "\?v=149"/);
   assert.match(audio, /"music-battle": "\?v=549"/);

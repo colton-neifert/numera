@@ -1,0 +1,780 @@
+/**
+ * NUM-186 KNEE BALL scene: the field (worn grass, chalk lines), a stack of 3 hay bales as each team's goal, a stitched leather ball, the two
+ * teams of kneeling villagers and the flag man who lets you in. Everything is placed from the `field` prop, so the
+ * new town can hand in its own field later (for now: TEMP_KNEEBALL_FIELD). The match itself runs in kneeBallSim.ts.
+ *
+ * Kal (Dec 29): "it's like soccer and there's hay bales, and everyone has to be on their knees".
+ */
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useFrame } from "@react-three/fiber";
+import * as THREE from "three";
+import { heightAt } from "./field";
+import { live } from "./live";
+import { lamb } from "./mats";
+import { FolkRig, type FolkLink, type FolkRefs } from "./people/folkRig";
+import { folkSpec } from "./people/folkSpec";
+import {
+  BALE_SIZE,
+  BALL_R,
+  GOAL_BOX_HALF,
+  TEAM_COLORS,
+  goalStacks,
+  kneeBallHome,
+  toWorld,
+  type KneeField,
+} from "./kneeBallRules";
+import { heroOf, makeMatch, type KneeMatch, type KneePlayer } from "./kneeBallSim";
+import { attachKneeMatch, detachKneeMatch, flagManSpot, tickKneeBall } from "./kneeBallActs";
+import { kneeLive } from "./kneeBallLive";
+import { heroBallPoint } from "./kneeHeroPose";
+import { easeKnee, stepKneeBlend, type FolkKneel } from "./kneeGround";
+import { applyFolkTeamShirt, disposeFolkTeamShirt, villagerShirtsOn } from "./kneeTeamShirt";
+import { announcerQuiet, announcerVolume, isResting, stepTournament } from "./kneeTournament";
+import { playKneeSound, stopKneeCrowd } from "../kneeSounds";
+
+/** How close the hero must be (m from the field centre) before the match runs and is drawn. */
+export const KNEEBALL_NEAR = 150;
+
+const CHALK = "#f4f1e6";
+
+function canvasTex(w: number, h: number, draw: (c: CanvasRenderingContext2D, w: number, h: number) => void) {
+  if (typeof document === "undefined") return null;
+  const cv = document.createElement("canvas");
+  cv.width = w;
+  cv.height = h;
+  const c = cv.getContext("2d");
+  if (!c) return null;
+  draw(c, w, h);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 4;
+  return t;
+}
+
+function rnd(seed: number) {
+  let s = seed >>> 0;
+  return () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+/** Worn grass with chalk lines painted on: boundary, halfway line, centre circle, goal boxes. */
+function fieldTexture(f: KneeField) {
+  const PPM = 24;
+  const mu = 3;
+  const mv = 3;
+  const W = f.w + mu * 2;
+  const D = f.d + mv * 2;
+  return canvasTex(Math.round(W * PPM), Math.round(D * PPM), (c, w, h) => {
+    const r = rnd(186);
+    // px of local (u, v)
+    const px = (u: number) => (u + f.w / 2 + mu) * PPM;
+    const py = (v: number) => (v + f.d / 2 + mv) * PPM;
+    c.fillStyle = "#6f9a3c";
+    c.fillRect(0, 0, w, h);
+    // grass mottling
+    for (let i = 0; i < 2600; i++) {
+      const g = 120 + Math.floor(r() * 50);
+      c.fillStyle = `rgba(${Math.floor(g * 0.62)},${g},${Math.floor(g * 0.36)},0.35)`;
+      c.beginPath();
+      c.ellipse(r() * w, r() * h, 3 + r() * 9, 2 + r() * 6, r() * 3, 0, Math.PI * 2);
+      c.fill();
+    }
+    // worn patches: goal mouths, centre, and knee tracks
+    const worn = (u: number, v: number, ru: number, rv: number, a: number) => {
+      const g = c.createRadialGradient(px(u), py(v), 0, px(u), py(v), Math.max(ru, rv) * PPM);
+      g.addColorStop(0, `rgba(150,124,72,${a})`);
+      g.addColorStop(0.6, `rgba(140,122,66,${a * 0.55})`);
+      g.addColorStop(1, "rgba(140,122,66,0)");
+      c.save();
+      c.translate(px(u), py(v));
+      c.scale(1, rv / ru);
+      c.translate(-px(u), -py(v));
+      c.fillStyle = g;
+      c.fillRect(0, 0, w, h);
+      c.restore();
+    };
+    worn(0, 0, 6, 5, 0.55);
+    worn(f.w / 2 - 3, 0, 6, 5, 0.6);
+    worn(-f.w / 2 + 3, 0, 6, 5, 0.6);
+    for (let i = 0; i < 26; i++) worn((r() - 0.5) * f.w * 0.9, (r() - 0.5) * f.d * 0.85, 1.5 + r() * 3, 1 + r() * 2, 0.25 + r() * 0.2);
+    // soft edge fade into the meadow
+    c.globalCompositeOperation = "destination-out";
+    const fade = 2.2 * PPM;
+    const edge = (x0: number, y0: number, x1: number, y1: number, rx: number, ry: number, rw: number, rh: number) => {
+      const g = c.createLinearGradient(x0, y0, x1, y1);
+      g.addColorStop(0, "rgba(0,0,0,1)");
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      c.fillStyle = g;
+      c.fillRect(rx, ry, rw, rh);
+    };
+    edge(0, 0, fade, 0, 0, 0, fade, h);
+    edge(w, 0, w - fade, 0, w - fade, 0, fade, h);
+    edge(0, 0, 0, fade, 0, 0, w, fade);
+    edge(0, h, 0, h - fade, 0, h - fade, w, fade);
+    c.globalCompositeOperation = "source-over";
+
+    // chalk
+    const line = (pts: [number, number][], width = 0.14) => {
+      c.lineCap = "round";
+      c.lineJoin = "round";
+      for (const [col, a, extra] of [[CHALK, 0.55, 0.06], [CHALK, 0.92, 0]] as const) {
+        c.strokeStyle = col;
+        c.globalAlpha = a;
+        c.lineWidth = (width + extra) * PPM;
+        c.beginPath();
+        pts.forEach(([u, v], i) => (i ? c.lineTo(px(u), py(v)) : c.moveTo(px(u), py(v))));
+        c.stroke();
+      }
+      c.globalAlpha = 1;
+    };
+    const hw = f.w / 2;
+    const hd = f.d / 2;
+    line([[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd], [-hw, -hd]]);
+    line([[0, -hd], [0, hd]]);
+    const circ: [number, number][] = [];
+    for (let i = 0; i <= 48; i++) {
+      const a = (i / 48) * Math.PI * 2;
+      circ.push([Math.cos(a) * 4.5, Math.sin(a) * 4.5]);
+    }
+    line(circ);
+    for (const s of [-1, 1]) {
+      const gb = 7;
+      line([[s * hw, -GOAL_BOX_HALF], [s * (hw - gb), -GOAL_BOX_HALF], [s * (hw - gb), GOAL_BOX_HALF], [s * hw, GOAL_BOX_HALF]]);
+    }
+    // centre spot
+    c.fillStyle = CHALK;
+    c.beginPath();
+    c.arc(px(0), py(0), 0.22 * PPM, 0, Math.PI * 2);
+    c.fill();
+    // chalk speckles so lines look hand-drawn
+    void worn;
+  });
+}
+
+/** The shared terrain is level under the pitch (field.ts); players and objects stand on it. */
+export function kneeLevel(f: KneeField) {
+  return heightAt(f.x, f.z);
+}
+
+/** Painted pitch surface, draped directly over the shared terrain. */
+function groundGrid(f: KneeField, mu: number, mv: number, step: number, lift: number) {
+  const W = f.w + mu * 2;
+  const D = f.d + mv * 2;
+  const nu = Math.ceil(W / step);
+  const nv = Math.ceil(D / step);
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const idx: number[] = [];
+  for (let j = 0; j <= nv; j++) {
+    for (let i = 0; i <= nu; i++) {
+      const u = -W / 2 + (W * i) / nu;
+      const v = -D / 2 + (D * j) / nv;
+      const w = toWorld(f, u, v);
+      pos.push(u, heightAt(w.x, w.z) + lift, v);
+      uv.push(i / nu, 1 - j / nv);
+    }
+  }
+  for (let j = 0; j < nv; j++) {
+    for (let i = 0; i < nu; i++) {
+      const a = j * (nu + 1) + i;
+      const b = a + 1;
+      const c = a + nu + 1;
+      const d = c + 1;
+      idx.push(a, c, b, b, c, d);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+function leatherTexture() {
+  return canvasTex(256, 256, (c, w, h) => {
+    const r = rnd(7);
+    c.fillStyle = "#8a4f2a";
+    c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 1800; i++) {
+      c.fillStyle = `rgba(${60 + r() * 60},${30 + r() * 30},${15 + r() * 20},0.18)`;
+      c.fillRect(r() * w, r() * h, 1 + r() * 3, 1 + r() * 3);
+    }
+    // panel seams of an old stitched ball
+    c.strokeStyle = "#3e2212";
+    c.lineWidth = 3;
+    for (const x of [0, 64, 128, 192, 256]) {
+      c.beginPath();
+      c.moveTo(x, 0);
+      for (let y = 0; y <= h; y += 8) c.lineTo(x + Math.sin(y * 0.05) * 6, y);
+      c.stroke();
+    }
+    c.beginPath();
+    c.moveTo(0, 128);
+    c.lineTo(w, 128);
+    c.stroke();
+    // stitches across the seams
+    c.strokeStyle = "#e8d3a8";
+    c.lineWidth = 2.2;
+    for (const x of [0, 64, 128, 192, 256]) {
+      for (let y = 6; y < h; y += 12) {
+        c.beginPath();
+        c.moveTo(x - 6, y - 3);
+        c.lineTo(x + 6, y + 3);
+        c.stroke();
+      }
+    }
+    for (let x = 6; x < w; x += 12) {
+      c.beginPath();
+      c.moveTo(x - 3, 122);
+      c.lineTo(x + 3, 134);
+      c.stroke();
+    }
+  });
+}
+
+function strawTexture() {
+  return canvasTex(256, 128, (c, w, h) => {
+    const r = rnd(99);
+    c.fillStyle = "#d2ad55";
+    c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 1400; i++) {
+      const y = r() * h;
+      const x = r() * w;
+      c.strokeStyle = r() > 0.5 ? "rgba(120,86,30,0.45)" : "rgba(240,214,130,0.5)";
+      c.lineWidth = 1 + r();
+      c.beginPath();
+      c.moveTo(x, y);
+      c.lineTo(x + 8 + r() * 22, y + (r() - 0.5) * 3);
+      c.stroke();
+    }
+  });
+}
+
+function checkTexture() {
+  return canvasTex(128, 80, (c, w, h) => {
+    const n = 8;
+    const m = 5;
+    for (let j = 0; j < m; j++)
+      for (let i = 0; i < n; i++) {
+        c.fillStyle = (i + j) % 2 ? "#141414" : "#f6f6f2";
+        c.fillRect((i * w) / n, (j * h) / m, w / n + 1, h / m + 1);
+      }
+  });
+}
+
+function KneeFieldGround({ f }: { f: KneeField }) {
+  const geo = useMemo(() => groundGrid(f, 3, 3, 2, 0.035), [f]);
+  const tex = useMemo(() => fieldTexture(f), [f]);
+  useEffect(() => () => geo.dispose(), [geo]);
+  return (
+    <mesh geometry={geo} receiveShadow>
+      <meshLambertMaterial map={tex ?? undefined} color={tex ? "#ffffff" : "#6f9a3c"} transparent alphaTest={0.02} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
+    </mesh>
+  );
+}
+
+/**
+ * Kal (Dec 29): each team's goal is one stack of 3 round hay bales, two side by side on the bottom and one on top,
+ * about 1.2 m per bale, with a small team-coloured flag. It wobbles and puffs hay when a scoring ball hits it.
+ */
+function HayBaleStack({ f, team, straw, m }: { f: KneeField; team: 0 | 1; straw: THREE.Texture | null; m: KneeMatch }) {
+  const st = goalStacks(f).find((q) => q.team === team)!;
+  const w = toWorld(f, st.u, st.v);
+  const y = heightAt(w.x, w.z);
+  const g = useRef<THREE.Group>(null);
+  const puff = useRef<THREE.Group>(null);
+  const R = BALE_SIZE / 2;
+  const topY = R + BALE_SIZE * 0.866;
+  const flag = useRef<THREE.Mesh>(null);
+  useFrame((state) => {
+    const t = m.stackHit[team];
+    if (g.current) {
+      const k = t < 1.2 ? Math.sin(t * 22) * 0.09 * (1 - t / 1.2) : 0;
+      g.current.rotation.z = k;
+      g.current.rotation.x = k * 0.6;
+    }
+    if (puff.current) {
+      const on = t < 0.9;
+      puff.current.visible = on;
+      if (on) {
+        const e = t / 0.9;
+        puff.current.children.forEach((c, i) => {
+          const a = (i / 10) * Math.PI * 2;
+          const rr = 0.6 + e * 1.6;
+          c.position.set(Math.cos(a) * rr, 0.5 + Math.sin(e * Math.PI) * (0.8 + (i % 3) * 0.4), Math.sin(a) * rr);
+          c.scale.setScalar(Math.max(0.01, 0.22 * (1 - e) + 0.05));
+        });
+      }
+    }
+    if (flag.current) flag.current.rotation.y = Math.sin(state.clock.elapsedTime * 2.6 + team) * 0.2;
+  });
+  const bale = (key: string, py: number, pv: number) => (
+    <group key={key} position={[0, py, pv]}>
+      {/* round bale lying on its side, axis along the pitch length */}
+      <mesh rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow>
+        <cylinderGeometry args={[R, R, BALE_SIZE, 22]} />
+        <meshLambertMaterial map={straw ?? undefined} color={straw ? "#ffffff" : "#d2ad55"} />
+      </mesh>
+      {[-0.3, 0.3].map((x) => (
+        <mesh key={x} position={[x, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+          <torusGeometry args={[R + 0.005, 0.025, 6, 24]} />
+          {lamb("#7a5a2a", { kind: "wood" })}
+        </mesh>
+      ))}
+      {[-BALE_SIZE / 2 - 0.005, BALE_SIZE / 2 + 0.005].map((x) => (
+        <mesh key={"e" + x} position={[x, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+          <torusGeometry args={[R * 0.52, 0.02, 5, 20]} />
+          {lamb("#b08c3e")}
+        </mesh>
+      ))}
+    </group>
+  );
+  return (
+    <group position={[st.u, y, st.v]} name={"kneeGoalStack" + team}>
+      <group ref={g}>
+        {bale("a", R, -R)}
+        {bale("b", R, R)}
+        {bale("c", topY, 0)}
+        {/* small team flag on a stick on top */}
+        <mesh position={[0, topY + R + 0.45, 0]}>
+          <cylinderGeometry args={[0.025, 0.03, 0.95, 6]} />
+          {lamb("#6a4a2c", { kind: "wood" })}
+        </mesh>
+        <mesh ref={flag} position={[0.3, topY + R + 0.72, 0]} castShadow>
+          <planeGeometry args={[0.58, 0.36]} />
+          <meshLambertMaterial color={TEAM_COLORS[team]} side={THREE.DoubleSide} />
+        </mesh>
+      </group>
+      <group ref={puff} visible={false}>
+        {Array.from({ length: 10 }, (_, i) => (
+          <mesh key={i}>
+            <dodecahedronGeometry args={[1, 0]} />
+            {lamb(i % 2 ? "#e2c36a" : "#cfa94e")}
+          </mesh>
+        ))}
+      </group>
+    </group>
+  );
+}
+
+function KneeBallMesh({ m, leather }: { m: KneeMatch; leather: THREE.Texture | null }) {
+  const g = useRef<THREE.Group>(null);
+  const spin = useRef(0);
+  const held = useRef(new THREE.Vector3());
+  const offset = useRef(new THREE.Vector3());
+  const wasHeld = useRef(false);
+  const place = () => {
+    const o = g.current;
+    if (!o) return;
+    const b = m.ball;
+    o.visible = !isResting(m);
+    const gy = heightAt(b.x, b.z);
+    o.position.set(b.x, gy + b.y, b.z);
+    const heroHeld = kneeLive.playing && kneeLive.match === m && b.mode === "held" && b.holder === heroOf(m).id;
+    if (heroHeld && heroBallPoint(held.current)) {
+      if (o.parent) {
+        o.parent.updateWorldMatrix(true, false);
+        o.parent.worldToLocal(held.current);
+      }
+      offset.current.copy(held.current).sub(o.position);
+      o.position.copy(held.current);
+      wasHeld.current = true;
+    } else {
+      if (wasHeld.current) {
+        wasHeld.current = false;
+        if (b.mode !== "flight") offset.current.set(0, 0, 0);
+      }
+      // Ease out the small difference between the hands and the simulated release point.
+      if (b.mode === "flight" && offset.current.lengthSq() > 0) o.position.add(offset.current);
+      else offset.current.set(0, 0, 0);
+    }
+    o.updateMatrixWorld(true);
+  };
+  const placeRef = useRef(place);
+  placeRef.current = place;
+  useFrame((_, dt) => {
+    const o = g.current;
+    if (!o) return;
+    const b = m.ball;
+    if (!wasHeld.current) offset.current.multiplyScalar(Math.exp(-Math.min(dt, 0.05) * 18));
+    if (offset.current.lengthSq() < 1e-8) offset.current.set(0, 0, 0);
+    place();
+    if (b.mode !== "held") spin.current += Math.hypot(b.vx, b.vz) * dt * 2;
+    o.rotation.set(spin.current, 0.4, spin.current * 0.3);
+  });
+  return (
+    <group ref={g} name="kneeBallBall">
+      <mesh
+        castShadow
+        onBeforeRender={() => {
+          // The hero may animate after this mesh; draw the ball where his hands are this frame.
+          if (kneeLive.playing || wasHeld.current) placeRef.current();
+        }}
+      >
+        <sphereGeometry args={[BALL_R, 24, 18]} />
+        <meshLambertMaterial map={leather ?? undefined} color={leather ? "#ffffff" : "#8a4f2a"} />
+      </mesh>
+    </group>
+  );
+}
+
+
+/* ------------------------------------------------------------------ kneeling villagers */
+
+const LOOKS = [
+  { tunic: "#6a7a4a", hair: "#4a3020", skin: "#e8b890", boots: "#4a3020", pants: "#5a4a38" },
+  { tunic: "#5a6a8a", hair: "#2a2018", skin: "#d8a078", boots: "#3a2a1c", pants: "#4a4038" },
+  { tunic: "#8a6a3a", hair: "#7a5a30", skin: "#f0c8a0", boots: "#5a3a22", pants: "#5a4a3a" },
+  { tunic: "#7a4a5a", hair: "#1e1a18", skin: "#c89070", boots: "#3a2a1c", pants: "#3e3a36" },
+  { tunic: "#4a6a6a", hair: "#8a6a3a", skin: "#f2d0b0", boots: "#4a3020", pants: "#4a4a40" },
+  { tunic: "#9a8a5a", hair: "#3a2a1a", skin: "#e0a880", boots: "#5a3a22", pants: "#50402e" },
+  { tunic: "#6a5a7a", hair: "#5a3a22", skin: "#d8a888", boots: "#3a2a1c", pants: "#44403a" },
+  { tunic: "#5a7a3a", hair: "#2a2018", skin: "#f0c0a0", boots: "#4a3020", pants: "#4a4034" },
+];
+
+type Joints = Record<"torso" | "head" | "lArm" | "rArm" | "lFore" | "rFore" | "lLeg" | "rLeg" | "lShin" | "rShin" | "lBoot" | "rBoot", RefObject<THREE.Group | null>>;
+
+function setJ(r: RefObject<THREE.Group | null>, x: number, y = 0, z = 0) {
+  r.current?.rotation.set(x, y, z);
+}
+
+/**
+ * Kneeling pose on the hidden old-rig joints (FolkRig copies them). Thighs up (nearly straight down from the hips),
+ * shins folded back flat on the ground, body leaning forward a little. Knee-shuffle: the knees rock forward one
+ * after the other and the arms swing. Forward is local -z.
+ */
+export function poseKneel(j: Joints, p: { gait: number; speed: number; hold: boolean; throwT: number; catchT: number; tackleT: number; stunT: number; t: number; seed: number }) {
+  const move = Math.min(1, p.speed / 1.2);
+  const g = p.gait;
+  const rock = Math.sin(g);
+  // Equal and opposite thighs while shuffling keep both knees at the same height.
+  const base = 0.1 * (1 - move);
+  const thighL = base + rock * 0.24 * move;
+  const thighR = base - rock * 0.24 * move;
+  // shin folds back so it lies flat: world angle of the shin is -PI/2 (pointing back, +z)
+  const flat = -Math.PI / 2;
+  setJ(j.lLeg, thighL, 0, 0.03);
+  setJ(j.rLeg, thighR, 0, -0.03);
+  setJ(j.lShin, flat - thighL);
+  setJ(j.rShin, flat - thighR);
+  // toes point back; each visible body then fits its own shins and boots to the pitch
+  setJ(j.lBoot, -Math.PI - flat);
+  setJ(j.rBoot, -Math.PI - flat);
+
+  let lean = -0.16 - move * 0.1 + Math.sin(p.t * 1.7 + p.seed) * 0.015;
+  const swing = rock * 0.45 * move;
+  // arms: swing opposite the knees
+  let lArm = -swing;
+  let rArm = swing;
+  let lFore = 0.35;
+  let rFore = 0.35;
+  let lArmZ = 0.12;
+  let rArmZ = -0.12;
+
+  if (p.hold) {
+    // hugging the ball against the chest, in front
+    lArm = 1.05;
+    rArm = 1.05;
+    lFore = 1.25;
+    rFore = 1.25;
+    lArmZ = -0.42;
+    rArmZ = 0.42;
+    lean -= 0.06;
+  }
+  if (p.catchT > 0) {
+    // arms out in front, ready to catch
+    const k = Math.min(1, p.catchT / 0.15);
+    lArm = lArm * (1 - k) + 1.35 * k;
+    rArm = rArm * (1 - k) + 1.35 * k;
+    lFore = 0.25;
+    rFore = 0.25;
+    lArmZ = -0.2;
+    rArmZ = 0.2;
+  }
+  if (p.throwT > 0) {
+    // throw: arms swing from back over the head to forward
+    const u = 1 - Math.min(1, p.throwT / 0.6); // 0 at release -> 1 later
+    const a = u < 0.35 ? -0.6 + (u / 0.35) * 3.0 : 2.4 - ((u - 0.35) / 0.65) * 1.2;
+    lArm = a * 0.8;
+    rArm = a;
+    lFore = 0.3;
+    rFore = 0.2;
+    lArmZ = -0.15;
+    rArmZ = 0.15;
+    lean -= 0.1 * (1 - u);
+  }
+  if (p.tackleT > 0) {
+    // lunge forward, arms reaching ahead
+    const k = Math.min(1, p.tackleT / 0.12);
+    lean -= 0.45 * k;
+    lArm = lArm * (1 - k) + 1.5 * k;
+    rArm = rArm * (1 - k) + 1.5 * k;
+    lFore = 0.1;
+    rFore = 0.1;
+    lArmZ = -0.1;
+    rArmZ = 0.1;
+  }
+  if (p.stunT > 0) {
+    // stumbled by a tackle: sit back on the heels, arms out for balance
+    lean += 0.3;
+    lArm = -0.5;
+    rArm = -0.5;
+    lArmZ = 0.9;
+    rArmZ = -0.9;
+  }
+  setJ(j.torso, lean);
+  setJ(j.head, -lean * 0.6);
+  setJ(j.lArm, lArm, 0, lArmZ);
+  setJ(j.rArm, rArm, 0, rArmZ);
+  setJ(j.lFore, lFore);
+  setJ(j.rFore, rFore);
+}
+
+function HiddenJoints({ refs, bodyLift }: { refs: FolkRefs; bodyLift: RefObject<THREE.Group | null> }) {
+  return (
+    <group visible={false}>
+      <group ref={bodyLift} position={[0, 0.04, 0]}>
+        <group ref={refs.torso} position={[0, 0.58, 0]}>
+          <group ref={refs.head} position={[0, 0.5, 0]} />
+          <group ref={refs.lArm} position={[-0.24, 0.41, 0]}>
+            <group ref={refs.lFore} position={[0, -0.28, 0.01]}>
+              <group ref={refs.lHand} position={[0.006, -0.262, 0.035]} />
+            </group>
+          </group>
+          <group ref={refs.rArm} position={[0.24, 0.41, 0]}>
+            <group ref={refs.rFore} position={[0, -0.28, 0.01]}>
+              <group ref={refs.rHand} position={[-0.006, -0.262, 0.035]} />
+            </group>
+          </group>
+        </group>
+        <group ref={refs.lLeg} position={[-0.14, 0.52, 0]}>
+          <group ref={refs.lShin} position={[0, -0.32, 0]}>
+            <group ref={refs.lBoot} position={[0, -0.3, -0.02]} />
+          </group>
+        </group>
+        <group ref={refs.rLeg} position={[0.14, 0.52, 0]}>
+          <group ref={refs.rShin} position={[0, -0.32, 0]}>
+            <group ref={refs.rBoot} position={[0, -0.3, -0.02]} />
+          </group>
+        </group>
+      </group>
+    </group>
+  );
+}
+
+function useFolkRefs() {
+  const root = useRef<THREE.Group>(null);
+  const torso = useRef<THREE.Group>(null);
+  const head = useRef<THREE.Group>(null);
+  const lArm = useRef<THREE.Group>(null);
+  const rArm = useRef<THREE.Group>(null);
+  const lFore = useRef<THREE.Group>(null);
+  const rFore = useRef<THREE.Group>(null);
+  const lHand = useRef<THREE.Group>(null);
+  const rHand = useRef<THREE.Group>(null);
+  const lLeg = useRef<THREE.Group>(null);
+  const rLeg = useRef<THREE.Group>(null);
+  const lShin = useRef<THREE.Group>(null);
+  const rShin = useRef<THREE.Group>(null);
+  const lBoot = useRef<THREE.Group>(null);
+  const rBoot = useRef<THREE.Group>(null);
+  const bodyLift = useRef<THREE.Group>(null);
+  const link = useRef<FolkLink>({ followers: [] });
+  const refs: FolkRefs = { root, torso, head, lArm, rArm, lFore, rFore, lHand, rHand, lLeg, rLeg, lShin, rShin, lBoot, rBoot };
+  return { refs, bodyLift, link, root };
+}
+
+function KneeVillager({ m, p }: { m: KneeMatch; p: KneePlayer }) {
+  const { refs, bodyLift, link, root } = useFolkRefs();
+  const place = useRef<THREE.Group>(null);
+  const timers = useRef({ throwT: 0, catchT: 0, tackleT: 0, wasThrow: 0 });
+  const kneelRef = useRef<FolkKneel>({ phase: 0, weight: 0, level: kneeLevel(m.field), drop: 0, sash: null });
+  const spec = useMemo(() => folkSpec({ ...LOOKS[p.id % LOOKS.length]! }, `kneeball-${p.id}`, false, "villager"), [p.id]);
+  const clothMesh = useRef<THREE.SkinnedMesh | null>(null);
+  useEffect(() => () => disposeFolkTeamShirt(clothMesh.current), []);
+  const clothOf = (g: THREE.Group | null) => {
+    if (clothMesh.current || !g) return clothMesh.current;
+    g.traverse((o) => {
+      const sm = o as THREE.SkinnedMesh;
+      if (!clothMesh.current && sm.isSkinnedMesh && (sm.material as THREE.MeshLambertMaterial).map && sm.geometry.getAttribute("color")) clothMesh.current = sm;
+    });
+    return clothMesh.current;
+  };
+  useFrame((st, dt) => {
+    const o = place.current;
+    if (!o) return;
+    const gy = heightAt(p.x, p.z);
+    o.position.set(p.x, gy, p.z);
+    o.rotation.y = p.yaw;
+    const tm = timers.current;
+    // pose timers from the sim's cooldowns
+    if (p.throwCd > tm.wasThrow + 0.05) tm.throwT = 0.6;
+    tm.wasThrow = p.throwCd;
+    tm.throwT = Math.max(0, tm.throwT - dt);
+    const holding = m.ball.mode === "held" && m.ball.holder === p.id;
+    if (p.reach > 0 && holding && tm.throwT <= 0) tm.catchT = Math.max(tm.catchT, p.reach);
+    tm.catchT = Math.max(0, tm.catchT - dt);
+    if (p.tackleCd > 1.3) tm.tackleT = Math.max(tm.tackleT, 0.4);
+    tm.tackleT = Math.max(0, tm.tackleT - dt);
+    poseKneel(refs as unknown as Joints, {
+      gait: p.gait,
+      speed: p.speed,
+      hold: holding,
+      throwT: tm.throwT,
+      catchT: tm.catchT,
+      tackleT: tm.tackleT,
+      stunT: p.stun,
+      t: st.clock.elapsedTime,
+      seed: p.id,
+    });
+    // Villagers play here on their own too; they kneel down smoothly when they arrive.
+    const kneel = kneelRef.current;
+    kneel.phase = stepKneeBlend(kneel.phase, 1, dt);
+    kneel.weight = easeKnee(kneel.phase);
+    kneel.level = gy;
+    // NUM-216: team shirts (whole torso and both sleeves) while a match is on the field.
+    applyFolkTeamShirt(clothOf(place.current), villagerShirtsOn() ? p.team : null);
+    if (root.current) root.current.position.y = 0;
+  });
+  return (
+    <group ref={place} name={`kneeBallPlayer${p.id}`}>
+      <group ref={root}>
+        <HiddenJoints refs={refs} bodyLift={bodyLift} />
+        <FolkRig spec={spec} refs={refs} link={link} lift={bodyLift} hideRoot={root} kneel={kneelRef.current} />
+      </group>
+    </group>
+  );
+}
+
+function KneeTeams({ m }: { m: KneeMatch }) {
+  return (
+    <group name="kneeBallTeams">
+      {m.players
+        .filter((p) => !p.hero)
+        .map((p) => (
+          <KneeVillager key={p.id} m={m} p={p} />
+        ))}
+    </group>
+  );
+}
+
+/* ------------------------------------------------------------------ the flag man */
+
+export { flagManSpot } from "./kneeBallActs";
+
+function FlagMan({ f }: { f: KneeField }) {
+  const { refs, bodyLift, link, root } = useFolkRefs();
+  const flag = useRef<THREE.Group>(null);
+  const cloth = useRef<THREE.Mesh>(null);
+  const check = useMemo(() => checkTexture(), []);
+  const spec = useMemo(() => folkSpec({ tunic: "#3a3a3e", hair: "#2a2018", skin: "#e0b090", boots: "#2a2018", pants: "#2e2e32" }, "kneeball-flagman", false, "villager"), []);
+  const spot = flagManSpot(f);
+  const w = toWorld(f, spot.u, spot.v);
+  const y = heightAt(w.x, w.z);
+  // face the middle of the field
+  const yaw = Math.atan2(-(f.x - w.x), -(f.z - w.z));
+  useFrame((st) => {
+    const t = st.clock.elapsedTime;
+    const j = refs as unknown as Joints;
+    setJ(j.torso, 0, 0, 0);
+    setJ(j.head, 0, Math.sin(t * 0.5) * 0.25, 0);
+    // right arm raised holding the flag up, left arm relaxed
+    setJ(j.lArm, 0.05, 0, 0.12);
+    setJ(j.lFore, 0.2);
+    setJ(j.rArm, 2.75, 0, -0.25);
+    setJ(j.rFore, 0.15);
+    setJ(j.lLeg, 0);
+    setJ(j.rLeg, 0);
+    setJ(j.lShin, 0);
+    setJ(j.rShin, 0);
+    if (cloth.current) cloth.current.rotation.y = Math.sin(t * 3.1) * 0.18;
+    void flag;
+  });
+  return (
+    <group position={[w.x, y, w.z]} rotation={[0, yaw, 0]} name="kneeBallFlagMan">
+      <group ref={root}>
+        <HiddenJoints refs={refs} bodyLift={bodyLift} />
+        <FolkRig spec={spec} refs={refs} link={link} lift={bodyLift} hideRoot={root} />
+      </group>
+      {/* flag on a pole beside his raised right hand */}
+      <group position={[0.42, 0, -0.05]}>
+        <mesh position={[0, 1.25, 0]} castShadow>
+          <cylinderGeometry args={[0.022, 0.026, 2.5, 8]} />
+          {lamb("#6a4a2c", { kind: "wood" })}
+        </mesh>
+        <group ref={flag} position={[0, 2.2, 0]}>
+          <mesh ref={cloth} position={[0.36, 0, 0]} castShadow>
+            <planeGeometry args={[0.7, 0.46, 6, 1]} />
+            <meshLambertMaterial map={check ?? undefined} color={check ? "#ffffff" : "#dddddd"} side={THREE.DoubleSide} />
+          </mesh>
+        </group>
+      </group>
+    </group>
+  );
+}
+
+export function KneeBall({ field }: { field?: KneeField }) {
+  const f = field ?? kneeBallHome();
+  const match = useMemo(() => makeMatch(f), [f]);
+  const [near, setNear] = useState(false);
+  const nearRef = useRef(false);
+  const check = useRef(0);
+  const leather = useMemo(() => leatherTexture(), []);
+  const straw = useMemo(() => strawTexture(), []);
+  useEffect(() => {
+    attachKneeMatch(match, kneeLevel(f));
+    // NUM-216: going indoors (or leaving the meadow) unmounts this, and coming back must not restart a running
+    // tournament or call it again. The tournament state lives in kneeTournament.ts; only a load resets it (saves.ts).
+    return () => {
+      stopKneeCrowd();
+      detachKneeMatch(match);
+    };
+  }, [match, f]);
+  useFrame((_, dt0) => {
+    const d = Math.hypot(live.x - f.x, live.z - f.z);
+    check.current -= dt0;
+    if (check.current <= 0) {
+      check.current = 0.4;
+      const n = nearRef.current ? d < KNEEBALL_NEAR + 15 : d < KNEEBALL_NEAR;
+      if (n !== nearRef.current) {
+        nearRef.current = n;
+        setNear(n);
+      }
+    }
+    // NUM-216: the tournament clock runs even when the hero is far away.
+    const quiet = announcerQuiet(live);
+    const cues = stepTournament(match, live.day, Math.min(0.05, dt0), kneeLive.playing || match.heroIn, quiet);
+    if (cues.length && !quiet) {
+      // NUM-216: trumpets, then the megaphone man; last call. Heard up to 250 m away, quieter with distance.
+      const vol = announcerVolume(Math.hypot(live.x - f.x, live.z - f.z));
+      for (const c of cues) {
+        if (c === "trumpets") playKneeSound("tournament-trumpets", vol);
+        else if (c === "announcer") playKneeSound("tournament-announcer", vol);
+        else if (c === "lastcall") playKneeSound("tournament-last-call", vol);
+      }
+    }
+    if (!nearRef.current && !kneeLive.playing) {
+      stopKneeCrowd();
+      return;
+    }
+    tickKneeBall(match, Math.min(0.05, dt0));
+  });
+  if (!near) return null;
+  return (
+    <group name="kneeBall">
+      <group position={[f.x, 0, f.z]} rotation={[0, f.rotation, 0]}>
+        <KneeFieldGround f={f} />
+        <HayBaleStack f={f} team={0} straw={straw} m={match} />
+        <HayBaleStack f={f} team={1} straw={straw} m={match} />
+      </group>
+      <KneeBallMesh m={match} leather={leather} />
+      <KneeTeams m={match} />
+      <FlagMan f={f} />
+    </group>
+  );
+}
+

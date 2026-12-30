@@ -1,3 +1,4 @@
+import { oakScatterClearsTree } from "./oakScatterPaths";
 import { payOnce } from "./discovery";
 import { useEffect, useMemo, useRef, useState, type MutableRefObject, type RefObject } from "react";
 import { useEasedJoints } from "./lush/motion";
@@ -1906,7 +1907,7 @@ function SculptTree({ t, rev }: { t: TreeSpot; leaf: string; rev: number }) {
 
 export function N64Grove({ denser, leaf, skipValley }: { denser: boolean; leaf: string; skipValley?: boolean }) {
   const spots = useMemo(() => {
-    return groveSpots(denser, skipValley);
+    return groveSpots(denser, skipValley).filter((t) => !oakScatterClearsTree(t.x, t.z, trunkRadius(groveKind(t)) * groveScale(t) * 1.15));
   }, [denser, skipValley]);
   useEffect(() => {
     // NUM-89: h is the drawn tree's top, for the full-height climb and the branch perch (0 once it is felled).
