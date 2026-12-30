@@ -8220,7 +8220,6 @@ function stepMalverakFight(
     if (vaultAmbush && vaultAmbush.active) {
       const fr = stepVaultAmbush(vaultAmbush, dt);
       const st = useGame.getState();
-      const gender = st.heroGender === "girl" ? "girl" : "boy";
       const age = heroAgeNow.age === "teen" ? "teen" : "young";
       p.x = 0;
       p.z = fr.villainZ;
@@ -8238,12 +8237,12 @@ function stepMalverakFight(
         live.listen = MALV.words;
         if (fr.enteredBeat === 1) sfx.thud();
         if (fr.enteredBeat === 2) {
-          playClip(heroVocalClip("gasp", 0, gender, age), 0.85);
+          playClip(heroVocalClip("gasp", 0, undefined, age), 0.85);
           rumbleKind("tick");
         }
-        const cue = vaultAmbushVoiceFor(fr.enteredBeat, gender, age);
+        const cue = vaultAmbushVoiceFor(fr.enteredBeat, undefined, age);
         if (cue) playCutsceneVoice(cue.clip, { vol: 0.96, rate: cue.rate });
-        const nextCue = vaultAmbushVoiceFor(fr.enteredBeat + 1, gender, age);
+        const nextCue = vaultAmbushVoiceFor(fr.enteredBeat + 1, undefined, age);
         if (nextCue) preloadCutsceneVoice(nextCue.clip);
       }
       const gy = heightAt(0, BOOK_OF_TRUE_NAMES_AT.z);

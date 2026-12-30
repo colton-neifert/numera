@@ -9,7 +9,7 @@
 import { chromium } from "playwright";
 
 const BASE = process.env.NUMERA_URL || "http://127.0.0.1:8080/";
-const LOOK = { hair: "#1a1410", eyeShape: "sharp", hairStyle: "pony", tunic: "#2f8aa0", pants: "#5a3a22" };
+const LOOK = { hair: "#1a1410", eyeShape: "sharp", hairStyle: "lowpony", tunic: "#2f8aa0", pants: "#5a3a22" };
 const log = (m) => process.stdout.write(String(m) + "\n");
 const fails = [];
 const check = (name, ok, info) => {
@@ -43,7 +43,7 @@ const snap = () =>
 await open();
 await page.evaluate(() => { localStorage.clear(); localStorage.setItem("numera.kit", "1"); }); // Run 149: the test kit is opt-in per device now
 await open();
-await page.evaluate((look) => window.__gameTest.newGame("Ada", "girl", look), LOOK);
+await page.evaluate((look) => window.__gameTest.newGame("Ada", "boy", look), LOOK);
 await inWorld();
 await page.waitForTimeout(1500);
 const fresh = await snap();
@@ -95,7 +95,7 @@ await inWorld();
 await page.waitForTimeout(2000);
 const cont = await snap();
 check("continue restores the position", cont.world === "meadow" && Math.hypot(cont.x - 60, cont.z + 30) < 1.5, { world: cont.world, x: cont.x, z: cont.z });
-check("continue restores the custom look", cont.gender === "girl" && Object.entries(LOOK).every(([k, v]) => cont.look[k] === v), cont.look);
+check("continue restores the custom look", cont.gender === "boy" && Object.entries(LOOK).every(([k, v]) => cont.look[k] === v), cont.look);
 check(
   "continue puts the horse back where she was left",
   cont.horseLeft && Math.hypot(cont.horseLeft.x - 63, cont.horseLeft.z + 27) < 0.01 && Math.hypot(cont.horseX - 63, cont.horseZ + 27) < 5,

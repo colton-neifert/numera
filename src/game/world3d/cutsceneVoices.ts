@@ -9,13 +9,13 @@ import { MALV_INTRO } from "./malverakPhases";
 import { VAULT_AMBUSH_BEATS } from "../castleVault";
 
 export const HERO_SPEAKER = "{name}";
-export type HeroGender = "boy" | "girl";
+export type HeroGender = "boy";
 export type HeroVoiceAge = "young" | "teen";
 
-/** Playback rate for the hero's spoken cutscene lines by gender and age (no extra clips needed for teen). */
-export function heroCutsceneRate(gender: HeroGender, age: HeroVoiceAge): number {
+/** Playback rate for the hero's spoken cutscene lines by age (no extra clips needed for teen). */
+export function heroCutsceneRate(_legacyGender: unknown, age: HeroVoiceAge): number {
   if (age !== "teen") return 1;
-  return gender === "girl" ? 0.95 : 0.9;
+  return 0.9;
 }
 
 /** Clip name (under public/game/sfx/) for a shot in STORY_CINES. */
@@ -23,9 +23,9 @@ export function storyCineVoiceClip(
   cineId: string,
   shotIndex: number,
   who: string | undefined,
-  gender: HeroGender = "boy",
+  _legacyGender: unknown = undefined,
 ): string {
-  if (who === HERO_SPEAKER) return `cutscenes/${cineId}-${shotIndex}-${gender === "girl" ? "girl" : "boy"}`;
+  if (who === HERO_SPEAKER) return `cutscenes/${cineId}-${shotIndex}-boy`;
   return `cutscenes/${cineId}-${shotIndex}`;
 }
 
@@ -34,12 +34,12 @@ export function storyCineVoiceFor(
   cineId: string,
   shotIndex: number,
   shot: Pick<Shot, "who" | "say">,
-  gender: HeroGender = "boy",
+  _legacyGender: unknown = undefined,
   age: HeroVoiceAge = "young",
 ): { clip: string; rate: number } | null {
   if (!shot.say || !shot.say.trim()) return null;
-  const clip = storyCineVoiceClip(cineId, shotIndex, shot.who, gender);
-  const rate = shot.who === HERO_SPEAKER ? heroCutsceneRate(gender, age) : 1;
+  const clip = storyCineVoiceClip(cineId, shotIndex, shot.who);
+  const rate = shot.who === HERO_SPEAKER ? heroCutsceneRate(undefined, age) : 1;
   return { clip, rate };
 }
 
@@ -47,26 +47,26 @@ export function storyCineVoiceFor(
 export const MALV_INTRO_CLIPS = MALV_INTRO.map((_, i) => `cutscenes/malv-${i}`) as readonly string[];
 
 /** NUM-117: Underground Vault startled-turn villain ambush cutscene voice clips. */
-export function vaultAmbushVoiceClip(beatIndex: number, gender: HeroGender = "boy"): string {
+export function vaultAmbushVoiceClip(beatIndex: number, _legacyGender: unknown = undefined): string {
   const beat = VAULT_AMBUSH_BEATS[beatIndex];
-  if (beat?.who === HERO_SPEAKER) return `cutscenes/vault-${beatIndex}-${gender === "girl" ? "girl" : "boy"}`;
+  if (beat?.who === HERO_SPEAKER) return `cutscenes/vault-${beatIndex}-boy`;
   return `cutscenes/vault-${beatIndex}`;
 }
 
 export function vaultAmbushVoiceFor(
   beatIndex: number,
-  gender: HeroGender = "boy",
+  _legacyGender: unknown = undefined,
   age: HeroVoiceAge = "young",
 ): { clip: string; rate: number } | null {
   const beat = VAULT_AMBUSH_BEATS[beatIndex];
   if (!beat) return null;
-  const clip = vaultAmbushVoiceClip(beatIndex, gender);
-  const rate = beat.who === HERO_SPEAKER ? heroCutsceneRate(gender, age) : 0.94;
+  const clip = vaultAmbushVoiceClip(beatIndex);
+  const rate = beat.who === HERO_SPEAKER ? heroCutsceneRate(undefined, age) : 0.94;
   return { clip, rate };
 }
 
 export const VAULT_AMBUSH_ALL_CLIPS: readonly string[] = VAULT_AMBUSH_BEATS.flatMap((b, i) =>
-  b.who === HERO_SPEAKER ? [`cutscenes/vault-${i}-boy`, `cutscenes/vault-${i}-girl`] : [`cutscenes/vault-${i}`],
+  b.who === HERO_SPEAKER ? [`cutscenes/vault-${i}-boy`] : [`cutscenes/vault-${i}`],
 );
 
 /** Mini-cutscene spoken lines (replacing all procedural playOnyxMumble calls). */
@@ -90,8 +90,8 @@ const MINI_HERO_BASE: Record<MiniHeroKey, string> = {
   lakeDoor1: "cutscenes/mini-lake-door1",
 };
 
-export function miniHeroClip(key: MiniHeroKey, gender: HeroGender = "boy"): string {
-  return `${MINI_HERO_BASE[key]}-${gender === "girl" ? "girl" : "boy"}`;
+export function miniHeroClip(key: MiniHeroKey, _legacyGender: unknown = undefined): string {
+  return `${MINI_HERO_BASE[key]}-boy`;
 }
 
 /** Every spoken cutscene clip name (under public/game/sfx/) that must exist on disk. */
@@ -103,7 +103,6 @@ export const ALL_CUTSCENE_CLIPS: readonly string[] = (() => {
       if (!s.say || !s.say.trim()) continue;
       if (s.who === HERO_SPEAKER) {
         out.push(storyCineVoiceClip(c.id, i, s.who, "boy"));
-        out.push(storyCineVoiceClip(c.id, i, s.who, "girl"));
       } else {
         out.push(storyCineVoiceClip(c.id, i, s.who, "boy"));
       }
@@ -113,7 +112,6 @@ export const ALL_CUTSCENE_CLIPS: readonly string[] = (() => {
   out.push(...Object.values(MINI_CINE_CLIPS));
   for (const key of Object.keys(MINI_HERO_BASE) as MiniHeroKey[]) {
     out.push(miniHeroClip(key, "boy"));
-    out.push(miniHeroClip(key, "girl"));
   }
   return out;
 })();

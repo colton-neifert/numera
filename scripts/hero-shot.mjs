@@ -55,26 +55,6 @@ const BOY = {
     cap: "",
   },
 };
-const GIRL = {
-  heroGender: "girl",
-  heroLook: {
-    hair: "#5c3a22",
-    skin: "#e8b898",
-    eyes: "#3a2418",
-    eyeShape: "wide",
-    lashes: "long",
-    mouth: "smile",
-    nose: "round",
-    brows: "neutral",
-    blush: "#c45c58",
-    blushAmt: 0.62,
-    tunic: "#2f6a6a",
-    pants: "#3a4a58",
-    boots: "#5a3a22",
-    cap: "",
-  },
-};
-
 const VIEWS = [
   { id: "front", yaw: 0, pitch: 0.1, dist: 4.4 },
   { id: "side", yaw: Math.PI / 2, pitch: 0.08, dist: 4.4 },
@@ -94,14 +74,13 @@ await page.waitForTimeout(600);
 
 for (const who of [
   { name: "boy", look: BOY },
-  { name: "girl", look: GIRL },
 ]) {
   await page.evaluate((look) => {
     window.__gameTest.set(look);
     const live = window.__gameTest.live();
     live.hasSword = true;
     live.hasShield = true;
-    live.holding = look.heroGender === "girl" ? "boom" : "sword";
+    live.holding = "sword";
     live.viewerAnim = "idle";
   }, who.look);
   await page.waitForTimeout(400);
@@ -153,15 +132,6 @@ await page.evaluate((look) => {
 }, BOY);
 await page.waitForTimeout(1800);
 console.log("village-boy", await shotCanvas("/workspace/screenshots/hero-village-boy.png"));
-
-await page.evaluate((look) => {
-  window.__gameTest.set(look);
-  const live = window.__gameTest.live();
-  live.holding = "boom";
-  live.yaw = -0.3;
-}, GIRL);
-await page.waitForTimeout(800);
-console.log("village-girl", await shotCanvas("/workspace/screenshots/hero-village-girl.png"));
 
 await page.evaluate(() => {
   const live = window.__gameTest.live();

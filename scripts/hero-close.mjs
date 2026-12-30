@@ -55,15 +55,6 @@ const BOY = {
     tunic: "#3d8a42", pants: "#efe4cc", boots: "#5a3a22", cap: "",
   },
 };
-const GIRL = {
-  heroGender: "girl",
-  heroLook: {
-    hair: "#5c3a22", skin: "#e8b898", eyes: "#3a2418", eyeShape: "wide", lashes: "long",
-    mouth: "smile", nose: "round", brows: "neutral", blush: "#c45c58", blushAmt: 0.62,
-    tunic: "#2f6a6a", pants: "#3a4a58", boots: "#5a3a22", cap: "",
-  },
-};
-
 const orbit = (yaw) => {
   const x = -10, z = -160;
   const d = 3.9;
@@ -104,7 +95,6 @@ const views = [
 
 for (const who of [
   { name: "boy", look: BOY, hold: "sword" },
-  { name: "girl", look: GIRL, hold: "boom" },
 ]) {
   await page.evaluate(({ look, hold }) => {
     window.__gameTest.set(look);

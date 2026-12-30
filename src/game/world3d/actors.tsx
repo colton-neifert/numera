@@ -26,7 +26,7 @@ import { StaticMerge } from "./staticMerge";
 import { pleat } from "./clothFx";
 import { npcRole, roleHair, roleHat, roleKit } from "./roleStyle";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
-import { BOY_LOOK, GIRL_LOOK, type HeroLookPick } from "../looks";
+import { BOY_LOOK, type HeroLookPick } from "../looks";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { softSkinMat } from "./people/softSkin";
@@ -74,8 +74,6 @@ import {
   HeroHead,
   ZeldaEar,
   StoryFace,
-  HeroSatchel,
-  HeroScarf,
   HeroShield,
   HeroSword,
   FireSword,
@@ -265,8 +263,6 @@ export type HumanLook = {
   /** Run 547 CUSTOMIZER (hero): freckles and the cheek-blush toggle. */
   freckles?: boolean;
   blushOn?: boolean;
-  /** The girl hero: girl face, scarf and satchel, her own long hairstyle, but tunic and trousers (not a dress). */
-  heroGirl?: boolean;
   kit?: "apron" | "overalls" | "vest" | "robe" | "cloak" | "guard" | "pinafore" | "dress" | "scholar" | "coat" | "smock" | "sweater" | "cape" | "tunic" | "suspenders";
   /** A draped shoulder shawl (Gran). */
   shawl?: string;
@@ -295,24 +291,6 @@ export const HERO_LOOK: HumanLook = {
   blush: "#e8a090",
   blushAmt: 0.06,
   hairStyle: "parted", // maps to center-part bangs for hero
-};
-
-export const HERO_GIRL_LOOK: HumanLook = {
-  tunic: "#3a7088",
-  sash: "#c45c38",
-  hair: "#6a3a22",
-  skin: "#e8b898",
-  boots: "#6a4a28",
-  pants: "#4a3828",
-  longHair: true,
-  mouth: "cat",
-  brows: "neutral",
-  eyes: "#6a3a18",
-  eyeShape: "wide",
-  lashes: "long",
-  nose: "round",
-  blush: "#e8a090",
-  blushAmt: 0.22,
 };
 
 /** Run 158 b30: seated LEFT-hand rein hold (upper-arm pitch / yaw / roll, forearm bend), radians.
@@ -1369,7 +1347,6 @@ export function Humanoid({
 
   const hatOn = Boolean(look.cap && look.cap !== "none");
   void hatOn;
-  const girl = Boolean(look.longHair) || Boolean(hero && look.heroGirl);
   const dress = look.kit === "overalls" ? false : (Boolean(look.longHair) || look.kit === "dress" || look.kit === "pinafore");
   const build = look.build ?? (look.elder ? "slim" : undefined);
   // Brief 7: stable per-villager hairstyle and role (accessories, farmer straw hats); explicit look fields win.
@@ -1411,7 +1388,7 @@ export function Humanoid({
   const armZ = hero ? HERO_ARM_Z : NPC_ARM_Z;
   const armSlim: [number, number, number] = hero ? NPC_ARM_SLIM : [NPC_ARM_SLIM[0] * npcLimb, NPC_ARM_SLIM[1], NPC_ARM_SLIM[2] * npcLimb];
   const shirtCol = hero ? look.tunic : look.shirt ?? look.tunic;
-  const bare = Boolean(hero && !girl && look.bare);
+  const bare = Boolean(hero && look.bare);
   const bodyCloth = bare ? look.skin : shirtCol;
   const topKind = bare ? "skin" : "cloth";
   // Run 239: named pants always win. The old default navy made vest-and-shirt men look identical.
@@ -4901,7 +4878,6 @@ export function Humanoid({
               ) : null}
             </NpcMerge>
           )}
-          {hero && girl ? <HeroScarf /> : null}
           {/* Run 41: a defined chest in front and shoulder blades behind, under the garment colour. */}
           {/* Run 69 (iPad perf): a villager's chest build, outfit and role gear never move on their own: bake them. */}
           <NpcMerge on={!hero}>
@@ -4949,11 +4925,6 @@ export function Humanoid({
           </group>
         ) : null}
         {hero ? <OutfitGear slot="back" /> : null}
-        {hero && girl ? (
-          <group position={[-0.28, -0.12, 0.08]} rotation={[0.1, 0.4, 0.15]}>
-            <HeroSatchel />
-          </group>
-        ) : null}
         {/* Run 40: a real neck. Slimmer, longer, with the head lifted onto it (below) so it shows above the collar. */}
         <mesh position={[0, 0.6, 0.004]} scale={[1, 1, 0.92]} castShadow>
           <cylinderGeometry args={hero ? [0.048, 0.07, 0.2, 12] : [0.058, 0.074, 0.2, 16]} />{/* Run 147n: hero neck slimmer, tapered (ref) */}
@@ -4965,12 +4936,12 @@ export function Humanoid({
         <group scale={kid ? NPC_KID_HEAD_K : hero ? HERO_HEAD_K : NPC_HEAD_K} position={[0, kid ? -0.008 + (1.1 - NPC_KID_HEAD_K) * NPC_CHIN_Y : hero ? 0.004 + (1.07 - HERO_HEAD_K) * HERO_CHIN_Y : -0.037 + (1.02 - NPC_HEAD_K) * NPC_CHIN_Y, 0]} ref={head} name={hero ? "heroHead" : undefined}>
           {hero ? (
             <>
-              <HeroHead look={look} girl={girl} whites={whites} lids={lids} />
+              <HeroHead look={look} girl={false} whites={whites} lids={lids} />
               <DizzyBirdsRing />
               <group position={HAIR_PIVOT}>
                 <group ref={hairSwing} name={hero ? "heroHair" : undefined} visible={!outfitHidesHair(heroOutfitNow)}>
                   <group position={[-HAIR_PIVOT[0], -HAIR_PIVOT[1], -HAIR_PIVOT[2]]}>
-                    <HeroStyleHair color={look.hair} style={look.hairStyle || (girl ? "braid" : "wavy")} />
+                    <HeroStyleHair color={look.hair} style={look.hairStyle || "wavy"} />
                   </group>
                 </group>
               </group>
@@ -5528,20 +5499,18 @@ export const SUIT_LOOK = {
 };
 
 /**
- * The player's hero. NUM-45 Run 547 CUSTOMIZER: `look` / `gender` override the store pick (Player 2's preview),
+ * The player's hero. NUM-45 Run 547 CUSTOMIZER: `look` overrides the store pick (Player 2's preview),
  * and `preview` shows the plain customized clothes (no temple suit or outfit from an old file).
  */
-export function N64Hero({ act, look: lookOver, gender: genderOver, preview }: { act?: FighterAct; look?: HeroLookPick; gender?: "boy" | "girl"; preview?: boolean } = {}) {
+export function N64Hero({ act, look: lookOver, preview }: { act?: FighterAct; look?: HeroLookPick; preview?: boolean } = {}) {
   const storePick = useGame((s) => s.heroLook);
-  const storeGender = useGame((s) => s.heroGender) === "girl" ? "girl" : "boy";
   const pick = lookOver ?? storePick;
-  const gender = genderOver ?? storeGender;
-  // Every field falls back to the official look for the chosen gender (dirty-blond boy, honey-blond girl),
+  // Every field falls back to the official boy hero look,
   // the same values the creator starts from, so world and creator always agree; a picked colour wins.
-  const base = gender === "girl" ? GIRL_LOOK : BOY_LOOK;
+  const base = BOY_LOOK;
   const fresh = useFreshHero() || Boolean(preview); // NUM-88: the title screen (and Run 547 customizer preview) always shows the clean starting outfit
   const wear = useGame((s) => heroWearShown(s, fresh).wearSuit);
-  const shirtOff = useGame((s) => heroWearShown(s, fresh).shirtOff) && gender === "boy" && !wear;
+  const shirtOff = useGame((s) => heroWearShown(s, fresh).shirtOff) && !wear;
   // Temple suits recolour the whole outfit so they read at a glance: Water Suit blue-green with a pale
   // sea-foam sash, Heat Suit brick red with an ember-orange sash. The hero's own colours come back when taken off.
   const outfitId = useGame((s) => heroWearShown(s, fresh).heroOutfit) as Parameters<typeof heroOutfitById>[0];
@@ -5556,11 +5525,11 @@ export function N64Hero({ act, look: lookOver, gender: genderOver, preview }: { 
     boots: suit?.boots ?? pick?.boots ?? base.boots,
   };
   return (
-    <HeroLookCtx.Provider value={{ look: ctxLook, gender, plainLook: Boolean(preview) }}>
+    <HeroLookCtx.Provider value={{ look: ctxLook, plainLook: Boolean(preview) }}>
       <Humanoid
         look={{
           tunic: suit?.tunic ?? pick?.tunic ?? base.tunic,
-          sash: suit?.sash ?? (gender === "girl" ? "#c45c38" : "#c9a227"),
+          sash: suit?.sash ?? "#c9a227",
           cap: undefined,
           hair: pick?.hair || base.hair,
           skin: pick?.skin ?? base.skin,
@@ -5568,7 +5537,6 @@ export function N64Hero({ act, look: lookOver, gender: genderOver, preview }: { 
           pants: suit?.pants ?? pick?.pants ?? base.pants,
           shirt: "#e8dcc4", /* Run 177 HERO_BODY: cream sleeves */
           longHair: false,
-          heroGirl: gender === "girl",
           eyes: pick?.eyes ?? base.eyes,
           eyeShape: pick?.eyeShape ?? base.eyeShape,
           lashes: pick?.lashes ?? base.lashes,

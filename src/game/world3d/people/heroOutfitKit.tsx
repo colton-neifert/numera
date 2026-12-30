@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { useMemo } from "react";
 import { useGame } from "../../store";
 import { useHeroLookCtx } from "../heroLookCtx";
-import { BOY_LOOK, GIRL_LOOK } from "../../looks";
+import { BOY_LOOK } from "../../looks";
 import { heroWearShown } from "../../freshStart";
 import { useFreshHero } from "../freshHero";
 import { V, cloth, leather, mat, patch, sm, sweep, lath, weaveTex } from "./heroProposal";
@@ -59,10 +59,10 @@ export function kitTucksHair(id: string) {
 export function usePal(): Pal {
   const id = useKitId();
   // Run 547 CUSTOMIZER: with no suit / outfit on, a picked tunic colour dyes his overalls (bib, straps, legs). The
-  // official tunic of each gender keeps the official dark overalls, so default heroes and old saves look unchanged.
+  // official tunic of the hero keeps the official dark overalls, so default heroes and old saves look unchanged.
   const ctx = useHeroLookCtx();
   const tunic = ctx?.look.tunic ?? "";
-  const official = ctx ? (ctx.gender === "girl" ? GIRL_LOOK.tunic : BOY_LOOK.tunic) : "";
+  const official = ctx ? BOY_LOOK.tunic : "";
   const dye = !id && tunic && tunic.toLowerCase() !== official.toLowerCase() ? tunic.toLowerCase() : "";
   return useMemo(() => {
     const pal = { ...DEFAULT_PAL, ...(PAL[kitKey(id)] ?? {}) };

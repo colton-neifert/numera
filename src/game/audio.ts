@@ -1,6 +1,6 @@
 import { heroClipFor, heroAgeNow } from "./timeSkip";
 import { markHarpPluck, markTeacherPluck, type SongInstrument } from "./harpPluck";
-import { heroVocalClip, heroVoiceWho, heroProfileFiles, HERO_VOICE_PROFILES, type HeroVocalAction } from "./heroVoices";
+import { heroVocalClip, heroProfileFiles, HERO_VOICE_PROFILES, type HeroVocalAction } from "./heroVoices";
 import {
   playTheme as playScore,
   setMusicMix as mixMusic,
@@ -541,7 +541,7 @@ function battleCry(mode: "spin" | "jump", high = false) {
 }
 
 let yellVar = 0;
-/** Run 158 SWING_YELL / NUM-99: the hero's swing / spin / waystone yell is his recorded voice for his gender and age
+/** Run 158 SWING_YELL / NUM-99: the hero's swing / spin / waystone yell is his recorded voice for his age
  * (was the synthesized sfxVoices.kidYell). high = the stronger two-syllable "hup-pah!". */
 function yah(high = false) {
   if (muted) return;
@@ -2741,15 +2741,14 @@ export function playClip(nameIn: string, vol = 1, opt?: { pan?: number; rate?: n
  * per kind. Silent if a clip fails to load (playClip ignores load failures). */
 const heroVoiceLast: Record<string, number> = {};
 const heroVoiceAt: Record<string, number> = {};
-/** NUM-99: play one hero vocal action with the unified gender + age profile. player 2 uses p2Gender (same age). */
+/** NUM-99: play one hero vocal action with the unified age profile. Both players use the same age. */
 export function playHeroVocal(action: HeroVocalAction, player: 1 | 2 = 1, variant = 1, vol = 0.55, gapMs = 250) {
   try {
     const key = player + ":" + action;
     const now = typeof performance !== "undefined" ? performance.now() : Date.now();
     if (now - (heroVoiceAt[key] ?? -1e9) < gapMs) return;
     heroVoiceAt[key] = now;
-    const gender = player === 2 ? heroVoiceWho.p2Gender : heroVoiceWho.gender;
-    playClip(heroVocalClip(action, variant, gender, heroAgeNow.age), vol);
+    playClip(heroVocalClip(action, variant, undefined, heroAgeNow.age), vol);
   } catch {
     /* stay silent */
   }
@@ -2758,10 +2757,10 @@ export function playHeroVocal(action: HeroVocalAction, player: 1 | 2 = 1, varian
 export function isHeroBabble(name: string) {
   return name === "hero-babble" || name === "hero-teen-babble";
 }
-/** The cutscene surprised gasp, in the hero's own gender + age voice. */
+/** The cutscene surprised gasp, in the hero's own age-based voice. */
 export function heroGaspClip(name: string): string | null {
   if (name !== "hero-gasp" && name !== "hero-teen-gasp") return null;
-  return heroVocalClip("gasp", 1, heroVoiceWho.gender, heroAgeNow.age);
+  return heroVocalClip("gasp", 1, undefined, heroAgeNow.age);
 }
 let heroVoicesPreloaded = false;
 function preloadHeroVoices() {
@@ -2770,7 +2769,7 @@ function preloadHeroVoices() {
   for (const p of HERO_VOICE_PROFILES) for (const f of heroProfileFiles(p)) void loadClip(f);
 }
 /** Run 454 HERO_VOICE (Payton t1317u, t1320u): the hero's voice on his own jumps and sword swings.
- * NUM-99: the clip comes from the hero's gender + age profile. Jumps always use jump-3 (Payton's pick); swings pick
+ * NUM-99: the clip comes from the hero's age profile. Jumps always use jump-3 (Payton's pick); swings pick
  * at random, never the same twice. At most one voice per 0.25 s per kind. Silent if a clip fails to load. */
 export function heroVoice(kind: "jump" | "swing", vol = 0.55, player: 1 | 2 = 1) {
   try {

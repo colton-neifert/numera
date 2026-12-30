@@ -5,8 +5,8 @@ export type NoseId = "pointy" | "round" | "line";
 export type LashId = "none" | "short" | "long" | "curly" | "thick" | "star";
 
 /**
- * Old ids (parted … pony) stay valid so every save from before the Character Customizer loads unchanged.
- * NUM-45 Run 547 CUSTOMIZER adds real 3D styles: swept, curly, crop, lowpony (boys) and twins, bob (girls).
+ * Old ids stay valid so every save from before the Character Customizer loads unchanged.
+ * NUM-45 Run 547 CUSTOMIZER adds real 3D styles: swept, curly, crop and lowpony.
  */
 export type HairStyleId =
   | "parted"
@@ -16,15 +16,10 @@ export type HairStyleId =
   | "short"
   | "messy"
   | "bowl"
-  | "long"
-  | "braid"
-  | "pony"
   | "swept"
   | "curly"
   | "crop"
-  | "lowpony"
-  | "twins"
-  | "bob";
+  | "lowpony";
 
 export type HeroLookPick = {
   hair: string;
@@ -72,28 +67,6 @@ export const BOY_LOOK: HeroLookPick = {
   legH: 1,
 };
 
-/** Official girl hero from the character sheet — dirty-blond braid, no hat, blue tunic, rust scarf. */
-export const GIRL_LOOK: HeroLookPick = {
-  hair: "#c8b070",
-  skin: "#e8b898",
-  eyes: "#6a3a18",
-  eyeShape: "wide",
-  lashes: "long",
-  mouth: "cat",
-  nose: "round",
-  brows: "neutral",
-  blush: "#c45c58",
-  blushAmt: 0.48,
-  tunic: "#2f8aa0",
-  pants: "#efe6d4",
-  boots: "#6a4228",
-  cap: "",
-  hairStyle: "braid",
-  freckles: false,
-  blushOn: false,
-  legH: 1,
-};
-
 export const DEFAULT_LOOK: HeroLookPick = { ...BOY_LOOK };
 
 /** NUM-93: Leg Height slider range (subtle: never a stilt or a stump). */
@@ -101,10 +74,6 @@ export const LEG_H_MIN = 0.9;
 export const LEG_H_MAX = 1.1;
 export function clampLegH(v: unknown): number {
   return typeof v === "number" && Number.isFinite(v) ? Math.max(LEG_H_MIN, Math.min(LEG_H_MAX, v)) : 1;
-}
-
-export function lookForGender(g: "boy" | "girl"): HeroLookPick {
-  return g === "girl" ? { ...GIRL_LOOK } : { ...BOY_LOOK };
 }
 
 export const HAIR_STYLES: { id: HairStyleId; name: string }[] = [
@@ -115,18 +84,13 @@ export const HAIR_STYLES: { id: HairStyleId; name: string }[] = [
   { id: "short", name: "Short" },
   { id: "messy", name: "Messy" },
   { id: "bowl", name: "Bowl" },
-  { id: "long", name: "Long" },
-  { id: "braid", name: "Braid" },
-  { id: "pony", name: "Pony" },
   { id: "swept", name: "Side swept" },
   { id: "curly", name: "Curly" },
   { id: "crop", name: "Short crop" },
   { id: "lowpony", name: "Low ponytail" },
-  { id: "twins", name: "Twin braids" },
-  { id: "bob", name: "Cute bob" },
 ];
 
-/** Run 547 CUSTOMIZER (Kal): five real 3D hair shapes for boys and five for girls (not colour swaps). */
+/** Run 547 CUSTOMIZER (Kal): five real 3D hair shapes for the hero (not colour swaps). */
 export const BOY_HAIRS: { id: HairStyleId; name: string }[] = [
   { id: "parted", name: "Hero spikes" },
   { id: "swept", name: "Side swept" },
@@ -134,16 +98,6 @@ export const BOY_HAIRS: { id: HairStyleId; name: string }[] = [
   { id: "crop", name: "Short crop" },
   { id: "lowpony", name: "Low ponytail" },
 ];
-export const GIRL_HAIRS: { id: HairStyleId; name: string }[] = [
-  { id: "braid", name: "Braid" },
-  { id: "twins", name: "Twin braids" },
-  { id: "long", name: "Long flowing" },
-  { id: "pony", name: "High ponytail" },
-  { id: "bob", name: "Cute bob" },
-];
-export function hairsFor(g: "boy" | "girl") {
-  return g === "girl" ? GIRL_HAIRS : BOY_HAIRS;
-}
 
 /** Run 547 CUSTOMIZER: the four eye shapes the hero can wear (ids shared with old saves). */
 export const HERO_EYE_SHAPES: { id: EyeShape; name: string }[] = [
@@ -297,7 +251,7 @@ export const LOOK_OPTS = {
   ],
   tunic: [
     { name: "Boy green", hex: "#2f7a38" },
-    { name: "Girl teal", hex: "#2f8aa0" },
+    { name: "Teal", hex: "#2f8aa0" },
     { name: "Blue", hex: "#3a6a88" },
     { name: "Red", hex: "#a83c38" },
     { name: "Purple", hex: "#6a4a78" },

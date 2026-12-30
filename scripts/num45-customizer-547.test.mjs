@@ -1,4 +1,4 @@
-// NUM-45 Run 547 CHARACTER CUSTOMIZER: Boy/Girl, 5 boy + 5 girl 3D hair shapes, hair colours, 4 eye shapes, eye
+// NUM-45 Run 547 CHARACTER CUSTOMIZER: 5 boy 3D hair shapes, hair colours, 4 eye shapes, eye
 // colours, freckles, blush, tunic colours, normalizeLook on old saves, and Player 2's distinct default look.
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -20,21 +20,19 @@ const root = new URL("..", import.meta.url).pathname;
 const src = (p) => readFileSync(root + p, "utf8");
 const HEX = /^#[0-9a-f]{6}$/i;
 
-test("customizer: 5 boy + 5 girl hair shapes, all real distinct styles known to the save rules", () => {
+test("customizer: 5 boy hair shapes, all real distinct styles known to the save rules", () => {
   assert.equal(looks.BOY_HAIRS.length, 5);
-  assert.equal(looks.GIRL_HAIRS.length, 5);
-  assert.equal(looks.hairsFor("boy"), looks.BOY_HAIRS);
-  assert.equal(looks.hairsFor("girl"), looks.GIRL_HAIRS);
-  const ids = [...looks.BOY_HAIRS, ...looks.GIRL_HAIRS].map((h) => h.id);
+  const ids = looks.BOY_HAIRS.map((h) => h.id);
   assert.equal(new Set(ids).size, ids.length, "each shape is its own style");
   for (const id of ids) assert.ok(looks.HAIR_STYLES.some((h) => h.id === id), id);
-  for (const g of ["boy", "girl"]) for (const h of looks.hairsFor(g)) assert.equal(rules.normalizeLook({ hairStyle: h.id }, g).hairStyle, h.id);
+  for (const h of looks.BOY_HAIRS) assert.equal(rules.normalizeLook({ hairStyle: h.id }).hairStyle, h.id);
+  for (const id of ["long", "braid", "pony", "twins", "bob"]) assert.equal(rules.normalizeLook({ hairStyle: id }).hairStyle, looks.BOY_LOOK.hairStyle);
   // the new shapes are rendered as their own 3D geometry on the hero
   // Run 547: the hero hair shapes moved to their own module so the new hero rig can use them.
   const heroes = src("src/game/world3d/heroHairStyles.tsx");
-  assert.match(src("src/game/world3d/heroes.tsx"), /export \{ HeroPartedHair, HeroHair, BoyHair, GirlHair, HeroStyleHair \} from "\.\/heroHairStyles";/);
+  assert.match(src("src/game/world3d/heroes.tsx"), /export \{ HeroPartedHair, HeroHair, BoyHair, HeroStyleHair \} from "\.\/heroHairStyles";/);
   assert.match(src("src/game/world3d/people/heroProposal.tsx"), /import \{ HeroStyleHair \} from "\.\.\/heroHairStyles";/);
-  for (const id of ["crop", "curly", "lowpony", "twins", "bob"]) assert.match(heroes, new RegExp(`style === "${id}"`));
+  for (const id of ["crop", "curly", "lowpony"]) assert.match(heroes, new RegExp(`style === "${id}"`));
   assert.match(heroes, /swept: "parted"/);
   assert.match(heroes, /style !== "swept"/);
   // NUM-93: the non-spike styles are now sculpted on his own head.
@@ -60,7 +58,7 @@ test("customizer: 4 eye shapes, eye colours, hair colours, 8+ tunic colours, ski
 });
 
 test("customizer: freckles and blush survive save round trips", () => {
-  for (const g of ["boy", "girl"]) {
+  for (const g of ["boy"]) {
     const on = rules.normalizeLook({ freckles: true, blushOn: true }, g);
     assert.equal(on.freckles, true);
     assert.equal(on.blushOn, true);
@@ -77,12 +75,13 @@ test("normalizeLook: saves from before the customizer load unchanged (freckles /
   for (const [k, v] of Object.entries(oldBoy)) assert.equal(out[k], v, k);
   assert.equal(out.freckles, false);
   assert.equal(out.blushOn, false);
-  const oldGirl = rules.normalizeLook({ hairStyle: "pony", eyeShape: "round" }, "girl");
-  assert.equal(oldGirl.hairStyle, "pony");
+  const oldGirl = rules.normalizeLook({ hairStyle: "pony", eyeShape: "round" });
+  assert.equal(oldGirl.hairStyle, looks.BOY_LOOK.hairStyle);
+  assert.equal(oldGirl.eyeShape, "round");
   assert.equal(oldGirl.freckles, false);
   const fresh = rules.normalizeLook(null, "boy");
   assert.deepEqual(fresh, { ...looks.BOY_LOOK });
-  assert.equal(rules.normalizeLook({ freckles: "yes", blushOn: 1 }, "girl").freckles, false);
+  assert.equal(rules.normalizeLook({ freckles: "yes", blushOn: 1 }).freckles, false);
   assert.equal(rules.normalizeLook({ hairStyle: "mohawk" }, "boy").hairStyle, looks.BOY_LOOK.hairStyle);
 });
 
@@ -106,14 +105,15 @@ test("customizer wiring: New Game opens it, P2 has its own, the new hero rig wea
   const title = src("src/game/screens/TitleScreen.tsx");
   assert.match(title, /setPhase\("look"\)/);
   assert.match(title, /<CharacterCustomizer/);
-  assert.match(title, /startNew\(file, cleanName\(draft\), g, st\.heroGender === "girl" \? "girl" : "boy", st\.heroLook\)/);
+  assert.ok(title.includes('startNew(file, cleanName(draft), g, undefined, st.heroLook)'));
   assert.match(src("src/game/components/P2ProfilePicker.tsx"), /createP2SaveSlot/);
   assert.match(src("src/game/world3d/coopBuddy.tsx"), /<Humanoid look=\{humanLook\} hero moodId="hero" \/>/);
-  assert.match(src("src/game/world3d/actors.tsx"), /<HeroLookCtx\.Provider value=\{\{ look: ctxLook, gender, plainLook: Boolean\(preview\) \}\}>/);
+  assert.ok(src("src/game/world3d/actors.tsx").includes('<HeroLookCtx.Provider value={{ look: ctxLook, plainLook: Boolean(preview) }}>'));
   const kit = src("src/game/world3d/people/heroOutfitKit.tsx");
   assert.match(kit, /overalls: dye/);
   const canvas = src("src/game/screens/LookCanvas.tsx");
   assert.doesNotMatch(canvas, /__lookScene|DebugScene/);
   const ui = src("src/game/screens/CharacterCustomizer.tsx");
-  for (const id of ["gender-pick", "hair-styles", "hair-colors", "eye-shapes", "eye-colors", "freckles-toggle", "blush-toggle", "tunic-colors", "skin-colors"]) assert.ok(ui.includes(`testid="${id}"`), id);
+  assert.ok(!ui.includes('testid="gender-pick"'));
+  for (const id of ["hair-styles", "hair-colors", "eye-shapes", "eye-colors", "freckles-toggle", "blush-toggle", "tunic-colors", "skin-colors"]) assert.ok(ui.includes(`testid="${id}"`), id);
 });

@@ -3,15 +3,14 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { N64Hero } from "../world3d/actors";
 import { live } from "../world3d/live";
-import { useGame } from "../store";
 import type { HeroLookPick } from "../looks";
 
 /**
  * NUM-45 Run 547 CUSTOMIZER: the live 3D preview. A bright storybook backdrop (sky gradient, sunny lawn disc), the
  * real hero model wearing the look being picked, a gentle sway toward the camera, and a close-up for face / hair
- * picks that eases out to the full body for clothes. `look` / `gender` preview someone other than Player 1.
+ * picks that eases out to the full body for clothes. `look` previews someone other than Player 1.
  */
-export function LookCanvas({ look, gender, zoom = "full", className = "h-80 w-full rounded-lg" }: { look?: HeroLookPick; gender?: "boy" | "girl"; zoom?: "face" | "full"; className?: string }) {
+export function LookCanvas({ look, zoom = "full", className = "h-80 w-full rounded-lg" }: { look?: HeroLookPick; zoom?: "face" | "full"; className?: string }) {
   return (
     <Canvas
       className={className}
@@ -33,9 +32,9 @@ export function LookCanvas({ look, gender, zoom = "full", className = "h-80 w-fu
         <ringGeometry args={[1.0, 1.08, 40]} />
         <meshBasicMaterial color="#f6eccb" transparent opacity={0.55} />
       </mesh>
-      <Aim zoom={zoom} girl={gender ? gender === "girl" : undefined} />
+      <Aim zoom={zoom} />
       <Turn>
-        <N64Hero look={look} gender={gender} preview />
+        <N64Hero look={look} preview />
       </Turn>
     </Canvas>
   );
@@ -70,10 +69,8 @@ const FACE = { pos: new THREE.Vector3(0.08, 1.66, -2.7), at: new THREE.Vector3(0
 const FULL = { pos: new THREE.Vector3(0.2, 1.2, -4.8), at: new THREE.Vector3(0, 0.98, 0) };
 const _at = new THREE.Vector3();
 
-function Aim({ zoom, girl }: { zoom: "face" | "full"; girl?: boolean }) {
+function Aim({ zoom }: { zoom: "face" | "full" }) {
   const { camera } = useThree();
-  const _storeGirl = useGame((s) => s.heroGender) === "girl";
-  void (girl ?? _storeGirl);
   const at = useRef(new THREE.Vector3().copy(zoom === "face" ? FACE.at : FULL.at));
   const first = useRef(true);
   // Run 553 NUM-90: save & cleanly restore live hero equipment/action state around customizer preview.

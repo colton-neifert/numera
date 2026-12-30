@@ -227,14 +227,13 @@ function quakeHit() {
 /** Shot start: the speaker's real spoken line, music cues and the quake. */
 function shotStart(c: Cine, index: number) {
   const s = c.shots[index]!;
-  const gender = useGame.getState().heroGender === "girl" ? "girl" : "boy";
   const age = heroAgeNow.age;
   stopCutsceneVoice(0.05);
-  const v = voiceFor(s, 0, { cineId: c.id, index, gender, age });
+  const v = voiceFor(s, 0, { cineId: c.id, index, age });
   if (v) playCutsceneVoice(v.clip, { vol: v.clip === HERO_GASP ? 0.75 : 0.94, rate: v.rate });
   const nextShot = c.shots[index + 1];
   if (nextShot) {
-    const nv = voiceFor(nextShot, 0, { cineId: c.id, index: index + 1, gender, age });
+    const nv = voiceFor(nextShot, 0, { cineId: c.id, index: index + 1, age });
     if (nv) preloadCutsceneVoice(nv.clip);
   }
   const m = musicCue(c.shots, index);

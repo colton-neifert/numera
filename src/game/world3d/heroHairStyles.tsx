@@ -112,55 +112,6 @@ export function BoyHair({ color }: { color: string }) {
   return <HeroHair color={color} style="wavy" />;
 }
 
-export function GirlHair({ color, hero }: { color: string; hero?: boolean }) {
-  return <HeroHair color={color} style="long" hero={hero} />;
-}
-
-/** Run 547: one braid hanging from a tie point (head space), chunky alternating plaits with a ribbon. */
-function HangBraid({ color, at, side, len = 5, ribbon = "#c45c58" }: { color: string; at: [number, number, number]; side: number; len?: number; ribbon?: string }) {
-  return (
-    <group position={at}>
-      <mesh castShadow>
-        <sphereGeometry args={[0.062, 10, 8]} />
-        {lamb(shade(color, -0.04), { kind: "hair" })}
-      </mesh>
-      {Array.from({ length: len }, (_, k) => (
-        <mesh key={k} position={[side * k * 0.012, -0.07 - k * 0.075, 0.01 * k]} rotation={[0, 0, (k % 2 ? 0.45 : -0.45) * side]} scale={[1, 1.25, 0.9]} castShadow>
-          <sphereGeometry args={[0.05 - k * 0.0045, 9, 7]} />
-          {lamb(k % 2 ? shade(color, -0.12) : color, { kind: "hair" })}
-        </mesh>
-      ))}
-      <mesh position={[side * len * 0.012, -0.07 - len * 0.075 + 0.02, 0.01 * len]} castShadow>
-        <torusGeometry args={[0.028, 0.012, 6, 12]} />
-        {lamb(ribbon, { kind: "cloth" })}
-      </mesh>
-      <mesh position={[side * (len + 0.6) * 0.012, -0.07 - (len + 0.6) * 0.075, 0.01 * len]} scale={[0.8, 1.3, 0.8]} castShadow>
-        <coneGeometry args={[0.03, 0.07, 8]} />
-        {lamb(shade(color, 0.06), { kind: "hair" })}
-      </mesh>
-    </group>
-  );
-}
-
-let BOB_GEO: THREE.BufferGeometry | null = null;
-/** Run 547: a rounded chin-length bob shell (open at the face, curling in at the ends), head space. */
-function bobGeo() {
-  if (BOB_GEO) return BOB_GEO;
-  // Face looks down -Z: leave a ~120° window at the front (phi measured from +X toward -Z in three's sphere).
-  const g = new THREE.SphereGeometry(0.34, 30, 18, Math.PI * 1.5 + 0.95, Math.PI * 2 - 1.9, 0, Math.PI * 0.74);
-  const p = g.getAttribute("position");
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-    // tuck the lower rim inward so the ends curl under like a bob
-    const low = Math.max(0, -y / 0.34);
-    const k = 1 - low * low * 0.22;
-    p.setXYZ(i, x * k * 1.02, y * 1.02, z * k);
-  }
-  g.computeVertexNormals();
-  BOB_GEO = g;
-  return g;
-}
-
 /** Run 547: little round curls over the crown and sides (head space). */
 const CURLS: [number, number, number, number][] = (() => {
   const out: [number, number, number, number][] = [];
@@ -184,18 +135,15 @@ const CURLS: [number, number, number, number][] = (() => {
 
 /**
  * NUM-45 Run 547 CUSTOMIZER: the hero's picked hair as a real 3D shape. The official styles (hero spikes "parted",
- * braid, long, pony, wavy, messy) are the same sculpted locks as before; the new styles are built on top:
+ * wavy, messy) are the same sculpted locks as before; the new styles are built on top:
  *  swept   side-parted locks (no centre part)
  *  curly   short shell + a crown of round curls
  *  crop    a close sculpted crop
  *  lowpony wavy top tied low at the nape with a short tail
- *  twins   wavy top with two plaited braids behind the ears
- *  bob     wavy fringe inside a rounded chin-length bob
  */
+const REMOVED = new Set(["long", "braid", "pony", "ponytail", "twins", "bob"]);
 export function HeroStyleHair({ color, style, under }: { color: string; style: string; under?: boolean }) {
   const nape = useMemo(() => scalpAt(180, -6).toArray() as [number, number, number], []);
-  const lEar = useMemo(() => scalpAt(122, -2).toArray() as [number, number, number], []);
-  const rEar = useMemo(() => scalpAt(238, -2).toArray() as [number, number, number], []);
   if (style === "crop" || style === "curly") {
     return (
       <group scale={HERO_HEAD_SCALE}>
@@ -211,13 +159,13 @@ export function HeroStyleHair({ color, style, under }: { color: string; style: s
       </group>
     );
   }
-  if (style === "lowpony" || style === "twins" || style === "bob") {
+  if (style === "lowpony") {
     return (
       <group>
         <HeroHair color={color} style="wavy" hero under={under} />
         {under ? null : (
           <group scale={HERO_HEAD_SCALE}>
-            {style === "lowpony" ? (
+            {(
               <group position={nape}>
                 <mesh position={[0, 0, 0.02]} rotation={[0.4, 0, 0]} castShadow>
                   <cylinderGeometry args={[0.04, 0.04, 0.045, 8]} />
@@ -232,20 +180,11 @@ export function HeroStyleHair({ color, style, under }: { color: string; style: s
                   {lamb(shade(color, -0.1), { kind: "hair" })}
                 </mesh>
               </group>
-            ) : style === "twins" ? (
-              <>
-                <HangBraid color={color} at={[lEar[0], lEar[1] - 0.02, lEar[2] + 0.03]} side={1} />
-                <HangBraid color={color} at={[rEar[0], rEar[1] - 0.02, rEar[2] + 0.03]} side={-1} />
-              </>
-            ) : (
-              <mesh geometry={bobGeo()} position={[0, 0.82, 0.03]} castShadow>
-                {lamb(color, { kind: "hair", side: THREE.DoubleSide })}
-              </mesh>
             )}
           </group>
         )}
       </group>
     );
   }
-  return <HeroHair color={color} style={style} hero under={under} />;
+  return <HeroHair color={color} style={REMOVED.has(style) ? "parted" : style} hero under={under} />;
 }

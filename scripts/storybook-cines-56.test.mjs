@@ -178,7 +178,7 @@ test("every spoken cutscene shot maps to a real spoken clip (NUM-112: no gibberi
   assert.equal(narVoice.clip, "cutscenes/meet_flint-0", "narration has real spoken voice");
   const heroIdx = mira.shots.findIndex((x) => x.who === "{name}");
   assert.equal(b.voiceFor(mira.shots[heroIdx], 0.1, { cineId: mira.id, index: heroIdx, gender: "boy" }).clip, "cutscenes/meet_mira-" + heroIdx + "-boy");
-  assert.equal(b.voiceFor(mira.shots[heroIdx], 0.1, { cineId: mira.id, index: heroIdx, gender: "girl" }).clip, "cutscenes/meet_mira-" + heroIdx + "-girl");
+  assert.equal(b.voiceFor(mira.shots[heroIdx], 0.1, { cineId: mira.id, index: heroIdx, gender: "girl" }).clip, "cutscenes/meet_mira-" + heroIdx + "-boy");
   // every speaking villager in a meet cutscene has a real spoken clip (never babble/mumble)
   for (const c of s.STORY_CINES.filter((x) => x.kind === "meet")) {
     c.shots.forEach((x, idx) => {

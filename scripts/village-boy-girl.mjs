@@ -1,7 +1,6 @@
 import { chromium } from "playwright";
 
-const who = process.argv[2] || "boy";
-const out = process.argv[3] || `/workspace/screenshots/village-${who}.png`;
+const out = process.argv[2] || "/workspace/screenshots/village-boy.png";
 const browser = await chromium.launch({ args: ["--no-sandbox", "--disable-dev-shm-usage"] });
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 await page.goto("http://127.0.0.1:8080/", { waitUntil: "domcontentloaded", timeout: 30000 });
@@ -9,10 +8,10 @@ await page.waitForTimeout(400);
 const skip = page.getByRole("button", { name: /skip/i }).first();
 if (await skip.count()) await skip.click({ force: true });
 await page.waitForFunction(() => Boolean(window.__gameTest), null, { timeout: 15000 });
-await page.evaluate((g) => {
+await page.evaluate(() => {
   window.__gameTest.boot();
-  window.__gameTest.set({ heroGender: g });
-}, who);
+  window.__gameTest.set({ heroGender: "boy" });
+});
 await page.waitForFunction(() => window.__gameTest?.get?.()?.screen === "overworld", null, { timeout: 25000 });
 await page.waitForTimeout(800);
 await page.evaluate(() => {

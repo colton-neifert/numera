@@ -23,7 +23,7 @@ import { useFreshHero } from "../freshHero";
 import { buildFor, heroAgeOf, heroLie, TEEN_HAIR_LOCKS, TEEN_BANG_DROP, TEEN_SPIKE_K } from "../../timeSkip";
 import { useHeroLookCtx } from "../heroLookCtx";
 import { HeroStyleHair } from "../heroHairStyles";
-import { BOY_LOOK, GIRL_LOOK, clampLegH } from "../../looks";
+import { BOY_LOOK, clampLegH } from "../../looks";
 import { splitCoop } from "../splitCoop";
 import { isPlayerTagger } from "../partnerTagRules";
 
@@ -129,7 +129,7 @@ const skinMat = (vc = false, tint?: string) =>
 function useBodySkinTint() {
   const ctx = useHeroLookCtx();
   if (!ctx) return undefined;
-  return skinTint(ctx.look.skin, ctx.gender === "girl" ? GIRL_LOOK.skin : BOY_LOOK.skin);
+  return skinTint(ctx.look.skin, BOY_LOOK.skin);
 }
 
 function skinTint(pick: string | undefined, official: string) {
@@ -1031,7 +1031,7 @@ function hairGeos(teen = false) {
 /* ------------------------------------------------------- NUM-93 sculpted hair styles (Kal t1499u / t1502u) */
 // Every style except his own "parted" Hero spikes (untouched) is sculpted on HIS head: the same smooth crown cap as
 // the spikes, a full crown of soft locks, bangs framing the forehead (never a bare forehead) and smooth tapered
-// swept locks for the sides, back, ponytails and braids (no flat planks).
+// swept locks for the sides, back and low ponytail (no flat planks).
 const HDEG = Math.PI / 180;
 const hDir = (a: number, e: number) => V(Math.sin(a * HDEG) * Math.cos(e * HDEG), Math.sin(e * HDEG), -Math.cos(a * HDEG) * Math.cos(e * HDEG));
 const onH = (a: number, e: number, l: number) => {
@@ -1039,7 +1039,7 @@ const onH = (a: number, e: number, l: number) => {
   return p.addScaledVector(p.clone().sub(HEAD_C).normalize(), l);
 };
 const styleCache = new Map<string, { locks: THREE.BufferGeometry[]; ties: THREE.BufferGeometry[] }>();
-export const SCULPTED_STYLES = ["swept", "curly", "crop", "lowpony", "braid", "twins", "long", "pony", "bob"] as const;
+export const SCULPTED_STYLES = ["swept", "curly", "crop", "lowpony"] as const;
 export function styleHairGeos(style: string) {
   const hit = styleCache.get(style);
   if (hit) return hit;
@@ -1057,18 +1057,6 @@ export function styleHairGeos(style: string) {
     g.rotateX(tilt);
     g.translate(p.x, p.y, p.z);
     ties.push(g);
-  };
-  const braid = (from: THREE.Vector3, n: number, back: number) => {
-    for (let k = 0; k < n; k++) {
-      const g = new THREE.SphereGeometry(0.02 - k * 0.0012, 12, 10);
-      g.scale(1, 1.3, 0.85);
-      g.rotateZ((k % 2 ? 1 : -1) * 0.35);
-      g.translate(from.x + (k % 2 ? 0.007 : -0.007), from.y - 0.026 - k * 0.03, from.z + back * (0.02 + 0.005 * k));
-      locks.push(g);
-    }
-    const end = V(from.x, from.y - 0.03 - n * 0.03, from.z + back * (0.022 + 0.005 * n));
-    tieAt(end, 0.2);
-    tube([end, end.clone().add(V(0, -0.025, 0.004 * back)), end.clone().add(V(0, -0.05, 0.006 * back))], 0.014, 0.5, false, 0.8);
   };
   // a full rounded crown for every style
   for (let i = 0; i < 14; i++) {
@@ -1099,11 +1087,6 @@ export function styleHairGeos(style: string) {
       lay(a, fromE, ta, te, 0.018, 0.014, 0.026, 0.36);
     }
   };
-  const down = (a: number, e: number, l: number, drop: number, flare: number) => {
-    const p = onH(a, e, l);
-    const o = p.clone().sub(HEAD_C).setY(0).normalize();
-    return [p.clone().add(V(0, -drop * 0.5, 0)).addScaledVector(o, flare * 0.5), p.clone().add(V(0, -drop, 0)).addScaledVector(o, flare)];
-  };
   switch (style) {
     case "swept":
       bang(9, 50, (i) => 12 + i * 1.5, 16);
@@ -1128,47 +1111,14 @@ export function styleHairGeos(style: string) {
         tube([onH(a, 30, 0.026), onH(a + 5, 22, 0.036), onH(a + 2, 15, 0.034), onH(a - 3, 18, 0.026)], 0.014, 0.7, true, 0.6);
       }
       break;
-    case "lowpony":
-    case "braid": {
+    case "lowpony": {
       bang(8, 44, (i) => 14 + Math.abs(i - 3.5) * 1.6, 0, 14);
       gather((a) => [Math.sign(a) * (168 + 10 * (Math.abs(a) / 180)), -30]);
       const tie = onH(180, -34, 0.022);
       tieAt(tie, 0.6);
-      if (style === "lowpony") tube([tie, tie.clone().add(V(0, -0.03, 0.035)), tie.clone().add(V(0, -0.09, 0.05)), tie.clone().add(V(0, -0.16, 0.045)), tie.clone().add(V(0, -0.21, 0.03))], 0.03, 0.75, false, 0.85);
-      else braid(tie, 6, 1);
+      tube([tie, tie.clone().add(V(0, -0.03, 0.035)), tie.clone().add(V(0, -0.09, 0.05)), tie.clone().add(V(0, -0.16, 0.045)), tie.clone().add(V(0, -0.21, 0.03))], 0.03, 0.75, false, 0.85);
       break;
     }
-    case "twins": {
-      bang(8, 44, (i) => 14 + Math.abs(i - 3.5) * 1.6, 0, 14);
-      gather((a) => [Math.sign(a) * 112, -18]);
-      for (const sd of [-1, 1]) {
-        const tie = onH(sd * 112, -22, 0.022);
-        tieAt(tie, 0.3);
-        braid(tie, 5, 0.6);
-      }
-      break;
-    }
-    case "long":
-      bang(9, 46, (i) => 13 + (i % 2) * 3, 0, 8);
-      sides(() => -38, 0.024, 0.028, (a) => down(a, -38, 0.024, 0.17, 0.02));
-      for (const sd of [-1, 1]) lay(sd * 48, 50, sd * 54, -50, 0.02, 0.022, 0.024, 0.34, down(sd * 54, -50, 0.022, 0.1, 0.01));
-      break;
-    case "pony": {
-      bang(9, 46, (i) => 14 + (i % 2) * 3, 0);
-      gather((a) => [Math.sign(a) * 170, 36], 4);
-      const tie = onH(180, 40, 0.024);
-      tieAt(tie, -0.6);
-      tube([tie, tie.clone().add(V(0, 0.035, 0.045)), tie.clone().add(V(0, 0.01, 0.1)), tie.clone().add(V(0, -0.07, 0.125)), tie.clone().add(V(0, -0.16, 0.11)), tie.clone().add(V(0, -0.23, 0.08))], 0.034, 0.75, false, 0.85);
-      break;
-    }
-    case "bob":
-      bang(11, 54, (i) => 15 + (i % 2) * 2, 0);
-      sides(() => -42, 0.026, 0.03, (a) => {
-        const e = onH(a, -42, 0.026);
-        return [e.clone().add(V(0, -0.03, 0)).addScaledVector(HEAD_C.clone().sub(e).setY(0).normalize(), 0.012)];
-      });
-      for (const sd of [-1, 1]) lay(sd * 46, 50, sd * 52, -40, 0.022, 0.026, 0.026, 0.34);
-      break;
     default:
       bang(9, 48, (i) => 14 + (i % 2) * 3, 0);
       sides((a) => (Math.abs(a) > 100 ? -16 : 6));
@@ -1693,7 +1643,7 @@ function HeadPart({ G, face, puppet = false }: { G: Geos; face?: FaceRig; puppet
   const age = ctx?.questsOverride ? heroAgeOf(ctx.questsOverride) : p1Age;
   const H = age === "teen" ? G.hairTeen : G.hair;
   const lk = ctx?.look;
-  const official = ctx?.gender === "girl" ? GIRL_LOOK : BOY_LOOK;
+  const official = BOY_LOOK;
   // Run 547 CUSTOMIZER: picked hair colour (the official hair colour keeps his painted brown), skin tone, eyes.
   const hairC = lk && lk.hair && lk.hair.toLowerCase() !== official.hair.toLowerCase() ? lk.hair : buildFor(age).hairColor;
   const tint = lk ? skinTint(lk.skin, official.skin) : undefined;
@@ -1701,7 +1651,7 @@ function HeadPart({ G, face, puppet = false }: { G: Geos; face?: FaceRig; puppet
   const eyeShape = lk?.eyeShape ?? "sharp";
   const eyeScale = EYE_SHAPE_SCALE[eyeShape] ?? EYE_SHAPE_SCALE.sharp!;
   const eyeCol = lk?.eyes && lk.eyes.toLowerCase() !== official.eyes.toLowerCase() ? lk.eyes.toLowerCase() : "";
-  // His own painted spikes are the boy's "Hero spikes" (parted). The girl default (braid) is a custom 3D shape.
+  // His own painted spikes are the boy's "Hero spikes" (parted).
   const ownHair = !lk || lk.hairStyle === "parted";
   const tuckHair = kitTucksHair(useKitId());
   const hairMat = hairPaint(hairC, false, true); // Run 295: offset locks in front of the cap; no self-shadow blotches
