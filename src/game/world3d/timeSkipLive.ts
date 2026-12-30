@@ -15,6 +15,7 @@ import { useGame } from "../store";
 import { sfx, playClip, setMusicDuck } from "../audio";
 import { heightAt, TREE_HOME, TREE_HOUSE_H } from "./field";
 import { SKIP_T, SKIP_YEARS, skipView, heroAgeOf, yearsGone, skipArm, heroLie, heroAgeNow, type SkipView } from "../timeSkip";
+import { MALV, MALV_ID } from "./malverakPhases";
 
 export const RING_CLIP = "timeskip-ring";
 export const LINE_CLIP = "nana-seven-years";
@@ -33,6 +34,8 @@ export const skipRun = {
   reason: "",
   cues: new Set<string>(),
   at: { x: 0, y: 0, z: 0, yaw: 0 },
+  /** NUM-157: who he sees from the ground (King Malverak), or null to look straight ahead past his feet. */
+  look: null as { x: number; z: number } | null,
   view: null as SkipView | null,
 };
 
@@ -41,6 +44,34 @@ heroAgeNow.age = heroAgeOf(useGame.getState().quests);
 useGame.subscribe((s) => {
   heroAgeNow.age = heroAgeOf(s.quests);
 });
+
+/**
+ * NUM-157 GROWUP_MALVERAK (Kal, Dec 9 + Dec 22 "it's like when you're fighting Maverick, right?"): the one Malverak
+ * fight in the story is the king in the castle (keep world, the Underground Vault under the trap door). While the
+ * young hero is fighting him there, the knockout is armed, so the hit that would faint him starts the seven-year
+ * skip instead of sending him home. A young hero who beats him instead gets knocked down by one last really hard
+ * hit (strikeFoe calls malverakKnockdownIfYoung), so the grow-up always happens in that fight.
+ */
+export const MALVERAK_SKIP_REASON = "malverak";
+export function malverakFightOn(world: string | null | undefined) {
+  return world === "keep" && MALV.introSeen && Boolean(MALV.fight) && MALV.fight?.state !== "intro";
+}
+function syncMalverakArm() {
+  const g = useGame.getState();
+  const on = malverakFightOn(g.currentWorld) && !yearsGone(g.quests) && !skipRun.on && !(g.defeated.keep ?? []).includes(MALV_ID);
+  if (on) {
+    if (!skipArm.on) armKnockoutSkip(MALVERAK_SKIP_REASON);
+  } else if (skipArm.on && skipArm.reason === MALVERAK_SKIP_REASON && !skipArm.request) {
+    disarmKnockoutSkip();
+  }
+}
+/** The young hero landed the winning blow on Malverak: Malverak stays standing and knocks him down instead. */
+export function malverakKnockdownIfYoung() {
+  const g = useGame.getState();
+  if (yearsGone(g.quests) || skipRun.on) return false;
+  live.foeHp[MALV_ID] = 1;
+  return beginTimeSkip(MALVERAK_SKIP_REASON);
+}
 
 export function armKnockoutSkip(reason = "knockout") {
   if (yearsGone(useGame.getState().quests)) return false;
@@ -60,6 +91,8 @@ export function beginTimeSkip(reason = "knockout") {
   Object.assign(skipRun, { on: true, t: 0, swapped: false, placed: false, wait: 0, reason, view: null });
   skipRun.cues.clear();
   skipRun.at = { x: live.x, y: live.y, z: live.z, yaw: live.yaw };
+  // NUM-157 (Kal): on the ground he sees Malverak. Turn his head toward the king where he stands in the keep.
+  skipRun.look = useGame.getState().currentWorld === "keep" ? { x: MALV.x, z: MALV.z } : null;
   live.knock = null;
   live.passedOut = false;
   live.wakeHome = false;
@@ -108,6 +141,7 @@ function swapYears() {
 }
 
 export function tickTimeSkip(dtIn: number) {
+  syncMalverakArm();
   if (skipArm.request && !skipRun.on) beginTimeSkip(skipArm.reason || "knockout");
   if (!skipRun.on) return null;
   const dt = Math.min(0.1, Math.max(0, dtIn));
@@ -162,15 +196,21 @@ export function tickTimeSkip(dtIn: number) {
     live.x = a.x;
     live.z = a.z;
     live.yaw = a.yaw;
+    let lx = a.x + fx * 6;
+    let lz = a.z + fz * 6;
+    if (skipRun.look && Math.hypot(skipRun.look.x - a.x, skipRun.look.z - a.z) > 0.3) {
+      lx = skipRun.look.x;
+      lz = skipRun.look.z;
+    }
     const back = 1.2 * v.lie;
     const shake = v.shake * 0.06;
     live.shotCam = {
       x: a.x - fx * back + Math.sin(t * 41) * shake,
       y: a.y + 1.5 - 0.95 * v.lie + Math.sin(t * 37) * shake,
       z: a.z - fz * back,
-      lx: a.x + fx * 6,
+      lx,
       ly: a.y + 1.6 + 0.5 * v.lie,
-      lz: a.z + fz * 6,
+      lz,
     };
   } else if (skipRun.placed) {
     const b = bedSpot();
@@ -199,7 +239,13 @@ export function endTimeSkip() {
   heroLie.y = LIE_LIFT;
   live.bedLie = false;
   live.shotCam = null;
+  skipRun.look = null;
   setMusicDuck(false);
+  // NUM-157: Malverak was left standing in the keep; the grown-up hero comes back to fight him fresh.
+  if (skipRun.reason === MALVERAK_SKIP_REASON) {
+    MALV.fight = null;
+    delete live.foeHp[MALV_ID];
+  }
   if (yearsGone(useGame.getState().quests)) live.hint = "Seven years went by. You're fifteen now.";
 }
 

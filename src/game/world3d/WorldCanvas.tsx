@@ -406,6 +406,7 @@ import {
   volleyCount,
 } from "./malverakPhases";
 import { MalverakGhostFx } from "./malverakBoss";
+import { malverakKnockdownIfYoung } from "./timeSkipLive";
 import { BreakShards } from "./BreakShards";
 import { StormRain } from "./StormRain";
 import { REACH_BACK_S } from "./reachBack";
@@ -1034,7 +1035,10 @@ function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: n
   if (!splash) mult *= swordHitMult() * gearAttackMult();
   if (pw === "dragon" && DRAGON_RE.test(kind)) mult *= 3;
   // Run 152 SPIN_MULT: a spin multiplies the whole normal hit (blade element bonus included): x2 / x3 / x4.
-  const hp = (live.foeHp[id] ?? max) - Math.max(1, dmg + bonus) * mult;
+  let hp = (live.foeHp[id] ?? max) - Math.max(1, dmg + bonus) * mult;
+  // NUM-157 GROWUP_MALVERAK (Kal): the young hero can't finish Malverak; the king knocks him down and the seven-year
+  // skip plays (timeSkipLive.ts). Malverak stays standing for the grown-up hero's fight.
+  if (id === MALV_ID && hp <= 0 && malverakKnockdownIfYoung()) hp = 1;
   live.foeHitT[id] = live.playT;
   live.foeHp[id] = hp;
   puffAt(x, z, undefined, true);

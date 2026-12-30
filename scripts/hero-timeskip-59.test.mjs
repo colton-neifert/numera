@@ -117,7 +117,7 @@ test("the knockout trigger is clean: armed fight + store.hurtField, no keep-boss
   assert.match(st, /hp <= 0 && skipArm\.on && !yearsGone\(get\(\)\.quests\)[^]*?skipArm\.request = true/);
   const lv = read("src/game/world3d/timeSkipLive.ts");
   for (const f of ["export function armKnockoutSkip", "export function beginTimeSkip", "export function tickTimeSkip", 'get("timeskip") === "1"', "setQuest(\"years\", SKIP_YEARS)", "RING_CLIP", "LINE_CLIP"]) assert.ok(lv.includes(f), f);
-  assert.ok(!/malverak/i.test(lv), "no keep-boss coupling");
+  assert.ok(/syncMalverakArm\(\)/.test(lv), "NUM-157: the Malverak fight now arms the knockout (was: no keep-boss coupling)");
   const ov = read("src/game/components/TimeSkipOverlay.tsx");
   assert.match(ov, /backdropFilter/);
   assert.match(ov, /body\.timeskip/);
