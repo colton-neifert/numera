@@ -6,12 +6,13 @@ import { useGame } from "../store";
 import { sfx } from "../audio";
 import { live } from "./live";
 import { heightAt } from "./field";
-import { applyKneeRequests, heroHasBall, kneeLive, kneeStandingUp, resetKneeInput, registerKneeEnd, setKneePlaying, setKneeStandingUp, resetAllRegisteredKneePoses } from "./kneeBallLive";
+import { applyKneeRequests, heroHasBall, kneeLive, kneeStandingUp, resetKneeInput, registerKneeEnd, registerKneeCutsceneClear, setKneePlaying, setKneeStandingUp, resetAllRegisteredKneePoses } from "./kneeBallLive";
 import { TEAM_NAMES, insideField, kneeBallHome, toWorld, type KneeField } from "./kneeBallRules";
 import { heroOf, holderOf, heroResult, leaveHeroMatch, startHeroMatch, stepMatch, yawTo, type KneeMatch } from "./kneeBallSim";
 import { canJoinTournament, hourOf, kneeTestKitOn, nextTournamentWords, noteKitJoin, stepTournament, windowAt } from "./kneeTournament";
 import { playKneeSound, startKneeCrowd, stopKneeCrowd } from "../kneeSounds";
 import { cheat, cheatHeld, cheatSceneActive, cheatState, clearCheat, skipCheatScene } from "./kneeCheat";
+import { clearKneeCutscene, registerKneeCutsceneEnd, rememberKneeCutscene } from "./kneeMatchBusy";
 
 export const KNEE_FLAGMAN_ID = "kneeball-flagman";
 export const KNEE_JOIN_ACT = "knee-ball-play";
@@ -252,6 +253,7 @@ export function joinKneeBall(): boolean {
   live.holding = "none";
   live.swordDrawn = false;
   m.events.length = 0;
+  clearKneeCutscene();
   startHeroMatch(m);
   noteKitJoin();
   setKneePlaying(true);
@@ -355,10 +357,9 @@ export function endKneeBall(reason: KneeEndReason) {
     reason === "death" ||
     reason === "house" ||
     reason === "dungeon" ||
-    reason === "teleport" ||
-    (reason === "cutscene" && !moved);
+    reason === "teleport";
   if (!keepThere) {
-    if (moved || reason === "end" || reason === "save") {
+    if (moved || reason === "end" || reason === "save" || reason === "cutscene") {
       const exit = kneeExitSpot(f);
       const flag = flagManWorld(f);
       live.x = exit.x;
@@ -373,6 +374,9 @@ export function endKneeBall(reason: KneeEndReason) {
   } else if (reason === "death") {
     // The death routine takes him home; stand him on the ground until it does.
     live.grounded = true;
+  }
+  if (reason === "cutscene") {
+    rememberKneeCutscene({ x: live.x, y: live.y, z: live.z, yaw: live.yaw });
   }
   if (reason === "load") kneePlay.cameraJump = null;
   else noteJump(before.x, before.y, before.z);
@@ -393,9 +397,12 @@ function returnFade(reason: KneeEndReason, moved: boolean) {
 }
 
 registerKneeEnd((reason) => {
+  clearKneeCutscene();
   if (pendingIndoorJoin) cancelPendingKneeJoin();
   endKneeBall(reason);
 });
+registerKneeCutsceneEnd(() => endKneeBall("cutscene"));
+registerKneeCutsceneClear(clearKneeCutscene);
 
 /** Frame-to-frame check for interruptions. Called by both the match and the hero controller. */
 export function checkKneeInterruptions(worldId = "meadow"): boolean {

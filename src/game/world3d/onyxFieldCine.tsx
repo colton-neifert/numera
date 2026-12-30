@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, type MutableRefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
+import { kneeMatchBusy } from "./kneeMatchBusy";
 import { heightAt } from "./field";
 import { FAR_TOWER } from "./fieldLife";
 import { useGame } from "../store";
@@ -234,6 +235,7 @@ function introDoneOrOff() {
 }
 
 function canStart() {
+  if (kneeMatchBusy()) return false; // NUM-216: wait until the knee ball match is over.
   if ((useGame.getState().quests ?? {})[ONYX_QUEST] === 1) return false;
   if (live.cine) return false;
   if (live.storyOpen || live.storybook) return false;

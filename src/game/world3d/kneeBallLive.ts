@@ -105,6 +105,10 @@ export function setKneePlaying(playing: boolean) {
 
 /** Game lifecycle calls this synchronous hook without importing the match module. */
 let matchEnder: ((reason: "load" | "death") => void) | null = null;
+let forgetCutscene: (() => void) | null = null;
+export function registerKneeCutsceneClear(fn: () => void) {
+  forgetCutscene = fn;
+}
 export function registerKneeEnd(fn: (reason: "load" | "death") => void) {
   matchEnder = fn;
 }
@@ -116,6 +120,7 @@ export function registerKneePosesReset(fn: () => void) { allPosesReset = fn; }
 export function resetAllRegisteredKneePoses() { allPosesReset?.(); }
 
 export function endActiveKneeBall(reason: "load" | "death") {
+  forgetCutscene?.();
   if (kneeLive.pendingJoin) {
     kneeLive.pendingJoin = false;
     matchEnder?.(reason);
