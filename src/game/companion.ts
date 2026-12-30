@@ -52,7 +52,6 @@ const ACT: Record<string, string> = {
   "The fires went out. The wall counts them.": "Wrong bowl. The fires went out. The wall shows the order.",
   "It won't budge that way.": "It won't move that way.",
   // items and buttons
-  "Out of bombs.": "Out of bombs.",
   "Out of seeds.": "Out of seeds.",
   "Out of arrows.": "Out of arrows.",
   "Can't use that here.": "You can't use that here.",
@@ -107,7 +106,7 @@ const HELP: Record<string, string> = {
   "Ash: This is yours. Hit V. That’s a slash.": "Ash: This is yours. Press V to swing it.",
   "Ash: Wrong. Hold V — a big spin.": "Ash: Now hold V for a big spin.",
   "A wind cloth. Jump off something high. Up goes up. Down goes down.": "A wind cloth! Jump off something high to glide.",
-  "This wall looks weak. A bomb might do it.": "This wall has cracks. Try a bomb.",
+  "This wall looks weak. A bomb might do it.": "This wall has cracks. Hit it with your weapon.",
   "The water drags at your legs. Hold Shift to push through.": "Deep water is slow. Hold Shift to push through.",
   "The water drags at your legs. Push the stick all the way to wade through.": "Deep water is slow. Push the stick all the way.",
   "Too narrow for the horse. Hop off here.": "Too narrow for the horse. Get off here.",

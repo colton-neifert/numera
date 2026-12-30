@@ -24,7 +24,7 @@ export const GETS: Record<GetId, { title: string; blurb: string }> = {
   ocarina: { title: "You got the Harp!", blurb: "People will teach you songs. Play them from the backpack." },
   bow: { title: "You got the Hero’s Bow!", blurb: "Lock, then Sword to shoot. Arrows run out. Cut grass for more." },
   boom: { title: "You got the Boomerang!", blurb: "Sword throws it. It comes back. Use Lock to aim." },
-  bombs: { title: "You got Bombs!", blurb: "Press B to take out a square bomb. Throw it or drop it, then blow it up. As many as you like!" },
+  bombs: { title: "You got coins!", blurb: "A little pile of coins." },
   arrow: { title: "You got Arrows!", blurb: "For the Hero’s Bow. You can only carry so many." },
   seed: { title: "You got Seeds!", blurb: "Plant them in soft garden soil, or sell them to the trader." },
   emerald: { title: "You got the Sun Jewel!", blurb: "The orange jewel. One of three. Take it to the old stone door on the hill." },

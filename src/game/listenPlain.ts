@@ -20,7 +20,7 @@ export const LISTEN_PLAIN: Record<string, string> = {
   "A gold skull. Who put that in a tree.":
     "A gold skull in a tree? Weird!",
   "Something gold in the branches. A bang. Or a roll into the trunk.":
-    "Something gold is up in the branches. Try a bomb, or swing your sword at the tree.",
+    "Something gold is up in the branches. Swing your sword at the tree.",
   "The roots kept twenty coins, and a key that is not a key for this room.":
     "The roots hid twenty coins, and a key for a different room.",
   "Nine coins in a knot of wood.":
@@ -38,7 +38,7 @@ export const LISTEN_PLAIN: Record<string, string> = {
   "The root key turns. Twenty-five coins were under the well road.":
     "The root key worked! Twenty-five coins were under the well road.",
   "I only sit here after dark. South, one trunk leans. I would not bomb it. Unless I would.":
-    "I only come out at night. South of here, one tree leans over. Try a bomb on it.",
+    "I only come out at night. South of here, one tree leans over. Try hitting it.",
   "The grass is still warm. They only come at night.":
     "The grass is still warm. Something comes here at night.",
   "The fountain does not mind the company.":
@@ -176,7 +176,7 @@ export const LISTEN_PLAIN: Record<string, string> = {
   "A kite. It still wanted the wind.":
     "A kite. It still wants to fly.",
   "A kite in the oak. Climb. Or a bang.":
-    "A kite stuck in the oak. Climb up, or use a bomb.",
+    "A kite stuck in the oak. Climb up, or hit it.",
   "Too wide. The eye is on the other side.":
     "Too far to jump. The eye is on the other side. Shoot it with your bow.",
   "A drop. The eye watches from the far ledge.":
@@ -674,7 +674,7 @@ export const LISTEN_PLAIN: Record<string, string> = {
   "The oak did not talk. It creaked, which is almost talking.":
     "The oak didn't talk. It just creaked.",
   "You bombed a pot. It had coins. That feels excessive.":
-    "You bombed a pot. It had coins inside!",
+    "You broke a pot. It had coins inside!",
   "The pot was empty. It seems personal.":
     "The pot was empty.",
   "It now says: I warned you.":
@@ -688,7 +688,7 @@ export const LISTEN_PLAIN: Record<string, string> = {
   "The ice sat on the plate. Something clicked under the pond.":
     "The ice block is on the plate. Something clicked under the pond.",
   "A block of ice. Push it onto the stone. Or a bang. Or a fire.":
-    "A block of ice. Push it onto the stone. Or melt it with fire or a bomb.",
+    "A block of ice. Push it onto the stone. Or melt it with fire.",
   "A stone in the ice. It wants weight.":
     "A stone plate in the ice. Put something heavy on it.",
   "The rock rolled. A hole. Dark.":
@@ -882,7 +882,7 @@ export const LISTEN_PLAIN: Record<string, string> = {
   "A chicken. It stares. You leave it.":
     "A chicken. It's staring at you.",
   "Further west, a cracked rock likes a loud answer.":
-    "Further west there's a cracked rock. Try a bomb on it.",
+    "Further west there's a cracked rock. Hit it with your weapon.",
   "One coin. The chest looks embarrassed.":
     "Just one coin.",
   "It clicks. Seven coins underneath.":
@@ -896,7 +896,7 @@ export const LISTEN_PLAIN: Record<string, string> = {
   "You do not take it.":
     "You leave it.",
   "They whisper: the pale one, south. Bring something that breaks. Then they are gone.":
-    "They whisper: \"The pale tree, south. Bring a bomb.\" Then they're gone.",
+    "They whisper: \"The pale tree, south. Hit it.\" Then they're gone.",
   "The middle one is soft. It is not a door. It is just soft.":
     "The middle one is soft. It's not a door.",
   "Your hand fits. Four coins.":

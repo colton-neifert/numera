@@ -280,7 +280,7 @@ export const REGION_TEXT: Record<(typeof PLAN_TEMPLES)[number], RegionText> = {
       "Note to self: do NOT touch the orange stuff.",
       "The mountain's fire used to be calm. Malverak's Spires made it angry.",
       "And at the bottom of the pit, a giant made of rock is waking up, one boulder at a time.",
-      "Cracked walls hate bombs. Big rocks hate big hammers. Go get them!",
+      "Cracked walls break when you hit them. Big rocks hate big hammers. Go get them!",
     ],
   },
   grave: {

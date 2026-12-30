@@ -167,14 +167,14 @@ export function Curious() {
         yell.current = 1.6;
         startle.current = 1;
         wakeSay.current = "My ears are ringing. Next time, just say good morning.";
-        shout.current = "WHO BOMBS A SLEEPING MAN?!";
+        shout.current = "WHO HITS A SLEEPING MAN?!";
         sfx.crow();
-        live.listen = "WHO BOMBS A SLEEPING MAN?!";
+        live.listen = "WHO HITS A SLEEPING MAN?!";
         if (!q("curious-blanket")) {
           mark("curious-blanket");
           payOnce("curious#1", 15);
           sfx.secret();
-          live.listen = "WHO BOMBS A SLEEPING MAN?! He was asleep on a purse.";
+          live.listen = "WHO HITS A SLEEPING MAN?! He was asleep on a purse.";
         }
       }
     } else if (phase.current === "rise") {
@@ -355,7 +355,7 @@ export function Curious() {
         if (boom && !sword) {
           payOnce("curious#3", 7);
           sfx.secret();
-          live.listen = "You bombed a pot. It had coins. That feels excessive.";
+          live.listen = "You broke a pot. It had coins inside.";
         } else live.listen = "The pot was empty. It seems personal.";
       }
     }

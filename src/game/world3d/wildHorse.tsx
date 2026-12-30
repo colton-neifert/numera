@@ -1,7 +1,7 @@
 /**
  * Run 555 (NUM-95 part 2, Kal): wild horses on the open plains.
  *  - Run up loudly and they bolt; sneak up (crouched, or slow) and press F to climb on.
- *  - An untamed horse bucks! LB / B soothes it ("Whoa, whoa!" + warm sparkles) and builds tame progress.
+ *  - An untamed horse bucks! F / A soothes it ("Whoa, whoa!" + warm sparkles) and builds tame progress.
  *    Too slow and it throws you off (a small hurt and a knock back). Tamed, it rides smoothly (steer with the stick).
  * The hero's position follows live.wildX/Z/Yaw (WorldCanvas), and he sits in the riding pose (actors.tsx).
  */
@@ -59,7 +59,7 @@ function Horse({ idx, tint }: { idx: number; tint: string }) {
       live.wildSoothe = false;
       const r = stepTame(H, dt, soothe);
       live.wildTame = H.tame;
-      live.hint = "LB / B Soothe";
+      live.hint = "F / A: Soothe";
       if (r.soothed) {
         live.listen = "“Whoa, whoa!”";
         sparkAt(H.x, heightAt(H.x, H.z) + 1.9, H.z, 10);
@@ -135,7 +135,7 @@ function Horse({ idx, tint }: { idx: number; tint: string }) {
             live.wildSoothe = false;
             speed.current = 0;
             sfx.neigh();
-            live.hint = H.tamed ? "" : "LB / B Soothe";
+            live.hint = H.tamed ? "" : "F / A: Soothe";
           }
         } else if (d < 8 && !H.tamed) live.hint = "A wild horse. Sneak up quietly.";
       }

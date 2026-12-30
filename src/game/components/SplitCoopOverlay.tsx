@@ -183,7 +183,7 @@ function P2BackpackPanel() {
           </div>
 
           <div className="rounded-xl border border-white/15 bg-black/30 p-3">
-            <div className="text-xs font-bold uppercase tracking-wider text-[#ffd54a]">Bows, Shield &amp; Bombs</div>
+            <div className="text-xs font-bold uppercase tracking-wider text-[#ffd54a]">Bows &amp; Shield</div>
             <div className="mt-2 flex flex-wrap gap-2 text-xs">
               {prof?.hasBow ? (
                 <button
@@ -596,8 +596,8 @@ export function SplitCoopOverlay() {
           className="pointer-events-none absolute right-2 bottom-2 rounded-lg bg-black/55 px-2.5 py-1 text-[10px] font-semibold text-[#f6f1e6]/85 shadow"
         >
           {splitCoop.p2Pad !== null
-            ? "P2 Pad: Stick Move · A Jump · X/B Sword · Y Bomb · LB/RS Shield · LS/RB Sprint · LT Roll · RT Bow"
-            : "P2 Keys: Arrows Move · RShift Jump · . Sword · ; Bomb · , Shield · RCtrl/' Sprint · - Roll · = Bow · \\ Pack"}
+            ? "P2 Pad: Stick Move · A Jump · X/B Sword · Y/LB/RS Shield · LS/RB Sprint · LT Roll · RT Bow"
+            : "P2 Keys: Arrows Move · RShift Jump · . Sword · ; Shield · , Shield · RCtrl/' Sprint · - Roll · = Bow · \\ Pack"}
         </div>
       ) : null}
 

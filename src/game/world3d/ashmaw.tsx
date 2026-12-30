@@ -586,9 +586,7 @@ function Wolf({ pillarsRef }: { pillarsRef: React.MutableRefObject<(THREE.Group 
             if (!b.told.bombTip) {
               b.told.bombTip = true;
               // Run 177 BOSS_WEAK: tip as the mouth opens (not after the cone).
-              live.hint = g.hasBombs
-                ? "His mouth opens wide when he breathes fire. Throw a bomb in it!"
-                : "His mouth opens wide — a bomb is best, but a seed or arrow into it can stun him too!";
+              live.hint = "His mouth opens wide when he breathes fire. Shoot an arrow into it!";
             }
           }
         } else {
@@ -619,7 +617,7 @@ function Wolf({ pillarsRef }: { pillarsRef: React.MutableRefObject<(THREE.Group 
             live.bombs.splice(i, 1);
             ashStats.swallows++;
             stunned = true;
-            live.hint = b.told.stunTip ? "He's down! Hit the core!" : "GULP! He swallowed the bomb! Quick, hit the glowing core on his back!";
+            live.hint = b.told.stunTip ? "He's down! Hit the core!" : "GULP! He swallowed it! Quick, hit the glowing core on his back!";
             break;
           }
           if (!stunned) {
@@ -712,7 +710,7 @@ function Wolf({ pillarsRef }: { pillarsRef: React.MutableRefObject<(THREE.Group 
           b.st = "getup";
           b.t = 0;
           sfx.growl();
-          live.hint = "He shook free! Bomb his mouth again, then try the core.";
+          live.hint = "He shook free! Shoot his mouth again, then try the core.";
         }
         break;
       case "getup":

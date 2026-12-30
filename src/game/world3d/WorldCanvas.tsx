@@ -121,6 +121,7 @@ import {
   consumeSwing,
   flushInputs,
   consumeTalk,
+  consumeTalkOrSpare,
   consumeThrow,
   consumeCamAlign,
   consumeTarget,
@@ -5829,12 +5830,12 @@ function Player({
         live.swingBuf = false;
         if (live.playT - live.swingEndAt < 0.3) wantSwing = true;
       }
-      let wantBomb = consumeBomb();
-      // Run 555: on a wild horse, LB / B soothes it instead of taking out a bomb.
+      let wantBomb = consumeBomb(); // NUM-245: bombs are gone; the press is discarded
+      // NUM-245: on a wild horse, the interact / talk press (F / A) soothes it (LB / B now hold the shield).
       if (live.wildRide >= 0) {
-        if (wantBomb) live.wildSoothe = true;
-        wantBomb = false;
+        if (consumeTalkOrSpare()) live.wildSoothe = true;
       }
+      wantBomb = false;
       let wantThrow = consumeThrow();
       if (!live.heldRock && !live.heldWood && !live.carry) ({ wantSwing, wantBomb, wantThrow } = gateItems(dt, wantSwing, wantBomb, wantThrow));
       if (flurryBlocksAttack()) {
@@ -6425,7 +6426,7 @@ function Player({
       } else if (live.nearChest && live.nearChestLocked) {
         live.hint =
           live.nearChest === "flk"
-            ? "Chained shut. Bomb the wall with 3 dots first, then the one with 5."
+            ? "Chained shut. Hit the wall with 3 dots first, then the one with 5."
             : "Locked tight. A small key would open it.";
         sfx.block(false);
       } else if (live.nearChest) {

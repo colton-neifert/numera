@@ -6172,7 +6172,7 @@ export function N64Person({
           punch.current = 0.75;
           sfx.thud();
         } else if (!kid && other && d < 0.9) {
-          live.hint = "They are arguing about the bomb.";
+          live.hint = "They are arguing about something.";
         }
       }
       if (live.hat === "mask" && pd < 3.2 && kid) {

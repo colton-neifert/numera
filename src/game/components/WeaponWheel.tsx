@@ -13,7 +13,7 @@ const NAME: Record<CItem, string> = {
   bow: "Bow",
   sling: "Sling",
   boom: "Boomerang",
-  bomb: "Bombs",
+  bomb: "Shield",
   pole: "Rod",
   bottle: "Bottle",
   ocarina: "Harp",

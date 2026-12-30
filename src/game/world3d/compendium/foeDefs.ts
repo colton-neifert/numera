@@ -151,7 +151,7 @@ export const SPECIES: Record<SpeciesId, Species> = {
   // ---- batch 4: hard shells, coils, and hanging cave spiders
   ironback: {
     id: "ironback", name: "Ironback Beetle", card: "Iron Beetle", ai: "charger", hp: 4, dmg: 4, sight: 12, speed: 7, r: 0.85, scale: 1.1, guard: true,
-    tip: "Ironback Beetle! Its steel shell shrugs off front cuts. Let it ram your shield and flip, or crack it with a bomb, then strike the belly.",
+    tip: "Ironback Beetle! Its steel shell shrugs off front cuts. Let it ram your shield and flip, then strike the belly.",
     drops: [["coin", 5, 3], ["coin", 1, 2], ["heart", 1, 2]], poof: "spark",
   },
   snapshell: {
@@ -161,7 +161,7 @@ export const SPECIES: Record<SpeciesId, Species> = {
   },
   boulderback: {
     id: "boulderback", name: "Boulderback", card: "Giant Turtle", ai: "brute", hp: 8, dmg: 5, sight: 12, speed: 1.8, r: 1.35, scale: 1.2, guard: true,
-    tip: "Boulderback! Walk around and hit its soft legs, or place a bomb under it so it tips and shows its belly.",
+    tip: "Boulderback! Walk around and hit its soft legs.",
     drops: [["coin", 20, 1], ["coin", 5, 3], ["heart", 1, 3]], poof: "dust",
   },
   coilcrusher: {
@@ -228,12 +228,12 @@ export const SPECIES: Record<SpeciesId, Species> = {
   },
   cragmaw: {
     id: "cragmaw", name: "Cragmaw", card: "Dodongo", ai: "biter", hp: 6, dmg: 5, sight: 12, speed: 2.4, r: 1.15, scale: 1.2, guard: true,
-    tip: "Cragmaw! When it opens its jaws, feed it a bomb. The blast leaves it open — then cut.",
+    tip: "Cragmaw! When it opens its jaws, shoot an arrow into them. That leaves it open — then cut.",
     drops: [["coin", 20, 1], ["coin", 5, 3], ["heart", 1, 3]], poof: "ash",
   },
   cragpup: {
     id: "cragpup", name: "Cragpup", card: "Dodongo Jr.", ai: "charger", hp: 2, dmg: 3, sight: 11, speed: 7.5, r: 0.65, scale: 0.85,
-    tip: "Cragpup! A quick sword cut stops it, or toss a bomb and let it run into the blast.",
+    tip: "Cragpup! A quick sword cut stops it.",
     drops: [["coin", 1, 3], ["heart", 1, 2], ["none", 0, 1]], poof: "ash",
   },
   gildedhang: {
@@ -259,12 +259,12 @@ export const SPECIES: Record<SpeciesId, Species> = {
   },
   wrapwalker: {
     id: "wrapwalker", name: "Wrapwalker", card: "Gibdo", ai: "brute", hp: 5, dmg: 4, sight: 10, speed: 1.6, r: 0.8, scale: 1, guard: true,
-    tip: "Wrapwalker! Its wraps shrug off front cuts. A bomb burns them off — then strike.",
+    tip: "Wrapwalker! Its wraps shrug off front cuts. Get behind it — then strike.",
     drops: [["coin", 5, 3], ["heart", 1, 2], ["arrow", 5, 1]], poof: "ash",
   },
   tombshuffler: {
     id: "tombshuffler", name: "Tomb Shuffler", card: "Mummy", ai: "brute", hp: 4, dmg: 4, sight: 9, speed: 1.3, r: 0.8, scale: 1.05,
-    tip: "Tomb Shuffler! Slow and stiff. Circle behind it, or crack it with a bomb, then cut.",
+    tip: "Tomb Shuffler! Slow and stiff. Circle behind it, then cut.",
     drops: [["coin", 5, 3], ["heart", 1, 2], ["none", 0, 1]], poof: "dust",
   },
   ironhulk: {
@@ -290,7 +290,7 @@ export const SPECIES: Record<SpeciesId, Species> = {
   },
   maskedcolossus: {
     id: "maskedcolossus", name: "Masked Colossus", card: "Giant Masked Man", ai: "brute", hp: 8, dmg: 6, sight: 12, speed: 1.8, r: 1.2, scale: 1.3, guard: true,
-    tip: "Masked Colossus! Knock the mask off with a bomb or arrow, then cut while it reels.",
+    tip: "Masked Colossus! Knock the mask off with an arrow, then cut while it reels.",
     drops: [["coin", 20, 2], ["heart", 1, 3], ["coin", 5, 2]], poof: "dust",
   },
   gullbrig: {
@@ -376,17 +376,17 @@ export const SPECIES: Record<SpeciesId, Species> = {
   // ---- batch 11
   rubblehulk: {
     id: "rubblehulk", name: "Rubblehulk", card: "Rock Golem", ai: "brute", hp: 6, dmg: 5, sight: 12, speed: 1.5, r: 1.15, scale: 1.2, guard: true,
-    tip: "Rubblehulk! Bombs crack its boulder shell, then cut the soft core.",
+    tip: "Rubblehulk! Crack its boulder shell with heavy hits, then cut the soft core.",
     drops: [["coin", 5, 2], ["heart", 1, 3], ["coin", 20, 1]], poof: "dust",
   },
   cairntitan: {
     id: "cairntitan", name: "Cairn Titan", card: "Stone Talus", ai: "brute", hp: 8, dmg: 6, sight: 14, speed: 1.3, r: 1.3, scale: 1.35, guard: true,
-    tip: "Cairn Titan! Climb or bomb the glowing ore on its back, then strike.",
+    tip: "Cairn Titan! Climb up to the glowing ore on its back, then strike.",
     drops: [["coin", 20, 2], ["heart", 1, 3], ["coin", 5, 2]], poof: "dust",
   },
   magmahulk: {
     id: "magmahulk", name: "Magmahulk", card: "Volcanic Golem", ai: "brute", hp: 7, dmg: 6, sight: 13, speed: 1.5, r: 1.2, scale: 1.25, guard: true,
-    tip: "Magmahulk! Cool it with ice or water, then crack it with bombs.",
+    tip: "Magmahulk! Cool it with ice or water, then crack it.",
     drops: [["coin", 5, 2], ["heart", 1, 3], ["coin", 20, 1]], poof: "ash",
   },
 

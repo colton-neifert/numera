@@ -570,17 +570,16 @@ function TargetPosts() {
       const y = heightAt(p.x, p.z);
       const slash = live.slash && Math.hypot(live.slash.x - p.x, live.slash.z - p.z) < 0.7;
       const rock = live.throws.some((t) => Math.hypot(t.x - p.x, t.z - p.z) < 0.55 && t.y > y + 0.5);
-      const boom = live.bombs.some((b) => b.boom && Math.hypot(b.x - p.x, b.z - p.z) < 1.8);
       let arrow = false;
       for (const a of live.arrows) {
         if (Math.hypot(a.x - p.x, a.z - p.z) < 0.55 && a.y > y + 0.4) arrow = true;
       }
-      if (slash || rock || boom || arrow) {
+      if (slash || rock || arrow) {
         hit.current[i] = true;
         payOnce("secrets#12", 3);
         revealItem("coin");
         sfx.chime();
-        live.hint = boom ? "The post exploded." : "The post rang.";
+        live.hint = "The post rang.";
         puffAt(p.x, p.z, y + 1.2);
         bump((v) => v + 1);
         if (hit.current.every(Boolean) && !live.smashed.targets) {
@@ -1235,6 +1234,7 @@ function CrackedGrotto() {
   );
 }
 
+const wellHitAt: { current: unknown } = { current: null };
 function WellToss({ worldId }: { worldId: WorldId }) {
   const wells = useMemo(() => npcsIn(worldId).filter((n) => n.kind === "well"), [worldId]);
   useFrame(() => {
@@ -1251,10 +1251,13 @@ function WellToss({ worldId }: { worldId: WorldId }) {
           }
         }
       }
-      for (const b of live.bombs) {
-        if (b.boom && Math.hypot(b.x - w.x, b.z - w.z) < 1.6) {
+      // NUM-245: bombs are gone; hitting the well with a weapon splashes it instead.
+      {
+        const sl = live.slash;
+        if (sl && Math.hypot(sl.x - w.x, sl.z - w.z) < 1.8 && wellHitAt.current !== sl) {
+          wellHitAt.current = sl;
           sfx.splash();
-          live.hint = "The well coughed up the blast.";
+          live.hint = "Splash! The well rings.";
           if (!live.smashed.wellbomb) {
             live.smashed.wellbomb = true;
             const n = payOnce("secrets#24", 8);
@@ -1863,7 +1866,7 @@ function SkyBalloon() {
       Math.hypot(live.x - x, live.z - z) < 1.4 && live.y > y - 1.2 && live.y < y + 1.6
         || (live.slash && Math.hypot(live.slash.x - x, live.slash.z - z) < 1.6 && (live.slash.r ?? 1) > 0)
         || live.arrows.some((a) => Math.hypot(a.x - x, a.z - z) < 1.2 && a.y > y - 1)
-        || live.bombs.some((b) => b.boom && Math.hypot(b.x - x, b.z - z) < 3.2);
+;
     if (hit) {
       popped.current = true;
       secretTake("balloon");
@@ -2909,7 +2912,7 @@ function CrateStack() {
     }
     const smash =
       (live.slash && Math.hypot(live.slash.x - x, live.slash.z - z) < 1.5) ||
-      live.bombs.some((b) => b.boom && Math.hypot(b.x - x, b.z - z) < 2.4);
+      false;
     if (smash) {
       broke.current = true;
       puffAt(x, z, y + 0.5, true);
@@ -4132,7 +4135,6 @@ function ThinkWhimsy() {
   return (
     <group>
       <WellLaps />
-      <BombPond />
       <FairyTune />
       <VaneShot />
       <MailStick />

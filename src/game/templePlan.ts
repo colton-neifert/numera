@@ -51,7 +51,7 @@ export const TEMPLE_TOOLS: Record<PlanTemple, string[]> = {
   cavern: ["Lantern", "Bow", "Sun Mirror"],
   lake: ["Swim Flippers", "Fishing Rod", "Water Boots"],
   marsh: ["Boomerang"],
-  crater: ["Bombs", "Fire Shield", "Big Hammer"],
+  crater: ["Fire Shield", "Big Hammer"],
   grave: ["Dark Goggles"],
   ridge: ["Grappling Hook"],
   spire: ["Time Freezer"],

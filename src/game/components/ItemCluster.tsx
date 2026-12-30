@@ -153,7 +153,7 @@ type Props = {
   ammo?: Partial<Record<CItem, number>>;
 };
 
-const NAME: Record<string, string> = { sword: "Sword", axe: "Axe", bow: "Bow", sling: "Sling", boom: "Boomerang", bomb: "Bombs", shield: "Shield", pole: "Rod", none: "Empty" };
+const NAME: Record<string, string> = { sword: "Sword", axe: "Axe", bow: "Bow", sling: "Sling", boom: "Boomerang", bomb: "Shield", shield: "Shield", pole: "Rod", none: "Empty" };
 
 function Btn({ color, icon, label, sub, keyName, dim, size = "md" }: { color: "green" | "blue" | "yellow" | "steel"; icon: ReactNode; label: string; sub?: string; keyName?: string; dim?: boolean; size?: "sm" | "md" | "lg" }) {
   const ring =

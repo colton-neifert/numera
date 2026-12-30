@@ -233,7 +233,7 @@ export function Finds() {
     if (live.night && !q("find-night") && Math.hypot(live.x - NIGHT.x, live.z - NIGHT.z) < 1.5 && consumeTalk() && !live.nearNpc && !live.talking) {
       mark("find-night");
       sfx.chime();
-      live.listen = "I only sit here after dark. South, one trunk leans. I would not bomb it. Unless I would.";
+      live.listen = "I only sit here after dark. South, one trunk leans. I would not hit it. Unless I would.";
     } else if (!live.night && q("find-night") && !q("find-warm") && Math.hypot(live.x - NIGHT.x, live.z - NIGHT.z) < 1.4) {
       mark("find-warm");
       live.listen = "The grass is still warm. They only come at night.";

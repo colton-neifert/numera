@@ -816,12 +816,12 @@ const NPCS_RAW: NpcDef[] = [
       if ((quests?.tessSkip ?? 0) >= 2) {
         return [
           { speaker: "Tess", text: `Play skip again, ${name}!! Hit the green three times!! I pay glimmers!!` },
-          { speaker: "Tess", text: hasBombsNow() ? "Bombs! Cracked walls hate them. Brin will race you to the well if you are bored." : "Brin will race you to the well if you are bored." },
+          { speaker: "Tess", text: "Brin will race you to the well if you are bored." },
         ];
       }
       return [
         { speaker: "Tess", text: `Play skip with me, ${name}!! Tap when the pebble is in the green!!` },
-        { speaker: "Tess", text: hasBombsNow() ? "Bombs! Cracked walls hate them. Three greens and I pay glimmers!!" : "Three greens. I pay glimmers!! Twenty!!" },
+        { speaker: "Tess", text: "Three greens. I pay glimmers!! Twenty!!" },
       ];
     },
   },
