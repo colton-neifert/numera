@@ -20,6 +20,8 @@ export const SFX_SLOTS: {
   quickClose: string | null;
   /** Run 437 TODO (Payton picks the clip): the blade bites into wood (trees, fences, wooden houses, crates). */
   woodThunk: string | null;
+  /** NUM-233: catching his breath after the spear flurry. Replace the placeholder with the dedicated clip. */
+  "hero-catch-breath": string | null;
 } = {
   jumpSlashYell: null,
   hitHead: null,
@@ -29,10 +31,11 @@ export const SFX_SLOTS: {
   quickTick: "quick-tick",
   quickClose: null,
   woodThunk: "tree-chop",
+  "hero-catch-breath": "hero-gasp",
 };
 
 let poolAt = 0;
-export function playSlot(slot: "jumpSlashYell" | "hitHead" | "hitBelly" | "quickOpen" | "quickTick" | "quickClose" | "woodThunk", vol = 0.9) {
+export function playSlot(slot: "jumpSlashYell" | "hitHead" | "hitBelly" | "quickOpen" | "quickTick" | "quickClose" | "woodThunk" | "hero-catch-breath", vol = 0.9) {
   const name = SFX_SLOTS[slot];
   if (name) playClip(name, vol);
 }

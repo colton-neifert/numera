@@ -7,6 +7,7 @@ import { currentPadMode, isGamepadActive, readPadSample } from "../padState";
 import { PAD, padLookFromStick } from "../padMap";
 import { live } from "./live";
 import { kneeLive, onKneeInputReset } from "./kneeBallLive";
+import { endKneePractice, kneePractice } from "./kneePractice";
 import { makeKneeControls, stepKneeControls, type KneeControlInput } from "./kneeBallInput";
 
 export type KneeDevice = "touch" | "gamepad" | "keyboard";
@@ -116,6 +117,8 @@ export function updateKneeInput(dt: number) {
     controls.mode = "spent";
     controls.prevHeld = combined() || padHeld;
     kneeLive.aim = null;
+    controls.preview = false;
+    controls.aimDismissed = true;
     kneeLive.move.dx = kneeLive.move.dz = 0;
     clearLocal();
     clearKneeDrag();
@@ -132,7 +135,7 @@ export function updateKneeInput(dt: number) {
   d.padPrev = padHeld;
   if (padCancel && !d.cancelPrev) {
     // First press cancels an aim; otherwise B leaves the match.
-    if (kneeLive.aim || controls.mode === "aim") d.cancel = true;
+    if ((kneeLive.aim && !kneeLive.aim.preview) || controls.mode === "aim") d.cancel = true;
     else {
       d.cancelPrev = padCancel;
       kneeQuit();
@@ -147,7 +150,7 @@ export function updateKneeInput(dt: number) {
   if (Math.abs(aimX) > 0.3 || Math.abs(aimY) > 0.3) d.device = "gamepad";
   if (kneeKeys.has("KeyQ") || touchState.lookLeft) aimX -= 1;
   if (kneeKeys.has("KeyT") || touchState.lookRight) aimX += 1;
-  // Keyboard-only distance: while aiming, Z throws farther and C shorter.
+  // Keyboard aim: Q/T move left/right, Z/C move away from/toward the camera.
   if (kneeKeys.has("KeyZ")) aimY += 1;
   if (kneeKeys.has("KeyC")) aimY -= 1;
   aimX += kneeTouchAim.x;
@@ -212,11 +215,16 @@ export function installKneeInput(): () => void {
     if (!GAME_KEYS.has(e.code)) return;
     e.preventDefault();
     e.stopImmediatePropagation();
+    // NUM-230: K stands the hero up from practice (the match input swallows other keys).
+    if (e.code === "KeyK" && kneePractice.active) {
+      if (!e.repeat) endKneePractice("stand");
+      return;
+    }
     if (e.code === "KeyV") {
       if (!e.repeat && !d.key) kneeButton("key", true);
     } else if (e.code === "KeyR") {
       if (!e.repeat) {
-        if (kneeLive.aim || controls.mode === "aim") kneeCancel();
+        if ((kneeLive.aim && !kneeLive.aim.preview) || controls.mode === "aim") kneeCancel();
         else kneeQuit();
       }
     }
@@ -255,10 +263,10 @@ export function installKneeInput(): () => void {
     const dy = e.clientY - lastY;
     lastX = e.clientX;
     lastY = e.clientY;
-    if (blocked() || !kneeLive.aim) return;
+    if (blocked() || !kneeLive.aim || kneeLive.aim.preview) return;
     // Moving the mouse while holding V adjusts the aim; dragging with the left button does too.
     const locked = Boolean(document.pointerLockElement);
-    kneeDrag((locked ? e.movementX : dx) * 0.005, -(locked ? e.movementY : dy) * 0.0045);
+    kneeDrag((locked ? e.movementX : dx) * 0.005, -(locked ? e.movementY : dy) * 0.005);
   };
   const pointerUp = (e: PointerEvent) => {
     if (e.pointerType !== "mouse") return;

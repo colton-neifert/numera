@@ -62,6 +62,8 @@ export const THROW_MIN = 3;
 export const THROW_MAX = 17; // hard throwing limit (m)
 export const THROW_SPEED = 11; // horizontal m/s
 export const CATCH_R = 1.35;
+/** Kal (Dec 30): the aiming circle is 5 times its previous radius, and the ball lands somewhere inside it. */
+export const AIM_CIRCLE_R = CATCH_R * 0.85 * 1.5 * 5;
 export const PICKUP_R = 0.85;
 export const TACKLE_R = 1.15;
 export const PLAYER_R = 0.38;
@@ -131,6 +133,27 @@ export function planThrow(f: KneeField, x: number, y0: number, z: number, yaw: n
     flight,
     dist: d,
     goalShot,
+  };
+}
+
+/** A hero throw toward a uniformly distributed point (by area) inside the aiming circle. */
+export function planSpreadThrow(f: KneeField, x: number, y0: number, z: number, yaw: number, dist: number, random: () => number): ThrowArc {
+  const aim = planThrow(f, x, y0, z, yaw, dist);
+  const r = AIM_CIRCLE_R * Math.sqrt(random());
+  const angle = Math.PI * 2 * random();
+  const lx = aim.land.x + Math.cos(angle) * r;
+  const lz = aim.land.z + Math.sin(angle) * r;
+  const d = Math.hypot(lx - x, lz - z);
+  const L = toLocal(f, lx, lz);
+  const flight = Math.max(0.35, d / THROW_SPEED);
+  // The aim itself stays within 3–17 m; the whole displayed circle remains a possible landing area.
+  return {
+    from: aim.from,
+    vel: { x: (lx - x) / flight, y: (BALL_R - y0) / flight + 0.5 * GRAVITY * flight, z: (lz - z) / flight },
+    land: { x: lx, z: lz },
+    flight,
+    dist: d,
+    goalShot: Math.abs(L.u) > f.w / 2 - 5 && Math.abs(L.v) <= STACK_R + 1.2,
   };
 }
 

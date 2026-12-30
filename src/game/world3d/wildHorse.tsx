@@ -64,7 +64,7 @@ function Horse({ idx, tint }: { idx: number; tint: string }) {
         live.listen = "“Whoa, whoa!”";
         sparkAt(H.x, heightAt(H.x, H.z) + 1.9, H.z, 10);
         sfx.chime();
-        playHeroVocal("soothe", 1, 1, 0.7, 500); // NUM-99: the hero says "Whoa, whoa!" in his gender + age voice
+        playHeroVocal("soothe", 1, 1, 0.7, 500); // NUM-99: the hero says "Whoa, whoa!" in his age-based voice
       }
       if (r.tamed) {
         live.listen = "It's calm now. The wild horse trusts you!";

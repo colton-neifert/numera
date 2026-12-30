@@ -41,7 +41,7 @@ const dummyLook = {
 };
 
 const rules = loadTsModule("../src/game/online/onlineRules.ts", {
-  "../looks": { BOY_LOOK: dummyLook, GIRL_LOOK: { ...dummyLook, tunic: "#2f8aa0", hairStyle: "braid" } },
+  "../looks": { BOY_LOOK: dummyLook, HAIR_STYLES: ["parted", "swept", "curly", "crop", "lowpony"].map((id) => ({ id })) },
 });
 
 test("room codes are 6 unambiguous uppercase chars and normalize cleanly", () => {
@@ -64,7 +64,7 @@ test("friends-only private room registry: create, reject unknown codes, join, sy
   assert.match(bad.error, /Room not found/i);
 
   // Create private room
-  const created = reg.createRoom("p1", "Kal", { x: 1, y: 2, z: 3, gender: "boy", look: { ...dummyLook, tunic: "#aa2222" } }, t0);
+  const created = reg.createRoom("p1", "Kal", { x: 1, y: 2, z: 3, look: { ...dummyLook, tunic: "#aa2222" } }, t0);
   assert.equal(created.ok, true);
   assert.ok(rules.isValidRoomCode(created.code));
   assert.equal(created.peers.length, 0);
@@ -177,4 +177,17 @@ test("remote online heroes carry their own age and wear the real hero sword and 
   assert.match(remote, /questsOverride: st\.age === "teen"/);
   const client = readFileSync(new URL("../src/game/online/onlineClient.ts", import.meta.url), "utf8");
   assert.match(client, /age: heroAgeOf\(/);
+});
+
+test("NUM-234: older online peers become the boy hero and gender is no longer synced", () => {
+  const legacy = rules.sanitizeHeroState({ gender: "girl", look: { ...dummyLook, hairStyle: "bob", lashes: "long", nose: "round", tunic: "#aa2222" } });
+  assert.equal("gender" in legacy, false);
+  assert.equal(legacy.look.hairStyle, "parted");
+  assert.equal(legacy.look.lashes, dummyLook.lashes);
+  assert.equal(legacy.look.nose, dummyLook.nose);
+  assert.equal(legacy.look.tunic, "#aa2222");
+  assert.deepEqual(rules.sanitizeHeroState({ gender: "girl" }).look.hairStyle, "parted");
+  assert.equal(rules.sanitizeHeroState({ look: { ...dummyLook, hairStyle: "curly" } }).look.hairStyle, "curly");
+  const client = readFileSync(new URL("../src/game/online/onlineClient.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(client, /heroGender/);
 });

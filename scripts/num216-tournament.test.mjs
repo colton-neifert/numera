@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 // NUM-216: scheduled knee ball tournaments, team shirts, cutscene guard and invitations.
 import { test, beforeEach, after } from "node:test";
 import assert from "node:assert/strict";
@@ -179,28 +180,46 @@ test("the test kit starts a match at any time through the flag man", () => {
   }
 });
 
-test("invitations close for a visit or a whole tournament", () => {
-  const f = m.field;
-  const show = (hour, dist = 30) => T.kneeInvitationOpen(T.dayAt(hour), f, f.x + dist, f.z, true);
-  assert.equal(show(14), false);
+test("tournament countdown appears only in New Town and has no join buttons", async () => {
+  const { inTown, KNEEBALL_FIELD } = await E.load("world3d/newTownRules.ts");
+  const notice = (hour, x, z, playing = false) => T.kneeTournamentNotice(x, z, T.dayAt(hour), playing);
+  const start = T.dayAt(9) + 37 / T.GAME_DAY_S;
+  assert.equal(T.kneeTournamentNotice(300, 460, start), "Knee ball tournament starts in 83 s");
+  assert.equal(notice(14, 300, 460), null);
+  assert.equal(notice(9, 0, 0), null, "no countdown far away");
+  assert.equal(notice(9, 300, 460 + 127), null, "just outside New Town");
+  assert.equal(inTown(KNEEBALL_FIELD.x, KNEEBALL_FIELD.z), true);
+  assert.match(notice(9, KNEEBALL_FIELD.x, KNEEBALL_FIELD.z), /^Knee ball tournament starts in \d+ s$/);
+  assert.equal(notice(16.5, 250, 460), "Knee ball tournament starts in 120 s", "walking into town shows it");
+  assert.equal(notice(9, 300, 460, true), null, "hidden during a match");
   localStorage.setItem("numera.kit", "1");
-  assert.equal(show(14, 81), false);
-  assert.equal(show(14, 80), true);
-  T.closeKneeInvitation(T.dayAt(14));
-  assert.equal(show(14), false);
-  assert.equal(T.canJoinTournament(), true);
-  show(14, 100);
-  assert.equal(show(14), true);
+  assert.equal(notice(14, 300, 460), null, "the test kit adds no remote play popup");
 
-  assert.equal(show(9, 300), true);
-  T.closeKneeInvitation(T.dayAt(9));
-  assert.equal(show(9.5, 300), false);
-  assert.equal(show(9.5, 30), false);
-  localStorage.removeItem("numera.kit");
-  assert.equal(show(14, 300), false);
-  assert.equal(show(16.5, 300), true);
-  T.closeKneeInvitation(T.dayAt(16.5));
-  assert.equal(show(16.6, 300), false);
-  assert.equal(show(22, 300), false);
-  assert.equal(show(9, 300), true);
+  const hud = readFileSync(new URL("../src/game/components/KneeBallHud.tsx", import.meta.url), "utf8");
+  const popup = hud.slice(hud.indexOf("function TournamentInvite"), hud.indexOf("function ScorePanel"));
+  assert.ok(popup.includes("kneeTournamentNotice(live.x, live.z, live.day"));
+  assert.equal(/<button|Play!|Not now|joinKneeBall/.test(popup), false);
+  const field = readFileSync(new URL("../src/game/world3d/KneeBall.tsx", import.meta.url), "utf8");
+  assert.match(field, /announcerQuiet\(live\) \|\| !inTown\(live\.x, live\.z\)/);
+});
+
+test("joining away from the field neither teleports the hero nor starts a match", async () => {
+  localStorage.setItem("numera.kit", "1");
+  live.x = 300;
+  live.z = 460;
+  assert.equal(E.A.applyKneeBallAct(E.A.KNEE_JOIN_ACT), true);
+  assert.equal(kneeLive.playing, false);
+  assert.equal(live.x, 300);
+  assert.equal(live.z, 460);
+
+  live.house = "inn";
+  assert.equal(E.A.joinKneeBall(), false);
+  assert.equal(live.house, "inn", "joining does not pull the hero out of a house");
+  live.house = null;
+
+  const flag = E.A.flagManWorld(m.field);
+  live.x = flag.x + 2;
+  live.z = flag.z;
+  assert.equal(E.A.applyKneeBallAct(E.A.KNEE_JOIN_ACT), true);
+  assert.equal(kneeLive.playing, true, "the flag man at the field still starts the match");
 });

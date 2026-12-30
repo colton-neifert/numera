@@ -205,7 +205,6 @@ export function sampleLocalHeroState(): OnlineHeroState {
     rideKind: live.rideKind || "",
     holding: live.holding || "sword",
     roomKey: currentLocalRoomKey(),
-    gender: g.heroGender === "girl" ? "girl" : "boy",
     look: g.heroLook,
     outfit: g.heroOutfit || g.wearSuit || "",
     hasSword: Boolean(g.hasSword),

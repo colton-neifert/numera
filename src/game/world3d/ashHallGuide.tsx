@@ -98,9 +98,8 @@ function Signpost() {
           <planeGeometry args={[1.2, 0.36]} />
           <meshLambertMaterial map={tex} />
         </mesh>
-        {/* NUM-88: the spawn side of the board is this -Z face; a plain PI turn shows the text mirrored
-            ("LLAH S'HSA"), so flip it left-right (scale -1 on X) and turn it over so it reads forward. */}
-        <mesh position={[0, 0, -0.037]} rotation={[0, Math.PI, 0]} scale={[-1, 1, 1]}>
+        {/* The spawn side is the -Z face. Turning the plane 180 degrees around Y keeps its text readable. */}
+        <mesh position={[0, 0, -0.037]} rotation={[0, Math.PI, 0]}>
           <planeGeometry args={[1.2, 0.36]} />
           <meshLambertMaterial map={tex} />
         </mesh>

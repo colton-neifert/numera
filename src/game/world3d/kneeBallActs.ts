@@ -6,11 +6,15 @@ import { useGame } from "../store";
 import { sfx } from "../audio";
 import { live } from "./live";
 import { heightAt } from "./field";
-import { applyKneeRequests, heroHasBall, kneeLive, kneeStandingUp, resetKneeInput, registerKneeEnd, setKneePlaying, setKneeStandingUp, resetAllRegisteredKneePoses } from "./kneeBallLive";
+import { applyKneeRequests, heroHasBall, kneeLive, kneeStandingUp, resetKneeInput, registerKneeEnd, registerKneeCutsceneClear, setKneePlaying, setKneeStandingUp, resetAllRegisteredKneePoses } from "./kneeBallLive";
 import { TEAM_NAMES, insideField, kneeBallHome, toWorld, type KneeField } from "./kneeBallRules";
 import { heroOf, holderOf, heroResult, leaveHeroMatch, startHeroMatch, stepMatch, yawTo, type KneeMatch } from "./kneeBallSim";
 import { canJoinTournament, hourOf, kneeTestKitOn, nextTournamentWords, noteKitJoin, stepTournament, windowAt } from "./kneeTournament";
-import { playKneeSound, startKneeCrowd, stopKneeCrowd } from "../kneeSounds";
+import { playKneeSound, startKneeCrowd, stopKneeCrowd, syncKneeMatchMusic } from "../kneeSounds";
+import { cheat, cheatHeld, cheatSceneActive, cheatState, clearCheat, skipCheatScene } from "./kneeCheat";
+import { clearKneeCutscene, registerKneeCutsceneEnd, rememberKneeCutscene } from "./kneeMatchBusy";
+import { clearPracticeMatch, isPractice, kneePractice, setPracticeEvents, tickKneePractice } from "./kneePractice";
+import { breakUpPickup, clearPickupMatch, isPickup, kneePickup, tickPickup } from "./kneePickup";
 
 export const KNEE_FLAGMAN_ID = "kneeball-flagman";
 export const KNEE_JOIN_ACT = "knee-ball-play";
@@ -155,85 +159,33 @@ function takeControl() {
   live.hurtT = 0;
 }
 
-/** More than this far from the flag man (m): picking Play first takes the hero to him. */
+/** The hero must be beside the flag man (m) to join a match. */
 export const KNEE_FLAGMAN_FAR_M = 8;
-let pendingIndoorJoin = false;
-  kneeLive.pendingJoin = false;
 
 export function kneeJoinAvailable(): boolean {
-  if (kneeTestKitOn()) return true;
-  if (live.house) return windowAt(live.day) !== null;
-  return canJoinTournament(false);
-}
-
-/** Cancel a join that was waiting for the outdoor field to appear (loading another save, for example). */
-export function cancelPendingKneeJoin() {
-  pendingIndoorJoin = false;
-  kneeLive.pendingJoin = false;
-  drawFade(0);
+  return canJoinTournament();
 }
 
 export function joinKneeBall(): boolean {
   if (kneeLive.playing) return true;
-  if (pendingIndoorJoin) return true;
-  const indoor = Boolean(live.house);
   // NUM-216: knee ball is only played during a tournament, unless the test kit is on.
   if (!kneeJoinAvailable()) {
     live.hint = "No knee ball tournament right now. " + nextTournamentWords(hourOf(live.day));
     return false;
   }
   const g0 = useGame.getState();
-  if (!kneeLive.match && !indoor) {
-    live.hint = "Come back to the knee ball field to play!";
+  const f = kneeLive.match?.field ?? kneeBallHome();
+  const flag = flagManWorld(f);
+  if (live.house || !kneeLive.match || Math.hypot(live.x - flag.x, live.z - flag.z) > KNEE_FLAGMAN_FAR_M) {
+    live.hint = "Go to the knee ball field and talk to the flag man to play!";
     return false;
   }
-  // Leaving a house is allowed only when Play takes the hero out to the flag man.
-  const house = live.house;
-  if (indoor) live.house = null;
   const why = interruption(g0.currentWorld ?? "meadow");
-  if (indoor) live.house = house;
   if (why || live.dragonRide || live.cornMazeActive || live.doorUse || live.shopDoor || live.dine) {
     live.hint = "You can play knee ball after this.";
     return false;
   }
-
-  const f = kneeLive.match?.field ?? kneeBallHome();
-  const flag = flagManWorld(f);
-  if (indoor || Math.hypot(live.x - flag.x, live.z - flag.z) > KNEE_FLAGMAN_FAR_M) {
-    const before = { x: live.x, y: live.y, z: live.z };
-    takeControl();
-    if (indoor) {
-      live.house = null;
-      live.houseY = 0;
-      live.nearExit = false;
-      live.houseHold = 0;
-      live.houseFace = false;
-      live.roomFade = 0;
-      live.roomFadeOut = false;
-      live.bed = null;
-      if (house === "inn") {
-        live.innFloor = 0;
-        live.innInRoom = false;
-      }
-    }
-    const spot = kneeExitSpot(f);
-    live.x = spot.x;
-    live.z = spot.z;
-    live.y = heightAt(spot.x, spot.z);
-    live.yaw = yawTo(spot.x, spot.z, flag.x, flag.z);
-    live.grounded = true;
-    live.place = { world: "meadow", x: live.x, z: live.z, house: null };
-    noteJump(before.x, before.y, before.z);
-    if (!kneeLive.match) {
-      // The field mounts once the hero is outside again; attachKneeMatch then starts the match.
-      pendingIndoorJoin = true;
-      kneeLive.pendingJoin = true;
-      drawFade(1);
-      return true;
-    }
-  }
   const m = kneeLive.match;
-  if (!m) return false;
   const g = useGame.getState();
   setKneeStandingUp(false);
   resetKneeInput();
@@ -251,6 +203,7 @@ export function joinKneeBall(): boolean {
   live.holding = "none";
   live.swordDrawn = false;
   m.events.length = 0;
+  clearKneeCutscene();
   startHeroMatch(m);
   noteKitJoin();
   setKneePlaying(true);
@@ -294,6 +247,15 @@ export function onKneePoseReset(fn: (immediate: boolean) => void) {
 
 /** Every way out of a match: clears the match session, stands the hero up and gives controls back. */
 export function endKneeBall(reason: KneeEndReason) {
+  try {
+    endKneeBallInner(reason);
+  } finally {
+    const m = kneeLive.match;
+    syncKneeMatchMusic(kneeLive.playing, m);
+  }
+}
+
+function endKneeBallInner(reason: KneeEndReason) {
   const was = kneeLive.playing;
   if (!was && kneeStandingUp()) {
     // The match is already cleaned up and paid. Only the pose and return fade remain.
@@ -309,6 +271,27 @@ export function endKneeBall(reason: KneeEndReason) {
     return;
   }
   const m = kneeLive.match;
+  // NUM-230: any way out of practice puts the field back.
+  if (isPractice(m)) {
+    kneePractice.active = false;
+    clearPracticeMatch(m);
+    if (m) m.resting = true;
+  }
+  // NUM-230: any way out of a pickup game puts every villager back in play.
+  if (isPickup(m)) {
+    kneePickup.active = false;
+    clearPickupMatch(m);
+    // After a pickup game the friends wave goodbye and go back to their games.
+    if (reason !== "load") breakUpPickup(windowAt(live.day) ? "tournament" : "done");
+    else {
+      kneePickup.friends = [];
+      kneePickup.pos = {};
+    }
+  }
+  // NUM-239: the match is over for the hero; the sidelined villagers return.
+  if (m && was) m.sidelined = [];
+  // NUM-216: leaving or ending during the cheater scene clears it (players back on their knees, camera back).
+  clearCheat(m);
   const result = was && m && m.phase === "over" ? kneeResultText(m) : "";
   // Pay only a finished match that ended normally. Quitting or being interrupted before the end pays nothing.
   if (was && m && reason === "end" && m.phase === "over") payPrize(m);
@@ -352,10 +335,9 @@ export function endKneeBall(reason: KneeEndReason) {
     reason === "death" ||
     reason === "house" ||
     reason === "dungeon" ||
-    reason === "teleport" ||
-    (reason === "cutscene" && !moved);
+    reason === "teleport";
   if (!keepThere) {
-    if (moved || reason === "end" || reason === "save") {
+    if (moved || reason === "end" || reason === "save" || reason === "cutscene") {
       const exit = kneeExitSpot(f);
       const flag = flagManWorld(f);
       live.x = exit.x;
@@ -370,6 +352,9 @@ export function endKneeBall(reason: KneeEndReason) {
   } else if (reason === "death") {
     // The death routine takes him home; stand him on the ground until it does.
     live.grounded = true;
+  }
+  if (reason === "cutscene") {
+    rememberKneeCutscene({ x: live.x, y: live.y, z: live.z, yaw: live.yaw });
   }
   if (reason === "load") kneePlay.cameraJump = null;
   else noteJump(before.x, before.y, before.z);
@@ -390,9 +375,11 @@ function returnFade(reason: KneeEndReason, moved: boolean) {
 }
 
 registerKneeEnd((reason) => {
-  if (pendingIndoorJoin) cancelPendingKneeJoin();
+  clearKneeCutscene();
   endKneeBall(reason);
 });
+registerKneeCutsceneEnd(() => endKneeBall("cutscene"));
+registerKneeCutsceneClear(clearKneeCutscene);
 
 /** Frame-to-frame check for interruptions. Called by both the match and the hero controller. */
 export function checkKneeInterruptions(worldId = "meadow"): boolean {
@@ -463,6 +450,14 @@ function playKneeEvents(m: KneeMatch, events: string[], before: { score: [number
         break;
       case "end":
         playKneeSound("whistle-double", 0.9, dField);
+        if (kneeLive.playing) {
+          if (m.score[0] > m.score[1]) playKneeSound("crowd-win", 0.75, dField, 110);
+          else if (m.score[0] < m.score[1]) playKneeSound("crowd-aww", 0.6, dField, 110);
+        }
+        break;
+      case "cheat-whistle":
+        // NUM-216: the referee stops play when the cheater is caught on his feet.
+        playKneeSound("whistle-double", 0.8, dField);
         break;
     }
   }
@@ -522,13 +517,35 @@ function handleEvents(m: KneeMatch, before: {
         break;
       case "end":
         break;
+      case "cheat-whistle":
+        kneeMessage("Hey! Knees only! You sit out.", 3.2);
+        break;
+      case "cheat-back":
+        kneeMessage("He's back on his knees. Play on!", 1.8);
+        break;
     }
   }
 }
 
 /** One frame of the match, run by KneeBall.tsx. */
 export function tickKneeBall(m: KneeMatch, dt0: number) {
+  try {
+    tickKneeBallInner(m, dt0);
+  } finally {
+    const current = kneeLive.match;
+    syncKneeMatchMusic(kneeLive.playing, current);
+  }
+}
+
+function tickKneeBallInner(m: KneeMatch, dt0: number) {
   const dt = Math.max(0, Math.min(0.05, Number.isFinite(dt0) ? dt0 : 0));
+  // NUM-230: pickup friends follow the hero, and a pickup game ends or breaks up here.
+  tickPickup(dt);
+  // NUM-230: practice runs on its own, alone on the field.
+  if (kneePractice.active && tickKneePractice(m, dt, (mm, d) => stepMatch(mm, d, kneeLive.move))) {
+    followKneeHero();
+    return;
+  }
   if (checkKneeInterruptions()) return;
 
   if (!kneeLive.playing) {
@@ -578,6 +595,7 @@ export function tickKneeBall(m: KneeMatch, dt0: number) {
         kneePlay.stage = "fadeIn";
         kneePlay.t = 0;
         kneePlay.kneeling = true;
+        playKneeSound("knee-slide", 0.8, 0);
         drawFade(1);
         followKneeHero();
       }
@@ -702,14 +720,6 @@ export function followKneeHero() {
 export function attachKneeMatch(m: KneeMatch, level: number) {
   kneeLive.match = m;
   kneeLive.level = level;
-  if (pendingIndoorJoin) {
-    pendingIndoorJoin = false;
-    kneeLive.pendingJoin = false;
-    // The outdoor field was away: bring the tournament up to the current clock, keeping any waiting sound call.
-    stepTournament(m, live.day, 0, false, true);
-    drawFade(0);
-    joinKneeBall();
-  }
 }
 
 export function detachKneeMatch(m: KneeMatch) {
@@ -723,3 +733,60 @@ export function detachKneeMatch(m: KneeMatch) {
   kneeLive.messageT = 0;
   resetKneeInput();
 }
+
+/**
+ * NUM-216 test hook, not a player feature: only while the test kit is on, lets a test force the cheater,
+ * skip the scene, speed the match clock and read the cheat state. Nothing is added to any menu.
+ */
+function installCheatTestHook() {
+  if (typeof window === "undefined") return;
+  const w = window as unknown as { __kneeCheatTest?: unknown };
+  if (w.__kneeCheatTest) return;
+  w.__kneeCheatTest = {
+    state: () => (kneeTestKitOn() ? cheatState() : null),
+    force: (v: boolean | null, at: number | null = null) => {
+      if (!kneeTestKitOn()) return false;
+      cheat.force = v;
+      cheat.forceAt = at;
+      return true;
+    },
+    skip: () => {
+      if (kneeTestKitOn()) skipCheatScene();
+    },
+    setClock: (s: number) => {
+      const m = kneeLive.match;
+      if (kneeTestKitOn() && m && m.phase === "play") m.clock = s;
+    },
+    scene: () => cheatSceneActive(),
+    held: () => cheatHeld(),
+  };
+}
+setPracticeEvents((events, m) => {
+  playKneeEvents(m, events, { score: [m.score[0], m.score[1]], holder: m.ball.holder, mode: m.ball.mode });
+});
+
+installCheatTestHook();
+
+/** A tap or click during the cheater scene skips it. */
+function installCheatSkip() {
+  if (typeof window === "undefined") return;
+  window.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (!cheatSceneActive() || !cheatHeld()) return;
+      const t = e.target as HTMLElement | null;
+      if (t && t.closest && t.closest("button")) return;
+      skipCheatScene();
+    },
+    true,
+  );
+  window.addEventListener(
+    "keydown",
+    (e) => {
+      if (!cheatSceneActive() || !cheatHeld()) return;
+      if (e.code === "Space" || e.code === "Enter" || e.code === "Escape") skipCheatScene();
+    },
+    true,
+  );
+}
+installCheatSkip();

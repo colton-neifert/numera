@@ -51,11 +51,4 @@ await page.evaluate(() => {
 });
 await shotCanvas("/workspace/screenshots/village-boy.png");
 
-await page.evaluate(() => {
-  window.__gameTest.set({ heroGender: "girl" });
-  const live = window.__gameTest.live();
-  live.holding = "boom";
-});
-await shotCanvas("/workspace/screenshots/village-girl.png");
-
 await browser.close();

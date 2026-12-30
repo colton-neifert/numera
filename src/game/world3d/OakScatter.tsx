@@ -6,6 +6,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
 import { GABLE_THICKNESS, townBarn, townGable } from "./newTownGables";
+import { DoorPlanks, HouseTint, KitWindow, PlasterMaterial, SlopeTiles, TimberFrame, houseWallTint } from "./houseKitDetail";
 import { StaticMerge } from "./staticMerge";
 import { scatterEntry, scatterFooting, scatterTerrain } from "./oakScatterEntry";
 import { localToWorld } from "./oakScatter";
@@ -37,6 +38,19 @@ function Box({ p, s, c, ry = 0, rx = 0 }: { p: [number, number, number]; s: [num
   );
 }
 
+/** NUM-231: plaster wall block with a timber frame and stone base course. */
+function WallBox({ w, d, h, c }: { w: number; d: number; h: number; c: string }) {
+  return (
+    <>
+      <mesh position={[0, h / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[w, h, d]} />
+        <PlasterMaterial color={c} />
+      </mesh>
+      <TimberFrame w={w} d={d} h={h} />
+    </>
+  );
+}
+
 function gableShape(points: [number, number][]) {
   const s = new THREE.Shape();
   points.forEach(([x, y], i) => (i === 0 ? s.moveTo(x, y) : s.lineTo(x, y)));
@@ -55,11 +69,28 @@ function Gable({ w, d, y, rise, c, alongZ = false, over = 0.6 }: { w: number; d:
       <mesh position={[0, rise / 2, half / 2]} rotation={[ang, 0, 0]} castShadow receiveShadow>
         <boxGeometry args={[len, GABLE_THICKNESS, slope]} />
         <meshStandardMaterial color={c} roughness={0.85} />
+        <SlopeTiles len={len} slope={slope} thick={GABLE_THICKNESS} color={c} seed={1} />
       </mesh>
       <mesh position={[0, rise / 2, -half / 2]} rotation={[-ang, 0, 0]} castShadow receiveShadow>
         <boxGeometry args={[len, GABLE_THICKNESS, slope]} />
         <meshStandardMaterial color={c} roughness={0.85} />
+        <SlopeTiles len={len} slope={slope} thick={GABLE_THICKNESS} color={c} seed={2} />
       </mesh>
+      {/* NUM-231: fascia boards under the eaves and barge boards down the gable rakes */}
+      {[1, -1].map((s) => (
+        <mesh key={"fascia" + s} position={[0, -0.02, s * (half + 0.02)]} rotation={[s * ang, 0, 0]} castShadow>
+          <boxGeometry args={[len + 0.04, 0.22, 0.08]} />
+          <meshStandardMaterial color={DARK_WOOD} roughness={0.85} />
+        </mesh>
+      ))}
+      {[1, -1].flatMap((s) =>
+        [1, -1].map((t) => (
+          <mesh key={`barge${s}${t}`} position={[s * (len / 2 + 0.03), rise / 2 + 0.08, (t * half) / 2]} rotation={[t * ang, 0, 0]} castShadow>
+            <boxGeometry args={[0.08, 0.28, slope + 0.1]} />
+            <meshStandardMaterial color={WOOD} roughness={0.85} />
+          </mesh>
+        )),
+      )}
       {[1, -1].map((s) => (
         <mesh key={s} position={[s * ((alongZ ? d : w) / 2 - 0.02), 0, 0]} rotation={[0, Math.PI / 2, 0]}>
           <shapeGeometry args={[gableShape(points)]} />
@@ -86,23 +117,9 @@ function BarnRoof({ w, d, y, c }: { w: number; d: number; y: number; c: string }
   );
 }
 
-function Window({ p, ry = 0, w = 1.1, h = 1.3 }: { p: [number, number, number]; ry?: number; w?: number; h?: number }) {
-  return (
-    <group position={p} rotation={[0, ry, 0]}>
-      <mesh>
-        <boxGeometry args={[w + 0.2, h + 0.2, 0.1]} />
-        <meshStandardMaterial color={DARK_WOOD} roughness={0.85} />
-      </mesh>
-      <mesh position={[0, 0, 0.03]}>
-        <boxGeometry args={[w, h, 0.1]} />
-        <meshStandardMaterial color={GLASS} emissive="#c8902a" emissiveIntensity={0.25} roughness={0.4} />
-      </mesh>
-      <mesh position={[0, 0, 0.09]}>
-        <boxGeometry args={[0.06, h, 0.04]} />
-        <meshStandardMaterial color={DARK_WOOD} />
-      </mesh>
-    </group>
-  );
+function Window({ p, ry = 0, w = 1.1, h = 1.3, shutters = false }: { p: [number, number, number]; ry?: number; w?: number; h?: number; shutters?: boolean }) {
+  // NUM-231: set into the wall, framed, with a sill, mullions and sometimes shutters.
+  return <KitWindow p={p} ry={ry} w={w} h={h} shutters={shutters} />;
 }
 
 /** Windows on the four faces of the main block, skipping the door on the front (+z). */
@@ -117,7 +134,7 @@ function Windows({ h, y }: { h: ScatterHouse; y: number }) {
     const outside = scatterTerrain(p.x, p.z) - floor;
     const yy = Math.max(y, outside + 0.9);
     if (yy + 0.75 > h.h) return;
-    out.push(<Window key={key} p={[x, yy, z]} ry={ry} />);
+    out.push(<Window key={key} p={[x, yy, z]} ry={ry} shutters={key.charCodeAt(1) % 2 === 0} />);
   };
   const nx = Math.max(1, Math.floor(h.w / 4.5));
   const nz = Math.max(1, Math.floor(h.d / 4.5));
@@ -152,6 +169,7 @@ function Door({ h }: { h: ScatterHouse }) {
         <boxGeometry args={[DOOR_W * 0.85, DOOR_H, 0.12]} />
         <meshStandardMaterial color="#5a3820" roughness={0.8} />
       </mesh>
+      <DoorPlanks w={DOOR_W * 0.85} h={DOOR_H} />
       <Box p={[-DOOR_W * 0.425 - 0.1, (DOOR_H + 0.2) / 2, 0.02]} s={[0.18, DOOR_H + 0.2, 0.18]} c={STONE} />
       <Box p={[DOOR_W * 0.425 + 0.1, (DOOR_H + 0.2) / 2, 0.02]} s={[0.18, DOOR_H + 0.2, 0.18]} c={STONE} />
       <Box p={[0, DOOR_H + 0.2, 0.02]} s={[DOOR_W * 0.85 + 0.4, 0.2, 0.2]} c={STONE} />
@@ -245,7 +263,7 @@ function House({ h }: { h: ScatterHouse }) {
   const g = scatterGround(h);
   const { w, d } = h;
   const rise = scatterRoofRise(h);
-  const body = <Box p={[0, h.h / 2, 0]} s={[w, h.h, d]} c={h.wall} />;
+  const body = <WallBox w={w} d={d} h={h.h} c={h.wall} />;
   const wg = wingOf(h);
   let shape: React.ReactNode;
   if (h.shape === "lshape" && wg) {
@@ -256,7 +274,7 @@ function House({ h }: { h: ScatterHouse }) {
         {body}
         <Gable w={w} d={d} y={h.h} rise={rise} c={h.roof} />
         <group position={[w / 2 - ww / 2, 0, -d / 2 - wd / 2]}>
-          <Box p={[0, h.h / 2, 0]} s={[ww, h.h, wd]} c={h.wall} />
+          <WallBox w={ww} d={wd} h={h.h} c={h.wall} />
           <Gable w={ww} d={wd} y={h.h} rise={rise * 0.85} c={h.roof} alongZ />
           <Window p={[ww / 2 + 0.05, 2.1, 0]} ry={Math.PI / 2} />
         </group>
@@ -288,7 +306,7 @@ function House({ h }: { h: ScatterHouse }) {
       <>
         <mesh position={[0, h.h / 2, 0]} castShadow receiveShadow>
           <cylinderGeometry args={[r, r + 0.25, h.h, 18]} />
-          <meshStandardMaterial color={h.wall} roughness={0.92} />
+          <PlasterMaterial color={h.wall} />
         </mesh>
         {[3.4, 6.4].map((y) => (
           <mesh key={y} position={[0, y, 0]}>
@@ -343,7 +361,7 @@ function House({ h }: { h: ScatterHouse }) {
       <>
         {body}
         <Gable w={w} d={d} y={h.h} rise={rise} c={h.roof} />
-        <Box p={[0, h.h / 2 + 0.2, 0]} s={[w + ext * 2, h.h + 0.4, cw]} c={h.wall} />
+        <group><WallBox w={w + ext * 2} d={cw} h={h.h + 0.4} c={h.wall} /></group>
         <Gable w={w + ext * 2} d={cw} y={h.h + 0.4} rise={rise * 0.9} c={h.roof} />
         <Chimney p={[w / 2 - 1.6, -d / 2 + 1.6]} top={h.h + rise + 0.8} />
       </>
@@ -385,7 +403,7 @@ export function OakScatter() {
     <group ref={root} name="oakstead-scatter">
       <StaticMerge>
         {houses.map((h) => (
-          <House key={h.id} h={h} />
+          <HouseTint.Provider key={h.id} value={houseWallTint(h.id, h.wall, h.shape)}><House h={h} /></HouseTint.Provider>
         ))}
         <OakScatterYards />
       </StaticMerge>

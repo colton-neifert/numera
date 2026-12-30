@@ -194,7 +194,7 @@ export const CINE_VOICE_RATE: Record<string, number> = {};
 /** The scared hero gasps on a wordless quake shot. */
 export const HERO_GASP = "hero-gasp";
 
-export type VoiceCtx = { cineId: string; index: number; gender?: "boy" | "girl"; age?: "young" | "teen" };
+export type VoiceCtx = { cineId: string; index: number; age?: "young" | "teen" };
 
 /** Which real spoken clip to play when this shot's line starts (NUM-112: never returns gibberish/babble). */
 export function voiceFor(s: Shot, _r = 0, ctx?: VoiceCtx): { clip: string; rate: number } | null {
@@ -204,9 +204,8 @@ export function voiceFor(s: Shot, _r = 0, ctx?: VoiceCtx): { clip: string; rate:
     return null;
   }
   if (s.say && s.say.trim()) {
-    const g = ctx.gender === "girl" ? "girl" : "boy";
-    const clip = s.who === HERO_WHO ? `cutscenes/${ctx.cineId}-${ctx.index}-${g}` : `cutscenes/${ctx.cineId}-${ctx.index}`;
-    const rate = s.who === HERO_WHO && ctx.age === "teen" ? (g === "girl" ? 0.95 : 0.9) : 1;
+    const clip = s.who === HERO_WHO ? `cutscenes/${ctx.cineId}-${ctx.index}-boy` : `cutscenes/${ctx.cineId}-${ctx.index}`;
+    const rate = s.who === HERO_WHO && ctx.age === "teen" ? 0.9 : 1;
     return { clip, rate };
   }
   if (s.who === HERO_WHO && (s.expr === "scared" || s.expr === "surprised") && (s.quake ?? 0) > 0) return { clip: HERO_GASP, rate: 1 };

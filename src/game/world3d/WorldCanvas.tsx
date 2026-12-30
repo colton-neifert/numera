@@ -515,6 +515,8 @@ import { beginDoorUse } from "./shopDoorStart";
 import { RestLedges } from "./restLedges";
 import { restLedgeFloor } from "./restLedgeRules";
 import { HEAVY_RATE } from "./heavySword";
+import { FLURRY_STAB_S, completeFlurryStab, flurryBlocksAttack, resetSpearFlurry, spearFlurry, stepSpearFlurry } from "./spearFlurry";
+import { beginMelee, canBufferSwing, canChainSwing, COMBO_WINDOW_S, currentMeleeId, isSpearGear, melee, meleeRate, worldMeleeBlocked, markWorldMelee } from "./meleeFeel";
 import { camFollowStep } from "./cameraFollow";
 import { installMemShare, memShareOn } from "./memShare";
 import { MemSharePass } from "./MemSharePass";
@@ -1036,11 +1038,11 @@ function strikeFoeP2(worldId: WorldId, id: string, kind: string, x: number, z: n
 const JUMP_SECOND_GAP = 0.22;
 const jumpSecond: { id: string; kind: string; at: number }[] = [];
 
-function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: number, z: number, element = live.blade, mult = 1, secondTick = false): "hit" | "kill" | false {
+function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: number, z: number, element = live.blade, mult = 1, secondTick = false, meleeId?: number): "hit" | "kill" | false {
   if (!p2Strike) rumble("swordHit");
   const g = useGame.getState();
   if ((g.defeated[worldId] ?? []).includes(id)) return false;
-  if (!secondTick && live.playT - (live.foeHitT[id] ?? -9) < 0.42) return false;
+  if (!secondTick && worldMeleeBlocked(id, meleeId, live.playT, live.foeHitT[id])) return false;
   // NUM-61: no hits while King Malverak talks; double damage while he is out of breath (malverakPhases.ts).
   if (id === MALV_ID && MALV.fight && !hittable(MALV.fight.state)) return false;
   if (id === MALV_ID && MALV.fight) mult *= damageMult(MALV.fight.state, MALV.fight.staggerT > 0);
@@ -1056,6 +1058,7 @@ function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: n
   // Run 152 SPIN_MULT: a spin multiplies the whole normal hit (blade element bonus included): x2 / x3 / x4.
   const hp = (live.foeHp[id] ?? max) - Math.max(1, dmg + bonus) * mult;
   live.foeHitT[id] = live.playT;
+  markWorldMelee(id, p2Strike ? undefined : meleeId, live.playT);
   live.foeHp[id] = hp;
   puffAt(x, z, undefined, true);
   {
@@ -1094,7 +1097,7 @@ function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: n
   } else {
   live.spark = Math.max(live.spark, dmg > 1 ? 1 : 0.72);
   // Run 157 HIT_FEEL: 75-90 ms hit-stop (the blade catches), a short camera kick, then knockback in FoeBody.
-  live.hitStop = Math.max(live.hitStop, dmg > 1 ? 0.09 : 0.075);
+  if (spearFlurry.phase !== "flurry") live.hitStop = Math.max(live.hitStop, dmg > 1 ? 0.09 : 0.075);
   live.trauma = Math.min(1, live.trauma + (dmg > 1 ? 0.4 : 0.28));
   }
   if (hp > 0) {
@@ -3206,7 +3209,8 @@ function Player({
   useFrame((_, rawDt) => {
     const raw = Math.min(0.05, Math.max(0, rawDt));
     if (live.hitStop > 0) live.hitStop = Math.max(0, live.hitStop - raw);
-    const dt = live.hitStop > 0 ? raw * 0.12 : raw;
+    // NUM-233: hits must not slow the 25-stab spear flurry.
+    const dt = live.hitStop > 0 && spearFlurry.phase !== "flurry" ? raw * 0.12 : raw;
     live.paused = paused || live.doorMath || Boolean(live.chestOpen) || quickSel.open || worldMap.open; // NUM-54: the D-pad quick-select pauses the world
     {
       // Brief 10: when talk / a menu / a quiz closes, drop stale queued presses (no jump from the closing Space).
@@ -4403,7 +4407,7 @@ function Player({
       }
       // Run 455 SWING_SLOW (Payton t1379u): swinging the sword while running slows him to a standing swing (just the
       // small step into the cut); normal speed comes back once the swing ends.
-      const swingSlow = live.swinging && live.holding === "sword" && !live.mounted && !live.swim;
+      const swingSlow = (spearFlurry.phase === "flurry" || spearFlurry.phase === "breath" || (live.swinging && live.holding === "sword")) && !live.mounted && !live.swim;
       if (swingSlow) {
         speedMag = 0;
         swingRamp.current = -1; // swinging: arm the ramp for when the swing ends
@@ -5650,19 +5654,38 @@ function Player({
       heldPrev.current = live.holding ?? "";
     }
 
+    // NUM-233: drop the spear special if the hero is knocked out, climbs away, or leaves this world area.
+    if (
+      spearFlurry.phase !== "idle" &&
+      (live.passedOut || live.zipping || live.climbing || live.knock || live.mounted || live.swim)
+    ) {
+      if (spearFlurry.phase === "flurry") {
+        live.swinging = false;
+        live.swingU = 0;
+        live.slash = null;
+      }
+      if (spearFlurry.phase === "charge") live.charging = false;
+      resetSpearFlurry(spearFlurry, isSwingHeld());
+    }
+
+    let flurryNext = false;
+    let flurryCarry = 0;
+    let flurryEnded = false;
     if (!freeze && !live.zipping && !live.climbing) {
       // Run 451 SWORD_BOUNCE: plan the cut against walls / trunks / rocks in front (skid back so the blade tip only
       // touches), then clamp / reverse swingU below. Only the sword's ground cuts; the jump slam and spin are unchanged.
       bouncePlan(
         live.swinging,
-        live.swingKind < 3 && live.holding === "sword" && live.blade !== "knife" && !live.spinning && live.grounded && !live.mounted && !live.swim && !live.house && worldId === "meadow",
+        spearFlurry.phase !== "flurry" && live.swingKind < 3 && live.holding === "sword" && live.blade !== "knife" && !live.spinning && live.grounded && !live.mounted && !live.swim && !live.house && worldId === "meadow",
         live.x,
         live.z,
         live.yaw,
         (px, pz) => hardAt(px, pz, worldId, rt),
       );
       if (live.swinging) {
-        live.swingU = live.sneakStrike ? sneakSwingStep(live.swingU, dt) : live.swingU + dt * (live.swingKind === 3 ? 3.2 : heavySword() ? HEAVY_RATE[live.swingKind] ?? 3 : 4.8) * swingRate(live.blade); // Run 229: Nightfall swings slow // Run 294: heavy two-handed cuts
+        live.swingU = spearFlurry.phase === "flurry" ? live.swingU + dt / FLURRY_STAB_S : live.sneakStrike ? sneakSwingStep(live.swingU, dt) : live.swingU + dt * meleeRate(melee.active && melee.spear, live.swingKind, heavySword(), swingRate(live.blade), HEAVY_RATE); // Run 229: Nightfall swings slow // Run 294: heavy two-handed cuts
+        // At low frame rates a fast attack still gets one active hit frame.
+        if (melee.active && !bounce.on && !melee.hitShown && live.swingU >= 0.82 && live.holding === "sword") live.swingU = 0.6;
         if (bounce.on) {
           const bo = bounceStep(dt, live.swingU);
           live.swingU = bo.swingU;
@@ -5681,12 +5704,12 @@ function Player({
         // Run 108: the whoosh played on the button, ~150 ms before the blade was seen crossing the front (the
         // wind-up runs to u 0.24 and the joints ease in behind the pose). It now starts as the cut does, so its
         // peak (~80 ms in) lands with the blade.
-        if (live.swingKind !== 3 && cutCue.current === 0 && live.swingU >= (heavySword() ? 0.3 : 0.24)) {
+        if (live.swingKind !== 3 && cutCue.current === 0 && live.swingU >= (melee.active && melee.spear ? 0.16 : heavySword() ? 0.3 : 0.24)) {
           cutCue.current = 1;
           if (live.blade === "fire") sfx.fireSwing();
           else if (live.blade === "ice") sfx.iceSwing();
           else if (live.blade !== "knife") sfx.swing(live.swingKind === 2 || live.blade === "nightfall");
-          heroVoice("swing"); // Run 454 HERO_VOICE: the hero's own sword swing
+          if (spearFlurry.phase !== "flurry") heroVoice("swing"); // Run 454 HERO_VOICE: the hero's own sword swing
         }
         // Run 427 JUMP_SLAM (Payton): a sword press in the air lifts the blade overhead with both hands (the
         // finisher's wind-up pose) and holds it there while he is airborne; on landing the chop comes down into the
@@ -5730,25 +5753,48 @@ function Player({
         if (live.swingKind < 3 && !bounce.on && live.grounded && !live.mounted && !live.swim && live.holding === "sword" && live.swingU > 0.12 && live.swingU < 0.5) {
           const lx = -Math.sin(live.yaw);
           const lz = -Math.cos(live.yaw);
-          const ld = 6 * dt;
+          const ld = (melee.active && melee.spear ? (spearFlurry.phase === "flurry" ? 0.8 : 2) : 6) * dt;
           const tx = live.x + lx * ld;
           const tz = live.z + lz * ld;
           const rh = collideWorld(tx, tz, worldId, rt);
           live.x = rh.x;
           live.z = rh.z;
         }
-        if (live.swingU >= 1) {
+        const chainNow =
+          !live.sneakStrike &&
+          canChainSwing(
+            live.swingBuf,
+            live.swingU,
+            melee.hitShown,
+            melee.active && !melee.spear && canBufferSwing(live.holding, live.swingKind),
+            bounce.on,
+          );
+        if (live.swingU >= (spearFlurry.phase === "flurry" ? 1 - 1e-9 : 1) || chainNow) {
+          const flurryOverflow = spearFlurry.phase === "flurry" ? Math.max(0, live.swingU - 1) : 0;
           live.swinging = false;
           live.swingU = 0;
           live.swingEndAt = live.playT;
           live.sneakStrike = false; // Run 557
           live.sneakTargetId = null;
+          if (spearFlurry.phase === "flurry") {
+            if (completeFlurryStab()) {
+              live.swingBuf = false;
+              live.slash = null;
+              spearFlurry.t = flurryOverflow * FLURRY_STAB_S;
+              flurryEnded = true;
+              playSlot("hero-catch-breath");
+            } else {
+              flurryNext = true;
+              // Keep the leftover frame time so 25 stabs take 2.5 s at any frame rate.
+              flurryCarry = Math.min(0.5, flurryOverflow);
+            }
+          }
         }
       }
       // NUM-96 SNEAK_STRIKE: publish "Hit X for Sneak Strike" prompt when close to an unaware/sleeping enemy,
       // and let pressing X or tapping the prompt trigger the overhead Sneak Strike directly.
       const sneakCan =
-        !live.paused && !live.talking && !live.cine && live.grounded && !live.swim && !live.climbing && !live.mounted && !live.spinning && !live.swinging &&
+        !flurryBlocksAttack() && !live.paused && !live.talking && !live.cine && live.grounded && !live.swim && !live.climbing && !live.mounted && !live.spinning && !live.swinging &&
         (g.hasSword || Boolean(meleeGear())) &&
         !swordLocked({ mounted: live.mounted || live.wildRide >= 0, gliding: live.gliding, carryHen: live.carry === "cucco", pigRide: live.pigRide, raft: live.raft });
       const sneakCand = sneakCan ? sneakTarget(live.x, live.z, live.yaw) : null;
@@ -5763,8 +5809,15 @@ function Player({
       // Run 554A (NUM-95): no sword on horseback, on the kite, on a pig, or while holding a chicken.
       const swordLock = swordLocked({ mounted: live.mounted || live.wildRide >= 0, gliding: live.gliding, carryHen: live.carry === "cucco", pigRide: live.pigRide, raft: live.raft });
       if (swordLock && (live.holding === "sword" || live.holding === "axe")) wantSwing = false;
-      // Run 294 HEAVY_SWORD: a press late in a cut is kept and chains the next cut of the combo when this one ends.
-      if (wantSwing && live.swinging && live.swingKind < 3 && live.swingU > 0.3 && heavySword()) {
+      if (flurryBlocksAttack()) {
+        wantSwing = false;
+        live.swingBuf = false;
+      }
+      // NUM-233: every press during a melee attack is kept, and the next cut starts as soon as this hit is done.
+      if (
+        wantSwing && live.swinging && (melee.active || live.swingKind < 3) &&
+        (canBufferSwing(live.holding, live.swingKind) || (melee.active && melee.spear)) && !live.sneakStrike
+      ) {
         live.swingBuf = true;
         wantSwing = false;
       } else if (!live.swinging && live.swingBuf) {
@@ -5779,6 +5832,11 @@ function Player({
       }
       let wantThrow = consumeThrow();
       if (!live.heldRock && !live.heldWood && !live.carry) ({ wantSwing, wantBomb, wantThrow } = gateItems(dt, wantSwing, wantBomb, wantThrow));
+      if (flurryBlocksAttack()) {
+        wantSwing = false;
+        wantBomb = false;
+        wantThrow = false;
+      }
       {
         // Brief 8: an item that can't work here says so (indoors: no bombs/arrows/boomerang; swimming: no
         // items at all; on horseback: no bombs or boomerang) instead of firing anyway or doing nothing.
@@ -5824,6 +5882,7 @@ function Player({
         let lbPress = wantBomb;
         let throwPress = consumeBombThrow();
         let dropPress = consumeBombDrop();
+        if (flurryBlocksAttack()) lbPress = throwPress = dropPress = false;
         if (bombBall.phase === "held" && wantSwing) {
           throwPress = true; // touch attack / an equipped-bomb swing throws the held bomb
           wantSwing = false;
@@ -5882,7 +5941,7 @@ function Player({
       if ((live.holding === "bow" && (g.hasBow || bowGear())) || (live.holding === "sling" && g.hasSling)) {
         // Run 341 BOW_AIM_PLAY: tap = pull the bow out, tap again = loose it; hold = draw, release = loose it.
         const rdt = live.timeScale < 0.999 ? dt / Math.max(0.05, live.timeScale) : dt; // the string draws at real speed in slow-mo
-        const bo = stepBowButton(bowBtn, { held: isSwingHeld(), press: wantSwing, dt: rdt, ok: !live.itemLatch && !live.itemsAway && !live.house && !live.swim });
+        const bo = stepBowButton(bowBtn, { held: isSwingHeld(), press: wantSwing, dt: rdt, ok: !flurryBlocksAttack() && !live.itemLatch && !live.itemsAway && !live.house && !live.swim });
         live.bowNock = bo.nocked;
         if (bo.draw) {
           if (live.slingPull === 0 && live.holding === "bow") sfx.bowDraw();
@@ -5960,18 +6019,64 @@ function Player({
         bowBtn.t = 0;
       }
 
+      // NUM-233: hold with a spear to draw it back; release for a flurry, then catch his breath.
+      {
+        const isSpear = live.holding === "sword" && Boolean(g.hasSword || meleeGear()) && isSpearGear(GEAR[meleeGear() ?? ""]);
+        const held = isSwingHeld();
+        const interrupted = Boolean(
+          live.talking || live.cine || live.passedOut || live.knock || live.rolling || live.mounted ||
+          live.wildRide >= 0 || live.swim || live.gliding || swordLock || live.heldRock || live.heldWood || live.carry
+        );
+        const before = spearFlurry.phase;
+        if (before === "breath" && interrupted) {
+          resetSpearFlurry(spearFlurry, held);
+        } else {
+          const flurryLost = before === "flurry" && !live.swinging && !flurryNext;
+          const putAwayNow = live.itemsAway && (before === "charge" || before === "flurry");
+          const allowed = !interrupted && !flurryLost && !putAwayNow && !(live.shieldUp && before !== "breath") &&
+            (before !== "idle" || !live.spinning);
+          const started = stepSpearFlurry(spearFlurry, {
+            dt: flurryEnded ? 0 : dt, held: held && !live.itemLatch, spear: isSpear, allowed, swinging: live.swinging,
+          });
+          if (started) flurryNext = true;
+        }
+        if (before === "charge" && spearFlurry.phase !== "charge") live.charging = false;
+        if (before === "flurry" && spearFlurry.phase === "idle") {
+          live.swinging = false;
+          live.swingU = 0;
+          live.slash = null;
+          flurryNext = false;
+        }
+        if (isSpear || before !== "idle" || spearFlurry.phase !== "idle") {
+          if (spearFlurry.phase === "charge") live.charging = !live.swinging;
+        }
+        if (flurryBlocksAttack()) {
+          wantSwing = false;
+          live.swingBuf = false;
+        }
+      }
+
       // NUM-113: Learnable Hurricane Spin Attack & Dizzy Recovery (no magic meter or magic cost).
       if (live.holding !== "sword" || !(g.hasSword || meleeGear()) || swordLock) {
         if (live.dizzyT > 0) live.dizzyT = Math.max(0, live.dizzyT - dt);
       }
       if (live.holding === "sword" && (g.hasSword || meleeGear()) && !swordLock) {
         const spd = Math.abs(live.speed);
-        const spinRes = stepHurricaneSpin(live, {
-          dt,
-          held: isSwingHeld(),
-          learned: hasLearnedSpin(g),
-          canCharge: !live.swinging && !live.itemsAway && !live.mounted && !live.swim && !live.climbing,
-        });
+        const usesSpear = isSpearGear(GEAR[meleeGear() ?? ""]) || flurryBlocksAttack();
+        const spinRes = usesSpear
+          ? { startedSpin: false, startedHurricane: false, startedDizzy: false, lockedHoldHint: false, tierUp: 0 }
+          : stepHurricaneSpin(live, {
+              dt,
+              held: isSwingHeld() && !spearFlurry.locked,
+              learned: hasLearnedSpin(g),
+              canCharge: !live.swinging && !live.itemsAway && !live.mounted && !live.swim && !live.climbing,
+            });
+        if (usesSpear) {
+          live.dizzyT = Math.max(0, live.dizzyT - dt);
+          live.charging = spearFlurry.phase === "charge" && !live.swinging;
+          live.chargeHold = 0;
+          live.chargeU = 0;
+        }
         if (spinRes.lockedHoldHint && live.playT - live.spinHintAt > 5) {
           live.spinHintAt = live.playT;
           live.hint = "Talk to Ash in Oakstead to learn the Big Spin!";
@@ -5990,7 +6095,7 @@ function Player({
         } else if (live.slash && !live.swinging) {
           live.slash = null;
         }
-        if (wantSwing && !live.swinging && !live.charging && !live.spinning) {
+        if ((flurryNext || (wantSwing && !flurryBlocksAttack())) && !live.swinging && !live.charging && !live.spinning) {
           if (live.blade === "knife") {
             const fx = -Math.sin(live.yaw);
             const fz = -Math.cos(live.yaw);
@@ -6012,14 +6117,16 @@ function Player({
           // Run 294 HEAVY_SWORD: with the sword, standing or walking, it is the 3-cut combo (cut, backhand, overhead
           // finisher); a pause of ~0.75 s starts it over at the first cut.
           const heavy = heavySword();
-          const step = heavy && live.playT - live.swingEndAt > 0.75 ? 0 : live.combo;
+          const step = heavy && live.playT - live.swingEndAt > COMBO_WINDOW_S ? 0 : live.combo;
           // Run 427 JUMP_SLAM: a swing pressed while airborne (a jump, then the sword button) is the two-handed slam.
-          const airSlam = heavy && live.blade !== "knife" && live.holding === "sword" && !live.grounded && !live.swim && !live.climbing && !live.mounted && !live.hop && live.y - heightAt(live.x, live.z) > 0.15;
+          const spearNow = isSpearGear(GEAR[meleeGear() ?? ""]);
+          const inFlurry = spearFlurry.phase === "flurry";
+          const airSlam = !inFlurry && !spearNow && heavy && live.blade !== "knife" && live.holding === "sword" && !live.grounded && !live.swim && !live.climbing && !live.mounted && !live.hop && live.y - heightAt(live.x, live.z) > 0.15;
           live.swingKind = airSlam ? 3 : heavy ? step : spd > 1.6 ? 1 : live.combo;
           // Run 557 SNEAK_STRIKE (Kal ~t1627): the attack button next to an unaware / sleeping enemy is a two-handed
           // overhead slam (the jump slam's chop, on the ground) for about 3x damage.
           live.sneakStrike = false;
-          const sneak = !airSlam && (heavy || Boolean(meleeGear())) && live.grounded && !live.swim && !live.climbing && !live.mounted && !live.spinning ? sneakTarget(live.x, live.z, live.yaw) : null;
+          const sneak = !inFlurry && !airSlam && (heavy || Boolean(meleeGear())) && live.grounded && !live.swim && !live.climbing && !live.mounted && !live.spinning ? sneakTarget(live.x, live.z, live.yaw) : null;
           if (sneak) {
             live.swingKind = 3;
             live.sneakStrike = true;
@@ -6036,11 +6143,12 @@ function Player({
           } else live.combo = (step + 1) % 3;
           live.heavySeed = Math.random() * 1000;
           live.swinging = true;
-          live.swingU = 0;
+          live.swingU = inFlurry ? flurryCarry : 0;
+          beginMelee(spearNow);
           cutCue.current = 0;
           swingStruck = false;
           swingTap.current = false;
-          if (live.blade !== "knife" && Math.random() < (spd > 7 ? 0.7 : 0.4)) sfx.yah(spd > 7);
+          if (live.blade !== "knife" && (!inFlurry || spearFlurry.count === 0) && (inFlurry || Math.random() < (spd > 7 ? 0.7 : 0.4))) sfx.yah(spd > 7);
         }
       }
       // Run 430 JUMP_DOUBLE: the queued second tick of a jump slash that landed on top of an enemy.
@@ -6054,9 +6162,11 @@ function Player({
       live.jumpAtk = false;
       if (live.swinging && live.holding === "sword" && (g.hasSword || meleeGear()) && !live.spinning) {
         const t = live.swingU;
+        const hitStart = melee.active && melee.spear && live.swingKind !== 3 ? 0.2 : 0.44;
+        if (t > hitStart && t < 0.82 && (live.swingKind !== 3 || t >= 0.54)) melee.hitShown = true;
         // Run 108: foes were hit (impact sound, hit-stop) from u 0.14, during the wind-up, ~100 ms before the
         // blade was seen in front. Now from u 0.44, when the shown blade is well into the cut.
-        if (t > 0.44 && t < 0.82) {
+        if (t > hitStart && t < 0.82) {
           const fx = -Math.sin(live.yaw);
           const fz = -Math.cos(live.yaw);
           const spin = live.spinning;
@@ -6098,7 +6208,7 @@ function Player({
               }
               // Run 451 TREE_CHOP: a hit on a plain forest trunk cuts a notch (5-6 hits fell it).
               if (worldId === "meadow") chopHit(live.x + fx * BLADE_REACH, live.z + fz * BLADE_REACH, live.x, live.z);
-              live.hitStop = Math.max(live.hitStop, 0.05);
+              if (spearFlurry.phase !== "flurry") live.hitStop = Math.max(live.hitStop, 0.05);
             }
           }
         } else {
@@ -8110,7 +8220,6 @@ function stepMalverakFight(
     if (vaultAmbush && vaultAmbush.active) {
       const fr = stepVaultAmbush(vaultAmbush, dt);
       const st = useGame.getState();
-      const gender = st.heroGender === "girl" ? "girl" : "boy";
       const age = heroAgeNow.age === "teen" ? "teen" : "young";
       p.x = 0;
       p.z = fr.villainZ;
@@ -8128,12 +8237,12 @@ function stepMalverakFight(
         live.listen = MALV.words;
         if (fr.enteredBeat === 1) sfx.thud();
         if (fr.enteredBeat === 2) {
-          playClip(heroVocalClip("gasp", 0, gender, age), 0.85);
+          playClip(heroVocalClip("gasp", 0, undefined, age), 0.85);
           rumbleKind("tick");
         }
-        const cue = vaultAmbushVoiceFor(fr.enteredBeat, gender, age);
+        const cue = vaultAmbushVoiceFor(fr.enteredBeat, undefined, age);
         if (cue) playCutsceneVoice(cue.clip, { vol: 0.96, rate: cue.rate });
-        const nextCue = vaultAmbushVoiceFor(fr.enteredBeat + 1, gender, age);
+        const nextCue = vaultAmbushVoiceFor(fr.enteredBeat + 1, undefined, age);
         if (nextCue) preloadCutsceneVoice(nextCue.clip);
       }
       const gy = heightAt(0, BOOK_OF_TRUE_NAMES_AT.z);
@@ -8894,7 +9003,7 @@ function FoeBody({
         const onTop = live.jumpAtk && !live.spinning && Math.hypot(live.x - pos.current.x, live.z - pos.current.z) < 1.5;
         const dmg = live.jumpAtk && !live.spinning && !onTop ? 2 : 1;
         const mult = live.spinning ? 1 + Math.max(1, live.spinLvl) : 1; // spin level 1/2/3 = x2 / x3 / x4 of a normal cut
-        const r = strikeFoe(worldId, spot.id, spot.kind, dmg, pos.current.x, pos.current.z, live.blade, mult);
+        const r = strikeFoe(worldId, spot.id, spot.kind, dmg, pos.current.x, pos.current.z, live.blade, mult, false, !live.spinning && currentMeleeId() !== undefined && live.swinging ? currentMeleeId() : undefined);
         // Run 430 JUMP_DOUBLE: landing right on top of the enemy (within 1.5 m of where he stands) queues one more hit.
         if (live.jumpAtk && !live.spinning && r === "hit" && Math.hypot(live.x - pos.current.x, live.z - pos.current.z) < 1.5) {
           jumpSecond.push({ id: spot.id, kind: spot.kind, at: live.playT + JUMP_SECOND_GAP });

@@ -10,10 +10,13 @@
  *  - ball lands or bounces: ball-bounce; tackle: tackle; ball hits a team's own hay bales: hay-hit
  *  - goal: hay-hit then crowd-cheer; the other team scores or the hero loses the ball: crowd-aww
  *  - players shuffling on their knees: knee-shuffle-1..4, now and then
+ *  - NUM-237: new knee ball clips replace tackle, throw, catch, bounce, whistles and crowd; tackle, throw and goal cheers pick randomly
+ *  - hero drops to his knees at the start of a match or practice: kneeball-knee-slide
  *  - crowd murmur: no clip was made for it, so it stays silent
  * Everything gets quieter the farther the hero is from the sound, and stops past its range.
  */
 import { playClip, playClipHandle } from "./audio";
+import { setKneeMatchMusic } from "./clipMusic";
 
 export type KneeSoundHook =
   | "tournament-trumpets"
@@ -29,7 +32,9 @@ export type KneeSoundHook =
   | "crowd-aww"
   | "crowd-murmur"
   | "whistle"
-  | "whistle-double";
+  | "whistle-double"
+  | "knee-slide"
+  | "crowd-win";
 
 export const KNEE_SOUND_HOOKS: readonly KneeSoundHook[] = [
   "tournament-trumpets",
@@ -46,6 +51,8 @@ export const KNEE_SOUND_HOOKS: readonly KneeSoundHook[] = [
   "crowd-murmur",
   "whistle",
   "whistle-double",
+  "knee-slide",
+  "crowd-win",
 ];
 
 /** Hook -> clip file name(s) under public/game/sfx (no extension), or null while there is no clip. */
@@ -54,24 +61,33 @@ export const KNEE_SOUNDS: Record<KneeSoundHook, string | readonly string[] | nul
   "tournament-announcer": "tournament-announcer",
   "tournament-last-call": "tournament-announcer-last-call",
   "knee-shuffle": ["knee-shuffle-1", "knee-shuffle-2", "knee-shuffle-3", "knee-shuffle-4"],
-  "ball-throw": "ball-throw",
-  "ball-catch": "ball-catch",
-  "ball-bounce": "ball-bounce",
-  tackle: "tackle",
+  "ball-throw": ["kneeball-throw-whoosh-1", "kneeball-throw-whoosh-2", "kneeball-throw-whoosh-3"],
+  "ball-catch": "kneeball-catch-slap",
+  "ball-bounce": "kneeball-bounce-grass",
+  tackle: ["kneeball-tackle-1", "kneeball-tackle-2", "kneeball-tackle-3", "kneeball-tackle-4", "kneeball-tackle-5"],
   "hay-hit": "hay-hit",
-  "crowd-cheer": "crowd-cheer",
-  "crowd-aww": "crowd-aww",
+  "crowd-cheer": ["kneeball-score-cheer", "kneeball-crowd-cheer"],
+  "crowd-aww": "kneeball-crowd-groan",
   "crowd-murmur": null,
-  whistle: "whistle-long",
-  "whistle-double": "whistle-double",
+  whistle: "kneeball-ref-whistle",
+  "whistle-double": "kneeball-ref-whistle-stop",
+  "knee-slide": "kneeball-knee-slide",
+  "crowd-win": "kneeball-crowd-cheer",
 };
 
-/** Extra loudness per hook. The throw is short and quiet, so it is boosted. */
+/** Tournament and pickup matches use the phonk loop; solo practice keeps the world's music. */
+export function syncKneeMatchMusic(playing: boolean, m: { phase: string } | null) {
+  const practice = Boolean(m && (m as { practice?: boolean }).practice);
+  setKneeMatchMusic(Boolean(playing && m && m.phase === "play" && !practice));
+}
+
+/** Extra loudness per hook, balancing the recorded clips. */
 export const KNEE_SOUND_GAIN: Partial<Record<KneeSoundHook, number>> = {
-  "ball-throw": 1.8,
+  "ball-throw": 1.1,
+  "ball-bounce": 1.2,
   "knee-shuffle": 1.3,
-  whistle: 1.3,
-  "whistle-double": 1.3,
+  whistle: 0.6,
+  "whistle-double": 0.65,
 };
 
 /** Every clip file this module can play. */
@@ -95,16 +111,18 @@ export function kneeDistanceGain(dist: number, range = KNEE_SOUND_RANGE_M) {
   return k * k * (3 - 2 * k) * 0.85 + 0.15 * k;
 }
 
-let shuffleLast = -1;
+const lastVariant: Partial<Record<KneeSoundHook, number>> = {};
 function clipFor(hook: KneeSoundHook): string | null {
   const v = KNEE_SOUNDS[hook];
   if (!v) return null;
   if (typeof v === "string") return v;
   if (v.length === 0) return null;
-  let i = Math.floor(Math.random() * v.length);
-  if (i === shuffleLast) i = (i + 1) % v.length;
-  shuffleLast = i;
-  return v[i]!;
+  const i = Math.min(v.length - 1, Math.max(0, Math.floor(Math.random() * v.length)));
+  let chosen = i;
+  const last = lastVariant[hook];
+  if (v.length > 1 && last !== undefined && chosen === last) chosen = (chosen + 1) % v.length;
+  lastVariant[hook] = chosen;
+  return v[chosen]!;
 }
 
 /**

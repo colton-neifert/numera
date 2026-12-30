@@ -2,127 +2,84 @@
 // hero and a glowing circle on the ground at a spin release. Both are gone; the blade itself now leaves a short,
 // colourful ribbon along the exact path it cut (sampled from the hero's blade every frame, smoothed with a
 // Catmull-Rom pass so a 30 fps iPad still draws a clean curve). Additive vertex colours, no texture, one draw call.
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
+import { melee } from "./meleeFeel";
+import { heldGearInfo } from "./spearPose";
+import { createWeaponTrail } from "./weaponTrail";
 
-const LIFE = 0.17; // seconds a slice stays on screen
-const MAX = 20; // raw samples kept
-const SUB = 3; // smoothing steps between samples
-const VERTS = (MAX - 1) * SUB + 1;
-
-// colour ramps, newest (at the blade) -> oldest (the tail)
-const RAMPS: Record<string, string[]> = {
-  steel: ["#fff0a0", "#ffb43a", "#38d8ff", "#b85aff"],
-  fire: ["#fff2c0", "#ffc23a", "#ff6a1e", "#d81e3a"],
-  ice: ["#ffffff", "#b8f4ff", "#46b8ff", "#5a62ff"],
-  knife: ["#ffffff", "#d8e4f0", "#8aa8c8", "#6a7ab0"],
-};
 const LVL = ["", "#5aa8ff", "#ffd84a", "#ff4a3a"];
-
-type S = { b: THREE.Vector3; t: THREE.Vector3; age: number };
-
-function cr(p0: THREE.Vector3, p1: THREE.Vector3, p2: THREE.Vector3, p3: THREE.Vector3, u: number, out: THREE.Vector3) {
-  const u2 = u * u, u3 = u2 * u;
-  out.set(0, 0, 0)
-    .addScaledVector(p0, -0.5 * u3 + u2 - 0.5 * u)
-    .addScaledVector(p1, 1.5 * u3 - 2.5 * u2 + 1)
-    .addScaledVector(p2, -1.5 * u3 + 2 * u2 + 0.5 * u)
-    .addScaledVector(p3, 0.5 * u3 - 0.5 * u2);
-  return out;
-}
 
 export function SwordTrail() {
   const { scene } = useThree();
-  const bladeObj = useRef<THREE.Object3D | null>(null);
-  const samples = useRef<S[]>([]);
-  const geo = useMemo(() => {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(VERTS * 2 * 3), 3).setUsage(THREE.DynamicDrawUsage));
-    g.setAttribute("color", new THREE.BufferAttribute(new Float32Array(VERTS * 2 * 3), 3).setUsage(THREE.DynamicDrawUsage));
-    const idx: number[] = [];
-    for (let i = 0; i < VERTS - 1; i++) {
-      const a = i * 2, b = a + 1, c = a + 2, d = a + 3;
-      idx.push(a, b, c, b, d, c);
-    }
-    g.setIndex(idx);
-    g.setDrawRange(0, 0);
-    return g;
-  }, []);
-  const mesh = useRef<THREE.Mesh>(null);
-  const tmp = useMemo(() => ({ b: new THREE.Vector3(), t: new THREE.Vector3(), cols: [] as THREE.Color[], key: "" }), []);
+  const blades = useRef<THREE.Object3D[]>([]);
+  const scan = useRef(0);
+  // Player 1 and co-op player 2 each reuse their own trail mesh.
+  const trails = useMemo(() => [createWeaponTrail(), createWeaponTrail()], []);
+  useEffect(() => () => trails.forEach((t) => t.dispose()), [trails]);
+
   useFrame((_, dtRaw) => {
     // QA (screenshots/_r158swing.mjs): window.__trailHold freezes the trail so a slow headless shot can catch it.
     if ((window as unknown as { __trailHold?: boolean }).__trailHold) return;
+    if (live.paused) return;
     const dt = Math.min(0.1, dtRaw);
-    if (!bladeObj.current || !bladeObj.current.parent) bladeObj.current = scene.getObjectByName("heroBlade") ?? null;
-    const bl = bladeObj.current;
-    const arr = samples.current;
-    for (const s of arr) s.age += dt;
-    while (arr.length && arr[0]!.age > LIFE) arr.shift();
-    const cutting = Boolean(bl && bl.visible && live.holding === "sword" && ((live.swinging && live.swingU > 0.04 && live.swingU < 0.9) || live.spinning));
-    if (cutting && bl) {
-      bl.updateWorldMatrix(true, false);
-      const b = new THREE.Vector3(0, -0.2, 0).applyMatrix4(bl.matrixWorld);
-      const t = new THREE.Vector3(0, -0.74, 0).applyMatrix4(bl.matrixWorld);
-      const last = arr[arr.length - 1];
-      if (!last || last.t.distanceToSquared(t) > 0.0004) arr.push({ b, t, age: 0 });
-      while (arr.length > MAX) arr.shift();
+    scan.current -= dt;
+    const missing = blades.current.length === 0 || blades.current.some((b) => !b.parent);
+    if ((missing && scan.current <= 0) || scan.current < -2) {
+      const found: (THREE.Object3D | null)[] = [null, null];
+      scene.traverse((o) => {
+        if (o.name !== "heroBlade") return;
+        let p2 = false;
+        for (let q: THREE.Object3D | null = o; q; q = q.parent) if (q.name === "coopP2-nhRoot") p2 = true;
+        o.userData.trailP2 = p2;
+        const i = p2 ? 1 : 0;
+        if (!found[i]) found[i] = o;
+      });
+      blades.current = found.flatMap((o, i) => {
+        if (o) o.userData.trailSlot = i;
+        return o ? [o] : [];
+      });
+      scan.current = 0.5;
     }
-    const m = mesh.current;
-    if (!m) return;
-    if (arr.length < 2) {
-      m.visible = false;
-      return;
-    }
-    m.visible = true;
-    // colours for this blade (a charged spin takes the charge colour at the head)
-    const key = (live.blade || "steel") + (live.spinning ? live.spinLvl : 0);
-    if (key !== tmp.key) {
-      tmp.key = key;
-      const ramp = [...(RAMPS[live.blade] ?? RAMPS.steel!)];
-      if (live.spinning && live.spinLvl > 0) ramp[1] = LVL[live.spinLvl]!;
-      tmp.cols = ramp.map((c) => new THREE.Color(c));
-    }
-    const pos = geo.getAttribute("position") as THREE.BufferAttribute;
-    const col = geo.getAttribute("color") as THREE.BufferAttribute;
-    const n = arr.length;
-    let v = 0;
-    const c = new THREE.Color();
-    for (let i = 0; i < n - 1; i++) {
-      const p0 = arr[Math.max(0, i - 1)]!, p1 = arr[i]!, p2 = arr[i + 1]!, p3 = arr[Math.min(n - 1, i + 2)]!;
-      const steps = i === n - 2 ? SUB + 1 : SUB;
-      for (let s = 0; s < steps; s++) {
-        const u = s / SUB;
-        cr(p0.b, p1.b, p2.b, p3.b, u, tmp.b);
-        cr(p0.t, p1.t, p2.t, p3.t, u, tmp.t);
-        const age = p1.age + (p2.age - p1.age) * u;
-        // f: 1 at the blade, 0 at the tail end of the slice
-        const f = Math.max(0, 1 - age / LIFE);
-        const along = Math.pow(1 - f, 0.65) * (tmp.cols.length - 1); // reach the colours quickly, not a long white head
-        const k = Math.min(tmp.cols.length - 2, Math.floor(along));
-        c.copy(tmp.cols[k]!).lerp(tmp.cols[k + 1]!, along - k);
-        const bright = Math.pow(f, 0.8) * 0.95;
-        // the inner edge (towards the hilt) is fainter, so the ribbon reads as a crescent, not a flag
-        pos.setXYZ(v * 2, tmp.b.x, tmp.b.y, tmp.b.z);
-        col.setXYZ(v * 2, c.r * bright * 0.25, c.g * bright * 0.25, c.b * bright * 0.25);
-        pos.setXYZ(v * 2 + 1, tmp.t.x, tmp.t.y, tmp.t.z);
-        col.setXYZ(v * 2 + 1, c.r * bright, c.g * bright, c.b * bright);
-        v++;
-        if (v >= VERTS) break;
+    for (let i = 0; i < trails.length; i++) {
+      const bl = blades.current.find((o) => o.userData.trailSlot === i) ?? null;
+      const info = heldGearInfo(bl);
+      const spear = info?.type === "spear";
+      const p2 = Boolean(bl?.userData.trailP2);
+      let active = false;
+      let shown = Boolean(bl);
+      if (bl) {
+        for (let o: THREE.Object3D | null = bl; o; o = o.parent) {
+          if (!o.visible) {
+            shown = false;
+            break;
+          }
+        }
       }
-      if (v >= VERTS) break;
+      if (bl && shown) {
+        if (p2) {
+          const u = Number(bl.userData.trailU ?? 0);
+          active = Boolean(bl.userData.meleeSwinging) && (spear ? u >= 0.16 && u < 0.6 : u > 0.04 && u < 0.9);
+        } else if (live.holding === "sword") {
+          active = spear
+            ? live.swinging && (live.swingKind === 3 ? live.swingU >= 0.5 : live.swingU >= 0.16 && live.swingU < 0.6)
+            : (live.swinging && live.swingU > 0.04 && live.swingU < 0.9) || live.spinning;
+        }
+      }
+      const level = !p2 && live.spinning ? live.spinLvl : 0;
+      const seq = p2 ? Number(bl?.userData.trailSeq ?? 0) : melee.seq;
+      trails[i]!.update(bl, dt, active, seq,
+        info && /fire/.test(info.id) ? "fire" : info && /frost|ice/.test(info.id) ? "ice" : live.blade || "steel",
+        level, level > 0 ? LVL[level] ?? "" : "");
     }
-    pos.needsUpdate = true;
-    col.needsUpdate = true;
-    geo.setDrawRange(0, Math.max(0, (v - 1) * 6));
-    geo.computeBoundingSphere();
   });
+  // Keep trail vertices in world space.
   return (
-    <mesh ref={mesh} geometry={geo} visible={false} frustumCulled={false} renderOrder={996}>
-      <meshBasicMaterial vertexColors transparent depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} toneMapped={false} />
-    </mesh>
+    <>
+      {trails.map((t, i) => <primitive key={i} object={t.mesh} />)}
+    </>
   );
 }
 

@@ -4,8 +4,8 @@
  */
 import { kneeLive, heroHasBall, type KneeAim } from "./kneeBallLive";
 import {
-  BALL_R, GRAVITY, HOLD_Y, THROW_SPEED, STACK_R,
-  goalStacks, CATCH_R, THROW_MAX, THROW_MIN, clampThrowDist, toWorld, dirToWorld, insideField,
+  AIM_CIRCLE_R, BALL_R, GRAVITY, HOLD_Y, THROW_SPEED, STACK_R,
+  goalStacks, CATCH_R, THROW_MAX, THROW_MIN, clampThrowDist, toLocal, insideField,
   type ThrowArc,
 } from "./kneeBallRules";
 import { heroOf, type KneeMatch } from "./kneeBallSim";
@@ -24,7 +24,7 @@ export type KneeControlInput = {
   /** Gamepad / keyboard aim rate: +x right, +y farther. */
   aimX?: number;
   aimY?: number;
-  /** Touch and mouse drag this frame, same signs. Units are radians of turn / equivalent. */
+  /** Touch and mouse drag this frame, same signs. Multiplied by KNEE_AIM_DRAG to get metres. */
   dragX?: number;
   dragY?: number;
 };
@@ -34,13 +34,16 @@ export type KneeControlState = {
   prevHeld: boolean;
   mode: "idle" | "aim" | "spent";
   aimed: KneeAim;
-  manual: boolean;
-  target: number;
+  /** Fixed spot on the ground until the player moves it. */
+  spot: { x: number; z: number };
   match: KneeMatch | null;
+  preview?: boolean;
+  previewMoved?: boolean;
+  aimDismissed?: boolean;
 };
 
 export function makeKneeControls(): KneeControlState {
-  return { active: false, prevHeld: false, mode: "idle", aimed: { yaw: 0, dist: 8 }, manual: false, target: -1, match: null };
+  return { active: false, prevHeld: false, mode: "idle", aimed: { yaw: 0, dist: 7 }, spot: { x: 0, z: 0 }, match: null };
 }
 
 export function wrapAngle(a: number) {
@@ -67,48 +70,6 @@ export function kneeMove(steer: number, throttle: number, view: number, out: { d
   return out;
 }
 
-function segmentDist(px: number, pz: number, ax: number, az: number, bx: number, bz: number) {
-  const dx = bx - ax;
-  const dz = bz - az;
-  const l = dx * dx + dz * dz;
-  const t = l > 0 ? Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / l)) : 0;
-  return Math.hypot(px - (ax + dx * t), pz - (az + dz * t));
-}
-
-/** Nearest teammate in throwing range whose passing lane and surroundings are open. -1 if none. */
-export function nearestOpenTeammate(m: KneeMatch): number {
-  const h = heroOf(m);
-  let best = -1;
-  let bestD = Infinity;
-  for (const p of m.players) {
-    if (p.hero || p.team !== h.team || p.stun > 0) continue;
-    const d = Math.hypot(p.x - h.x, p.z - h.z);
-    if (d < THROW_MIN || d > THROW_MAX || d >= bestD) continue;
-    let open = true;
-    for (const o of m.players) {
-      if (o.team === h.team || (o.hero && !m.heroIn)) continue;
-      if (Math.hypot(o.x - p.x, o.z - p.z) < 1.8 || segmentDist(o.x, o.z, h.x, h.z, p.x, p.z) < 0.9) {
-        open = false;
-        break;
-      }
-    }
-    if (open) {
-      for (const b of goalStacks(m.field)) {
-        const w = toWorld(m.field, b.u, b.v);
-        if (segmentDist(w.x, w.z, h.x, h.z, p.x, p.z) < STACK_R && d < 8) {
-          open = false;
-          break;
-        }
-      }
-    }
-    if (open) {
-      best = p.id;
-      bestD = d;
-    }
-  }
-  return best;
-}
-
 export type AimKind = "ground" | "mate" | "goal" | "limit" | "goalLimit" | "mateLimit" | "opponent" | "out";
 export const AIM_COLORS: Record<AimKind, number> = {
   ground: 0xfff6d8,
@@ -127,10 +88,12 @@ export function aimKind(m: KneeMatch, a: ThrowArc): AimKind {
   const h = quickHero(m);
   const along = (h.team === 0 ? 1 : -1) * localU(m, a.land.x, a.land.z);
   const limit = a.dist >= THROW_MAX - 0.001;
-  if (a.goalShot && along >= m.field.w / 2 - 3.2) return limit ? "goalLimit" : "goal";
+  if ((a.goalShot && along >= m.field.w / 2 - 3.2) || hitsGoalStack(m, a)) return limit ? "goalLimit" : "goal";
   // Whoever stands closest to the landing spot (within catching reach) is the one who catches it.
-  let mateD = CATCH_R;
-  let foeD = CATCH_R;
+  // Any player inside the bigger circle may be able to catch the spread-out throw.
+  const reach = Math.max(CATCH_R, AIM_CIRCLE_R);
+  let mateD = reach;
+  let foeD = reach;
   for (let i = 0; i < m.players.length; i++) {
     const p = m.players[i]!;
     if (p === h || (p.hero && !m.heroIn) || p.stun > 0) continue;
@@ -138,38 +101,74 @@ export function aimKind(m: KneeMatch, a: ThrowArc): AimKind {
     if (p.team === h.team) mateD = Math.min(mateD, d);
     else foeD = Math.min(foeD, d);
   }
-  if (foeD < CATCH_R && foeD < mateD) return "opponent";
-  if (mateD < CATCH_R) return limit ? "mateLimit" : "mate";
+  if (foeD < reach && foeD < mateD) return "opponent";
+  if (mateD < reach) return limit ? "mateLimit" : "mate";
   if (!insideField(m.field, a.land.x, a.land.z)) return "out";
   return limit ? "limit" : "ground";
 }
 
+const KNEE_AIM_START = 7;
+export const KNEE_AIM_REACH = 9; // m/s at full stick
+export const KNEE_AIM_DRAG = 7; // metres per drag unit
+
+function storeAim(s: KneeControlState, m: KneeMatch) {
+  const h = heroOf(m);
+  const x = s.spot.x - h.x, z = s.spot.z - h.z;
+  const d = Math.hypot(x, z);
+  if (d > 1e-8) s.aimed.yaw = Math.atan2(-x, -z);
+  s.aimed.dist = clampThrowDist(d);
+  if (Math.abs(d - s.aimed.dist) > 1e-8) {
+    s.spot.x = h.x - Math.sin(s.aimed.yaw) * s.aimed.dist;
+    s.spot.z = h.z - Math.cos(s.aimed.yaw) * s.aimed.dist;
+  }
+}
+
 function startAim(s: KneeControlState, m: KneeMatch, view: number) {
   const h = heroOf(m);
-  s.target = nearestOpenTeammate(m);
-  s.manual = false;
-  if (s.target >= 0) {
-    const p = m.players[s.target];
-    s.aimed.yaw = Math.atan2(-(p.x - h.x), -(p.z - h.z));
-    s.aimed.dist = clampThrowDist(Math.hypot(p.x - h.x, p.z - h.z));
-  } else {
-    const g = toWorld(m.field, (h.team === 0 ? 1 : -1) * (m.field.w / 2 + 0.6), 0);
-    const gd = Math.hypot(g.x - h.x, g.z - h.z);
-    if (gd <= THROW_MAX) {
-      s.aimed.yaw = Math.atan2(-(g.x - h.x), -(g.z - h.z));
-      s.aimed.dist = clampThrowDist(gd);
-    } else {
-      const f = dirToWorld(m.field, h.team === 0 ? 1 : -1, 0);
-      s.aimed.yaw = Number.isFinite(f.x) ? Math.atan2(-f.x, -f.z) : view;
-      s.aimed.dist = 8;
-    }
-  }
+  s.aimed.yaw = Number.isFinite(h.yaw) ? wrapAngle(h.yaw) : fin(view);
+  s.spot.x = h.x - Math.sin(s.aimed.yaw) * KNEE_AIM_START;
+  s.spot.z = h.z - Math.cos(s.aimed.yaw) * KNEE_AIM_START;
+  storeAim(s, m);
   s.mode = "aim";
   kneeLive.aim = { yaw: s.aimed.yaw, dist: s.aimed.dist };
 }
 
-export const KNEE_AIM_TURN = 1.65; // rad/s at full stick
-export const KNEE_AIM_REACH = 9; // m/s at full stick
+function moveAim(s: KneeControlState, m: KneeMatch, mx: number, mz: number) {
+  const h = heroOf(m);
+  if (mx !== 0 || mz !== 0) {
+    // Small steps keep a large drag on the same side of the hero when it reaches the inner limit.
+    const n = Math.max(1, Math.ceil(Math.hypot(mx, mz) / 0.5));
+    let x = s.spot.x - h.x, z = s.spot.z - h.z;
+    for (let i = 0; i < n; i++) {
+      let dx = mx / n, dz = mz / n;
+      const r = Math.hypot(x, z);
+      if (r > 1e-8) {
+        const ux = x / r, uz = z / r;
+        const radial = dx * ux + dz * uz;
+        if ((r >= THROW_MAX - 1e-6 && radial > 0) || (r <= THROW_MIN + 1e-6 && radial < 0)) {
+          dx -= ux * radial;
+          dz -= uz * radial;
+        }
+      }
+      x += dx;
+      z += dz;
+      const d = Math.hypot(x, z);
+      if (d > THROW_MAX || d < THROW_MIN) {
+        if (d > 1e-8) {
+          const c = clampThrowDist(d);
+          x *= c / d;
+          z *= c / d;
+        } else {
+          x = -Math.sin(s.aimed.yaw) * THROW_MIN;
+          z = -Math.cos(s.aimed.yaw) * THROW_MIN;
+        }
+      }
+    }
+    s.spot.x = h.x + x;
+    s.spot.z = h.z + z;
+  }
+  storeAim(s, m);
+}
 
 export function stepKneeControls(s: KneeControlState, input: KneeControlInput, dt: number) {
   if (!kneeLive.playing) {
@@ -178,6 +177,8 @@ export function stepKneeControls(s: KneeControlState, input: KneeControlInput, d
       s.active = false;
       s.mode = "idle";
       s.match = null;
+      s.preview = false;
+      s.aimDismissed = false;
     }
     return;
   }
@@ -189,9 +190,15 @@ export function stepKneeControls(s: KneeControlState, input: KneeControlInput, d
     // A button still held from joining the match must be released before it does anything.
     s.prevHeld = input.actionHeld && !input.pressed;
     kneeLive.aim = null;
+    s.preview = false;
+    s.aimDismissed = false;
   }
   dt = Math.max(0, Math.min(0.1, fin(dt)));
   kneeMove(input.steer, input.throttle, fin(input.view), kneeLive.move);
+  const moveDx = kneeLive.move.dx, moveDz = kneeLive.move.dz;
+  // While holding the ball, the movement controls aim instead of walking.
+  const holding = heroHasBall();
+  if (holding) kneeLive.move.dx = kneeLive.move.dz = 0;
 
   const down = input.actionHeld;
   const pressed = !!input.pressed || (down && !s.prevHeld);
@@ -201,9 +208,16 @@ export function stepKneeControls(s: KneeControlState, input: KneeControlInput, d
   if (!m || m.phase !== "play" || !m.heroIn) {
     kneeLive.aim = null;
     if (s.mode === "aim" || down) s.mode = down ? "spent" : "idle";
+    s.preview = false;
     return;
   }
   const has = heroHasBall();
+
+  if (!has) {
+    if (s.preview) kneeLive.aim = null;
+    s.preview = false;
+    s.aimDismissed = false;
+  }
 
   if (s.mode === "aim" && !has) {
     // Lost the ball while aiming: this hold must not turn into a tackle.
@@ -212,7 +226,18 @@ export function stepKneeControls(s: KneeControlState, input: KneeControlInput, d
   }
 
   if (pressed && s.mode === "idle") {
-    if (has) startAim(s, m, input.view);
+    if (has) {
+      if (s.preview && s.previewMoved) {
+        // Keep the circle where the movement controls already put it.
+        s.preview = false;
+        s.mode = "aim";
+        kneeLive.aim = { yaw: s.aimed.yaw, dist: s.aimed.dist };
+      } else {
+        s.preview = false;
+        startAim(s, m, input.view);
+      }
+      s.aimDismissed = false;
+    }
     else {
       kneeLive.tackleRequest = true;
       s.mode = "spent";
@@ -223,21 +248,9 @@ export function stepKneeControls(s: KneeControlState, input: KneeControlInput, d
     if (input.cancel) {
       kneeLive.aim = null;
       s.mode = "spent";
+      s.aimDismissed = true;
     } else {
-      const ax = fin(input.aimX), ay = fin(input.aimY);
-      const dx = fin(input.dragX), dy = fin(input.dragY);
-      if (ax !== 0 || ay !== 0 || dx !== 0 || dy !== 0) s.manual = true;
-      const h = heroOf(m);
-      if (!s.manual && s.target >= 0) {
-        const p = m.players[s.target];
-        if (p) {
-          s.aimed.yaw = Math.atan2(-(p.x - h.x), -(p.z - h.z));
-          s.aimed.dist = clampThrowDist(Math.hypot(p.x - h.x, p.z - h.z));
-        }
-      }
-      // Pushing right turns the aim to the right (yaw decreases).
-      s.aimed.yaw = wrapAngle(s.aimed.yaw - ax * KNEE_AIM_TURN * dt - dx);
-      s.aimed.dist = clampThrowDist(s.aimed.dist + ay * KNEE_AIM_REACH * dt + dy * 7);
+      applyAimInput(s, m, input, dt);
       if (kneeLive.aim) {
         kneeLive.aim.yaw = s.aimed.yaw;
         kneeLive.aim.dist = s.aimed.dist;
@@ -247,11 +260,15 @@ export function stepKneeControls(s: KneeControlState, input: KneeControlInput, d
         kneeLive.passRequest = { yaw: s.aimed.yaw, dist: clampThrowDist(s.aimed.dist) };
         kneeLive.aim = null;
         s.mode = "idle";
+        kneeLive.move.dx = moveDx;
+        kneeLive.move.dz = moveDz;
       } else if (released && down && !pressed) {
         // released and pressed again between frames: throw the first one
         kneeLive.passRequest = { yaw: s.aimed.yaw, dist: clampThrowDist(s.aimed.dist) };
         kneeLive.aim = null;
         s.mode = "spent";
+        kneeLive.move.dx = moveDx;
+        kneeLive.move.dz = moveDz;
       } else if (!down) {
         kneeLive.aim = null;
         s.mode = "idle";
@@ -260,6 +277,55 @@ export function stepKneeControls(s: KneeControlState, input: KneeControlInput, d
   } else if (s.mode === "spent" && !down) {
     s.mode = "idle";
   }
+
+  // Show and move the aiming circle as soon as the hero holds the ball.
+  if (has && s.mode !== "aim" && !kneeLive.passRequest) {
+    const activeInput =
+      Math.hypot(moveDx, moveDz) > 0.001 ||
+      fin(input.aimX) !== 0 || fin(input.aimY) !== 0 ||
+      fin(input.dragX) !== 0 || fin(input.dragY) !== 0;
+    if (input.cancel) {
+      s.preview = false;
+      s.aimDismissed = true;
+      kneeLive.aim = null;
+    } else {
+      if (s.aimDismissed && activeInput) s.aimDismissed = false;
+      if (!s.aimDismissed) {
+        if (!s.preview || !s.previewMoved) {
+          // An untouched preview stays in front of the hero until the player moves it.
+          const mode = s.mode;
+          const h = heroOf(m);
+          const dx = s.spot.x - (h.x - Math.sin(s.aimed.yaw) * s.aimed.dist);
+          const dz = s.spot.z - (h.z - Math.cos(s.aimed.yaw) * s.aimed.dist);
+          if (!s.preview || Math.hypot(dx, dz) > 1e-6 || Math.abs(wrapAngle(h.yaw - s.aimed.yaw)) > 1e-6) {
+            startAim(s, m, input.view);
+            s.mode = mode;
+          }
+          s.preview = true;
+          s.previewMoved = false;
+        }
+        if (activeInput) s.previewMoved = true;
+        applyAimInput(s, m, input, dt);
+        kneeLive.aim = { yaw: s.aimed.yaw, dist: s.aimed.dist, preview: true };
+      }
+    }
+  }
+  if (has && kneeLive.aim) heroOf(m).yaw = kneeLive.aim.yaw;
+}
+
+function applyAimInput(s: KneeControlState, m: KneeMatch, input: KneeControlInput, dt: number) {
+  const steer = fin(input.steer), throttle = fin(input.throttle);
+  const ml = Math.max(1, Math.hypot(steer, throttle));
+  const ax = fin(input.aimX) - steer / ml;
+  const ay = fin(input.aimY) + throttle / ml;
+  const dx = fin(input.dragX), dy = fin(input.dragY);
+  const l = Math.max(1, Math.hypot(ax, ay));
+  const right = (ax / l) * KNEE_AIM_REACH * dt + dx * KNEE_AIM_DRAG;
+  const forward = (ay / l) * KNEE_AIM_REACH * dt + dy * KNEE_AIM_DRAG;
+  const view = fin(input.view);
+  const mx = Math.cos(view) * right - Math.sin(view) * forward;
+  const mz = -Math.sin(view) * right - Math.cos(view) * forward;
+  moveAim(s, m, mx, mz);
 }
 
 /** Reusable aim preview for drawing every frame without allocating. Same maths as aimArc() and arcPoints(). */
@@ -296,6 +362,22 @@ export function reuseAimArc(): ThrowArc | null {
   o.vel.z = (dz * d) / o.flight;
   o.dist = d;
   return o;
+}
+
+/** Does the straight ground line of this throw cross the other team's stack within throwing reach? */
+function hitsGoalStack(m: KneeMatch, a: ThrowArc) {
+  const h = quickHero(m);
+  const f = m.field;
+  const st = goalStacks(f)[h.team === 0 ? 1 : 0]!;
+  const from = toLocal(f, a.from.x, a.from.z);
+  const land = toLocal(f, a.land.x, a.land.z);
+  const dx = land.u - from.u, dz = land.v - from.v;
+  const l = dx * dx + dz * dz;
+  const t = l > 0 ? Math.max(0, Math.min(1, ((st.u - from.u) * dx + (st.v - from.v) * dz) / l)) : 0;
+  if (Math.hypot(land.u - st.u, land.v - st.v) <= STACK_R + AIM_CIRCLE_R) return true;
+  // Just past the stack: the flight itself crosses it.
+  if (Math.hypot(land.u - st.u, land.v - st.v) > STACK_R + 2.5 + (AIM_CIRCLE_R - CATCH_R * 0.85)) return false;
+  return Math.hypot(from.u + dx * t - st.u, from.v + dz * t - st.v) <= STACK_R + BALL_R;
 }
 
 function quickHero(m: KneeMatch) {

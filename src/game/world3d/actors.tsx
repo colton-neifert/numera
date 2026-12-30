@@ -26,7 +26,7 @@ import { StaticMerge } from "./staticMerge";
 import { pleat } from "./clothFx";
 import { npcRole, roleHair, roleHat, roleKit } from "./roleStyle";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
-import { BOY_LOOK, GIRL_LOOK, type HeroLookPick } from "../looks";
+import { BOY_LOOK, type HeroLookPick } from "../looks";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { softSkinMat } from "./people/softSkin";
@@ -74,8 +74,6 @@ import {
   HeroHead,
   ZeldaEar,
   StoryFace,
-  HeroSatchel,
-  HeroScarf,
   HeroShield,
   HeroSword,
   FireSword,
@@ -98,6 +96,9 @@ const _shQ = new THREE.Quaternion();
 const _shS = new THREE.Vector3();
 import { swingCurve } from "./swingCurve";
 import { heavyPose, solveTwoBone } from "./heavySword";
+import { applySpearPose, applyTiredPose, createSpearRig, isHeldSpear } from "./spearPose";
+import { BREATH_S, spearFlurry, spearFlurryP2 } from "./spearFlurry";
+import { stabCurve } from "./meleeFeel";
 import { freshVary, idleEnv, stepVary } from "./heroVary";
 /** Run 294 HEAVY_SWORD scratch: the left-hand grip point and the left elbow's pole (out, down and back). */
 const HEAVY_GRIP = new THREE.Vector3();
@@ -262,8 +263,6 @@ export type HumanLook = {
   /** Run 547 CUSTOMIZER (hero): freckles and the cheek-blush toggle. */
   freckles?: boolean;
   blushOn?: boolean;
-  /** The girl hero: girl face, scarf and satchel, her own long hairstyle, but tunic and trousers (not a dress). */
-  heroGirl?: boolean;
   kit?: "apron" | "overalls" | "vest" | "robe" | "cloak" | "guard" | "pinafore" | "dress" | "scholar" | "coat" | "smock" | "sweater" | "cape" | "tunic" | "suspenders";
   /** A draped shoulder shawl (Gran). */
   shawl?: string;
@@ -292,24 +291,6 @@ export const HERO_LOOK: HumanLook = {
   blush: "#e8a090",
   blushAmt: 0.06,
   hairStyle: "parted", // maps to center-part bangs for hero
-};
-
-export const HERO_GIRL_LOOK: HumanLook = {
-  tunic: "#3a7088",
-  sash: "#c45c38",
-  hair: "#6a3a22",
-  skin: "#e8b898",
-  boots: "#6a4a28",
-  pants: "#4a3828",
-  longHair: true,
-  mouth: "cat",
-  brows: "neutral",
-  eyes: "#6a3a18",
-  eyeShape: "wide",
-  lashes: "long",
-  nose: "round",
-  blush: "#e8a090",
-  blushAmt: 0.22,
 };
 
 /** Run 158 b30: seated LEFT-hand rein hold (upper-arm pitch / yaw / roll, forearm bend), radians.
@@ -1366,7 +1347,6 @@ export function Humanoid({
 
   const hatOn = Boolean(look.cap && look.cap !== "none");
   void hatOn;
-  const girl = Boolean(look.longHair) || Boolean(hero && look.heroGirl);
   const dress = look.kit === "overalls" ? false : (Boolean(look.longHair) || look.kit === "dress" || look.kit === "pinafore");
   const build = look.build ?? (look.elder ? "slim" : undefined);
   // Brief 7: stable per-villager hairstyle and role (accessories, farmer straw hats); explicit look fields win.
@@ -1408,7 +1388,7 @@ export function Humanoid({
   const armZ = hero ? HERO_ARM_Z : NPC_ARM_Z;
   const armSlim: [number, number, number] = hero ? NPC_ARM_SLIM : [NPC_ARM_SLIM[0] * npcLimb, NPC_ARM_SLIM[1], NPC_ARM_SLIM[2] * npcLimb];
   const shirtCol = hero ? look.tunic : look.shirt ?? look.tunic;
-  const bare = Boolean(hero && !girl && look.bare);
+  const bare = Boolean(hero && look.bare);
   const bodyCloth = bare ? look.skin : shirtCol;
   const topKind = bare ? "skin" : "cloth";
   // Run 239: named pants always win. The old default navy made vest-and-shirt men look identical.
@@ -1490,6 +1470,11 @@ export function Humanoid({
       rBoot.current?.rotation.set(0, 0, 0);
     }
     headPreLook();
+    if (spearWrist.active) {
+      lHand.current?.quaternion.copy(spearWrist.l);
+      rHand.current?.quaternion.copy(spearWrist.r);
+      spearWrist.active = false;
+    }
     if (!live.passedOut && !(live.reviveT > 0)) faintSink.current = 0;
     // Blinks run before any pose branch: swimming, climbing, talking, sitting, aiming and the rest all return
     // early, and the eyes used to stay open (blink counter frozen) the whole time.
@@ -2861,6 +2846,82 @@ export function Humanoid({
       return;
     }
 
+    // NUM-233: charged spear pose and the hands-on-knees recovery. Each co-op player has a separate state.
+    const myFlurry = kneeCtx?.playerId === "p2" ? spearFlurryP2 : spearFlurry;
+    if (
+      hero && !act && myFlurry.phase !== "idle" && myFlurry.phase !== "flurry" && !live.swinging &&
+      !live.mounted && !live.rolling && !live.swim && !live.climbing && !live.passedOut && !live.knock
+    ) {
+      if (myFlurry.phase === "breath") {
+        const t = myFlurry.t;
+        const env = Math.max(0, Math.min(1, t / 0.18, (BREATH_S - t) / 0.22));
+        const breath = Math.sin((t / BREATH_S) * Math.PI * 4);
+        if (torso.current) {
+          torso.current.position.y = 0.58;
+          torso.current.rotation.set(-(1.3 + 0.05 * breath) * env, 0, 0);
+        }
+        if (head.current) head.current.rotation.set(0.55 * env, 0, 0);
+        root.current.rotation.set(0, 0, 0);
+        root.current.position.y = hopY.current - 0.12 * env;
+        for (const [leg, shin, side] of [[lLeg.current, lShin.current, -1], [rLeg.current, rShin.current, 1]] as const) {
+          if (leg) {
+            leg.position.set(side * 0.16, 0.52, 0);
+            leg.rotation.set(0.75 * env, 0, -side * 0.07);
+          }
+          if (shin) shin.rotation.x = -1.05 * env;
+        }
+        return;
+      }
+      if (hold === "sword" && isHeldSpear(blade.current)) {
+        if (torso.current) {
+          torso.current.position.y = 0.57;
+          torso.current.rotation.set(0.06, -0.28, 0);
+        }
+        if (head.current) head.current.rotation.set(0, 0.2, 0);
+        root.current.rotation.set(0, 0, 0);
+        root.current.position.y = hopY.current;
+        if (walk) walkLegs();
+        else {
+          if (lLeg.current) {
+            lLeg.current.position.set(-0.16, 0.52, 0);
+            lLeg.current.rotation.set(0.25, 0, 0.06);
+          }
+          if (rLeg.current) {
+            rLeg.current.position.set(0.16, 0.52, 0);
+            rLeg.current.rotation.set(-0.18, 0, -0.06);
+          }
+          if (lShin.current) lShin.current.rotation.x = -0.25;
+          if (rShin.current) rShin.current.rotation.x = -0.2;
+        }
+        return;
+      }
+    }
+    // NUM-233: spear attacks are straight forward jabs. The arms are solved later, after easing.
+    if (hero && hold === "sword" && isHeldSpear(blade.current) && swing && live.swinging && !live.spinning) {
+      const c = stabCurve(live.swingU);
+      const push = Math.max(0, c.thrust);
+      if (torso.current) {
+        torso.current.position.y = 0.58;
+        torso.current.rotation.set(-0.04 - 0.16 * push, -0.08 + 0.12 * push, 0);
+      }
+      if (head.current) head.current.rotation.set(0, 0, 0);
+      root.current.rotation.set(0, 0, 0);
+      root.current.position.y = hopY.current - 0.025 * push;
+      if (walk) walkLegs();
+      else {
+        if (lLeg.current) {
+          lLeg.current.position.set(-0.16, 0.52, 0);
+          lLeg.current.rotation.set(0.22 + 0.25 * push, 0, 0.06);
+        }
+        if (rLeg.current) {
+          rLeg.current.position.set(0.16, 0.52, 0);
+          rLeg.current.rotation.set(-0.12 - 0.18 * push, 0, -0.06);
+        }
+        if (lShin.current) lShin.current.rotation.x = -0.22 - 0.12 * push;
+        if (rShin.current) rShin.current.rotation.x = -0.18;
+      }
+      return;
+    }
     // Run 294 HEAVY_SWORD: the two-handed 3-cut combo (heavySword.ts). The right arm, chest, hips and legs follow
     // the cut's keys; the left hand is solved onto the hilt under the right one, so both hands hold the grip.
     const qaSw = hero ? live.qaSwing : null;
@@ -4175,6 +4236,7 @@ export function Humanoid({
   // its target so stance changes blend, then layer a little life on the head (idle glances, and staying
   // level against the torso's twist while walking). Reads the pose without changing what it means.
   const _rootV = useMemo(() => new THREE.Vector4(), []);
+  const spearWrist = useMemo(() => ({ active: false, l: new THREE.Quaternion(), r: new THREE.Quaternion(), rig: createSpearRig() }), []);
   const eased = useRef(new Map<THREE.Object3D, { shown: THREE.Quaternion; target: THREE.Quaternion; written: THREE.Quaternion; pre?: THREE.Quaternion }>());
   // The hero's root (body lean, turn and hip height) was never eased, so leaving a swing, a spin or the
   // item pose snapped the whole body. Ease it too; yaw takes the short way round and follows a spin 1:1.
@@ -4584,6 +4646,67 @@ export function Humanoid({
     s.init = true; s.swim = swimming;
     s.x = swimMoveV.x; s.y = swimMoveV.y; s.z = swimMoveV.z;
   });
+  // NUM-233: two-handed spear grip, applied after the eased animation layers.
+  useFrame(() => {
+    const b = blade.current;
+    if (!hero || !b) return;
+    const knee = Boolean(kneeHero && (heroKneeActive() || heroKneeTransition(root.current)));
+    const on = Boolean(
+      isHeldSpear(b) && b.visible && live.holding === "sword" && root.current && torso.current &&
+      !act && !drawAnim.current && !knee && !hang?.current && !sleep && !sitPose &&
+      !live.mounted && !(live.wildRide >= 0) && !live.zipping && !live.rolling && !live.swim &&
+      !live.climbing && !live.shieldUp && !live.spinning && !live.gliding && !live.passedOut &&
+      !live.knock && !live.heldRock && !live.heldWood && !live.carry && !(live.storyHand > 0.01) &&
+      !live.titlePose && !(live.dizzyT > 0) && !live.bigDaddy
+    );
+    const myFlurry = kneeCtx?.playerId === "p2" ? spearFlurryP2 : spearFlurry;
+    const tired = Boolean(
+      myFlurry.phase === "breath" && root.current && torso.current && !act && !knee && !live.mounted &&
+      !live.rolling && !live.swim && !live.climbing && !live.passedOut && !live.knock
+    );
+    b.userData.spearTired = tired;
+    b.userData.spearPose = on && !tired;
+    const stab = on && live.swinging && !live.spinning ? stabCurve(live.swingU) : null;
+    const drawnBack = on && myFlurry.phase === "charge" && !live.swinging;
+    b.userData.spearThrust = drawnBack ? -1 : stab ? stab.thrust : 0;
+    b.userData.spearLevel = drawnBack ? 1 : stab ? stab.level : 0;
+    if (live.swinging && (!b.userData.meleeSwinging || live.swingU < Number(b.userData.trailU ?? 0))) {
+      b.userData.trailSeq = Number(b.userData.trailSeq ?? 0) + 1;
+    }
+    b.userData.trailU = live.swingU;
+    b.userData.meleeSwinging = live.swinging;
+    if ((!on && !tired) || !root.current || !torso.current) return;
+    // The default hero's visible rig sets the final pose on its own joints and the shared blade.
+    if (b.parent !== rHand.current) return;
+    if (!lArm.current || !lFore.current || !lHand.current || !rArm.current || !rFore.current || !rHand.current) return;
+    spearWrist.l.copy(lHand.current.quaternion);
+    spearWrist.r.copy(rHand.current.quaternion);
+    spearWrist.active = true;
+    const rig = spearWrist.rig;
+    rig.facing = root.current.parent ?? root.current;
+    rig.torso = torso.current;
+    rig.blade = b;
+    rig.left.arm = lArm.current;
+    rig.left.fore = lFore.current;
+    rig.left.hand = lHand.current;
+    rig.left.grip = lHand.current;
+    rig.left.center ??= new THREE.Vector3(0.006, -0.055, -0.02);
+    rig.right.arm = rArm.current;
+    rig.right.fore = rFore.current;
+    rig.right.hand = rHand.current;
+    rig.right.grip = b;
+    if (tired) {
+      if (lShin.current && rShin.current) applyTiredPose(rig, lShin.current, rShin.current);
+    } else applySpearPose(rig, b.userData.spearThrust as number, b.userData.spearLevel as number);
+    for (const o of [lArm.current, lFore.current, rArm.current, rFore.current]) {
+      const j = eased.current.get(o);
+      if (j) {
+        j.shown.copy(o.quaternion);
+        j.written.copy(o.quaternion);
+      }
+    }
+  });
+
   // NUM-186 KNEE BALL: last animation step, after every other layer has set the hero's joints.
   useFrame((st, dt) => {
     if (!kneeHero || !root.current || (!heroKneeActive() && !heroKneeTransition(root.current))) return;
@@ -4755,7 +4878,6 @@ export function Humanoid({
               ) : null}
             </NpcMerge>
           )}
-          {hero && girl ? <HeroScarf /> : null}
           {/* Run 41: a defined chest in front and shoulder blades behind, under the garment colour. */}
           {/* Run 69 (iPad perf): a villager's chest build, outfit and role gear never move on their own: bake them. */}
           <NpcMerge on={!hero}>
@@ -4803,11 +4925,6 @@ export function Humanoid({
           </group>
         ) : null}
         {hero ? <OutfitGear slot="back" /> : null}
-        {hero && girl ? (
-          <group position={[-0.28, -0.12, 0.08]} rotation={[0.1, 0.4, 0.15]}>
-            <HeroSatchel />
-          </group>
-        ) : null}
         {/* Run 40: a real neck. Slimmer, longer, with the head lifted onto it (below) so it shows above the collar. */}
         <mesh position={[0, 0.6, 0.004]} scale={[1, 1, 0.92]} castShadow>
           <cylinderGeometry args={hero ? [0.048, 0.07, 0.2, 12] : [0.058, 0.074, 0.2, 16]} />{/* Run 147n: hero neck slimmer, tapered (ref) */}
@@ -4819,12 +4936,12 @@ export function Humanoid({
         <group scale={kid ? NPC_KID_HEAD_K : hero ? HERO_HEAD_K : NPC_HEAD_K} position={[0, kid ? -0.008 + (1.1 - NPC_KID_HEAD_K) * NPC_CHIN_Y : hero ? 0.004 + (1.07 - HERO_HEAD_K) * HERO_CHIN_Y : -0.037 + (1.02 - NPC_HEAD_K) * NPC_CHIN_Y, 0]} ref={head} name={hero ? "heroHead" : undefined}>
           {hero ? (
             <>
-              <HeroHead look={look} girl={girl} whites={whites} lids={lids} />
+              <HeroHead look={look} girl={false} whites={whites} lids={lids} />
               <DizzyBirdsRing />
               <group position={HAIR_PIVOT}>
                 <group ref={hairSwing} name={hero ? "heroHair" : undefined} visible={!outfitHidesHair(heroOutfitNow)}>
                   <group position={[-HAIR_PIVOT[0], -HAIR_PIVOT[1], -HAIR_PIVOT[2]]}>
-                    <HeroStyleHair color={look.hair} style={look.hairStyle || (girl ? "braid" : "wavy")} />
+                    <HeroStyleHair color={look.hair} style={look.hairStyle || "wavy"} />
                   </group>
                 </group>
               </group>
@@ -5382,20 +5499,18 @@ export const SUIT_LOOK = {
 };
 
 /**
- * The player's hero. NUM-45 Run 547 CUSTOMIZER: `look` / `gender` override the store pick (Player 2's preview),
+ * The player's hero. NUM-45 Run 547 CUSTOMIZER: `look` overrides the store pick (Player 2's preview),
  * and `preview` shows the plain customized clothes (no temple suit or outfit from an old file).
  */
-export function N64Hero({ act, look: lookOver, gender: genderOver, preview }: { act?: FighterAct; look?: HeroLookPick; gender?: "boy" | "girl"; preview?: boolean } = {}) {
+export function N64Hero({ act, look: lookOver, preview }: { act?: FighterAct; look?: HeroLookPick; preview?: boolean } = {}) {
   const storePick = useGame((s) => s.heroLook);
-  const storeGender = useGame((s) => s.heroGender) === "girl" ? "girl" : "boy";
   const pick = lookOver ?? storePick;
-  const gender = genderOver ?? storeGender;
-  // Every field falls back to the official look for the chosen gender (dirty-blond boy, honey-blond girl),
+  // Every field falls back to the official boy hero look,
   // the same values the creator starts from, so world and creator always agree; a picked colour wins.
-  const base = gender === "girl" ? GIRL_LOOK : BOY_LOOK;
+  const base = BOY_LOOK;
   const fresh = useFreshHero() || Boolean(preview); // NUM-88: the title screen (and Run 547 customizer preview) always shows the clean starting outfit
   const wear = useGame((s) => heroWearShown(s, fresh).wearSuit);
-  const shirtOff = useGame((s) => heroWearShown(s, fresh).shirtOff) && gender === "boy" && !wear;
+  const shirtOff = useGame((s) => heroWearShown(s, fresh).shirtOff) && !wear;
   // Temple suits recolour the whole outfit so they read at a glance: Water Suit blue-green with a pale
   // sea-foam sash, Heat Suit brick red with an ember-orange sash. The hero's own colours come back when taken off.
   const outfitId = useGame((s) => heroWearShown(s, fresh).heroOutfit) as Parameters<typeof heroOutfitById>[0];
@@ -5410,11 +5525,11 @@ export function N64Hero({ act, look: lookOver, gender: genderOver, preview }: { 
     boots: suit?.boots ?? pick?.boots ?? base.boots,
   };
   return (
-    <HeroLookCtx.Provider value={{ look: ctxLook, gender, plainLook: Boolean(preview) }}>
+    <HeroLookCtx.Provider value={{ look: ctxLook, plainLook: Boolean(preview) }}>
       <Humanoid
         look={{
           tunic: suit?.tunic ?? pick?.tunic ?? base.tunic,
-          sash: suit?.sash ?? (gender === "girl" ? "#c45c38" : "#c9a227"),
+          sash: suit?.sash ?? "#c9a227",
           cap: undefined,
           hair: pick?.hair || base.hair,
           skin: pick?.skin ?? base.skin,
@@ -5422,7 +5537,6 @@ export function N64Hero({ act, look: lookOver, gender: genderOver, preview }: { 
           pants: suit?.pants ?? pick?.pants ?? base.pants,
           shirt: "#e8dcc4", /* Run 177 HERO_BODY: cream sleeves */
           longHair: false,
-          heroGirl: gender === "girl",
           eyes: pick?.eyes ?? base.eyes,
           eyeShape: pick?.eyeShape ?? base.eyeShape,
           lashes: pick?.lashes ?? base.lashes,

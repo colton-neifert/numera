@@ -26,7 +26,8 @@ function arrowPlankGeo(flip: boolean, len = PLANK_LEN, h = 0.5, tip = PLANK_TIP,
   const pos: number[] = [];
   const idx: number[] = [];
   const uv: number[] = [];
-  // front (+z) and back (-z) faces
+  // Front (+z) uses the top half of the texture; back (-z) uses the bottom half.
+  // Both halves read left to right when viewed from their own side.
   for (const s of [1, -1] as const) {
     const base = pos.length / 3;
     for (const [x0, y] of outline) {
@@ -34,7 +35,9 @@ function arrowPlankGeo(flip: boolean, len = PLANK_LEN, h = 0.5, tip = PLANK_TIP,
       const x = flip ? -x0 : x0;
       pos.push(x, y, s * z);
       // u left→right as seen from +Z: butt→tip normally, tip→butt when flipped (canvas is drawn to match).
-      uv.push((x + (flip ? body * 0.5 + tip : body * 0.5)) / len, (y + half) / h);
+      const u = (x + (flip ? body * 0.5 + tip : body * 0.5)) / len;
+      const v = (y + half) / h;
+      uv.push(s > 0 ? u : 1 - u, (s > 0 ? 0.5 : 0) + v * 0.5);
     }
     if ((s > 0) !== flip) {
       // fan tris
@@ -45,17 +48,30 @@ function arrowPlankGeo(flip: boolean, len = PLANK_LEN, h = 0.5, tip = PLANK_TIP,
   }
   // rim quads between front/back
   const n = outline.length;
+  const rim: number[] = [];
   for (let i = 0; i < n; i++) {
     const j = (i + 1) % n;
     const a = i, b = j, c = n + j, d = n + i;
-    if (flip) idx.push(a, c, b, a, d, c);
-    else idx.push(a, b, c, a, c, d);
+    if (flip) rim.push(a, c, b, a, d, c);
+    else rim.push(a, b, c, a, c, d);
   }
   const g = new BufferGeometry();
   g.setAttribute("position", new Float32BufferAttribute(pos, 3));
-  g.setAttribute("uv", new Float32BufferAttribute(uv, 2));
-  g.setIndex(idx);
+  g.setIndex([...idx, ...rim]);
   g.computeVertexNormals();
+  // Preserve the original shading while keeping the rim UVs within the front half of the texture.
+  const normals = Array.from(g.getAttribute("normal").array);
+  const rimBase = pos.length / 3;
+  for (let i = 0; i < 2 * n; i++) {
+    pos.push(...pos.slice(i * 3, i * 3 + 3));
+    const front = (i % n) * 2;
+    uv.push(...uv.slice(front, front + 2));
+    normals.push(...normals.slice(i * 3, i * 3 + 3));
+  }
+  g.setAttribute("position", new Float32BufferAttribute(pos, 3));
+  g.setAttribute("uv", new Float32BufferAttribute(uv, 2));
+  g.setAttribute("normal", new Float32BufferAttribute(normals, 3));
+  g.setIndex([...idx, ...rim.map((i) => rimBase + i)]);
   return g;
 }
 
@@ -67,50 +83,59 @@ export function HubSigns() {
       spots.map((s) => {
         const c = document.createElement("canvas");
         c.width = 512;
-        c.height = 192;
+        c.height = 384;
         const g = c.getContext("2d");
         if (!g) return null;
-        // Wood fill matching the arrow silhouette (rect + tip)
-        g.fillStyle = "#d4b884";
-        // Canvas spans the full plank (len) in u; tip occupies the last tip/len of the width.
-        const W = 512, tipPx = Math.round((PLANK_TIP / PLANK_LEN) * W);
-        const X = (x: number) => (s.flip ? W - x : x);
-        g.beginPath();
-        g.moveTo(X(0), 0);
-        g.lineTo(X(W - tipPx), 0);
-        g.lineTo(X(W), 96);
-        g.lineTo(X(W - tipPx), 192);
-        g.lineTo(X(0), 192);
-        g.closePath();
-        g.fill();
-        g.strokeStyle = "#6a4828";
-        g.lineWidth = 10;
-        g.stroke();
-        g.strokeStyle = "rgba(90,60,30,0.2)";
-        g.lineWidth = 2;
-        for (let y = 48; y < 150; y += 24) {
+        for (const back of [false, true]) {
+          const flip = back ? !s.flip : s.flip;
+          g.save();
+          g.translate(0, back ? 192 : 0);
           g.beginPath();
-          g.moveTo(X(14), y);
-          g.lineTo(X(W - tipPx - 6), y + (y % 48 === 0 ? 2 : -2));
+          g.rect(0, 0, 512, 192);
+          g.clip();
+          // Wood fill matching the arrow silhouette (rect + tip)
+          g.fillStyle = "#d4b884";
+          // Canvas spans the full plank (len) in u; tip occupies the last tip/len of the width.
+          const W = 512, tipPx = Math.round((PLANK_TIP / PLANK_LEN) * W);
+          const X = (x: number) => (flip ? W - x : x);
+          g.beginPath();
+          g.moveTo(X(0), 0);
+          g.lineTo(X(W - tipPx), 0);
+          g.lineTo(X(W), 96);
+          g.lineTo(X(W - tipPx), 192);
+          g.lineTo(X(0), 192);
+          g.closePath();
+          g.fill();
+          g.strokeStyle = "#6a4828";
+          g.lineWidth = 10;
           g.stroke();
-        }
-        g.fillStyle = "#2a180c";
-        g.textAlign = "center";
-        g.textBaseline = "middle";
-        const label = s.name.replace(/^The\s+/, "");
-        const words = label.split(" ");
-        let px = 64;
-        g.font = `bold ${px}px Georgia, serif`;
-        const line1 = words.length > 2 ? words.slice(0, Math.ceil(words.length / 2)).join(" ") : label;
-        const line2 = words.length > 2 ? words.slice(Math.ceil(words.length / 2)).join(" ") : "";
-        while (g.measureText(line1).width > W - tipPx - 28 && px > 26) g.font = `bold ${(px -= 3)}px Georgia, serif`;
-        // Text centred on the rectangular body (not the tip).
-        const cx = X((W - tipPx) / 2);
-        if (line2) {
-          g.fillText(line1, cx, 76);
-          g.fillText(line2, cx, 120);
-        } else {
-          g.fillText(line1, cx, 96);
+          g.strokeStyle = "rgba(90,60,30,0.2)";
+          g.lineWidth = 2;
+          for (let y = 48; y < 150; y += 24) {
+            g.beginPath();
+            g.moveTo(X(14), y);
+            g.lineTo(X(W - tipPx - 6), y + (y % 48 === 0 ? 2 : -2));
+            g.stroke();
+          }
+          g.fillStyle = "#2a180c";
+          g.textAlign = "center";
+          g.textBaseline = "middle";
+          const label = s.name.replace(/^The\s+/, "");
+          const words = label.split(" ");
+          let px = 64;
+          g.font = `bold ${px}px Georgia, serif`;
+          const line1 = words.length > 2 ? words.slice(0, Math.ceil(words.length / 2)).join(" ") : label;
+          const line2 = words.length > 2 ? words.slice(Math.ceil(words.length / 2)).join(" ") : "";
+          while (g.measureText(line1).width > W - tipPx - 28 && px > 26) g.font = `bold ${(px -= 3)}px Georgia, serif`;
+          // Text centred on the rectangular body (not the tip).
+          const cx = X((W - tipPx) / 2);
+          if (line2) {
+            g.fillText(line1, cx, 76);
+            g.fillText(line2, cx, 120);
+          } else {
+            g.fillText(line1, cx, 96);
+          }
+          g.restore();
         }
         const t = new CanvasTexture(c);
         t.colorSpace = SRGBColorSpace;

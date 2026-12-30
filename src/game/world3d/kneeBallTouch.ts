@@ -43,7 +43,7 @@ export function touchAimDrag(dx: number, dy: number) {
   const ownAim = g.id !== -1 && g.started && g.aiming && kneeDevices.touch;
   if (!kneeLive.aim && !ownAim) return false;
   if (!Number.isFinite(dx) || !Number.isFinite(dy)) return false;
-  kneeDevices.mouseX += dx * 0.0075;
+  kneeDevices.mouseX += dx * 0.006;
   kneeDevices.mouseY -= dy * 0.006;
   return true;
 }

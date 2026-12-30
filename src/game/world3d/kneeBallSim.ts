@@ -2,6 +2,7 @@
  * NUM-186 KNEE BALL: the match simulation (teams, ball, catches, tackles, goals, clock, AI). Pure and
  * place-independent: everything runs on the field passed in. The React scene (kneeBall.tsx) draws this state.
  */
+import { cheat, clearCheat, driveCheatRun, holdSitOut, planCheat, stepCheat } from "./kneeCheat";
 import {
   BALL_R,
   CATCH_R,
@@ -18,6 +19,7 @@ import {
   stackAt,
   insideField,
   planThrow,
+  planSpreadThrow,
   prizeFor,
   resolveSolids,
   stepFlight,
@@ -48,6 +50,10 @@ export type KneePlayer = {
   holdT: number;
   /** Set for a moment after a tackle / catch, for the pose. */
   reach: number;
+  /** NUM-216: sitting out on the bench (the cheater), so he is not part of play. */
+  out: boolean;
+  /** NUM-216: 0 on his knees .. 1 up on his feet (the cheater getting up). */
+  cheatUp: number;
 };
 
 export type KneeBall = {
@@ -69,7 +75,9 @@ export type KneeBall = {
   bounces: number;
 };
 
-export type KneeEvent = "throw" | "catch" | "pickup" | "tackle" | "goal" | "bounce" | "start" | "end" | "hay";
+export type KneeEvent =
+  | "throw" | "catch" | "pickup" | "tackle" | "goal" | "bounce" | "start" | "end" | "hay"
+  | "cheat-whistle" | "cheat-out" | "cheat-back";
 
 export type KneeMatch = {
   field: KneeField;
@@ -92,6 +100,8 @@ export type KneeMatch = {
   shotTeam: Team | null;
   /** NUM-216: between tournaments the players wait on the benches and the match does not run. */
   resting: boolean;
+  /** NUM-239: villagers outside this hero match, so Blue (with the hero) and Red are the same size. */
+  sidelined?: number[];
 };
 
 const VILLAGERS_PER_TEAM = 4;
@@ -133,13 +143,13 @@ export function makeMatch(field: KneeField, seed = 7): KneeMatch {
   for (const team of [0, 1] as Team[]) {
     for (const h of homeSpots(team)) m.players.push(newPlayer(id++, team, false, h));
   }
-  m.players.push(newPlayer(id++, 0, true, { u: -6, v: 3 }));
+  m.players.push(newPlayer(id++, 0, true, { u: -5, v: 0 }));
   kickoff(m);
   return m;
 }
 
 function newPlayer(id: number, team: Team, hero: boolean, home: { u: number; v: number }): KneePlayer {
-  return { id, team, hero, home, x: 0, z: 0, yaw: 0, speed: 0, gait: 0, stun: 0, tackleCd: 0, throwCd: 0, holdT: 0, reach: 0 };
+  return { id, team, hero, home, x: 0, z: 0, yaw: 0, speed: 0, gait: 0, stun: 0, tackleCd: 0, throwCd: 0, holdT: 0, reach: 0, out: false, cheatUp: 0 };
 }
 
 export const heroOf = (m: KneeMatch) => m.players.find((p) => p.hero)!;
@@ -147,7 +157,7 @@ export const holderOf = (m: KneeMatch) => (m.ball.mode === "held" && m.ball.hold
 
 /** Active players: villagers always; the hero only while he is in the match. */
 export function activePlayers(m: KneeMatch) {
-  return m.players.filter((p) => !p.hero || m.heroIn);
+  return m.players.filter((p) => (!p.hero || m.heroIn) && !p.out);
 }
 
 function placeHome(m: KneeMatch, p: KneePlayer) {
@@ -163,11 +173,42 @@ export function yawTo(x: number, z: number, tx: number, tz: number) {
   return Math.atan2(-(tx - x), -(tz - z));
 }
 
+/** NUM-239: the same formation spots on both halves; the hero always takes the front spot. */
+function formation(team: Team, size: number) {
+  const all = homeSpots(team);
+  const sets: Record<number, number[]> = { 1: [3], 2: [0, 3], 3: [0, 1, 3], 4: [0, 1, 2, 3] };
+  if (size === 3) {
+    // Balanced small team: two wide players and the front player.
+    return [all[1]!, all[2]!, all[3]!];
+  }
+  return (sets[size] ?? sets[4]!).map((i) => all[i]!);
+}
+
+export function arrangeTeams(m: KneeMatch) {
+  const h = heroOf(m);
+  const byTeam = ([0, 1] as Team[]).map((t) => m.players.filter((p) => !p.hero && p.team === t));
+  byTeam.forEach((ps, t) => ps.forEach((p, i) => { p.home = { ...homeSpots(t as Team)[i]! }; }));
+  h.home = { u: -5, v: 0 };
+  if (!m.heroIn || (m as KneeMatch & { practice?: boolean }).practice) return;
+  const excluded = new Set(m.sidelined ?? []);
+  for (const p of m.players) if (excluded.has(p.id)) p.out = true;
+  const red = byTeam[1]!.filter((p) => !excluded.has(p.id));
+  const blue = byTeam[0]!.filter((p) => !excluded.has(p.id));
+  const size = red.length;
+  if (size < 1 || size > 4) return;
+  for (const team of [0, 1] as Team[]) {
+    const spots = formation(team, size);
+    const line = team === 0 ? [...blue, h] : red;
+    line.forEach((p, i) => { p.home = { ...spots[i]! }; });
+  }
+}
+
 export function kickoff(m: KneeMatch) {
+  arrangeTeams(m);
   for (const p of m.players) placeHome(m, p);
   const h = heroOf(m);
   if (m.heroIn) {
-    const w = toWorld(m.field, -6, 3);
+    const w = toWorld(m.field, h.home.u, h.home.v);
     h.x = w.x;
     h.z = w.z;
   }
@@ -182,6 +223,10 @@ export function startHeroMatch(m: KneeMatch) {
   m.clock = MATCH_S;
   m.score = [0, 0];
   m.overT = 0;
+  // NUM-239: the hero takes the place of one Blue villager, so both teams have four players.
+  const blue = m.players.filter((p) => !p.hero && p.team === 0);
+  m.sidelined = blue.slice(3).map((p) => p.id);
+  planCheat(m);
   kickoff(m);
   m.events.push("start");
 }
@@ -192,6 +237,8 @@ export function leaveHeroMatch(m: KneeMatch) {
   const h = heroOf(m);
   if (m.ball.holder === h.id) dropBall(m, h);
   m.heroIn = false;
+  m.sidelined = [];
+  clearCheat(m);
   m.phase = "ambient";
   m.clock = MATCH_S;
   m.score = [0, 0];
@@ -222,8 +269,10 @@ export function giveBall(m: KneeMatch, p: KneePlayer) {
   p.reach = 0.3;
 }
 
-export function throwBall(m: KneeMatch, p: KneePlayer, yaw: number, dist: number): ThrowArc {
-  const arc = planThrow(m.field, p.x, HOLD_Y, p.z, yaw, dist);
+export function throwBall(m: KneeMatch, p: KneePlayer, yaw: number, dist: number, spread?: () => number): ThrowArc {
+  const arc = spread
+    ? planSpreadThrow(m.field, p.x, HOLD_Y, p.z, yaw, dist, spread)
+    : planThrow(m.field, p.x, HOLD_Y, p.z, yaw, dist);
   const b = m.ball;
   b.mode = "flight";
   b.holder = null;
@@ -399,6 +448,9 @@ function tryCatch(m: KneeMatch) {
   const b = m.ball;
   if (b.mode !== "flight") return;
   if (b.air > 0.55 && b.y > 1.9) return;
+  // Let a fresh throw leave the crowd around a stationary holder.
+  const thrower = b.thrownBy != null ? m.players[b.thrownBy] : null;
+  if (thrower && b.vy > 0 && Math.hypot(b.x - thrower.x, b.z - thrower.z) < 2.5) return;
   let best: KneePlayer | null = null;
   let bd = CATCH_R;
   for (const p of activePlayers(m)) {
@@ -454,7 +506,17 @@ export function tryTackle(m: KneeMatch, tackler: KneePlayer) {
   return true;
 }
 
+/** Ball holders stay on their knees. Only the cheater breaks this rule by standing up and running. */
+function holderStays(m: KneeMatch, p: KneePlayer) {
+  if (holderOf(m) !== p) return false;
+  return !(cheat.active && cheat.stage === "run" && !cheat.whistled && cheat.who === p.id);
+}
+
 export function movePlayer(m: KneeMatch, p: KneePlayer, tx: number, tz: number, dt: number, maxSpeed: number) {
+  if (holderStays(m, p)) {
+    p.speed = 0;
+    return;
+  }
   if (p.stun > 0) {
     p.speed = 0;
     return;
@@ -479,6 +541,10 @@ export function movePlayer(m: KneeMatch, p: KneePlayer, tx: number, tz: number, 
 
 /** Move by a direction (hero input), dx/dz world, length 0..1. */
 export function drivePlayer(m: KneeMatch, p: KneePlayer, dx: number, dz: number, dt: number, maxSpeed: number) {
+  if (holderStays(m, p)) {
+    p.speed = 0;
+    return;
+  }
   const l = Math.hypot(dx, dz);
   if (l < 0.05 || p.stun > 0) {
     p.speed *= Math.exp(-dt * 8);
@@ -545,15 +611,20 @@ function stepAI(m: KneeMatch, dt: number) {
         tx = w.x;
         tz = w.z;
       }
-      movePlayer(m, p, tx, tz, dt, spd * 0.95);
+      if (holderStays(m, p)) {
+        p.speed = 0;
+        if (p.stun <= 0) p.yaw = yawTo(p.x, p.z, g.x, g.z);
+      } else {
+        movePlayer(m, p, tx, tz, dt, spd * 0.95);
+      }
       // pass or shoot
       const gl = toLocal(f, g.x, g.z);
       const me = toLocal(f, p.x, p.z);
       const goalD = Math.hypot(g.x - p.x, g.z - p.z);
       if (p.holdT > 0.7 && p.throwCd <= 0) {
-        if (goalD < 15.5 && Math.abs(me.v) < 10) {
+        if (goalD <= 17 && Math.abs(me.v) < 12) {
           // aim at the stack, with a child-friendly spread so not every shot hits
-          throwBall(m, p, yawTo(p.x, p.z, g.x, g.z + (rand(m) - 0.5) * 3.2), Math.min(goalD + 0.4, 16.5));
+          throwBall(m, p, yawTo(p.x, p.z, g.x, g.z + (rand(m) - 0.5) * 3.2), Math.min(goalD + 0.4, 17));
           continue;
         }
         let mate: KneePlayer | null = null;
@@ -563,23 +634,48 @@ function stepAI(m: KneeMatch, dt: number) {
           const d = Math.hypot(o.x - p.x, o.z - p.z);
           if (d < 3 || d > 15) continue;
           const oL = toLocal(f, o.x, o.z);
+          const forward = (oL.u - me.u) * attackDir(p.team);
+          if (forward < -1 && !o.hero) continue;
           const ahead = (oL.u - me.u) * attackDir(p.team);
           const open = nearestOpponentDist(m, o);
           const heroBonus = o.hero && open > 2.5 ? 4 : 0;
-          const s = ahead * 0.8 + open * 1.2 + heroBonus - d * 0.1 + rand(m);
+          let blocked = 0;
+          for (const foe of activePlayers(m)) {
+            if (foe.team === p.team) continue;
+            const vx = o.x - p.x, vz = o.z - p.z;
+            const t = Math.max(0, Math.min(1, ((foe.x - p.x) * vx + (foe.z - p.z) * vz) / (d * d)));
+            if (Math.hypot(foe.x - (p.x + vx * t), foe.z - (p.z + vz * t)) < 1.8) blocked += 6;
+          }
+          const s = ahead * 1.6 + open * 1.2 + heroBonus - d * 0.1 - Math.abs(oL.v) * 0.15 + rand(m) - blocked;
           if (s > score) {
             score = s;
             mate = o;
           }
         }
         const pressed = nd < 2.2;
-        if (mate && (pressed || p.holdT > 2.2 || (near && goalD > 20))) {
+        const mateAhead = mate ? (toLocal(f, mate.x, mate.z).u - me.u) * attackDir(p.team) : -Infinity;
+        if (!pressed && !mate && p.holdT > 1.2) {
+          // No receiver in reach: send the ball forward into open ground.
+          const dest = toWorld(f, me.u + attackDir(p.team) * 10, me.v * 0.4);
+          throwBall(m, p, yawTo(p.x, p.z, dest.x, dest.z), Math.hypot(dest.x - p.x, dest.z - p.z));
+          continue;
+        }
+        if (mate && ((mateAhead > 2 && p.holdT > 0.9) || pressed || p.holdT > 1.8)) {
           // lead the pass to where the teammate is heading
-          throwBall(m, p, yawTo(p.x, p.z, mate.x, mate.z), Math.hypot(mate.x - p.x, mate.z - p.z));
+          const flight = Math.hypot(mate.x - p.x, mate.z - p.z) / 11;
+          const lead = Math.min(3, mate.speed * flight);
+          const lx = mate.x - Math.sin(mate.yaw) * lead;
+          const lz = mate.z - Math.cos(mate.yaw) * lead;
+          throwBall(m, p, yawTo(p.x, p.z, lx, lz), Math.hypot(lx - p.x, lz - p.z));
           continue;
         }
         if (pressed && !mate) {
           throwBall(m, p, yawTo(p.x, p.z, g.x, g.z), 12);
+          continue;
+        }
+        // Holders cannot carry the ball down the field: pass it onward if nobody is open.
+        if (p.holdT > 3 && holderStays(m, p)) {
+          throwBall(m, p, yawTo(p.x, p.z, g.x, g.z), Math.min(12, goalD));
           continue;
         }
       }
@@ -612,9 +708,10 @@ function stepAI(m: KneeMatch, dt: number) {
       const myD = Math.hypot(p.x - holder.x, p.z - holder.z);
       let closer = 0;
       for (const o of activePlayers(m)) if (o !== p && o.team === p.team && !o.hero && Math.hypot(o.x - holder.x, o.z - holder.z) < myD) closer++;
-      if (closer < 2) {
+      if (closer < 1) {
         movePlayer(m, p, holder.x, holder.z, dt, spd);
-        tryTackle(m, p);
+        // A stationary holder gets a moment to aim and throw.
+        if (holder.holdT >= (holder.hero ? 1.0 : 0.6)) tryTackle(m, p);
       } else {
         const own = toWorld(f, -attackDir(p.team) * (f.w / 2 - 7), 0);
         const w = { x: holder.x * 0.45 + own.x * 0.55, z: holder.z * 0.45 + own.z * 0.55 };
@@ -626,8 +723,11 @@ function stepAI(m: KneeMatch, dt: number) {
     const anchor = holder ?? null;
     const base = anchor ? toLocal(f, anchor.x, anchor.z) : toLocal(f, b.x, b.z);
     const aheadU = base.u + attackDir(p.team) * (p.home.u === 0 ? 6 : 8);
-    const w = toWorld(f, Math.max(-f.w / 2 + 3, Math.min(f.w / 2 - 4, aheadU + p.home.u * 0.15)), p.home.v * 0.9 + (p.id % 2 ? 1.5 : -1.5));
-    movePlayer(m, p, w.x, w.z, dt, spd * 0.8);
+    const anchorV = anchor ? toLocal(f, anchor.x, anchor.z).v : 0;
+    const lane = anchor ? (p.id % 2 ? -1 : 1) * (4 + (p.id % 3) * 2) + anchorV * 0.2 : p.home.v * 0.9 + (p.id % 2 ? 1.5 : -1.5);
+    const forwardU = anchor ? base.u + attackDir(p.team) * (8 + (p.id % 2) * 3) : aheadU + p.home.u * 0.15;
+    const w = toWorld(f, Math.max(-f.w / 2 + 3, Math.min(f.w / 2 - 4, forwardU)), lane);
+    movePlayer(m, p, w.x, w.z, dt, anchor ? spd : spd * 0.8);
   }
 }
 
@@ -645,6 +745,18 @@ function separate(m: KneeMatch) {
         const push = (min - d) / 2;
         const nx = dx / d;
         const nz = dz / d;
+        const aFixed = holderStays(m, a), bFixed = holderStays(m, b);
+        if (aFixed || bFixed) {
+          // Other players step around the ball holder without pushing him away.
+          if (aFixed && !b.hero && !bFixed) {
+            b.x += nx * push * 2;
+            b.z += nz * push * 2;
+          } else if (bFixed && !a.hero && !aFixed) {
+            a.x -= nx * push * 2;
+            a.z -= nz * push * 2;
+          }
+          continue;
+        }
         if (!a.hero) {
           a.x -= nx * push;
           a.z -= nz * push;
@@ -669,11 +781,13 @@ export function stepMatch(m: KneeMatch, dt: number, heroInput?: HeroInput) {
   const mm = m as KneeMatch & { kickNext?: boolean };
   m.stackHit[0] += dt;
   m.stackHit[1] += dt;
+  // NUM-216: the cheater. After the whistle the scene owns the players; the clock and play wait.
+  if (stepCheat(m, dt)) return;
   if (m.phase === "over") {
     m.overT += dt;
     return;
   }
-  if (m.resting) {
+  if (m.resting && !(m as KneeMatch & { practice?: boolean; pickup?: boolean }).practice && !(m as KneeMatch & { pickup?: boolean }).pickup) {
     // NUM-216: no tournament on: the tournament code places the players on the benches.
     return;
   }
@@ -682,14 +796,17 @@ export function stepMatch(m: KneeMatch, dt: number, heroInput?: HeroInput) {
     if (m.pause <= 0 && mm.kickNext) {
       mm.kickNext = false;
       kickoff(m);
+      holdSitOut(m);
     }
     stepBallHeldOnly(m);
     return;
   }
-  m.clock -= dt;
+  // NUM-230: practice has no clock.
+  if (!(m as KneeMatch & { practice?: boolean }).practice) m.clock -= dt;
   const h = heroOf(m);
   if (m.heroIn && heroInput) drivePlayer(m, h, heroInput.dx, heroInput.dz, dt, HERO_KNEE_SPEED);
   stepAI(m, dt);
+  driveCheatRun(m, dt);
   for (const p of m.players) {
     p.stun = Math.max(0, p.stun - dt);
     p.tackleCd = Math.max(0, p.tackleCd - dt);
@@ -727,3 +844,5 @@ export function heroResult(m: KneeMatch) {
 }
 
 export { VILLAGERS_PER_TEAM };
+
+export { cheatState } from "./kneeCheat";

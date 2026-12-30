@@ -9,7 +9,7 @@
  * A game day is 640 real seconds. Two tournaments a day, at 9:00 and 16:30, each with a 120 real second join window.
  */
 import { dayFromHour } from "./live";
-import { KNEEBALL_BENCHES } from "./newTownRules";
+import { inTown, KNEEBALL_BENCHES } from "./newTownRules";
 import { toLocal, type KneeField } from "./kneeBallRules";
 import type { KneeMatch } from "./kneeBallSim";
 
@@ -175,9 +175,6 @@ export function canJoinTournament(kit = kneeTestKitOn()) {
 }
 
 export function resetTournament() {
-  invitation.real = null;
-  invitation.realClosed = false;
-  invitation.kitClosed = false;
   tournament.phase = "idle";
   tournament.slot = null;
   tournament.prevDay = null;
@@ -293,6 +290,11 @@ export type TourCue = "trumpets" | "announcer" | "lastcall";
  */
 export function stepTournament(m: KneeMatch, day: number, dt: number, heroBusy: boolean, quiet = false): TourCue[] {
   const cues: TourCue[] = [];
+  // NUM-230: while the hero practises alone, the benches stay as they are (practice ends itself if a tournament starts).
+  if ((m as KneeMatch & { practice?: boolean; pickup?: boolean }).practice || (m as KneeMatch & { pickup?: boolean }).pickup) {
+    tournament.prevDay = day;
+    return cues;
+  }
   const first = tournament.prevDay == null;
   const crossed = first ? null : crossedStart(tournament.prevDay!, day);
   tournament.prevDay = day;
@@ -387,44 +389,15 @@ export function noteKitJoin() {
   if (!windowOpen()) tournament.kitMatch = true;
 }
 
-/* ------------------------------------------------------------------ invitations */
+/* ------------------------------------------------------------------ countdown in New Town */
 
-/** Test kit invitations only show within this distance (m) of the field centre. */
-export const KIT_INVITE_RANGE_M = 80;
-
-const invitation = {
-  real: null as TournamentSlot["id"] | null,
-  realClosed: false,
-  kitClosed: false,
-};
-
-export function closeKneeInvitation(day: number) {
+/** Only New Town shows the tournament countdown. No buttons: walk to the field and talk to the flag man. */
+export function kneeTournamentNotice(x: number, z: number, day: number, playing = false): string | null {
+  if (playing || !inTown(x, z)) return null;
   const win = windowAt(day);
-  if (win) {
-    invitation.real = win.slot.id;
-    invitation.realClosed = true;
-  } else {
-    invitation.kitClosed = true;
-  }
-}
-
-/** Real tournaments invite from anywhere, once per tournament. The test kit invites only near the field, once per visit. */
-export function kneeInvitationOpen(day: number, f: KneeField, x: number, z: number, far: boolean, playing = false, kit = kneeTestKitOn()) {
-  const win = windowAt(day);
-  const slot = win?.slot.id ?? null;
-  if (invitation.real !== slot) {
-    if (invitation.real !== null && invitation.realClosed) invitation.kitClosed = Math.hypot(x - f.x, z - f.z) <= KIT_INVITE_RANGE_M;
-    invitation.real = slot;
-    invitation.realClosed = false;
-  }
-  const near = Math.hypot(x - f.x, z - f.z) <= KIT_INVITE_RANGE_M;
-  if (!near) invitation.kitClosed = false;
-  if (playing) {
-    closeKneeInvitation(day);
-    return false;
-  }
-  if (win) return (far || kit) && !invitation.realClosed;
-  return kit && near && !invitation.kitClosed;
+  if (!win) return null;
+  const seconds = Math.max(1, Math.ceil(JOIN_WINDOW_S - win.since));
+  return "Knee ball tournament starts in " + seconds + " s";
 }
 
 export { toLocal };

@@ -4,6 +4,7 @@
  */
 import { useEffect, useState } from "react";
 import { live } from "../world3d/live";
+import { kneeLive } from "../world3d/kneeBallLive";
 import { useGame } from "../store";
 import { STORYBOOK_PAGES, STORYBOOK_QUEST, ENDING_PAGES, ENDING_QUEST, storybookShouldOpen, type StoryPic } from "../storybookPages";
 import { towerOutSpot } from "../world3d/farDoor";
@@ -212,6 +213,8 @@ export function Storybook() {
       if (open) return;
       const flag = live.storybook;
       if (!flag) return;
+      // NUM-216: the ending book waits until the knee ball match is over.
+      if (flag === "ending" && kneeLive.playing) return;
       live.storybook = null;
       // NUM-87 OPENING (Kal): no more 2D stick-figure book at the start. A new game marks it read (the live 3D opening
       // cutscene, storyCines.ts INTRO, tells the story at a real spot in Numeria); "watch the story again" from the

@@ -7,6 +7,7 @@ import { selectWeapon } from "./weaponWear";
 import { equippedGear, nextMelee, ownedGear } from "./heroGear";
 import { live } from "./world3d/live";
 import { kneeLive, onKneeInputReset } from "./world3d/kneeBallLive";
+import { kneeFieldButtonShowing } from "./world3d/kneeFieldButtons"; // NUM-230
 import { sneakPrompt, tapSneakStrike } from "./world3d/combatFeel557";
 import { bombBall } from "./bombBall";
 import { sfx, stopOcarina, stopHarp, playHeroHarpNote, setMusicDuck } from "./audio";
@@ -160,6 +161,8 @@ export function queueSit() {
   sitQueued = true;
 }
 export function consumeSit(): boolean {
+  // NUM-230: while a knee ball field button shows, D-pad down presses that button instead of sitting.
+  if (kneeFieldButtonShowing()) sitQueued = false;
   const q = sitQueued;
   sitQueued = false;
   return q;
@@ -1038,7 +1041,7 @@ declare global {
       startQuiz?: () => void;
       pause?: () => void;
       mute?: () => void;
-      newGame?: (name: string, gender: "boy" | "girl", look?: Record<string, unknown>) => void;
+      newGame?: (name: string, legacyGender?: unknown, look?: Record<string, unknown>) => void;
       save?: () => void;
       resume?: (i?: number) => void;
       state?: () => Record<string, unknown>;

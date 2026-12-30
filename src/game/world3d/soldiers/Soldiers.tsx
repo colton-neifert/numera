@@ -11,6 +11,7 @@
  * Bloodless: a defeated soldier topples over, turns black keeping its shape, and blows away as dust.
  * Sounds: placeholders from the existing set only (swing, hit, block, foeDown) until Payton picks real ones.
  */
+import { currentMeleeId } from "../meleeFeel";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
@@ -1194,6 +1195,7 @@ export function Soldiers() {
           alive,
           swinging: Boolean(live.swinging),
           slam: Boolean(live.jumpAtk) && !live.sneakStrike, // Run 557
+          meleeId: live.swinging && !live.spinning ? currentMeleeId() : undefined,
         };
         // per-soldier inputs (shield facing, arrows) differ, so step the camp with a per-soldier hero view
         const list = c.units.map((u) => u.s);

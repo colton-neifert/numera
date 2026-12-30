@@ -5,6 +5,7 @@ import { lookDrag } from "../input";
 import { invertRightStickX, padAwareLookX } from "../cameraSettings";
 import { padLookX } from "../input";
 import { kneeLive } from "./kneeBallLive";
+import { cheat, cheatHeld } from "./kneeCheat";
 import { heroOf } from "./kneeBallSim";
 import { dirToWorld } from "./kneeBallRules";
 import { kneeDevices, kneeKeys, clearKneeDrag } from "./kneeBallControls";
@@ -52,6 +53,36 @@ export function updateKneeCamera(
   const h = heroOf(m);
   const p = camera as THREE.PerspectiveCamera;
   dt = Math.max(0, Math.min(0.1, dt));
+
+  // NUM-216: while the cheater scene is stopped by the whistle, the camera shows the cheater.
+  if (kneeLive.playing && cheatHeld()) {
+    const fx0 = cheat.focus.x - m.field.x;
+    const fz0 = cheat.focus.z - m.field.z;
+    const fl = Math.hypot(fx0, fz0);
+    // stand outside the action, looking in from the side of the field the cheater is on (or from the benches side)
+    let ox = fl > 1 ? fx0 / fl : 0;
+    let oz = fl > 1 ? fz0 / fl : 1;
+    const benchSide = { x: 0, z: 1 };
+    ox = ox * 0.35 + benchSide.x;
+    oz = oz * 0.35 + benchSide.z;
+    const ol = Math.hypot(ox, oz) || 1;
+    ox /= ol;
+    oz /= ol;
+    const tx = cheat.focus.x;
+    const tz = cheat.focus.z;
+    const want = new THREE.Vector3(tx + ox * 7.5, kneeLive.level + 3.6, tz + oz * 7.5);
+    const ground = heightAt(want.x, want.z);
+    if (Number.isFinite(ground) && want.y < ground + 1.5) want.y = ground + 1.5;
+    if (!cam.on || cam.camera !== camera) {
+      cam.on = true;
+      cam.camera = camera;
+    }
+    camera.position.lerp(want, 1 - Math.exp(-dt * 3.2));
+    camera.lookAt(tx, kneeLive.level + 0.9, tz);
+    cam.focus.set(h.x, kneeLive.level + 0.8, h.z);
+    camera.updateMatrixWorld();
+    return;
+  }
 
   if (!cam.on || cam.camera !== camera) {
     cam.on = true;

@@ -122,7 +122,7 @@ export const SECRET_GEAR: Gear[] = [
     id: "fallen_stick",
     name: "Fallen Stick",
     kind: "melee",
-    type: "club",
+    type: "spear",
     rarity: "common",
     attack: 0.5,
     uses: 6,

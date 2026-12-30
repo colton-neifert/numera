@@ -1,6 +1,7 @@
 import { townVillagerById } from "./world3d/newTownFolk";
 import { enemiesOn } from "./foesSwitch";
 import { flagManWorld, KNEE_FLAGMAN_ID, KNEE_JOIN_ACT, KNEE_DECLINE_ACT } from "./world3d/kneeBallActs";
+import { flagManPickupPick, withPickupPicks } from "./world3d/kneePickup"; // NUM-230
 import { canJoinTournament, hourOf, nextTournamentWords } from "./world3d/kneeTournament";
 import { folkById, folkLines } from "./world3d/folkSites";
 import { ambushLines, isAmbushId } from "./world3d/malverakAmbush104";
@@ -2450,7 +2451,8 @@ export const NPCS: NpcDef[] = distinctLooks([...NPCS_RAW, ...sceneNpcs(L)]).map(
 {
   const at = flagManWorld();
   NPCS.push({
-    id: KNEE_FLAGMAN_ID,
+    // NUM-230: literal id, because a circular import can leave KNEE_FLAGMAN_ID unset while this runs.
+    id: "kneeball-flagman",
     name: "Knee Ball Flag Man",
     world: "meadow",
     worldAt: true,
@@ -2461,10 +2463,14 @@ export const NPCS: NpcDef[] = distinctLooks([...NPCS_RAW, ...sceneNpcs(L)]).map(
     look: L("#3a3a3e", "#f4f1e6", { hair: "#2a2018", skin: "#e0b090", boots: "#2a2018", pants: "#2e2e32" }),
     lines: ({ name }) => {
       const speaker = "Knee Ball Flag Man";
+      // NUM-230: friends who said yes to a pickup game can start it with the flag man.
+      const pickup = flagManPickupPick(speaker);
       return [
         { speaker, text: "Welcome to Knee ball, " + name + "! Everyone plays on their knees. Catch the ball where it lands, or go pick it up if it hits the ground." },
         // NUM-216: between tournaments the flag man says when the next one is.
-        ...(!canJoinTournament()
+        ...(pickup
+          ? [{ speaker, text: "Your friends are ready for a friendly knee ball game! Want to start now?", picks: [pickup, { label: "Not yet", say: [{ speaker, text: "Okay! Come back when everyone is ready." }] }] }]
+          : !canJoinTournament()
           ? [{ speaker, text: "There is no knee ball tournament right now. " + nextTournamentWords(hourOf(live.day)) }]
           : [{
           speaker,
@@ -2559,7 +2565,8 @@ const PASSER: Record<string, { name: string; say: string }> = {
 
 export function passerBy(id: string): { id: string; name: string; lines: (hero: string) => TalkLine[] } | undefined {
   const townFolk = townVillagerById(id);
-  if (townFolk) return { id, name: townFolk.name, lines: () => townFolk.lines.map((text) => ({ speaker: townFolk.name, text })) };
+  // NUM-230: New Town villagers can be asked to play a pickup knee ball game.
+  if (townFolk) return { id, name: townFolk.name, lines: () => withPickupPicks(id, townFolk.lines.map((text) => ({ speaker: townFolk.name, text }))) };
   // NUM-104 MALVERAK_AMBUSH: disguised backpack travelers, friendly for two lines, then "For King Malverak!"
   if (isAmbushId(id)) return { id, name: "Traveler", lines: (hero: string) => ambushLines(id, hero) as TalkLine[] };
   const folk = folkById(id); // Run 416 ALIVE_FOLK

@@ -20,7 +20,8 @@ import {
   QUAKE_ROCKS, QUAKE_SFX, BOOK_MUSIC, TENSE_MUSIC, NO_BOOK, HERO_GASP, type Rock,
 } from "./storybookCine";
 import { live } from "./live";
-import { kneeMatchBusy } from "./kneeMatchBusy";
+import { clearKneeCutscene, interruptKneeForStory, kneeMatchBusy, takeKneeCutscene } from "./kneeMatchBusy";
+import { kneeLive } from "./kneeBallLive";
 import { MOSS_QUEST } from "./mossCine";
 import { tryStartMossCine, MOSS_DEFERRED } from "./mossCineStart";
 import { heightAt, KEEP_Z } from "./field";
@@ -137,6 +138,7 @@ export function startDeferredStory(): boolean {
 
 function begin(c: Cine) {
   if (kneeMatchBusy()) return;
+  clearKneeCutscene();
   const g = useGame.getState();
   g.setQuest(storyKey(c.id), 1);
   if (useGame.getState().quests?.[deferredKey(c.id)]) g.setQuest(deferredKey(c.id), 0);
@@ -176,6 +178,7 @@ export function playStoryCine(id: string) {
     deferredReplay = id;
     return false;
   }
+  clearKneeCutscene();
   enterStage(c);
   live.cine = { kind: "story", phase: "pose", t: 0, short: false, name: c.id };
   if (c.npc) live.storyNpc = c.npc;
@@ -224,14 +227,13 @@ function quakeHit() {
 /** Shot start: the speaker's real spoken line, music cues and the quake. */
 function shotStart(c: Cine, index: number) {
   const s = c.shots[index]!;
-  const gender = useGame.getState().heroGender === "girl" ? "girl" : "boy";
   const age = heroAgeNow.age;
   stopCutsceneVoice(0.05);
-  const v = voiceFor(s, 0, { cineId: c.id, index, gender, age });
+  const v = voiceFor(s, 0, { cineId: c.id, index, age });
   if (v) playCutsceneVoice(v.clip, { vol: v.clip === HERO_GASP ? 0.75 : 0.94, rate: v.rate });
   const nextShot = c.shots[index + 1];
   if (nextShot) {
-    const nv = voiceFor(nextShot, 0, { cineId: c.id, index: index + 1, gender, age });
+    const nv = voiceFor(nextShot, 0, { cineId: c.id, index: index + 1, age });
     if (nv) preloadCutsceneVoice(nv.clip);
   }
   const m = musicCue(c.shots, index);
@@ -251,8 +253,24 @@ function shotStart(c: Cine, index: number) {
   if (quakeStarts(c.shots, index)) quakeHit();
 }
 
-function finish() {
+export function finishStoryCine() {
   leaveStage();
+  // Even when skipped, a cutscene that interrupted a knee ball match leaves the hero beside the flag man.
+  const kneeReturn = takeKneeCutscene();
+  if (
+    kneeReturn &&
+    (useGame.getState().currentWorld ?? "meadow") === "meadow" &&
+    !live.house && !live.dungeon && !live.passedOut && useGame.getState().hp > 0 &&
+    !live.warp && !live.warpTo && !live.realmWarp && !live.roomWarp
+  ) {
+    live.x = kneeReturn.x;
+    live.y = kneeReturn.y;
+    live.z = kneeReturn.z;
+    live.yaw = kneeReturn.yaw;
+    live.speed = 0;
+    live.grounded = true;
+    live.place = { world: "meadow", x: live.x, z: live.z, house: null };
+  }
   stopCutsceneVoice(0.08);
   stopCineMusic();
   clearNpcMood();
@@ -600,13 +618,15 @@ export function StoryCine() {
       return;
     }
     if (c.skip) {
-      finish();
+      finishStoryCine();
       return;
     }
+    // A story scene must never run alongside a match, whichever frame callback runs first.
+    if (kneeLive.playing) interruptKneeForStory();
     if (!c.hold) c.t += dt;
     const at = storyAt(s, c.t);
     if (at.done) {
-      finish();
+      finishStoryCine();
       return;
     }
     {

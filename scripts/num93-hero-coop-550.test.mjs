@@ -23,7 +23,7 @@ const hp = src("src/game/world3d/people/heroProposal.tsx");
 test("leg height: subtle 0.90-1.10 range, saved and clamped, slider is a real range input", () => {
   assert.equal(looks.BOY_LOOK.legH, 1);
   assert.equal(rules.normalizeLook({ legH: 1.07 }, "boy").legH, 1.07);
-  assert.equal(rules.normalizeLook({ legH: 3 }, "girl").legH, 1.1);
+  assert.equal(rules.normalizeLook({ legH: 3 }).legH, 1.1);
   assert.equal(rules.normalizeLook({ legH: 0.2 }, "boy").legH, 0.9);
   assert.equal(rules.normalizeLook({}, "boy").legH, 1);
   const ui = src("src/game/screens/CharacterCustomizer.tsx");
@@ -47,7 +47,7 @@ test("blush and freckles are painted into the head skin map, no floating decals"
 
 test("hair: parted spikes untouched, every other style sculpted with bangs", () => {
   assert.match(hp, /const ownHair = !lk \|\| lk\.hairStyle === "parted";/);
-  for (const id of [...looks.BOY_HAIRS, ...looks.GIRL_HAIRS].map((h) => h.id).filter((id) => id !== "parted")) assert.match(hp, new RegExp(`case "${id}"`), id);
+  for (const id of [...looks.BOY_HAIRS].map((h) => h.id).filter((id) => id !== "parted")) assert.match(hp, new RegExp(`case "${id}"`), id);
 });
 
 test("plain look: customizer, title and Player 2 never wear saved outfit, mask or crown", () => {

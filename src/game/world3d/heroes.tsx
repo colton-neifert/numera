@@ -757,25 +757,6 @@ export function HeroPendant() {
   );
 }
 
-export function HeroScarf() {
-  return (
-    <group>
-      <mesh position={[0, 0.52, 0.02]} rotation={[0.35, 0, 0]} castShadow>
-        <torusGeometry args={[0.2, 0.055, 5, 10]} />
-        {lamb("#b85c38", { kind: "cloth" })}
-      </mesh>
-      <mesh position={[0.12, 0.22, -0.22]} rotation={[0.35, 0.4, 0.2]} castShadow>
-        <boxGeometry args={[0.18, 0.55, 0.05]} />
-        {lamb("#c45c38", { kind: "cloth" })}
-      </mesh>
-      <mesh position={[0.18, -0.08, -0.28]} rotation={[0.15, 0.5, 0.1]} castShadow>
-        <boxGeometry args={[0.16, 0.28, 0.04]} />
-        {lamb("#a84830", { kind: "cloth" })}
-      </mesh>
-    </group>
-  );
-}
-
 /** Run 147z11 (ref-link-full): a wider, darker belt band and a bigger dull-brass square buckle. */
 const BELT_DARK = "#3a2214";
 export function HeroBelt({ gold = "#957436" }: { gold?: string }) {
@@ -845,29 +826,6 @@ export function HeroPack() {
           {lamb("#4a2e18", { kind: "leather" })}
         </mesh>
       ))}
-    </group>
-  );
-}
-
-export function HeroSatchel() {
-  return (
-    <group>
-      <mesh position={[0, 0, 0]} rotation={[0.15, 0.35, 0.12]} castShadow>
-        <boxGeometry args={[0.22, 0.18, 0.12]} />
-        {lamb("#6a4a2c")}
-      </mesh>
-      <mesh position={[0.02, 0.1, 0.02]} rotation={[0.1, 0.35, 0.1]}>
-        <boxGeometry args={[0.18, 0.05, 0.1]} />
-        {lamb("#4a3220")}
-      </mesh>
-      <mesh position={[-0.08, 0.22, 0.16]} rotation={[0.8, 0.2, -0.4]}>
-        <cylinderGeometry args={[0.012, 0.012, 0.42, 6]} />
-        {lamb(LEATHER, { kind: "leather" })}
-      </mesh>
-      <mesh position={[0.04, -0.02, -0.02]}>
-        <boxGeometry args={[0.04, 0.04, 0.03]} />
-        {lamb(GOLD, { kind: "metal" })}
-      </mesh>
     </group>
   );
 }
@@ -1175,9 +1133,9 @@ export function heroEyeFor(shape: string | undefined) {
  * Run 547: a full customized hero head (skull, eyes, brows, mouth, blush, freckles and the picked 3D hair) with no
  * link to Player 1's live face, so Player 2 and previews can wear their own look. Head space (face toward -Z).
  */
-export function LookHead({ look, girl }: { look: HairLook; girl: boolean }) {
+export function LookHead({ look }: { look: HairLook }) {
   const eye = heroEyeFor(look.eyeShape);
-  const showLashes = look.lashes ? look.lashes !== "none" : girl;
+  const showLashes = look.lashes ? look.lashes !== "none" : false;
   return (
     <group>
       <group scale={HERO_HEAD_SCALE}>
@@ -1185,17 +1143,17 @@ export function LookHead({ look, girl }: { look: HairLook; girl: boolean }) {
         {look.blushOn ? <LushBlush seed="" color={look.blush || "#e89088"} amount={1} /> : null}
         {look.freckles ? <LushFreckles skin={look.skin} /> : null}
         <LushEyes color={look.eyes ?? "#4a2e18"} wide={eye.wide} lashes={showLashes} mode="open" style={eye.style} skin={look.skin} />
-        <LushBrows kind={look.brows ?? "neutral"} girl={girl} hero color={shade(look.hair ?? "#3a2416", -0.3)} eyeTop={0.074 * eye.wide * eye.style.sy} />
+        <LushBrows kind={look.brows ?? "neutral"} girl={false} hero color={shade(look.hair ?? "#3a2416", -0.3)} eyeTop={0.074 * eye.wide * eye.style.sy} />
         <LushMouth kind={look.mouth ?? "cat"} skin={look.skin} />
       </group>
-      <HeroStyleHair color={look.hair} style={look.hairStyle || (girl ? "braid" : "parted")} />
+      <HeroStyleHair color={look.hair} style={look.hairStyle || "parted"} />
     </group>
   );
 }
 
 export function HeroHead({
   look,
-  girl,
+  girl: girlProp,
   whites,
   lids,
   npc,
@@ -1218,6 +1176,7 @@ export function HeroHead({
   };
 }) {
   const heroFace = !npc;
+  const girl = heroFace ? false : girlProp;
   const heroEye = heroEyeFor(look.eyeShape);
   // Run NUM-3: villager eye scale follows the authored shape (round/wide/keen/narrow/sharp) and sits in the
   // hero's cute anime size range. The hero's 1.1 wide is unchanged.
@@ -1329,7 +1288,7 @@ export function HeroHead({
 export const HERO_HAIR_VOL: [number, number, number] = [0.96, 1.02, 0.98]; // Run 177 HERO_BODY: with HEAD_K 0.62
 export const HERO_HEAD_SCALE: [number, number, number] = [0.96, 0.92, 0.94]; // Run 177 HERO_BODY
 // Run 547: the hair shapes live in heroHairStyles.tsx (re-exported so existing imports keep working).
-export { HeroPartedHair, HeroHair, BoyHair, GirlHair, HeroStyleHair } from "./heroHairStyles";
+export { HeroPartedHair, HeroHair, BoyHair, HeroStyleHair } from "./heroHairStyles";
 import { HeroStyleHair } from "./heroHairStyles";
 
 function paintFace(look: HairLook, girl: boolean) {

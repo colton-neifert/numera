@@ -33,14 +33,31 @@ export function setClipMusicHost(h: Host) {
   host = h;
 }
 
-export type ClipBed = "shop" | "battle" | "boss" | "house";
+export type ClipBed = "shop" | "battle" | "boss" | "house" | "knee";
 /** len = exact loop length in seconds of the file (the mp3 may carry encoder padding after it). */
 const BEDS: Record<ClipBed, { file: string; len: number; vol: number; fadeIn: number; fadeOut: number }> = {
   shop: { file: "music-shop", len: 38.789, vol: 0.62, fadeIn: 1.2, fadeOut: 1.6 },
   battle: { file: "music-battle", len: 38.4026, vol: 0.55, fadeIn: 2.2, fadeOut: 2.6 },
   boss: { file: "music-boss", len: 39.857, vol: 0.66, fadeIn: 1.0, fadeOut: 2.2 },
   house: { file: "music-house", len: 32.0, vol: 0.56, fadeIn: 1.1, fadeOut: 1.4 },
+  // NUM-237: knee ball tournament and pickup matches.
+  knee: { file: "kneeball-tournament-phonk", len: 64.0, vol: 0.42, fadeIn: 1.2, fadeOut: 1.6 },
 };
+
+let kneeMatchMusic = false;
+/** Takes priority over the world's music while the hero plays a knee ball match. */
+export function setKneeMatchMusic(on: boolean) {
+  if (on === kneeMatchMusic) {
+    // Audio may not have been unlocked on the first frame of the match.
+    if (on && !muted && !worldStopped && bedWant === "knee" && !bedVoice && host?.ctx()) {
+      bedWant = null;
+      applyMix();
+    }
+    return;
+  }
+  kneeMatchMusic = on;
+  applyMix();
+}
 
 type Voice = { src: AudioBufferSourceNode | null; g: GainNode | null; dead: boolean; out?: number; file?: VillageTrack; timer?: number; rampUntil?: number };
 
@@ -162,7 +179,9 @@ export function stopClipMusic() {
 }
 
 function applyMix() {
-  const t = mixTargets({ village: villageLevel, bed: bedState.bed, muted, stopped: worldStopped });
+  const t = kneeMatchMusic && !muted && !worldStopped
+    ? { bed: "knee" as const, village: 0, music: true }
+    : mixTargets({ village: villageLevel, bed: bedState.bed, muted, stopped: worldStopped });
   setBed(t.bed);
   villageApply(t.village);
   const was = lastMix.music;
@@ -403,6 +422,7 @@ export function setClipMuted(m: boolean) {
   if (m) pianoStop(0.2);
   if (shapeTick != null) ambApply(0.3);
   if (!m && titleWant && !titleVoice && titleTimer == null) titlePlay();
+  if (!m && kneeMatchMusic) applyMix();
   if (m) {
     setBed(null);
     silenceVillage(0.2);

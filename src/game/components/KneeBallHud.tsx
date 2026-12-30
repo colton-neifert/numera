@@ -1,28 +1,29 @@
 import { useGame } from "../store";
 import { live } from "../world3d/live";
-import { flagManWorld, joinKneeBall, KNEE_FLAGMAN_FAR_M } from "../world3d/kneeBallActs";
-import { kneeBallHome } from "../world3d/kneeBallRules";
-import { closeKneeInvitation, JOIN_WINDOW_S, kneeInvitationOpen, kneeTestKitOn, windowAt } from "../world3d/kneeTournament";
+import { kneeTournamentNotice } from "../world3d/kneeTournament";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { heroHasBall, kneeLive } from "../world3d/kneeBallLive";
 import { fmtClock } from "../world3d/kneeBallRules";
 import { kneeDevices, kneeQuit, type KneeDevice } from "../world3d/kneeBallControls";
 import { useKneePlaying } from "./useKneePlaying";
+import { practiceButton, toggleKneePractice } from "../world3d/kneePractice";
+import { pollKneeFieldPad, registerKneeFieldButton } from "../world3d/kneeFieldButtons";
+import { pickupStartButton, startPickupGame } from "../world3d/kneePickup";
 
 const HINTS: Record<KneeDevice, [string, string, string]> = {
   touch: [
     "Move with the left stick · Tap Tackle near the ball",
-    "Hold Throw, drag to aim, let go to throw",
+    "Left stick aims · Hold Throw and let go to throw",
     "Drag to aim · Let go to throw · Cancel to keep it",
   ],
   gamepad: [
     "Left stick moves · X tackles · B leaves",
-    "Hold X to aim · Right stick aims · Let go to throw",
+    "Sticks aim · Hold X and let go to throw",
     "Right stick aims · Let go of X to throw · B cancels",
   ],
   keyboard: [
     "WASD moves · V or left click tackles · R leaves",
-    "Hold V or left click, move the mouse to aim, let go to throw",
+    "WASD / arrows aim · Hold V or left click, let go to throw",
     "Mouse or Q/T aims · Z/C distance · Esc / R cancels",
   ],
 };
@@ -33,52 +34,146 @@ function setText(el: HTMLElement | null, text: string) {
 
 export function KneeBallHud({ hidden = false }: { hidden?: boolean }) {
   const playing = useKneePlaying();
-  // Keep tracking visits and matches while this banner is hidden or replaced by the score.
-  useEffect(() => {
-    const id = window.setInterval(trackInvitation, 250);
-    return () => window.clearInterval(id);
-  }, []);
   if (hidden) return null;
-  return playing ? <ScorePanel /> : <TournamentInvite />;
+  return (
+    <>
+      {playing ? <ScorePanel /> : <TournamentInvite />}
+      <PracticeButton />
+      <PickupStartButton />
+    </>
+  );
 }
 
-function trackInvitation() {
-  const f = kneeLive.match?.field ?? kneeBallHome();
-  const flag = flagManWorld(f);
-  const far = Boolean(live.house) || Math.hypot(live.x - flag.x, live.z - flag.z) > KNEE_FLAGMAN_FAR_M;
-  return kneeInvitationOpen(live.day, f, live.x, live.z, far, kneeLive.playing || kneeLive.pendingJoin);
+/** NUM-230: "Start game" on the field once friends have joined a pickup game (sits above the practice button). */
+function PickupStartButton() {
+  const [show, setShow] = useState(false);
+  const showRef = useRef(false);
+  useEffect(() => {
+    const update = () => {
+      const next = pickupStartButton();
+      if (next !== showRef.current) {
+        showRef.current = next;
+        setShow(next);
+      }
+    };
+    update();
+    const id = window.setInterval(update, 120);
+    const off = registerKneeFieldButton({
+      id: "pickup-start",
+      show: () => pickupStartButton(),
+      press: () => {
+        startPickupGame(true);
+        update();
+      },
+    });
+    return () => {
+      window.clearInterval(id);
+      off();
+    };
+  }, []);
+  if (!show) return null;
+  return (
+    <button
+      type="button"
+      data-testid="knee-pickup-start-button"
+      className="pointer-events-auto absolute z-30 min-h-11 touch-none rounded-full px-4 text-sm font-extrabold whitespace-nowrap select-none"
+      style={{
+        left: "max(0.75rem, env(safe-area-inset-left))",
+        bottom: "calc(max(1rem, env(safe-area-inset-bottom)) + 15rem)",
+        background: "rgba(20,52,96,0.92)",
+        color: "#eaf3ff",
+        border: "1.5px solid #7fb0e8",
+        boxShadow: "0 2px 10px rgba(0,0,0,0.45)",
+        fontFamily: "'Trebuchet MS', sans-serif",
+      }}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={() => {
+        startPickupGame(true);
+        const next = pickupStartButton();
+        showRef.current = next;
+        setShow(next);
+      }}
+    >
+      Start game
+    </button>
+  );
 }
 
-/** An invitation during the join window, so a far-away or indoor hero can still pick Play. With the test kit, any time. */
+/** NUM-230: small bottom-left button on the field: "Get on your knees" to practise, "Stand up" to stop. */
+function PracticeButton() {
+  const [mode, setMode] = useState<"kneel" | "stand" | null>(null);
+  const modeRef = useRef<"kneel" | "stand" | null>(null);
+  useEffect(() => {
+    const update = () => {
+      const next = practiceButton();
+      if (next !== modeRef.current) {
+        modeRef.current = next;
+        setMode(next);
+      }
+      pollKneeFieldPad();
+    };
+    update();
+    const id = window.setInterval(update, 120);
+    const off = registerKneeFieldButton({
+      id: "practice",
+      show: () => practiceButton() !== null,
+      press: () => {
+        toggleKneePractice();
+        update();
+      },
+    });
+    return () => {
+      window.clearInterval(id);
+      off();
+    };
+  }, []);
+  if (!mode) return null;
+  return (
+    <button
+      type="button"
+      data-testid="knee-practice-button"
+      className="pointer-events-auto absolute z-30 min-h-11 touch-none rounded-full px-4 text-sm font-extrabold whitespace-nowrap select-none"
+      style={{
+        left: "max(0.75rem, env(safe-area-inset-left))",
+        bottom: "calc(max(1rem, env(safe-area-inset-bottom)) + 11.5rem)",
+        background: "rgba(44,30,10,0.9)",
+        color: "#fff2b2",
+        border: "1.5px solid #d8b048",
+        boxShadow: "0 2px 10px rgba(0,0,0,0.45)",
+        fontFamily: "'Trebuchet MS', sans-serif",
+      }}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={() => {
+        toggleKneePractice();
+        const next = practiceButton();
+        modeRef.current = next;
+        setMode(next);
+      }}
+    >
+      {mode === "kneel" ? "Get on your knees" : "Stand up"}
+    </button>
+  );
+}
+
+/** Countdown shown only in New Town. The player joins by talking to the flag man at the field. */
 function TournamentInvite() {
-  const [view, setView] = useState({ show: false, seconds: 0, test: false });
+  const [notice, setNotice] = useState<string | null>(null);
   useEffect(() => {
     const update = () => {
       const g = useGame.getState();
-      const win = windowAt(live.day);
-      const test = kneeTestKitOn();
-      const invited = trackInvitation();
       const busy =
-        kneeLive.playing || kneeLive.pendingJoin || live.talking || live.pendingTalk || live.paused || live.menuOpen ||
+        kneeLive.playing || live.talking || live.pendingTalk || live.paused || live.menuOpen ||
         live.cine || live.flyover || live.storybook || live.storyOpen || live.dungeon || live.cave ||
         live.doorUse || live.doorMath || g.doorQuiz || live.dragonRide || live.cornMazeActive || live.passedOut ||
         live.sleepPhase !== "" || live.dine || g.screen !== "overworld" || (g.currentWorld ?? "meadow") !== "meadow" ||
         (live.realm && live.realm !== "surface");
-      const available = Boolean((win || test) && (kneeLive.match || live.house));
-      const show = Boolean(!busy && available && invited);
-      const seconds = win ? Math.max(1, Math.ceil(JOIN_WINDOW_S - win.since)) : 0;
-      const isTest = test && !win;
-      setView((v) => (v.show === show && v.seconds === seconds && v.test === isTest ? v : { show, seconds, test: isTest }));
+      setNotice(busy ? null : kneeTournamentNotice(live.x, live.z, live.day, kneeLive.playing));
     };
     update();
     const id = window.setInterval(update, 250);
     return () => window.clearInterval(id);
   }, []);
-  if (!view.show) return null;
-  const button: CSSProperties = {
-    pointerEvents: "auto", touchAction: "none", minHeight: 44, border: 0, borderRadius: 999,
-    padding: "0 16px", fontWeight: 800, fontSize: 15, cursor: "pointer",
-  };
+  if (!notice) return null;
   return (
     <div
       data-testid="knee-ball-invite"
@@ -89,29 +184,8 @@ function TournamentInvite() {
         background: "rgba(44,30,10,0.88)", color: "#fff2b2", border: "1.5px solid #d8b048",
         fontFamily: "'Trebuchet MS', sans-serif",
       }}
-      onPointerDown={(e) => e.stopPropagation()}
     >
-      <span>{view.test ? "Knee ball (test kit)" : "Knee ball tournament · " + view.seconds + " s to join"}</span>
-      <button
-        type="button"
-        style={{ ...button, background: "#2457c5", color: "#fff" }}
-        onClick={() => {
-          if (joinKneeBall()) closeKneeInvitation(live.day);
-          setView((v) => ({ ...v, show: false }));
-        }}
-      >
-        Play!
-      </button>
-      <button
-        type="button"
-        style={{ ...button, background: "rgba(26,20,16,0.8)", color: "#f6f1e6" }}
-        onClick={() => {
-          closeKneeInvitation(live.day);
-          setView((v) => ({ ...v, show: false }));
-        }}
-      >
-        Not now
-      </button>
+      <span>{notice}</span>
     </div>
   );
 }
@@ -148,7 +222,7 @@ function ScorePanel() {
           if (message.current) message.current.style.display = prevMessage ? "block" : "none";
         }
         const device = kneeDevices.device;
-        const h = m.phase === "over" ? 3 : kneeLive.aim ? 2 : heroHasBall() ? 1 : 0;
+        const h = m.phase === "over" ? 3 : kneeLive.aim && !kneeLive.aim.preview ? 2 : heroHasBall() ? 1 : 0;
         if (device !== prevDevice || h !== prevHint) {
           prevDevice = device;
           prevHint = h;

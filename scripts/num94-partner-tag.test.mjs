@@ -102,12 +102,12 @@ test("NUM-94 Part 1: 2P Save-Profile Picker rejects P1's active slot and loads a
   assert.equal(emptyPick.ok, false);
   if (!emptyPick.ok) assert.equal(emptyPick.reason, "empty_slot");
 
-  // Picking slot 1 loads Mira's real customizer look, gender, name, gear, food, and HP
+  // Picking slot 1 loads Mira's legacy profile as the boy hero, keeping look, name, gear, food, and HP
   const valid = validateP2SlotChoice(slots, 0, 1);
   assert.equal(valid.ok, true);
   if (valid.ok) {
     assert.equal(valid.profile.heroName, "Mira");
-    assert.equal(valid.profile.heroGender, "girl");
+    assert.equal(valid.profile.heroGender, "boy");
     assert.equal(valid.profile.heroLook.tunic, "#9a82c8");
     assert.equal(valid.profile.hasSword, true);
     assert.equal(valid.profile.hasBow, true);

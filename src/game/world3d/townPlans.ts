@@ -79,6 +79,7 @@ export function townStairLift(id: string, hx0: number, hz0: number, _flip: 1 | -
 }
 /** Where E leaves a town-kit room: just inside the +z wall at the door (interior half-depth matches interiorHalf's cottage branch). */
 export function townExitSpot(h: { x: number; z: number; d?: number }) {
-  const hz = Math.max(4.85, (h.d ?? 9.6) * 0.44);
+  // NUM-231: the room is never deeper than the cottage shell, so the exit spot stays inside the +z wall.
+  const hz = 4.85;
   return { x: h.x, z: h.z + hz - 0.25 };
 }

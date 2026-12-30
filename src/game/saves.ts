@@ -18,7 +18,7 @@ import type { HeroOutfitId } from "./heroOutfits";
 import { forgetRuntimes } from "./world3d/puzzles";
 import { resetVillagersOnLoad } from "./world3d/villagerReload";
 import { safeFromRing } from "./world3d/castleField";
-import { horseSpotIsSafe, normalizeLook, placeIsSafe } from "./saveRules";
+import { horseSpotIsSafe, normalizeLook, migrateHero, migrateHeroLook, placeIsSafe } from "./saveRules";
 import { WAY_SPAWN, inWayZone } from "./world3d/waystoneShape";
 import { GLADES, inDeepZone } from "./world3d/deepShape";
 import { inMarketZone } from "./world3d/marketShape";
@@ -42,7 +42,7 @@ export type SaveData = {
   defeated: Record<WorldId, string[]>;
   collected: Record<WorldId, string[]>;
   heroName: string;
-  heroGender: "boy" | "girl";
+  heroGender: "boy";
   heroLook: HeroLookPick;
   metNpcs: string[];
   hasSword: boolean;
@@ -222,12 +222,24 @@ export function readSlots(): FileSlot[] {
     if (!raw) return migrateOld();
     const parsed = JSON.parse(raw) as unknown;
     if (!Array.isArray(parsed)) throw new Error("save file is not a slot list");
+    let changed = false;
     // A slot from an older or damaged file (null, no data, no hero) reads as empty instead of crashing load.
     const slots = parsed.map((s): FileSlot => {
       const o = s as { empty?: boolean; data?: unknown } | null;
       if (!o || o.empty || !o.data || typeof o.data !== "object") return { empty: true };
-      return s as FileSlot;
+      const slot = s as FileSlot;
+      if (slot.empty) return slot;
+      const data = migrateHero(slot.data);
+      if (data !== slot.data) changed = true;
+      return data === slot.data ? slot : { ...slot, data };
     });
+    if (changed) {
+      try {
+        localStorage.setItem(KEY, JSON.stringify(slots));
+      } catch {
+        /* storage full or blocked: the migrated slots are still used in memory */
+      }
+    }
     while (slots.length < COUNT) slots.push({ empty: true });
     return slots.slice(0, COUNT);
   } catch {
@@ -273,7 +285,8 @@ export function setActiveSlot(i: number) {
   localStorage.setItem(ACTIVE, String(i));
 }
 
-function metaFrom(data: SaveData): FileSlot {
+function metaFrom(saved: SaveData): FileSlot {
+  const data = migrateHero(saved);
   return {
     empty: false,
     name: data.heroName || "Scholar",
@@ -302,8 +315,8 @@ export function snapshotSave(): SaveData {
     defeated: s.defeated,
     collected: s.collected,
     heroName: s.heroName,
-    heroGender: s.heroGender ?? "boy",
-    heroLook: normalizeLook(s.heroLook, s.heroGender === "girl" ? "girl" : "boy"),
+    heroGender: "boy",
+    heroLook: migrateHeroLook(s.heroLook, s.heroGender),
     metNpcs: s.metNpcs,
     hasSword: s.hasSword,
     hasAxe: s.hasAxe,
@@ -449,8 +462,8 @@ export function loadSlot(i: number) {
   forgetRuntimes();
   useGame.setState({
     ...data,
-    heroGender: data.heroGender === "girl" ? "girl" : "boy",
-    heroLook: normalizeLook(data.heroLook, data.heroGender === "girl" ? "girl" : "boy"),
+    heroGender: "boy",
+    heroLook: migrateHeroLook(data.heroLook, data.heroGender),
     hasOcarina: Boolean(data.hasOcarina),
     hasBow: Boolean(data.hasBow),
     hasShield: Boolean(data.hasShield),
@@ -515,20 +528,20 @@ export function eraseSlot(i: number) {
   if (activeSlot() === i) loadSlot(i);
 }
 
-export function patchSlotHero(i: number, name: string, gender: "boy" | "girl", look: HeroLookPick) {
+export function patchSlotHero(i: number, name: string, _legacyGender: unknown, look: HeroLookPick) {
   const slots = readSlots();
   const slot = slots[i];
   if (!slot || slot.empty) return;
   const data: SaveData = {
     ...slot.data,
     heroName: name,
-    heroGender: gender,
-    heroLook: normalizeLook(look, gender),
+    heroGender: "boy",
+    heroLook: normalizeLook(look),
   };
   slots[i] = metaFrom(data);
   writeSlots(slots);
   if (activeSlot() === i) {
-    useGame.setState({ heroName: name, heroGender: gender, heroLook: data.heroLook });
+    useGame.setState({ heroName: name, heroGender: "boy", heroLook: data.heroLook });
   }
 }
 
@@ -547,8 +560,8 @@ export function continueSlot() {
   const data = scrubRemovedGear(slot.data);
   useGame.setState({
     ...data,
-    heroGender: data.heroGender === "girl" ? "girl" : "boy",
-    heroLook: normalizeLook(data.heroLook, data.heroGender === "girl" ? "girl" : "boy"),
+    heroGender: "boy",
+    heroLook: migrateHeroLook(data.heroLook, data.heroGender),
     hasOcarina: Boolean(data.hasOcarina),
     hasBow: Boolean(data.hasBow),
     hasShield: Boolean(data.hasShield),
@@ -605,7 +618,7 @@ export function continueSlot() {
   live.bossMax = 0;
 }
 
-export function startNew(i: number, name: string, grade: GradeBand, gender: "boy" | "girl", look?: HeroLookPick) {
+export function startNew(i: number, name: string, grade: GradeBand, _legacyGender?: unknown, look?: HeroLookPick) {
   endActiveKneeBall("load");
   // NUM-216: a loaded save reads the tournament clock again (a save inside a join window can still join).
   resetTournament();
@@ -615,8 +628,8 @@ export function startNew(i: number, name: string, grade: GradeBand, gender: "boy
   data.grade = grade;
   data.mathRung = startRung(grade);
   data.mathStreak = 0;
-  data.heroGender = gender;
-  data.heroLook = normalizeLook(look ?? null, gender);
+  data.heroGender = "boy";
+  data.heroLook = normalizeLook(look ?? null);
   // Run 153 (queued bug): a new file goes straight into play after the opening, not to the stats page first.
   // NUM-88 FRESH_START: start from the store's clean creation state first, so nothing outside SaveData (extra hearts,
   // outfits, glider, rod, ...) can leak in from the file that was open before.
@@ -746,7 +759,7 @@ export function enterSavedPlace() {
 export function createP2SaveSlot(
   slotIndex: number,
   name: string,
-  gender: "boy" | "girl",
+  _legacyGender: unknown,
   look: HeroLookPick,
 ): FileSlot {
   const slots = readSlots();
@@ -756,8 +769,8 @@ export function createP2SaveSlot(
   const data: SaveData = {
     ...emptySave(clean),
     heroName: clean,
-    heroGender: gender,
-    heroLook: normalizeLook(look, gender),
+    heroGender: "boy",
+    heroLook: normalizeLook(look),
   };
   const slot = metaFrom(data);
   slots[idx] = slot;
