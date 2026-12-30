@@ -142,6 +142,14 @@ export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?:
       head.current.rotation.x = f.kneel * 0.35 - f.up * 0.15 - f.puff * 0.3 + f.talk * Math.sin(f.tb * 5) * 0.05;
       head.current.position.y = 2.2 - f.puff * 0.36;
       head.current.position.z = 0.02 + f.puff * 0.58;
+      // The head is not inside the torso group, so when the chest leans (swipe, tell, kneel) the head
+      // rides around the torso pivot with the neck and tips with it; otherwise the neck pulls away.
+      const lean = f.chop * 0.5 - f.up * 0.25 + f.kneel * 0.38;
+      const hy = 0.95, hz = 0.02;
+      const cl = Math.cos(lean), sl = Math.sin(lean);
+      head.current.position.y += hy * cl - hz * sl - hy;
+      head.current.position.z += hy * sl + hz * cl - hz;
+      head.current.rotation.x += f.chop * 0.5 - f.up * 0.25;
     }
     if (breath.current) {
       const u = (f.tb * 1.1) % 1;
