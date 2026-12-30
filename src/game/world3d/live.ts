@@ -1040,7 +1040,7 @@ export const live = {
   townBack: null as null | { t: number; x: number; z: number },
   /** Brief 20 phase 5: the Waystone Hollow cutscene (walk-in, Garrow's talk, the ground giving way, the drop). */
   cine: null as null | {
-    kind: "waystone" | "rise" | "roots" | "onyx" | "moss" | "hide" | "sapp" | "drain" | "lakedoor" | "fardoor" | "wake" | "teleport" | "magic" | "horse" | "story" | "mold";
+    kind: "waystone" | "rise" | "roots" | "onyx" | "moss" | "hide" | "sapp" | "drain" | "lakedoor" | "fardoor" | "wake" | "teleport" | "magic" | "horse" | "story" | "mold" | "friend";
     phase: "walk" | "turn" | "talk" | "rumble" | "fall" | "rise" | "open" | "swoop" | "roar" | "fire" | "land" | "orbit" | "out" | "in" | "arrive" | "pose";
     t: number;
     short: boolean;

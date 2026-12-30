@@ -7,6 +7,7 @@ import { applyRanchAct } from "./world3d/ranchActs";
 import { applyCornMazeAct } from "./world3d/cornMazeActs";
 import { applyKneeBallAct } from "./world3d/kneeBallActs";
 import { applyPickupAct } from "./world3d/kneePickup";
+import { applyFriendAct } from "./world3d/bestFriendState";
 import { seenCave, seenHush, seenVeil } from "./world3d/hidden";
 
 /**
@@ -250,6 +251,7 @@ export function applyTalkAct(act: string | undefined) {
   if (applyCornMazeAct(act)) return; // NUM-97 CORN_MAZE
   if (applyKneeBallAct(act)) return; // NUM-186 KNEE BALL
   if (act && applyPickupAct(act)) return; // NUM-230 pickup games
+  if (applyFriendAct(act)) return; // NUM-249 best friend storyline
   if (act === "learn-spin") {
     useGame.getState().learnSpin();
     sfx.ok();

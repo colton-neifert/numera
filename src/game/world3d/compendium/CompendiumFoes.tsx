@@ -18,6 +18,7 @@ import { puffAt, sparkAt } from "../fx";
 import { SPAWNS, SPECIES, type SpeciesId } from "./foeDefs";
 import { hitFoeFrom, makeFoe, rollDrop, stepFoe, type Foe, type HeroIn, type Solid } from "./foeBrain";
 import { splitCoop } from "../splitCoop";
+import { checkFriendEngagedKill, friendLive, onFriendHitFoe } from "../bestFriendState";
 import { FOE_FLASH, FOE_MAT, modelFor } from "./foeModels";
 import { FOE_GLASS } from "./foeGlass";
 import { pose } from "./foePose";
@@ -234,6 +235,18 @@ export function CompendiumFoes() {
           ev.push(...ev2);
         }
       }
+      // NUM-249: Milo's sword hits compendium foes.
+      const fs = friendLive.slash;
+      if (fs && !fs.hit.includes(`cf-${f.id}`)) {
+        const evF = hitFoeFrom(f, { x: friendLive.x, z: friendLive.z, y: 0, shieldBlocks: false, slash: { x: fs.x, z: fs.z, r: fs.r / 0.6 }, shot: false, power: 0 }, solid.current);
+        if (evF.length) {
+          fs.hit.push(`cf-${f.id}`);
+          const killed = evF.some((e) => e.k === "defeated") || f.hp <= 0;
+          onFriendHitFoe(`cf-${f.id}`, killed);
+          ev.push(...evF);
+        }
+      }
+      if (ev.some((e) => e.k === "defeated")) checkFriendEngagedKill(`cf-${f.id}`);
       // Ground foes stay out of ponds/creeks; water kinds (Finfolk, Bubble Clutch, etc.) swim there.
       if (!waterKind && def.ai !== "flyer" && (f.x !== px || f.z !== pz) && standingInWater(f.x, f.z) && !standingInWater(px, pz)) {
         f.x = px;

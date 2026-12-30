@@ -466,6 +466,8 @@ import { sampleH } from "./lush/grid";
 import { Near } from "./nearMount";
 import { PerfDistanceCull } from "./perfCull";
 import { CoopP2 } from "./coopBuddy";
+import { BestFriend } from "./BestFriend";
+import { checkFriendEngagedKill, friendLive, onFriendHitFoe } from "./bestFriendState";
 import { splitCoop, subscribeSplit } from "./splitCoop";
 import { isPlayerInputBlocked, isPlayerTagFrozen } from "./partnerTagRules";
 import { awayFrom, p2SlashHits } from "./splitCoopRules";
@@ -7743,6 +7745,35 @@ function FlyingArrows({
       if (!freeze) hitFoe(ph.x, ph.z, 1.3, 2);
     }
 
+    // NUM-249: Milo's sword swings hit standard overworld/dungeon foes.
+    if (!freeze && friendLive.slash) {
+      const fs = friendLive.slash;
+      const gNow = useGame.getState();
+      const deadNow = gNow.defeated[worldId] ?? [];
+      for (const f of foes) {
+        if (deadNow.includes(f.id) || fs.hit.includes(f.id)) continue;
+        if ((live.foeHp[f.id] ?? 1) <= 0) continue;
+        const p = live.foeTrack[f.id] ?? f;
+        if (Math.hypot(fs.x - p.x, fs.z - p.z) < fs.r) {
+          fs.hit.push(f.id);
+          if (strikeFoe(worldId, f.id, f.kind, fs.dmg, p.x, p.z) === "hit") {
+            shotFrom[f.id] = { x: friendLive.x, z: friendLive.z };
+            const killed = (live.foeHp[f.id] ?? 0) <= 0;
+            onFriendHitFoe(f.id, killed);
+          }
+        }
+      }
+    }
+    if (friendLive.engagedFoes.size > 0) {
+      const deadNow = useGame.getState().defeated[worldId] ?? [];
+      for (const fid of Array.from(friendLive.engagedFoes)) {
+        if (fid.startsWith("cf-")) continue;
+        if (deadNow.includes(fid) || (live.foeHp[fid] !== undefined && live.foeHp[fid]! <= 0)) {
+          checkFriendEngagedKill(fid);
+        }
+      }
+    }
+
     const solid = (x: number, z: number) => {
       const h = collideHouses(x, z, worldId);
       if (h && Math.hypot(h.x - x, h.z - z) > 0.01) return true;
@@ -9802,6 +9833,7 @@ function WorldScene({
       <Player worldId={worldId} spawn={spawn} hooks={hooks} paused={paused} puzzle={puzzle} />
       <HeroFootprints worldId={worldId} />
       <SplitCoopHost worldId={worldId} puzzle={puzzle} paused={paused} />
+            <BestFriendHost worldId={worldId} puzzle={puzzle} paused={paused} />
       <OnlinePlayersHost worldId={worldId} />
       <LockReticle />
       <FlyingArrows worldId={worldId} paused={paused} puzzle={puzzle} hooks={hooks} />
@@ -9980,6 +10012,11 @@ const WorldSceneMemo = memo(WorldScene);
  * mode renders exactly what it did. Player 2 collides with the same world as Player 1 (people don't block, like the
  * camera probe) and follows Player 1 into the same world / house / realm.
  */
+function BestFriendHost({ worldId, puzzle, paused }: { worldId: WorldId; puzzle: { current: PuzzleRuntime }; paused: boolean }) {
+  const collide = useCallback((x: number, z: number) => collideWorld(x, z, worldId, puzzle.current, null, false), [worldId, puzzle]);
+  return <BestFriend worldId={worldId} collide={collide} paused={paused} />;
+}
+
 function SplitCoopHost({ worldId, puzzle, paused }: { worldId: WorldId; puzzle: { current: PuzzleRuntime }; paused: boolean }) {
   const [on, setOn] = useState(splitCoop.on);
   useEffect(() => subscribeSplit(() => setOn(splitCoop.on)), []);

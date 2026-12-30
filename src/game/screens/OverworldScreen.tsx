@@ -38,6 +38,7 @@ import { npcById, passerBy, type TalkLine, type TalkPick } from "../dialogue";
 import { isAmbushId, isRevealLine, revealAmbusher } from "../world3d/malverakAmbush104";
 import { ambushWorld } from "../world3d/MalverakAmbushers";
 import { applyTalkAct, sealMemory } from "../chronicle";
+import { playFriendTalkVoice } from "../world3d/bestFriendState";
 import { extraTalk } from "../mysteryTalk";
 import { activeMini, cancelMini, type MiniHud } from "../world3d/minigame";
 import { queueTalk, queueJump, queueWheelie, clearQueuedInput, isPad, padHint, consumeListen } from "../input";
@@ -915,6 +916,7 @@ export function OverworldScreen() {
         if (climber) waitClimb.current = id;
         else {
           setTalkId(id);
+          if (id === "milo") playFriendTalkVoice();
           setSignLock((npcById(id)?.kind === "sign" || npcById(id)?.kind === "note") && !signRead(id) && canAskMath(false) ? id : null);
           setPage(0);
           setAskAgain(false);
@@ -1057,6 +1059,13 @@ export function OverworldScreen() {
       live.grounded = true;
     }
     applyTalkAct(pick.act);
+    if (pick.act === "friend:milo:accept") {
+      setTalkId(null);
+      setTalkBranch(null);
+      live.talking = false;
+      live.talkNpc = null;
+      return;
+    }
     setTalkBranch(pick.say);
     setPage(0);
     setPickI(0);

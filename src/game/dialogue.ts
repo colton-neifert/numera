@@ -1,6 +1,7 @@
 import { townVillagerById } from "./world3d/newTownFolk";
 import { enemiesOn } from "./foesSwitch";
 import { flagManWorld, KNEE_FLAGMAN_ID, KNEE_JOIN_ACT, KNEE_DECLINE_ACT } from "./world3d/kneeBallActs";
+import { FRIEND_ACT_ACCEPT, FRIEND_ACT_DECLINE, FRIEND_HOME, FRIEND_ID, FRIEND_NAME, friendStageFromQuests } from "./world3d/bestFriendRules";
 import { flagManPickupPick, withPickupPicks } from "./world3d/kneePickup"; // NUM-230
 import { canJoinTournament, hourOf, nextTournamentWords } from "./world3d/kneeTournament";
 import { folkById, folkLines } from "./world3d/folkSites";
@@ -2485,6 +2486,68 @@ export const NPCS: NpcDef[] = distinctLooks([...NPCS_RAW, ...sceneNpcs(L)]).map(
   });
 }
 
+// NUM-249: Milo — the young hero's best friend in Oakstead (rendered by BestFriend.tsx).
+NPCS.push({
+  id: FRIEND_ID,
+  name: FRIEND_NAME,
+  world: "meadow",
+  x: FRIEND_HOME.x,
+  z: FRIEND_HOME.z,
+  facing: 0.35,
+  look: {
+    tunic: "#2f7d6e",
+    sash: "#e07b28",
+    shirt: "#efe5cf",
+    scarf: "#e07b28",
+    hair: "#7c4424",
+    skin: "#efc09a",
+    boots: "#7a5030",
+    pants: "#4d463e",
+    size: 0.78,
+  },
+  lines: ({ quests }) => {
+    const stage = friendStageFromQuests(quests);
+    if (stage === 0) {
+      return [
+        {
+          speaker: FRIEND_NAME,
+          text: "Hey! Do you wanna be friends?",
+          picks: [
+            {
+              label: "Yes! Let's be friends!",
+              say: [{ speaker: FRIEND_NAME, text: "Awesome! Come on, race you across the grass!" }],
+              act: FRIEND_ACT_ACCEPT,
+            },
+            {
+              label: "Not right now",
+              say: [{ speaker: FRIEND_NAME, text: "Aw, okay! Come find me if you change your mind!" }],
+              act: FRIEND_ACT_DECLINE,
+            },
+          ],
+        },
+      ];
+    }
+    if (stage === 1) {
+      return [
+        {
+          speaker: FRIEND_NAME,
+          text: "Yeah! We make the best team! Let's go explore and watch out for monsters!",
+        },
+      ];
+    }
+    const idleIdx = Math.floor(live.playT) % 2;
+    return [
+      {
+        speaker: FRIEND_NAME,
+        text:
+          idleIdx === 0
+            ? "Hey best friend! Wish I could still come fight monsters with you."
+            : "Don't tell my mom, okay? Beat up a monster for me!",
+      },
+    ];
+  },
+});
+
 export function npcsIn(world: WorldId): NpcDef[] {
   const lineupIds =
     typeof window !== "undefined"
@@ -2498,6 +2561,7 @@ export function npcsIn(world: WorldId): NpcDef[] {
     if (n.world !== world) return false;
     // Run 177 OAKSTEAD_SMALL: Gale's balloon is gone; hide her. Drop NPCs whose home building was retired.
     if (n.id === "gale") return false;
+    if (n.id === FRIEND_ID) return false; // Rendered by BestFriend.tsx
     if (n.indoor && !houseLive({ id: n.indoor, world: "meadow" })) return false;
     // Run 177 OAKSTEAD outdoor polish: drop outdoor villagers tied to retired cottages / empty mill crowd.
     if (["oak2", "oak3", "oak4", "oak5", "oak6", "pell"].includes(n.id)) return false;

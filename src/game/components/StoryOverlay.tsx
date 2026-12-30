@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { live } from "../world3d/live";
 import { storyTap, storyView } from "../world3d/StoryCine";
+import { friendCineTap, friendCineView } from "../world3d/bestFriendState";
 import { speakerName } from "../world3d/storyCines";
 import { useGame } from "../store";
 import { StoryPlates } from "./StoryPlates";
@@ -19,13 +20,13 @@ export function StoryOverlay() {
   useEffect(() => {
     let id = 0;
     const tick = () => {
-      setV(storyView());
+      setV(storyView() ?? friendCineView());
       // Controller: A reads on, Start skips (edge-triggered).
       const pads = typeof navigator !== "undefined" && navigator.getGamepads ? navigator.getGamepads() : [];
       for (const p of pads) {
         if (!p) continue;
         const a = Boolean(p.buttons[0]?.pressed), st = Boolean(p.buttons[9]?.pressed);
-        if (a && !padPrev.current[0]) storyTap();
+        if (a && !padPrev.current[0]) { if (live.cine?.kind === "friend") friendCineTap(); else storyTap(); }
         if (st && !padPrev.current[9] && live.cine && live.cine.t > 0.4) live.cine.skip = true;
         padPrev.current[0] = a;
         padPrev.current[9] = st;
@@ -35,10 +36,10 @@ export function StoryOverlay() {
     };
     id = requestAnimationFrame(tick);
     const key = (e: KeyboardEvent) => {
-      if (live.cine?.kind !== "story") return;
+      if (live.cine?.kind !== "story" && live.cine?.kind !== "friend") return;
       if (e.key === " " || e.key === "Enter") {
         e.preventDefault();
-        storyTap();
+        (live.cine.kind === "friend" ? friendCineTap() : storyTap());
       } else if (e.key === "Escape" && live.cine.t > 0.4) {
         e.preventDefault();
         live.cine.skip = true;
@@ -75,7 +76,7 @@ export function StoryOverlay() {
           type="button"
           className="story-box pointer-events-auto absolute bottom-[12.5%] left-1/2 w-[min(92%,46rem)] -translate-x-1/2 text-left"
           aria-label="Next"
-          onClick={() => storyTap()}
+          onClick={() => (live.cine?.kind === "friend" ? friendCineTap() : storyTap())}
         >
           {who ? <span className="story-name">{who}</span> : null}
           <span className={`story-line ${narr ? "story-narr" : ""}`}>
