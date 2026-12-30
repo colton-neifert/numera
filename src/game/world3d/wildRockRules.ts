@@ -51,6 +51,7 @@ export type ChippedStone = {
   hx: number;
   hz: number;
   cuts: number;
+  top: V3[];
 };
 
 function sortRing(pts: V3[], n: V3): V3[] {
@@ -130,11 +131,15 @@ function chipped(base: "box" | "ico", scale: V3, cuts: Cut[], lean: [number, num
   } else {
     const t = (1 + Math.sqrt(5)) / 2;
     for (const a of [-1, 1]) for (const b of [-1, 1]) {
-      pts.push([-1 * 0 + 0, a, b * t], [a, b * t, 0], [b * t, 0, a]);
+      pts.push([0, a, b * t], [a, b * t, 0], [b * t, 0, a]);
     }
-    pts = pts.map((p) => {
-      const q = norm(p);
-      return norm(q).map((v, k) => Math.sign(v) * Math.pow(Math.abs(v), 0.62) * (k === 1 ? 1 : 1)) as V3;
+    // Chunky irregular icosahedrons: retain varied facets while keeping the base broad.
+    pts = pts.map((p): V3 => {
+      const [x, y, z] = norm(p);
+      const h = Math.hypot(x, z);
+      if (h < 1e-6) return [0, y, 0];
+      const wide = Math.pow(Math.max(0, 1 - y * y * y * y), 0.32);
+      return [(x / h) * wide, y, (z / h) * wide];
     });
   }
   let faces = hull(pts);
@@ -171,6 +176,22 @@ function chipped(base: "box" | "ico", scale: V3, cuts: Cut[], lean: [number, num
     }
   }
   const vs = vertices.map((p): V3 => [p[0] - cx, p[1], p[2] - cz]);
+  // The highest nearly horizontal face receives an inset snow cap.
+  let top: V3[] = [];
+  let bestUp = 0.9;
+  for (const f of shaped) {
+    if (f.length < 3) continue;
+    for (let k = 2; k < f.length; k++) {
+      const raw = cross(sub(f[1]!, f[0]!), sub(f[k]!, f[0]!));
+      if (Math.hypot(...raw) < 1e-9) continue;
+      const n = norm(raw);
+      if (n[1] > bestUp) {
+        bestUp = n[1];
+        top = f.map((q): V3 => [q[0] - cx, q[1], q[2] - cz]);
+      }
+      break;
+    }
+  }
   return {
     positions,
     normals,
@@ -178,49 +199,55 @@ function chipped(base: "box" | "ico", scale: V3, cuts: Cut[], lean: [number, num
     hx: (Math.max(...xs) - Math.min(...xs)) / 2,
     hz: (Math.max(...zs) - Math.min(...zs)) / 2,
     cuts: cuts.length,
+    top,
   };
 }
 
 /** Four angular stones. Each leans toward its local +x, so middle stones can rest against the big one. */
 export const CHIPPED_STONES: ChippedStone[] = [
-  // Long block with a broken, flat top.
-  chipped("box", [0.78, 1, 0.43], [
-    [0.04, 1, -0.03, 0.68],
-    [1, 0.65, 0.3, 1.12],
-    [-0.8, 0.7, -0.4, 1.04],
-    [-0.6, 0, 1, 0.98],
-    [0.55, -0.1, -1, 0.96],
-  ], [0.08, 0.03]),
-  // Sheer cleft face.
-  chipped("ico", [0.62, 1, 0.53], [
-    [1, 0, 0.08, 0.48],
-    [-0.12, 1, 0.08, 0.8],
-    [-1, 0.35, 0.5, 0.78],
-    [-0.3, 0.65, -1, 0.78],
-    [0.1, 0.7, 1, 0.8],
-    [-1, -0.2, -0.45, 0.83],
-  ], [0.12, -0.04]),
-  // Tall split block.
-  chipped("box", [0.49, 1, 0.40], [
-    [0, 0, 1, 0.73],
-    [-0.28, 1, 0.08, 0.66],
-    [0.75, 1, -0.1, 0.93],
-    [-1, 0.1, 0.65, 1.02],
-    [1, 0, -0.7, 1.02],
-    [-0.4, 0.8, -1, 1.08],
-    [0.9, 0.65, 0.55, 1.2],
-  ], [0.15, 0.02]),
-  // Low, wide, many-chipped slab.
-  chipped("ico", [0.7, 1, 0.48], [
-    [0.02, 1, 0.06, 0.48],
-    [-1, 0, 0.1, 0.65],
-    [0.8, 0.6, 0.5, 0.73],
-    [0.7, 0.5, -0.65, 0.73],
-    [0, 0.8, 1, 0.77],
-    [-0.2, 0.7, -1, 0.77],
-    [1, -0.1, 0, 0.8],
-    [-0.7, 0.5, 0.7, 0.82],
-  ], [0.06, -0.05]),
+  // Long block with a broken flat top and chipped sides.
+  chipped("box", [0.74, 1, 0.49], [
+    [0.01, 1, -0.01, 0.64],
+    [1, 0.15, 1, 1.18],
+    [-1, 0.10, 1, 1.14],
+    [1, -0.10, -1, 1.22],
+    [-1, 0.15, -1, 1.16],
+    [0.10, 0.72, 1, 1.25],
+    [-0.25, 0.70, -1, 1.27],
+    [-1, 0.65, 0.1, 1.30],
+  ], [0.05, 0.02]),
+  // One sheer side, with the other sides broken into several facets.
+  chipped("ico", [0.66, 1, 0.60], [
+    [1, 0, 0.08, 0.70],
+    [0.01, 1, 0.01, 0.57],
+    [-1, 0.08, 0.45, 0.82],
+    [-0.15, 0.10, -1, 0.84],
+    [0.25, 0.48, 1, 0.86],
+    [-0.65, 0.55, -0.65, 0.88],
+    [-0.55, 0.50, 0.85, 0.91],
+  ], [0.06, -0.02]),
+  // Tall split block, faceted on every side.
+  chipped("box", [0.58, 1, 0.52], [
+    [-0.01, 1, 0.015, 0.62],
+    [1, 0.05, 0.8, 1.12],
+    [-0.8, 0.12, 1, 1.10],
+    [0.75, 0.0, -1, 1.15],
+    [-1, 0.08, -0.7, 1.13],
+    [0.05, 0.65, 1, 1.17],
+    [1, 0.60, -0.15, 1.22],
+    [-0.6, 0.75, -0.55, 1.28],
+  ], [0.08, 0.01]),
+  // Wide chipped slab.
+  chipped("ico", [0.75, 1, 0.57], [
+    [0, 1, 0.01, 0.48],
+    [-1, 0, 0.12, 0.76],
+    [1, 0.12, 0.55, 0.85],
+    [0.65, 0.08, -0.72, 0.82],
+    [0.05, 0.55, 1, 0.87],
+    [-0.20, 0.50, -1, 0.86],
+    [1, 0.35, -0.05, 0.87],
+    [-0.70, 0.40, 0.70, 0.88],
+  ], [0.04, -0.03]),
 ];
 
 export const WILD_ROCK_CELL = 22;
@@ -478,7 +505,7 @@ function makeRock(
   if (up[1] < 0.72) return null;
   const surface = stepGroundAt(x, z, "meadow");
   if (surface === "water") return null;
-  const burial = 0.27 + burialSeed * 0.08;
+  const burial = 0.32 + burialSeed * 0.055;
   const r: WildRock = {
     x, y: groundY - height * burial * up[1], z, height, sx, sy, sz, quaternion, yaw,
     shape, role, ground: surface === "snow" ? "snow" : surface === "sand" ? "sand" : "other",
@@ -515,7 +542,7 @@ const cache = new Map<string, WildRockGroup | null>();
 
 function buildCell(i: number, j: number): WildRockGroup | null {
   const h = (k: number) => rockHash(i, j, k);
-  if (!ISLAND_ON || h(0) >= 0.66) return null;
+  if (!ISLAND_ON || h(0) >= 0.70) return null;
   const id = i + "," + j;
   const C = WILD_ROCK_CELL;
 
@@ -526,7 +553,7 @@ function buildCell(i: number, j: number): WildRockGroup | null {
     if (wildBumpAt(px, pz) < 0.6) continue;
     const sl = Math.hypot(heightAt(px + 1.5, pz) - heightAt(px - 1.5, pz), heightAt(px, pz + 1.5) - heightAt(px, pz - 1.5)) / 3;
     const rocky = Math.min(1, wildRock(px, pz, sl));
-    if (h(0) >= 0.48 + 0.18 * rocky) return null;
+    if (h(0) >= 0.54 + 0.16 * rocky) return null;
 
     const shape = Math.floor(h(3) * 4);
     const height = 1.2 + h(4);
@@ -580,13 +607,13 @@ function buildCell(i: number, j: number): WildRockGroup | null {
 
     let drift: WildDrift | null = null;
     if (big.ground === "snow") {
-      const a = side + Math.PI + (h(63) - 0.5) * 0.8;
+      const a = side + Math.PI * 0.72 + (h(63) - 0.5) * 0.35;
       const dx = Math.cos(a), dz = Math.sin(a);
       const edge = support(big.shape, big.yaw, big.sx, big.sz, dx, dz);
       let x = big.x + dx * edge * 0.78, z = big.z + dz * edge * 0.78;
-      let sx = Math.max(0.65, big.height * 0.5);
-      let sz = Math.max(0.8, big.height * 0.72);
-      const sy = 0.16 + big.height * 0.11;
+      let sx = Math.max(0.75, big.height * 0.62);
+      let sz = Math.max(0.95, big.height * 0.88);
+      const sy = 0.22 + big.height * 0.15;
       let radius = Math.max(sx, sz) * 1.14;
       if (wildRockBlock(x, z, radius)) {
         x = big.x; z = big.z;
