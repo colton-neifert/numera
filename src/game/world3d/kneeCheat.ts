@@ -20,7 +20,10 @@ import {
   type KneePlayer,
 } from "./kneeBallSim";
 
-export const CHEAT_CHANCE = 0.25;
+/** Kal (8:12 PM): "There should be a cheater like every 3 times." Exactly one cheater match in each group of 3. */
+export const CHEAT_GROUP = 3;
+/** Which matches of the current group have been played, and which one of them has the cheater. Kept across matches. */
+export const cheatGroup = { played: 0, pick: -1 };
 /** Whole scene, from the moment he gets up to the moment play goes on (seconds). */
 export const CHEAT_SCENE_S = 6.0;
 /** Part of the scene before the whistle, while he runs on his feet. */
@@ -97,7 +100,14 @@ function resetPlayers(m: KneeMatch | null) {
 /** Call from startHeroMatch. */
 export function planCheat(m: KneeMatch) {
   resetPlayers(m);
-  cheat.planned = cheat.force ?? roll(m) < CHEAT_CHANCE;
+  if (cheatGroup.played <= 0 || cheatGroup.played >= CHEAT_GROUP) {
+    cheatGroup.played = 0;
+    // not the match rng: every match starts from the same seed, which would always pick the same place
+    cheatGroup.pick = Math.floor(Math.random() * CHEAT_GROUP);
+  }
+  const inGroup = cheatGroup.played === cheatGroup.pick;
+  cheatGroup.played++;
+  cheat.planned = cheat.force ?? inGroup;
   const lo = CHEAT_EDGE_S + 3;
   const hi = MATCH_S - CHEAT_EDGE_S - CHEAT_SCENE_S - 2;
   cheat.at = cheat.forceAt ?? lo + roll(m) * (hi - lo);
