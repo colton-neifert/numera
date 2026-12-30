@@ -486,25 +486,39 @@ const ragged = (u: number) => 0.13 * Math.abs(Math.sin(u * Math.PI * 3.3 + 0.4))
 /** Cape over both shoulders falling to a wide torn hem. Cape-group space (group at torso (0, 0.6, -0.28)). */
 /** Dramatic torn dark-purple cape with real 3D folds, curved shoulder-blended top (no flat line!), gap-free hem. */
 export function capeGeos() {
-  const rows = 20, cols = 24;
-  // Smooth dramatic jagged hem without sharp self-intersecting pinches
-  const tear = (u: number) => Math.sin(u * 19.0) * 0.08 + Math.cos(u * 31.0 + 0.6) * 0.05;
+  const rows = 30, cols = 72;
+  // Long torn points along the hem: sharp teeth of different lengths, with deep notches between them.
+  const teeth = [0.55, 0.95, 0.4, 0.8, 1.0, 0.5, 0.9, 0.65, 1.0, 0.45, 0.85];
+  const tear = (u: number) => {
+    const f = u * (teeth.length - 1);
+    const k = Math.min(teeth.length - 2, Math.floor(f));
+    const q = f - k;
+    // triangle wave between tooth tips: 1 at a tip, 0 at a notch
+    const tri = Math.abs(q * 2 - 1);
+    const len = lerp(teeth[k]!, teeth[k + 1]!, q);
+    return tri * (0.10 + 0.30 * len);
+  };
   const pt = (t: number, u: number): [number, number, number] => {
-    const s = 1 - 2 * u; // +1 on right (+X = viewer's right), -1 on left (-X)
-    const topX = s * 0.60;
-    const sweepX = t * t * 0.78 * (0.25 + 0.75 * (1 - u));
-    const flareX = s * (0.60 + t * 0.50);
-    const x = lerp(topX, flareX, Math.pow(t, 0.85)) + sweepX;
+    const s = 1 - 2 * u; // +1 on right (+X), -1 on left (-X)
+    // rows bunch toward the hem so the torn points are sharp
+    const tt = Math.pow(t, 0.8);
+    const topX = s * 0.58;
+    // flows out to one side (+X) as it falls
+    const sweepX = tt * tt * 0.95 * (0.35 + 0.65 * (1 - u));
+    const flareX = s * (0.58 + tt * 0.42);
+    const x = lerp(topX, flareX, Math.pow(tt, 0.85)) + sweepX;
 
-    // Billowing vertical cloth folds
-    const foldAmp = 0.025 + t * 0.072;
-    const fold = Math.sin(u * Math.PI * 7.0 + t * 1.3) * foldAmp + Math.cos(u * Math.PI * 11.0 - t * 0.8) * foldAmp * 0.30;
+    // Deep folds running down the cape, stronger toward the hem and leaning with the sideways flow
+    const ph = u * Math.PI * 6.0 + tt * 1.6;
+    const foldAmp = 0.02 + tt * 0.13;
+    const fold = Math.sin(ph) * foldAmp + Math.sin(ph * 2.0 + 0.7) * foldAmp * 0.25;
 
-    // Curved top edge rising seamlessly into the collar base & wrapping over the rear shoulders!
     const topY = 0.22 - Math.abs(s) * 0.07;
-    const lift = Math.pow(1 - u, 1.8) * t * 0.50;
-    const y = topY - t * (1.72 + tear(u)) + lift;
-    const z = -0.04 - Math.abs(s) * 0.04 - t * 0.44 + fold;
+    const lift = Math.pow(1 - u, 1.8) * tt * 0.50;
+    // hem: long points hang lower, notches cut up; the flowing side lifts a little
+    const hemDrop = 1.70 - tear(u) * 1.0 + (1 - u) * 0.05;
+    const y = topY - tt * hemDrop + lift;
+    const z = -0.04 - Math.abs(s) * 0.04 - tt * 0.62 + fold - tt * tt * 0.22 * (1 - u);
     return [x, y, z];
   };
 
@@ -512,16 +526,16 @@ export function capeGeos() {
   const cape = gridToGeo(g);
   const pos = cape.getAttribute("position");
   const col = new Float32Array(pos.count * 3);
-  const cDeep = new THREE.Color("#1a0734");
+  const cDeep = new THREE.Color("#160630");
   const cMid = new THREE.Color("#3a1769");
-  const cHi = new THREE.Color("#5c2a9c");
+  const cHi = new THREE.Color("#5e2c9e");
   const tmp = new THREE.Color();
   for (let j = 0; j <= rows; j++) {
-    const t = j / rows;
+    const t = Math.pow(j / rows, 0.8);
     for (let i = 0; i <= cols; i++) {
       const u = i / cols;
       const idx = j * (cols + 1) + i;
-      const wave = 0.5 + 0.5 * Math.sin(u * Math.PI * 7.0 + t * 1.3);
+      const wave = 0.5 + 0.5 * Math.sin(u * Math.PI * 6.0 + t * 1.6);
       if (wave < 0.5) tmp.copy(cDeep).lerp(cMid, wave * 2);
       else tmp.copy(cMid).lerp(cHi, (wave - 0.5) * 2);
       col[idx * 3] = tmp.r; col[idx * 3 + 1] = tmp.g; col[idx * 3 + 2] = tmp.b;
@@ -533,11 +547,12 @@ export function capeGeos() {
   const edgePts = (fn: (k: number) => [number, number, number], n: number) => {
     const pts: THREE.Vector3[] = [];
     for (let k = 0; k <= n; k++) { const p = fn(k / n); pts.push(V(p[0], p[1], p[2])); }
-    return goldBand(pts, 0.050, 0.014, V(0, 0, 1), { proud: 0.004 });
+    return goldBand(pts, 0.046, 0.014, V(0, 0, 1), { proud: 0.004 });
   };
-  trimParts.push(edgePts((k) => pt(k, 0), 18));
-  trimParts.push(edgePts((k) => pt(k, 1), 18));
-  trimParts.push(edgePts((k) => pt(1, k), 24));
+  trimParts.push(edgePts((k) => pt(k, 0), 24));
+  trimParts.push(edgePts((k) => pt(k, 1), 24));
+  // gold trim follows every tear of the hem
+  trimParts.push(edgePts((k) => pt(1, k), 220));
   const trim = merge(trimParts, false);
   return { cape, trim };
 }
