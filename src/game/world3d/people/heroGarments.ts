@@ -171,3 +171,33 @@ export function bindHeroGarments(opts: {
   shirtMesh.skeleton.update();
   trousersMesh.skeleton.update();
 }
+
+/** Curved rounded-rectangle cloth patch geometry wrapping a cylinder of radius r, width arc angW, height h, thickness th. */
+export function heroPatchGeo(r: number, angW: number, h: number, th = 0.0032): THREE.BufferGeometry {
+  const segX = 8, segY = 6;
+  const g = new THREE.BoxGeometry(1, h, th, segX, segY, 1);
+  const p = g.getAttribute("position") as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getX(i); // -0.5..0.5
+    const y = p.getY(i);
+    const z = p.getZ(i); // -th/2..th/2
+    const a = u * angW;
+    // Softly bevel corners so the patch looks sewn-on, not a sharp box
+    const edge = Math.max(Math.abs(u) * 2, Math.abs(y) / (h * 0.5));
+    const bevel = edge > 0.85 ? Math.max(0, (edge - 0.85) / 0.15) * th * 0.45 : 0;
+    const rad = r + z - bevel;
+    p.setXYZ(i, Math.sin(a) * rad, y, -Math.cos(a) * rad);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+let PATCHES: { sleeveUpper: THREE.BufferGeometry; sleeveFore: THREE.BufferGeometry; thigh: THREE.BufferGeometry; knee: THREE.BufferGeometry } | null = null;
+export function heroPatchGeos() {
+  return (PATCHES ??= {
+    sleeveUpper: heroPatchGeo(0.050, 0.82, 0.050),
+    sleeveFore: heroPatchGeo(0.061, 0.82, 0.046),
+    thigh: heroPatchGeo(0.080, 0.80, 0.072),
+    knee: heroPatchGeo(0.067, 0.82, 0.058),
+  });
+}

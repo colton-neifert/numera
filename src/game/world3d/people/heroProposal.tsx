@@ -17,7 +17,8 @@ import { readHeroExprInputs } from "../heroExprLive";
 import { useGame } from "../../store";
 import { heroWearShown } from "../../freshStart";
 import { useFreshHero } from "../freshHero";
-import { buildFor, heroAgeOf, heroLie, TEEN_HAIR_LOCKS, TEEN_BANG_DROP, TEEN_SPIKE_K } from "../../timeSkip";
+import { buildFor, heroAgeOf, heroLie, TEEN_HAIR_LOCKS, TEEN_BANG_DROP, TEEN_SPIKE_K, type HeroAge } from "../../timeSkip";
+import { bindHeroGarments, heroGarmentGeos, heroPatchGeos } from "./heroGarments";
 import { useHeroLookCtx } from "../heroLookCtx";
 import { HeroStyleHair } from "../heroHairStyles";
 import { BOY_LOOK, GIRL_LOOK, clampLegH } from "../../looks";
@@ -1214,30 +1215,30 @@ function bodyGeos(straight = false) {
   // Overalls: one denim-brown garment — a tall bib that covers most of the chest, waistband, thicker straps with buckles, and pant legs that split at a visible crotch.
   // Bib: a wide, tall rounded panel from just under the collar down to the waist.
   const bib = sweep(
-    [V(0, 1.248, -0.102), V(0, 1.18, -0.122), V(0, 1.06, -0.124), V(0, 0.96, -0.124), V(0, 0.915, -0.124), V(0, 0.872, -0.122)], // Run 316: runs on down under the belt: no white shirt gap
+    [V(0, 1.248, -0.096), V(0, 1.18, -0.112), V(0, 1.06, -0.114), V(0, 0.96, -0.110), V(0, 0.915, -0.106), V(0, 0.872, -0.102)], // Hugs shirt closely (~1 cm), tucked under belt
     (t) => 0.016 + 0.003 * t,
     { segs: 20, n: 22, flat: 6.6, capStart: true, capEnd: true, up: V(1, 0, 0) },
   );
   // A front pocket on the bib, large enough to read at a glance.
   // NUM-167: moved forward so the pocket outline sits on the bib's outward front face (was hidden inside it).
   const bibPocket = sweep(
-    [V(0, 1.12, -0.146), V(0, 1.05, -0.144), V(0, 0.99, -0.138)],
+    [V(0, 1.12, -0.136), V(0, 1.05, -0.134), V(0, 0.99, -0.126)],
     () => 0.009,
     { segs: 12, n: 16, flat: 6.8, capStart: true, capEnd: true, up: V(1, 0, 0) },
   );
   // Waistband: smooth, closed, meeting the bib and the pant tops.
   const waistband = sweep(Array.from({ length: 24 }, (_, i) => {
     const a = (i / 24) * Math.PI * 2;
-    return V(Math.sin(a) * 0.15, 0.905 - 0.006 * Math.cos(a), Math.cos(a) * 0.09);
+    return V(Math.sin(a) * 0.148, 0.905 - 0.006 * Math.cos(a), Math.cos(a) * 0.095);
   }), () => 0.028, { closed: true, segs: 48, n: 12, flat: 0.42, up: V(0, 1, 0) });
   // Shoulder straps: bib top corners, over the shoulders, down to the back of the waistband.
   const ovStrap = [-1, 1].map((sd) => sweep(
-    [V(sd * 0.078, 1.22, -0.122), V(sd * 0.082, 1.25, -0.07), V(sd * 0.08, 1.282, 0.0), V(sd * 0.074, 1.24, 0.08), V(sd * 0.06, 1.08, 0.124), V(sd * 0.05, 0.92, 0.118)],
+    [V(sd * 0.078, 1.22, -0.112), V(sd * 0.082, 1.25, -0.068), V(sd * 0.08, 1.280, 0.0), V(sd * 0.074, 1.24, 0.074), V(sd * 0.06, 1.08, 0.114), V(sd * 0.05, 0.92, 0.102)],
     () => 0.015,
     { segs: 28, n: 12, flat: 0.38, capStart: true, capEnd: true, up: V(0, 0, 1) },
   ));
   // A short back joiner between the straps (classic overalls).
-  const strapJoin = sweep([V(-0.056, 1.06, 0.128), V(0, 1.065, 0.132), V(0.056, 1.06, 0.128)], () => 0.01, { segs: 10, n: 10, flat: 0.38, capStart: true, capEnd: true, up: V(0, 1, 0) });
+  const strapJoin = sweep([V(-0.056, 1.06, 0.116), V(0, 1.065, 0.119), V(0.056, 1.06, 0.116)], () => 0.01, { segs: 10, n: 10, flat: 0.38, capStart: true, capEnd: true, up: V(0, 1, 0) });
   // Small brass buckles on the bib, where each strap lands.
   const strapBuckle = [-1, 1].map((sd) => {
     const s = new THREE.Shape();
@@ -1260,7 +1261,7 @@ function bodyGeos(straight = false) {
     s.holes.push(hole);
     const g = new THREE.ExtrudeGeometry(s, { depth: 0.0032, bevelEnabled: true, bevelThickness: 0.0012, bevelSize: 0.001, bevelSegments: 2, curveSegments: 5 });
     g.rotateX(-0.18);
-    g.translate(sd * 0.078, 1.222, -0.132);
+    g.translate(sd * 0.078, 1.222, -0.122);
     g.computeVertexNormals();
     return g;
   });
@@ -1268,16 +1269,16 @@ function bodyGeos(straight = false) {
   const strapBtn = [-1, 1].map((sd) => {
     const g = lath([[0.001, 0.0028], [0.0055, 0.0022], [0.0062, 0], [0.0055, -0.0022], [0.001, -0.0028]], 14);
     g.rotateX(Math.PI / 2);
-    g.translate(sd * 0.078, 1.198, -0.130);
+    g.translate(sd * 0.078, 1.198, -0.120);
     return g;
   });
   // Belt round the waist over the overalls, with a buckle; a satchel strap from the right shoulder to the left hip.
   const belt = sweep(Array.from({ length: 16 }, (_, i) => {
     const a = (i / 16) * Math.PI * 2;
-    return V(Math.sin(a) * 0.155, 0.9 - 0.008 * Math.cos(a), Math.cos(a) * 0.094);
+    return V(Math.sin(a) * 0.152, 0.9 - 0.008 * Math.cos(a), Math.cos(a) * 0.099);
   }), () => 0.013, { closed: true, segs: 40, n: 8, flat: 0.36, up: V(0, 1, 0) });
   // NUM-93 (Kal t1505u): the front run rides OUT over the bib and pocket (z -0.146 / -0.143), never through them.
-  const strap = sweep([V(0.12, 1.24, -0.07), V(0.05, 1.12, -0.146), V(-0.07, 0.98, -0.143), V(-0.165, 0.9, -0.05), V(-0.14, 0.95, 0.08), V(0.03, 1.12, 0.12), V(0.12, 1.24, 0.06)], () => 0.012, { closed: true, segs: 50, n: 6, flat: 0.25, up: V(0, 0, 1) });
+  const strap = sweep([V(0.12, 1.24, -0.065), V(0.05, 1.12, -0.136), V(-0.07, 0.98, -0.131), V(-0.158, 0.9, -0.045), V(-0.136, 0.95, 0.075), V(0.03, 1.12, 0.113), V(0.12, 1.24, 0.055)], () => 0.012, { closed: true, segs: 50, n: 6, flat: 0.25, up: V(0, 0, 1) });
   const buckleShape = new THREE.Shape();
   const bw = 0.024, bh = 0.02, br = 0.006;
   buckleShape.moveTo(-bw + br, -bh);
@@ -1297,7 +1298,7 @@ function bodyGeos(straight = false) {
   hole.lineTo(-0.014, -0.011);
   buckleShape.holes.push(hole);
   const buckle = new THREE.ExtrudeGeometry(buckleShape, { depth: 0.004, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.0018, bevelSegments: 2, curveSegments: 4 });
-  buckle.translate(0, 0.9, -0.150); // NUM-167: sits on the bib front (was buried behind the outward face)
+  buckle.translate(0, 0.9, -0.134); // NUM-167: sits on the bib front (was buried behind the outward face)
   buckle.computeVertexNormals();
   // Drawstring pouch on the right hip.
   const pouch = lath([[0.004, 0.9], [0.018, 0.895], [0.022, 0.885], [0.02, 0.875], [0.034, 0.85], [0.038, 0.82], [0.03, 0.8], [0.001, 0.795]], 16, { sz: 0.7, ripple: (th, y) => 0.002 * Math.sin(th * 7) * sm(0.88, 0.84, y) });
@@ -1821,15 +1822,18 @@ function LegSpace({ children }: { children: ReactNode }) {
   return <group scale={[1, LEG_K, 1]}>{children}</group>;
 }
 
-function TorsoPart({ B }: { B: Body }) {
+// Stable tag matching KNEE_SHIRT_TAG (commit 71015ed2) so team shirts recolor the continuous shirt mesh.
+const HERO_SHIRT_TAG = { kneeShirt: true };
+
+function TorsoPart({ B, garment = false }: { B: Body; garment?: boolean }) {
   const pal = usePal();
   const skinT = useBodySkinTint();
   const ov = cloth(pal.overalls);
   return (
     <TorsoSpace>
       <mesh geometry={B.neck} material={skinMat(false, skinT)} castShadow />
-      <mesh geometry={B.torso} material={cloth(pal.shirt)} castShadow />
-      <mesh geometry={B.collar} material={cloth(pal.shirt)} castShadow />
+      {garment ? null : <mesh geometry={B.torso} material={cloth(pal.shirt)} castShadow />}
+      <mesh geometry={B.collar} userData={HERO_SHIRT_TAG} material={cloth(pal.shirt)} castShadow />
       <mesh geometry={B.bib} material={ov} castShadow />
       <mesh geometry={B.bibPocket} material={ov} castShadow />
       <mesh geometry={B.waistband} material={ov} castShadow />
@@ -1851,12 +1855,17 @@ function TorsoPart({ B }: { B: Body }) {
     </TorsoSpace>
   );
 }
-function UpperArmPart({ B, i, skin }: { B: Body; i: number; cap?: boolean; skin?: SleeveSkin }) {
+function UpperArmPart({ B, i, skin, garment = false }: { B: Body; i: number; cap?: boolean; skin?: SleeveSkin; garment?: boolean }) {
   const pal = usePal();
   const a = B.arms[i]!;
+  const patches = useMemo(heroPatchGeos, []);
   return (
     <TorsoSpace>
-      {skin ? <SkinnedSleeve geo={a.upper} skin={skin} /> : <mesh geometry={a.upper} material={cloth(pal.shirt)} castShadow />}
+      {garment ? (
+        i === 1 ? (
+          <mesh geometry={patches.sleeveUpper} userData={HERO_SHIRT_TAG} material={cloth("#d6c7aa")} position={[a.sh.x - 0.004, (a.sh.y + a.el.y) * 0.5, a.sh.z]} rotation={[0, -1.15, 0.04]} castShadow />
+        ) : null
+      ) : skin ? <SkinnedSleeve geo={a.upper} skin={skin} /> : <mesh geometry={a.upper} material={cloth(pal.shirt)} castShadow />}
       <KitSlot slot="arm" i={i} B={B} />
     </TorsoSpace>
   );
@@ -1928,12 +1937,17 @@ function Scabbard({ g }: { g: ReturnType<typeof scabbardGeos> }) {
     </>
   );
 }
-function ForeArmPart({ B, i }: { B: Body; i: number }) {
+function ForeArmPart({ B, i, garment = false }: { B: Body; i: number; garment?: boolean }) {
   const pal = usePal();
   const a = B.arms[i]!;
+  const patches = useMemo(heroPatchGeos, []);
   return (
     <TorsoSpace>
-      <mesh geometry={a.fore} material={cloth(pal.shirt)} castShadow />
+      {garment ? (
+        i === 0 ? (
+          <mesh geometry={patches.sleeveFore} userData={HERO_SHIRT_TAG} material={cloth("#d6c7aa")} position={[a.el.x - 0.002, a.el.y - 0.048, a.el.z]} rotation={[0, 0.85, -0.04]} castShadow />
+        ) : null
+      ) : <mesh geometry={a.fore} material={cloth(pal.shirt)} castShadow />}
       <mesh geometry={a.bracer} material={leather(pal.leather)} castShadow />
       <KitSlot slot="fore" i={i} B={B} />
     </TorsoSpace>
@@ -1968,22 +1982,33 @@ function HandPart({ G, B, i, tilt, open, fist, mudra }: { G: Geos; B: Body; i: n
     </group>
   );
 }
-function ThighPart({ B, i }: { B: Body; i: number }) {
+function ThighPart({ B, i, garment = false }: { B: Body; i: number; garment?: boolean }) {
   const pal = usePal();
+  const l = B.legs[i]!;
+  const patches = useMemo(heroPatchGeos, []);
   return (
     <LegSpace>
-      <mesh geometry={B.legs[i]!.trousers} material={cloth(pal.overalls)} castShadow />
+      {garment ? (
+        i === 1 ? (
+          <mesh geometry={patches.thigh} material={cloth("#665c4f")} position={[l.hip.x, (l.hip.y + l.knee.y) * 0.5, -0.006]} rotation={[0, -0.42, 0.04]} castShadow />
+        ) : null
+      ) : <mesh geometry={l.trousers} material={cloth(pal.overalls)} castShadow />}
       <KitSlot slot="thigh" i={i} B={B} />
     </LegSpace>
   );
 }
-function ShinPart({ B, i }: { B: Body; i: number }) {
+function ShinPart({ B, i, garment = false }: { B: Body; i: number; garment?: boolean }) {
   const pal = usePal();
   const l = B.legs[i]!;
+  const patches = useMemo(heroPatchGeos, []);
   return (
     <LegSpace>
-      <mesh geometry={l.trousersLo} material={cloth(pal.overalls)} castShadow />
-      <mesh geometry={l.kneeCap} material={cloth(pal.overalls)} castShadow />
+      {garment ? (
+        i === 0 ? (
+          <mesh geometry={patches.knee} material={cloth("#665c4f")} position={[l.knee.x, l.knee.y - 0.012, l.knee.z]} rotation={[0, 0.20, -0.04]} castShadow />
+        ) : null
+      ) : <mesh geometry={l.trousersLo} material={cloth(pal.overalls)} castShadow />}
+      {garment ? null : <mesh geometry={l.kneeCap} material={cloth(pal.overalls)} castShadow />}
       <mesh geometry={l.shaft} material={leather(pal.boot)} castShadow />
       <mesh geometry={l.cuff} material={leather(pal.bootLight)} castShadow />
       <mesh geometry={l.tongue} material={leather(pal.tongue)} castShadow />
@@ -2006,8 +2031,9 @@ function FootPart({ B, i }: { B: Body; i: number }) {
 }
 /** Crotch gusset in leg space (not squashed with the torso), so the two pant legs stay clearly separate.
  *  NUM-178: plus the seat / pelvis, drawn in torso space so it rides with the shirt hem and waistband. */
-function CrotchPart({ B }: { B: Body }) {
+function CrotchPart({ B, garment = false }: { B: Body; garment?: boolean }) {
   const pal = usePal();
+  if (garment) return null;
   const ov = cloth(pal.overalls);
   return (
     <>
@@ -2016,6 +2042,66 @@ function CrotchPart({ B }: { B: Body }) {
       <TorsoSpace>
         <mesh geometry={B.pelvis} material={ov} castShadow />
       </TorsoSpace>
+    </>
+  );
+}
+
+/** Continuous SDF-baked skinned shirt and trousers for HeroProposalRig (young & teen). */
+function HeroGarments({
+  age,
+  root,
+  torso,
+  waistRestY,
+  hipRestY,
+  arm,
+  fore,
+  help,
+  leg,
+  shin,
+  bindKey,
+}: {
+  age: HeroAge;
+  root: RefObject<THREE.Group | null>;
+  torso: RefObject<THREE.Group | null>;
+  waistRestY: number;
+  hipRestY: number;
+  arm: [RefObject<THREE.Group | null>, RefObject<THREE.Group | null>];
+  fore: [RefObject<THREE.Group | null>, RefObject<THREE.Group | null>];
+  help: [[RefObject<THREE.Group | null>, RefObject<THREE.Group | null>, RefObject<THREE.Group | null>], [RefObject<THREE.Group | null>, RefObject<THREE.Group | null>, RefObject<THREE.Group | null>]];
+  leg: [RefObject<THREE.Group | null>, RefObject<THREE.Group | null>];
+  shin: [RefObject<THREE.Group | null>, RefObject<THREE.Group | null>];
+  bindKey: unknown;
+}) {
+  const pal = usePal();
+  const geos = useMemo(() => heroGarmentGeos(age), [age]);
+  const shirtRef = useRef<THREE.SkinnedMesh>(null);
+  const trousersRef = useRef<THREE.SkinnedMesh>(null);
+  useLayoutEffect(() => {
+    const shirtMesh = shirtRef.current, trousersMesh = trousersRef.current;
+    const rt = root.current, tor = torso.current;
+    const a0 = arm[0].current, a1 = arm[1].current, f0 = fore[0].current, f1 = fore[1].current;
+    const l0 = leg[0].current, l1 = leg[1].current, s0 = shin[0].current, s1 = shin[1].current;
+    const h00 = help[0][0].current, h01 = help[0][1].current, h02 = help[0][2].current;
+    const h10 = help[1][0].current, h11 = help[1][1].current, h12 = help[1][2].current;
+    if (!shirtMesh || !trousersMesh || !rt || !tor || !a0 || !a1 || !f0 || !f1 || !l0 || !l1 || !s0 || !s1 || !h00 || !h01 || !h02 || !h10 || !h11 || !h12) return;
+    bindHeroGarments({
+      shirtMesh,
+      trousersMesh,
+      root: rt,
+      torso: tor,
+      waistRestY,
+      hipRestY,
+      arm: [a0, a1],
+      fore: [f0, f1],
+      help: [[h00, h01, h02], [h10, h11, h12]],
+      leg: [l0, l1],
+      shin: [s0, s1],
+    });
+  }, [geos, bindKey, waistRestY, hipRestY]);
+  return (
+    <>
+      <skinnedMesh ref={shirtRef} name="heroShirtGarment" userData={HERO_SHIRT_TAG} geometry={geos.shirt} material={cloth(pal.shirt)} castShadow receiveShadow frustumCulled={false} />
+      <skinnedMesh ref={trousersRef} name="heroTrousersGarment" geometry={geos.trousers} material={cloth(pal.overalls)} castShadow receiveShadow frustumCulled={false} />
     </>
   );
 }
@@ -2181,7 +2267,8 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
   const isP2 = lookCtx?.playerId === "p2";
   const myId = isP2 ? "p2" : "p1";
   const p1Age = useGame((s) => heroAgeOf(heroWearShown(s, fresh).quests));
-  const AB = buildFor(lookCtx?.questsOverride ? heroAgeOf(lookCtx.questsOverride) : p1Age);
+  const age: HeroAge = lookCtx?.questsOverride ? heroAgeOf(lookCtx.questsOverride) : p1Age;
+  const AB = buildFor(age);
   const P = useMemo(() => {
     const waist = V(0, HIP_Y * LEG_K + 0.04, 0);
     const neck = V(0, HEAD_PIVOT_Y, 0);
@@ -2295,12 +2382,11 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
     cap: [useRef<THREE.Group>(null), useRef<THREE.Group>(null)],
   };
   const scabG = useMemo(() => (SCAB ??= scabbardGeos()), []);
-  // NUM-178 smooth: three helper bones per arm between the torso and the arm, for the skinned upper sleeves.
-  const helpBone = [
+  // NUM-178 smooth: three helper bones per arm between the torso and the arm, for the continuous skinned shirt.
+  const helpBone: [[RefObject<THREE.Group | null>, RefObject<THREE.Group | null>, RefObject<THREE.Group | null>], [RefObject<THREE.Group | null>, RefObject<THREE.Group | null>, RefObject<THREE.Group | null>]] = [
     [useRef<THREE.Group>(null), useRef<THREE.Group>(null), useRef<THREE.Group>(null)],
     [useRef<THREE.Group>(null), useRef<THREE.Group>(null), useRef<THREE.Group>(null)],
   ];
-  const sleeveSkin = useMemo(() => [0, 1].map((i) => ({ torso: J.torso, arm: J.arm[i]!, help: helpBone[i]!, root, key: P })), [P]);
   const scab = useRef<THREE.Group>(null);
   // NUM-57: his face parts, the expression inputs (filled from live each frame) and whether the knees were bent.
   const faceRig: FaceRig = {
@@ -2614,11 +2700,24 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
       <Scabbard g={scabG} />
     </group>
     <group ref={root} name="nhRoot" scale={RIG_K * AB.tall}>
+      <HeroGarments
+        age={age}
+        root={root}
+        torso={J.torso}
+        waistRestY={P.waist.y}
+        hipRestY={P.leg[0]!.hip.y}
+        arm={[J.arm[0]!, J.arm[1]!]}
+        fore={[J.fore[0]!, J.fore[1]!]}
+        help={helpBone}
+        leg={[J.leg[0]!, J.leg[1]!]}
+        shin={[J.shin[0]!, J.shin[1]!]}
+        bindKey={P}
+      />
       <group ref={J.torso} name="nhTorso" position={at(P.waist)}>
         <group scale={[AB.chest, 1, AB.chestDepth]}>
         <group position={back(P.waist)}>
-          <TorsoPart B={B} />
-          <CrotchPart B={B} />
+          <TorsoPart B={B} garment />
+          <CrotchPart B={B} garment />
         </group>
         </group>
         {/* NUM-116 CHEST_MOUNT: live-torso point p lands on his torso joint at backY + p / RIG_K (same mapping as the back mount). */}
@@ -2664,13 +2763,13 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
             <group key={i} ref={J.arm[i]} name={`nhArm${i}`} position={at(A.sh, P.waist)}>
               <group scale={[AB.arm, 1, AB.arm]}>
               <group position={back(A.sh)}>
-                <UpperArmPart B={B} i={i} cap={false} skin={sleeveSkin[i]} />
+                <UpperArmPart B={B} i={i} cap={false} garment />
               </group>
               </group>
               <group ref={J.fore[i]} name={`nhFore${i}`} position={at(A.el, A.sh)}>
                 <group scale={[AB.arm, 1, AB.arm]}>
                 <group position={back(A.el)}>
-                  <ForeArmPart B={B} i={i} />
+                  <ForeArmPart B={B} i={i} garment />
                 </group>
                 </group>
                 {i === 0 ? <group ref={mFore} position={[MOUNT.fore.x, MOUNT.fore.y, MOUNT.fore.z]} scale={1 / RIG_K} /> : null}
@@ -2692,13 +2791,13 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
           <group key={i} ref={J.leg[i]} name={`nhLeg${i}`} position={at(L.hip)}>
             <group scale={[AB.leg, 1, AB.leg]}>
             <group position={back(L.hip)}>
-              <ThighPart B={B} i={i} />
+              <ThighPart B={B} i={i} garment />
             </group>
             </group>
             <group ref={J.shin[i]} name={`nhShin${i}`} position={at(L.knee, L.hip)}>
               <group scale={[AB.leg, 1, AB.leg]}>
               <group position={back(L.knee)}>
-                <ShinPart B={B} i={i} />
+                <ShinPart B={B} i={i} garment />
               </group>
               </group>
               <group ref={J.boot[i]} name={`nhBoot${i}`} position={at(L.ank, L.knee)}>
