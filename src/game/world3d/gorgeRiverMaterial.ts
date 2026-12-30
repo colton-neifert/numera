@@ -28,11 +28,13 @@ export function gorgeRiverMaterial() {
     vertexShader: /* glsl */ `
       uniform float uTime;
       varying vec3 vW;
+      varying vec2 vJoin;
       varying float vEdge;
       varying float vFlow;
       varying float vEnd;
       attribute float aEdge;
       attribute float aEnd;
+      attribute vec2 aJoin;
       attribute float aFlow;
       #include <fog_pars_vertex>
       void main() {
@@ -44,6 +46,7 @@ export function gorgeRiverMaterial() {
         vEdge = aEdge;
         vFlow = dir;
         vEnd = aEnd;
+        vJoin = aJoin;
         vec4 mvPosition = viewMatrix * w;
         gl_Position = projectionMatrix * mvPosition;
         #include <fog_vertex>
@@ -52,11 +55,19 @@ export function gorgeRiverMaterial() {
     fragmentShader: /* glsl */ `
       uniform float uTime; uniform vec3 uSunDir; uniform vec3 uSunColor; uniform vec3 uSky; uniform vec3 uZen; uniform float uNight;
       varying vec3 vW;
+      varying vec2 vJoin;
       varying float vEdge;
       varying float vFlow;
       varying float vEnd;
       #include <fog_pars_fragment>
-      float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+      float gorgeEdgeAt(float q) {
+          if (q < 0.2) return mix(0.0, 0.05, q / 0.2);
+          if (q < 0.45) return mix(0.05, 0.22, (q - 0.2) / 0.25);
+          if (q < 0.7) return mix(0.22, 0.5, (q - 0.45) / 0.25);
+          if (q < 0.9) return mix(0.5, 0.82, (q - 0.7) / 0.2);
+          return mix(0.82, 1.0, clamp((q - 0.9) / 0.14, 0.0, 1.0));
+        }
+        float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float noise(vec2 p){
         vec2 i = floor(p); vec2 f = fract(p); vec2 u = f*f*(3.0-2.0*f);
         return mix(mix(hash(i), hash(i+vec2(1,0)), u.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), u.x), u.y);
@@ -77,8 +88,22 @@ export function gorgeRiverMaterial() {
         // the two waters form one surface, and let the remaining banks curve into the vale.
         float valeX = 70.0 + (vW.z + 268.0) * (22.0 / 72.0);
         float valeD = abs(vW.x - valeX) * 0.9565;
-        float mouth = step(50.0, vW.x) * step(vW.x, 78.0) * (1.0 - smoothstep(1.8, 3.3, valeD));
-        float shore = clamp(vEdge, 0.0, 1.0) * (1.0 - mouth);
+        float shore = clamp(vEdge, 0.0, 1.0);
+        float matchVale = 0.0;
+        if (vJoin.y > 0.001) {
+          float dz = abs(vW.z + 289.0);
+          float gq = dz / max(vJoin.x, 0.001);
+          float vq = valeD / 3.5;
+          float kk = 0.30;
+          float hh = max(kk - abs(gq - vq), 0.0) / kk;
+          float uq = max(0.0, min(gq, vq) - hh * hh * kk * 0.25);
+          // The vale ribbon takes over seven metres from the gorge centre.
+          bool shared = dz <= 7.2 && vW.x >= 55.0 && vW.x <= 74.0;
+          float joinedQ = shared ? uq : gq;
+          if (joinedQ > 1.04) discard;
+          shore = mix(shore, gorgeEdgeAt(joinedQ), vJoin.y);
+          if (shared) matchVale = smoothstep(3.0, 6.8, dz);
+        }
         float shallow = smoothstep(0.2, 0.95, shore);
         vec3 deep = vec3(0.03, 0.09, 0.1);
         vec3 shal = vec3(0.2, 0.22, 0.15);
@@ -102,11 +127,13 @@ export function gorgeRiverMaterial() {
         vec3 nsky = mix(vec3(dot(uSky, vec3(0.3, 0.5, 0.2))), uSky, 0.4) * 0.85;
         vec3 nightCol = mix(nightBody, nsky, clamp(fres * 1.4 + 0.05, 0.0, 0.9)) + vec3(0.75, 0.82, 1.0) * spec * 0.5;
         col = mix(col, nightCol, uNight);
-        col = mix(col, foamCol, foam * 0.32);
+        col = mix(col, foamCol, foam * 0.32 * (1.0 - matchVale));
         // Clear at the very edge so the ribbon melts into its bank instead of ending in a hard line.
         // Stay opaque further toward the bank so the pale bed does not show as a wide sandy rim.
         float alpha = mix(0.94, 0.12, smoothstep(0.78, 1.0, shore));
         alpha = max(alpha, max(fres * 0.5 * (1.0 - smoothstep(0.85, 1.0, shore)), foam * 0.5));
+        float valeAlpha = max(mix(0.93, 0.14, smoothstep(0.32, 1.0, shore)), fres * 0.9 * (1.0 - smoothstep(0.85, 1.0, shore)));
+        alpha = mix(alpha, valeAlpha, matchVale);
         alpha *= 1.0 - 0.85 * clamp(vEnd, 0.0, 1.0);
         gl_FragColor = vec4(col, alpha);
         #include <tonemapping_fragment>

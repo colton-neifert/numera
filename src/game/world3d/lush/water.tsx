@@ -174,6 +174,9 @@ export function waterMaterial(kind: WaterKind = "river") {
         float alpha = mix(0.93, 0.14, smoothstep(0.32, 1.0, shore));
         alpha = max(alpha, fres * 0.9 * (1.0 - smoothstep(0.85, 1.0, shore)));
         #ifndef CALM
+        // NUM-172: the shared Oakstead surface covers this part of the vale river.
+        float oakX = 70.0 + (vW.z + 268.0) * (22.0 / 72.0);
+        if (vW.x > 55.0 && vW.x < 74.0 && abs(vW.x - oakX) * 0.9565 < 4.5 && abs(vW.z + 289.0) < 7.0) discard;
         // NUM-172: the north-south vale river crosses the gorge river by Oakstead (z = -289, x 20..175). It is
         // lighter and its rim makes a sharp line across the gorge, so over about 3.5 m it takes the gorge river's
         // softer sky tint and then fades out, letting the gorge water underneath show through.
@@ -314,7 +317,9 @@ export function LushRiver({
     const ys = smoothRiverY(fr.map((f) => f.y));
     fr.forEach(({ p, nx, nz, half }, i) => {
       const y = ys[i]!;
-      const ey = y - 0.12; // the rims tuck under the bank slope
+      // Flatten the sunken rims near the crossing so the vale meets the shared surface at one height.
+      const nearJoin = meetGorge && p.x > 40 && p.x < 90 ? 1 - gorgeJoinEase(7.5, 14, Math.abs(p.z + 289)) : 0;
+      const ey = y - 0.12 * (1 - nearJoin); // the rims tuck under the bank slope
       pos.push(p.x - nx * half, ey, p.z - nz * half, p.x, y, p.z, p.x + nx * half, ey, p.z + nz * half);
       const e = join ? Math.min(1, Math.hypot(last[0] - p.x, last[1] - p.z) / 6) : 1;
       edge.push(e, 0, e);
