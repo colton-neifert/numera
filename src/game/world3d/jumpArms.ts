@@ -155,8 +155,8 @@ export function applyJumpArms(s: JumpArmState, rig: JumpArmRig) {
     const arm = rig.arms[i];
     const fore = rig.fores[i];
     if (arm) {
-      // Start at the side and place the outward roll before the forward swing, keeping both hands outside the head.
-      euler.set(s.arm, 0, side * s.out, "ZXY");
+      // Spread the raised arms outward in a V, keeping both hands clear of the head.
+      euler.set(s.arm, 0, side * s.out, "XYZ");
       targetQ.setFromEuler(euler).premultiply(torsoQ);
       arm.quaternion.slerp(targetQ, s.weight);
     }
