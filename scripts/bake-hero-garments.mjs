@@ -471,7 +471,7 @@ function buildShirt(ageName) {
     -0.64 * cx, 0.55, -0.24 * cz,
      0.64 * cx, 1.28,  0.24 * cz,
   ];
-  const cell = 0.0170; // ~1.45 cm cells -> ~7-8k tris, <100 KB packed
+  const cell = 0.0185; // ~1.45 cm cells -> ~7-8k tris, <100 KB packed
   let pos, idx, topo;
   for (let attempt = 0; attempt < 8; attempt++) {
     const res = surfaceNets(sdf, bounds, cell, 0.0013 + attempt * 0.0019, 0.0017 + attempt * 0.0013, 0.0011 + attempt * 0.0023);
@@ -553,6 +553,164 @@ function buildShirt(ageName) {
   return { pos, nor, si, sw, idx, nVerts, nTris: idx.length / 3, topo };
 }
 
+
+// Bind-pose leg splay (radians around Z: leg 0 = -BIND_LEG_Z, leg 1 = +BIND_LEG_Z)
+export const BIND_LEG_Z = 0.22; // ~12.6 degrees outward so inner baggy thighs don't fuse
+
+// --- TROUSERS SDF + SKINNING ---
+function buildTrousers(ageName) {
+  const AB = AGES[ageName];
+  const legJoints = [-1, 1].map((sd) => {
+    const dx = legPt(sd * 0.095, 0.84, 0)[0] * (AB.hip - 1);
+    const map = (x, y, z) => {
+      const p = legPt(x, y, z);
+      return [p[0] + dx, p[1], p[2]];
+    };
+    const hip = map(sd * 0.095, 0.84, 0.0);
+    const knee0 = map(sd * 0.092, 0.45, -0.012);
+    const ank0 = map(sd * 0.094, 0.11, 0.004);
+    // Boot cuff top is at y_prop = 0.375 -> y_root = 0.3495; end trousers cleanly inside boot at y_prop = 0.32 -> y_root = 0.298
+    const bootEnd0 = map(sd * 0.094, 0.315, 0.000);
+    const ang = sd * BIND_LEG_Z;
+    const knee = rotZ(knee0, hip, ang);
+    const ank = rotZ(ank0, hip, ang);
+    const bootEnd = rotZ(bootEnd0, hip, ang);
+
+    const tAxis = [knee[0] - hip[0], knee[1] - hip[1], knee[2] - hip[2]];
+    const tLen = Math.hypot(...tAxis);
+    const tDir = tAxis.map((v) => v / tLen);
+
+    const sAxis = [bootEnd[0] - knee[0], bootEnd[1] - knee[1], bootEnd[2] - knee[2]];
+    const sLen = Math.hypot(...sAxis);
+    const sDir = sAxis.map((v) => v / sLen);
+
+    return { sd, hip, knee, ank, bootEnd, tDir, tLen, sDir, sLen };
+  });
+
+  const cx = AB.chest, cz = AB.chestDepth, lg = AB.leg, hp = AB.hip;
+
+  function sdf(x, y, z) {
+    // 1. High waist & rounded hips/seat (tucked up to y=0.865 inside waistband/bib/shirt hem)
+    // Waistband is at y=0.846 (rx=0.15*cx, rz=0.09*cz). Keep waist slightly inside it so it never pokes through.
+    const dWaist = sdEllipsoid(x, y, z, 0, 0.830, 0.003 * cz, 0.140 * cx, 0.068, 0.088 * cz);
+    // Natural rounded hips & seat (slightly fuller in back +z, smooth bottom, NO bowl or V-piece)
+    const dHips = sdEllipsoid(x, y, z, 0, 0.768, 0.010 * cz, 0.148 * hp, 0.072, 0.094 * cz);
+    let dPelvis = smin(dWaist, dHips, 0.040);
+    // Flat clean top inside waistband (y <= 0.868) and keep front behind bib (-0.096 * cz)
+    dPelvis = smax(dPelvis, y - 0.868, 0.014);
+    dPelvis = smax(dPelvis, (-0.096 * cz) - z, 0.015);
+
+    // 2. Both baggy thick jean legs (fuller thigh & knee, bunched folds above boot, tight into boot cuff)
+    let d = dPelvis;
+    for (let i = 0; i < 2; i++) {
+      const L = legJoints[i];
+      // Upper leg (thigh): hip -> knee
+      const st = segParam(x, y, z, L.hip, L.knee);
+      const tAngle = Math.atan2(st.dz, st.dx * L.tDir[1] - st.dy * L.tDir[0]);
+      // Baggy thick denim: fuller at mid-thigh (~0.075*lg) and knee (~0.068*lg)
+      const rThigh = (0.076 - 0.008 * st.t + 0.004 * Math.sin(st.t * Math.PI)) * lg;
+      // Soft diagonal denim drape folds
+      const tFold = 0.0020 * Math.sin(tAngle * 3 + st.t * 10) * smoothstep(0.15, 0.9, st.t);
+      // Raised cloth patch on right thigh (i === 1)
+      let tPatch = 0;
+      if (i === 1) {
+        const pt = Math.abs(st.t - 0.48);
+        // Front-outer face of right thigh
+        const pa = Math.abs(Math.atan2(Math.sin(tAngle + 1.15), Math.cos(tAngle + 1.15)));
+        if (pt < 0.14 && pa < 0.52) {
+          tPatch = 0.0038 * (1 - smoothstep(0.08, 0.14, pt)) * (1 - smoothstep(0.34, 0.52, pa));
+        }
+      }
+      const dThigh = st.d - (rThigh + tFold + tPatch);
+
+      // Lower leg (knee -> bootEnd inside boot cuff):
+      // Boot cuff top is at y_root = 0.3495 -> along knee(0.4194)->bootEnd(0.2936), t_cuff = (0.4194-0.3495)/(0.4194-0.2936) = 0.556
+      const ss = segParam(x, y, z, L.knee, L.bootEnd);
+      const sAngle = Math.atan2(ss.dz, ss.dx * L.sDir[1] - ss.dy * L.sDir[0]);
+      // Puff/bunch right above boot cuff (t ~ 0.35..0.52), then tighten sharply into boot cuff (t = 0.54..0.76)
+      const bunchPuff = 0.006 * Math.exp(-((ss.t - 0.40) ** 2) / 0.030);
+      const tighten = smoothstep(0.50, 0.72, ss.t);
+      const rShinBase = (0.066 + bunchPuff) * (1 - tighten) + 0.030 * tighten;
+      // Soft bunched horizontal denim folds right above the boot top
+      const bunchWave =
+        0.0026 * Math.sin(ss.t * 36 + Math.sin(sAngle * 2) * 0.7) * Math.exp(-((ss.t - 0.42) ** 2) / 0.020) * (1 - tighten) +
+        0.0016 * Math.sin(sAngle * 4 + ss.t * 10) * (1 - tighten);
+      // Raised cloth patch on left knee (i === 0)
+      let sPatch = 0;
+      if (i === 0) {
+        const pt = Math.abs(ss.t - 0.14);
+        const pa = Math.abs(Math.atan2(Math.sin(sAngle + 1.45), Math.cos(sAngle + 1.45)));
+        if (pt < 0.16 && pa < 0.55) {
+          sPatch = 0.0038 * (1 - smoothstep(0.09, 0.16, pt)) * (1 - smoothstep(0.36, 0.55, pa));
+        }
+      }
+      const dShin = ss.d - (rShinBase * lg + bunchWave + sPatch);
+
+      // Smoothly join thigh & lower leg at knee (3.0 cm blend)
+      const dLeg = smin(dThigh, dShin, 0.030);
+      // Smoothly join leg to hips/pelvis at crotch & hip (3.8 cm blend)
+      d = smin(d, dLeg, 0.038);
+    }
+    return d;
+  }
+
+  const bounds = [
+    -0.36 * hp, 0.24, -0.18 * cz,
+     0.36 * hp, 0.90,  0.18 * cz,
+  ];
+  const cell = 0.0175;
+  let pos, idx, topo;
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const res = surfaceNets(sdf, bounds, cell, 0.0013 + attempt * 0.0019, 0.0017 + attempt * 0.0013, 0.0011 + attempt * 0.0023);
+    topo = checkTopology(res.pos.length / 3, res.idx);
+    pos = res.pos; idx = res.idx;
+    if (topo.boundary === 0 && topo.nonManifold === 0 && topo.comps === 1) break;
+  }
+  const nVerts = pos.length / 3;
+  const adj = buildAdjacency(nVerts, idx);
+  taubinSmooth(pos, adj, 3, 0.5, -0.53);
+
+  if (signedVolume(pos, idx) < 0) {
+    for (let t = 0; t < idx.length; t += 3) {
+      const tmp = idx[t + 1]; idx[t + 1] = idx[t + 2]; idx[t + 2] = tmp;
+    }
+  }
+  const nor = computeNormals(pos, idx);
+
+  // Skin weights (5 bones): 0: torso, 1: leg[0], 2: leg[1], 3: shin[0], 4: shin[1]
+  const nBones = 5;
+  const rawW = new Float32Array(nVerts * nBones);
+
+  for (let v = 0; v < nVerts; v++) {
+    const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2];
+    const base = v * nBones;
+
+    // Waistband region (y >= 0.815) stays solidly on torso so no waist gap ever opens
+    const wTorso = smoothstep(0.725, 0.820, y);
+    const wLegTotal = 1 - wTorso;
+
+    // Left vs right leg weight (smooth blend across center line near crotch)
+    const wRight = smoothstep(-0.025, 0.025, x);
+    const wLeft = 1 - wRight;
+
+    rawW[base + 0] = wTorso;
+    const sides = [[0, wLeft], [1, wRight]];
+    for (const [side, swSide] of sides) {
+      if (swSide < 1e-4) continue;
+      const L = legJoints[side];
+      const relX = x - L.hip[0], relY = y - L.hip[1], relZ = z - L.hip[2];
+      const projT = relX * L.tDir[0] + relY * L.tDir[1] + relZ * L.tDir[2];
+      const shinBlend = smoothstep(L.tLen - 0.045, L.tLen + 0.045, projT);
+      rawW[base + 1 + side] += wLegTotal * swSide * (1 - shinBlend);
+      rawW[base + 3 + side] += wLegTotal * swSide * shinBlend;
+    }
+  }
+
+  const { si, sw } = smoothWeights(rawW, adj, nBones, 6, 0.5);
+  topo = checkTopology(nVerts, idx);
+  return { pos, nor, si, sw, idx, nVerts, nTris: idx.length / 3, topo };
+}
+
 // --- PACKING ---
 // Format per mesh:
 // Header: uint32 nVerts, uint32 nIdx, float32 minX, minY, minZ, scale (pos quantized to uint16)
@@ -622,8 +780,15 @@ function packMesh(m) {
 
 const youngShirt = buildShirt("young");
 const teenShirt = buildShirt("teen");
+const youngTrousers = buildTrousers("young");
+const teenTrousers = buildTrousers("teen");
 
-for (const [label, m] of [["youngShirt", youngShirt], ["teenShirt", teenShirt]]) {
+for (const [label, m] of [
+  ["youngShirt", youngShirt],
+  ["teenShirt", teenShirt],
+  ["youngTrousers", youngTrousers],
+  ["teenTrousers", teenTrousers],
+]) {
   console.log(label, "verts:", m.nVerts, "tris:", m.nTris, "topo:", m.topo);
   if (m.topo.boundary !== 0 || m.topo.nonManifold !== 0 || m.topo.comps !== 1) {
     throw new Error(`${label} topology check failed: ${JSON.stringify(m.topo)}`);
@@ -632,13 +797,21 @@ for (const [label, m] of [["youngShirt", youngShirt], ["teenShirt", teenShirt]])
 
 const youngShirtB64 = packMesh(youngShirt);
 const teenShirtB64 = packMesh(teenShirt);
+const youngTrousersB64 = packMesh(youngTrousers);
+const teenTrousersB64 = packMesh(teenTrousers);
 
 const outTs = `// Auto-generated by scripts/bake-hero-garments.mjs — do not edit by hand.
 export const BIND_ARM_Z = ${BIND_ARM_Z};
+export const BIND_LEG_Z = ${BIND_LEG_Z};
 
 export const HERO_SHIRT_B64 = {
   young: "${youngShirtB64}",
   teen: "${teenShirtB64}",
+} as const;
+
+export const HERO_TROUSERS_B64 = {
+  young: "${youngTrousersB64}",
+  teen: "${teenTrousersB64}",
 } as const;
 `;
 
