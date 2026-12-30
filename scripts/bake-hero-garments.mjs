@@ -400,14 +400,15 @@ function buildShirt(ageName) {
 
   function sdf(x, y, z) {
     // 1. Natural slim torso tucked snugly into waistband & behind bib / back straps
-    const dChest = sdEllipsoid(x, y, z, 0, 1.060, 0.006 * cz, 0.144 * cx, 0.140, 0.102 * cz);
-    const dWaist = sdEllipsoid(x, y, z, 0, 0.905, 0.004 * cz, 0.142 * cx, 0.125, 0.094 * cz);
+    // Hug closely (~1-1.5 cm) behind bib (-0.122*cz), back straps (+0.124*cz) and belt
+    const dChest = sdEllipsoid(x, y, z, 0, 1.065, 0.005 * cz, 0.146 * cx, 0.142, 0.111 * cz);
+    const dWaist = sdEllipsoid(x, y, z, 0, 0.905, 0.004 * cz, 0.145 * cx, 0.126, 0.101 * cz);
     // Natural sloped trapezius/shoulder line into neck collar
-    const dTrap = sdEllipsoid(x, y, z, 0, 1.172, 0.004 * cz, 0.094 * cx, 0.048, 0.070 * cz);
+    const dTrap = sdEllipsoid(x, y, z, 0, 1.172, 0.004 * cz, 0.098 * cx, 0.050, 0.076 * cz);
     let dTorso = smin(dChest, dWaist, 0.055);
     dTorso = smin(dTorso, dTrap, 0.045);
-    // Keep front behind bib (-0.101 * cz) so shirt never pokes through the bib
-    dTorso = smax(dTorso, (-0.101 * cz) - z, 0.015);
+    // Keep front just behind bib inner face (-0.106 * cz) so bib hugs shirt closely without poke-through
+    dTorso = smax(dTorso, (-0.106 * cz) - z, 0.008);
     // Clean tuck at bottom (y >= 0.805) and top neck cutoff (y <= 1.204)
     dTorso = smax(dTorso, 0.805 - y, 0.015);
     dTorso = smax(dTorso, y - 1.204, 0.012);
@@ -432,7 +433,7 @@ function buildShirt(ageName) {
         const pt = Math.abs(su.t - 0.54);
         const pa = Math.abs(Math.atan2(Math.sin(uAngle - 0.25), Math.cos(uAngle - 0.25)));
         if (pt < 0.15 && pa < 0.58) {
-          uPatch = 0.0036 * (1 - smoothstep(0.09, 0.15, pt)) * (1 - smoothstep(0.38, 0.58, pa));
+          uPatch = 0.0046 * (1 - smoothstep(0.09, 0.15, pt)) * (1 - smoothstep(0.38, 0.58, pa));
         }
       }
       const dUpper = su.d - (rUpper + uFold + uPatch);
@@ -454,7 +455,7 @@ function buildShirt(ageName) {
         const pt = Math.abs(sf.t - 0.34);
         const pa = Math.abs(Math.atan2(Math.sin(fAngle + 0.35), Math.cos(fAngle + 0.35)));
         if (pt < 0.16 && pa < 0.60) {
-          fPatch = 0.0036 * (1 - smoothstep(0.10, 0.16, pt)) * (1 - smoothstep(0.40, 0.60, pa));
+          fPatch = 0.0046 * (1 - smoothstep(0.10, 0.16, pt)) * (1 - smoothstep(0.40, 0.60, pa));
         }
       }
       const dFore = sf.d - (rForeBase * ar + gatherWave + fPatch);
@@ -592,13 +593,14 @@ function buildTrousers(ageName) {
   function sdf(x, y, z) {
     // 1. High waist & rounded hips/seat (tucked up to y=0.865 inside waistband/bib/shirt hem)
     // Waistband is at y=0.846 (rx=0.15*cx, rz=0.09*cz). Keep waist slightly inside it so it never pokes through.
-    const dWaist = sdEllipsoid(x, y, z, 0, 0.830, 0.003 * cz, 0.140 * cx, 0.068, 0.088 * cz);
+    // Tuck trousers top snugly inside the belt/waistband (y=0.841..0.846) with no hoop gap
+    const dWaist = sdEllipsoid(x, y, z, 0, 0.836, 0.003 * cz, 0.144 * cx, 0.066, 0.092 * cz);
     // Natural rounded hips & seat (slightly fuller in back +z, smooth bottom, NO bowl or V-piece)
-    const dHips = sdEllipsoid(x, y, z, 0, 0.768, 0.010 * cz, 0.148 * hp, 0.072, 0.094 * cz);
+    const dHips = sdEllipsoid(x, y, z, 0, 0.768, 0.010 * cz, 0.148 * hp, 0.072, 0.096 * cz);
     let dPelvis = smin(dWaist, dHips, 0.040);
-    // Flat clean top inside waistband (y <= 0.868) and keep front behind bib (-0.096 * cz)
-    dPelvis = smax(dPelvis, y - 0.868, 0.014);
-    dPelvis = smax(dPelvis, (-0.096 * cz) - z, 0.015);
+    // Clean top tucked inside waistband/belt (y <= 0.864) and front behind bib (-0.102 * cz)
+    dPelvis = smax(dPelvis, y - 0.864, 0.012);
+    dPelvis = smax(dPelvis, (-0.102 * cz) - z, 0.010);
 
     // 2. Both baggy thick jean legs (fuller thigh & knee, bunched folds above boot, tight into boot cuff)
     let d = dPelvis;
@@ -618,7 +620,7 @@ function buildTrousers(ageName) {
         // Front-outer face of right thigh
         const pa = Math.abs(Math.atan2(Math.sin(tAngle + 1.15), Math.cos(tAngle + 1.15)));
         if (pt < 0.14 && pa < 0.52) {
-          tPatch = 0.0038 * (1 - smoothstep(0.08, 0.14, pt)) * (1 - smoothstep(0.34, 0.52, pa));
+          tPatch = 0.0048 * (1 - smoothstep(0.08, 0.14, pt)) * (1 - smoothstep(0.34, 0.52, pa));
         }
       }
       const dThigh = st.d - (rThigh + tFold + tPatch);
@@ -627,21 +629,22 @@ function buildTrousers(ageName) {
       // Boot cuff top is at y_root = 0.3495 -> along knee(0.4194)->bootEnd(0.2936), t_cuff = (0.4194-0.3495)/(0.4194-0.2936) = 0.556
       const ss = segParam(x, y, z, L.knee, L.bootEnd);
       const sAngle = Math.atan2(ss.dz, ss.dx * L.sDir[1] - ss.dy * L.sDir[0]);
-      // Puff/bunch right above boot cuff (t ~ 0.35..0.52), then tighten sharply into boot cuff (t = 0.54..0.76)
-      const bunchPuff = 0.006 * Math.exp(-((ss.t - 0.40) ** 2) / 0.030);
-      const tighten = smoothstep(0.50, 0.72, ss.t);
-      const rShinBase = (0.066 + bunchPuff) * (1 - tighten) + 0.030 * tighten;
-      // Soft bunched horizontal denim folds right above the boot top
+      // Natural loose taper from knee (0.064) to gathered cuff above boot (0.056) -> tight inside boot (0.031)
+      // No round bulb: 3 soft horizontal/slightly-angled gathered folds stepping cleanly into the boot rim
+      const tighten = smoothstep(0.52, 0.76, ss.t);
+      const rLoose = 0.064 - 0.008 * smoothstep(0.0, 0.52, ss.t);
+      const rShinBase = rLoose * (1 - tighten) + 0.031 * tighten;
+      const foldEnv = smoothstep(0.16, 0.30, ss.t) * (1 - smoothstep(0.48, 0.62, ss.t));
       const bunchWave =
-        0.0026 * Math.sin(ss.t * 36 + Math.sin(sAngle * 2) * 0.7) * Math.exp(-((ss.t - 0.42) ** 2) / 0.020) * (1 - tighten) +
-        0.0016 * Math.sin(sAngle * 4 + ss.t * 10) * (1 - tighten);
+        0.0038 * Math.sin(ss.t * 50 + Math.sin(sAngle * 2) * 0.85) * foldEnv +
+        0.0018 * Math.sin(sAngle * 3 + ss.t * 12) * (1 - tighten);
       // Raised cloth patch on left knee (i === 0)
       let sPatch = 0;
       if (i === 0) {
         const pt = Math.abs(ss.t - 0.14);
         const pa = Math.abs(Math.atan2(Math.sin(sAngle + 1.45), Math.cos(sAngle + 1.45)));
         if (pt < 0.16 && pa < 0.55) {
-          sPatch = 0.0038 * (1 - smoothstep(0.09, 0.16, pt)) * (1 - smoothstep(0.36, 0.55, pa));
+          sPatch = 0.0048 * (1 - smoothstep(0.09, 0.16, pt)) * (1 - smoothstep(0.36, 0.55, pa));
         }
       }
       const dShin = ss.d - (rShinBase * lg + bunchWave + sPatch);
