@@ -116,6 +116,8 @@ export function updateKneeInput(dt: number) {
     controls.mode = "spent";
     controls.prevHeld = combined() || padHeld;
     kneeLive.aim = null;
+    controls.preview = false;
+    controls.aimDismissed = true;
     kneeLive.move.dx = kneeLive.move.dz = 0;
     clearLocal();
     clearKneeDrag();
@@ -132,7 +134,7 @@ export function updateKneeInput(dt: number) {
   d.padPrev = padHeld;
   if (padCancel && !d.cancelPrev) {
     // First press cancels an aim; otherwise B leaves the match.
-    if (kneeLive.aim || controls.mode === "aim") d.cancel = true;
+    if ((kneeLive.aim && !kneeLive.aim.preview) || controls.mode === "aim") d.cancel = true;
     else {
       d.cancelPrev = padCancel;
       kneeQuit();
@@ -216,7 +218,7 @@ export function installKneeInput(): () => void {
       if (!e.repeat && !d.key) kneeButton("key", true);
     } else if (e.code === "KeyR") {
       if (!e.repeat) {
-        if (kneeLive.aim || controls.mode === "aim") kneeCancel();
+        if ((kneeLive.aim && !kneeLive.aim.preview) || controls.mode === "aim") kneeCancel();
         else kneeQuit();
       }
     }
@@ -255,7 +257,7 @@ export function installKneeInput(): () => void {
     const dy = e.clientY - lastY;
     lastX = e.clientX;
     lastY = e.clientY;
-    if (blocked() || !kneeLive.aim) return;
+    if (blocked() || !kneeLive.aim || kneeLive.aim.preview) return;
     // Moving the mouse while holding V adjusts the aim; dragging with the left button does too.
     const locked = Boolean(document.pointerLockElement);
     kneeDrag((locked ? e.movementX : dx) * 0.005, -(locked ? e.movementY : dy) * 0.005);

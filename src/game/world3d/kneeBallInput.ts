@@ -37,6 +37,9 @@ export type KneeControlState = {
   /** Fixed spot on the ground until the player moves it. */
   spot: { x: number; z: number };
   match: KneeMatch | null;
+  preview?: boolean;
+  previewMoved?: boolean;
+  aimDismissed?: boolean;
 };
 
 export function makeKneeControls(): KneeControlState {
@@ -174,6 +177,8 @@ export function stepKneeControls(s: KneeControlState, input: KneeControlInput, d
       s.active = false;
       s.mode = "idle";
       s.match = null;
+      s.preview = false;
+      s.aimDismissed = false;
     }
     return;
   }
@@ -185,9 +190,15 @@ export function stepKneeControls(s: KneeControlState, input: KneeControlInput, d
     // A button still held from joining the match must be released before it does anything.
     s.prevHeld = input.actionHeld && !input.pressed;
     kneeLive.aim = null;
+    s.preview = false;
+    s.aimDismissed = false;
   }
   dt = Math.max(0, Math.min(0.1, fin(dt)));
   kneeMove(input.steer, input.throttle, fin(input.view), kneeLive.move);
+  const moveDx = kneeLive.move.dx, moveDz = kneeLive.move.dz;
+  // While holding the ball, the movement controls aim instead of walking.
+  const holding = heroHasBall();
+  if (holding) kneeLive.move.dx = kneeLive.move.dz = 0;
 
   const down = input.actionHeld;
   const pressed = !!input.pressed || (down && !s.prevHeld);
@@ -197,9 +208,16 @@ export function stepKneeControls(s: KneeControlState, input: KneeControlInput, d
   if (!m || m.phase !== "play" || !m.heroIn) {
     kneeLive.aim = null;
     if (s.mode === "aim" || down) s.mode = down ? "spent" : "idle";
+    s.preview = false;
     return;
   }
   const has = heroHasBall();
+
+  if (!has) {
+    if (s.preview) kneeLive.aim = null;
+    s.preview = false;
+    s.aimDismissed = false;
+  }
 
   if (s.mode === "aim" && !has) {
     // Lost the ball while aiming: this hold must not turn into a tackle.
@@ -208,7 +226,18 @@ export function stepKneeControls(s: KneeControlState, input: KneeControlInput, d
   }
 
   if (pressed && s.mode === "idle") {
-    if (has) startAim(s, m, input.view);
+    if (has) {
+      if (s.preview && s.previewMoved) {
+        // Keep the circle where the movement controls already put it.
+        s.preview = false;
+        s.mode = "aim";
+        kneeLive.aim = { yaw: s.aimed.yaw, dist: s.aimed.dist };
+      } else {
+        s.preview = false;
+        startAim(s, m, input.view);
+      }
+      s.aimDismissed = false;
+    }
     else {
       kneeLive.tackleRequest = true;
       s.mode = "spent";
@@ -219,16 +248,9 @@ export function stepKneeControls(s: KneeControlState, input: KneeControlInput, d
     if (input.cancel) {
       kneeLive.aim = null;
       s.mode = "spent";
+      s.aimDismissed = true;
     } else {
-      const ax = fin(input.aimX), ay = fin(input.aimY);
-      const dx = fin(input.dragX), dy = fin(input.dragY);
-      const l = Math.max(1, Math.hypot(ax, ay));
-      const right = (ax / l) * KNEE_AIM_REACH * dt + dx * KNEE_AIM_DRAG;
-      const forward = (ay / l) * KNEE_AIM_REACH * dt + dy * KNEE_AIM_DRAG;
-      const view = fin(input.view);
-      const mx = Math.cos(view) * right - Math.sin(view) * forward;
-      const mz = -Math.sin(view) * right - Math.cos(view) * forward;
-      moveAim(s, m, mx, mz);
+      applyAimInput(s, m, input, dt);
       if (kneeLive.aim) {
         kneeLive.aim.yaw = s.aimed.yaw;
         kneeLive.aim.dist = s.aimed.dist;
@@ -238,11 +260,15 @@ export function stepKneeControls(s: KneeControlState, input: KneeControlInput, d
         kneeLive.passRequest = { yaw: s.aimed.yaw, dist: clampThrowDist(s.aimed.dist) };
         kneeLive.aim = null;
         s.mode = "idle";
+        kneeLive.move.dx = moveDx;
+        kneeLive.move.dz = moveDz;
       } else if (released && down && !pressed) {
         // released and pressed again between frames: throw the first one
         kneeLive.passRequest = { yaw: s.aimed.yaw, dist: clampThrowDist(s.aimed.dist) };
         kneeLive.aim = null;
         s.mode = "spent";
+        kneeLive.move.dx = moveDx;
+        kneeLive.move.dz = moveDz;
       } else if (!down) {
         kneeLive.aim = null;
         s.mode = "idle";
@@ -251,6 +277,55 @@ export function stepKneeControls(s: KneeControlState, input: KneeControlInput, d
   } else if (s.mode === "spent" && !down) {
     s.mode = "idle";
   }
+
+  // Show and move the aiming circle as soon as the hero holds the ball.
+  if (has && s.mode !== "aim" && !kneeLive.passRequest) {
+    const activeInput =
+      Math.hypot(moveDx, moveDz) > 0.001 ||
+      fin(input.aimX) !== 0 || fin(input.aimY) !== 0 ||
+      fin(input.dragX) !== 0 || fin(input.dragY) !== 0;
+    if (input.cancel) {
+      s.preview = false;
+      s.aimDismissed = true;
+      kneeLive.aim = null;
+    } else {
+      if (s.aimDismissed && activeInput) s.aimDismissed = false;
+      if (!s.aimDismissed) {
+        if (!s.preview || !s.previewMoved) {
+          // An untouched preview stays in front of the hero until the player moves it.
+          const mode = s.mode;
+          const h = heroOf(m);
+          const dx = s.spot.x - (h.x - Math.sin(s.aimed.yaw) * s.aimed.dist);
+          const dz = s.spot.z - (h.z - Math.cos(s.aimed.yaw) * s.aimed.dist);
+          if (!s.preview || Math.hypot(dx, dz) > 1e-6 || Math.abs(wrapAngle(h.yaw - s.aimed.yaw)) > 1e-6) {
+            startAim(s, m, input.view);
+            s.mode = mode;
+          }
+          s.preview = true;
+          s.previewMoved = false;
+        }
+        if (activeInput) s.previewMoved = true;
+        applyAimInput(s, m, input, dt);
+        kneeLive.aim = { yaw: s.aimed.yaw, dist: s.aimed.dist, preview: true };
+      }
+    }
+  }
+  if (has && kneeLive.aim) heroOf(m).yaw = kneeLive.aim.yaw;
+}
+
+function applyAimInput(s: KneeControlState, m: KneeMatch, input: KneeControlInput, dt: number) {
+  const steer = fin(input.steer), throttle = fin(input.throttle);
+  const ml = Math.max(1, Math.hypot(steer, throttle));
+  const ax = fin(input.aimX) - steer / ml;
+  const ay = fin(input.aimY) + throttle / ml;
+  const dx = fin(input.dragX), dy = fin(input.dragY);
+  const l = Math.max(1, Math.hypot(ax, ay));
+  const right = (ax / l) * KNEE_AIM_REACH * dt + dx * KNEE_AIM_DRAG;
+  const forward = (ay / l) * KNEE_AIM_REACH * dt + dy * KNEE_AIM_DRAG;
+  const view = fin(input.view);
+  const mx = Math.cos(view) * right - Math.sin(view) * forward;
+  const mz = -Math.sin(view) * right - Math.cos(view) * forward;
+  moveAim(s, m, mx, mz);
 }
 
 /** Reusable aim preview for drawing every frame without allocating. Same maths as aimArc() and arcPoints(). */

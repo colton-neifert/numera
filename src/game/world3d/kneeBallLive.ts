@@ -7,7 +7,7 @@ import { clampThrowDist, planThrow, THROW_MIN, type ThrowArc } from "./kneeBallR
 import { heroOf, holderOf, throwBall, tryTackle, type KneeMatch } from "./kneeBallSim";
 import { HOLD_Y } from "./kneeBallRules";
 
-export type KneeAim = { yaw: number; dist: number };
+export type KneeAim = { yaw: number; dist: number; /** Shown while holding the ball, before the throw button is held. */ preview?: boolean };
 
 export const kneeLive = {
   /** The one match in the world (set by KneeBall.tsx while it is mounted). */

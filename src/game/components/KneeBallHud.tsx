@@ -12,17 +12,17 @@ import { useKneePlaying } from "./useKneePlaying";
 const HINTS: Record<KneeDevice, [string, string, string]> = {
   touch: [
     "Move with the left stick · Tap Tackle near the ball",
-    "Hold Throw, drag to aim, let go to throw",
+    "Left stick aims · Hold Throw and let go to throw",
     "Drag to aim · Let go to throw · Cancel to keep it",
   ],
   gamepad: [
     "Left stick moves · X tackles · B leaves",
-    "Hold X to aim · Right stick aims · Let go to throw",
+    "Sticks aim · Hold X and let go to throw",
     "Right stick aims · Let go of X to throw · B cancels",
   ],
   keyboard: [
     "WASD moves · V or left click tackles · R leaves",
-    "Hold V or left click, move the mouse to aim, let go to throw",
+    "WASD / arrows aim · Hold V or left click, let go to throw",
     "Mouse or Q/T aims · Z/C distance · Esc / R cancels",
   ],
 };
@@ -148,7 +148,7 @@ function ScorePanel() {
           if (message.current) message.current.style.display = prevMessage ? "block" : "none";
         }
         const device = kneeDevices.device;
-        const h = m.phase === "over" ? 3 : kneeLive.aim ? 2 : heroHasBall() ? 1 : 0;
+        const h = m.phase === "over" ? 3 : kneeLive.aim && !kneeLive.aim.preview ? 2 : heroHasBall() ? 1 : 0;
         if (device !== prevDevice || h !== prevHint) {
           prevDevice = device;
           prevHint = h;

@@ -182,7 +182,7 @@ function KneeBallTouch({ sm, mapLift }: { sm?: boolean; mapLift: number }) {
           e.preventDefault();
           e.stopPropagation();
           if (side.current.id !== -1 && side.current.id !== e.pointerId) return;
-          const aim = Boolean(kneeLive.aim || (kneeGesture.id !== -1 && kneeGesture.aiming));
+          const aim = Boolean((kneeLive.aim && !kneeLive.aim.preview) || (kneeGesture.id !== -1 && kneeGesture.aiming));
           side.current = { id: e.pointerId, x: e.clientX, y: e.clientY, aim };
           if (!aim) side.current.aim = touchAimStart(e.pointerId, e.clientX, e.clientY, true);
           e.currentTarget.setPointerCapture(e.pointerId);
