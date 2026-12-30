@@ -167,11 +167,13 @@ describe("NUM-82 every wall climbs", () => {
   it("open ground is not a wall", () => {
     assert.equal(res.open, null);
   });
-  it("previously excluded house kinds and his own house climb, door sides still do not", () => {
+  it("previously excluded house kinds and his own house climb; only the doorway at door height is not climbed", () => {
     const c = read("src/game/world3d/cliffPlay.ts");
     assert.match(c, /const NO_CLIMB_HOUSE = new Set<string>\(\)/);
     assert.doesNotMatch(c, /best\.id === "yours"/);
-    assert.match(c, /Never on the door side/);
+    // NUM-206 (Kal): he climbs beside and above the door; only the doorway itself, down at door height, stays the entrance.
+    assert.doesNotMatch(c, /Never on the door side/);
+    assert.match(c, /if \(inDoorway\(best, hx, hz, live\.y\) && inDoorway\(best, x, z, live\.y\)\) return null;/);
   });
   it("a wall top-out steps onto the terrace behind it", () => {
     const c = read("src/game/world3d/cliffPlay.ts");

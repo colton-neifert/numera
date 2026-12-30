@@ -21,8 +21,11 @@ describe("CLIMB_487", () => {
     assert.match(world, /if \(live\.climbing === "cliff"\) dropCliff\(\);/);
   });
 
-  it("tops out onto a house roof once his hands reach the eave, stepping in onto the standable tiles", () => {
+  it("pulls up over a house roof edge once the roof is in the way (NUM-206 mantle), stepping in onto the standable tiles", () => {
+    // NUM-206: the one-frame roof top-out became a timed grab-and-pull-up over the drawn roof edge.
     assert.match(cliff, /const topAt = S\.kind === "house" \? S\.top - EAVE_REACH : S\.top - 0\.01;/);
+    assert.match(cliff, /houseReady = S\.kind === "house" && S\.house && roofShapeOf\(S\.house\) \? roofBlocks\(S\)/);
+    assert.match(cliff, /if \(beginRoofMantle\(S\)\)/);
     assert.match(cliff, /if \(ty <= 0\) \{\s*if \(ry > 0\) break;\s*continue;\s*\}/);
     assert.match(cliff, /live\.y = ry > 0 \? Math\.max\(ry, top\) \+ 0\.02 : top;/);
   });

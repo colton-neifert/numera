@@ -7,11 +7,12 @@ import { CLIMB_PUSH_MIN, CLIMB_PUSH_S, CLIMB_REGRAB_S, CLIFF_UP, cliffCost, clif
 import { ledgeInReach, ledgeLocal } from "./restLedgeRules";
 import { heightAt, ROCKS, rockGone, rockHeight, rockRadius, treeSolids, treeBranchTop, pineClimbTop, BRANCH_IN, BRANCH_OUT, WOW_CART, type SolidTree } from "./field";
 import { BREAKABLES, breakableGone } from "./breakables";
-import { doorPos } from "./townHouseList";
 import { allFenceRuns, FENCES_DRAWN } from "./village";
 import { OAK_SIGN } from "./oakHill";
 import { wallSolidTop } from "./wallSolids";
 import { HOUSES, houseLive, houseSize, roofAt, roofLift } from "./house";
+import { roofEdgeNear, roofShapeOf, roofSurfaceAt, toLocal, type RoofHouse } from "./roofEdge";
+import { createMantle, createMantlePose, startMantle, stepMantle, MANTLE_T } from "./roofMantle";
 import { DRAIN_HANG, DRAIN_PER_M } from "./cliffClimb";
 
 /**
@@ -37,6 +38,8 @@ type Solid = {
   tree?: SolidTree | null;
   /** NUM-135 PINE_CLIMB: at the top of a pine, holding on and leaning out (costs no stamina). */
   pineTop?: boolean;
+  /** NUM-206: the house whose wall he is climbing (roof pull-up). */
+  house?: RoofHouse | null;
 };
 /** NUM-135: lean back, away from the trunk (root pitch = -(0.2 + lean*0.7)). */
 const PINE_TOP_LEAN = -0.8;
@@ -93,6 +96,9 @@ function place() {
 }
 
 function end() {
+  mantleOn = false;
+  mantle.active = false;
+  mantleHouse = null;
   cliff = null;
   solid = null;
   live.solidWall = null;
@@ -221,6 +227,9 @@ export function tickCliff(dt: number, throttle: number, steer: number, jump: boo
 
 /** Jump-off / forced release (a cutscene, a hit). */
 export function dropCliff() {
+  mantleOn = false;
+  mantle.active = false;
+  mantleHouse = null;
   if (live.climbing === "cliff") end();
   cliff = null;
   solid = null;
@@ -287,10 +296,44 @@ export function propPerch(x: number, z: number) {
 /** Run 447: how far ahead the wall face is (metres along his push), so the climb hangs him a fixed gap off the real face. */
 let lastFace: number | null = null;
 
+/** NUM-206: the house classifySolid last named. */
+let lastHouse: RoofHouse | null = null;
+/** NUM-206 ROOF_MANTLE: the pull-up over a roof edge that replaces the one-frame roof top-out. */
+const mantle = createMantle();
+const mantlePose = createMantlePose();
+let mantleOn = false;
+let mantleHouse: RoofHouse | null = null;
+const HERO_TALL = 1.6;
+const ROOF_UNDER = 0.1;
+
+/** NUM-206: how high the wall climb goes on this house: the drawn roof edge above the climber, or the old roof line. */
+function houseClimbTop(h: RoofHouse, x: number, z: number): number {
+  const old = heightAt(h.x, h.z) + roofLift(h);
+  if (!roofShapeOf(h)) return old;
+  const e = roofEdgeNear(h, x, z);
+  return e ? Math.max(old, e.y) : old;
+}
+
+/** NUM-206: true when (x, z) is on the door face, within the doorway, and he is still down at door height. */
+function inDoorway(h: RoofHouse, x: number, z: number, y: number): boolean {
+  const s = roofShapeOf(h);
+  const yaw = (h as { yaw?: number }).yaw ?? 0;
+  const { d } = houseSize(h);
+  const c = Math.cos(yaw), sn = Math.sin(yaw);
+  const lx = (x - h.x) * c - (z - h.z) * sn;
+  const lz = (x - h.x) * sn + (z - h.z) * c;
+  const wallZ = s ? s.wallZ : d / 2;
+  if (lz < wallZ - 1.2) return false; // not on the door side
+  if (Math.abs(lx) > 1.25) return false; // beside the door
+  const base = heightAt(h.x, h.z);
+  return y < base + 2.1; // above the door the wall climbs
+}
+
 /** NUM-89: the trunk classifySolid last named (read right after a "tree" answer). */
 let lastTree: SolidTree | null = null;
 function classifySolid(x: number, z: number, hx = x, hz = z, ux = 0, uz = 0): { top: number; kind: Solid["kind"] } | null {
   lastTree = null;
+  lastHouse = null;
   lastFace = null;
   softPropAhead = false;
   let best: (typeof HOUSES)[number] | null = null;
@@ -306,11 +349,14 @@ function classifySolid(x: number, z: number, hx = x, hz = z, ux = 0, uz = 0): { 
   }
   if (best) {
     if (NO_CLIMB_HOUSE.has(String(best.kind)) || (best as { noClimb?: boolean }).noClimb) return null;
-    // Never on the door side: that is the entrance, not a wall.
-    const dp = doorPos({ x: best.x, z: best.z, d: houseSize(best).d, yaw: (best as { yaw?: number }).yaw, kind: String(best.kind) }, 0);
-    if (Math.hypot(x - dp.x, z - dp.z) < 3.6) return null;
+    // NUM-206 (Kal: climb beside and above the door): only the doorway itself, down at door height, stays an
+    // entrance and is not climbed, so walking into the door still enters the house. Beside it and above it he climbs.
+    if (inDoorway(best, hx, hz, live.y) && inDoorway(best, x, z, live.y)) return null;
     if (ux || uz) lastFace = houseFace(best, hx, hz, ux, uz);
-    return { top: heightAt(best.x, best.z) + roofLift(best), kind: "house" };
+    lastHouse = best;
+    // NUM-206: a house wall is climbed up to the real roof edge at this spot (the gable edge on a side wall is far
+    // above the old roofLift eave line), so the pull-up can start there.
+    return { top: houseClimbTop(best, hx, hz), kind: "house" };
   }
   for (const list of treeSolids.values()) {
     for (const t of list) {
@@ -401,7 +447,7 @@ export function maybeStartSolid(dt: number, blocked: boolean, throttle: number, 
   const c = classifySolid(live.x + ux * 0.6, live.z + uz * 0.6, live.x, live.z, ux, uz);
   if (!c) return false; // not something we can name as climbable (gate, door, boundary, prop): never climbed
   if (c.top < live.y + 0.5) return false; // low enough to be a curb: nothing to climb
-  solid = { ux, uz, top: c.top, kind: c.kind, baseY: live.y, wet: 0, wetLimit: WET_MIN + WET_VAR * Math.random(), slideT: 0, tick: 0, leapT: 0, tree: c.kind === "tree" ? lastTree : null };
+  solid = { ux, uz, top: c.top, kind: c.kind, baseY: live.y, wet: 0, wetLimit: WET_MIN + WET_VAR * Math.random(), slideT: 0, tick: 0, leapT: 0, tree: c.kind === "tree" ? lastTree : null, house: c.kind === "house" ? lastHouse : null };
   hangOffFace(ux, uz);
   cliff = null;
   live.climbing = "cliff";
@@ -430,8 +476,68 @@ function hangOffFace(ux: number, uz: number) {
   live.solidWall = { ux, uz, fx: live.x + ux * face, fz: live.z + uz * face };
 }
 
+
+/** NUM-206: the drawn roof edge is in the way once his head reaches its underside (or his hands reach the eave). */
+function roofBlocks(S: Solid): boolean {
+  const h = S.house;
+  if (!h || !roofShapeOf(h)) return false;
+  const e = roofEdgeNear(h, live.x, live.z);
+  if (!e) return false;
+  const under = e.y - ROOF_UNDER;
+  return live.y + HERO_TALL >= under - 0.05 || live.y >= e.y - EAVE_REACH;
+}
+
+function beginRoofMantle(S: Solid): boolean {
+  const h = S.house;
+  if (!h || !roofShapeOf(h)) return false;
+  const e = roofEdgeNear(h, live.x, live.z);
+  if (!e) return false;
+  startMantle(mantle, {
+    sx: live.x, sy: live.y, sz: live.z,
+    ex: e.x, ey: e.y, ez: e.z, nx: e.nx, nz: e.nz, over: e.over, tall: HERO_TALL,
+    roofY: (x, z) => roofSurfaceAt(h, x, z),
+  });
+  mantleOn = true;
+  mantleHouse = h;
+  live.climbV = 0;
+  live.grounded = false;
+  live.yaw = Math.atan2(-e.nx, -e.nz);
+  sfx.thud();
+  return true;
+}
+
+function tickMantle(dt: number): "climb" | "off" | "fall" {
+  stepMantle(mantle, dt, false, mantlePose);
+  live.x = mantlePose.x;
+  live.z = mantlePose.z;
+  live.y = mantlePose.y;
+  live.yaw = mantlePose.yaw;
+  live.climbV = 0;
+  live.grounded = false;
+  live.speed = 0;
+  live.vx = 0;
+  tickHeroStamina(dt, false, false);
+  if (mantlePose.done) {
+    const h = mantleHouse;
+    end();
+    const surf = h ? roofSurfaceAt(h, live.x, live.z) : 0;
+    if (surf > 0) live.y = surf;
+    live.grounded = true;
+    live.crestT = 0.45;
+    return "off";
+  }
+  return "climb";
+}
+
+/** NUM-206: the roof pull-up in progress, for the hero pose (climbLimbs). */
+export function roofMantleNow(): { phase: string; t: number; ex: number; ey: number; ez: number; nx: number; nz: number } | null {
+  if (!mantleOn) return null;
+  return { phase: mantle.phase, t: mantle.t, ex: mantle.ex, ey: mantle.ey, ez: mantle.ez, nx: mantle.nx, nz: mantle.nz };
+}
+
 function tickSolid(dt: number, throttle: number, jump: boolean): "climb" | "off" | "fall" {
   const S = solid!;
+  if (mantleOn) return tickMantle(dt);
   // NUM-135 PINE_CLIMB: holding on at the top of a pine. No stamina is used; pushing down climbs back down the trunk,
   // A (let go) still drops him through the normal drop path.
   if (S.pineTop) {
@@ -531,7 +637,8 @@ function tickSolid(dt: number, throttle: number, jump: boolean): "climb" | "off"
   // Run 487 ROOF_TOPOUT: on a house he pulls up over the eave once his hands reach it (not when his feet do: his body
   // went through the roof overhang).
   const topAt = S.kind === "house" ? S.top - EAVE_REACH : S.top - 0.01;
-  if (live.y >= topAt && (throttle > 0.2 || S.leapT > 0)) {
+  const houseReady = S.kind === "house" && S.house && roofShapeOf(S.house) ? roofBlocks(S) : live.y >= topAt;
+  if ((S.kind === "house" && S.house && roofShapeOf(S.house) ? houseReady : live.y >= topAt) && (throttle > 0.2 || S.leapT > 0)) {
     // The top: onto the roof, over a fence or a low rock. NUM-89 TREE_CLIMB: a drawn tree's trunk ends at its branch
     // ring and he steps up onto the branches (a walkable perch, WorldCanvas treeBranchPerch); a signpost he clings to.
     if (S.kind === "tree") {
@@ -568,6 +675,15 @@ function tickSolid(dt: number, throttle: number, jump: boolean): "climb" | "off"
     const top = S.top;
     end();
     if (kind === "house") {
+      // NUM-206 ROOF_MANTLE (Kal: "you should grab onto it and pull yourself up"): grab the roof edge and pull up
+      // over about 0.9 s instead of jumping onto the roof in one frame.
+      if (beginRoofMantle(S)) {
+        // end() above let go of the wall; hold on through the pull-up.
+        solid = S;
+        live.climbing = "cliff";
+        live.climbCool = 0;
+        return "climb";
+      }
       // Run 487 ROOF_TOPOUT: step in until the tiles are up at the roof line. The pitched tiles at the eave sit under
       // it, and below the roof line the house walls push him back out (he dropped straight back off the roof).
       let nx = live.x + ux * 1.1;
@@ -659,7 +775,7 @@ export function testStartSolidClimb(x: number, z: number, dirX: number, dirZ: nu
   live.y = heightAt(x, z);
   const c = classifySolid(x + ux * 0.6, z + uz * 0.6, x, z, ux, uz);
   if (!c) return "not climbable";
-  solid = { ux, uz, top: c.top, kind: c.kind, baseY: live.y, wet: 0, wetLimit: 9, slideT: 0, tick: 0, leapT: 0 };
+  solid = { ux, uz, top: c.top, kind: c.kind, baseY: live.y, wet: 0, wetLimit: 9, slideT: 0, tick: 0, leapT: 0, house: c.kind === "house" ? lastHouse : null };
   hangOffFace(ux, uz);
   cliff = null;
   live.climbing = "cliff";

@@ -40,6 +40,7 @@ import { TreeHouse } from "./treeHouse";
 import { MagicYard } from "./magicYard";
 import { StaticMerge } from "./staticMerge";
 import { roofGeo, roofMaterial, roofDims } from "./roofGeo";
+import { roofSurfaceAt } from "./roofEdge";
 import { worldTex } from "./tex";
 import { OakCounterWares, WareRack } from "./shopWares";
 import { SITES } from "./greatSites";
@@ -886,8 +887,18 @@ export function roofAt(x, z, worldId) {
 		// The gatehouse is a through-arch: its roof is a perch, but the gate passage between the wings is open
 		// ground, so walking the drawbridge goes through the gate instead of popping up onto the battlements.
 		if (h.id === "jail" && Math.abs(x - h.x) < GATE_PASS_HALF) continue;
+		// NUM-206: the whole drawn roof, overhang included, turned with the house. It is only a floor for someone up
+		// at roof height: the ground check (perch > y + step) keeps heroes walking under the eaves or indoors off it.
+		const drawn = h.kind === "keep" ? 0 : roofSurfaceAt(h, x, z);
+		if (drawn > 0) {
+			best = Math.max(best, drawn);
+			continue;
+		}
 		const { w, d } = houseSize(h);
-		if (Math.abs(x - h.x) < w * 0.4 && Math.abs(z - h.z) < d * 0.4) {
+		const yaw = h.yaw ?? 0;
+		const lx = (x - h.x) * Math.cos(yaw) - (z - h.z) * Math.sin(yaw);
+		const lz = (x - h.x) * Math.sin(yaw) + (z - h.z) * Math.cos(yaw);
+		if (Math.abs(lx) < w * 0.4 && Math.abs(lz) < d * 0.4) {
 			// Keep battlements stay a flat pad; village houses use the pitched tile height so a hook landing doesn't fall through the roof.
 			best = Math.max(best, h.kind === "keep" ? gy + lift : roofStandY(h, x, z));
 		}
