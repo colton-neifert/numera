@@ -10,11 +10,13 @@ describe("run 294 heavy two-handed sword", () => {
     assert.equal(HEAVY_CUTS.length, 3);
     const wind = [0, 1, 2].map((s) => heavyPose(s, 0.3, 0));
     // cut 1 winds up high on the right (arm raised, chest turned right)
-    assert.ok(wind[0].rArm[0] > 2 && wind[0].torso[1] < -0.3);
+    // NUM-144: the blade is held UP over the shoulder now, so the arm is a little lower than the old folded-back pose.
+    assert.ok(wind[0].rArm[0] > 1.8 && wind[0].torso[1] < -0.3);
     // cut 2 winds low on the left (chest turned left)
     assert.ok(wind[1].rArm[0] < 1 && wind[1].torso[1] > 0.5);
     // cut 3 lifts the blade overhead
-    assert.ok(wind[2].rArm[0] > 2.8);
+    // NUM-144: both hands go above the head with the blade pointing up, arms straighter (was 3.15 folded).
+    assert.ok(wind[2].rArm[0] > 2.1 && wind[2].rFore < 0.3);
     // the finisher chops down with bent knees
     const chop = heavyPose(2, 0.62, 0);
     assert.ok(chop.drop > 0.12 && chop.lShin < -0.6 && chop.torso[0] < -0.3);

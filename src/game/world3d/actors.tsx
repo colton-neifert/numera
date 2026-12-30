@@ -93,6 +93,7 @@ const _shQ = new THREE.Quaternion();
 const _shS = new THREE.Vector3();
 import { swingCurve } from "./swingCurve";
 import { heavyPose, solveTwoBone } from "./heavySword";
+import { knifePose } from "./knifeSwing";
 import { freshVary, idleEnv, stepVary } from "./heroVary";
 /** Run 294 HEAVY_SWORD scratch: the left-hand grip point and the left elbow's pole (out, down and back). */
 const HEAVY_GRIP = new THREE.Vector3();
@@ -2897,6 +2898,24 @@ export function Humanoid({
       // Run 50: anticipation, cut, follow-through overshoot and recovery (see swingCurve).
       const { wind, ease } = swingCurve(t);
       const flip = live.combo % 2 === 0 ? 1 : -1;
+      if (hero && live.blade === "knife") {
+        // NUM-144 (Kal: "Fix all your sword swings to look like real ones."): knife throws wind up with the blade UP
+        // and finish in front or out to the side, never with the arm swung back behind him (knifeSwing.ts).
+        const kp = knifePose(kind, t, flip);
+        if (rArm.current) rArm.current.rotation.set(kp.rArm[0], kp.rArm[1], kp.rArm[2]);
+        if (rFore.current) rFore.current.rotation.set(kp.rFore, 0, 0);
+        if (lArm.current) lArm.current.rotation.set(kp.lArm[0], kp.lArm[1], kp.lArm[2]);
+        if (lFore.current) lFore.current.rotation.set(kp.lFore, 0, 0);
+        if (torso.current) {
+          torso.current.rotation.set(kp.torso[0], kp.torso[1], kp.torso[2]);
+          torso.current.position.y = 0.58;
+        }
+        root.current.rotation.y = kp.rootY;
+        root.current.rotation.x = kp.rootX;
+        root.current.position.y = hopY.current;
+        walkLegs();
+        return;
+      }
       if (kind === 3) {
         const up = t < 0.28 ? t / 0.28 : 1;
         const down = t < 0.28 ? 0 : Math.min(1, (t - 0.28) / 0.3);

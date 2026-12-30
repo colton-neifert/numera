@@ -66,6 +66,8 @@ export type ExprInputs = {
   quake: boolean;
   /** Swinging, charging, drawing the bow, climbing, locked on: a set, determined face. */
   fight: boolean;
+  /** NUM-144 (Kal: "When swinging, look mad."): swinging or spin-attacking: an angry face, brows down and in. */
+  mad: boolean;
   /** Locked on with empty hands: fists up. */
   fistsUp: boolean;
   /** 0..1 how deep in tall grass he is (0 when standing still or not on the ground). */
@@ -79,7 +81,7 @@ export type ExprInputs = {
 };
 
 export function newInputs(): ExprInputs {
-  return { scripted: "", cueExpr: "", cueGesture: "none", hurt: false, happy: false, startle: 0, quake: false, fight: false, fistsUp: false, grass: 0, armsBusy: false, legsFree: true, blink: true };
+  return { scripted: "", cueExpr: "", cueGesture: "none", hurt: false, happy: false, startle: 0, quake: false, fight: false, fistsUp: false, grass: 0, mad: false, armsBusy: false, legsFree: true, blink: true };
 }
 
 const OLD: Record<string, HeroExprName> = {
@@ -152,15 +154,20 @@ export type HeroFaceState = {
   /** QA: expression switches and grass shields started. */
   switches: number;
   shields: number;
+  /** NUM-144: mad-face blend 0..1 (swinging / spinning). */
+  mad: number;
 };
 
 export function newHeroFace(): HeroFaceState {
   const w = new Float32Array(NE);
   w[0] = 1;
-  return { expr: "neutral", gesture: "none", w, gw: new Float32Array(NG), shield: 0, grass: 0, face: { ...EXPR_POSES.neutral }, hurtHold: 0, happyHold: 0, startleHold: 0, blinkIn: 2.5, blinkT: -1, t: 0, switches: 0, shields: 0 };
+  return { expr: "neutral", gesture: "none", w, gw: new Float32Array(NG), shield: 0, grass: 0, face: { ...EXPR_POSES.neutral }, hurtHold: 0, happyHold: 0, startleHold: 0, blinkIn: 2.5, blinkT: -1, t: 0, switches: 0, shields: 0, mad: 0 };
 }
 
 /** The one live hero face (the rig reads it, StoryCine / probes write cues). */
+/** NUM-144: mad face while swinging / spinning: brows pulled down and angled in (cross), eyes narrowed, mouth set. */
+export const MAD = { browY: -0.0052, browTilt: 0.62, eyeOpen: 0.7, frown: 0.55, grimace: 0.45 } as const;
+
 export const heroFace = newHeroFace();
 
 /** Cutscene hook: hold an expression and/or gesture while this keeps being called (expires after hold seconds). */
@@ -230,6 +237,20 @@ export function stepHeroFace(st: HeroFaceState, i: ExprInputs, dt: number, rnd: 
     f[key] = sum > 1e-6 ? v / sum : EXPR_POSES.neutral[key];
   }
   // The grass shield brings its own slight squint (on top of any other face, never wider than the squint).
+  // NUM-144: the mad face while swinging / spinning eases in fast and out gently, on top of the fight face.
+  const madWant = i.mad && !i.hurt && st.hurtHold <= 0 && exprName(i.scripted) === "" && !i.cueExpr ? 1 : 0;
+  st.mad += (madWant - st.mad) * ease(madWant > st.mad ? 18 : 6, dt);
+  if (st.mad < 1e-3) st.mad = 0;
+  if (st.mad > 0) {
+    const m = st.mad;
+    f.browY += (MAD.browY - f.browY) * m;
+    f.browTilt += (MAD.browTilt - f.browTilt) * m;
+    f.eyeOpen += (MAD.eyeOpen - f.eyeOpen) * m;
+    f.frown += (MAD.frown - f.frown) * m;
+    f.grimace += (MAD.grimace - f.grimace) * m;
+    f.smile *= 1 - m;
+    f.grin *= 1 - m;
+  }
   if (st.shield > 0) {
     const sq = EXPR_POSES.squint;
     const s = st.shield * 0.7;
