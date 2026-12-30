@@ -401,3 +401,23 @@ export function kneeTournamentNotice(x: number, z: number, day: number, playing 
 }
 
 export { toLocal };
+
+/** NUM-227: pose for villagers resting or walking between the field and the benches. */
+const waitingSpots = benchSpots();
+export function waitingBenchPose(m: KneeMatch, p: KneeMatch["players"][number]): "sit" | "walk" | "none" {
+  if (!isResting(m) || p.hero) return "none";
+  const extra = m as KneeMatch & { practice?: boolean; pickup?: boolean };
+  if (extra.practice || extra.pickup) return "none";
+  let i = -1;
+  for (const q of m.players) {
+    if (q.hero) continue;
+    i++;
+    if (q === p) break;
+  }
+  const b = waitingSpots.length && i >= 0 ? waitingSpots[i % waitingSpots.length] : undefined;
+  if (!b) return "none";
+  const d = Math.hypot(p.x - b.x, p.z - b.z);
+  if (tournament.phase === "idle") return d < 0.5 ? "sit" : "none";
+  if (tournament.phase === "gather" || tournament.phase === "leaving") return d < 0.5 ? "sit" : "walk";
+  return "none";
+}

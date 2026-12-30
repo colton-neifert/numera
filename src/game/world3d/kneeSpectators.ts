@@ -40,6 +40,10 @@ export type HeroSeat = {
 const BENCH_US = [-18, 0, 18] as const;
 const BENCH_OFFSET_V = 2.2;
 
+/** Seat planks shared by the bench meshes and the villagers sitting on them. */
+export const SOUTH_BENCH_SEAT = { y: 0.5, thickness: 0.16 };
+export const NORTH_BENCH_SEAT = { y: 0.48, thickness: 0.1 };
+
 /** Six benches total: 3 along +v sideline and 3 along -v sideline, clear of bales and doors. */
 export function sidelineBenches(f: KneeField): BenchSpec[] {
   const out: BenchSpec[] = [];

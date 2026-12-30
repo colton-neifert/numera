@@ -22,6 +22,7 @@ import {
   TEAM_COLORS,
   goalStacks,
   kneeBallHome,
+  toLocal,
   toWorld,
   type KneeField,
 } from "./kneeBallRules";
@@ -31,11 +32,12 @@ import { kneeLive } from "./kneeBallLive";
 import { heroBallPoint } from "./kneeHeroPose";
 import { easeKnee, releaseCheaterKneel, stepKneeBlend, type FolkKneel } from "./kneeGround";
 import { applyFolkTeamShirt, disposeFolkTeamShirt, villagerShirtsOn } from "./kneeTeamShirt";
-import { announcerQuiet, announcerVolume, isResting, stepTournament } from "./kneeTournament";
+import { announcerQuiet, announcerVolume, isResting, stepTournament, waitingBenchPose } from "./kneeTournament";
+import type { FolkBenchSit } from "./benchSit";
 import { playKneeSound, stopKneeCrowd } from "../kneeSounds";
 import { cheat, cheaterPose, type CheaterPose } from "./kneeCheat";
 import { tickSavedBoosts } from "./kneeBoosts";
-import { sidelineBenches, spectatorSeats, spectatorState } from "./kneeSpectators";
+import { NORTH_BENCH_SEAT, SOUTH_BENCH_SEAT, sidelineBenches, spectatorSeats, spectatorState } from "./kneeSpectators";
 import { kneeRefDrag, REF_DRAG_LINE } from "./kneeRefDrag";
 
 /** How close the hero must be (m from the field centre) before the match runs and is drawn. */
@@ -650,11 +652,32 @@ function useFolkRefs() {
   return { refs, bodyLift, link, root };
 }
 
+const benchCache = new WeakMap<KneeField, ReturnType<typeof sidelineBenches>>();
+
+/** Top of the nearest sideline bench, in world height. */
+function benchTop(f: KneeField, x: number, z: number) {
+  let benches = benchCache.get(f);
+  if (!benches) benchCache.set(f, (benches = sidelineBenches(f)));
+  const l = toLocal(f, x, z);
+  let best = benches[0]!;
+  let bd = Infinity;
+  for (const b of benches) {
+    const d = Math.abs(b.u - l.u) + Math.abs(b.v - l.v);
+    if (d < bd) { bd = d; best = b; }
+  }
+  const top = best.side === 1
+    ? kneeLevel(f) + SOUTH_BENCH_SEAT.y + SOUTH_BENCH_SEAT.thickness / 2
+    : heightAt(best.x, best.z) + NORTH_BENCH_SEAT.y + NORTH_BENCH_SEAT.thickness / 2;
+  return { bench: best, top };
+}
+
 function KneeVillager({ m, p }: { m: KneeMatch; p: KneePlayer }) {
   const { refs, bodyLift, link, root } = useFolkRefs();
   const place = useRef<THREE.Group>(null);
   const timers = useRef({ throwT: 0, catchT: 0, tackleT: 0, wasThrow: 0 });
   const kneelRef = useRef<FolkKneel>({ phase: 0, weight: 0, level: kneeLevel(m.field), drop: 0, sash: null });
+  const sitRef = useRef<FolkBenchSit>({ weight: 0, seat: 0, ground: 0 });
+  const sitPhase = useRef(-1);
   const spec = useMemo(() => folkSpec({ ...LOOKS[p.id % LOOKS.length]! }, `kneeball-${p.id}`, false, "villager"), [p.id]);
   const clothMesh = useRef<THREE.SkinnedMesh | null>(null);
   useEffect(() => () => disposeFolkTeamShirt(clothMesh.current), []);
@@ -707,6 +730,30 @@ function KneeVillager({ m, p }: { m: KneeMatch; p: KneePlayer }) {
     // The cheater stands, walks and sits out; everyone else stays on their knees.
     releaseCheaterKneel(kneel, cheatPose.pose !== "none" ? cheatPose.up : 0, dt);
     kneel.level = gy;
+    // NUM-227: between tournaments the players sit on the benches and walk to the field.
+    const waiting = cheatPose.pose === "none" ? waitingBenchPose(m, p) : "none";
+    if (waiting === "walk") {
+      poseCheat(refs as unknown as Joints, "walk", 1, p.gait, p.speed);
+      refs.torso.current?.rotation.set(-0.03, 0, 0);
+      refs.head.current?.rotation.set(0, 0, 0);
+      kneel.release = 1;
+    } else if (waiting === "sit") {
+      kneel.release = 1;
+    }
+    const sitting = waiting === "sit" || cheatPose.pose === "sit";
+    const target = sitting ? 1 : 0;
+    sitPhase.current = sitPhase.current < 0 ? target : stepKneeBlend(sitPhase.current, target, dt);
+    const sit = sitRef.current;
+    sit.weight = easeKnee(sitPhase.current);
+    sit.ground = gy;
+    if (sit.weight > 0) {
+      const { bench, top } = benchTop(m.field, p.x, p.z);
+      sit.seat = top;
+      const seat = toWorld(m.field, toLocal(m.field, p.x, p.z).u, bench.v);
+      o.position.x += (seat.x - p.x) * sit.weight;
+      o.position.z += (seat.z - p.z) * sit.weight;
+      if (sitting) o.rotation.y = Math.atan2(-(m.field.x - seat.x), -(m.field.z - seat.z));
+    }
     // NUM-216: team shirts (whole torso and both sleeves) while a match is on the field.
     applyFolkTeamShirt(clothOf(place.current), villagerShirtsOn() ? p.team : null);
     if (root.current) root.current.position.y = 0;
@@ -715,7 +762,7 @@ function KneeVillager({ m, p }: { m: KneeMatch; p: KneePlayer }) {
     <group ref={place} name={`kneeBallPlayer${p.id}`}>
       <group ref={root}>
         <HiddenJoints refs={refs} bodyLift={bodyLift} />
-        <FolkRig spec={spec} refs={refs} link={link} lift={bodyLift} hideRoot={root} kneel={kneelRef.current} />
+        <FolkRig spec={spec} refs={refs} link={link} lift={bodyLift} hideRoot={root} kneel={kneelRef.current} benchSit={sitRef.current} />
       </group>
     </group>
   );
@@ -1044,8 +1091,8 @@ function KneeSidelineBenches({ f }: { f: KneeField }) {
         return (
           <group key={b.id} position={[b.x, y, b.z]} rotation={[0, f.rotation, 0]}>
             {/* seat plank */}
-            <mesh position={[0, 0.48, 0]} castShadow receiveShadow>
-              <boxGeometry args={[3.2, 0.1, 0.56]} />
+            <mesh position={[0, NORTH_BENCH_SEAT.y, 0]} castShadow receiveShadow>
+              <boxGeometry args={[3.2, NORTH_BENCH_SEAT.thickness, 0.56]} />
               {lamb("#8b6238", { kind: "wood" })}
             </mesh>
             {/* backrest */}
@@ -1083,6 +1130,7 @@ function KneeFan({ m, seat }: { m: KneeMatch; seat: { id: number; x: number; z: 
   const place = useRef<THREE.Group>(null);
   const spec = useMemo(() => folkSpec({ ...FAN_LOOKS[seat.id % FAN_LOOKS.length]! }, `kneeball-fan-${seat.id}`, false, "villager"), [seat.id]);
   const gy = heightAt(seat.x, seat.z);
+  const sitRef = useRef<FolkBenchSit>({ weight: 1, seat: benchTop(m.field, seat.x, seat.z).top, ground: gy });
 
   useFrame((st) => {
     const t = st.clock.elapsedTime;
@@ -1111,7 +1159,7 @@ function KneeFan({ m, seat }: { m: KneeMatch; seat: { id: number; x: number; z: 
       setJ(j.rArm, 2.55 + bounce * 0.35, 0, -0.28);
       setJ(j.lFore, 0.25);
       setJ(j.rFore, 0.25);
-      if (place.current) place.current.position.y = gy - 0.14 + bounce * 0.14;
+      if (place.current) place.current.position.y = gy;
     } else if (mood === "aww") {
       const shake = Math.sin(t * 9 + seat.id) * 0.25;
       setJ(j.torso, 0.16, 0, 0);
@@ -1120,7 +1168,7 @@ function KneeFan({ m, seat }: { m: KneeMatch; seat: { id: number; x: number; z: 
       setJ(j.rArm, 0.85, 0, -0.25);
       setJ(j.lFore, 1.1);
       setJ(j.rFore, 1.1);
-      if (place.current) place.current.position.y = gy - 0.18;
+      if (place.current) place.current.position.y = gy;
     } else {
       const sway = Math.sin(t * 1.8 + seat.id * 1.3) * 0.03;
       setJ(j.torso, 0.04, 0, sway);
@@ -1129,15 +1177,22 @@ function KneeFan({ m, seat }: { m: KneeMatch; seat: { id: number; x: number; z: 
       setJ(j.rArm, 0.52, 0, -0.1);
       setJ(j.lFore, 0.55);
       setJ(j.rFore, 0.55);
-      if (place.current) place.current.position.y = gy - 0.16;
+      if (place.current) place.current.position.y = gy;
+    }
+    sitRef.current.ground = gy;
+    sitRef.current.keepArms = mood !== "watch";
+    // Players waiting on, or sent to, this bench take priority over overlapping fans.
+    if (place.current) {
+      place.current.visible = !m.players.some((p) =>
+        !p.hero && (!p.out || cheat.who === p.id) && Math.hypot(p.x - seat.x, p.z - seat.z) < 0.9);
     }
   });
 
   return (
-    <group ref={place} position={[seat.x, gy - 0.16, seat.z]} rotation={[0, seat.yaw, 0]} name={`kneeBallFan${seat.id}`}>
+    <group ref={place} position={[seat.x, gy, seat.z]} rotation={[0, seat.yaw, 0]} name={`kneeBallFan${seat.id}`}>
       <group ref={root}>
         <HiddenJoints refs={refs} bodyLift={bodyLift} />
-        <FolkRig spec={spec} refs={refs} link={link} lift={bodyLift} hideRoot={root} />
+        <FolkRig spec={spec} refs={refs} link={link} lift={bodyLift} hideRoot={root} benchSit={sitRef.current} />
       </group>
     </group>
   );

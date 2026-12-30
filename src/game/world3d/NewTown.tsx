@@ -4,6 +4,7 @@ import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
+import { SOUTH_BENCH_SEAT } from "./kneeSpectators";
 import { NewTownFolk } from "./NewTownFolk";
 import { heightAt } from "./field";
 import { LushTree } from "./lush/trees";
@@ -509,7 +510,7 @@ function KneeBallGround() {
       </mesh>
       {KNEEBALL_BENCHES.map((b, i) => (
         <group key={i} position={[b.x - f.x, 0, b.z - f.z]}>
-          <Box p={[0, 0.5, 0]} s={[3.2, 0.16, 0.6]} c={WOOD} />
+          <Box p={[0, SOUTH_BENCH_SEAT.y, 0]} s={[3.2, SOUTH_BENCH_SEAT.thickness, 0.6]} c={WOOD} />
           {[-1.3, 1.3].map((sx) => (
             <Box key={sx} p={[sx, 0.25, 0]} s={[0.16, 0.5, 0.5]} c={DARK_WOOD} />
           ))}

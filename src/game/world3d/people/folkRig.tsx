@@ -9,6 +9,7 @@ import {
 import { live } from "../live";
 import { applyFolkKneel, type FolkKneel } from "../kneeGround";
 import { getLifePose, type LifePose } from "../npcLifePose";
+import { applyFolkBenchSit, type FolkBenchSit } from "../benchSit";
 import { dismountCurve, lieCrossedCurve, mountCurve, swimCurve } from "../npcLifeRules";
 
 const _lifeE = new THREE.Euler(0, 0, 0, "XYZ");
@@ -1313,7 +1314,7 @@ const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _v = new THREE.Vector
 const _qc = new THREE.Quaternion();
 const ZA = V(0, 0, 1), YA = V(0, 1, 0), XA = V(1, 0, 0);
 
-export function FolkRig({ spec, refs, link, lift, talking, sleep, hideRoot, moodId, kneel }:  { spec: FolkSpec; refs: FolkRefs; link: RefObject<FolkLink>; lift: G3; talking?: boolean; sleep?: { current: boolean }; hideRoot: G3; moodId?: string; kneel?: FolkKneel }) {
+export function FolkRig({ spec, refs, link, lift, talking, sleep, hideRoot, moodId, kneel, benchSit }:  { spec: FolkSpec; refs: FolkRefs; link: RefObject<FolkLink>; lift: G3; talking?: boolean; sleep?: { current: boolean }; hideRoot: G3; moodId?: string; kneel?: FolkKneel; benchSit?: FolkBenchSit }) {
   const built = useMemo(() => buildFolk(spec), [spec]);
   const rig = useMemo(() => {
     const bones = built.rest.map((_, j) => {
@@ -1413,7 +1414,7 @@ export function FolkRig({ spec, refs, link, lift, talking, sleep, hideRoot, mood
       b[J.foreL + i]!.quaternion.multiply(_qc.setFromAxisAngle(XA, spec.elbow[i]! + sw * 1.5));
       b[J.handL + i]!.quaternion.multiply(_qc.setFromAxisAngle(YA, (i === 0 ? 1 : -1) * HAND_TWIST * 0.8)).multiply(_qc.setFromAxisAngle(XA, 0.32 + sw * 2));
     }
-    if (kneel && place.current) applyFolkKneel(kneel, rig.group, b, place.current);
+    if (kneel && place.current && !(benchSit && benchSit.weight >= 1)) applyFolkKneel(kneel, rig.group, b, place.current);
     // Free-living villager pose overlay (smoothly blended; never touches actors.tsx).
     // Only villagers that have (or just had) a free-living pose touch the root bone, so every other villager keeps
     // exactly the root it had before.
@@ -1432,6 +1433,7 @@ export function FolkRig({ spec, refs, link, lift, talking, sleep, hideRoot, mood
     sk.rotation.set(Math.max(-0.5, Math.min(0.5, (lx + rx) * 0.5 * 0.6)), 0, 0);
     const spread = Math.abs(lx - rx);
     sk.scale.set(1 + spread * 0.12, 1, 1 + spread * 0.25);
+    if (benchSit && benchSit.weight > 0 && place.current) applyFolkBenchSit(benchSit, rig.group, b, place.current, rest, built.soleY);
     // Blink, sleep, talk.
     const bl = blink.current;
     bl.t -= dt;
