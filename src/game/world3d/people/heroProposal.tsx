@@ -2661,17 +2661,6 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
         c.quaternion.copy(_qI).slerp(a.quaternion, i === 0 ? 0.5 + 0.5 * gw : 0.5);
       }
     }
-    // NUM-178 smooth: helper bone k takes (k + 1) / 4 of each arm's final turn.
-    for (let i = 0; i < 2; i++) {
-      const a = J.arm[i]!.current;
-      if (!a) continue;
-      for (let k = 0; k < 3; k++) {
-        const hb = helpBone[i]![k]!.current;
-        if (!hb) continue;
-        hb.position.copy(a.position);
-        hb.quaternion.copy(_qI).slerp(a.quaternion, (k + 1) / 4);
-      }
-    }
     const holdBow = Boolean(mBow.current?.children.some((c) => c.visible));
     const gripKite = Boolean(live.gliding);
     const holdR = holdBow || gripKite || Boolean(mHand.current?.children.some((c) => c.visible)); // NUM-116: right hand stays open to pluck the harp
@@ -2692,6 +2681,17 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
     }
     // NUM-186: the visible hero ends on the same kneeling pose, with his own knees on the pitch.
     if (kneeSource.current) endVisibleKnee(kneeSource.current);
+    // NUM-178 smooth: helper bone k takes (k + 1) / 4 of each arm's final turn.
+    for (let i = 0; i < 2; i++) {
+      const a = J.arm[i]!.current;
+      if (!a) continue;
+      for (let k = 0; k < 3; k++) {
+        const hb = helpBone[i]![k]!.current;
+        if (!hb) continue;
+        hb.position.copy(a.position);
+        hb.quaternion.copy(_qI).slerp(a.quaternion, (k + 1) / 4);
+      }
+    }
     // NUM-216: during his knee ball match the hero wears his Blue team shirt on his torso and both sleeves.
     if (!puppet && !isP2) applyHeroTeamShirt(root.current, heroShirtOn() ? HERO_TEAM : null);
   });
