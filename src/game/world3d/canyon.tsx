@@ -775,10 +775,6 @@ export function Canyon() {
         <boxGeometry args={[0.7, 0.7, 0.7]} />
         {lamb("#e8d48a")}
       </mesh>
-      <mesh position={[-2, heightAt(-2, S_WALL - 26) + 16, S_WALL - 26]} castShadow>
-        <boxGeometry args={[14, 32, 5]} />
-        {lamb("#6a5644", { kind: "stone" })}
-      </mesh>
     </group>
   );
 }

@@ -433,7 +433,6 @@ import { LavaSpouts } from "./lavaSpout";
 import { LavaBridge } from "./lavaBridge";
 import { CrackedWalls } from "./crackedWalls";
 import { collideRange, watchRangeGate } from "./rangeData";
-import { collideCanyon } from "./canyonData";
 import { stepCanyon } from "./canyon";
 import { collideMouth, collideCave, watchRealm, onSurface } from "./realms";
 import { watchChart } from "./chart";
@@ -1732,12 +1731,6 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
     if (colTrace.on) colTrace.tags.push("rangeHit");
     x = rangeHit.x;
     z = rangeHit.z;
-  }
-  const canyonHit = worldId === "meadow" ? collideCanyon(x, z, Boolean(useGame.getState().quests?.canyonSlab)) : null;
-  if (canyonHit) {
-    if (colTrace.on) colTrace.tags.push("canyonHit");
-    x = canyonHit.x;
-    z = canyonHit.z;
   }
   const pale = worldId === "meadow" && onSurface() ? collidePale(x, z, Boolean(useGame.getState().quests?.rangeCrystal)) : null;
   if (pale) {
