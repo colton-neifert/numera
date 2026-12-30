@@ -822,7 +822,7 @@ function buildCell(i: number, j: number): WildRockGroup | null {
         // Local +x turns toward the big stone.
         const sideways = (h(70 + m) - 0.5) * 0.22;
         const my = -(a + Math.PI) + (h(72 + m) - 0.5) * 0.3;
-        const lean = (m === 0 ? 0.22 + h(74) * 0.08 : 0.33 + h(75) * 0.09) * (t >= 4 ? 0.65 : 1);
+        const lean = t >= 4 ? (m === 0 ? 0.18 : 0.12) : (m === 0 ? 0.22 + h(74) * 0.08 : 0.33 + h(75) * 0.09);
         const dx = Math.cos(a), dz = Math.sin(a);
         const msStone = CHIPPED_STONES[ms]!;
         const mq = qMul(
