@@ -998,6 +998,7 @@ export function buildFolk(s: FolkSpec): Built {
     const belt = fittedWaistBand(T(B.belt), parts, 0.011, 0.0035);
     add(belt, J.torso, sash ? "cloth" : "solid", sash ?? s.belt);
     if (!sash) add(fittedBuckle(T(B.buckle), belt), J.torso, "solid", "#c9a24a");
+  } else if (top !== "overalls") {
     add(fittedWaistBand(T(B.belt), parts, 0.011, 0.0035), J.torso, "cloth", shade(s.outer, -0.2));
   }
   if (s.pouch && !long) add(T(B.pouch), J.torso, "solid", shade(s.belt, 0.15));
