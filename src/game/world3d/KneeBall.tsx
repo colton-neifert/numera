@@ -35,6 +35,8 @@ import { announcerQuiet, announcerVolume, isResting, stepTournament } from "./kn
 import { playKneeSound, stopKneeCrowd } from "../kneeSounds";
 import { cheat, cheaterPose, type CheaterPose } from "./kneeCheat";
 import { tickSavedBoosts } from "./kneeBoosts";
+import { sidelineBenches, spectatorSeats, spectatorState } from "./kneeSpectators";
+import { kneeRefDrag, REF_DRAG_LINE } from "./kneeRefDrag";
 
 /** How close the hero must be (m from the field centre) before the match runs and is drawn. */
 export const KNEEBALL_NEAR = 150;
@@ -912,9 +914,14 @@ function KneeCallBubbles({ m }: { m: KneeMatch }) {
 
 function FlagMan({ f }: { f: KneeField }) {
   const { refs, bodyLift, link, root } = useFolkRefs();
+  const grp = useRef<THREE.Group>(null);
+  const poleGrp = useRef<THREE.Group>(null);
+  const shoutRef = useRef<THREE.Sprite>(null);
   const flag = useRef<THREE.Group>(null);
   const cloth = useRef<THREE.Mesh>(null);
   const check = useMemo(() => checkTexture(), []);
+  const shoutTex = useMemo(() => makeBubbleTexture(REF_DRAG_LINE), []);
+  useEffect(() => () => { shoutTex?.dispose(); }, [shoutTex]);
   const spec = useMemo(() => folkSpec({ tunic: "#3a3a3e", hair: "#2a2018", skin: "#e0b090", boots: "#2a2018", pants: "#2e2e32" }, "kneeball-flagman", false, "villager"), []);
   const spot = flagManSpot(f);
   const w = toWorld(f, spot.u, spot.v);
@@ -924,6 +931,50 @@ function FlagMan({ f }: { f: KneeField }) {
   useFrame((st) => {
     const t = st.clock.elapsedTime;
     const j = refs as unknown as Joints;
+    // NUM-220: referee drag-off animation when hero trespasses on an active match.
+    if (kneeRefDrag.stage !== "idle" && grp.current) {
+      const gy = heightAt(kneeRefDrag.refX, kneeRefDrag.refZ);
+      grp.current.position.set(kneeRefDrag.refX, gy, kneeRefDrag.refZ);
+      grp.current.rotation.y = kneeRefDrag.refYaw;
+      if (poleGrp.current) poleGrp.current.visible = false;
+      const stomp = Math.sin(kneeRefDrag.gait);
+      const angry = kneeRefDrag.stage === "march" || kneeRefDrag.stage === "run";
+      const legAmp = angry ? 0.62 : 0.35;
+      setJ(j.lLeg, stomp * legAmp);
+      setJ(j.rLeg, -stomp * legAmp);
+      setJ(j.lShin, Math.max(0, -stomp * 0.45));
+      setJ(j.rShin, Math.max(0, stomp * 0.45));
+      setJ(j.torso, angry ? -0.14 : -0.04, 0, stomp * (angry ? 0.08 : 0.02));
+      setJ(j.head, angry ? 0.08 : 0, 0, 0);
+      if (kneeRefDrag.stage === "march") {
+        // Right arm reaches forward gripping the hero's collar; left arm pumps angrily.
+        setJ(j.rArm, 1.35, 0, -0.12);
+        setJ(j.rFore, 0.25);
+        setJ(j.lArm, -stomp * 0.75, 0, 0.15);
+        setJ(j.lFore, 0.55);
+      } else {
+        setJ(j.lArm, -stomp * 0.65, 0, 0.12);
+        setJ(j.rArm, stomp * 0.65, 0, -0.12);
+        setJ(j.lFore, 0.4);
+        setJ(j.rFore, 0.4);
+      }
+      if (shoutRef.current) {
+        const show = kneeRefDrag.shoutT > 0;
+        shoutRef.current.visible = show;
+        if (show) {
+          const pop = Math.min(1, kneeRefDrag.shoutT / 0.25);
+          shoutRef.current.scale.set(2.9 * pop, 0.78 * pop, 1);
+          shoutRef.current.material.opacity = pop;
+        }
+      }
+      return;
+    }
+    if (grp.current) {
+      grp.current.position.set(w.x, y, w.z);
+      grp.current.rotation.y = yaw;
+    }
+    if (poleGrp.current) poleGrp.current.visible = true;
+    if (shoutRef.current) shoutRef.current.visible = false;
     setJ(j.torso, 0, 0, 0);
     setJ(j.head, 0, Math.sin(t * 0.5) * 0.25, 0);
     // right arm raised holding the flag up, left arm relaxed
@@ -957,13 +1008,16 @@ function FlagMan({ f }: { f: KneeField }) {
     void flag;
   });
   return (
-    <group position={[w.x, y, w.z]} rotation={[0, yaw, 0]} name="kneeBallFlagMan">
+    <group ref={grp} position={[w.x, y, w.z]} rotation={[0, yaw, 0]} name="kneeBallFlagMan">
       <group ref={root}>
         <HiddenJoints refs={refs} bodyLift={bodyLift} />
         <FolkRig spec={spec} refs={refs} link={link} lift={bodyLift} hideRoot={root} />
       </group>
+      <sprite ref={shoutRef} position={[0, 2.25, 0]} visible={false} frustumCulled={false}>
+        <spriteMaterial map={shoutTex ?? undefined} transparent depthTest={false} depthWrite={false} />
+      </sprite>
       {/* flag on a pole beside his raised right hand */}
-      <group position={[0.42, 0, -0.05]}>
+      <group ref={poleGrp} position={[0.42, 0, -0.05]}>
         <mesh position={[0, 1.25, 0]} castShadow>
           <cylinderGeometry args={[0.022, 0.026, 2.5, 8]} />
           {lamb("#6a4a2c", { kind: "wood" })}
@@ -975,6 +1029,127 @@ function FlagMan({ f }: { f: KneeField }) {
           </mesh>
         </group>
       </group>
+    </group>
+  );
+}
+
+
+/** NUM-220: wooden spectator benches along the -v sideline (matching the +v town benches so both sidelines have seats). */
+function KneeSidelineBenches({ f }: { f: KneeField }) {
+  const northBenches = useMemo(() => sidelineBenches(f).filter((b) => b.side === -1), [f]);
+  return (
+    <group name="kneeBallNorthBenches">
+      {northBenches.map((b) => {
+        const y = heightAt(b.x, b.z);
+        return (
+          <group key={b.id} position={[b.x, y, b.z]} rotation={[0, f.rotation, 0]}>
+            {/* seat plank */}
+            <mesh position={[0, 0.48, 0]} castShadow receiveShadow>
+              <boxGeometry args={[3.2, 0.1, 0.56]} />
+              {lamb("#8b6238", { kind: "wood" })}
+            </mesh>
+            {/* backrest */}
+            <mesh position={[0, 0.86, -0.22]} castShadow receiveShadow>
+              <boxGeometry args={[3.2, 0.28, 0.08]} />
+              {lamb("#7a542e", { kind: "wood" })}
+            </mesh>
+            {/* two sturdy wooden legs */}
+            <mesh position={[-1.25, 0.24, 0]} castShadow receiveShadow>
+              <boxGeometry args={[0.16, 0.48, 0.48]} />
+              {lamb("#5e3f22", { kind: "wood" })}
+            </mesh>
+            <mesh position={[1.25, 0.24, 0]} castShadow receiveShadow>
+              <boxGeometry args={[0.16, 0.48, 0.48]} />
+              {lamb("#5e3f22", { kind: "wood" })}
+            </mesh>
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
+const FAN_LOOKS = [
+  { tunic: "#b85a4a", hair: "#3a2416", skin: "#e8b890", boots: "#3d281a", pants: "#4a3e34" },
+  { tunic: "#4b7da8", hair: "#6e4e2a", skin: "#f0c8a0", boots: "#463020", pants: "#3e424a" },
+  { tunic: "#7a9448", hair: "#1f1a18", skin: "#d69c74", boots: "#3a2618", pants: "#4d4234" },
+  { tunic: "#a87e3c", hair: "#8a6234", skin: "#f2d0b0", boots: "#4a3020", pants: "#453b32" },
+  { tunic: "#8a527a", hair: "#2b2018", skin: "#deb088", boots: "#38261a", pants: "#423a44" },
+  { tunic: "#4c8a7a", hair: "#5a3a22", skin: "#ecc29c", boots: "#442c1c", pants: "#3d4542" },
+];
+
+function KneeFan({ m, seat }: { m: KneeMatch; seat: { id: number; x: number; z: number; yaw: number } }) {
+  const { refs, bodyLift, link, root } = useFolkRefs();
+  const place = useRef<THREE.Group>(null);
+  const spec = useMemo(() => folkSpec({ ...FAN_LOOKS[seat.id % FAN_LOOKS.length]! }, `kneeball-fan-${seat.id}`, false, "villager"), [seat.id]);
+  const gy = heightAt(seat.x, seat.z);
+
+  useFrame((st) => {
+    const t = st.clock.elapsedTime;
+    const j = refs as unknown as Joints;
+    const mood = spectatorState.mood;
+    // Seated legs
+    setJ(j.lLeg, 1.38, 0, 0.04);
+    setJ(j.rLeg, 1.38, 0, -0.04);
+    setJ(j.lShin, -1.35);
+    setJ(j.rShin, -1.35);
+    setJ(j.lBoot, 0.05);
+    setJ(j.rBoot, 0.05);
+
+    // Head tracks the ball smoothly
+    const toBall = Math.atan2(-(m.ball.x - seat.x), -(m.ball.z - seat.z));
+    let headY = toBall - seat.yaw;
+    while (headY > Math.PI) headY -= Math.PI * 2;
+    while (headY < -Math.PI) headY += Math.PI * 2;
+    headY = Math.max(-0.75, Math.min(0.75, headY));
+
+    if (mood === "cheer") {
+      const bounce = Math.abs(Math.sin(t * 10 + seat.id * 1.1));
+      setJ(j.torso, -0.1 - bounce * 0.08, 0, Math.sin(t * 8 + seat.id) * 0.06);
+      setJ(j.head, -0.12, headY * 0.6, 0);
+      setJ(j.lArm, 2.55 + bounce * 0.35, 0, 0.28);
+      setJ(j.rArm, 2.55 + bounce * 0.35, 0, -0.28);
+      setJ(j.lFore, 0.25);
+      setJ(j.rFore, 0.25);
+      if (place.current) place.current.position.y = gy - 0.14 + bounce * 0.14;
+    } else if (mood === "aww") {
+      const shake = Math.sin(t * 9 + seat.id) * 0.25;
+      setJ(j.torso, 0.16, 0, 0);
+      setJ(j.head, 0.22, headY * 0.4 + shake, 0);
+      setJ(j.lArm, 0.85, 0, 0.25);
+      setJ(j.rArm, 0.85, 0, -0.25);
+      setJ(j.lFore, 1.1);
+      setJ(j.rFore, 1.1);
+      if (place.current) place.current.position.y = gy - 0.18;
+    } else {
+      const sway = Math.sin(t * 1.8 + seat.id * 1.3) * 0.03;
+      setJ(j.torso, 0.04, 0, sway);
+      setJ(j.head, 0.04, headY, 0);
+      setJ(j.lArm, 0.52, 0, 0.1);
+      setJ(j.rArm, 0.52, 0, -0.1);
+      setJ(j.lFore, 0.55);
+      setJ(j.rFore, 0.55);
+      if (place.current) place.current.position.y = gy - 0.16;
+    }
+  });
+
+  return (
+    <group ref={place} position={[seat.x, gy - 0.16, seat.z]} rotation={[0, seat.yaw, 0]} name={`kneeBallFan${seat.id}`}>
+      <group ref={root}>
+        <HiddenJoints refs={refs} bodyLift={bodyLift} />
+        <FolkRig spec={spec} refs={refs} link={link} lift={bodyLift} hideRoot={root} />
+      </group>
+    </group>
+  );
+}
+
+function KneeSpectators({ m, f }: { m: KneeMatch; f: KneeField }) {
+  const seats = useMemo(() => spectatorSeats(f), [f]);
+  return (
+    <group name="kneeBallSpectators">
+      {seats.map((s) => (
+        <KneeFan key={s.id} m={m} seat={s} />
+      ))}
     </group>
   );
 }
@@ -1039,6 +1214,8 @@ export function KneeBall({ field }: { field?: KneeField }) {
       <KneeTeams m={match} />
       <BurstWindStreaks m={match} />
       <KneeCallBubbles m={match} />
+      <KneeSidelineBenches f={f} />
+      <KneeSpectators m={match} f={f} />
       <FlagMan f={f} />
     </group>
   );

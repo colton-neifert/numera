@@ -1,12 +1,12 @@
 /**
  * NUM-220: saved knee ball boosts.
- * The player earns 1 boost every 2 minutes, banks up to 5 (carried between matches and saved),
+ * The player earns 1 boost every 1 minute, banks up to 5 (carried between matches and saved),
  * and can spend one any time during a match for a burst of speed.
  * Pure module (no THREE / React) so node tests can load it directly.
  */
 import { heroOf, type KneeMatch } from "./kneeBallSim";
 
-export const BOOST_EARN_S = 120;
+export const BOOST_EARN_S = 60;
 export const MAX_SAVED_BOOSTS = 5;
 export const SAVED_BOOST_DURATION_S = 1.25;
 export const BOOST_STORAGE_KEY = "numeria.kneeBall.boosts.v1";
@@ -64,7 +64,7 @@ export function getSavedBoosts() {
   };
 }
 
-/** Advance the 2-minute boost earn timer. Returns how many boosts were newly earned. */
+/** Advance the 1-minute boost earn timer. Returns how many boosts were newly earned. */
 export function tickSavedBoosts(dt: number): number {
   ensureLoaded();
   if (dt <= 0 || !Number.isFinite(dt)) return 0;

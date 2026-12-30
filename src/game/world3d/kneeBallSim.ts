@@ -61,6 +61,8 @@ export type KneePlayer = {
   burstT: number;
   /** NUM-220: source of the current burst. */
   burstKind: "none" | "chase" | "tackle" | "saved";
+  /** Player id being chased during a chase burst (carrier or loose-ball rival). */
+  burstTargetId?: number | null;
   /** NUM-220: cooldown before stuck-behind burst can auto-trigger again. */
   burstCd: number;
   /** NUM-220: brief tackle immunity after winning a tackle so it can't ping-pong. */
@@ -673,6 +675,38 @@ function isAheadOfCarrier(m: KneeMatch, p: KneePlayer, holder: KneePlayer): bool
   return (pL.u - hL.u) * attackDir(holder.team) >= 0.6;
 }
 
+/** Find an opponent running toward a loose/flying ball whom p is chasing from behind. */
+function looseBallRival(m: KneeMatch, p: KneePlayer, tryingToMove: boolean): KneePlayer | null {
+  if (m.ball.mode === "held" || p.stun > 0 || p.out) return null;
+  if (!tryingToMove && p.speed <= 0.35) return null;
+  const bx = m.ball.mode === "flight" ? m.ball.landX : m.ball.x;
+  const bz = m.ball.mode === "flight" ? m.ball.landZ : m.ball.z;
+  const myBallD = Math.hypot(bx - p.x, bz - p.z);
+  if (myBallD < 1.0) return null;
+  let best: KneePlayer | null = null;
+  let bestD = STUCK_BEHIND_DIST;
+  for (const o of activePlayers(m)) {
+    if (o.team === p.team || o.stun > 0) continue;
+    const d = Math.hypot(o.x - p.x, o.z - p.z);
+    if (d < 0.5 || d > bestD) continue;
+    const oBallD = Math.hypot(bx - o.x, bz - o.z);
+    // Opponent is ahead of p toward the loose ball (closer to the ball than p).
+    if (oBallD < myBallD - 0.35) {
+      bestD = d;
+      best = o;
+    }
+  }
+  return best;
+}
+
+function isAheadOfRivalToBall(m: KneeMatch, p: KneePlayer, rival: KneePlayer): boolean {
+  const bx = m.ball.mode === "flight" ? m.ball.landX : m.ball.x;
+  const bz = m.ball.mode === "flight" ? m.ball.landZ : m.ball.z;
+  const myBallD = Math.hypot(bx - p.x, bz - p.z);
+  const rBallD = Math.hypot(bx - rival.x, bz - rival.z);
+  return myBallD <= rBallD - 0.45;
+}
+
 function stepBursts(m: KneeMatch, dt: number, heroInput?: { dx: number; dz: number } | null) {
   const holder = holderOf(m);
   const heroMoving = Boolean(heroInput && Math.hypot(heroInput.dx, heroInput.dz) > 0.15);
@@ -681,21 +715,34 @@ function stepBursts(m: KneeMatch, dt: number, heroInput?: { dx: number; dz: numb
     if (m.tackleWin.until <= 0) m.tackleWin = null;
   }
   for (const p of activePlayers(m)) {
+    const moving = p.hero ? heroMoving : p.speed > 0.35;
     if (p.burstT > 0) {
       p.burstT = Math.max(0, p.burstT - dt);
-      if (p.burstKind === "chase" && holder && holder.team !== p.team && isAheadOfCarrier(m, p, holder)) {
-        p.burstT = 0;
+      if (p.burstKind === "chase") {
+        if (holder && holder.team !== p.team && isAheadOfCarrier(m, p, holder)) {
+          p.burstT = 0;
+        } else if (!holder && p.burstTargetId != null) {
+          const rival = m.players[p.burstTargetId];
+          if (!rival || rival.out || isAheadOfRivalToBall(m, p, rival)) p.burstT = 0;
+        }
       }
-      if (p.burstT <= 0) p.burstKind = "none";
+      if (p.burstT <= 0) {
+        p.burstKind = "none";
+        p.burstTargetId = null;
+      }
       p.behindT = 0;
       continue;
     }
-    if (p.burstCd <= 0 && holder && isBehindCarrier(m, p, holder, p.hero ? heroMoving : false)) {
+    const carrierChase = holder && isBehindCarrier(m, p, holder, moving) ? holder : null;
+    const looseChase = !holder ? looseBallRival(m, p, moving) : null;
+    const target = carrierChase ?? looseChase;
+    if (p.burstCd <= 0 && target) {
       p.behindT += dt;
       if (p.behindT >= STUCK_BEHIND_TRIGGER_S) {
         p.behindT = 0;
         p.burstT = BURST_DURATION_S;
         p.burstKind = "chase";
+        p.burstTargetId = target.id;
         p.burstCd = BURST_COOLDOWN_S;
         m.events.push("burst");
       }

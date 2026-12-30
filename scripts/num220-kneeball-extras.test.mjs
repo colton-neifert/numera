@@ -10,6 +10,8 @@ const B = await import("../src/game/world3d/kneeBoosts.ts");
 const L = await import("../src/game/world3d/kneeBallLive.ts");
 const I = await import("../src/game/world3d/kneeBallInput.ts");
 const CFG = await import("../src/game/world3d/kneeSettings.ts");
+const SP = await import("../src/game/world3d/kneeSpectators.ts");
+const REF = await import("../src/game/world3d/kneeRefDrag.ts");
 
 const F = { x: 100, z: -50, w: 60, d: 36, rotation: 0.4 };
 
@@ -130,7 +132,7 @@ test("NUM-220: tackle-win boost gives tackler a short burst and brief tackle pro
   assert.equal(S.tryTackle(m, red2), true, "tackling succeeds after protection expires");
 });
 
-test("NUM-220: saved boosts earn 1 every 2 minutes, cap at 5, persist across reload, and spend via kneeLive", () => {
+test("NUM-220: saved boosts earn 1 every 1 minute (60 s), cap at 5, persist across reload, and spend via kneeLive", () => {
   const mem = new Map();
   globalThis.localStorage = {
     getItem: (k) => (mem.has(k) ? mem.get(k) : null),
@@ -140,8 +142,8 @@ test("NUM-220: saved boosts earn 1 every 2 minutes, cap at 5, persist across rel
   B.resetSavedBoostsForTest(0, 0, true);
   assert.equal(B.getSavedBoosts().count, 0);
 
-  // 119 s -> still 0
-  assert.equal(B.tickSavedBoosts(119), 0);
+  // 59 s -> still 0
+  assert.equal(B.tickSavedBoosts(59), 0);
   assert.equal(B.getSavedBoosts().count, 0);
 
   // +1 s -> earns 1st boost
@@ -391,4 +393,138 @@ test("NUM-220: AI teammates call for the ball only when open and closer to goal 
   S.stepMatch(m, 0.05);
   assert.ok(openAhead.callT > 0, "open teammate closer to goal should wave & call for the ball");
   assert.equal(behindMate.callT, 0, "teammate behind an unpressed carrier should NOT call");
+});
+
+test("NUM-220: auto speed burst also triggers when chasing an opponent running for a loose ball, and stops once ahead", () => {
+  const m = S.makeMatch(F);
+  S.startHeroMatch(m, 0, 4);
+  m.pause = 0;
+  const hero = S.heroOf(m);
+  const red = m.players.find((p) => !p.hero && p.team === 1 && !p.out);
+  for (const p of m.players) {
+    if (p !== hero && p !== red) {
+      const far = R.toWorld(F, p.team === 0 ? -27 : 27, 15);
+      p.x = far.x; p.z = far.z; p.stun = 99;
+    }
+  }
+  // Loose ball at u=+10, red at u=+2 (closer to ball), hero at u=-1.2 (behind red chasing)
+  const ballW = R.toWorld(F, 10, 0);
+  m.ball.mode = "loose";
+  m.ball.holder = null;
+  m.ball.x = ballW.x; m.ball.z = ballW.z; m.ball.vx = 0; m.ball.vz = 0;
+
+  const redW = R.toWorld(F, 2, 0);
+  const heroW = R.toWorld(F, -1.2, 0);
+  const dir = R.dirToWorld(F, 1, 0);
+  let bursted = false;
+  for (let i = 0; i < 45; i++) {
+    red.x = redW.x; red.z = redW.z;
+    hero.x = heroW.x; hero.z = heroW.z;
+    S.stepMatch(m, 0.05, { dx: dir.x, dz: dir.z });
+    if (hero.burstT > 0 && hero.burstKind === "chase") {
+      bursted = true;
+      break;
+    }
+  }
+  assert.ok(bursted, "chase burst must trigger when chasing an opponent running for a loose ball");
+
+  // Once hero gets ahead of red toward the loose ball (u=+3.2 vs red u=+2), burst ends!
+  const aheadW = R.toWorld(F, 3.2, 0);
+  hero.x = aheadW.x; hero.z = aheadW.z;
+  red.x = redW.x; red.z = redW.z;
+  S.stepMatch(m, 0.05, { dx: dir.x, dz: dir.z });
+  assert.equal(hero.burstT, 0, "loose-ball chase burst must stop once hero gets ahead of the opponent");
+});
+
+test("NUM-220: spectators sit along both sidelines clear of goal bales, react cheer/aww, and offer hero seats", () => {
+  SP.resetSpectatorsForTest();
+  const benches = SP.sidelineBenches(F);
+  assert.equal(benches.filter((b) => b.side === 1).length, 3);
+  assert.equal(benches.filter((b) => b.side === -1).length, 3);
+  // Every bench is safely outside the field and clear of the goal hay stacks
+  const stacks = R.goalStacks(F).map((s) => R.toWorld(F, s.u, s.v));
+  for (const b of benches) {
+    assert.equal(R.insideField(F, b.x, b.z, 0), false, "bench must be outside the field");
+    for (const st of stacks) {
+      assert.ok(Math.hypot(b.x - st.x, b.z - st.z) > 10, "bench must be well clear of goal bales");
+    }
+  }
+  const fans = SP.spectatorSeats(F);
+  assert.ok(fans.length >= 8, "spectators sit along both sidelines");
+  assert.ok(fans.some((s) => s.side === 1) && fans.some((s) => s.side === -1));
+
+  // Cheer on goal, aww on own-stack bounce
+  SP.reactSpectators(["goal"]);
+  assert.equal(SP.spectatorState.mood, "cheer");
+  SP.reactSpectators(["hay"]);
+  assert.equal(SP.spectatorState.mood, "aww");
+
+  // Nearest hero seat found when standing near a bench
+  const seat = SP.nearestHeroSeat(F, benches[0].x + 0.5, benches[0].z + 0.5, 3.2);
+  assert.ok(seat !== null, "hero can sit on a sideline bench");
+});
+
+test("NUM-220: referee drag-off marches trespassing hero to sideline with message and never gets stuck", () => {
+  REF.resetRefDrag();
+  const m = S.makeMatch(F);
+  m.resting = false;
+  m.heroIn = false;
+  m.phase = "ambient";
+
+  const mid = R.toWorld(F, 0, 2);
+  let hx = mid.x, hz = mid.z, hyaw = 0;
+  let sawLine = false;
+  let sawLock = false;
+  let sawWhistle = false;
+
+  // Stand on the field until ref runs over, grabs collar, marches hero off, and releases him
+  for (let i = 0; i < 320; i++) {
+    const r = REF.stepRefDrag({
+      match: m,
+      dt: 0.05,
+      heroX: hx,
+      heroZ: hz,
+      heroYaw: hyaw,
+      heroPlaying: false,
+      practiceActive: false,
+      pickupActive: false,
+      heroSitting: false,
+      blocked: false,
+    });
+    if (r.whistled) sawWhistle = true;
+    if (r.message === REF.REF_DRAG_LINE) sawLine = true;
+    if (r.locked) {
+      sawLock = true;
+      hx = r.heroX;
+      hz = r.heroZ;
+      hyaw = r.heroYaw;
+    } else if (sawLock) {
+      hx = r.heroX;
+      hz = r.heroZ;
+      break;
+    }
+  }
+  assert.ok(sawWhistle, "referee blows whistle on trespass");
+  assert.ok(sawLine, "referee says Off the field! You're not playing!");
+  assert.ok(sawLock, "controls lock briefly while marching to sideline");
+  assert.equal(REF.refDragLocked(), false, "controls unlock after reaching sideline");
+  assert.equal(R.insideField(F, hx, hz, 0), false, "hero is deposited outside the field on the sideline");
+
+  // Hard safety: blocked / interruption immediately releases lock so hero can never get stuck
+  REF.kneeRefDrag.stage = "march";
+  REF.kneeRefDrag.lockT = 0;
+  const safe = REF.stepRefDrag({
+    match: m,
+    dt: 0.05,
+    heroX: mid.x,
+    heroZ: mid.z,
+    heroYaw: 0,
+    heroPlaying: false,
+    practiceActive: false,
+    pickupActive: false,
+    heroSitting: false,
+    blocked: true,
+  });
+  assert.equal(safe.locked, false, "interruption releases drag-off lock immediately");
+  REF.resetRefDrag();
 });

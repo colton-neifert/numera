@@ -11,6 +11,7 @@ import { getHeroTeam, getKneeDifficulty, onKneeSettingsChange, setHeroTeam, setK
 import { kneeBallHome, TEAM_COLORS, TEAM_NAMES } from "../world3d/kneeBallRules";
 import { useKneePlaying } from "./useKneePlaying";
 import { practiceButton, toggleKneePractice } from "../world3d/kneePractice";
+import { benchWatchButton, toggleKneeBenchWatch } from "../world3d/kneeBallActs";
 import { pollKneeFieldPad, registerKneeFieldButton } from "../world3d/kneeFieldButtons";
 import { pickupStartButton, startPickupGame } from "../world3d/kneePickup";
 
@@ -52,6 +53,7 @@ export function KneeBallHud({ hidden = false }: { hidden?: boolean }) {
         <>
           <TournamentInvite />
           <KneeSetupBar />
+          <BenchWatchButton />
         </>
       )}
       <PracticeButton />
@@ -565,6 +567,39 @@ function TouchCallButton() {
     >
       <span className="text-lg leading-none">✋</span>
       <span className="text-xs leading-tight">Pass!</span>
+    </button>
+  );
+}
+
+/** NUM-220: sit on a sideline bench and watch a knee ball match while waiting for the next one. */
+function BenchWatchButton() {
+  const [mode, setMode] = useState<"sit" | "stand" | null>(null);
+  useEffect(() => {
+    const update = () => setMode(benchWatchButton());
+    update();
+    const id = window.setInterval(update, 180);
+    return () => window.clearInterval(id);
+  }, []);
+  if (!mode) return null;
+  return (
+    <button
+      type="button"
+      data-knee-hud
+      data-testid="knee-ball-bench-watch"
+      className="pointer-events-auto fixed z-30 min-h-11 touch-none rounded-full border-2 border-[#d8b048] bg-[#2c1e0a]/90 px-4 py-2 text-sm font-extrabold text-[#fff2b2] shadow-lg select-none"
+      style={{
+        left: "50%",
+        transform: "translateX(-50%)",
+        bottom: "calc(max(1rem, env(safe-area-inset-bottom)) + 4.5rem)",
+        fontFamily: "'Trebuchet MS', sans-serif",
+      }}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={() => {
+        toggleKneeBenchWatch();
+        setMode(benchWatchButton());
+      }}
+    >
+      {mode === "sit" ? "🪑 Sit on bench & watch" : "Stand up"}
     </button>
   );
 }

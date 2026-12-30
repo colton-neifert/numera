@@ -1,4 +1,6 @@
 import { tickSavedBoosts } from "./kneeBoosts";
+import { nearestHeroSeat, reactSpectators, spectatorState, stepSpectators } from "./kneeSpectators";
+import { kneeRefDrag, refDragLocked, resetRefDrag, stepRefDrag } from "./kneeRefDrag";
 /**
  * NUM-186 KNEE BALL: the flag man's dialogue acts and the hero's whole match lifecycle.
  * Session only: nothing here is written into a save.
@@ -204,6 +206,8 @@ export function joinKneeBall(): boolean {
   live.holding = "none";
   live.swordDrawn = false;
   m.events.length = 0;
+  standFromKneeBench();
+  resetRefDrag();
   clearKneeCutscene();
   startHeroMatch(m);
   noteKitJoin();
@@ -426,6 +430,7 @@ export function checkKneeInterruptions(worldId = "meadow"): boolean {
 /** NUM-216: knee ball sounds for the events since the last frame, quieter the farther the hero is from the ball. */
 function playKneeEvents(m: KneeMatch, events: string[], before: { score: [number, number]; holder: number | null; mode: string }) {
   if (!events.length) return;
+  reactSpectators(events);
   const h = heroOf(m);
   const dBall = Math.hypot(live.x - m.ball.x, live.z - m.ball.z);
   const dField = Math.hypot(live.x - m.field.x, live.z - m.field.z);
@@ -585,8 +590,51 @@ function tickKneeBallInner(m: KneeMatch, dt0: number) {
     };
     stepMatch(m, dt);
     playKneeEvents(m, m.events.splice(0), beforeWatch);
+    stepSpectators(dt, m);
     stepKneeShuffleSound(m, dt);
     stopKneeCrowd();
+    // NUM-220: hero sitting on a sideline bench watching the match.
+    if (spectatorState.heroSitting && spectatorState.heroSeat) {
+      const seat = spectatorState.heroSeat;
+      const moved = !live.sit || Math.hypot(live.x - seat.x, live.z - seat.z) > 0.45;
+      if (moved || interruption() || live.talking) {
+        standFromKneeBench();
+      } else {
+        live.sit = true;
+        live.x = seat.x;
+        live.z = seat.z;
+        live.y = heightAt(seat.x, seat.z);
+        live.yaw = seat.yaw;
+        stillHero();
+      }
+    }
+    // NUM-220: referee drag-off if hero stands on the field during a match he isn't in.
+    const refBlocked = Boolean(
+      live.paused || live.talking || live.menuOpen || live.mounted || live.cheatFly ||
+      live.balloonRide || live.dragonRide || interruption(),
+    );
+    const drag = stepRefDrag({
+      match: m,
+      dt,
+      heroX: live.x,
+      heroZ: live.z,
+      heroYaw: live.yaw,
+      heroPlaying: kneeLive.playing,
+      practiceActive: kneePractice.active,
+      pickupActive: kneePickup.active,
+      heroSitting: spectatorState.heroSitting,
+      blocked: refBlocked,
+    });
+    if (drag.whistled) playKneeSound("whistle-double", 0.9, Math.hypot(live.x - m.field.x, live.z - m.field.z));
+    if (drag.message) live.hint = drag.message;
+    if (drag.locked) {
+      live.x = drag.heroX;
+      live.z = drag.heroZ;
+      live.y = heightAt(drag.heroX, drag.heroZ);
+      live.yaw = drag.heroYaw;
+      live.grounded = true;
+      stillHero();
+    }
     return;
   }
 
@@ -658,6 +706,7 @@ function tickKneeBallInner(m: KneeMatch, dt0: number) {
   };
   applyKneeRequests();
   stepMatch(m, dt, kneeLive.playing ? kneeLive.move : undefined);
+  stepSpectators(dt, m);
   stepKneeShuffleSound(m, dt);
   startKneeCrowd();
   const isKick = Boolean((m as Kick).kickNext);
@@ -816,3 +865,52 @@ function installCheatSkip() {
   );
 }
 installCheatSkip();
+
+/** NUM-220: bench sit-and-wait button state ("sit" | "stand" | null). */
+export function benchWatchButton(): "sit" | "stand" | null {
+  if (kneeLive.playing || kneePractice.active || refDragLocked()) return null;
+  if (spectatorState.heroSitting) return "stand";
+  const m = kneeLive.match;
+  if (!m || live.paused || live.talking || live.menuOpen || live.house || live.mounted) return null;
+  const seat = nearestHeroSeat(m.field, live.x, live.z, 3.2);
+  return seat ? "sit" : null;
+}
+
+export function sitOnKneeBench(): boolean {
+  const m = kneeLive.match;
+  if (!m || kneeLive.playing || refDragLocked()) return false;
+  const seat = nearestHeroSeat(m.field, live.x, live.z, 3.2);
+  if (!seat) return false;
+  spectatorState.heroSitting = true;
+  spectatorState.heroSeat = seat;
+  live.sit = true;
+  live.x = seat.x;
+  live.z = seat.z;
+  live.y = heightAt(seat.x, seat.z);
+  live.yaw = seat.yaw;
+  stillHero();
+  live.hint = "Sitting on the sideline bench. Move or tap Stand up any time!";
+  return true;
+}
+
+export function standFromKneeBench() {
+  if (!spectatorState.heroSitting) return;
+  const seat = spectatorState.heroSeat;
+  spectatorState.heroSitting = false;
+  spectatorState.heroSeat = null;
+  live.sit = false;
+  if (seat) {
+    live.x = seat.standX;
+    live.z = seat.standZ;
+    live.y = heightAt(seat.standX, seat.standZ);
+    live.grounded = true;
+  }
+}
+
+export function toggleKneeBenchWatch(): boolean {
+  if (spectatorState.heroSitting) {
+    standFromKneeBench();
+    return true;
+  }
+  return sitOnKneeBench();
+}
