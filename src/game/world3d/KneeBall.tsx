@@ -29,6 +29,7 @@ import { kneeLive } from "./kneeBallLive";
 import { heroBallPoint } from "./kneeHeroPose";
 import { easeKnee, stepKneeBlend, type FolkKneel } from "./kneeGround";
 import { applyFolkTeamShirt, disposeFolkTeamShirt, villagerShirtsOn } from "./kneeTeamShirt";
+import { isResting, resetTournament, stepTournament } from "./kneeTournament";
 
 /** How close the hero must be (m from the field centre) before the match runs and is drawn. */
 export const KNEEBALL_NEAR = 150;
@@ -369,6 +370,7 @@ function KneeBallMesh({ m, leather }: { m: KneeMatch; leather: THREE.Texture | n
     const o = g.current;
     if (!o) return;
     const b = m.ball;
+    o.visible = !isResting(m);
     const gy = heightAt(b.x, b.z);
     o.position.set(b.x, gy + b.y, b.z);
     const heroHeld = kneeLive.playing && kneeLive.match === m && b.mode === "held" && b.holder === heroOf(m).id;
@@ -724,6 +726,8 @@ export function KneeBall({ field }: { field?: KneeField }) {
   const straw = useMemo(() => strawTexture(), []);
   useEffect(() => {
     attachKneeMatch(match, kneeLevel(f));
+    // NUM-216: a fresh load reads the clock again, so a save inside a join window can still join.
+    resetTournament();
     return () => detachKneeMatch(match);
   }, [match, f]);
   useFrame((_, dt0) => {
@@ -737,6 +741,8 @@ export function KneeBall({ field }: { field?: KneeField }) {
         setNear(n);
       }
     }
+    // NUM-216: the tournament clock runs even when the hero is far away.
+    stepTournament(match, live.day, Math.min(0.05, dt0), kneeLive.playing || match.heroIn);
     if (!nearRef.current && !kneeLive.playing) return;
     tickKneeBall(match, Math.min(0.05, dt0));
   });

@@ -9,6 +9,7 @@ import { heightAt } from "./field";
 import { applyKneeRequests, heroHasBall, kneeLive, kneeStandingUp, resetKneeInput, registerKneeEnd, setKneePlaying, setKneeStandingUp, resetAllRegisteredKneePoses } from "./kneeBallLive";
 import { TEAM_NAMES, insideField, kneeBallHome, toWorld, type KneeField } from "./kneeBallRules";
 import { heroOf, holderOf, heroResult, leaveHeroMatch, startHeroMatch, stepMatch, yawTo, type KneeMatch } from "./kneeBallSim";
+import { canJoinTournament, hourOf, nextTournamentWords, noteKitJoin } from "./kneeTournament";
 
 export const KNEE_FLAGMAN_ID = "kneeball-flagman";
 export const KNEE_JOIN_ACT = "knee-ball-play";
@@ -160,6 +161,11 @@ export function joinKneeBall(): boolean {
     live.hint = "Come back to the knee ball field to play!";
     return false;
   }
+  // NUM-216: knee ball is only played during a tournament, unless the test kit is on.
+  if (!canJoinTournament()) {
+    live.hint = "No knee ball tournament right now. " + nextTournamentWords(hourOf(live.day));
+    return false;
+  }
   if (interruption() || live.dragonRide || live.cornMazeActive) {
     live.hint = "You can play knee ball after this.";
     return false;
@@ -182,6 +188,7 @@ export function joinKneeBall(): boolean {
   live.swordDrawn = false;
   m.events.length = 0;
   startHeroMatch(m);
+  noteKitJoin();
   setKneePlaying(true);
   kneeMessage("You're on the Blue team! Get ready.", 2.6);
   return true;

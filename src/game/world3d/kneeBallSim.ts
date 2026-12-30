@@ -90,6 +90,8 @@ export type KneeMatch = {
   stackHit: [number, number];
   /** Team that threw the ball now in the air or rolling from a throw; null once it is picked up or settles. */
   shotTeam: Team | null;
+  /** NUM-216: between tournaments the players wait on the benches and the match does not run. */
+  resting: boolean;
 };
 
 const VILLAGERS_PER_TEAM = 4;
@@ -125,6 +127,7 @@ export function makeMatch(field: KneeField, seed = 7): KneeMatch {
     rng: seed >>> 0,
     stackHit: [Infinity, Infinity],
     shotTeam: null,
+    resting: false,
   };
   let id = 0;
   for (const team of [0, 1] as Team[]) {
@@ -667,6 +670,10 @@ export function stepMatch(m: KneeMatch, dt: number, heroInput?: HeroInput) {
   m.stackHit[1] += dt;
   if (m.phase === "over") {
     m.overT += dt;
+    return;
+  }
+  if (m.resting) {
+    // NUM-216: no tournament on: the tournament code places the players on the benches.
     return;
   }
   if (m.pause > 0) {
