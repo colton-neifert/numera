@@ -797,7 +797,7 @@ const _sightFrom = new THREE.Vector3();
  * and camera, so those are gathered twice a second (or after a 4 m move) within CAM_CAND_R and the rays test just them.
  */
 const CAM_CAND_R = 22;
-const camCand = { list: [] as THREE.Object3D[], t: -1, x: 1e9, z: 1e9, scene: null as THREE.Scene | null };
+const camCand = { list: [] as THREE.Object3D[], t: -1, x: 1e9, z: 1e9, scene: null as THREE.Scene | null, hero: null as THREE.Object3D | null };
 const _ccP = new THREE.Vector3();
 /** Run 148 SIGN_FADE: a subtree tagged userData.camFade fades when it blocks the view, whatever its size (the town
  *  signs are baked into one mesh spanning the village, so the size rules would treat it as terrain). */
@@ -805,10 +805,17 @@ function camFadeTag(o: THREE.Object3D) {
   for (let p: THREE.Object3D | null = o; p; p = p.parent) if (p.userData.camFade) return true;
   return false;
 }
-function camCands(scene: THREE.Scene, hx: number, hz: number) {
+function camSkip(o: THREE.Object3D, hero: THREE.Object3D | null) {
+  for (let p: THREE.Object3D | null = o; p; p = p.parent) {
+    if (p === hero || p.userData.noCamHit) return true;
+  }
+  return false;
+}
+function camCands(scene: THREE.Scene, hx: number, hz: number, hero: THREE.Object3D | null = null) {
   const now = performance.now();
-  if (camCand.scene === scene && now - camCand.t < 500 && Math.hypot(hx - camCand.x, hz - camCand.z) < 4) return camCand.list;
+  if (camCand.scene === scene && camCand.hero === hero && now - camCand.t < 500 && Math.hypot(hx - camCand.x, hz - camCand.z) < 4) return camCand.list;
   camCand.scene = scene;
+  camCand.hero = hero;
   camCand.t = now;
   camCand.x = hx;
   camCand.z = hz;
@@ -816,7 +823,13 @@ function camCands(scene: THREE.Scene, hx: number, hz: number) {
   scene.traverseVisible((o) => {
     const m = o as THREE.Mesh;
     if (!m.isMesh || (m as unknown as THREE.InstancedMesh).isInstancedMesh || !m.geometry) return;
+    if (!faded.has(m)) {
+      const mat = m.material as THREE.Material;
+      if (!mat || Array.isArray(mat) || mat.transparent || !mat.depthWrite) return;
+    }
+    if (camSkip(m, hero)) return;
     if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere();
+    if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
     const bs = m.geometry.boundingSphere!;
     const r = bs.radius * m.matrixWorld.getMaxScaleOnAxis();
     if (r > 24 && !camFadeTag(m)) return;
@@ -841,7 +854,7 @@ function sightFree(rc: THREE.Raycaster, camera: THREE.Camera, scene: THREE.Scene
   rc.near = 0.7;
   rc.far = len + 0.3;
   rc.camera = camera;
-  const hits = rc.intersectObjects(camCands(scene, hx, hz), false);
+  const hits = rc.intersectObjects(camCands(scene, hx, hz, hero), false);
   for (const h of hits) {
     const o = h.object as THREE.Mesh;
     if (!o.isMesh || (o as THREE.InstancedMesh).isInstancedMesh) continue;
@@ -898,7 +911,7 @@ function nearFade(rc: THREE.Raycaster, camera: THREE.Camera, scene: THREE.Scene,
     rc.near = 0.05;
     rc.far = far;
     rc.camera = camera;
-    for (const h of rc.intersectObjects(camCands(scene, hero?.position.x ?? camera.position.x, hero?.position.z ?? camera.position.z), false)) {
+    for (const h of rc.intersectObjects(camCands(scene, hero?.position.x ?? camera.position.x, hero?.position.z ?? camera.position.z, hero), false)) {
       const o = h.object as THREE.Mesh;
       if (!o.isMesh || (o as THREE.InstancedMesh).isInstancedMesh) continue;
       if (faded.has(o)) {

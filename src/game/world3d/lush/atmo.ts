@@ -39,12 +39,18 @@ export const NIGHT_COOL = { value: 0 };
 
 export type Gfx = "high" | "low";
 
+const RENDERER_NAMES = new WeakMap<THREE.WebGLRenderer, string>();
+
 function rendererName(gl?: THREE.WebGLRenderer): string {
   if (!gl) return "";
+  const cached = RENDERER_NAMES.get(gl);
+  if (cached !== undefined) return cached;
   try {
     const ctx = gl.getContext();
     const ext = ctx.getExtension("WEBGL_debug_renderer_info");
-    return String(ext ? ctx.getParameter(ext.UNMASKED_RENDERER_WEBGL) : ctx.getParameter(ctx.RENDERER));
+    const name = String(ext ? ctx.getParameter(ext.UNMASKED_RENDERER_WEBGL) : ctx.getParameter(ctx.RENDERER));
+    RENDERER_NAMES.set(gl, name);
+    return name;
   } catch {
     return "";
   }

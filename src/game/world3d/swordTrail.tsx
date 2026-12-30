@@ -9,6 +9,7 @@ import { live } from "./live";
 import { melee } from "./meleeFeel";
 import { heldGearInfo } from "./spearPose";
 import { createWeaponTrail } from "./weaponTrail";
+import { splitCoop } from "./splitCoop";
 
 const LVL = ["", "#5aa8ff", "#ffd84a", "#ff4a3a"];
 
@@ -26,8 +27,9 @@ export function SwordTrail() {
     if (live.paused) return;
     const dt = Math.min(0.1, dtRaw);
     scan.current -= dt;
+    const needP2 = splitCoop.on && blades.current.length < 2;
     const missing = blades.current.length === 0 || blades.current.some((b) => !b.parent);
-    if ((missing && scan.current <= 0) || scan.current < -2) {
+    if ((missing || needP2) && scan.current <= 0) {
       const found: (THREE.Object3D | null)[] = [null, null];
       scene.traverse((o) => {
         if (o.name !== "heroBlade") return;

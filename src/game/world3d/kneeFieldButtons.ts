@@ -64,8 +64,12 @@ export function registerKneeFieldButton(h: Handler) {
 
 /** Poll the gamepad once per frame (from the HUD). */
 export function pollKneeFieldPad() {
+  if (!kneeFieldButtonShowing()) {
+    padPrev = false;
+    return;
+  }
   const pad = readPadSample();
   const down = Boolean(pad.connected && pad.buttons[PAD.DOWN]);
-  if (down && !padPrev && kneeFieldButtonShowing()) pressTop();
+  if (down && !padPrev) pressTop();
   padPrev = down;
 }
