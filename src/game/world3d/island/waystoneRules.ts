@@ -29,6 +29,10 @@ export const WAYSTONES: readonly Waystone[] = [
   // Run 539 WAYSTONE_CHECKPOINTS: the two big regions that had no discoverable stone of their own.
   { id: "hushwood", name: "Hush Wood", x: -295, z: -220, yaw: 0 },
   { id: "canyon", name: "Redrock Canyon", x: 978, z: 477, yaw: 0.35 },
+  // NUM-147 WORLD_DOUBLE: checkpoints across the three new outer lands.
+  { id: "eastreach", name: "Eastreach", x: 5350, z: -350, yaw: -Math.PI / 2 },
+  { id: "southvale", name: "Southvale", x: -650, z: -3750, yaw: Math.PI },
+  { id: "highwood", name: "Highwood", x: 3060, z: 2660, yaw: -2.2 },
 ];
 
 export const WAY_TOUCH_R = 3.2;

@@ -18,7 +18,7 @@ import { WeatherFx } from "./weatherFx";
 import { WeatherZones } from "./weatherZones";
 import { CoastArt } from "./coastArt";
 import { MarshPuddles } from "./marshPuddles";
-import { CORE, ISLE_SPOTS, LAKES, SEA_Y, WIND_CLIFF, coastQ, coreKeep, islandMacro, islandPines, islandTallU, vnoise } from "./islandShape";
+import { CORE, ISLE_SPOTS, LAKES, SEA_Y, WIND_CLIFF, coastQ, coreKeep, islandMacro, islandNewWoods, islandPines, islandTallU, vnoise } from "./islandShape";
 
 /**
  * Island Plan Phase 1 (Run 275) art, drawn only when ISLAND_ON: the calm sea with small white waves rolling onto
@@ -29,10 +29,10 @@ import { CORE, ISLE_SPOTS, LAKES, SEA_Y, WIND_CLIFF, coastQ, coreKeep, islandMac
  * 320 m buckets, culled past 480 m on the low tier), and the low tier plants about 60% as many.
  */
 
-// Run 336 ISLAND_SIZE: the sea depth map now covers the grown island and its new lands (and the inland lake).
-const DEPTH_RECT = { x0: -4900, z0: -3150, size: 9400 };
+// Run 336 + NUM-147 WORLD_DOUBLE: the sea depth map covers the doubled island and all its coasts.
+const DEPTH_RECT = { x0: -4950, z0: -5950, size: 12700 };
 const DEPTH_MAX = 24;
-const DEPTH_PX = 768;
+const DEPTH_PX = 1024;
 
 function bakeDepth() {
   const n = DEPTH_PX;
@@ -201,7 +201,9 @@ function IslandPines() {
     // Plant after the first frames so loading the Field is not held up.
     const id = window.setTimeout(() => {
       const lite = live.quality !== "high";
-      setSpots(islandPines(fieldHeight, lite).map((p) => ({ x: p.x, z: p.z, s: p.s, kind: "pine" as const, seed: p.seed })));
+      const pines: TreeSpec[] = islandPines(fieldHeight, lite).map((p) => ({ x: p.x, z: p.z, s: p.s, kind: "pine" as const, seed: p.seed }));
+      const woods: TreeSpec[] = islandNewWoods(fieldHeight, lite).map((p) => ({ x: p.x, z: p.z, s: p.s, kind: p.kind, seed: p.seed }));
+      setSpots([...pines, ...woods]);
     }, 900);
     return () => window.clearTimeout(id);
   }, []);

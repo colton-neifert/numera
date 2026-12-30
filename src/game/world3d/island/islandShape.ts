@@ -185,6 +185,13 @@ export const ISLE_LOBES: IsleLobe[] = [
   { id: "neck-west", x: -1550, z: -250, rx: 700, rz: 1100, ph: 0.6 },
   { id: "neck-north", x: -200, z: 1450, rx: 1350, rz: 560, ph: 5.2 },
   { id: "neck-sun", x: 1650, z: -950, rx: 850, rz: 650, ph: 3.3 },
+  // NUM-147 WORLD_DOUBLE (Kal: double the world size): three new outer lands + broad joining strips,
+  // growing playable land from ~28.8 km² to ~58.3 km² (~2.02x) while keeping all old inland ground unchanged.
+  { id: "east", x: 5400, z: -300, rx: 1700, rz: 1900, ph: 2.3 },
+  { id: "south", x: -600, z: -3700, rx: 2200, rz: 1600, ph: 5.1 },
+  { id: "northeast", x: 2900, z: 2900, rx: 1500, rz: 1400, ph: 0.9 },
+  { id: "neck-south", x: 300, z: -2200, rx: 1000, rz: 800, ph: 3.7 },
+  { id: "neck-ne", x: 1800, z: 2300, rx: 900, rz: 800, ph: 4.5 },
 ];
 /** Run 336: the inland lake in the Greenwold (its bed dips under sea level, so the sea plane is the water). */
 export const LAKES: { id: string; x: number; z: number; r: number }[] = [{ id: "mirrormere", x: -3050, z: -250, r: 300 }];
@@ -238,9 +245,15 @@ export function duneSand(x: number, z: number) {
 export type IsleBiome = { pine: number; dry: number; tall: number; mount: number; mesa: number; spineD: number; canyon: { d: number; along: number } };
 export function islandBiome(x: number, z: number): IsleBiome {
   const w = (cx: number, cz: number, r: number) => 1 - sstep(r * 0.55, r, Math.hypot(x - cx, z - cz));
-  const pine = Math.max(w(-1060, -120, 620), w(-920, 460, 520), w(-560, 760, 360) * 0.85, w(-2500, 800, 620), w(-3700, -1200, 520) * 0.8, w(-800, 2350, 520) * 0.6, w(700, 2700, 480) * 0.55);
-  const dry = Math.max(w(1060, -480, 640), w(640, -980, 380) * 0.8, w(3400, -800, 480) * 0.75);
-  const tall = Math.max(w(-880, -860, 560), w(-300, -1080, 380) * 0.9, w(2500, -1600, 950), w(-2500, -1500, 520) * 0.8);
+  const pine = Math.max(
+    w(-1060, -120, 620), w(-920, 460, 520), w(-560, 760, 360) * 0.85, w(-2500, 800, 620), w(-3700, -1200, 520) * 0.8, w(-800, 2350, 520) * 0.6, w(700, 2700, 480) * 0.55,
+    w(5700, 500, 950) * 0.85, w(3000, 3000, 1150) * 0.38, w(-1700, -3900, 850) * 0.7,
+  );
+  const dry = Math.max(w(1060, -480, 640), w(640, -980, 380) * 0.8, w(3400, -800, 480) * 0.75, w(6200, -1100, 620) * 0.65);
+  const tall = Math.max(
+    w(-880, -860, 560), w(-300, -1080, 380) * 0.9, w(2500, -1600, 950), w(-2500, -1500, 520) * 0.8,
+    w(5100, -900, 1050) * 0.9, w(-400, -3600, 1300) * 0.95, w(2400, 2400, 800) * 0.7,
+  );
   const sp = polyDist(x, z, MOUNT_SPINE).d;
   const mount = 1 - sstep(220, 420, sp);
   const canyon = polyDist(x, z, CANYON_RUN);
@@ -360,6 +373,13 @@ function islandMacroRaw(x: number, z: number): number {
     if (wN > 0) y += wN * (fbm(x * 0.003 - 11, z * 0.003 + 2) * 70 + 6 + (1 - Math.abs(fbm(x * 0.009, z * 0.009) * 2 - 1)) * 14);
     const wS = lobeW(x, z, "sunreach");
     if (wS > 0) y += wS * (Math.sin(x * 0.0021 + 0.7) * Math.cos(z * 0.0026) * 9 + fbm(x * 0.006, z * 0.006) * 8);
+    // NUM-147 WORLD_DOUBLE: hills & rolling highlands in the three new outer lands (strictly positive lift, no inland sea).
+    const wE = lobeW(x, z, "east");
+    if (wE > 0) y += wE * (fbm(x * 0.0028 + 13, z * 0.0028 - 5) * 52 + 4 + fbm(x * 0.011 + 2, z * 0.011 - 9) * 10);
+    const wSo = lobeW(x, z, "south");
+    if (wSo > 0) y += wSo * (fbm(x * 0.0025 - 7, z * 0.0025 + 11) * 36 + 5 + Math.sin(x * 0.0032 + z * 0.0024) * 5 + fbm(x * 0.01 + 5, z * 0.01) * 6);
+    const wNE = lobeW(x, z, "northeast");
+    if (wNE > 0) y += wNE * (fbm(x * 0.0031 + 19, z * 0.0031 + 4) * 42 + 6 + (1 - Math.abs(fbm(x * 0.0095 - 3, z * 0.0095 + 7) * 2 - 1)) * 12);
     for (const L of LAKES) {
       const d = Math.hypot(x - L.x, z - L.z) * (1 + 0.1 * Math.sin(Math.atan2(z - L.z, x - L.x) * 3 + 1.2));
       if (d < L.r * 1.6) {
@@ -440,6 +460,10 @@ export const ISLE_SPOTS: Record<string, { x: number; z: number; yaw: number }> =
   greenwold: { x: -2600, z: -250, yaw: Math.PI / 2 },
   sunreach: { x: 2400, z: -1250, yaw: 0 },
   frostreach: { x: -150, z: 2450, yaw: Math.PI },
+  // NUM-147 doubled world new lands
+  eastreach: { x: 5350, z: -350, yaw: -Math.PI / 2 },
+  southvale: { x: -650, z: -3750, yaw: Math.PI },
+  highwood: { x: 3060, z: 2660, yaw: -2.2 },
 };
 
 /**
@@ -470,9 +494,9 @@ export function islandStep(fx: number, fz: number, tx: number, tz: number, groun
 export function islandPines(ground: (x: number, z: number) => number, lite: boolean) {
   const out: { x: number; z: number; s: number; seed: number }[] = [];
   const step = lite ? 17 : 13;
-  // Run 336: the grid now spans the new lands too (coarser there so the tree count stays iPad-safe).
-  for (let gz = -2900; gz <= 3750; gz += step) {
-    for (let gx = -4650; gx <= 4200; gx += step) {
+  // Run 336 + NUM-147: the grid spans the doubled island (coarser outside the old island so tree count stays iPad-safe).
+  for (let gz = -5600; gz <= 4600; gz += step) {
+    for (let gx = -4700; gx <= 7400; gx += step) {
       const oldIsle = gx >= -1650 && gx <= 1650 && gz >= -1400 && gz <= 1300;
       if (!oldIsle && ((Math.round(gx / step) & 1) || (Math.round(gz / step) & 1))) continue;
       const ix = Math.round(gx / step);
@@ -496,6 +520,61 @@ export function islandPines(ground: (x: number, z: number) => number, lite: bool
       if (sl > 3.2) continue;
       if (Math.hypot(x - WIND_CLIFF.x, z - WIND_CLIFF.z) < WIND_CLIFF.rOut + 8) continue;
       out.push({ x, z, s: 1.05 + hash2(ix - 9, iz + 4) * 0.75, seed: ix * 131 + iz * 17 });
+    }
+  }
+  return out;
+}
+
+export type NewWoodKind = "oak" | "birch" | "pine" | "tall" | "wide" | "crooked" | "young" | "blossom";
+const EAST_KINDS: readonly NewWoodKind[] = ["oak", "tall", "wide", "birch", "pine", "crooked", "young", "blossom"];
+const SOUTH_KINDS: readonly NewWoodKind[] = ["oak", "wide", "birch", "blossom", "tall", "young", "crooked", "pine"];
+const NE_KINDS: readonly NewWoodKind[] = ["pine", "birch", "tall", "oak", "crooked", "young", "wide", "pine"];
+
+/**
+ * NUM-147 WORLD_DOUBLE: big, varied, spread-out woods across the three new outer lands (east, south, northeast),
+ * grouped into wide forested expanses with open grassy hills and meadows between them.
+ */
+export function islandNewWoods(ground: (x: number, z: number) => number, lite: boolean) {
+  const out: { x: number; z: number; s: number; kind: NewWoodKind; seed: number }[] = [];
+  const step = lite ? 34 : 26;
+  const boxes: { id: "east" | "south" | "northeast"; x0: number; x1: number; z0: number; z1: number; kinds: readonly NewWoodKind[] }[] = [
+    { id: "east", x0: 3600, x1: 7250, z0: -2300, z1: 1700, kinds: EAST_KINDS },
+    { id: "south", x0: -2900, x1: 1700, z0: -5450, z1: -2000, kinds: SOUTH_KINDS },
+    { id: "northeast", x0: 1300, x1: 4500, z0: 1400, z1: 4450, kinds: NE_KINDS },
+  ];
+  for (const box of boxes) {
+    for (let gz = box.z0; gz <= box.z1; gz += step) {
+      for (let gx = box.x0; gx <= box.x1; gx += step) {
+        const ix = Math.round(gx / step);
+        const iz = Math.round(gz / step);
+        const x = gx + (hash2(ix + 19, iz - 11) - 0.5) * step * 0.9;
+        const z = gz + (hash2(iz - 23, ix + 13) - 0.5) * step * 0.9;
+        const lw = lobeW(x, z, box.id);
+        if (lw < 0.12) continue;
+        const q = coastQ(x, z);
+        if (q > 0.89) continue;
+        // Large spread-out woods patches (~500-900 m across) separated by open rolling meadows.
+        const grove = sstep(0.42, 0.72, vnoise(x * 0.0018 + 3.1, z * 0.0018 - 4.7));
+        const sub = 0.45 + 0.55 * vnoise(x * 0.0075 - 8.2, z * 0.0075 + 5.4);
+        const b = islandBiome(x, z);
+        const want = grove * sub * lw * (1 - b.dry * 0.85) * 0.78;
+        if (hash2(ix * 7 + 3, iz * 11 - 5) > want) continue;
+        let nearWay = false;
+        for (const [wx, wz] of ROCK_WAYSTONE_SPOTS) {
+          if (Math.hypot(x - wx, z - wz) < 18) { nearWay = true; break; }
+        }
+        if (nearWay) continue;
+        const h = ground(x, z);
+        if (h < SEA_Y + 2.8 || h > 145) continue;
+        const sl = Math.abs(ground(x + 2, z) - ground(x - 2, z)) + Math.abs(ground(x, z + 2) - ground(x, z - 2));
+        if (sl > 3.2) continue;
+        const patchK = Math.floor(vnoise(x * 0.0045 + 17, z * 0.0045 - 12) * box.kinds.length);
+        const mixR = hash2(ix * 13 - 7, iz * 17 + 9);
+        const ki = (mixR < 0.55 ? patchK : Math.floor(mixR * box.kinds.length)) % box.kinds.length;
+        const kind = box.kinds[ki]!;
+        const s = 1.0 + hash2(ix - 31, iz + 29) * 1.05;
+        out.push({ x, z, s, kind, seed: ix * 193 + iz * 37 });
+      }
     }
   }
   return out;
@@ -620,6 +699,7 @@ export function islandTallU(x: number, z: number, y: number) {
 export const ROCK_WAYSTONE_SPOTS: readonly (readonly [number, number])[] = [
   [26, -293.5], [500, -60], [470, 520], [-164, 899], [-680, 820], [-1000, -100], [-820, -820], [900, -420], [-40, -1335],
   [-1900, -250], [-2700, -450], [-4000, -300], [2400, -1250], [3400, -1900], [-150, 2450], [-700, 3100], [-295, -220], [978, 477],
+  [5350, -350], [-650, -3750], [3060, 2660],
 ];
 /** Clear distance from a waystone centre for a rock of size s: ring outer edge (~3.6 m) + the rock's reach + a gap. */
 export const rockWayClear = (s: number) => 4.0 + s * 1.35;
@@ -710,7 +790,8 @@ export function islandRocksCell(ci: number, cj: number, lite: boolean): IsleRock
       }
       const b = islandBiome(x, z);
       const beach = q > 0.88 ? 0.035 : 0;
-      const p = Math.max(b.mount * 0.08, b.mesa * 0.07, b.dry * 0.06, beach, slope > 0.5 ? 0.12 : 0);
+      const newLobe = Math.max(lobeW(x, z, "east"), lobeW(x, z, "south"), lobeW(x, z, "northeast"));
+      const p = Math.max(b.mount * 0.08, b.mesa * 0.07, b.dry * 0.06, beach, slope > 0.5 ? 0.12 : 0, newLobe * 0.035);
       if (r3 > p) continue;
       const s = 0.6 + r4 * r4 * 2.6;
       out.push({ x, y: y - s * 0.15, z, s, sy: 0.7 + r1 * 0.5, yaw: r2 * Math.PI * 2, tilt: (r1 - 0.5) * 0.25, kind: 1, tone: r4 });

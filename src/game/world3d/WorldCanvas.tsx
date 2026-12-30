@@ -423,7 +423,7 @@ import { stepEvents, tickEvents } from "./worldEvents";
 import { stepOldroot, Oldroot, watchIsleOldroot } from "./oldroot";
 import { collideGiant } from "./giantTreeData";
 import { Finds, collideFinds } from "./finds";
-import { BombRocks, collideRockHoles, collideGrotto, shatterRocks } from "./bombRocks";
+import { BombRocks, collideRockHoles, collideGrotto, shatterRocks, GROTTO } from "./bombRocks";
 import { bombBall, applyBombCmd, stepBombBall, cancelHeld, bounceSolid, BOMB_BLAST_DMG, BOMB_BLAST_R } from "../bombBall";
 import { WowPlay, collideWow } from "./wowPlay";
 import { Breakables, collideBreakables } from "./breakables";
@@ -5007,7 +5007,7 @@ function Player({
       // Run 487 ROOF_WALK: standing on a roof, follow the tiles up the slope. On a slow frame one step up the pitch
       // rises more than 0.42 m, the roof stopped being his floor and he fell through it and off the house.
       const roofStep = perch > 0 && live.grounded && !live.climbing && perch - live.y < 1.6 ? 1.6 : 0.42;
-      const terrain0 = live.realm === "crystal" ? heightAt(CRYSTAL_AT.x, CRYSTAL_AT.z) : live.realm === TREASURE_REALM ? heightAt(TREASURE_AT.x, TREASURE_AT.z) : live.house || live.dungeon || live.flat || live.realm === "waystone" || (ISLAND_ON && inWayZone(live.x, live.z)) ? heightAt(live.x, live.z) : sampleH(live.x, live.z) - grottoDrop(live.x, live.z);
+      const terrain0 = live.realm === "crystal" ? heightAt(CRYSTAL_AT.x, CRYSTAL_AT.z) : live.realm === "grotto" ? heightAt(GROTTO.x, GROTTO.z) : live.realm === TREASURE_REALM ? heightAt(TREASURE_AT.x, TREASURE_AT.z) : live.house || live.dungeon || live.flat || live.realm === "waystone" || (ISLAND_ON && inWayZone(live.x, live.z)) ? heightAt(live.x, live.z) : sampleH(live.x, live.z) - grottoDrop(live.x, live.z);
       const terrain = terrain0 + (worldId === "meadow" && !live.house && !live.dungeon ? terraceLift(live.x, live.z) + houseLift(live.x, live.z) + (FIELD_LEDGES_ACTIVE ? fieldLedgeLift(live.x, live.z) : 0) + oakHillFallCliffLift(live.x, live.z) : 0);
       const logTop = worldId === "meadow" && !live.house ? creekLift(live.x, live.z) : 0;
       const ledge = worldId === "meadow" && !live.house ? ledgeLift(live.x, live.z) : 0;

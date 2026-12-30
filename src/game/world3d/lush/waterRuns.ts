@@ -21,6 +21,9 @@ export const RIVER: [number, number][] = [
   [14, -1400],
   [40, -2200],
   [80, -3200],
+  [95, -4300],
+  [110, -5350],
+  [115, -5600],
 ];
 
 export const STREAM: [number, number][] = [

@@ -50,14 +50,14 @@ test("the heartland keeps its old ground exactly (Oakstead, castle, Far Tower)",
 test("there is a real coast: beach sand above the sea, then sea all round", () => {
   for (let k = 0; k < 24; k++) {
     const a = (k / 24) * Math.PI * 2;
-    let r = 700;
-    while (I.coastQ(I.ISLE.x + Math.cos(a) * r, I.ISLE.z + Math.sin(a) * r) < 1) r += 4;
+    let r = 8000;
+    while (r > 700 && I.coastQ(I.ISLE.x + Math.cos(a) * r, I.ISLE.z + Math.sin(a) * r) >= 1) r -= 4;
     const x = I.ISLE.x + Math.cos(a) * r;
     const z = I.ISLE.z + Math.sin(a) * r;
-    assert.ok(H(x + Math.cos(a) * 120, z + Math.sin(a) * 120) < I.SEA_Y - 3, `sea past the coast at angle ${k}`);
+    assert.ok(H(x + Math.cos(a) * 260, z + Math.sin(a) * 260) < I.SEA_Y - 3, `sea past the coast at angle ${k}`);
     assert.ok(H(x - Math.cos(a) * 90, z - Math.sin(a) * 90) > I.SEA_Y, `land inside the coast at angle ${k}`);
-    // Run 336 ISLAND_SIZE: the new lands push the coast out to ~4.5 km on some sides.
-    assert.ok(r > 1200 && r < 4800, `island radius ${r} at angle ${k}`);
+    // Run 336 + NUM-147 WORLD_DOUBLE: the doubled island pushes the coast out to ~7.3 km on some sides.
+    assert.ok(r > 1200 && r < 7600, `island radius ${r} at angle ${k}`);
   }
 });
 
@@ -110,8 +110,8 @@ test("walking rules: no straight up a cliff, no walking into deep sea, slopes an
   assert.deepEqual(I.islandStep(W.x, z, W.x, z + 0.3, ground, false), { x: W.x, z });
   // In the air (a jump or a fall) the rise rule does not apply.
   assert.equal(I.islandStep(W.x, z, W.x, z + 0.3, ground, true), null);
-  // Far out at sea is refused.
-  assert.ok(I.islandStep(0, -1700, 0, -1760, ground, false));
+  // Far out at sea is refused (past the NUM-147 south coast).
+  assert.ok(I.islandStep(0, -5800, 0, -5860, ground, false));
   // Gentle ground is fine.
   assert.equal(I.islandStep(-800, -800, -800.2, -800.1, ground, false), null);
   // The heartland is never touched.
@@ -122,7 +122,7 @@ test("pines and tall grass land where they belong", () => {
   const ground = (x, z) => H(x, z);
   const lite = I.islandPines(ground, true);
   const full = I.islandPines(ground, false);
-  assert.ok(full.length > 2500 && full.length < 7000, `pines ${full.length}`);
+  assert.ok(full.length > 2500 && full.length < 11000, `pines ${full.length}`);
   assert.ok(lite.length < full.length * 0.75, "the iPad tier plants fewer");
   for (const p of full) {
     assert.ok(I.coreKeep(p.x, p.z) <= 0.02, "no island pine in the heartland");
@@ -482,4 +482,31 @@ test("Run 336 ISLAND_SIZE: the island is huge (new lands W, SE, N) and the old i
   for (const id of ["greenwold", "sunreach", "frostreach"]) { const s = I.ISLE_SPOTS[id]; assert.ok(H(s.x, s.z) > I.SEA_Y + 3, id); }
   for (const L of I.LAKES) assert.ok(H(L.x, L.z) < I.SEA_Y - 4, "lake water");
   assert.ok(I.snowW(-150, 2450) > 0.9, "Frostreach is snowy");
+});
+
+test("NUM-147 WORLD_DOUBLE: playable land is doubled (~58 km²), connected, with hills, rocks, and varied woods in new lands", () => {
+  let land = 0, minx = 1e9, maxx = -1e9, minz = 1e9, maxz = -1e9;
+  for (let x = -5000; x <= 7800; x += 100) {
+    for (let z = -6000; z <= 5000; z += 100) {
+      if (I.coastQ(x, z) < 1) {
+        land++;
+        minx = Math.min(minx, x);
+        maxx = Math.max(maxx, x);
+        minz = Math.min(minz, z);
+        maxz = Math.max(maxz, z);
+      }
+    }
+  }
+  const km2 = land * 0.01;
+  assert.ok(km2 >= 55 && km2 <= 62, `doubled area ${km2} km2`);
+  assert.ok(maxx > 6800 && minz < -5000 && maxz > 4000, `bbox ${minx}..${maxx}, ${minz}..${maxz}`);
+  // New lands have hills above sea level and varied woods.
+  for (const [x, z] of [[5350, -350], [-650, -3750], [3060, 2660]]) {
+    assert.ok(I.coastQ(x, z) < 0.7, `inland ${x},${z}`);
+    assert.ok(H(x, z) > I.SEA_Y + 6, `dry hills ${x},${z}`);
+  }
+  const woods = I.islandNewWoods((x, z) => H(x, z), false);
+  assert.ok(woods.length > 2000, `new woods ${woods.length}`);
+  const kinds = new Set(woods.map((w) => w.kind));
+  assert.ok(kinds.size >= 6, `varied tree kinds ${[...kinds].join(",")}`);
 });

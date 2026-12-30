@@ -5,7 +5,7 @@
 import { WAYSTONES, wokenIds, type Waystone } from "./world3d/island/waystoneRules";
 
 /** World rectangle shown on the map (north = -z at the top). Covers the whole island and a rim of sea. */
-export const MAP_BOUNDS = { x0: -4800, x1: 4400, z0: -3100, z1: 3900 };
+export const MAP_BOUNDS = { x0: -4850, x1: 7550, z0: -5800, z1: 4750 };
 
 /** Awakened teleport stations only. */
 export function mapStations(quests: Record<string, number> | undefined | null): Waystone[] {
