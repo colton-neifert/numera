@@ -81,7 +81,7 @@ test("Ash's Hall guide shows until the hero has both sword and shield", () => {
   assert.equal(town.ashHallGuideOn({ ...base, hasSword: true }), true);
   assert.equal(town.ashHallGuideOn({ ...base, hasSword: true, hasShield: true }), false);
   const sign = src("src/game/world3d/ashHallGuide.tsx");
-  assert.match(sign, /scale=\{\[-1, 1, 1\]\}/, "spawn-side sign face must be un-mirrored");
+  assert.doesNotMatch(sign, /scale=\{\[-1, 1, 1\]\}/, "neither sign face should mirror its text");
   assert.match(src("src/game/components/Minimap.tsx"), /ashHallGuideOn/);
 });
 
