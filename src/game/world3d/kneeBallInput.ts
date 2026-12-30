@@ -4,7 +4,7 @@
  */
 import { kneeLive, heroHasBall, type KneeAim } from "./kneeBallLive";
 import {
-  AIM_CIRCLE_R, BALL_R, GRAVITY, HOLD_Y, THROW_SPEED, STACK_R,
+  AIM_SPREAD_R, BALL_R, GRAVITY, HOLD_Y, THROW_SPEED, STACK_R,
   goalStacks, CATCH_R, THROW_MAX, THROW_MIN, clampThrowDist, toLocal, insideField,
   type ThrowArc,
 } from "./kneeBallRules";
@@ -91,7 +91,7 @@ export function aimKind(m: KneeMatch, a: ThrowArc): AimKind {
   if ((a.goalShot && along >= m.field.w / 2 - 3.2) || hitsGoalStack(m, a)) return limit ? "goalLimit" : "goal";
   // Whoever stands closest to the landing spot (within catching reach) is the one who catches it.
   // Any player inside the bigger circle may be able to catch the spread-out throw.
-  const reach = Math.max(CATCH_R, AIM_CIRCLE_R);
+  const reach = Math.max(CATCH_R, AIM_SPREAD_R);
   let mateD = reach;
   let foeD = reach;
   for (let i = 0; i < m.players.length; i++) {
@@ -374,9 +374,9 @@ function hitsGoalStack(m: KneeMatch, a: ThrowArc) {
   const dx = land.u - from.u, dz = land.v - from.v;
   const l = dx * dx + dz * dz;
   const t = l > 0 ? Math.max(0, Math.min(1, ((st.u - from.u) * dx + (st.v - from.v) * dz) / l)) : 0;
-  if (Math.hypot(land.u - st.u, land.v - st.v) <= STACK_R + AIM_CIRCLE_R) return true;
+  if (Math.hypot(land.u - st.u, land.v - st.v) <= STACK_R + AIM_SPREAD_R) return true;
   // Just past the stack: the flight itself crosses it.
-  if (Math.hypot(land.u - st.u, land.v - st.v) > STACK_R + 2.5 + (AIM_CIRCLE_R - CATCH_R * 0.85)) return false;
+  if (Math.hypot(land.u - st.u, land.v - st.v) > STACK_R + 2.5 + (AIM_SPREAD_R - CATCH_R * 0.85)) return false;
   return Math.hypot(from.u + dx * t - st.u, from.v + dz * t - st.v) <= STACK_R + BALL_R;
 }
 
