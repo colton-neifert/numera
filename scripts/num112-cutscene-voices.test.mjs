@@ -29,7 +29,7 @@ const cv = await import(join(dir, "cutsceneVoices.mjs"));
 test.after(() => rmSync(dir, { recursive: true, force: true }));
 
 test("NUM-112: every cutscene spoken line maps to a real existing MP3 file in public/game/sfx/", () => {
-  assert.ok(cv.ALL_CUTSCENE_CLIPS.length >= 200, "expected >= 200 spoken cutscene clips, got " + cv.ALL_CUTSCENE_CLIPS.length);
+  assert.ok(cv.ALL_CUTSCENE_CLIPS.length >= 160, "expected >= 160 spoken cutscene clips, got " + cv.ALL_CUTSCENE_CLIPS.length);
   const seen = new Set();
   for (const clip of cv.ALL_CUTSCENE_CLIPS) {
     assert.ok(!seen.has(clip), "duplicate clip id: " + clip);
@@ -43,7 +43,7 @@ test("NUM-112: every cutscene spoken line maps to a real existing MP3 file in pu
   }
 });
 
-test("NUM-112: every STORY_CINES spoken shot resolves for both boy and girl hero profiles and teen pitch", () => {
+test("NUM-112: every STORY_CINES spoken shot resolves for the boy hero profile, legacy saves and teen pitch", () => {
   let spokenShots = 0;
   for (const c of sc.STORY_CINES) {
     for (let i = 0; i < c.shots.length; i++) {
@@ -55,12 +55,12 @@ test("NUM-112: every STORY_CINES spoken shot resolves for both boy and girl hero
       assert.ok(boy && girl, c.id + "[" + i + "] must resolve");
       assert.ok(!cv.isBabbleClip(boy.clip) && !cv.isBabbleClip(girl.clip));
       if (s.who === "{name}") {
-        assert.notEqual(boy.clip, girl.clip, "hero cutscene line should have distinct boy & girl clips");
+        assert.equal(boy.clip, girl.clip, "legacy hero settings use the boy cutscene line");
         const teenBoy = cv.storyCineVoiceFor(c.id, i, s, "boy", "teen");
         const teenGirl = cv.storyCineVoiceFor(c.id, i, s, "girl", "teen");
         assert.ok(teenBoy.rate < 1 && teenGirl.rate < 1, "teen hero uses slightly lower playback rate");
       } else {
-        assert.equal(boy.clip, girl.clip, "non-hero speaker shares clip regardless of hero gender");
+        assert.equal(boy.clip, girl.clip, "non-hero speaker shares clip for legacy settings");
       }
     }
   }

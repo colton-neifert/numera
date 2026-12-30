@@ -152,14 +152,11 @@ test("NUM-117: all new & rewritten cutscene voice MP3s exist, are non-empty mono
     "cutscenes/intro-5",
     "cutscenes/intro-6",
     "cutscenes/intro-7-boy",
-    "cutscenes/intro-7-girl",
     "cutscenes/intro-8",
     "cutscenes/castle-0",
     "cutscenes/castle-1",
     "cutscenes/castle-2-boy",
-    "cutscenes/castle-2-girl",
     "cutscenes/castle-3-boy",
-    "cutscenes/castle-3-girl",
     "cutscenes/castle-4",
     "cutscenes/castle-5",
     "cutscenes/ending-0",
@@ -167,16 +164,15 @@ test("NUM-117: all new & rewritten cutscene voice MP3s exist, are non-empty mono
     "cutscenes/ending-2",
     "cutscenes/ending-3",
     "cutscenes/ending-4-boy",
-    "cutscenes/ending-4-girl",
     "cutscenes/ending-5",
     "cutscenes/ending-6",
   ];
 
-  // Verify boy & girl hero clip routing
+  // Verify boy hero clip routing, including legacy settings
   assert.equal(vaultAmbushVoiceFor(0, "boy", "young")?.clip, "cutscenes/vault-0-boy");
-  assert.equal(vaultAmbushVoiceFor(0, "girl", "young")?.clip, "cutscenes/vault-0-girl");
+  assert.equal(vaultAmbushVoiceFor(0, "girl", "young")?.clip, "cutscenes/vault-0-boy");
   assert.equal(vaultAmbushVoiceFor(1, "boy", "young")?.clip, "cutscenes/vault-1");
-  assert.equal(vaultAmbushVoiceFor(2, "girl", "teen")?.clip, "cutscenes/vault-2-girl");
+  assert.equal(vaultAmbushVoiceFor(2, "girl", "teen")?.clip, "cutscenes/vault-2-boy");
 
   for (const clip of expectedClips) {
     const filePath = join(ROOT, "public/game/sfx", clip + ".mp3");
@@ -186,7 +182,7 @@ test("NUM-117: all new & rewritten cutscene voice MP3s exist, are non-empty mono
   }
 
   // Spot-check mono channel count with ffprobe on vault ambush clips
-  for (const clip of ["cutscenes/vault-0-boy", "cutscenes/vault-1", "cutscenes/vault-2-girl", "cutscenes/castle-0", "cutscenes/ending-0"]) {
+  for (const clip of ["cutscenes/vault-0-boy", "cutscenes/vault-1", "cutscenes/vault-2-boy", "cutscenes/castle-0", "cutscenes/ending-0"]) {
     const filePath = join(ROOT, "public/game/sfx", clip + ".mp3");
     const out = execFileSync("ffprobe", [
       "-v", "error", "-select_streams", "a:0",

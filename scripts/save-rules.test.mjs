@@ -38,16 +38,16 @@ test("normalizeLook keeps every custom pick (hair, pants, eye shape used to be f
 });
 
 test("normalizeLook round-trips through JSON (save → continue → reload)", () => {
-  const custom = { ...looks.GIRL_LOOK, hair: "#5c3a22", eyeShape: "narrow", boots: "#1a1410" };
-  const saved = JSON.parse(JSON.stringify(rules.normalizeLook(custom, "girl")));
-  assert.deepEqual(rules.normalizeLook(saved, "girl"), rules.normalizeLook(custom, "girl"));
+  const custom = { ...looks.BOY_LOOK, hair: "#5c3a22", hairStyle: "curly", eyeShape: "narrow", boots: "#1a1410" };
+  const saved = JSON.parse(JSON.stringify(rules.normalizeLook(custom)));
+  assert.deepEqual(rules.normalizeLook(saved), rules.normalizeLook(custom));
 });
 
-test("normalizeLook fills gaps from the right gender and rejects junk", () => {
-  const girl = rules.normalizeLook({ hair: "not-a-colour", eyeShape: "triangle", tunic: "#2f8aa0" }, "girl");
-  assert.equal(girl.hair, looks.GIRL_LOOK.hair);
-  assert.equal(girl.eyeShape, looks.GIRL_LOOK.eyeShape);
-  assert.equal(girl.hairStyle, looks.GIRL_LOOK.hairStyle);
+test("normalizeLook fills gaps from the boy hero and rejects junk", () => {
+  const out = rules.normalizeLook({ hair: "not-a-colour", eyeShape: "triangle", tunic: "#2f8aa0" });
+  assert.equal(out.hair, looks.BOY_LOOK.hair);
+  assert.equal(out.eyeShape, looks.BOY_LOOK.eyeShape);
+  assert.equal(out.hairStyle, looks.BOY_LOOK.hairStyle);
   assert.equal(rules.normalizeLook(null, "boy").hairStyle, looks.BOY_LOOK.hairStyle);
   assert.equal(rules.normalizeLook({ cap: "#ff0000" }, "boy").cap, "");
   assert.equal(rules.normalizeLook({ blushAmt: 7 }, "boy").blushAmt, 1);
@@ -105,4 +105,29 @@ test("horseSpotIsSafe keeps a real dry spot and sends junk or wet spots back to 
   // The caller's ground check (water, moat, outside the field) has the final say.
   assert.equal(rules.horseSpotIsSafe({ x: 40, z: -60 }, () => false), false);
   assert.equal(rules.horseSpotIsSafe({ x: 40, z: -60 }, (x, z) => x === 40 && z === -60), true);
+});
+
+test("NUM-234: old girl hero saves become the boy hero and keep progress and shared customisation", () => {
+  const old = {
+    heroName: "Ada",
+    heroGender: "girl",
+    coins: 42,
+    heroLook: { hair: "#5c3a22", skin: "#c48a62", tunic: "#2f8aa0", hairStyle: "twins", lashes: "long", nose: "round", freckles: true },
+  };
+  const out = rules.migrateHero(old);
+  assert.equal(out.heroGender, "boy");
+  assert.equal(out.heroName, "Ada");
+  assert.equal(out.coins, 42);
+  assert.equal(out.heroLook.hairStyle, looks.BOY_LOOK.hairStyle);
+  assert.equal(out.heroLook.hair, "#5c3a22");
+  assert.equal(out.heroLook.skin, "#c48a62");
+  assert.equal(out.heroLook.tunic, "#2f8aa0");
+  assert.equal(out.heroLook.freckles, true);
+  assert.equal(out.heroLook.lashes, looks.BOY_LOOK.lashes);
+  assert.equal(out.heroLook.nose, looks.BOY_LOOK.nose);
+  assert.equal(old.heroGender, "girl", "migration does not mutate the original");
+  assert.deepEqual(rules.migrateHero(out), out);
+  assert.equal(rules.migrateHero(out), out);
+  assert.equal(rules.migrateHero({ heroGender: "girl" }).heroGender, "boy");
+  assert.deepEqual(rules.migrateHero({ heroGender: "girl", heroLook: null }).heroLook, { ...looks.BOY_LOOK });
 });

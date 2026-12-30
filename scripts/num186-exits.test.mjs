@@ -236,7 +236,7 @@ function trigger(exit, duringStandUp = false) {
     case "quit B": quit("B"); break;
     case "quit R": quit("R"); break;
     case "load": saves.loadSlot(0); break;
-    case "new game": saves.startNew(1, "Another hero", "g23", "girl"); break;
+    case "new game": saves.startNew(1, "Another hero", "g23", "boy"); break;
     case "death":
       store.getState().hurtField(99, true);
       assert.equal(store.getState().hp, 0);
