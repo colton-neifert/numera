@@ -24,12 +24,12 @@ const D = Math.PI / 180;
 
 export const OAK_SCATTER: ScatterHouse[] = [
   // Beside the way in, west of the river, south of the path's first corner.
-  { id: "os-gate", name: "Gate cottage", shape: "porch", place: "beside the way in", x: 20, z: -318, w: 9.5, d: 7.5, h: 4.0, yaw: 20 * D, wall: "#efe3c8", roof: "#9a4a34", knock: "You knock, but nobody answers. A cat naps on the porch bench." },
+  { id: "os-gate", name: "Gate cottage", shape: "porch", place: "beside the way in", x: 26, z: -321, w: 9.5, d: 7.5, h: 4.0, yaw: 38 * D, wall: "#efe3c8", roof: "#9a4a34", knock: "You knock, but nobody answers. A cat naps on the porch bench." },
   // Pair close together, west side between the river and the west bends.
   { id: "os-pair-a", name: "Riverside cottage", shape: "wide", place: "west pair, west of the bends", x: 80, z: -396, w: 10, d: 7.5, h: 4.2, yaw: 132 * D, wall: "#c4bcaa", roof: "#6e5a48", knock: "You knock. A voice inside says, \"Come back after supper!\"" },
   { id: "os-pair-b", name: "Riverside hut", shape: "twostorey", place: "west pair, west of the bends", x: 63, z: -395, w: 8, d: 7.5, h: 6.6, yaw: -32 * D, wall: "#e6dcc6", roof: "#5d6b78", knock: "You knock. Someone upstairs calls, \"Who is it?\" but the door stays shut." },
   // North edge, between the hen pen and the maze.
-  { id: "os-north", name: "North longhouse", shape: "longlow", place: "north edge, below the maze", x: 108, z: -287, w: 12, d: 6.5, h: 3.6, yaw: 168 * D, wall: "#efe3c8", roof: "#8a5a36", knock: "You knock. It smells like fresh bread, but the door is shut." },
+  { id: "os-north", name: "North longhouse", shape: "longlow", place: "north edge, below the maze", x: 104, z: -316, w: 12, d: 6.5, h: 3.6, yaw: 151 * D, wall: "#efe3c8", roof: "#8a5a36", knock: "You knock. It smells like fresh bread, but the door is shut." },
   // East side, past the fire pit.
   { id: "os-east", name: "East barn house", shape: "barn", place: "east edge, past the fire pit", x: 240, z: -318, w: 8.5, d: 11, h: 4.6, yaw: -65 * D, wall: "#9c4a34", roof: "#5a4636", knock: "You knock. You hear hens clucking inside, but nobody opens the door." },
   // Group of three round a small yard, on the high ground behind the top path.
