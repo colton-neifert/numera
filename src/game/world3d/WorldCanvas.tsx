@@ -25,6 +25,9 @@ import { FieldSpots } from "./fieldSpots";
 import { FLIP_DUR, applyFlip } from "./fangFlip";
 import { HorseCourse, hurdleAhead, hurdleBlock, lastJumped } from "./horseCourse";
 import { MapleRace } from "./mapleRace";
+import { KneeBall } from "./KneeBall";
+import { KneeBallAim } from "./kneeBallAim";
+import { restoreKneeCameraFov, updateKneeCamera } from "./kneeBallCamera";
 import { DarkWoods } from "./darkWoods";
 import { MossCine } from "./mossMeetCine";
 import { ShortCine } from "./shortCine";
@@ -257,6 +260,8 @@ import { DarkGroves108 } from "./DarkGroves108";
 import { woodsShadeEase, woodsShadeGrade, regionMoodEase, regionMoodGrade } from "./darkGroves108";
 import { CORN_MAZE_CENTER, collideCornMaze } from "./cornMazeRules";
 import { isCornMazeActive, stepCornMazeRun } from "./cornMazeActs";
+import { checkKneeInterruptions, endKneeBall, followKneeHero, kneeCameraJump, kneePlay } from "./kneeBallActs";
+import { kneeLive, kneeStandingUp } from "./kneeBallLive";
 import { QuietReturn } from "./quietReturn";
 import { lastRoomZ } from "./dungeonLayout";
 import { Ashmaw } from "./ashmaw";
@@ -366,6 +371,8 @@ import { isTraderId } from "./traderRules";
 import { openTrader } from "./traderShop";
 import { RoundCity } from "./cityArt";
 import { collideCity } from "./cityShape";
+import { NewTown } from "./NewTown";
+import { NEW_TOWN, collideNewTown } from "./newTownRules";
 import { collideDuskspireCastle, nearDuskspireDoor, nearSoundFerry, DUSKSPIRE } from "./duskspireCastleRules";
 let duskspireReturn = false;
 import { collideAlderhaven, ALDERHAVEN_NPCS, alderhavenInteract } from "./alderhavenRules";
@@ -1606,6 +1613,8 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
     const dusk = collideDuskspireCastle(x, z, live.y);
     if (dusk) { x = dusk.x; z = dusk.z; }
     const alder = collideAlderhaven(x, z, live.y);
+    const ntown = collideNewTown(x, z, live.y, heightAt);
+    if (ntown) { x = ntown.x; z = ntown.z; }
     if (alder) { x = alder.x; z = alder.z; }
   }
   const k = ow ? collideKeep(x, z) : null;
@@ -3445,6 +3454,39 @@ function Player({
       };
     }
 
+    // NUM-186 KNEE BALL: the match moves the hero; the normal controls are skipped and the camera keeps running.
+    let freeze = false;
+    let throttle = 0;
+    let rawSteer = 0;
+    let g = useGame.getState();
+    kneeController: {
+      if (!kneeLive.playing && kneeStandingUp()) checkKneeInterruptions(worldId);
+      if (kneeLive.playing || kneePlay.cameraJump) {
+        if (kneeLive.playing) {
+          checkKneeInterruptions(worldId);
+          // Something else moved him directly (a teleport that sets the position itself).
+          if (kneeLive.playing && kneePlay.synced && Math.hypot(live.x - kneePlay.lastX, live.z - kneePlay.lastZ) > 2.5) {
+            endKneeBall("teleport");
+          }
+        }
+        kneeCameraJump(camera);
+        if (kneeLive.playing) {
+          followKneeHero();
+          vy.current = 0;
+          wasMounted.current = false;
+          dismount.current = null;
+          live.dismountT = 0;
+          live.landSquash = 0;
+          live.jumpStretch = 0;
+          live.nearNpc = null;
+          live.nearHorse = false;
+          live.nearHouse = null;
+          live.nearExit = false;
+          freeze = true;
+          live.place = { world: worldId, x: live.x, z: live.z, house: null };
+          break kneeController;
+        }
+      }
     if (live.warp) {
       releaseMazeCamera(camera, "teleport");
       const w = live.warp;
@@ -4021,7 +4063,7 @@ function Player({
         if (p) strikeFoe(worldId, struck, live.foeKind[struck] ?? "plusling", 1, p.x, p.z, "steel");
       }
     }
-    const freeze =
+    freeze =
       paused ||
       quickSel.open || // NUM-54: the D-pad quick-select pauses the hero
       worldMap.open || // NUM-54: the View map pauses the hero
@@ -4103,8 +4145,8 @@ function Player({
     // Run 34: after topping a vine wall the stick is ignored for a moment, so a held "up" doesn't walk
     // straight off the back of the ledge you just climbed onto.
     if (live.crestT > 0) live.crestT = Math.max(0, live.crestT - dt);
-    const throttle = live.crestT > 0 ? 0 : axes.throttle;
-    const rawSteer = live.crestT > 0 ? 0 : axes.steer;
+    throttle = live.crestT > 0 ? 0 : axes.throttle;
+    rawSteer = live.crestT > 0 ? 0 : axes.steer;
     const steer = live.steerOverride != null ? live.steerOverride : rawSteer;
 
     if (!freeze) {
@@ -5618,7 +5660,7 @@ function Player({
       }
     }
 
-    const g = useGame.getState();
+    g = useGame.getState();
     live.hasSword = g.hasSword;
     live.hasShield = g.hasShield;
     live.hasHorse = g.hasHorse;
@@ -6557,6 +6599,7 @@ function Player({
       moveT.current = 0;
     }
 
+    }
     if (consumeCamAlign()) orbit.current = 0;
     // Run 277 CAM_SAFETY (Payton: "I can move but I can't see myself"): a cutscene shot camera left behind with no
     // cutscene running froze the view far from the hero. Outside a cutscene, a shot camera that sits far from him
@@ -6586,6 +6629,7 @@ function Player({
     // Run 158 BALLOON_CHART: the camera sits where his eyes are while he reads Gale's map, so his hair is hidden.
     if (group.current) group.current.visible = !(live.balloonRide && live.balloonMap);
     if (!(worldId === "meadow" && marketCamOn())) mktCam.current = false;
+    restoreKneeCameraFov(); // NUM-186
     if (live.balloonRide && (live.balloonMap || live.balloonFlying)) {
       // Run 152 BALLOON: the map pulls the camera way up over the balloon; in flight it rides behind and above.
       const desired = camDesired.current;
@@ -6906,6 +6950,8 @@ function Player({
       const tx = tc.tx ?? 0.52;
       const ty = tc.ty ?? 0.38;
       camera.lookAt(who.x + sx * tx * sd, face - ty, who.z + sz * tx * sd);
+    } else if (kneeLive.playing && kneeLive.match) { // NUM-186 KNEE BALL
+      updateKneeCamera(camera, orbit, dt, heightAt);
     } else {
     const lookAmt = lookAxes();
     const lookDragX = lookDrag.x; // Run 498: read before the consume below
@@ -9331,6 +9377,8 @@ function FieldNpcs({ worldId }: { worldId: WorldId }) {
         // Run 139: Pip and Nana are drawn in their rooms by house.tsx (one each, at their room spots).
         // Run 238: a shot lineup may pull them onto the field for a side-by-side portrait.
         if (!lineupOn && (n.id === "pip" || n.id === "nana")) return null;
+        // NUM-186: KneeBall.tsx draws the flag man with his checkered flag.
+        if (n.id === "kneeball-flagman") return null;
         // NUM-143: the training hall draws its own Ash; npcsIn still lists him there so the hero can talk to him.
         if (!lineupOn && n.id === "ash" && live.house === "ash") return null;
         if (n.kind === "sign") return <N64Sign key={n.id} x={n.x} z={n.z} />;
@@ -9600,6 +9648,8 @@ function WorldScene({
       {worldId === "meadow" && !inside ? <SparkMagic /> : null}
       {worldId === "meadow" && !inside ? <HorseCourse /> : null}
       {worldId === "meadow" && !inside ? <MapleRace /> : null}
+      {worldId === "meadow" && !inside ? <KneeBallAim /> : null}
+      {worldId === "meadow" && !inside ? <KneeBall /> : null}
       {worldId === "meadow" && !inside ? <DarkWoods /> : null}
       {worldId === "meadow" ? <TreeChopFx /> : null}
       <ShortCine />
@@ -9678,6 +9728,7 @@ function WorldScene({
                     <TownLife />
                   </Near>
                   {/* NUM-97 CORN_MAZE: Farmer Barnaby's 30-second Golden Corn Maze & Cozy Farmstead. */}
+                  {worldId === "meadow" ? <Near x={NEW_TOWN.x} z={NEW_TOWN.z} r={420}><NewTown /></Near> : null}
                   <Near x={CORN_MAZE_CENTER.x} z={CORN_MAZE_CENTER.z} r={145}>
                     <CornMaze />
                   </Near>

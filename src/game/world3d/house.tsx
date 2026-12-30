@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { newTownHouses, newTownDoorDistance } from "./newTownRules";
 import { OAK_HOUSE_AT, OAK_HOUSE_SIZE } from "./oakHill";
 import { npcDoorOpen } from "./villageNight";
 import { IndoorNpcLife } from "./freeNpcLife";
@@ -308,14 +309,14 @@ export const HOUSES: {
 	lockSay?: string;
 	plaster?: string;
 	site?: string;
-}[] = [...OAKSTEAD_HOUSES, ...farSiteHouses(SITES), ...marketTownHouses(MARKET, PLAZA_R), ...cityEnterHouses()];
+}[] = [...OAKSTEAD_HOUSES, ...farSiteHouses(SITES), ...marketTownHouses(MARKET, PLAZA_R), ...cityEnterHouses(), ...newTownHouses()];
 
 export function doorOutSpot(h) {
 	const { d } = houseSize(h);
 	return doorOutSpotOf({
 		...h,
 		d,
-		doorHz: h.kind === "shrine" ? SHRINE_BODY.hz : undefined,
+		doorHz: h.kind === "shrine" ? SHRINE_BODY.hz : newTownDoorDistance(h),
 		outPad: h.kind === "shrine" ? 2.5 : 1.4,
 	});
 }
@@ -2280,7 +2281,8 @@ export function tryHouse(nx, nz, worldId) {
 		if (h.kind === "shrine") return nz > doorFaceZ(h) - .1 && Math.hypot(nx - h.x, nz - (doorFaceZ(h) + .9)) < 1.8;
 		const { d } = houseSize(h);
 		// Only from the door's own side: no Enter prompt through the back or side wall of the house.
-		return atFrontDoor({ x: h.x, z: h.z, d, yaw: h.yaw }, nx, nz);
+		const townHalf = newTownDoorDistance(h);
+		return atFrontDoor({ x: h.x, z: h.z, d: townHalf !== undefined ? townHalf * 2 : d, yaw: h.yaw }, nx, nz);
 	}), nx, nz)?.id ?? null;
 	live.nearExit = false;
 	return null;
@@ -2293,7 +2295,7 @@ function nearestDoor(list: typeof HOUSES, nx: number, nz: number) {
 			? { x: h.x, z: h.z + 3.45 }
 			: h.kind === "shrine"
 				? { x: h.x, z: h.z + SHRINE_BODY.hz + .9 }
-				: doorPosOf({ x: h.x, z: h.z, d: houseSize(h).d, yaw: h.yaw }, 0.2);
+				: doorPosOf({ x: h.x, z: h.z, d: houseSize(h).d, yaw: h.yaw, doorHz: newTownDoorDistance(h) }, 0.2);
 		const dd = Math.hypot(nx - p.x, nz - p.z);
 		if (dd < bd) { bd = dd; best = h; }
 	}

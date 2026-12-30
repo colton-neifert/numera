@@ -11,6 +11,7 @@ import type { GradeBand, OutfitId, WeaponId, WorldId } from "./types";
 import { startRung, clampRung } from "./math";
 import { rollMystery, hashSeed, setMystery, type MysteryState } from "./mystery";
 import { live } from "./world3d/live";
+import { endActiveKneeBall } from "./world3d/kneeBallLive";
 import { resetCornMazeRun } from "./world3d/cornMazeActs";
 import { freshStateFrom, scrubRemovedGear, standY } from "./freshStart";
 import type { HeroOutfitId } from "./heroOutfits";
@@ -438,6 +439,7 @@ export const SAVED_EVENT = "numeria:saved";
 
 export function loadSlot(i: number) {
   interruptMazeCamera(mazeCamera, "load");
+  endActiveKneeBall("load");
   resetVillagersOnLoad();
   setActiveSlot(i);
   sessionSlot = i;
@@ -531,6 +533,7 @@ export function patchSlotHero(i: number, name: string, gender: "boy" | "girl", l
 
 export function continueSlot() {
   interruptMazeCamera(mazeCamera, "load");
+  endActiveKneeBall("load");
   resetVillagersOnLoad();
   const i = activeSlot();
   sessionSlot = i;
@@ -602,6 +605,7 @@ export function continueSlot() {
 
 export function startNew(i: number, name: string, grade: GradeBand, gender: "boy" | "girl", look?: HeroLookPick) {
   interruptMazeCamera(mazeCamera, "load");
+  endActiveKneeBall("load");
   setActiveSlot(i);
   sessionSlot = i;
   const data = emptySave(name);
