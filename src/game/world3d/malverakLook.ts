@@ -137,6 +137,92 @@ function sweepClosed(pts: THREE.Vector3[], r: number, n = 6) {
   return g;
 }
 
+
+/**
+ * Flat wide gold band (an extruded strip) following a line of points, with closed ends.
+ * `wide` is the direction the band's width lies along (projected across the line); `proud` lifts it off the cloth.
+ */
+function goldBand(
+  ptsIn: THREE.Vector3[],
+  width: number,
+  thick: number,
+  wide: THREE.Vector3 | ((t: number, p: THREE.Vector3) => THREE.Vector3),
+  o: { closed?: boolean; proud?: number; sub?: number } = {},
+) {
+  const closed = !!o.closed;
+  let pts = ptsIn.map((p) => p.clone());
+  if (!closed && o.sub && o.sub > 1 && pts.length >= 2) {
+    const curve = new THREE.CatmullRomCurve3(pts, false, "centripetal");
+    const n = (pts.length - 1) * o.sub;
+    pts = Array.from({ length: n + 1 }, (_, i) => curve.getPointAt(i / n));
+  }
+  const n = pts.length;
+  const pos: number[] = [];
+  const idx: number[] = [];
+  const T = new THREE.Vector3(), W = new THREE.Vector3(), N = new THREE.Vector3(), hint = new THREE.Vector3();
+  for (let j = 0; j < n; j++) {
+    const prev = pts[closed ? (j - 1 + n) % n : Math.max(0, j - 1)]!;
+    const next = pts[closed ? (j + 1) % n : Math.min(n - 1, j + 1)]!;
+    T.subVectors(next, prev);
+    if (T.lengthSq() < 1e-12) T.set(0, 1, 0);
+    T.normalize();
+    const t = closed ? j / n : j / Math.max(1, n - 1);
+    if (typeof wide === "function") hint.copy(wide(t, pts[j]!));
+    else hint.copy(wide);
+    W.copy(hint).addScaledVector(T, -hint.dot(T));
+    if (W.lengthSq() < 1e-8) {
+      W.set(0, 1, 0).addScaledVector(T, -T.y);
+      if (W.lengthSq() < 1e-8) W.set(1, 0, 0).addScaledVector(T, -T.x);
+    }
+    W.normalize();
+    N.crossVectors(T, W).normalize();
+    const c = pts[j]!.clone().addScaledVector(N, o.proud ?? 0);
+    const hw = width / 2, ht = thick / 2;
+    for (const [sw, sn] of [[1, 1], [1, -1], [-1, -1], [-1, 1]] as const) {
+      pos.push(c.x + W.x * hw * sw + N.x * ht * sn, c.y + W.y * hw * sw + N.y * ht * sn, c.z + W.z * hw * sw + N.z * ht * sn);
+    }
+  }
+  const segs = closed ? n : n - 1;
+  for (let j = 0; j < segs; j++) {
+    const j1 = (j + 1) % n;
+    for (let k = 0; k < 4; k++) {
+      const k1 = (k + 1) % 4;
+      const a = j * 4 + k, b = j * 4 + k1, c = j1 * 4 + k, d = j1 * 4 + k1;
+      idx.push(a, c, b, b, c, d);
+    }
+  }
+  if (!closed) {
+    idx.push(0, 1, 2, 0, 2, 3);
+    const e = (n - 1) * 4;
+    idx.push(e, e + 2, e + 1, e, e + 3, e + 2);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  // orient outward: flip if the strip volume is negative
+  let vol = 0;
+  const P = (i: number) => [pos[i * 3]!, pos[i * 3 + 1]!, pos[i * 3 + 2]!];
+  for (let i = 0; i < idx.length; i += 3) {
+    const a = P(idx[i]!), b = P(idx[i + 1]!), c = P(idx[i + 2]!);
+    vol += a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0]);
+  }
+  if (vol < 0) for (let i = 0; i < idx.length; i += 3) { const t = idx[i + 1]!; idx[i + 1] = idx[i + 2]!; idx[i + 2] = t; }
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
+/** Sample a closed ring of points into a denser loop. */
+function densifyClosed(pts: THREE.Vector3[], mult: number) {
+  const out: THREE.Vector3[] = [];
+  const n = pts.length;
+  for (let j = 0; j < n; j++) {
+    const a = pts[j]!, b = pts[(j + 1) % n]!;
+    for (let k = 0; k < mult; k++) out.push(a.clone().lerp(b, k / mult));
+  }
+  return out;
+}
+
 function lath(prof: [number, number][], segs: number, o: { sx?: number; sz?: number; dz?: number } = {}) {
   const g = new THREE.LatheGeometry([...prof].reverse().map(([r, y]) => new THREE.Vector2(Math.max(0.0005, r), y)), segs);
   const p = g.getAttribute("position");
@@ -447,7 +533,7 @@ export function capeGeos() {
   const edgePts = (fn: (k: number) => [number, number, number], n: number) => {
     const pts: THREE.Vector3[] = [];
     for (let k = 0; k <= n; k++) { const p = fn(k / n); pts.push(V(p[0], p[1], p[2])); }
-    return sweep(pts, () => 0.022, { segs: n, n: 6 });
+    return goldBand(pts, 0.050, 0.014, V(0, 0, 1), { proud: 0.004 });
   };
   trimParts.push(edgePts((k) => pt(k, 0), 18));
   trimParts.push(edgePts((k) => pt(k, 1), 18));
@@ -478,11 +564,11 @@ export function collarGeo() {
   const trimParts: THREE.BufferGeometry[] = [];
   const topPts: THREE.Vector3[] = [];
   for (let i = 0; i <= cols; i++) { const p = pt(1, i / cols); topPts.push(V(p[0], p[1], p[2])); }
-  trimParts.push(sweep(topPts, () => 0.018, { segs: cols, n: 6 }));
+  trimParts.push(goldBand(topPts, 0.042, 0.014, V(0, 1, 0), { proud: 0.004 }));
   for (const sideU of [0, 1]) {
     const ePts: THREE.Vector3[] = [];
     for (let j = 0; j <= rows; j++) { const p = pt(j / rows, sideU); ePts.push(V(p[0], p[1], p[2])); }
-    trimParts.push(sweep(ePts, () => 0.018, { segs: rows, n: 6 }));
+    trimParts.push(goldBand(ePts, 0.040, 0.014, (t, p) => V(p.x, 0, p.z + 0.06), { proud: 0.004 }));
   }
   const trim = merge(trimParts, false);
   return { collar, trim };
@@ -513,10 +599,10 @@ export function shoulderDrapeGeos() {
     // Continuous gold border strictly attached to the outer & front edge of this real mantle cloth!
     const outPts: THREE.Vector3[] = [];
     for (let i = 0; i <= cols; i++) { const p = pt(1, i / cols); outPts.push(V(p[0], p[1], p[2])); }
-    trimParts.push(sweep(outPts, () => 0.017, { segs: cols, n: 6 }));
+    trimParts.push(goldBand(outPts, 0.044, 0.014, (t, p) => V(p.x, 0, p.z), { proud: 0.006 }));
     const frPts: THREE.Vector3[] = [];
     for (let j = 0; j <= rows; j++) { const p = pt(j / rows, 0); frPts.push(V(p[0], p[1], p[2])); }
-    trimParts.push(sweep(frPts, () => 0.016, { segs: rows, n: 6 }));
+    trimParts.push(goldBand(frPts, 0.042, 0.014, V(0, 1, 0), { proud: 0.006 }));
   }
 
   // 2. Full continuous shoulder-to-shoulder upper-chest mantle strap running from left shoulder mantle (-0.56)
@@ -532,8 +618,9 @@ export function shoulderDrapeGeos() {
     V(0.56,  0.73, 0.14),
   ];
   drapeParts.push(sweep(strapPts, () => 0.032, { segs: 18, n: 8, flat: 0.42 }));
-  trimParts.push(sweep(strapPts.map((p) => V(p.x, p.y + 0.022, p.z + 0.007)), () => 0.011, { segs: 18, n: 6 }));
-  trimParts.push(sweep(strapPts.map((p) => V(p.x, p.y - 0.022, p.z + 0.007)), () => 0.011, { segs: 18, n: 6 }));
+  // Flat wide gold bands along the top and bottom edges of the chest strap, ends closed.
+  trimParts.push(goldBand(strapPts.map((p) => V(p.x, p.y + 0.030, p.z + 0.040)), 0.034, 0.012, V(0, 1, 0), { sub: 3 }));
+  trimParts.push(goldBand(strapPts.map((p) => V(p.x, p.y - 0.030, p.z + 0.040)), 0.034, 0.012, V(0, 1, 0), { sub: 3 }));
 
   return { drape: merge(drapeParts, false), trim: merge(trimParts, false) };
 }
@@ -576,19 +663,28 @@ export function beltGeos() {
   });
   const band = shell(bandGrid, 0.018, [0, 0, -1]);
 
-  // Snug closed-loop upper & lower gold belt rails
-  const gold = merge([
-    sweepClosed(ringPts(0.068, 0.004), 0.018, 6),
-    sweepClosed(ringPts(-0.068, 0.004), 0.018, 6),
-  ], false);
+  // Wide flat gold belt band wrapped right round the waist, plus gold side clasps at the hips.
+  const beltLoop: THREE.Vector3[] = [];
+  for (let i = 0; i < segs * 2; i++) {
+    const a = (i / (segs * 2)) * Math.PI * 2;
+    beltLoop.push(V(Math.sin(a) * (rx + 0.012), yMid, Math.cos(a) * (rz + 0.012)));
+  }
+  const goldParts: THREE.BufferGeometry[] = [goldBand(beltLoop, 0.15, 0.022, V(0, 1, 0), { closed: true })];
+  for (const sd of [-1, 1]) {
+    const clasp = new THREE.OctahedronGeometry(0.052, 0);
+    clasp.scale(0.55, 1.25, 1.0);
+    clasp.translate(sd * (rx + 0.03), yMid, 0.0);
+    goldParts.push(plain(clasp));
+  }
+  const gold = merge(goldParts, false);
 
-  const bz = rz + 0.020;
-  const plateShape = new THREE.OctahedronGeometry(0.145, 0);
-  plateShape.scale(1.02, 1.24, 0.28);
+  const bz = rz + 0.034;
+  const plateShape = new THREE.OctahedronGeometry(0.165, 0);
+  plateShape.scale(1.02, 1.22, 0.26);
   plateShape.translate(0, yMid, bz);
   const plate = plain(plateShape);
 
-  return { band, gold, plate, gemZ: bz + 0.030, gemY: yMid };
+  return { band, gold, plate, gemZ: bz + 0.034, gemY: yMid };
 }
 
 /** Split dark-purple waist cloth with gold trim, raised slightly so longer, thicker muscular purple thighs show clearly! */
@@ -611,11 +707,11 @@ export function waistPanelGeos() {
     for (const sideU of [0, 1]) {
       const pts: THREE.Vector3[] = [];
       for (let j = 0; j <= rows; j++) { const p = pt(j / rows, sideU); pts.push(V(p[0], p[1], p[2])); }
-      trimParts.push(sweep(pts, () => 0.014, { segs: rows, n: 6 }));
+      trimParts.push(goldBand(pts, 0.034, 0.012, V(1, 0, 0), { proud: 0.004 }));
     }
     const botPts: THREE.Vector3[] = [];
     for (let i = 0; i <= cols; i++) { const p = pt(1, i / cols); botPts.push(V(p[0], p[1], p[2])); }
-    trimParts.push(sweep(botPts, () => 0.014, { segs: cols, n: 6 }));
+    trimParts.push(goldBand(botPts, 0.034, 0.012, (t, p) => V(p.x, 0, p.z), { proud: 0.004 }));
   }
 
   // 2. Flared side hip tassets (angled out over hips, higher cut in front to reveal thick muscular thighs!)
@@ -634,10 +730,10 @@ export function waistPanelGeos() {
     clothParts.push(gridToGeo(uvGrid(rows, cols, (t, u) => pt(t, u), s > 0)));
     const frPts: THREE.Vector3[] = [];
     for (let j = 0; j <= rows; j++) { const p = pt(j / rows, 0); frPts.push(V(p[0], p[1], p[2])); }
-    trimParts.push(sweep(frPts, () => 0.014, { segs: rows, n: 6 }));
+    trimParts.push(goldBand(frPts, 0.034, 0.012, (t, p) => V(p.x, 0, p.z), { proud: 0.004 }));
     const botPts: THREE.Vector3[] = [];
     for (let i = 0; i <= cols; i++) { const p = pt(1, i / cols); botPts.push(V(p[0], p[1], p[2])); }
-    trimParts.push(sweep(botPts, () => 0.014, { segs: cols, n: 6 }));
+    trimParts.push(goldBand(botPts, 0.034, 0.012, (t, p) => V(p.x, 0, p.z), { proud: 0.004 }));
   }
 
   // 3. Rear waist cloth panel
@@ -651,7 +747,7 @@ export function waistPanelGeos() {
     clothParts.push(gridToGeo(uvGrid(rows, cols, (t, u) => pt(t, u), false)));
     const botPts: THREE.Vector3[] = [];
     for (let i = 0; i <= cols; i++) { const p = pt(1, i / cols); botPts.push(V(p[0], p[1], p[2])); }
-    trimParts.push(sweep(botPts, () => 0.014, { segs: cols, n: 6 }));
+    trimParts.push(goldBand(botPts, 0.034, 0.012, (t, p) => V(p.x, 0, p.z), { proud: 0.004 }));
   }
 
   const cloth = merge(clothParts, false);
@@ -760,9 +856,14 @@ export function cuffGeos(s: number) {
   bezel.scale(0.35, 1.15, 0.85);
   bezel.translate(gemPos[0], gemPos[1], gemPos[2]);
 
+  // Thick flat gold bands round the top and bottom of the cuff, and a pointed gold crest framing the diamond gem.
+  const crestFrame = new THREE.OctahedronGeometry(0.092, 0);
+  crestFrame.scale(0.32, 1.45, 0.95);
+  crestFrame.translate(gemPos[0] - s * 0.004, gemPos[1] + 0.012, gemPos[2]);
   const gold = merge([
-    sweepClosed(topRim, 0.016, 6),
-    sweepClosed(botRim, 0.016, 6),
+    goldBand(densifyClosed(topRim, 2), 0.040, 0.018, dir, { closed: true, proud: 0.004 }),
+    goldBand(densifyClosed(botRim, 2), 0.040, 0.018, dir, { closed: true, proud: 0.004 }),
+    plain(crestFrame),
     plain(bezel),
   ], false);
 

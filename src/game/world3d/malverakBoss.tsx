@@ -216,7 +216,7 @@ export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?:
           </mesh>
           {/* sculpted gold-and-purple belt with huge diamond gem */}
           <mesh geometry={G.beltBand}>
-            <meshToonMaterial color={C.cuff} gradientMap={grad} />
+            <meshToonMaterial color={C.gold} gradientMap={grad} />
           </mesh>
           <mesh geometry={G.beltGold}>
             <meshToonMaterial color={C.gold} gradientMap={grad} />
@@ -224,8 +224,8 @@ export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?:
           <mesh geometry={G.beltPlate}>
             <meshToonMaterial color={C.gold} gradientMap={grad} />
           </mesh>
-          <mesh position={[0, G.beltGemY, G.beltGemZ]} scale={[1, 1.25, 0.45]}>
-            <octahedronGeometry args={[0.115, 0]} />
+          <mesh position={[0, G.beltGemY, G.beltGemZ]} scale={[1, 1.22, 0.45]}>
+            <octahedronGeometry args={[0.132, 0]} />
             <meshBasicMaterial color={C.gem} toneMapped={false} />
           </mesh>
           {/* split purple waist cloth edged in gold so strong purple thighs show */}
