@@ -29,6 +29,8 @@ export type FolkKneel = {
   level: number;
   drop: number;
   sash: THREE.Object3D | null;
+  /** NUM-216: 0 = normal knee blend, 1 = keep the caller's standing, walking or sitting pose (the cheater). */
+  release?: number;
 };
 
 const cache = new WeakMap<THREE.Object3D, KneeGround>();
@@ -271,8 +273,10 @@ const _blend = new THREE.Quaternion();
 const FOLK_BLEND_BONES = [1, 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14];
 const folkLegs = new WeakMap<THREE.Object3D, GroundLeg[]>();
 
+const _releasedPose = FOLK_BLEND_BONES.map(() => new THREE.Quaternion());
+
 /** Ground the visible villagers' own layer; the caller resets that layer to standing height first. */
-export function applyFolkKneel(state: FolkKneel, body: THREE.Object3D, bones: THREE.Bone[], layer: THREE.Object3D) {
+function applyNormalFolkKneel(state: FolkKneel, body: THREE.Object3D, bones: THREE.Bone[], layer: THREE.Object3D) {
   let legs = folkLegs.get(body);
   if (!legs) {
     legs = [
@@ -305,4 +309,36 @@ export function applyFolkKneel(state: FolkKneel, body: THREE.Object3D, bones: TH
   if (state.sash) {
     state.sash.position.y = dy * w + lift;
   }
+}
+
+/** NUM-216: release only the cheater from kneeling, keeping the pose the cheater scene gave him. */
+export function applyFolkKneel(state: FolkKneel, body: THREE.Object3D, bones: THREE.Bone[], layer: THREE.Object3D) {
+  const release = Math.max(0, Math.min(1, state.release ?? 0));
+  if (release <= 0) {
+    applyNormalFolkKneel(state, body, bones, layer);
+    return;
+  }
+  const legs = folkLegs.get(body);
+  const baseY = layer.position.y;
+  for (let n = 0; n < FOLK_BLEND_BONES.length; n++) _releasedPose[n]!.copy(bones[FOLK_BLEND_BONES[n]!]!.quaternion);
+  applyNormalFolkKneel(state, body, bones, layer);
+  for (let n = 0; n < FOLK_BLEND_BONES.length; n++) {
+    const b = bones[FOLK_BLEND_BONES[n]!]!;
+    if (release >= 1) b.quaternion.copy(_releasedPose[n]!);
+    else b.quaternion.slerp(_releasedPose[n]!, release);
+  }
+  layer.position.y = baseY + (layer.position.y - baseY) * (1 - release);
+  const parentScale = layer.parent ? layer.parent.getWorldScale(_tmpScale).y || 1 : 1;
+  const knownLegs = legs ?? folkLegs.get(body);
+  const g = knownLegs ? calibrateKnees(body, knownLegs) : null;
+  const lift = g ? kneeTransitionLift(g, state.level) : 0;
+  layer.position.y += lift / parentScale;
+  layer.updateWorldMatrix(false, true);
+  state.drop = (layer.position.y - baseY) / parentScale;
+  if (state.sash) state.sash.position.y = layer.position.y - baseY;
+}
+
+/** Follow the cheater as he gets up, and blend him back onto his knees when he returns to play. */
+export function releaseCheaterKneel(state: FolkKneel, up: number, dt: number) {
+  state.release = up > 0 ? Math.min(1, up) : stepKneeBlend(state.release ?? 0, 0, dt);
 }

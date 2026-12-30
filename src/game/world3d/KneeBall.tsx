@@ -27,7 +27,7 @@ import { heroOf, makeMatch, type KneeMatch, type KneePlayer } from "./kneeBallSi
 import { attachKneeMatch, detachKneeMatch, flagManSpot, tickKneeBall } from "./kneeBallActs";
 import { kneeLive } from "./kneeBallLive";
 import { heroBallPoint } from "./kneeHeroPose";
-import { easeKnee, stepKneeBlend, type FolkKneel } from "./kneeGround";
+import { easeKnee, releaseCheaterKneel, stepKneeBlend, type FolkKneel } from "./kneeGround";
 import { applyFolkTeamShirt, disposeFolkTeamShirt, villagerShirtsOn } from "./kneeTeamShirt";
 import { announcerQuiet, announcerVolume, isResting, stepTournament } from "./kneeTournament";
 import { playKneeSound, stopKneeCrowd } from "../kneeSounds";
@@ -685,6 +685,8 @@ function KneeVillager({ m, p }: { m: KneeMatch; p: KneePlayer }) {
     const kneel = kneelRef.current;
     kneel.phase = stepKneeBlend(kneel.phase, 1, dt);
     kneel.weight = easeKnee(kneel.phase);
+    // The cheater stands, walks and sits out; everyone else stays on their knees.
+    releaseCheaterKneel(kneel, cheatPose.pose !== "none" ? cheatPose.up : 0, dt);
     kneel.level = gy;
     // NUM-216: team shirts (whole torso and both sleeves) while a match is on the field.
     applyFolkTeamShirt(clothOf(place.current), villagerShirtsOn() ? p.team : null);
