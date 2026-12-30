@@ -4,7 +4,8 @@
  * collision, and timer/reward state transitions directly.
  */
 
-export const CORN_MAZE_CENTER = { x: 148, z: -226 } as const;
+/** NUM-217: the bush maze stands east of New Town. */
+export const CORN_MAZE_CENTER = { x: 424, z: 450 } as const;
 export const CORN_MAZE_CELL = 3.2;
 export const CORN_MAZE_LIMIT_S = 30;
 /** Hero standard full-stick run speed in WorldCanvas.tsx (m/s). */

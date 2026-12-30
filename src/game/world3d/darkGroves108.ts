@@ -18,7 +18,10 @@ import { coastQ } from "./island/islandShape";
 import { WAYSTONES } from "./island/waystoneRules";
 import { SITES } from "./greatSites";
 import { RANCH } from "./ranchRules";
-import { CORN_MAZE_CENTER, CORN_MAZE_AREA_RADIUS } from "./cornMazeRules";
+import { CORN_MAZE_AREA_RADIUS } from "./cornMazeRules";
+
+/** Old farm clearing where Farmer Barnaby's maze used to stand. The groves and farm mood stay tied to this spot. */
+const OLD_MAZE_FARM = { x: 148, z: -226 } as const;
 
 const sm = (a: number, b: number, x: number) => {
   const u = Math.max(0, Math.min(1, (x - a) / (b - a)));
@@ -48,7 +51,7 @@ export const GROVE_KEEPOUTS: { id: string; x: number; z: number; r: number }[] =
   { id: "oakstead", x: VX, z: VZ, r: VR + 20 },
   { id: "castle", x: 0, z: KEEP_Z, r: 120 },
   { id: "ranch", x: RANCH.x, z: RANCH.z, r: 60 },
-  { id: "cornMaze", x: CORN_MAZE_CENTER.x, z: CORN_MAZE_CENTER.z, r: CORN_MAZE_AREA_RADIUS + 12 },
+  { id: "cornMaze", x: OLD_MAZE_FARM.x, z: OLD_MAZE_FARM.z, r: CORN_MAZE_AREA_RADIUS + 12 },
   { id: "darkWoods", x: WOODS_AT.x, z: WOODS_AT.z, r: WOODS_R + 10 },
   { id: "hush", x: HUSH.x, z: HUSH.z, r: 50 },
   { id: "forgot", x: FORGOT.x, z: FORGOT.z, r: 50 },
@@ -190,7 +193,7 @@ export function regionMoodAt(x: number, z: number): Record<MoodId, number> {
   const c = climateAt(x, z) as ReturnType<typeof climateAt> & { mount?: number };
   const w: Record<MoodId, number> = { meadow: 0, woods: 0, farm: 0, desert: 0, snow: 0, coast: 0, town: 0, castle: 0 };
   w.woods = woodsShadeAt(x, z);
-  w.farm = Math.max(disc(x, z, RANCH.x, RANCH.z, 55, 120), disc(x, z, CORN_MAZE_CENTER.x, CORN_MAZE_CENTER.z, 60, 125)) * (1 - w.woods);
+  w.farm = Math.max(disc(x, z, RANCH.x, RANCH.z, 55, 120), disc(x, z, OLD_MAZE_FARM.x, OLD_MAZE_FARM.z, 60, 125)) * (1 - w.woods);
   w.desert = Math.max(c.desert, disc(x, z, 978, 477, 120, 260)) * (1 - w.woods);
   w.snow = c.snow * (1 - w.woods);
   const q = coastQ(x, z);

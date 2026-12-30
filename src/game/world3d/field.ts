@@ -14,6 +14,7 @@ import { CAVE_AT, CAVE_FLOOR } from "./realms";
 import { remapIsleSave } from "./isleSave";
 import type { WorldId } from "../types";
 import { KNEEBALL_FIELD, TOWN_HOUSES, houseBounds } from "./newTownRules";
+import { CORN_MAZE_CENTER, CORN_MAZE_HALF_W, CORN_MAZE_HALF_D } from "./cornMazeRules";
 import { LEVELS } from "../phaser/levels";
 import { live } from "./live";
 import { CASTLE } from "./openWorld";
@@ -1597,6 +1598,32 @@ let kneePads: { x0: number; x1: number; z0: number; z1: number }[] | null = null
 let kneeGroundY = 0;
 let kneeGroundRev = -1;
 
+
+// NUM-217: level ground under the bush maze east of New Town, eased back into the hillside with a soft edge.
+// The pad covers the 41.6 m bush plus the entrance yard, and stays clear of the wide stone house.
+const MAZE_FLAT_PAD = 3.2;
+const MAZE_FLAT_BLEND = 16;
+const MAZE_FLAT_Y = 25.09;
+function mazeFlatRect() {
+  return {
+    x0: CORN_MAZE_CENTER.x - CORN_MAZE_HALF_W - MAZE_FLAT_PAD,
+    x1: CORN_MAZE_CENTER.x + CORN_MAZE_HALF_W + MAZE_FLAT_PAD,
+    z0: CORN_MAZE_CENTER.z - CORN_MAZE_HALF_D - 6.2,
+    z1: CORN_MAZE_CENTER.z + CORN_MAZE_HALF_D + MAZE_FLAT_PAD,
+  };
+}
+function mazeFlatten(x: number, z: number, y: number): number {
+  const b = mazeFlatRect();
+  const dx = Math.max(b.x0 - x, 0, x - b.x1);
+  const dz = Math.max(b.z0 - z, 0, z - b.z1);
+  const d = Math.hypot(dx, dz);
+  if (d >= MAZE_FLAT_BLEND) return y;
+  if (d === 0) return MAZE_FLAT_Y;
+  const t = d / MAZE_FLAT_BLEND;
+  const w = t * t * t * (t * (t * 6 - 15) + 10);
+  return MAZE_FLAT_Y + (y - MAZE_FLAT_Y) * w;
+}
+
 export function fieldHeight(x: number, z: number): number {
   if (x > 135 && x < 510 && z > 260 && z < 655) {
     if (!kneePads) {
@@ -1633,7 +1660,7 @@ export function fieldHeight(x: number, z: number): number {
         kneeGroundY = samples[samples.length >> 1]!;
         kneeGroundRev = TERRAIN_REV;
       }
-      if (d === 0) return kneeGroundY;
+      if (d === 0) return mazeFlatten(x, z, kneeGroundY);
       const y = fieldHeightTownPad(x, z);
       const t = d / KNEE_BLEND;
       let w = t * t * t * (t * (t * 6 - 15) + 10);
@@ -1643,10 +1670,10 @@ export function fieldHeight(x: number, z: number): number {
         const keep = c * c * (3 - 2 * c);
         w = 1 - (1 - w) * keep;
       }
-      return kneeGroundY + (y - kneeGroundY) * w;
+      return mazeFlatten(x, z, kneeGroundY + (y - kneeGroundY) * w);
     }
   }
-  return fieldHeightTownPad(x, z);
+  return mazeFlatten(x, z, fieldHeightTownPad(x, z));
 }
 
 // NUM-185: level landing pad under the new town's waystone (300, 430) and its arrival spot.
