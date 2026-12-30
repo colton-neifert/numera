@@ -98,6 +98,7 @@ const _shQ = new THREE.Quaternion();
 const _shS = new THREE.Vector3();
 import { swingCurve } from "./swingCurve";
 import { heavyPose, solveTwoBone } from "./heavySword";
+import { applySpearPose, createSpearRig, isHeldSpear } from "./spearPose";
 import { freshVary, idleEnv, stepVary } from "./heroVary";
 /** Run 294 HEAVY_SWORD scratch: the left-hand grip point and the left elbow's pole (out, down and back). */
 const HEAVY_GRIP = new THREE.Vector3();
@@ -1490,6 +1491,11 @@ export function Humanoid({
       rBoot.current?.rotation.set(0, 0, 0);
     }
     headPreLook();
+    if (spearWrist.active) {
+      lHand.current?.quaternion.copy(spearWrist.l);
+      rHand.current?.quaternion.copy(spearWrist.r);
+      spearWrist.active = false;
+    }
     if (!live.passedOut && !(live.reviveT > 0)) faintSink.current = 0;
     // Blinks run before any pose branch: swimming, climbing, talking, sitting, aiming and the rest all return
     // early, and the eyes used to stay open (blink counter frozen) the whole time.
@@ -4175,6 +4181,7 @@ export function Humanoid({
   // its target so stance changes blend, then layer a little life on the head (idle glances, and staying
   // level against the torso's twist while walking). Reads the pose without changing what it means.
   const _rootV = useMemo(() => new THREE.Vector4(), []);
+  const spearWrist = useMemo(() => ({ active: false, l: new THREE.Quaternion(), r: new THREE.Quaternion(), rig: createSpearRig() }), []);
   const eased = useRef(new Map<THREE.Object3D, { shown: THREE.Quaternion; target: THREE.Quaternion; written: THREE.Quaternion; pre?: THREE.Quaternion }>());
   // The hero's root (body lean, turn and hip height) was never eased, so leaving a swing, a spin or the
   // item pose snapped the whole body. Ease it too; yaw takes the short way round and follows a spin 1:1.
@@ -4584,6 +4591,50 @@ export function Humanoid({
     s.init = true; s.swim = swimming;
     s.x = swimMoveV.x; s.y = swimMoveV.y; s.z = swimMoveV.z;
   });
+  // NUM-233: two-handed spear grip, applied after the eased animation layers.
+  useFrame(() => {
+    const b = blade.current;
+    if (!hero || !b) return;
+    const knee = Boolean(kneeHero && (heroKneeActive() || heroKneeTransition(root.current)));
+    const on = Boolean(
+      isHeldSpear(b) && b.visible && live.holding === "sword" && root.current && torso.current &&
+      !act && !drawAnim.current && !knee && !hang?.current && !sleep && !sitPose &&
+      !live.mounted && !(live.wildRide >= 0) && !live.zipping && !live.rolling && !live.swim &&
+      !live.climbing && !live.shieldUp && !live.spinning && !live.gliding && !live.passedOut &&
+      !live.knock && !live.heldRock && !live.heldWood && !live.carry && !(live.storyHand > 0.01) &&
+      !live.titlePose && !(live.dizzyT > 0) && !live.bigDaddy
+    );
+    b.userData.spearPose = on;
+    if (!on || !root.current || !torso.current) return;
+    // The default hero's visible rig sets the final pose on its own joints and the shared blade.
+    if (b.parent !== rHand.current) return;
+    if (!lArm.current || !lFore.current || !lHand.current || !rArm.current || !rFore.current || !rHand.current) return;
+    spearWrist.l.copy(lHand.current.quaternion);
+    spearWrist.r.copy(rHand.current.quaternion);
+    spearWrist.active = true;
+    const rig = spearWrist.rig;
+    rig.facing = root.current.parent ?? root.current;
+    rig.torso = torso.current;
+    rig.blade = b;
+    rig.left.arm = lArm.current;
+    rig.left.fore = lFore.current;
+    rig.left.hand = lHand.current;
+    rig.left.grip = lHand.current;
+    rig.left.center ??= new THREE.Vector3(0.006, -0.055, -0.02);
+    rig.right.arm = rArm.current;
+    rig.right.fore = rFore.current;
+    rig.right.hand = rHand.current;
+    rig.right.grip = b;
+    applySpearPose(rig);
+    for (const o of [lArm.current, lFore.current, rArm.current, rFore.current]) {
+      const j = eased.current.get(o);
+      if (j) {
+        j.shown.copy(o.quaternion);
+        j.written.copy(o.quaternion);
+      }
+    }
+  });
+
   // NUM-186 KNEE BALL: last animation step, after every other layer has set the hero's joints.
   useFrame((st, dt) => {
     if (!kneeHero || !root.current || (!heroKneeActive() && !heroKneeTransition(root.current))) return;
