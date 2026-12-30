@@ -19,7 +19,7 @@ import { detailRegionFor, paintDetailTerrain, prepareDetailTerrain, visibleDetai
 import { finishMapSteps, releaseMapCanvas, runMapSlice } from "../worldMapSchedule";
 import { drawAgedEdges, drawMapFrame, frameBorderObstacles } from "../worldMapFrame";
 import { inkHouse } from "../worldMapInkHouses";
-import { drawCompassRose, drawInnSymbol, drawSeaSerpent, drawVolcanoSymbol } from "../worldMapSymbols";
+import { drawCompassRose, drawInnSymbol, drawVolcanoSymbol } from "../worldMapSymbols";
 import { drawMeadowDetail, drawOakstead, heroNearOakstead, OAKSTEAD, OAKSTEAD_HOUSES } from "../worldMapVillage";
 import { buildMapFeatures, clampPan, mapFit, mapBoxProjector, mapProject, mapUnproject, type MapView } from "../worldMapView";
 import { useGame } from "../store";
@@ -624,7 +624,6 @@ function illustrate(c: HTMLCanvasElement) {
     drawVolcanoSymbol(g, bx(-960), bz(800) + 4, 1.05);
     drawInnSymbol(g, bx(ALDERHAVEN_SITE.x - 46), bz(ALDERHAVEN_SITE.z + 6) + 22, 0.9);
     drawCompassRose(g, bx(3300), bz(2700), 1);
-    drawSeaSerpent(g, bx(-2600), bz(2300), 1.25);
     drawDottedPathRuns(g, trails, (x, z) => [(x - B.x0) / SX, (z - B.z0) / SZ], landMask, W, H);
   };
   finishDetails();
@@ -633,7 +632,6 @@ function illustrate(c: HTMLCanvasElement) {
   symbol(bx(-960), bz(800) + 4, -5, -37, 8, -21);
   symbol(bx(ALDERHAVEN_SITE.x - 46), bz(ALDERHAVEN_SITE.z + 6) + 22, -8, -16, 11, 1);
   symbol(bx(3300), bz(2700), -24, -37, 24, 24);
-  symbol(bx(-2600), bz(2300), -42, -37, 31, 17);
 
   // Summed areas make it cheap to keep the selected names on water or on clear, flat ground.
   {

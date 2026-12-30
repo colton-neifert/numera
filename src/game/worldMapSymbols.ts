@@ -1,4 +1,4 @@
-/** NUM-187: small ink symbols for the hand-drawn world map: inn, volcano, compass rose and a sea serpent. */
+/** NUM-187: small ink symbols for the hand-drawn world map: inn, volcano and compass rose. */
 
 const INK = "rgba(44, 32, 18, 0.92)";
 
@@ -191,92 +191,5 @@ export function drawCompassRose(g: CanvasRenderingContext2D, px: number, py: num
   g.textAlign = "center";
   g.textBaseline = "middle";
   g.fillText("N", 0, -32);
-  g.restore();
-}
-
-/** A sea serpent: looping ink body with a head, in the open sea. */
-export function drawSeaSerpent(g: CanvasRenderingContext2D, px: number, py: number, s = 1) {
-  g.save();
-  g.translate(px, py);
-  g.scale(s, s);
-  g.lineJoin = "round";
-  g.lineCap = "round";
-  const ink = "rgba(24, 20, 16, 0.9)";
-  const body = () => {
-    g.beginPath();
-    g.moveTo(-26, 6);
-    g.quadraticCurveTo(-22, -8, -14, -2);
-    g.quadraticCurveTo(-8, 4, -4, -6);
-    g.quadraticCurveTo(0, -16, 8, -12);
-    g.quadraticCurveTo(15, -8, 14, -18);
-  };
-  body();
-  g.strokeStyle = ink;
-  g.lineWidth = 4.2;
-  g.stroke();
-  body();
-  g.strokeStyle = "#7fa39a";
-  g.lineWidth = 2.6;
-  g.stroke();
-  // Belly lines.
-  body();
-  g.strokeStyle = "rgba(230, 236, 220, 0.55)";
-  g.lineWidth = 0.6;
-  g.stroke();
-  // Tail fluke.
-  g.fillStyle = "#7fa39a";
-  g.strokeStyle = ink;
-  g.lineWidth = 0.8;
-  g.beginPath();
-  g.moveTo(-26, 6);
-  g.lineTo(-32, 3);
-  g.lineTo(-29, 8);
-  g.lineTo(-33, 11);
-  g.closePath();
-  g.fill();
-  g.stroke();
-  // Head with snout, eye and horns.
-  g.fillStyle = "#7fa39a";
-  g.beginPath();
-  g.moveTo(12, -17);
-  g.quadraticCurveTo(12, -24, 18, -24);
-  g.lineTo(24, -22);
-  g.lineTo(19, -20);
-  g.quadraticCurveTo(18, -16, 15, -16);
-  g.closePath();
-  g.fill();
-  g.stroke();
-  g.beginPath();
-  g.moveTo(14, -23);
-  g.lineTo(12, -28);
-  g.moveTo(16, -24);
-  g.lineTo(16, -29);
-  g.stroke();
-  g.fillStyle = "#f4ecd2";
-  g.beginPath();
-  g.arc(18, -22.3, 0.9, 0, Math.PI * 2);
-  g.fill();
-  // Spines along the back.
-  g.strokeStyle = ink;
-  g.lineWidth = 0.7;
-  g.beginPath();
-  g.moveTo(-15, -4.5);
-  g.lineTo(-16, -8);
-  g.moveTo(-10, -1.5);
-  g.lineTo(-10, -5);
-  g.moveTo(3, -12);
-  g.lineTo(3, -16);
-  g.stroke();
-  // Little waves.
-  g.strokeStyle = "rgba(220, 232, 222, 0.6)";
-  g.lineWidth = 0.7;
-  g.beginPath();
-  g.moveTo(-20, 11);
-  g.quadraticCurveTo(-17, 9, -14, 11);
-  g.quadraticCurveTo(-11, 13, -8, 11);
-  g.moveTo(6, 4);
-  g.quadraticCurveTo(9, 2, 12, 4);
-  g.quadraticCurveTo(15, 6, 18, 4);
-  g.stroke();
   g.restore();
 }
