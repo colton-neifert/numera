@@ -4,7 +4,7 @@
  */
 import { kneeLive, heroHasBall, type KneeAim } from "./kneeBallLive";
 import {
-  BALL_R, GRAVITY, HOLD_Y, THROW_SPEED, STACK_R,
+  AIM_CIRCLE_R, BALL_R, GRAVITY, HOLD_Y, THROW_SPEED, STACK_R,
   goalStacks, CATCH_R, THROW_MAX, THROW_MIN, clampThrowDist, toLocal, insideField,
   type ThrowArc,
 } from "./kneeBallRules";
@@ -87,8 +87,10 @@ export function aimKind(m: KneeMatch, a: ThrowArc): AimKind {
   const limit = a.dist >= THROW_MAX - 0.001;
   if ((a.goalShot && along >= m.field.w / 2 - 3.2) || hitsGoalStack(m, a)) return limit ? "goalLimit" : "goal";
   // Whoever stands closest to the landing spot (within catching reach) is the one who catches it.
-  let mateD = CATCH_R;
-  let foeD = CATCH_R;
+  // Any player inside the bigger circle may be able to catch the spread-out throw.
+  const reach = Math.max(CATCH_R, AIM_CIRCLE_R);
+  let mateD = reach;
+  let foeD = reach;
   for (let i = 0; i < m.players.length; i++) {
     const p = m.players[i]!;
     if (p === h || (p.hero && !m.heroIn) || p.stun > 0) continue;
@@ -96,8 +98,8 @@ export function aimKind(m: KneeMatch, a: ThrowArc): AimKind {
     if (p.team === h.team) mateD = Math.min(mateD, d);
     else foeD = Math.min(foeD, d);
   }
-  if (foeD < CATCH_R && foeD < mateD) return "opponent";
-  if (mateD < CATCH_R) return limit ? "mateLimit" : "mate";
+  if (foeD < reach && foeD < mateD) return "opponent";
+  if (mateD < reach) return limit ? "mateLimit" : "mate";
   if (!insideField(m.field, a.land.x, a.land.z)) return "out";
   return limit ? "limit" : "ground";
 }
@@ -297,9 +299,9 @@ function hitsGoalStack(m: KneeMatch, a: ThrowArc) {
   const dx = land.u - from.u, dz = land.v - from.v;
   const l = dx * dx + dz * dz;
   const t = l > 0 ? Math.max(0, Math.min(1, ((st.u - from.u) * dx + (st.v - from.v) * dz) / l)) : 0;
-  if (Math.hypot(land.u - st.u, land.v - st.v) <= STACK_R + 1.2) return true;
+  if (Math.hypot(land.u - st.u, land.v - st.v) <= STACK_R + AIM_CIRCLE_R) return true;
   // Just past the stack: the flight itself crosses it.
-  if (Math.hypot(land.u - st.u, land.v - st.v) > STACK_R + 2.5) return false;
+  if (Math.hypot(land.u - st.u, land.v - st.v) > STACK_R + 2.5 + (AIM_CIRCLE_R - CATCH_R * 0.85)) return false;
   return Math.hypot(from.u + dx * t - st.u, from.v + dz * t - st.v) <= STACK_R + BALL_R;
 }
 

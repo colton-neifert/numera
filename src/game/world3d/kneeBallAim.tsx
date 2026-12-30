@@ -3,7 +3,7 @@ import { useEffect, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { kneeLive } from "./kneeBallLive";
-import { CATCH_R, type ThrowArc } from "./kneeBallRules";
+import { AIM_CIRCLE_R, CATCH_R, type ThrowArc } from "./kneeBallRules";
 import { AIM_COLORS, aimKind, fillArcPoints, makeArcBuffer, reuseAimArc, type AimKind } from "./kneeBallInput";
 import { installKneeInput, updateKneeInput } from "./kneeBallControls";
 
@@ -39,7 +39,7 @@ function makeAim() {
   outer.renderOrder = 21;
   fill.renderOrder = 20;
   ring.add(fill, outer);
-  ring.scale.setScalar(CATCH_R * 0.85);
+  ring.scale.setScalar(AIM_CIRCLE_R);
   ring.visible = false;
   root.add(ring);
 

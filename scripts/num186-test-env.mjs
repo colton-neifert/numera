@@ -120,6 +120,7 @@ export async function kneeTestEnv() {
     for (const k of Object.keys(E.I.touchState)) E.I.touchState[k] = typeof E.I.touchState[k] === "number" ? 0 : false;
     E.I.clearQueuedInput();
     const m = E.S.makeMatch(E.R.kneeBallHome());
+    E.L.seedKneeSpread(186);
     E.A.attachKneeMatch(m, 0);
     E.m = m;
     E.h = E.S.heroOf(m);
