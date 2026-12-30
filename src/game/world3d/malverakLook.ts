@@ -830,8 +830,8 @@ export function armGeo(s: number) {
 /** Forearm cuff: wide dark purple band with gold edges and a gold-set diamond gem on the outside. Built in arm space on the sculpted forearm, then moved into forearm-group space. */
 /** Royal dark-purple bracers with snug closed-loop gold rims, tall pointed top crest, and outer diamond gem. */
 export function cuffGeos(s: number) {
-  const pTop = V(s * 0.322, -0.115, 0.055);
-  const pBot = V(s * 0.330, -0.285, 0.160);
+  const pTop = V(s * 0.322, -0.075, 0.035);
+  const pBot = V(s * 0.330, -0.335, 0.185);
   const axis = pBot.clone().sub(pTop);
   const dir = axis.clone().normalize();
   const outX = V(s, 0, 0.25).normalize();
@@ -841,8 +841,8 @@ export function cuffGeos(s: number) {
   const segs = 20, rows = 6;
   const pt = (t: number, u: number, dr = 0): [number, number, number] => {
     const a = u * Math.PI * 2;
-    const crest = Math.pow(Math.max(0, Math.cos(a)), 3) * 0.064;
-    const baseR = lerp(0.172, 0.148, t) + dr;
+    const crest = Math.pow(Math.max(0, Math.cos(a - 0.55)), 2.0) * 0.15 * (1 - t);
+    const baseR = lerp(0.222, 0.2, t) + dr;
     const c = pTop.clone().lerp(pBot, t).addScaledVector(dir, -(1 - t) * crest);
     const p = c.addScaledVector(radX, Math.cos(a) * baseR).addScaledVector(sideZ, Math.sin(a) * baseR);
     return [p.x, p.y, p.z];
@@ -858,18 +858,18 @@ export function cuffGeos(s: number) {
     const p1 = pt(0, i / segs, 0.004); topRim.push(V(p1[0], p1[1], p1[2]));
     const p2 = pt(1, i / segs, 0.004); botRim.push(V(p2[0], p2[1], p2[2]));
   }
-  const gemPos = pt(0.46, 0, 0.014);
-  const bezel = new THREE.OctahedronGeometry(0.060, 0);
+  const gemPos = pt(0.5, 0.55 / (Math.PI * 2), 0.03);
+  const bezel = new THREE.OctahedronGeometry(0.11, 0);
   bezel.scale(0.35, 1.15, 0.85);
   bezel.translate(gemPos[0], gemPos[1], gemPos[2]);
 
   // Thick flat gold bands round the top and bottom of the cuff, and a pointed gold crest framing the diamond gem.
-  const crestFrame = new THREE.OctahedronGeometry(0.092, 0);
+  const crestFrame = new THREE.OctahedronGeometry(0.16, 0);
   crestFrame.scale(0.32, 1.45, 0.95);
   crestFrame.translate(gemPos[0] - s * 0.004, gemPos[1] + 0.012, gemPos[2]);
   const gold = merge([
-    goldBand(densifyClosed(topRim, 2), 0.040, 0.018, dir, { closed: true, proud: 0.004 }),
-    goldBand(densifyClosed(botRim, 2), 0.040, 0.018, dir, { closed: true, proud: 0.004 }),
+    goldBand(densifyClosed(topRim, 2), 0.062, 0.026, dir, { closed: true, proud: 0.004 }),
+    goldBand(densifyClosed(botRim, 2), 0.062, 0.026, dir, { closed: true, proud: 0.004 }),
     plain(crestFrame),
     plain(bezel),
   ], false);

@@ -254,7 +254,7 @@ export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?:
               <mesh geometry={G.cuffGold[1]}>
                 <meshToonMaterial color={C.gold} gradientMap={grad} />
               </mesh>
-              <mesh position={G.cuffGemAt[1]} scale={[0.45, 1.1, 0.8]}>
+              <mesh position={G.cuffGemAt[1]} scale={[0.55, 2.1, 1.6]}>
                 <octahedronGeometry args={[0.06, 0]} />
                 <meshBasicMaterial color={C.gem} toneMapped={false} />
               </mesh>
@@ -273,7 +273,7 @@ export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?:
               <mesh geometry={G.cuffGold[0]}>
                 <meshToonMaterial color={C.gold} gradientMap={grad} />
               </mesh>
-              <mesh position={G.cuffGemAt[0]} scale={[0.45, 1.1, 0.8]}>
+              <mesh position={G.cuffGemAt[0]} scale={[0.55, 2.1, 1.6]}>
                 <octahedronGeometry args={[0.06, 0]} />
                 <meshBasicMaterial color={C.gem} toneMapped={false} />
               </mesh>
