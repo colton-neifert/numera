@@ -12,10 +12,10 @@ import { live } from "../world3d/live";
 import { fieldHeight, pathU, PATH_RUNS, standingInWater, VX, VZ, VR, VILLAGE_LOTS, vWorld } from "../world3d/field";
 import { CITY, CITY_R, CITY_NAME, GATES, PLAZA_R } from "../world3d/cityShape";
 import { ALDERHAVEN_SITE, NAMED_ISLANDS, SEA_Y, coastQ, coreKeep, islandBiome, islandMacro, snowW, vnoise } from "../world3d/island/islandShape";
-import { ALDERHAVEN_BUILDINGS } from "../world3d/alderhavenRules";
 import { drawPeak, fitPeakToLand } from "../worldMapArt";
 import { drawDottedPathRuns, drawInkRiversAndPaths, drawInkCoast, parchmentLand, parchmentWater } from "../worldMapInk";
 import { inkHouse } from "../worldMapInkHouses";
+import { drawCompassRose, drawInnSymbol, drawSeaSerpent, drawVolcanoSymbol } from "../worldMapSymbols";
 import { drawMeadowDetail, drawOakstead, heroNearOakstead, OAKSTEAD } from "../worldMapVillage";
 import { buildMapFeatures, clampPan, mapFit, mapProject, mapUnproject, type MapView } from "../worldMapView";
 import { useGame } from "../store";
@@ -475,6 +475,15 @@ function illustrate(c: HTMLCanvasElement) {
     drawInkCoast(fd, coastLand, W, H);
   }
   g.putImageData(finished, 0, 0);
+  // NUM-187: ink symbols. Volcano replaces nothing; it stands on the Ember Peak crater.
+  {
+    const bx = (x: number) => (x - B.x0) / SX;
+    const bz = (z: number) => (z - B.z0) / SZ;
+    drawVolcanoSymbol(g, bx(-960), bz(800) + 4, 1.05);
+    drawInnSymbol(g, bx(ALDERHAVEN_SITE.x - 46) , bz(ALDERHAVEN_SITE.z + 6) + 22, 0.9);
+    drawCompassRose(g, bx(3300), bz(2700), 1);
+    drawSeaSerpent(g, bx(-2600), bz(2300), 1.25);
+  }
   drawDottedPathRuns(g, PATH_RUNS, (x, z) => [(x - B.x0) / SX, (z - B.z0) / SZ], landMask, W, H);
 }
 
