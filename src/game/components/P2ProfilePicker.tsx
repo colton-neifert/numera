@@ -5,7 +5,7 @@
  */
 import { useState } from "react";
 import { activeSlot, createP2SaveSlot, readSlots, type FileSlot } from "../saves";
-import { BOY_LOOK, GIRL_LOOK, type HeroLookPick } from "../looks";
+import { BOY_LOOK, P2_LOOK, type HeroLookPick } from "../looks";
 
 const TUNIC_SWATCHES = ["#1f9d85", "#3a6a32", "#3b6ea5", "#9a82c8", "#c24b4b", "#d48a2c"] as const;
 const HAIR_SWATCHES = ["#6e4a2d", "#d5ae6d", "#2a201c", "#8a4a26", "#b84a2a", "#d8d0c4"] as const;
@@ -27,15 +27,13 @@ export function P2ProfilePicker({ onClose, onJoined }: { onClose: () => void; on
   const [error, setError] = useState<string | null>(null);
   const [creatingSlot, setCreatingSlot] = useState<number | null>(null);
   const [newName, setNewName] = useState("");
-  const [newGender, setNewGender] = useState<"boy" | "girl">("boy");
   const [newLook, setNewLook] = useState<HeroLookPick>(() => ({ ...BOY_LOOK, tunic: "#1f9d85" }));
 
   const eligible = eligibleP2Slots(slots, p1Slot);
 
   const joinWithProfile = (profile: P2ProfileInfo) => {
     const st = useGame.getState();
-    st.setP2Gender(profile.heroGender);
-    st.setP2Look(profile.heroLook);
+    st.setP2Look({ ...P2_LOOK, ...profile.heroLook });
     setSplitScreen(true, profile);
     sfx.ok();
     onJoined(profile);
@@ -58,7 +56,7 @@ export function P2ProfilePicker({ onClose, onJoined }: { onClose: () => void; on
       setError("Enter a hero name for Player 2.");
       return;
     }
-    const created = createP2SaveSlot(creatingSlot, trimmed, newGender, newLook);
+    const created = createP2SaveSlot(creatingSlot, trimmed, undefined, newLook);
     const updated = readSlots();
     setSlots(updated);
     if (!created.empty) {
@@ -66,12 +64,6 @@ export function P2ProfilePicker({ onClose, onJoined }: { onClose: () => void; on
       setError(null);
       joinWithProfile(prof);
     }
-  };
-
-  const switchGender = (g: "boy" | "girl") => {
-    setNewGender(g);
-    const base = g === "girl" ? GIRL_LOOK : BOY_LOOK;
-    setNewLook((cur) => ({ ...base, tunic: cur.tunic, skin: cur.skin, hair: cur.hair, eyes: cur.eyes }));
   };
 
   return (
@@ -143,7 +135,7 @@ export function P2ProfilePicker({ onClose, onJoined }: { onClose: () => void; on
                       className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-white/30 text-lg font-black shadow"
                       style={{ background: prof.heroLook.tunic }}
                     >
-                      {prof.heroGender === "girl" ? "👧" : "🧑"}
+                      🧑
                     </span>
                     <div>
                       <div className="font-bold text-[#f6f1e6]">
@@ -201,23 +193,6 @@ export function P2ProfilePicker({ onClose, onJoined }: { onClose: () => void; on
                         placeholder="e.g. Mira, Wren, Tess..."
                         className="mt-1 w-full rounded-lg border border-white/20 bg-black/40 px-3 py-2 text-sm text-white outline-none focus:border-[#3fe0c0]"
                       />
-                    </div>
-                    <div className="flex gap-2">
-                      {(["boy", "girl"] as const).map((g) => (
-                        <button
-                          key={g}
-                          type="button"
-                          onClick={() => switchGender(g)}
-                          className={
-                            "flex-1 rounded-lg border px-3 py-1.5 text-xs font-bold " +
-                            (newGender === g
-                              ? "border-[#3fe0c0] bg-[#3fe0c0]/20 text-white"
-                              : "border-white/20 bg-black/30 text-white/70")
-                          }
-                        >
-                          {g === "boy" ? "Boy Hero" : "Girl Hero"}
-                        </button>
-                      ))}
                     </div>
                     <div className="grid grid-cols-2 gap-2 text-[11px]">
                       <div>

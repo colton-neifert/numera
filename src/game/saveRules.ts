@@ -12,7 +12,7 @@ import {
   LASHES,
   MOUTHS,
   NOSES,
-  lookForGender,
+  BOY_LOOK,
   type HeroLookPick,
 } from "./looks";
 
@@ -26,10 +26,10 @@ function pickHex(v: unknown, fallback: string): string {
   return typeof v === "string" && HEX.test(v) ? v : fallback;
 }
 
-/** The saved look over the gender's official look; every field validated, nothing customised is dropped. */
-export function normalizeLook(saved: Partial<HeroLookPick> | null | undefined, gender: "boy" | "girl"): HeroLookPick {
-  const base = lookForGender(gender);
-  const s = (saved ?? {}) as Partial<HeroLookPick>;
+/** The saved look over the hero's official look; every field validated. Removed hairstyles fall back to his default. */
+export function normalizeLook(saved: Partial<HeroLookPick> | null | undefined, _legacyGender?: unknown): HeroLookPick {
+  const base = BOY_LOOK;
+  const s = (saved && typeof saved === "object" ? saved : {}) as Partial<HeroLookPick>;
   const blushAmt = typeof s.blushAmt === "number" && Number.isFinite(s.blushAmt) ? Math.max(0, Math.min(1, s.blushAmt)) : base.blushAmt;
   return {
     hair: pickHex(s.hair, base.hair),
@@ -54,6 +54,18 @@ export function normalizeLook(saved: Partial<HeroLookPick> | null | undefined, g
     blushOn: typeof s.blushOn === "boolean" ? s.blushOn : base.blushOn,
     // NUM-93: Leg Height slider (old saves: 1, the designed legs).
     legH: clampLegH(s.legH),
+  };
+}
+
+/** Old saved heroes (including the removed girl hero) become the boy hero; names, progress and shared customisation stay. */
+export function migrateHero<T extends { heroGender?: unknown; heroLook?: HeroLookPick }>(data: T): T {
+  const hair = data.heroLook && typeof data.heroLook === "object" ? data.heroLook.hairStyle : undefined;
+  const removedHair = hair !== undefined && !HAIR_STYLES.some((h) => h.id === hair);
+  if (data.heroGender === "boy" && !removedHair) return data;
+  return {
+    ...data,
+    heroGender: "boy",
+    ...(data.heroLook !== undefined ? { heroLook: normalizeLook(data.heroLook) } : {}),
   };
 }
 

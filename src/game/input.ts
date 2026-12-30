@@ -1038,7 +1038,7 @@ declare global {
       startQuiz?: () => void;
       pause?: () => void;
       mute?: () => void;
-      newGame?: (name: string, gender: "boy" | "girl", look?: Record<string, unknown>) => void;
+      newGame?: (name: string, legacyGender?: unknown, look?: Record<string, unknown>) => void;
       save?: () => void;
       resume?: (i?: number) => void;
       state?: () => Record<string, unknown>;

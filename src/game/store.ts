@@ -11,7 +11,6 @@ import { splitCoop, damageSplit } from "./world3d/splitCoop";
 import { resetCornMazeRun } from "./world3d/cornMazeActs";
 import { beginDoorUse } from "./world3d/shopDoorStart";
 import { sfx, setMusicMix, setSfxMix, setTalkMix, setAmbMix, playHeroVocal } from "./audio";
-import { heroVoiceWho } from "./heroVoices";
 
 /** Push saved mixer levels into the audio graph (safe before the AudioContext exists). */
 export function applyVol(v?: { music: number; sfx: number; talk: number; amb: number }) {
@@ -21,7 +20,7 @@ export function applyVol(v?: { music: number; sfx: number; talk: number; amb: nu
   setTalkMix(v.talk);
   setAmbMix(v.amb);
 }
-import { DEFAULT_LOOK, P2_LOOK, lookForGender, type HeroLookPick } from "./looks";
+import { DEFAULT_LOOK, P2_LOOK, type HeroLookPick } from "./looks";
 import { COOKS, PANTRY, normPantry, type CookRaw, type DishIng, type PantryId, type RawFood } from "./pantry";
 import { SPEED_FOOD_S, addYellow, dishInfo, fillRed, foodEffects, healRed, keepYellow, planDish } from "./kitchen106";
 import { LOOT_MAX, normParts, type PartId } from "./loot";
@@ -110,10 +109,10 @@ type GameStore = {
   doorQuiz: { houseId: string; tries: number; kind: "door" | "chest" | "heart" | "fish" | "shake" | "shroom" | "talk" | "read" | "climb" | "pack" | "wake" | "mail" | "menu" | "host" | "boss" | "core"; need?: number } | null;
   lastResult: "win" | "lose" | null;
   heroName: string;
-  heroGender: "boy" | "girl";
+  heroGender: "boy";
   heroLook: HeroLookPick;
   /** NUM-45 Run 547 CUSTOMIZER: Player 2's own hero (split screen / future online), kept on this device. */
-  p2Gender: "boy" | "girl";
+  p2Gender: "boy";
   p2Look: HeroLookPick;
   /** Player 2 has picked their own look (until then the default is nudged away from Player 1's). */
   p2Picked: boolean;
@@ -192,9 +191,7 @@ type GameStore = {
   sendMail: (npcId: string, body?: string) => void;
   addMailReply: (letter: CustomLetter) => void;
   setHeroName: (name: string) => void;
-  setHeroGender: (g: "boy" | "girl") => void;
   setHeroLook: (look: Partial<HeroLookPick>) => void;
-  setP2Gender: (g: "boy" | "girl") => void;
   setP2Look: (look: Partial<HeroLookPick>) => void;
   markMetNpc: (id: string) => void;
   openChest: (id: string) => boolean;
@@ -356,20 +353,21 @@ export function normMathSpots(v: unknown): MathSpotsSave {
 
 /** Run 547: Player 2's look lives on this device (localStorage), not in a save file. */
 const P2_KEY = "numera.p2look";
-function readP2(): { p2Gender: "boy" | "girl"; p2Look: HeroLookPick; p2Picked: boolean } {
+function readP2(): { p2Gender: "boy"; p2Look: HeroLookPick; p2Picked: boolean } {
   try {
     const raw = typeof localStorage !== "undefined" ? localStorage.getItem(P2_KEY) : null;
     if (raw) {
       const o = JSON.parse(raw) as { gender?: string; look?: Partial<HeroLookPick> };
-      const g = o.gender === "girl" ? "girl" : "boy";
-      return { p2Gender: g, p2Look: normalizeLook(o.look, g), p2Picked: true };
+      const p2Look = normalizeLook(o.look);
+      if (o.gender !== "boy" || (o.look && o.look.hairStyle !== undefined && o.look.hairStyle !== p2Look.hairStyle)) writeP2("boy", p2Look);
+      return { p2Gender: "boy", p2Look, p2Picked: true };
     }
   } catch {
     /* fall back to the default Player 2 */
   }
   return { p2Gender: "boy", p2Look: { ...P2_LOOK }, p2Picked: false };
 }
-function writeP2(gender: "boy" | "girl", look: HeroLookPick) {
+function writeP2(gender: "boy", look: HeroLookPick) {
   try {
     localStorage.setItem(P2_KEY, JSON.stringify({ gender, look }));
   } catch {
@@ -551,15 +549,9 @@ export const useGame = create<GameStore>()(
         });
       },
       setHeroName: (name) => set({ heroName: name.trim().slice(0, 12) }),
-      setHeroGender: (g) => set({ heroGender: g, heroLook: lookForGender(g) }),
       setHeroLook: (look) => set({ heroLook: { ...get().heroLook, ...look } }),
-      setP2Gender: (g) => {
-        const p2Look = g === "boy" ? { ...P2_LOOK } : { ...lookForGender("girl"), hair: "#8a4a26", eyes: "#24345e", tunic: "#9a82c8", hairStyle: "twins" as const, freckles: true };
-        set({ p2Gender: g, p2Look, p2Picked: true });
-        writeP2(g, p2Look);
-      },
       setP2Look: (look) => {
-        const p2Look = normalizeLook({ ...get().p2Look, ...look }, get().p2Gender);
+        const p2Look = normalizeLook({ ...get().p2Look, ...look });
         set({ p2Look, p2Picked: true });
         writeP2(get().p2Gender, p2Look);
       },
@@ -1028,7 +1020,6 @@ export const useGame = create<GameStore>()(
       },
       setHeroOutfit: (o) => set(o ? { heroOutfit: normHeroOutfit(o), wearSuit: "", shirtOff: false } : { heroOutfit: "" }),
       setShirtOff: (v) => {
-        if (v && get().heroGender === "girl") return;
         set(v ? { shirtOff: true, wearSuit: "", heroOutfit: "" } : { shirtOff: false });
       },
       grantGem: (id) => {
@@ -1734,7 +1725,7 @@ export const useGame = create<GameStore>()(
         defeated: s.defeated,
         collected: s.collected,
         heroName: s.heroName,
-        heroGender: s.heroGender,
+        heroGender: "boy",
         heroLook: s.heroLook,
         kitGiven: Boolean(s.kitGiven),
         metNpcs: s.metNpcs,
@@ -1796,8 +1787,10 @@ export const useGame = create<GameStore>()(
         return {
           ...current,
           ...p,
-          // Keep the custom look on reload (this used to reset it to the gender default every time).
-          heroLook: normalizeLook(p.heroLook, p.heroGender === "girl" ? "girl" : "boy"),
+          // Keep the custom look on reload (this used to reset it to the default every time).
+          heroGender: "boy",
+          p2Gender: "boy",
+          heroLook: normalizeLook(p.heroLook),
           kitGiven: Boolean(p.kitGiven),
           mathRung: clampRung((p.grade as GradeBand) ?? current.grade, typeof p.mathRung === "number" ? p.mathRung : undefined),
           mathStreak: typeof p.mathStreak === "number" ? p.mathStreak : 0,
@@ -1852,10 +1845,3 @@ export function worldUnlocked(
   return cleared.includes(WORLD_ORDER[idx - 1]!);
 }
 
-// NUM-99: keep the hero voice genders (Player 1 and Player 2) in step with the store for audio.ts.
-heroVoiceWho.gender = useGame.getState().heroGender === "girl" ? "girl" : "boy";
-heroVoiceWho.p2Gender = useGame.getState().p2Gender === "girl" ? "girl" : "boy";
-useGame.subscribe((st) => {
-  heroVoiceWho.gender = st.heroGender === "girl" ? "girl" : "boy";
-  heroVoiceWho.p2Gender = st.p2Gender === "girl" ? "girl" : "boy";
-});

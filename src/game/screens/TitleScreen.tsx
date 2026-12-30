@@ -14,6 +14,8 @@ import { ForgeCinema } from "../intro/ForgeCinema";
 import { StoryShot, shotFromVid } from "../intro/StoryShot";
 import { eraseSlot, enterSavedPlace, loadSlot, patchSlotHero, readSlots, startNew, type FileSlot } from "../saves";
 import { useGame } from "../store";
+import { DEFAULT_LOOK } from "../looks";
+import { normalizeLook } from "../saveRules";
 import { CharacterCustomizer } from "./CharacterCustomizer";
 import { TitleRide } from "./TitleRide";
 import type { GradeBand } from "../types";
@@ -30,7 +32,6 @@ export function TitleScreen() {
   const setGrade = useGame((s) => s.setGrade);
   const heroName = useGame((s) => s.heroName);
   const setHeroName = useGame((s) => s.setHeroName);
-  const setHeroGender = useGame((s) => s.setHeroGender);
   const setHeroLook = useGame((s) => s.setHeroLook);
   const heroLook = useGame((s) => s.heroLook);
   const { isPending } = useCurrentUserState();
@@ -52,13 +53,10 @@ export function TitleScreen() {
     setBeat(0);
     setPhase("hero"); // NUM-87 OPENING: no brick-wall title text; the 3D opening plays in the game
   }, []);
-  const [kind, setKind] = useState<"boy" | "girl">("boy");
   /** Run 547: a New Game always starts the customizer from the fresh official look (no clothes from an old file). */
   const freshDone = useRef(false);
-  const freshHero = (g: "boy" | "girl") => {
-    setKind(g);
-    setHeroGender(g);
-    useGame.setState({ heroOutfit: "", wearSuit: "", shirtOff: false });
+  const freshHero = () => {
+    useGame.setState({ heroGender: "boy", heroLook: { ...DEFAULT_LOOK }, heroOutfit: "", wearSuit: "", shirtOff: false });
   };
   const story = phase === "story";
   const started = useRef(false);
@@ -308,10 +306,7 @@ export function TitleScreen() {
                         sfx.select();
                         setFile(i);
                         setDraft(s.name);
-                        const g = s.data.heroGender === "girl" ? "girl" : "boy";
-                        setKind(g);
-                        setHeroGender(g);
-                        setHeroLook(s.data.heroLook ?? {});
+                        setHeroLook(normalizeLook(s.data.heroLook));
                         setPhase("edit");
                       }}
                     >
@@ -373,7 +368,7 @@ export function TitleScreen() {
                 e.stopPropagation();
                 const name = cleanName(draft);
                 setHeroName(name);
-                if (!freshDone.current) freshHero(kind);
+                if (!freshDone.current) freshHero();
                 freshDone.current = true;
                 try {
                   sfx.select();
@@ -386,7 +381,7 @@ export function TitleScreen() {
                 e.preventDefault();
                 const name = cleanName(draft);
                 setHeroName(name);
-                if (!freshDone.current) freshHero(kind);
+                if (!freshDone.current) freshHero();
                 freshDone.current = true;
                 try {
                   setPhase("look");
@@ -400,18 +395,13 @@ export function TitleScreen() {
           </div>
         </div>
       ) : phase === "look" || phase === "editlook" ? (
-        // NUM-45 Run 547 CHARACTER CUSTOMIZER (Kal): pick Boy or Girl, hair, eyes, freckles, blush and tunic with a live
+        // NUM-45 Run 547 CHARACTER CUSTOMIZER (Kal): pick hair, eyes, freckles, blush and tunic with a live
         // 3D preview, or go straight on with the fresh default look.
         <CharacterCustomizer
           look={heroLook}
-          gender={kind}
           kicker={phase === "look" ? cleanName(draft) || "Scholar" : `File ${file + 1}`}
           title="Make your hero"
           onLook={(p) => setHeroLook(p)}
-          onGender={(g) => {
-            setKind(g);
-            setHeroGender(g);
-          }}
           footer={
             <div className="flex gap-2">
               <Button
@@ -467,7 +457,7 @@ export function TitleScreen() {
                 sfx.open();
                 setHeroName(name);
                 // Run 547: keep (or save the newly customized) look; this used to reset every file to the boy hero.
-                patchSlotHero(file, name, kind, useGame.getState().heroLook);
+                patchSlotHero(file, name, undefined, useGame.getState().heroLook);
                 setSlots(readSlots());
                 setPhase("files");
               }}
@@ -545,7 +535,7 @@ export function TitleScreen() {
                 setHeroName(cleanName(draft));
                 // Run 547: start the file with the hero just made in the Character Customizer.
                 const st = useGame.getState();
-                startNew(file, cleanName(draft), g, st.heroGender === "girl" ? "girl" : "boy", st.heroLook);
+                startNew(file, cleanName(draft), g, undefined, st.heroLook);
                 live.storybook = "new";
               }}
             >

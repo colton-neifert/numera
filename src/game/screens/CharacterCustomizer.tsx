@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { sfx } from "../audio";
-import { CUSTOM_OPTS, HERO_EYE_SHAPES, LEG_H_MAX, LEG_H_MIN, clampLegH, hairsFor, type HeroLookPick } from "../looks";
+import { CUSTOM_OPTS, HERO_EYE_SHAPES, LEG_H_MAX, LEG_H_MIN, clampLegH, BOY_HAIRS, type HeroLookPick } from "../looks";
 import { LookCanvas } from "./LookCanvas";
 
 /**
- * NUM-45 Run 547 CHARACTER CUSTOMIZER (Kal): Boy or Girl, five real 3D hair shapes each, hair colour, four eye
+ * NUM-45 Run 547 CHARACTER CUSTOMIZER (Kal): five real 3D hair shapes, hair colour, four eye
  * shapes, eye colour, freckles, blush, tunic colour and skin tone, with a live 3D preview that updates on every tap.
  * Big, round, iPad-sized buttons in four tabs so a kid can pick fast or just press the button with the defaults.
  * Used for Player 1 on New Game / Edit and for Player 2 in the split-screen settings.
@@ -84,17 +84,13 @@ function Toggle({ on, label, onChange, testid }: { on: boolean; label: string; o
 
 export function CharacterCustomizer({
   look,
-  gender,
   onLook,
-  onGender,
   title,
   kicker,
   footer,
 }: {
   look: HeroLookPick;
-  gender: "boy" | "girl";
   onLook: (patch: Partial<HeroLookPick>) => void;
-  onGender: (g: "boy" | "girl") => void;
   title: string;
   kicker?: string;
   footer?: ReactNode;
@@ -111,34 +107,14 @@ export function CharacterCustomizer({
   return (
     <div className="relative z-10 mx-auto flex min-h-0 w-full max-w-6xl flex-1 flex-col gap-4 overflow-hidden px-4 pt-2 pb-4 md:flex-row" data-testid="character-customizer">
       <div className="relative min-h-64 flex-1 overflow-hidden rounded-3xl border-4 border-white/80 shadow-xl md:min-h-0">
-        <LookCanvas look={look} gender={gender} zoom={tab === "clothes" ? "full" : "face"} className="absolute inset-0 size-full" />
+        <LookCanvas look={look} zoom={tab === "clothes" ? "full" : "face"} className="absolute inset-0 size-full" />
         <div className="pointer-events-none absolute top-3 left-4">
           {kicker ? <p className="text-[11px] font-semibold tracking-[0.2em] text-[#2a4a6a]/70 uppercase">{kicker}</p> : null}
           <h1 className="font-display text-3xl leading-none font-semibold text-[#2a3a5a] drop-shadow-[0_1px_0_rgba(255,255,255,0.8)]">{title}</h1>
         </div>
       </div>
       <div className="flex w-full flex-col overflow-hidden rounded-3xl border-4 border-white/80 bg-[#fbf3de] shadow-xl md:w-[25rem]">
-        <div className="grid grid-cols-2 gap-2 p-3 pb-2" data-testid="gender-pick">
-          {(["boy", "girl"] as const).map((g) => (
-            <button
-              key={g}
-              type="button"
-              aria-pressed={gender === g}
-              onClick={() => {
-                try {
-                  sfx.select();
-                } catch {
-                  /* ignore */
-                }
-                onGender(g);
-              }}
-              className={`min-h-12 rounded-xl border-2 text-lg font-bold ${gender === g ? "border-[#f2b632] bg-[#ffd86a] text-[#4a2a08]" : "border-[#e4d6b4] bg-white text-[#6a5a3a]"}`}
-            >
-              {g === "boy" ? "Boy" : "Girl"}
-            </button>
-          ))}
-        </div>
-        <div className="grid grid-cols-4 gap-1.5 px-3" role="tablist">
+        <div className="grid grid-cols-4 gap-1.5 px-3 pt-3" role="tablist">
           {TABS.map((t) => (
             <button
               key={t.id}
@@ -159,7 +135,7 @@ export function CharacterCustomizer({
             <>
               <div>
                 <Label>Hair style</Label>
-                <Chips opts={hairsFor(gender)} value={look.hairStyle} onPick={(id) => pick({ hairStyle: id })} testid="hair-styles" />
+                <Chips opts={BOY_HAIRS} value={look.hairStyle} onPick={(id) => pick({ hairStyle: id })} testid="hair-styles" />
               </div>
               <div>
                 <Label>Hair color</Label>

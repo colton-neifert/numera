@@ -418,7 +418,7 @@ function useOwned(): PackEntry[] {
     });
   {
     // Run 161 SHIRT_OFF (Payton): the boy hero can take the tunic off here (villagers will have something to say).
-    const canStrip = g.heroGender !== "girl" && !g.wearSuit;
+    const canStrip = !g.wearSuit;
     list.push({
       id: "tunic",
       name: "Hero’s Tunic",
