@@ -124,14 +124,14 @@ describe("xbox pad mapping", () => {
     assert.deepEqual(types(held), ["wheel:true"]);
   });
 
-  it("run 513: LB is the square bomb (no sprint, no wheel); a left-stick click sprints; D-pad left/right cycle items", () => {
+  it("NUM-245: LB holds the shield (no sprint, no wheel); a left-stick click sprints; D-pad left/right cycle items", () => {
     const h = freshHolds();
     const down = mapPadFrame(emptySample(), sample({ LB: true }), "field", 0, h, false);
-    assert.deepEqual(types(down), ["bombLb"]);
+    assert.deepEqual(down.actions, [{ type: "shieldBtn", held: true }]);
     const still = mapPadFrame(sample({ LB: true }), sample({ LB: true }), "field", WHEEL_HOLD_MS + 50, h, false);
     assert.deepEqual(types(still), []);
     const up = mapPadFrame(sample({ LB: true }), sample({}), "field", WHEEL_HOLD_MS + 80, h, false);
-    assert.deepEqual(types(up), []);
+    assert.deepEqual(up.actions, [{ type: "shieldBtn", held: false }]);
     const lsDown = mapPadFrame(emptySample(), sample({ LS: true }), "field", 0, freshHolds(), false);
     assert.deepEqual(types(lsDown), ["sprint"]);
     // LB + LS together: the bomb press plus the sprint

@@ -6148,6 +6148,7 @@ function Player({
           } else live.combo = (step + 1) % 3;
           live.heavySeed = Math.random() * 1000;
           live.swinging = true;
+          live.swingSeq = (live.swingSeq ?? 0) + 1; // NUM-245: smash targets count one hit per swing
           live.swingU = inFlurry ? flurryCarry : 0;
           beginMelee(spearNow);
           cutCue.current = 0;

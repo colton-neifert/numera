@@ -14,7 +14,7 @@ test("NUM-114: source wiring for P2 real equipped gear, outfitOverride, recharge
   assert.match(cb, /<P2BombMesh \/>/);
   assert.match(cb, /<CoopTetherBeam \/>/);
   assert.match(cb, /stepCoopTether\(/);
-  assert.match(cb, /applyBombCmd\(/);
+  assert.doesNotMatch(cb, /applyBombCmd\(/); // NUM-245: P2 bombs are gone
   assert.match(cb, /consumeP2Arrow\(/);
 
   const kit = src("src/game/world3d/people/heroOutfitKit.tsx");
@@ -34,7 +34,7 @@ test("NUM-114: source wiring for P2 real equipped gear, outfitOverride, recharge
   assert.match(ov, /tabBtn\("food",/);
   assert.match(ov, /p2-pack-tab-/);
   assert.match(ov, /tabBtn\("items",/);
-  assert.match(ov, /p2-bomb-badge/);
+  assert.doesNotMatch(ov, /p2-bomb-badge/); // NUM-245: P2 bomb badge is gone
   assert.match(ov, /p2-tether-badge/);
   assert.match(ov, /p2-controls-hint/);
 

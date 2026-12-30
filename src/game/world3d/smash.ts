@@ -17,22 +17,30 @@ let slashWas = false;
 let swingSeq = 0;
 let swingFlurry = false;
 let swingAt = { x: 0, z: 0, r: 2 };
-let syncedFrame = -1;
 
-/** Once per frame: notice when a new swing's slash starts. */
+let lastSeq = -1;
+
+/**
+ * Notice a new swing. live.swingSeq goes up when each swing (and each flurry stab) starts; the slash shows a
+ * few frames later. Targets only poll while the hero is near, so this never relies on seeing the gap.
+ */
 function sync() {
-  const f = live.playT;
-  if (f === syncedFrame) return;
-  syncedFrame = f;
   const s = live.slash;
   const on = Boolean(s) && live.holding === "sword";
-  if (on && !slashWas && s) {
+  const seq = live.swingSeq ?? 0;
+  if (seq !== lastSeq) {
+    lastSeq = seq;
+    pending = true;
+  }
+  if (on && s && (pending || (!slashWas && seq === 0))) {
     swingSeq++;
     swingFlurry = spearFlurry.phase === "flurry";
     swingAt = { x: s.x, z: s.z, r: s.r ?? 2 };
+    pending = false;
   }
   slashWas = on;
 }
+let pending = false;
 
 const seenBy = new Map<string, number>();
 
@@ -75,4 +83,6 @@ export function resetSmash() {
   seenBy.clear();
   slashWas = false;
   swingSeq = 0;
+  lastSeq = -1;
+  pending = false;
 }

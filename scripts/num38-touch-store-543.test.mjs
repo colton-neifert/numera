@@ -49,9 +49,9 @@ test("touch C buttons: a short tap uses the item; only a 550 ms hold opens the p
   assert.ok(flat.includes("if (hold.current === -1) { hold.current = 0; return; } window.clearTimeout(hold.current); hold.current = 0; if (!it) setPick(i); else pressC(i);"));
 });
 
-test("touch Bombs C button: LB takes out / blows up; while held it puts the bomb down", () => {
-  const bomb = cbtn.slice(cbtn.indexOf('if (it === "bomb") {'), cbtn.indexOf('if (!it) return;'));
-  assert.match(bomb, /if \(bombBall\.phase === "held"\) queueBombDrop\(\);\s*else queueBomb\(\);/);
+test("NUM-245: the old touch Bombs C button no longer takes out a bomb", () => {
+  assert.doesNotMatch(cbtn, /queueBombDrop\(\)/);
+  assert.doesNotMatch(cbtn, /queueBomb\(\)/);
 });
 
 test("bomb ball: take out -> throw -> detonate -> cooldown -> idle, and drop at the feet", async () => {

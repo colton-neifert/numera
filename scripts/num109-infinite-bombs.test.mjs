@@ -34,7 +34,7 @@ const g = () => S.useGame.getState();
 test("no bomb ammo granted on unlock, from shops/traders, from drops, or from the dev kit", () => {
   S.useGame.setState({ hasBombs: false, bombs: 0, bombsMax: 20, coins: 500 });
   g().grantBombs();
-  assert.equal(g().hasBombs, true, "unlock still works");
+  assert.equal(g().hasBombs, false, "NUM-245: bombs are gone, unlock does nothing");
   assert.equal(g().bombs, 0, "unlock gives no ammo");
   assert.equal(g().addBombs(5), 0);
   assert.equal(g().bombs, 0, "addBombs never adds a count");
@@ -106,8 +106,8 @@ test("40 bomb cycles in a row never run out, with the 1.2s recharge", () => {
 test("Wand unlocks bombs instead of adding ammo", () => {
   S.useGame.setState({ hasBombs: false, bombs: 0, currentWorld: "meadow" });
   const r = W.runWand("give 10 bombs");
-  assert.equal(r.ok, true);
-  assert.equal(g().hasBombs, true);
+  assert.equal(r.ok, false); // NUM-245: bombs are gone
+  assert.equal(g().hasBombs, false);
   assert.equal(g().bombs, 0);
   assert.doesNotMatch(r.msg, /\+?\d+ bombs/);
   assert.equal(W.EXAMPLES.some((e) => /\d+ bombs/.test(e)), false);
@@ -118,26 +118,21 @@ test("old saves with bombs: 30 load cleanly and keep bombs unlocked", () => {
   localStorage.setItem("numera-files-v2", JSON.stringify([{ empty: false, name: "Kal", hearts: 3, worlds: 0, hasSword: true, data: old }, { empty: true }, { empty: true }]));
   S.useGame.setState({ hasBombs: false, bombs: 0 });
   SV.loadSlot(0);
-  assert.equal(g().hasBombs, true, "old save keeps bombs unlocked");
+  assert.equal(g().hasBombs, false, "NUM-245: old save bombs are dropped");
+  assert.equal(g().hasShield, true, "NUM-245: every hero has a shield");
   assert.equal(g().heroName, "Kal");
-  assert.equal(g().spendBomb(), true);
+  assert.equal(g().spendBomb(), false);
   assert.equal(g().addBombs(3), 0);
   const snap = SV.snapshotSave();
-  assert.equal(snap.hasBombs, true);
+  assert.equal(snap.hasBombs, false);
 });
 
-test("BombCooldownRing / BombRechargeBadge are wired in", () => {
-  const src = read("src/game/components/BombCooldown.tsx");
-  assert.match(src, /export function BombCooldownRing/);
-  assert.match(src, /export function BombRechargeBadge/);
-  assert.match(src, /data-testid="bomb-cooldown-ring"/);
-  assert.match(src, /data-testid="bomb-recharge-badge"/);
+test("NUM-245: bomb cooldown ring / recharge badge are gone from the HUD", () => {
   const cluster = read("src/game/components/ItemCluster.tsx");
-  assert.match(cluster, /import \{ BombCooldownRing \}/);
-  assert.match(cluster, /it === "bomb" \? <BombCooldownRing \/>/);
+  assert.doesNotMatch(cluster, /BombCooldownRing/);
   const hud = read("src/game/screens/OverworldScreen.tsx");
-  assert.match(hud, /import \{ BombRechargeBadge \}/);
-  assert.match(hud, /<BombRechargeBadge/);
+  assert.doesNotMatch(hud, /BombRechargeBadge/);
 });
+
 
 await server.close();

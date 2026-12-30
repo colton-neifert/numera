@@ -131,10 +131,10 @@ describe("bomb ball physics", () => {
 });
 
 describe("xbox bomb buttons", () => {
-  it("LB press is a bomb press, not a sprint; LS still sprints", () => {
+  it("LB (old bomb button) holds the shield, not a sprint; LS still sprints", () => {
     const h = freshHolds();
     const down = mapPadFrame(emptySample(), sample({ LB: true }), "field", 0, h, false);
-    assert.deepEqual(types(down), ["bombLb"]);
+    assert.deepEqual(down.actions, [{ type: "shieldBtn", held: true }]);
     const up = mapPadFrame(sample({ LB: true }), sample({}), "field", 50, h, false);
     assert.ok(!types(up).includes("sprint"));
     const ls = mapPadFrame(emptySample(), sample({ LS: true }), "field", 0, freshHolds(), false);

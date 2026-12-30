@@ -136,7 +136,7 @@ test("wild horse ride wiring: hero follows the horse, LB / B soothes, Whoa + spa
   assert.match(src, /hurtField\(WILD\.throwHurt, true\)/);
   assert.match(src, /live\.knock = \{/);
   assert.match(src, /horseBodyGeo\(\)/);
-  assert.match(canvas, /if \(wantBomb\) live\.wildSoothe = true;/);
+  assert.match(canvas, /if \(consumeTalkOrSpare\(\)\) live\.wildSoothe = true;/); // NUM-245: F / A soothes
   assert.match(canvas, /live\.y = heightAt\(live\.x, live\.z\) \+ live\.wildHop;/);
   assert.match(canvas, /\(live\.pigRide > 0 \|\| live\.wildRide >= 0\) && consumeJump\(\)/);
   assert.match(canvas, /mounted: live\.mounted \|\| live\.wildRide >= 0/);

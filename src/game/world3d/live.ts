@@ -301,6 +301,8 @@ export const live = {
   sitAt: null as { x: number; z: number; yaw: number; warm?: boolean } | null,
   sitFresh: 0,
   slash: null as { x: number; z: number; r?: number } | null,
+  /** NUM-245: counts hero swings (each flurry stab too), so smash targets count one hit per swing. */
+  swingSeq: 0,
   /** Run 557 SNEAK_STRIKE: the current swing is a sneak strike overhead slam (about 3x damage). */
   sneakStrike: false,
   /** Run 557: the soldier id the sneak strike was aimed at (it keeps the 3x even if a campmate wakes it mid-swing). */
