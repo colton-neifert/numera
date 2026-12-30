@@ -3,7 +3,7 @@ import { moodOf } from "../../babble";
 import { useFrame } from "@react-three/fiber";
 import { useLayoutEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
 import {
-  ARM_IN, BROW_X, BROW_Y, C, EYE_X, EYE_Y, HAND_TWIST, HEAD_C, HEAD_K, HEAD_PIVOT_Y, HEAD_R, HIP_Y, LEG_K, MOUNT, TORSO_K, UPPER_DROP,
+  BROW_X, BROW_Y, C, EYE_X, EYE_Y, HAND_TWIST, HEAD_C, HEAD_K, HEAD_PIVOT_Y, HEAD_R, HIP_Y, LEG_K, MOUNT, TORSO_K, UPPER_DROP,
   browCardGeo, eyeCardGeo, eyeOrient, faceAt, hairPaint, headPoint, heroBrowMap, heroEyeMap, heroGeos, IRIS_PX, lath, legPt, patch, sm, sweep, torsoPt, V, weaveTex,
 } from "./heroProposal";
 import { live } from "../live";
@@ -728,7 +728,6 @@ export function buildFolk(s: FolkSpec): Built {
   const sleeveCol = top === "coat" || top === "robe" || top === "sweater" || top === "guard" ? s.outer : s.shirt;
   const torsoCol = top === "tunic" || top === "smock" || top === "sweater" || top === "guard" ? s.outer : s.shirt;
   const legCol = top === "overalls" ? s.pants : s.pants;
-  const skinRel = (hex: string) => hex; // relative tints are applied in merge via skin multiply
 
   /* torso (torso space) */
   const T = (g: THREE.BufferGeometry) => tf(g, TS);
@@ -1505,7 +1504,7 @@ export function FolkRig({ spec, refs, link, lift, talking, sleep, hideRoot, mood
         }
         resting.K = K;
         resting.soleY = built.soleY;
-        applyRestLimbs(kind, resting.u, b, st.clock.elapsedTime, built.rest);
+        applyRestLimbs(kind, resting.u, b, st.clock.elapsedTime, built.rest, resting.table);
         if (kind === "bed" && resting.u > 0.01) {
           // Keep the villager's morning leg kicks, lifting the legs above the mattress.
           b[J.legL]!.rotation.x += Math.abs(resting.kickL);
