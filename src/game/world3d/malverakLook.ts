@@ -1396,10 +1396,30 @@ function widenShoulders(g: THREE.BufferGeometry) {
   g.computeVertexNormals();
   return g;
 }
-function widenMouth(g: THREE.BufferGeometry) {
-  g.scale(1.9, 2.7, 1.0);
-  g.translate(0, -0.018, 0);
-  g.translate(0, 0.022 * 0.45, 0.012);
+function widenMouth(g: THREE.BufferGeometry, kind: "mouth" | "teeth" | "lips" = "mouth") {
+  // Open the mouth DOWNWARD: the upper lip and upper teeth stay just under the nose,
+  // the jaw (lower lip, lower teeth, bottom of the cavity) drops. Corners pull down into a snarl.
+  const p = g.getAttribute("position");
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i) * 1.25;
+    let y = p.getY(i);
+    const z = p.getZ(i) + 0.012;
+    const corner = Math.min(1, Math.abs(x) / 0.1);
+    if (y < 0.022) {
+      y -= 0.046 + 0.010 * corner * corner;
+    } else {
+      y -= 0.004 + 0.008 * corner * corner;
+    }
+    if (kind === "teeth") {
+      // smaller, tidier teeth: shrink each tooth toward its row
+      const row = p.getY(i) < 0.022 ? -0.044 : 0.044;
+      y = row + (y - row) * 0.72;
+      x = x; 
+    }
+    p.setXYZ(i, x, y, z);
+  }
+  p.needsUpdate = true;
+  g.computeVertexNormals();
   g.computeBoundingBox();
   return g;
 }
@@ -1462,9 +1482,9 @@ function buildAll() {
     brows: browGeos(),
     ears: earGeos(),
     hair: hairGeo(),
-    mouth: widenMouth(mouth.mouth),
-    teeth: widenMouth(mouth.teeth),
-    lips: widenMouth(mouth.lips),
+    mouth: widenMouth(mouth.mouth, "mouth"),
+    teeth: widenMouth(mouth.teeth, "teeth"),
+    lips: widenMouth(mouth.lips, "lips"),
     crown: crownGeo(),
     flames: flameGeo(),
   };
