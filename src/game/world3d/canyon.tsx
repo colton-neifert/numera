@@ -3,7 +3,7 @@ import { payOnce } from "./discovery";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { fieldHeight, heightAt } from "./field";
+import { fieldHeight, heightAt, gorgeSlabDeckY, gorgeRiverY } from "./field";
 import { live } from "./live";
 import { lamb } from "./mats";
 import { registerWaterRibbon } from "./lush/waterRuns";
@@ -15,7 +15,8 @@ import { CLEFT_X, DECK, NOTCH_X, N_WALL, RIVER_Z, S_WALL, WALL_HALF, canyonLift 
 import { useDisposable } from "./useDisposable";
 import { VolumeFall, FAR_CLIFF_FALL } from "./waterArt";
 import { creekBedMaterial, creekWaterMaterial, creekFoamMaterial } from "./fallsMesh";
-import { waterMaterial } from "./lush/water";
+import { gorgeWaterHalf } from "./canyonRiver";
+import { gorgeRiverMaterial } from "./gorgeRiverMaterial";
 import { StaticMerge } from "./staticMerge";
 
 function openAt(x: number, north: boolean) {
@@ -251,25 +252,71 @@ function Cliffs() {
  * (canyonLift +13 m), so the whole river floated ~12 m over the gorge floor. Now it follows the floor: a hand over the
  * lowest ground across the channel (the floor slopes across it in places), skipping the deck's footprint.
  */
-export function riverY(x: number, w = 4.2) {
-  const sx = Math.abs(x) < 4.5 ? (x < 0 ? -4.5 : 4.5) : x;
-  let lo = Infinity;
-  for (const dz of [-w / 2, -w / 4, 0, w / 4, w / 2]) lo = Math.min(lo, fieldHeight(sx, RIVER_Z + dz));
-  return lo + 0.1;
+export function riverY(x: number, _w = 4.2) {
+  // NUM-172: the carved river has one level surface per x (gorgeRiverY); the old lowest-ground rule would now
+  // read the bottom of the carved bed.
+  return gorgeRiverY(x);
 }
 
-function waterStrip(x0: number, x1: number, z: number, w: number) {
-  const g = new THREE.PlaneGeometry(Math.abs(x1 - x0), w, Math.ceil(Math.abs(x1 - x0) / 4), 1);
-  g.rotateX(-Math.PI / 2);
-  const cx = (x0 + x1) / 2;
-  const pos = g.attributes.position;
-  for (let i = 0; i < pos.count; i++) pos.setY(i, riverY(cx + pos.getX(i), w));
+/**
+ * NUM-172: the river ribbon follows the carved channel: rows across from one bank to the other, edges just past
+ * the water line where the bed meets the surface, aEdge 0 mid-stream rising to 1 at the banks (soft, see-through
+ * edges), and aFlow = downstream direction so the water shader drifts along the river.
+ */
+function waterStrip(x0: number, x1: number, z: number, _w: number) {
+  const step = 0.75;
+  const nx = Math.ceil((x1 - x0) / step);
+  const rows = [-1.04, -0.9, -0.7, -0.45, -0.2, 0, 0.2, 0.45, 0.7, 0.9, 1.04];
+  const edges = [1, 0.82, 0.5, 0.22, 0.05, 0, 0.05, 0.22, 0.5, 0.82, 1];
+  const pos: number[] = [];
+  const edge: number[] = [];
+  const flow: number[] = [];
+  const endA: number[] = [];
+  const joinA: number[] = [];
+  const bankPos: number[] = [];
+  const idx: number[] = [];
+  for (let i = 0; i <= nx; i++) {
+    const x = x0 + ((x1 - x0) * i) / nx;
+    const y = gorgeRiverY(x) + 0.02;
+    const dir = x < 0 ? 1 : -1;
+    // 0 along the reach, rising to 1 at the rounded end pools so the tip melts into the bed.
+    const dEnd = Math.min(x - x0, x1 - x);
+    const tip = 1 - Math.max(0, Math.min(1, dEnd / 2.2));
+    for (let r = 0; r < rows.length; r++) {
+      const k = rows[r]!;
+      const half = gorgeWaterHalf(x, RIVER_Z + (k < 0 ? -1 : 1));
+      bankPos.push(x, y, z + k * half);
+      // NUM-172: draw one continuous surface through the Oakstead crossing. The shader keeps only the union
+      // of the two channels, avoiding angular gaps and depth conflicts between the overlapping ribbons.
+      const extend = x0 === 20 ? Math.max(0, Math.min(1, (x - 53) / 2, (76 - x) / 2)) : 0;
+      const drawnHalf = half + (9.6 / 1.04 - half) * extend;
+      pos.push(x, y, z + k * drawnHalf);
+      joinA.push(half, extend);
+      edge.push(edges[r]!);
+      flow.push(dir);
+      endA.push(tip * tip);
+    }
+  }
+  const R = rows.length;
+  for (let i = 0; i < nx; i++) {
+    for (let r = 0; r < R - 1; r++) {
+      const a = i * R + r;
+      const b = a + 1;
+      const c = a + R;
+      const d = c + 1;
+      idx.push(a, b, c, b, d, c); // counterclockwise when viewed from above
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("aEdge", new THREE.Float32BufferAttribute(edge, 1));
+  g.setAttribute("aFlow", new THREE.Float32BufferAttribute(flow, 1));
+  g.setAttribute("aEnd", new THREE.Float32BufferAttribute(endA, 1));
+  g.setAttribute("aJoin", new THREE.Float32BufferAttribute(joinA, 2));
+  g.setIndex(idx);
   g.computeBoundingBox();
   g.computeBoundingSphere();
-  const edge = new Float32Array(g.attributes.position.count);
-  edge.fill(0.25);
-  g.setAttribute("aEdge", new THREE.BufferAttribute(edge, 1));
-  return { g, x: (x0 + x1) / 2, z };
+  return { g, x: 0, z: 0, bankPos: new Float32Array(bankPos) };
 }
 
 function Bridge() {
@@ -331,13 +378,13 @@ function River() {
   const strips = useMemo(() => {
     const l = [waterStrip(-250, -20, RIVER_Z, 4.2), waterStrip(20, 175, RIVER_Z, 3.6)];
     // Look pass 3g: no grass through the canyon river or on its banks.
-    l.forEach((s, i) => s.g.index && registerWaterRibbon(`canyonRiver${i}`, s.g.getAttribute("position").array, s.g.index.array, s.x, 0, s.z));
+    l.forEach((s, i) => s.g.index && registerWaterRibbon(`canyonRiver${i}`, s.bankPos, s.g.index.array, s.x, 0, s.z));
     return l;
   }, []);
   return (
     <group>
       {strips.map((s, i) => (
-        <mesh key={i} geometry={s.g} position={[s.x, 0, s.z]} material={waterMaterial()} />
+        <mesh key={i} geometry={s.g} position={[s.x, 0, s.z]} material={gorgeRiverMaterial()} />
       ))}
       {[-210, -150, -100, 40, 90, 140].map((x) => (
         <mesh geometry={rockGeo(0.55)} key={x} position={[x, riverY(x) + 0.1, RIVER_Z + (x % 2 ? 0.8 : -0.6)]} castShadow>
@@ -646,7 +693,7 @@ export function Canyon() {
   useFrame(() => {
     const q = useGame.getState().quests;
     const up = Boolean(q?.canyonSlab);
-    if (slab.current) slab.current.position.y = heightAt(-40, RIVER_Z) + (up ? 0.35 : -1.2);
+    if (slab.current) slab.current.position.y = up ? gorgeSlabDeckY() - 0.2 : heightAt(-40, RIVER_Z) - 1.2;
     if (rock.current) rock.current.visible = !up;
     if (!saw.current && live.z < S_WALL - 10 && Math.abs(live.x) < 8) {
       saw.current = true;

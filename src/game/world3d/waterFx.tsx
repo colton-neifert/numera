@@ -7,7 +7,8 @@ import { useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
-import { POND, POND_FULL_Y, POND_PLUNGE, pondSurfaceY, standingInWater, bigLakeSurfAt } from "./field";
+import { swimHandPoint } from "./swimPose";
+import { POND, POND_FULL_Y, POND_PLUNGE, pondSurfaceY, standingInWater, bigLakeSurfAt, seaSwimY } from "./field";
 
 let ambT = 0;
 
@@ -128,6 +129,10 @@ export function waterLevelAt(x: number, z: number) {
   if (Math.hypot(x - POND.x, z - POND.z) < POND.r * 1.6) return pondSurfaceY();
   const lake = bigLakeSurfAt(x, z);
   if (lake != null) return lake;
+  if (live.swim) {
+    const sea = seaSwimY(x, z);
+    if (sea != null) return sea;
+  }
   // Creeks and rivers: the carved bed sits about a shin under the running surface (measured from screenshots).
   return live.y + (live.swim ? 1.25 : 0.34);
 }
@@ -259,6 +264,7 @@ export function WaterFxPools() {
   );
 }
 
+const swimHand = { x: 0, y: 0, z: 0 };
 /** Stride- and stroke-synced emitters for the hero. Reads live; no allocation. */
 export function HeroWaterFx() {
   const st = useRef({ lastStep: 0, lastStroke: 0, lastKick: 0, wakeT: 0, stir: 0, bubT: 0, px: 0, pz: 0, yaw: 0, wasSwim: false, air: 0, wasGround: true });
@@ -333,8 +339,12 @@ export function HeroWaterFx() {
       const stroke = Math.floor(sw / Math.PI); // a hand enters every π
       const moving = sp > 0.5;
       if (stroke !== s.lastStroke && moving) {
-        const side = stroke & 1 ? 1 : -1;
-        const hx = live.x + fx * 0.75 + rx_ * 0.26 * side, hz = live.z + fz * 0.75 + rz_ * 0.26 * side;
+        // The left hand enters on odd multiples of π, the right hand on even ones.
+        const left = Boolean(stroke & 1);
+        const side = left ? -1 : 1;
+        const hasHand = swimHandPoint(left ? 0 : 1, swimHand);
+        const hx = hasHand ? swimHand.x : live.x + fx * 1.02 + rx_ * 0.44 * side;
+        const hz = hasHand ? swimHand.z : live.z + fz * 1.02 + rz_ * 0.44 * side;
         droplets(hx, W + 0.03, hz, 6 + Math.round(s.stir * 6), 0.5 + s.stir * 0.4, fx * 0.25, fz * 0.25, W);
         speckles(hx, W, hz, 10, 0.35, fx * 0.3, fz * 0.3);
         ripple(hx, W + 0.01, hz, 0.5 + R() * 0.25, 1.1, 0.45);

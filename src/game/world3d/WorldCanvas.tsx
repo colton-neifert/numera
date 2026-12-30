@@ -25,6 +25,9 @@ import { FieldSpots } from "./fieldSpots";
 import { FLIP_DUR, applyFlip } from "./fangFlip";
 import { HorseCourse, hurdleAhead, hurdleBlock, lastJumped } from "./horseCourse";
 import { MapleRace } from "./mapleRace";
+import { KneeBall } from "./KneeBall";
+import { KneeBallAim } from "./kneeBallAim";
+import { restoreKneeCameraFov, updateKneeCamera } from "./kneeBallCamera";
 import { DarkWoods } from "./darkWoods";
 import { MossCine } from "./mossMeetCine";
 import { ShortCine } from "./shortCine";
@@ -166,7 +169,7 @@ import { GetItemAloft } from "./getItemAloft";
 import { getStoryEnv, RIM_AMOUNT } from "./mats";
 import { stepGroundAt } from "./stepGround";
 import { clearHeroFootprints, HeroFootprints, heroFootstep } from "./HeroFootprints";
-import { heightAt, pondU, pondWetU, mainPondSwimY, bigLakeSwimY, inBigLake, seaSwimY, inIslandSea, inMainPondBasin, MAIN_SWIM_SINK, standingInWater, footKind, footCall, spawnOnField, fieldActors, isBossKind, isDungeon, WORLD_TINT, treeSolids, treeBranchPerch, TRUNK_TOP_FALLBACK, ROCKS, rockGone, rockRadius, rockHeight, climbOnRocks, grottoDrop, TREE_HOME, TREE_HOUSE_H, TREE_HW, TREE_HD, VX, VZ, VR, POND, DOCK, KEEP_Z, inCastleField, castleFieldD, CASTLE_FIELD, JAIL_Z, SNOW_AT, moatRing, onDrawbridge, drawbridgeDeckY, onStreamBridge, streamBridgeDeck, onKeepBridge, keepBridgeDeck, moatGate, vPull, oakHillFallCliffLift } from "./field";
+import { heightAt, pondU, pondWetU, mainPondSwimY, bigLakeSwimY, inBigLake, seaSwimY, inIslandSea, inMainPondBasin, MAIN_SWIM_SINK, gorgeSwimY, inGorgeRiver, onGorgeSlab, gorgeSlabDeckY, standingInWater, footKind, footCall, spawnOnField, fieldActors, isBossKind, isDungeon, WORLD_TINT, treeSolids, treeBranchPerch, TRUNK_TOP_FALLBACK, ROCKS, rockGone, rockRadius, rockHeight, climbOnRocks, grottoDrop, TREE_HOME, TREE_HOUSE_H, TREE_HW, TREE_HD, VX, VZ, VR, POND, DOCK, KEEP_Z, inCastleField, castleFieldD, CASTLE_FIELD, JAIL_Z, SNOW_AT, moatRing, onDrawbridge, drawbridgeDeckY, onStreamBridge, streamBridgeDeck, onKeepBridge, keepBridgeDeck, moatGate, vPull, oakHillFallCliffLift } from "./field";
 import { GrassTerrain } from "./painted";
 import { N64Grove, N64Foe, foeRand, FallingApples, fallenTrees, treeKey, type FangPose } from "./n64";
 import { bounce, bouncePlan, bounceStep, bounceReset, BLADE_REACH } from "./swordBounce"; // Run 451 SWORD_BOUNCE
@@ -255,6 +258,8 @@ import { DarkGroves108 } from "./DarkGroves108";
 import { woodsShadeEase, woodsShadeGrade, regionMoodEase, regionMoodGrade } from "./darkGroves108";
 import { CORN_MAZE_CENTER, collideCornMaze } from "./cornMazeRules";
 import { isCornMazeActive, stepCornMazeRun } from "./cornMazeActs";
+import { checkKneeInterruptions, endKneeBall, followKneeHero, kneeCameraJump, kneePlay } from "./kneeBallActs";
+import { kneeLive, kneeStandingUp } from "./kneeBallLive";
 import { QuietReturn } from "./quietReturn";
 import { lastRoomZ } from "./dungeonLayout";
 import { Ashmaw } from "./ashmaw";
@@ -364,6 +369,8 @@ import { isTraderId } from "./traderRules";
 import { openTrader } from "./traderShop";
 import { RoundCity } from "./cityArt";
 import { collideCity } from "./cityShape";
+import { NewTown } from "./NewTown";
+import { NEW_TOWN, collideNewTown } from "./newTownRules";
 import { collideDuskspireCastle, nearDuskspireDoor, nearSoundFerry, DUSKSPIRE } from "./duskspireCastleRules";
 let duskspireReturn = false;
 import { collideAlderhaven, ALDERHAVEN_NPCS, alderhavenInteract } from "./alderhavenRules";
@@ -454,7 +461,7 @@ import { Near } from "./nearMount";
 import { PerfDistanceCull } from "./perfCull";
 import { CoopP2 } from "./coopBuddy";
 import { splitCoop, subscribeSplit } from "./splitCoop";
-import { isPlayerInputBlocked, isPlayerTagFrozen, samplePartnerEmotePoses } from "./partnerTagRules";
+import { isPlayerInputBlocked, isPlayerTagFrozen } from "./partnerTagRules";
 import { awayFrom, p2SlashHits, projectP1Split } from "./splitCoopRules";
 import { p2AttackPower } from "./p2GearRules";
 import { SplitCoopOverlay } from "../components/SplitCoopOverlay";
@@ -1604,6 +1611,8 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
     const dusk = collideDuskspireCastle(x, z, live.y);
     if (dusk) { x = dusk.x; z = dusk.z; }
     const alder = collideAlderhaven(x, z, live.y);
+    const ntown = collideNewTown(x, z, live.y, heightAt);
+    if (ntown) { x = ntown.x; z = ntown.z; }
     if (alder) { x = alder.x; z = alder.z; }
   }
   const k = ow ? collideKeep(x, z) : null;
@@ -3364,15 +3373,6 @@ function Player({
         useGame.setState({ screen: "overworld", currentWorld: "meadow", resumeAt: { x: 14, y: -58 }, lastResult: null });
       } else live.warpTo = { ...vPull(14, -58) };
     }
-    if (splitCoop.on && splitCoop.emote) {
-      const ep = samplePartnerEmotePoses(splitCoop.emote);
-      const mine = splitCoop.emote.initiator === "p1" ? ep.a : ep.b;
-      live.x = mine.x;
-      live.y = mine.y;
-      live.z = mine.z;
-      live.yaw = mine.yaw + Math.PI;
-      live.speed = 0;
-    }
     if (live.passedOut) {
       // Run 515 TAUNT (Kal t1438u): the faint pose holds (before the fade) while a soldier leans in and yells, at most 4 s
       const hold = live.wakeT >= 0.6 && live.foeTauntUntil > live.playT && (live.tauntHold += dt) < 4;
@@ -3439,6 +3439,39 @@ function Player({
       };
     }
 
+    // NUM-186 KNEE BALL: the match moves the hero; the normal controls are skipped and the camera keeps running.
+    let freeze = false;
+    let throttle = 0;
+    let rawSteer = 0;
+    let g = useGame.getState();
+    kneeController: {
+      if (!kneeLive.playing && kneeStandingUp()) checkKneeInterruptions(worldId);
+      if (kneeLive.playing || kneePlay.cameraJump) {
+        if (kneeLive.playing) {
+          checkKneeInterruptions(worldId);
+          // Something else moved him directly (a teleport that sets the position itself).
+          if (kneeLive.playing && kneePlay.synced && Math.hypot(live.x - kneePlay.lastX, live.z - kneePlay.lastZ) > 2.5) {
+            endKneeBall("teleport");
+          }
+        }
+        kneeCameraJump(camera);
+        if (kneeLive.playing) {
+          followKneeHero();
+          vy.current = 0;
+          wasMounted.current = false;
+          dismount.current = null;
+          live.dismountT = 0;
+          live.landSquash = 0;
+          live.jumpStretch = 0;
+          live.nearNpc = null;
+          live.nearHorse = false;
+          live.nearHouse = null;
+          live.nearExit = false;
+          freeze = true;
+          live.place = { world: worldId, x: live.x, z: live.z, house: null };
+          break kneeController;
+        }
+      }
     if (live.warp) {
       const w = live.warp;
       live.warp = null;
@@ -4013,14 +4046,14 @@ function Player({
         if (p) strikeFoe(worldId, struck, live.foeKind[struck] ?? "plusling", 1, p.x, p.z, "steel");
       }
     }
-    const freeze =
+    freeze =
       paused ||
       quickSel.open || // NUM-54: the D-pad quick-select pauses the hero
       worldMap.open || // NUM-54: the View map pauses the hero
       Boolean(live.ledge) ||
       live.hook?.phase === "pull" ||
       live.passedOut ||
-      (splitCoop.on && (isPlayerInputBlocked(splitCoop.ui, "p1") || isPlayerTagFrozen(splitCoop.tag, "p1") || Boolean(splitCoop.emote))) ||
+      (splitCoop.on && (isPlayerInputBlocked(splitCoop.ui, "p1") || isPlayerTagFrozen(splitCoop.tag, "p1"))) ||
       live.reviveT > 0 ||
       live.doorMath ||
       Boolean(live.doorUse) ||
@@ -4095,8 +4128,8 @@ function Player({
     // Run 34: after topping a vine wall the stick is ignored for a moment, so a held "up" doesn't walk
     // straight off the back of the ledge you just climbed onto.
     if (live.crestT > 0) live.crestT = Math.max(0, live.crestT - dt);
-    const throttle = live.crestT > 0 ? 0 : axes.throttle;
-    const rawSteer = live.crestT > 0 ? 0 : axes.steer;
+    throttle = live.crestT > 0 ? 0 : axes.throttle;
+    rawSteer = live.crestT > 0 ? 0 : axes.steer;
     const steer = live.steerOverride != null ? live.steerOverride : rawSteer;
 
     if (!freeze) {
@@ -4537,6 +4570,9 @@ function Player({
         if (rise < -0.8 && standingInWater(px, pz)) return "creek";
         if (onTerraceStairs(px, pz, 0.1) && !onTerraceStairs(live.x, live.z, 0.2)) return "stairs";
         if ((pondWetU(px, pz) > 0.4 || (moatRing(px, pz) > 0.42 && !onDrawbridge(px, pz))) && !(pondWetU(live.x, live.z) > 0.4)) return "deep";
+        // NUM-172: horses and bikes stop before the deep gorge river, as they do at the pond. Fords and the raised slab stay open.
+        if (!live.dungeon && gorgeSwimY(px, pz) != null && gorgeSwimY(live.x, live.z) == null &&
+            !(onGorgeSlab(px, pz) && Boolean(useGame.getState().quests?.canyonSlab))) return "deep";
         return null;
       };
       let horseWhy: ReturnType<typeof horseBlock> = null;
@@ -4901,10 +4937,13 @@ function Player({
       // Run 426 BIG_LAKES: the big meadow lakes swim at their surface the same way.
       const openMeadow = worldId === "meadow" && !live.dungeon && !live.house;
       // NUM-8 COAST (Run 535): the island sea swims at its surface the same way.
-      const mainSwim = openMeadow ? mainPondSwimY(live.x, live.z) ?? bigLakeSwimY(live.x, live.z) ?? seaSwimY(live.x, live.z) : null;
-      const inMainLake = openMeadow && (inMainPondBasin(live.x, live.z) || inBigLake(live.x, live.z) || inIslandSea(live.x, live.z));
+      // NUM-172: the gorge river south of Oakstead swims at its own surface too.
+      const mainSwim = openMeadow ? mainPondSwimY(live.x, live.z) ?? bigLakeSwimY(live.x, live.z) ?? seaSwimY(live.x, live.z) ?? gorgeSwimY(live.x, live.z) : null;
+      const inMainLake = openMeadow && (inMainPondBasin(live.x, live.z) || inBigLake(live.x, live.z) || inIslandSea(live.x, live.z) || inGorgeRiver(live.x, live.z));
       swimSurf.current = mainSwim;
-      live.swim = ((inMainLake ? mainSwim != null : wet > 0.62) || inMoat || poolSwim) && !live.house && !live.mounted && live.raft < 0; // NUM-8: on a raft is not swimming
+      live.swim = ((inMainLake ? mainSwim != null : wet > 0.62) || inMoat || poolSwim) && !live.house && !live.mounted && live.raft < 0 &&
+        // NUM-172: standing on the raised slab is dry, even over the deep middle.
+        !(onGorgeSlab(live.x, live.z) && Boolean(useGame.getState().quests?.canyonSlab) && live.y > gorgeSlabDeckY() - 0.3); // NUM-8: on a raft is not swimming
       // NUM-163: past the world-edge waterfall rim there is nothing to swim in; he falls.
       if (ISLAND_ON && worldId === "meadow" && !live.house && edgeSD(live.x, live.z) > 0) live.swim = false;
       // Wading in off the bank used to switch to swimming silently (only a fall splashed). Splash and ring once
@@ -5138,6 +5177,8 @@ function Player({
       const terrain0 = live.realm === "crystal" ? heightAt(CRYSTAL_AT.x, CRYSTAL_AT.z) : live.realm === TREASURE_REALM ? heightAt(TREASURE_AT.x, TREASURE_AT.z) : live.house || live.dungeon || live.flat || live.realm === "waystone" || (ISLAND_ON && inWayZone(live.x, live.z)) ? heightAt(live.x, live.z) : sampleH(live.x, live.z) - grottoDrop(live.x, live.z);
       const terrain = terrain0 + (worldId === "meadow" && !live.house && !live.dungeon ? terraceLift(live.x, live.z) + houseLift(live.x, live.z) + (FIELD_LEDGES_ACTIVE ? fieldLedgeLift(live.x, live.z) : 0) + oakHillFallCliffLift(live.x, live.z) : 0);
       const logTop = worldId === "meadow" && !live.house ? creekLift(live.x, live.z) : 0;
+      // NUM-172: once the slab puzzle is solved, the raised slab is a dry floor across the gorge river.
+      const slabDeck = worldId === "meadow" && !live.house && onGorgeSlab(live.x, live.z) && Boolean(useGame.getState().quests?.canyonSlab) ? gorgeSlabDeckY() : null;
       const ledge = worldId === "meadow" && !live.house ? ledgeLift(live.x, live.z) : 0;
       const traps = trapHeight(live.x, live.z);
       const sink = trapSink();
@@ -5147,6 +5188,7 @@ function Player({
       let ground =
         Math.max(
           terrain + (live.flat ? 0 : climbOnRocks(live.x, live.z)) + (hut ? innStairLift(hut, live.x, live.z) + townGalleryLift(hut, live.x, live.z) : 0) + logTop + traps + ledge,
+          slabDeck ?? lo,
           live.dungeon ? lo : perch > live.y + roofStep && live.house !== "yours" ? 0 : perch,
           // The lowered drawbridge is a floor of its own over the moat and through the gate passage.
           // Run 158 UNDER_DECKS: a deck is your floor only from its own level (walk under a bridge, not onto it).
@@ -5605,7 +5647,7 @@ function Player({
       }
     }
 
-    const g = useGame.getState();
+    g = useGame.getState();
     live.hasSword = g.hasSword;
     live.hasShield = g.hasShield;
     live.hasHorse = g.hasHorse;
@@ -6544,6 +6586,7 @@ function Player({
       moveT.current = 0;
     }
 
+    }
     if (consumeCamAlign()) orbit.current = 0;
     // Run 277 CAM_SAFETY (Payton: "I can move but I can't see myself"): a cutscene shot camera left behind with no
     // cutscene running froze the view far from the hero. Outside a cutscene, a shot camera that sits far from him
@@ -6573,6 +6616,7 @@ function Player({
     // Run 158 BALLOON_CHART: the camera sits where his eyes are while he reads Gale's map, so his hair is hidden.
     if (group.current) group.current.visible = !(live.balloonRide && live.balloonMap);
     if (!(worldId === "meadow" && marketCamOn())) mktCam.current = false;
+    restoreKneeCameraFov(); // NUM-186
     if (live.balloonRide && (live.balloonMap || live.balloonFlying)) {
       // Run 152 BALLOON: the map pulls the camera way up over the balloon; in flight it rides behind and above.
       const desired = camDesired.current;
@@ -6893,6 +6937,8 @@ function Player({
       const tx = tc.tx ?? 0.52;
       const ty = tc.ty ?? 0.38;
       camera.lookAt(who.x + sx * tx * sd, face - ty, who.z + sz * tx * sd);
+    } else if (kneeLive.playing && kneeLive.match) { // NUM-186 KNEE BALL
+      updateKneeCamera(camera, orbit, dt, heightAt);
     } else {
     const lookAmt = lookAxes();
     const lookDragX = lookDrag.x; // Run 498: read before the consume below
@@ -9338,6 +9384,8 @@ function FieldNpcs({ worldId }: { worldId: WorldId }) {
         // Run 139: Pip and Nana are drawn in their rooms by house.tsx (one each, at their room spots).
         // Run 238: a shot lineup may pull them onto the field for a side-by-side portrait.
         if (!lineupOn && (n.id === "pip" || n.id === "nana")) return null;
+        // NUM-186: KneeBall.tsx draws the flag man with his checkered flag.
+        if (n.id === "kneeball-flagman") return null;
         // NUM-143: the training hall draws its own Ash; npcsIn still lists him there so the hero can talk to him.
         if (!lineupOn && n.id === "ash" && live.house === "ash") return null;
         if (n.kind === "sign") return <N64Sign key={n.id} x={n.x} z={n.z} />;
@@ -9607,6 +9655,8 @@ function WorldScene({
       {worldId === "meadow" && !inside ? <SparkMagic /> : null}
       {worldId === "meadow" && !inside ? <HorseCourse /> : null}
       {worldId === "meadow" && !inside ? <MapleRace /> : null}
+      {worldId === "meadow" && !inside ? <KneeBallAim /> : null}
+      {worldId === "meadow" && !inside ? <KneeBall /> : null}
       {worldId === "meadow" && !inside ? <DarkWoods /> : null}
       {worldId === "meadow" ? <TreeChopFx /> : null}
       <ShortCine />
@@ -9684,6 +9734,7 @@ function WorldScene({
                     <TownLife />
                   </Near>
                   {/* NUM-97 CORN_MAZE: Farmer Barnaby's 30-second Golden Corn Maze & Cozy Farmstead. */}
+                  {worldId === "meadow" ? <Near x={NEW_TOWN.x} z={NEW_TOWN.z} r={420}><NewTown /></Near> : null}
                   <Near x={CORN_MAZE_CENTER.x} z={CORN_MAZE_CENTER.z} r={145}>
                     <CornMaze />
                   </Near>

@@ -3,6 +3,10 @@ import { kidScale } from "../timeSkip";
 import { heroOutfitById } from "../heroOutfits";
 import { heroWearShown } from "../freshStart";
 import { useFreshHero } from "./freshHero";
+import { poseKneel } from "./KneeBall";
+import { onKneePoseReset } from "./kneeBallActs";
+import { applyHeroKnee, heroKneeActive, heroKneeTransition, resetKneeRoot, restoreKneeRoot, type HeroKneeRefs, type KneePoser } from "./kneeHeroPose";
+import { useHeroLookCtx } from "./heroLookCtx";
 import { HeldGear } from "./HeldGear";
 import { equippedGear } from "../heroGear";
 import { OutfitGear, outfitHidesBoot, outfitHidesHair, outfitSkirt } from "./outfitGear";
@@ -112,6 +116,9 @@ import { DADDY_POSE } from "./bigDaddyPose";
 import { horseBodyGeo, horseHeadGeo, horseLowerLegGeo, horseManeGeo, horseNeckGeo, horseTailGeo, horseUpperLegGeo } from "./horseGeo";
 import { BIKE_REAR_Z, BIKE_WHEEL_R } from "./bikeGeo";
 import { chaseStep, makeChase } from "./animalCalm";
+import { ladderClimbPose } from "./climbPose";
+import { zipPose } from "./zipPose";
+import { divePose, isMainSwimHero, readSwimBody, setSwimSplashRoot, surfaceSwimPose, swimBlend, swimBreath, type SwimPose } from "./swimPose";
 /** Run 177 ANIMAL_CALM: the horse's run-at tracker (she only bolts from a long unbroken run straight at her). */
 const horseChase = makeChase();
 
@@ -1417,7 +1424,8 @@ export function Humanoid({
 
   // Pose blend: the climb/swim/ride/ground branches each write absolute joint angles, so switching between them
   // popped. For a short window after the state changes, ease every joint from what was on screen last frame.
-  const blendRef = useRef<{ key: string; t: number; rate?: number; prev: Float32Array | null }>({ key: "", t: 0, prev: null });
+  const swimOwner = useRef<THREE.Group | null>(null);
+  const blendRef = useRef<{ key: string; t: number; rate?: number; prev: Float32Array | null; z?: number; swim?: boolean }>({ key: "", t: 0, prev: null });
   const blendPose = (dt: number) => {
     const b = blendRef.current;
     // Run 158 SHIELD_EASE (Payton): raising and dropping the shield snapped the arm, torso and legs in one frame.
@@ -1425,7 +1433,12 @@ export function Humanoid({
     const key = live.bigDaddy ? "daddy" : live.mounted || live.wildRide >= 0 || live.mountT > 0 || live.dismountT > 0 || live.dragonRide ? "ride" : live.zipping ? "zip" : live.swim ? "swim" : live.climbing ? "climb" : live.shieldUp && live.hasShield ? (live.shieldKneel ? "kneel" : "guard") : "base";
     // Leaving the guard eases out a little slower (0.4 s), so the shield comes back down rather than dropping.
     const leaveGuard = (b.key === "guard" || b.key === "kneel") && key === "base";
-    if (b.key && key !== b.key) { b.t = leaveGuard ? 0.42 : 0.26; b.rate = leaveGuard ? 8 : 15; }
+    const swimChange = b.key !== "" && (b.key === "swim") !== (key === "swim");
+    if (b.key && key !== b.key) {
+      b.t = leaveGuard ? 0.42 : swimChange ? 0.36 : 0.26;
+      b.rate = leaveGuard ? 8 : swimChange ? 12 : 15;
+      b.swim = swimChange;
+    } else if (b.t <= 0) b.swim = false;
     b.key = key;
     const joints = [root.current, torso.current, head.current, lArm.current, rArm.current, lFore.current, rFore.current, lLeg.current, rLeg.current, lShin.current, rShin.current];
     if (!b.prev) b.prev = new Float32Array(joints.length * 4);
@@ -1445,6 +1458,13 @@ export function Humanoid({
       p[q + 1] = o.rotation.y;
       p[q + 2] = o.rotation.z;
       p[q + 3] = o.position.y;
+    }
+    // Swimming shifts the root forward/back too; ease that offset into and out of the water.
+    if (root.current) {
+      if (b.swim && k < 1 && b.z !== undefined) {
+        root.current.position.z = b.z + (root.current.position.z - b.z) * k;
+      }
+      b.z = root.current.position.z;
     }
     if (b.t > 0) b.t -= dt;
   };
@@ -1632,9 +1652,9 @@ export function Humanoid({
     // Run 158 SHIELD_ARM: also on the forearm (not the back) while the sword is out; armCarry > 0.5 so the swap
     // happens once the arm has come round.
     // Run 378b: while gliding the shield stays on his back (both hands are on the bar), never on the forearm.
-    const onArm = Boolean(hero && !riding && !tumbling && !live.gliding && live.hasShield && !live.shieldUp && armCarry.current > 0.5);
+    const onArm = Boolean(hero && !swim && !riding && !tumbling && !live.gliding && live.hasShield && !live.shieldUp && armCarry.current > 0.5);
     // NUM-115 FLUTE_STOW: while playing the flute the arm shield goes back on his back, never up by the face / flute.
-    if (shieldUpG.current) shieldUpG.current.visible = Boolean(hero && !riding && !tumbling && live.hasShield && (live.shieldUp || onArm) && !live.ocarina);
+    if (shieldUpG.current) shieldUpG.current.visible = Boolean(hero && !swim && !riding && !tumbling && live.hasShield && (live.shieldUp || onArm) && !live.ocarina);
     if (hero && shieldUpG.current) {
       // Run 50: block deflect feedback. Each shield clang knocks the raised shield back and up for ~0.2 s, then it settles.
       const n = blockCount();
@@ -1656,7 +1676,7 @@ export function Humanoid({
         shieldUpG.current.position.set(-0.0, -0.13, 0.0);
       }
     }
-    if (shield.current) shield.current.visible = Boolean(hero && !tumbling && live.hasShield && ((!live.shieldUp && !onArm) || riding || live.gliding || (live.ocarina && !riding)));
+    if (shield.current) shield.current.visible = Boolean(hero && !tumbling && live.hasShield && (swim || (!live.shieldUp && !onArm) || riding || live.gliding || (live.ocarina && !riding)));
     // Run 148 SONG_LESSON: the teacher plays while teaching (and when a wrong note makes him play it again).
     const teaching = Boolean(!hero && moodId && live.lesson && live.lesson.teacher === moodId && (live.lesson.phase === "teach" || live.lesson.phase === "wrong"));
     // Run 148 SONG_PROPS: some teachers play an ocarina instead of the flute, and anything they carry is put down.
@@ -2063,85 +2083,69 @@ export function Humanoid({
     }
 
     if (hero && live.zipping && !act) {
-      const e = Math.sin(live.playT * 9.4);
-      setArms(-2.92, 0.16, 0.12, -2.92, -0.16, -0.12);
-      if (lFore.current) lFore.current.rotation.set(-0.72, 0.1, 0.22);
-      if (rFore.current) rFore.current.rotation.set(-0.72, -0.1, -0.22);
+      const p = zipPose(Math.sin(live.playT * 9.4));
+      // NUM-168: chest toward travel, hands overhead and slightly in front, legs trailing behind.
+      setArms(p.armX, 0, 0.12, p.armX, 0, -0.12);
+      if (lFore.current) lFore.current.rotation.set(p.foreX, 0, 0);
+      if (rFore.current) rFore.current.rotation.set(p.foreX, 0, 0);
       if (lLeg.current) {
         lLeg.current.position.set(-0.12, 0.5, 0.04);
-        lLeg.current.rotation.set(0.22 + e * 0.28, 0.08, 0.08);
+        lLeg.current.rotation.set(p.lLegX, 0.08, 0.08);
       }
       if (rLeg.current) {
         rLeg.current.position.set(0.12, 0.5, 0.04);
-        rLeg.current.rotation.set(0.22 - e * 0.28, -0.08, -0.08);
+        rLeg.current.rotation.set(p.rLegX, -0.08, -0.08);
       }
-      if (lShin.current) lShin.current.rotation.x = -0.18;
-      if (rShin.current) rShin.current.rotation.x = -0.18;
+      if (lShin.current) lShin.current.rotation.x = p.shinX;
+      if (rShin.current) rShin.current.rotation.x = p.shinX;
       if (torso.current) {
         torso.current.position.y = 0.58;
-        torso.current.rotation.set(0.28, 0, 0);
+        torso.current.rotation.set(p.torsoX, 0, 0);
       }
-      root.current.rotation.x = 0.42;
+      root.current.rotation.x = p.rootX;
       root.current.position.y = hopY.current;
+      root.current.position.z = p.rootZ;
       return;
     }
 
     if (hero && live.swim && !act) {
       const u = live.diveU ?? 0;
-      const e = Math.sin(phase.current * (live.under ? 2.2 : 1.35));
-      const kick = Math.cos(phase.current * (live.under ? 2.2 : 1.35));
+      let p: SwimPose;
       if (u > 0.5) {
-        // Diving: a breaststroke. Both arms reach past the head together and sweep out, legs frog-kick.
-        const sw = Math.max(0, e);
-        setArms(-2.75 + sw * 0.55, 0.1, 0.22 + sw * 0.75, -2.75 + sw * 0.55, -0.1, -0.22 - sw * 0.75);
-        if (lFore.current) lFore.current.rotation.set(-0.35, 0, 0.08);
-        if (rFore.current) rFore.current.rotation.set(-0.35, 0, -0.08);
-        if (lLeg.current) lLeg.current.rotation.set(0.25 + Math.max(0, kick) * 0.5, 0, 0.3 + Math.max(0, kick) * 0.35);
-        if (rLeg.current) rLeg.current.rotation.set(0.25 + Math.max(0, kick) * 0.5, 0, -0.3 - Math.max(0, kick) * 0.35);
-        if (lShin.current) lShin.current.rotation.x = -(0.25 + Math.max(0, kick) * 1.1);
-        if (rShin.current) rShin.current.rotation.x = -(0.25 + Math.max(0, kick) * 1.1);
-        if (torso.current) torso.current.rotation.set(0.05 + u * 0.1, 0, 0);
-        root.current.rotation.x = 0.42 + u * 0.9;
-        root.current.position.y = hopY.current + (1 - u) * 0.55 + u * (0.2 + Math.sin(phase.current * 0.5) * 0.04);
-        return;
+        // Diving: a breaststroke, face down.
+        p = divePose(u, phase.current, Math.min(1, Math.abs(live.speed) / 2.6));
+      } else {
+        // Surface: front crawl blended with treading water by speed. live.swimPhase drives it; a hand enters the
+        // water every π (waterFx keys its entry sprays, kicks and bubbles off the same phase).
+        const spd = Math.abs(live.speed);
+        const m = swimBlend(spd); // 0 tread .. 1 crawl
+        live.swimPhase = (live.swimPhase ?? 0) + Math.min(dt, 0.1) * (1.1 + 3.1 * Math.min(1, spd / 6));
+        const sw = live.swimPhase;
+        // Use this hero's visible size for both the limbs and the root's height relative to the water.
+        p = surfaceSwimPose(m, sw, phase.current, readSwimBody(root.current, bodyLift.current));
+        live.swimBreath = swimBreath(m, sw);
       }
-      // Surface: front crawl blended with treading water by speed. live.swimPhase drives it; a hand enters the
-      // water every π (waterFx keys its entry sprays, kicks and bubbles off the same phase).
-      const spd = Math.abs(live.speed);
-      const m = Math.min(1, spd / 2.6); // 0 tread .. 1 crawl
-      live.swimPhase = (live.swimPhase ?? 0) + Math.min(dt, 0.1) * (1.1 + 3.1 * Math.min(1, spd / 6));
-      const sw = live.swimPhase;
-      const TAU = Math.PI * 2;
-      // Stroke: pull (catch -> push past the hip) takes 60% of the cycle, recovery over the top 40%.
-      const strokeA = (ph: number) => {
-        const t = (((ph % TAU) + TAU) % TAU) / TAU;
-        return t < 0.6 ? (t / 0.6) * Math.PI : Math.PI + ((t - 0.6) / 0.4) * Math.PI;
-      };
-      const aL = strokeA(sw), aR = strokeA(sw + Math.PI);
-      const recL = aL > Math.PI ? Math.sin(aL - Math.PI) : 0, recR = aR > Math.PI ? Math.sin(aR - Math.PI) : 0;
-      // Tread: old sculling pose.
-      const tl = -1.15 + e * 0.7, tr = -1.15 - e * 0.7;
-      setArms(tl + (-Math.PI + aL - tl) * m, 0.12, 0.62 + (0.18 + recL * 0.45 - 0.62) * m, tr + (-Math.PI + aR - tr) * m, -0.12, -0.62 + (-0.18 - recR * 0.45 + 0.62) * m);
-      // Elbows: long in the pull, bent high in the recovery.
-      if (lFore.current) lFore.current.rotation.set(-0.35 - recL * 1.1 * m, 0, 0.08);
-      if (rFore.current) rFore.current.rotation.set(-0.35 - recR * 1.1 * m, 0, -0.08);
-      // Flutter kick: quick, small, from the hip (3 beats per arm stroke); tread keeps the slow egg-beater.
-      const fk = Math.sin(sw * 3);
-      const kl = 0.15 + fk * 0.32, kr = 0.15 - fk * 0.32;
-      if (lLeg.current) lLeg.current.rotation.set(0.45 + e * 0.7 + (kl - 0.45 - e * 0.7) * m, 0, 0.08);
-      if (rLeg.current) rLeg.current.rotation.set(0.45 - e * 0.7 + (kr - 0.45 + e * 0.7) * m, 0, -0.08);
-      if (lShin.current) lShin.current.rotation.x = -(0.35 + Math.max(0, kick) * 0.7 + (0.2 + Math.max(0, fk) * 0.3 - 0.35 - Math.max(0, kick) * 0.7) * m);
-      if (rShin.current) rShin.current.rotation.x = -(0.35 + Math.max(0, -kick) * 0.7 + (0.2 + Math.max(0, -fk) * 0.3 - 0.35 - Math.max(0, -kick) * 0.7) * m);
-      // Body roll toward the pulling arm (about the spine), and a breath to the right every other stroke.
-      const roll = Math.sin(sw) * 0.4 * m;
-      if (torso.current) torso.current.rotation.set(0.05, e * 0.08 * (1 - m) + roll, 0);
-      const bt = (((sw % (TAU * 2)) + TAU * 2) % (TAU * 2)) / (TAU * 2);
-      const breathe = bt > 0.55 && bt < 0.85 ? Math.sin(((bt - 0.55) / 0.3) * Math.PI) : 0;
-      if (head.current) head.current.rotation.set(-0.35 * m, -breathe * 0.95 * m - roll * 0.5, breathe * 0.25 * m);
-      live.swimBreath = breathe * m;
-      // Flatter and higher when crawling, upright and lower when treading; gentle rise and fall with the stroke.
-      root.current.rotation.x = 0.42 + 0.6 * m;
-      root.current.position.y = hopY.current + 0.55 + 0.29 * m + Math.sin(phase.current * 0.7) * 0.03 * (1 - m) + Math.sin(sw * 2) * 0.035 * m;
+      setArms(p.lArm[0], p.lArm[1], p.lArm[2], p.rArm[0], p.rArm[1], p.rArm[2]);
+      if (lFore.current) lFore.current.rotation.set(...p.lFore);
+      if (rFore.current) rFore.current.rotation.set(...p.rFore);
+      if (lLeg.current) lLeg.current.rotation.set(...p.lLeg);
+      if (rLeg.current) rLeg.current.rotation.set(...p.rLeg);
+      if (lShin.current) lShin.current.rotation.x = p.lShin;
+      if (rShin.current) rShin.current.rotation.x = p.rShin;
+      if (torso.current) {
+        torso.current.rotation.set(...p.torso);
+        torso.current.position.set(0, 0.58, 0);
+      }
+      if (head.current) head.current.rotation.set(...p.head);
+      // Relax the ankles along the extended legs while swimming horizontally.
+      const stretch = u > 0.5 ? u : swimBlend(live.speed);
+      if (lBoot.current) lBoot.current.rotation.set(-0.65 * stretch, 0, 0);
+      if (rBoot.current) rBoot.current.rotation.set(-0.65 * stretch, 0, 0);
+      bootTilt.current = true;
+      // The neutral baseline at the start of each hero frame resets root z when he leaves the water.
+      root.current.rotation.x = p.rootX;
+      root.current.position.y = hopY.current + p.rootY;
+      root.current.position.z = p.rootZ;
       return;
     }
 
@@ -2202,24 +2206,26 @@ export function Humanoid({
       const reach = moving ? e : 0.35;
       // Run 148 CLIMB_REACH: a bigger hand-over-hand: the reaching arm goes higher and straightens, the pulling
       // arm comes down with the elbow folded (was +-0.95 at the shoulder, +-0.35 at the elbow).
-      setArms(-2.62 + reach * 1.15, 0.18, 0.28, -2.62 - reach * 1.15, -0.18, -0.28);
-      if (lFore.current) lFore.current.rotation.set(-0.9 - reach * 0.75, 0.08, 0.18);
-      if (rFore.current) rFore.current.rotation.set(-0.9 + reach * 0.75, -0.08, -0.18);
+      // NUM-168: lean toward the ladder, hands on the rungs in front, knees bent with feet toward it (climbPose.ts).
+      const cp = ladderClimbPose(reach, moving, e);
+      setArms(cp.lArm, 0.18, 0.28, cp.rArm, -0.18, -0.28);
+      if (lFore.current) lFore.current.rotation.set(cp.lFore, 0.08, 0.18);
+      if (rFore.current) rFore.current.rotation.set(cp.rFore, -0.08, -0.18);
       if (lLeg.current) {
         lLeg.current.position.set(-0.12, 0.5, 0.08);
-        lLeg.current.rotation.set(0.42 + reach * 1.12, 0.1, 0.1);
+        lLeg.current.rotation.set(cp.lLeg, 0.1, 0.1);
       }
       if (rLeg.current) {
         rLeg.current.position.set(0.12, 0.5, 0.08);
-        rLeg.current.rotation.set(0.42 - reach * 1.12, -0.1, -0.1);
+        rLeg.current.rotation.set(cp.rLeg, -0.1, -0.1);
       }
-      if (lShin.current) lShin.current.rotation.x = -(0.55 + Math.max(0, -reach) * 0.85);
-      if (rShin.current) rShin.current.rotation.x = -(0.55 + Math.max(0, reach) * 0.85);
+      if (lShin.current) lShin.current.rotation.x = cp.lShin;
+      if (rShin.current) rShin.current.rotation.x = cp.rShin;
       if (torso.current) {
-        torso.current.position.y = 0.58 + (moving ? Math.abs(e) * 0.05 : 0);
-        torso.current.rotation.set(0.22, reach * 0.12, 0);
+        torso.current.position.y = cp.torsoY;
+        torso.current.rotation.set(cp.torsoX, reach * 0.12, 0);
       }
-      root.current.rotation.x = 0.18;
+      root.current.rotation.x = cp.rootX;
       root.current.position.y = hopY.current + (moving ? Math.sin(live.climbPhase) * 0.05 : 0);
       if (live.climbing === "cliff") {
         // Run 419 CLIMB_ANYTHING pose: chest INTO the rock. On this rig a NEGATIVE root pitch tips the shoulders
@@ -4134,11 +4140,36 @@ export function Humanoid({
       blob.current.rotation.set(0, 0, 0);
     }
   };
+  // NUM-186: hand the normal animation its own pose back before it runs; the kneeling layer goes on last.
+  const kneeCtx = useHeroLookCtx();
+  const kneeHero = Boolean(hero && kneeCtx?.playerId !== "p2" && !kneeCtx?.plainLook);
+  const kneeRoot = useRef<THREE.Group | null>(null);
+  useEffect(() => {
+    if (!kneeHero) return;
+    const reset = (immediate: boolean) => {
+      if (immediate) resetKneeRoot(kneeRoot.current);
+      else restoreKneeRoot(kneeRoot.current);
+    };
+    const off = onKneePoseReset(reset);
+    return () => {
+      off();
+      restoreKneeRoot(kneeRoot.current, true);
+    };
+  }, [kneeHero]);
   useFrame((st, dt) => {
+    if (kneeHero) {
+      if (kneeRoot.current && kneeRoot.current !== root.current) restoreKneeRoot(kneeRoot.current, true);
+      kneeRoot.current = root.current;
+      restoreKneeRoot(kneeRoot.current);
+    }
     if (hero) riderSync.now = st.clock.elapsedTime;
     poseFrame(dt);
     if (hero && root.current) blendPose(dt);
     placeHeroShadow();
+    if (hero && root.current) {
+      if (live.swim && !act && isMainSwimHero(root.current)) { swimOwner.current = root.current; setSwimSplashRoot(root.current); }
+      else setSwimSplashRoot(null, root.current);
+    }
   });
   // Secondary motion (hero): the skirt and hair lag behind accelerations, swing out on turns and bounce on
   // landings, then settle on under-damped springs. Pure numbers on refs; no allocation.
@@ -4533,6 +4564,7 @@ export function Humanoid({
   // into the grass. While landing, lift the body by however far the lowest sole is under where it stands still.
   useFrame(() => {
     // Run 147x: also while moving on foot (a planted stride dipped the soles up to 15 cm on flat grass).
+    if (kneeHero && (heroKneeActive() || heroKneeTransition(root.current))) return;
     if (!hero || !root.current || !lLeg.current || !rLeg.current || (live.landSquash <= 0.01 && Math.abs(live.groundSpeed ?? 0) < 0.3)) return;
     if (!live.grounded || live.mounted || live.swim || live.climbing || live.crouch || live.sit || live.bed || live.passedOut || act) return;
     const hc = heightAt(live.x, live.z);
@@ -4572,6 +4604,44 @@ export function Humanoid({
       const e = rootE.current;
       if (e) e.w.w = root.current.position.y;
     }
+  });
+
+  useEffect(() => () => { if (swimOwner.current) setSwimSplashRoot(null, swimOwner.current); }, []);
+
+  // The controller can change its floor as the hero crosses the swimming boundary. Keep that change visual-only,
+  // and ease the displayed body over it; live.y and the movement rules stay as they are.
+  const swimMove = useRef({ init: false, swim: false, x: 0, y: 0, z: 0, window: 0, offset: 0 });
+  const swimMoveV = useMemo(() => new THREE.Vector3(), []);
+  const swimMoveScale = useMemo(() => new THREE.Vector3(), []);
+  useFrame((_, dtRaw) => {
+    const r = root.current;
+    const place = standLift.current?.parent ?? r?.parent;
+    if (!hero || !r || !place) return;
+    const s = swimMove.current;
+    place.getWorldPosition(swimMoveV);
+    const swimming = Boolean(live.swim);
+    if (s.init && s.swim !== swimming) s.window = 0.12;
+    if (s.init && s.window > 0) {
+      const dy = swimMoveV.y - s.y;
+      const horizontal = Math.hypot(swimMoveV.x - s.x, swimMoveV.z - s.z);
+      if (horizontal < 1.5 && Math.abs(dy) > 0.18 && Math.abs(dy) < 1.8) {
+        s.offset -= dy;
+      } else s.offset *= Math.exp(-Math.min(dtRaw, 0.05) * 12);
+      s.window -= dtRaw;
+    } else {
+      s.offset *= Math.exp(-Math.min(dtRaw, 0.05) * 12);
+    }
+    if (Math.abs(s.offset) < 0.0005) s.offset = 0;
+    if (s.offset) r.position.y += s.offset / (r.parent?.getWorldScale(swimMoveScale).y || 1);
+    s.init = true; s.swim = swimming;
+    s.x = swimMoveV.x; s.y = swimMoveV.y; s.z = swimMoveV.z;
+  });
+  // NUM-186 KNEE BALL: last animation step, after every other layer has set the hero's joints.
+  useFrame((st, dt) => {
+    if (!kneeHero || !root.current || (!heroKneeActive() && !heroKneeTransition(root.current))) return;
+    kneeRoot.current = root.current;
+    const refs: HeroKneeRefs = { root, torso, head, lArm, rArm, lFore, rFore, lHand, rHand, lLeg, rLeg, lShin, rShin, lBoot, rBoot, chest, blob };
+    applyHeroKnee(refs, [blade, axe, bow, nocked, strA, strB, sling, boom, bomb, poleG, bottleG, hookG, shield, shieldUpG, sheath, flute, rockG], poseKneel as unknown as KneePoser, st.clock.elapsedTime, dt);
   });
 
   if (hero) return <AuthoredHeroPart refs={{ standLift, root, bodyLift, torso, chest, blob, head, hairSwing, lArm, rArm, lFore, rFore, lHand, rHand, lLeg, rLeg, lShin, rShin, lBoot, rBoot, blade }} legacy={{ axe, bow, nocked, strA, strB, sling, boom, bomb, pole: poleG, bottle: bottleG, hook: hookG, shield, shieldUp: shieldUpG, sheath, flute, rock: rockG, bottleIn }} />;
