@@ -1,5 +1,5 @@
 /**
- * NUM-216 KNEE BALL: the cheater. In about 1 of 4 hero matches, once, never in the first or last 15 s, one computer
+ * NUM-216 KNEE BALL: the cheater. In exactly 1 of every 3 hero matches, once, never in the first or last 15 s, one computer
  * player (either team, never the hero, never a goalie) gets up on his feet and runs with the ball or at the carrier.
  * A short whistle: play and the clock stop, the camera shows him, the flag man points and says
  * "Hey! Knees only! You sit out." He hangs his head, walks to the bench and sits. His team plays one short for 20 s,
@@ -314,7 +314,8 @@ export function stepCheat(m: KneeMatch, dt: number): boolean {
     }
     if (cheat.skipRequest && cheat.whistled) {
       finishScene(m);
-      return false;
+      // Restore the ball exactly; play resumes on the next frame.
+      return true;
     }
     cheat.t += dt;
     const t = cheat.t;
@@ -366,7 +367,8 @@ export function stepCheat(m: KneeMatch, dt: number): boolean {
     cheat.focus = t < 2.6 ? { x: p.x, z: p.z } : { x: (p.x + cheat.from.x) / 2, z: (p.z + cheat.from.z) / 2 };
     if (t >= CHEAT_SCENE_S) {
       finishScene(m);
-      return false;
+      // Restore the ball exactly; play resumes on the next frame.
+      return true;
     }
     return true;
   }
