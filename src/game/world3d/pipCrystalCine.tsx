@@ -121,7 +121,7 @@ export function SapphireCine() {
     if (c.t >= SAPP_TIMING.bubble && !didMumble.current) {
       didMumble.current = true;
       const g = useGame.getState().heroGender === "girl" ? "girl" : "boy";
-      playCutsceneVoice(miniHeroClip("pipCrystal", g), { vol: 0.94, rate: heroCutsceneRate(g, heroAgeNow.age) });
+      playCutsceneVoice(miniHeroClip("pipCrystal"), { vol: 0.94, rate: heroCutsceneRate(undefined, heroAgeNow.age) });
     }
     if (bubble.current) {
       const text = c.t >= SAPP_TIMING.bubble ? SAPP_LINE : "";

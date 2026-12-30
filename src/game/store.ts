@@ -887,7 +887,7 @@ export const useGame = create<GameStore>()(
         }
         if (!raw && get().hasShield && carriedShield(get()) === "dragon") n = guardedDamage(n, "dragon"); // NUM-5: the Dragon-Scale Shield softens hits that get past it
         live.heroFlash = 1;
-        playHeroVocal("hurt", 1, 1, 0.6, 400); // NUM-99: the hero's hurt yelp, in his gender + age voice
+        playHeroVocal("hurt", 1, 1, 0.6, 400); // NUM-99: the hero's hurt yelp, in his age-based voice
         live.hurtT = 0.35;
         live.trauma = Math.min(1, live.trauma + 0.55);
         live.hitStop = Math.max(live.hitStop, 0.08); // Run 157 HIT_FEEL: 80 ms freeze on every hit taken

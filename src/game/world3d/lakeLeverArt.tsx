@@ -368,7 +368,7 @@ function DrainCine() {
     if (c.t < 0.8) didMumble.current = false;
     if (c.t >= 0.8 && !didMumble.current) {
       didMumble.current = true;
-      { const g = useGame.getState().heroGender === "girl" ? "girl" : "boy"; playCutsceneVoice(miniHeroClip("lakeDrain", g), { vol: 0.94, rate: heroCutsceneRate(g, heroAgeNow.age) }); }
+      playCutsceneVoice(miniHeroClip("lakeDrain"), { vol: 0.94, rate: heroCutsceneRate(undefined, heroAgeNow.age)); }
     }
     if (bubble.current) {
       const text = c.t >= 0.8 ? DRAIN_LINE : "";
@@ -474,11 +474,11 @@ function DoorCine() {
     live.shotCam = doorCam(c.t, ground);
     if (c.t >= 0.8 && said.current < 1) {
       said.current = 1;
-      { const g = useGame.getState().heroGender === "girl" ? "girl" : "boy"; playCutsceneVoice(miniHeroClip("lakeDoor0", g), { vol: 0.94, rate: heroCutsceneRate(g, heroAgeNow.age) }); }
+      playCutsceneVoice(miniHeroClip("lakeDoor0"), { vol: 0.94, rate: heroCutsceneRate(undefined, heroAgeNow.age)); }
     }
     if (c.t >= DOOR_TIMING.line2 && said.current < 2) {
       said.current = 2;
-      { const g = useGame.getState().heroGender === "girl" ? "girl" : "boy"; playCutsceneVoice(miniHeroClip("lakeDoor1", g), { vol: 0.94, rate: heroCutsceneRate(g, heroAgeNow.age) }); }
+      playCutsceneVoice(miniHeroClip("lakeDoor1"), { vol: 0.94, rate: heroCutsceneRate(undefined, heroAgeNow.age)); }
     }
     if (c.t >= DOOR_TIMING.sinkFrom && !rumbled.current) {
       rumbled.current = true;

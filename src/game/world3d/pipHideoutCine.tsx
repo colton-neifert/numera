@@ -128,7 +128,7 @@ export function HideCine() {
     if (c.t >= HIDE_TIMING.bubble && !didMumble.current) {
       didMumble.current = true;
       const g = useGame.getState().heroGender === "girl" ? "girl" : "boy";
-      playCutsceneVoice(miniHeroClip("pipHideout", g), { vol: 0.94, rate: heroCutsceneRate(g, heroAgeNow.age) });
+      playCutsceneVoice(miniHeroClip("pipHideout"), { vol: 0.94, rate: heroCutsceneRate(undefined, heroAgeNow.age) });
     }
     if (bubble.current) {
       const text = c.t >= HIDE_TIMING.bubble ? HIDE_LINE : "";
