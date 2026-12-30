@@ -1136,6 +1136,29 @@ export function flameGeo() {
   return tinyHiddenGeo();
 }
 let CACHE: ReturnType<typeof buildAll> | null = null;
+/** Shins about 12% longer: the lower leg stretches up from the sole (soles stay on the ground) and
+ *  everything from the knee up, boot cuff included, rises by the added length. Thighs keep their length. */
+export const SHIN_LONGER = 0.12;
+const KNEE_Y = -0.42; // leg space
+const SOLE_Y = -0.93; // leg space (boot sole)
+function stretchShin(g: THREE.BufferGeometry, dy: number) {
+  const extra = (KNEE_Y - SOLE_Y) * SHIN_LONGER;
+  const p = g.getAttribute("position");
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i) + dy; // leg space
+    let ny: number;
+    if (y >= KNEE_Y) ny = y + extra;
+    else if (y >= SOLE_Y) ny = SOLE_Y + (y - SOLE_Y) * (1 + SHIN_LONGER);
+    else ny = y;
+    p.setY(i, ny - dy);
+  }
+  p.needsUpdate = true;
+  g.computeVertexNormals();
+  g.computeBoundingBox();
+  g.computeBoundingSphere();
+  return g;
+}
+
 function buildAll() {
   const cape = capeGeos();
   const collar = collarGeo();
@@ -1168,8 +1191,8 @@ function buildAll() {
     cuffGold: [cuffL.gold, cuffR.gold] as const,
     cuffGemAt: [cuffL.gemAt, cuffR.gemAt] as const,
     fist: [fistGeo(-1), fistGeo(1)] as const,
-    leg: legGeo(),
-    boot: bootGeo(),
+    leg: stretchShin(legGeo(), 0),
+    boot: stretchShin(bootGeo(), -0.6),
     head: malvHeadGeo(),
     nose: malvNoseGeo(),
     brows: browGeos(),
