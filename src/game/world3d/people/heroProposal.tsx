@@ -4,7 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { atmo } from "../lush/atmo";
 import { handGeo, handNailGeo } from "./softBody";
 import { solveTwoBone } from "../heavySword";
-import { applySpearPose, createSpearRig, isHeldSpear } from "../spearPose";
+import { applySpearPose, applyTiredPose, createSpearRig, isHeldSpear } from "../spearPose";
 import { live } from "../live";
 import { beginVisibleKnee, endVisibleKnee, registerVisibleKneeHero, visibleKneeRegistered, type HeroKneeRefs } from "../kneeHeroPose";
 import { applyHeroTeamShirt, heroShirtOn, HERO_TEAM, KNEE_SHIRT_TAG } from "../kneeTeamShirt";
@@ -2485,7 +2485,8 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
 
     // NUM-233: Kal's two-handed spear hold. Left fist further forward and higher on the shaft, right fist back.
     const spearOn = Boolean(!puppet && blade?.visible && blade.userData.spearPose && isHeldSpear(blade) && J.torso.current && J.fist[0]!.current);
-    if (spearOn && blade && J.torso.current && J.arm[0]!.current && J.fore[0]!.current && J.hand[0]!.current && J.fist[0]!.current &&
+    const spearTired = Boolean(!puppet && blade?.userData.spearTired && J.torso.current && J.fist[0]!.current && J.shin[0]!.current && J.shin[1]!.current);
+    if ((spearOn || spearTired) && blade && J.torso.current && J.arm[0]!.current && J.fore[0]!.current && J.hand[0]!.current && J.fist[0]!.current &&
         J.arm[1]!.current && J.fore[1]!.current && J.hand[1]!.current) {
       const rig = spearRig.current;
       rig.facing = refs.root.current?.parent ?? refs.root.current ?? J.torso.current;
@@ -2500,7 +2501,8 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
       rig.right.fore = J.fore[1]!.current!;
       rig.right.hand = J.hand[1]!.current!;
       rig.right.grip = blade;
-      applySpearPose(rig, Number(blade.userData.spearThrust ?? 0), Number(blade.userData.spearLevel ?? 0));
+      if (spearTired) applyTiredPose(rig, J.shin[0]!.current!, J.shin[1]!.current!);
+      else applySpearPose(rig, Number(blade.userData.spearThrust ?? 0), Number(blade.userData.spearLevel ?? 0));
     }
 
     // Shoulder caps follow half of each arm's final turn (after the idle roll and the grip IK).

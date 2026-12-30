@@ -157,6 +157,41 @@ export function applySpearPose(rig: SpearRig, thrust = 0, level = 0) {
   solveArm(left, torso, target, la, lb, -1);
 }
 
+/** Catching his breath: both hands rest on the knees while the right hand still carries the spear. */
+export function applyTiredPose(rig: SpearRig, leftKnee: THREE.Object3D, rightKnee: THREE.Object3D) {
+  const { facing, torso, left, right: r, blade } = rig;
+  left.hand.quaternion.identity();
+  r.hand.quaternion.identity();
+  torso.updateWorldMatrix(true, true);
+  facing.getWorldQuaternion(aPose.facingQ);
+  torso.getWorldQuaternion(qParent);
+  aPose.torsoInvQ.copy(qParent).invert();
+  lengths(left, torso, leftLen);
+  lengths(r, torso, rightLen);
+  tmpB.set(0, 0.045, 0).applyQuaternion(aPose.facingQ).applyQuaternion(aPose.torsoInvQ);
+  originIn(leftKnee, torso, target);
+  target.add(tmpB);
+  solveArm(left, torso, target, leftLen[0], leftLen[1], -1);
+  originIn(rightKnee, torso, target);
+  tmpB.set(0, 0.045, 0).applyQuaternion(aPose.facingQ).applyQuaternion(aPose.torsoInvQ);
+  target.add(tmpB);
+  solveArm(r, torso, target, rightLen[0], rightLen[1], 1);
+
+  dir.set(0.22, -0.3, -1).normalize();
+  yAxis.copy(dir).applyQuaternion(aPose.facingQ).negate();
+  right.set(1, 0, 0).applyQuaternion(aPose.facingQ);
+  right.addScaledVector(yAxis, -right.dot(yAxis)).normalize();
+  zAxis.crossVectors(right, yAxis).normalize();
+  xAxis.crossVectors(yAxis, zAxis).normalize();
+  mat.makeBasis(xAxis, yAxis, zAxis);
+  qWorld.setFromRotationMatrix(mat);
+  if (blade.parent) {
+    blade.parent.getWorldQuaternion(qParent);
+    blade.quaternion.copy(qParent.invert().multiply(qWorld));
+  } else blade.quaternion.copy(qWorld);
+  torso.updateMatrixWorld(true);
+}
+
 /** Keep a reusable rig description so posing doesn't allocate every frame. */
 export function createSpearRig(): SpearRig {
   const arm = (): SpearArm => {

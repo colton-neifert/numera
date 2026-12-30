@@ -98,7 +98,8 @@ const _shQ = new THREE.Quaternion();
 const _shS = new THREE.Vector3();
 import { swingCurve } from "./swingCurve";
 import { heavyPose, solveTwoBone } from "./heavySword";
-import { applySpearPose, createSpearRig, isHeldSpear } from "./spearPose";
+import { applySpearPose, applyTiredPose, createSpearRig, isHeldSpear } from "./spearPose";
+import { BREATH_S, spearFlurry, spearFlurryP2 } from "./spearFlurry";
 import { stabCurve } from "./meleeFeel";
 import { freshVary, idleEnv, stepVary } from "./heroVary";
 /** Run 294 HEAVY_SWORD scratch: the left-hand grip point and the left elbow's pole (out, down and back). */
@@ -2868,6 +2869,56 @@ export function Humanoid({
       return;
     }
 
+    // NUM-233: charged spear pose and the hands-on-knees recovery. Each co-op player has a separate state.
+    const myFlurry = kneeCtx?.playerId === "p2" ? spearFlurryP2 : spearFlurry;
+    if (
+      hero && !act && myFlurry.phase !== "idle" && myFlurry.phase !== "flurry" && !live.swinging &&
+      !live.mounted && !live.rolling && !live.swim && !live.climbing && !live.passedOut && !live.knock
+    ) {
+      if (myFlurry.phase === "breath") {
+        const t = myFlurry.t;
+        const env = Math.max(0, Math.min(1, t / 0.18, (BREATH_S - t) / 0.22));
+        const breath = Math.sin((t / BREATH_S) * Math.PI * 4);
+        if (torso.current) {
+          torso.current.position.y = 0.58;
+          torso.current.rotation.set(-(1.0 + 0.07 * breath) * env, 0, 0);
+        }
+        if (head.current) head.current.rotation.set(0.35 * env, 0, 0);
+        root.current.rotation.set(0, 0, 0);
+        root.current.position.y = hopY.current - 0.07 * env;
+        for (const [leg, shin, side] of [[lLeg.current, lShin.current, -1], [rLeg.current, rShin.current, 1]] as const) {
+          if (leg) {
+            leg.position.set(side * 0.16, 0.52, 0);
+            leg.rotation.set(0.42 * env, 0, -side * 0.07);
+          }
+          if (shin) shin.rotation.x = -0.7 * env;
+        }
+        return;
+      }
+      if (hold === "sword" && isHeldSpear(blade.current)) {
+        if (torso.current) {
+          torso.current.position.y = 0.57;
+          torso.current.rotation.set(0.06, -0.28, 0);
+        }
+        if (head.current) head.current.rotation.set(0, 0.2, 0);
+        root.current.rotation.set(0, 0, 0);
+        root.current.position.y = hopY.current;
+        if (walk) walkLegs();
+        else {
+          if (lLeg.current) {
+            lLeg.current.position.set(-0.16, 0.52, 0);
+            lLeg.current.rotation.set(0.25, 0, 0.06);
+          }
+          if (rLeg.current) {
+            rLeg.current.position.set(0.16, 0.52, 0);
+            rLeg.current.rotation.set(-0.18, 0, -0.06);
+          }
+          if (lShin.current) lShin.current.rotation.x = -0.25;
+          if (rShin.current) rShin.current.rotation.x = -0.2;
+        }
+        return;
+      }
+    }
     // NUM-233: spear attacks are straight forward jabs. The arms are solved later, after easing.
     if (hero && hold === "sword" && isHeldSpear(blade.current) && swing && live.swinging && !live.spinning) {
       const c = stabCurve(live.swingU);
@@ -4631,16 +4682,23 @@ export function Humanoid({
       !live.knock && !live.heldRock && !live.heldWood && !live.carry && !(live.storyHand > 0.01) &&
       !live.titlePose && !(live.dizzyT > 0) && !live.bigDaddy
     );
-    b.userData.spearPose = on;
+    const myFlurry = kneeCtx?.playerId === "p2" ? spearFlurryP2 : spearFlurry;
+    const tired = Boolean(
+      myFlurry.phase === "breath" && root.current && torso.current && !act && !knee && !live.mounted &&
+      !live.rolling && !live.swim && !live.climbing && !live.passedOut && !live.knock
+    );
+    b.userData.spearTired = tired;
+    b.userData.spearPose = on && !tired;
     const stab = on && live.swinging && !live.spinning ? stabCurve(live.swingU) : null;
-    b.userData.spearThrust = stab ? stab.thrust : 0;
-    b.userData.spearLevel = stab ? stab.level : 0;
+    const drawnBack = on && myFlurry.phase === "charge" && !live.swinging;
+    b.userData.spearThrust = drawnBack ? -1 : stab ? stab.thrust : 0;
+    b.userData.spearLevel = drawnBack ? 1 : stab ? stab.level : 0;
     if (live.swinging && (!b.userData.meleeSwinging || live.swingU < Number(b.userData.trailU ?? 0))) {
       b.userData.trailSeq = Number(b.userData.trailSeq ?? 0) + 1;
     }
     b.userData.trailU = live.swingU;
     b.userData.meleeSwinging = live.swinging;
-    if (!on || !root.current || !torso.current) return;
+    if ((!on && !tired) || !root.current || !torso.current) return;
     // The default hero's visible rig sets the final pose on its own joints and the shared blade.
     if (b.parent !== rHand.current) return;
     if (!lArm.current || !lFore.current || !lHand.current || !rArm.current || !rFore.current || !rHand.current) return;
@@ -4660,7 +4718,9 @@ export function Humanoid({
     rig.right.fore = rFore.current;
     rig.right.hand = rHand.current;
     rig.right.grip = b;
-    applySpearPose(rig, b.userData.spearThrust as number, b.userData.spearLevel as number);
+    if (tired) {
+      if (lShin.current && rShin.current) applyTiredPose(rig, lShin.current, rShin.current);
+    } else applySpearPose(rig, b.userData.spearThrust as number, b.userData.spearLevel as number);
     for (const o of [lArm.current, lFore.current, rArm.current, rFore.current]) {
       const j = eased.current.get(o);
       if (j) {
