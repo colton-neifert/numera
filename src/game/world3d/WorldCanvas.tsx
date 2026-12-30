@@ -2,7 +2,7 @@ import { invertRightStickX, invertRightStickY, padAwareLookX, padAwareLookY } fr
 import { allTemplesClear } from "../templePlan";
 import { quickSel } from "../quickSelect";
 import { worldMap } from "../worldMap"; // NUM-54 D-pad quick-select
-import { lockAimPoint, lockScreen } from "../lockAim"; // NUM-54 lock-on + RT auto-aim
+import { lockAimPoint } from "../lockAim"; // NUM-54 lock-on + RT auto-aim
 import { MALVERAK_BEATEN } from "./storyCines";
 import { FLIPPERS_QUEST, hasFlippers, stepDiveDepth, swimSpeedMul } from "../flippers";
 import { FolkLife } from "./folkLife";
@@ -462,7 +462,7 @@ import { PerfDistanceCull } from "./perfCull";
 import { CoopP2 } from "./coopBuddy";
 import { splitCoop, subscribeSplit } from "./splitCoop";
 import { isPlayerInputBlocked, isPlayerTagFrozen } from "./partnerTagRules";
-import { awayFrom, p2SlashHits, projectP1Split } from "./splitCoopRules";
+import { awayFrom, p2SlashHits } from "./splitCoopRules";
 import { p2AttackPower } from "./p2GearRules";
 import { SplitCoopOverlay } from "../components/SplitCoopOverlay";
 import { OnlinePlayersHost } from "./OnlinePlayers";
@@ -7564,7 +7564,6 @@ function Player({
 const MARK_H: Record<string, number> = { foe: 2.25, boss: 3.6, npc: 2.76, /* Run 147z2: villagers stand 0.21 higher */ sign: 1.9, chest: 1.35, switch: 1.2 };
 function LockReticle() {
   const g = useRef<THREE.Group>(null);
-  const lockProj = useRef(new THREE.Vector3()); // NUM-54 LOCK_BLUR
   const tri = useMemo(() => {
     const geo = new THREE.BufferGeometry();
     // Point-down triangle with a little depth so it reads from any angle.
@@ -7585,7 +7584,6 @@ function LockReticle() {
     if (!lock || lock.kind === "focus") {
       g.current.visible = false;
       live.markY = null;
-      lockScreen.on = false;
       return;
     }
     g.current.visible = true;
@@ -7601,21 +7599,6 @@ function LockReticle() {
     g.current.scale.setScalar(pop);
     g.current.rotateZ((1 - ease) * Math.PI * 1.5);
     live.markY = y;
-    // NUM-54 LOCK_BLUR: screen position of the target for the backdrop blur behind it.
-    {
-      lockProj.current.set(lock.x, y - 0.6, lock.z).project(camera);
-      const p = lockProj.current;
-      lockScreen.on = p.z < 1;
-      if (splitCoop.on) {
-        // NUM-45 Run 546: split screen: inside Player 1's own pane (left / top), never over the divider.
-        const sp = projectP1Split(p.x, p.y, window.innerWidth, window.innerHeight, splitCoop.layout);
-        lockScreen.x = sp.x;
-        lockScreen.y = sp.y;
-      } else {
-        lockScreen.x = (p.x * 0.5 + 0.5) * window.innerWidth;
-        lockScreen.y = (-p.y * 0.5 + 0.5) * window.innerHeight;
-      }
-    }
   });
   return (
     <group ref={g} visible={false} renderOrder={40}>

@@ -198,7 +198,7 @@ export function OnlineOverlay() {
       {st.modalOpen ? (
         <div
           data-testid="online-modal"
-          className="pointer-events-auto fixed inset-0 z-[360] flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
+          className="pointer-events-auto fixed inset-0 z-[360] flex items-center justify-center bg-black/65 p-4"
           onPointerDown={(e) => e.stopPropagation()}
         >
           <div className="w-full max-w-md rounded-2xl border border-[#c9a227]/80 bg-[#17120d] p-5 text-[#f6f1e6] shadow-2xl">

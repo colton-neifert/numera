@@ -140,7 +140,7 @@ test("Slow-Mo V2: subtle cinematic blur follows slow-mo depth and resets to 0", 
   const fx = readFileSync(root + "src/game/components/SlowmoFx.tsx", "utf8");
   assert.match(fx, /drama-blur-fx/);
   assert.match(fx, /live\.dramaBlur/);
-  assert.match(fx, /backdropFilter/);
+  assert.doesNotMatch(fx, /backdrop-?filter/i);
   const loop = readFileSync(root + "src/game/world3d/timeScaleLoop.ts", "utf8");
   assert.match(loop, /live\.dramaBlur = dramaBlurU\(\)/);
 });

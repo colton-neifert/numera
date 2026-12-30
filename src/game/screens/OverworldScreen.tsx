@@ -3,7 +3,6 @@ import { PlaceReveal } from "../components/PlaceReveal";
 import { claimFolk } from "../world3d/folkClaim";
 import { enemiesOn } from "../foesSwitch";
 import { SlowmoFx } from "../components/SlowmoFx";
-import { LockBlur } from "../components/LockBlur";
 import { BowCrosshair } from "../components/BowCrosshair";
 import { STORE_BUILD } from "../storeBuild";
 import { Storybook } from "../components/Storybook";
@@ -1741,7 +1740,6 @@ export function OverworldScreen() {
       ) : null}
       {cineOn && cineKind === "story" ? <StoryOverlay /> : null}
       <SlowmoFx />
-      <LockBlur />
       <BowCrosshair />
       <TimeSkipOverlay />
       {wakeFade > 0.02 ? (

@@ -51,6 +51,3 @@ export function lockAimPoint(
     z: target.z + vel.z * lead + Math.sin(ang) * rad,
   };
 }
-
-/** Screen position (CSS px) of the locked target, written by the lock marker each frame; null when not locked. */
-export const lockScreen: { on: boolean; x: number; y: number } = { on: false, x: 0, y: 0 };

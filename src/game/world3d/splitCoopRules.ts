@@ -718,31 +718,7 @@ export function awayFrom(p: { x: number; z: number }, fx: number, fz: number, ya
   return { nx: dx / d, nz: dz / d };
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
-// Run 546: Player 1 screen projection while split screen is on
-
-/**
- * A point Player 1's camera projected to NDC with the FULL-canvas aspect (what the camera holds outside the split
- * render) mapped to CSS px inside Player 1's own pane (left half side by side, top half stacked), clamped margin px
- * inside it so nothing spills over the divider into Player 2's half. inside = it was in the pane before the clamp.
- */
-export function projectP1Split(ndcX: number, ndcY: number, w: number, h: number, layout: SplitLayout = pickLayout(w, h), margin = 8): { x: number; y: number; inside: boolean } {
-  const [v] = splitViewports(w, h, layout);
-  const fullAspect = Math.max(2, Math.floor(w)) / Math.max(2, Math.floor(h));
-  // Same vertical FOV, narrower (or wider) pane: horizontal NDC scales by fullAspect / paneAspect.
-  const nx = ndcX * (fullAspect / v.aspect);
-  const top = Math.max(2, Math.floor(h)) - (v.y + v.h);
-  const rx = v.x + (nx * 0.5 + 0.5) * v.w;
-  const ry = top + (-ndcY * 0.5 + 0.5) * v.h;
-  const m = Math.max(0, Math.min(margin, v.w / 2 - 1, v.h / 2 - 1));
-  const x = Math.min(v.x + v.w - m, Math.max(v.x + m, rx));
-  const y = Math.min(top + v.h - m, Math.max(top + m, ry));
-  return { x, y, inside: x === rx && y === ry };
-}
-
-// ---------------------------------------------------------------------------------------------------------------------
 // Viewports
-
 export type SplitLayout = "side" | "stack";
 export type Viewport = { x: number; y: number; w: number; h: number; aspect: number };
 

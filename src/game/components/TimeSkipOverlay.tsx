@@ -1,6 +1,6 @@
 /**
- * NUM-59 HERO_TIMESKIP overlay: drives the time-skip director every frame and draws what his eyes see (blur, slow
- * half-blinks, the heartbeat throb at the edges, black) and Nana's line. Plain DOM + CSS (backdrop blur, gradients):
+ * NUM-59 HERO_TIMESKIP overlay: drives the time-skip director every frame and draws what his eyes see (slow
+ * half-blinks, the heartbeat throb at the edges, black) and Nana's line. Plain DOM + CSS (gradients):
  * no canvas, no shaders, iPad-safe. Hides the HUD and touch controls (body.timeskip) while it plays.
  */
 import { useEffect, useRef } from "react";
@@ -11,7 +11,6 @@ const HIDE_CSS = "body.timeskip .z-20, body.timeskip .z-30 { opacity: 0 !importa
 
 export function TimeSkipOverlay() {
   const root = useRef<HTMLDivElement>(null);
-  const blur = useRef<HTMLDivElement>(null);
   const vig = useRef<HTMLDivElement>(null);
   const top = useRef<HTMLDivElement>(null);
   const bot = useRef<HTMLDivElement>(null);
@@ -31,12 +30,6 @@ export function TimeSkipOverlay() {
       if (document.body.classList.contains("timeskip") !== on) document.body.classList.toggle("timeskip", on);
       if (root.current) root.current.style.display = on ? "block" : "none";
       if (on && v) {
-        const f = "blur(" + v.blur.toFixed(2) + "px)";
-        if (blur.current) {
-          blur.current.style.backdropFilter = f;
-          (blur.current.style as unknown as Record<string, string>).webkitBackdropFilter = f;
-          blur.current.style.opacity = v.blur > 0.05 ? "1" : "0";
-        }
         if (vig.current) vig.current.style.opacity = String(Math.min(1, (v.where === "ground" ? 0.35 : 0.15) + v.pulse * 0.6));
         const lid = (v.lid * 51).toFixed(2) + "%";
         if (top.current) top.current.style.height = lid;
@@ -56,7 +49,6 @@ export function TimeSkipOverlay() {
   const lidStyle = { position: "absolute", left: "-5%", right: "-5%", height: "0%", background: "#050302" } as const;
   return (
     <div ref={root} className="pointer-events-none absolute inset-0" style={{ display: "none", zIndex: 55 }}>
-      <div ref={blur} className="absolute inset-0" />
       <div
         ref={vig}
         className="absolute inset-0"

@@ -1,5 +1,4 @@
-// Run 546 SPLIT_POLISH (NUM-45): Player 2 sword hits, Player 2 swimming, Player 2 camera vs walls / terrain, and
-// Player 1's projected screen point kept inside the left (or top) pane while split screen is on.
+// Run 546 SPLIT_POLISH (NUM-45): Player 2 sword hits, Player 2 swimming, Player 2 camera vs walls / terrain.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -8,13 +7,11 @@ import { readFileSync } from "node:fs";
 const root = new URL("..", import.meta.url).pathname;
 const src = (p) => readFileSync(root + p, "utf8");
 
-test("Run 546: wiring — P2 slash in FoeBody, P2 strike path, water + camera clamp in coopBuddy, 1-player lock projection kept", () => {
+test("Run 546: wiring — P2 slash in FoeBody, P2 strike path, water + camera clamp in coopBuddy", () => {
   const wc = src("src/game/world3d/WorldCanvas.tsx");
   assert.match(wc, /if \(splitCoop\.p2Slash && p2SlashHits\(splitCoop\.p2Slash, spot\.id, pos\.current\.x, pos\.current\.z, bodyR, live\.playT, splitCoop\.p2FoeHitT\)\)/);
   assert.match(wc, /const splash = gearSplash \|\| p2Strike !== null;/);
   assert.match(wc, /if \(!p2Strike\) rumble\("swordHit"\);/);
-  // 1-player projection exactly as before when split screen is off
-  assert.match(wc, /if \(splitCoop\.on\) \{[\s\S]{0,260}projectP1Split\(p\.x, p\.y, window\.innerWidth, window\.innerHeight, splitCoop\.layout\)[\s\S]{0,140}\} else \{\s*lockScreen\.x = \(p\.x \* 0\.5 \+ 0\.5\) \* window\.innerWidth;\s*lockScreen\.y = \(-p\.y \* 0\.5 \+ 0\.5\) \* window\.innerHeight;/);
   const cb = src("src/game/world3d/coopBuddy.tsx");
   assert.match(cb, /stepP2\(prev, inp, splitCoop\.cam2\.yaw, dt, ground, collide, P2_TUNE, water\)/);
   assert.match(cb, /cam2Keep\(next, pose, blocked, ground\)/);
@@ -149,30 +146,10 @@ const inK = R.easeKeep(1, 0.3, 0.05);
 const outK = R.easeKeep(0.3, 1, 0.05);
 assert.ok(1 - inK > outK - 0.3, "pull-in faster than let-out");
 
-// ---------- P1 projection into the left / top pane
-// side by side 1280x720: centre of P1's view maps to the centre of the left half
-let q = R.projectP1Split(0, 0, 1280, 720, "side");
-assert.ok(near(q.x, 320) && near(q.y, 360) && q.inside);
-// full-aspect NDC x = 0.5 is twice as far out in the half-width pane (same vertical FOV): x = 1 -> right edge of pane
-q = R.projectP1Split(0.5, 0, 1280, 720, "side");
-assert.ok(near(q.x, 640 - 8) && !q.inside, "clamped inside the left pane: " + q.x);
-q = R.projectP1Split(0.25, 0, 1280, 720, "side");
-assert.ok(near(q.x, 480) && q.inside, "quarter maps to 3/4 of the left pane: " + q.x);
-for (const nx of [-3, -1, -0.4, 0, 0.3, 0.9, 1, 4]) {
-  for (const ny of [-2, -1, 0, 1, 2]) {
-    const r = R.projectP1Split(nx, ny, 1280, 720, "side");
-    assert.ok(r.x >= 8 && r.x <= 640 - 8 && r.y >= 8 && r.y <= 720 - 8, "never across the divider");
-  }
-}
-// stacked (portrait 800x1200): P1 is the top half, x squeezes by half, y maps into 0..600
-q = R.projectP1Split(0.5, 0, 800, 1200, "stack");
-assert.ok(near(q.x, 500) && near(q.y, 300) && q.inside, JSON.stringify(q));
-q = R.projectP1Split(0, -1, 800, 1200, "stack");
-assert.ok(q.y <= 600 - 8, "never below the divider");
 console.log("SPLIT546_OK");
 `;
 
-test("Run 546: P2 sword hit + cooldown, P2 swim buoyancy, P2 camera wall/terrain clamp, P1 split projection", () => {
+test("Run 546: P2 sword hit + cooldown, P2 swim buoyancy, P2 camera wall/terrain clamp", () => {
   const raw = execFileSync(process.execPath, ["--import", "./scripts/_tsregister.mjs", "--input-type=module", "-e", probe], { cwd: root, encoding: "utf8", maxBuffer: 1 << 24 });
   assert.match(raw, /SPLIT546_OK/);
 });

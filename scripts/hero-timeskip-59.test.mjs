@@ -119,7 +119,7 @@ test("the knockout trigger is clean: armed fight + store.hurtField, no keep-boss
   for (const f of ["export function armKnockoutSkip", "export function beginTimeSkip", "export function tickTimeSkip", 'get("timeskip") === "1"', "setQuest(\"years\", SKIP_YEARS)", "RING_CLIP", "LINE_CLIP"]) assert.ok(lv.includes(f), f);
   assert.ok(!/malverak/i.test(lv), "no keep-boss coupling");
   const ov = read("src/game/components/TimeSkipOverlay.tsx");
-  assert.match(ov, /backdropFilter/);
+  assert.doesNotMatch(ov, /backdrop-?filter/i);
   assert.match(ov, /body\.timeskip/);
   assert.ok(!/<canvas|ShaderMaterial/.test(ov), "plain DOM, iPad-safe");
   assert.match(read("src/game/screens/OverworldScreen.tsx"), /<TimeSkipOverlay \/>/);

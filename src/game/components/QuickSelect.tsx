@@ -1,6 +1,6 @@
 /**
- * NUM-54 D-PAD QUICK-SELECT overlay: dim + blur over the paused world, a row of squares starting at the screen centre
- * and going right (it slides left as the highlight moves right). Original art (ItemIcon, the Backpack pictures), iPad-safe: one CSS blur.
+ * NUM-54 D-PAD QUICK-SELECT overlay: dim over the paused world, a row of squares starting at the screen centre
+ * and going right (it slides left as the highlight moves right). Original art (ItemIcon, the Backpack pictures), iPad-safe: one CSS gradient.
  */
 import { useEffect, useState } from "react";
 import { quickSel, subscribeQuick, type QuickCat } from "../quickSelect";
@@ -24,7 +24,7 @@ export function QuickSelect() {
       data-testid="quick-select"
       data-quick-cat={quickSel.cat}
       data-quick-hover={hover}
-      style={{ background: "rgba(8,10,16,0.42)", backdropFilter: "blur(6px)", WebkitBackdropFilter: "blur(6px)" }}
+      style={{ background: "rgba(8,10,16,0.42)" }}
     >
       <div className="absolute left-1/2 -translate-x-1/2 text-center" style={{ top: "calc(50% - 92px)" }}>
         <p className="font-display text-lg text-[#f6f1e6] drop-shadow">{TITLE[quickSel.cat]}</p>
