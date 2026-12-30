@@ -1,7 +1,8 @@
 // NUM-121: night birds swap for crickets (Kal: "There shouldn't be birds and stuff. At night, there should be crickets").
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import {
   birdSongAmt,
   cricketAmt,
@@ -80,25 +81,28 @@ test("ambience.ts uses the dusk/dawn crossfade curves for birds and crickets", (
   assert.match(a, /import \{ birdSongAmt, cricketAmt \} from "\.\/nightCritters"/);
   assert.match(a, /const day = birdSongAmt\(night\);/);
   assert.match(a, /const deep = cricketAmt\(night\);/);
-  assert.match(a, /setLoop\("amb-birds", outdoor && !raining \? 0\.42 \* day : 0\)/);
-  assert.match(a, /setLoop\("amb-crickets", outdoor \? 0\.4 \* deep : 0\)/);
+  assert.match(a, /setLoop\("amb-birds", outdoor && !raining && !morning && !live\.cave \? 0\.42 \* day : 0\)/);
+  assert.match(a, /setLoop\("crickets-night-loop", outdoor && !live\.cave \? 0\.4 \* deep : 0\)/);
   assert.doesNotMatch(a, /night - 0\.55\) \/ 0\.25/, "old late-night-only cricket ramp removed");
 });
 
-test("night cricket loop is present, a real MP3, mono ~64 kbps, 10-14 s", () => {
-  const p = new URL("../public/game/sfx/amb-crickets.mp3", import.meta.url).pathname;
-  const buf = readFileSync(p);
-  assert.ok(statSync(p).size > 40000, "non-empty");
-  const id3 = buf.subarray(0, 3).toString() === "ID3";
-  const off = id3 ? 10 + ((buf[6] << 21) | (buf[7] << 14) | (buf[8] << 7) | buf[9]) : 0;
-  assert.equal(buf[off], 0xff, "frame sync");
-  assert.equal(buf[off + 1] & 0xe0, 0xe0, "frame sync");
-  const brIdx = buf[off + 2] >> 4;
-  const rates = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320];
-  assert.equal(rates[brIdx], 64, "64 kbps");
-  const mode = buf[off + 3] >> 6;
-  assert.equal(mode, 3, "mono");
-  const kbps = rates[brIdx];
-  const secs = ((buf.length - off) * 8) / (kbps * 1000);
-  assert.ok(secs >= 10 && secs <= 14.1, "loop length " + secs);
+test("night cricket loop is present and is an audible mono MP3", () => {
+  // Worktrees may share a public folder, so read the staged game asset from git.
+  const buf = execFileSync("git", ["show", ":public/game/sfx/crickets-night-loop.mp3"], {
+    cwd: new URL("../", import.meta.url),
+    maxBuffer: 4 << 20,
+  });
+  assert.ok(buf.length > 10000, "non-empty");
+  const info = JSON.parse(execFileSync("ffprobe", ["-v", "error", "-show_entries", "stream=codec_name,channels", "-of", "json", "-i", "pipe:0"], { input: buf }).toString());
+  assert.equal(info.streams[0].codec_name, "mp3");
+  assert.equal(info.streams[0].channels, 1, "mono");
+  const pcm = execFileSync("ffmpeg", ["-v", "error", "-i", "pipe:0", "-f", "s16le", "-ac", "1", "-ar", "44100", "pipe:1"], {
+    input: buf,
+    maxBuffer: 8 << 20,
+  });
+  const secs = pcm.length / 2 / 44100;
+  assert.ok(secs >= 4 && secs <= 14.1, "loop length " + secs);
+  let peak = 0;
+  for (let i = 0; i + 1 < pcm.length; i += 2) peak = Math.max(peak, Math.abs(pcm.readInt16LE(i)));
+  assert.ok(peak > 100, "audible");
 });

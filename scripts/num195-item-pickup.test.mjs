@@ -19,12 +19,12 @@ test("item pickup plays the new clip once at normal volume", () => {
   const js = ts.transpileModule("return {" + line[0] + "};", {}).outputText;
   const sounds = new Function("playClip", js)((...args) => calls.push(args));
   sounds.pick();
-  assert.deepEqual(calls, [["item-pickup-195", 0.85]]);
+  assert.deepEqual(calls, [["item-pickup", 0.7]]);
 });
 
 test("the new pickup clip is audible and differs from the old one", () => {
-  const next = asset("item-pickup-195");
-  const old = asset("item-pick");
+  const next = asset("item-pickup");
+  const old = asset("item-pickup-195");
   assert.ok(next.length > 1000);
   assert.ok(!next.equals(old));
   const pcm = execFileSync("ffmpeg", ["-v", "error", "-i", "pipe:0", "-f", "s16le", "-ac", "1", "-ar", "44100", "pipe:1"], {
