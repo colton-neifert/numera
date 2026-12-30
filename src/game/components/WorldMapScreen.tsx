@@ -273,35 +273,82 @@ function drawHouse(g: CanvasRenderingContext2D, px: number, py: number, s: numbe
 }
 
 function drawCastle(g: CanvasRenderingContext2D, px: number, py: number) {
-  const w = 13, hgt = 9;
-  g.fillStyle = "rgba(20, 16, 30, 0.28)";
+  // NUM-187: larger ink-drawn castle on Duskspire Isle.
+  const k = 1.9;
+  const ink = "rgba(40, 28, 18, 0.94)";
+  g.save();
+  g.translate(px, py + 4);
+  g.scale(k, k);
+  g.lineJoin = "round";
+  g.lineCap = "round";
+  g.strokeStyle = ink;
+  g.lineWidth = 0.55;
+  const tower = (x: number, w: number, top: number, roofH: number) => {
+    g.fillStyle = "#e6d8b8";
+    g.fillRect(x - w / 2, top, w, -top);
+    g.strokeRect(x - w / 2, top, w, -top);
+    // shaded side
+    g.fillStyle = "rgba(110, 84, 50, 0.28)";
+    g.fillRect(x + w * 0.12, top, w * 0.38, -top);
+    // battlements
+    g.fillStyle = "#e6d8b8";
+    for (let m = 0; m < 3; m++) {
+      const bx = x - w / 2 + m * (w / 3) + w * 0.04;
+      g.fillRect(bx, top - 1.3, w * 0.24, 1.4);
+      g.strokeRect(bx, top - 1.3, w * 0.24, 1.4);
+    }
+    if (roofH > 0) {
+      g.fillStyle = "#6a5a86";
+      g.beginPath();
+      g.moveTo(x - w * 0.66, top - 1.2);
+      g.lineTo(x + 0.2, top - 1.2 - roofH);
+      g.lineTo(x + w * 0.66, top - 1.2);
+      g.closePath();
+      g.fill();
+      g.stroke();
+    }
+    // window slit
+    g.fillStyle = "#3a2a1c";
+    g.fillRect(x - 0.45, top + 2.2, 0.9, 2.2);
+  };
+  // curtain wall
+  g.fillStyle = "#e2d3b0";
+  g.fillRect(-7.5, -5.2, 15, 5.2);
+  g.strokeRect(-7.5, -5.2, 15, 5.2);
+  g.fillStyle = "rgba(110, 84, 50, 0.25)";
+  g.fillRect(2.5, -5.2, 5, 5.2);
+  // gate
+  g.fillStyle = "#4a3322";
   g.beginPath();
-  g.ellipse(px + 2, py + 1, w * 0.8, 2.4, 0, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = "#8e8a96";
-  g.fillRect(px - w / 2, py - hgt * 0.55, w, hgt * 0.55);
-  for (const tx of [-w / 2, w / 2]) {
-    g.fillStyle = "#a29eaa";
-    g.fillRect(px + tx - 2, py - hgt, 4, hgt);
-    g.fillStyle = "#4b3f6b";
-    g.beginPath();
-    g.moveTo(px + tx - 2.6, py - hgt);
-    g.lineTo(px + tx, py - hgt - 4);
-    g.lineTo(px + tx + 2.6, py - hgt);
-    g.closePath();
-    g.fill();
-  }
-  g.fillStyle = "#b0acb8";
-  g.fillRect(px - 3, py - hgt * 1.05, 6, hgt * 1.05);
-  g.fillStyle = "#4b3f6b";
-  g.beginPath();
-  g.moveTo(px - 3.8, py - hgt * 1.05);
-  g.lineTo(px, py - hgt * 1.05 - 5);
-  g.lineTo(px + 3.8, py - hgt * 1.05);
+  g.moveTo(-1.4, 0);
+  g.lineTo(-1.4, -2.2);
+  g.arc(0, -2.2, 1.4, Math.PI, 0);
+  g.lineTo(1.4, 0);
   g.closePath();
   g.fill();
-  g.fillStyle = "#3a3040";
-  g.fillRect(px - 1.2, py - 3, 2.4, 3);
+  g.stroke();
+  tower(-7.2, 4.2, -10.5, 4.2);
+  tower(7.2, 4.2, -10.5, 4.2);
+  tower(0, 5.2, -13.5, 5.4);
+  // little flag
+  g.beginPath();
+  g.moveTo(0.2, -20);
+  g.lineTo(0.2, -23);
+  g.stroke();
+  g.fillStyle = "#7a4f9a";
+  g.beginPath();
+  g.moveTo(0.2, -23);
+  g.lineTo(3.2, -22.1);
+  g.lineTo(0.2, -21.2);
+  g.closePath();
+  g.fill();
+  // ground line
+  g.strokeStyle = "rgba(40, 28, 18, 0.6)";
+  g.beginPath();
+  g.moveTo(-10.5, 0.4);
+  g.lineTo(10.8, 0.4);
+  g.stroke();
+  g.restore();
 }
 
 function illustrate(c: HTMLCanvasElement) {
@@ -383,7 +430,11 @@ function illustrate(c: HTMLCanvasElement) {
   }
   for (const t of feat.trees) drawTree(g, mpx(t.x), mpz(t.z), t.kind, t.s, t.tone);
   const houses = feat.houses.filter((hs) => hs.town !== "oakstead").map((hs) => ({ ...hs }));
-  for (const b of ALDERHAVEN_BUILDINGS) houses.push({ x: b.x, z: b.z, s: b.kind === "inn" ? 1.5 : b.kind === "snack" ? 0.75 : 1.05, roof: b.roof, town: "alderhaven" });
+  // NUM-187: Alderhaven as a small ink village just beside its marker; New Town at (300, 460).
+  const alder: [number, number, number][] = [[-62, -6, 1.25], [-46, 6, 1.6], [-58, 18, 1.15], [50, -10, 1.2], [66, 2, 1.3], [54, 16, 1.15]];
+  for (const [dx, dz, sc] of alder) houses.push({ x: ALDERHAVEN_SITE.x + dx, z: ALDERHAVEN_SITE.z + dz, s: sc, roof: "#b98a55", town: "alderhaven" });
+  const newTown: [number, number, number][] = [[-30, -8, 1.2], [-12, -16, 1.3], [8, -10, 1.6], [28, -4, 1.2], [-20, 12, 1.15], [4, 14, 1.25], [24, 16, 1.1], [-2, 0, 1.1]];
+  for (const [dx, dz, sc] of newTown) houses.push({ x: 300 + dx, z: 460 + dz, s: sc, roof: "#b98a55", town: "newtown" });
   type Item = { z: number; draw: () => void };
   const items: Item[] = [];
   for (const hs of houses) items.push({ z: hs.z, draw: () => drawHouse(g, mpx(hs.x), mpz(hs.z), hs.s, hs.roof) });

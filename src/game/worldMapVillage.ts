@@ -10,19 +10,20 @@ export function drawOakstead(g: CanvasRenderingContext2D, p: Point, hero: Point,
   const fit = cw / dpr < 600 ? 0.68 : 1;
   const k = dpr * fit * Math.min(1.65, 1 + Math.max(0, zoom - 1) * 0.22);
 
-  // Keep the houses spread around the village centre so an overlapping player arrow leaves houses visible.
+  // NUM-187: a small cluster of houses (not a ring), a bit bigger, set around the green.
   const houses: [number, number, string][] = [
-    [-9, -15, "#b85335"],
-    [8, -16, "#c46a3c"],
-    [-25, -5, "#a94d36"],
-    [25, -5, "#b85335"],
-    [-24, 12, "#c46a3c"],
-    [24, 12, "#a94d36"],
+    [-22, -12, "#b85335"],
+    [-8, -17, "#c46a3c"],
+    [8, -14, "#a94d36"],
+    [23, -9, "#b85335"],
+    [-17, 6, "#c46a3c"],
+    [19, 8, "#a94d36"],
+    [1, 3, "#b85335"],
   ];
   g.save();
   // NUM-187: tiny side-on ink houses instead of the coloured ring.
   const roofs = ["#b98a55", "#a87a4a", "#c2965f"];
-  houses.forEach(([x, y], n) => inkHouse(g, p.x + x * k, p.y + (y + 6) * k, k * 1.05, { flip: x > 0, roofShade: roofs[n % 3], tall: n === 1 }));
+  houses.forEach(([x, y], n) => inkHouse(g, p.x + x * k, p.y + (y + 6) * k, k * 1.4, { flip: x > 0, roofShade: roofs[n % 3], tall: n === 1 }));
 
   if (!withLabel) {
     g.restore();
