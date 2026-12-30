@@ -9,6 +9,7 @@
  * Sizes are in the village range (about 8-14 m), smaller than the big new town's houses.
  */
 import type { HouseShape } from "./newTownRules";
+import { heightAt } from "./field";
 
 export type ScatterHouse = {
   id: string;
@@ -87,7 +88,8 @@ export function scatterLocalBoxes(h: ScatterHouse): LocalBox[] {
   const main = { lx0: -hw, lx1: hw, lz0: -hd, lz1: hd };
   const wg = wingOf(h);
   if (h.shape === "lshape" && wg) return [main, { lx0: hw - wg.ww!, lx1: hw, lz0: -hd - wg.wd!, lz1: -hd }];
-  if (h.shape === "cross" && wg) return [main, { lx0: -wg.cw! / 2, lx1: wg.cw! / 2, lz0: -hd - wg.ext!, lz1: hd + wg.ext! }];
+  // Cross arms run along local x, so the front (+z) door stays clear.
+  if (h.shape === "cross" && wg) return [main, { lx0: -hw - wg.ext!, lx1: hw + wg.ext!, lz0: -wg.cw! / 2, lz1: wg.cw! / 2 }];
   return [main];
 }
 
@@ -140,4 +142,103 @@ export function oakScatterHouses() {
     locked: true as const,
     lockSay: h.knock,
   }));
+}
+
+// ---- Ground, collision and roofs (NUM-211) ----
+
+const floorCache = new Map<string, { floor: number; low: number }>();
+/** Floor sits on the highest ground under the footprint; low is the lowest ground under it (and just outside). */
+export function scatterGround(h: ScatterHouse) {
+  const hit = floorCache.get(h.id);
+  if (hit) return hit;
+  const b = scatterLocalBounds(h);
+  let hi = -1e9;
+  let lo = 1e9;
+  for (let lx = b.lx0 - 0.4; lx <= b.lx1 + 0.4; lx += 0.5)
+    for (let lz = b.lz0 - 0.4; lz <= b.lz1 + 0.4; lz += 0.5) {
+      const p = localToWorld(h, lx, lz);
+      const y = heightAt(p.x, p.z);
+      hi = Math.max(hi, y);
+      lo = Math.min(lo, y);
+    }
+  const r = { floor: hi + 0.04, low: lo };
+  floorCache.set(h.id, r);
+  return r;
+}
+
+const BODY = 0.42;
+
+function pushLocalBox(x: number, z: number, h: ScatterHouse, b: LocalBox, pad: number) {
+  const L = worldToLocal(h, x, z);
+  const cx = (b.lx0 + b.lx1) / 2;
+  const cz = (b.lz0 + b.lz1) / 2;
+  const hx = (b.lx1 - b.lx0) / 2 + pad;
+  const hz = (b.lz1 - b.lz0) / 2 + pad;
+  const sx = L.lx - cx;
+  const sz = L.lz - cz;
+  if (Math.abs(sx) >= hx || Math.abs(sz) >= hz) return null;
+  let nlx = L.lx;
+  let nlz = L.lz;
+  if (hx - Math.abs(sx) < hz - Math.abs(sz)) nlx = cx + Math.sign(sx || 1) * hx;
+  else nlz = cz + Math.sign(sz || 1) * hz;
+  return localToWorld(h, nlx, nlz);
+}
+
+function pushCircle(x: number, z: number, cx: number, cz: number, r: number) {
+  const dx = x - cx;
+  const dz = z - cz;
+  const dd = Math.hypot(dx, dz);
+  if (dd >= r) return null;
+  const k = r / (dd || 1e-3);
+  return { x: cx + dx * k, z: cz + dz * k };
+}
+
+/** Turned, shape-aware walls of the scattered Oakstead houses. Null when nothing is hit. */
+export function collideOakScatter(nx: number, nz: number, y?: number, pad = BODY) {
+  if (Math.hypot(nx - 140, nz + 352) > 190) return null;
+  let x = nx;
+  let z = nz;
+  let hit = false;
+  for (const h of OAK_SCATTER) {
+    if (Math.hypot(x - h.x, z - h.z) > Math.max(h.w, h.d) + 8) continue;
+    const g = scatterGround(h);
+    if (y !== undefined && y >= g.floor + h.h - 0.3) continue; // up on the roof
+    if (h.shape === "tower") {
+      const p = pushCircle(x, z, h.x, h.z, h.w / 2 + 0.25 + pad);
+      if (p) { x = p.x; z = p.z; hit = true; }
+      continue;
+    }
+    for (const b of scatterLocalBoxes(h)) {
+      const p = pushLocalBox(x, z, h, b, pad);
+      if (p) { x = p.x; z = p.z; hit = true; }
+    }
+  }
+  return hit ? { x, z } : null;
+}
+
+/** Inside a scattered house's footprint (local, any wing), with an optional margin. */
+export function inScatterFootprint(h: ScatterHouse, x: number, z: number, margin = 0) {
+  const L = worldToLocal(h, x, z);
+  if (h.shape === "tower") return Math.hypot(L.lx, L.lz) < h.w / 2 + margin;
+  return scatterLocalBoxes(h).some((b) => L.lx > b.lx0 - margin && L.lx < b.lx1 + margin && L.lz > b.lz0 - margin && L.lz < b.lz1 + margin);
+}
+
+/** Standable roof height: eaves height, rising toward the ridge. */
+export function scatterRoofY(h: ScatterHouse, x: number, z: number) {
+  const g = scatterGround(h);
+  const L = worldToLocal(h, x, z);
+  const rise = scatterRoofRise(h);
+  if (h.shape === "tower") return g.floor + h.h + 0.6;
+  const half = h.d / 2;
+  const u = Math.min(1, Math.abs(L.lz) / Math.max(0.5, half));
+  return g.floor + h.h + rise * (1 - u) * 0.8 + 0.2;
+}
+
+export function scatterRoofAt(x: number, z: number) {
+  let best = 0;
+  for (const h of OAK_SCATTER) {
+    if (Math.hypot(x - h.x, z - h.z) > Math.max(h.w, h.d)) continue;
+    if (inScatterFootprint(h, x, z, -0.3)) best = Math.max(best, scatterRoofY(h, x, z));
+  }
+  return best;
 }
