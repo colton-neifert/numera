@@ -35,7 +35,7 @@ function cottage(g: CanvasRenderingContext2D, x: number, y: number, s: number, r
 }
 
 /** A compact village symbol centred on the real Oakstead green; never follows or moves the player. */
-export function drawOakstead(g: CanvasRenderingContext2D, p: Point, hero: Point, dpr: number, cw: number, zoom: number) {
+export function drawOakstead(g: CanvasRenderingContext2D, p: Point, hero: Point, dpr: number, cw: number, zoom: number, withLabel = true) {
   const fit = cw / dpr < 600 ? 0.68 : 1;
   const k = dpr * fit * Math.min(1.65, 1 + Math.max(0, zoom - 1) * 0.22);
 
@@ -56,6 +56,10 @@ export function drawOakstead(g: CanvasRenderingContext2D, p: Point, hero: Point,
 
   for (const [x, y, roof] of houses) cottage(g, p.x + x * k, p.y + y * k, k * 0.95, roof);
 
+  if (!withLabel) {
+    g.restore();
+    return;
+  }
   const font = Math.max(10, Math.round((fit < 1 ? 10 : 13) * dpr));
   g.font = `bold ${font}px sans-serif`;
   g.textBaseline = "middle";

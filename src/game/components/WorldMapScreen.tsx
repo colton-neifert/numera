@@ -22,6 +22,8 @@ import { MAP_BOUNDS, mapMarkers, worldToMap } from "../worldMapRules";
 import { closeWorldMap, selectMapPoint, setMapStickNavigation, subscribeWorldMap, toggleWorldMap, travelToHovered, worldMap } from "../worldMap";
 import { attachMapControls, followMapCursor } from "../worldMapControls";
 import { mapStations } from "../worldMapRules";
+import { loadMapFonts, mapFontEpoch } from "../worldMapFonts";
+import { drawLabels, placeLabels, type Box, type MapLabel } from "../worldMapLabels";
 
 const MPP = 15; // NUM-187: metres per baked pixel (~614 x 467) so trees, shores and ridges stay crisp when zoomed.
 const B = MAP_BOUNDS;
@@ -490,7 +492,7 @@ export function WorldMapScreen() {
           c.width = cw;
           c.height = ch;
         }
-        const key = [cw, ch, bakeVersion, Math.round(worldMap.cx), Math.round(worldMap.cz), worldMap.hover, Math.round(live.x), Math.round(live.z), Math.round(live.yaw * 50), mapView.zoom, mapView.panU, mapView.panV].join(",");
+        const key = [cw, ch, bakeVersion, Math.round(worldMap.cx), Math.round(worldMap.cz), worldMap.hover, Math.round(live.x), Math.round(live.z), Math.round(live.yaw * 50), mapView.zoom, mapView.panU, mapView.panV, mapFontEpoch()].join(",");
         const g = c.getContext("2d");
         if (g && key !== last) {
           last = key;
@@ -669,18 +671,16 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
     g.fillText("Drawing the map…", cw / 2, ch / 2);
   }
 
+  // NUM-187: every name is placed together at the end so labels never overlap.
+  const mapLabels: MapLabel[] = [];
+  const labelBlocks: Box[] = [];
+
   // Ringhold's name (its wall is baked into the map art).
   {
     const c = P(CITY.x, CITY.z);
     const rr = Math.max(4 * dpr, CITY_R * pxPerM);
-    g.font = `bold ${Math.round(12 * dpr)}px sans-serif`;
-    g.textAlign = "center";
-    g.textBaseline = "top";
-    g.lineWidth = 3 * dpr;
-    g.strokeStyle = "rgba(20, 14, 4, 0.7)";
-    g.strokeText(CITY_NAME, c.x + 18 * dpr, c.y + rr + 3 * dpr);
-    g.fillStyle = "rgba(255, 245, 200, 0.97)";
-    g.fillText(CITY_NAME, c.x + 18 * dpr, c.y + rr + 3 * dpr);
+    mapLabels.push({ text: CITY_NAME, x: c.x, y: c.y, style: "town", r: rr * 0.8, priority: 2 });
+    labelBlocks.push({ x0: c.x - rr, y0: c.y - rr * 0.7, x1: c.x + rr, y1: c.y + rr * 0.7 });
   }
 
   // NUM-162: Alderhaven town dot + non-spoiler regional, forest, sea & named island labels.
@@ -699,28 +699,18 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
       { text: "Alderhaven", x: ALDERHAVEN_SITE.x, z: ALDERHAVEN_SITE.z - 220, kind: "town" },
       ...NAMED_ISLANDS.map((is) => ({ text: is.name, x: is.x, z: is.z + is.rz + 145, kind: "island" as const })),
     ];
-    g.textAlign = "center";
-    g.textBaseline = "middle";
     for (const lb of labels) {
       if (wokeNames.has(lb.text)) continue;
       if (wokeStations.some((ws) => Math.hypot(ws.x - lb.x, ws.z - lb.z) < 420)) continue;
       const lp = P(lb.x, lb.z);
-      const sz = lb.kind === "region" ? 13 : lb.kind === "sea" ? 12 : 11;
-      g.font = (lb.kind === "sea" ? "italic " : "bold ") + Math.round(sz * dpr) + "px sans-serif";
-      const tw = g.measureText(lb.text).width * 0.5 + 8 * dpr;
+      const tw = 60 * dpr;
       if ((view.zoom ?? 1) > 1 && (lp.x < -tw || lp.x > cw + tw || lp.y < -20 * dpr || lp.y > ch + 20 * dpr)) continue;
-      const lx = Math.max(ox + tw, Math.min(ox + dw - tw, lp.x));
-      const ly = Math.max(oy + 12 * dpr, Math.min(oy + dh - 12 * dpr, lp.y));
-      g.lineWidth = 3 * dpr;
-      g.strokeStyle = "rgba(10, 18, 28, 0.72)";
-      g.strokeText(lb.text, lx, ly);
-      g.fillStyle =
-        lb.kind === "sea" ? "rgba(182, 232, 250, 0.92)" : lb.kind === "town" ? "rgba(255, 244, 196, 0.98)" : "rgba(242, 248, 240, 0.92)";
-      g.fillText(lb.text, lx, ly);
+      mapLabels.push({ text: lb.text, x: lp.x, y: lp.y, style: lb.kind === "town" ? "town" : "cursive", r: lb.kind === "town" ? ar * 0.6 : 0, priority: lb.kind === "town" ? 2 : 4 });
     }
+    void ap;
   }
 
-  if (baked) drawOakstead(g, P(OAKSTEAD.x, OAKSTEAD.z), P(live.x, live.z), dpr, cw, view.zoom ?? 1);
+  if (baked) drawOakstead(g, P(OAKSTEAD.x, OAKSTEAD.z), P(live.x, live.z), dpr, cw, view.zoom ?? 1, false);
 
   // Markers: awakened stations and the hero only.
   const quests = useGame.getState().quests;
@@ -752,14 +742,8 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
     g.lineTo(p.x - r * 0.45, p.y);
     g.closePath();
     g.fill();
-    g.font = `bold ${Math.round((on ? 14 : 12) * dpr)}px sans-serif`;
-    g.textAlign = "center";
-    g.textBaseline = "top";
-    g.lineWidth = 3 * dpr;
-    g.strokeStyle = "rgba(6, 20, 20, 0.8)";
-    g.strokeText(mk.name, p.x, p.y + r + 2 * dpr);
-    g.fillStyle = on ? "#e8fffb" : "#d2f6ef";
-    g.fillText(mk.name, p.x, p.y + r + 2 * dpr);
+    mapLabels.push({ text: mk.name, x: p.x, y: p.y, style: "station", r: r + 1 * dpr, priority: 1 });
+    labelBlocks.push({ x0: p.x - r, y0: p.y - r, x1: p.x + r, y1: p.y + r });
   }
 
   // Hero arrow, turned with his facing (yaw 0 faces -z = north = up; screen rotation is -yaw).
@@ -802,6 +786,25 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
     g.beginPath();
     g.arc(p.x, p.y, r + 2 * dpr, 0, Math.PI * 2);
     g.stroke();
+  }
+  // NUM-187: names in old-map lettering, placed so none overlap or leave the map.
+  {
+    loadMapFonts();
+    const stations = markers.filter((m) => m.kind === "station");
+    if (baked && !stations.some((m) => m.name === "Oakstead")) {
+      const op = P(OAKSTEAD.x, OAKSTEAD.z);
+      mapLabels.push({ text: "Oakstead", x: op.x, y: op.y, style: "town", r: 22 * dpr, priority: 2 });
+    }
+    // Leave room for the coming "New Town" name just right of Oakstead, near Wind Cliff.
+    {
+      const nt = P(300, 460);
+      labelBlocks.push({ x0: nt.x - 34 * dpr, y0: nt.y - 12 * dpr, x1: nt.x + 34 * dpr, y1: nt.y + 12 * dpr });
+    }
+    const hp = P(live.x, live.z);
+    labelBlocks.push({ x0: hp.x - 16 * dpr, y0: hp.y - 16 * dpr, x1: hp.x + 16 * dpr, y1: hp.y + 14 * dpr });
+    const small = cw / dpr < 600;
+    const placed = placeLabels(g, mapLabels, labelBlocks, corners, dpr, small, (view.zoom ?? 1) > 1, { cw, ch });
+    drawLabels(g, placed, dpr);
   }
   g.restore();
 
