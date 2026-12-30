@@ -656,6 +656,7 @@ test("repeated matches award each finished win once", () => {
 });
 
 test("leaving during the entry fade restores standing controls too", () => {
+  localStorage.setItem("numera.kit", "1");
   assert.equal(E.A.joinKneeBall(), true);
   saves.loadSlot(0);
   assertStanding();

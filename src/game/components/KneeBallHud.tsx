@@ -2,8 +2,8 @@ import { useGame } from "../store";
 import { live } from "../world3d/live";
 import { flagManWorld, joinKneeBall, KNEE_FLAGMAN_FAR_M } from "../world3d/kneeBallActs";
 import { kneeBallHome } from "../world3d/kneeBallRules";
-import { JOIN_WINDOW_S, kneeTestKitOn, tournament, windowAt } from "../world3d/kneeTournament";
-import { useEffect, useRef, type CSSProperties } from "react";
+import { closeKneeInvitation, JOIN_WINDOW_S, kneeInvitationOpen, kneeTestKitOn, windowAt } from "../world3d/kneeTournament";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { heroHasBall, kneeLive } from "../world3d/kneeBallLive";
 import { fmtClock } from "../world3d/kneeBallRules";
 import { kneeDevices, kneeQuit, type KneeDevice } from "../world3d/kneeBallControls";
@@ -33,23 +33,31 @@ function setText(el: HTMLElement | null, text: string) {
 
 export function KneeBallHud({ hidden = false }: { hidden?: boolean }) {
   const playing = useKneePlaying();
+  // Keep tracking visits and matches while this banner is hidden or replaced by the score.
+  useEffect(() => {
+    const id = window.setInterval(trackInvitation, 250);
+    return () => window.clearInterval(id);
+  }, []);
   if (hidden) return null;
   return playing ? <ScorePanel /> : <TournamentInvite />;
+}
+
+function trackInvitation() {
+  const f = kneeLive.match?.field ?? kneeBallHome();
+  const flag = flagManWorld(f);
+  const far = Boolean(live.house) || Math.hypot(live.x - flag.x, live.z - flag.z) > KNEE_FLAGMAN_FAR_M;
+  return kneeInvitationOpen(live.day, f, live.x, live.z, far, kneeLive.playing || kneeLive.pendingJoin);
 }
 
 /** An invitation during the join window, so a far-away or indoor hero can still pick Play. With the test kit, any time. */
 function TournamentInvite() {
   const [view, setView] = useState({ show: false, seconds: 0, test: false });
-  const dismissed = useRef<string | null>(null);
   useEffect(() => {
     const update = () => {
       const g = useGame.getState();
       const win = windowAt(live.day);
       const test = kneeTestKitOn();
-      const f = kneeLive.match?.field ?? kneeBallHome();
-      const flag = flagManWorld(f);
-      const far = Boolean(live.house) || Math.hypot(live.x - flag.x, live.z - flag.z) > KNEE_FLAGMAN_FAR_M;
-      const key = String(tournament.count) + ":" + (win?.slot.id ?? "kit");
+      const invited = trackInvitation();
       const busy =
         kneeLive.playing || kneeLive.pendingJoin || live.talking || live.pendingTalk || live.paused || live.menuOpen ||
         live.cine || live.flyover || live.storybook || live.storyOpen || live.dungeon || live.cave ||
@@ -57,7 +65,7 @@ function TournamentInvite() {
         live.sleepPhase !== "" || live.dine || g.screen !== "overworld" || (g.currentWorld ?? "meadow") !== "meadow" ||
         (live.realm && live.realm !== "surface");
       const available = Boolean((win || test) && (kneeLive.match || live.house));
-      const show = Boolean(!busy && available && (far || test) && dismissed.current !== key);
+      const show = Boolean(!busy && available && invited);
       const seconds = win ? Math.max(1, Math.ceil(JOIN_WINDOW_S - win.since)) : 0;
       const isTest = test && !win;
       setView((v) => (v.show === show && v.seconds === seconds && v.test === isTest ? v : { show, seconds, test: isTest }));
@@ -88,7 +96,7 @@ function TournamentInvite() {
         type="button"
         style={{ ...button, background: "#2457c5", color: "#fff" }}
         onClick={() => {
-          joinKneeBall();
+          if (joinKneeBall()) closeKneeInvitation(live.day);
           setView((v) => ({ ...v, show: false }));
         }}
       >
@@ -98,8 +106,7 @@ function TournamentInvite() {
         type="button"
         style={{ ...button, background: "rgba(26,20,16,0.8)", color: "#f6f1e6" }}
         onClick={() => {
-          const win = windowAt(live.day);
-          dismissed.current = String(tournament.count) + ":" + (win?.slot.id ?? "kit");
+          closeKneeInvitation(live.day);
           setView((v) => ({ ...v, show: false }));
         }}
       >

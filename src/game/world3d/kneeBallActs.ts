@@ -232,6 +232,8 @@ export function joinKneeBall(): boolean {
       return true;
     }
   }
+  const m = kneeLive.match;
+  if (!m) return false;
   const g = useGame.getState();
   setKneeStandingUp(false);
   resetKneeInput();

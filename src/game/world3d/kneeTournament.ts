@@ -175,6 +175,9 @@ export function canJoinTournament(kit = kneeTestKitOn()) {
 }
 
 export function resetTournament() {
+  invitation.real = null;
+  invitation.realClosed = false;
+  invitation.kitClosed = false;
   tournament.phase = "idle";
   tournament.slot = null;
   tournament.prevDay = null;
@@ -382,6 +385,46 @@ export function stepTournament(m: KneeMatch, day: number, dt: number, heroBusy: 
 /** Called when the hero picks Play with the test kit outside a window. */
 export function noteKitJoin() {
   if (!windowOpen()) tournament.kitMatch = true;
+}
+
+/* ------------------------------------------------------------------ invitations */
+
+/** Test kit invitations only show within this distance (m) of the field centre. */
+export const KIT_INVITE_RANGE_M = 80;
+
+const invitation = {
+  real: null as TournamentSlot["id"] | null,
+  realClosed: false,
+  kitClosed: false,
+};
+
+export function closeKneeInvitation(day: number) {
+  const win = windowAt(day);
+  if (win) {
+    invitation.real = win.slot.id;
+    invitation.realClosed = true;
+  } else {
+    invitation.kitClosed = true;
+  }
+}
+
+/** Real tournaments invite from anywhere, once per tournament. The test kit invites only near the field, once per visit. */
+export function kneeInvitationOpen(day: number, f: KneeField, x: number, z: number, far: boolean, playing = false, kit = kneeTestKitOn()) {
+  const win = windowAt(day);
+  const slot = win?.slot.id ?? null;
+  if (invitation.real !== slot) {
+    if (invitation.real !== null && invitation.realClosed) invitation.kitClosed = Math.hypot(x - f.x, z - f.z) <= KIT_INVITE_RANGE_M;
+    invitation.real = slot;
+    invitation.realClosed = false;
+  }
+  const near = Math.hypot(x - f.x, z - f.z) <= KIT_INVITE_RANGE_M;
+  if (!near) invitation.kitClosed = false;
+  if (playing) {
+    closeKneeInvitation(day);
+    return false;
+  }
+  if (win) return (far || kit) && !invitation.realClosed;
+  return kit && near && !invitation.kitClosed;
 }
 
 export { toLocal };
