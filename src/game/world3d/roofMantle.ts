@@ -55,6 +55,8 @@ export type MantlePose = {
   yaw: number;
   done: boolean;
   dropped: boolean;
+  /** NUM-206: let go while already over the roof, so he stays standing on it. */
+  onRoof?: boolean;
 };
 
 export function createMantle(): Mantle {
@@ -66,7 +68,7 @@ export function createMantle(): Mantle {
 }
 
 export function createMantlePose(): MantlePose {
-  return { x: 0, y: 0, z: 0, phase: "done", u: 1, yaw: 0, done: true, dropped: false };
+  return { x: 0, y: 0, z: 0, phase: "done", u: 1, yaw: 0, done: true, dropped: false, onRoof: false };
 }
 
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
@@ -102,6 +104,8 @@ export function startMantle(m: Mantle, i: MantleInput): Mantle {
 }
 
 const OUT_MIN = 0.24;
+/** Let-go spot: centre this far outside the outer roof edge, so his whole body is clear of the overhang. */
+const DROP_OUT = 0.5;
 /** Feet this far above the edge when they cross the lip. */
 const LIP_CLEAR = 0.1;
 /** Feet this far above the tiles while he brings a knee over and stands. */
@@ -117,7 +121,8 @@ export function mantlePhaseAt(t: number): MantlePhase {
 }
 
 export function mantleCanDrop(m: Mantle): boolean {
-  return m.active && m.phase === "hang";
+  // NUM-206: back input or A lets go at any point of the pull-up, not only while hanging.
+  return m.active && m.phase !== "done" && m.phase !== "dropped";
 }
 
 export function dropMantle(m: Mantle): boolean {
@@ -136,7 +141,7 @@ export function stepMantle(m: Mantle, dt: number, letGo: boolean, out: MantlePos
   if (m.active) {
     m.t = Math.min(MANTLE_T.end, m.t + Math.max(0, dt));
     m.phase = mantlePhaseAt(m.t);
-    if (letGo && m.phase === "hang") {
+    if (letGo && mantleCanDrop(m)) {
       dropMantle(m);
       droppedPose(m, out);
       return out;
@@ -147,11 +152,33 @@ export function stepMantle(m: Mantle, dt: number, letGo: boolean, out: MantlePos
   return out;
 }
 
+/** Where he is right now along the pull-up (feet), for deciding the drop spot. */
+const dropNow = { x: 0, y: 0, z: 0 };
+
 function droppedPose(m: Mantle, out: MantlePose) {
-  // Let go from where he hangs (just outside the edge), no jump sideways.
-  out.x = m.ex + m.nx * m.outHang + m.tx;
-  out.z = m.ez + m.nz * m.outHang + m.tz;
-  out.y = m.hangY;
+  // NUM-206: already over the roof (past the lip, feet at the tiles): he lets go onto the roof where he is.
+  // Still below the overhang: he drops outside the roof edge, clear of the overhang, from the height he reached.
+  sampleMantle(m, m.t, out);
+  dropNow.x = out.x; dropNow.y = out.y; dropNow.z = out.z;
+  const s = (dropNow.x - m.ex) * m.nx + (dropNow.z - m.ez) * m.nz;
+  const surf = m.roofY(dropNow.x, dropNow.z);
+  if (s < -0.02 && surf > 0 && dropNow.y >= surf - 0.15) {
+    out.x = dropNow.x;
+    out.z = dropNow.z;
+    out.y = surf;
+    out.dropped = false;
+    out.phase = "dropped";
+    out.u = m.t / MANTLE_T.end;
+    out.done = true;
+    (out as MantlePose & { onRoof?: boolean }).onRoof = true;
+    out.yaw = Math.atan2(-m.nx, -m.nz);
+    return;
+  }
+  (out as MantlePose & { onRoof?: boolean }).onRoof = false;
+  const outS = Math.max(s, m.outHang, DROP_OUT);
+  out.x = m.ex + m.nx * outS + m.tx;
+  out.z = m.ez + m.nz * outS + m.tz;
+  out.y = dropNow.y;
   out.phase = "dropped"; out.u = m.t / MANTLE_T.end; out.done = true; out.dropped = true;
   out.yaw = Math.atan2(-m.nx, -m.nz);
 }

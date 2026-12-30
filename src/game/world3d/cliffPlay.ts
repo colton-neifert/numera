@@ -12,7 +12,7 @@ import { OAK_SIGN } from "./oakHill";
 import { wallSolidTop } from "./wallSolids";
 import { HOUSES, houseLive, houseSize, roofAt, roofLift } from "./house";
 import { roofEdgeNear, roofShapeOf, roofSurfaceAt, toLocal, type RoofHouse } from "./roofEdge";
-import { createMantle, createMantlePose, startMantle, stepMantle, MANTLE_T } from "./roofMantle";
+import { createMantle, createMantlePose, dropMantle, startMantle, stepMantle, MANTLE_T } from "./roofMantle";
 import { DRAIN_HANG, DRAIN_PER_M } from "./cliffClimb";
 
 /**
@@ -226,7 +226,30 @@ export function tickCliff(dt: number, throttle: number, steer: number, jump: boo
 }
 
 /** Jump-off / forced release (a cutscene, a hit). */
+/** NUM-206: true right after A let go of a roof pull-up while he was already over the roof (he stays on it). */
+let mantleDropOnRoof = false;
+export function roofMantleDropLanded(): boolean {
+  const v = mantleDropOnRoof;
+  mantleDropOnRoof = false;
+  return v;
+}
+
 export function dropCliff() {
+  mantleDropOnRoof = false;
+  if (mantleOn && mantle.active) {
+    // NUM-206: A during the pull-up lets go. Below the overhang he drops outside it; already over the roof he stays on it.
+    const h = mantleHouse;
+    dropMantle(mantle);
+    stepMantle(mantle, 0, false, mantlePose);
+    live.x = mantlePose.x;
+    live.z = mantlePose.z;
+    live.y = mantlePose.y;
+    if (mantlePose.onRoof) {
+      const surf = h ? roofSurfaceAt(h, live.x, live.z) : 0;
+      if (surf > 0) live.y = surf;
+      mantleDropOnRoof = true;
+    }
+  }
   mantleOn = false;
   mantle.active = false;
   mantleHouse = null;
@@ -490,8 +513,31 @@ function beginRoofMantle(S: Solid): boolean {
   return true;
 }
 
-function tickMantle(dt: number): "climb" | "off" | "fall" {
-  stepMantle(mantle, dt, false, mantlePose);
+/** NUM-206: back input (pull away from the roof) during the pull-up lets go, like A. */
+const MANTLE_BACK = -0.25;
+
+function tickMantle(dt: number, throttle = 0): "climb" | "off" | "fall" {
+  const letGo = throttle < MANTLE_BACK;
+  stepMantle(mantle, dt, letGo, mantlePose);
+  if (mantlePose.phase === "dropped") {
+    const h = mantleHouse;
+    live.x = mantlePose.x;
+    live.z = mantlePose.z;
+    live.y = mantlePose.y;
+    if (mantlePose.onRoof) {
+      end();
+      const surf = h ? roofSurfaceAt(h, live.x, live.z) : 0;
+      if (surf > 0) live.y = surf;
+      live.grounded = true;
+      return "off";
+    }
+    const nx = mantle.nx, nz = mantle.nz;
+    end();
+    live.grounded = false;
+    live.climbCool = 0.6;
+    lastFall = { topY: live.y, ux: -nx, uz: -nz, isTerrain: false };
+    return "fall";
+  }
   live.x = mantlePose.x;
   live.z = mantlePose.z;
   live.y = mantlePose.y;
@@ -521,7 +567,7 @@ export function roofMantleNow(): { phase: string; t: number; ex: number; ey: num
 
 function tickSolid(dt: number, throttle: number, jump: boolean): "climb" | "off" | "fall" {
   const S = solid!;
-  if (mantleOn) return tickMantle(dt);
+  if (mantleOn) return tickMantle(dt, throttle);
   // NUM-135 PINE_CLIMB: holding on at the top of a pine. No stamina is used; pushing down climbs back down the trunk,
   // A (let go) still drops him through the normal drop path.
   if (S.pineTop) {

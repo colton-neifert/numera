@@ -484,7 +484,7 @@ import { HiddenLands, tryHiddenRead } from "./hiddenLands";
 import { collideHidden, hiddenMood } from "./hidden";
 import { useDisposable } from "./useDisposable";
 import { StaminaWheel, SweatDrops, tickHeroStamina } from "./staminaPlay";
-import { dropCliff, maybeStartCliff, maybeStartSolid, propPerch, tickCliff } from "./cliffPlay";
+import { dropCliff, maybeStartCliff, maybeStartSolid, propPerch, roofMantleDropLanded, roofMantleNow, tickCliff } from "./cliffPlay";
 import { consumeLastClimbFall } from "./cliffPlay"; // NUM-129
 import { cliffNow } from "./cliffPlay"; // NUM-89
 import { WALK_GRADE, DROP_PUSH, gradeAt, slopeSlide, climbFallSlide } from "./cliffClimb";
@@ -4982,12 +4982,15 @@ function Player({
             climbFallRef.current = { active: true, topY, speed: 3.8, ux, uz };
           }
           if (live.climbing === "cliff") dropCliff(); // Run 487: also clears the solid/cliff state and live.solidWall
+          // NUM-206: A during a roof pull-up, already over the roof: he stays standing on the roof, no fall.
+          const roofStay = roofMantleDropLanded();
+          if (roofStay) climbFallRef.current.active = false;
           live.climbing = null;
           live.climbH = 0;
           live.climbV = 0;
           live.climbCool = 0.75;
           vy.current = 0;
-          live.grounded = false;
+          live.grounded = roofStay;
         }
         if (live.ledge) {
           live.ledge = null;
