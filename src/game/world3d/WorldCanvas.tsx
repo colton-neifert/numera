@@ -529,6 +529,7 @@ import { HEAVY_RATE } from "./heavySword";
 import { FLURRY_STAB_S, completeFlurryStab, flurryBlocksAttack, resetSpearFlurry, spearFlurry, stepSpearFlurry } from "./spearFlurry";
 import { beginMelee, canBufferSwing, canChainSwing, COMBO_WINDOW_S, currentMeleeId, isSpearGear, melee, meleeRate, worldMeleeBlocked, markWorldMelee } from "./meleeFeel";
 import { camFollowStep } from "./cameraFollow";
+import { createLockCamera, lockLookDirection, moveLockCamera, updateLockCamera } from "./lockCamera";
 import { installMemShare, memShareOn } from "./memShare";
 import { MemSharePass } from "./MemSharePass";
 /** Run 294: the two-handed heavy combo is for the sword (not the throwing knife). */
@@ -2935,6 +2936,7 @@ function Player({
   const camPropLift = useRef(0);
   /** Smoothed look-at height, so a curb or stair step doesn't jerk the view. NaN = snap next frame. */
   const camLookY = useRef(NaN);
+  const lockCam = useRef({ state: createLockCamera(), prev: new THREE.Quaternion(), offset: new THREE.Quaternion(), inverse: new THREE.Quaternion(), identity: new THREE.Quaternion(), hasPrev: false, dir: new THREE.Vector3() });
   const shake = useRef(0);
   const talkLatch = useRef(false);
   const bombLatch = useRef(false);
@@ -7190,19 +7192,28 @@ function Player({
       desired.x -= fx * 1.6;
       desired.z -= fz * 1.6;
     }
-    if (lockOn && live.lock) {
-      const lx = live.lock.x;
-      const lz = live.lock.z;
-      const dx = live.x - lx;
-      const dz = live.z - lz;
-      const len = Math.hypot(dx, dz) || 1;
-      desired.set(live.x + (dx / len) * dist * 0.92, live.y + height, live.z + (dz / len) * dist * 0.92);
-    }
     if (!live.house) {
       const yaw = live.yaw + orbit.current;
       const shoulder = lockOn ? 0.45 : live.dungeon ? 0.4 : live.mounted ? 2.6 : 0.75;
       desired.x += Math.cos(yaw) * shoulder;
       desired.z += -Math.sin(yaw) * shoulder;
+    }
+    // NUM-176: over the shoulder for a near target; higher and farther back for a far one.
+    // The existing terrain, wall and camCands collision checks below still apply.
+    {
+      const lc = lockCam.current.state;
+      lc.ran = true;
+      const target = lockOn && live.lock ? live.lock : null;
+      if (target || lc.phase > 0) {
+        updateLockCamera(lc, dt, { x: live.x, y: live.y, z: live.z }, target, desired, {
+          targetY: target ? heightAt(target.x, target.z) : live.y,
+          fallbackX: fx, fallbackZ: fz,
+          aspect: (camera as THREE.PerspectiveCamera).aspect || 16 / 9,
+          indoor: inCave ? "cave" : live.dungeon ? "dungeon" : "none",
+          mounted: Boolean(live.mounted),
+        });
+      }
+      if (live.house) lc.phase = 0;
     }
     if (live.house === "yours") {
       const plat = heightAt(TREE_HOME.x, TREE_HOME.z) + TREE_HOUSE_H;
@@ -7461,7 +7472,10 @@ function Player({
       boot.current = false;
     } else {
       const camLerp = lockOn ? 10.2 : live.house ? 10.2 : wide || inCave ? 1.8 : 6.2;
-      camera.position.lerp(desired, 1 - Math.exp(-dt * camLerp));
+      if (!live.house && lockCam.current.state.phase > 0 && !live.shotCam) {
+        // Keep a pull-in toward a wall as quick as before.
+        moveLockCamera(camera.position, desired, { x: live.x, y: live.y, z: live.z }, 1 - Math.exp(-dt * (camPull.current < 0.9 ? 10.2 : 7)));
+      } else camera.position.lerp(desired, 1 - Math.exp(-dt * camLerp));
       boot.current = false;
     }
     }
@@ -7515,7 +7529,9 @@ function Player({
       camera.position.lerp(desired, 1 - Math.exp(-dt * 2.8));
       camera.lookAt(hx, heightAt(hx, hz) + 1.35, hz);
     } else if (lockOn && live.lock) {
-      camera.lookAt((live.x + live.lock.x) * 0.5, live.y + 1.12, (live.z + live.lock.z) * 0.5);
+      const lc = lockCam.current;
+      const d = lockLookDirection(lc.state, camera.position, { x: live.x, y: live.y, z: live.z }, live.lock, lc.dir);
+      camera.lookAt(camera.position.x + d.x * 10, camera.position.y + d.y * 10, camera.position.z + d.z * 10);
     } else {
       const lookT = live.y + 1.32 + exploreW.current * 0.2 + gateTilt.current * 1.7 - pitchPos(camPitch.current) * 2.4 + (worldId === "marsh" ? brineCamLook.y : 0);
       if (!Number.isFinite(camLookY.current) || Math.abs(lookT - camLookY.current) > 2.5) camLookY.current = lookT;
@@ -7538,6 +7554,21 @@ function Player({
         }
       }
     }
+    {
+      // Ease only across locking, switching and unlocking; keep normal tracking responsive.
+      const lc = lockCam.current;
+      const allowed = !live.shotCam && !calling && !live.house;
+      if (allowed && lc.hasPrev) {
+        if (lc.state.changed) lc.offset.copy(lc.prev).multiply(lc.inverse.copy(camera.quaternion).invert());
+        if (Math.abs(lc.offset.w) < 0.99999) {
+          lc.offset.slerp(lc.identity, 1 - Math.exp(-Math.max(0, dt) * 7));
+          camera.quaternion.premultiply(lc.offset);
+        } else lc.offset.identity();
+      } else lc.offset.identity();
+      lc.state.changed = false;
+      lc.prev.copy(camera.quaternion);
+      lc.hasPrev = allowed;
+    }
     // Listener heading for stereo panning of world sounds (unit xz forward of the camera).
     {
       const e = camera.matrixWorld.elements;
@@ -7547,6 +7578,16 @@ function Player({
       live.camFz = fz / fl;
     }
     }
+
+    if (!lockCam.current.state.ran) {
+      lockCam.current.state.phase = 0;
+      lockCam.current.state.active = false;
+      lockCam.current.state.changed = false;
+      lockCam.current.state.transition = 0;
+      lockCam.current.hasPrev = false;
+      lockCam.current.offset.identity();
+    }
+    lockCam.current.state.ran = false;
 
     if (group.current) {
       // Wading in Blue Lake: the mesh sinks below the water (the opaque floor hides the shins), feet stay on heightAt.
