@@ -117,23 +117,9 @@ function BarnRoof({ w, d, y, c }: { w: number; d: number; y: number; c: string }
   );
 }
 
-function Window({ p, ry = 0, w = 1.1, h = 1.3 }: { p: [number, number, number]; ry?: number; w?: number; h?: number }) {
-  return (
-    <group position={p} rotation={[0, ry, 0]}>
-      <mesh>
-        <boxGeometry args={[w + 0.2, h + 0.2, 0.1]} />
-        <meshStandardMaterial color={DARK_WOOD} roughness={0.85} />
-      </mesh>
-      <mesh position={[0, 0, 0.03]}>
-        <boxGeometry args={[w, h, 0.1]} />
-        <meshStandardMaterial color={GLASS} emissive="#c8902a" emissiveIntensity={0.25} roughness={0.4} />
-      </mesh>
-      <mesh position={[0, 0, 0.09]}>
-        <boxGeometry args={[0.06, h, 0.04]} />
-        <meshStandardMaterial color={DARK_WOOD} />
-      </mesh>
-    </group>
-  );
+function Window({ p, ry = 0, w = 1.1, h = 1.3, shutters = false }: { p: [number, number, number]; ry?: number; w?: number; h?: number; shutters?: boolean }) {
+  // NUM-231: set into the wall, framed, with a sill, mullions and sometimes shutters.
+  return <KitWindow p={p} ry={ry} w={w} h={h} shutters={shutters} />;
 }
 
 /** Windows on the four faces of the main block, skipping the door on the front (+z). */
@@ -148,7 +134,7 @@ function Windows({ h, y }: { h: ScatterHouse; y: number }) {
     const outside = scatterTerrain(p.x, p.z) - floor;
     const yy = Math.max(y, outside + 0.9);
     if (yy + 0.75 > h.h) return;
-    out.push(<Window key={key} p={[x, yy, z]} ry={ry} />);
+    out.push(<Window key={key} p={[x, yy, z]} ry={ry} shutters={key.charCodeAt(1) % 2 === 0} />);
   };
   const nx = Math.max(1, Math.floor(h.w / 4.5));
   const nz = Math.max(1, Math.floor(h.d / 4.5));
@@ -183,6 +169,7 @@ function Door({ h }: { h: ScatterHouse }) {
         <boxGeometry args={[DOOR_W * 0.85, DOOR_H, 0.12]} />
         <meshStandardMaterial color="#5a3820" roughness={0.8} />
       </mesh>
+      <DoorPlanks w={DOOR_W * 0.85} h={DOOR_H} />
       <Box p={[-DOOR_W * 0.425 - 0.1, (DOOR_H + 0.2) / 2, 0.02]} s={[0.18, DOOR_H + 0.2, 0.18]} c={STONE} />
       <Box p={[DOOR_W * 0.425 + 0.1, (DOOR_H + 0.2) / 2, 0.02]} s={[0.18, DOOR_H + 0.2, 0.18]} c={STONE} />
       <Box p={[0, DOOR_H + 0.2, 0.02]} s={[DOOR_W * 0.85 + 0.4, 0.2, 0.2]} c={STONE} />

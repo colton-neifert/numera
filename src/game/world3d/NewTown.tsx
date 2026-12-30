@@ -128,6 +128,7 @@ function Door({ h }: { h: TownHouse }) {
         <boxGeometry args={[DOOR_W, DOOR_H, 0.12]} />
         <meshStandardMaterial color="#5a3820" roughness={0.8} />
       </mesh>
+      <DoorPlanks w={DOOR_W} h={DOOR_H} />
       <Box p={[-DOOR_W / 2 - 0.1, (DOOR_H + 0.2) / 2, 0.02]} s={[0.2, DOOR_H + 0.2, 0.18]} c={STONE} />
       <Box p={[DOOR_W / 2 + 0.1, (DOOR_H + 0.2) / 2, 0.02]} s={[0.2, DOOR_H + 0.2, 0.18]} c={STONE} />
       <Box p={[0, DOOR_H + 0.2, 0.02]} s={[DOOR_W + 0.4, 0.22, 0.2]} c={STONE} />
@@ -143,27 +144,9 @@ function Door({ h }: { h: TownHouse }) {
   );
 }
 
-function Window({ p, ry = 0, w = 1.3, h = 1.5 }: { p: [number, number, number]; ry?: number; w?: number; h?: number }) {
-  return (
-    <group position={p} rotation={[0, ry, 0]}>
-      <mesh position={[0, 0, 0]}>
-        <boxGeometry args={[w + 0.22, h + 0.22, 0.1]} />
-        <meshStandardMaterial color={DARK_WOOD} roughness={0.85} />
-      </mesh>
-      <mesh position={[0, 0, 0.03]}>
-        <boxGeometry args={[w, h, 0.1]} />
-        <meshStandardMaterial color={GLASS} emissive="#c8902a" emissiveIntensity={0.25} roughness={0.4} />
-      </mesh>
-      <mesh position={[0, 0, 0.09]}>
-        <boxGeometry args={[0.07, h, 0.04]} />
-        <meshStandardMaterial color={DARK_WOOD} />
-      </mesh>
-      <mesh position={[0, 0, 0.09]}>
-        <boxGeometry args={[w, 0.07, 0.04]} />
-        <meshStandardMaterial color={DARK_WOOD} />
-      </mesh>
-    </group>
-  );
+function Window({ p, ry = 0, w = 1.3, h = 1.5, shutters = false }: { p: [number, number, number]; ry?: number; w?: number; h?: number; shutters?: boolean }) {
+  // NUM-231: set into the wall, framed, with a sill, mullions and sometimes shutters.
+  return <KitWindow p={p} ry={ry} w={w} h={h} shutters={shutters} />;
 }
 
 /** Windows on the four faces of a block, skipping the door spot on the door face. */
@@ -184,12 +167,12 @@ function Windows({ h, y, inset = 0 }: { h: TownHouse; y: number; inset?: number 
         const x = t * h.w;
         if (fc.side === h.door && Math.abs(x) < 2.2) continue;
         const z = (fc.side === "+z" ? hd : -hd) + (fc.side === "+z" ? 0.04 : -0.04);
-        out.push(<Window key={fc.side + i} p={[x, y, z]} ry={fc.side === "+z" ? 0 : Math.PI} />);
+        out.push(<Window key={fc.side + i} p={[x, y, z]} ry={fc.side === "+z" ? 0 : Math.PI} shutters={(i + (fc.side === "+z" ? 0 : 1)) % 2 === 0} />);
       } else {
         const z = t * h.d;
         if (fc.side === h.door && Math.abs(z) < 2.2) continue;
         const x = (fc.side === "+x" ? hw : -hw) + (fc.side === "+x" ? 0.04 : -0.04);
-        out.push(<Window key={fc.side + i} p={[x, y, z]} ry={fc.side === "+x" ? Math.PI / 2 : -Math.PI / 2} />);
+        out.push(<Window key={fc.side + i} p={[x, y, z]} ry={fc.side === "+x" ? Math.PI / 2 : -Math.PI / 2} shutters={(i + (fc.side === "+x" ? 1 : 0)) % 2 === 1} />);
       }
     }
   }
