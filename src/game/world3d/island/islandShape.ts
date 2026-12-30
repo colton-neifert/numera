@@ -226,15 +226,15 @@ const COAST_BAYS: readonly { x: number; z: number; r: number; depth: number }[] 
 /** NUM-162: Original named islands in The Middle Sound and outer waters (each surrounded by real sea). */
 export type NamedIsland = { id: string; name: string; x: number; z: number; rx: number; rz: number; ph: number; kind: "castle" | "tropical" | "wooded" | "rocky" };
 export const NAMED_ISLANDS: readonly NamedIsland[] = [
-  // Duskspire Isle: small temperate island (NOT snow) in The Middle Sound, almost entirely covered by Duskspire Keep (the trapdoor castle).
-  { id: "duskspire", name: "Duskspire Isle", x: 1930, z: -220, rx: 114, rz: 102, ph: 0.7, kind: "castle" },
+  // Numeria Island: small temperate island (NOT snow) in The Middle Sound, almost entirely covered by Duskspire Keep (the trapdoor castle).
+  { id: "duskspire", name: "Numeria Island", x: 1930, z: -220, rx: 114, rz: 102, ph: 0.7, kind: "castle" },
   { id: "lantern", name: "Lantern Cay", x: 1480, z: -1560, rx: 155, rz: 128, ph: 1.9, kind: "tropical" },
   { id: "ferncrest", name: "Ferncrest Isle", x: 1860, z: 920, rx: 190, rz: 155, ph: 3.1, kind: "wooded" },
   { id: "cinderwake", name: "Cinderwake Atoll", x: -2150, z: -2050, rx: 215, rz: 165, ph: 4.6, kind: "rocky" },
   { id: "driftwood", name: "Driftwood Isle", x: 3760, z: 1680, rx: 180, rz: 145, ph: 5.4, kind: "wooded" },
 ];
 
-/** NUM-162: Flat plateaus reserved for Duskspire Keep (on Duskspire Isle) and Alderhaven (the Big Village on Eastreach). */
+/** NUM-162: Flat plateaus reserved for Duskspire Keep (on Numeria Island) and Alderhaven (the Big Village on Eastreach). */
 export const DUSKSPIRE_SITE = { x: 1930, z: -220, y: 6.2, rIn: 70, rOut: 92 } as const;
 export const ALDERHAVEN_SITE = { x: 2680, z: -420, y: 6.4, rIn: 88, rOut: 122 } as const;
 

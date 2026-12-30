@@ -1,6 +1,6 @@
 /**
  * NUM-162 DUSKSPIRE KEEP (Kal Dec 28):
- * Pure rules & layout for the island castle on Duskspire Isle (a small temperate island in The Middle Sound —
+ * Pure rules & layout for the island castle on Numeria Island (a small temperate island in The Middle Sound —
  * NOT a snow island — almost entirely covered by the castle, guarded by purple ghostly spear enemies).
  * Zero DOM/Three imports so Node tests can verify layout, collision, and guard AI/death directly.
  */
@@ -34,7 +34,7 @@ export const DUSKSPIRE = {
 
 export type CastleTower = { x: number; z: number; r: number; h: number };
 
-/** Six tall corner & flank towers ringing Duskspire Isle. */
+/** Six tall corner & flank towers ringing Numeria Island. */
 export const DUSKSPIRE_TOWERS: readonly CastleTower[] = [
   { x: DUSKSPIRE.x - DUSKSPIRE.wallHalfX, z: DUSKSPIRE.z - DUSKSPIRE.wallHalfZ, r: 6.2, h: 19 },
   { x: DUSKSPIRE.x + DUSKSPIRE.wallHalfX, z: DUSKSPIRE.z - DUSKSPIRE.wallHalfZ, r: 6.2, h: 19 },
@@ -252,17 +252,17 @@ export type SoundFerry = {
   destName: string;
 };
 
-/** Three shore ferry boats letting players sail across The Middle Sound between Westland, Duskspire Isle, and Alderhaven. */
+/** Three shore ferry boats letting players sail across The Middle Sound between Westland, Numeria Island, and Alderhaven. */
 export const SOUND_FERRIES: readonly SoundFerry[] = [
   {
     id: "ferry-west-sound",
-    label: "Sail to Duskspire Isle",
+    label: "Sail to Numeria Island",
     x: 1588,
     z: -220,
     toX: DUSKSPIRE.dockX1 - 2,
     toZ: DUSKSPIRE.dockZ,
     toYaw: -Math.PI / 2,
-    destName: "Duskspire Isle",
+    destName: "Numeria Island",
   },
   {
     id: "ferry-dusk-west",
@@ -276,13 +276,13 @@ export const SOUND_FERRIES: readonly SoundFerry[] = [
   },
   {
     id: "ferry-alderhaven",
-    label: "Sail to Duskspire Isle",
+    label: "Sail to Numeria Island",
     x: 2548,
     z: -420,
     toX: DUSKSPIRE.dockX1 - 2,
     toZ: DUSKSPIRE.dockZ,
     toYaw: -Math.PI / 2,
-    destName: "Duskspire Isle",
+    destName: "Numeria Island",
   },
 ];
 
