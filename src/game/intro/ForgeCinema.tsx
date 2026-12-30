@@ -5,6 +5,7 @@ import { Humanoid, HERO_LOOK } from "../world3d/actors";
 import { N64Foe, N64Nag } from "../world3d/n64";
 import { ForgeHall } from "../world3d/forgeHall";
 import { live } from "../world3d/live";
+import { forgeKingYaw } from "../world3d/facing";
 import { NPCS } from "../dialogue";
 
 // Run 150 (Payton): the people in line all looked identical. They are now real villagers (their own faces,
@@ -115,6 +116,9 @@ function ForgeScene({
   const waiters = useRef<(THREE.Group | null)[]>([]);
   const kingPose = useRef<"idle" | "walk" | "yell" | "gallop" | "carry">("idle");
   const kingY = useRef(0);
+  // NUM-168: the king used to keep a fixed yaw while walking up to each victim, so he walked backward.
+  const kingYaw = useRef(-0.35);
+  const kingPrev = useRef({ x: 2.45, z: -7.4 });
   const hang1 = useRef(false);
   const hang2 = useRef(false);
   const glow = useRef(0);
@@ -303,9 +307,8 @@ function ForgeScene({
       kingY.current += (wantY - kingY.current) * (1 - Math.exp(-dt * 3.8));
       king.current.position.set(kx, kingY.current, kz);
       king.current.rotation.x = kingY.current * 0.04;
-      king.current.rotation.y = holding
-        ? Math.atan2(-(cage.x - kx), -(cage.z - kz))
-        : t > 28.85 && t < 33.8
+      const scriptedYaw =
+        t > 28.85 && t < 33.8
           ? 0.72
           : t > 16.2 && t < 21.2
             ? -0.72
@@ -314,6 +317,21 @@ function ForgeScene({
               : t > 36.2
                 ? 1.15
                 : -0.35;
+      // Approach = walking up to a victim, before he holds them. Face the direction of motion, then turn
+      // smoothly to the cage-facing yaw once he holds the victim.
+      const approaching = !holding && ((t >= 16.15 && t < 17.6) || (t >= 28.85 && t < 30.3));
+      kingYaw.current = forgeKingYaw({
+        prevYaw: kingYaw.current,
+        scriptedYaw,
+        cageYaw: Math.atan2(-(cage.x - kx), -(cage.z - kz)),
+        holding,
+        approaching,
+        dx: kx - kingPrev.current.x,
+        dz: kz - kingPrev.current.z,
+        dt,
+      });
+      kingPrev.current = { x: kx, z: kz };
+      king.current.rotation.y = kingYaw.current;
       kingPose.current = holding ? "carry" : yell ? "yell" : moving ? "gallop" : "idle";
     }
 

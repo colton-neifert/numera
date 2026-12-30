@@ -461,7 +461,7 @@ import { Near } from "./nearMount";
 import { PerfDistanceCull } from "./perfCull";
 import { CoopP2 } from "./coopBuddy";
 import { splitCoop, subscribeSplit } from "./splitCoop";
-import { isPlayerInputBlocked, isPlayerTagFrozen, samplePartnerEmotePoses } from "./partnerTagRules";
+import { isPlayerInputBlocked, isPlayerTagFrozen } from "./partnerTagRules";
 import { awayFrom, p2SlashHits, projectP1Split } from "./splitCoopRules";
 import { p2AttackPower } from "./p2GearRules";
 import { SplitCoopOverlay } from "../components/SplitCoopOverlay";
@@ -3373,15 +3373,6 @@ function Player({
         useGame.setState({ screen: "overworld", currentWorld: "meadow", resumeAt: { x: 14, y: -58 }, lastResult: null });
       } else live.warpTo = { ...vPull(14, -58) };
     }
-    if (splitCoop.on && splitCoop.emote) {
-      const ep = samplePartnerEmotePoses(splitCoop.emote);
-      const mine = splitCoop.emote.initiator === "p1" ? ep.a : ep.b;
-      live.x = mine.x;
-      live.y = mine.y;
-      live.z = mine.z;
-      live.yaw = mine.yaw + Math.PI;
-      live.speed = 0;
-    }
     if (live.passedOut) {
       // Run 515 TAUNT (Kal t1438u): the faint pose holds (before the fade) while a soldier leans in and yells, at most 4 s
       const hold = live.wakeT >= 0.6 && live.foeTauntUntil > live.playT && (live.tauntHold += dt) < 4;
@@ -4062,7 +4053,7 @@ function Player({
       Boolean(live.ledge) ||
       live.hook?.phase === "pull" ||
       live.passedOut ||
-      (splitCoop.on && (isPlayerInputBlocked(splitCoop.ui, "p1") || isPlayerTagFrozen(splitCoop.tag, "p1") || Boolean(splitCoop.emote))) ||
+      (splitCoop.on && (isPlayerInputBlocked(splitCoop.ui, "p1") || isPlayerTagFrozen(splitCoop.tag, "p1"))) ||
       live.reviveT > 0 ||
       live.doorMath ||
       Boolean(live.doorUse) ||

@@ -325,6 +325,11 @@ export class P2PRoom {
       } catch {
         return;
       }
+      // Older clients may still send removed partner emote packets.
+      if (!msg || typeof msg !== "object") return;
+      const legacy = msg.d as { type?: unknown } | null | undefined;
+      if (msg.t === "partner_emote" || (msg as { type?: unknown }).type === "partner_emote" ||
+          (legacy && typeof legacy === "object" && legacy.type === "partner_emote")) return;
       if (msg.t === "ping") {
         if (slot.state?.readyState === "open") {
           slot.state.send(JSON.stringify({ t: "pong" }));

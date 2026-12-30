@@ -36,12 +36,8 @@ import { bowShot, TRIPLE_SPREAD } from "../heroGear";
 import { puffAt, sparkAt } from "./fx";
 import { updateP2SaveSlot } from "../saves";
 import {
-  canOfferPartnerEmote,
   isPlayerInputBlocked,
   isPlayerTagFrozen,
-  partnerEmoteDef,
-  samplePartnerEmotePoses,
-  stepPartnerEmote,
   stepSplitRespawn,
   stepTagMode,
   tagFreezeCountdown,
@@ -83,58 +79,6 @@ function wrapAng(a: number): number {
   if (d > Math.PI) d -= Math.PI * 2;
   if (d < -Math.PI) d += Math.PI * 2;
   return d;
-}
-
-/** NUM-94 + NUM-120: Joyful 3D sparkle burst at the midpoint of an active partner emote. */
-function PartnerEmoteFx() {
-  const g = useRef<THREE.Group>(null);
-  const items = useMemo(
-    () =>
-      Array.from({ length: 16 }, (_, i) => ({
-        ang: (i / 16) * Math.PI * 2,
-        speed: 0.9 + (i % 3) * 0.45,
-        lift: 0.8 + (i % 4) * 0.32,
-        phase: (i * 0.37) % 1,
-      })),
-    [],
-  );
-  const mat = useMemo(() => new THREE.MeshBasicMaterial({ color: "#ffd54a", toneMapped: false, transparent: true, opacity: 0.92 }), []);
-  useEffect(() => () => mat.dispose(), [mat]);
-  useFrame(() => {
-    const grp = g.current;
-    if (!grp) return;
-    const em = splitCoop.emote;
-    if (!em || !em.active) {
-      grp.visible = false;
-      return;
-    }
-    grp.visible = true;
-    const def = partnerEmoteDef(em.id);
-    mat.color.set(def.accent);
-    const u = Math.max(0, Math.min(1, em.elapsed / Math.max(0.01, em.duration)));
-    grp.position.set(em.midX, em.midY + 1.15, em.midZ);
-    mat.opacity = Math.sin(u * Math.PI) * 0.95;
-    grp.children.forEach((child, i) => {
-      const it = items[i]!;
-      const wave = (u * 1.4 + it.phase) % 1;
-      const r = 0.25 + wave * 1.35 * it.speed;
-      const a = it.ang + u * 4.5;
-      child.position.set(Math.cos(a) * r, Math.sin(wave * Math.PI) * it.lift, Math.sin(a) * r);
-      const sc = Math.max(0.01, Math.sin(wave * Math.PI) * 0.14);
-      child.scale.setScalar(sc);
-      child.rotation.y = a * 2;
-      child.rotation.x = wave * Math.PI * 2;
-    });
-  });
-  return (
-    <group ref={g} visible={false} name="partner-emote-fx">
-      {items.map((_, i) => (
-        <mesh key={i} material={mat}>
-          <octahedronGeometry args={[1, 0]} />
-        </mesh>
-      ))}
-    </group>
-  );
 }
 
 /** NUM-114 + NUM-131: Player 2's thrown square bomb in the world (held bomb rides on the real Hero's hand!). */
@@ -263,7 +207,7 @@ type BridgeBox = {
 
 /**
  * Mounted BEFORE <Humanoid hero /> so its useFrame runs first: steps Player 2's physics, combat, bombs, bow, tether,
- * emotes, and Camera 2, then swaps P2's movement & save-profile state into `live` so the real Hero animates P2.
+ * and Camera 2, then swaps P2's movement & save-profile state into `live` so the real Hero animates P2.
  */
 function P2LiveSwapIn({
   root,
@@ -368,7 +312,7 @@ function P2LiveSwapIn({
       }
     }
 
-    const p2Blocked = isPlayerInputBlocked(splitCoop.ui, "p2") || isPlayerTagFrozen(splitCoop.tag, "p2") || Boolean(splitCoop.emote);
+    const p2Blocked = isPlayerInputBlocked(splitCoop.ui, "p2") || isPlayerTagFrozen(splitCoop.tag, "p2");
     const frozen = paused || live.paused || Boolean(live.cine) || Boolean(live.talking) || p2Blocked;
     const inp = frozen ? NO_INPUT : mergeInput(readP2Pad(), keysToInput(isHeld), splitCoop.testInput);
     splitCoop.lastInput = inp;
@@ -376,14 +320,12 @@ function P2LiveSwapIn({
     let next = stepP2(prev, inp, splitCoop.cam2.yaw, dt, ground, collide, P2_TUNE, water);
     if (!live.house) next = pushP2FromNpcs(next, Object.values(live.npcPos), collide);
 
-    // Solid player-to-player bump separation (outside emotes; emotes enforce their own non-clipping choreography)
-    if (!splitCoop.emote) {
-      const dx = next.x - p1.x, dz = next.z - p1.z, d = Math.hypot(dx, dz);
-      if (d < P2_BUMP_R && Math.abs(next.y - live.y) < 1.6) {
-        const ux = d > 1e-4 ? dx / d : Math.sin(next.yaw), uz = d > 1e-4 ? dz / d : Math.cos(next.yaw);
-        const c = collide(p1.x + ux * P2_BUMP_R, p1.z + uz * P2_BUMP_R) ?? { x: p1.x + ux * P2_BUMP_R, z: p1.z + uz * P2_BUMP_R };
-        next = { ...next, x: c.x, z: c.z };
-      }
+    // Solid player-to-player bump separation
+    const dx = next.x - p1.x, dz = next.z - p1.z, d = Math.hypot(dx, dz);
+    if (d < P2_BUMP_R && Math.abs(next.y - live.y) < 1.6) {
+      const ux = d > 1e-4 ? dx / d : Math.sin(next.yaw), uz = d > 1e-4 ? dz / d : Math.cos(next.yaw);
+      const c = collide(p1.x + ux * P2_BUMP_R, p1.z + uz * P2_BUMP_R) ?? { x: p1.x + ux * P2_BUMP_R, z: p1.z + uz * P2_BUMP_R };
+      next = { ...next, x: c.x, z: c.z };
     }
 
     const meleeEq = p2EquippedMelee(prof);
@@ -491,7 +433,7 @@ function P2LiveSwapIn({
     }
 
     // Smooth Co-op Distance Pull Tether
-    if (!live.house && !splitCoop.emote && !splitCoop.ui.p2.dead) {
+    if (!live.house && !splitCoop.ui.p2.dead) {
       const tr = stepCoopTether(
         { x: live.x, y: live.y, z: live.z, yaw: live.yaw },
         next,
@@ -554,31 +496,6 @@ function P2LiveSwapIn({
       }
     }
 
-    // Partner Emote proximity + synced animation stepping
-    {
-      const near = canOfferPartnerEmote(
-        { x: live.x, y: live.y, z: live.z },
-        { x: next.x, y: next.y, z: next.z },
-        { aDead: splitCoop.ui.p1.dead, bDead: splitCoop.ui.p2.dead, activeEmote: Boolean(splitCoop.emote) },
-      );
-      if (near !== splitCoop.emoteNear) {
-        splitCoop.emoteNear = near;
-        notifySplit();
-      }
-      if (splitCoop.emote) {
-        const er = stepPartnerEmote(splitCoop.emote, dt);
-        splitCoop.emote = er.session;
-        if (er.burstEvent) {
-          try {
-            if (er.burstEvent === "highfive") sfx.ok();
-            else if (er.burstEvent === "backflip_over") sfx.jump();
-            else sfx.collect();
-          } catch { /* ignore */ }
-        }
-        if (er.completed) notifySplit();
-      }
-    }
-
     // Player 2 sword hit circle (only when P2 actually owns a sword/melee weapon)
     splitCoop.p2Slash = frozen || !hasMelee ? null : p2SlashAt(next, splitCoop.p2Slash);
     if (splitCoop.p2Slash && meleeEq?.id === "giant_glowing_sword") {
@@ -618,15 +535,8 @@ function P2LiveSwapIn({
     const r = root.current;
     if (r) {
       r.visible = splitCoop.p2Synced && !splitCoop.ui.p2.dead;
-      if (splitCoop.emote) {
-        const ep = samplePartnerEmotePoses(splitCoop.emote);
-        const mine = splitCoop.emote.initiator === "p2" ? ep.a : ep.b;
-        r.position.set(mine.x, mine.y, mine.z);
-        r.rotation.set(0, mine.yaw, 0);
-      } else {
-        r.position.set(next.x, next.y, next.z);
-        r.rotation.set(0, next.yaw, 0);
-      }
+      r.position.set(next.x, next.y, next.z);
+      r.rotation.set(0, next.yaw, 0);
     }
 
     // Feed P2's own movement, combat, and save-profile state into `live` for the real Hero's useFrame pass
@@ -789,7 +699,6 @@ export function CoopP2({ worldId, collide, paused }: { worldId: string; collide:
 
   return (
     <>
-      <PartnerEmoteFx />
       <P2BombMesh />
       <P2SlashArc />
       <CoopTetherBeam />
