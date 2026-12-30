@@ -1,38 +1,9 @@
 /** NUM-187: readable Oakstead symbol and faint meadow detail for the world map. */
+import { inkHouse } from "./worldMapInkHouses";
+
 export const OAKSTEAD = { x: 0, z: -108 } as const;
 
 type Point = { x: number; y: number };
-
-function cottage(g: CanvasRenderingContext2D, x: number, y: number, s: number, roof: string) {
-  g.save();
-  g.translate(x, y);
-  g.scale(s, s);
-  g.lineJoin = "round";
-  g.lineWidth = 0.9;
-  g.strokeStyle = "#493322";
-  g.fillStyle = "rgba(30,25,15,0.3)";
-  g.beginPath();
-  g.ellipse(1, 0.6, 6.5, 1.8, 0, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = "#f5e6c2";
-  g.fillRect(-4.5, -6, 9, 6);
-  g.strokeRect(-4.5, -6, 9, 6);
-  g.fillStyle = "#d8c29b";
-  g.fillRect(2.2, -5.5, 1.8, 5);
-  g.fillStyle = "#68452d";
-  g.fillRect(-1.2, -3.6, 2.4, 3.6);
-  g.fillStyle = "#8b7056";
-  g.fillRect(2.2, -11.5, 1.8, 4);
-  g.fillStyle = roof;
-  g.beginPath();
-  g.moveTo(-6, -5.6);
-  g.lineTo(0, -11.5);
-  g.lineTo(6, -5.6);
-  g.closePath();
-  g.fill();
-  g.stroke();
-  g.restore();
-}
 
 /** A compact village symbol centred on the real Oakstead green; never follows or moves the player. */
 export function drawOakstead(g: CanvasRenderingContext2D, p: Point, hero: Point, dpr: number, cw: number, zoom: number, withLabel = true) {
@@ -49,12 +20,9 @@ export function drawOakstead(g: CanvasRenderingContext2D, p: Point, hero: Point,
     [24, 12, "#a94d36"],
   ];
   g.save();
-  g.fillStyle = "rgba(214, 190, 137, 0.55)";
-  g.beginPath();
-  g.ellipse(p.x, p.y, 34 * k, 16 * k, 0, 0, Math.PI * 2);
-  g.fill();
-
-  for (const [x, y, roof] of houses) cottage(g, p.x + x * k, p.y + y * k, k * 0.95, roof);
+  // NUM-187: tiny side-on ink houses instead of the coloured ring.
+  const roofs = ["#b98a55", "#a87a4a", "#c2965f"];
+  houses.forEach(([x, y], n) => inkHouse(g, p.x + x * k, p.y + (y + 6) * k, k * 1.05, { flip: x > 0, roofShade: roofs[n % 3], tall: n === 1 }));
 
   if (!withLabel) {
     g.restore();

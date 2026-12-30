@@ -15,6 +15,7 @@ import { ALDERHAVEN_SITE, NAMED_ISLANDS, SEA_Y, coastQ, coreKeep, islandBiome, i
 import { ALDERHAVEN_BUILDINGS } from "../world3d/alderhavenRules";
 import { drawPeak, fitPeakToLand } from "../worldMapArt";
 import { drawDottedPaths, drawInkRiversAndPaths, drawInkCoast, parchmentLand, parchmentWater } from "../worldMapInk";
+import { inkHouse } from "../worldMapInkHouses";
 import { drawMeadowDetail, drawOakstead, heroNearOakstead, OAKSTEAD } from "../worldMapVillage";
 import { buildMapFeatures, clampPan, mapFit, mapProject, mapUnproject, type MapView } from "../worldMapView";
 import { useGame } from "../store";
@@ -266,22 +267,9 @@ function drawTree(g: CanvasRenderingContext2D, px: number, py: number, kind: str
 }
 
 function drawHouse(g: CanvasRenderingContext2D, px: number, py: number, s: number, roof: string) {
-  const w = 5.2 * s, hh = 3.6 * s;
-  g.fillStyle = "rgba(30, 20, 10, 0.25)";
-  g.fillRect(px - w * 0.4, py - 0.6, w * 1.1, 1.2);
-  g.fillStyle = "#efe2c4";
-  g.fillRect(px - w / 2, py - hh, w, hh);
-  g.fillStyle = "rgba(90, 60, 30, 0.35)";
-  g.fillRect(px + w * 0.15, py - hh, w * 0.35, hh);
-  g.fillStyle = roof;
-  g.beginPath();
-  g.moveTo(px - w * 0.62, py - hh);
-  g.lineTo(px, py - hh - hh * 0.75);
-  g.lineTo(px + w * 0.62, py - hh);
-  g.closePath();
-  g.fill();
-  g.fillStyle = "#5a3a22";
-  g.fillRect(px - w * 0.1, py - hh * 0.55, w * 0.2, hh * 0.55);
+  // NUM-187: tiny side-on ink houses.
+  const shade = roof === "#d4942a" || roof === "#b83c48" ? "#b98a55" : undefined;
+  inkHouse(g, px, py + 1.5 * s, Math.max(0.7, s * 0.95), { flip: Math.round(px) % 2 === 0, roofShade: shade, tall: s > 1.3 });
 }
 
 function drawCastle(g: CanvasRenderingContext2D, px: number, py: number) {
