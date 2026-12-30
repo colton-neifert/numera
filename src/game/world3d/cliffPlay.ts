@@ -627,9 +627,9 @@ function tickMantle(dt: number, throttle = 0): "climb" | "off" | "fall" {
 }
 
 /** NUM-206: the roof pull-up in progress, for the hero pose (climbLimbs). */
-export function roofMantleNow(): { phase: string; t: number; ex: number; ey: number; ez: number; nx: number; nz: number } | null {
+export function roofMantleNow(): { phase: string; t: number; u: number; ex: number; ey: number; ez: number; nx: number; nz: number } | null {
   if (!mantleOn) return null;
-  return { phase: mantle.phase, t: mantle.t, ex: mantle.ex, ey: mantle.ey, ez: mantle.ez, nx: mantle.nx, nz: mantle.nz };
+  return { phase: mantle.phase, t: mantle.t, u: mantlePose.u, ex: mantle.ex, ey: mantle.ey, ez: mantle.ez, nx: mantle.nx, nz: mantle.nz };
 }
 
 function tickSolid(dt: number, throttle: number, jump: boolean): "climb" | "off" | "fall" {

@@ -36,6 +36,7 @@ import { callSpeed, deepForHorse, horseGround } from "./horseCall";
 import { heightAt, SNOW_AT, vWorld, VX, VZ, ORCHARD_TREE, ORCHARD_LADDER, ORCHARD_LADDER_YAW, ORCHARD_STAND, pondU, BELL_AT, TREE_TRUNK, footKind, standingInWater } from "./field";
 import { applesLeft, treeKey } from "./n64";
 import { gameClock, live } from "./live";
+import { roofMantleNow } from "./cliffPlay";
 import { harpPluck, pluckAge, pluckFlick, teacherInstrument } from "../harpPluck";
 import { GRAB_DROP, GRAB_POSE, grabBend } from "./grabPose";
 import { GROW_POSE, growCastPose } from "./growRules";
@@ -2141,6 +2142,57 @@ export function Humanoid({
       // Flatter and higher when crawling, upright and lower when treading; gentle rise and fall with the stroke.
       root.current.rotation.x = 0.42 + 0.6 * m;
       root.current.position.y = hopY.current + 0.55 + 0.29 * m + Math.sin(phase.current * 0.7) * 0.03 * (1 - m) + Math.sin(sw * 2) * 0.035 * m;
+      return;
+    }
+
+    // NUM-206 ROOF_MANTLE pose (Kal: "grab onto it and pull yourself up"): during the roof pull-up use the existing
+    // ledge pull-up ("mantle") animation: hands on the roof edge, knee up, stand. Driven by roofMantleNow().
+    const roofM = hero && live.climbing && !act ? roofMantleNow() : null;
+    if (roofM) {
+      const ph = roofM.phase;
+      // Map the roof pull-up phases onto the ledge mantle timing (0-0.22 hands on the lip, 0.22-0.68 press + knee, 0.68-1 stand).
+      const cl = (v: number) => Math.max(0, Math.min(1, v));
+      const u =
+        ph === "settle" ? 0.08 :
+        ph === "reach" ? 0.1 + 0.12 * cl(roofM.t / 0.2) :
+        ph === "hang" ? 0.22 :
+        ph === "pull" ? 0.22 + 0.24 * cl((roofM.u - 0.36) / 0.2) :
+        ph === "knee" ? 0.46 + 0.22 * cl((roofM.u - 0.56) / 0.2) :
+        ph === "stand" ? 0.68 + 0.32 * cl((roofM.u - 0.76) / 0.2) : 1;
+      const sm = (a: number, b: number) => {
+        const k = Math.max(0, Math.min(1, (u - a) / (b - a)));
+        return k * k * (3 - 2 * k);
+      };
+      const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+      const a = sm(0, 0.22), b = sm(0.22, 0.68), d = sm(0.68, 1);
+      const sh = mix(mix(mix(0, 1.7, a), 0.35, b), 0.05, d);
+      const el = (-0.35 * a - 1.45 * Math.sin(Math.PI * b)) * (1 - d * 0.85);
+      const rk = sm(0.38, 0.66) * (1 - d);
+      const rt = 0.25 * a * (1 - b) + 1.95 * rk;
+      const rs = -0.4 * a * (1 - b) - 2.15 * rk;
+      const lt = 0.45 * b * (1 - d) + 0.55 * d;
+      const ls = -0.55 * b * (1 - d) - 0.35 * d;
+      const lean = -0.58 * Math.sin(Math.PI * Math.min(1, u / 0.85)) + 0.12 * d;
+      const bob = 0.03 * a - 0.02 * d;
+      setArms(sh, 0.12, 0.18 + 0.12 * Math.min(1, Math.abs(sh)), sh, -0.12, -0.18 - 0.12 * Math.min(1, Math.abs(sh)));
+      if (lFore.current) lFore.current.rotation.set(el, 0.06, 0.12);
+      if (rFore.current) rFore.current.rotation.set(el, -0.06, -0.12);
+      if (lLeg.current) {
+        lLeg.current.position.set(-0.12, 0.5, 0.08);
+        lLeg.current.rotation.set(lt, 0.06, 0.06);
+      }
+      if (rLeg.current) {
+        rLeg.current.position.set(0.12, 0.5, 0.08);
+        rLeg.current.rotation.set(rt, -0.06, -0.06);
+      }
+      if (lShin.current) lShin.current.rotation.x = ls;
+      if (rShin.current) rShin.current.rotation.x = rs;
+      if (torso.current) {
+        torso.current.position.y = 0.58;
+        torso.current.rotation.set(lean, 0, 0);
+      }
+      root.current.rotation.x = 0;
+      root.current.position.y = hopY.current + bob;
       return;
     }
 

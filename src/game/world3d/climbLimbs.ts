@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { live } from "./live";
 import { sampleH } from "./lush/grid";
 import { gradeAt } from "./cliffClimb";
+import { roofMantleNow } from "./cliffPlay";
 
 /**
  * Run 423 CLIMB_SPIDER (Payton 12/8: "he should hold the same spot, his hands stay in the same spot even while he's
@@ -241,6 +242,13 @@ export function climbLimbs(P: ClimbParts, dtIn: number): boolean {
   }
   const dt = Math.min(Math.max(dtIn, 0), 0.05);
   S.active = true;
+  // NUM-206: during the roof pull-up the ledge pull-up pose (actors) drives the limbs; no spider holds on the wall.
+  if (roofMantleNow()) {
+    S.planted = false;
+    S.w = 0;
+    S.hadPrev = false;
+    return false;
+  }
   const leaping = live.cliffLeap > 0 && live.cliffLeap < 1;
   if (leaping) {
     // The lunge uses its own free-limb pose; afterwards he plants fresh holds.
