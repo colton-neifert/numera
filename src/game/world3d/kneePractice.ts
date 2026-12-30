@@ -4,6 +4,7 @@
  * "Stand up" ends it. Session only: nothing here is written into a save. No React, so node tests can load it.
  */
 import { useGame } from "../store";
+import { playKneeSound } from "../kneeSounds";
 import { live } from "./live";
 import { BALL_R, insideField, toLocal, toWorld } from "./kneeBallRules";
 import { giveBall, heroOf, type KneeMatch } from "./kneeBallSim";
@@ -126,6 +127,7 @@ export function startKneePractice(): boolean {
   kneePractice.goals = 0;
   kneePractice.stillT = 0;
   setKneePlaying(true);
+  playKneeSound("knee-slide", 0.8, 0);
   kneeMessage("Practice! Throw the ball at the hay bales.", 2.6);
   return true;
 }
