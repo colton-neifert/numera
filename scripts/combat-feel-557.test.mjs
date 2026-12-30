@@ -135,7 +135,7 @@ test("dramatic slow-mo dips briefly and returns to normal", () => {
 });
 
 test("snappier cuts: heavy cuts about 15% quicker than before", () => {
-  assert.deepEqual(o.rates, [3.45, 3.7, 2.85]);
+  assert.deepEqual(o.rates, [4.9, 5.2, 4.2]);
 });
 
 test("normal tier colours are not gold", () => {

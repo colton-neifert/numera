@@ -4,6 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import { atmo } from "../lush/atmo";
 import { handGeo, handNailGeo } from "./softBody";
 import { solveTwoBone } from "../heavySword";
+import { applySpearPose, applyTiredPose, createSpearRig, isHeldSpear } from "../spearPose";
 import { live } from "../live";
 import { beginVisibleKnee, endVisibleKnee, registerVisibleKneeHero, visibleKneeRegistered, type HeroKneeRefs } from "../kneeHeroPose";
 import { applyHeroTeamShirt, heroShirtOn, HERO_TEAM, KNEE_SHIRT_TAG } from "../kneeTeamShirt";
@@ -2211,6 +2212,7 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
   };
   const scabG = useMemo(() => (SCAB ??= scabbardGeos()), []);
   const scab = useRef<THREE.Group>(null);
+  const spearRig = useRef(createSpearRig());
   // NUM-57: his face parts, the expression inputs (filled from live each frame) and whether the knees were bent.
   const faceRig: FaceRig = {
     eye: [useRef<THREE.Mesh>(null), useRef<THREE.Mesh>(null)],
@@ -2259,6 +2261,7 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
     const qa = live.qaSwing;
     const heavy = Boolean(live.holding === "sword" && live.blade !== "knife" && ((live.swinging && live.swingKind <= 3) || qa));
     stowShield.current = heavy && !live.shieldUp;
+    if (!puppet && gear?.blade.current && isHeldSpear(gear.blade.current) && gear.blade.current.userData.spearPose && !live.shieldUp) stowShield.current = true;
     mountGear();
     const cp = (mine: THREE.Group | null, src: THREE.Group | null | undefined) => {
       if (mine && src) mine.quaternion.copy(src.quaternion);
@@ -2480,6 +2483,28 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
       }
     }
 
+    // NUM-233: Kal's two-handed spear hold. Left fist further forward and higher on the shaft, right fist back.
+    const spearOn = Boolean(!puppet && blade?.visible && blade.userData.spearPose && isHeldSpear(blade) && J.torso.current && J.fist[0]!.current);
+    const spearTired = Boolean(!puppet && blade?.userData.spearTired && J.torso.current && J.fist[0]!.current && J.shin[0]!.current && J.shin[1]!.current);
+    if ((spearOn || spearTired) && blade && J.torso.current && J.arm[0]!.current && J.fore[0]!.current && J.hand[0]!.current && J.fist[0]!.current &&
+        J.arm[1]!.current && J.fore[1]!.current && J.hand[1]!.current) {
+      const rig = spearRig.current;
+      rig.facing = refs.root.current?.parent ?? refs.root.current ?? J.torso.current;
+      rig.torso = J.torso.current;
+      rig.blade = blade;
+      rig.left.arm = J.arm[0]!.current!;
+      rig.left.fore = J.fore[0]!.current!;
+      rig.left.hand = J.hand[0]!.current!;
+      rig.left.grip = J.fist[0]!.current!;
+      rig.left.center = FIST_C;
+      rig.right.arm = J.arm[1]!.current!;
+      rig.right.fore = J.fore[1]!.current!;
+      rig.right.hand = J.hand[1]!.current!;
+      rig.right.grip = blade;
+      if (spearTired) applyTiredPose(rig, J.shin[0]!.current!, J.shin[1]!.current!);
+      else applySpearPose(rig, Number(blade.userData.spearThrust ?? 0), Number(blade.userData.spearLevel ?? 0));
+    }
+
     // Shoulder caps follow half of each arm's final turn (after the idle roll and the grip IK).
     for (let i = 0; i < 2; i++) {
       const c = J.cap[i]!.current;
@@ -2494,7 +2519,7 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
     const holdBow = Boolean(mBow.current?.children.some((c) => c.visible));
     const gripKite = Boolean(live.gliding);
     const holdR = holdBow || gripKite || Boolean(mHand.current?.children.some((c) => c.visible)); // NUM-116: right hand stays open to pluck the harp
-    const holdL = holdBow || gripKite || (heavy ? gw > 0.5 && Boolean(blade?.visible) : Boolean(gear?.shieldUp.current?.visible)) || (playingHarp && !puppet); // NUM-116: left fist steadies the harp frame
+    const holdL = spearOn || holdBow || gripKite || (heavy ? gw > 0.5 && Boolean(blade?.visible) : Boolean(gear?.shieldUp.current?.visible)) || (playingHarp && !puppet); // NUM-116: left fist steadies the harp frame
     for (const [k, on] of [[0, holdL], [1, holdR]] as const) {
       const o = J.open[k]!.current;
       const f = J.fist[k]!.current;

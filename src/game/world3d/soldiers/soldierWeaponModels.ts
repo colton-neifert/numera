@@ -265,8 +265,10 @@ function build(id: WeaponModelId): WeaponModel {
       const shaft = surf(paint(T(R(cyl(0.018, 0.032, 0.9, 6), 0, 0, 0.03), 0, 0.44, 0), "#6b4728", 0.14, 961), "wood");
       const stub1 = surf(paint(T(R(cyl(0.009, 0.016, 0.22, 5), 0.15, 0, 0.62), 0.08, 0.56, 0.02), "#5c3b20", 0.12, 962), "wood");
       const stub2 = surf(paint(T(R(cyl(0.008, 0.014, 0.18, 5), -0.1, 0, -0.55), -0.06, 0.74, -0.01), "#785130", 0.12, 963), "wood");
-      const tip = surf(paint(T(cyl(0.007, 0.017, 0.14, 5), 0.02, 0.93, 0), "#8a623c", 0.1, 964), "wood");
-      return { geo: merge([shaft, stub1, stub2, tip]), len: 0.96 };
+      // NUM-233: a pale, whittled point turns the wooden stick into a simple spear.
+      const tip = surf(paint(T(R(new THREE.ConeGeometry(0.043, 0.27, 6), 0, 0, 0.03), -0.014, 0.965, 0), "#e8cfa0", 0.06, 964), "wood");
+      const lash = surf(paint(T(R(cyl(0.029, 0.031, 0.075, 6), 0, 0, 0.03), -0.011, 0.82, 0), "#8b9b45", 0.08, 965), "wood");
+      return { geo: merge([shaft, stub1, stub2, tip, lash]), len: 1.1 };
     }
     case "living_branch": {
       const shaft = surf(paint(T(cyl(0.03, 0.055, 0.95, 7), 0, 0.36, 0), BARK, 0.14, 111), "wood");

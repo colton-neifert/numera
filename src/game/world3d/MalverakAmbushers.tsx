@@ -1,3 +1,4 @@
+import { currentMeleeId } from "./meleeFeel";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -331,7 +332,7 @@ export function MalverakAmbushers() {
 
       // hero sword
       if (slashNew && slash && Math.hypot(slash.x - a.x, slash.z - a.z) < (slash.r ?? 2) + 0.6 && Math.abs(live.y - heightAt(a.x, a.z) - a.h) < 3.2) {
-        const r = hitAmbusher(w, a, 1, live.x, live.z);
+        const r = hitAmbusher(w, a, 1, live.x, live.z, live.swinging && !live.spinning ? currentMeleeId() : undefined);
         if (r.hit) {
           sfx.hit?.();
         }

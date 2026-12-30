@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import * as THREE from "three";
 import { useGame } from "../store";
 import { heroWearShown } from "../freshStart";
@@ -18,6 +19,12 @@ export function HeldGear() {
   const p1Id = useGame((s) => equippedGear(heroWearShown(s, fresh).quests, "melee"));
   const id = ctx?.questsOverride !== undefined ? equippedGear(ctx.questsOverride, "melee") : p1Id;
   const g = id ? GEAR[id] : null;
+  const heldModel = g ? weaponModel(g.model) : null;
+  const weaponInfo = useMemo(() => {
+    if (!g || !heldModel) return {};
+    const scale = g.id === "giant_glowing_sword" ? 1.06 : Math.min(1.1, 1.05 / Math.max(0.5, heldModel.len));
+    return { heldWeapon: { id: g.id, type: g.type, tip: scale * heldModel.len } };
+  }, [g, heldModel]);
   if (!g) return null;
   const m = weaponModel(g.model);
   // NUM-97: Giant Glowing Sword stays noticeably larger than standard swords with a radiant double-layer golden aura.
@@ -28,7 +35,7 @@ export function HeldGear() {
     // nightfall) run down -Y from the grip inside heroBlade. Turn the held gear half a turn about X so its blade
     // points the same way as the steel sword (forward/down, never backward) and its grip stays in the fist at the
     // origin. HeldGear only renders the hand-held melee gear, so bows, shields and back-sheathed gear are untouched.
-    <group scale={k} rotation={[Math.PI, 0, 0]}>
+    <group scale={k} rotation={[Math.PI, 0, 0]} userData={weaponInfo}>
       <mesh geometry={m.geo} material={FOE_MAT} castShadow />
       {g.glow ? (
         <mesh geometry={m.geo} scale={isGiant ? 1.08 : 1.06}>
