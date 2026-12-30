@@ -259,7 +259,7 @@ import { mazeCamera, mazeMovement } from "./mazeCamera";
 import { DarkGroves108 } from "./DarkGroves108";
 import { woodsShadeEase, woodsShadeGrade, regionMoodEase, regionMoodGrade } from "./darkGroves108";
 import { CORN_MAZE_CENTER, collideCornMaze } from "./cornMazeRules";
-import { isCornMazeActive, stepCornMazeRun } from "./cornMazeActs";
+import { isCornMazeActive, playHedgeRustle, stepCornMazeRun } from "./cornMazeActs";
 import { checkKneeInterruptions, endKneeBall, followKneeHero, kneeCameraJump, kneePlay } from "./kneeBallActs";
 import { kneeLive, kneeStandingUp } from "./kneeBallLive";
 import { QuietReturn } from "./quietReturn";
@@ -1526,6 +1526,7 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
   }
   const cornWall = worldId === "meadow" ? collideCornMaze(x, z) : null;
   if (cornWall) {
+    playHedgeRustle();
     if (colTrace.on) colTrace.tags.push("cornMaze");
     x = cornWall.x;
     z = cornWall.z;

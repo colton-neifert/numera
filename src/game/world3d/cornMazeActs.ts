@@ -5,7 +5,7 @@
  */
 import { useGame } from "../store";
 import { live } from "./live";
-import { sfx } from "../audio";
+import { playClip, sfx } from "../audio";
 import { playFanfare, playCue } from "../music";
 import { heightAt } from "./field";
 import { addGear, ownsGear, setEquipped } from "../heroGear";
@@ -64,6 +64,7 @@ export function startCornMazeRun() {
 
   beginCornMazeState(state);
   syncLive();
+  playClip("maze-start", 0.8);
   sfx.ok();
   setCornMazeBanner("start", "GO! 30 SECONDS!", "Find the glowing Golden Finish Arch!", 2400);
   live.hint = "Run to the glowing Finish Arch before time runs out!";
@@ -138,6 +139,7 @@ export function stepCornMazeRun(dt: number, worldId: string) {
     }
 
     // Celebratory fanfare audio
+    playClip("maze-finish", 0.85);
     playFanfare("full");
     playCue("victory");
     sfx.ok();
@@ -156,3 +158,14 @@ export function stepCornMazeRun(dt: number, worldId: string) {
 }
 
 export { CORN_MAZE_LIMIT_S };
+
+let lastRustle = 0;
+let rustleN = 0;
+/** NUM-217: leafy rustle when the hero brushes a bush-maze hedge. */
+export function playHedgeRustle() {
+  const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+  if (now - lastRustle < 420) return;
+  lastRustle = now;
+  rustleN = (rustleN % 3) + 1;
+  playClip("hedge-rustle-" + rustleN, 0.55, { rate: 0.94 + Math.random() * 0.12 });
+}
