@@ -8,7 +8,6 @@ import type { P2ProfileInfo } from "./partnerTagRules";
  */
 export type HeroLookCtxValue = {
   look: HeroLookPick;
-  gender: "boy" | "girl";
   /** NUM-93 plainLook (Kal t1499u/t1504u): the clean starting outfit + normal sword (customizer preview, title
    *  screen): no saved outfit kit, gloves, Skull Mask or crown. */
   plainLook?: boolean;

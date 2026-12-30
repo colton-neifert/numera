@@ -26,12 +26,8 @@ if (typeof document !== "undefined") {
   useTexture.preload("/game/world/shroom.png");
   useTexture.preload("/game/world/cartoon-boy-front.png");
   useTexture.preload("/game/world/cartoon-boy-back.png");
-  useTexture.preload("/game/world/cartoon-girl-front.png");
-  useTexture.preload("/game/world/cartoon-girl-back.png");
   useTexture.preload("/game/world/cartoon-boy-walk-front.png");
   useTexture.preload("/game/world/cartoon-boy-walk-back.png");
-  useTexture.preload("/game/world/cartoon-girl-walk-front.png");
-  useTexture.preload("/game/world/cartoon-girl-walk-back.png");
   useTexture.preload("/game/world/cartoon-boy-side.png");
   useTexture.preload("/game/world/plusling.png");
   useTexture.preload("/game/world/timesprout.png");
@@ -211,30 +207,26 @@ function frameSheet(tex: THREE.Texture, i: number) {
   tex.needsUpdate = true;
 }
 
-export function PaintedHero({ girl = false }: { girl?: boolean }) {
+export function PaintedHero() {
   const boyF = prep(useTexture("/game/world/cartoon-boy-front.png"));
   const boyB = prep(useTexture("/game/world/cartoon-boy-back.png"));
-  const girlF = prep(useTexture("/game/world/cartoon-girl-front.png"));
-  const girlB = prep(useTexture("/game/world/cartoon-girl-back.png"));
   const boyWF = prep(useTexture("/game/world/cartoon-boy-walk-front.png"));
   const boyWB = prep(useTexture("/game/world/cartoon-boy-walk-back.png"));
-  const girlWF = prep(useTexture("/game/world/cartoon-girl-walk-front.png"));
-  const girlWB = prep(useTexture("/game/world/cartoon-girl-walk-back.png"));
   const side = prep(useTexture("/game/world/cartoon-boy-side.png"));
   const frontM = useRef<THREE.MeshLambertMaterial>(null);
   const backM = useRef<THREE.MeshLambertMaterial>(null);
   const body = useRef<THREE.Group>(null);
   const phase = useRef(0);
   const walkF = useMemo(() => {
-    const t = (girl ? girlWF : boyWF).clone();
+    const t = (boyWF).clone();
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     return t;
-  }, [girl, girlWF, boyWF]);
+  }, [boyWF]);
   const walkB = useMemo(() => {
-    const t = (girl ? girlWB : boyWB).clone();
+    const t = (boyWB).clone();
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     return t;
-  }, [girl, girlWB, boyWB]);
+  }, [boyWB]);
   const W = 0.72;
   const H = 1.72;
   const D = 0.34;
@@ -244,8 +236,8 @@ export function PaintedHero({ girl = false }: { girl?: boolean }) {
     if (!g) return;
     const moving = live.speed > 0.35 && !live.rolling && live.grounded && !live.mounted && !live.sit && !live.bed;
     phase.current += dt * (moving ? 6.8 + Math.min(8, live.speed) * 0.45 : 1.2);
-    const idleF = girl ? girlF : boyF;
-    const idleB = girl ? girlB : boyB;
+    const idleF = boyF;
+    const idleB = boyB;
     if (frontM.current) {
       if (moving) {
         frameSheet(walkF, Math.floor(phase.current) % 4);

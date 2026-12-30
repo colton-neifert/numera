@@ -18,7 +18,7 @@ import type { HeroOutfitId } from "./heroOutfits";
 import { forgetRuntimes } from "./world3d/puzzles";
 import { resetVillagersOnLoad } from "./world3d/villagerReload";
 import { safeFromRing } from "./world3d/castleField";
-import { horseSpotIsSafe, normalizeLook, migrateHero, placeIsSafe } from "./saveRules";
+import { horseSpotIsSafe, normalizeLook, migrateHero, migrateHeroLook, placeIsSafe } from "./saveRules";
 import { WAY_SPAWN, inWayZone } from "./world3d/waystoneShape";
 import { GLADES, inDeepZone } from "./world3d/deepShape";
 import { inMarketZone } from "./world3d/marketShape";
@@ -316,7 +316,7 @@ export function snapshotSave(): SaveData {
     collected: s.collected,
     heroName: s.heroName,
     heroGender: "boy",
-    heroLook: normalizeLook(s.heroLook),
+    heroLook: migrateHeroLook(s.heroLook, s.heroGender),
     metNpcs: s.metNpcs,
     hasSword: s.hasSword,
     hasAxe: s.hasAxe,
@@ -463,7 +463,7 @@ export function loadSlot(i: number) {
   useGame.setState({
     ...data,
     heroGender: "boy",
-    heroLook: normalizeLook(data.heroLook),
+    heroLook: migrateHeroLook(data.heroLook, data.heroGender),
     hasOcarina: Boolean(data.hasOcarina),
     hasBow: Boolean(data.hasBow),
     hasShield: Boolean(data.hasShield),
@@ -561,7 +561,7 @@ export function continueSlot() {
   useGame.setState({
     ...data,
     heroGender: "boy",
-    heroLook: normalizeLook(data.heroLook),
+    heroLook: migrateHeroLook(data.heroLook, data.heroGender),
     hasOcarina: Boolean(data.hasOcarina),
     hasBow: Boolean(data.hasBow),
     hasShield: Boolean(data.hasShield),

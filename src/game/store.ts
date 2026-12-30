@@ -25,7 +25,7 @@ import { COOKS, PANTRY, normPantry, type CookRaw, type DishIng, type PantryId, t
 import { SPEED_FOOD_S, addYellow, dishInfo, fillRed, foodEffects, healRed, keepYellow, planDish } from "./kitchen106";
 import { LOOT_MAX, normParts, type PartId } from "./loot";
 import { planMix } from "./mixes";
-import { normalizeLook } from "./saveRules";
+import { normalizeLook, migrateHeroLook } from "./saveRules";
 import { carriedShield, guardedDamage } from "./shieldDurability";
 import { scrubRemovedGear } from "./freshStart";
 import { create } from "zustand";
@@ -358,7 +358,7 @@ function readP2(): { p2Gender: "boy"; p2Look: HeroLookPick; p2Picked: boolean } 
     const raw = typeof localStorage !== "undefined" ? localStorage.getItem(P2_KEY) : null;
     if (raw) {
       const o = JSON.parse(raw) as { gender?: string; look?: Partial<HeroLookPick> };
-      const p2Look = normalizeLook(o.look);
+      const p2Look = migrateHeroLook(o.look, o.gender);
       if (o.gender !== "boy" || (o.look && o.look.hairStyle !== undefined && o.look.hairStyle !== p2Look.hairStyle)) writeP2("boy", p2Look);
       return { p2Gender: "boy", p2Look, p2Picked: true };
     }
@@ -1790,7 +1790,7 @@ export const useGame = create<GameStore>()(
           // Keep the custom look on reload (this used to reset it to the default every time).
           heroGender: "boy",
           p2Gender: "boy",
-          heroLook: normalizeLook(p.heroLook),
+          heroLook: migrateHeroLook(p.heroLook, p.heroGender),
           kitGiven: Boolean(p.kitGiven),
           mathRung: clampRung((p.grade as GradeBand) ?? current.grade, typeof p.mathRung === "number" ? p.mathRung : undefined),
           mathStreak: typeof p.mathStreak === "number" ? p.mathStreak : 0,

@@ -57,6 +57,13 @@ export function normalizeLook(saved: Partial<HeroLookPick> | null | undefined, _
   };
 }
 
+/** A legacy girl hero's face details become the boy hero's; colours and other shared customisation are kept. */
+export function migrateHeroLook(saved: Partial<HeroLookPick> | null | undefined, legacyGender: unknown): HeroLookPick {
+  const look = normalizeLook(saved);
+  if (legacyGender !== "girl") return look;
+  return { ...look, lashes: BOY_LOOK.lashes, nose: BOY_LOOK.nose, blush: BOY_LOOK.blush, blushAmt: BOY_LOOK.blushAmt };
+}
+
 /** Old saved heroes (including the removed girl hero) become the boy hero; names, progress and shared customisation stay. */
 export function migrateHero<T extends { heroGender?: unknown; heroLook?: HeroLookPick }>(data: T): T {
   const hair = data.heroLook && typeof data.heroLook === "object" ? data.heroLook.hairStyle : undefined;
@@ -65,7 +72,7 @@ export function migrateHero<T extends { heroGender?: unknown; heroLook?: HeroLoo
   return {
     ...data,
     heroGender: "boy",
-    ...(data.heroLook !== undefined ? { heroLook: normalizeLook(data.heroLook) } : {}),
+    ...(data.heroLook !== undefined ? { heroLook: migrateHeroLook(data.heroLook, data.heroGender) } : {}),
   };
 }
 

@@ -16,7 +16,7 @@ import { heightAt, mainPondSwimY, bigLakeSwimY, seaSwimY, pondWetU, standingInWa
 import { onSurface } from "./realms";
 import { isHeld } from "../input";
 import { sfx, heroVoice } from "../audio";
-import { BOY_LOOK, GIRL_LOOK, type HeroLookPick } from "../looks";
+import { BOY_LOOK, type HeroLookPick } from "../looks";
 import { heroOutfitById } from "../heroOutfits";
 import { Humanoid, SUIT_LOOK, type HumanLook } from "./actors";
 import { SquareBomb } from "./heroes";
@@ -597,13 +597,11 @@ function P2LiveSwapOut({
 
 /** Builds the real HeroLookPick + HumanLook from Player 2's save profile (matching N64Hero in actors.tsx). */
 function p2HeroLooks(prof: P2ProfileInfo): {
-  gender: "boy" | "girl";
   ctxLook: HeroLookPick;
   humanLook: HumanLook;
   outfitOverride: string;
 } {
-  const gender: "boy" | "girl" = prof.heroGender === "girl" ? "girl" : "boy";
-  const base = gender === "girl" ? GIRL_LOOK : BOY_LOOK;
+  const base = BOY_LOOK;
   const pick = prof.heroLook;
   const suit =
     prof.wearSuit === "water"
@@ -620,7 +618,7 @@ function p2HeroLooks(prof: P2ProfileInfo): {
   };
   const humanLook: HumanLook = {
     tunic: suit?.tunic ?? pick?.tunic ?? base.tunic,
-    sash: suit?.sash ?? (gender === "girl" ? "#c45c38" : "#c9a227"),
+    sash: suit?.sash ?? "#c9a227",
     cap: undefined,
     hair: pick?.hair || base.hair,
     skin: pick?.skin ?? base.skin,
@@ -628,7 +626,6 @@ function p2HeroLooks(prof: P2ProfileInfo): {
     pants: suit?.pants ?? pick?.pants ?? base.pants,
     shirt: "#e8dcc4",
     longHair: false,
-    heroGirl: gender === "girl",
     eyes: pick?.eyes ?? base.eyes,
     eyeShape: pick?.eyeShape ?? base.eyeShape,
     lashes: pick?.lashes ?? base.lashes,
@@ -642,7 +639,7 @@ function p2HeroLooks(prof: P2ProfileInfo): {
     blushOn: Boolean(pick?.blushOn),
     bare: false,
   };
-  return { gender, ctxLook, humanLook, outfitOverride: p2VisualOutfitId(prof) };
+  return { ctxLook, humanLook, outfitOverride: p2VisualOutfitId(prof) };
 }
 
 function P2RealHero({
@@ -664,7 +661,7 @@ function P2RealHero({
     bombHeld: false,
     scratch: createP2AnimScratch(),
   });
-  const { gender, ctxLook, humanLook, outfitOverride } = useMemo(() => p2HeroLooks(profile), [profile]);
+  const { ctxLook, humanLook, outfitOverride } = useMemo(() => p2HeroLooks(profile), [profile]);
 
   return (
     <>
@@ -673,7 +670,6 @@ function P2RealHero({
         <HeroLookCtx.Provider
           value={{
             look: ctxLook,
-            gender,
             plainLook: false,
             outfitOverride,
             questsOverride: profile.quests,

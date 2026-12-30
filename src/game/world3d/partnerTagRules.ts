@@ -4,18 +4,13 @@
  *
  * No Three.js and no DOM imports so Node unit tests can exercise every rule directly.
  */
-import type { HeroLookPick } from "../looks";
+import { BOY_LOOK, type HeroLookPick } from "../looks";
 import type { OutfitId, WeaponId } from "../types";
 
 const FALLBACK_BOY_LOOK: HeroLookPick = {
   hair: "#d5ae6d", skin: "#e8b898", eyes: "#4a2e18", eyeShape: "sharp", lashes: "none", mouth: "cat", nose: "pointy",
   brows: "neutral", blush: "#e89088", blushAmt: 0, tunic: "#1f9d85", pants: "#4a3a5c", boots: "#5a3b22", cap: "#1f9d85",
   hairStyle: "parted", freckles: false, blushOn: false, legH: 1,
-};
-const FALLBACK_GIRL_LOOK: HeroLookPick = {
-  hair: "#8a4a26", skin: "#f1c9a5", eyes: "#24345e", eyeShape: "round", lashes: "short", mouth: "smile", nose: "round",
-  brows: "neutral", blush: "#e89088", blushAmt: 0.3, tunic: "#9a82c8", pants: "#4a3a5c", boots: "#5a3b22", cap: "#9a82c8",
-  hairStyle: "braid", freckles: false, blushOn: true, legH: 1,
 };
 const FALLBACK_WEAPON: WeaponId = "reed";
 const FALLBACK_OUTFIT: OutfitId = "academy";
@@ -69,7 +64,7 @@ export type FileSlotLike =
 export type P2ProfileInfo = {
   slotIndex: number;
   heroName: string;
-  heroGender: "boy" | "girl";
+  heroGender: "boy";
   heroLook: HeroLookPick;
   weapon: WeaponId;
   ownedWeapons: WeaponId[];
@@ -101,14 +96,25 @@ export type P2ProfileInfo = {
   coins: number;
 };
 
+function partnerLook(data: SaveDataLike): HeroLookPick {
+  const look = { ...FALLBACK_BOY_LOOK, ...data.heroLook };
+  if ((data.heroGender as string | undefined) === "girl") {
+    look.lashes = BOY_LOOK.lashes;
+    look.nose = BOY_LOOK.nose;
+    look.blush = BOY_LOOK.blush;
+    look.blushAmt = BOY_LOOK.blushAmt;
+  }
+  if (["long", "braid", "pony", "twins", "bob"].includes(look.hairStyle)) look.hairStyle = FALLBACK_BOY_LOOK.hairStyle;
+  return look;
+}
+
 export function profileMaxHp(data: SaveDataLike): number {
   const base = 12 + Math.max(0, Math.floor((data.heartsExtra ?? 0) * 4));
   return Math.max(12, Math.min(80, base));
 }
 
 export function profileFromSaveData(slotIndex: number, data: SaveDataLike): P2ProfileInfo {
-  const gender: "boy" | "girl" = data.heroGender === "girl" ? "girl" : "boy";
-  const fallbackLook = gender === "girl" ? FALLBACK_GIRL_LOOK : FALLBACK_BOY_LOOK;
+  const fallbackLook = FALLBACK_BOY_LOOK;
   const maxHp = profileMaxHp(data);
   const rawHp = typeof data.hp === "number" && Number.isFinite(data.hp) && data.hp > 0 ? data.hp : maxHp;
   const rawHold = data.holding;
@@ -123,8 +129,8 @@ export function profileFromSaveData(slotIndex: number, data: SaveDataLike): P2Pr
   return {
     slotIndex,
     heroName: (data.heroName || "Player 2").trim() || "Player 2",
-    heroGender: gender,
-    heroLook: data.heroLook ? { ...fallbackLook, ...data.heroLook } : { ...fallbackLook },
+    heroGender: "boy",
+    heroLook: data.heroLook && typeof data.heroLook === "object" ? partnerLook(data) : { ...fallbackLook },
     weapon: data.weapon ?? FALLBACK_WEAPON,
     ownedWeapons: Array.isArray(data.ownedWeapons) && data.ownedWeapons.length ? [...data.ownedWeapons] : [data.weapon ?? FALLBACK_WEAPON],
     outfit: data.outfit ?? FALLBACK_OUTFIT,
