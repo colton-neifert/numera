@@ -4,6 +4,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
+import fs from "node:fs";
+const LOG = process.env.NUM205_LOG || "/workspace/num205/reach-progress.txt";
+fs.writeFileSync(LOG, "start " + new Date().toISOString() + "\n");
+const t0 = Date.now();
+const log = (m) => fs.appendFileSync(LOG, ((Date.now() - t0) / 1000).toFixed(1) + "s " + m + "\n");
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 
@@ -100,6 +105,7 @@ const failures = [];
 const counts = {};
 function check(group, name, ok, detail = "") {
   counts[group] = (counts[group] ?? 0) + 1;
+  log((ok ? "ok   " : "FAIL ") + group + ": " + name + (ok || !detail ? "" : " (" + detail + ")"));
   if (!ok) failures.push(group + ": " + name + (detail ? " (" + detail + ")" : ""));
 }
 
