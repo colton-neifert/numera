@@ -59,7 +59,18 @@ test("plain look: customizer, title and Player 2 never wear saved outfit, mask o
 
 test("head lock, strap over the bib, P2 real hero rig, solid players, no leash", () => {
   assert.match(hp, /nhHeadMount/);
-  assert.match(hp, /V\(0\.05, 1\.12, -0\.146\)/);
+  // NUM-178: the bib, pocket and satchel strap moved in to hug the new shirt; the strap still rides over them.
+  const strap = hp.match(/const strap = sweep\(\[\s*V\(0\.12, 1\.24, [-\d.]+\), V\(0\.05, 1\.12, ([-\d.]+)\), V\(-0\.07, 0\.98, ([-\d.]+)\)/);
+  const pocket = hp.match(/const bibPocket = sweep\(\s*\[\s*V\(0, 1\.12, ([-\d.]+)\)/);
+  const bib = hp.match(/const bib = sweep\(\s*\[([^\]]+)\]/);
+  assert.ok(strap && pocket && bib);
+  const bibPoints = [...bib[1].matchAll(/V\(0, ([-\d.]+), ([-\d.]+)\)/g)].map((m) => [Number(m[1]), Number(m[2])]);
+  const upper = bibPoints.find(([y]) => y <= 0.98 && Math.abs(y - 0.96) < 0.001);
+  const above = bibPoints.find(([y]) => y === 1.06);
+  assert.ok(upper && above);
+  const bibZ = upper[1] + (above[1] - upper[1]) * (0.98 - upper[0]) / (above[0] - upper[0]);
+  assert.ok(Number(strap[1]) <= Number(pocket[1]) + 1e-6, "strap stays in front of the bib pocket");
+  assert.ok(Number(strap[2]) <= bibZ - 0.015, "strap stays in front of the bib");
   const cb = src("src/game/world3d/coopBuddy.tsx");
   assert.match(cb, /<Humanoid look=\{humanLook\} hero moodId="hero" \/>/);
   assert.match(cb, /playerId: "p2"/);
