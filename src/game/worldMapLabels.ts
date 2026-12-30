@@ -19,7 +19,7 @@ export type MapLabel = {
 
 export type Box = { x0: number; y0: number; x1: number; y1: number; weight?: number };
 
-const INK = "rgba(48, 31, 14, 0.98)";
+const INK = "rgba(40, 25, 10, 1)";
 const INK_SEA = "rgba(40, 34, 24, 0.96)";
 const PARCHMENT = "rgba(238, 224, 186, 0.92)";
 
@@ -38,9 +38,9 @@ export function labelFont(style: LabelStyle, size: number) {
 
 export function labelSize(style: LabelStyle, dpr: number, small: boolean) {
   if (style === "region") return (small ? 18 : 25) * dpr;
-  if (style === "cursive") return (small ? 13 : 15.5) * dpr;
-  if (style === "town") return (small ? 10 : 12.5) * dpr;
-  return (small ? 9.5 : 11.5) * dpr;
+  if (style === "cursive") return (small ? 14 : 17) * dpr;
+  if (style === "town") return (small ? 11.5 : 15.5) * dpr;
+  return (small ? 11 : 15) * dpr;
 }
 
 function overlaps(a: Box, b: Box, pad = 0) {
@@ -58,7 +58,7 @@ function inQuad(px: number, py: number, q: { x: number; y: number }[]) {
 }
 
 function boxInQuad(b: Box, q: { x: number; y: number }[], zoomed: boolean) {
-  const m = zoomed ? 0 : 8;
+  const m = zoomed ? 0 : 12;
   // When zoomed, a map edge still must not cut through a name if that edge is on screen.
   if (zoomed) {
     const inside = (x: number, y: number) => inQuad(x, y, q);
@@ -167,7 +167,9 @@ export function placeLabels(
     const cached = cache.get(l);
     if (cached) return cached;
     const out: Candidate[] = [];
-    const baseSize = labelSize(l.style, dpr, small);
+    // On wide maps, keep lettering large enough when the whole picture is viewed smaller.
+    const wide = small ? 1 : Math.max(1, Math.min(1.06, screen.cw / dpr / 1530));
+    const baseSize = labelSize(l.style, dpr, small) * (l.style === "region" ? 1 : wide);
     let seed = 0;
     for (let i = 0; i < l.text.length; i++) seed = (seed * 31 + l.text.charCodeAt(i)) >>> 0;
     const dir = seed % 2 === 0 ? 1 : -1;
@@ -216,6 +218,7 @@ export function placeLabels(
             if (box.x0 < 2 || box.y0 < 2 || box.x1 > screen.cw - 2 || box.y1 > screen.ch - 2) return;
             if (!boxInQuad(box, quad, zoomed) || hard.hit(box)) return;
             let score = shapeCost + cost + (side === preferred ? 0 : 3);
+            if (l.prefer && side === preferred && ["Sunny Dunes", "New Town", "Ringhold Gate", "Hush Wood"].includes(l.text)) score -= 14;
             if ((l.text === "Frost Lookout" || l.text === "Ember Peak") && side === preferred) score -= 12;
             const treeHits = woods.hit(box);
             score += Math.min(treeHits * 0.65, 18);
@@ -372,6 +375,11 @@ export function drawLabels(g: CanvasRenderingContext2D, placed: PlacedLabel[], d
         if (mode === "halo") g.strokeText(part.part, 0, 0);
         else {
           const ink = sea?.(p.text) ? INK_SEA : INK;
+          if (!hand) {
+            g.strokeStyle = ink;
+            g.lineWidth = 0.42 * dpr;
+            g.strokeText(part.part, 0, 0);
+          }
           if (hand) {
             // Give the fine cursive enough weight to read as pen ink at map size.
             g.strokeStyle = ink;

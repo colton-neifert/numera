@@ -17,7 +17,7 @@ export function marshW(x: number, z: number) {
 }
 
 type RGB = [number, number, number];
-const PAPER: RGB = [226, 208, 164];
+const PAPER: RGB = [231, 200, 143];
 
 function wash(c: RGB, to: RGB, f: number) {
   c[0] = mix(c[0], to[0], f);
@@ -37,11 +37,11 @@ export function parchmentLand(x: number, z: number, h: number, slope: number, ki
 
   // Soft grass wash over all low land, a little uneven like watercolour.
   const grass = (1 - sstep(120, 190, h)) * (0.55 + 0.25 * n1);
-  wash(c, [176, 184, 116], grass * 0.62);
+  wash(c, [198, 177, 108], grass * 0.43);
   // Forest: deeper olive wash.
-  wash(c, [104, 124, 70], Math.min(1, bio.pine * 0.95) * 0.62);
+  wash(c, [139, 135, 77], Math.min(1, bio.pine * 0.95) * 0.55);
   // Desert: warm ochre.
-  wash(c, [208, 166, 88], Math.min(1, bio.dry * 1.15) * 0.95);
+  wash(c, [222, 184, 112], Math.min(1, bio.dry * 1.15) * 0.95);
   // Marsh: dull grey-green with darker pools.
   if (marsh > 0.02) {
     wash(c, [118, 128, 92], marsh * 0.75);
@@ -53,7 +53,7 @@ export function parchmentLand(x: number, z: number, h: number, slope: number, ki
   // Volcano: dark scorched brown-red.
   wash(c, [104, 70, 54], vol * 0.72);
   // Snow: pale cold wash, still on paper.
-  wash(c, [240, 240, 234], sn * 0.9);
+  wash(c, [245, 244, 237], sn * 0.96);
   // Beach sand.
   const sand = (1 - sstep(SEA_Y + 0.8, SEA_Y + 2.8, h)) * (1 - sn * 0.6);
   wash(c, [232, 214, 166], sand * 0.85);
@@ -79,9 +79,9 @@ export function parchmentWater(h: number, kind: number, out: RGB) {
     return;
   }
   const depth = clamp01((SEA_Y - h) / 9);
-  out[0] = mix(40, 14, depth);
-  out[1] = mix(96, 56, depth);
-  out[2] = mix(98, 64, depth);
+  out[0] = mix(105, 77, depth);
+  out[1] = mix(158, 137, depth);
+  out[2] = mix(151, 134, depth);
 }
 
 /** Distance (in pixels) from each water pixel to the nearest land pixel, chamfer 3-4. Land = 0. */

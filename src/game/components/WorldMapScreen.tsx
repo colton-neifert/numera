@@ -15,6 +15,7 @@ import { ALDERHAVEN_SITE, NAMED_ISLANDS, SEA_Y, coastQ, coreKeep, islandBiome, i
 import { drawPeak, fitPeakToLand, peakShape } from "../worldMapArt";
 import { drawDottedPathRuns, drawInkRiversAndPaths, drawInkCoast, parchmentLand, parchmentWater } from "../worldMapInk";
 import { mapTrails } from "../worldMapTrails";
+import { drawAgedEdges, drawMapFrame, frameBorderObstacles } from "../worldMapFrame";
 import { inkHouse } from "../worldMapInkHouses";
 import { drawCompassRose, drawInnSymbol, drawSeaSerpent, drawVolcanoSymbol } from "../worldMapSymbols";
 import { drawMeadowDetail, drawOakstead, heroNearOakstead, OAKSTEAD, OAKSTEAD_HOUSES } from "../worldMapVillage";
@@ -854,7 +855,7 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
       const l = Math.hypot(dx, dy) || 1;
       return { x: c.x + (dx / l) * 7 * dpr, y: c.y + (dy / l) * 7 * dpr };
     });
-    g.fillStyle = "rgba(12, 20, 34, 0.9)";
+    g.fillStyle = "rgba(92, 62, 32, 0.9)";
     quadPath(g, grow);
     g.fill();
   }
@@ -862,7 +863,7 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
   g.save();
   quadPath(g, corners);
   g.clip();
-  g.fillStyle = "#2f6f96";
+  g.fillStyle = "#668f8a";
   g.fillRect(0, 0, cw, ch);
   g.imageSmoothingEnabled = true;
   g.imageSmoothingQuality = "high";
@@ -878,9 +879,11 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
     g.fillText("Drawing the map…", cw / 2, ch / 2);
   }
 
+  if (baked) drawAgedEdges(g, corners, dpr, cw);
+
   // NUM-187: every name is placed together at the end so labels never overlap.
   const mapLabels: MapLabel[] = [];
-  const labelBlocks: Box[] = [];
+  const labelBlocks: Box[] = frameBorderObstacles(corners, dpr, cw, ch);
 
   // Ringhold's name (its wall is baked into the map art).
   {
@@ -1040,7 +1043,7 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
         labelBlocks.push({ x0: nt.x - 7.5 * dpr, y0: nt.y - 7.5 * dpr, x1: nt.x + 7.5 * dpr, y1: nt.y + 7.5 * dpr });
         if (!stations.some((m) => m.name === "New Town")) {
           mapLabels.push({
-            text: "New Town", x: nt.x, y: nt.y, style: "town", r: 7.5 * dpr, priority: 0.5, prefer: "above",
+            text: "New Town", x: nt.x, y: nt.y, style: "town", r: 7.5 * dpr, priority: 0.5, prefer: "below",
           });
         }
         for (const [x, y, tall] of OAKSTEAD_HOUSES) {
@@ -1103,11 +1106,8 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
   }
   g.restore();
 
-  // Frame line.
-  g.lineWidth = 2 * dpr;
-  g.strokeStyle = "rgba(232, 211, 154, 0.85)";
-  quadPath(g, corners);
-  g.stroke();
+  // Hand-drawn double frame with corner ornaments.
+  drawMapFrame(g, corners, dpr, cw);
 
   // Compass: true world directions. North = -z = up, east = +x = right.
   g.textAlign = "center";
