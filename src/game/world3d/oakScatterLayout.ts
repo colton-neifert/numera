@@ -31,7 +31,7 @@ export const OAK_SCATTER: ScatterHouse[] = [
   // North edge, between the hen pen and the maze.
   { id: "os-north", name: "North longhouse", shape: "longlow", place: "north edge, below the maze", x: 104, z: -316, w: 12, d: 6.5, h: 3.6, yaw: 151 * D, wall: "#efe3c8", roof: "#8a5a36", knock: "You knock. It smells like fresh bread, but the door is shut." },
   // East side, past the fire pit.
-  { id: "os-east", name: "East barn house", shape: "barn", place: "east edge, past the fire pit", x: 240, z: -318, w: 8.5, d: 11, h: 4.6, yaw: -65 * D, wall: "#9c4a34", roof: "#5a4636", knock: "You knock. You hear hens clucking inside, but nobody opens the door." },
+  { id: "os-east", name: "East barn house", shape: "barn", place: "east edge, past the fire pit", x: 236, z: -322, w: 8.5, d: 11, h: 4.6, yaw: -82 * D, wall: "#9c4a34", roof: "#5a4636", knock: "You knock. You hear hens clucking inside, but nobody opens the door." },
   // Group of three round a small yard, on the high ground behind the top path.
   { id: "os-yard-a", name: "Yard house", shape: "lshape", place: "group of three round a yard, high up", x: 179, z: -432, w: 10, d: 7.5, h: 4.2, yaw: 48 * D, wall: "#efe3c8", roof: "#9a4a34", knock: "You knock. A dog barks inside, then it goes quiet." },
   { id: "os-yard-b", name: "Yard cottage", shape: "cross", place: "group of three round a yard, high up", x: 205, z: -432, w: 9.5, d: 8.5, h: 4.2, yaw: -48 * D, wall: "#eadfc4", roof: "#8c4a3a", knock: "You knock. A little note on the door says, \"Gone fishing.\"" },
