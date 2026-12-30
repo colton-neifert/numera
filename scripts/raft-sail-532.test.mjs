@@ -134,7 +134,21 @@ test("Run 532: wired into the game: meadow art, WorldCanvas ride/fan/jump/swim g
   assert.match(wc, /stepRaft\(dt,/);
   assert.match(wc, /live\.raft >= 0 && !live\.house && pinHeroToRaft\(\)/);
   assert.match(wc, /let wantSwing = live\.raft >= 0 \? false : consumeSwing\(\)/);
-  assert.match(wc, /&& live\.raft < 0; \/\/ NUM-8: on a raft is not swimming/);
+  // Evaluate the actual swimming assignment: riding a raft never counts as swimming, including in the new river.
+  const swimLine = wc.match(/live\.swim = ([\s\S]*?); \/\/ NUM-8: on a raft is not swimming/);
+  assert.ok(swimLine);
+  const swimNow = new Function("live", "inMainLake", "mainSwim", "wet", "inMoat", "poolSwim", "onGorgeSlab", "useGame", "gorgeSlabDeckY", "return (" + swimLine[1] + ");");
+  for (let bits = 0; bits < 128; bits++) {
+    const b = (i) => Boolean(bits & (1 << i));
+    const live = { x: -40, y: 1, z: -289, house: b(4), mounted: b(5), raft: -1 };
+    const slab = b(6);
+    const game = { getState: () => ({ quests: { canyonSlab: slab } }) };
+    const args = [live, true, b(0) ? 1 : null, 0, b(1), b(2), () => slab, game, () => 1];
+    const water = (b(0) || b(1) || b(2)) && !b(4) && !b(5) && !slab;
+    assert.equal(Boolean(swimNow(...args)), water, "on foot: " + bits);
+    live.raft = 0;
+    assert.equal(Boolean(swimNow(...args)), false, "on a raft: " + bits);
+  }
   assert.match(wc, /talk && !raftTook &&/);
   assert.match(readFileSync(root + "src/game/world3d/meadowArt.tsx", "utf8"), /<RaftFleet \/>/);
   const al = readFileSync(root + "src/game/actionLabel.ts", "utf8");
