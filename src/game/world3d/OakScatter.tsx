@@ -9,6 +9,7 @@ import { GABLE_THICKNESS, townBarn, townGable } from "./newTownGables";
 import { StaticMerge } from "./staticMerge";
 import { scatterEntry, scatterFooting, scatterTerrain } from "./oakScatterEntry";
 import { localToWorld } from "./oakScatter";
+import { OakScatterTrails, OakScatterYards } from "./OakScatterTrails";
 import {
   DOOR_H,
   DOOR_W,
@@ -386,7 +387,9 @@ export function OakScatter() {
         {houses.map((h) => (
           <House key={h.id} h={h} />
         ))}
+        <OakScatterYards />
       </StaticMerge>
+      <OakScatterTrails />
     </group>
   );
 }

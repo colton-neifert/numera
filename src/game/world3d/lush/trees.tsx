@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { fieldHeight, treeSolids, type SolidTree } from "../field";
+import { oakScatterClearsTree } from "../oakScatterPaths";
 import { live } from "../live";
 import { atmo, NIGHT_COOL } from "./atmo";
 import { seeded } from "./grid";
@@ -231,7 +232,7 @@ const WHITE = new THREE.Color(1, 1, 1);
  * solidMin stay walk-through.
  */
 export function LushForest({
-  spots,
+  spots: allSpots,
   castShadow = true,
   solidKey,
   solidMin = 0.3,
@@ -243,6 +244,10 @@ export function LushForest({
   solidMin?: number;
   solidK?: number;
 }) {
+  const spots = useMemo(() => {
+    const remove = (t: TreeSpec) => oakScatterClearsTree(t.x, t.z, Math.max(0.3, trunkRadius(t.kind) * t.s * 1.2));
+    return allSpots.some(remove) ? allSpots.flatMap((t, i) => remove(t) ? [] : [t.seed === undefined ? { ...t, seed: i } : t]) : allSpots;
+  }, [allSpots]);
   const group = useRef<THREE.Group>(null);
   const autoKey = "lush:" + useId();
   const key = solidKey === false ? null : solidKey ?? autoKey;
@@ -450,7 +455,7 @@ export function LushPines({ spots, name, castShadow = true }: { spots: PineSpot[
   const meshes = useMemo(() => {
     const mat = treeMaterial();
     const bins: PineSpot[][] = Array.from({ length: PINE_VARIANTS }, () => []);
-    spots.forEach((p, i) => bins[(i * 7 + 3) % PINE_VARIANTS]!.push(p));
+    spots.forEach((p, i) => { if (!oakScatterClearsTree(p.x, p.z, Math.max(0.3, trunkRadius("pine") * p.s * 1.2))) bins[(i * 7 + 3) % PINE_VARIANTS]!.push(p); });
     const o = new THREE.Object3D();
     const c = new THREE.Color();
     const out: THREE.InstancedMesh[] = [];
