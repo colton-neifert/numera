@@ -29,7 +29,8 @@ import { kneeLive } from "./kneeBallLive";
 import { heroBallPoint } from "./kneeHeroPose";
 import { easeKnee, stepKneeBlend, type FolkKneel } from "./kneeGround";
 import { applyFolkTeamShirt, disposeFolkTeamShirt, villagerShirtsOn } from "./kneeTeamShirt";
-import { isResting, stepTournament } from "./kneeTournament";
+import { announcerQuiet, announcerVolume, isResting, stepTournament } from "./kneeTournament";
+import { playKneeSound, stopKneeCrowd } from "../kneeSounds";
 
 /** How close the hero must be (m from the field centre) before the match runs and is drawn. */
 export const KNEEBALL_NEAR = 150;
@@ -728,7 +729,10 @@ export function KneeBall({ field }: { field?: KneeField }) {
     attachKneeMatch(match, kneeLevel(f));
     // NUM-216: going indoors (or leaving the meadow) unmounts this, and coming back must not restart a running
     // tournament or call it again. The tournament state lives in kneeTournament.ts; only a load resets it (saves.ts).
-    return () => detachKneeMatch(match);
+    return () => {
+      stopKneeCrowd();
+      detachKneeMatch(match);
+    };
   }, [match, f]);
   useFrame((_, dt0) => {
     const d = Math.hypot(live.x - f.x, live.z - f.z);
@@ -742,8 +746,21 @@ export function KneeBall({ field }: { field?: KneeField }) {
       }
     }
     // NUM-216: the tournament clock runs even when the hero is far away.
-    stepTournament(match, live.day, Math.min(0.05, dt0), kneeLive.playing || match.heroIn);
-    if (!nearRef.current && !kneeLive.playing) return;
+    const quiet = announcerQuiet(live);
+    const cues = stepTournament(match, live.day, Math.min(0.05, dt0), kneeLive.playing || match.heroIn, quiet);
+    if (cues.length && !quiet) {
+      // NUM-216: trumpets, then the megaphone man; last call. Heard up to 250 m away, quieter with distance.
+      const vol = announcerVolume(Math.hypot(live.x - f.x, live.z - f.z));
+      for (const c of cues) {
+        if (c === "trumpets") playKneeSound("tournament-trumpets", vol);
+        else if (c === "announcer") playKneeSound("tournament-announcer", vol);
+        else if (c === "lastcall") playKneeSound("tournament-last-call", vol);
+      }
+    }
+    if (!nearRef.current && !kneeLive.playing) {
+      stopKneeCrowd();
+      return;
+    }
     tickKneeBall(match, Math.min(0.05, dt0));
   });
   if (!near) return null;

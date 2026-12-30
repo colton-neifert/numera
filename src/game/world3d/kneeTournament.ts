@@ -282,13 +282,13 @@ function beginLeaving(m: KneeMatch) {
   snapshot(m);
 }
 
-export type TourCue = "trumpets" | "lastcall";
+export type TourCue = "trumpets" | "announcer" | "lastcall";
 
 /**
  * Advance the tournament with the game clock. heroBusy: the hero is in his match (it always finishes).
  * Returns sound cues for this step (the caller decides loudness and quiet places).
  */
-export function stepTournament(m: KneeMatch, day: number, dt: number, heroBusy: boolean): TourCue[] {
+export function stepTournament(m: KneeMatch, day: number, dt: number, heroBusy: boolean, quiet = false): TourCue[] {
   const cues: TourCue[] = [];
   const first = tournament.prevDay == null;
   const crossed = first ? null : crossedStart(tournament.prevDay!, day);
@@ -349,17 +349,31 @@ export function stepTournament(m: KneeMatch, day: number, dt: number, heroBusy: 
     }
   }
 
-  // Sound cues.
+  // Sound cues. While the hero is somewhere quiet (talking, a cutscene, indoors) a call waits until he can hear it.
   if (tournament.pendingCall && win) {
-    cues.push("trumpets");
-    tournament.pendingCall = false;
-    tournament.announcerIn = ANNOUNCER_DELAY_S;
+    if (!quiet) {
+      cues.push("trumpets");
+      tournament.pendingCall = false;
+      tournament.announcerIn = ANNOUNCER_DELAY_S;
+    }
   } else if (tournament.pendingCall && !win) {
     tournament.pendingCall = false;
   }
+  if (tournament.announcerIn >= 0) {
+    if (!win) tournament.announcerIn = -1;
+    else if (!quiet) {
+      tournament.announcerIn -= dt;
+      if (tournament.announcerIn <= 0) {
+        tournament.announcerIn = -1;
+        cues.push("announcer");
+      }
+    }
+  }
   if (win && !tournament.lastCallDone && win.since >= JOIN_WINDOW_S - LAST_CALL_S) {
-    tournament.lastCallDone = true;
-    cues.push("lastcall");
+    if (!quiet) {
+      tournament.lastCallDone = true;
+      cues.push("lastcall");
+    }
   }
   if (!win) tournament.lastCallDone = false;
   return cues;

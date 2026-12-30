@@ -10,6 +10,7 @@ import { applyKneeRequests, heroHasBall, kneeLive, kneeStandingUp, resetKneeInpu
 import { TEAM_NAMES, insideField, kneeBallHome, toWorld, type KneeField } from "./kneeBallRules";
 import { heroOf, holderOf, heroResult, leaveHeroMatch, startHeroMatch, stepMatch, yawTo, type KneeMatch } from "./kneeBallSim";
 import { canJoinTournament, hourOf, nextTournamentWords, noteKitJoin } from "./kneeTournament";
+import { playKneeSound, startKneeCrowd, stopKneeCrowd } from "../kneeSounds";
 
 export const KNEE_FLAGMAN_ID = "kneeball-flagman";
 export const KNEE_JOIN_ACT = "knee-ball-play";
@@ -359,49 +360,99 @@ export function checkKneeInterruptions(worldId = "meadow"): boolean {
   return false;
 }
 
+/** NUM-216: knee ball sounds for the events since the last frame, quieter the farther the hero is from the ball. */
+function playKneeEvents(m: KneeMatch, events: string[], before: { score: [number, number]; holder: number | null; mode: string }) {
+  if (!events.length) return;
+  const h = heroOf(m);
+  const dBall = Math.hypot(live.x - m.ball.x, live.z - m.ball.z);
+  const dField = Math.hypot(live.x - m.field.x, live.z - m.field.z);
+  const d = kneeLive.playing ? Math.min(dBall, 12) : dBall;
+  for (const e of events) {
+    switch (e) {
+      case "start":
+        playKneeSound("whistle", 0.9, dField);
+        break;
+      case "throw":
+        playKneeSound("ball-throw", 0.9, d);
+        break;
+      case "catch":
+      case "pickup":
+        playKneeSound("ball-catch", 0.85, d);
+        break;
+      case "tackle":
+        playKneeSound("tackle", 0.9, d);
+        if (before.mode === "held" && before.holder === h.id && kneeLive.playing) playKneeSound("crowd-aww", 0.6, dField);
+        break;
+      case "goal": {
+        const team = m.score[0] > before.score[0] ? 0 : 1;
+        playKneeSound("hay-hit", 0.9, d);
+        playKneeSound(team === 0 || !kneeLive.playing ? "crowd-cheer" : "crowd-aww", 0.8, dField, 110);
+        break;
+      }
+      case "hay":
+        playKneeSound("hay-hit", 0.8, d);
+        break;
+      case "bounce":
+        playKneeSound("ball-bounce", 0.7, d);
+        break;
+      case "end":
+        playKneeSound("whistle-double", 0.9, dField);
+        break;
+    }
+  }
+}
+
+let shuffleIn = 2;
+/** NUM-216: now and then, a knee shuffle from a villager who is moving on his knees. */
+function stepKneeShuffleSound(m: KneeMatch, dt: number) {
+  shuffleIn -= dt;
+  if (shuffleIn > 0) return;
+  shuffleIn = 1.6 + Math.random() * 2.2;
+  if (m.resting || m.phase === "over") return;
+  const movers = m.players.filter((p) => !p.hero && p.speed > 0.6);
+  if (!movers.length) return;
+  const p = movers[Math.floor(Math.random() * movers.length)]!;
+  playKneeSound("knee-shuffle", 0.55, Math.hypot(live.x - p.x, live.z - p.z), 45);
+}
+
 function handleEvents(m: KneeMatch, before: {
   score: [number, number];
   holder: number | null;
   mode: string;
 }) {
   const events = m.events.splice(0);
+  playKneeEvents(m, events, before);
   if (!kneeLive.playing) return;
   const h = heroOf(m);
   const holder = holderOf(m);
   for (const e of events) {
     switch (e) {
       case "start":
-        sfx.ok();
+        break;
         kneeMessage("You're on the Blue team! Get ready.", 2.6);
         break;
       case "throw":
-        sfx.throw();
         break;
       case "catch":
-        sfx.pick();
         kneeMessage(holder === h ? "You caught it!" : holder && holder.team === 0 ? "Blue caught it!" : "Red caught it!", 1.6);
         break;
       case "pickup":
         if (holder === h) {
-          sfx.pick();
           kneeMessage("You picked up the ball!", 1.6);
         }
         break;
       case "tackle": {
         const lost = before.mode === "held" && before.holder === h.id;
         const mine = h.tackleCd > 1.4;
-        sfx.thud();
         kneeMessage(lost ? "You lost the ball! Go get it!" : mine ? "Great tackle!" : "Tackle! The ball is loose!", 1.6);
         break;
       }
       case "goal": {
         const team = m.score[0] > before.score[0] ? 0 : 1;
-        sfx.chime();
         kneeMessage("Goal for " + TEAM_NAMES[team] + "!", 2.4);
         break;
       }
       case "bounce":
-        sfx.hop();
         break;
       case "end":
         break;
@@ -420,13 +471,15 @@ export function tickKneeBall(m: KneeMatch, dt0: number) {
       drawFade(returnTimer / FADE_S);
     }
     applyKneeRequests();
+    const beforeWatch = {
+      score: [m.score[0], m.score[1]] as [number, number],
+      holder: m.ball.holder,
+      mode: m.ball.mode as string,
+    };
     stepMatch(m, dt);
-    const d = Math.hypot(live.x - m.ball.x, live.z - m.ball.z);
-    if (d < 18) {
-      if (m.events.includes("goal")) sfx.chime();
-      else if (m.events.includes("bounce")) sfx.hop();
-    }
-    m.events.length = 0;
+    playKneeEvents(m, m.events.splice(0), beforeWatch);
+    stepKneeShuffleSound(m, dt);
+    stopKneeCrowd();
     return;
   }
 
@@ -495,6 +548,8 @@ export function tickKneeBall(m: KneeMatch, dt0: number) {
   };
   applyKneeRequests();
   stepMatch(m, dt, kneeLive.playing ? kneeLive.move : undefined);
+  stepKneeShuffleSound(m, dt);
+  startKneeCrowd();
   const isKick = Boolean((m as Kick).kickNext);
   if (wasKick && !isKick) {
     kneePlay.stage = "fadeIn";

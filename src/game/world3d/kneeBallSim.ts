@@ -69,7 +69,7 @@ export type KneeBall = {
   bounces: number;
 };
 
-export type KneeEvent = "throw" | "catch" | "pickup" | "tackle" | "goal" | "bounce" | "start" | "end";
+export type KneeEvent = "throw" | "catch" | "pickup" | "tackle" | "goal" | "bounce" | "start" | "end" | "hay";
 
 export type KneeMatch = {
   field: KneeField;
@@ -280,6 +280,7 @@ function stackTouch(m: KneeMatch, px: number, pz: number): boolean {
     return true;
   }
   // own stack: bounce back toward where it came from
+  m.events.push("hay");
   const st = goalStacks(f).find((q) => q.team === hit)!;
   const w = toWorld(f, st.u, st.v);
   let nx = b.x - w.x;
