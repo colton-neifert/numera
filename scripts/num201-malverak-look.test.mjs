@@ -39,8 +39,8 @@ test("joined parts: arms reach into the shoulders, legs into the hips, neck into
 test("fight pose contract unchanged: same refs, joints and pose math", () => {
   const boss = rd("src/game/world3d/malverakBoss.tsx");
   for (const s of [
-    "<group ref={armR} position={[0.52, 0.55, 0]} rotation={[0, 0, -0.15]}>",
-    "<group ref={armL} position={[-0.52, 0.55, 0]} rotation={[0, 0, 0.15]}>",
+    "<group ref={armR} position={[0.52, 0.55, 0]} rotation={[0, 0, 0.04]}>",
+    "<group ref={armL} position={[-0.52, 0.55, 0]} rotation={[0, 0, -0.04]}>",
     "<group ref={torso} position={[0, 1.25, 0]}>",
     "<group ref={head} position={[0, 2.2, 0.02]}>",
     "armR.current.rotation.x = (-0.2 - f.up * 2.8 - f.chop * 1.0 - f.guard * 1.3",

@@ -289,7 +289,14 @@ export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?:
               <mesh geometry={G.leg} castShadow material={malvSkinMaterial()} />
               <group position={[0, -0.6, 0]}>
                 <mesh geometry={G.boot} castShadow material={malvSkinMaterial()} />
-              </group>
+            </group>
+            {/* hip cloth wrapped round this thigh, moving with this leg */}
+            <mesh geometry={l.x > 0 ? G.waistSideR : G.waistSideL} castShadow>
+              <meshToonMaterial color={C.cloth} gradientMap={grad} side={THREE.DoubleSide} vertexColors />
+            </mesh>
+            <mesh geometry={l.x > 0 ? G.waistSideRTrim : G.waistSideLTrim}>
+              <meshToonMaterial color={C.gold} gradientMap={grad} />
+            </mesh>
             </group>
           ))}
         </group>

@@ -667,7 +667,7 @@ export function claspGeos() {
 /** Snug closed-loop royal gold belt (ZERO loose ends!) with HUGE central diamond gem buckle. */
 export function beltGeos() {
   const segs = 28;
-  const rx = 0.354, rz = 0.262, yMid = -0.055;
+  const rx = 0.385, rz = 0.300, yMid = -0.055;
   const ringPts = (dy: number, dr: number) => {
     const pts: THREE.Vector3[] = [];
     for (let i = 0; i < segs; i++) {
@@ -698,6 +698,14 @@ export function beltGeos() {
     clasp.translate(sd * (rx + 0.03), yMid, 0.0);
     goldParts.push(plain(clasp));
   }
+  // Angular gold plates either side of the big diamond, like Kal's picture.
+  for (const sd of [-1, 1]) {
+    const plate2 = new THREE.OctahedronGeometry(0.085, 0);
+    plate2.scale(0.75, 1.15, 0.35);
+    plate2.rotateZ(sd * 0.35);
+    plate2.translate(sd * 0.27, yMid, rz + 0.012);
+    goldParts.push(plain(plate2));
+  }
   const gold = merge(goldParts, false);
 
   const bz = rz + 0.034;
@@ -709,71 +717,105 @@ export function beltGeos() {
   return { band, gold, plate, gemZ: bz + 0.034, gemY: yMid };
 }
 
-/** Dark-purple waist cloth with gold edges: a long front panel to the knee, and side cloth wrapping the hips
- *  and hanging to the knee in soft folds. Torso space; sized to sit outside the big thighs. */
+/** Dark-purple waist cloth with gold edges: a narrow front panel hanging straight from the belt to just below
+ *  the knee, and on each hip a separate cloth wrapped closely round its own thigh, open at the front so the
+ *  thigh shows between. The front panel is in torso space; each side cloth is in its own leg's space. */
 export function waistPanelGeos() {
-  const clothParts: THREE.BufferGeometry[] = [];
-  const trimParts: THREE.BufferGeometry[] = [];
-  const TOP = -0.07;
-
-  // Side cloth: wraps the hips from the front edge of the panel round the back to the other front edge,
-  // hanging to the knee in five soft folds.
-  {
-    const rows = 12, cols = 60;
-    const a0 = 0.62, a1 = Math.PI * 2 - 0.62; // gap at the front where the panel hangs
-    const pt = (t: number, u: number): [number, number, number] => {
-      const a = lerp(a0, a1, u);
-      const fold = Math.cos(a * 5 + 0.3);
-      const rx = lerp(0.60, 0.80, Math.pow(t, 0.8)) + fold * (0.015 + 0.085 * t);
-      const rz = lerp(0.50, 0.72, Math.pow(t, 0.8)) + fold * (0.015 + 0.085 * t);
-      const hem = -0.75 - 0.035 * Math.cos(a * 5 + 0.3);
-      const y = lerp(TOP, hem, t);
-      return [Math.sin(a) * rx, y, Math.cos(a) * rz];
-    };
-    const g = uvGrid(rows, cols, (t, u) => pt(t, u), false);
-    clothParts.push(shell(g, 0.018, [0, 0, 0]));
-    const bot: THREE.Vector3[] = [];
-    for (let i = 0; i <= cols; i++) { const p = pt(1, i / cols); bot.push(V(p[0], p[1] + 0.012, p[2])); }
-    trimParts.push(goldBand(bot, 0.036, 0.014, V(0, 1, 0), { proud: 0.006 }));
-    for (const u of [0, 1]) {
-      const side: THREE.Vector3[] = [];
-      for (let j = 0; j <= rows; j++) { const p = pt(j / rows, u); side.push(V(p[0], p[1], p[2])); }
-      trimParts.push(goldBand(side, 0.030, 0.012, (t, p) => V(p.x, 0, p.z), { proud: 0.006 }));
+  const leg = muscleLegs(stretchShin(legGeo(), 0), 0, false);
+  const lp = leg.getAttribute("position");
+  const NB = 48;
+  // radius of the thigh skin around the leg axis, per height and angle (leg space)
+  const legR = (y: number, a: number) => {
+    let best = 0;
+    for (let i = 0; i < lp.count; i++) {
+      if (Math.abs(lp.getY(i) - y) > 0.05) continue;
+      const x = lp.getX(i), z = lp.getZ(i);
+      let d = Math.abs(Math.atan2(x, z) - a);
+      d = Math.min(d, Math.PI * 2 - d);
+      if (d < (Math.PI * 2) / NB * 1.1) best = Math.max(best, Math.hypot(x, z));
     }
-  }
+    return best;
+  };
+  const GAP = 0.04; // cloth lies about 3 cm off the leg
 
-  // Long front panel from the belt down to the knee, slightly wider toward the hem, with soft vertical folds.
+  // Front panel (torso space): about a third of the hip width, straight down, just in front of the thighs.
+  const frontCloth: THREE.BufferGeometry[] = [];
+  const frontTrim: THREE.BufferGeometry[] = [];
   {
-    const rows = 12, cols = 16;
+    const rows = 12, cols = 12;
+    const TOP = -0.125, BOT = -0.86;
+    const halfW = 0.225;
     const pt = (t: number, u: number): [number, number, number] => {
       const s = u * 2 - 1;
-      const halfA = lerp(0.50, 0.62, t);
-      const a = s * halfA;
-      const fold = Math.cos(s * Math.PI * 3) * (0.006 + 0.035 * t);
-      const rx = lerp(0.63, 0.84, Math.pow(t, 0.8)) + fold;
-      const rz = lerp(0.53, 0.76, Math.pow(t, 0.8)) + fold;
-      const hem = -0.80 + 0.03 * s * s;
-      const y = lerp(TOP, hem, t);
-      return [Math.sin(a) * rx, y, Math.cos(a) * rz];
+      const x = s * halfW;
+      const fold = Math.cos(s * Math.PI * 2) * 0.008;
+      const y = lerp(TOP, BOT + 0.015 * s * s, t);
+      return [x, y, 0.405 + fold];
     };
     const g = uvGrid(rows, cols, (t, u) => pt(t, u), true);
-    clothParts.push(shell(g, 0.018, [0, 0, 0]));
+    frontCloth.push(shell(g, 0.016, [0, 0, -1]));
+    for (const u of [0, 1]) {
+      const side: THREE.Vector3[] = [];
+      for (let j = 0; j <= rows; j++) { const p = pt(j / rows, u); side.push(V(p[0], p[1], p[2] + 0.004)); }
+      frontTrim.push(goldBand(side, 0.030, 0.012, V(0, 0, 1), { proud: 0.006 }));
+    }
+    const bot: THREE.Vector3[] = [];
+    for (let i = 0; i <= cols; i++) { const p = pt(1, i / cols); bot.push(V(p[0], p[1] + 0.012, p[2] + 0.004)); }
+    frontTrim.push(goldBand(bot, 0.034, 0.014, V(0, 1, 0), { proud: 0.006 }));
+  }
+
+  // Side cloth for one leg (leg space). s = +1 right leg, -1 left leg (mirrored).
+  const sideFor = (s: number) => {
+    const rows = 12, cols = 36;
+    const TOP = 0.20;
+    const A0 = 0.30, A1 = Math.PI + 0.95; // from the front panel edge, round the outside, to the inner back
+    const hemAt = (a: number) => {
+      // diagonal: high at the front edge, dropping to the outside, staying low round the back
+      const k = clamp((a - A0) / (Math.PI / 2 - A0), 0, 1);
+      const e = k * k * (3 - 2 * k);
+      return lerp(-0.02, -0.44, e);
+    };
+    const pt = (t: number, u: number): [number, number, number] => {
+      const a = lerp(A0, A1, u);
+      const y = lerp(TOP, hemAt(a), t);
+      let r = legR(y, a);
+      if (r <= 0) r = 0.3;
+      // also clear the neighbouring samples so the cloth never sinks into a bulge
+      for (const da of [-0.25, 0.25]) r = Math.max(r, legR(y, a + da) * 0.98);
+      r += GAP + 0.02 * Math.max(0, Math.cos(a));
+      const fold = Math.sin(u * Math.PI * 6) * 0.006 * t;
+      const zz = Math.cos(a) * (r + fold) + 0.06 * Math.max(0, Math.cos(a));
+      return [s * Math.sin(a) * (r + fold), y, zz];
+    };
+    const g = uvGrid(rows, cols, (t, u) => pt(t, u), s < 0);
+    const cloth = shell(g, 0.014, [0, 0, 0]);
+    // push shell thickness inward: shell offsets by dir; use radial by moving back copy toward axis
+    const trimParts: THREE.BufferGeometry[] = [];
+    const bot: THREE.Vector3[] = [];
+    for (let i = 0; i <= cols; i++) { const p = pt(1, i / cols); bot.push(V(p[0], p[1] + 0.012, p[2])); }
+    trimParts.push(goldBand(bot, 0.032, 0.012, V(0, 1, 0), { proud: 0.005 }));
     for (const u of [0, 1]) {
       const side: THREE.Vector3[] = [];
       for (let j = 0; j <= rows; j++) { const p = pt(j / rows, u); side.push(V(p[0], p[1], p[2])); }
-      trimParts.push(goldBand(side, 0.032, 0.012, (t, p) => V(p.x, 0, p.z), { proud: 0.008 }));
+      trimParts.push(goldBand(side, 0.026, 0.012, (t, p) => V(p.x, 0, p.z), { proud: 0.005 }));
     }
-    const bot: THREE.Vector3[] = [];
-    for (let i = 0; i <= cols; i++) { const p = pt(1, i / cols); bot.push(V(p[0], p[1] + 0.012, p[2])); }
-    trimParts.push(goldBand(bot, 0.036, 0.014, V(0, 1, 0), { proud: 0.008 }));
-  }
+    const trim = merge(trimParts, false);
+    shadeSideCloth(cloth);
+    return { cloth, trim };
+  };
 
-  const cloth = merge(clothParts, false);
-  // Keep the cloth outside the big thighs in idle and both ends of the walk swing.
-  pushOutsidePosedLegs(cloth, 0.03);
+  const cloth = merge(frontCloth, false);
   shadeWaistFolds(cloth);
-  const trim = merge(trimParts, false);
-  return { cloth, trim };
+  const trim = merge(frontTrim, false);
+  const R = sideFor(1), Lf = sideFor(-1);
+  return { cloth, trim, sideR: R.cloth, sideRTrim: R.trim, sideL: Lf.cloth, sideLTrim: Lf.trim };
+}
+
+function shadeSideCloth(g: THREE.BufferGeometry) {
+  const p = g.getAttribute("position");
+  const col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { col[i * 3] = 1; col[i * 3 + 1] = 1; col[i * 3 + 2] = 1; }
+  g.setAttribute("color", new THREE.BufferAttribute(col, 3));
 }
 
 /** Push waist-cloth vertices radially out past the torso and the thighs (current big legs, wide stance) in idle and walk. */
@@ -1244,7 +1286,8 @@ function stretchShin(g: THREE.BufferGeometry, dy: number) {
 }
 
 /** Huge muscular legs (Kal's picture): thighs about 1.7x as wide, bulging calves, heavy feet. Soles keep their height. */
-export const LEG_STANCE_X = 0.31; // leg groups sit farther apart for a wide planted stance (was 0.2)
+const SLIM_THIGH = 0.47;
+export const LEG_STANCE_X = 0.25; // leg groups sit farther apart for a wide planted stance (was 0.2)
 export const LEG_TOE_OUT = 0.2; // feet turned slightly out (radians)
 function muscleLegs(g: THREE.BufferGeometry, dy: number, boot: boolean) {
   const p = g.getAttribute("position");
@@ -1274,6 +1317,10 @@ function muscleLegs(g: THREE.BufferGeometry, dy: number, boot: boolean) {
       const low = smooth(-0.12, -0.34, y) * (1 - smooth(-0.40, -0.50, y));
       nx *= 1 + 0.22 * low;
       nz *= 1 + 0.14 * low;
+      // Hips and upper thighs no wider than the waist: slim the thigh, tapering to the knee.
+      const slim = SLIM_THIGH + (1 - SLIM_THIGH) * smooth(-0.30, -0.50, y);
+      nx *= slim;
+      nz *= slim;
       // Shape a knee: kneecap on the front, slight pinch just above it.
       const knee = gs(((y + 0.41) / 0.065) ** 2);
       if (z > 0) nz += 0.07 * knee * Math.min(1, z / 0.14);
@@ -1338,8 +1385,8 @@ function widenHips(g: THREE.BufferGeometry) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
     const band = smooth(0.02, -0.16, y) * (1 - smooth(-0.40, -0.50, y));
     if (band <= 0) continue;
-    p.setX(i, x * (1 + 0.30 * band));
-    p.setZ(i, z * (1 + (z < 0 ? 0.34 : 0.16) * band));
+    p.setX(i, x * (1 - 0.08 * band));
+    p.setZ(i, z * (1 + (z < 0 ? 0.06 : 0.0) * band));
   }
   p.needsUpdate = true;
   g.computeVertexNormals();
@@ -1373,6 +1420,10 @@ function buildAll() {
     beltGemY: belt.gemY,
     waistCloth: waist.cloth,
     waistTrim: waist.trim,
+    waistSideR: waist.sideR,
+    waistSideRTrim: waist.sideRTrim,
+    waistSideL: waist.sideL,
+    waistSideLTrim: waist.sideLTrim,
     arm: [widenArm(armGeo(-1)), widenArm(armGeo(1))] as const,
     cuff: [cuffL.band, cuffR.band] as const,
     cuffGold: [cuffL.gold, cuffR.gold] as const,
