@@ -4,7 +4,7 @@
  *
  * No Three.js and no DOM imports so Node unit tests can exercise every rule directly.
  */
-import { BOY_LOOK, type HeroLookPick } from "../looks";
+import type { HeroLookPick } from "../looks";
 import type { OutfitId, WeaponId } from "../types";
 
 const FALLBACK_BOY_LOOK: HeroLookPick = {
@@ -99,10 +99,10 @@ export type P2ProfileInfo = {
 function partnerLook(data: SaveDataLike): HeroLookPick {
   const look = { ...FALLBACK_BOY_LOOK, ...data.heroLook };
   if ((data.heroGender as string | undefined) === "girl") {
-    look.lashes = BOY_LOOK.lashes;
-    look.nose = BOY_LOOK.nose;
-    look.blush = BOY_LOOK.blush;
-    look.blushAmt = BOY_LOOK.blushAmt;
+    look.lashes = FALLBACK_BOY_LOOK.lashes;
+    look.nose = FALLBACK_BOY_LOOK.nose;
+    look.blush = FALLBACK_BOY_LOOK.blush;
+    look.blushAmt = 0.12;
   }
   if (["long", "braid", "pony", "twins", "bob"].includes(look.hairStyle)) look.hairStyle = FALLBACK_BOY_LOOK.hairStyle;
   return look;
