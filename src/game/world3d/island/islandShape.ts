@@ -590,6 +590,19 @@ function roughCoastQ(x: number, z: number) {
 /** NUM-187: keep Cinderwake a separate island; only the land joining it to Westland is cut away. */
 export function coastQ(x: number, z: number) {
   const q = roughCoastQ(x, z);
+  // Duskspire: open a wider channel on its western side, cutting into the mainland bank and leaving the island as it is.
+  if (x > 1640 && x < 2070 && z > -560 && z < 80) {
+    const ux = (x - 1930) / 114, uz = (z + 220) / 102;
+    const e = Math.hypot(ux, uz);
+    const west = 1 - sstep(-0.05, 0.45, ux);
+    if (e > 0.94 && e < 2.5 && west > 0) {
+      const wob = 0.10 * (vnoise(x / 38, z / 38) - 0.5);
+      const cut = e < 1.20 ? 0.84 + (e - 0.94) * 1.0 : 1.10;
+      // The ferry landing further west stays untouched.
+      const fade = (1 - sstep(1.70, 2.30, e + wob)) * west * sstep(1640, 1660, x);
+      return cut > q ? q + (cut - q) * fade : q;
+    }
+  }
   const dx = x + 2150, dz = z + 2050;
   if (dx < -800 || dx > 800 || dz < -800 || dz > 800) return q;
   const a = Math.atan2(dz / 165, dx / 215);
