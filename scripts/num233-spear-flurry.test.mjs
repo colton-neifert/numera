@@ -297,35 +297,65 @@ test("interrupting the flurry cancels it, and swords keep their normal spin cont
 });
 
 test("tired pose places both hands on the knees", () => {
-  const facing = new THREE.Group(), torso = new THREE.Group();
-  facing.add(torso);
-  torso.position.y = 0.58;
-  torso.rotation.x = -1;
+  const actors = source("src/game/world3d/actors.tsx");
+  const poseCode = between(actors, "        const t = myFlurry.t;", "        return;");
+  const js = ts.transpileModule(poseCode, {
+    compilerOptions: { target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const applyBody = new Function("myFlurry", "BREATH_S", "torso", "head", "root", "hopY", "lLeg", "rLeg", "lShin", "rShin", js);
   const add = (p, x, y, z = 0) => {
     const o = new THREE.Group();
     o.position.set(x, y, z);
     p.add(o);
     return o;
   };
-  const arms = [-1, 1].map((side) => {
-    const arm = add(torso, side * 0.228, 0.415, 0.01);
-    const fore = add(arm, 0, -0.295, 0.01);
-    const hand = add(fore, 0, -0.262, 0.025);
-    return { arm, fore, hand, grip: hand, center: new THREE.Vector3() };
-  });
-  const blade = add(arms[1].hand, 0, 0, 0);
-  const knees = [-1, 1].map((side) => {
-    const leg = add(facing, side * 0.16, 0.52, 0);
-    leg.rotation.set(0.42, 0, -side * 0.07);
-    const shin = add(leg, 0, -0.32, 0);
-    shin.rotation.x = -0.7;
-    return shin;
-  });
-  S.applyTiredPose({ facing, torso, left: arms[0], right: arms[1], blade }, knees[0], knees[1]);
-  facing.updateMatrixWorld(true);
-  for (let i = 0; i < 2; i++) {
-    const hand = arms[i].hand.getWorldPosition(new THREE.Vector3());
-    const knee = knees[i].getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.045, 0));
-    assert.ok(hand.distanceTo(knee) < 0.02, "hand to knee distance " + hand.distanceTo(knee));
+  for (const kind of ["legacy", "default"]) {
+    for (const t of [0.3, 0.375, 0.75, 1.125]) {
+      const facing = new THREE.Group();
+      const torso = add(facing, 0, 0.58, 0);
+      const head = add(torso, 0, 0.6, 0);
+      let arms, legs, knees;
+      if (kind === "legacy") {
+        arms = [-1, 1].map((side) => {
+          const arm = add(torso, side * 0.228, 0.415, 0.01);
+          const fore = add(arm, 0, -0.295, 0.01);
+          const hand = add(fore, 0, -0.262, 0.025);
+          return { arm, fore, hand, grip: hand, center: new THREE.Vector3() };
+        });
+        legs = [-1, 1].map((side) => add(facing, side * 0.16, 0.52, 0));
+        knees = legs.map((leg) => add(leg, 0, -0.32, 0));
+      } else {
+        torso.position.y = 0.84 * 0.932 + 0.04;
+        arms = [-1, 1].map((side) => {
+          const arm = add(torso, side * 0.188, 0.301, 0);
+          const fore = add(arm, side * 0.012, -0.263, 0.004);
+          const hand = add(fore, -side * 0.008, -0.234, -0.008);
+          const fist = add(hand, 0, 0, 0);
+          return { arm, fore, hand, grip: fist, center: new THREE.Vector3(0, -0.065, -0.018) };
+        });
+        legs = [-1, 1].map((side) => add(facing, side * 0.095, 0.84 * 0.932, 0));
+        knees = legs.map((leg, i) => add(leg, (i === 0 ? 1 : -1) * 0.003, (0.45 - 0.84) * 0.932, -0.012));
+      }
+      const blade = add(arms[1].hand, 0, kind === "default" ? -0.065 : 0, kind === "default" ? -0.018 : 0);
+      const scratch = [new THREE.Group(), new THREE.Group(), new THREE.Group()];
+      applyBody(
+        { t }, F.BREATH_S, { current: scratch[0] }, { current: head }, { current: facing }, { current: 0 },
+        { current: legs[0] }, { current: legs[1] }, { current: knees[0] }, { current: knees[1] },
+      );
+      torso.quaternion.copy(scratch[0].quaternion);
+      if (kind === "default") {
+        // The visible default hero copies rotations but keeps its own leg positions.
+        legs.forEach((leg, i) => leg.position.set((i === 0 ? -1 : 1) * 0.095, 0.84 * 0.932, 0));
+      }
+      assert.ok(torso.rotation.x < -1.2, "bends well forward at the hips");
+      S.applyTiredPose({ facing, torso, left: arms[0], right: arms[1], blade }, knees[0], knees[1]);
+      facing.updateMatrixWorld(true);
+      for (let i = 0; i < 2; i++) {
+        const a = i === 0 ? arms[0] : { grip: blade, center: new THREE.Vector3() };
+        const hand = a.grip.localToWorld(a.center.clone());
+        const knee = knees[i].getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 0.045, 0));
+        assert.ok(hand.distanceTo(knee) < 0.02, kind + " hand to knee distance " + hand.distanceTo(knee));
+      }
+    }
   }
 });

@@ -2881,17 +2881,17 @@ export function Humanoid({
         const breath = Math.sin((t / BREATH_S) * Math.PI * 4);
         if (torso.current) {
           torso.current.position.y = 0.58;
-          torso.current.rotation.set(-(1.0 + 0.07 * breath) * env, 0, 0);
+          torso.current.rotation.set(-(1.3 + 0.05 * breath) * env, 0, 0);
         }
-        if (head.current) head.current.rotation.set(0.35 * env, 0, 0);
+        if (head.current) head.current.rotation.set(0.55 * env, 0, 0);
         root.current.rotation.set(0, 0, 0);
-        root.current.position.y = hopY.current - 0.07 * env;
+        root.current.position.y = hopY.current - 0.12 * env;
         for (const [leg, shin, side] of [[lLeg.current, lShin.current, -1], [rLeg.current, rShin.current, 1]] as const) {
           if (leg) {
             leg.position.set(side * 0.16, 0.52, 0);
-            leg.rotation.set(0.42 * env, 0, -side * 0.07);
+            leg.rotation.set(0.75 * env, 0, -side * 0.07);
           }
-          if (shin) shin.rotation.x = -0.7 * env;
+          if (shin) shin.rotation.x = -1.05 * env;
         }
         return;
       }

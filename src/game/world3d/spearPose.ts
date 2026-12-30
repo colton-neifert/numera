@@ -163,6 +163,9 @@ export function applyTiredPose(rig: SpearRig, leftKnee: THREE.Object3D, rightKne
   left.hand.quaternion.identity();
   r.hand.quaternion.identity();
   torso.updateWorldMatrix(true, true);
+  // The legs are siblings of the torso: refresh their current animated positions too.
+  leftKnee.updateWorldMatrix(true, false);
+  rightKnee.updateWorldMatrix(true, false);
   facing.getWorldQuaternion(aPose.facingQ);
   torso.getWorldQuaternion(qParent);
   aPose.torsoInvQ.copy(qParent).invert();
