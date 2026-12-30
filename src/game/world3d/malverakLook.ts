@@ -1187,6 +1187,47 @@ function muscleLegs(g: THREE.BufferGeometry, dy: number, boot: boolean) {
   return g;
 }
 
+/** Broader V: shoulders and upper arms about 20% bigger, forearms thicker. Scales across the limb around each slice centre. */
+function widenArm(g: THREE.BufferGeometry) {
+  const p = g.getAttribute("position");
+  const K: [number, number][] = [[-1.0, 1.18], [-0.8, 1.22], [-0.6, 1.22], [-0.42, 1.18], [-0.3, 1.2], [-0.1, 1.2], [0.08, 1.2], [0.2, 1.12], [0.3, 1.0]];
+  // slice centres along y
+  const cx = (y: number) => { let sx = 0, sz = 0, n = 0; for (let i = 0; i < p.count; i++) if (Math.abs(p.getY(i) - y) < 0.04) { sx += p.getX(i); sz += p.getZ(i); n++; } return n ? [sx / n, sz / n] : [0, 0]; };
+  const cs: [number, number][] = [];
+  for (let i = 0; i < p.count; i++) cs.push(cx(p.getY(i)) as [number, number]);
+  for (let i = 0; i < p.count; i++) {
+    const k = keys(K, p.getY(i));
+    const [mx, mz] = cs[i]!;
+    p.setXYZ(i, mx + (p.getX(i) - mx) * k, p.getY(i), mz + (p.getZ(i) - mz) * k);
+  }
+  p.needsUpdate = true;
+  g.computeVertexNormals();
+  return g;
+}
+function widenShoulders(g: THREE.BufferGeometry) {
+  const p = g.getAttribute("position");
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const ax = Math.abs(x);
+    if (ax < 0.36) continue;
+    const side = smooth(0.36, 0.62, ax);
+    const band = smooth(0.18, 0.36, y) * (1 - smooth(0.74, 0.92, y));
+    const k = 1 + 0.2 * side * band;
+    p.setX(i, x * k);
+    p.setZ(i, z * (1 + 0.14 * side * band));
+    if (y > 0.45) p.setY(i, y + 0.035 * side * band);
+  }
+  p.needsUpdate = true;
+  g.computeVertexNormals();
+  return g;
+}
+function widenMouth(g: THREE.BufferGeometry) {
+  g.scale(1.9, 1.7, 1.0);
+  g.translate(0, 0.022 * 0.45, 0.012);
+  g.computeBoundingBox();
+  return g;
+}
+
 function buildAll() {
   const cape = capeGeos();
   const collar = collarGeo();
@@ -1197,7 +1238,7 @@ function buildAll() {
   const mouth = mouthGeos();
   const cuffR = cuffGeos(1), cuffL = cuffGeos(-1);
   return {
-    torsoSkin: torsoGeos(),
+    torsoSkin: widenShoulders(torsoGeos()),
     cape: cape.cape,
     capeTrim: cape.trim,
     collar: collar.collar,
@@ -1214,7 +1255,7 @@ function buildAll() {
     beltGemY: belt.gemY,
     waistCloth: waist.cloth,
     waistTrim: waist.trim,
-    arm: [armGeo(-1), armGeo(1)] as const,
+    arm: [widenArm(armGeo(-1)), widenArm(armGeo(1))] as const,
     cuff: [cuffL.band, cuffR.band] as const,
     cuffGold: [cuffL.gold, cuffR.gold] as const,
     cuffGemAt: [cuffL.gemAt, cuffR.gemAt] as const,
@@ -1226,9 +1267,9 @@ function buildAll() {
     brows: browGeos(),
     ears: earGeos(),
     hair: hairGeo(),
-    mouth: mouth.mouth,
-    teeth: mouth.teeth,
-    lips: mouth.lips,
+    mouth: widenMouth(mouth.mouth),
+    teeth: widenMouth(mouth.teeth),
+    lips: widenMouth(mouth.lips),
     crown: crownGeo(),
     flames: flameGeo(),
   };

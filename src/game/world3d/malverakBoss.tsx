@@ -164,11 +164,11 @@ export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?:
     // Breather: both arms hang down and forward from the bent body so the hands rest on the knees.
     if (armR.current) {
       armR.current.rotation.x = (-0.2 - f.up * 2.8 - f.chop * 1.0 - f.guard * 1.3 + (walking ? Math.sin(t) * 0.25 : 0) + f.kneel * 0.9) * (1 - f.puff) + f.puff * (-0.72 + heave * 0.04) - f.talk * 0.5;
-      armR.current.rotation.z = (-0.15 - f.guard * 0.4) * (1 - f.puff) + f.puff * 0.16;
+      armR.current.rotation.z = (0.04 - f.guard * 0.4) * (1 - f.puff) + f.puff * 0.16;
     }
     if (armL.current) {
       armL.current.rotation.x = (-0.15 - f.up * 2.2 - f.chop * 0.9 - f.guard * 1.3 + (walking ? -Math.sin(t) * 0.25 : 0) + f.kneel * 0.5) * (1 - f.puff) + f.puff * (-0.72 + heave * 0.04) - f.talk * (1.1 + Math.sin(f.tb * 3.2) * 0.35);
-      armL.current.rotation.z = (0.15 + f.guard * 0.4) * (1 - f.puff) - f.puff * 0.16 + f.talk * 0.3;
+      armL.current.rotation.z = (-0.04 + f.guard * 0.4) * (1 - f.puff) - f.puff * 0.16 + f.talk * 0.3;
     }
     // The legs hang from the torso, so in the breather they turn back against its bend (they stay planted, knees soft).
     const bend = f.puff * (0.78 + heave * 0.06);
@@ -244,7 +244,7 @@ export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?:
             <meshToonMaterial color={C.gold} gradientMap={grad} />
           </mesh>
           {/* right arm + giant sculpted fist (no sword; empty group kept for pose-contract test) */}
-          <group ref={armR} position={[0.52, 0.55, 0]} rotation={[0, 0, -0.15]}>
+          <group ref={armR} position={[0.52, 0.55, 0]} rotation={[0, 0, 0.04]}>
             <VioletFlames seed={3.2} dark spots={MALV_ARM_FLAME_R} />
             <mesh geometry={G.arm[1]} castShadow material={malvSkinMaterial()} />
             <group position={[0, -0.55, 0]} rotation={[0.25, 0, 0]}>
@@ -263,7 +263,7 @@ export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?:
             </group>
           </group>
           {/* left arm + giant sculpted fist */}
-          <group ref={armL} position={[-0.52, 0.55, 0]} rotation={[0, 0, 0.15]}>
+          <group ref={armL} position={[-0.52, 0.55, 0]} rotation={[0, 0, -0.04]}>
             <VioletFlames seed={3.7} dark spots={MALV_ARM_FLAME_L} />
             <mesh geometry={G.arm[0]} castShadow material={malvSkinMaterial()} />
             <group position={[0, -0.55, 0]} rotation={[0.25, 0, 0]}>
