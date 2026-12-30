@@ -247,5 +247,5 @@ test("Run 551: villagers vary their lines by time of day, place and repeat talks
   assert.ok(new Set([R.fernTalk[0], R.fernTalk[3], R.fernTalk[5]]).size >= 2, "changes across conversations / times: " + JSON.stringify(R.fernTalk));
   const d = read("src/game/dialogue.ts");
   assert.match(d, /const remark = remarkNow\(placed, ctx\.name\);/);
-  assert.match(d, /return \[\.\.\.all, \{ speaker: placed\.name, text: remark \}\];/);
+  assert.match(d, /return \[\.\.\.all, markLivingRemark\(\{ speaker: placed\.name, text: remark \}\)\];/);
 });

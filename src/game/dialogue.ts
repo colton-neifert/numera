@@ -22,9 +22,10 @@ import { craterTurn, marshRevealed } from "./order";
 import { nextTemple, TEMPLE_NAME, TEMPLE_WHERE } from "./templePlan";
 import { tagMood, type Mood } from "./babble";
 import { sceneNpcs } from "./sceneFolk";
-import { errandTalk } from "./errands";
+import { errandFor, errandTalk } from "./errands";
 import { hasLearnedSpin } from "./hurricaneSpin";
 import { gameDay, remarkNow, tibbyLines, wimLines, talkTurn } from "./villagerTalk";
+import { MAKER_LINES, makerLineForTalk, markLivingRemark, withMakerLine } from "./makerTalk";
 
 export type TalkPick = { label: string; say: TalkLine[]; act?: string };
 /** Run 430: `mood` sets the babble chunk for the line (babble.ts); unset lines get a mood from their words. */
@@ -2001,7 +2002,7 @@ function decorate(placed: NpcDef): NpcDef {
       if (!all.length || placed.world !== "meadow") return all;
       const remark = remarkNow(placed, ctx.name);
       if (!remark || all.some((l) => l.text === remark)) return all;
-      return [...all, { speaker: placed.name, text: remark }];
+      return [...all, markLivingRemark({ speaker: placed.name, text: remark })];
     },
   };
 }
@@ -2105,6 +2106,31 @@ const OAK_MOVED: Record<string, { dx: number; dz: number }> = Object.fromEntries
   Object.entries(OAK_OLD_AT).map(([id, o]) => [id, { dx: OAK_HOUSE_AT[id]!.x - o.x, dz: OAK_HOUSE_AT[id]!.z - o.z }]),
 );
 let oakOrder = 0;
+/** NUM-199: occasional Maker lines, added around the existing talk without changing its words or choices. */
+function withMakerTalk(n: NpcDef): NpcDef {
+  if (!Object.hasOwn(MAKER_LINES, n.id)) return n;
+  return {
+    ...n,
+    lines: (ctx: TalkCtx) => {
+      const thanks = Boolean(live.rookThanks && !live.rookThanked[n.id]);
+      const errand = errandFor(n.id);
+      // Check before the original talk: turning in a quest can finish it during this conversation.
+      const busy = [ctx.quests ?? {}, useGame.getState().quests ?? {}].some((q) =>
+        Boolean(errand && (q[`errand:${errand!.id}`] ?? 0) < 2) ||
+        (n.id === "nora" && (q["nora-basket"] ?? 0) === 1) ||
+        (n.id === "cobb" && (q["arc:sack"] ?? 0) < 3 && ((q["holt-four"] ?? 0) >= 1 || (ctx.met ?? []).includes("sack-tag"))));
+      const lines = n.lines(ctx);
+      const line = makerLineForTalk(
+        n.id,
+        Boolean(live.talking && live.talkNpc === n.id),
+        () => ({ hour: gameClock().t, raining: Boolean(live.raining) }),
+        thanks || busy || Boolean(live.cine || live.story || live.storyNpc || live.storybook),
+      );
+      return line ? tagLines(withMakerLine(lines, n.name, line)) : lines;
+    },
+  };
+}
+
 export const NPCS: NpcDef[] = distinctLooks([...NPCS_RAW, ...sceneNpcs(L)]).map((n) => {
   const placed0 =
     n.id === "ash" || n.worldAt
@@ -2441,7 +2467,7 @@ export const NPCS: NpcDef[] = distinctLooks([...NPCS_RAW, ...sceneNpcs(L)]).map(
       { speaker: "Mossbeard", text: "I also keep simple potions. Red mends a tired heart. Blue makes your feet quick for a while. Green gives you a high jump for a while. They're on the stump — take what you can pay for." },
     ],
   },
-]);
+]).map(withMakerTalk);
 
 export function npcsIn(world: WorldId): NpcDef[] {
   const lineupIds =

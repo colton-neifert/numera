@@ -32,6 +32,7 @@ import { testGearPatch, TEST_ALL_GEAR, completeGamePatch, COMPLETE_SAVE, kitExtr
 import { entryKit } from "../saveRules";
 import { sfx, playCue, playTheme, setMusicDuck, setSfxMix, getSfxMix, setMuted, setScene, setTalkMix, getTalkMix } from "../audio";
 import { npcById, passerBy, type TalkLine, type TalkPick } from "../dialogue";
+import { startMakerConversation } from "../makerTalk";
 import { isAmbushId, isRevealLine, revealAmbusher } from "../world3d/malverakAmbush104";
 import { ambushWorld } from "../world3d/MalverakAmbushers";
 import { applyTalkAct, sealMemory } from "../chronicle";
@@ -884,6 +885,7 @@ export function OverworldScreen() {
         live.pendingTalk = null;
         live.talkNpc = id;
         live.talking = true;
+        startMakerConversation();
         setTalkBranch(null);
         setPickI(0);
         if (id === "tuck") {

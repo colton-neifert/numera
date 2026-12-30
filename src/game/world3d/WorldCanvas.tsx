@@ -367,6 +367,7 @@ import { collideCity } from "./cityShape";
 import { collideDuskspireCastle, nearDuskspireDoor, nearSoundFerry, DUSKSPIRE } from "./duskspireCastleRules";
 let duskspireReturn = false;
 import { collideAlderhaven, ALDERHAVEN_NPCS, alderhavenInteract } from "./alderhavenRules";
+import { nextMakerLine } from "../makerTalk";
 import { collideRegions, stepRegions } from "./greatRegions";
 import { collideRidge, watchRidgeGate } from "./ridgeData";
 import { CASTLE, FIELD_LEDGES_ACTIVE } from "./openWorld";
@@ -6255,7 +6256,7 @@ function Player({
         sfx.doorOpen();
       } else if (worldId === "meadow" && ISLAND_ON && !live.house && !live.nearNpc && ALDERHAVEN_NPCS.some((n) => Math.hypot(live.x - n.x, live.z - n.z) < 3.6)) {
         const hitNpc = ALDERHAVEN_NPCS.find((n) => Math.hypot(live.x - n.x, live.z - n.z) < 3.6)!;
-        live.listen = hitNpc.name + ": " + hitNpc.line;
+        live.listen = hitNpc.name + ": " + ((live.cine || live.story || live.storyNpc || live.storybook ? null : nextMakerLine(hitNpc.id, { hour: gameClock().t, raining: Boolean(live.raining) }))?.text ?? hitNpc.line);
       } else if (live.nearHouse && !live.house) {
         const hut = HOUSES.find((h) => h.id === live.nearHouse);
         if (hut && hut.locked) {
