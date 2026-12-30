@@ -71,6 +71,8 @@ let detailController: DetailController | null = null;
 let detailVersion = 0;
 let currentRemoved = new Set<number>();
 let forceDetailPass = false;
+type LabelTerrain = { width: number; land: Uint32Array; rough: Uint32Array };
+let labelTerrain: LabelTerrain | null = null;
 
 /** NUM-187: zoom / pan of the tilted map view (1 = whole map). */
 export const mapView = { zoom: 1, panU: W / 2, panV: H / 2 };
@@ -632,6 +634,40 @@ function illustrate(c: HTMLCanvasElement) {
   symbol(bx(3300), bz(2700), -24, -37, 24, 24);
   symbol(bx(-2600), bz(2300), -42, -37, 31, 17);
 
+  // Summed areas make it cheap to keep the selected names on water or on clear, flat ground.
+  {
+    const marks = new Uint8Array(W * H);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const n = j * W + i, idx = (j + HALO) * GW + i + HALO;
+      if (!landMask[n]) { marks[n] = 2; continue; }
+      const dx = (bakeH![idx + 1]! - bakeH![idx - 1]!) / (2 * SX);
+      const dz = (bakeH![idx + GW]! - bakeH![idx - GW]!) / (2 * SZ);
+      if (Math.hypot(dx, dz) > 0.09 || bakeK![idx] === 1) marks[n] = 1;
+    }
+    for (const trail of trails) for (let k = 0; k < trail.pts.length - 1; k++) {
+      if (trail.half < 0.8) continue;
+      const a = trail.pts[k]!, b = trail.pts[k + 1]!;
+      const ax = bx(a[0]), ay = bz(a[1]), ex = bx(b[0]), ey = bz(b[1]);
+      const steps = Math.max(1, Math.ceil(Math.hypot(ex - ax, ey - ay) * 2));
+      for (let q = 0; q <= steps; q++) {
+        const i = Math.floor(ax + (ex - ax) * q / steps), j = Math.floor(ay + (ey - ay) * q / steps);
+        if (i >= 0 && j >= 0 && i < W && j < H && marks[j * W + i] === 0) marks[j * W + i] = 1;
+      }
+    }
+    const width = W + 1;
+    const land = new Uint32Array(width * (H + 1)), rough = new Uint32Array(width * (H + 1));
+    for (let j = 0; j < H; j++) {
+      let rowLand = 0, rowRough = 0;
+      for (let i = 0; i < W; i++) {
+        const m = marks[j * W + i]!, n = (j + 1) * width + i + 1;
+        if (m !== 2) rowLand++;
+        if (m !== 0) rowRough++;
+        land[n] = land[n - width]! + rowLand;
+        rough[n] = rough[n - width]! + rowRough;
+      }
+    }
+    labelTerrain = { width, land, rough };
+  }
   const finalPixels = new Uint8ClampedArray(g.getImageData(0, 0, W, H).data);
   const preserve = new Uint8Array(W * H);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
@@ -916,7 +952,12 @@ function illustrate(c: HTMLCanvasElement) {
 function clearedTrees(placed: PlacedLabel[], trees: Box[]): Set<number> {
   const removed = new Set<number>();
   trees.forEach((t, i) => {
-    if (placed.some((p) => boxesOverlap(p.box, t))) removed.add(i);
+    if (placed.some((p) => {
+      if (p.text !== "Silverleaf Woods" && p.text !== "Sunny Dunes" && p.text !== "Hush Wood") return boxesOverlap(p.box, t);
+      // Leave a visible margin around these names so neighbouring trees do not touch the letters.
+      const pad = Math.max(3, p.size * (p.text === "Silverleaf Woods" ? 0.42 : 0.25));
+      return t.x0 < p.box.x1 + pad && t.x1 > p.box.x0 - pad && t.y0 < p.box.y1 + pad && t.y1 > p.box.y0 - pad;
+    })) removed.add(i);
   });
   return removed;
 }
@@ -1226,7 +1267,7 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
       { text: "Westland", x: -3150, z: -1180, kind: "region" },
       { text: "Eastreach", x: 3260, z: -1480, kind: "region" },
       { text: "Frostreach", x: -220, z: 1830, kind: "region" },
-      { text: "The Middle Sound", x: 1920, z: -1120, kind: "sea" },
+      { text: "The Middle Sound", x: 1930, z: 380, kind: "sea" },
       { text: "Silverleaf Woods", x: 2730, z: 510, kind: "region" },
       { text: "Pinewood", x: -1240, z: 360, kind: "region" },
       { text: "Alderhaven", x: ALDERHAVEN_SITE.x, z: ALDERHAVEN_SITE.z - 220, kind: "town" },
@@ -1239,7 +1280,7 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
       const tw = 100 * dpr;
       if ((view.zoom ?? 1) > 1 && (lp.x < -tw || lp.x > cw + tw || lp.y < -40 * dpr || lp.y > ch + 40 * dpr)) continue;
       const major = ["Westland", "Eastreach", "Frostreach"].includes(lb.text);
-      mapLabels.push({ text: lb.text, x: lp.x, y: lp.y, style: lb.kind === "town" ? "town" : major ? "region" : "cursive", r: lb.kind === "town" ? ar * 0.6 : 0, priority: lb.text === "The Middle Sound" ? 0.9 : major ? 4 : lb.kind === "town" ? 2 : 3 });
+      mapLabels.push({ text: lb.text, x: lp.x, y: lp.y, style: lb.kind === "town" ? "town" : major ? "region" : "cursive", r: lb.kind === "town" ? ar * 0.6 : 0, priority: lb.text === "The Middle Sound" ? 0.1 : major ? 4 : lb.kind === "town" ? 2 : 3 });
     }
     void ap;
   }
@@ -1303,7 +1344,7 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
     const style = mk.name === "Frostreach" ? "region" : natural ? "cursive" : ["Oakstead", "Alderhaven", "Sunreach", "Far Savanna"].includes(mk.name) ? "town" : "station";
     const prefer = mk.name === "Silverleaf Woods" ? "below" : mk.name === "Frost Lookout" ? "above" : mk.name === "Ember Peak" ? "above" : mk.name === "Hush Wood" ? "above" : mk.name === "Ringhold Gate" ? "right" : mk.name === "Oakstead" ? "above" : mk.name === "Wind Cliff" ? "right" : undefined;
     const crowded = ["Hush Wood", "Oakstead", "Wind Cliff", "Sunny Dunes", "Duskspire Isle", "Pinewood"].includes(mk.name);
-    const priority = mk.name === "Ringhold Gate" ? 3.5 : ["Silverleaf Woods", "Driftwood Isle", "Ferncrest Isle", "Duskspire Isle", "Rainy Marsh"].includes(mk.name) ? 0.7 : crowded ? 1 : 1.5;
+    const priority = mk.name === "Sunny Dunes" || mk.name === "Hush Wood" ? 0.6 : mk.name === "Ringhold Gate" ? 3.5 : ["Silverleaf Woods", "Driftwood Isle", "Ferncrest Isle", "Duskspire Isle", "Rainy Marsh"].includes(mk.name) ? 0.7 : crowded ? 1 : 1.5;
     mapLabels.push({ text: mk.name, x: p.x, y: p.y, style, r: r + dpr, priority, prefer });
     labelBlocks.push({ x0: p.x - r - dpr, y0: p.y - r - dpr, x1: p.x + r + dpr, y1: p.y + r + dpr });
   }
@@ -1397,6 +1438,87 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
     const hs = (heroNearOakstead(hp, P(OAKSTEAD.x, OAKSTEAD.z), dpr, cw, view.zoom ?? 1) ? (cw / dpr < 600 ? 7 : 9) : 15) * dpr + dpr;
     labelBlocks.push({ x0: hp.x - hs, y0: hp.y - hs, x1: hp.x + hs, y1: hp.y + hs });
     const small = cw / dpr < 600;
+    if (baked && labelTerrain) {
+      const terrain = labelTerrain;
+      // The compass letters are drawn over the map when zoomed; keep these names away from them.
+      const compass: Box[] = [];
+      if ((view.zoom ?? 1) > 1) {
+        const pad = 16 * dpr, rr = 14 * dpr;
+        const points = [
+          [(corners[0]!.x + corners[1]!.x) / 2, oy - pad],
+          [(corners[2]!.x + corners[3]!.x) / 2, dh + oy + pad],
+          [Math.max(corners[1]!.x, corners[2]!.x) + pad, (corners[1]!.y + corners[2]!.y) / 2],
+          [Math.min(corners[0]!.x, corners[3]!.x) - pad, (corners[1]!.y + corners[2]!.y) / 2],
+        ];
+        for (const [dx, dy] of points) {
+          const x = Math.max(pad, Math.min(cw - pad, dx!)), y = Math.max(pad, Math.min(ch - pad, dy!));
+          compass.push({ x0: x - rr, y0: y - rr, x1: x + rr, y1: y + rr });
+        }
+      }
+      for (const l of mapLabels) {
+        const sea = l.text === "The Middle Sound";
+        if (sea) {
+          l.alternatives = [
+            [1920, 350, 0],
+            [1900, -760, 3],
+            [2110, -850, 4],
+            [1700, -1050, 5],
+            [1900, 1450, 9],
+            [2160, 650, 6],
+          ].map(([x, z, cost]) => ({ ...P(x!, z!), cost: cost! }));
+        }
+        const silver = l.text === "Silverleaf Woods";
+        if (!sea && !silver && l.text !== "Sunny Dunes" && l.text !== "Hush Wood") continue;
+        const nearby = treeBlocks.filter((t) => {
+          const reach = 260 * dpr;
+          return t.x1 > l.x - reach && t.x0 < l.x + reach && t.y1 > l.y - reach && t.y0 < l.y + reach;
+        });
+        const blocks = labelBlocks.filter((t) => {
+          const reach = 260 * dpr;
+          return t.x1 > l.x - reach && t.x0 < l.x + reach && t.y1 > l.y - reach && t.y0 < l.y + reach;
+        });
+        l.terrainCost = (box) => {
+          const pad = (silver ? 7 : sea ? 0 : 3) * dpr;
+          const area = { x0: box.x0 - pad, y0: box.y0 - pad, x1: box.x1 + pad, y1: box.y1 + pad };
+          if (compass.some((c) => boxesOverlap(area, c))) return Infinity;
+          const pts = [
+            mapUnproject(view, area.x0, area.y0), mapUnproject(view, area.x1, area.y0),
+            mapUnproject(view, area.x0, area.y1), mapUnproject(view, area.x1, area.y1),
+          ];
+          if (pts.some((p) => p.u < 0 || p.v < 0 || p.u > W || p.v > H)) return Infinity;
+          const x0 = Math.max(0, Math.floor(Math.min(...pts.map((p) => p.u))));
+          const x1 = Math.min(W, Math.ceil(Math.max(...pts.map((p) => p.u))));
+          const y0 = Math.max(0, Math.floor(Math.min(...pts.map((p) => p.v))));
+          const y1 = Math.min(H, Math.ceil(Math.max(...pts.map((p) => p.v))));
+          const sum = (a: Uint32Array) => a[y1 * terrain.width + x1]! - a[y0 * terrain.width + x1]! -
+            a[y1 * terrain.width + x0]! + a[y0 * terrain.width + x0]!;
+          if (sea) {
+            // Keep the name inside the sound rather than in the northern outer sea.
+            const z0 = B.z0 + y0 / H * (B.z1 - B.z0), z1 = B.z0 + y1 / H * (B.z1 - B.z0);
+            const wx0 = B.x0 + x0 / W * (B.x1 - B.x0), wx1 = B.x0 + x1 / W * (B.x1 - B.x0);
+            if (z0 < -1700 || z1 > 2000 || wx0 < 1050 || wx1 > 2750) return Infinity;
+            return sum(terrain.land) === 0 ? 0 : Infinity;
+          }
+          const total = Math.max(1, (x1 - x0) * (y1 - y0));
+          const dry = sum(terrain.land) / total;
+          if (dry < (silver ? 0.75 : 0.98)) return Infinity;
+          let cost = 0;
+          for (const t of nearby) {
+            if (!boxesOverlap(area, t)) continue;
+            if (t.weight) {
+              // Prefer to avoid mountains; woods can be cleared to make a place for Silverleaf.
+              cost += silver ? 18 : 40;
+              continue;
+            }
+            cost += silver ? 3 : 8;
+          }
+          for (const b of blocks) if (boxesOverlap(area, b)) cost += 15;
+          cost += (1 - dry) * 300;
+          cost += Math.min(100, sum(terrain.rough) / total * (silver ? 50 : 180));
+          return Math.min(cost, 180);
+        };
+      }
+    }
     const placed = placeLabels(g, mapLabels, labelBlocks, corners, dpr, small, (view.zoom ?? 1) > 1, { cw, ch }, treeBlocks);
     if (baked && redrawClearings && !clearingRetry) {
       const removed = new Set<number>();
@@ -1439,7 +1561,7 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
     for (const p of placed) {
       const overMountain = treeBlocks.some((t) => !!t.weight && boxesOverlap(p.box, t));
       // Sea lettering also sits on a small paper wash so dark ink remains readable.
-      if (overMountain || p.text === "The Middle Sound" || /Isle$|Cay$|Atoll$/.test(p.text)) p.patch = true;
+      if (overMountain || (p.text === "The Middle Sound" && !labelTerrain) || /Isle$|Cay$|Atoll$/.test(p.text)) p.patch = true;
     }
     drawLabels(g, placed, dpr);
   }

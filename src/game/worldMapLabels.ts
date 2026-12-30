@@ -15,6 +15,9 @@ export type MapLabel = {
   prefer?: "below" | "above" | "left" | "right" | "center";
   /** Own symbol that the name sits beside. */
   anchor?: Box;
+  /** Terrain-specific cost; Infinity means the name cannot go here. */
+  terrainCost?: (box: Box) => number;
+  alternatives?: { x: number; y: number; cost: number }[];
 };
 
 export type Box = { x0: number; y0: number; x1: number; y1: number; weight?: number };
@@ -175,7 +178,7 @@ export function placeLabels(
     const dir = seed % 2 === 0 ? 1 : -1;
     const originalAngle = l.style === "region" ? dir * 0.085 : l.style === "cursive" ? dir * 0.065 : 0;
     const regional = !(l.r ?? 0) && !l.anchor;
-    const scales = [1, 0.94, 0.88];
+    const scales = l.text === "The Middle Sound" ? [1, 0.94, 0.88, 0.8, 0.72] : l.terrainCost ? [1, 0.94, 0.88, 0.8] : [1, 0.94, 0.88];
     const r = l.r ?? 0;
     const a: Box = l.anchor ?? { x0: l.x - r, x1: l.x + r, y0: l.y - r, y1: l.y + r };
 
@@ -183,14 +186,18 @@ export function placeLabels(
       const size = baseSize * scales[si]! * (l.text === "The Middle Sound" ? 1.12 : 1);
       g.font = labelFont(l.style, size);
       const compact = ["The Middle Sound", "Silverleaf Woods"].includes(l.text);
-        const stacks = l.text.includes(" ") ? (compact ? [true] : [false, true]) : [false];
+        const stacks: (boolean | "words")[] = l.text.includes(" ") ? (l.text === "The Middle Sound" && l.terrainCost ? [true, false, "words"] : compact ? [true, false] : [false, true]) : [false];
       for (const stacked of stacks) {
         // Flat lettering is a compact alternative when the original slope does not fit.
-        const angles = originalAngle ? (stacked ? [0] : [originalAngle, 0]) : [0];
+        const angles = l.text === "The Middle Sound" && l.terrainCost
+              ? (stacked === true ? [0, -0.28, 0.28] : [0])
+              : originalAngle ? (stacked ? [0] : [originalAngle, 0]) : [0];
         for (const angle of angles) {
           const curve = stacked ? 0 : l.style === "region" ? -size * 0.16 : script(l.style) && l.text.includes(" ") ? dir * size * 0.09 : 0;
           const lineHeight = size * (script(l.style) ? 1.35 : 1.2);
-          const parts = glyphs(g, l.text, curve, stacked, lineHeight);
+          const parts: Part[] = stacked === "words"
+            ? l.text.split(" ").map((part, i) => ({ part, x: 0, y: (i - 1) * size * 1.2, angle: 0 }))
+            : glyphs(g, l.text, curve, stacked === true, l.text === "The Middle Sound" && l.terrainCost ? size * 1.12 : lineHeight);
           let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
           for (const p of parts) {
             const m = g.measureText(p.part);
@@ -212,13 +219,18 @@ export function placeLabels(
           const ex = (x1 - x0) / 2 + pad, ey = (y1 - y0) / 2 + pad;
           const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
           const preferred = l.prefer ?? (regional ? "center" : "below");
-          const shapeCost = si * 14 + (stacked && !compact ? 5 : 0) + (angle !== originalAngle && !stacked ? 3 : 0);
+          const shapeCost = si * 14 + (stacked === "words" ? 4 : 0) + (l.text === "Silverleaf Woods" && !stacked ? 12 : 0) + (!stacked && l.text === "The Middle Sound" ? 2 : 0) + (stacked && !compact ? 5 : 0) + (angle !== originalAngle && !stacked ? 3 : 0) + (l.text === "The Middle Sound" && angle ? 4 : 0);
           const add = (cx: number, cy: number, side: string, cost: number) => {
             const box = { x0: cx - ex, y0: cy - ey, x1: cx + ex, y1: cy + ey };
             if (box.x0 < 2 || box.y0 < 2 || box.x1 > screen.cw - 2 || box.y1 > screen.ch - 2) return;
             if (!boxInQuad(box, quad, zoomed) || hard.hit(box)) return;
             let score = shapeCost + cost + (side === preferred ? 0 : 3);
             if (l.prefer && side === preferred && ["Sunny Dunes", "New Town", "Ringhold Gate", "Hush Wood"].includes(l.text)) score -= 14;
+            if (l.terrainCost) {
+              const terrain = l.terrainCost(box);
+              if (!Number.isFinite(terrain)) return;
+              score += terrain;
+            }
             if ((l.text === "Frost Lookout" || l.text === "Ember Peak") && side === preferred) score -= 12;
             const treeHits = woods.hit(box);
             score += Math.min(treeHits * 0.65, 18);
@@ -248,7 +260,16 @@ export function placeLabels(
           if (regional) {
             add(l.x, l.y, "center", 0);
             const sound = l.text === "The Middle Sound";
-            for (let ring = 1; ring <= (sound ? 2 : 7); ring++) {
+            if (sound && l.alternatives) {
+              for (const p of l.alternatives) {
+                const step = Math.max(8 * dpr, 1);
+                for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+                  add(p.x + dx * step, p.y + dy * step, "center", p.cost + Math.hypot(dx, dy) * 1.5);
+                }
+              }
+              continue;
+            }
+            for (let ring = 1; ring <= (sound ? (l.terrainCost ? 12 : 2) : 7); ring++) {
               const radius = ring * (sound ? 10 : 14) * dpr;
               for (let k = 0; k < 16; k++) {
                 const t = k / 16 * Math.PI * 2;
