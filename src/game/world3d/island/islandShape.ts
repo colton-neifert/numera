@@ -530,7 +530,7 @@ function keepFree(x: number, z: number) {
 let coastBayness = 0;
 
 /** 0 at the island centre, 1 on the coastline, > 1 out at sea (NUM-170: rough, natural shores). */
-export function coastQ(x: number, z: number) {
+function roughCoastQ(x: number, z: number) {
   const q0 = coastQBase(x, z);
   coastBayness = 0;
   // Early reject: well inland or far out at sea the outline is unchanged.
@@ -585,6 +585,22 @@ export function coastQ(x: number, z: number) {
   }
   coastBayness = coastClamp((q - q0) * 6, -1, 1);
   return q;
+}
+
+/** NUM-187: keep Cinderwake a separate island; only the land joining it to Westland is cut away. */
+export function coastQ(x: number, z: number) {
+  const q = roughCoastQ(x, z);
+  const dx = x + 2150, dz = z + 2050;
+  if (dx < -800 || dx > 800 || dz < -800 || dz > 800) return q;
+  const a = Math.atan2(dz / 165, dx / 215);
+  const edge = 1 + 0.065 * Math.sin(3 * a + 1.2) + 0.045 * Math.sin(5 * a + 2.4) +
+    0.025 * Math.sin(9 * a + 0.3) + 0.06 * (vnoise(x / 45, z / 45) - 0.5);
+  const e = Math.hypot(dx / 215, dz / 165) / edge;
+  if (e <= 0.9 || e >= 2.8) return q;
+  const cut = e < 1.2 ? 0.84 + (e - 0.9) * 1.6 : 1.32;
+  const outer = 1.85 + 0.12 * Math.sin(4 * a + 0.7) + 0.15 * (vnoise(x / 95 + 4, z / 95 - 3) - 0.5);
+  const fade = 1 - sstep(outer, 2.8, e);
+  return cut > q ? q + (cut - q) * fade : q;
 }
 
 /** Run 336: 0..1 how much (x, z) is inside new lobe `id` (1 well inside, 0 on the old island or the sea). */
