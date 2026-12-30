@@ -1606,9 +1606,10 @@ const MAZE_FLAT_BLEND = 16;
 const MAZE_FLAT_Y = 25.09;
 function mazeFlatRect() {
   return {
-    x0: CORN_MAZE_CENTER.x - CORN_MAZE_HALF_W - MAZE_FLAT_PAD,
+    // Entrance yard is on the west side, facing New Town.
+    x0: CORN_MAZE_CENTER.x - CORN_MAZE_HALF_W - 6.2,
     x1: CORN_MAZE_CENTER.x + CORN_MAZE_HALF_W + MAZE_FLAT_PAD,
-    z0: CORN_MAZE_CENTER.z - CORN_MAZE_HALF_D - 6.2,
+    z0: CORN_MAZE_CENTER.z - CORN_MAZE_HALF_D - MAZE_FLAT_PAD,
     z1: CORN_MAZE_CENTER.z + CORN_MAZE_HALF_D + MAZE_FLAT_PAD,
   };
 }

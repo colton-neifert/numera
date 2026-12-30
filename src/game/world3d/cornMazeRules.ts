@@ -55,52 +55,90 @@ export function isWallCell(col: number, row: number): boolean {
   return CORN_MAZE_ROWS[row]![col] === "#";
 }
 
-/** World-space center (x, z) of grid cell (col, row). Row 0 is south (-Z), row 12 is north (+Z). */
-export function cellCenter(col: number, row: number): { x: number; z: number } {
+/**
+ * NUM-217: the maze is turned a quarter turn clockwise so the Start Arch faces west, toward New Town.
+ * Local offsets are the old layout (row 0 / Start toward -Z). Clockwise: (lx, lz) -> (lz, -lx).
+ */
+export function mazeLocalToWorld(lx: number, lz: number): { x: number; z: number } {
+  return { x: CORN_MAZE_CENTER.x + lz, z: CORN_MAZE_CENTER.z - lx };
+}
+
+export function mazeWorldToLocal(x: number, z: number): { lx: number; lz: number } {
+  return { lx: CORN_MAZE_CENTER.z - z, lz: x - CORN_MAZE_CENTER.x };
+}
+
+function localCell(col: number, row: number): { lx: number; lz: number } {
   return {
-    x: CORN_MAZE_CENTER.x - CORN_MAZE_HALF_W + (col + 0.5) * CORN_MAZE_CELL,
-    z: CORN_MAZE_CENTER.z - CORN_MAZE_HALF_D + (row + 0.5) * CORN_MAZE_CELL,
+    lx: -CORN_MAZE_HALF_W + (col + 0.5) * CORN_MAZE_CELL,
+    lz: -CORN_MAZE_HALF_D + (row + 0.5) * CORN_MAZE_CELL,
   };
 }
 
-/** World-space bounding box of grid cell (col, row). */
+/** World-space center (x, z) of grid cell (col, row). Row 0 is the entrance side, facing New Town. */
+export function cellCenter(col: number, row: number): { x: number; z: number } {
+  const c = localCell(col, row);
+  return mazeLocalToWorld(c.lx, c.lz);
+}
+
+/** World-space bounding box of grid cell (col, row). A quarter turn keeps each cell axis-aligned. */
 export function cellBox(col: number, row: number): { minX: number; maxX: number; minZ: number; maxZ: number } {
-  const c = cellCenter(col, row);
+  const c = localCell(col, row);
   const h = CORN_MAZE_CELL * 0.5;
-  return { minX: c.x - h, maxX: c.x + h, minZ: c.z - h, maxZ: c.z + h };
+  const a = mazeLocalToWorld(c.lx - h, c.lz - h);
+  const b = mazeLocalToWorld(c.lx + h, c.lz + h);
+  return {
+    minX: Math.min(a.x, b.x),
+    maxX: Math.max(a.x, b.x),
+    minZ: Math.min(a.z, b.z),
+    maxZ: Math.max(a.z, b.z),
+  };
 }
 
 export const START_ARCH_AT = (() => {
-  const c = cellCenter(START_CELL.col, START_CELL.row);
-  return { x: c.x, z: c.z - CORN_MAZE_CELL * 0.5 };
+  const c = localCell(START_CELL.col, START_CELL.row);
+  return mazeLocalToWorld(c.lx, c.lz - CORN_MAZE_CELL * 0.5);
 })();
 
 export const FINISH_ARCH_AT = (() => {
-  const c = cellCenter(FINISH_CELL.col, FINISH_CELL.row);
-  return { x: c.x, z: c.z + CORN_MAZE_CELL * 0.5 };
+  const c = localCell(FINISH_CELL.col, FINISH_CELL.row);
+  return mazeLocalToWorld(c.lx, c.lz + CORN_MAZE_CELL * 0.5);
 })();
 
-/** Where the hero is placed when starting a 30-second run (right under the Start Arch, facing north into the maze). */
-export const MAZE_RUN_SPAWN = {
-  x: START_ARCH_AT.x,
-  z: START_ARCH_AT.z + 0.6,
-  yaw: Math.PI, // faces +Z (North into the maze)
-} as const;
+/** Where the hero is placed when starting a 30-second run (right under the Start Arch, facing into the maze). */
+export const MAZE_RUN_SPAWN = (() => {
+  const c = localCell(START_CELL.col, START_CELL.row);
+  const p = mazeLocalToWorld(c.lx, c.lz - CORN_MAZE_CELL * 0.5 + 0.6);
+  return {
+    x: p.x,
+    z: p.z,
+    yaw: -Math.PI / 2, // faces +X (east, into the maze from the west entrance)
+  };
+})();
 
 /** Friendly straw-hat Farmer Barnaby stands just outside the Start Arch, greeting visitors. */
-export const FARMER_AT = {
-  x: START_ARCH_AT.x - 3.2,
-  z: START_ARCH_AT.z - 2.6,
-  facing: 0.35,
-} as const;
+export const FARMER_AT = (() => {
+  const c = localCell(START_CELL.col, START_CELL.row);
+  const p = mazeLocalToWorld(c.lx - 3.2, c.lz - CORN_MAZE_CELL * 0.5 - 2.6);
+  return { x: p.x, z: p.z, facing: 0.35 - Math.PI / 2 };
+})();
 
-/** Cozy farmstead fence runs flanking the entrance yard (south of Start Arch). */
-export const FARMSTEAD_FENCES: readonly { ax: number; az: number; bx: number; bz: number }[] = [
-  { ax: START_ARCH_AT.x - 8.5, az: START_ARCH_AT.z - 5.5, bx: START_ARCH_AT.x - 8.5, bz: START_ARCH_AT.z - 0.5 },
-  { ax: START_ARCH_AT.x - 8.5, az: START_ARCH_AT.z - 5.5, bx: START_ARCH_AT.x - 3.6, bz: START_ARCH_AT.z - 5.5 },
-  { ax: START_ARCH_AT.x + 3.2, az: START_ARCH_AT.z - 5.5, bx: START_ARCH_AT.x + 9.5, bz: START_ARCH_AT.z - 5.5 },
-  { ax: START_ARCH_AT.x + 9.5, az: START_ARCH_AT.z - 5.5, bx: START_ARCH_AT.x + 9.5, bz: START_ARCH_AT.z - 0.5 },
-];
+/** Cozy farmstead fence runs flanking the entrance yard (outside the Start Arch, toward New Town). */
+export const FARMSTEAD_FENCES: readonly { ax: number; az: number; bx: number; bz: number }[] = (() => {
+  const c = localCell(START_CELL.col, START_CELL.row);
+  const sx = c.lx;
+  const sz = c.lz - CORN_MAZE_CELL * 0.5;
+  const runs = [
+    [sx - 8.5, sz - 5.5, sx - 8.5, sz - 0.5],
+    [sx - 8.5, sz - 5.5, sx - 3.6, sz - 5.5],
+    [sx + 3.2, sz - 5.5, sx + 9.5, sz - 5.5],
+    [sx + 9.5, sz - 5.5, sx + 9.5, sz - 0.5],
+  ] as const;
+  return runs.map(([ax, az, bx, bz]) => {
+    const a = mazeLocalToWorld(ax, az);
+    const b = mazeLocalToWorld(bx, bz);
+    return { ax: a.x, az: a.z, bx: b.x, bz: b.z };
+  });
+})();
 
 /** BFS shortest path from START_CELL to FINISH_CELL (returns list of cells, or empty if disconnected). */
 export function solveCornMazePath(): { col: number; row: number }[] {
@@ -169,10 +207,12 @@ export function inCornMazeBounds(x: number, z: number, pad = 2.0): boolean {
 
 /** True when (x, z) has crossed through the Finish Arch at the north exit. */
 export function reachedCornMazeFinish(x: number, z: number): boolean {
+  const p = mazeWorldToLocal(x, z);
+  const f = mazeWorldToLocal(FINISH_ARCH_AT.x, FINISH_ARCH_AT.z);
   return (
-    Math.abs(x - FINISH_ARCH_AT.x) <= CORN_MAZE_CELL * 0.65 &&
-    z >= FINISH_ARCH_AT.z - 0.85 &&
-    z <= FINISH_ARCH_AT.z + 2.8
+    Math.abs(p.lx - f.lx) <= CORN_MAZE_CELL * 0.65 &&
+    p.lz >= f.lz - 0.85 &&
+    p.lz <= f.lz + 2.8
   );
 }
 
@@ -186,8 +226,9 @@ export function collideCornMaze(x: number, z: number, radius = 0.52): { x: numbe
   let pz = z;
   let hit = false;
   // Determine nearby cell range to check (fast O(1) lookup, at most 3x3 cells)
-  const localX = px - (CORN_MAZE_CENTER.x - CORN_MAZE_HALF_W);
-  const localZ = pz - (CORN_MAZE_CENTER.z - CORN_MAZE_HALF_D);
+  const loc = mazeWorldToLocal(px, pz);
+  const localX = loc.lx + CORN_MAZE_HALF_W;
+  const localZ = loc.lz + CORN_MAZE_HALF_D;
   const c0 = Math.max(0, Math.floor(localX / CORN_MAZE_CELL) - 1);
   const c1 = Math.min(CORN_MAZE_COLS - 1, Math.floor(localX / CORN_MAZE_CELL) + 1);
   const r0 = Math.max(0, Math.floor(localZ / CORN_MAZE_CELL) - 1);

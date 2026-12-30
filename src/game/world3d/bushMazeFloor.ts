@@ -2,10 +2,12 @@
 import * as THREE from "three";
 import {
   CORN_MAZE_CELL, CORN_MAZE_CENTER, CORN_MAZE_COLS, CORN_MAZE_HALF_D, CORN_MAZE_HALF_W,
-  CORN_MAZE_ROW_COUNT, FINISH_ARCH_AT, START_ARCH_AT, isWallCell,
+  CORN_MAZE_ROW_COUNT, isWallCell, mazeWorldToLocal,
 } from "./cornMazeRules";
 
 const MARGIN = 3;
+const START_LOCAL = { lx: -CORN_MAZE_HALF_W + (1 + 0.5) * CORN_MAZE_CELL, lz: -CORN_MAZE_HALF_D };
+const FINISH_LOCAL = { lx: -CORN_MAZE_HALF_W + (11 + 0.5) * CORN_MAZE_CELL, lz: CORN_MAZE_HALF_D };
 export const BUSH_MAZE_FLOOR_RECT = {
   x0: CORN_MAZE_CENTER.x - CORN_MAZE_HALF_W - MARGIN,
   z0: CORN_MAZE_CENTER.z - CORN_MAZE_HALF_D - MARGIN,
@@ -20,8 +22,9 @@ const smooth = (a: number, b: number, v: number) => {
 
 /** Distance-like value: positive in the open lane, negative under or beyond the walls. */
 function laneDepth(x: number, z: number): number {
-  const lx = x - (CORN_MAZE_CENTER.x - CORN_MAZE_HALF_W);
-  const lz = z - (CORN_MAZE_CENTER.z - CORN_MAZE_HALF_D);
+  const loc = mazeWorldToLocal(x, z);
+  const lx = loc.lx + CORN_MAZE_HALF_W;
+  const lz = loc.lz + CORN_MAZE_HALF_D;
   let best = 0;
 
   // Nearest open cell, checking the surrounding 3x3 cells.
@@ -36,11 +39,11 @@ function laneDepth(x: number, z: number): number {
 
   // Short worn approaches leading through both arches.
   for (let gate = 0; gate < 2; gate++) {
-    const at = gate === 0 ? START_ARCH_AT : FINISH_ARCH_AT;
-    const along = gate === 0 ? at.z - z : z - at.z;
+    const atW = gate === 0 ? START_LOCAL : FINISH_LOCAL;
+    const along = gate === 0 ? atW.lz - loc.lz : loc.lz - atW.lz;
     if (along >= 0 && along <= 2.8) {
       const half = CORN_MAZE_CELL * 0.5;
-      const cross = Math.abs(x - at.x);
+      const cross = Math.abs(loc.lx - atW.lx);
       const depth = Math.min(half - cross, 2.8 - along);
       best = Math.max(best, depth);
       if (depth < 0) outside = Math.min(outside, Math.max(cross - half, along - 2.8));

@@ -12,7 +12,7 @@ import { LEAF, leafAtlas } from "./lush/treeKit";
 import {
   BUSH_MAZE_CUT, BUSH_MAZE_HEIGHT,
   CORN_MAZE_CELL, CORN_MAZE_CENTER, CORN_MAZE_COLS, CORN_MAZE_HALF_D, CORN_MAZE_HALF_W,
-  CORN_MAZE_ROW_COUNT, isWallCell,
+  CORN_MAZE_ROW_COUNT, isWallCell, mazeLocalToWorld,
 } from "./cornMazeRules";
 
 type P = [number, number, number];
@@ -431,6 +431,28 @@ function trimLeavesToWalls(g: THREE.BufferGeometry) {
   g.computeBoundingSphere();
 }
 
+
+/** NUM-217: the bush is built in the old south-entrance layout, then turned so the entrance faces New Town. */
+function turnBushToTown(g: THREE.BufferGeometry) {
+  const p = g.getAttribute("position") as THREE.BufferAttribute;
+  const n = g.getAttribute("normal") as THREE.BufferAttribute | undefined;
+  const cx = CORN_MAZE_CENTER.x, cz = CORN_MAZE_CENTER.z;
+  for (let i = 0; i < p.count; i++) {
+    const w = mazeLocalToWorld(p.getX(i) - cx, p.getZ(i) - cz);
+    p.setX(i, w.x);
+    p.setZ(i, w.z);
+    if (n) {
+      const nn = mazeLocalToWorld(n.getX(i), n.getZ(i));
+      n.setX(i, nn.x - cx);
+      n.setZ(i, nn.z - cz);
+    }
+  }
+  p.needsUpdate = true;
+  if (n) n.needsUpdate = true;
+  g.computeBoundingBox();
+  g.computeBoundingSphere();
+}
+
 export function createBushMaze(opts: { height?: number; cut?: number } = {}) {
   const height = opts.height ?? BUSH_MAZE_HEIGHT;
   const cut = opts.cut ?? BUSH_MAZE_CUT;
@@ -438,6 +460,8 @@ export function createBushMaze(opts: { height?: number; cut?: number } = {}) {
   const leaves = buildLeaves(height, cut);
   const bodyGeo = body.build(false);
   const leafGeo = leaves.trimmed ?? leaves.build(true);
+  turnBushToTown(bodyGeo);
+  turnBushToTown(leafGeo);
 
   const bodyMat = new THREE.MeshLambertMaterial({ vertexColors: true });
   // Trimmed side leaves lie flush on the solid cut faces; polygon offset keeps them drawn just in front.

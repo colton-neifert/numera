@@ -114,7 +114,7 @@ function WoodArch({
   const beamY = yMid + postH;
 
   return (
-    <group name={`corn-maze-arch-${label}`}>
+    <group name={`corn-maze-arch-${label}`} rotation={[0, Math.PI / 2, 0]}>
       <group position={[x, 0, z]}><ArchSigns y={beamY} label={label} /></group>
       {/* Left & right rustic timber posts */}
       <mesh position={[x - 1.75, yL + postH / 2 - 0.1, z]} castShadow receiveShadow>
@@ -245,8 +245,8 @@ function SplitRailFence({ ax, az, bx, bz }: { ax: number; az: number; bx: number
 }
 
 export function CornMaze() {
-  const lanternX = FARMER_AT.x - 1.5;
-  const lanternZ = FARMER_AT.z - 0.8;
+  const lanternX = FARMER_AT.x - 0.8;
+  const lanternZ = FARMER_AT.z + 1.5;
   const lanternY = heightAt(lanternX, lanternZ);
 
   return (
@@ -263,11 +263,11 @@ export function CornMaze() {
       ))}
 
       {/* Stacked golden hay bales flanking the entrance yard */}
-      <HayBale x={START_ARCH_AT.x - 6.4} z={START_ARCH_AT.z - 2.2} yaw={0.18} />
-      <HayBale x={START_ARCH_AT.x - 5.1} z={START_ARCH_AT.z - 2.5} yaw={-0.12} />
-      <HayBale x={START_ARCH_AT.x - 5.8} z={START_ARCH_AT.z - 2.35} yOff={0.84} yaw={0.05} />
-      <HayBale x={START_ARCH_AT.x + 5.6} z={START_ARCH_AT.z - 2.6} yaw={-0.25} />
-      <HayBale x={START_ARCH_AT.x + 6.9} z={START_ARCH_AT.z - 3.1} yaw={0.22} />
+      <HayBale x={START_ARCH_AT.x - 2.2} z={START_ARCH_AT.z + 6.4} yaw={0.18 + Math.PI / 2} />
+      <HayBale x={START_ARCH_AT.x - 2.5} z={START_ARCH_AT.z + 5.1} yaw={-0.12 + Math.PI / 2} />
+      <HayBale x={START_ARCH_AT.x - 2.35} z={START_ARCH_AT.z + 5.8} yOff={0.84} yaw={0.05 + Math.PI / 2} />
+      <HayBale x={START_ARCH_AT.x - 2.6} z={START_ARCH_AT.z - 5.6} yaw={-0.25 + Math.PI / 2} />
+      <HayBale x={START_ARCH_AT.x - 3.1} z={START_ARCH_AT.z - 6.9} yaw={0.22 + Math.PI / 2} />
 
       {/* Warm farmstead lantern post beside Farmer Barnaby */}
       <group position={[lanternX, lanternY, lanternZ]}>

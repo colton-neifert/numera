@@ -152,6 +152,8 @@ export const TOWN_PATHS: { half: number; pts: [number, number][] }[] = [
   { half: 1.6, pts: [[284, 492], [306, 500], [326, 510], [336, 520]] },
   // tower house
   { half: 1.5, pts: [[276, 444], [262, 458], [260, 470]] },
+  // NUM-217: east from the town paths to the bush maze Start Arch.
+  { half: 1.7, pts: [[362, 466], [378, 464], [392, 466], [403.2, 466]] },
 ];
 
 export const TOWN_WELLS = [
