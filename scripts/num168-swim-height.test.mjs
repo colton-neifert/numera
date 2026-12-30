@@ -143,7 +143,7 @@ describe("NUM-168 swimming height and transitions", () => {
     const heights = [];
     for (const [name, A, legH] of sizes) {
       const r = rig(A, legH);
-      for (const speed of [0, 1.3, 4]) {
+      for (const speed of [0, 0.75, 1.56, 4]) {
         r.live.speed = speed;
         for (let i = 0; i < 40; i++) r.frame();
         const phase = r.live.swimPhase, now = r.phase.current, dt = 1 / 60;

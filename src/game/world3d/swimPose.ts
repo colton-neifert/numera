@@ -92,7 +92,7 @@ export function readSwimBody(root: RigNode | null, bodyLift: RigNode | null): Sw
 
 const smooth = (x: number) => { const u = Math.min(1, Math.max(0, x)); return u * u * (3 - 2 * u); };
 export function swimBlend(speed: number): number {
-  return smooth(Math.abs(speed) / 2.6);
+  return smooth(Math.abs(speed) / 1.5);
 }
 
 const _qa = new THREE.Quaternion(), _qf = new THREE.Quaternion(), _qi = new THREE.Quaternion();

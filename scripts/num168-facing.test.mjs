@@ -375,6 +375,25 @@ describe("NUM-168 hero swims the right way up", () => {
     }
   });
 
+  it("lies flat at normal swimming speed with his head above the water and feet submerged", () => {
+    for (const speed of [1.5, 1.56, -1.56]) assert.equal(swimBlend(speed), 1);
+    assert.equal(swimBlend(0), 0);
+    close(swimBlend(0.75), 0.5, 1e-9);
+    const r = swimRig();
+    for (const speed of [1.5, 1.56]) {
+      for (const s of samples) {
+        r.set({ speed }, s, s);
+        // The head joint is at the neck; measure the visible face.
+        const head = visiblePoint(r, "face").y - water;
+        assert.ok(head > 0, "head above water: " + head.toFixed(3));
+        for (const foot of ["lBoot", "rBoot"]) {
+          const y = r.pos(foot).y - water;
+          assert.ok(y <= 1e-6, foot + " at or below water: " + y.toFixed(3));
+        }
+      }
+    }
+  });
+
   it("treads water upright with both hands in front", () => {
     const r = swimRig(0.7);
     for (const s of samples) {
@@ -390,7 +409,7 @@ describe("NUM-168 hero swims the right way up", () => {
 
   it("keeps stroke timing, speed blending, breathing and water-entry splashes", () => {
     const r = swimRig();
-    r.set({ speed: 1.3 }, 1.2, 0.4);
+    r.set({ speed: 0.75 }, 1.2, 0.4);
     close(r.live.swimPhase, 1.2, 1e-9);
     const half = surfaceSwimPose(0.5, 1.2, 0.4);
     assert.deepEqual(r.n.lArm.rotation.toArray().slice(0, 3), half.lArm);
@@ -434,7 +453,7 @@ describe("NUM-168 hero swims the right way up", () => {
   it("stretches out flat with extended, alternating legs on the surface and underwater", () => {
     const r = swimRig();
     for (const under of [false, true]) {
-      for (const speed of under ? [0, 4] : [2.6, 4]) {
+      for (const speed of under ? [0, 4] : [1.5, 1.56, 2.6, 4]) {
         for (const s of samples) {
           r.set({ speed, diveU: under ? 1 : 0 }, s, s);
           if (under) {
