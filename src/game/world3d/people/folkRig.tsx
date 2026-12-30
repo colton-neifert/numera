@@ -719,10 +719,11 @@ const CACHE = new Map<string, Built>();
 
 /** NUM-209: the shared satchel strap was shaped to clear the hero's bib and pocket.
  *  Fit each villager's strap to the clothes that villager actually wears, awake or asleep. */
-function fittedSatchelStrap(strap: THREE.BufferGeometry, parts: Part[]): THREE.BufferGeometry {
+function fittedSatchelStrap(strap: THREE.BufferGeometry, parts: Part[], n = 6): THREE.BufferGeometry {
   const p = strap.getAttribute("position") as THREE.BufferAttribute;
-  const n = 6;
   const rows = Math.floor(p.count / n);
+  let yMin = Infinity, yMax = -Infinity;
+  for (let i = 0; i < p.count; i++) { yMin = Math.min(yMin, p.getY(i)); yMax = Math.max(yMax, p.getY(i)); }
   const clothing = parts.filter((pt) => pt.j === J.torso && (pt.m === "cloth" || pt.m === "solid"));
   type Tri = { a: THREE.Vector3; b: THREE.Vector3; c: THREE.Vector3; y0: number; y1: number };
   const tris: Tri[] = [];
@@ -734,7 +735,8 @@ function fittedSatchelStrap(strap: THREE.BufferGeometry, parts: Part[]): THREE.B
       const a = new THREE.Vector3().fromBufferAttribute(q, ix ? ix.getX(k) : k);
       const b = new THREE.Vector3().fromBufferAttribute(q, ix ? ix.getX(k + 1) : k + 1);
       const c = new THREE.Vector3().fromBufferAttribute(q, ix ? ix.getX(k + 2) : k + 2);
-      tris.push({ a, b, c, y0: Math.min(a.y, b.y, c.y), y1: Math.max(a.y, b.y, c.y) });
+      const y0 = Math.min(a.y, b.y, c.y), y1 = Math.max(a.y, b.y, c.y);
+      if (y1 >= yMin && y0 <= yMax) tris.push({ a, b, c, y0, y1 });
     }
   }
   const ray = new THREE.Ray(), hit = new THREE.Vector3();
@@ -791,6 +793,114 @@ function fittedSatchelStrap(strap: THREE.BufferGeometry, parts: Part[]): THREE.B
   return strap;
 }
 
+
+
+/** NUM-209: a thin waistband or belt that follows the villager's own shirt and outer clothes. */
+function fittedWaistBand(original: THREE.BufferGeometry, parts: Part[], halfHeight: number, thickness: number): THREE.BufferGeometry {
+  const op = original.getAttribute("position");
+  let yMin = Infinity, yMax = -Infinity;
+  for (let i = 0; i < op.count; i++) {
+    yMin = Math.min(yMin, op.getY(i));
+    yMax = Math.max(yMax, op.getY(i));
+  }
+  const midY = (yMin + yMax) / 2;
+  const rows = 48, n = 8;
+  type Tri = { a: THREE.Vector3; b: THREE.Vector3; c: THREE.Vector3 };
+  const tris: Tri[] = [];
+  for (const pt of parts) {
+    if (pt.j !== J.torso || pt.m !== "cloth") continue;
+    const q = pt.g.getAttribute("position"), ix = pt.g.getIndex();
+    const count = ix ? ix.count : q.count;
+    for (let k = 0; k < count; k += 3) {
+      const ia = ix ? ix.getX(k) : k, ib = ix ? ix.getX(k + 1) : k + 1, ic = ix ? ix.getX(k + 2) : k + 2;
+      const ya = q.getY(ia), yb = q.getY(ib), yc = q.getY(ic);
+      if (Math.max(ya, yb, yc) < midY - halfHeight - 0.012 || Math.min(ya, yb, yc) > midY + halfHeight + 0.012) continue;
+      tris.push({
+        a: new THREE.Vector3().fromBufferAttribute(q, ia),
+        b: new THREE.Vector3().fromBufferAttribute(q, ib),
+        c: new THREE.Vector3().fromBufferAttribute(q, ic),
+      });
+    }
+  }
+  const ray = new THREE.Ray(), hit = new THREE.Vector3(), dir = new THREE.Vector3();
+  const radii: number[] = [];
+  const surface = (y: number, dx: number, dz: number): number => {
+    ray.origin.set(dx * 0.6, y, dz * 0.6);
+    ray.direction.set(-dx, 0, -dz);
+    let best = Infinity;
+    for (const t of tris) {
+      if (ray.intersectTriangle(t.a, t.b, t.c, false, hit)) best = Math.min(best, hit.distanceTo(ray.origin));
+    }
+    return Number.isFinite(best) && best < 0.6 ? 0.6 - best : 0;
+  };
+  for (let r = 0; r < rows; r++) {
+    const a = (r / rows) * Math.PI * 2;
+    dir.set(Math.sin(a), 0, Math.cos(a));
+    let radius = 0;
+    for (const dy of [-halfHeight, 0, halfHeight]) radius = Math.max(radius, surface(midY + dy, dir.x, dir.z));
+    radii.push(radius);
+  }
+  // Never leave a missing section; bridge any gap from neighbouring sections.
+  for (let r = 0; r < rows; r++) {
+    if (radii[r]! > 0) continue;
+    let nearest = 0.14;
+    for (let k = 1; k < rows; k++) {
+      const v = radii[(r + k) % rows]! || radii[(r - k + rows) % rows]!;
+      if (v > 0) { nearest = v; break; }
+    }
+    radii[r] = nearest;
+  }
+  const pos: number[] = [], idx: number[] = [];
+  for (let r = 0; r < rows; r++) {
+    const a = (r / rows) * Math.PI * 2;
+    const dx = Math.sin(a), dz = Math.cos(a);
+    for (let k = 0; k < n; k++) {
+      const th = (k / n) * Math.PI * 2;
+      const rad = radii[r]! + 0.001 + thickness * (1 + Math.cos(th));
+      pos.push(dx * rad, midY + Math.sin(th) * halfHeight, dz * rad);
+    }
+  }
+  for (let r = 0; r < rows; r++) {
+    for (let k = 0; k < n; k++) {
+      const a = r * n + k, b = ((r + 1) % rows) * n + k;
+      const c = r * n + (k + 1) % n, d = ((r + 1) % rows) * n + (k + 1) % n;
+      idx.push(a, b, c, b, d, c);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  // Make sure the outer face points away from the body.
+  {
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+    const P = g.getAttribute("position");
+    a.fromBufferAttribute(P, idx[0]!); b.fromBufferAttribute(P, idx[1]!); c.fromBufferAttribute(P, idx[2]!);
+    const normal = b.sub(a).cross(c.sub(a));
+    if (normal.x * a.x + normal.z * a.z < 0) flipWinding(g);
+  }
+  g.computeVertexNormals();
+  original.dispose();
+  return g;
+}
+
+/** Put the buckle directly on the front of the villager's fitted belt, keeping its shape. */
+function fittedBuckle(buckle: THREE.BufferGeometry, belt: THREE.BufferGeometry): THREE.BufferGeometry {
+  buckle.computeBoundingBox();
+  const box = buckle.boundingBox!;
+  const c = box.getCenter(new THREE.Vector3());
+  const bp = belt.getAttribute("position");
+  let front = Infinity;
+  for (let i = 0; i < bp.count; i++) {
+    if (Math.abs(bp.getX(i) - c.x) < 0.025) front = Math.min(front, bp.getZ(i));
+  }
+  if (Number.isFinite(front)) {
+    buckle.translate(0, 0, front + 0.002 - box.max.z);
+    buckle.computeBoundingBox();
+    buckle.computeBoundingSphere();
+  }
+  return buckle;
+}
+
 export function buildFolk(s: FolkSpec): Built {
   const hit = CACHE.get(s.key);
   if (hit) return hit;
@@ -813,7 +923,7 @@ export function buildFolk(s: FolkSpec): Built {
     for (const g of [B.bib, B.bibPocket, B.waistband, B.strapJoin, ...B.ovStrap]) add(T(g), J.torso, "cloth", s.pants);
     for (const g of [...B.strapBuckle, ...B.strapBtn]) add(T(g), J.torso, "solid", "#c9a24a");
   } else {
-    add(T(B.waistband), J.torso, "cloth", long ? torsoCol : s.pants);
+    add(fittedWaistBand(T(B.waistband), parts, 0.016, 0.002), J.torso, "cloth", long ? torsoCol : s.pants);
   }
   if (top === "suspenders") {
     for (const g of B.ovStrap) add(T(g), J.torso, "solid", s.belt);
@@ -885,10 +995,10 @@ export function buildFolk(s: FolkSpec): Built {
   // Belt or sash; a pouch; a satchel strap with its bag.
   if (top !== "overalls" && top !== "dress" && top !== "pinafore") {
     const sash = s.sash ?? (top === "robe" ? shade(s.outer, -0.3) : null);
-    add(T(B.belt), J.torso, sash ? "cloth" : "solid", sash ?? s.belt);
-    if (!sash) add(T(B.buckle), J.torso, "solid", "#c9a24a");
-  } else if (top !== "overalls") {
-    add(T(B.belt), J.torso, "cloth", shade(s.outer, -0.2));
+    const belt = fittedWaistBand(T(B.belt), parts, 0.011, 0.0035);
+    add(belt, J.torso, sash ? "cloth" : "solid", sash ?? s.belt);
+    if (!sash) add(fittedBuckle(T(B.buckle), belt), J.torso, "solid", "#c9a24a");
+    add(fittedWaistBand(T(B.belt), parts, 0.011, 0.0035), J.torso, "cloth", shade(s.outer, -0.2));
   }
   if (s.pouch && !long) add(T(B.pouch), J.torso, "solid", shade(s.belt, 0.15));
   if (s.satchel) {
