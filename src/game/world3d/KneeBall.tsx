@@ -28,6 +28,7 @@ import { attachKneeMatch, detachKneeMatch, flagManSpot, tickKneeBall } from "./k
 import { kneeLive } from "./kneeBallLive";
 import { heroBallPoint } from "./kneeHeroPose";
 import { easeKnee, stepKneeBlend, type FolkKneel } from "./kneeGround";
+import { applyFolkTeamShirt, disposeFolkTeamShirt, villagerShirtsOn } from "./kneeTeamShirt";
 
 /** How close the hero must be (m from the field centre) before the match runs and is drawn. */
 export const KNEEBALL_NEAR = 150;
@@ -584,25 +585,22 @@ function useFolkRefs() {
   return { refs, bodyLift, link, root };
 }
 
-/** A team sash worn across the chest, shoulder to hip. */
-function Sash({ color, drop }: { color: string; drop: number }) {
-  return (
-    <group position={[0, 1.0 - drop, 0]} rotation={[0, 0, 0.62]}>
-      <mesh castShadow>
-        <boxGeometry args={[0.11, 0.62, 0.4]} />
-        {lamb(color, { kind: "cloth" })}
-      </mesh>
-    </group>
-  );
-}
-
 function KneeVillager({ m, p }: { m: KneeMatch; p: KneePlayer }) {
   const { refs, bodyLift, link, root } = useFolkRefs();
   const place = useRef<THREE.Group>(null);
-  const sash = useRef<THREE.Group>(null);
   const timers = useRef({ throwT: 0, catchT: 0, tackleT: 0, wasThrow: 0 });
   const kneelRef = useRef<FolkKneel>({ phase: 0, weight: 0, level: kneeLevel(m.field), drop: 0, sash: null });
   const spec = useMemo(() => folkSpec({ ...LOOKS[p.id % LOOKS.length]! }, `kneeball-${p.id}`, false, "villager"), [p.id]);
+  const clothMesh = useRef<THREE.SkinnedMesh | null>(null);
+  useEffect(() => () => disposeFolkTeamShirt(clothMesh.current), []);
+  const clothOf = (g: THREE.Group | null) => {
+    if (clothMesh.current || !g) return clothMesh.current;
+    g.traverse((o) => {
+      const sm = o as THREE.SkinnedMesh;
+      if (!clothMesh.current && sm.isSkinnedMesh && (sm.material as THREE.MeshLambertMaterial).map && sm.geometry.getAttribute("color")) clothMesh.current = sm;
+    });
+    return clothMesh.current;
+  };
   useFrame((st, dt) => {
     const o = place.current;
     if (!o) return;
@@ -635,7 +633,8 @@ function KneeVillager({ m, p }: { m: KneeMatch; p: KneePlayer }) {
     kneel.phase = stepKneeBlend(kneel.phase, 1, dt);
     kneel.weight = easeKnee(kneel.phase);
     kneel.level = gy;
-    kneel.sash = sash.current;
+    // NUM-216: team shirts (whole torso and both sleeves) while a match is on the field.
+    applyFolkTeamShirt(clothOf(place.current), villagerShirtsOn() ? p.team : null);
     if (root.current) root.current.position.y = 0;
   });
   return (
@@ -643,9 +642,6 @@ function KneeVillager({ m, p }: { m: KneeMatch; p: KneePlayer }) {
       <group ref={root}>
         <HiddenJoints refs={refs} bodyLift={bodyLift} />
         <FolkRig spec={spec} refs={refs} link={link} lift={bodyLift} hideRoot={root} kneel={kneelRef.current} />
-      </group>
-      <group ref={sash}>
-        <Sash color={TEAM_COLORS[p.team]} drop={0} />
       </group>
     </group>
   );
