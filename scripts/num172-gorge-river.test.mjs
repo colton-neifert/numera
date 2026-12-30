@@ -16,8 +16,8 @@ describe("NUM-172 gorge river by Oakstead", () => {
     const r = probe([
       "const C = await import('./src/game/world3d/canyonData.ts');",
       "let river = 0;",
-      "for (let x = -248; x <= 174; x += 2) for (let z = -293; z <= -285; z += 0.5) if (C.collideCanyon(x, z, false)) river++;",
-      "const south = C.collideCanyon(-2, -338, false) ? 1 : 0;",
+      "for (let x = -248; x <= 174; x += 2) for (let z = -293; z <= -285; z += 0.5) if ((C.collideCanyon?.(x, z, false))) river++;",
+      "const south = C.collideCanyon?.(-2, -338, false) ? 1 : 0;",
       "console.log(JSON.stringify({ river, south }));",
     ].join("\n"));
     assert.equal(r.river, 0);
@@ -25,7 +25,9 @@ describe("NUM-172 gorge river by Oakstead", () => {
     const brook = src("valeFeel.tsx").split("export function collideCreek")[1].split("\n}")[0]
     assert.doesNotMatch(brook, /CREEK\.half/);
     assert.match(brook, /return null;/);
-    assert.equal(r.south, 1, "the old south-side block stays");
+    assert.equal(r.south, 0, "the old south-side block is gone");
+    assert.ok(!src("canyon.tsx").includes("boxGeometry args={[14, 32, 5]}"));
+    assert.ok(!src("WorldCanvas.tsx").includes("collideCanyon"));
   });
 
   it("carves a bed with level water, shallow banks and a deep middle", () => {

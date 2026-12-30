@@ -19,6 +19,7 @@ import {
   hitAmbusher,
   hoverPose,
   makeAmbushWorld,
+  releaseDeferredAmbushes,
   poseAmount,
   spawnTick,
   stepAmbusher,
@@ -318,6 +319,7 @@ export function MalverakAmbushers() {
     const slashNew = slash && slash !== lastSlash.current;
     lastSlash.current = slash;
 
+    if (!live.cine && !live.talking && !live.pendingTalk && !live.passedOut) releaseDeferredAmbushes(w);
     for (const a of w.list) {
       if (a.phase === "gone") {
         delete live.npcPos[a.id];

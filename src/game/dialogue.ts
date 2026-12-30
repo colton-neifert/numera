@@ -1,6 +1,7 @@
 import { townVillagerById } from "./world3d/newTownFolk";
 import { enemiesOn } from "./foesSwitch";
 import { flagManWorld, KNEE_FLAGMAN_ID, KNEE_JOIN_ACT, KNEE_DECLINE_ACT } from "./world3d/kneeBallActs";
+import { canJoinTournament, hourOf, nextTournamentWords } from "./world3d/kneeTournament";
 import { folkById, folkLines } from "./world3d/folkSites";
 import { ambushLines, isAmbushId } from "./world3d/malverakAmbush104";
 import type { WorldId } from "./types";
@@ -2461,14 +2462,17 @@ export const NPCS: NpcDef[] = distinctLooks([...NPCS_RAW, ...sceneNpcs(L)]).map(
       const speaker = "Knee Ball Flag Man";
       return [
         { speaker, text: "Welcome to Knee ball, " + name + "! Everyone plays on their knees. Catch the ball where it lands, or go pick it up if it hits the ground." },
-        {
+        // NUM-216: between tournaments the flag man says when the next one is.
+        ...(!canJoinTournament()
+          ? [{ speaker, text: "There is no knee ball tournament right now. " + nextTournamentWords(hourOf(live.day)) }]
+          : [{
           speaker,
           text: "Hold the pass button to aim, and let go to throw. Bump into someone with the ball to tackle them. Hit the other team's hay bales with the ball to score! Want to play on the Blue team?",
           picks: [
             { label: "Play!", say: [{ speaker, text: "Great! Get ready to play!" }], act: KNEE_JOIN_ACT },
             { label: "Not now", say: [{ speaker, text: "No problem! I'll be here when you want to play." }], act: KNEE_DECLINE_ACT },
           ],
-        },
+        }]),
       ];
     },
   });
