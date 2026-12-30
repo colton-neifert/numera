@@ -2,8 +2,8 @@
  * NUM-8 FORAGE (Kal 2026-12-09: "Fill the world with forageables: many kinds of mushrooms, flowers, apples, bananas,
  * berries and more", for the Materials and Food tabs). Pure rules, no three / react, so node tests load it directly.
  *
- * The island is cut into 22 m cells. Each cell (hashed, so the same every visit) may hold a cluster of one kind picked
- * by what the ground there is like:
+ * The island is cut into 220 m areas. Each area (hashed, so the same every visit) holds at most one single wild pickup,
+ * preferring forest edges and river banks, of a kind picked by what the ground there is like:
  *   forest floor / pines   -> Heart Mushrooms, Puffballs, Golden Morels, Pinecones, Acorns, Wildberry bushes
  *   rocky ground, hills     -> Glowshrooms, Golden Morels, Skybells
  *   open meadow            -> Sunblossoms, Skybells, Meadow Mint, Wildberry bushes, fallen Apples, Acorns, Honeycomb
@@ -14,9 +14,9 @@
  * or on steep ground, and each rests exactly on the drawn ground (sampleH). Picked spots grow back after a while
  * (not saved: everything is ripe on a fresh load, like the old banana plants).
  */
-import { VX, VZ, VR, WATER_Y, heightAt, inCastleField } from "./field";
+import { VX, VZ, VR, WATER_Y, TREES, heightAt, inCastleField } from "./field";
 import { grassBlock, sampleH } from "./lush/grid";
-import { runNear, waterSurfaceAt } from "./lush/waterRuns";
+import { WATER_RUNS, runNear, waterSurfaceAt } from "./lush/waterRuns";
 import { groundPatch, type Patch } from "./groundPatch";
 import { ISLAND_ON, SEA_Y, coastQ, islandBiome, snowW, volcanoW } from "./island/islandShape";
 import { inTowerClearing } from "./towerClearing";
@@ -174,11 +174,194 @@ function pickKind(w: Record<ForageKind, number>, u: number): ForageKind | null {
   return FORAGE_KINDS[FORAGE_KINDS.length - 1]!;
 }
 
-/** Chance a cell holds a cluster, and a second one. */
-export const CLUSTER_P = 0.62;
-export const SECOND_P = 0.3;
+/**
+ * NUM-246 (Kal 2026-12-30): wild food should be a find, about one every two minutes of exploring.
+ * The island is split into large areas, each holding at most one single wild pickup. Every area with usable ground
+ * gets one, so finds stay spread out, and each prefers a forest edge or a river bank.
+ */
+export const FORAGE_AREA_CELLS = 10;
+export const FORAGE_AREA = FORAGE_CELL * FORAGE_AREA_CELLS;
 
+type AreaSpot = { ci: number; cj: number; spot: ForageSpot };
+const areaCache = new Map<string, AreaSpot | null>();
 const cellCache = new Map<string, ForageSpot[]>();
+const NONE: ForageSpot[] = [];
+
+function groundAt(x: number, z: number): ForageGround {
+  const g = forageGround(x, z);
+  if (g.lake < 1 && runNear(x, z, 26).u > 0) g.lake = 1;
+  return g;
+}
+
+function isForest(x: number, z: number): boolean {
+  if (ISLAND_ON && islandBiome(x, z).pine >= 0.5) return true;
+  const P: Patch = { rock: 0, dirt: 0, litter: 0, moss: 0, grass: 1 };
+  groundPatch(x, z, 0.1, P);
+  return Math.max(P.litter * 1.3, P.moss) >= 0.5;
+}
+
+/** How close this spot is to the line between forest and open ground (0 = not an edge, 1 = right on it). */
+export function forageForestEdge(x: number, z: number, g: ForageGround = forageGround(x, z)): number {
+  const here = g.forest >= 0.5;
+  let edge = 0;
+  for (const d of [8, 16]) {
+    for (const [dx, dz] of [[d, 0], [-d, 0], [0, d], [0, -d]] as const) {
+      if (isForest(x + dx, z + dz) !== here) edge = Math.max(edge, d === 8 ? 1 : 0.6);
+    }
+    if (edge === 1) break;
+  }
+  return edge;
+}
+
+/** Combined weights of every wild kind that suits this ground. Flattened a little so less common kinds stay findable. */
+function rareWeights(g: ForageGround): Record<ForageKind, number> {
+  const a = forageWeights(g), b = new106Weights(g);
+  let sa = 0, sb = 0;
+  for (const k of FORAGE_KINDS) { sa += Math.max(0, a[k]); sb += Math.max(0, b[k]); }
+  const w = {} as Record<ForageKind, number>;
+  for (const k of FORAGE_KINDS) {
+    const v = (sa > 0.01 ? Math.max(0, a[k]) / sa : 0) * 0.55 + (sb > 0.01 ? Math.max(0, b[k]) / sb : 0) * 0.45;
+    // Materials remain, but food is the more common find.
+    w[k] = Math.sqrt(v) * (FORAGE[k].tab === "materials" ? 0.65 : 1);
+    // River trout only grow beside water; keep some of those banks useful for recipes.
+    if (k === "riverTrout") w[k] *= 1.6;
+    if (k === "frostberry") w[k] *= 1.3;
+  }
+  return w;
+}
+
+function areaSpot(ai: number, aj: number): AreaSpot | null {
+  const key = ai + "," + aj;
+  if (areaCache.has(key)) return areaCache.get(key)!;
+  if (areaCache.size > 1000) areaCache.clear();
+
+  const candidates: { x: number; z: number; g: ForageGround; score: number }[] = [];
+  const add = (x: number, z: number) => {
+    if (x < ai * FORAGE_AREA || x >= (ai + 1) * FORAGE_AREA || z < aj * FORAGE_AREA || z >= (aj + 1) * FORAGE_AREA) return;
+    if (forageBlocked(x, z)) return;
+    for (const t of TREES) {
+      const dx = t.x - x, dz = t.z - z;
+      if (Math.abs(dx) < 8 && Math.abs(dz) < 8 && Math.hypot(dx, dz) < t.r * Math.max(1, t.s) + 1.5) return;
+    }
+    const g = groundAt(x, z);
+    if (!pickKind(rareWeights(g), 0.5)) return;
+    const edge = forageForestEdge(x, z, g);
+    const score = edge * 3 + (g.lake > 0 ? 2.2 : 0) + (g.forest > 0.5 ? 0.5 : 0);
+    candidates.push({ x, z, g, score });
+  };
+
+  const x0 = ai * FORAGE_AREA, z0 = aj * FORAGE_AREA;
+  // Keep finds toward the middle of their own area so two never crowd a shared border.
+  for (let c = 0; c < 12; c++) {
+    const x = x0 + (0.18 + hash(ai, aj, 200 + c * 2) * 0.64) * FORAGE_AREA;
+    const z = z0 + (0.18 + hash(ai, aj, 201 + c * 2) * 0.64) * FORAGE_AREA;
+    add(x, z);
+  }
+  // Areas by a river or brook offer bank spots (mint, trout and other waterside finds).
+  let banks = 0;
+  for (let r = 0; r < WATER_RUNS.length && banks < 3; r++) {
+    const run = WATER_RUNS[r]!;
+    for (let q = 0; q < run.pts.length - 1 && banks < 3; q++) {
+      const A = run.pts[q]!, B = run.pts[q + 1]!;
+      if (Math.max(A[0], B[0]) < x0 - 30 || Math.min(A[0], B[0]) > x0 + FORAGE_AREA + 30 ||
+          Math.max(A[1], B[1]) < z0 - 30 || Math.min(A[1], B[1]) > z0 + FORAGE_AREA + 30) continue;
+      const len = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1;
+      const steps = Math.max(1, Math.ceil(len / 24));
+      const t = hash(ai, aj, 300 + r * 37 + q);
+      for (let u = 0; u < steps && banks < 3; u++) {
+        const v = (u + t) / steps;
+        const px = A[0] + (B[0] - A[0]) * v, pz = A[1] + (B[1] - A[1]) * v;
+        if (px < x0 + FORAGE_AREA * 0.12 || px > x0 + FORAGE_AREA * 0.88 || pz < z0 + FORAGE_AREA * 0.12 || pz > z0 + FORAGE_AREA * 0.88) continue;
+        const first = hash(ai, aj, 500 + r) < 0.5 ? -1 : 1;
+        for (const side of [first, -first]) {
+          const off = run.half + 7;
+          const before = candidates.length;
+          add(px - ((B[1] - A[1]) / len) * off * side, pz + ((B[0] - A[0]) / len) * off * side);
+          if (candidates.length > before) { banks++; break; }
+        }
+      }
+    }
+  }
+  // If the first tries found no forest edge, walk between forest and open candidates to their boundary.
+  if (candidates.length && !candidates.some((c) => c.score >= 3)) {
+    const forests = candidates.filter((c) => c.g.forest >= 0.5);
+    const opens = candidates.filter((c) => c.g.forest < 0.5);
+    for (const f of forests) {
+      const near = [...opens].sort((a, b) => Math.hypot(a.x - f.x, a.z - f.z) - Math.hypot(b.x - f.x, b.z - f.z))[0];
+      if (!near) break;
+      let lo = 0, hi = 1;
+      for (let k = 0; k < 6; k++) {
+        const mid = (lo + hi) / 2;
+        if (isForest(f.x + (near.x - f.x) * mid, f.z + (near.z - f.z) * mid)) lo = mid;
+        else hi = mid;
+      }
+      const t = (lo + hi) / 2;
+      const before = candidates.length;
+      add(f.x + (near.x - f.x) * t, f.z + (near.z - f.z) * t);
+      if (candidates.length > before) {
+        const c = candidates[before]!;
+        c.score = Math.max(c.score, 3 + (c.g.lake > 0 ? 2.2 : 0));
+        break;
+      }
+    }
+  }
+
+  // Coastal and narrow pieces of land: look across the rest of the area.
+  if (!candidates.length) {
+    for (let c = 0; c < 48; c++) {
+      const gx = c % 7, gz = Math.floor(c / 7);
+      add(
+        x0 + ((gx + hash(ai, aj, 600 + c)) / 7) * FORAGE_AREA,
+        z0 + ((gz + hash(ai, aj, 700 + c)) / 7) * FORAGE_AREA,
+      );
+      if (candidates.length >= 2) break;
+    }
+  }
+
+  let result: AreaSpot | null = null;
+  if (candidates.length) {
+    // Prefer natural spots without always choosing the same kind of place.
+    let best = candidates[0]!, bestScore = -Infinity;
+    candidates.forEach((c, i) => {
+      const score = c.score + hash(ai, aj, 800 + i) * 2.2;
+      if (score > bestScore) { best = c; bestScore = score; }
+    });
+
+    let kind: ForageKind | null = null;
+    const waterside = candidates.filter((c) => c.g.snow <= 0.35 && c.g.lake > 0);
+    const turn = (((ai * 7 + aj * 11) % FORAGE_KINDS.length) + FORAGE_KINDS.length) % FORAGE_KINDS.length;
+    const desired = FORAGE_KINDS[turn]!;
+    const snowy = candidates.find((c) => c.g.snow > 0.35);
+    if (waterside.length && hash(ai, aj, 905) < 0.45) {
+      // Keep river trout findable for cooking: some river banks hold one instead of another wild food.
+      best = waterside[Math.floor(hash(ai, aj, 906) * waterside.length)]!;
+      kind = "riverTrout";
+    } else if (snowy && (desired === "frostberry" || desired === "frostPlum" || desired === "cloudberry")) {
+      best = snowy;
+      kind = desired;
+    } else {
+      // Rotate through the kinds that suit the chosen ground, so every food and material stays findable.
+      const weights = rareWeights(best.g);
+      const suitable = FORAGE_KINDS.filter((k) => weights[k] > 0.08 && k !== "riverTrout");
+      if (suitable.length && hash(ai, aj, 901) < 0.65) {
+        kind = suitable[(turn + Math.floor(hash(ai, aj, 907) * 3)) % suitable.length]!;
+      }
+    }
+    kind ??= pickKind(rareWeights(best.g), hash(ai, aj, 902));
+    if (kind) {
+      const ci = Math.floor(best.x / FORAGE_CELL), cj = Math.floor(best.z / FORAGE_CELL);
+      result = {
+        ci, cj,
+        spot: {
+          id: ci + "," + cj + ",0", kind, x: best.x, y: sampleH(best.x, best.z), z: best.z,
+          yaw: hash(ai, aj, 903) * Math.PI * 2, s: 0.85 + hash(ai, aj, 904) * 0.35,
+        },
+      };
+    }
+  }
+  areaCache.set(key, result);
+  return result;
+}
 
 /** The spots in one cell (same every call). */
 export function forageCell(ci: number, cj: number): ForageSpot[] {
@@ -186,58 +369,11 @@ export function forageCell(ci: number, cj: number): ForageSpot[] {
   const hit = cellCache.get(key);
   if (hit) return hit;
   if (cellCache.size > 6000) cellCache.clear();
-  const out: ForageSpot[] = [];
-  for (let c = 0; c < 2; c++) {
-    if (hash(ci, cj, 1 + c * 7) > (c === 0 ? CLUSTER_P : SECOND_P)) continue;
-    const cx = (ci + 0.18 + hash(ci, cj, 2 + c * 7) * 0.64) * FORAGE_CELL;
-    const cz = (cj + 0.18 + hash(ci, cj, 3 + c * 7) * 0.64) * FORAGE_CELL;
-    if (forageBlocked(cx, cz)) continue;
-    const kind = pickKind(forageWeights(forageGround(cx, cz)), hash(ci, cj, 4 + c * 7));
-    if (!kind) continue;
-    const m = FORAGE[kind];
-    const n = m.cluster[0] + Math.floor(hash(ci, cj, 5 + c * 7) * (m.cluster[1] - m.cluster[0] + 1));
-    for (let k = 0; k < n; k++) {
-      const a = hash(ci, cj, 20 + k + c * 40) * Math.PI * 2;
-      const d = k === 0 ? 0 : m.spread * (0.55 + hash(ci, cj, 30 + k + c * 40) * 0.7);
-      const x = cx + Math.cos(a) * d;
-      const z = cz + Math.sin(a) * d;
-      if (k > 0 && forageBlocked(x, z)) continue;
-      // Plants never stand on each other.
-      const gap = kind === "banana" ? 3 : kind === "wildberry" || kind === "frostberry" ? 1.9 : 0.7;
-      if (out.some((o) => Math.hypot(o.x - x, o.z - z) < gap)) continue;
-      out.push({ id: ci + "," + cj + "," + (c * 10 + k), kind, x, y: sampleH(x, z), z, yaw: hash(ci, cj, 60 + k + c * 40) * Math.PI * 2, s: 0.85 + hash(ci, cj, 70 + k + c * 40) * 0.35 });
-    }
-  }
-  // NUM-106: some cells also hold a cluster of one of the 12 new wild foods, picked by the ground there.
-  // Separate hashes, so every old cluster stays exactly where it was.
-  if (hash(ci, cj, 101) <= NEW106_P) {
-    const cx = (ci + 0.18 + hash(ci, cj, 102) * 0.64) * FORAGE_CELL;
-    const cz = (cj + 0.18 + hash(ci, cj, 103) * 0.64) * FORAGE_CELL;
-    // NUM-106: near water = the drawn water surface (in play) or the river / stream paths (also known headless),
-    // so River Trout and Swift Mint grow by rivers and lakes both in the game and in tests. Old clusters untouched.
-    const gr106 = forageGround(cx, cz);
-    if (gr106.lake < 1 && runNear(cx, cz, 26).u > 0) gr106.lake = 1;
-    const kind = forageBlocked(cx, cz) ? null : pickKind(new106Weights(gr106), hash(ci, cj, 104));
-    if (kind) {
-      const m = FORAGE[kind];
-      const n = m.cluster[0] + Math.floor(hash(ci, cj, 105) * (m.cluster[1] - m.cluster[0] + 1));
-      for (let k = 0; k < n; k++) {
-        const a = hash(ci, cj, 120 + k) * Math.PI * 2;
-        const d = k === 0 ? 0 : m.spread * (0.55 + hash(ci, cj, 130 + k) * 0.7);
-        const x = cx + Math.cos(a) * d;
-        const z = cz + Math.sin(a) * d;
-        if (k > 0 && forageBlocked(x, z)) continue;
-        if (out.some((o) => Math.hypot(o.x - x, o.z - z) < 0.9)) continue;
-        out.push({ id: ci + "," + cj + ",n" + k, kind, x, y: sampleH(x, z), z, yaw: hash(ci, cj, 160 + k) * Math.PI * 2, s: 0.85 + hash(ci, cj, 170 + k) * 0.35 });
-      }
-    }
-  }
+  const a = areaSpot(Math.floor(ci / FORAGE_AREA_CELLS), Math.floor(cj / FORAGE_AREA_CELLS));
+  const out = a && a.ci === ci && a.cj === cj ? [a.spot] : NONE;
   cellCache.set(key, out);
   return out;
 }
-
-/** Chance a cell holds a NUM-106 food cluster. */
-export const NEW106_P = 0.42;
 
 /** NUM-106 kind weights by ground: forest floors, meadows, dry land, cold hills, lakesides. */
 export function new106Weights(gr: ForageGround): Record<ForageKind, number> {
@@ -342,4 +478,5 @@ export function resetForage() {
   forageState.left.clear();
   forageState.ver++;
   cellCache.clear();
+  areaCache.clear();
 }

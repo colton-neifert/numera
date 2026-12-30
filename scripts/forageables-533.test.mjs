@@ -17,10 +17,13 @@ const I = await import("./src/game/world3d/island/islandShape.ts");
 const P = await import("./src/game/pantry.ts");
 const L = await import("./src/game/loot.ts");
 const T = await import("./src/game/world3d/traderRules.ts");
-const out = { kinds: {}, bad: [], n: 0, biomes: {} };
-for (let i = -72; i <= 72; i += 3) for (let j = -72; j <= 72; j += 3) {
+const out = { kinds: {}, bad: [], n: 0, biomes: {}, areas: {}, quadrants: [0, 0, 0, 0] };
+for (let i = -72; i <= 72; i++) for (let j = -72; j <= 72; j++) {
   for (const s of F.forageCell(i, j)) {
     out.n++;
+    const area = Math.floor(s.x / F.FORAGE_AREA) + "," + Math.floor(s.z / F.FORAGE_AREA);
+    out.areas[area] = (out.areas[area] || 0) + 1;
+    out.quadrants[(s.x < 0 ? 0 : 1) + (s.z < 0 ? 0 : 2)]++;
     out.kinds[s.kind] = (out.kinds[s.kind] || 0) + 1;
     const g = s.y - G.sampleH(s.x, s.z);
     const ws = W.waterSurfaceAt(s.x, s.z);
@@ -31,12 +34,16 @@ for (let i = -72; i <= 72; i += 3) for (let j = -72; j <= 72; j += 3) {
     (out.biomes[tag] ??= {})[s.kind] = 1;
   }
 }
-out.again = JSON.stringify(F.forageCell(3, 4)) === JSON.stringify((F.resetForage(), F.forageCell(3, 4)));
+const sample = F.forageNear(0, 0, 440)[0];
+const si = sample ? Math.floor(sample.x / F.FORAGE_CELL) : 3, sj = sample ? Math.floor(sample.z / F.FORAGE_CELL) : 4;
+const before = JSON.stringify(F.forageCell(si, sj));
+F.resetForage();
+out.again = !!sample && before === JSON.stringify(F.forageCell(si, sj));
 // pick one of each kind
 const got = { pantry: {}, part: {}, apple: 0, mushroom: 0 };
 const sink = { addPantry: (id, n = 1) => (got.pantry[id] = (got.pantry[id] || 0) + n), addPart: (id, n = 1) => (got.part[id] = (got.part[id] || 0) + n), addApple: () => got.apple++, addMushroom: () => got.mushroom++ };
 const one = {};
-for (let i = -72; i <= 72 && Object.keys(one).length < F.FORAGE_KINDS.length; i += 2) for (let j = -72; j <= 72; j += 2) for (const s of F.forageCell(i, j)) one[s.kind] ??= s;
+for (let i = -72; i <= 72 && Object.keys(one).length < F.FORAGE_KINDS.length; i++) for (let j = -72; j <= 72; j++) for (const s of F.forageCell(i, j)) one[s.kind] ??= s;
 out.pick = {};
 for (const [k, s] of Object.entries(one)) {
   const near = F.nearestForage(s.x + 0.3, s.z);
@@ -48,6 +55,7 @@ for (const [k, s] of Object.entries(one)) {
   out.pick[k] = { offered: !!near, took, twice, ripeAfter, nearAfterId: nearAfter && nearAfter.id === s.id, regrew: F.forageRipe(s.id) };
 }
 out.got = got;
+out.meadowWeights = F.forageWeights({ forest: 0, pine: 0, rocky: 0, meadow: 1, dry: 0, snow: 0, lake: 0, coast: 0 });
 out.meta = Object.fromEntries(F.FORAGE_KINDS.map((k) => [k, F.FORAGE[k]]));
 out.pantryIds = P.PANTRY_IDS;
 out.partIds = L.PART_IDS;
@@ -64,9 +72,11 @@ const R = JSON.parse(raw.trim().split("\n").pop());
 const FOOD = ["morel", "glowshroom", "puffball", "wildberry", "frostberry", "honeycomb", "chanterelle", "sunberry", "swiftMint", "honeyroot", "emberPepper", "meadowTruffle", "frostPlum", "riverTrout", "cloudberry", "sweetAcorn", "hearthPumpkin", "wildSage"]; // NUM-106 adds 12 more wild foods
 const MATS = ["sunblossom", "skybell", "mint", "acorn", "pinecone"];
 
-test("NUM-8 forage: every kind grows somewhere on the island, lots of them", () => {
-  for (const k of Object.keys(R.meta)) assert.ok((R.kinds[k] ?? 0) >= 8, k + " grows (" + (R.kinds[k] ?? 0) + ")");
-  assert.ok(R.n > 2000, "the island is full of forageables (" + R.n + " in a sample of cells)");
+test("NUM-246 forage: every kind still grows on the island, but wild finds are rare and spread out", () => {
+  for (const k of Object.keys(R.meta)) assert.ok((R.kinds[k] ?? 0) >= 2, k + " grows (" + (R.kinds[k] ?? 0) + ")");
+  assert.ok(R.n >= 100 && R.n <= 300, "wild forage is rare but still spread across the island (" + R.n + ")");
+  assert.ok(Object.values(R.areas).every((n) => n === 1), "at most one wild find in each large area");
+  assert.ok(R.quadrants.every((n) => n >= 10), "every quarter of the island has wild finds: " + R.quadrants);
   assert.equal(R.again, true, "the same cell always grows the same plants");
 });
 
@@ -76,7 +86,8 @@ test("NUM-8 forage: kinds match the ground (pines, snow, dry/coast, meadow)", ()
   assert.ok(b.pine.pinecone && (b.pine.heartShroom || b.pine.puffball || b.pine.morel), "pines: pinecones and mushrooms");
   assert.ok(b.snow.frostberry, "snow: frostberry bushes");
   assert.ok(!b.snow.banana && !b.snow.sunblossom, "no bananas or sunblossoms in the snow");
-  assert.ok(b.meadow.sunblossom && b.meadow.skybell && b.meadow.wildberry, "meadow: flowers and berry bushes");
+  assert.ok(R.meadowWeights.sunblossom > 0 && R.meadowWeights.skybell > 0 && R.meadowWeights.wildberry > 0, "meadow: flowers and berry bushes grow here");
+  for (const k of ["sunblossom", "skybell", "wildberry"]) assert.ok((R.kinds[k] ?? 0) > 0, k + " still grows");
   assert.ok(b.dry.banana || (b.coast && b.coast.banana), "bananas in warm dry land / by the coast");
 });
 
