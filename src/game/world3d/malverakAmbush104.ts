@@ -7,6 +7,8 @@
  * Pure rules (no three / React) so the tests can run them directly.
  */
 
+import { kneeMatchBusy } from "./kneeMatchBusy";
+
 export const AMBUSH_PREFIX = "malv-trav-";
 export const CRIMSON_TRI_BOW_ID = "crimson_tri_bow";
 export const REVEAL_LINE = "For King Malverak!";
@@ -72,6 +74,8 @@ export type Ambusher = {
   shots: number;
   /** how many talk reveals he has done (0 = still friendly) */
   talked: boolean;
+  /** NUM-216: the reveal was triggered during knee ball; it happens once knee ball is over. */
+  deferred?: boolean;
   arrows: AmbushArrow[];
   seed: number;
 };
@@ -188,11 +192,27 @@ export const isRevealLine = (text: string | null | undefined) => Boolean(text &&
 export function revealAmbusher(w: AmbushWorld, id: string): boolean {
   const a = ambusherById(w, id);
   if (!a || a.phase !== "disguised") return false;
+  // NUM-216: an ambush waits during a knee ball match or its join window.
+  if (kneeMatchBusy()) {
+    a.deferred = true;
+    return false;
+  }
+  delete a.deferred;
   a.phase = "transforming";
   a.t = 0;
   a.talked = true;
   w.events.push({ k: "reveal", id });
   return true;
+}
+
+/** Start ambushes that knee ball postponed. */
+export function releaseDeferredAmbushes(w: AmbushWorld): void {
+  if (kneeMatchBusy()) return;
+  for (const a of w.list) {
+    if (!a.deferred) continue;
+    if (a.phase === "disguised") revealAmbusher(w, a.id);
+    else delete a.deferred;
+  }
 }
 
 export const isHostile = (a: Ambusher) => a.phase !== "disguised" && a.phase !== "gone" && a.phase !== "defeated";
