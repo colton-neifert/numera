@@ -423,18 +423,19 @@ export function tickKneeBall(m: KneeMatch, dt0: number) {
     return;
   }
 
-  if (live.paused) {
-    kneeLive.passRequest = null;
-    kneeLive.tackleRequest = false;
-    return;
-  }
-
+  // An open talk box pauses the world (live.paused), so count the flag man's last line before the paused return.
   // The flag man's last words ("Great! Get ready to play!") stay about 1.5 s, then close by themselves so the
   // match can start and the hero moves onto the pitch. Never wait longer than that.
   if (live.talking && kneePlay.stage === "fadeOut") {
     kneePlay.talkWait += dt;
     if (kneePlay.talkWait < 1.5) return;
     kneeLive.closeTalk = true;
+  }
+
+  if (live.paused) {
+    kneeLive.passRequest = null;
+    kneeLive.tackleRequest = false;
+    return;
   }
 
   if (kneeLive.messageT > 0 && m.phase !== "over") {
