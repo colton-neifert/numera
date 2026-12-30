@@ -675,7 +675,7 @@ export function wildRockCircles(r: WildRock): SolidTree[] {
   const short = alongX ? (maxZ - minZ) / 2 : (maxX - minX) / 2;
   const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
   const ratio = long / Math.max(0.01, short);
-  const n = ratio < 1.4 ? 1 : ratio < 2.15 ? 2 : 3;
+  const n = ratio >= 2.15 ? 3 : ratio >= 1.3 || r.shape === 0 ? 2 : 1;
   const rad = n === 1 ? (long + short) * 0.48 : Math.max(short, long / (n === 2 ? 1.55 : 1.9)) * 0.94;
   const span = n === 1 ? 0 : Math.max(0, long * 0.94 - rad);
   const out: SolidTree[] = [];
