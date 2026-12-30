@@ -356,35 +356,12 @@ function P2LiveSwapIn({
       puffAt(next.x - Math.sin(next.yaw) * 0.25, next.z - Math.cos(next.yaw) * 0.25, next.y + 0.05, true);
     }
 
-    // Rechargeable square bombs (only when P2's own save has bombs)
+    // NUM-245: Player 2's bombs are gone (the old bomb button holds the shield).
     {
       const bs = splitCoop.p2Bomb;
-      const bombBlocked = Boolean(live.house) || next.swim;
-      if (bs.phase === "held" && bombBlocked) cancelHeld(bs);
-      const bombPress = Boolean(inp.bomb) && !prev.bombWas;
-      next.bombWas = Boolean(inp.bomb);
-      const p2BombPose = { x: next.x, y: next.y, z: next.z, yaw: next.yaw + Math.PI, speed: next.speed };
-      if (!frozen && !bombBlocked && prof.hasBombs) {
-        if (bombPress) {
-          const cmd = bs.phase === "held" ? "throw" : "lb";
-          const res = applyBombCmd(bs, cmd, p2BombPose, ground);
-          if (res.event === "spawn") sfx.pick();
-          else if (res.event === "throw") sfx.throw();
-          else if (res.event === "detonate" && res.blast) {
-            splitCoop.p2BlastCb?.(res.blast.x, res.blast.y, res.blast.z);
-          }
-        } else if (bs.phase === "held" && next.swings > prev.swings) {
-          if (applyBombCmd(bs, "throw", p2BombPose, ground).event === "throw") sfx.throw();
-        }
-      }
-      stepBombBall(bs, dt, ground);
-      if (bs.phase === "world" && bs.bomb) {
-        const h = collide(bs.bomb.x, bs.bomb.z);
-        if (h) {
-          bs.bomb.x = h.x;
-          bs.bomb.z = h.z;
-          bounceSolid(bs.bomb);
-        }
+      if (bs.phase !== "idle" || bs.bomb) {
+        bs.phase = "idle";
+        bs.bomb = null;
       }
       const bk = `${bs.phase}:${Math.ceil(bs.cool * 10)}`;
       if (bk !== lastBombPhase.current) {

@@ -14,9 +14,8 @@ import { useSmallScreen } from "../useSmallScreen";
 import { isGamepadActive, selectedCIndex, subscribePad } from "../padState";
 import { HudIcon } from "./ItemArt";
 import { useKneePlaying } from "./useKneePlaying";
-import { BombCooldownRing } from "./BombCooldown";
 
-const C_NAME: Record<CItem, string> = { axe: "Axe", bow: "Bow", sling: "Sling", boom: "Boomerang", bomb: "Bombs", pole: "Rod", bottle: "Bottle", ocarina: "Harp", hook: "Grapple Hook", fire: "Fire Ring", freeze: "Time Freezer", grow: "Grow", light: "Light", dash: "Dash", spark: "Spark jump" };
+const C_NAME: Record<CItem, string> = { axe: "Axe", bow: "Bow", sling: "Sling", boom: "Boomerang", bomb: "Shield", pole: "Rod", bottle: "Bottle", ocarina: "Harp", hook: "Grapple Hook", fire: "Fire Ring", freeze: "Time Freezer", grow: "Grow", light: "Light", dash: "Dash", spark: "Spark jump" };
 function usePadOn() {
   const [on, setOn] = useState(isGamepadActive);
   useEffect(() => subscribePad(() => setOn(isGamepadActive())), []);
@@ -100,8 +99,6 @@ function CDiamond({ pad, sm }: { pad: boolean; count: { n: number; max: number }
             }}
           >
             {it ? <HudIcon id={it} className="size-[70%]" /> : <span className={`block size-0 ${TRI[d]}`} />}
-            {/* NUM-109: recharge ring on the touch Bombs button while the next square bomb recharges. */}
-            {it === "bomb" ? <BombCooldownRing /> : null}
             {/* Run 421 DECLUTTER_HUD (Payton): the 3-6 / D-pad / RB / Y key badges on the C buttons are hidden; see the Controls page. */}
           </button>
         );

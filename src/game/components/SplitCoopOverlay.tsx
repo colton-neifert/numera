@@ -24,7 +24,6 @@ import {
   type P2FoodKind,
   type SplitPlayerId,
 } from "../world3d/partnerTagRules";
-import { BOMB_COOLDOWN } from "../bombBall";
 import { p2EquippedMelee, p2EquippedBow, equipP2Melee, equipP2Bow } from "../world3d/p2GearRules";
 import { ownedGear, RARITY_COLOR, attackText } from "../heroGear";
 import { HERO_OUTFITS, type HeroOutfitId } from "../heroOutfits";
@@ -508,25 +507,6 @@ export function SplitCoopOverlay() {
             >
               🎒 Pack
             </button>
-            <span
-              data-testid="p2-bomb-badge"
-              className={
-                "rounded-md px-2 py-0.5 text-[11px] font-bold shadow " +
-                (splitCoop.p2Bomb.phase === "cooldown"
-                  ? "bg-slate-800/85 text-cyan-200"
-                  : splitCoop.p2Bomb.phase === "held" || splitCoop.p2Bomb.phase === "world"
-                    ? "bg-cyan-500/90 text-[#062229]"
-                    : "bg-[#0d2420]/85 text-cyan-300")
-              }
-            >
-              {splitCoop.p2Bomb.phase === "cooldown"
-                ? `💣 ${Math.max(0, Math.round((1 - splitCoop.p2Bomb.cool / BOMB_COOLDOWN) * 100))}%`
-                : splitCoop.p2Bomb.phase === "held"
-                  ? "💣 Throw!"
-                  : splitCoop.p2Bomb.phase === "world"
-                    ? "💣 Detonate!"
-                    : "💣 Ready"}
-            </span>
             {splitCoop.p2Profile?.hasBow ? (
               <span className="rounded-md bg-black/60 px-2 py-0.5 text-[11px] font-bold text-sky-200 shadow" data-testid="p2-arrows">
                 🏹 {splitCoop.p2Profile.arrows}

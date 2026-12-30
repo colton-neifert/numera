@@ -111,7 +111,7 @@ export function TouchPad({ hidden, mapLift = 0 }: { hidden?: boolean; mapLift?: 
           </div>
         ) : null}
         {hasShield && !mounted ? (
-          <Act sm={sm} label="R · Guard" icon="shield" tone="r" onDown={() => { touchState.shieldHeld = true; }} onUp={() => { touchState.shieldHeld = false; }} />
+          <Act sm={sm} label="Shield" icon="shield" tone="r" onDown={() => { touchState.shieldHeld = true; }} onUp={() => { touchState.shieldHeld = false; }} />
         ) : null}
         <div className="flex items-end gap-2">
           {/* Run 294 SPRINT: a toggle on iPad (tap once, then run with the stick); lets go when winded or stopped. */}

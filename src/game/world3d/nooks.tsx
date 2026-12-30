@@ -5,6 +5,7 @@ import { secretFound, payOnce } from "./discovery";
 import { useFrame } from "@react-three/fiber";
 import { sampleH } from "./lush/grid";
 import { live } from "./live";
+import { smashHit } from "./smash";
 import { lamb } from "./mats";
 import { sfx } from "../audio";
 import { useGame } from "../store";
@@ -204,7 +205,8 @@ function takeTalk() {
 
 function triggered(n: Nook) {
   const d = Math.hypot(live.x - n.x, live.z - n.z);
-  if (n.how === "bomb") return !!live.blast && Math.hypot(live.blast.x - n.x, live.blast.z - n.z) < 2.55;
+  // NUM-245: bombs are gone; 3 weapon hits or one spear-flurry strike opens it.
+  if (n.how === "bomb") return smashHit("nook:" + n.id, n.x, n.z, 2.6).broke;
   if (n.how === "fire") return live.blade === "fire" && !!live.slash && Math.hypot(live.slash.x - n.x, live.slash.z - n.z) < 2.5;
   if (n.how === "ice") return live.blade === "ice" && !!live.slash && Math.hypot(live.slash.x - n.x, live.slash.z - n.z) < 2.5;
   if (n.how === "knife") return live.arrows.some((a) => a.kind === "knife" && Math.hypot(a.x - n.x, a.z - n.z) < 1.35);

@@ -442,7 +442,7 @@ import { stepEvents, tickEvents } from "./worldEvents";
 import { stepOldroot, Oldroot, watchIsleOldroot } from "./oldroot";
 import { collideGiant } from "./giantTreeData";
 import { Finds, collideFinds } from "./finds";
-import { BombRocks, collideRockHoles, collideGrotto, shatterRocks } from "./bombRocks";
+import { BombRocks, collideRockHoles, collideGrotto, shatterRocks, smashRocksTick } from "./bombRocks";
 import { bombBall, applyBombCmd, stepBombBall, cancelHeld, bounceSolid, BOMB_BLAST_DMG, BOMB_BLAST_R } from "../bombBall";
 import { WowPlay, collideWow } from "./wowPlay";
 import { Breakables, collideBreakables } from "./breakables";
@@ -1403,14 +1403,9 @@ function grantChestItem(item: string | undefined, coins: number, chestId?: strin
       revealItem("boom", true);
     }
   } else if (item === "bombs") {
-    if (chestItemAlreadyOwned("bombs", { hasBombs: g.hasBombs })) {
-      g.addCoins(OWNED_CHEST_RUPEES);
-      revealItem("coin", true);
-    } else {
-      g.grantBombs();
-      revealItem("bombs", true);
-      live.hint = "Square bombs! Press B to take one out. As many as you like. Cracked walls hate them.";
-    }
+    // NUM-245: bombs are gone; an old bomb chest pays coins instead.
+    g.addCoins(OWNED_CHEST_RUPEES);
+    revealItem("coin", true);
   } else if (item === "hook") {
     if (chestItemAlreadyOwned("hook", { hasHook: (g.quests?.hook ?? 0) >= 1 })) {
       g.addCoins(OWNED_CHEST_RUPEES);
@@ -5889,14 +5884,13 @@ function Player({
       {
         const bombBlocked = Boolean(live.house) || live.swim || live.mounted || live.wildRide >= 0 || Boolean(live.heldRock) || Boolean(live.heldWood) || Boolean(live.carry) || live.climbing;
         if (bombBall.phase === "held" && bombBlocked) cancelHeld(bombBall);
-        let lbPress = wantBomb;
-        let throwPress = consumeBombThrow();
-        let dropPress = consumeBombDrop();
+        // NUM-245 (Kal): bombs are gone. The old bomb button now holds the shield (input.ts isShieldHeld).
+        let lbPress = false && wantBomb;
+        let throwPress = false;
+        let dropPress = false;
+        consumeBombThrow();
+        consumeBombDrop();
         if (flurryBlocksAttack()) lbPress = throwPress = dropPress = false;
-        if (bombBall.phase === "held" && wantSwing) {
-          throwPress = true; // touch attack / an equipped-bomb swing throws the held bomb
-          wantSwing = false;
-        }
         if (bombBlocked && (lbPress || throwPress || dropPress) && bombBall.phase !== "world") {
           if (!live.house) live.hint = "Can't use that here.";
           lbPress = throwPress = dropPress = false;
@@ -6279,6 +6273,8 @@ function Player({
     if (worldId === "meadow" && Boolean(talk) && !leapTook && live.nearDiver && !dive.cur && !freeze && !live.nearNpc) startDive();
     // Run 155 SLED_HILL: the sled runs inside the freeze (like leapfrog); talk by the keeper pays for the pins.
     if (worldId === "meadow") stepSled(dt, Boolean(talk) && !leapTook && !freeze);
+    // NUM-245: weapon hits break bomb rocks and the grotto walls now that bombs are gone.
+    if (!live.paused) smashRocksTick();
     // NUM-8 RAFT_SAIL (Run 532): board / sail / hop off the big-lake rafts.
     const raftTook = worldId === "meadow" && !live.house && !live.dungeon && stepRaft(dt, talkOn && !leapTook && !freeze && (live.raft >= 0 || !live.nearNpc), Boolean(freeze));
     if (worldId !== "meadow" || live.house || live.dungeon) { live.raft = -1; live.nearRaft = -1; }

@@ -6,6 +6,7 @@ import { useFrame } from "@react-three/fiber";
 import { heightAt, WELL_AT, vPull } from "./field";
 import { FOUNTAIN } from "./village";
 import { live } from "./live";
+import { smashHit } from "./smash";
 import { lamb } from "./mats";
 import { sfx } from "../audio";
 import { useGame } from "../store";
@@ -164,6 +165,11 @@ export function Finds() {
   const yGrate = heightAt(GRATE.x, GRATE.z);
 
   useFrame(() => {
+    // NUM-245: bombs are gone; 3 weapon hits or one spear-flurry strike opens a special tree.
+    for (const t of TREES) {
+      if (q("find-" + t.id)) continue;
+      if (Math.hypot(live.x - t.x, live.z - t.z) < 6 && smashHit("find-tree:" + t.id, t.x, t.z, 2.8).broke) openTree(t);
+    }
     if (!live.blast) blast.current = false;
     else if (!blast.current) {
       blast.current = true;

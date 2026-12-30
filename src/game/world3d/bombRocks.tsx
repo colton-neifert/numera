@@ -15,6 +15,7 @@ import { RockCrack } from "./crack";
 import { secretFound, payOnce } from "./discovery";
 import { heartShape } from "./bottles";
 import { jailBlast } from "./jailQuest";
+import { smashHit } from "./smash";
 
 export const SECRET_HOLES: RockSpot[] = GROTTO_ROCKS.map((r) => ({ ...r, s: 1, r: 0, k: 0 }));
 
@@ -612,3 +613,46 @@ export function BombRocks() {
   );
 }
 const SECRET_INDEX = new Map(SECRET_HOLES.map((r, i) => [rockKey(r.x, r.z), i]));
+
+/**
+ * NUM-245: weapon hits break rocks now that bombs are gone (3 normal hits, or one spear-flurry strike).
+ * Called every frame from the player loop. Also opens the cracked wall inside a grotto.
+ */
+export function smashRocksTick() {
+  syncBlownRocks();
+  if (live.realm === "grotto") {
+    const i = live.grottoIdx;
+    if (GROTTO_KINDS[i] === "wall" && !wallOpen(i) && smashHit(`gw:${holeKey(i)}`, GROTTO.x, GROTTO.z + WALL_Z, 2.8).broke) {
+      grottoSmash(i);
+    }
+  }
+  if (live.house) return;
+  for (const r of ROCKS) {
+    const key = rockKey(r.x, r.z);
+    if (blownRocks.has(key)) continue;
+    if (Math.hypot(r.x - live.x, r.z - live.z) > 6) continue;
+    const res = smashHit(`rock:${key}`, r.x, r.z, Math.max(1.75, rockRadius(r.s) + 1.3));
+    if (res.broke) {
+      blownRocks.add(key);
+      useGame.getState().discover(`rk:${key}`);
+      synced = (useGame.getState().seenItems ?? []).length;
+      sfx.grind();
+      if (SECRET_AT.has(key)) {
+        sfx.secret();
+        live.listen = "The ground gives way.";
+      } else live.listen = live.listen || "The rock breaks apart.";
+    } else if (res.hit) {
+      sfx.material?.("stone", true);
+    }
+  }
+}
+
+function grottoSmash(i: number) {
+  useGame.getState().setQuest(`gw:${holeKey(i)}`, 1);
+  secretFound(`gw:${holeKey(i)}`);
+  sfx.grind();
+  sfx.secret();
+  live.trauma = Math.min(1, live.trauma + 0.5);
+  live.listen = "The wall falls in.";
+  wallTick++;
+}

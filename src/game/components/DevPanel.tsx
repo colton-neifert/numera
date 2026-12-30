@@ -205,7 +205,6 @@ export function DevPanel() {
             g.grantAxe();
             g.grantBow();
             g.grantBoom();
-            g.grantBombs();
             g.grantPole();
             g.grantCompass();
             useGame.setState({ hasOcarina: true, hasHorse: true, horseName: g.horseName || "Star" });

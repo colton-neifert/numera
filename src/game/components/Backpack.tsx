@@ -80,7 +80,7 @@ const TAB_ICON: Record<PackTabId, string> = {
   system: "",
 };
 const EMPTY_TEXT: Record<PackTabId, string> = {
-  weapons: "No weapons yet. Swords, axes, knives, boomerangs and bombs go here.",
+  weapons: "No weapons yet. Swords, axes, knives and boomerangs go here.",
   shields: "No shield yet. Shields go here.",
   bows: "No bow yet. Bows and arrows go here.",
   outfits: "No outfits yet. Clothes, suits and masks go here.",
@@ -308,18 +308,6 @@ function useOwned(): PackEntry[] {
       action: "equip",
       hold: "boom",
       equipped: holding === "boom",
-    });
-  if (g.hasBombs)
-    list.push({
-      id: "bomb",
-      name: "Bombs",
-      // NUM-109: square bombs are infinite with a short cooldown after each blast; never a counted item.
-      blurb: pad
-        ? "LB takes out a square bomb, RB throws it, B drops it. LB again blows it up. As many as you like; a short wait after each blast."
-        : "B takes out a square bomb, V throws it, K drops it. B again blows it up. As many as you like; a short wait after each blast.",
-      action: "equip",
-      hold: "bomb",
-      equipped: holding === "bomb",
     });
   if ((g.quests?.tonic ?? 0) >= 1)
     list.push({

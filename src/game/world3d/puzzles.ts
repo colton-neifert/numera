@@ -465,7 +465,7 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
     // Brief 20 phase 6: the Fire Temple's item is the BOMB BAG (a save that already has bombs gets rupees from it),
     // plus two gold chests (20 and 50).
     chests: [
-      ...prizeChests("f", 0, "bombs"),
+      ...prizeChests("f", 50), // NUM-245: bombs are gone; the Fire Temple prize chest pays 50 coins
       { id: "fg1", x: -14.2, z: roomZ(3) + 6, need: "none", coins: 20 },
       { id: "fg2", x: 16.4, z: roomZ(7) - 4, need: "none", coins: 50 },
       // Run 177 DUNGEON_GRAPH b: gold in the west forge alcove (room 3) so the side wing pays off.
@@ -515,7 +515,7 @@ export const PUZZLES: Record<WorldId, PuzzleSpec> = {
         z: roomZ(6) + 15,
         yaw: 0,
         colors: ["#e07030", "#c42838"],
-        caption: "Bomb the wall with 3 dots first, then the one with 5.",
+        caption: "Hit the wall with 3 dots first, then the one with 5.",
         dots: [3, 5],
       },
     ],

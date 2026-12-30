@@ -11,9 +11,9 @@
  */
 export const REMOVED_SAVE_KEYS = ["hasThrowAxes"] as const;
 /** NUM-126: the slingshot is removed; an old save that owns one loses it (hasSling goes back to false). */
-export const REMOVED_FLAGS_FALSE = ["hasSling"] as const;
+export const REMOVED_FLAGS_FALSE = ["hasSling", "hasBombs"] as const;
 /** Held items that were removed from the game; an old save holding one comes back empty-handed. */
-export const REMOVED_HOLDS = ["axes", "sling"] as const;
+export const REMOVED_HOLDS = ["axes", "sling", "bomb"] as const;
 
 export function freshStateFrom(init: object): Record<string, unknown> {
   const out: Record<string, unknown> = {};
@@ -30,6 +30,10 @@ export function scrubRemovedGear<T extends object>(data: T): T {
   for (const k of REMOVED_SAVE_KEYS) delete o[k];
   for (const k of REMOVED_FLAGS_FALSE) if (k in o) o[k] = false;
   if (typeof o.holding === "string" && (REMOVED_HOLDS as readonly string[]).includes(o.holding)) o.holding = "none";
+  // NUM-245: bombs are gone; old bomb counts are dropped.
+  if ("bombs" in o) o.bombs = 0;
+  // NUM-245 (Kal): the old bomb button is now the shield button, so every hero has a basic shield from the start.
+  o.hasShield = true;
   return o as T;
 }
 

@@ -8,6 +8,7 @@ import { heightAt, fieldHeight, STREAM_BRIDGE, EAST_FORD, standingInWater } from
 import { isChestOpen, markChestOpen } from "./puzzles";
 import { sfx } from "../audio";
 import { secretFound } from "./discovery";
+import { smashHit } from "./smash";
 import { consumeTalkOrSpare } from "../input";
 import { FootBridge } from "./footBridge";
 import { LushTree } from "./lush/trees";
@@ -237,6 +238,10 @@ function Outcrop() {
   const y = useMemo(() => Math.min(...ROCK_BOXES.map((b) => heightAt(b.x, b.z)), heightAt(WALL.x, WALL.z)) - 0.4, []);
   useFrame(() => {
     if (ref.current) ref.current.visible = !crackOpen();
+    // NUM-245: bombs are gone; 3 weapon hits or one spear-flurry strike opens the cracked face.
+    if (!crackOpen() && Math.hypot(live.x - WALL.x, live.z - WALL.z) < 6 && smashHit("landmark-crack", WALL.x, WALL.z, 2.8).broke) {
+      blastCrackWall(WALL.x, WALL.z);
+    }
   });
   // Zigzag crack lines across the pale face (the visible clue).
   const cracks: [number, number, number, number][] = [

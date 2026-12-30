@@ -7,6 +7,7 @@ import { live } from "./live";
 import { lamb } from "./mats";
 import { puffAt } from "./fx";
 import { roomZ } from "./dungeonLayout";
+import { smashHit } from "./smash";
 
 /**
  * Brief 20 phase 6: the Cracked Walls number lock. Three cracked rock walls stand in the Cinder Pit's sixth room,
@@ -163,9 +164,17 @@ export function CrackedWalls() {
     }
     if (!told.current && Math.hypot(live.x - LOCK_CHEST.x, live.z - LOCK_CHEST.z) < 9) {
       told.current = true;
-      live.hint = "A chained chest. The lock has 3 dots, then 5. Bomb the wall with 3 dots first, then the one with 5.";
+      live.hint = "A chained chest. The lock has 3 dots, then 5. Hit the wall with 3 dots first, then the one with 5.";
     }
-    const b = live.blast;
+    // NUM-245: bombs are gone. A completed smash (3 weapon hits or one spear-flurry strike) on a wall counts as the hit.
+    let b: { x: number; z: number } | null = live.blast;
+    for (const w of CRACK_WALLS) {
+      if ((quests[WALL_FLAG(w.dots)] ?? 0) >= 1) continue;
+      if (Math.hypot(live.x - w.x, live.z - w.z) < 6 && smashHit("crackwall:" + w.dots, w.x, w.z, 2.8).broke) {
+        b = { x: w.x, z: w.z };
+        lastBlast.current = null;
+      }
+    }
     if (!b || (lastBlast.current && lastBlast.current.x === b.x && lastBlast.current.z === b.z)) return;
     lastBlast.current = { x: b.x, z: b.z };
     let best: (typeof CRACK_WALLS)[number] | null = null;
@@ -194,7 +203,7 @@ export function CrackedWalls() {
       const obj = scene.getObjectByName(`crackwall-${best.dots}`);
       if (obj) obj.userData.shake = 0.35;
       sfx.block(false);
-      live.hint = best.dots === 5 ? "It shrugs the bomb off. The lock counts 3 first." : "Not this one. Count the dots: 3 first, then 5.";
+      live.hint = best.dots === 5 ? "It won't budge. The lock counts 3 first." : "Not this one. Count the dots: 3 first, then 5.";
     }
     void refs;
   });

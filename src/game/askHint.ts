@@ -92,8 +92,8 @@ export function askClue(raw: string, s: HintSnap): string {
 
   if (has(q, "bomb", "bombs", "crag", "rock", "ruby", "cinder", "crater")) {
     if (has(q, "crag", "ruby", "cinder", "crater")) return `The Cinder Pit is fifth on the jewel trail. ${fireWay(s).replace("Fire first. ", "")} Light the bowls one, two, three.`;
-    if (!s.hasBombs) return "The Bomb Bag waits in a chest in the Cinder Pit, the fire temple.";
-    return "Loud balls crack cracked walls. Look for the cracks.";
+    if (!s.hasBombs) return "The Cinder Pit, the fire temple, hides a chest of coins.";
+    return "Cracked walls break if you hit them. Look for the cracks.";
   }
 
   if (has(q, "jail", "prison", "caught", "locker", "fang", "turn")) {
@@ -137,7 +137,7 @@ export function askClue(raw: string, s: HintSnap): string {
   }
 
   if (has(q, "bomb", "grotto", "crack")) {
-    return "Grass and lizards drop them later. A cracked wall east of the meadow likes a loud gift.";
+    return "A cracked wall east of the meadow breaks if you hit it with your weapon.";
   }
 
   if (has(q, "shield", "block")) {

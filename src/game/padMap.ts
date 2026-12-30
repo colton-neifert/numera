@@ -64,6 +64,7 @@ export type PadAction =
   | { type: "quick"; open: boolean; cat?: QuickCat; pick?: boolean }
   | { type: "quickScroll"; dir: 1 | -1 }
   | { type: "bombLb" }
+  | { type: "shieldBtn"; held: boolean }
   | { type: "bombThrow" }
   | { type: "bombDrop" };
 
@@ -303,7 +304,8 @@ export function mapPadFrame(
 
   // Run 513 BOMB_BALL (NUM-54, Kal): LB is the square bomb (spawn / hold, or detonate one out in the world).
   // Sprint stays on a held A (Run 434) and a left-stick click.
-  if (edge(prev, curr, PAD.LB)) actions.push({ type: "bombLb" });
+  // NUM-245 (Kal): LB was the bomb button; bombs are gone, so holding LB holds the shield up.
+  if (btn(curr, PAD.LB) !== btn(prev, PAD.LB)) actions.push({ type: "shieldBtn", held: btn(curr, PAD.LB) });
   const sprint = btn(curr, PAD.LS);
   if (sprint !== btn(prev, PAD.LS)) actions.push({ type: "sprint", held: sprint });
   // While he holds a bomb, RB throws it and B drops it at his feet (their normal jobs otherwise).

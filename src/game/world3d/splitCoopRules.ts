@@ -77,9 +77,9 @@ export function padToInput(sample: { buttons: readonly boolean[]; axes: readonly
     lookY: ly,
     jump: Boolean(b[COOP_PAD.A]),
     swing: Boolean(b[COOP_PAD.X] || b[COOP_PAD.B]),
-    guard: Boolean(b[COOP_PAD.LB] || b[COOP_PAD.RS]),
+    guard: Boolean(b[COOP_PAD.LB] || b[COOP_PAD.RS] || b[COOP_PAD.Y]), // NUM-245: Y was the bomb; it holds the shield now
     dash: Boolean(b[COOP_PAD.RB] || b[COOP_PAD.LS]),
-    bomb: Boolean(b[COOP_PAD.Y]),
+    bomb: false,
     roll: Boolean(b[COOP_PAD.LT]),
     bow: Boolean(b[COOP_PAD.RT]),
   };
@@ -118,9 +118,9 @@ export function keysToInput(held: (code: string) => boolean): CoopInput {
     lookY: 0,
     jump: any(P2_KEYS.jump),
     swing: any(P2_KEYS.swing),
-    guard: any(P2_KEYS.guard),
+    guard: any(P2_KEYS.guard) || any(P2_KEYS.bomb), // NUM-245: the old bomb keys hold the shield
     dash: any(P2_KEYS.dash),
-    bomb: any(P2_KEYS.bomb),
+    bomb: false,
     bow: any(P2_KEYS.bow),
     roll: any(P2_KEYS.roll),
   };

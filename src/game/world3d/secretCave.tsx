@@ -4,6 +4,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { sampleH } from "./lush/grid";
 import { live } from "./live";
+import { smashHit } from "./smash";
 import { lamb } from "./mats";
 import { sfx } from "../audio";
 import { useGame } from "../store";
@@ -110,7 +111,8 @@ export function SecretCave() {
       const blast = live.blast;
       const nearBlast = Boolean(blast && Math.hypot(blast.x - ROCK.x, blast.z - ROCK.z) < 2.7);
       const nearFuse = live.bombs.some((b) => b.fuse < 0.08 && Math.hypot(b.x - ROCK.x, b.z - ROCK.z) < 2.7);
-      if (nearBlast || nearFuse) {
+      const smashed = smashHit("secret-cave-rock", ROCK.x, ROCK.z, 2.8).broke; // NUM-245: weapon hits instead of bombs
+      if (nearBlast || nearFuse || smashed) {
         rockGone = true;
         writeFlag(CAVE_KEY);
         dustG.current && (dustG.current.visible = true);

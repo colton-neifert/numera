@@ -3015,9 +3015,9 @@ function HouseInteriorInner({ id }) {
 				_jsx(OakCounterWares, { top: 1.465, z: -2.3, step: .95 }),
 				// Run 141: Bess's step behind the counter (0.5 m, TALK_LIFT in WorldCanvas), so she shows above the 1.43 m top.
 				_jsxs("mesh", { position: [0, .25, -4.15], receiveShadow: true, children: [_jsx("boxGeometry", { args: [7.2, .5, 2.2] }), _jsx("meshStandardMaterial", { color: "#6a4a2c", flatShading: true })] }),
-				_jsx("group", { position: [0, 0, -7.75], children: _jsx(WareRack, { w: 6.2, h: 2.6, d: .6, rows: 3, stock: [["oats", "oats", "bombBag", "seedBag", "oats", "bombBag"], ["apples", "jar", "red", "full", "jarRed", "apples", "jar"], ["shield", "quiver", "arrows", "shield", "goldQuiver", "arrows"]] }) }),
+				_jsx("group", { position: [0, 0, -7.75], children: _jsx(WareRack, { w: 6.2, h: 2.6, d: .6, rows: 3, stock: [["oats", "oats", "seedBag", "seedBag", "oats", "seedBag"], ["apples", "jar", "red", "full", "jarRed", "apples", "jar"], ["shield", "quiver", "arrows", "shield", "goldQuiver", "arrows"]] }) }),
 				_jsx("group", { position: [-3.6, 0, .4], rotation: [0, Math.PI / 2, 0], children: _jsx(WareRack, { w: 1.8, h: 2.2, d: .6, rows: 3, stock: [["oats", "seedBag"], ["hearts", "linen", "hearts"], ["jar", "apples"]] }) }),
-				_jsx("group", { position: [3.6, 0, .4], rotation: [0, -Math.PI / 2, 0], children: _jsx(WareRack, { w: 1.8, h: 2.2, d: .6, rows: 3, stock: [["bombBag", "bombs"], ["quiver", "arrows"], ["red", "full", "red"]] }) }),
+				_jsx("group", { position: [3.6, 0, .4], rotation: [0, -Math.PI / 2, 0], children: _jsx(WareRack, { w: 1.8, h: 2.2, d: .6, rows: 3, stock: [["seedBag", "jar"], ["quiver", "arrows"], ["red", "full", "red"]] }) }),
 				_jsxs("mesh", {
 					position: [
 						-2.8,

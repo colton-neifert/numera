@@ -100,6 +100,8 @@ export const touchState = {
   bombThrowQueued: false,
   bombDropQueued: false,
   bombHeld: false,
+  /** NUM-245: gamepad LB (the old bomb button) held = shield up. */
+  lbShieldHeld: false,
   throwQueued: false,
   targetQueued: false,
   dropQueued: false,
@@ -437,7 +439,10 @@ export function applyFieldPad(tick: { actions: PadAction[]; look: { lookX: numbe
     else if (a.type === "menu") live.wantPause = true;
     else if (a.type === "shield") touchState.shieldHeld = a.held;
     else if (a.type === "sprint") touchState.sprintHeld = a.held;
-    else if (a.type === "bombLb") touchState.bombQueued = true;
+    else if (a.type === "shieldBtn") {
+      touchState.lbShieldHeld = a.held;
+      if (a.held) touchState.bombQueued = true; // a press still soothes a wild horse (Run 555)
+    }
     else if (a.type === "bombThrow") touchState.bombThrowQueued = true;
     else if (a.type === "bombDrop") touchState.bombDropQueued = true;
     else if (a.type === "sit") queueSit();
@@ -519,7 +524,8 @@ export function isShieldHeld(): boolean {
   if (kneeLive.playing) return false;
   // NUM-115 FLUTE_LOCK: no shield guard while playing the flute.
   if (live.ocarina) return false;
-  return touchState.shieldHeld || isHeld("KeyR");
+  // NUM-245 (Kal): the old bomb buttons hold the shield too: keyboard B, gamepad LB, the touch Shield button.
+  return touchState.shieldHeld || isHeld("KeyR") || isHeld("KeyB") || touchState.bombHeld || touchState.lbShieldHeld;
 }
 
 export function isBrakeHeld(): boolean {
@@ -950,6 +956,7 @@ export function bindGameKeys(): () => void {
     kneeSuppressed.clear();
     touchState.swingHeld = false;
     touchState.bombHeld = false;
+    touchState.lbShieldHeld = false;
     touchState.sprintHeld = false;
     touchState.slideHeld = false;
     touchState.jumpHeld = false;

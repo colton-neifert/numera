@@ -105,8 +105,7 @@ export function runWand(text: string): WandResult {
     }
     if (has("bomb", "bombs")) {
       // NUM-109: bombs are an infinite tool; the wand unlocks them instead of adding ammo.
-      g.grantBombs();
-      return { ok: true, msg: "Bombs unlocked (infinite, short cooldown)" };
+      return { ok: false, msg: "There are no bombs any more." };
     }
     if (has("heartfruit", "fruit")) {
       g.addPantry("heartfruit", Number.isFinite(num) ? Math.min(9, num) : 1);

@@ -445,7 +445,7 @@ export const useGame = create<GameStore>()(
       hasAxe: false,
       hasGlider: false,
       hasBow: false,
-      hasShield: false,
+      hasShield: true, // NUM-245: a basic shield from the start
       hasSling: false,
       hasBoom: false,
       hasBombs: false,
@@ -587,11 +587,8 @@ export const useGame = create<GameStore>()(
       grantSling: () => {},
       grantBoom: () => set({ hasBoom: true, holding: "boom" }),
       // NUM-109: Bombs are an infinite reusable tool (short cooldown), so unlocking gives no ammo.
-      grantBombs: () =>
-        set({
-          hasBombs: true,
-          holding: "bomb",
-        }),
+      // NUM-245: bombs are gone; nothing grants them any more.
+      grantBombs: () => {},
       grantCompass: () => set({ hasCompass: true }),
       grantPole: () => set({ hasPole: true }),
       addFish: () => set({ fish: Math.min(12, (get().fish ?? 0) + 1) }),

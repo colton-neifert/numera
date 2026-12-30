@@ -7,6 +7,7 @@ import { sfx } from "../audio";
 import { touchState } from "../input";
 import { dramaSlowmo } from "./combatFeel557";
 import { live } from "./live";
+import { smashHit } from "./smash";
 import { scatterEntryAt } from "./oakScatterEntry";
 import { sampleH } from "./lush/grid";
 import { N64Person, HERO_LOOK } from "./actors";
@@ -123,12 +124,14 @@ export function YearsMark() {
     const wallOpen = (g.quests?.housewall ?? 0) >= 1;
     const falseGone = (g.quests?.falsewall ?? 0) >= 1;
     const blast = live.blast;
-    if (!wallOpen && blast && Math.hypot(blast.x - hx, blast.z - (hz - 2.5)) < 2.5) {
+    const smashBoards = !wallOpen && Math.hypot(live.x - hx, live.z - (hz - 2.5)) < 6 && smashHit("years-boards", hx, hz - 2.5, 2.6).broke;
+    const smashStone = !falseGone && Math.hypot(live.x - (hx + 9), live.z - (hz + 2)) < 6 && smashHit("years-stone", hx + 9, hz + 2, 2.6).broke;
+    if ((!wallOpen && blast && Math.hypot(blast.x - hx, blast.z - (hz - 2.5)) < 2.5) || smashBoards) {
       g.setQuest("housewall", 1);
       sfx.material("wood", true);
       live.hint = "The split boards blow out. A chest was behind them.";
     }
-    if (!falseGone && blast && Math.hypot(blast.x - (hx + 9), blast.z - (hz + 2)) < 2.3) {
+    if ((!falseGone && blast && Math.hypot(blast.x - (hx + 9), blast.z - (hz + 2)) < 2.3) || smashStone) {
       g.setQuest("falsewall", 1);
       sfx.material("stone");
       live.hint = "The cracked stone breaks. Nothing was behind it.";

@@ -27,7 +27,7 @@ export function testGearPatch() {
     hasShield: true,
     hasSling: false, // NUM-126: no slingshot
     hasBoom: true,
-    hasBombs: true,
+    hasBombs: false, // NUM-245: bombs are gone
     hasPole: true,
     // Run 154 KIT_AUDIT: every other has* switch in the save (types/store) too.
     hasGlider: true,

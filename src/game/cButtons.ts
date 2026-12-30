@@ -9,8 +9,7 @@ import { live } from "./world3d/live";
 import { kneeLive, onKneeInputReset } from "./world3d/kneeBallLive";
 import { sfx } from "./audio";
 import { drawItem, noteHold, putAway } from "./world3d/itemStow";
-import { queueBomb, queueBombDrop, queueSwing, touchState } from "./input";
-import { bombBall } from "./bombBall";
+import { queueSwing, touchState } from "./input";
 import { putAwayGear } from "./weaponWear";
 import { castSkill } from "./skills";
 import { freezeUntil, TF_COOLDOWN, TF_SECONDS, windUpLeft } from "./timeFreeze";
@@ -26,7 +25,7 @@ export function ownsC(g: G, it: CItem): boolean {
     case "bow": return !!g.hasBow;
     case "sling": return false; // NUM-126: kept in C_ITEMS (saved codes are indexes) but never owned
     case "boom": return !!g.hasBoom;
-    case "bomb": return !!g.hasBombs;
+    case "bomb": return false; // NUM-245: bombs are gone (kept in C_ITEMS: saved slot codes are indexes)
     case "pole": return !!g.hasPole;
     case "bottle": return (g.quests?.tonic ?? 0) >= 1;
     case "ocarina": return !!g.hasOcarina;
@@ -70,11 +69,7 @@ export function pressC(i: number) {
   if (live.engaged || live.passedOut || live.reviveT > 0) return;
   const it = cSlots(g)[i];
   // Run 513 BOMB_BALL: the touch Bombs button is LB: take out / blow up the square bomb (drop it while holding).
-  if (it === "bomb") {
-    if (bombBall.phase === "held") queueBombDrop();
-    else queueBomb();
-    return;
-  }
+  if (it === "bomb") return; // NUM-245: bombs are gone
   if (!it) return;
   if (it === "fire") {
     castSkill("fire");

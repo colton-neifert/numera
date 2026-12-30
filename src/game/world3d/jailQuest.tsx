@@ -12,6 +12,7 @@ import { useGame } from "../store";
 import { Humanoid } from "./actors";
 import { heightAt } from "./field";
 import { live } from "./live";
+import { spearFlurry } from "./spearFlurry";
 import { beginRealm } from "./realms";
 import { realmWanted } from "./market";
 import { puffAt, sparkAt } from "./fx";
@@ -194,16 +195,17 @@ export function stepJail(dt: number, talk: boolean) {
   // Hacking at the wall when you have no bombs.
   if (inLock && !wallOpen()) {
     const g = useGame.getState();
-    const noBombs = !g.hasBombs; // NUM-109: bombs are infinite, only the unlock matters
+    void g;
     const w = W(LOCK.x0, LOCK.wallZ);
     const s = live.slash;
-    if (noBombs && s && Math.hypot(s.x - w.x, s.z - w.z) < 1.8) {
+    // NUM-245: bombs are gone, so weapon hits always count (3 hits, or one spear-flurry strike).
+    if (s && Math.hypot(s.x - w.x, s.z - w.z) < 1.8) {
       if (!S.wallLatch) {
         S.wallLatch = true;
         S.wallHits++;
         sfx.material("stone", true);
         sparkAt(w.x + 0.3, JAIL_FLOOR + 1, w.z, 6);
-        if (S.wallHits >= 3) openWall("The cracked wall crumbles! A low tunnel behind it.");
+        if (S.wallHits >= 3 || spearFlurry.phase === "flurry") openWall("The cracked wall crumbles! A low tunnel behind it.");
       }
     } else if (!s) S.wallLatch = false;
   }

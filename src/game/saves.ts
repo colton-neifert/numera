@@ -165,7 +165,7 @@ export function emptySave(name = ""): SaveData {
     hasSword: false,
     hasAxe: false,
     hasBow: false,
-    hasShield: false,
+    hasShield: true, // NUM-245: a basic shield from the start (the old bomb button holds it)
     hasSling: false,
     hasBoom: false,
     hasBombs: false,

@@ -79,7 +79,6 @@ import { SecretGuest } from "../components/SecretGuest";
 import { CookPanel } from "../components/CookPanel";
 import { companion, companionLine, listenLine, HELP_GAP_MS, HELP_REPEAT_MS } from "../companion";
 import { HudIcon } from "../components/ItemArt";
-import { BombRechargeBadge } from "../components/BombCooldown";
 import { cSlots } from "../cButtons";
 import { BreakBar } from "../components/BreakBar";
 import { PickupLabels } from "../components/PickupLabels";
@@ -1782,7 +1781,6 @@ export function OverworldScreen() {
           {hudOpen ? (
             <div className="pointer-events-auto flex flex-wrap items-center gap-2 text-xs text-[#e8d48a] drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
               <GemRow gems={gems} />
-              {hasBombs && !padUi ? <span>B · Bomb</span> : null}
               {holding === "boom" && !padUi ? <span>B · Boomerang</span> : null}
               {carry && !padUi ? <span>{live.heldWood ? "Z · Wood" : "Z · Rock"}</span> : null}
               {buddy ? <span className="text-[#c8e8a0]">Ash is with you</span> : null}
@@ -1813,10 +1811,6 @@ export function OverworldScreen() {
             pad={padUi}
           />
           </div>
-          {/* NUM-109: bomb recharge ring where the touch Bombs button is not on screen (desktop, or Bombs not on a C button). */}
-          {!kneePlaying && hasBombs && (!padUi || !cSlots(useGame.getState()).includes("bomb")) ? (
-            <BombRechargeBadge hidden={Boolean(pack || cineKind === "story" || cineKind === "teleport" || cineKind === "mold")} />
-          ) : null}
           {(
             // Run 158 b34 (Payton): the ☰ menu on every screen, wide desktop too (no separate Backpack / Map buttons).
             // Run 158 MOBILE_HUD (Payton): on touch one small ☰ button opens Backpack and the rarely used extras

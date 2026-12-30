@@ -3,6 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { CASTLE_FIELD, castleDent, fieldEdgePoint, fieldEdgeR, heightAt } from "./field";
 import { live } from "./live";
+import { smashHit } from "./smash";
 import { isChestOpen, markChestOpen } from "./puzzles";
 import { secretFound } from "./discovery";
 import { sfx } from "../audio";
@@ -358,6 +359,10 @@ function NookView({ n }: { n: Nook }) {
     if (plug.current) plug.current.visible = !open;
     if (hole.current) hole.current.visible = open;
     const got = isChestOpen(prizeFlag(n));
+    // NUM-245: bombs are gone; 3 weapon hits or one spear-flurry strike opens a cracked doorway.
+    if (!open && Math.hypot(live.x - f.x, live.z - f.z) < 6 && smashHit("canyon:" + n.id, f.x, f.z, 3.0).broke) {
+      blastCanyonNook(f.x, f.z);
+    }
     if (prize.current) {
       prize.current.visible = open && !got;
       if (n.prize === "owl") prize.current.rotation.y += dt * 1.6;

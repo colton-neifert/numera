@@ -410,7 +410,7 @@ export const LAND_CHESTS: { id: string; x: number; z: number; coins: number; ite
   { id: "l-forest", x: LANDS.forest.x + 8, z: LANDS.forest.z - 6, coins: 0, item: "heart" },
   { id: "l-river", x: LANDS.river.x - 10, z: LANDS.river.z + 12, coins: 18 },
   { id: "l-mount", x: LANDS.mount.x + 6, z: LANDS.mount.z - 14, coins: 22 },
-  { id: "l-desert", x: LANDS.desert.x + 42, z: LANDS.desert.z - 18, coins: 0, item: "bombs" },
+  { id: "l-desert", x: LANDS.desert.x + 42, z: LANDS.desert.z - 18, coins: 30 }, // NUM-245: was bombs
   { id: "l-swamp", x: LANDS.swamp.x - 16, z: LANDS.swamp.z + 8, coins: 16 },
   { id: "l-snow", x: LANDS.snow.x + 12, z: LANDS.snow.z + 20, coins: 24 },
   { id: "l-ruins", x: LANDS.ruins.x, z: LANDS.ruins.z + 6, coins: 0, item: "compass" },
