@@ -14,7 +14,7 @@ import { CITY, CITY_R, CITY_NAME, GATES, PLAZA_R } from "../world3d/cityShape";
 import { ALDERHAVEN_SITE, NAMED_ISLANDS, SEA_Y, coastQ, coreKeep, islandBiome, islandMacro, snowW, vnoise } from "../world3d/island/islandShape";
 import { ALDERHAVEN_BUILDINGS } from "../world3d/alderhavenRules";
 import { drawPeak, fitPeakToLand } from "../worldMapArt";
-import { drawInkCoast, parchmentLand, parchmentWater } from "../worldMapInk";
+import { drawDottedPaths, drawInkRiversAndPaths, drawInkCoast, parchmentLand, parchmentWater } from "../worldMapInk";
 import { drawMeadowDetail, drawOakstead, heroNearOakstead, OAKSTEAD } from "../worldMapVillage";
 import { buildMapFeatures, clampPan, mapFit, mapProject, mapUnproject, type MapView } from "../worldMapView";
 import { useGame } from "../store";
@@ -190,57 +190,77 @@ const mpx = (x: number) => ((x - B.x0) / (B.x1 - B.x0)) * W;
 const mpz = (z: number) => ((z - B.z0) / (B.z1 - B.z0)) * H;
 
 function drawTree(g: CanvasRenderingContext2D, px: number, py: number, kind: string, s: number, tone: number) {
-  const k = 5.2 * s;
-  g.fillStyle = "rgba(20, 40, 20, 0.22)";
-  g.beginPath();
-  g.ellipse(px + k * 0.25, py + k * 0.08, k * 0.55, k * 0.2, 0, 0, Math.PI * 2);
-  g.fill();
-  g.fillStyle = "#5a3b22";
-  g.fillRect(px - k * 0.07, py - k * 0.3, k * 0.14, k * 0.32);
+  // NUM-187: ink-drawn tree clumps, like little sketched trees on an old map.
+  const k = 5.4 * s;
+  const ink = "rgba(44, 34, 18, 0.9)";
+  g.save();
+  g.lineJoin = "round";
+  g.lineCap = "round";
   if (kind === "leaf") {
-    const base = tone > 0.5 ? [92, 150, 58] : [74, 134, 52];
-    g.fillStyle = `rgb(${base[0]! - 22}, ${base[1]! - 26}, ${base[2]! - 14})`;
+    const cy = py - k * 0.62, rr = k * 0.5;
     g.beginPath();
-    g.arc(px, py - k * 0.62, k * 0.46, 0, Math.PI * 2);
-    g.arc(px - k * 0.3, py - k * 0.45, k * 0.32, 0, Math.PI * 2);
-    g.arc(px + k * 0.3, py - k * 0.45, k * 0.32, 0, Math.PI * 2);
+    const lobes = 7;
+    for (let n = 0; n <= lobes * 4; n++) {
+      const a = (n / (lobes * 4)) * Math.PI * 2;
+      const bump = 1 + 0.13 * Math.cos(a * lobes);
+      const x = px + Math.cos(a) * rr * bump * 1.08;
+      const y = cy + Math.sin(a) * rr * bump * 0.92;
+      if (n) g.lineTo(x, y);
+      else g.moveTo(x, y);
+    }
+    g.closePath();
+    g.fillStyle = tone > 0.5 ? "#c9cf95" : "#bcc68a";
     g.fill();
-    g.fillStyle = `rgb(${base[0]! + 28}, ${base[1]! + 26}, ${base[2]! + 14})`;
+    g.strokeStyle = ink;
+    g.lineWidth = 0.75;
+    g.stroke();
+    // Trunk and a couple of inner strokes.
     g.beginPath();
-    g.arc(px - k * 0.12, py - k * 0.74, k * 0.3, 0, Math.PI * 2);
-    g.fill();
+    g.moveTo(px, py);
+    g.lineTo(px, cy + rr * 0.45);
+    g.moveTo(px, cy + rr * 0.2);
+    g.lineTo(px - rr * 0.35, cy - rr * 0.05);
+    g.moveTo(px, cy + rr * 0.1);
+    g.lineTo(px + rr * 0.32, cy - rr * 0.15);
+    g.stroke();
+    g.strokeStyle = "rgba(60, 46, 24, 0.45)";
+    g.lineWidth = 0.5;
+    g.beginPath();
+    g.moveTo(px + rr * 0.15, cy + rr * 0.55);
+    g.lineTo(px + rr * 0.55, cy + rr * 0.2);
+    g.stroke();
   } else {
     const snowy = kind === "snowpine";
-    const dark = tone > 0.5 ? [34, 86, 52] : [28, 74, 48];
-    for (let t = 0; t < 3; t++) {
-      const top = py - k * (1.15 - t * 0.27);
-      const bot = top + k * 0.48;
-      const hw = k * (0.2 + t * 0.13);
-      g.fillStyle = `rgb(${dark[0]! + t * 6}, ${dark[1]! + t * 8}, ${dark[2]! + t * 4})`;
-      g.beginPath();
-      g.moveTo(px, top);
-      g.lineTo(px + hw, bot);
-      g.lineTo(px - hw, bot);
-      g.closePath();
-      g.fill();
-      g.fillStyle = "rgba(150, 200, 120, 0.35)";
-      g.beginPath();
-      g.moveTo(px, top);
-      g.lineTo(px - hw, bot);
-      g.lineTo(px - hw * 0.55, bot);
-      g.closePath();
-      g.fill();
-      if (snowy) {
-        g.fillStyle = "rgba(240, 246, 252, 0.92)";
-        g.beginPath();
-        g.moveTo(px, top);
-        g.lineTo(px + hw * 0.45, top + k * 0.2);
-        g.lineTo(px - hw * 0.45, top + k * 0.2);
-        g.closePath();
-        g.fill();
-      }
-    }
+    const top = py - k * 1.25;
+    g.beginPath();
+    g.moveTo(px, top);
+    g.lineTo(px + k * 0.2, top + k * 0.36);
+    g.lineTo(px + k * 0.1, top + k * 0.34);
+    g.lineTo(px + k * 0.32, top + k * 0.72);
+    g.lineTo(px + k * 0.18, top + k * 0.68);
+    g.lineTo(px + k * 0.44, py - k * 0.12);
+    g.lineTo(px - k * 0.44, py - k * 0.12);
+    g.lineTo(px - k * 0.18, top + k * 0.68);
+    g.lineTo(px - k * 0.32, top + k * 0.72);
+    g.lineTo(px - k * 0.1, top + k * 0.34);
+    g.lineTo(px - k * 0.2, top + k * 0.36);
+    g.closePath();
+    g.fillStyle = snowy ? "#eef0ea" : tone > 0.5 ? "#b9c48a" : "#aab87e";
+    g.fill();
+    g.strokeStyle = ink;
+    g.lineWidth = 0.7;
+    g.stroke();
+    g.beginPath();
+    g.moveTo(px, py);
+    g.lineTo(px, py - k * 0.12);
+    // Branch strokes.
+    g.moveTo(px, top + k * 0.45);
+    g.lineTo(px - k * 0.16, top + k * 0.62);
+    g.moveTo(px, top + k * 0.75);
+    g.lineTo(px + k * 0.22, top + k * 0.95);
+    g.stroke();
   }
+  g.restore();
 }
 
 function drawHouse(g: CanvasRenderingContext2D, px: number, py: number, s: number, roof: string) {
@@ -410,9 +430,11 @@ function illustrate(c: HTMLCanvasElement) {
       const water = fd[o + 2]! > fd[o]! + 10 && fd[o + 2]! >= fd[o + 1]! - 6;
       coastLand[n] = landMask[n] && !water ? 1 : 0;
     }
+    drawInkRiversAndPaths(fd, bakeK!, W, H, (i, j) => (j + HALO) * GW + i + HALO);
     drawInkCoast(fd, coastLand, W, H);
   }
   g.putImageData(finished, 0, 0);
+  drawDottedPaths(g, W, H, pathU, (i, j) => [B.x0 + (i + 0.5) * SX, B.z0 + (j + 0.5) * SZ], landMask);
 }
 
 function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {

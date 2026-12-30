@@ -151,3 +151,62 @@ export function drawInkCoast(px: Uint8ClampedArray, land: Uint8Array, W: number,
     }
   }
 }
+
+/**
+ * Rivers and lakes in ink: pale blue-grey wash with a dark bank line. Narrow streams (few pixels across) are drawn
+ * darker so thin creeks still read, which makes rivers look like they taper toward their sources.
+ * Paths: dotted ink trail along road pixels.
+ */
+export function drawInkRiversAndPaths(px: Uint8ClampedArray, kinds: Uint8Array, W: number, H: number, idx: (i: number, j: number) => number) {
+  const river = new Uint8Array(W * H);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) river[j * W + i] = kinds[idx(i, j)] === 2 ? 1 : 0;
+  // Distance from river edge inward.
+  const inv = new Uint8Array(W * H);
+  for (let n = 0; n < inv.length; n++) inv[n] = river[n] ? 0 : 1;
+  const din = waterDistance(inv, W, H);
+  for (let j = 0; j < H; j++) {
+    for (let i = 0; i < W; i++) {
+      const n = j * W + i;
+      const o = n * 4;
+      if (river[n]) {
+        // local width estimate: look across up to 6 px
+        let wdt = 0;
+        for (let d = 1; d <= 6; d++) {
+          if ((i - d >= 0 && river[n - d]) || (i + d < W && river[n + d])) wdt++;
+          if ((j - d >= 0 && river[n - d * W]) || (j + d < H && river[n + d * W])) wdt++;
+        }
+        const thin = wdt < 5;
+        const edge = din[n]! <= 1.2;
+        let c: RGB = thin ? [70, 104, 112] : [120, 150, 150];
+        if (edge) c = [34, 40, 36];
+        px[o] = c[0];
+        px[o + 1] = c[1];
+        px[o + 2] = c[2];
+        continue;
+      }
+    }
+  }
+}
+
+/** Dotted ink trails along the dirt paths (pathU), dots spaced along the map grid. */
+export function drawDottedPaths(g: CanvasRenderingContext2D, W: number, H: number, pathU: (x: number, z: number) => number, toWorld: (i: number, j: number) => [number, number], land: Uint8Array) {
+  g.save();
+  g.fillStyle = "rgba(70, 48, 24, 0.85)";
+  for (let j = 1; j < H - 1; j++) {
+    for (let i = 1; i < W - 1; i++) {
+      if (!land[j * W + i]) continue;
+      const [x, z] = toWorld(i, j);
+      const u = pathU(x, z);
+      if (u < 0.55) continue;
+      // Keep only the middle of the path so the dots form one line.
+      const [xl] = [pathU(x - 9, z)];
+      if (pathU(x - 9, z) > u + 0.02 || pathU(x + 9, z) > u + 0.02 || pathU(x, z - 9) > u + 0.02 || pathU(x, z + 9) > u + 0.02) continue;
+      void xl;
+      if ((i + j) % 3 !== 0) continue;
+      g.beginPath();
+      g.arc(i + 0.5, j + 0.5, 0.75, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  g.restore();
+}
