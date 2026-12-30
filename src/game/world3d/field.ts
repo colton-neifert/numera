@@ -29,7 +29,7 @@ import { RIDGE_C, RIDGE_RX, RIDGE_RZ, angDiff, ellipseR, fieldBowl, ridgeLift } 
 import { treeLift } from "./giantTreeData";
 import { RANGE_HALF, RANGE_X0, RANGE_X1, RANGE_Z, rangeFoothillLift, rangeLift } from "./rangeData";
 import { canyonBankLift, canyonLift, RIVER_Z } from "./canyonData";
-import { GORGE_BANK_OUT, GORGE_SWIM_DEPTH, buildGorgeSurface, gorgeProfile, gorgeSurface, gorgeSurfaceReady, gorgeWaterDepth, onGorgeSlab, gorgeSlabDeckY as gorgeSlabTop } from "./canyonRiver";
+import { GORGE_BANK_OUT, GORGE_SWIM_DEPTH, buildGorgeSurface, gorgeProfile, GORGE_JOIN_W, GORGE_JOIN_E, gorgeSurface, gorgeSurfaceReady, gorgeWaterDepth, onGorgeSlab, gorgeSlabDeckY as gorgeSlabTop } from "./canyonRiver";
 import { enemiesOn } from "../foesSwitch";
 import * as SELF from "./field";
 import { keepBrookCarve, keepBrookU, keepBrookZ, KEEP_BROOK, KEEP_BRIDGE, onKeepBridge } from "./keepBrook";
@@ -1603,7 +1603,20 @@ export function fieldHeight(x: number, z: number): number {
   // NUM-172: the gorge river south of Oakstead gets a real carved bed with gentle banks.
   if (z > RIVER_Z - GORGE_BANK_OUT && z < RIVER_Z + GORGE_BANK_OUT && x > -250 && x < 175) {
     if (!gorgeSurfaceReady()) buildGorgeSurface(fieldHeightOpen);
-    return gorgeProfile(x, z, y, gorgeSurface(x));
+    const g = gorgeProfile(x, z, y, gorgeSurface(x));
+    // NUM-172: the gorge's raised bank rim (surface + 0.10) crossed the vale river's channel on both sides of
+    // the junction, a dry ridge that blocked the vale water. Inside the vale channel, cut that rim back down
+    // below the shared water level, easing out toward the vale's own banks.
+    if (x > GORGE_JOIN_W - 4 && x < GORGE_JOIN_E + 4) {
+      const u = waterU(x, z, 1.6);
+      if (u > 0.02) {
+        const t = Math.min(1, u / 0.6);
+        const k = t * t * (3 - 2 * t);
+        const bed = gorgeSurface(x) - 0.6;
+        if (g > bed) return g + (bed - g) * k;
+      }
+    }
+    return g;
   }
   return y;
 }

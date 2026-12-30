@@ -2,7 +2,7 @@ import { useMemo, useRef } from "react";
 import { rockGeo } from "../rockMat";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { fieldHeight, TERRAIN_REV } from "../field";
+import { fieldHeight, gorgeRiverY, TERRAIN_REV } from "../field";
 import { atmo } from "./atmo";
 import { registerWaterRibbon, waterCarve } from "./waterRuns";
 import { useDisposable } from "../useDisposable";
@@ -177,8 +177,10 @@ export function waterMaterial(kind: WaterKind = "river") {
         // NUM-172: the north-south vale river crosses the gorge river by Oakstead (z = -289, x 20..175). It is
         // lighter and its rim makes a sharp line across the gorge, so over about 3.5 m it takes the gorge river's
         // softer sky tint and then fades out, letting the gorge water underneath show through.
+        // Now the vale ribbon keeps the gorge level and carries on until it is inside the gorge water
+        // (half width about 3 m), and only then fades into it, so no dry gap is left at the banks.
         float gIn = smoothstep(20.0, 23.0, vW.x) * (1.0 - smoothstep(172.0, 175.0, vW.x));
-        float gJoin = gIn * (1.0 - smoothstep(1.2, 6.6, abs(vW.z + 289.0)));
+        float gJoin = gIn * (1.0 - smoothstep(0.3, 2.6, abs(vW.z + 289.0)));
         if (gJoin > 0.001) {
           vec3 gCol = mix(body, sky, clamp(fres * 0.45, 0.0, 0.32));
           gCol = mix(gCol, nightCol, uNight);
@@ -209,6 +211,11 @@ export function LushWaterClock() {
   return null;
 }
 
+function gorgeJoinEase(a: number, b: number, v: number) {
+  const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+}
+
 /** NUM-93: smooth a river's surface heights along its length (5-tap, 4 passes), never more than 2 cm above the
  *  per-sample bank-limited level: no stair-steps and no water over the grass. */
 export function smoothRiverY(raw: number[]): number[] {
@@ -232,6 +239,7 @@ export function LushRiver({
   lift = 0.14,
   bank,
   join = false,
+  meetGorge = false,
 }: {
   pts: [number, number][];
   w: number;
@@ -239,6 +247,8 @@ export function LushRiver({
   bank?: number;
   /** Ends inside a bigger river: duck the last few metres under its surface so the two never stack. */
   join?: boolean;
+  /** NUM-172: the vale river crosses the gorge river by Oakstead; near the crossing it takes the gorge level. */
+  meetGorge?: boolean;
 }) {
   const geo = useDisposable(() => {
     // NUM-93 SMOOTH_RIVERS (Kal t1486u): a dense Catmull-Rom curve through the course points (no straight chords
@@ -282,6 +292,17 @@ export function LushRiver({
         const yR = fieldHeight(p.x + nx * (half + 1.4), p.z + nz * (half + 1.4));
         y = Math.min(yC + lift, Math.min(yL, yR) - 0.38);
       }
+      if (meetGorge && p.x > 40 && p.x < 90) {
+        // NUM-172: the gorge carve lowers the vale's banks near the crossing, so the bank-limited level sank
+        // below the gorge surface and the vale water disappeared before it arrived. Within ~7 m of the gorge
+        // centre line the vale sits at the gorge level, easing back to its own level by ~20 m away.
+        const dz = Math.abs(p.z + 289);
+        const k = 1 - gorgeJoinEase(6, 34, dz);
+        if (k > 0) {
+          const g = gorgeRiverY(p.x);
+          if (g > y) y = y + (g - y) * k;
+        }
+      }
       if (join) {
         const toEnd = Math.hypot(last[0] - p.x, last[1] - p.z);
         if (toEnd < 9) y -= 0.22 * (1 - toEnd / 9);
@@ -307,7 +328,7 @@ export function LushRiver({
     g.setIndex(idx);
     g.computeBoundingSphere();
     return g;
-  }, [pts, w, lift, bank, join, TERRAIN_REV]);
+  }, [pts, w, lift, bank, join, meetGorge, TERRAIN_REV]);
 
   const banks = useMemo(() => {
     const rocks: { x: number; y: number; z: number; s: number }[] = [];

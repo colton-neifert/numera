@@ -134,6 +134,7 @@ export function buildGorgeSurface(open: (x: number, z: number) => number) {
     }
     out[i] = s / w;
   }
+  bridgeJunction(out);
   surfTable = out;
   return out;
 }
@@ -181,4 +182,29 @@ export function onGorgeSlab(x: number, z: number) {
 /** Top of the raised slab: just above the water, so it is a dry way across. */
 export function gorgeSlabDeckY() {
   return gorgeSurface(GORGE_SLAB.x) + GORGE_SLAB.top;
+}
+
+/**
+ * NUM-172: where the north-south vale river crosses the east reach (x ~ 63.6), its carved channel pulled the
+ * bank samples down, so the gorge surface sagged to about -0.98 and rose again: a dip with a dry gap where the
+ * vale water sank and faded. Carry one steady level across the crossing instead: from the west shoulder the
+ * surface never drops, and it climbs gently (well under 5 cm per metre) to meet the east shoulder.
+ */
+export const GORGE_JOIN_W = 54.5;
+export const GORGE_JOIN_E = 73.5;
+function bridgeJunction(out: Float32Array) {
+  const at = (x: number) => {
+    const f = Math.max(0, Math.min(SURF_N - 1, (x - SURF_X0) / SURF_STEP));
+    const i = Math.min(SURF_N - 2, Math.floor(f));
+    return out[i]! * (1 - (f - i)) + out[i + 1]! * (f - i);
+  };
+  const yw = at(GORGE_JOIN_W);
+  const ye = at(GORGE_JOIN_E);
+  for (let i = 0; i < SURF_N; i++) {
+    const x = SURF_X0 + i * SURF_STEP;
+    if (x <= GORGE_JOIN_W || x >= GORGE_JOIN_E) continue;
+    const t = (x - GORGE_JOIN_W) / (GORGE_JOIN_E - GORGE_JOIN_W);
+    const line = yw + (ye - yw) * t;
+    if (line > out[i]!) out[i] = line;
+  }
 }
