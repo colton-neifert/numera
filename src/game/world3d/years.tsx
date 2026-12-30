@@ -7,6 +7,8 @@ import { sfx } from "../audio";
 import { touchState } from "../input";
 import { dramaSlowmo } from "./combatFeel557";
 import { live } from "./live";
+import { scatterEntryAt } from "./oakScatterEntry";
+import { sampleH } from "./lush/grid";
 import { N64Person, HERO_LOOK } from "./actors";
 import { heightAt, POND, setPondFrozen, VX, VZ, vPull } from "./field";
 import { TimeSkipGarden } from "./timeSkipGarden";
@@ -22,7 +24,7 @@ function lamb(color: string) {
 }
 
 /** Outside stair on the west wall, then a loft tucked behind the house. */
-export function houseLift(x: number, z: number) {
+function oldHouseLift(x: number, z: number) {
   const ox = x - OLD.x;
   const oz = z - OLD.z;
   if (ox < -3.25 && ox > -4.35 && oz < 2.4 && oz > -4.4) {
@@ -31,6 +33,13 @@ export function houseLift(x: number, z: number) {
   }
   if (ox > -3.4 && ox < 2.4 && oz < -3.5 && oz > -5.6) return 1.7;
   return 0;
+}
+
+export function houseLift(x: number, z: number) {
+  const old = oldHouseLift(x, z);
+  const top = scatterEntryAt(x, z);
+  if (top === null) return old;
+  return Math.max(old, top - sampleH(x, z));
 }
 
 export function YearsMark() {

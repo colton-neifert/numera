@@ -16,6 +16,7 @@ import type { WorldId } from "../types";
 import { KNEEBALL_FIELD, TOWN_HOUSES, houseBounds } from "./newTownRules";
 import { LEVELS } from "../phaser/levels";
 import { live } from "./live";
+import { gradeScatterTerrain } from "./oakScatterGrade";
 import { CASTLE } from "./openWorld";
 import { OAK_PATH, OAK_PATH_HALF, oakHillCalm, oakHillGround } from "./oakHill";
 import { marketHillHeight } from "./marketHill";
@@ -1646,7 +1647,9 @@ export function fieldHeight(x: number, z: number): number {
       return kneeGroundY + (y - kneeGroundY) * w;
     }
   }
-  return fieldHeightTownPad(x, z);
+  const town = fieldHeightTownPad(x, z);
+  if (x > 45 && x < 260 && z > -470 && z < -360) return gradeScatterTerrain(x, z, town, fieldHeightTownPad, TERRAIN_REV);
+  return town;
 }
 
 // NUM-185: level landing pad under the new town's waystone (300, 430) and its arrival spot.
@@ -1654,7 +1657,7 @@ export function fieldHeight(x: number, z: number): number {
 let townPadY = 0;
 let townPadRev = -1;
 
-function fieldHeightTownPad(x: number, z: number): number {
+export function fieldHeightTownPad(x: number, z: number): number {
   const y = fieldHeightUnpadded(x, z);
   if (x > 287 && x < 313 && z > 417 && z < 443) {
     const d = Math.hypot(x - 300, z - 430);

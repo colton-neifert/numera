@@ -7,6 +7,8 @@ import * as THREE from "three";
 import { live } from "./live";
 import { GABLE_THICKNESS, townBarn, townGable } from "./newTownGables";
 import { StaticMerge } from "./staticMerge";
+import { scatterEntry, scatterFooting, scatterTerrain } from "./oakScatterEntry";
+import { localToWorld } from "./oakScatter";
 import {
   DOOR_H,
   DOOR_W,
@@ -107,17 +109,26 @@ function Windows({ h, y }: { h: ScatterHouse; y: number }) {
   const hw = h.w / 2;
   const hd = h.d / 2;
   const out: React.ReactNode[] = [];
+  const floor = scatterGround(h).floor;
+  // Houses dug into the hill keep their windows above the uphill ground.
+  const add = (key: string, x: number, z: number, ry: number) => {
+    const p = localToWorld(h, x, z);
+    const outside = scatterTerrain(p.x, p.z) - floor;
+    const yy = Math.max(y, outside + 0.9);
+    if (yy + 0.75 > h.h) return;
+    out.push(<Window key={key} p={[x, yy, z]} ry={ry} />);
+  };
   const nx = Math.max(1, Math.floor(h.w / 4.5));
   const nz = Math.max(1, Math.floor(h.d / 4.5));
   for (let i = 0; i < nx; i++) {
     const x = ((i + 1) / (nx + 1) - 0.5) * h.w;
-    if (Math.abs(x) > 1.8) out.push(<Window key={"f" + i} p={[x, y, hd + 0.04]} />);
-    if (!(h.shape === "lshape") || x < 0) out.push(<Window key={"b" + i} p={[x, y, -hd - 0.04]} ry={Math.PI} />);
+    if (Math.abs(x) > 1.8) add("f" + i, x, hd + 0.04, 0);
+    if (!(h.shape === "lshape") || x < 0) add("b" + i, x, -hd - 0.04, Math.PI);
   }
   for (let i = 0; i < nz; i++) {
     const z = ((i + 1) / (nz + 1) - 0.5) * h.d;
-    out.push(<Window key={"r" + i} p={[hw + 0.04, y, z]} ry={Math.PI / 2} />);
-    out.push(<Window key={"l" + i} p={[-hw - 0.04, y, z]} ry={-Math.PI / 2} />);
+    add("r" + i, hw + 0.04, z, Math.PI / 2);
+    add("l" + i, -hw - 0.04, z, -Math.PI / 2);
   }
   return <>{out}</>;
 }
@@ -133,7 +144,7 @@ function Chimney({ p, top }: { p: [number, number]; top: number }) {
 
 /** Shut front door with a frame and a stone step, on the local +z face. */
 function Door({ h }: { h: ScatterHouse }) {
-  const hd = h.d / 2;
+  const hd = h.d / 2 + (h.shape === "tower" ? 0.2 : 0);
   return (
     <group position={[0, 0, hd + 0.06]}>
       <mesh position={[0, DOOR_H / 2, 0]}>
@@ -154,8 +165,9 @@ function Door({ h }: { h: ScatterHouse }) {
 /** Stone footing from under the floor down past the lowest ground, so no corner floats on the slope. */
 function Footing({ h }: { h: ScatterHouse }) {
   const g = scatterGround(h);
-  const depth = Math.max(0.9, g.floor - g.low + 0.7);
-  const top = 0.25;
+  const f = scatterFooting(h);
+  const top = f.top - g.floor;
+  const depth = f.top - f.bottom;
   const cy = top - depth / 2;
   if (h.shape === "tower") {
     return (
@@ -176,6 +188,48 @@ function Footing({ h }: { h: ScatterHouse }) {
     </>
   );
 }
+/** Solid stone porch base and steps; the same blocks carry the hero in the game. */
+function EntryParts({ h }: { h: ScatterHouse }) {
+  const g = scatterGround(h);
+  const e = scatterEntry(h);
+  const p = e.porch;
+  return (
+    <>
+      {e.blocks.map((b, i) => {
+        const top = b.top - g.floor;
+        const bottom = b.bottom - g.floor;
+        const stoneTop = b.kind === "porch" ? top - 0.14 : top;
+        return (
+          <group key={i}>
+            <mesh position={[(b.lx0 + b.lx1) / 2, (stoneTop + bottom) / 2, (b.lz0 + b.lz1) / 2]} castShadow receiveShadow>
+              <boxGeometry args={[b.lx1 - b.lx0, stoneTop - bottom, b.lz1 - b.lz0]} />
+              <meshStandardMaterial color={b.kind === "porch" ? STONE : i % 2 ? "#8f897e" : "#a39c90"} roughness={0.95} />
+            </mesh>
+            {b.kind === "porch" ? (
+              <Box p={[(b.lx0 + b.lx1) / 2, top - 0.07, (b.lz0 + b.lz1) / 2]} s={[b.lx1 - b.lx0, 0.14, b.lz1 - b.lz0]} c="#8a6844" />
+            ) : null}
+          </group>
+        );
+      })}
+      {p ? (
+        <>
+          {[-1, 1].map((s) => {
+            const x = s < 0 ? p.lx0 + 0.4 : p.lx1 - 0.4;
+            return (
+              <group key={s}>
+                <Box p={[x, 1.36, p.lz1 - 0.3]} s={[0.24, 2.72, 0.24]} c={WOOD} />
+                <Box p={[x, 1.65, p.lz0 + 0.12]} s={[0.2, 3.3, 0.2]} c={DARK_WOOD} />
+                <Box p={[x, 0.12, p.lz1 - 0.3]} s={[0.38, 0.24, 0.38]} c={STONE} />
+              </group>
+            );
+          })}
+          <Box p={[0, 2.62, p.lz1 - 0.3]} s={[p.lx1 - p.lx0, 0.22, 0.24]} c={WOOD} />
+        </>
+      ) : null}
+    </>
+  );
+}
+
 function scatterLocalBoxesForFooting(h: ScatterHouse): [number, number, number, number][] {
   const hw = h.w / 2;
   const hd = h.d / 2;
@@ -264,10 +318,6 @@ function House({ h }: { h: ScatterHouse }) {
       <>
         {body}
         <Gable w={w} d={d} y={h.h} rise={rise} c={h.roof} />
-        <Box p={[0, 0.12, pz]} s={[w - 1, 0.24, pd]} c="#8a6844" />
-        {[-(w - 1) / 2 + 0.4, (w - 1) / 2 - 0.4].map((x) => (
-          <Box key={x} p={[x, 1.5, d / 2 + pd - 0.3]} s={[0.24, 2.8, 0.24]} c={WOOD} />
-        ))}
         <mesh position={[0, 3.0, pz + 0.1]} rotation={[0.2, 0, 0]} castShadow>
           <boxGeometry args={[w + 0.2, 0.18, pd + 0.6]} />
           <meshStandardMaterial color={h.roof} roughness={0.85} />
@@ -313,6 +363,7 @@ function House({ h }: { h: ScatterHouse }) {
   return (
     <group position={[h.x, g.floor, h.z]} rotation={[0, h.yaw, 0]} name={h.id}>
       <Footing h={h} />
+      <EntryParts h={h} />
       {shape}
       {h.shape !== "tower" ? <Windows h={h} y={2.1} /> : null}
       <Door h={h} />

@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { collideOakEntries } from "./oakScatterEntry";
 import { OAK_SCATTER_IDS, collideOakScatter, oakScatterHouses, scatterById, scatterGround, scatterRoofY, inScatterFootprint } from "./oakScatter";
 import { newTownHouses, newTownDoorDistance } from "./newTownRules";
 import { OAK_HOUSE_AT, OAK_HOUSE_SIZE } from "./oakHill";
@@ -803,6 +804,14 @@ export function collideHouses(nx, nz, worldId, forNpc = false) {
 		if (sc) {
 			x = sc.x;
 			z = sc.z;
+			hitAny = true;
+		}
+	}
+	if (worldId === "meadow") {
+		const en = collideOakEntries(x, z, forNpc ? undefined : live.y, forNpc ? 0.35 : 0.42);
+		if (en) {
+			x = en.x;
+			z = en.z;
 			hitAny = true;
 		}
 	}
