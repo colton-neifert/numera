@@ -13,6 +13,7 @@ import { canJoinTournament, hourOf, kneeTestKitOn, nextTournamentWords, noteKitJ
 import { playKneeSound, startKneeCrowd, stopKneeCrowd } from "../kneeSounds";
 import { cheat, cheatHeld, cheatSceneActive, cheatState, clearCheat, skipCheatScene } from "./kneeCheat";
 import { clearKneeCutscene, registerKneeCutsceneEnd, rememberKneeCutscene } from "./kneeMatchBusy";
+import { clearPracticeMatch, isPractice, kneePractice, setPracticeEvents, tickKneePractice } from "./kneePractice";
 
 export const KNEE_FLAGMAN_ID = "kneeball-flagman";
 export const KNEE_JOIN_ACT = "knee-ball-play";
@@ -260,6 +261,12 @@ export function endKneeBall(reason: KneeEndReason) {
     return;
   }
   const m = kneeLive.match;
+  // NUM-230: any way out of practice puts the field back.
+  if (isPractice(m)) {
+    kneePractice.active = false;
+    clearPracticeMatch(m);
+    if (m) m.resting = true;
+  }
   // NUM-216: leaving or ending during the cheater scene clears it (players back on their knees, camera back).
   clearCheat(m);
   const result = was && m && m.phase === "over" ? kneeResultText(m) : "";
@@ -496,6 +503,11 @@ function handleEvents(m: KneeMatch, before: {
 /** One frame of the match, run by KneeBall.tsx. */
 export function tickKneeBall(m: KneeMatch, dt0: number) {
   const dt = Math.max(0, Math.min(0.05, Number.isFinite(dt0) ? dt0 : 0));
+  // NUM-230: practice runs on its own, alone on the field.
+  if (kneePractice.active && tickKneePractice(m, dt, (mm, d) => stepMatch(mm, d, kneeLive.move))) {
+    followKneeHero();
+    return;
+  }
   if (checkKneeInterruptions()) return;
 
   if (!kneeLive.playing) {
@@ -710,6 +722,10 @@ function installCheatTestHook() {
     held: () => cheatHeld(),
   };
 }
+setPracticeEvents((events, m) => {
+  playKneeEvents(m, events, { score: [m.score[0], m.score[1]], holder: m.ball.holder, mode: m.ball.mode });
+});
+
 installCheatTestHook();
 
 /** A tap or click during the cheater scene skips it. */

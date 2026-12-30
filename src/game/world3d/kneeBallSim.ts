@@ -750,7 +750,7 @@ export function stepMatch(m: KneeMatch, dt: number, heroInput?: HeroInput) {
     m.overT += dt;
     return;
   }
-  if (m.resting) {
+  if (m.resting && !(m as KneeMatch & { practice?: boolean }).practice) {
     // NUM-216: no tournament on: the tournament code places the players on the benches.
     return;
   }
@@ -764,7 +764,8 @@ export function stepMatch(m: KneeMatch, dt: number, heroInput?: HeroInput) {
     stepBallHeldOnly(m);
     return;
   }
-  m.clock -= dt;
+  // NUM-230: practice has no clock.
+  if (!(m as KneeMatch & { practice?: boolean }).practice) m.clock -= dt;
   const h = heroOf(m);
   if (m.heroIn && heroInput) drivePlayer(m, h, heroInput.dx, heroInput.dz, dt, HERO_KNEE_SPEED);
   stepAI(m, dt);
