@@ -13,11 +13,12 @@ import { pathToFileURL } from "node:url";
 const dir = mkdtempSync(join(tmpdir(), "villagemusic-"));
 const js = (p) => ts.transpileModule(readFileSync(p, "utf8"), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 } }).outputText;
 writeFileSync(join(dir, "musicMix.mjs"), js("src/game/musicMix.ts"));
+writeFileSync(join(dir, "villageMusic.mjs"), js("src/game/villageMusic.ts"));
 writeFileSync(join(dir, "soldierAlert.mjs"), js("src/game/world3d/soldiers/soldierAlert.ts"));
 writeFileSync(join(dir, "ambienceSched.mjs"), js("src/game/ambienceSched.ts"));
 writeFileSync(
   join(dir, "clipMusic.mjs"),
-  js("src/game/clipMusic.ts").replace(/from ["']\.\/ambienceSched["']/, 'from "./ambienceSched.mjs"').replace(/from ["']\.\/musicMix["']/, 'from "./musicMix.mjs"'),
+  js("src/game/clipMusic.ts").replace(/from ["']\.\/ambienceSched["']/, 'from "./ambienceSched.mjs"').replace(/from ["']\.\/musicMix["']/, 'from "./musicMix.mjs"').replace(/from ["']\.\/villageMusic["']/, 'from "./villageMusic.mjs"'),
 );
 const mix = await import(pathToFileURL(join(dir, "musicMix.mjs")).href);
 const soldiers = await import(pathToFileURL(join(dir, "soldierAlert.mjs")).href);
