@@ -238,7 +238,7 @@ export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?:
           </mesh>
           {/* split purple waist cloth edged in gold so strong purple thighs show */}
           <mesh geometry={G.waistCloth} castShadow>
-            <meshToonMaterial color={C.cloth} gradientMap={grad} side={THREE.DoubleSide} />
+            <meshToonMaterial color={C.cloth} gradientMap={grad} side={THREE.DoubleSide} vertexColors />
           </mesh>
           <mesh geometry={G.waistTrim}>
             <meshToonMaterial color={C.gold} gradientMap={grad} />

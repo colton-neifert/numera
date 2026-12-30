@@ -694,76 +694,144 @@ export function beltGeos() {
   return { band, gold, plate, gemZ: bz + 0.034, gemY: yMid };
 }
 
-/** Split dark-purple waist cloth with gold trim, raised slightly so longer, thicker muscular purple thighs show clearly! */
+/** Dark-purple waist cloth with gold edges: a long front panel to the knee, and side cloth wrapping the hips
+ *  and hanging to the knee in soft folds. Torso space; sized to sit outside the big thighs. */
 export function waistPanelGeos() {
   const clothParts: THREE.BufferGeometry[] = [];
   const trimParts: THREE.BufferGeometry[] = [];
+  const TOP = -0.07;
 
-  // 1. Sleek central loincloth tab
+  // Side cloth: wraps the hips from the front edge of the panel round the back to the other front edge,
+  // hanging to the knee in five soft folds.
   {
-    const rows = 10, cols = 8;
+    const rows = 12, cols = 60;
+    const a0 = 0.62, a1 = Math.PI * 2 - 0.62; // gap at the front where the panel hangs
+    const pt = (t: number, u: number): [number, number, number] => {
+      const a = lerp(a0, a1, u);
+      const fold = Math.cos(a * 5 + 0.3);
+      const rx = lerp(0.60, 0.80, Math.pow(t, 0.8)) + fold * (0.015 + 0.085 * t);
+      const rz = lerp(0.50, 0.72, Math.pow(t, 0.8)) + fold * (0.015 + 0.085 * t);
+      const hem = -0.75 - 0.035 * Math.cos(a * 5 + 0.3);
+      const y = lerp(TOP, hem, t);
+      return [Math.sin(a) * rx, y, Math.cos(a) * rz];
+    };
+    const g = uvGrid(rows, cols, (t, u) => pt(t, u), false);
+    clothParts.push(shell(g, 0.018, [0, 0, 0]));
+    const bot: THREE.Vector3[] = [];
+    for (let i = 0; i <= cols; i++) { const p = pt(1, i / cols); bot.push(V(p[0], p[1] + 0.012, p[2])); }
+    trimParts.push(goldBand(bot, 0.036, 0.014, V(0, 1, 0), { proud: 0.006 }));
+    for (const u of [0, 1]) {
+      const side: THREE.Vector3[] = [];
+      for (let j = 0; j <= rows; j++) { const p = pt(j / rows, u); side.push(V(p[0], p[1], p[2])); }
+      trimParts.push(goldBand(side, 0.030, 0.012, (t, p) => V(p.x, 0, p.z), { proud: 0.006 }));
+    }
+  }
+
+  // Long front panel from the belt down to the knee, slightly wider toward the hem, with soft vertical folds.
+  {
+    const rows = 12, cols = 16;
     const pt = (t: number, u: number): [number, number, number] => {
       const s = u * 2 - 1;
-      const halfW = lerp(0.110, 0.072, t) * (1 - Math.pow(t, 3) * 0.55);
-      const x = s * halfW;
-      const y = lerp(-0.10, -0.66, t) - (1 - Math.abs(s)) * Math.pow(t, 2) * 0.07;
-      const z = lerp(0.246, 0.218, t) + Math.cos(s * Math.PI * 0.5) * 0.020;
-      return [x, y, z];
+      const halfA = lerp(0.50, 0.62, t);
+      const a = s * halfA;
+      const fold = Math.cos(s * Math.PI * 3) * (0.006 + 0.035 * t);
+      const rx = lerp(0.63, 0.84, Math.pow(t, 0.8)) + fold;
+      const rz = lerp(0.53, 0.76, Math.pow(t, 0.8)) + fold;
+      const hem = -0.80 + 0.03 * s * s;
+      const y = lerp(TOP, hem, t);
+      return [Math.sin(a) * rx, y, Math.cos(a) * rz];
     };
-    clothParts.push(gridToGeo(uvGrid(rows, cols, (t, u) => pt(t, u), true)));
-    for (const sideU of [0, 1]) {
-      const pts: THREE.Vector3[] = [];
-      for (let j = 0; j <= rows; j++) { const p = pt(j / rows, sideU); pts.push(V(p[0], p[1], p[2])); }
-      trimParts.push(goldBand(pts, 0.034, 0.012, V(1, 0, 0), { proud: 0.004 }));
+    const g = uvGrid(rows, cols, (t, u) => pt(t, u), true);
+    clothParts.push(shell(g, 0.018, [0, 0, 0]));
+    for (const u of [0, 1]) {
+      const side: THREE.Vector3[] = [];
+      for (let j = 0; j <= rows; j++) { const p = pt(j / rows, u); side.push(V(p[0], p[1], p[2])); }
+      trimParts.push(goldBand(side, 0.032, 0.012, (t, p) => V(p.x, 0, p.z), { proud: 0.008 }));
     }
-    const botPts: THREE.Vector3[] = [];
-    for (let i = 0; i <= cols; i++) { const p = pt(1, i / cols); botPts.push(V(p[0], p[1], p[2])); }
-    trimParts.push(goldBand(botPts, 0.034, 0.012, (t, p) => V(p.x, 0, p.z), { proud: 0.004 }));
-  }
-
-  // 2. Flared side hip tassets (angled out over hips, higher cut in front to reveal thick muscular thighs!)
-  for (const s of [-1, 1]) {
-    const rows = 10, cols = 8;
-    const pt = (t: number, u: number): [number, number, number] => {
-      const ang = lerp(0.45, Math.PI * 0.88, u);
-      const flare = 1 + t * 0.34;
-      const rx = 0.354 * flare;
-      const rz = 0.254 * flare;
-      const x = s * Math.sin(ang) * rx;
-      const z = Math.cos(ang) * rz;
-      const y = lerp(-0.10, -0.46 - Math.sin(ang) * 0.12, t);
-      return [x, y, z];
-    };
-    clothParts.push(gridToGeo(uvGrid(rows, cols, (t, u) => pt(t, u), s > 0)));
-    const frPts: THREE.Vector3[] = [];
-    for (let j = 0; j <= rows; j++) { const p = pt(j / rows, 0); frPts.push(V(p[0], p[1], p[2])); }
-    trimParts.push(goldBand(frPts, 0.034, 0.012, (t, p) => V(p.x, 0, p.z), { proud: 0.004 }));
-    const botPts: THREE.Vector3[] = [];
-    for (let i = 0; i <= cols; i++) { const p = pt(1, i / cols); botPts.push(V(p[0], p[1], p[2])); }
-    trimParts.push(goldBand(botPts, 0.034, 0.012, (t, p) => V(p.x, 0, p.z), { proud: 0.004 }));
-  }
-
-  // 3. Rear waist cloth panel
-  {
-    const rows = 8, cols = 10;
-    const pt = (t: number, u: number): [number, number, number] => {
-      const a = (u - 0.5) * 1.1;
-      const r = lerp(0.24, 0.30, t);
-      return [Math.sin(a) * r, lerp(-0.10, -0.64, t), -Math.cos(a) * r * 0.92];
-    };
-    clothParts.push(gridToGeo(uvGrid(rows, cols, (t, u) => pt(t, u), false)));
-    const botPts: THREE.Vector3[] = [];
-    for (let i = 0; i <= cols; i++) { const p = pt(1, i / cols); botPts.push(V(p[0], p[1], p[2])); }
-    trimParts.push(goldBand(botPts, 0.034, 0.012, (t, p) => V(p.x, 0, p.z), { proud: 0.004 }));
+    const bot: THREE.Vector3[] = [];
+    for (let i = 0; i <= cols; i++) { const p = pt(1, i / cols); bot.push(V(p[0], p[1] + 0.012, p[2])); }
+    trimParts.push(goldBand(bot, 0.036, 0.014, V(0, 1, 0), { proud: 0.008 }));
   }
 
   const cloth = merge(clothParts, false);
+  // Keep the cloth outside the big thighs in idle and both ends of the walk swing.
+  pushOutsidePosedLegs(cloth, 0.03);
+  shadeWaistFolds(cloth);
   const trim = merge(trimParts, false);
-  // Hips and thighs are wider than the panels in places, so the lighter skin showed through as blotches.
-  // Push the cloth (and its gold edges) out past the skin wherever the skin would poke through.
-  pushOutsideSkin(cloth, 0.016);
-  pushOutsideSkin(trim, 0.024);
   return { cloth, trim };
+}
+
+/** Push waist-cloth vertices radially out past the torso and the thighs (current big legs, wide stance) in idle and walk. */
+function pushOutsidePosedLegs(g: THREE.BufferGeometry, margin: number) {
+  const skin: THREE.BufferGeometry[] = [widenHips(widenShoulders(torsoGeos()))];
+  const poses: [number, number][] = [[0, 0], [0.45, -0.45], [-0.45, 0.45]];
+  for (const [rR, rL] of poses) {
+    for (const [sd, rx] of [[1, rR], [-1, rL]] as const) {
+      const m = new THREE.Matrix4().makeTranslation(sd * LEG_STANCE_X, -0.32, 0)
+        .multiply(new THREE.Matrix4().makeRotationX(rx))
+        .multiply(new THREE.Matrix4().makeRotationY(sd * LEG_TOE_OUT));
+      const leg = muscleLegs(stretchShin(legGeo(), 0), 0, false);
+      leg.applyMatrix4(m);
+      skin.push(leg);
+      const boot = muscleLegs(stretchShin(bootGeo(), -0.6), -0.6, true);
+      boot.applyMatrix4(m.clone().multiply(new THREE.Matrix4().makeTranslation(0, -0.6, 0)));
+      skin.push(boot);
+    }
+  }
+  const tris: [THREE.Vector3, THREE.Vector3, THREE.Vector3][] = [];
+  for (const sg of skin) {
+    const p = sg.getAttribute("position");
+    const idx = sg.getIndex();
+    const n = idx ? idx.count : p.count;
+    for (let i = 0; i < n; i += 3) {
+      tris.push([0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(p, idx ? idx.getX(i + k) : i + k)) as [THREE.Vector3, THREE.Vector3, THREE.Vector3]);
+    }
+  }
+  const pos = g.getAttribute("position");
+  const org = new THREE.Vector3(), dir = new THREE.Vector3(), hit = new THREE.Vector3();
+  const ray = new THREE.Ray();
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const rr = Math.hypot(x, z);
+    if (rr < 1e-4) continue;
+    dir.set(x / rr, 0, z / rr);
+    let skinR = 0;
+    // check a small vertical band so legs that swing past this height still count
+    for (const dy of [-0.03, 0, 0.03]) {
+      org.set(0, y + dy, 0);
+      ray.set(org, dir);
+      for (const tr of tris) if (ray.intersectTriangle(tr[0], tr[1], tr[2], false, hit)) skinR = Math.max(skinR, Math.hypot(hit.x, hit.z));
+    }
+    if (skinR + margin > rr) {
+      const k = (skinR + margin) / rr;
+      pos.setXYZ(i, x * k, y, z * k);
+    }
+  }
+  pos.needsUpdate = true;
+  g.computeVertexNormals();
+}
+
+/** Darken the valleys and lighten the ridges of the waist-cloth folds so the folds read in flat toon light. */
+function shadeWaistFolds(g: THREE.BufferGeometry) {
+  const p = g.getAttribute("position");
+  const n = g.getAttribute("normal");
+  const col = new Float32Array(p.count * 3);
+  const deep = new THREE.Color("#2c1250"), mid = new THREE.Color("#43206f"), hi = new THREE.Color("#5a2f92");
+  const tmp = new THREE.Color();
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i);
+    const a = Math.atan2(x, z);
+    const front = Math.abs(a) < 0.64;
+    const wave = front ? Math.cos((a / 0.62) * Math.PI * 3) : Math.cos(a * 5 + 0.3);
+    const depth = smooth(-0.07, -0.75, p.getY(i));
+    const w = wave * (0.35 + 0.65 * depth);
+    if (w < 0) tmp.copy(mid).lerp(deep, -w);
+    else tmp.copy(mid).lerp(hi, w * 0.8);
+    // the cloth colour is multiplied by the material colour, so store it relative to the base cloth colour
+    col[i * 3] = tmp.r / mid.r; col[i * 3 + 1] = tmp.g / mid.g; col[i * 3 + 2] = tmp.b / mid.b;
+    void n;
+  }
+  g.setAttribute("color", new THREE.BufferAttribute(col, 3));
 }
 
 /** Radial push of waist-cloth vertices that sit inside the torso or thigh skin (torso space). */
