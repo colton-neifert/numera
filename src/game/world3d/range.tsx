@@ -53,9 +53,10 @@ const TUBES: [{ x: number; z: number }[], number][] = [
 function gorgeCarve(x: number, z: number) {
   let d = Math.hypot(x - CHAMBER.x, z - CHAMBER.z) - CHAMBER.r;
   for (const [pts, half] of TUBES) d = Math.min(d, pathDist(x, z, pts) - half);
-  // Pass 6: narrower slot gorges (full height 13 m out from the tube edge, was 26), so from afar the range reads as
-  // one ridge rather than chunks with sky between them.
-  const u = Math.max(0, Math.min(1, ISLAND_ON ? (d - 1) / 7 : (d - 1.5) / 11.5)); // island: tighter slots
+  // NUM-228: the slot walls rose to full height only ~8 m out from the path (island), so the gap sides read as
+  // near-vertical thin blades and pointed fins. Reach full height about 48 m out, so each gap wall slopes back
+  // into the mountain at roughly 35-45 degrees and meets the ground on a wide base.
+  const u = Math.max(0, Math.min(1, ISLAND_ON ? (d - 1) / 48 : (d - 1.5) / 46));
   return u * u * (3 - 2 * u);
 }
 
