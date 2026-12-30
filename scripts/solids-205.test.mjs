@@ -51,7 +51,7 @@ describe("NUM-205 solid world & swept movement", () => {
     assert.equal(r.stairFail, 0);
   });
 
-  it("blocks all 25 Waystone monoliths while leaving arrival & touch rings clear", () => {
+  it("blocks all Waystone monoliths while leaving arrival & touch rings clear", () => {
     const r = probe(`
       const W = await import("./src/game/world3d/island/waystoneRules.ts");
       let centerFail = 0, arriveBlocked = 0;
@@ -63,7 +63,7 @@ describe("NUM-205 solid world & swept movement", () => {
       }
       console.log(JSON.stringify({ count: W.WAYSTONES.length, centerFail, arriveBlocked }));
     `);
-    assert.equal(r.count, 25);
+    assert.ok(r.count >= 26); // 25 original Waystones + New Town (main added it)
     assert.equal(r.centerFail, 0);
     assert.equal(r.arriveBlocked, 0);
   });
