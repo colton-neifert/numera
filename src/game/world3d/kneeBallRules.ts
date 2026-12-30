@@ -62,8 +62,8 @@ export const THROW_MIN = 3;
 export const THROW_MAX = 17; // hard throwing limit (m)
 export const THROW_SPEED = 11; // horizontal m/s
 export const CATCH_R = 1.35;
-/** Kal (Dec 30): the aiming circle is 1.5x wider, and the ball lands somewhere inside it. */
-export const AIM_CIRCLE_R = CATCH_R * 0.85 * 1.5;
+/** Kal (Dec 30): the aiming circle is 5 times its previous radius, and the ball lands somewhere inside it. */
+export const AIM_CIRCLE_R = CATCH_R * 0.85 * 1.5 * 5;
 export const PICKUP_R = 0.85;
 export const TACKLE_R = 1.15;
 export const PLAYER_R = 0.38;

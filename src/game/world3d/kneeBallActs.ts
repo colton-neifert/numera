@@ -288,6 +288,8 @@ function endKneeBallInner(reason: KneeEndReason) {
       kneePickup.pos = {};
     }
   }
+  // NUM-239: the match is over for the hero; the sidelined villagers return.
+  if (m && was) m.sidelined = [];
   // NUM-216: leaving or ending during the cheater scene clears it (players back on their knees, camera back).
   clearCheat(m);
   const result = was && m && m.phase === "over" ? kneeResultText(m) : "";

@@ -152,7 +152,7 @@ test("hero joins, the clock runs out, result and prize", () => {
   const m = S.makeMatch(F);
   S.startHeroMatch(m);
   assert.equal(m.heroIn, true);
-  assert.equal(S.activePlayers(m).length, 9);
+  assert.equal(S.activePlayers(m).length, 8);
   for (let i = 0; i < 60 * (R.MATCH_S + 60); i++) S.stepMatch(m, 1 / 60, { dx: 0, dz: 0 });
   assert.equal(m.phase, "over");
   const r = S.heroResult(m);
