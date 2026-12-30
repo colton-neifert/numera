@@ -15,6 +15,8 @@ import { ALDERHAVEN_SITE, NAMED_ISLANDS, SEA_Y, coastQ, coreKeep, islandBiome, i
 import { drawPeak, fitPeakToLand, peakShape } from "../worldMapArt";
 import { drawDottedPathRuns, drawInkRiversAndPaths, drawInkCoast, parchmentLand, parchmentWater } from "../worldMapInk";
 import { mapTrails } from "../worldMapTrails";
+import { detailRegionFor, paintDetailTerrain, prepareDetailTerrain, visibleDetailArea, type DetailRegion, type DetailTerrain, type RGBOut, type VisibleDetailArea } from "../worldMapDetail";
+import { finishMapSteps, releaseMapCanvas, runMapSlice } from "../worldMapSchedule";
 import { drawAgedEdges, drawMapFrame, frameBorderObstacles } from "../worldMapFrame";
 import { inkHouse } from "../worldMapInkHouses";
 import { drawCompassRose, drawInnSymbol, drawSeaSerpent, drawVolcanoSymbol } from "../worldMapSymbols";
@@ -56,6 +58,19 @@ let redrawClearings: ((removed: Set<number>) => HTMLCanvasElement) | null = null
 let clearedKey = "";
 let clearedCanvas: HTMLCanvasElement | null = null;
 let clearingRetry = false;
+type DetailCache = DetailRegion & { canvas: HTMLCanvasElement; removed: Set<number>; requestedScale: number };
+type DetailController = {
+  get: (view: MapView, build: boolean) => DetailCache | null;
+  needs: (view: MapView) => boolean;
+  coversView: (detail: DetailCache, view: MapView) => boolean;
+  update: (view: MapView) => void;
+  pause: () => void;
+  release: () => void;
+};
+let detailController: DetailController | null = null;
+let detailVersion = 0;
+let currentRemoved = new Set<number>();
+let forceDetailPass = false;
 
 /** NUM-187: zoom / pan of the tilted map view (1 = whole map). */
 export const mapView = { zoom: 1, panU: W / 2, panV: H / 2 };
@@ -432,7 +447,7 @@ function illustrate(c: HTMLCanvasElement) {
   };
   for (const _ of drawMeadowDetail(g, W, H, landMask, ground)) { /* synchronous for now */ }
 
-  {
+  const drawRinghold = () => {
     // Ringhold's round wall, gates and plaza, baked so they lean back with the map.
     const cx = mpx(CITY.x), cy = mpz(CITY.z);
     const rr = CITY_R / MPP;
@@ -453,7 +468,8 @@ function illustrate(c: HTMLCanvasElement) {
       g.arc(cx + Math.sin(gt.a) * rr, cy + Math.cos(gt.a) * rr, 1.4, 0, Math.PI * 2);
       g.fill();
     }
-  }
+  };
+  drawRinghold();
   const bareGround = document.createElement("canvas");
   bareGround.width = W;
   bareGround.height = H;
@@ -524,6 +540,8 @@ function illustrate(c: HTMLCanvasElement) {
       if (e) decorations.push(e);
     }
   }
+  let detailCoast: Uint8Array = landMask;
+  const detailPonds: number[] = [];
   const finished = g.getImageData(0, 0, W, H);
   const fd = finished.data;
   for (let n = 0; n < W * H; n++) {
@@ -545,6 +563,7 @@ function illustrate(c: HTMLCanvasElement) {
     }
     drawInkRiversAndPaths(fd, bakeK!, W, H, (i, j) => (j + HALO) * GW + i + HALO);
     drawInkCoast(fd, coastLand, W, H);
+    detailCoast = coastLand;
 
     // Tiny inland pools would otherwise be entirely covered by dark bank ink.
     // Draw these small fragments as soft blue-green ponds; keep the sea and larger lakes.
@@ -570,6 +589,7 @@ function illustrate(c: HTMLCanvasElement) {
       }
       if (edge || pool.length > 40) continue;
       for (const p of pool) {
+        detailPonds.push(pool.length <= 3 ? p * 2 : p * 2 + 1);
         const x = p % W, y = Math.floor(p / W), o = p * 4;
         let r = 0, gg = 0, b = 0, count = 0;
         for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
@@ -670,6 +690,227 @@ function illustrate(c: HTMLCanvasElement) {
     cg.putImageData(img, 0, 0);
     return out;
   };
+
+  // Zoomed detail is generated lazily, leaving the initial overview unchanged.
+  detailController?.release();
+  {
+    const heights = bakeH!, kinds = bakeK!;
+    // Keep one compact coast mask so the detail can be rebuilt after the map is closed and reopened.
+    const sourceCoast = new Uint8Array(W * H);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const n = j * W + i;
+      if (!detailCoast[n] || !landMask[n]) sourceCoast[n] = kinds[(j + HALO) * GW + i + HALO] === 2 ? 2 : 1;
+    }
+    for (const p of detailPonds) sourceCoast[p >> 1] = p & 1 ? 4 : 3;
+    detailCoast = landMask;
+    detailPonds.length = 0;
+    const source = { base: basePixels, coast: sourceCoast };
+    let terrain: DetailTerrain | null = null;
+    let cache: DetailCache | null = null;
+    let canvas: HTMLCanvasElement | null = null;
+    let timer: number | null = null;
+    let lastView = "", movedAt = 0;
+    let latest: MapView | null = null;
+    let job: { it: Generator<void, void, void>; region: DetailRegion; removed: Set<number>; desired: number } | null = null;
+    const visible = visibleDetailArea;
+    type Visible = VisibleDetailArea;
+
+    const sameTrees = (a: Set<number>, b: Set<number>, r: DetailRegion) => {
+      if (a === b) return true;
+      const area = { x0: r.u0 - 2, y0: r.v0 - 2, x1: r.u0 + r.width / r.scale + 2, y1: r.v0 + r.height / r.scale + 2 };
+      for (const i of a) if (!b.has(i) && boxesOverlap(area, clearableBounds[i]!)) return false;
+      for (const i of b) if (!a.has(i) && boxesOverlap(area, clearableBounds[i]!)) return false;
+      return true;
+    };
+    const usable = (r: DetailRegion, requested: number, removed: Set<number>, v: Visible) =>
+      r.u0 <= v.u0 + 0.1 && r.v0 <= v.v0 + 0.1 &&
+      r.u0 + r.width / r.scale >= v.u1 - 0.1 && r.v0 + r.height / r.scale >= v.v1 - 0.1 &&
+      requested >= v.desired * 0.82 && requested <= Math.max(4, v.desired * 2.6) &&
+      sameTrees(removed, currentRemoved, r);
+    const valid = (v: Visible) => !!cache && usable(cache, cache.requestedScale, cache.removed, v);
+
+    const regionFor = (v: Visible): DetailRegion => detailRegionFor(v, W, H);
+
+    function* render(region: DetailRegion, removed: Set<number>, desired: number): Generator<void, void, void> {
+      if (!terrain) {
+        const src = source;
+        const coast = src.coast;
+        const at = (i: number, j: number) => heights[(Math.max(-2, Math.min(H + 1, j)) + HALO) * GW + Math.max(-2, Math.min(W + 1, i)) + HALO]!;
+        const pure = (i: number, j: number, water: boolean, out: RGBOut, distance: number) => {
+          const n = j * W + i, idx = (j + HALO) * GW + i + HALO;
+          const h = heights[idx]!, k = kinds[idx]!;
+          if (water) {
+            parchmentWater(h, k === 2 ? 2 : 3, out);
+            if (k === 2) {
+              out[0] = 112; out[1] = 143; out[2] = 143;
+            } else {
+              const f = 0.12 * sstep(2, 3.2, distance) * (1 - sstep(6, 7.5, distance));
+              out[0] *= 1 - f * 1.4; out[1] *= 1 - f; out[2] *= 1 - f * 0.4;
+            }
+            if (k !== 2 && distance >= 3.5) {
+              out[0] = src.base[n * 4]!; out[1] = src.base[n * 4 + 1]!; out[2] = src.base[n * 4 + 2]!;
+            }
+            return;
+          }
+          if (landMask[n] && distance < -2.6) {
+            out[0] = src.base[n * 4]!; out[1] = src.base[n * 4 + 1]!; out[2] = src.base[n * 4 + 2]!;
+            return;
+          }
+          const dx = (at(i + 2, j) - at(i - 2, j)) / (4 * SX);
+          const dz = (at(i, j + 2) - at(i, j - 2)) / (4 * SZ);
+          parchmentLand(B.x0 + (i + 0.5) * SX, B.z0 + (j + 0.5) * SZ, h, Math.hypot(dx, dz), k === 2 || k === 3 ? 0 : k, out);
+          const lam = (dx * 0.5 + 0.75 + dz * 0.45) / Math.hypot(dx, 1, dz) / 1.007;
+          const f = Math.min(1.12, Math.max(0.84, 1 + 0.7 * (lam - 0.745)));
+          out[0] *= f; out[1] *= f; out[2] *= f;
+        };
+        terrain = yield* prepareDetailTerrain({ W, H, base: src.base, coast }, pure);
+      }
+      if (!canvas) canvas = document.createElement("canvas");
+      const context = canvas.getContext("2d")!;
+      const image = context.createImageData(region.width, region.height);
+      const coverage = new Uint8Array(region.width * region.height);
+      yield* paintDetailTerrain(terrain, region, image.data, coverage);
+      yield;
+
+      // Commit together so the visible map never contains a half-drawn detail image.
+      canvas.width = region.width;
+      canvas.height = region.height;
+      const dg = context;
+      dg.putImageData(image, 0, 0);
+      dg.setTransform(region.scale, 0, 0, region.scale, -region.u0 * region.scale, -region.v0 * region.scale);
+      const area: Box = {
+        x0: region.u0 - 12, y0: region.v0 - 12,
+        x1: region.u0 + region.width / region.scale + 12,
+        y1: region.v0 + region.height / region.scale + 12,
+      };
+      const original = g;
+      try {
+        g = dg;
+        drawRinghold();
+        const landColours = terrain.land;
+        for (const _ of drawMeadowDetail(dg, W, H, landMask, (i, j) => {
+          const idx = (j + HALO) * GW + i + HALO;
+          const h = heights[idx]!, q = (j * W + i) * 4;
+          return {
+            x: B.x0 + (i + 0.5) * SX, z: B.z0 + (j + 0.5) * SZ, h,
+            meadow: kinds[idx] === 0 && h > SEA_Y + 2.6 && h < 100 &&
+              landColours[q + 1]! > landColours[q]! + 18 && landColours[q + 1]! > landColours[q + 2]! + 25,
+          };
+        }, area)) { /* visible region only */ }
+        for (const d of decorations) {
+          if (d.tree >= 0 && removed.has(d.tree)) continue;
+          if (boxesOverlap(area, d.box)) d.draw();
+        }
+
+        // Cut land drawings along the same smooth curve as the shoreline.
+        for (let y = 0; y < region.height; y += 96) {
+          const rows = Math.min(96, region.height - y);
+          const start = y * region.width, end = start + rows * region.width;
+          let any = false;
+          for (let n = start; n < end; n++) if (coverage[n]) { any = true; break; }
+          if (!any) continue;
+          const part = dg.getImageData(0, y, region.width, rows);
+          const pd = part.data, td = image.data;
+          for (let n = start; n < end; n++) {
+            const a = coverage[n]!;
+            if (!a) continue;
+            const o = n * 4, q = (n - start) * 4;
+            if (a === 255) {
+              pd[q] = td[o]!; pd[q + 1] = td[o + 1]!; pd[q + 2] = td[o + 2]!;
+            } else {
+              const f = a / 255;
+              pd[q] = mix(pd[q]!, td[o]!, f);
+              pd[q + 1] = mix(pd[q + 1]!, td[o + 1]!, f);
+              pd[q + 2] = mix(pd[q + 2]!, td[o + 2]!, f);
+            }
+          }
+          dg.putImageData(part, 0, y);
+        }
+        finishDetails();
+      } finally {
+        g = original;
+      }
+      cache = { ...region, canvas, removed, requestedScale: desired };
+      detailVersion++;
+    }
+
+    const schedule = () => {
+      if (timer === null) timer = window.setTimeout(work, 24);
+    };
+    const work = () => {
+      timer = null;
+      if (!latest || (latest.zoom ?? 1) <= 1.05) return;
+      const v = visible(latest);
+      if (valid(v)) {
+        job?.it.return();
+        job = null;
+        return;
+      }
+      if (!job) {
+        if (performance.now() - movedAt < 100) {
+          schedule();
+          return;
+        }
+        const region = regionFor(v), removed = new Set(currentRemoved);
+        job = { it: render(region, removed, v.desired), region, removed, desired: v.desired };
+      }
+      if (runMapSlice(job.it, 10).done) job = null;
+      if (job || !valid(visible(latest))) schedule();
+    };
+
+    detailController = {
+      get(view, build) {
+        const v = visible(view);
+        if (valid(v)) return cache;
+        if (build) {
+          job?.it.return();
+          job = null;
+          finishMapSteps(render(regionFor(v), new Set(currentRemoved), v.desired));
+          return cache;
+        }
+        return cache && sameTrees(cache.removed, currentRemoved, cache) ? cache : null;
+      },
+      needs: (view) => !valid(visible(view)),
+      coversView(detail, view) {
+        const v = visible(view);
+        return detail.u0 <= v.u0 + 0.01 && detail.v0 <= v.v0 + 0.01 &&
+          detail.u0 + detail.width / detail.scale >= v.u1 - 0.01 &&
+          detail.v0 + detail.height / detail.scale >= v.v1 - 0.01;
+      },
+      update(view) {
+        const key = [view.cw, view.ch, view.zoom, view.panU, view.panV].join(",");
+        if (key !== lastView) {
+          lastView = key;
+          movedAt = performance.now();
+        }
+        latest = view;
+        const v = visible(view);
+        if (!valid(v)) {
+          if (job && !usable(job.region, job.desired, job.removed, v)) {
+            job.it.return();
+            job = null;
+          }
+          schedule();
+        }
+      },
+      pause() {
+        if (timer !== null) window.clearTimeout(timer);
+        timer = null;
+        job?.it.return();
+        job = null;
+        latest = null;
+        lastView = "";
+      },
+      release() {
+        this.pause();
+        cache = null;
+        terrain = null;
+        releaseMapCanvas(canvas);
+        canvas = null;
+      },
+    };
+  }
+
 }
 
 function clearedTrees(placed: PlacedLabel[], trees: Box[]): Set<number> {
@@ -733,11 +974,11 @@ export function WorldMapScreen() {
           c.width = cw;
           c.height = ch;
         }
-        const key = [cw, ch, bakeVersion, Math.round(worldMap.cx), Math.round(worldMap.cz), worldMap.hover, Math.round(live.x), Math.round(live.z), Math.round(live.yaw * 50), mapView.zoom, mapView.panU, mapView.panV, mapFontEpoch()].join(",");
+        const key = [cw, ch, bakeVersion, detailVersion, Math.round(worldMap.cx), Math.round(worldMap.cz), worldMap.hover, Math.round(live.x), Math.round(live.z), Math.round(live.yaw * 50), mapView.zoom, mapView.panU, mapView.panV, mapFontEpoch()].join(",");
         const g = c.getContext("2d");
         if (g && key !== last) {
           last = key;
-          draw(g, cw, ch, dpr);
+          draw(g, cw, ch, dpr, true);
         }
       }
       id = window.requestAnimationFrame(tick);
@@ -746,6 +987,7 @@ export function WorldMapScreen() {
     return () => {
       window.cancelAnimationFrame(id);
       window.clearTimeout(bakeId);
+      detailController?.release();
     };
   }, [open]);
 
@@ -872,7 +1114,39 @@ function drawTiltedImage(g: CanvasRenderingContext2D, img: HTMLCanvasElement, vi
   }
 }
 
-export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: number) {
+/** Project the high-resolution visible region with the same perspective as the overview. */
+function drawDetailImage(g: CanvasRenderingContext2D, detail: DetailCache, view: MapView) {
+  const c = detail.canvas, scale = detail.scale;
+  const project = mapBoxProjector(view);
+  const u0 = detail.u0, u1 = detail.u0 + c.width / scale;
+  // Find the first visible source row instead of walking over the margin above the screen.
+  let sy = 0;
+  const screenTop = mapUnproject(view, 0, 0).v;
+  const screenBottom = mapUnproject(view, 0, view.ch).v;
+  sy = Math.max(0, Math.min(c.height, Math.floor((screenTop - detail.v0) * scale) - 1));
+  const end = Math.max(sy, Math.min(c.height, Math.ceil((screenBottom - detail.v0) * scale) + 1));
+  while (sy < end) {
+    const v0 = detail.v0 + sy / scale;
+    const top = project({ x0: u0, x1: u1, y0: v0, y1: v0 });
+    const next = project({ x0: u0, x1: u1, y0: v0 + 8 / scale, y1: v0 + 8 / scale });
+    const perPixel = Math.max(0.001, (next.y0 - top.y0) / 8);
+    const rows = Math.min(end - sy, Math.max(1, Math.floor(8 / perPixel)));
+    const v1 = detail.v0 + (sy + rows) / scale;
+    const bottom = project({ x0: u0, x1: u1, y0: v1, y1: v1 });
+    const width = top.x1 - top.x0;
+    // Crop horizontally to the screen; retain a pixel around the crop for filtering.
+    const left = Math.max(0, Math.floor((( -2 - top.x0) / width) * c.width));
+    const right = Math.min(c.width, Math.ceil(((view.cw + 2 - top.x0) / width) * c.width));
+    if (right > left && width > 0) {
+      const x0 = top.x0 + left / c.width * width;
+      const x1 = top.x0 + right / c.width * width;
+      g.drawImage(c, left, sy, right - left, rows, x0, top.y0, x1 - x0, bottom.y0 - top.y0 + 0.6);
+    }
+    sy += rows;
+  }
+}
+
+export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: number, interactive = false) {
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, cw, ch);
   const view = currentMapView(cw, ch, dpr);
@@ -912,8 +1186,14 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
   g.imageSmoothingQuality = "high";
   if (!baked) bakeSlice(5000);
   const usedCleared = clearedCanvas;
-  if (baked) drawTiltedImage(g, clearedCanvas ?? baked, view);
-  else {
+  const zoomed = baked !== null && (view.zoom ?? 1) > 1.05 && detailController !== null;
+  let shownDetail: DetailCache | null = null;
+  if (zoomed) shownDetail = detailController!.get(view, !interactive && forceDetailPass);
+  else if (interactive && baked) detailController?.pause();
+  if (baked && !(shownDetail && detailController!.coversView(shownDetail, view)))
+    drawTiltedImage(g, clearedCanvas ?? baked, view);
+  if (shownDetail) drawDetailImage(g, shownDetail, view);
+  if (!baked) {
     g.fillStyle = "#4d6b3c";
     g.fillRect(0, 0, cw, ch);
     g.fillStyle = "rgba(255,246,214,0.9)";
@@ -1126,6 +1406,7 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
       }
       const key = Array.from(removed).join(",");
       if (key !== clearedKey) {
+        currentRemoved = new Set(removed);
         clearedCanvas = removed.size ? redrawClearings(removed) : null;
         clearedKey = key;
       }
@@ -1133,9 +1414,24 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
         g.restore();
         clearingRetry = true;
         try {
-          draw(g, cw, ch, dpr);
+          draw(g, cw, ch, dpr, interactive);
         } finally {
           clearingRetry = false;
+        }
+        return;
+      }
+    }
+    if (zoomed && detailController) {
+      if (interactive) {
+        detailController.update(view);
+      } else if (!forceDetailPass && (!shownDetail || detailController.needs(view))) {
+        // Names decide which trees are cleared; draw the detail only with that final set.
+        g.restore();
+        forceDetailPass = true;
+        try {
+          draw(g, cw, ch, dpr, interactive);
+        } finally {
+          forceDetailPass = false;
         }
         return;
       }

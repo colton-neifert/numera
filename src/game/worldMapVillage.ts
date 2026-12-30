@@ -70,6 +70,7 @@ export function* drawMeadowDetail(
   height: number,
   land: Uint8Array,
   ground: (i: number, j: number) => { x: number; z: number; h: number; meadow: boolean },
+  region?: { x0: number; y0: number; x1: number; y1: number },
 ): Generator<void, void, void> {
   const step = 9;
   for (let j = 6; j < height - 6; j += step) {
@@ -78,6 +79,7 @@ export function* drawMeadowDetail(
     for (let i = 6; i < width - 6; i += step) {
       const x = Math.round(i + (hash(i, j, 1) - 0.5) * 7);
       const y = Math.round(j + (hash(i, j, 2) - 0.5) * 7);
+      if (region && (x < region.x0 || x > region.x1 || y < region.y0 || y > region.y1)) continue;
       const q = ground(x, y);
       if (!(q.x < -1800 || q.x > 2200) || !q.meadow || !land[y * width + x]) continue;
       const a = hash(i, j, 3);
