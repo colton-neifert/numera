@@ -13,6 +13,7 @@ import { wallSolidTop } from "./wallSolids";
 import { HOUSES, houseLive, houseSize, roofAt, roofLift } from "./house";
 import { roofEdgeNear, roofShapeOf, roofSurfaceAt, roofUnderAt, roofUnderDepth, toLocal, type RoofHouse } from "./roofEdge";
 import { createMantle, createMantlePose, dropMantle, startMantle, stepMantle, MANTLE_T } from "./roofMantle";
+import { scatterById, scatterFace, scatterWallDistance } from "./oakScatter";
 import { DRAIN_HANG, DRAIN_PER_M } from "./cliffClimb";
 
 /**
@@ -352,7 +353,16 @@ function classifySolid(x: number, z: number, hx = x, hz = z, ux = 0, uz = 0): { 
   for (const h of HOUSES) {
     if (h.world !== "meadow" || !houseLive(h)) continue;
     const { w, d } = houseSize(h);
-    const dd = Math.hypot(x - h.x, z - h.z) - Math.max(w, d) * 0.5;
+    let dd = Math.hypot(x - h.x, z - h.z) - Math.max(w, d) * 0.5;
+    if (h.id.startsWith("os-")) {
+      const s = scatterById(h.id);
+      if (s) {
+        if (Math.abs(x - h.x) > 22 || Math.abs(z - h.z) > 22) continue;
+        const near = scatterWallDistance(s, x, z);
+        if (near >= 1.8) continue;
+        dd = near;
+      }
+    }
     if (dd < 1.8 && dd < bestD) {
       bestD = dd;
       best = h;
@@ -362,7 +372,10 @@ function classifySolid(x: number, z: number, hx = x, hz = z, ux = 0, uz = 0): { 
     if (NO_CLIMB_HOUSE.has(String(best.kind)) || (best as { noClimb?: boolean }).noClimb) return null;
     // NUM-206 (Kal: climb beside and above the door; doors): a closed door is climbed too, also from door height.
     // Going into the house uses the interact button, so walking up to the door and pushing up starts the climb.
-    if (ux || uz) lastFace = houseFace(best, hx, hz, ux, uz);
+    if (ux || uz) {
+      const s = best.id.startsWith("os-") ? scatterById(best.id) : undefined;
+      lastFace = s ? scatterFace(s, hx, hz, ux, uz) : houseFace(best, hx, hz, ux, uz);
+    }
     lastHouse = best;
     // NUM-206: a house wall is climbed up to the real roof edge at this spot (the gable edge on a side wall is far
     // above the old roofLift eave line), so the pull-up can start there.

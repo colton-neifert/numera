@@ -10,6 +10,7 @@ import { live } from "./live";
 import { useGame } from "../store";
 import { loadClip, playClipHandle } from "../audio";
 import { heroFree } from "./StoryCine";
+import { kneeMatchBusy } from "./kneeMatchBusy";
 import { onSurface } from "./realms";
 import { CAMPS } from "./soldiers/soldierDefs";
 import { rustbackRig } from "./soldiers/rustbackModel";
@@ -95,7 +96,7 @@ function moldSave(): MoldSave {
 }
 
 export function startMoldCine() {
-  if (live.cine) return false;
+  if (live.cine || kneeMatchBusy()) return false; // NUM-216: the frame check tries again after the match or join window
   useGame.getState().setQuest(MOLD_QUEST, 1);
   live.cine = { kind: "mold", phase: "pose", t: 0, short: false };
   live.speed = 0;

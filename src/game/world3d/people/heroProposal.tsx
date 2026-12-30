@@ -6,6 +6,7 @@ import { handGeo, handNailGeo } from "./softBody";
 import { solveTwoBone } from "../heavySword";
 import { live } from "../live";
 import { beginVisibleKnee, endVisibleKnee, registerVisibleKneeHero, visibleKneeRegistered, type HeroKneeRefs } from "../kneeHeroPose";
+import { applyHeroTeamShirt, heroShirtOn, HERO_TEAM, KNEE_SHIRT_TAG } from "../kneeTeamShirt";
 import { harpPluck, pluckAge, pluckFlick } from "../../harpPluck";
 import { reachBackPose } from "../reachBack";
 import { climbLimbs, climbState } from "../climbLimbs";
@@ -1789,15 +1790,15 @@ function TorsoPart({ B }: { B: Body }) {
   return (
     <TorsoSpace>
       <mesh geometry={B.neck} material={skinMat(false, skinT)} castShadow />
-      <mesh geometry={B.torso} material={cloth(pal.shirt)} castShadow />
-      <mesh geometry={B.collar} material={cloth(pal.shirt)} castShadow />
-      <mesh geometry={B.bib} material={ov} castShadow />
-      <mesh geometry={B.bibPocket} material={ov} castShadow />
-      <mesh geometry={B.waistband} material={ov} castShadow />
+      <mesh geometry={B.torso} userData={KNEE_SHIRT_TAG} material={cloth(pal.shirt)} castShadow />
+      <mesh geometry={B.collar} userData={KNEE_SHIRT_TAG} material={cloth(pal.shirt)} castShadow />
+      <mesh geometry={B.bib} userData={KNEE_SHIRT_TAG} material={ov} castShadow />
+      <mesh geometry={B.bibPocket} userData={KNEE_SHIRT_TAG} material={ov} castShadow />
+      <mesh geometry={B.waistband} userData={KNEE_SHIRT_TAG} material={ov} castShadow />
       {B.ovStrap.map((g, i) => (
-        <mesh key={`os${i}`} geometry={g} material={ov} castShadow />
+        <mesh key={`os${i}`} geometry={g} userData={KNEE_SHIRT_TAG} material={ov} castShadow />
       ))}
-      <mesh geometry={B.strapJoin} material={ov} castShadow />
+      <mesh geometry={B.strapJoin} userData={KNEE_SHIRT_TAG} material={ov} castShadow />
       {B.strapBuckle.map((g, i) => (
         <mesh key={`ob${i}`} geometry={g} material={plain(C.brass, true)} />
       ))}
@@ -1808,7 +1809,7 @@ function TorsoPart({ B }: { B: Body }) {
       <mesh geometry={B.belt} material={leather(pal.leather)} castShadow />
       <mesh geometry={B.buckle} material={plain(C.brass, true)} />
       <mesh geometry={B.pouch} material={leather(pal.leatherLight)} castShadow />
-      <KitSlot slot="torso" B={B} />
+      <KitSlot slot="torso" B={B} shirt />
     </TorsoSpace>
   );
 }
@@ -1817,8 +1818,8 @@ function UpperArmPart({ B, i }: { B: Body; i: number; cap?: boolean }) {
   const a = B.arms[i]!;
   return (
     <TorsoSpace>
-      <mesh geometry={a.upper} material={cloth(pal.shirt)} castShadow />
-      <KitSlot slot="arm" i={i} B={B} />
+      <mesh geometry={a.upper} userData={KNEE_SHIRT_TAG} material={cloth(pal.shirt)} castShadow />
+      <KitSlot slot="arm" i={i} B={B} shirt />
     </TorsoSpace>
   );
 }
@@ -1863,9 +1864,9 @@ function ForeArmPart({ B, i }: { B: Body; i: number }) {
   const a = B.arms[i]!;
   return (
     <TorsoSpace>
-      <mesh geometry={a.fore} material={cloth(pal.shirt)} castShadow />
+      <mesh geometry={a.fore} userData={KNEE_SHIRT_TAG} material={cloth(pal.shirt)} castShadow />
       <mesh geometry={a.bracer} material={leather(pal.leather)} castShadow />
-      <KitSlot slot="fore" i={i} B={B} />
+      <KitSlot slot="fore" i={i} B={B} shirt />
     </TorsoSpace>
   );
 }
@@ -2510,6 +2511,8 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
     }
     // NUM-186: the visible hero ends on the same kneeling pose, with his own knees on the pitch.
     if (kneeSource.current) endVisibleKnee(kneeSource.current);
+    // NUM-216: during his knee ball match the hero wears his Blue team shirt on his torso and both sleeves.
+    if (!puppet && !isP2) applyHeroTeamShirt(root.current, heroShirtOn() ? HERO_TEAM : null);
   });
   const at = (p: THREE.Vector3, parent?: THREE.Vector3): [number, number, number] => (parent ? [p.x - parent.x, p.y - parent.y, p.z - parent.z] : [p.x, p.y, p.z]);
   const back = (p: THREE.Vector3): [number, number, number] => [-p.x, -p.y, -p.z];
