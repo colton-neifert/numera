@@ -545,6 +545,49 @@ function illustrate(c: HTMLCanvasElement) {
     }
     drawInkRiversAndPaths(fd, bakeK!, W, H, (i, j) => (j + HALO) * GW + i + HALO);
     drawInkCoast(fd, coastLand, W, H);
+
+    // Tiny inland pools would otherwise be entirely covered by dark bank ink.
+    // Draw these small fragments as soft blue-green ponds; keep the sea and larger lakes.
+    const seen = new Uint8Array(W * H);
+    for (let n = 0; n < W * H; n++) {
+      if (coastLand[n] || seen[n]) continue;
+      const pool = [n];
+      seen[n] = 1;
+      let edge = false;
+      for (let q = 0; q < pool.length; q++) {
+        const p = pool[q]!, x = p % W, y = Math.floor(p / W);
+        if (x === 0 || y === 0 || x === W - 1 || y === H - 1) edge = true;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          if (!dx && !dy) continue;
+          const xx = x + dx, yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+          const m = yy * W + xx;
+          if (!coastLand[m] && !seen[m]) {
+            seen[m] = 1;
+            pool.push(m);
+          }
+        }
+      }
+      if (edge || pool.length > 40) continue;
+      for (const p of pool) {
+        const x = p % W, y = Math.floor(p / W), o = p * 4;
+        let r = 0, gg = 0, b = 0, count = 0;
+        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+          const xx = x + dx, yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue;
+          const m = (yy * W + xx) * 4;
+          if (landMask[yy * W + xx]) {
+            r += basePixels[m]!; gg += basePixels[m + 1]!; b += basePixels[m + 2]!; count++;
+          }
+        }
+        for (let c = 0; c < 3; c++) {
+          const around = count ? [r, gg, b][c]! / count : [202, 177, 124][c]!;
+          const pond = [113, 151, 143][c]!;
+          const amount = pool.length <= 3 ? 0.35 : 0.65;
+          fd[o + c] = mix(around, pond, amount);
+        }
+      }
+    }
   }
   g.putImageData(finished, 0, 0);
   // NUM-187: ink symbols. Volcano replaces nothing; it stands on the Ember Peak crater.
