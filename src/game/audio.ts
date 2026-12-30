@@ -1503,7 +1503,7 @@ export const sfx = {
     window.setTimeout(() => tone(1175, 0.16, "sine", 0.03), 70);
     window.setTimeout(() => tone(1568, 0.2, "sine", 0.022), 150);
   },
-  pick: () => playClip("item-pick", 0.85), // Run 457 ROUND13 item pickup
+  pick: () => playClip("item-pickup-195", 0.85), // NUM-195: new item pickup sound; new name avoids the cached old clip
   throw: () => {
     rumble(40, 0.45, 0.25);
     noise(0.08, 0.06, 640); // Run 114: was -72 dB RMS
