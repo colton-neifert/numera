@@ -3904,12 +3904,12 @@ function Bunk({ x, z, single = false, houseId = "" }) {
 				position: [2.25, 2.2, W - .1],
 				castShadow: true,
 				userData: NO_CAM,
-				children: [_jsx("boxGeometry", { args: [3.1, .1, .06] }), _jsx("meshStandardMaterial", { color: "#4a3220" })]
+				children: [_jsx("boxGeometry", { args: [4.3, .1, .06] }), _jsx("meshStandardMaterial", { color: "#4a3220" })]
 			}),
 			single ? null : _jsxs("mesh", {
 				position: [2.25, 2.02, W - .1],
 				userData: NO_CAM,
-				children: [_jsx("boxGeometry", { args: [3.1, .05, .05] }), _jsx("meshStandardMaterial", { color: "#5a3d24" })]
+				children: [_jsx("boxGeometry", { args: [4.3, .05, .05] }), _jsx("meshStandardMaterial", { color: "#5a3d24" })]
 			}),
 			single ? _jsxs("mesh", {
 				position: [
