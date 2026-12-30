@@ -110,6 +110,7 @@ import { chestItemAlreadyOwned, OWNED_CHEST_RUPEES } from "../relics";
 import { footContacts } from "../sfxSched";
 import { soundCue } from "./heroFace";
 import { sfx, playClip, heroVoice, playHeroVocal, setShieldMetalProbe, foeHitSfx } from "../audio";
+import { HeroActionAudio } from "./HeroActionAudio";
 import { npcsIn, npcById, passerBy } from "../dialogue";
 import {
   bindGameKeys,
@@ -6335,7 +6336,7 @@ function Player({
     if (live.sled?.free) {
       if (!paused && !live.paused) {
         const jump = !peekJump() ? false : live.sled.hop < 0.05 && consumeJump();
-        if (jump) sfx.jump();
+        if (jump) sfx.sledHop();
         const fall = stepFreeSled(dt, { steer, throttle, jump, brake: isBrakeHeld() }, freeSledWorld, worldId);
         vy.current = fall;
       }
@@ -9994,6 +9995,7 @@ function WorldScene({
           <WorldPolish worldId={worldId} />
           {isDungeon(worldId) ? null : <AmbientBugs />}
           <SongAura />
+          <HeroActionAudio paused={paused} />
           {import.meta.env.DEV ? <PlaceholderCheck /> : null}
           <Drops />
           <GroundPickupTicker />

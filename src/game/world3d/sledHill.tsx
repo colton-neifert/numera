@@ -214,7 +214,7 @@ export function stepSled(dt: number, talk: boolean) {
   if (s.hop < 0.05 && !s.flipV && peekJump() && consumeJump()) {
     s.vy = 5.2;
     s.hop = 0.01;
-    sfx.jump();
+    sfx.sledHop();
   }
   live.shieldUp = false; // b35: he stands on it, so it is not also in his hand
   live.shieldKneel = false;

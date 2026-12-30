@@ -1230,7 +1230,7 @@ export const sfx = {
     if (takes.length > 1 && takes[pick] === lastStepClip) pick = (pick + 1) % takes.length;
     const stepClip = takes[pick]!;
     lastStepClip = stepClip;
-    playClip(stepClip, heavy ? 0.78 : 0.55, { rate: (stepSide > 0 ? 1.04 : 0.97) * (0.96 + Math.random() * 0.08) });
+    playClip(stepClip, heavy ? 0.4 : 0.3, { rate: (stepSide > 0 ? 1.04 : 0.97) * (0.96 + Math.random() * 0.08) });
   },
   /** Landing; `fallSpeed` (m/s) scales it from a soft hop to a heavy drop. */
   land: (kind: Surface = "grass", fallSpeed = 6) => {
@@ -1524,6 +1524,7 @@ export const sfx = {
     rumble(40, 0.45, 0.25);
     noise(0.08, 0.06, 640); // Run 114: was -72 dB RMS
   },
+  sledHop: () => playClip("shield-sled-hop", 0.65, { rate: 0.96 + Math.random() * 0.08 }),
   smash: () => {
     rumble(220, 0.9, 0.7);
     noise(0.28, 0.07, 140);
@@ -2886,6 +2887,51 @@ export function loopClip(name: string, vol = 1) {
     },
   };
 }
+export type AdjustableLoop = { set: (vol: number) => void; stop: (fade?: number) => void };
+/** A continuous effect loop that follows mute and the current volume settings. */
+export function adjustableLoop(name: string, ambience = false): AdjustableLoop {
+  const audio = ac();
+  let src: AudioBufferSourceNode | null = null;
+  let g: GainNode | null = null;
+  let stopped = false;
+  let vol = 0;
+  let applied = -1;
+  if (audio)
+    void loadClip(name).then((buf) => {
+      if (!buf || stopped) return;
+      src = audio.createBufferSource();
+      g = audio.createGain();
+      g.gain.value = 0;
+      src.buffer = buf;
+      src.loop = true;
+      src.connect(g).connect(audio.destination);
+      clipLive.add(src);
+      const me = src;
+      src.onended = () => { clipLive.delete(me); me.disconnect(); g?.disconnect(); };
+      src.start();
+    });
+  return {
+    set(v: number) {
+      vol = v;
+      if (!audio || !g || stopped) return;
+      const target = muted ? 0 : vol * Math.max(0, ambience ? getAmbMix() : sfxMix);
+      if (Math.abs(target - applied) < 0.002) return;
+      applied = target;
+      g.gain.setTargetAtTime(target, audio.currentTime, ambience ? 0.8 : 0.06);
+    },
+    stop(fade = 0.15) {
+      if (stopped) return;
+      stopped = true;
+      if (!audio || !src || !g) return;
+      const s0 = src;
+      g.gain.cancelScheduledValues(audio.currentTime);
+      g.gain.setValueAtTime(g.gain.value, audio.currentTime);
+      g.gain.linearRampToValueAtTime(0, audio.currentTime + fade);
+      try { s0.stop(audio.currentTime + fade + 0.02); } catch { /* ended */ }
+    },
+  };
+}
+
 export function stopClips() {
   for (const s of clipLive) {
     try {
@@ -2906,8 +2952,8 @@ setClipMusicHost({ ctx: ac, load: loadClip, music: getMusicMix, amb: getAmbMix, 
 setAmbienceHost(ac, getAmbMix);
 
 // Run 499 SIMPLE_SPARKS (NUM-42): the steel shield rings with the sword clang (NUM-52 candidate A1).
-const SHIELD_METAL = ["sword-clang"];
-const SHIELD_WOOD = ["shield-wood-1", "shield-wood-2"];
+const SHIELD_METAL = ["shield-block-metal"];
+const SHIELD_WOOD = ["shield-block-wood"];
 let shieldMetal: () => boolean = () => false;
 let shieldBlockHook: (() => void) | null = null;
 /** Run 502 SHIELD_WEAR: called on every real hero shield block (block(false) is the "can't do that" thunk). */

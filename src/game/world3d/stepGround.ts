@@ -41,13 +41,13 @@ export type StepGroundOpts = {
 
 /** Recorded step clips per ground (public/game/sfx/<name>.mp3). */
 export const STEP_CLIPS: Record<StepGround, readonly string[]> = {
-  grass: ["step-grass"],
-  dirt: ["step-dirt-a", "step-dirt-b", "step-dirt-c"],
+  grass: ["footstep-grass-1", "footstep-grass-2", "footstep-grass-3"],
+  dirt: ["footstep-dirt-1", "footstep-dirt-2", "footstep-dirt-3"],
   sand: ["step-sand-a", "step-sand-b", "step-sand-c"],
   rock: ["step-rock"],
-  stone: ["step-stone-a", "step-stone-b"],
-  wood: ["step-wood"],
-  snow: ["step-snow-a", "step-snow-b", "step-snow-c"],
+  stone: ["footstep-stone-1", "footstep-stone-2", "footstep-stone-3"],
+  wood: ["footstep-wood-1", "footstep-wood-2", "footstep-wood-3"],
+  snow: ["footstep-snow-1", "footstep-snow-2", "footstep-snow-3"],
   water: ["step-water"],
 };
 

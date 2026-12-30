@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { register } from "node:module";
 import vm from "node:vm";
+import { execFileSync } from "node:child_process";
 import ts from "typescript";
 
 register("./_tsresolve.mjs", import.meta.url);
@@ -24,8 +25,13 @@ test("NUM-166: every ground has its own step clips and each clip exists", () => 
     assert.ok(clips.length > 0, g + " has no clips");
     for (const clip of clips) {
       const file = new URL("../public/game/sfx/" + clip + ".mp3", import.meta.url);
-      assert.ok(existsSync(file), clip + " is missing");
-      assert.ok(statSync(file).size > 0, clip + " is empty");
+      if (clip.startsWith("footstep-")) {
+        const size = Number(execFileSync("git", ["cat-file", "-s", ":public/game/sfx/" + clip + ".mp3"], { encoding: "utf8" }));
+        assert.ok(size > 0, clip + " is missing from Git");
+      } else {
+        assert.ok(existsSync(file), clip + " is missing");
+        assert.ok(statSync(file).size > 0, clip + " is empty");
+      }
       assert.ok(!seen.has(clip), clip + " is shared by more than one ground");
       seen.add(clip);
     }
@@ -274,4 +280,18 @@ test("NUM-166: consecutive prints alternate when skipped frames detect the same 
   s.clear();
   assert.equal(place(1, 20), 1);
   assert.equal(place(1, 20.1), -1);
+});
+
+test("NUM-237: hero footsteps use three variants per surface at a modest volume and follow foot contacts", () => {
+  for (const g of ["grass", "dirt", "wood", "stone", "snow"]) {
+    assert.deepEqual(S.STEP_CLIPS[g], [1, 2, 3].map((n) => "footstep-" + g + "-" + n));
+  }
+  const audio = read("src/game/audio.ts");
+  assert.match(audio, /playClip\(stepClip, heavy \? 0\.4 : 0\.3/);
+  assert.match(read("src/game/world3d/WorldCanvas.tsx"), /footContacts\(stepAcc\.current, live\.footPhase, live\.groundSpeed\)/);
+  assert.match(audio, /SHIELD_METAL = \["shield-block-metal"\]/);
+  assert.match(audio, /SHIELD_WOOD = \["shield-block-wood"\]/);
+  for (const n of ["shield-raise", "shield-block-metal", "shield-block-wood", "shield-sled-slide-loop", "shield-sled-hop"]) {
+    assert.equal(execFileSync("git", ["ls-files", "public/game/sfx/" + n + ".mp3"], { encoding: "utf8" }).trim(), "public/game/sfx/" + n + ".mp3");
+  }
 });
