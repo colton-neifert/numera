@@ -3,6 +3,7 @@ import { useLayoutEffect, useMemo, useRef, type ReactNode, type RefObject } from
 import { useFrame } from "@react-three/fiber";
 import { atmo } from "../lush/atmo";
 import { handGeo, handNailGeo } from "./softBody";
+import { ConvexGeometry } from "three/examples/jsm/geometries/ConvexGeometry.js";
 import { solveTwoBone } from "../heavySword";
 import { live } from "../live";
 import { harpPluck, pluckAge, pluckFlick } from "../../harpPluck";
@@ -1823,32 +1824,74 @@ function ForeArmPart({ B, i }: { B: Body; i: number }) {
     </TorsoSpace>
   );
 }
+
+/* NUM-151 HEAVY_GAUNTLET: Heavy Armor's forearm ends in a flared steel cuff, and the kit had no hand piece, so the
+ * bare hand hung out below the cuff. A steel gauntlet follows each hand pose (open hand, fist, mudra): the convex
+ * hull of that pose's hand and nails, pushed out a little from its centre, so the steel covers the whole hand and
+ * bridges the gaps between the fingers and the fingertips. (The hand mesh is wound inside-out, so pushing it out
+ * along its normals means a NEGATIVE offset; a plain offset shell still leaves skin in the gaps between fingers,
+ * which is why the hull is used.) Built in hand space (wrist near y 0.03, fingers down -y), so the left hand is
+ * the mirror of the right because its hand mesh already is. The skin hand, nails and leather wrist cuff are hidden
+ * while Heavy Armor is worn. */
+const GAUNTLET_GROW = 0.0035;
+const gauntletCache = new Map<string, THREE.BufferGeometry>();
+function gauntletGeo(side: 1 | -1, pose: "open" | "fist" | "mudra") {
+  const key = `${side}|${pose}`;
+  const hit = gauntletCache.get(key);
+  if (hit) return hit;
+  const fist = pose === "fist", mudra = pose === "mudra";
+  const pts: THREE.Vector3[] = [];
+  for (const src of [handGeo(side, true, true, fist, mudra), handNailGeo(side, true, fist, mudra)]) {
+    const p = src.getAttribute("position") as THREE.BufferAttribute;
+    for (let k = 0; k < p.count; k++) pts.push(new THREE.Vector3().fromBufferAttribute(p, k));
+  }
+  const c = new THREE.Vector3();
+  for (const q of pts) c.add(q);
+  c.divideScalar(pts.length);
+  const ex = pts.map((q) => {
+    const d = q.clone().sub(c);
+    const len = d.length();
+    return len > 1e-6 ? q.clone().addScaledVector(d, GAUNTLET_GROW / len) : q.clone();
+  });
+  const g = new ConvexGeometry(ex);
+  gauntletCache.set(key, g);
+  return g;
+}
+const gauntletSteel = () => plain("#c3cad2", true);
+function Gauntlet({ i, pose }: { i: number; pose: "open" | "fist" | "mudra" }) {
+  const g = useMemo(() => gauntletGeo(i === 0 ? -1 : 1, pose), [i, pose]);
+  return <mesh geometry={g} material={gauntletSteel()} castShadow />;
+}
 /** Hand at the wrist (not squashed, so the fingers keep their real shape). */
 function HandPart({ G, B, i, tilt, open, fist, mudra }: { G: Geos; B: Body; i: number; tilt: number; open?: RefObject<THREE.Group | null>; fist?: RefObject<THREE.Group | null>; mudra?: RefObject<THREE.Group | null> }) {
   const skinT = useBodySkinTint();  const pal = usePal();
   const w = torsoPt(B.arms[i]!.wr);
+  const heavy = useKitId() === "heavy";
   return (
     <group position={[w.x, w.y + 0.03, w.z]} rotation={[tilt, 0, 0]}>
       <group ref={open}>
-        <mesh geometry={G.hand[i]} material={skinMat(false, skinT)} castShadow />
-        <mesh geometry={G.nail[i]} material={plain("#f2c8b8")} />
+        <mesh geometry={G.hand[i]} visible={!heavy} material={skinMat(false, skinT)} castShadow />
+        <mesh geometry={G.nail[i]} visible={!heavy} material={plain("#f2c8b8")} />
+        {heavy ? <Gauntlet i={i} pose="open" /> : null}
       </group>
       {/* Run 293c: a closed fist, shown (rig only) while the hand holds the sword, an item or the shield strap. */}
       {fist ? (
         <group ref={fist} name="nhFist" visible={false}>
-          <mesh geometry={G.fist[i]} material={skinMat(false, skinT)} castShadow />
-          <mesh geometry={G.fistNail[i]} material={plain("#f2c8b8")} />
+          <mesh geometry={G.fist[i]} visible={!heavy} material={skinMat(false, skinT)} castShadow />
+          <mesh geometry={G.fistNail[i]} visible={!heavy} material={plain("#f2c8b8")} />
+          {heavy ? <Gauntlet i={i} pose="fist" /> : null}
         </group>
       ) : null}
       {/* Run 309 BIG_DADDY_POSE: the "inner peace" hand (thumb and index tip touching in a circle), Big Daddy only. */}
       {mudra ? (
         <group ref={mudra} name="nhMudra" visible={false}>
-          <mesh geometry={G.mudra[i]} material={skinMat(false, skinT)} castShadow />
-          <mesh geometry={G.mudraNail[i]} material={plain("#f2c8b8")} />
+          <mesh geometry={G.mudra[i]} visible={!heavy} material={skinMat(false, skinT)} castShadow />
+          <mesh geometry={G.mudraNail[i]} visible={!heavy} material={plain("#f2c8b8")} />
+          {heavy ? <Gauntlet i={i} pose="mudra" /> : null}
         </group>
       ) : null}
       {/* Run 293b: a leather wrist cuff closing the gap between the bracer and the hand (no long bare wrist). */}
-      <mesh geometry={G.cuff} material={leather(pal.leather)} castShadow />
+      <mesh geometry={G.cuff} material={leather(pal.leather)} castShadow visible={!heavy} />
     </group>
   );
 }
