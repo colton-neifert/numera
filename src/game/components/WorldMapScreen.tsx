@@ -9,12 +9,12 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { live } from "../world3d/live";
-import { fieldHeight, pathU, standingInWater, VX, VZ, VR, VILLAGE_LOTS, vWorld } from "../world3d/field";
+import { fieldHeight, pathU, PATH_RUNS, standingInWater, VX, VZ, VR, VILLAGE_LOTS, vWorld } from "../world3d/field";
 import { CITY, CITY_R, CITY_NAME, GATES, PLAZA_R } from "../world3d/cityShape";
 import { ALDERHAVEN_SITE, NAMED_ISLANDS, SEA_Y, coastQ, coreKeep, islandBiome, islandMacro, snowW, vnoise } from "../world3d/island/islandShape";
 import { ALDERHAVEN_BUILDINGS } from "../world3d/alderhavenRules";
 import { drawPeak, fitPeakToLand } from "../worldMapArt";
-import { drawDottedPaths, drawInkRiversAndPaths, drawInkCoast, parchmentLand, parchmentWater } from "../worldMapInk";
+import { drawDottedPathRuns, drawInkRiversAndPaths, drawInkCoast, parchmentLand, parchmentWater } from "../worldMapInk";
 import { inkHouse } from "../worldMapInkHouses";
 import { drawMeadowDetail, drawOakstead, heroNearOakstead, OAKSTEAD } from "../worldMapVillage";
 import { buildMapFeatures, clampPan, mapFit, mapProject, mapUnproject, type MapView } from "../worldMapView";
@@ -424,7 +424,7 @@ function illustrate(c: HTMLCanvasElement) {
     drawInkCoast(fd, coastLand, W, H);
   }
   g.putImageData(finished, 0, 0);
-  drawDottedPaths(g, W, H, pathU, (i, j) => [B.x0 + (i + 0.5) * SX, B.z0 + (j + 0.5) * SZ], landMask);
+  drawDottedPathRuns(g, PATH_RUNS, (x, z) => [(x - B.x0) / SX, (z - B.z0) / SZ], landMask, W, H);
 }
 
 function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {

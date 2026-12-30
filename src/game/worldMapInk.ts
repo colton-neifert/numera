@@ -210,3 +210,45 @@ export function drawDottedPaths(g: CanvasRenderingContext2D, W: number, H: numbe
   }
   g.restore();
 }
+
+/**
+ * NUM-187: dotted ink trails drawn straight along the path lines (PATH_RUNS), since sampling pixels misses thin paths.
+ * Dots are spaced evenly along each run and only placed on dry land.
+ */
+export function drawDottedPathRuns(
+  g: CanvasRenderingContext2D,
+  runs: { pts: [number, number][]; half: number }[],
+  toPx: (x: number, z: number) => [number, number],
+  land: Uint8Array,
+  W: number,
+  H: number,
+) {
+  g.save();
+  g.fillStyle = "rgba(66, 44, 22, 0.88)";
+  const spacing = 3.6;
+  for (const run of runs) {
+    if (run.half < 0.8) continue; // tiny animal trails stay off the map
+    let carry = spacing * 0.5;
+    for (let i = 0; i < run.pts.length - 1; i++) {
+      const [ax, az] = run.pts[i]!;
+      const [bx, bz] = run.pts[i + 1]!;
+      const a = toPx(ax, az);
+      const b = toPx(bx, bz);
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (len < 1e-6) continue;
+      for (let d = carry; d < len; d += spacing) {
+        const t = d / len;
+        const x = a[0] + (b[0] - a[0]) * t;
+        const y = a[1] + (b[1] - a[1]) * t;
+        const ii = Math.floor(x), jj = Math.floor(y);
+        if (ii < 0 || jj < 0 || ii >= W || jj >= H || !land[jj * W + ii]) continue;
+        g.beginPath();
+        g.arc(x, y, 0.8, 0, Math.PI * 2);
+        g.fill();
+      }
+      carry = (carry - len) % spacing;
+      while (carry < 0) carry += spacing;
+    }
+  }
+  g.restore();
+}
