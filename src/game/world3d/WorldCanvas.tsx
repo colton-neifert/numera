@@ -3,7 +3,8 @@ import { allTemplesClear } from "../templePlan";
 import { quickSel } from "../quickSelect";
 import { worldMap } from "../worldMap"; // NUM-54 D-pad quick-select
 import { lockAimPoint, lockScreen } from "../lockAim"; // NUM-54 lock-on + RT auto-aim
-import { MALVERAK_BEATEN } from "./storyCines";
+import { MALVERAK_BEATEN, QUEST_HARP_ENDING } from "./storyCines";
+import { harpSongPlay, harpSongFresh, harpWaitHint } from "../harpSong";
 import { FLIPPERS_QUEST, hasFlippers, stepDiveDepth, swimSpeedMul } from "../flippers";
 import { FolkLife } from "./folkLife";
 import { NpcLife } from "./freeNpcLife";
@@ -2856,6 +2857,7 @@ function Player({
   const camDesired = useRef(new THREE.Vector3());
   const gateCam = useRef(0);
   /** Latch so the temple jewel's onGate fires once per visit. */
+  // NUM-150: last Golden Harp Song handled by a jewel pedestal / the castle stand.
   const gemTaken = useRef(false);
   /** Last time the horse said she can't go somewhere (cooldown for the hint). */
   const horseSayAt = useRef(-99);
@@ -3802,6 +3804,23 @@ function Player({
         const nearStand = KEEP_ALTAR.some((sl) => Math.hypot(live.x - sl.x, live.z - sl.z) < 1.55);
         const nearTrap = Math.hypot(live.x - KEEP_INNER.x, live.z - KEEP_INNER.z) < 1.85;
         if (nearStand || nearTrap) live.nearAltar = "locked";
+      }
+      // NUM-150: a jewel goes into the stand when the Golden Harp Song is played beside it.
+      if (live.nearAltar && live.nearAltar !== "locked" && harpSongPlay.seq !== harpAltarSeen.seq && harpSongFresh()) {
+        harpAltarSeen.seq = harpSongPlay.seq;
+        st.placeGem(live.nearAltar as GemId);
+        const after = useGame.getState();
+        sfx.chime();
+        if (castleTrapDoorOpen(after.gemsPlaced)) {
+          rumbleKind("bigImpact");
+          live.listen = "All three Ancient Jewels glow! The castle floor trap door swings open to the Underground Vault!";
+        } else {
+          const info = pedestalStatus(after.gems, after.gemsPlaced);
+          live.listen = `The harp song settles the jewel into the stand! (${info.placedCount} of 3 placed)`;
+        }
+        live.nearAltar = null;
+      } else if (live.nearAltar && live.nearAltar !== "locked" && !live.listen) {
+        live.hint = harpWaitHint("The jewel stand", Boolean(st.hasOcarina));
       }
       if (trapOpen && !live.roomWarp && !live.warp && !live.story && !live.ceremony && Math.hypot(live.x - KEEP_INNER.x, live.z - KEEP_INNER.z) < 1.45) {
         beginRoomWarp("keep", 0, 8.4, { x: KEEP_INNER.x, z: KEEP_INNER.z });
@@ -5937,6 +5956,7 @@ function Player({
       const canSit =
         !blocked && live.grounded && !live.mounted && !live.bigDaddy && !live.climbing && !live.swim && !live.house &&
         !live.zipping && !live.sled && !live.balloonRide && !live.hop && !live.bedLie && live.sleepPhase === "" && !live.swinging &&
+        !live.ocarina && // NUM-150: no sitting while the harp is out (a seated hero stands up when he takes it out)
         (live.groundSit || !live.sit);
       const r = stepSit(sitState.current, dt, {
         toggle: sitToggle,
@@ -6056,15 +6076,9 @@ function Player({
           live.listen = info.message;
           sfx.thud();
         } else {
-          st.placeGem(live.nearAltar as GemId);
-          const after = useGame.getState();
-          if (castleTrapDoorOpen(after.gemsPlaced)) {
-            rumbleKind("bigImpact");
-            live.listen = "All three Ancient Jewels glow! The castle floor trap door swings open to the Underground Vault!";
-          } else {
-            const info = pedestalStatus(after.gems, after.gemsPlaced);
-            live.listen = `Jewel slotted! (${info.placedCount} of 3 placed)`;
-          }
+          // NUM-150: the stand takes a jewel only with the Golden Harp Song (played beside the stand).
+          live.listen = harpWaitHint("The jewel stand", Boolean(st.hasOcarina));
+          sfx.chime();
         }
         live.nearAltar = null;
       } else if (live.nearNpc) {
@@ -6233,7 +6247,16 @@ function Player({
     if (!freeze && !live.roomWarp && isDungeon(worldId) && !gemTaken.current) {
       const gs0 = useGame.getState();
       const spot = dungeonGemSpot(worldId, gs0.gems, gs0.quests, gs0.worldsCleared.includes(worldId), gs0.defeated[worldId]);
-      if (spot && Math.hypot(live.x - spot.x, live.z - spot.z) < 1.4) {
+      // NUM-150: a jewel pedestal gives its jewel only when the Golden Harp Song is played beside it (clear stones
+      // in the temples with no jewel still answer a touch). Walking away and back is always possible.
+      const jewelPedestal = worldId === "cavern" || worldId === "marsh" || worldId === "crater";
+      const nearSpot = Boolean(spot && Math.hypot(live.x - spot.x, live.z - spot.z) < 1.4);
+      const songHere = harpSongPlay.seq !== harpJewelSeen.seq || harpSongFresh();
+      if (nearSpot && jewelPedestal && !songHere) {
+        live.hint = harpWaitHint("The jewel", Boolean(gs0.hasOcarina));
+      }
+      if (nearSpot && (!jewelPedestal || songHere)) {
+        if (jewelPedestal) harpJewelSeen.seq = harpSongPlay.seq;
         gemTaken.current = true;
         sfx.chime();
         hooks.onGate();
@@ -6255,7 +6278,27 @@ function Player({
           beginRoomWarp("meadow", 0, KEEP_Z - 14, { x: 0, z: KEEP_Z - 12 });
         }
       }
+      // NUM-150: after the king falls the ending waits for the Golden Harp Song. The vault exit stays open.
+      if (
+        (gk.defeated.keep ?? []).includes("keep-malverak") &&
+        (gk.quests?.[QUEST_HARP_ENDING] ?? 0) < 1 &&
+        !live.cine &&
+        !live.listen
+      ) {
+        live.hint = harpWaitHint("This place", Boolean(gk.hasOcarina));
+      }
     } else malverakWin = -1;
+    if (
+      worldId === "meadow" &&
+      !live.house &&
+      !freeze &&
+      (useGame.getState().quests?.[MALVERAK_BEATEN] ?? 0) >= 1 &&
+      (useGame.getState().quests?.[QUEST_HARP_ENDING] ?? 0) < 1 &&
+      !live.cine &&
+      !live.listen
+    ) {
+      live.hint = harpWaitHint("This place", Boolean(useGame.getState().hasOcarina));
+    }
     if (!freeze && !live.roomWarp && (worldId === "grove" || worldId === "ridge")) {
       const z = lastRoomZ(worldId);
       if (Math.abs(live.x) < 3.2 && Math.abs(live.z - z) < 2.6 && !live.secretGot) {
@@ -6470,14 +6513,15 @@ function Player({
       const bob = Math.sin(live.playT * 2.1) * 0.04;
       const eye = camDesired.current;
       // Run 177 SONG_CLOSE: a bit nearer on face + hands (was 1.15 back / 0.42 side).
+      // NUM-150: pulled back from 0.92 m so the whole harp and his hands on it are in view.
       eye.set(
-        live.x + fy * 0.92 + rx * (0.36 + sway),
-        live.y + 1.7 + bob,
-        live.z + fz * 0.92 + rz * (0.36 + sway),
+        live.x + fy * 3.1 + rx * (0.7 + sway),
+        live.y + 1.75 + bob,
+        live.z + fz * 3.1 + rz * (0.7 + sway),
       );
-      const lx = live.x + fy * 0.12 + rx * 0.1;
-      const ly = live.y + 1.6 + bob * 0.5;
-      const lz = live.z + fz * 0.12 + rz * 0.1;
+      const lx = live.x + fy * 0.1 + rx * 0.05;
+      const ly = live.y + 1.32 + bob * 0.5;
+      const lz = live.z + fz * 0.1 + rz * 0.05;
       if (!songCamOn.v) songLook.set(lx, ly, lz);
       songCamOn.v = true;
       aimOn.v = false;
@@ -9742,3 +9786,7 @@ function NightGlow() {
   });
   return null;
 }
+
+/** NUM-150: last Golden Harp Song already used by a jewel pedestal / the castle stand. */
+const harpJewelSeen = { seq: 0 };
+const harpAltarSeen = { seq: 0 };

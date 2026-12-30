@@ -451,6 +451,87 @@ function LegacyShield({ ref, side }: { ref: GroupRef; side: number }) {
     </group>
   );
 }
+
+/** NUM-150 HARP_SHAPE: geometries for the nicer gold harp (built once). Harp-local units, same footprint as before. */
+function harpTube(pts: [number, number][], radius: number | ((t: number) => number), tubular = 40, radial = 10) {
+  const curve = new THREE.CatmullRomCurve3(pts.map(([x, y]) => new THREE.Vector3(x, y, 0)));
+  if (typeof radius === "number") return new THREE.TubeGeometry(curve, tubular, radius, radial, false);
+  // tapered tube: build the tube, then push each ring vertex out/in by the radius profile
+  const g = new THREE.TubeGeometry(curve, tubular, 1, radial, false);
+  const pos = g.getAttribute("position");
+  const frames = curve.computeFrenetFrames(tubular, false);
+  const v = new THREE.Vector3();
+  const c = new THREE.Vector3();
+  for (let i = 0; i <= tubular; i++) {
+    const t = i / tubular;
+    curve.getPointAt(t, c);
+    const r = radius(t);
+    for (let j = 0; j <= radial; j++) {
+      const k = i * (radial + 1) + j;
+      v.fromBufferAttribute(pos, k).sub(c).multiplyScalar(r).add(c);
+      pos.setXYZ(k, v.x, v.y, v.z);
+    }
+  }
+  void frames;
+  g.computeVertexNormals();
+  return g;
+}
+function harpBoardGeo(inset: number, depth: number) {
+  // Soundboard: rounded, leaning, wider at the foot, narrowing toward the neck.
+  const sh = new THREE.Shape();
+  const L = -0.165 + inset, R = -0.085 - inset * 0.6;
+  const yb = -0.205 + inset, yt = 0.215 - inset * 1.2;
+  sh.moveTo(L + 0.02, yb);
+  sh.quadraticCurveTo(L - 0.012, yb + 0.02, L - 0.006, yb + 0.12);
+  sh.quadraticCurveTo(L + 0.0, 0.05, L + 0.035, yt - 0.01);
+  sh.quadraticCurveTo(L + 0.05, yt + 0.02, R - 0.005, yt - 0.005);
+  sh.quadraticCurveTo(R + 0.012, 0.02, R + 0.004, yb + 0.1);
+  sh.quadraticCurveTo(R + 0.0, yb + 0.01, R - 0.02, yb);
+  sh.quadraticCurveTo((L + R) / 2, yb - 0.018, L + 0.02, yb);
+  const g = new THREE.ExtrudeGeometry(sh, { depth, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.007, bevelSegments: 3, curveSegments: 14 });
+  g.translate(0, 0, -depth / 2);
+  return g;
+}
+const HARP_BOARD = harpBoardGeo(0, 0.05);
+const HARP_BOARD_FACE = harpBoardGeo(0.014, 0.006);
+// Neck: starts at the top of the soundboard, rises, sweeps over and dips to the pillar top (classic harp S-curve).
+const HARP_NECK_PTS: [number, number][] = [
+  [-0.125, 0.19],
+  [-0.1, 0.265],
+  [-0.045, 0.305],
+  [0.02, 0.3],
+  [0.075, 0.27],
+  [0.115, 0.235],
+  [0.135, 0.215],
+];
+const HARP_NECK = harpTube(HARP_NECK_PTS, (t) => 0.024 - 0.008 * t, 44, 12);
+// Front pillar: slim, gently bowed outward.
+const HARP_PILLAR = harpTube(
+  [
+    [0.118, -0.2],
+    [0.134, -0.1],
+    [0.142, 0.02],
+    [0.142, 0.12],
+    [0.135, 0.215],
+  ],
+  (t) => 0.015 - 0.003 * t,
+  30,
+  10,
+);
+const HARP_JOINTS: { p: [number, number, number]; s: [number, number, number] }[] = [
+  { p: [-0.125, 0.195, 0], s: [0.032, 0.028, 0.03] },
+  { p: [0.136, 0.214, 0], s: [0.026, 0.024, 0.026] },
+  { p: [0.118, -0.2, 0], s: [0.026, 0.018, 0.026] },
+  { p: [-0.12, -0.205, 0], s: [0.05, 0.02, 0.036] },
+];
+function neckYAt(x: number) {
+  const c = new THREE.CatmullRomCurve3(HARP_NECK_PTS.map(([px, py]) => new THREE.Vector3(px, py, 0)));
+  const pts = c.getPoints(200);
+  let best = pts[0]!;
+  for (const p of pts) if (Math.abs(p.x - x) < Math.abs(best.x - x)) best = p;
+  return best.y;
+}
+
 /**
  * NUM-116 HERO_HARP: where the hero's Harp sits, in live-torso units (the chest mount on HeroProposalRig maps a
  * live-torso point p onto his torso joint as J = backY + p / RIG_K). Held upright in front of the chest, tilted a
@@ -458,9 +539,12 @@ function LegacyShield({ ref, side }: { ref: GroupRef; side: number }) {
  */
 export const HARP_POS: [number, number, number] = [0.0, 0.32, -0.27];
 export const HARP_ROT: [number, number, number] = [-0.12, 0.42, -0.08];
-export const HARP_SCALE = 0.58;
+/** NUM-150: a little bigger than the old 0.58. The hand grips are in harp-local units, so they grow with it. */
+export const HARP_SCALE = 0.74;
 /** String x positions in harp-local units (low A on the left ... high H on the right). */
 export const HARP_STRING_X = [-0.075, -0.047, -0.019, 0.009, 0.037, 0.065];
+const HARP_STRINGS = HARP_STRING_X.map((x) => ({ x, y0: -0.19, y1: neckYAt(x) - 0.012 }));
+const HARP_PEGS = HARP_STRINGS.map((s) => [s.x, s.y1 + 0.004, 0.0] as [number, number, number]);
 const HARP_NOTE_COLS = ["#ffb3c7", "#9fd4ff", "#b4efb9", "#ffe08a", "#d6c1ff", "#ffd0a0"];
 
 function HeroHarp({ ref }: { ref: GroupRef }) {
@@ -515,56 +599,54 @@ function HeroHarp({ ref }: { ref: GroupRef }) {
   if (plainLook) return null;
   return (
     <group ref={ref} name="heroHarp" visible={false} position={HARP_POS} rotation={HARP_ROT} scale={HARP_SCALE}>
-      {/* soundboard: the slanted wooden body on his left */}
-      <mesh position={[-0.125, 0.02, 0]} rotation={[0, 0, 0.1]} castShadow>
-        <boxGeometry args={[0.05, 0.4, 0.07]} />
-        <meshLambertMaterial color="#9a6432" />
+      {/* NUM-150: a real lever-harp shape - rounded soundboard on his left, a neck that sweeps up and over in an
+          S-curve, a slim curved front pillar, rounded joints. Gold (Phong + warm emissive, since the scene has no
+          environment map) with white strings. */}
+      <mesh geometry={HARP_BOARD} castShadow>
+        <meshPhongMaterial color="#e2ad3c" specular="#fff0b8" shininess={70} emissive="#5a3c08" />
       </mesh>
-      <mesh position={[-0.125, 0.02, 0.037]} rotation={[0, 0, 0.1]}>
-        <boxGeometry args={[0.03, 0.34, 0.004]} />
-        <meshLambertMaterial color="#c9924e" />
+      <mesh geometry={HARP_BOARD_FACE} position={[0, 0, 0.026]}>
+        <meshPhongMaterial color="#f3cc66" specular="#fff6d0" shininess={60} emissive="#6a480c" />
       </mesh>
-      {/* curved neck sweeping over the top */}
-      <mesh position={[-0.005, 0.2, 0]} rotation={[0, 0, -0.25]} castShadow>
-        <torusGeometry args={[0.15, 0.02, 7, 22, Math.PI * 0.95]} />
-        <meshLambertMaterial color="#c08a48" />
+      <mesh geometry={HARP_NECK} castShadow>
+        <meshPhongMaterial color="#e8b644" specular="#fff2c0" shininess={80} emissive="#5e3f08" />
       </mesh>
-      {/* front pillar */}
-      <mesh position={[0.12, 0.02, 0]} rotation={[0, 0, -0.06]} castShadow>
-        <cylinderGeometry args={[0.014, 0.017, 0.4, 8]} />
-        <meshLambertMaterial color="#b07a3c" />
+      <mesh geometry={HARP_PILLAR} castShadow>
+        <meshPhongMaterial color="#e0aa38" specular="#fff0b8" shininess={80} emissive="#5a3c08" />
       </mesh>
-      <mesh position={[0.12, 0.23, 0]}>
-        <sphereGeometry args={[0.024, 8, 6]} />
-        <meshLambertMaterial color="#e0b060" />
-      </mesh>
-      {/* base */}
-      <mesh position={[-0.005, -0.185, 0]} castShadow>
-        <boxGeometry args={[0.27, 0.03, 0.06]} />
-        <meshLambertMaterial color="#8a5828" />
-      </mesh>
-      {/* strings + a shimmer glow copy per string */}
-      {HARP_STRING_X.map((x, i) => {
-        const h = 0.33 - (i - 2.5) * 0.018;
-        return (
-          <group key={i} position={[x, 0.0, 0.012]}>
-            <mesh ref={(el) => void (strings.current[i] = el)}>
-              <boxGeometry args={[0.005, h, 0.005]} />
-              <meshLambertMaterial color="#f4ecd8" />
-            </mesh>
-            <mesh position={[0, 0, 0.004]}>
-              <boxGeometry args={[0.012, h, 0.003]} />
-              <meshBasicMaterial
-                ref={(el) => void (glow.current[i] = el)}
-                color="#fff4b0"
-                transparent
-                opacity={0}
-                depthWrite={false}
-              />
-            </mesh>
-          </group>
-        );
-      })}
+      {/* rounded joints: neck meets soundboard, neck meets pillar, pillar foot */}
+      {HARP_JOINTS.map((j, i) => (
+        <mesh key={i} position={j.p} scale={j.s}>
+          <sphereGeometry args={[1, 14, 10]} />
+          <meshPhongMaterial color="#f0c258" specular="#fff6d0" shininess={90} emissive="#664408" />
+        </mesh>
+      ))}
+      {/* little tuning pegs where each string meets the neck */}
+      {HARP_PEGS.map((p, i) => (
+        <mesh key={i} position={p} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.006, 0.006, 0.07, 8]} />
+          <meshPhongMaterial color="#fff1c8" specular="#ffffff" shininess={90} emissive="#6a5420" />
+        </mesh>
+      ))}
+      {/* white strings from the soundboard up to the curved neck + a shimmer glow copy per string */}
+      {HARP_STRINGS.map((st, i) => (
+        <group key={i} position={[st.x, (st.y0 + st.y1) / 2, 0.012]}>
+          <mesh ref={(el) => void (strings.current[i] = el)}>
+            <cylinderGeometry args={[0.0032, 0.0032, st.y1 - st.y0, 6]} />
+            <meshBasicMaterial color="#ffffff" />
+          </mesh>
+          <mesh position={[0, 0, 0.004]}>
+            <boxGeometry args={[0.011, st.y1 - st.y0, 0.003]} />
+            <meshBasicMaterial
+              ref={(el) => void (glow.current[i] = el)}
+              color="#fff4b0"
+              transparent
+              opacity={0}
+              depthWrite={false}
+            />
+          </mesh>
+        </group>
+      ))}
       {/* floating notes popped by each pluck */}
       {[0, 1, 2, 3, 4].map((k) => (
         <group key={k} ref={(el) => void (notes.current[k] = el)} visible={false}>

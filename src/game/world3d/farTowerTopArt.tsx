@@ -16,6 +16,10 @@ import {
   TOP, PIP_LINE, PIP_LINE2, QUEST_PIP_SAID, QUEST_CRYSTAL,
   onyxBeaten, pipShouldGreet, crystalTakeable, endingQuests,
 } from "../farTowerTop";
+import { harpSongPlay, harpSongFresh, harpWaitHint } from "../harpSong";
+
+/** NUM-150: last Golden Harp Song already used on the crystal. */
+const crystalSongSeen = { seq: 0 };
 
 const Z = () => lastRoomZ("tower");
 
@@ -103,7 +107,14 @@ export function FarTowerTop() {
     // Take the crystal -> the ending book.
     const c = { x: TOP.crystal.x, z: Z() + TOP.crystal.dz };
     const taken0 = (q[QUEST_CRYSTAL] ?? 0) === 1;
-    if (!live.paused && !live.storyOpen && crystalTakeable(onyxDown, said, taken0) && Math.hypot(live.x - c.x, live.z - c.z) < 1.8) {
+    // NUM-150: the crystal comes free only when the Golden Harp Song is played beside it.
+    const nearCrystal = crystalTakeable(onyxDown, said, taken0) && Math.hypot(live.x - c.x, live.z - c.z) < 1.8;
+    const crystalSong = harpSongPlay.seq !== crystalSongSeen.seq || harpSongFresh();
+    if (!live.paused && !live.storyOpen && nearCrystal && !crystalSong) {
+      live.hint = harpWaitHint("The crystal", Boolean(g.hasOcarina));
+    }
+    if (!live.paused && !live.storyOpen && nearCrystal && crystalSong) {
+      crystalSongSeen.seq = harpSongPlay.seq;
       useGame.setState({ quests: endingQuests(q) });
       if (!g.hasGlider) g.grantGlider();
       live.shotCam = null;

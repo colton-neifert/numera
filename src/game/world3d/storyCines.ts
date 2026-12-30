@@ -78,6 +78,8 @@ export const STORY_PREFIX = "sc_";
 /** Set by the Malverak boss fight (NUM-38) when he is beaten. */
 export const MALVERAK_BEATEN = "malverakBeaten";
 export const STORY_INIT = "scInit";
+/** NUM-150: saved once the Golden Harp Song is played after King Malverak falls (same key as harpSong.ts). */
+export const QUEST_HARP_ENDING = "harpEndingSong";
 export const storyKey = (id: string) => `${STORY_PREFIX}${id}`;
 /** Seconds before Skip shows (a stray tap from the last button should not skip it). */
 export const STORY_SKIP_AFTER = 0.4;
@@ -485,7 +487,8 @@ const ENDING: StoryCine = {
   kind: "ending",
   title: "The Book of True Names",
   // NUM-38 (Malverak boss) sets quests.malverakBeaten = 1 when the king is beaten; the ending plays right after.
-  when: (s) => (s.quests[MALVERAK_BEATEN] ?? 0) >= 1 && !s.house,
+  // NUM-150: the ending also waits for the Golden Harp Song, played any time after the king falls.
+  when: (s) => (s.quests[MALVERAK_BEATEN] ?? 0) >= 1 && (s.quests[QUEST_HARP_ENDING] ?? 0) >= 1 && !s.house,
   shots: [
     { dur: 5.0, ...orb(PI * 0.9, PI * 0.6, 8, 4.5, 1.3, 6, 3), fade: "in", fx: "glow", say: "And just like that, the shadow breaks. Inside the Underground Vault, the Book of True Names shines with warm golden light." },
     { dur: 5.2, focus: "sky", from: { a: PI, r: 3.5, h: 1.6, ly: 10 }, to: { a: PI * 1.2, r: 3.8, h: 1.5, ly: 14 }, fx: "beam", say: "Golden pages flutter open, sending every true name singing across the forests, lakes, mountains, and meadows of Numeria." },

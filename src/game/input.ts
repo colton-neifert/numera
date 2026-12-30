@@ -9,6 +9,7 @@ import { live } from "./world3d/live";
 import { sneakPrompt, tapSneakStrike } from "./world3d/combatFeel557";
 import { bombBall } from "./bombBall";
 import { sfx, stopOcarina, stopHarp, playHeroHarpNote, setMusicDuck } from "./audio";
+import { peekHarpSong, completeHarpSong } from "./harpSong";
 import { useGame } from "./store";
 import { NOTE_FREQ, NOTE_LETTER, peekSong, completeSong, pushNote } from "./songs";
 import { lessonNote } from "./songLesson";
@@ -639,9 +640,12 @@ export function noteDown(letter: string) {
     return;
   }
   const hit = peekSong(letter);
+  // NUM-150: the Golden Harp Song is heard even if nobody taught it, and never clashes with the taught songs.
+  const harpHit = peekHarpSong(letter);
   heldNote = letter;
   playHeroHarpNote(NOTE_FREQ[letter] ?? 440, letter);
-  if (hit) completeSong(hit);
+  if (harpHit) completeHarpSong();
+  else if (hit) completeSong(hit);
   else pushNote(letter);
 }
 export function noteUp(letter: string) {
