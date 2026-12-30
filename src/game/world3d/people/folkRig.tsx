@@ -716,6 +716,81 @@ function glassesGeo() {
 type Built = { geos: Partial<Record<Mat, THREE.BufferGeometry>>; rest: THREE.Vector3[]; soleY: number; mouthRel: THREE.Vector3 };
 const CACHE = new Map<string, Built>();
 
+
+/** NUM-209: the shared satchel strap was shaped to clear the hero's bib and pocket.
+ *  Fit each villager's strap to the clothes that villager actually wears, awake or asleep. */
+function fittedSatchelStrap(strap: THREE.BufferGeometry, parts: Part[]): THREE.BufferGeometry {
+  const p = strap.getAttribute("position") as THREE.BufferAttribute;
+  const n = 6;
+  const rows = Math.floor(p.count / n);
+  const clothing = parts.filter((pt) => pt.j === J.torso && (pt.m === "cloth" || pt.m === "solid"));
+  type Tri = { a: THREE.Vector3; b: THREE.Vector3; c: THREE.Vector3; y0: number; y1: number };
+  const tris: Tri[] = [];
+  for (const pt of clothing) {
+    const q = pt.g.getAttribute("position");
+    const ix = pt.g.getIndex();
+    const count = ix ? ix.count : q.count;
+    for (let k = 0; k < count; k += 3) {
+      const a = new THREE.Vector3().fromBufferAttribute(q, ix ? ix.getX(k) : k);
+      const b = new THREE.Vector3().fromBufferAttribute(q, ix ? ix.getX(k + 1) : k + 1);
+      const c = new THREE.Vector3().fromBufferAttribute(q, ix ? ix.getX(k + 2) : k + 2);
+      tris.push({ a, b, c, y0: Math.min(a.y, b.y, c.y), y1: Math.max(a.y, b.y, c.y) });
+    }
+  }
+  const ray = new THREE.Ray(), hit = new THREE.Vector3();
+  const surface = (at: THREE.Vector3, dir: THREE.Vector3): number | null => {
+    ray.origin.set(dir.x * 0.6, at.y, dir.z * 0.6);
+    ray.direction.set(-dir.x, 0, -dir.z);
+    let best = Infinity;
+    for (const t of tris) {
+      if (at.y < t.y0 || at.y > t.y1) continue;
+      if (ray.intersectTriangle(t.a, t.b, t.c, false, hit)) {
+        const d = hit.distanceTo(ray.origin);
+        if (d < 0.6 && d < best) best = d;
+      }
+    }
+    return Number.isFinite(best) ? 0.6 - best : null;
+  };
+  const shifts: THREE.Vector3[] = [];
+  for (let r = 0; r < rows; r++) {
+    const c = new THREE.Vector3();
+    for (let k = 0; k < n; k++) c.add(new THREE.Vector3().fromBufferAttribute(p, r * n + k));
+    c.divideScalar(n);
+    const radius = Math.hypot(c.x, c.z);
+    const dir = new THREE.Vector3(c.x / (radius || 1), 0, c.z / (radius || 1));
+    let shift = new THREE.Vector3();
+    const mid = surface(c, dir);
+    if (mid !== null) {
+      // Keep every edge of the band just outside the clothing.
+      let delta = mid + 0.005 - radius;
+      for (let k = 0; k < n; k++) {
+        const v = new THREE.Vector3().fromBufferAttribute(p, r * n + k);
+        const vr = Math.hypot(v.x, v.z);
+        const vd = new THREE.Vector3(v.x / (vr || 1), 0, v.z / (vr || 1));
+        const vs = surface(v, vd);
+        if (vs !== null) {
+          const along = vd.dot(dir);
+          delta = Math.max(delta, (vs + 0.0015 - vr) * along);
+        }
+      }
+      shift = dir.clone().multiplyScalar(delta);
+    }
+    shifts.push(shift);
+  }
+  for (let r = 0; r < rows; r++) {
+    const sh = shifts[r]!;
+    for (let k = 0; k < n; k++) {
+      const i = r * n + k;
+      p.setXYZ(i, p.getX(i) + sh.x, p.getY(i) + sh.y, p.getZ(i) + sh.z);
+    }
+  }
+  p.needsUpdate = true;
+  strap.computeVertexNormals();
+  strap.computeBoundingBox();
+  strap.computeBoundingSphere();
+  return strap;
+}
+
 export function buildFolk(s: FolkSpec): Built {
   const hit = CACHE.get(s.key);
   if (hit) return hit;
@@ -817,7 +892,7 @@ export function buildFolk(s: FolkSpec): Built {
   }
   if (s.pouch && !long) add(T(B.pouch), J.torso, "solid", shade(s.belt, 0.15));
   if (s.satchel) {
-    add(T(B.strap), J.torso, "solid", s.belt);
+    add(fittedSatchelStrap(T(B.strap), parts), J.torso, "solid", s.belt);
     add(T(lath([[0.001, 0.05], [0.04, 0.046], [0.05, 0.02], [0.05, -0.02], [0.044, -0.034], [0.001, -0.036]], 16, { sx: 1.1, sz: 0.4 }).translate(-0.17, 0.86, 0.0).rotateY(0)), J.torso, "solid", shade(s.belt, 0.2));
   }
   /* arms */
