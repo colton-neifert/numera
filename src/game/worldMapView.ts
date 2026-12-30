@@ -25,6 +25,7 @@ import {
   volcanoW,
 } from "./world3d/island/islandShape";
 import { MAP_BOUNDS } from "./worldMapRules";
+import { WAYSTONES } from "./world3d/island/waystoneRules";
 import { OAKSTEAD } from "./worldMapVillage";
 export { OAKSTEAD } from "./worldMapVillage";
 
@@ -156,6 +157,10 @@ export type MapPeak = {
   sourceX?: number;
   sourceZ?: number;
   squeeze?: number;
+  /** One separate summit of a staggered range. */
+  solitary?: boolean;
+  /** Small single foothill beside a larger group. */
+  foothill?: boolean;
 };
 export type MapHouse = { x: number; z: number; s: number; roof: string; town: string };
 export type MapFeatures = { trees: MapTree[]; peaks: MapPeak[]; houses: MapHouse[]; castle: { x: number; z: number } };
@@ -386,6 +391,48 @@ export function* placePeaksSteps(h: HeightFn): Generator<void, MapPeak[], void> 
       if (isLand(h, p.x + off, p.z, 3)) p.x += off;
     }
   }
+
+  // The central spine below Frost Lookout and Wind Cliff: separate overlapping summits on staggered ground.
+  const spine = (p: MapPeak) => !p.volcano && p.x >= -650 && p.x <= 1000 && p.z >= 700 && p.z <= 1250;
+  if (kept.some(spine)) {
+    const rest = kept.filter((p) => !spine(p));
+    const range: [number, number, number][] = [
+      [-500, 1010, 1.05],
+      [-120, 960, 0.68],
+      [230, 1015, 1.28],
+      [650, 850, 0.62],
+      [-330, 1260, 0.72],
+      [70, 1300, 0.92],
+      [490, 1210, 0.78],
+      [850, 1050, 0.94],
+    ];
+    range.forEach(([x, z, size], i) => {
+      if (!isLand(h, x, z, 3)) return;
+      const y = h(x, z);
+      rest.push({ x, z, h: y, size, snow: 1, volcano: false, seed: 200 + i, sourceX: x, sourceZ: z, squeeze: 0.82 + (i % 3) * 0.09, solitary: true });
+    });
+    kept.splice(0, kept.length, ...rest);
+  }
+
+  // A handful of small foothills around the big groups, always on dry land and clear of named places.
+  const added: MapPeak[] = [];
+  const spots: [number, number, number][] = [
+    [-2980, 620, 0.43], [-2260, 850, 0.36], [-2860, 1000, 0.3],
+    [3560, -430, 0.4], [3650, 180, 0.46], [3500, 570, 0.32], [3000, -1080, 0.34],
+    [-1320, 2430, 0.43], [-1330, 2180, 0.32], [240, 2210, 0.44], [-520, 2680, 0.3],
+    [850, 1370, 0.42], [-650, 1330, 0.38], [300, 1480, 0.32],
+  ];
+  for (const [x, z, size] of spots) {
+    if (!kept.some((p) => !p.volcano && p.size >= 0.85 && Math.hypot(p.x - x, p.z - z) < 1100)) continue;
+    if (!isLand(h, x, z, 3) || !isLand(h, x - 150, z, 3) || !isLand(h, x + 150, z, 3) || !isLand(h, x, z - 220, 3)) continue;
+    if (volcanoW(x, z) > 0.3) continue;
+    if (WAYSTONES.some((w) => Math.abs(w.x - x) < 260 && z - w.z < 360 && w.z - z < 150)) continue;
+    if (Math.hypot(x - 300, z - 460) < 350) continue;
+    const y = h(x, z);
+    added.push({ x, z, h: y, size, snow: Math.max(snowW(x, z), y > 175 ? 0.6 : 0), volcano: false, seed: 300 + added.length, sourceX: x, sourceZ: z, foothill: true });
+  }
+  kept.push(...added);
+
   // Far (north, small z) first so nearer mountains overlap them.
   kept.sort((a, b) => a.z - b.z || a.x - b.x);
   return kept;

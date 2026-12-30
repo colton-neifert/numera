@@ -26,7 +26,7 @@ export function peakShape(p: MapPeak) {
   return { width: (p.volcano ? 66 : 50) * p.size * w * (p.squeeze ?? 1), height: hgt };
 }
 
-type Summit = { pts: P[]; tip: P; left: P[]; right: P[]; steepRight: boolean };
+type Summit = { pts: P[]; tip: P; left: P[]; right: P[]; steepRight: boolean; base: number };
 
 /**
  * One crooked mountain outline in local units: x in widths (about -0.6..0.6), y up to about -1, base at 0.
@@ -75,7 +75,7 @@ function summitShape(r: () => number, steepRight: boolean, tall: number, halfBas
   // Slightly blunted, uneven summit.
   const kink: P = [t[0] + (steepRight ? -1 : 1) * 0.03 * sx, t[1] + tall * 0.035];
   const pts: P[] = [...left, ...(steepRight ? [t, kink] : [kink, t]), ...right];
-  return { pts, tip: t, left, right, steepRight };
+  return { pts, tip: t, left, right, steepRight, base: 0 };
 }
 
 /** Split each segment and push points sideways a little, like a pen that wobbles. */
@@ -109,6 +109,7 @@ export function drawPeak(g: Ctx, px: number, py: number, peak: MapPeak) {
   const mirror = r() < 0.5 ? -1 : 1;
   const X = (x: number) => px + x * wid * mirror;
   const Y = (y: number) => py + y * hh;
+  const j = () => (r() - 0.5) * 2;
   g.save();
   g.lineJoin = "round";
   g.lineCap = "round";
@@ -119,171 +120,199 @@ export function drawPeak(g: Ctx, px: number, py: number, peak: MapPeak) {
     if (close) g.closePath();
   };
 
+  const fade = (rgb: string, a: number, s: Summit) => {
+    const grad = g.createLinearGradient(0, Y(s.tip[1] + s.base), 0, Y(s.base + 0.01));
+    grad.addColorStop(0, `rgba(${rgb}, ${a})`);
+    grad.addColorStop(0.46, `rgba(${rgb}, ${a})`);
+    grad.addColorStop(0.68, `rgba(${rgb}, ${a * 0.84})`);
+    grad.addColorStop(0.84, `rgba(${rgb}, ${a * 0.43})`);
+    grad.addColorStop(0.95, `rgba(${rgb}, ${a * 0.1})`);
+    grad.addColorStop(1, `rgba(${rgb}, 0)`);
+    return grad;
+  };
+
   const drawOne = (s: Summit, snowy: number, scale: number, front: boolean) => {
-    const pts = wobble(s.pts, r, 0.02);
     const snowPeak = snowy > 0.35 && !volcano;
-    // Paper fill hides whatever is behind, like ink on parchment.
-    trace(pts, true);
-    g.fillStyle = volcano ? "#b08a6c" : snowPeak ? "#f7f6f0" : "#e6d7b0";
+    const b = s.base;
+    const tall = -s.tip[1];
+    // Vertical position inside this summit: 0 at its own tip, 1 at its own foot.
+    const V = (f: number) => b + s.tip[1] + tall * f;
+    const L = s.left, R = s.right;
+    const lf = L[0]!, rf = R[R.length - 1]!;
+
+    const rough = (side: P[], dir: number): P[] => {
+      const out: P[] = [];
+      for (let i = 0; i < side.length; i++) {
+        const p = side[i]!;
+        const end = i === 0 || i === side.length - 1;
+        const upper = 1 - (p[1] - s.tip[1]) / tall;
+        out.push([
+          p[0] + (snowPeak && !end ? j() * 0.012 : 0),
+          p[1] + b + (snowPeak && !end ? j() * 0.035 * tall : 0),
+        ]);
+        if (snowPeak && i < side.length - 1 && upper > 0.3) {
+          const q = side[i + 1]!;
+          const tooth = (i % 2 === 0 ? 1 : -0.6) * (0.02 + r() * 0.025);
+          out.push([(p[0] + q[0]) / 2 + dir * tooth, (p[1] + q[1]) / 2 + b - tooth * 1.8 * tall]);
+        }
+      }
+      return out;
+    };
+    const summit: P[] = snowPeak
+      ? [[s.tip[0], V(0)]]
+      : s.pts.slice(L.length, s.pts.length - R.length).map(([x, y]) => [x, y + b] as P);
+    const pts = wobble([...rough(L, -1), ...summit, ...rough(R, 1)], r, snowPeak ? 0.008 : 0.014 * Math.max(0.5, tall));
+    // Irregular lower edge, already transparent where the wash ends.
+    const closed: P[] = [...pts];
+    const endL = pts[0]!, endR = pts[pts.length - 1]!;
+    for (let k = 1; k < 6; k++) {
+      const t = k / 6;
+      closed.push([endR[0] + (endL[0] - endR[0]) * t, b - tall * (0.01 + r() * 0.05)]);
+    }
+
+    const ink = snowPeak ? "27, 24, 22" : "48, 34, 18";
+    trace(closed, true);
+    g.fillStyle = fade(volcano ? "176, 138, 108" : snowPeak ? "245, 238, 220" : "230, 212, 169", 1, s);
     g.fill();
 
     const shadowDir = s.steepRight ? 1 : -1;
-    // Light shadow tone on the shadow side (not on snow: snow stays white with only ink lines).
-    if (!snowPeak) {
-      g.save();
-      trace(pts, true);
-      g.clip();
-      g.fillStyle = volcano ? "rgba(70, 40, 30, 0.3)" : "rgba(128, 98, 60, 0.22)";
-      g.beginPath();
-      g.moveTo(X(s.tip[0] + shadowDir * 0.01), Y(s.tip[1]));
-      g.lineTo(X(s.tip[0] + shadowDir * 0.03), Y(0.05));
-      g.lineTo(X(shadowDir * 1.4), Y(0.05));
-      g.lineTo(X(shadowDir * 1.4), Y(-1.4));
-      g.closePath();
-      g.fill();
-      g.restore();
+    const litDir = -shadowDir;
+    const shadowFoot = shadowDir > 0 ? rf : lf;
+    const litFoot = shadowDir > 0 ? lf : rf;
+    const tx = s.tip[0];
+    // Every summit has its own ridges, measured from its own tip and feet.
+    const at = (foot: P, f: number) => tx + (foot[0] - tx) * f;
+    const stroke = (line: P[], alpha: number, width: number) => {
+      g.strokeStyle = fade(ink, alpha, s);
+      g.lineWidth = width;
+      trace(line, false);
+      g.stroke();
+    };
+
+    g.save();
+    trace(closed, true);
+    g.clip();
+
+    const lean = 0.17 + r() * 0.22;
+    const ridge1: P = [at(shadowFoot, lean * 0.65) + j() * 0.012, V(0.27 + r() * 0.08)];
+    const ridge2: P = [at(shadowFoot, lean - 0.08) + j() * 0.018, V(0.55 + r() * 0.08)];
+    const ridge3: P = [at(shadowFoot, lean + j() * 0.15), V(0.76 + r() * 0.18)];
+    trace([[tx, V(0)], ridge1, ridge2, ridge3, [shadowFoot[0] + shadowDir * 0.3, b + 0.1], [shadowFoot[0] + shadowDir * 0.3, V(-0.1)]], true);
+    g.fillStyle = snowPeak ? fade("83, 86, 88", 0.42, s) : fade(volcano ? "70, 40, 30" : "128, 94, 52", 0.27, s);
+    g.fill();
+
+    // Hatching on the shaded face; every stroke stops at a different depth.
+    const count = (front ? 7 : 4) + Math.floor(r() * 3) + (snowPeak ? 2 : 0);
+    for (let k = 0; k < count; k++) {
+      const t = 0.12 + (0.76 * (k + r() * 0.6)) / count;
+      const inner = 0.38 + r() * 0.48;
+      const start = Math.min(0.78, t * (0.85 + r() * 0.15) + 0.05);
+      const end = Math.min(0.68 + r() * 0.31, start + 0.17 + r() * 0.3);
+      const x0 = at(shadowFoot, start * inner + 0.02);
+      const x1 = x0 + (shadowFoot[0] - tx) * (0.1 + r() * 0.16);
+      stroke(
+        [[x0, V(start)], [(x0 + x1) / 2 + j() * 0.008, V((start + end) / 2)], [x1, V(end)]],
+        snowPeak ? 0.96 : 0.88,
+        Math.max(0.5, (snowPeak ? 0.9 : 0.72) * scale),
+      );
+      if (r() < 0.4 && end < 0.8) {
+        const a2 = end + 0.05 + r() * 0.04;
+        const a3 = Math.min(0.99, a2 + 0.08 + r() * 0.12);
+        stroke([[x1 + shadowDir * 0.01, V(a2)], [x1 + shadowDir * (0.03 + r() * 0.03), V(a3)]], 0.7, Math.max(0.4, 0.5 * scale));
+      }
     }
 
-    // 5-9 clear hatch strokes on the shadow side, following the slope down from the ridge.
-    g.save();
-    trace(pts, true);
-    g.clip();
-    const count = 5 + Math.floor(r() * (front ? 5 : 3));
-    const shadowSide = s.steepRight ? s.right : s.left;
-    const foot = shadowSide[shadowSide.length - 1]!;
-    g.strokeStyle = snowPeak ? "rgba(48, 42, 34, 0.85)" : "rgba(48, 34, 18, 0.88)";
-    g.lineWidth = Math.max(0.55, 0.75 * scale);
-    for (let k = 0; k < count; k++) {
-      const t = 0.12 + (0.82 * k) / Math.max(1, count - 1);
-      // Start just inside the shadow side of the summit ridge, end lower down toward the foot.
-      const sx = s.tip[0] + (foot[0] - s.tip[0]) * t * 0.55 + shadowDir * 0.015;
-      const sy = s.tip[1] + (0 - s.tip[1]) * t * 0.5 + 0.03;
-      const len = 0.3 + r() * 0.22 + (front ? 0.08 : 0);
-      const ex = sx + (foot[0] - s.tip[0]) * 0.22 * (0.6 + r() * 0.6) + shadowDir * 0.02;
-      const ey = Math.min(-0.02, sy + len);
-      const mx = (sx + ex) / 2 + shadowDir * 0.012 * (r() - 0.5);
-      g.beginPath();
-      g.moveTo(X(sx), Y(sy));
-      g.quadraticCurveTo(X(mx), Y((sy + ey) / 2), X(ex), Y(ey));
-      g.stroke();
+    const mainRidge: P[] = snowPeak
+      ? [[tx, V(0.02)], [tx + (ridge1[0] - tx) * 0.55 + shadowDir * 0.015, V(0.15)], ridge1,
+         [(ridge1[0] + ridge2[0]) / 2 + shadowDir * 0.02, V(0.43)], ridge2, ridge3]
+      : [[tx, V(0.025)], ridge1, ridge2, ridge3];
+    stroke(mainRidge, snowPeak ? 1 : 0.9, Math.max(0.5, (snowPeak ? 1.1 : 0.85) * scale));
+
+    const litEnd: P = [at(litFoot, 0.28 + r() * 0.28), V(0.55 + r() * 0.3)];
+    const litMid: P = [tx + (litEnd[0] - tx) * (0.35 + r() * 0.2), V(0.25 + r() * 0.12)];
+    stroke([[tx, V(0.06)], litMid,
+      [(litMid[0] + litEnd[0]) / 2 + j() * 0.012, (litMid[1] + litEnd[1]) / 2], litEnd],
+      snowPeak ? 0.94 : 0.78, Math.max(0.45, (snowPeak ? 0.85 : 0.65) * scale));
+
+    const fork: P = [ridge2[0] + (shadowFoot[0] - ridge2[0]) * (0.25 + r() * 0.3), V(0.72 + r() * 0.22)];
+    stroke([ridge1, [(ridge1[0] + fork[0]) / 2, (ridge1[1] + fork[1]) / 2 - 0.02 * tall], fork],
+      snowPeak ? 0.95 : 0.82, Math.max(0.45, 0.65 * scale));
+
+    const crevices = front ? 3 : 2;
+    for (let k = 0; k < crevices; k++) {
+      const t = 0.56 + k * 0.13 + r() * 0.05;
+      const x0 = at(litFoot, Math.min(0.9, t));
+      stroke([[x0, V(t)], [x0 + litDir * (0.025 + r() * 0.045), V(Math.min(1, t + 0.1 + r() * 0.16))]],
+        snowPeak ? 0.88 : 0.65, Math.max(0.4, 0.52 * scale));
     }
-    // A few short cross strokes low on the shadow side for the bigger front peak.
-    if (front) {
-      g.lineWidth = Math.max(0.4, 0.45 * scale);
-      for (let k = 0; k < 3; k++) {
-        const y = -0.34 + k * 0.1;
-        const x0 = s.tip[0] + (foot[0] - s.tip[0]) * (0.45 + k * 0.08);
-        g.beginPath();
-        g.moveTo(X(x0), Y(y));
-        g.lineTo(X(x0 + shadowDir * (0.07 + r() * 0.04)), Y(y + 0.025));
-        g.stroke();
+
+    // Rocky snow boundary: short, dark, broken teeth under this summit.
+    if (snowPeak) {
+      const line: P[] = [];
+      for (let k = 0; k <= 6; k++) {
+        const depth = k % 2 === 0 ? 0.23 + r() * 0.1 : 0.38 + r() * 0.13;
+        const x = k < 3 ? at(lf, (3 - k) * 0.09) : at(rf, (k - 3) * 0.13);
+        line.push([x, V(depth)]);
       }
+      stroke(line.slice(0, 4), 0.92, Math.max(0.45, 0.65 * scale));
+      stroke(line.slice(3), 0.98, Math.max(0.5, 0.75 * scale));
     }
     g.restore();
 
-    // One or two ridge lines from the peak, each forking partway down.
-    g.strokeStyle = snowPeak ? "rgba(52, 44, 34, 0.78)" : "rgba(52, 38, 22, 0.8)";
-    g.lineWidth = Math.max(0.45, 0.62 * scale);
-    const litDir = -shadowDir;
-    const litSide = s.steepRight ? s.left : s.right;
-    const litFoot = litSide[litSide.length - 1]!;
-    const ridges = front || r() < 0.6 ? 2 : 1;
-    for (let q = 0; q < ridges; q++) {
-      const target = q === 0 ? litFoot[0] * 0.55 + s.tip[0] * 0.45 : s.tip[0] + shadowDir * Math.abs(foot[0] - s.tip[0]) * 0.18;
-      const midX = s.tip[0] + (target - s.tip[0]) * 0.5 + (r() - 0.5) * 0.03;
-      const midY = s.tip[1] + (0 - s.tip[1]) * (0.42 + r() * 0.1);
-      const endX = target + (r() - 0.5) * 0.04;
-      const endY = -0.04 - r() * 0.08;
-      g.beginPath();
-      g.moveTo(X(s.tip[0]), Y(s.tip[1] + 0.03));
-      g.quadraticCurveTo(X(midX + litDir * 0.01), Y((s.tip[1] + midY) / 2), X(midX), Y(midY));
-      g.quadraticCurveTo(X(midX + (endX - midX) * 0.6), Y((midY + endY) / 2), X(endX), Y(endY));
-      g.stroke();
-      // Fork: a branch leaving the ridge and running down to the side.
-      const fx = midX + (q === 0 ? litDir : shadowDir) * (0.08 + r() * 0.06);
-      const fy = -0.03 - r() * 0.06;
-      g.beginPath();
-      g.moveTo(X(midX), Y(midY));
-      g.quadraticCurveTo(X(midX + (fx - midX) * 0.3), Y(midY + (fy - midY) * 0.55), X(fx), Y(fy));
-      g.stroke();
-      if (q === 0 && front) {
-        // A second small fork lower down.
-        const gx = endX + litDir * (0.05 + r() * 0.04);
-        g.beginPath();
-        g.moveTo(X(midX + (endX - midX) * 0.55), Y(midY + (endY - midY) * 0.55));
-        g.lineTo(X(gx), Y(-0.05));
-        g.stroke();
-      }
-    }
-    // Crevice strokes on the lit side.
-    g.lineWidth = Math.max(0.4, 0.48 * scale);
-    g.strokeStyle = "rgba(52, 38, 22, 0.55)";
-    for (let k = 0; k < 2; k++) {
-      const t = 0.35 + k * 0.25;
-      const x0 = s.tip[0] + (litFoot[0] - s.tip[0]) * t;
-      const y0 = s.tip[1] + (0 - s.tip[1]) * (t * 0.9);
-      g.beginPath();
-      g.moveTo(X(x0), Y(y0));
-      g.lineTo(X(x0 + litDir * 0.03), Y(Math.min(-0.03, y0 + 0.14 + r() * 0.08)));
-      g.stroke();
-    }
-
-    // Snow line: a jagged ink line under the summit on snowy peaks.
-    if (snowPeak) {
-      g.strokeStyle = "rgba(60, 60, 70, 0.55)";
-      g.lineWidth = Math.max(0.4, 0.45 * scale);
-      g.beginPath();
-      const sl = s.tip[1] + 0.3;
-      g.moveTo(X(s.tip[0] - 0.14), Y(sl - 0.02));
-      g.lineTo(X(s.tip[0] - 0.07), Y(sl + 0.06));
-      g.lineTo(X(s.tip[0] - 0.01), Y(sl - 0.03));
-      g.lineTo(X(s.tip[0] + 0.06), Y(sl + 0.07));
-      g.lineTo(X(s.tip[0] + 0.13), Y(sl));
-      g.stroke();
-    }
-
-    // Outline: a wobbling pen line, drawn as an open stroke from foot to foot so the base stays light.
+    // Open outline fades toward both feet. Nothing is drawn across the bottom.
+    g.strokeStyle = fade(snowPeak ? "25, 22, 19" : "44, 32, 18", snowPeak ? 1 : 0.94, s);
+    g.lineWidth = Math.max(0.75, (snowPeak ? 1.55 : 1.25) * scale);
     trace(pts, false);
-    g.strokeStyle = INK;
-    g.lineWidth = Math.max(0.8, 1.25 * scale);
-    g.stroke();
-    // Ground line under the base, broken and uneven.
-    const l0 = pts[0]!, l1 = pts[pts.length - 1]!;
-    g.beginPath();
-    g.moveTo(X(l0[0] - 0.05), Y(0.025));
-    g.lineTo(X(l0[0] + (l1[0] - l0[0]) * 0.35), Y(0.03));
-    g.moveTo(X(l0[0] + (l1[0] - l0[0]) * 0.55), Y(0.028));
-    g.lineTo(X(l1[0] + 0.06), Y(0.02));
-    g.strokeStyle = "rgba(46, 34, 20, 0.5)";
-    g.lineWidth = 0.55 * scale;
     g.stroke();
   };
 
   if (volcano) {
-    const pts: P[] = [[-0.6, 0.02], [-0.42, -0.26], [-0.3, -0.5], [-0.2, -0.66], [-0.12, -0.86], [-0.07, -0.8], [0, -0.9], [0.07, -0.8], [0.13, -0.86], [0.22, -0.62], [0.32, -0.46], [0.44, -0.24], [0.6, 0.02]];
-    const s: Summit = { pts, tip: [0, -0.86], left: pts.slice(0, 5), right: pts.slice(8), steepRight: false };
+    const pts: P[] = [[-0.6, 0], [-0.42, -0.26], [-0.3, -0.5], [-0.2, -0.66], [-0.12, -0.86], [-0.07, -0.8], [0, -0.9], [0.07, -0.8], [0.13, -0.86], [0.22, -0.62], [0.32, -0.46], [0.44, -0.24], [0.6, 0]];
+    const s: Summit = { pts, tip: [0, -0.86], left: pts.slice(0, 5), right: pts.slice(8), steepRight: false, base: 0 };
     drawOne(s, 0, 1, true);
     g.restore();
     return;
   }
 
-  // Back peaks first (small, medium), then the main summit in front.
   const steepMain = r() < 0.5;
-  const backL = summitShape(r, !steepMain, 0.5 + r() * 0.16, 0.26 + r() * 0.06);
-  shift(backL, -0.4 - r() * 0.08);
-  const backR = summitShape(r, steepMain, 0.42 + r() * 0.2, 0.24 + r() * 0.06);
-  shift(backR, 0.4 + r() * 0.08);
-  const small = summitShape(r, r() < 0.5, 0.28 + r() * 0.1, 0.16 + r() * 0.04);
-  shift(small, (r() < 0.5 ? -1 : 1) * (0.62 + r() * 0.08));
-  const main = summitShape(r, steepMain, 0.96 + r() * 0.04, 0.46);
-  const order = [small, backL, backR].sort((a, b) => a.tip[1] - b.tip[1]).reverse();
-  for (const s of order) drawOne(s, snow, 0.8, false);
+  const main = summitShape(r, steepMain, 0.92 + r() * 0.04, 0.4 + r() * 0.05);
+  if (peak.foothill) {
+    shift(main, 0, 0.02);
+    drawOne(main, snow, 0.72, false);
+    g.restore();
+    return;
+  }
+  if (peak.solitary) {
+    // Separate summits of the central range, each with one staggered shoulder.
+    const shoulder = summitShape(r, !steepMain, 0.46 + r() * 0.14, 0.25);
+    shift(shoulder, (r() < 0.5 ? -1 : 1) * 0.3, -0.1);
+    shift(main, 0, 0.04);
+    drawOne(shoulder, snow, 0.8, false);
+    drawOne(main, snow, 1, true);
+    g.restore();
+    return;
+  }
+  const backL = summitShape(r, !steepMain, 0.5 + r() * 0.18, 0.25 + r() * 0.06);
+  shift(backL, -0.4 - r() * 0.06, -0.08 - r() * 0.06);
+  const backR = summitShape(r, r() < 0.5, 0.4 + r() * 0.22, 0.24 + r() * 0.06);
+  shift(backR, 0.4 + r() * 0.06, -0.06 - r() * 0.07);
+  const small = summitShape(r, r() < 0.5, 0.28 + r() * 0.12, 0.15 + r() * 0.04);
+  shift(small, (r() < 0.5 ? -1 : 1) * (0.56 + r() * 0.06), 0.02);
+  shift(main, 0, 0.07);
+  for (const s of [backL, backR, small]) drawOne(s, snow, 0.8, false);
   drawOne(main, snow, 1, true);
   g.restore();
 }
 
-function shift(s: Summit, dx: number) {
-  for (const p of s.pts) p[0] += dx;
+/** Move a summit together with the tip and both sides that its shading and ridges follow. */
+function shift(s: Summit, dx: number, dy = 0) {
+  // Give every field independent coordinates, then translate all of them.
+  const move = (p: P): P => [p[0] + dx, p[1]];
+  s.pts = s.pts.map(move);
+  s.tip = move(s.tip);
+  s.left = s.left.map(move);
+  s.right = s.right.map(move);
+  s.base += dy;
 }
 
 /** Shrink a mountain only when its side-view silhouette would reach water. */
