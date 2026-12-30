@@ -1159,6 +1159,34 @@ function stretchShin(g: THREE.BufferGeometry, dy: number) {
   return g;
 }
 
+/** Huge muscular legs (Kal's picture): thighs about 1.7x as wide, bulging calves, heavy feet. Soles keep their height. */
+export const LEG_STANCE_X = 0.31; // leg groups sit farther apart for a wide planted stance (was 0.2)
+export const LEG_TOE_OUT = 0.2; // feet turned slightly out (radians)
+function muscleLegs(g: THREE.BufferGeometry, dy: number, boot: boolean) {
+  const p = g.getAttribute("position");
+  // [leg-space y, width scale, depth scale]
+  const KW: [number, number][] = boot
+    ? [[-0.95, 1.7], [-0.86, 1.75], [-0.78, 1.7], [-0.72, 1.5], [-0.62, 1.75], [-0.52, 1.9], [-0.4, 1.75], [-0.28, 1.6]]
+    : [[-0.62, 1.55], [-0.42, 1.5], [-0.28, 1.62], [-0.12, 1.72], [0.05, 1.72], [0.2, 1.62], [0.36, 1.35]];
+  const KD: [number, number][] = boot
+    ? [[-0.95, 1.35], [-0.8, 1.38], [-0.72, 1.4], [-0.6, 1.6], [-0.45, 1.65], [-0.28, 1.5]]
+    : [[-0.62, 1.45], [-0.42, 1.4], [-0.15, 1.55], [0.1, 1.6], [0.36, 1.3]];
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i) + dy;
+    const x = p.getX(i), z = p.getZ(i);
+    let nz = z * keys(KD, y);
+    if (boot && y < -0.74 && z > 0) nz = z * keys(KD, y) * 1.08; // longer, heavier toe
+    // calf bulge at the back of the lower leg
+    if (boot && z < 0) nz += z * 0.25 * gs(((y + 0.52) / 0.11) ** 2);
+    p.setXYZ(i, x * keys(KW, y), p.getY(i), nz);
+  }
+  p.needsUpdate = true;
+  g.computeVertexNormals();
+  g.computeBoundingBox();
+  g.computeBoundingSphere();
+  return g;
+}
+
 function buildAll() {
   const cape = capeGeos();
   const collar = collarGeo();
@@ -1191,8 +1219,8 @@ function buildAll() {
     cuffGold: [cuffL.gold, cuffR.gold] as const,
     cuffGemAt: [cuffL.gemAt, cuffR.gemAt] as const,
     fist: [fistGeo(-1), fistGeo(1)] as const,
-    leg: stretchShin(legGeo(), 0),
-    boot: stretchShin(bootGeo(), -0.6),
+    leg: muscleLegs(stretchShin(legGeo(), 0), 0, false),
+    boot: muscleLegs(stretchShin(bootGeo(), -0.6), -0.6, true),
     head: malvHeadGeo(),
     nose: malvNoseGeo(),
     brows: browGeos(),

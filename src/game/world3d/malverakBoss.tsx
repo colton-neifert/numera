@@ -16,7 +16,7 @@ import * as THREE from "three";
 import type { FangPose, FighterAct } from "./n64";
 import { MALV, moveTimes, SLAM_R, currentMove } from "./malverakPhases";
 import { setThinWords } from "./overheadWords";
-import { malverakGeos, MALV_LOOK, EYE_AT } from "./malverakLook";
+import { malverakGeos, MALV_LOOK, EYE_AT, LEG_STANCE_X, LEG_TOE_OUT } from "./malverakLook";
 import { VioletFlames } from "./shadowCloneLook";
 
 let TOON: THREE.DataTexture | null = null;
@@ -285,7 +285,7 @@ export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?:
             { ref: legR, x: 0.2 },
             { ref: legL, x: -0.2 },
           ].map((l, i) => (
-            <group key={i} ref={l.ref} position={[l.x, -0.32, 0]}>
+            <group key={i} ref={l.ref} position={[Math.sign(l.x) * LEG_STANCE_X, -0.32, 0]} rotation={[0, Math.sign(l.x) * LEG_TOE_OUT, 0]}>
               <mesh geometry={G.leg} castShadow material={malvSkinMaterial()} />
               <group position={[0, -0.6, 0]}>
                 <mesh geometry={G.boot} castShadow material={malvSkinMaterial()} />
