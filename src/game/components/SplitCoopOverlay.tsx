@@ -1,8 +1,7 @@
 /**
- * NUM-45 SPLIT_COOP + NUM-94 Partner Emotes, Tag Mode, Independent Per-Half Backpack & Death/Respawn:
+ * NUM-45 SPLIT_COOP + NUM-94 Tag Mode, Independent Per-Half Backpack & Death/Respawn:
  * Renders the split-screen divider, P1/P2 badges with real save-profile names, independent P2 Backpack strictly in
- * P2's half, independent per-half Fainted/Respawn screens, the proximity Partner Emote picker (Hug, Jump-up High Five,
- * Circle Dance, Backflip Over), and the Tag Mode toggle + "IT" badge + 5-second freeze countdown!
+ * P2's half, independent per-half Fainted/Respawn screens, and the Tag Mode toggle + "IT" badge + 5-second freeze countdown!
  */
 import { useEffect, useState } from "react";
 import {
@@ -11,29 +10,24 @@ import {
   connectedPadCount,
   setSplitBackpack,
   respawnSplitNow,
-  triggerPartnerEmote,
   setTagMode,
   notifySplit,
 } from "../world3d/splitCoop";
 import { pickLayout } from "../world3d/splitCoopRules";
 import {
-  PARTNER_EMOTES,
   halfViewportBox,
   isPlayerTagger,
   isPlayerTagFrozen,
-  partnerEmoteDef,
   tagFreezeCountdown,
   equipP2Outfit,
   eatP2Food,
   type P2FoodKind,
-  type PartnerEmoteId,
   type SplitPlayerId,
 } from "../world3d/partnerTagRules";
 import { BOMB_COOLDOWN } from "../bombBall";
 import { p2EquippedMelee, p2EquippedBow, equipP2Melee, equipP2Bow } from "../world3d/p2GearRules";
 import { ownedGear, RARITY_COLOR, attackText } from "../heroGear";
 import { HERO_OUTFITS, type HeroOutfitId } from "../heroOutfits";
-import { live } from "../world3d/live";
 import { useGame } from "../store";
 import { sfx } from "../audio";
 import { updateP2SaveSlot } from "../saves";
@@ -434,7 +428,7 @@ export function SplitCoopOverlay() {
     };
   }, []);
 
-  // Keyboard shortcuts while 2P split screen is active: Backslash toggles P2 Backpack, 1-4 triggers Partner Emotes when close!
+  // Keyboard shortcuts while 2P split screen is active: Backslash toggles P2 Backpack.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!splitCoop.on) return;
@@ -444,23 +438,6 @@ export function SplitCoopOverlay() {
         e.preventDefault();
         setSplitBackpack("p2", !splitCoop.ui.p2.backpackOpen);
         return;
-      }
-      if (splitCoop.emoteNear && !splitCoop.emote) {
-        const map: Record<string, PartnerEmoteId> = {
-          Digit1: "hug",
-          Digit2: "highfive",
-          Digit3: "circle_dance",
-          Digit4: "backflip_over",
-        };
-        const em = map[e.code];
-        if (em) {
-          e.preventDefault();
-          triggerPartnerEmote(
-            em,
-            { x: live.x, y: live.y, z: live.z },
-            { x: splitCoop.p2.x, y: splitCoop.p2.y, z: splitCoop.p2.z },
-          );
-        }
       }
     };
     window.addEventListener("keydown", onKey);
@@ -480,14 +457,6 @@ export function SplitCoopOverlay() {
   const p2It = isPlayerTagger(tag, "p2");
   const p1FreezeSec = tagFreezeCountdown(tag, "p1");
   const p2FreezeSec = tagFreezeCountdown(tag, "p2");
-
-  const runEmote = (id: PartnerEmoteId) => {
-    triggerPartnerEmote(
-      id,
-      { x: live.x, y: live.y, z: live.z },
-      { x: splitCoop.p2.x, y: splitCoop.p2.y, z: splitCoop.p2.z },
-    );
-  };
 
   return (
     <div className="pointer-events-none absolute inset-0 z-[15] overflow-hidden" data-testid="split-coop-overlay">
@@ -603,44 +572,6 @@ export function SplitCoopOverlay() {
             {tag.active ? "🔴 Tag Mode: ON" : "🏷️ Tag Mode"}
           </button>
         </>
-      ) : null}
-
-      {/* Interactive Partner Emote Wheel / Picker when standing close */}
-      {on && splitCoop.emoteNear && !splitCoop.emote && !splitCoop.ui.p1.dead && !splitCoop.ui.p2.dead ? (
-        <div
-          data-testid="partner-emote-picker"
-          className="pointer-events-auto absolute left-1/2 z-30 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-2xl border border-[#ffd54a]/70 bg-[#14100d]/92 px-2.5 py-1.5 shadow-2xl"
-          style={{ top: "50%" }}
-        >
-          <span className="hidden text-[10px] font-black uppercase tracking-wider text-[#ffd54a] sm:inline">
-            Emotes
-          </span>
-          {PARTNER_EMOTES.map((em, idx) => (
-            <button
-              key={em.id}
-              type="button"
-              data-testid={"partner-emote-" + em.id}
-              onClick={() => runEmote(em.id)}
-              className="flex items-center gap-1 rounded-xl border border-white/15 bg-white/10 px-2.5 py-1 text-xs font-bold text-[#f6f1e6] transition hover:scale-105 hover:border-[#ffd54a] hover:bg-[#ffd54a]/20"
-              title={em.label}
-            >
-              <span>{em.icon}</span>
-              <span>{em.shortLabel}</span>
-              <span className="text-[10px] text-white/50">{idx + 1}</span>
-            </button>
-          ))}
-        </div>
-      ) : null}
-
-      {/* Active Partner Emote joyful banner */}
-      {on && splitCoop.emote ? (
-        <div
-          data-testid="partner-emote-active"
-          className="pointer-events-none absolute left-1/2 z-30 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[#ffd54a]/80 bg-[#1a1410]/90 px-4 py-1 text-xs font-black text-[#ffd54a] shadow-lg"
-          style={{ top: "50%" }}
-        >
-          {partnerEmoteDef(splitCoop.emote.id).icon} {partnerEmoteDef(splitCoop.emote.id).label}!
-        </div>
       ) : null}
 
       {/* Tag Mode 5-second freeze countdown strictly inside the frozen player's half */}

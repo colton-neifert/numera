@@ -74,19 +74,13 @@ export function canyonBankLift(x: number, z: number) {
   return Math.max(bankAt(x, z, N_WALL, 1.3), bankAt(x, z, S_WALL, 4.1)) * t * t * (3 - 2 * t);
 }
 
-export function collideCanyon(nx: number, nz: number, slab: boolean): { x: number; z: number } | null {
+export function collideCanyon(nx: number, nz: number, _slab = false): { x: number; z: number } | null {
   if (nx < CANYON_X0 || nx > CANYON_X1) return null;
   if (onDeck(nx, nz)) return null;
   // Run 505 NO_CANYON_WALLS (Kal t1432u): the tall walls are gone, replaced by low rolling banks, so nothing
   // blocks walking across where they stood. The river, the old south-side block and the bridge stay as they were.
-  const inGap = nz < N_WALL - WALL_HALF && nz > S_WALL + WALL_HALF;
-  if (inGap && Math.abs(nz - RIVER_Z) < 2.15 && nx > -250 && nx < 180 && Math.abs(nx) > 16) {
-    const stones = [-86, -62];
-    if (stones.some((s) => Math.hypot(nx - s, nz - RIVER_Z) < 1.15)) return null;
-    if (slab && Math.abs(nx + 40) < 2.2) return null;
-    if (Math.abs(nx - NOTCH_X) < 1.3) return null; // the fallen trunk
-    return { x: nx, z: nz < RIVER_Z ? RIVER_Z - 2.5 : RIVER_Z + 2.5 };
-  }
+  // NUM-172 (Kal: "Why can't I go through that water that's by Oakstead"): the invisible river wall is gone.
+  // The river now has a carved bed: he wades the shallows, swims the deep middle and climbs out either bank.
   if (Math.abs(nx + 2) < 7 && Math.abs(nz - (S_WALL - 26)) < 2.8 && nx < 6) {
     return { x: nx, z: nz > S_WALL - 26 ? S_WALL - 22 : S_WALL - 30 };
   }

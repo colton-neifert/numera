@@ -169,7 +169,7 @@ import { GetItemAloft } from "./getItemAloft";
 import { getStoryEnv, RIM_AMOUNT } from "./mats";
 import { stepGroundAt } from "./stepGround";
 import { clearHeroFootprints, HeroFootprints, heroFootstep } from "./HeroFootprints";
-import { heightAt, pondU, pondWetU, mainPondSwimY, bigLakeSwimY, inBigLake, seaSwimY, inIslandSea, inMainPondBasin, MAIN_SWIM_SINK, standingInWater, footKind, footCall, spawnOnField, fieldActors, isBossKind, isDungeon, WORLD_TINT, treeSolids, treeBranchPerch, TRUNK_TOP_FALLBACK, ROCKS, rockGone, rockRadius, rockHeight, climbOnRocks, grottoDrop, TREE_HOME, TREE_HOUSE_H, TREE_HW, TREE_HD, VX, VZ, VR, POND, DOCK, KEEP_Z, inCastleField, castleFieldD, CASTLE_FIELD, JAIL_Z, SNOW_AT, moatRing, onDrawbridge, drawbridgeDeckY, onStreamBridge, streamBridgeDeck, onKeepBridge, keepBridgeDeck, moatGate, vPull, oakHillFallCliffLift } from "./field";
+import { heightAt, pondU, pondWetU, mainPondSwimY, bigLakeSwimY, inBigLake, seaSwimY, inIslandSea, inMainPondBasin, MAIN_SWIM_SINK, gorgeSwimY, inGorgeRiver, onGorgeSlab, gorgeSlabDeckY, standingInWater, footKind, footCall, spawnOnField, fieldActors, isBossKind, isDungeon, WORLD_TINT, treeSolids, treeBranchPerch, TRUNK_TOP_FALLBACK, ROCKS, rockGone, rockRadius, rockHeight, climbOnRocks, grottoDrop, TREE_HOME, TREE_HOUSE_H, TREE_HW, TREE_HD, VX, VZ, VR, POND, DOCK, KEEP_Z, inCastleField, castleFieldD, CASTLE_FIELD, JAIL_Z, SNOW_AT, moatRing, onDrawbridge, drawbridgeDeckY, onStreamBridge, streamBridgeDeck, onKeepBridge, keepBridgeDeck, moatGate, vPull, oakHillFallCliffLift } from "./field";
 import { GrassTerrain } from "./painted";
 import { N64Grove, N64Foe, foeRand, FallingApples, fallenTrees, treeKey, type FangPose } from "./n64";
 import { bounce, bouncePlan, bounceStep, bounceReset, BLADE_REACH } from "./swordBounce"; // Run 451 SWORD_BOUNCE
@@ -463,7 +463,7 @@ import { Near } from "./nearMount";
 import { PerfDistanceCull } from "./perfCull";
 import { CoopP2 } from "./coopBuddy";
 import { splitCoop, subscribeSplit } from "./splitCoop";
-import { isPlayerInputBlocked, isPlayerTagFrozen, samplePartnerEmotePoses } from "./partnerTagRules";
+import { isPlayerInputBlocked, isPlayerTagFrozen } from "./partnerTagRules";
 import { awayFrom, p2SlashHits, projectP1Split } from "./splitCoopRules";
 import { p2AttackPower } from "./p2GearRules";
 import { SplitCoopOverlay } from "../components/SplitCoopOverlay";
@@ -3380,15 +3380,6 @@ function Player({
         useGame.setState({ screen: "overworld", currentWorld: "meadow", resumeAt: { x: 14, y: -58 }, lastResult: null });
       } else live.warpTo = { ...vPull(14, -58) };
     }
-    if (splitCoop.on && splitCoop.emote) {
-      const ep = samplePartnerEmotePoses(splitCoop.emote);
-      const mine = splitCoop.emote.initiator === "p1" ? ep.a : ep.b;
-      live.x = mine.x;
-      live.y = mine.y;
-      live.z = mine.z;
-      live.yaw = mine.yaw + Math.PI;
-      live.speed = 0;
-    }
     if (live.passedOut) {
       // Run 515 TAUNT (Kal t1438u): the faint pose holds (before the fade) while a soldier leans in and yells, at most 4 s
       const hold = live.wakeT >= 0.6 && live.foeTauntUntil > live.playT && (live.tauntHold += dt) < 4;
@@ -4071,7 +4062,7 @@ function Player({
       Boolean(live.ledge) ||
       live.hook?.phase === "pull" ||
       live.passedOut ||
-      (splitCoop.on && (isPlayerInputBlocked(splitCoop.ui, "p1") || isPlayerTagFrozen(splitCoop.tag, "p1") || Boolean(splitCoop.emote))) ||
+      (splitCoop.on && (isPlayerInputBlocked(splitCoop.ui, "p1") || isPlayerTagFrozen(splitCoop.tag, "p1"))) ||
       live.reviveT > 0 ||
       live.doorMath ||
       Boolean(live.doorUse) ||
@@ -4596,6 +4587,9 @@ function Player({
         if (rise < -0.8 && standingInWater(px, pz)) return "creek";
         if (onTerraceStairs(px, pz, 0.1) && !onTerraceStairs(live.x, live.z, 0.2)) return "stairs";
         if ((pondWetU(px, pz) > 0.4 || (moatRing(px, pz) > 0.42 && !onDrawbridge(px, pz))) && !(pondWetU(live.x, live.z) > 0.4)) return "deep";
+        // NUM-172: horses and bikes stop before the deep gorge river, as they do at the pond. Fords and the raised slab stay open.
+        if (!live.dungeon && gorgeSwimY(px, pz) != null && gorgeSwimY(live.x, live.z) == null &&
+            !(onGorgeSlab(px, pz) && Boolean(useGame.getState().quests?.canyonSlab))) return "deep";
         return null;
       };
       let horseWhy: ReturnType<typeof horseBlock> = null;
@@ -4960,10 +4954,13 @@ function Player({
       // Run 426 BIG_LAKES: the big meadow lakes swim at their surface the same way.
       const openMeadow = worldId === "meadow" && !live.dungeon && !live.house;
       // NUM-8 COAST (Run 535): the island sea swims at its surface the same way.
-      const mainSwim = openMeadow ? mainPondSwimY(live.x, live.z) ?? bigLakeSwimY(live.x, live.z) ?? seaSwimY(live.x, live.z) : null;
-      const inMainLake = openMeadow && (inMainPondBasin(live.x, live.z) || inBigLake(live.x, live.z) || inIslandSea(live.x, live.z));
+      // NUM-172: the gorge river south of Oakstead swims at its own surface too.
+      const mainSwim = openMeadow ? mainPondSwimY(live.x, live.z) ?? bigLakeSwimY(live.x, live.z) ?? seaSwimY(live.x, live.z) ?? gorgeSwimY(live.x, live.z) : null;
+      const inMainLake = openMeadow && (inMainPondBasin(live.x, live.z) || inBigLake(live.x, live.z) || inIslandSea(live.x, live.z) || inGorgeRiver(live.x, live.z));
       swimSurf.current = mainSwim;
-      live.swim = ((inMainLake ? mainSwim != null : wet > 0.62) || inMoat || poolSwim) && !live.house && !live.mounted && live.raft < 0; // NUM-8: on a raft is not swimming
+      live.swim = ((inMainLake ? mainSwim != null : wet > 0.62) || inMoat || poolSwim) && !live.house && !live.mounted && live.raft < 0 &&
+        // NUM-172: standing on the raised slab is dry, even over the deep middle.
+        !(onGorgeSlab(live.x, live.z) && Boolean(useGame.getState().quests?.canyonSlab) && live.y > gorgeSlabDeckY() - 0.3); // NUM-8: on a raft is not swimming
       // NUM-163: past the world-edge waterfall rim there is nothing to swim in; he falls.
       if (ISLAND_ON && worldId === "meadow" && !live.house && edgeSD(live.x, live.z) > 0) live.swim = false;
       // Wading in off the bank used to switch to swimming silently (only a fall splashed). Splash and ring once
@@ -5194,6 +5191,8 @@ function Player({
       const terrain0 = live.realm === "crystal" ? heightAt(CRYSTAL_AT.x, CRYSTAL_AT.z) : live.realm === TREASURE_REALM ? heightAt(TREASURE_AT.x, TREASURE_AT.z) : live.house || live.dungeon || live.flat || live.realm === "waystone" || (ISLAND_ON && inWayZone(live.x, live.z)) ? heightAt(live.x, live.z) : sampleH(live.x, live.z) - grottoDrop(live.x, live.z);
       const terrain = terrain0 + (worldId === "meadow" && !live.house && !live.dungeon ? terraceLift(live.x, live.z) + houseLift(live.x, live.z) + (FIELD_LEDGES_ACTIVE ? fieldLedgeLift(live.x, live.z) : 0) + oakHillFallCliffLift(live.x, live.z) : 0);
       const logTop = worldId === "meadow" && !live.house ? creekLift(live.x, live.z) : 0;
+      // NUM-172: once the slab puzzle is solved, the raised slab is a dry floor across the gorge river.
+      const slabDeck = worldId === "meadow" && !live.house && onGorgeSlab(live.x, live.z) && Boolean(useGame.getState().quests?.canyonSlab) ? gorgeSlabDeckY() : null;
       const ledge = worldId === "meadow" && !live.house ? ledgeLift(live.x, live.z) : 0;
       const traps = trapHeight(live.x, live.z);
       const sink = trapSink();
@@ -5203,6 +5202,7 @@ function Player({
       let ground =
         Math.max(
           terrain + (live.flat ? 0 : climbOnRocks(live.x, live.z)) + (hut ? innStairLift(hut, live.x, live.z) + townGalleryLift(hut, live.x, live.z) : 0) + logTop + traps + ledge,
+          slabDeck ?? lo,
           live.dungeon ? lo : perch > live.y + roofStep && live.house !== "yours" ? 0 : perch,
           // The lowered drawbridge is a floor of its own over the moat and through the gate passage.
           // Run 158 UNDER_DECKS: a deck is your floor only from its own level (walk under a bridge, not onto it).

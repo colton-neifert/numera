@@ -25,7 +25,8 @@
  */
 import { nextGust, nextPianoDelay, pickPiano, pianoAllowed, windFactor, type AmbState } from "./ambienceSched";
 import { mixTargets, newBedState, stepBed, type MixTargets } from "./musicMix";
-type Host = { ctx: () => AudioContext | null; load: (name: string) => Promise<AudioBuffer | null>; music: () => number; amb: () => number };
+import { VILLAGE_MUSIC, villageMusicArea, type VillageTrack } from "./villageMusic";
+type Host = { ctx: () => AudioContext | null; load: (name: string) => Promise<AudioBuffer | null>; music: () => number; amb: () => number; release?: (name: string) => void };
 let host: Host | null = null;
 let muted = false;
 export function setClipMusicHost(h: Host) {
@@ -41,7 +42,7 @@ const BEDS: Record<ClipBed, { file: string; len: number; vol: number; fadeIn: nu
   house: { file: "music-house", len: 32.0, vol: 0.56, fadeIn: 1.1, fadeOut: 1.4 },
 };
 
-type Voice = { src: AudioBufferSourceNode | null; g: GainNode | null; dead: boolean; out?: number };
+type Voice = { src: AudioBufferSourceNode | null; g: GainNode | null; dead: boolean; out?: number; file?: VillageTrack; timer?: number; rampUntil?: number };
 
 function fade(v: Voice, sec: number) {
   v.dead = true;
@@ -56,13 +57,27 @@ function fade(v: Voice, sec: number) {
   } catch {
     /* ignore */
   }
-  window.setTimeout(() => {
+  if (v.timer !== undefined) window.clearTimeout(v.timer);
+  v.timer = window.setTimeout(() => {
     try {
       s.stop();
     } catch {
       /* ended */
     }
+    villageFading.delete(v);
   }, sec * 1000 + 80);
+}
+
+function stopVillageNow(v: Voice) {
+  v.dead = true;
+  if (v.timer !== undefined) window.clearTimeout(v.timer);
+  try {
+    v.src?.stop();
+    v.g?.disconnect();
+  } catch {
+    /* ended */
+  }
+  villageFading.delete(v);
 }
 
 let bedVoice: Voice | null = null;
@@ -70,12 +85,16 @@ let bedWant: ClipBed | null = null;
 let bedOnChange: (() => void) | null = null;
 const bedState = newBedState();
 
-// ---- Village tune: one looping voice whose level follows distance. ----
+// ---- Village tunes: one selected track; a previous track remains only while crossfading or fading out. ----
 const VILLAGE = { file: "music-village", len: 44.444444, vol: 0.56 };
 const VILLAGE_TC = 0.45;
+const VILLAGE_CROSSFADE = 1.2;
 let villageVoice: Voice | null = null;
+let villagePending: Voice | null = null;
+const villageFading = new Set<Voice>();
+let villageTrack: VillageTrack = "music-village";
+let villageApplied = 0;
 let villageLevel = 0;
-let villageLoading = false;
 let worldStopped = false;
 let lastMix: MixTargets = { bed: null, village: 0, music: false };
 
@@ -115,18 +134,22 @@ function setBed(b: ClipBed | null) {
 /** Called with every scene update (music.ts setScene). shop = inside a shop; combat = enemies near (0..1); boss = a boss fight. */
 const wallMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
-export function clipMusicScene(s: { shop: boolean; house?: boolean; combat: number; boss: boolean; village?: number }) {
+export function clipMusicScene(s: { shop: boolean; house?: boolean; combat: number; boss: boolean; village?: number; villageTrack?: VillageTrack | null }) {
   worldStopped = false;
   stepBed(bedState, { boss: s.boss, combat: s.combat > 0, shop: s.shop, house: Boolean(s.house) }, wallMs());
-  if (typeof s.village === "number") villageLevel = s.village;
+  if (typeof s.village === "number") {
+    villageLevel = s.village;
+    villageTrack = s.villageTrack ?? "music-village";
+  }
   applyMix();
 }
 
 /** Run 515: the fast check (music.ts, every 250 ms) with fresh combat / village values; keeps the last shop flag. */
-export function clipMusicTick(s: { combat: number; boss: boolean; village: number; shop?: boolean; house?: boolean }) {
+export function clipMusicTick(s: { combat: number; boss: boolean; village: number; villageTrack?: VillageTrack | null; shop?: boolean; house?: boolean }) {
   if (worldStopped) return;
   stepBed(bedState, { boss: s.boss, combat: s.combat > 0, shop: s.shop ?? bedState.bed === "shop", house: s.house ?? bedState.bed === "house" }, wallMs());
   villageLevel = s.village;
+  villageTrack = s.villageTrack ?? "music-village";
   applyMix();
 }
 
@@ -147,59 +170,119 @@ function applyMix() {
   if (was !== t.music) bedOnChange?.();
 }
 
+function villageVolume(level: number) {
+  return level * VILLAGE.vol * Math.max(0, host?.music() ?? 1);
+}
+
+function retireVillage(v: Voice, sec: number) {
+  if (v.src && v.g) villageFading.add(v);
+  fade(v, sec);
+}
+
+function silenceVillage(sec: number) {
+  if (villagePending) {
+    stopVillageNow(villagePending);
+    villagePending = null;
+  }
+  // Night, battle, mute and cutscenes also end any voices left over from a crossfade.
+  for (const v of villageFading) {
+    if (sec <= 0.2) retireVillage(v, sec);
+  }
+  if (villageVoice) {
+    const v = villageVoice;
+    villageVoice = null;
+    retireVillage(v, sec);
+  }
+}
+
 function villageApply(level: number) {
+  villageApplied = level;
   const a = host?.ctx();
   if (!host || !a) return;
   if (level <= 0) {
-    if (villageVoice) {
-      const v = villageVoice;
-      villageVoice = null;
-      fade(v, 1.4);
-    }
+    silenceVillage(1.4);
     return;
   }
-  const vol = level * VILLAGE.vol * Math.max(0, host.music());
-  if (villageVoice) {
+  const track = villageTrack;
+  if (villagePending && villagePending.file !== track) {
+    stopVillageNow(villagePending);
+    villagePending = null;
+  }
+  if (villageVoice?.file === track) {
     const g = villageVoice.g;
-    if (g) {
+    if (g && !(villageVoice.rampUntil !== undefined && a.currentTime < villageVoice.rampUntil)) {
       try {
-        g.gain.setTargetAtTime(vol, a.currentTime, VILLAGE_TC);
+        g.gain.setTargetAtTime(villageVolume(level), a.currentTime, VILLAGE_TC);
       } catch {
         /* ignore */
       }
     }
     return;
   }
-  if (villageLoading) return;
-  const v: Voice = { src: null, g: null, dead: false };
-  villageVoice = v;
-  villageLoading = true;
-  void host.load(VILLAGE.file).then((buf) => {
-    villageLoading = false;
-    if (!buf || v.dead || villageVoice !== v || muted) {
-      if (villageVoice === v) villageVoice = null;
+  if (villagePending) return;
+
+  // Returning to a track that is still fading away: revive it rather than starting the same song twice.
+  for (const v of villageFading) {
+    if (v.file === track && v.src && v.g) {
+      if (v.timer !== undefined) window.clearTimeout(v.timer);
+      v.timer = undefined;
+      villageFading.delete(v);
+      v.dead = false;
+      if (villageVoice) retireVillage(villageVoice, VILLAGE_CROSSFADE);
+      villageVoice = v;
+      v.rampUntil = a.currentTime + VILLAGE_CROSSFADE;
+      try {
+        v.g.gain.cancelScheduledValues(a.currentTime);
+        v.g.gain.setValueAtTime(v.g.gain.value, a.currentTime);
+        v.g.gain.linearRampToValueAtTime(villageVolume(level), a.currentTime + VILLAGE_CROSSFADE);
+      } catch {
+        /* ignore */
+      }
       return;
     }
+  }
+
+  const v: Voice = { src: null, g: null, dead: false, file: track };
+  villagePending = v;
+  // Keep only the requested village song in the decoded cache; active voices retain their own buffers until stopped.
+  for (const area of VILLAGE_MUSIC) if (area.file !== track) host.release?.(area.file);
+  void host.load(track).then((buf) => {
+    if (v.dead || villagePending !== v) return;
+    villagePending = null;
+    if (!buf || muted || worldStopped || villageApplied <= 0 || villageTrack !== track) return;
+    // At most two village voices, and only for the short crossfade between them.
+    const fading = [...villageFading];
+    const previous = villageVoice ?? fading.pop() ?? null;
+    for (const old of fading) stopVillageNow(old);
+    if (villageVoice) retireVillage(villageVoice, VILLAGE_CROSSFADE);
+    villageVoice = v;
+    const spec = villageMusicArea(track);
     const src = a.createBufferSource();
     const g = a.createGain();
     src.buffer = buf;
     src.loop = true;
     src.loopStart = 0;
-    src.loopEnd = Math.min(VILLAGE.len, buf.duration);
-    // start from silence and glide to the distance level
+    src.loopEnd = Math.min(spec.len, buf.duration);
+    // start from silence and fade in
     g.gain.setValueAtTime(0, a.currentTime);
-    const want = lastMix.village * VILLAGE.vol * Math.max(0, host?.music() ?? 1);
-    g.gain.setTargetAtTime(want, a.currentTime, VILLAGE_TC);
+    const want = villageVolume(villageApplied);
+    if (previous) {
+      v.rampUntil = a.currentTime + VILLAGE_CROSSFADE;
+      g.gain.linearRampToValueAtTime(want, a.currentTime + VILLAGE_CROSSFADE);
+    } else g.gain.setTargetAtTime(want, a.currentTime, VILLAGE_TC);
     src.connect(g).connect(a.destination);
     v.src = src;
     v.g = g;
     src.start();
+  }, () => {
+    if (villagePending === v) villagePending = null;
+    v.dead = true;
   });
 }
 
 /** DEV probes / tests: what the mixer wants right now. */
 export function clipMusicState() {
-  return { bed: bedWant, village: lastMix.village, music: lastMix.music, stopped: worldStopped };
+  return { bed: bedWant, village: lastMix.village, music: lastMix.music, stopped: worldStopped, villageTrack: villageVoice?.file ?? null };
 }
 
 // ---- Title screen song: once, a ~5 s silence, again from the start; fade out when the game starts. ----
@@ -322,11 +405,7 @@ export function setClipMuted(m: boolean) {
   if (!m && titleWant && !titleVoice && titleTimer == null) titlePlay();
   if (m) {
     setBed(null);
-    if (villageVoice) {
-      const v = villageVoice;
-      villageVoice = null;
-      fade(v, 0.2);
-    }
+    silenceVillage(0.2);
     lastMix = { ...lastMix, village: 0, music: false };
     stopTitleSong(0.2);
     if (windMaster && host?.ctx()) windMaster.gain.setTargetAtTime(0, host.ctx()!.currentTime, 0.1);
