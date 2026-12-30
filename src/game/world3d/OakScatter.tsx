@@ -6,6 +6,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
 import { GABLE_THICKNESS, townBarn, townGable } from "./newTownGables";
+import { DoorPlanks, HouseTint, KitWindow, PlasterMaterial, SlopeTiles, TimberFrame, houseWallTint } from "./houseKitDetail";
 import { StaticMerge } from "./staticMerge";
 import { scatterEntry, scatterFooting, scatterTerrain } from "./oakScatterEntry";
 import { localToWorld } from "./oakScatter";
@@ -55,11 +56,28 @@ function Gable({ w, d, y, rise, c, alongZ = false, over = 0.6 }: { w: number; d:
       <mesh position={[0, rise / 2, half / 2]} rotation={[ang, 0, 0]} castShadow receiveShadow>
         <boxGeometry args={[len, GABLE_THICKNESS, slope]} />
         <meshStandardMaterial color={c} roughness={0.85} />
+        <SlopeTiles len={len} slope={slope} thick={GABLE_THICKNESS} color={c} seed={1} />
       </mesh>
       <mesh position={[0, rise / 2, -half / 2]} rotation={[-ang, 0, 0]} castShadow receiveShadow>
         <boxGeometry args={[len, GABLE_THICKNESS, slope]} />
         <meshStandardMaterial color={c} roughness={0.85} />
+        <SlopeTiles len={len} slope={slope} thick={GABLE_THICKNESS} color={c} seed={2} />
       </mesh>
+      {/* NUM-231: fascia boards under the eaves and barge boards down the gable rakes */}
+      {[1, -1].map((s) => (
+        <mesh key={"fascia" + s} position={[0, -0.02, s * (half + 0.02)]} rotation={[s * ang, 0, 0]} castShadow>
+          <boxGeometry args={[len + 0.04, 0.22, 0.08]} />
+          <meshStandardMaterial color={DARK_WOOD} roughness={0.85} />
+        </mesh>
+      ))}
+      {[1, -1].flatMap((s) =>
+        [1, -1].map((t) => (
+          <mesh key={`barge${s}${t}`} position={[s * (len / 2 + 0.03), rise / 2 + 0.08, (t * half) / 2]} rotation={[t * ang, 0, 0]} castShadow>
+            <boxGeometry args={[0.08, 0.28, slope + 0.1]} />
+            <meshStandardMaterial color={WOOD} roughness={0.85} />
+          </mesh>
+        )),
+      )}
       {[1, -1].map((s) => (
         <mesh key={s} position={[s * ((alongZ ? d : w) / 2 - 0.02), 0, 0]} rotation={[0, Math.PI / 2, 0]}>
           <shapeGeometry args={[gableShape(points)]} />

@@ -8,6 +8,8 @@ import { NewTownFolk } from "./NewTownFolk";
 import { heightAt } from "./field";
 import { LushTree } from "./lush/trees";
 import { GABLE_THICKNESS, townBarn, townGable } from "./newTownGables";
+import { DoorPlanks, HouseTint, KitWindow, PlasterMaterial, SlopeTiles, TimberFrame, houseWallTint } from "./houseKitDetail";
+import { StaticMerge } from "./staticMerge";
 import {
   DOOR_H,
   DOOR_W,
@@ -53,11 +55,28 @@ function Gable({ w, d, y, rise, c, alongZ = false, over = 0.7, noEnds = false }:
       <mesh position={[0, rise / 2, half / 2]} rotation={[ang, 0, 0]} castShadow receiveShadow>
         <boxGeometry args={[len, thick, slope]} />
         <meshStandardMaterial color={c} roughness={0.85} />
+        <SlopeTiles len={len} slope={slope} thick={thick} color={c} seed={1} />
       </mesh>
       <mesh position={[0, rise / 2, -half / 2]} rotation={[-ang, 0, 0]} castShadow receiveShadow>
         <boxGeometry args={[len, thick, slope]} />
         <meshStandardMaterial color={c} roughness={0.85} />
+        <SlopeTiles len={len} slope={slope} thick={thick} color={c} seed={2} />
       </mesh>
+      {/* NUM-231: fascia boards under the eaves and barge boards down the gable rakes */}
+      {[1, -1].map((s) => (
+        <mesh key={"fascia" + s} position={[0, -0.02, s * (half + 0.02)]} rotation={[s * ang, 0, 0]} castShadow>
+          <boxGeometry args={[len + 0.04, 0.24, 0.08]} />
+          <meshStandardMaterial color={DARK_WOOD} roughness={0.85} />
+        </mesh>
+      ))}
+      {(noEnds ? [] : [1, -1]).flatMap((s) =>
+        [1, -1].map((t) => (
+          <mesh key={`barge${s}${t}`} position={[s * (len / 2 + 0.03), rise / 2 + 0.08, (t * half) / 2]} rotation={[t * ang, 0, 0]} castShadow>
+            <boxGeometry args={[0.08, 0.3, slope + 0.1]} />
+            <meshStandardMaterial color={WOOD} roughness={0.85} />
+          </mesh>
+        )),
+      )}
       {(noEnds ? [] : [1, -1]).map((s) => (
         <mesh key={s} name="town-gable" position={[s * ((alongZ ? d : w) / 2 - 0.02), 0, 0]} rotation={[0, Math.PI / 2, 0]}>
           <shapeGeometry args={[gableShape(points)]} />

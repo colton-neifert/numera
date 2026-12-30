@@ -183,6 +183,18 @@ function rebuild(root: THREE.Group, st: St) {
       g.setAttribute("position", src.getAttribute("position").clone());
       if (src.getAttribute("normal")) g.setAttribute("normal", src.getAttribute("normal").clone());
       if (useUv && src.getAttribute("uv")) g.setAttribute("uv", src.getAttribute("uv").clone());
+      // NUM-231: keep the per-tile colours of parts that already use vertex colours (roof tiles rendered black without them).
+      const own = !tint && fm.vertexColors ? src.getAttribute("color") : undefined;
+      if (own) {
+        const n = own.count;
+        const col = new Float32Array(n * 3);
+        for (let i = 0; i < n; i++) {
+          col[i * 3] = own.getX(i);
+          col[i * 3 + 1] = own.getY(i);
+          col[i * 3 + 2] = own.getZ(i);
+        }
+        g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+      }
       src.dispose();
       if (tint) {
         const c = (m.material as Mat).color!;
