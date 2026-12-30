@@ -1,5 +1,5 @@
 /**
- * NUM-45 SPLIT_COOP (Run 545) + NUM-94 Partner Emotes, Tag Mode, 2P Save-Profile Picker & Independent Split-Screen:
+ * NUM-45 SPLIT_COOP (Run 545) + NUM-94 Tag Mode, 2P Save-Profile Picker & Independent Split-Screen:
  * live state for local 2-player split screen. No three.js and no input imports here, so input.ts can read the flag
  * cheaply. Split screen is OFF by default and is not saved: a fresh load is always 1-player.
  */
@@ -12,15 +12,11 @@ import {
   damageSplitPlayer,
   respawnSplitPlayerNow,
   setPlayerBackpackOpen,
-  startPartnerEmote,
   toggleTagMode,
   type P2ProfileInfo,
-  type PartnerEmoteId,
-  type PartnerEmoteSession,
   type SplitIndependentState,
   type SplitPlayerId,
   type TagModeState,
-  type Vec3Lite,
 } from "./partnerTagRules";
 
 export type SplitStats = { p1Calls: number; p2Calls: number; frames: number };
@@ -35,8 +31,6 @@ export const splitCoop = {
   p2Profile: null as P2ProfileInfo | null,
   /** Independent per-half backpack and death/respawn state for P1 and P2. */
   ui: createSplitUiState() as SplitIndependentState,
-  /** Active synced partner emote between P1 and P2 (or null). */
-  emote: null as PartnerEmoteSession | null,
   /** Active Tag Mode mini-game state. */
   tag: createTagModeState("p1") as TagModeState,
   /** Last time P2 was damaged (playT) for invulnerability frames. */
@@ -45,8 +39,6 @@ export const splitCoop = {
   p1NeedRespawnWarp: false,
   /** Set true when P2's 2P death respawn should place P2 beside P1. */
   p2NeedRespawnWarp: false,
-  /** Whether P1 & P2 are currently close enough to show the partner emote picker. */
-  emoteNear: false,
   cam2: { yaw: 0, pitch: 0.32 },
   /** Player 2 camera world position (for tests / overlay). */
   cam2Pos: { x: 0, y: 0, z: 0 },
@@ -132,11 +124,6 @@ export function respawnSplitNow(player: SplitPlayerId) {
   notifySplit();
 }
 
-export function triggerPartnerEmote(id: PartnerEmoteId, posA: Vec3Lite, posB: Vec3Lite, initiator = "p1", partner = "p2") {
-  splitCoop.emote = startPartnerEmote(id, initiator, partner, posA, posB);
-  notifySplit();
-}
-
 export function setTagMode(on: boolean, initialTagger = "p1") {
   splitCoop.tag = toggleTagMode(splitCoop.tag, on, initialTagger);
   notifySplit();
@@ -166,8 +153,6 @@ export function setSplitScreen(on: boolean, profile?: P2ProfileInfo | null) {
   splitCoop.cam2Keep = 1;
   splitCoop.p2Bomb = freshBombBall();
   splitCoop.tether = { active: false, dist: 0, strength: 0 };
-  splitCoop.emote = null;
-  splitCoop.emoteNear = false;
   splitCoop.p1NeedRespawnWarp = false;
   splitCoop.p2NeedRespawnWarp = false;
   splitCoop.tag = toggleTagMode(splitCoop.tag, false);

@@ -17,14 +17,6 @@ import {
   respawnSplitPlayerNow,
   halfViewportBox,
   SPLIT_RESPAWN_SECONDS,
-  PARTNER_EMOTES,
-  PARTNER_EMOTE_RANGE,
-  canOfferPartnerEmote,
-  startPartnerEmote,
-  stepPartnerEmote,
-  samplePartnerEmotePoses,
-  emoteToPacket,
-  emoteFromPacket,
   TAG_TOUCH_RADIUS,
   TAG_FREEZE_SECONDS,
   createTagModeState,
@@ -205,75 +197,6 @@ test("NUM-94 Part 2: Per-player Death & Respawn stays strictly in that player's 
   assert.equal(ui.p1.dead, false);
   assert.equal(ui.p1.hp, 12);
   assert.equal(ui.p1.respawns, 1);
-});
-
-// =====================================================================================================================
-// 3. Interactive Partner Emotes
-// =====================================================================================================================
-
-test("NUM-94 Part 3: All 4 Partner Emotes (Hug, Jump-up High Five, Circle Dance, Backflip Over) proximity, sync, and P2P packets", () => {
-  const ids = PARTNER_EMOTES.map((e) => e.id);
-  assert.deepEqual(ids, ["hug", "highfive", "circle_dance", "backflip_over"]);
-
-  const p1 = { x: 10, y: 0, z: 5 };
-  const p2Near = { x: 10 + PARTNER_EMOTE_RANGE - 0.5, y: 0, z: 5 };
-  const p2Far = { x: 10 + PARTNER_EMOTE_RANGE + 2.0, y: 0, z: 5 };
-
-  assert.equal(canOfferPartnerEmote(p1, p2Near), true);
-  assert.equal(canOfferPartnerEmote(p1, p2Far), false);
-  assert.equal(canOfferPartnerEmote(p1, p2Near, { aDead: true }), false);
-  assert.equal(canOfferPartnerEmote(p1, p2Near, { activeEmote: true }), false);
-
-  for (const def of PARTNER_EMOTES) {
-    let sess = startPartnerEmote(def.id, "p1", "p2", p1, p2Near);
-    assert.equal(sess.active, true);
-    assert.equal(sess.duration, def.duration);
-
-    // Online multiplayer packet round-trip
-    const pkt = emoteToPacket(sess);
-    assert.equal(pkt.type, "partner_emote");
-    const restored = emoteFromPacket(pkt);
-    assert.equal(restored.id, def.id);
-    assert.equal(restored.midX, sess.midX);
-
-    // Sample midpoint pose & check specific motion invariants
-    sess = { ...sess, elapsed: def.duration * 0.5 };
-    const poses = samplePartnerEmotePoses(sess);
-    assert.ok(Number.isFinite(poses.a.x) && Number.isFinite(poses.b.x));
-    if (def.id === "hug") {
-      // Heroes step very close together (< 1.0m apart) with arms raised forward
-      const d = Math.hypot(poses.a.x - poses.b.x, poses.a.z - poses.b.z);
-      assert.ok(d < 1.0, "Hug distance should be intimate: " + d);
-      assert.ok(poses.a.lArmX < -0.5 && poses.b.lArmX < -0.5);
-    } else if (def.id === "highfive") {
-      // Both jump into the air and raise right arm high
-      assert.ok(poses.a.y > p1.y + 0.7 && poses.b.y > p1.y + 0.7);
-      assert.ok(poses.a.rArmX < -2.0 && poses.b.rArmX < -2.0);
-    } else if (def.id === "circle_dance") {
-      // Both hold hands forward and orbit around midpoint
-      assert.ok(poses.a.lArmX < -1.0 && poses.b.rArmX < -1.0);
-      const rA = Math.hypot(poses.a.x - sess.midX, poses.a.z - sess.midZ);
-      const rB = Math.hypot(poses.b.x - sess.midX, poses.b.z - sess.midZ);
-      assert.ok(Math.abs(rA - rB) < 0.05);
-    } else if (def.id === "backflip_over") {
-      // Initiator A vaults high over B's head mid-backflip
-      assert.ok(poses.a.y > p1.y + 1.8, "Backflip apex should clear partner head: " + poses.a.y);
-      assert.ok(Math.abs(poses.a.pitch + Math.PI) < 0.25);
-    }
-
-    // Step from start to finish and verify burstEvent fires once and session completes
-    let run = startPartnerEmote(def.id, "p1", "p2", p1, p2Near);
-    let bursts = 0;
-    let done = false;
-    for (let i = 0; i < 60 && run; i++) {
-      const r = stepPartnerEmote(run, 0.1);
-      if (r.burstEvent) bursts++;
-      if (r.completed) done = true;
-      run = r.session;
-    }
-    assert.equal(bursts, 1, def.id + " should fire burstEvent exactly once");
-    assert.equal(done, true, def.id + " should complete cleanly");
-  }
 });
 
 // =====================================================================================================================
