@@ -204,7 +204,17 @@ function leafOutsideBody(bush, R) {
   const CELL = R.CORN_MAZE_CELL;
   const X0 = R.CORN_MAZE_CENTER.x - R.CORN_MAZE_HALF_W, Z0 = R.CORN_MAZE_CENTER.z - R.CORN_MAZE_HALF_D;
   const body = Array.from(bush.bodyMesh.geometry.getAttribute("position").array);
+  for (let i = 0; i < body.length; i += 3) {
+    const loc = R.mazeWorldToLocal(body[i], body[i + 2]);
+    body[i] = R.CORN_MAZE_CENTER.x + loc.lx;
+    body[i + 2] = R.CORN_MAZE_CENTER.z + loc.lz;
+  }
   const leaves = Array.from(bush.leafMesh.geometry.getAttribute("position").array);
+  for (let i = 0; i < leaves.length; i += 3) {
+    const loc = R.mazeWorldToLocal(leaves[i], leaves[i + 2]);
+    leaves[i] = R.CORN_MAZE_CENTER.x + loc.lx;
+    leaves[i + 2] = R.CORN_MAZE_CENTER.z + loc.lz;
+  }
   const faces = [];
   for (let row = 0; row < R.CORN_MAZE_ROW_COUNT; row++) for (let col = 0; col < R.CORN_MAZE_COLS; col++) {
     if (!R.isWallCell(col, row)) continue;
@@ -377,7 +387,17 @@ function leafOutsideBody(bush, R) {
   const CELL = R.CORN_MAZE_CELL;
   const X0 = R.CORN_MAZE_CENTER.x - R.CORN_MAZE_HALF_W, Z0 = R.CORN_MAZE_CENTER.z - R.CORN_MAZE_HALF_D;
   const body = Array.from(bush.bodyMesh.geometry.getAttribute("position").array);
+  for (let i = 0; i < body.length; i += 3) {
+    const loc = R.mazeWorldToLocal(body[i], body[i + 2]);
+    body[i] = R.CORN_MAZE_CENTER.x + loc.lx;
+    body[i + 2] = R.CORN_MAZE_CENTER.z + loc.lz;
+  }
   const leaves = Array.from(bush.leafMesh.geometry.getAttribute("position").array);
+  for (let i = 0; i < leaves.length; i += 3) {
+    const loc = R.mazeWorldToLocal(leaves[i], leaves[i + 2]);
+    leaves[i] = R.CORN_MAZE_CENTER.x + loc.lx;
+    leaves[i + 2] = R.CORN_MAZE_CENTER.z + loc.lz;
+  }
   const faces = [];
   for (let row = 0; row < R.CORN_MAZE_ROW_COUNT; row++) for (let col = 0; col < R.CORN_MAZE_COLS; col++) {
     if (!R.isWallCell(col, row)) continue;

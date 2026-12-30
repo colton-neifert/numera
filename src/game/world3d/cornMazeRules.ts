@@ -220,6 +220,14 @@ export function reachedCornMazeFinish(x: number, z: number): boolean {
  * Solid AABB-vs-circle collision against every cornstalk wall cell in the maze.
  * Returns the pushed-out { x, z } if any wall overlapped the hero circle, or null when clear.
  */
+
+function insideWall(x: number, z: number): boolean {
+  const loc = mazeWorldToLocal(x, z);
+  const c = Math.floor((loc.lx + CORN_MAZE_HALF_W) / CORN_MAZE_CELL);
+  const r = Math.floor((loc.lz + CORN_MAZE_HALF_D) / CORN_MAZE_CELL);
+  return isWallCell(c, r);
+}
+
 export function collideCornMaze(x: number, z: number, radius = 0.52): { x: number; z: number } | null {
   if (!inCornMazeBounds(x, z, radius + 0.5)) return null;
   let px = x;
@@ -257,11 +265,15 @@ export function collideCornMaze(x: number, z: number, radius = 0.52): { x: numbe
           const penR = b.maxX - px;
           const penB = pz - b.minZ;
           const penT = b.maxZ - pz;
-          const m = Math.min(penL, penR, penB, penT);
-          if (m === penL) px = b.minX - radius;
-          else if (m === penR) px = b.maxX + radius;
-          else if (m === penB) pz = b.minZ - radius;
-          else pz = b.maxZ + radius;
+          const faces = [
+            { pen: penL, x: b.minX - radius, z: pz },
+            { pen: penR, x: b.maxX + radius, z: pz },
+            { pen: penB, x: px, z: b.minZ - radius },
+            { pen: penT, x: px, z: b.maxZ + radius },
+          ].sort((a, b) => a.pen - b.pen);
+          const openFace = faces.find((f) => !insideWall(f.x, f.z)) ?? faces[0]!;
+          px = openFace.x;
+          pz = openFace.z;
         }
       }
     }

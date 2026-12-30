@@ -1603,7 +1603,6 @@ let kneeGroundRev = -1;
 // The pad covers the 41.6 m bush plus the entrance yard, and stays clear of the wide stone house.
 const MAZE_FLAT_PAD = 3.2;
 const MAZE_FLAT_BLEND = 16;
-const MAZE_FLAT_Y = 25.09;
 function mazeFlatRect() {
   return {
     // Entrance yard is on the west side, facing New Town.
@@ -1613,16 +1612,32 @@ function mazeFlatRect() {
     z1: CORN_MAZE_CENTER.z + CORN_MAZE_HALF_D + MAZE_FLAT_PAD,
   };
 }
+function mazeLevelY(): number {
+  if (kneeGroundRev !== TERRAIN_REV) {
+    const f = KNEEBALL_FIELD;
+    const samples: number[] = [];
+    for (let i = 0; i <= 10; i++) {
+      for (let j = 0; j <= 8; j++) {
+        samples.push(fieldHeightUnpadded(f.x - f.w / 2 + (f.w * i) / 10, f.z - f.d / 2 + (f.d * j) / 8));
+      }
+    }
+    samples.sort((a, b) => a - b);
+    kneeGroundY = samples[samples.length >> 1]!;
+    kneeGroundRev = TERRAIN_REV;
+  }
+  return kneeGroundY;
+}
 function mazeFlatten(x: number, z: number, y: number): number {
+  const level = mazeLevelY();
   const b = mazeFlatRect();
   const dx = Math.max(b.x0 - x, 0, x - b.x1);
   const dz = Math.max(b.z0 - z, 0, z - b.z1);
   const d = Math.hypot(dx, dz);
   if (d >= MAZE_FLAT_BLEND) return y;
-  if (d === 0) return MAZE_FLAT_Y;
+  if (d === 0) return level;
   const t = d / MAZE_FLAT_BLEND;
   const w = t * t * t * (t * (t * 6 - 15) + 10);
-  return MAZE_FLAT_Y + (y - MAZE_FLAT_Y) * w;
+  return level + (y - level) * w;
 }
 
 export function fieldHeight(x: number, z: number): number {

@@ -22,7 +22,7 @@ before(async () => {
 after(async () => { await server?.close(); });
 
 const center = () => ({ world: "meadow", x: R.CORN_MAZE_CENTER.x, z: R.CORN_MAZE_CENTER.z, outdoors: true });
-const outside = () => ({ ...center(), x: R.START_ARCH_AT.x, z: M.CORN_MAZE_AREA.minZ - 3 });
+const outside = () => ({ ...center(), x: M.CORN_MAZE_AREA.minX - 3, z: R.START_ARCH_AT.z });
 function tick(s, input, extra = {}, dt = 1) {
   const r = M.updateMazeCamera(s, { ...input, ...extra });
   M.advanceMazeCamera(s, dt);
@@ -43,9 +43,9 @@ test("camera rises on entering the bush maze, not in other worlds or indoors", (
   const s = M.createMazeCameraState();
   assert.equal(tick(s, outside()), null);
   released(s);
-  const entrance = { ...outside(), z: M.CORN_MAZE_AREA.minZ + 0.1 };
+  const entrance = { ...outside(), x: M.CORN_MAZE_AREA.minX + 0.1 };
   assert.equal(tick(s, entrance, {}, 0), null, "border itself is not an entry");
-  const inside = { ...entrance, z: M.CORN_MAZE_AREA.minZ + 0.6 };
+  const inside = { ...entrance, x: M.CORN_MAZE_AREA.minX + 0.6 };
   assert.equal(tick(s, inside, {}, 0.25), M.CORN_MAZE_AREA);
   assert.ok(M.mazeBlend(s) > 0 && M.mazeBlend(s) < 1);
   tick(s, inside);
@@ -60,7 +60,7 @@ test("camera rises on entering the bush maze, not in other worlds or indoors", (
 
 test("leaving the bush maze returns smoothly to the normal camera", () => {
   const s = M.createMazeCameraState();
-  const at = (z) => ({ ...outside(), z: M.CORN_MAZE_AREA.minZ + z });
+  const at = (x) => ({ ...outside(), x: M.CORN_MAZE_AREA.minX + x });
   active(s, at(0.6));
   assert.equal(tick(s, at(-0.5)), M.CORN_MAZE_AREA, "small exit margin prevents flicker");
   assert.equal(tick(s, at(-1.2), {}, 0.4), null);
@@ -270,7 +270,7 @@ test("rendered bush maze walls match collision walls and leave every lane open",
       const c0 = Math.floor((x - X0) / R.CORN_MAZE_CELL), r0 = Math.floor((z - Z0) / R.CORN_MAZE_CELL);
       for (let r = r0 - 1; r <= r0 + 1; r++) for (let c = c0 - 1; c <= c0 + 1; c++) {
         if (!R.isWallCell(c, r)) continue;
-        const b = R.cellBox(c, r);
+        const b = { minX: X0 + c * R.CORN_MAZE_CELL, maxX: X0 + (c + 1) * R.CORN_MAZE_CELL, minZ: Z0 + r * R.CORN_MAZE_CELL, maxZ: Z0 + (r + 1) * R.CORN_MAZE_CELL };
         if (x >= b.minX - eps && x <= b.maxX + eps && z >= b.minZ - eps && z <= b.maxZ + eps) return true;
       }
       return false;
@@ -278,7 +278,8 @@ test("rendered bush maze walls match collision walls and leave every lane open",
     for (const mesh of [body, leaves]) {
       const pos = mesh.geometry.getAttribute("position");
       for (let j = 0; j < pos.count; j++) {
-        assert.ok(inWall(pos.getX(j), pos.getZ(j)), mesh.name + " vertex stays inside the collision walls");
+        const loc = R.mazeWorldToLocal(pos.getX(j), pos.getZ(j));
+        assert.ok(inWall(R.CORN_MAZE_CENTER.x + loc.lx, R.CORN_MAZE_CENTER.z + loc.lz), mesh.name + " vertex stays inside the collision walls");
       }
     }
     // Every cut face of every wall cell is drawn exactly on the collision edge.
