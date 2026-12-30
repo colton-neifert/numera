@@ -569,9 +569,12 @@ export function interiorHalf(h) {
 		hx: Math.max(7.7, w * .42),
 		hz: Math.max(7.15, d * .44)
 	};
+	// NUM-231: the cottage room shell is always the same size (walls at x ±5.8, z ±5.3), but these bounds grew with
+	// the outside house size, so in the bigger new houses (New Town, enlarged Oakstead houses) you could walk straight
+	// through the inside walls and out onto the floor edge. Keep the walker inside the drawn room.
 	return {
-		hx: Math.max(5.15, w * .42),
-		hz: Math.max(4.85, d * .44)
+		hx: 5.15,
+		hz: 4.85,
 	};
 }
 /** HOUSE_CAM_395: indoors the camera never leaves the room (no peeking out through a wall) and never rises above the ceiling. */
