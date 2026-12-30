@@ -379,6 +379,7 @@ import { collideRidge, watchRidgeGate } from "./ridgeData";
 import { CASTLE, FIELD_LEDGES_ACTIVE } from "./openWorld";
 import { OAK_HILL } from "./oakHill";
 import { OakHillArt } from "./oakHillArt";
+import { OakScatter } from "./OakScatter";
 import { WildRocks } from "./wildRocks";
 import { watchFieldHub } from "./fieldHub";
 import { collideFieldProps } from "./oakField";
@@ -9688,6 +9689,8 @@ function WorldScene({
                 }}
               />
               {worldId === "meadow" ? <Near x={OAK_HILL.x} z={OAK_HILL.z} r={150}><OakHillArt /></Near> : null}
+              {/* The outer houses stand up to ~134 m from the village centre, so draw them from further out. */}
+              {worldId === "meadow" ? <Near x={OAK_HILL.x} z={OAK_HILL.z} r={270}><OakScatter /></Near> : null}
               {worldId === "meadow" ? <WildRocks /> : null}
               <Near {...vPull(VX, VZ)} r={70}>
                 <Campfires />

@@ -10,6 +10,7 @@
  */
 import type { HouseShape } from "./newTownRules";
 import { heightAt } from "./field";
+import { GABLE_THICKNESS, townBarn } from "./newTownGables";
 
 export type ScatterHouse = {
   id: string;
@@ -168,20 +169,33 @@ export function scatterGround(h: ScatterHouse) {
 
 const BODY = 0.42;
 
-function pushLocalBox(x: number, z: number, h: ScatterHouse, b: LocalBox, pad: number) {
+/** Push out of the union of the (turned) wall boxes, never from one wing into another. */
+function pushUnion(x: number, z: number, h: ScatterHouse, pad: number) {
   const L = worldToLocal(h, x, z);
-  const cx = (b.lx0 + b.lx1) / 2;
-  const cz = (b.lz0 + b.lz1) / 2;
-  const hx = (b.lx1 - b.lx0) / 2 + pad;
-  const hz = (b.lz1 - b.lz0) / 2 + pad;
-  const sx = L.lx - cx;
-  const sz = L.lz - cz;
-  if (Math.abs(sx) >= hx || Math.abs(sz) >= hz) return null;
-  let nlx = L.lx;
-  let nlz = L.lz;
-  if (hx - Math.abs(sx) < hz - Math.abs(sz)) nlx = cx + Math.sign(sx || 1) * hx;
-  else nlz = cz + Math.sign(sz || 1) * hz;
-  return localToWorld(h, nlx, nlz);
+  const rs = scatterLocalBoxes(h).map((b) => ({ lx0: b.lx0 - pad, lx1: b.lx1 + pad, lz0: b.lz0 - pad, lz1: b.lz1 + pad }));
+  const inside = (lx: number, lz: number) => rs.some((b) => lx > b.lx0 && lx < b.lx1 && lz > b.lz0 && lz < b.lz1);
+  if (!inside(L.lx, L.lz)) return null;
+  let best = { lx: L.lx, lz: L.lz };
+  let bestD = Infinity;
+  const consider = (lx: number, lz: number) => {
+    const d = Math.hypot(lx - L.lx, lz - L.lz);
+    if (d < bestD && !inside(lx, lz)) {
+      bestD = d;
+      best = { lx, lz };
+    }
+  };
+  for (const b of rs) {
+    consider(b.lx0, L.lz);
+    consider(b.lx1, L.lz);
+    consider(L.lx, b.lz0);
+    consider(L.lx, b.lz1);
+  }
+  // Inner corners of the L and cross shapes.
+  for (const a of rs)
+    for (const b of rs)
+      for (const lx of [a.lx0, a.lx1])
+        for (const lz of [b.lz0, b.lz1]) consider(lx, lz);
+  return localToWorld(h, best.lx, best.lz);
 }
 
 function pushCircle(x: number, z: number, cx: number, cz: number, r: number) {
@@ -189,12 +203,62 @@ function pushCircle(x: number, z: number, cx: number, cz: number, r: number) {
   const dz = z - cz;
   const dd = Math.hypot(dx, dz);
   if (dd >= r) return null;
-  const k = r / (dd || 1e-3);
-  return { x: cx + dx * k, z: cz + dz * k };
+  if (dd < 1e-6) return { x: cx + r, z: cz };
+  return { x: cx + (dx * r) / dd, z: cz + (dz * r) / dd };
+}
+
+/** Distance from a point to the scattered house's walls (0 inside). */
+export function scatterWallDistance(h: ScatterHouse, x: number, z: number) {
+  const L = worldToLocal(h, x, z);
+  if (h.shape === "tower") return Math.max(0, Math.hypot(L.lx, L.lz) - (h.w / 2 + 0.25));
+  let best = Infinity;
+  for (const b of scatterLocalBoxes(h)) {
+    const dx = Math.max(b.lx0 - L.lx, 0, L.lx - b.lx1);
+    const dz = Math.max(b.lz0 - L.lz, 0, L.lz - b.lz1);
+    best = Math.min(best, Math.hypot(dx, dz));
+  }
+  return best;
+}
+
+/** Distance along a ray to the first wall, for climbing. */
+export function scatterFace(h: ScatterHouse, hx: number, hz: number, ux: number, uz: number): number | null {
+  const L = worldToLocal(h, hx, hz);
+  const c = Math.cos(h.yaw), s = Math.sin(h.yaw);
+  const dx = ux * c - uz * s, dz = ux * s + uz * c;
+  if (h.shape === "tower") {
+    const r = h.w / 2 + 0.25;
+    const a = dx * dx + dz * dz;
+    const b = L.lx * dx + L.lz * dz;
+    const cc = L.lx * L.lx + L.lz * L.lz - r * r;
+    if (cc <= 0) return 0;
+    const disc = b * b - a * cc;
+    if (a < 1e-9 || disc < 0) return null;
+    const t = (-b - Math.sqrt(disc)) / a;
+    return t >= 0 ? t : null;
+  }
+  let best: number | null = null;
+  for (const b of scatterLocalBoxes(h)) {
+    let t0 = -1e9, t1 = 1e9;
+    let miss = false;
+    for (const [p0, dd, lo, hi] of [[L.lx, dx, b.lx0, b.lx1], [L.lz, dz, b.lz0, b.lz1]] as const) {
+      if (Math.abs(dd) < 1e-6) {
+        if (p0 < lo || p0 > hi) miss = true;
+        continue;
+      }
+      let a = (lo - p0) / dd, e = (hi - p0) / dd;
+      if (a > e) [a, e] = [e, a];
+      t0 = Math.max(t0, a);
+      t1 = Math.min(t1, e);
+    }
+    if (miss || t0 > t1 || t1 < 0) continue;
+    const t = Math.max(0, t0);
+    if (best === null || t < best) best = t;
+  }
+  return best;
 }
 
 /** Turned, shape-aware walls of the scattered Oakstead houses. Null when nothing is hit. */
-export function collideOakScatter(nx: number, nz: number, y?: number, pad = BODY) {
+export function collideOakScatter(nx: number, nz: number, y?: number, pad = BODY, cameraY?: number) {
   if (Math.hypot(nx - 140, nz + 352) > 190) return null;
   let x = nx;
   let z = nz;
@@ -203,15 +267,11 @@ export function collideOakScatter(nx: number, nz: number, y?: number, pad = BODY
     if (Math.hypot(x - h.x, z - h.z) > Math.max(h.w, h.d) + 8) continue;
     const g = scatterGround(h);
     if (y !== undefined && y >= g.floor + h.h - 0.3) continue; // up on the roof
-    if (h.shape === "tower") {
-      const p = pushCircle(x, z, h.x, h.z, h.w / 2 + 0.25 + pad);
-      if (p) { x = p.x; z = p.z; hit = true; }
-      continue;
-    }
-    for (const b of scatterLocalBoxes(h)) {
-      const p = pushLocalBox(x, z, h, b, pad);
-      if (p) { x = p.x; z = p.z; hit = true; }
-    }
+    if (cameraY !== undefined && cameraY > g.floor + h.h + scatterRoofRise(h) + 0.85) continue;
+    const p = h.shape === "tower"
+      ? pushCircle(x, z, h.x, h.z, h.w / 2 + 0.25 + pad)
+      : pushUnion(x, z, h, pad);
+    if (p) { x = p.x; z = p.z; hit = true; }
   }
   return hit ? { x, z } : null;
 }
@@ -223,21 +283,42 @@ export function inScatterFootprint(h: ScatterHouse, x: number, z: number, margin
   return scatterLocalBoxes(h).some((b) => L.lx > b.lx0 - margin && L.lx < b.lx1 + margin && L.lz > b.lz0 - margin && L.lz < b.lz1 + margin);
 }
 
-/** Standable roof height: eaves height, rising toward the ridge. */
+/** World Y of the drawn tiles, so the hero stands on the roof he sees. */
 export function scatterRoofY(h: ScatterHouse, x: number, z: number) {
   const g = scatterGround(h);
   const L = worldToLocal(h, x, z);
   const rise = scatterRoofRise(h);
-  if (h.shape === "tower") return g.floor + h.h + 0.6;
-  const half = h.d / 2;
-  const u = Math.min(1, Math.abs(L.lz) / Math.max(0.5, half));
-  return g.floor + h.h + rise * (1 - u) * 0.8 + 0.2;
+  if (h.shape === "tower") {
+    const u = Math.min(1, Math.hypot(L.lx, L.lz) / (h.w / 2 + 0.8));
+    return g.floor + h.h + rise * (1 - u);
+  }
+  const top = (span: number, r: number, along: number) => {
+    const half = span / 2 + 0.6;
+    const drop = GABLE_THICKNESS / (2 * Math.cos(Math.atan2(r, half)));
+    return r * (1 - Math.abs(along) / half) + drop;
+  };
+  let y = top(h.d, rise, L.lz);
+  if (h.shape === "barn") {
+    const barn = townBarn(h.w);
+    const upper = barn.lift + top(barn.upperSpan, 2.0, L.lx);
+    const lower = barn.lowerUnderside(L.lx) + (2 * GABLE_THICKNESS) / (2 * Math.cos(barn.ang));
+    return g.floor + h.h + (Math.abs(L.lx) <= barn.upperSpan / 2 ? Math.max(upper, lower) : lower);
+  }
+  const wg = wingOf(h);
+  if (h.shape === "lshape" && wg && L.lx >= h.w / 2 - wg.ww!) {
+    const wing = top(wg.ww!, rise * 0.85, L.lx - (h.w / 2 - wg.ww! / 2));
+    y = L.lz < -h.d / 2 ? wing : y;
+  }
+  if (h.shape === "cross" && wg && Math.abs(L.lz) <= wg.cw! / 2) {
+    const arm = 0.4 + top(wg.cw!, rise * 0.9, L.lz);
+    y = Math.abs(L.lx) > h.w / 2 ? arm : Math.max(y, arm);
+  }
+  return g.floor + h.h + y;
 }
 
 export function scatterRoofAt(x: number, z: number) {
   let best = 0;
   for (const h of OAK_SCATTER) {
-    if (Math.hypot(x - h.x, z - h.z) > Math.max(h.w, h.d)) continue;
     if (inScatterFootprint(h, x, z, -0.3)) best = Math.max(best, scatterRoofY(h, x, z));
   }
   return best;
