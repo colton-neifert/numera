@@ -1,5 +1,5 @@
 // NUM-96 Slow-Mo V2 (Kal, Dec 18):
-// 1. Genuinely super-slow dramatic slow-mo (~0.15x) that covers mid-swing, with clean recovery and cooldown
+// 1. Brief, gentle slow-mo (0.45x) only on a boss's final blow, with clean recovery and cooldown
 // 2. Subtle cinematic blur tied to the slow-mo depth, reset to 0 when it ends or on pause
 // 3. Big hits: high air-launch -> fall -> ground tumble/roll -> get back up -> chase
 // 4. Small per-hit variation of launch / arc / tumble / get-up, deterministic from the soldier's seed
@@ -32,8 +32,10 @@ function lone(kind, tier = 0, st = "chase", seed = 1.3) {
 {
   L.paused = false;
   C.resetDrama();
-  const started = C.dramaSlowmo();
-  const again = C.dramaSlowmo();
+  C.dramaSlowmo(false);
+  out.ordinary = { active: C.dramaActive(), k: C.stepDrama(1 / 60), blur: C.dramaBlurU() };
+  const started = C.dramaSlowmo(true);
+  const again = C.dramaSlowmo(true);
   const ks = [];
   const blur = [];
   let swingSlow = 0, swingNormal = 0;
@@ -42,7 +44,7 @@ function lone(kind, tier = 0, st = "chase", seed = 1.3) {
     ks.push(k);
     blur.push(C.dramaBlurU());
     if ((i + 1) / 60 <= C.DRAMA_S + 1e-9) {
-      // measure only across the slow-mo window itself (1.05s), not the normal-speed tail
+      // measure only across the slow-mo window itself (0.35s), not the normal-speed tail
       swingSlow += (1 / 60) * k * 4.8;
       swingNormal += (1 / 60) * 4.8;
     }
@@ -51,9 +53,11 @@ function lone(kind, tier = 0, st = "chase", seed = 1.3) {
   const end = ks[ks.length - 1];
   let maxJump = 0;
   for (let i = 1; i < ks.length; i++) maxJump = Math.max(maxJump, Math.abs(ks[i] - ks[i - 1]));
-  const duringCd = C.dramaSlowmo();
+  for (let i = 90; i < 100; i++) C.stepDrama(1 / 60);
+  // 100 frames = 1.67 s: still inside the cooldown after the 0.35 s effect.
+  const duringCd = C.dramaSlowmo(true);
   for (let i = 0; i < 120; i++) C.stepDrama(1 / 60);
-  const afterCd = C.dramaSlowmo();
+  const afterCd = C.dramaSlowmo(true);
   C.stepDrama(0.1);
   L.paused = true;
   const pausedK = C.stepDrama(1 / 60);
@@ -112,15 +116,17 @@ console.log(JSON.stringify(out));
 const raw = execFileSync(process.execPath, ["--import", "./scripts/_tsregister.mjs", "--input-type=module", "-e", probe], { cwd: root, encoding: "utf8", maxBuffer: 1 << 24 });
 const o = JSON.parse(raw.trim().split("\n").pop());
 
-test("Slow-Mo V2: super-slow curve (~0.15x), covers mid-swing, smooth recovery to 1.0, cooldown, pause reset", () => {
+test("Boss slow-mo: brief 0.45x curve, smooth recovery to 1.0, cooldown, pause reset", () => {
   const c = o.curve;
+  assert.deepEqual(o.ordinary, { active: false, k: 1, blur: 0 });
   assert.equal(c.started, true);
   assert.equal(c.again, false, "no restart while running");
-  assert.ok(c.min >= 0.12 && c.min <= 0.18, "min scale " + c.min);
+  assert.ok(c.min >= 0.45 && c.min < 0.6, "min scale " + c.min);
   assert.equal(c.end, 1);
-  assert.ok(c.maxJump < 0.12, "smooth curve, max jump " + c.maxJump);
-  assert.ok(c.ks.filter((k) => k <= 0.18).length >= 15, "held super slow");
-  assert.ok(c.swingSlow < c.swingNormal * 0.6, "mid-swing slowed: " + c.swingSlow + " vs " + c.swingNormal);
+  assert.ok(c.maxJump < 0.2, "smooth curve, max jump " + c.maxJump);
+  assert.ok(c.ks.filter((k) => k < 1).length <= 21, "ends within about 0.35 real seconds");
+  assert.ok(c.ks.slice(21).every((k) => k === 1), "normal speed afterwards");
+  assert.ok(c.swingSlow < c.swingNormal && c.swingSlow > c.swingNormal * 0.45, "gentle slow-mo");
   assert.equal(c.duringCd, false, "cooldown blocks strobing");
   assert.equal(c.afterCd, true, "cooldown ends");
   assert.equal(c.pausedK, 1);
@@ -129,7 +135,7 @@ test("Slow-Mo V2: super-slow curve (~0.15x), covers mid-swing, smooth recovery t
 
 test("Slow-Mo V2: subtle cinematic blur follows slow-mo depth and resets to 0", () => {
   const c = o.curve;
-  assert.ok(c.blurPeak > 0.5 && c.blurPeak <= c.blurMax && c.blurMax < 1, "blur peak " + c.blurPeak);
+  assert.ok(c.blurPeak > 0 && c.blurPeak <= c.blurMax && c.blurMax <= 0.3, "blur peak " + c.blurPeak);
   assert.equal(c.blurEnd, 0);
   const fx = readFileSync(root + "src/game/components/SlowmoFx.tsx", "utf8");
   assert.match(fx, /drama-blur-fx/);

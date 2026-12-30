@@ -392,7 +392,7 @@ export function CurrentRoom() {
           payOnce(`reed:snapjaw${i}`, 3);
         } else {
           snapStats.clanks++;
-          sfx.material("metal", false);
+          sfx.material("flesh", false);
           live.spark = Math.max(live.spark, 0.5);
           if (told.current.clank < live.playT - 8) {
             told.current.clank = live.playT;

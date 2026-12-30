@@ -453,7 +453,7 @@ export function sweep(pts: THREE.Vector3[], r: (t: number, th: number) => number
     for (let i = 0; i < n; i++) {
       const i1 = (i + 1) % n;
       const a = j * n + i, b = j * n + i1, c2 = j1 * n + i, d = j1 * n + i1;
-      idx.push(a, c2, b, b, c2, d);
+      idx.push(a, b, c2, b, d, c2); // NUM-167: outward winding (was inside out)
     }
   }
   const capAt = (j: number, t: number, outward: boolean) => {
@@ -464,8 +464,8 @@ export function sweep(pts: THREE.Vector3[], r: (t: number, th: number) => number
     pos.push(tip.x, tip.y, tip.z);
     for (let i = 0; i < n; i++) {
       const i1 = (i + 1) % n;
-      if (outward) idx.push(j * n + i, k, j * n + i1);
-      else idx.push(j * n + i1, k, j * n + i);
+      if (outward) idx.push(j * n + i, j * n + i1, k);
+      else idx.push(j * n + i1, j * n + i, k);
     }
   };
   if (!o.closed && o.capEnd) capAt(segs, 1, true);
@@ -1219,8 +1219,9 @@ function bodyGeos(straight = false) {
     { segs: 20, n: 22, flat: 6.6, capStart: true, capEnd: true, up: V(1, 0, 0) },
   );
   // A front pocket on the bib, large enough to read at a glance.
+  // NUM-167: moved forward so the pocket outline sits on the bib's outward front face (was hidden inside it).
   const bibPocket = sweep(
-    [V(0, 1.12, -0.132), V(0, 1.05, -0.130), V(0, 0.99, -0.124)],
+    [V(0, 1.12, -0.146), V(0, 1.05, -0.144), V(0, 0.99, -0.138)],
     () => 0.009,
     { segs: 12, n: 16, flat: 6.8, capStart: true, capEnd: true, up: V(1, 0, 0) },
   );
@@ -1296,7 +1297,7 @@ function bodyGeos(straight = false) {
   hole.lineTo(-0.014, -0.011);
   buckleShape.holes.push(hole);
   const buckle = new THREE.ExtrudeGeometry(buckleShape, { depth: 0.004, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.0018, bevelSegments: 2, curveSegments: 4 });
-  buckle.translate(0, 0.9, -0.116);
+  buckle.translate(0, 0.9, -0.150); // NUM-167: sits on the bib front (was buried behind the outward face)
   buckle.computeVertexNormals();
   // Drawstring pouch on the right hip.
   const pouch = lath([[0.004, 0.9], [0.018, 0.895], [0.022, 0.885], [0.02, 0.875], [0.034, 0.85], [0.038, 0.82], [0.03, 0.8], [0.001, 0.795]], 16, { sz: 0.7, ripple: (th, y) => 0.002 * Math.sin(th * 7) * sm(0.88, 0.84, y) });
@@ -1352,6 +1353,48 @@ function bodyGeos(straight = false) {
     // Raised a little into the waistband so the skirt is gone and the legs start at the waist.
     const trousers = sweep([hip.clone().add(V(0, 0.042, 0)), hip, hip.clone().lerp(knee, 0.5), knee, knee.clone().lerp(ank, 0.12)], (t, th) => tr(t * 0.56, th) * (1 - 0.16 * sm(0.75, 1, t)), { segs: 24, n: 20, capStart: true, capEnd: false, up: V(0, 0, 1) });
     const trousersLo = sweep([knee.clone().lerp(hip, 0.14), knee, knee.clone().lerp(ank, 0.5), ank], (t, th) => tr(0.44 + t * 0.56, th) * (1 - 0.04 * (1 - t)), { segs: 20, n: 20, capStart: false, up: V(0, 0, 1) });
+    // NUM-167: with outward winding the trouser leg is drawn in front of the boot, and its folds (radius up to
+    // 0.07) poke through the shaft (about 0.046-0.05) and the cuff. Below the cuff top, pull every trouser vertex
+    // inside the boot axis so the boot shows all round; above the cuff the loose leg stays as it was.
+    {
+      const pos = trousersLo.getAttribute("position") as THREE.BufferAttribute;
+      const top = 0.376, blend = 0.014, inside = 0.039;
+      for (let i = 0; i < pos.count; i++) {
+        const y = pos.getY(i);
+        if (y >= top) continue;
+        const dx = pos.getX(i) - ank.x, dz = pos.getZ(i) - ank.z;
+        const rr = Math.hypot(dx, dz);
+        if (rr <= inside) continue;
+        const k = Math.min(1, (top - y) / blend);
+        const target = rr + (inside - rr) * k;
+        pos.setX(i, ank.x + (dx * target) / rr);
+        pos.setZ(i, ank.z + (dz * target) / rr);
+      }
+      trousersLo.computeVertexNormals();
+    }
+    // NUM-167: the lower trouser is an open tube that starts above the knee. When the knee bends, that flat rim
+    // swings out in front of the thigh as a hard square corner. Draw the part above the knee in toward the joint
+    // and down toward it, so the end rounds off and stays inside the thigh at every bend.
+    {
+      const pos = trousersLo.getAttribute("position") as THREE.BufferAttribute;
+      const kneeY = knee.y;
+      let topY = kneeY;
+      for (let i = 0; i < pos.count; i++) topY = Math.max(topY, pos.getY(i));
+      const span = Math.max(1e-4, topY - kneeY);
+      for (let i = 0; i < pos.count; i++) {
+        const y = pos.getY(i);
+        if (y <= kneeY) continue;
+        const u = Math.min(1, (y - kneeY) / span);
+        const pull = u * u;
+        const dx = pos.getX(i) - knee.x, dz = pos.getZ(i) - knee.z;
+        pos.setX(i, knee.x + dx * (1 - 0.78 * pull));
+        pos.setZ(i, knee.z + dz * (1 - 0.78 * pull));
+        pos.setY(i, kneeY + (y - kneeY) * (1 - 0.42 * pull));
+      }
+      trousersLo.computeVertexNormals();
+    }
+    const kneeCap = new THREE.SphereGeometry(0.058, 16, 12);
+    kneeCap.translate(knee.x, knee.y, knee.z);
     const shaft = lath([[0.05, 0.36], [0.049, 0.3], [0.046, 0.2], [0.048, 0.1], [0.05, 0.05], [0.001, 0.04]], 18, { ripple: (th, y) => 0.0025 * Math.sin(th * 5 + y * 40) * sm(0.32, 0.18, y) });
     shaft.translate(ank.x, 0, ank.z);
     // NUM-89 Run 552 BOOT_RIM (Kal t1489u): the turned-down cuff's top is closed by an inner lip down to the trouser
@@ -1391,7 +1434,7 @@ function bodyGeos(straight = false) {
     );
     const laces = mergeGeos(laceSegs);
     const eyelets = mergeGeos(eyeSegs);
-    return { trousers, trousersLo, shaft, cuff, foot, sole, tongue, laces, eyelets, hip, knee, ank };
+    return { trousers, trousersLo, kneeCap, shaft, cuff, foot, sole, tongue, laces, eyelets, hip, knee, ank };
   };
   return { neck, torso, bib, bibPocket, waistband, ovStrap, strapJoin, strapBuckle, strapBtn, collar, belt, strap, buckle, pouch, crotchF, crotchB, arms: [arm(-1), arm(1)], legs: [leg(-1), leg(1)] };
 
@@ -1869,6 +1912,7 @@ function ShinPart({ B, i }: { B: Body; i: number }) {
   return (
     <LegSpace>
       <mesh geometry={l.trousersLo} material={cloth(pal.overalls)} castShadow />
+      <mesh geometry={l.kneeCap} material={cloth(pal.overalls)} castShadow />
       <mesh geometry={l.shaft} material={leather(pal.boot)} castShadow />
       <mesh geometry={l.cuff} material={leather(pal.bootLight)} castShadow />
       <mesh geometry={l.tongue} material={leather(pal.tongue)} castShadow />

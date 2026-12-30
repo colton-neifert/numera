@@ -7,6 +7,7 @@ import { revealItem } from "../items";
 import { enemiesOn } from "../foesSwitch";
 import { PeaceClear } from "./peaceClear";
 import { gentleHurt } from "../relics";
+import { dramaSlowmo } from "./combatFeel557";
 import { live } from "./live";
 import { FREEZE_S } from "./lakeTreasure";
 import { lamb } from "./mats";
@@ -679,6 +680,7 @@ function Wolf({ pillarsRef }: { pillarsRef: React.MutableRefObject<(THREE.Group 
           }
           if (b.hp <= 0) {
             b.hp = 0;
+            dramaSlowmo(true);
             b.st = "crumble";
             b.t = 0;
             sfx.howl();
@@ -696,6 +698,7 @@ function Wolf({ pillarsRef }: { pillarsRef: React.MutableRefObject<(THREE.Group 
         if (live.coreQuiz === "right") {
           live.coreQuiz = null;
           b.hp = 0;
+          dramaSlowmo(true);
           ashStats.hits++;
           b.st = "crumble";
           b.t = 0;

@@ -181,7 +181,7 @@ export type SoldierEvent =
   | { k: "hurtHero"; n: number; fromX: number; fromZ: number }
   | { k: "blockedByHero" }
   | { k: "guard" }
-  | { k: "struck"; dmg: number; /** Run 557: a strong knockback hit (sneak strike, spin, finisher, jump slam) */ strong?: boolean; /** split-screen: Player 2's sword did it */ byP2?: boolean }
+  | { k: "struck"; dmg: number; /** Run 557: a strong knockback hit (sneak strike, spin, finisher, jump slam) */ strong?: boolean; /** split-screen: Player 2's sword did it */ byP2?: boolean; front?: boolean }
   | { k: "died" }
   /** NUM-96 Slow-Mo V2: a launched enemy landed and started tumbling (dust puff) */
   | { k: "tumbleLand" }
@@ -611,7 +611,7 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
     s.hitCool = 0.38;
     s.engaged = true;
     const strong = sneak || Boolean(hero.spin) || Boolean(hero.slam) || (!arrow && hero.power >= 0.5);
-    ev.push(strong ? { k: "struck", dmg, strong: true } : { k: "struck", dmg });
+    ev.push({ k: "struck", dmg, ...(strong ? { strong: true } : {}), front: fromFront });
     const was = s.st;
     alert(s, ev);
     const kd = Math.max(0.3, d);
@@ -1146,7 +1146,7 @@ export function hitSoldierFrom(s: Soldier, px: number, pz: number, dmg: number):
   s.hp -= dmg;
   s.hitCool = 0.38;
   s.engaged = true;
-  ev.push({ k: "struck", dmg });
+  ev.push({ k: "struck", dmg, front: fromFront });
   const was = s.st;
   alert(s, ev);
   if (s.hp <= 0) {

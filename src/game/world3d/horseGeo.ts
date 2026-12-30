@@ -73,7 +73,7 @@ export function sweep(
       const b = i * radial + ((j + 1) % radial);
       const c = (i + 1) * radial + j;
       const d = (i + 1) * radial + ((j + 1) % radial);
-      idx.push(a, c, b, b, c, d);
+      idx.push(a, b, c, b, d, c); // NUM-167: outward winding
     }
   }
   // Caps: a centre point at each end.
@@ -86,8 +86,8 @@ export function sweep(
     for (let j = 0; j < radial; j++) {
       const a = i * radial + j;
       const b = i * radial + ((j + 1) % radial);
-      if (flip) idx.push(ci, a, b);
-      else idx.push(ci, b, a);
+      if (flip) idx.push(ci, b, a);
+      else idx.push(ci, a, b);
     }
   };
   capAt(0, true);

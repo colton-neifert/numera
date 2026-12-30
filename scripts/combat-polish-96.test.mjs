@@ -46,7 +46,7 @@ function lone(kind, tier = 0, st = "chase") {
     if (s.knockY > maxKnockY) maxKnockY = s.knockY;
   }
   C.resetDrama();
-  const dramaStart = C.dramaSlowmo();
+  const dramaStart = C.dramaSlowmo(true);
   let minScale = 1;
   for (let i = 0; i < 30; i++) minScale = Math.min(minScale, C.stepDrama(0.03));
   const afterSpike = C.stepDrama(10);
@@ -171,7 +171,7 @@ test("1. Dramatic slow-mo knockback: strong hit pops enemy airborne and arcs cle
   assert.ok(o.knock.maxKnockY > 0.35, "maxKnockY=" + o.knock.maxKnockY);
   assert.equal(o.knock.endKnockY, 0);
   assert.equal(o.knock.dramaStart, true);
-  assert.ok(o.knock.minScale < 0.2 && o.knock.minScale >= 0.1, "minScale=" + o.knock.minScale); // V2 depth ~0.15x
+  assert.ok(o.knock.minScale < 0.6 && o.knock.minScale >= 0.45, "minScale=" + o.knock.minScale);
   assert.equal(o.knock.afterSpike, 1);
   assert.equal(o.knock.dramaActive, false);
 });

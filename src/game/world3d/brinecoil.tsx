@@ -32,6 +32,7 @@ import { revealItem } from "../items";
 import { enemiesOn } from "../foesSwitch";
 import { PeaceClear } from "./peaceClear";
 import { sfx } from "../audio";
+import { dramaSlowmo } from "./combatFeel557";
 import { live } from "./live";
 import { FREEZE_S } from "./lakeTreasure";
 import { puffAt, splashAt } from "./fx";
@@ -1130,6 +1131,7 @@ function Serpent() {
             live.coreQuiz = null;
             b.hp = 0;
             brineStats.gillHits++;
+            dramaSlowmo(true);
             b.st = "defeat";
             b.t = 0;
             live.spark = 1;

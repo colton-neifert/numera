@@ -9,7 +9,8 @@ import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useGame, shieldFacing } from "../../store";
-import { sfx, sparkHitSfx, hopBoingSfx } from "../../audio";
+import { sfx, foeHitSfx, hopBoingSfx } from "../../audio";
+import { compendiumHitSound } from "../../hitSounds";
 import { live } from "../live";
 import { heightAt, standingInWater, mainPondDrained, inMainPondBasin, POND } from "../field";
 import { puffAt, sparkAt } from "../fx";
@@ -253,16 +254,17 @@ export function CompendiumFoes() {
           compendiumStats.struck++;
           if (e.glance) {
             compendiumStats.glance++;
-            sfx.block();
+            sfx.foeGuard(compendiumHitSound(f.sp, true));
             sparkAt(f.x, heightAt(f.x, f.z) + f.y + 0.9, f.z, 5);
           } else {
             L.flash = 0.12;
-            sfx.hit();
             live.hitStop = Math.max(live.hitStop, 0.05);
-            // NUM-111 (Kal): bigger, sparkier hit sparks (+ sparkle sound) on sword and arrow hits; strong hits / kills burst heavy
+            // NUM-111 (Kal): bigger, sparkier hit sparks on sword and arrow hits; strong hits / kills burst heavy
             const heavy = e.dmg >= 2 || shotNow || f.hp <= 0 || ev.some((x) => x.k === "defeated");
+            const heavySound = e.dmg >= 3 || f.hp <= 0 || ev.some((x) => x.k === "defeated");
+            sfx.hitRumble();
+            foeHitSfx(compendiumHitSound(f.sp, false, Boolean(e.armorFront)), heavySound);
             sparkAt(f.x + (live.x - f.x) * 0.25, heightAt(f.x, f.z) + f.y + 0.9, f.z + (live.z - f.z) * 0.25, heavy ? 22 : 12, f.x - live.x, f.z - live.z, heavy ? "heavy" : "hit");
-            sparkHitSfx(heavy);
           }
         } else if (e.k === "hop") {
           // NUM-111: jumpy wizards boing softly when they hop nearby

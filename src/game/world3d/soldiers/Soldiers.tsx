@@ -15,9 +15,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { useGame, shieldFacing } from "../../store";
-import { sfx, playClip, sparkHitSfx, hopBoingSfx } from "../../audio";
+import { sfx, playClip, foeHitSfx, hopBoingSfx } from "../../audio";
+import { soldierHitSound, soldierGuardSound } from "../../hitSounds";
 import { live } from "../live";
-import { sneakFoes, soldierUnaware, dramaSlowmo, canRollKind } from "../combatFeel557";
+import { sneakFoes, soldierUnaware, canRollKind } from "../combatFeel557";
 import { offerPickup, autoEquipIfHandsEmpty } from "../../groundPickup";
 import { heightAt, standingInWater } from "../field";
 import { sparkAt, puffAt, heroShieldSpark } from "../fx";
@@ -1308,10 +1309,12 @@ export function Soldiers() {
                 const sh = kindOf(s.kind).shields[s.tier] ?? "wooden_shield";
                 const n = 1 + Math.floor(Math.random() * 2);
                 // Run 499 SIMPLE_SPARKS (NUM-42): a metal shield rings with the sword clang; wood keeps its wooden thud.
-                if (isMetalShield(sh)) foeClip("sword-clang", s.x, s.z, 0.95);
-                else foeClip("shield-wood-" + n, s.x, s.z, 0.9);
+                const guardSound = soldierGuardSound(s.kind, sh);
+                if (guardSound === "metal") foeClip("sword-clang", s.x, s.z, 0.95);
+                else if (guardSound === "wood") foeClip("shield-wood-" + n, s.x, s.z, 0.9);
+                else foeHitSfx(guardSound, false, hitDistance(s.x, s.z));
                 // Run 499: wooden shield = tiny spark; metal shield = big bright burst.
-                sparkAt(s.x + Math.sin(s.yaw) * 0.6, heightAt(s.x, s.z) + 1.0, s.z + Math.cos(s.yaw) * 0.6, 8, live.x - s.x, live.z - s.z, isMetalShield(sh) ? "metalShield" : "woodShield");
+                sparkAt(s.x + Math.sin(s.yaw) * 0.6, heightAt(s.x, s.z) + 1.0, s.z + Math.cos(s.yaw) * 0.6, 8, live.x - s.x, live.z - s.z, soldierGuardSound(s.kind, sh) === "metal" ? "metalShield" : "woodShield");
               }
             } else if (e.k === "struck") {
               soldierStats.struck++;
@@ -1324,7 +1327,6 @@ export function Soldiers() {
               u.flash = 0.12;
               {
                 const snd = soundsOf(s.kind);
-                foeClip(snd.hitByTier[s.tier] ?? snd.hitByTier[0]!, s.x, s.z, 0.95, s.tier === 2 ? 0.88 : 1);
                 if (s.hp > 0 && live.playT - (u.voiceT ?? -9) > 0.6) {
                   u.voiceT = live.playT;
                   foeClip(snd.hurt, s.x, s.z, 0.6, 1 - s.tier * 0.05);
@@ -1336,12 +1338,10 @@ export function Soldiers() {
                 const died = (evs[i] ?? []).some((x) => x.k === "died");
                 const heavy = Boolean(e.strong) || died || shotIds.has(s.id) || Boolean(live.sneakStrike && live.slash);
                 sparkAt(s.x - Math.sin(s.yaw) * 0.1, heightAt(s.x, s.z) + 1.0, s.z, heavy ? 22 : 12, s.x - live.x, s.z - live.z, heavy ? "heavy" : "hit");
-                sparkHitSfx(heavy);
+                const heavySound = Boolean(e.strong) || died || Boolean(live.sneakStrike && live.slash);
+                foeHitSfx(soldierHitSound(s.kind, e.front ?? true), heavySound, hitDistance(s.x, s.z));
               }
               if (e.strong || (live.sneakStrike && live.slash) || (evs[i] ?? []).some((x) => x.k === "died")) {
-                // finishing blows get the dramatic slow-mo too
-                // Run 557 (Kal ~t1627): brief dramatic slow-mo on strong knockback hits
-                dramaSlowmo();
                 live.trauma = Math.min(1, live.trauma + 0.3);
                 if (live.sneakStrike) {
                   live.hitStop = Math.max(live.hitStop, 0.11);
@@ -1726,18 +1726,23 @@ export function Soldiers() {
 export type KindSounds = { hurt: string; windup: string; swing: string; snore: string; hitByTier: string[]; alert: string; taunt: string; cheer: string; roll: string; hop: string; search?: string };
 const MOVE = { roll: "foe-roll", hop: "foe-hop" };
 export const SOUNDS: Partial<Record<string, KindSounds>> = {
-  frostmaw: { hurt: "fm-hurt", windup: "fm-windup", swing: "fm-swing", snore: "rb-snore", hitByTier: ["fm-hit", "fm-hit", "fm-hit"], alert: "fm-alert", taunt: "fm-taunt", cheer: "fm-cheer", search: "fm-search", ...MOVE },
-  hollowknight: { hurt: "hk-hurt", windup: "hk-windup", swing: "hk-swing", snore: "hk-hurt", hitByTier: ["hk-hit", "hk-hit", "hk-hit"], alert: "hk-alert", taunt: "hk-taunt", cheer: "hk-cheer", search: "hk-search", ...MOVE },
-  dunejackal: { hurt: "dj-hurt", windup: "dj-windup", swing: "dj-swing", snore: "rb-snore", hitByTier: ["dj-hit", "dj-hit", "dj-hit"], alert: "dj-alert", taunt: "dj-taunt", cheer: "dj-cheer", search: "dj-search", ...MOVE },
-  cinderjaw: { hurt: "cj-hurt", windup: "cj-windup", swing: "cj-swing", snore: "rb-snore", hitByTier: ["cj-hit", "cj-hit", "hit-metal"], alert: "cj-alert", taunt: "cj-taunt", cheer: "cj-cheer", search: "cj-search", ...MOVE },
-  thornkin: { hurt: "tk-hurt", windup: "tk-windup", swing: "tk-swing", snore: "rb-snore", hitByTier: ["tk-hit-bark", "tk-hit-bark", "tk-hit-bark"], alert: "tk-alert", taunt: "tk-taunt", cheer: "tk-cheer", search: "tk-search", ...MOVE },
-  rustback: { hurt: "rb-hurt", windup: "rb-windup", swing: "rb-swing", snore: "rb-snore", hitByTier: ["rb-hit-leather", "hit-metal", "hit-metal"], alert: "rb-alert", taunt: "rb-taunt", cheer: "rb-cheer", search: "rb-search", ...MOVE },
+  frostmaw: { hurt: "fm-hurt", windup: "fm-windup", swing: "fm-swing", snore: "rb-snore", hitByTier: ["hit-thump-1", "hit-thump-2", "hit-thump-3"], alert: "fm-alert", taunt: "fm-taunt", cheer: "fm-cheer", search: "fm-search", ...MOVE },
+  hollowknight: { hurt: "hk-hurt", windup: "hk-windup", swing: "hk-swing", snore: "hk-hurt", hitByTier: ["hit-metal", "hit-metal", "hit-metal"], alert: "hk-alert", taunt: "hk-taunt", cheer: "hk-cheer", search: "hk-search", ...MOVE },
+  dunejackal: { hurt: "dj-hurt", windup: "dj-windup", swing: "dj-swing", snore: "rb-snore", hitByTier: ["hit-thump-1", "hit-thump-2", "hit-thump-3"], alert: "dj-alert", taunt: "dj-taunt", cheer: "dj-cheer", search: "dj-search", ...MOVE },
+  cinderjaw: { hurt: "cj-hurt", windup: "cj-windup", swing: "cj-swing", snore: "rb-snore", hitByTier: ["hit-thump-1", "hit-thump-2", "hit-thump-3"], alert: "cj-alert", taunt: "cj-taunt", cheer: "cj-cheer", search: "cj-search", ...MOVE },
+  thornkin: { hurt: "tk-hurt", windup: "tk-windup", swing: "tk-swing", snore: "rb-snore", hitByTier: ["hit-thump-1", "hit-thump-2", "hit-thump-3"], alert: "tk-alert", taunt: "tk-taunt", cheer: "tk-cheer", search: "tk-search", ...MOVE },
+  rustback: { hurt: "rb-hurt", windup: "rb-windup", swing: "rb-swing", snore: "rb-snore", hitByTier: ["hit-thump-1", "hit-thump-2", "hit-thump-3"], alert: "rb-alert", taunt: "rb-taunt", cheer: "rb-cheer", search: "rb-search", ...MOVE },
 };
 /** Run 477: enemy-specific defeat sounds (ElevenLabs, encoded with scripts/encode-sfx.py). */
 const DOWN_SOUNDS: Partial<Record<string, string>> = {
   rustback: "rb-down", thornkin: "tk-down", cinderjaw: "cj-down", dunejackal: "dj-down", frostmaw: "fm-down", hollowknight: "hk-down",
 };
 const soundsOf = (kind: string): KindSounds => SOUNDS[kind] ?? SOUNDS.rustback!;
+function hitDistance(sx: number, sz: number) {
+  const d = Math.hypot(sx - live.x, sz - live.z);
+  const k = Math.max(0, 1 - d / 34);
+  return k <= 0.02 ? 0 : (0.35 + 0.65 * k) * k ** 0.5;
+}
 function foeClip(name: string, sx: number, sz: number, vol: number, rate = 1) {
   const d = Math.hypot(sx - live.x, sz - live.z);
   const k = Math.max(0, 1 - d / 34);

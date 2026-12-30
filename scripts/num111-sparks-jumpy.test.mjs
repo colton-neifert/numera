@@ -48,11 +48,11 @@ test("sparkAt uses heavy bursts on request and spawns the impact star; pooled", 
 test("NUM-111 SFX clips exist and are wired with fallbacks", () => {
   for (const n of ["spark-hit-111", "spark-heavy-111", "hop-boing-111"]) assert.ok(existsSync(new URL("../public/game/sfx/" + n + ".mp3", import.meta.url)), n);
   const au = read("src/game/audio.ts");
-  assert.ok(au.includes("export function sparkHitSfx"));
+  assert.ok(au.includes("export function foeHitSfx"));
   assert.ok(au.includes("export function hopBoingSfx"));
   assert.ok(au.includes('playClip(buf ? name : fallback'), "falls back if a clip fails to load");
-  assert.ok(read("src/game/world3d/soldiers/Soldiers.tsx").includes("sparkHitSfx(heavy)"));
-  assert.ok(read("src/game/world3d/WorldCanvas.tsx").includes("sparkHitSfx(heavy"));
+  assert.ok(read("src/game/world3d/soldiers/Soldiers.tsx").includes("foeHitSfx(soldierHitSound("));
+  assert.ok(read("src/game/world3d/WorldCanvas.tsx").includes("foeHitSfx(fieldHitSound("));
   for (const p of ["src/game/world3d/soldiers/Soldiers.tsx", "src/game/world3d/compendium/CompendiumFoes.tsx", "src/game/world3d/fieldLife.tsx", "src/game/world3d/darkWoods.tsx"])
     assert.ok(read(p).includes("hopBoingSfx("), p + " plays the hop boing");
 });

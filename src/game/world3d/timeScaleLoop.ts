@@ -54,9 +54,9 @@ export function tickTimeScale(realDt: number): number {
     slowmo.justEnded = false;
     sfx.slowOut();
   }
-  // Run 557 (Kal ~t1627): a brief dramatic slow-mo on strong knockback hits, on top of the bow slow-mo.
+  // A brief slow-mo on a boss's final blow; the separate bow skill keeps its own speed.
   const dramaK = stepDrama(realDt);
-  live.timeScale = slowmo.scale * dramaK;
+  live.timeScale = Math.min(slowmo.scale, dramaK);
   live.slowmoU = Math.max(slowmo.u, dramaK < 1 ? (1 - dramaK) * 0.7 : 0);
   // NUM-96 Slow-Mo V2: subtle cinematic blur follows the dramatic slow-mo depth (0 when off / paused).
   live.dramaBlur = dramaBlurU();

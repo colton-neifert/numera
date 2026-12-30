@@ -319,16 +319,16 @@ export function stepAmbusher(w: AmbushWorld, a: Ambusher, dt: number, ctx: StepC
   return hits;
 }
 
-export type HitResult = { hit: boolean; defeated: boolean; big: boolean };
+export type HitResult = { hit: boolean; defeated: boolean };
 
 /** A sword / arrow hit on an ambusher. Disguised travelers struck by the hero reveal themselves too. */
 export function hitAmbusher(w: AmbushWorld, a: Ambusher, dmg: number, fromX: number, fromZ: number): HitResult {
-  if (a.phase === "defeated" || a.phase === "gone") return { hit: false, defeated: false, big: false };
+  if (a.phase === "defeated" || a.phase === "gone") return { hit: false, defeated: false };
   if (a.phase === "disguised") {
     revealAmbusher(w, a.id);
-    return { hit: true, defeated: false, big: false };
+    return { hit: true, defeated: false };
   }
-  if (a.hitCool > 0) return { hit: false, defeated: false, big: false };
+  if (a.hitCool > 0) return { hit: false, defeated: false };
   a.hitCool = 0.3;
   a.hp -= Math.max(0.25, dmg);
   a.flash = 0.16;
@@ -345,9 +345,9 @@ export function hitAmbusher(w: AmbushWorld, a: Ambusher, dmg: number, fromX: num
     w.bows.push({ id: "malv-bow-" + a.id, x: a.x + 0.6, z: a.z + 0.4, taken: false });
     w.events.push({ k: "defeat", id: a.id });
     w.cool = Math.max(w.cool, AMBUSH_RESPAWN_S);
-    return { hit: true, defeated: true, big: true };
+    return { hit: true, defeated: true };
   }
-  return { hit: true, defeated: false, big: a.hp <= 1 };
+  return { hit: true, defeated: false };
 }
 
 /** The crouched triangle-leg mid-air bow pose (Spider-Man-style crouch) as hidden-joint rotations. */

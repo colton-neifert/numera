@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { useGame } from "../store";
 import { sfx } from "../audio";
 import { touchState } from "../input";
+import { dramaSlowmo } from "./combatFeel557";
 import { live } from "./live";
 import { N64Person, HERO_LOOK } from "./actors";
 import { heightAt, POND, setPondFrozen, VX, VZ, vPull } from "./field";
@@ -268,6 +269,7 @@ export function YearsMark() {
         live.hint = bossHp.current > 0 ? "It staggers." : "It breaks apart.";
         if (bossHp.current <= 0) {
           bossPhase.current = 3;
+          dramaSlowmo(true);
           g.setQuest("houseboss", 1);
           payOnce("years#3", 24);
           live.hint = "Dust. Then a chest, where it fell.";
