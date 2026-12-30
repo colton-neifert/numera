@@ -76,7 +76,8 @@ test("no spin-charge dim, per-camera split sky, stamina distance, top/bottom spl
   assert.match(src("src/game/world3d/splitCoopRules.ts"), /return "stack";/);
   const w = src("src/game/world3d/lush/water.tsx");
   assert.match(w, /export function smoothRiverY/);
-  assert.match(w, /const ey = y - 0\.12;/);
+  assert.match(w, /const ey = y - 0\.12 \* \(1 - nearJoin\);/);
+  assert.match(w, /const nearJoin = meetGorge && p\.x > 40 && p\.x < 90 \? 1 - gorgeJoinEase\(7\.5, 14, Math\.abs\(p\.z \+ 289\)\) : 0;/);
 });
 
 test("bow crosshair centres in P1's top half during the top / bottom split (Kal t1519u)", () => {
