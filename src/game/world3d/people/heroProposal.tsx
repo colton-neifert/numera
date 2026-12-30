@@ -20,7 +20,7 @@ import { useGame } from "../../store";
 import { heroWearShown } from "../../freshStart";
 import { useFreshHero } from "../freshHero";
 import { buildFor, heroAgeOf, heroLie, TEEN_HAIR_LOCKS, TEEN_BANG_DROP, TEEN_SPIKE_K, type HeroAge } from "../../timeSkip";
-import { bindHeroGarments, heroGarmentGeos, heroPatchGeos } from "./heroGarments";
+import { ensureHeroGarmentsBound, heroGarmentGeos, heroPatchGeos, type HeroGarmentRest } from "./heroGarments";
 import { useHeroLookCtx } from "../heroLookCtx";
 import { HeroStyleHair } from "../heroHairStyles";
 import { BOY_LOOK, GIRL_LOOK, clampLegH } from "../../looks";
@@ -2055,6 +2055,7 @@ function HeroGarments({
   torso,
   waistRestY,
   hipRestY,
+  rest,
   arm,
   fore,
   help,
@@ -2067,6 +2068,7 @@ function HeroGarments({
   torso: RefObject<THREE.Group | null>;
   waistRestY: number;
   hipRestY: number;
+  rest: HeroGarmentRest;
   arm: [RefObject<THREE.Group | null>, RefObject<THREE.Group | null>];
   fore: [RefObject<THREE.Group | null>, RefObject<THREE.Group | null>];
   help: [[RefObject<THREE.Group | null>, RefObject<THREE.Group | null>, RefObject<THREE.Group | null>], [RefObject<THREE.Group | null>, RefObject<THREE.Group | null>, RefObject<THREE.Group | null>]];
@@ -2078,7 +2080,9 @@ function HeroGarments({
   const geos = useMemo(() => heroGarmentGeos(age), [age]);
   const shirtRef = useRef<THREE.SkinnedMesh>(null);
   const trousersRef = useRef<THREE.SkinnedMesh>(null);
-  const bind = () => {
+  // Every body (live, preview, mirror, cutscene) owns its binding. Check before the first shadow or
+  // colour pass, and whenever the joints or the kid/teenager body change.
+  const ensureBound = () => {
     const shirtMesh = shirtRef.current, trousersMesh = trousersRef.current;
     const rt = root.current, tor = torso.current;
     const a0 = arm[0].current, a1 = arm[1].current, f0 = fore[0].current, f1 = fore[1].current;
@@ -2086,27 +2090,23 @@ function HeroGarments({
     const h00 = help[0][0].current, h01 = help[0][1].current, h02 = help[0][2].current;
     const h10 = help[1][0].current, h11 = help[1][1].current, h12 = help[1][2].current;
     if (!shirtMesh || !trousersMesh || !rt || !tor || !a0 || !a1 || !f0 || !f1 || !l0 || !l1 || !s0 || !s1 || !h00 || !h01 || !h02 || !h10 || !h11 || !h12) return;
-    bindHeroGarments({
+    ensureHeroGarmentsBound({
       shirtMesh,
       trousersMesh,
       root: rt,
       torso: tor,
       waistRestY,
       hipRestY,
+      rest,
       arm: [a0, a1],
       fore: [f0, f1],
       help: [[h00, h01, h02], [h10, h11, h12]],
       leg: [l0, l1],
       shin: [s0, s1],
+      bindKey,
     });
   };
-  // The live hero's joints may mount after this component's first layout effect.
-  // Retry before the first shadow or colour pass so an unbound garment never reaches the renderer.
-  useLayoutEffect(() => { bind(); }, [geos, bindKey, waistRestY, hipRestY]);
-  const ensureBound = () => {
-    const shirt = shirtRef.current, trousers = trousersRef.current;
-    if (shirt && trousers && (!shirt.skeleton || !trousers.skeleton)) bind();
-  };
+  useLayoutEffect(() => { ensureBound(); }, [geos, bindKey, waistRestY, hipRestY, rest]);
   useFrame(ensureBound, -1);
   return (
     <>
@@ -2297,7 +2297,16 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
     // NUM-57: open-hand gesture reach (shoulder→elbow, elbow→wrist) per arm, and the leg lengths for the knee bend.
     const ga = arm.map((a) => [P_len(a.sh, a.el), P_len(a.el, a.wr)] as const);
     const legLen = P_len(leg[0]!.hip, leg[0]!.knee) + P_len(leg[0]!.knee, leg[0]!.ank);
-    return { waist, neck, arm, leg, la, lb, ga, legLen };
+    const tuple = (v: THREE.Vector3, parent?: THREE.Vector3): [number, number, number] =>
+      parent ? [v.x - parent.x, v.y - parent.y, v.z - parent.z] : [v.x, v.y, v.z];
+    const rest: HeroGarmentRest = {
+      waist: tuple(waist),
+      arm: [tuple(arm[0]!.sh, waist), tuple(arm[1]!.sh, waist)],
+      fore: [tuple(arm[0]!.el, arm[0]!.sh), tuple(arm[1]!.el, arm[1]!.sh)],
+      leg: [tuple(leg[0]!.hip), tuple(leg[1]!.hip)],
+      shin: [tuple(leg[0]!.knee, leg[0]!.hip), tuple(leg[1]!.knee, leg[1]!.hip)],
+    };
+    return { waist, neck, arm, leg, la, lb, ga, legLen, rest };
   }, [B, AB]);
   // NUM-93 LEG_HEIGHT (Kal t1496u): the picked leg length scales each leg about its hip and lifts the body by the
   // same amount, so the boots stay planted on the ground.
@@ -2720,6 +2729,7 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
         torso={J.torso}
         waistRestY={P.waist.y}
         hipRestY={P.leg[0]!.hip.y}
+        rest={P.rest}
         arm={[J.arm[0]!, J.arm[1]!]}
         fore={[J.fore[0]!, J.fore[1]!]}
         help={helpBone}

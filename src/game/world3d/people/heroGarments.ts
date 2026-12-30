@@ -104,72 +104,147 @@ function asBones(raw: THREE.Object3D[]): THREE.Bone[] {
   });
 }
 
-/**
- * Bind both continuous hero garments (shirt in 40° A-pose, trousers in 12.6° leg splay)
- * against the rig's live joint groups, restoring the active pose immediately after.
- */
-export function bindHeroGarments(opts: {
+type RestPosition = readonly [number, number, number];
+type Pair<T> = [T, T];
+
+/** The rig's declared rest positions, for the current age. Never derived from an animated pose. */
+export type HeroGarmentRest = {
+  waist: RestPosition;
+  arm: Pair<RestPosition>;
+  fore: Pair<RestPosition>;
+  leg: Pair<RestPosition>;
+  shin: Pair<RestPosition>;
+};
+
+export type HeroGarmentBinding = {
   shirtMesh: THREE.SkinnedMesh;
   trousersMesh: THREE.SkinnedMesh;
   root: THREE.Object3D;
   torso: THREE.Object3D;
   waistRestY: number;
   hipRestY: number;
-  arm: [THREE.Object3D, THREE.Object3D];
-  fore: [THREE.Object3D, THREE.Object3D];
+  rest?: HeroGarmentRest;
+  arm: Pair<THREE.Object3D>;
+  fore: Pair<THREE.Object3D>;
   help: [[THREE.Object3D, THREE.Object3D, THREE.Object3D], [THREE.Object3D, THREE.Object3D, THREE.Object3D]];
-  leg: [THREE.Object3D, THREE.Object3D];
-  shin: [THREE.Object3D, THREE.Object3D];
-}): void {
-  const { shirtMesh, trousersMesh, root, torso, waistRestY, hipRestY, arm, fore, help, leg, shin } = opts;
+  leg: Pair<THREE.Object3D>;
+  shin: Pair<THREE.Object3D>;
+  bindKey?: unknown;
+};
 
-  const saved: { o: THREE.Object3D; q: THREE.Quaternion; p: THREE.Vector3; s: THREE.Vector3 }[] = [];
-  root.traverse((o) => {
-    saved.push({ o, q: o.quaternion.clone(), p: o.position.clone(), s: o.scale.clone() });
-    o.quaternion.identity();
-  });
+/** Transform of an object in the hero root's own space, independent of where this body stands. */
+function relativeToRoot(o: THREE.Object3D, root: THREE.Object3D): THREE.Matrix4 {
+  const result = new THREE.Matrix4();
+  const local = new THREE.Matrix4();
+  let cur: THREE.Object3D | null = o;
+  while (cur && cur !== root) {
+    if (cur.matrixAutoUpdate) local.compose(cur.position, cur.quaternion, cur.scale);
+    else local.copy(cur.matrix);
+    result.premultiply(local);
+    cur = cur.parent;
+  }
+  return result;
+}
 
-  // Reset rest positions & leg scale so bind pose matches baked SDF coordinates exactly
-  torso.position.set(0, waistRestY, 0);
-  const zAxis = new THREE.Vector3(0, 0, 1);
-  for (let i = 0; i < 2; i++) {
-    const sd = i === 0 ? -1 : 1;
-    arm[i].quaternion.setFromAxisAngle(zAxis, sd * BIND_ARM_Z);
-    fore[i].quaternion.identity();
-    for (let k = 0; k < 3; k++) {
-      help[i][k].position.copy(arm[i].position);
-      help[i][k].quaternion.setFromAxisAngle(zAxis, sd * BIND_ARM_Z * ((k + 1) / 4));
+type BoundState = {
+  root: THREE.Object3D;
+  key: unknown;
+  geometry: THREE.BufferGeometry;
+  rest: HeroGarmentRest | undefined;
+  bones: THREE.Object3D[];
+};
+const bound = new WeakMap<THREE.SkinnedMesh, BoundState>();
+
+function shirtJoints(o: HeroGarmentBinding): THREE.Object3D[] {
+  return [
+    o.torso,
+    o.help[0][0], o.help[0][1], o.help[0][2], o.arm[0], o.fore[0],
+    o.help[1][0], o.help[1][1], o.help[1][2], o.arm[1], o.fore[1],
+  ];
+}
+function trouserJoints(o: HeroGarmentBinding): THREE.Object3D[] {
+  return [o.torso, o.leg[0], o.leg[1], o.shin[0], o.shin[1]];
+}
+
+/**
+ * Bind both continuous hero garments (shirt in 40° A-pose, trousers in 12.6° leg splay)
+ * against the rig's rest pose, restoring the active pose immediately after.
+ * Bind matrices live in the hero root's space, so the body's world transform does not affect them.
+ */
+export function bindHeroGarments(opts: HeroGarmentBinding): void {
+  const { shirtMesh, trousersMesh, root, torso, waistRestY, hipRestY, rest, arm, fore, help, leg, shin } = opts;
+  const sb = shirtJoints(opts), tb = trouserJoints(opts);
+  const affected = [...new Set<THREE.Object3D>([...sb, ...tb, shirtMesh, trousersMesh])];
+  const saved = affected.map((o) => ({ o, q: o.quaternion.clone(), p: o.position.clone(), s: o.scale.clone() }));
+  try {
+    for (const o of affected) {
+      o.quaternion.identity();
+      o.scale.set(1, 1, 1);
     }
-    leg[i].position.y = hipRestY;
-    leg[i].scale.set(1, 1, 1);
-    leg[i].quaternion.setFromAxisAngle(zAxis, sd * BIND_LEG_Z);
-    shin[i].quaternion.identity();
+    for (const m of [shirtMesh, trousersMesh]) m.position.set(0, 0, 0);
+    if (rest) torso.position.set(...rest.waist);
+    else torso.position.set(0, waistRestY, 0);
+    const zAxis = new THREE.Vector3(0, 0, 1);
+    for (let i = 0; i < 2; i++) {
+      const sd = i === 0 ? -1 : 1;
+      if (rest) {
+        arm[i]!.position.set(...rest.arm[i]!);
+        fore[i]!.position.set(...rest.fore[i]!);
+        leg[i]!.position.set(...rest.leg[i]!);
+        shin[i]!.position.set(...rest.shin[i]!);
+      }
+      arm[i]!.quaternion.setFromAxisAngle(zAxis, sd * BIND_ARM_Z);
+      for (let k = 0; k < 3; k++) {
+        help[i]![k]!.position.copy(arm[i]!.position);
+        help[i]![k]!.quaternion.setFromAxisAngle(zAxis, sd * BIND_ARM_Z * ((k + 1) / 4));
+      }
+      leg[i]!.position.y = rest ? rest.leg[i]![1] : hipRestY;
+      leg[i]!.quaternion.setFromAxisAngle(zAxis, sd * BIND_LEG_Z);
+    }
+
+    for (const [mesh, joints] of [[shirtMesh, sb], [trousersMesh, tb]] as const) {
+      const bones = asBones(joints);
+      const inverses = bones.map((b) => relativeToRoot(b, root).invert());
+      mesh.bindMode = THREE.AttachedBindMode;
+      mesh.bind(new THREE.Skeleton(bones, inverses), relativeToRoot(mesh, root));
+      mesh.frustumCulled = false;
+      bound.set(mesh, { root, key: opts.bindKey, geometry: mesh.geometry, rest, bones: joints });
+    }
+  } finally {
+    for (const { o, q, p, s } of saved) {
+      o.quaternion.copy(q);
+      o.position.copy(p);
+      o.scale.copy(s);
+    }
   }
-
-  root.updateMatrixWorld(true);
-  shirtMesh.updateMatrixWorld(true);
-  trousersMesh.updateMatrixWorld(true);
-
-  const shirtBones = asBones([
-    torso,
-    help[0][0], help[0][1], help[0][2], arm[0], fore[0],
-    help[1][0], help[1][1], help[1][2], arm[1], fore[1],
-  ]);
-  shirtMesh.bind(new THREE.Skeleton(shirtBones), shirtMesh.matrixWorld.clone());
-  shirtMesh.frustumCulled = false;
-
-  const trouserBones = asBones([torso, leg[0], leg[1], shin[0], shin[1]]);
-  trousersMesh.bind(new THREE.Skeleton(trouserBones), trousersMesh.matrixWorld.clone());
-  trousersMesh.frustumCulled = false;
-
-  for (const { o, q, p, s } of saved) {
-    o.quaternion.copy(q);
-    o.position.copy(p);
-    o.scale.copy(s);
-  }
-  root.updateMatrixWorld(true);
+  root.updateWorldMatrix(true, true);
   shirtMesh.skeleton.update();
   trousersMesh.skeleton.update();
+}
+
+/** Each hero body checks its own meshes. Retries late mounts and rebinds after an age or joint change. */
+export function ensureHeroGarmentsBound(opts: HeroGarmentBinding): boolean {
+  const current = (mesh: THREE.SkinnedMesh, joints: THREE.Object3D[]) => {
+    const state = bound.get(mesh);
+    return Boolean(
+      mesh.skeleton && state && state.root === opts.root && state.key === opts.bindKey &&
+      state.geometry === mesh.geometry && state.rest === opts.rest &&
+      state.bones.length === joints.length && state.bones.every((b, i) => b === joints[i]) &&
+      mesh.skeleton.bones.length === joints.length && mesh.skeleton.bones.every((b, i) => b === joints[i])
+    );
+  };
+  const ready = [opts.root, opts.shirtMesh, opts.trousersMesh, ...shirtJoints(opts), ...trouserJoints(opts)]
+    .every((o, i) => {
+      if (i === 0) return true;
+      let cur: THREE.Object3D | null = o;
+      while (cur && cur !== opts.root) cur = cur.parent;
+      return cur === opts.root;
+    });
+  if (!ready) return false;
+  if (!current(opts.shirtMesh, shirtJoints(opts)) || !current(opts.trousersMesh, trouserJoints(opts))) {
+    bindHeroGarments(opts);
+  }
+  return true;
 }
 
 /** Curved rounded-rectangle cloth patch geometry wrapping a cylinder of radius r, width arc angW, height h, thickness th. */
