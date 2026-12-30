@@ -317,14 +317,15 @@ export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?:
           ))}
           {EYE_AT.map(([x, y, z], i) => (
             <group key={i} position={[x, y, z + 0.01]} rotation={[0, 0, i === 0 ? -0.25 : 0.25]}>
-              {/* soft violet glow around the eye, readable from boss-fight distance */}
-              <mesh scale={[3.4, 2.3, 0.5]} rotation={[0, 0, i === 0 ? -0.12 : 0.12]} position={[0, 0, -0.004]}>
-                <sphereGeometry args={[0.04, 12, 8]} />
-                <meshBasicMaterial color="#c9a4ff" transparent opacity={0.55} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+              {/* small soft violet halo that fades out, no disc edge */}
+              <mesh scale={[2.3, 1.2, 0.4]} position={[0, 0, -0.004]}>
+                <planeGeometry args={[0.1, 0.1]} />
+                <meshBasicMaterial map={eyeHalo()} transparent opacity={0.7} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
               </mesh>
-              <mesh scale={[2.15, 1.25, 0.5]} rotation={[0, 0, i === 0 ? -0.12 : 0.12]}>
+              {/* sharp slanted white-violet eye */}
+              <mesh scale={[2.0, 0.62, 0.3]}>
                 <sphereGeometry args={[0.04, 12, 8]} />
-                <meshBasicMaterial color="#f6f0ff" toneMapped={false} />
+                <meshBasicMaterial color="#efe6ff" toneMapped={false} />
               </mesh>
             </group>
           ))}
@@ -342,7 +343,7 @@ export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?:
             <sphereGeometry args={[1, 8, 6]} />
             <meshBasicMaterial color="#f2f0ff" transparent opacity={0} depthWrite={false} />
           </mesh>
-          <group ref={crown} position={[0, 0.22, 0]}>
+          <group ref={crown} position={[0, 0.245, 0]}>
             <mesh geometry={G.crown} castShadow>
               <meshToonMaterial color={C.gold} gradientMap={grad} />
             </mesh>
@@ -381,6 +382,22 @@ function moteTexture() {
   g.fillRect(0, 0, 32, 32);
   moteTex = new THREE.CanvasTexture(c);
   return moteTex;
+}
+let haloTex: THREE.CanvasTexture | null = null;
+/** Soft violet halo around the eye that fades out to nothing, so it has no disc or ring edge. */
+function eyeHalo() {
+  if (haloTex || typeof document === "undefined") return haloTex;
+  const c = document.createElement("canvas");
+  c.width = c.height = 64;
+  const g = c.getContext("2d")!;
+  const r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  r.addColorStop(0, "rgba(214,190,255,0.95)");
+  r.addColorStop(0.35, "rgba(180,140,255,0.45)");
+  r.addColorStop(1, "rgba(150,100,255,0)");
+  g.fillStyle = r;
+  g.fillRect(0, 0, 64, 64);
+  haloTex = new THREE.CanvasTexture(c);
+  return haloTex;
 }
 function glintTexture() {
   if (glintTex || typeof document === "undefined") return glintTex;
