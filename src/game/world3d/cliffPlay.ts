@@ -253,6 +253,7 @@ export function dropCliff() {
   mantleOn = false;
   mantle.active = false;
   mantleHouse = null;
+  preSettle = null;
   if (live.climbing === "cliff") end();
   cliff = null;
   solid = null;
@@ -506,6 +507,47 @@ function roofBlocks(S: Solid): boolean {
   return live.y + HERO_TALL >= under - 0.08 || live.y >= e.y - EAVE_REACH;
 }
 
+/** NUM-206: sliding down the wall to the clear hang height before a pull-up that would start with his head in the roof. */
+let preSettle: { t: number; dur: number; y0: number; y1: number } | null = null;
+let preSettleDone = false;
+
+function tickPreSettle(S: Solid, dt: number, throttle: number): "climb" | "off" | "fall" {
+  const P = preSettle!;
+  if (throttle < MANTLE_BACK) {
+    // Pulling away lets go, like during the pull-up: drop from where he is, outside the wall.
+    preSettle = null;
+    const ux = S.ux, uz = S.uz;
+    end();
+    live.x -= ux * 0.4;
+    live.z -= uz * 0.4;
+    live.grounded = false;
+    live.climbCool = 0.6;
+    lastFall = { topY: live.y, ux, uz, isTerrain: false };
+    return "fall";
+  }
+  P.t = Math.min(P.dur, P.t + Math.max(0, dt));
+  const k = P.t / P.dur;
+  const e = k * k * (3 - 2 * k);
+  live.y = P.y0 + (P.y1 - P.y0) * e;
+  live.climbV = 0;
+  live.grounded = false;
+  live.speed = 0;
+  live.vx = 0;
+  tickHeroStamina(dt, false, false);
+  if (P.t >= P.dur) {
+    preSettle = null;
+    live.y = P.y1;
+    preSettleDone = true;
+    if (beginRoofMantle(S)) {
+      solid = S;
+      live.climbing = "cliff";
+      return "climb";
+    }
+    preSettleDone = false;
+  }
+  return "climb";
+}
+
 function beginRoofMantle(S: Solid): boolean {
   const h = S.house;
   if (!h || !roofShapeOf(h)) return false;
@@ -515,7 +557,20 @@ function beginRoofMantle(S: Solid): boolean {
     sx: live.x, sy: live.y, sz: live.z,
     ex: e.x, ey: e.y, ez: e.z, nx: e.nx, nz: e.nz, over: e.over, tall: HERO_TALL,
     roofY: (x, z) => roofSurfaceAt(h, x, z),
+    underY: (x, z) => roofUnderAt(h, x, z),
   });
+  if (mantle.settleT > 0 && !preSettleDone) {
+    // NUM-206: his head is already in the roof (grabbed from door height). Slide down the wall to the clear hang
+    // height over 0.1-0.15 s first; the pull-up itself starts only once he is clear.
+    preSettle = { t: 0, dur: mantle.settleT, y0: live.y, y1: mantle.sy };
+    mantle.active = false;
+    mantleOn = false;
+    mantleHouse = h;
+    live.climbV = 0;
+    live.grounded = false;
+    return true;
+  }
+  preSettleDone = false;
   mantleOn = true;
   mantleHouse = h;
   live.climbV = 0;
@@ -579,6 +634,7 @@ export function roofMantleNow(): { phase: string; t: number; ex: number; ey: num
 
 function tickSolid(dt: number, throttle: number, jump: boolean): "climb" | "off" | "fall" {
   const S = solid!;
+  if (preSettle) return tickPreSettle(S, dt, throttle);
   if (mantleOn) return tickMantle(dt, throttle);
   // NUM-135 PINE_CLIMB: holding on at the top of a pine. No stamina is used; pushing down climbs back down the trunk,
   // A (let go) still drops him through the normal drop path.

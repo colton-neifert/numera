@@ -11,7 +11,7 @@
  * The body origin is the feet. Nothing is allocated per frame: callers keep one Mantle and one MantlePose.
  */
 
-export type MantlePhase = "reach" | "hang" | "pull" | "knee" | "stand" | "done" | "dropped";
+export type MantlePhase = "settle" | "reach" | "hang" | "pull" | "knee" | "stand" | "done" | "dropped";
 
 export const MANTLE_T = { reach: 0.2, hang: 0.38, pull: 0.6, knee: 0.8, end: 0.9 } as const;
 
@@ -27,6 +27,8 @@ export type MantleInput = {
   over: number;
   tall: number;
   roofY: (x: number, z: number) => number;
+  /** NUM-206: world y of the lowest drawn part of the roof at (x, z), 0 when not under it. Enables the settle. */
+  underY?: (x: number, z: number) => number;
 };
 
 export type Mantle = {
@@ -39,6 +41,11 @@ export type Mantle = {
   over: number;
   tall: number;
   roofY: (x: number, z: number) => number;
+  underY?: (x: number, z: number) => number;
+  /** NUM-206: seconds spent sliding down to the hang height first (0 when he starts low enough). */
+  settleT: number;
+  /** Feet height he started at, before any settle. */
+  sy0: number;
   /** Signed distance of the start from the edge line along the outward normal (negative = under the overhang). */
   s0: number;
   lx: number; lz: number; ly: number;
@@ -63,7 +70,7 @@ export function createMantle(): Mantle {
   return {
     active: false, t: 0, phase: "done",
     sx: 0, sy: 0, sz: 0, ex: 0, ey: 0, ez: 0, nx: 0, nz: 1, over: 0.5, tall: 1.6,
-    roofY: () => 0, s0: 0, lx: 0, lz: 0, ly: 0, dx: 0, dz: 0, tx: 0, tz: 0, hangY: 0, outHang: 0.3,
+    roofY: () => 0, settleT: 0, sy0: 0, s0: 0, lx: 0, lz: 0, ly: 0, dx: 0, dz: 0, tx: 0, tz: 0, hangY: 0, outHang: 0.3,
   };
 }
 
@@ -84,6 +91,9 @@ export function startMantle(m: Mantle, i: MantleInput): Mantle {
   m.over = Math.max(0, i.over);
   m.tall = i.tall > 0.3 ? i.tall : 1.6;
   m.roofY = i.roofY;
+  m.underY = i.underY;
+  m.sy0 = i.sy;
+  m.settleT = 0;
   m.s0 = (i.sx - i.ex) * m.nx + (i.sz - i.ez) * m.nz;
   // Sideways offset from the edge point: kept for the whole pull-up so he never slides along the edge.
   m.tx = i.sx - i.ex - m.nx * m.s0;
@@ -99,6 +109,18 @@ export function startMantle(m: Mantle, i: MantleInput): Mantle {
   // Hang at the height he climbed to (never lower than his start: no dip), feet a bit under the edge.
   m.hangY = m.sy;
   m.outHang = Math.max(m.s0, OUT_MIN + 0.06 * m.tall);
+  // NUM-206: a pull-up that starts too high (his head already in the thick roof, e.g. grabbed from door height):
+  // slide down the wall to where his head is clear under the roof, over 0.1-0.15 s, then do the normal pull-up.
+  if (m.underY) {
+    const clear = settleHeight(m);
+    if (clear < m.sy - 0.005) {
+      const drop = m.sy - clear;
+      m.settleT = Math.max(0.1, Math.min(0.15, 0.08 + drop * 0.12));
+      m.sy = clear;
+      m.hangY = clear;
+      m.phase = "settle";
+    }
+  }
   buildPath(m);
   return m;
 }
@@ -111,7 +133,47 @@ const LIP_CLEAR = 0.1;
 /** Feet this far above the tiles while he brings a knee over and stands. */
 const TILE_CLEAR = 0.04;
 
-export function mantlePhaseAt(t: number): MantlePhase {
+const SETTLE_FR = [0.3, 0.55, 0.75, 0.97];
+
+/**
+ * NUM-206: highest feet height (<= start) at which no part of his body (centre and a 0.3 m ring, from 0.3 to 0.97 of
+ * his height) is inside the drawn roof, checked at his start spot and along the outward swing to the hang spot.
+ */
+function settleHeight(m0: Mantle): number {
+  const m = m0 as Mantle;
+  const under = m.underY!;
+  let y = m.sy;
+  const sFrom = Math.min(m.s0, m.outHang);
+  const sTo = Math.max(m.s0, m.outHang) + 0.05;
+  for (let s = sFrom; s <= sTo + 1e-6; s += 0.05) {
+    const cx = m.ex + m.nx * s + m.tx;
+    const cz = m.ez + m.nz * s + m.tz;
+    for (let k = -1; k < 12; k++) {
+      const a = (k * Math.PI) / 6;
+      const rr = k < 0 ? 0 : 0.3;
+      const x = cx + Math.cos(a) * rr;
+      const z = cz + Math.sin(a) * rr;
+      const top = m.roofY(x, z);
+      if (!(top > 0)) continue;
+      const un = under(x, z);
+      if (!(un > 0)) continue;
+      for (const fr of SETTLE_FR) {
+        // body point at y + fr*tall is inside the roof when un < point < top
+        const by = y + fr * m.tall;
+        if (by > un + 0.005 && by < top - 0.005) y = Math.min(y, un - 0.02 - fr * m.tall);
+      }
+    }
+  }
+  return y;
+}
+
+export function mantleEndT(m: Mantle): number {
+  return MANTLE_T.end + m.settleT;
+}
+
+export function mantlePhaseAt(t: number, settleT = 0): MantlePhase {
+  if (t < settleT) return "settle";
+  t -= settleT;
   if (t < MANTLE_T.reach) return "reach";
   if (t < MANTLE_T.hang) return "hang";
   if (t < MANTLE_T.pull) return "pull";
@@ -139,14 +201,14 @@ export function stepMantle(m: Mantle, dt: number, letGo: boolean, out: MantlePos
     return out;
   }
   if (m.active) {
-    m.t = Math.min(MANTLE_T.end, m.t + Math.max(0, dt));
-    m.phase = mantlePhaseAt(m.t);
+    m.t = Math.min(mantleEndT(m), m.t + Math.max(0, dt));
+    m.phase = mantlePhaseAt(m.t, m.settleT);
     if (letGo && mantleCanDrop(m)) {
       dropMantle(m);
       droppedPose(m, out);
       return out;
     }
-    if (m.t >= MANTLE_T.end) m.active = false;
+    if (m.t >= mantleEndT(m)) m.active = false;
   }
   sampleMantle(m, m.t, out);
   return out;
@@ -168,7 +230,7 @@ function droppedPose(m: Mantle, out: MantlePose) {
     out.y = surf;
     out.dropped = false;
     out.phase = "dropped";
-    out.u = m.t / MANTLE_T.end;
+    out.u = m.t / mantleEndT(m);
     out.done = true;
     (out as MantlePose & { onRoof?: boolean }).onRoof = true;
     out.yaw = Math.atan2(-m.nx, -m.nz);
@@ -179,7 +241,7 @@ function droppedPose(m: Mantle, out: MantlePose) {
   out.x = m.ex + m.nx * outS + m.tx;
   out.z = m.ez + m.nz * outS + m.tz;
   out.y = dropNow.y;
-  out.phase = "dropped"; out.u = m.t / MANTLE_T.end; out.done = true; out.dropped = true;
+  out.phase = "dropped"; out.u = m.t / mantleEndT(m); out.done = true; out.dropped = true;
   out.yaw = Math.atan2(-m.nx, -m.nz);
 }
 
@@ -282,7 +344,21 @@ function buildPath(m0: Mantle) {
 export function sampleMantle(m0: Mantle, t: number, out: MantlePose): MantlePose {
   const m = m0 as PathHolder;
   if (!m.ps) buildPath(m);
-  const tt = clamp(t, 0, MANTLE_T.end);
+  const st = m.settleT;
+  if (st > 0 && t < st) {
+    const k = clamp(t / st, 0, 1);
+    const e = k * k * (3 - 2 * k);
+    out.x = m.sx;
+    out.z = m.sz;
+    out.y = m.sy0 + (m.sy - m.sy0) * e;
+    out.phase = "settle";
+    out.u = clamp(t / mantleEndT(m), 0, 1);
+    out.yaw = Math.atan2(-m.nx, -m.nz);
+    out.done = false;
+    out.dropped = false;
+    return out;
+  }
+  const tt = clamp(t - st, 0, MANTLE_T.end);
   let k = 0;
   while (k < m.n - 2 && m.pt[k + 1] < tt) k++;
   const ta = m.pt[k], tb = m.pt[k + 1];
@@ -293,10 +369,10 @@ export function sampleMantle(m0: Mantle, t: number, out: MantlePose): MantlePose
   out.x = m.ex + m.nx * s + m.tx;
   out.z = m.ez + m.nz * s + m.tz;
   out.y = y;
-  out.phase = t >= MANTLE_T.end ? "done" : mantlePhaseAt(t);
-  out.u = clamp(t / MANTLE_T.end, 0, 1);
+  out.phase = t >= mantleEndT(m) ? "done" : mantlePhaseAt(t, st);
+  out.u = clamp(t / mantleEndT(m), 0, 1);
   out.yaw = Math.atan2(-m.nx, -m.nz);
-  out.done = t >= MANTLE_T.end;
+  out.done = t >= mantleEndT(m);
   out.dropped = false;
   return out;
 }
