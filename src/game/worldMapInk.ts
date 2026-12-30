@@ -41,7 +41,7 @@ export function parchmentLand(x: number, z: number, h: number, slope: number, ki
   // Forest: deeper olive wash.
   wash(c, [104, 124, 70], Math.min(1, bio.pine * 0.95) * 0.62);
   // Desert: warm ochre.
-  wash(c, [214, 178, 104], Math.min(1, bio.dry * 1.1) * 0.8);
+  wash(c, [208, 166, 88], Math.min(1, bio.dry * 1.15) * 0.95);
   // Marsh: dull grey-green with darker pools.
   if (marsh > 0.02) {
     wash(c, [118, 128, 92], marsh * 0.75);
@@ -113,7 +113,7 @@ export function waterDistance(land: Uint8Array, W: number, H: number): Float32Ar
 export function drawInkCoast(px: Uint8ClampedArray, land: Uint8Array, W: number, H: number, seaOnly?: Uint8Array) {
   const dist = waterDistance(land, W, H);
   const lines: [number, number, number][] = [
-    [1.0, 1.7, 0.95],
+    [1.2, 2.5, 1.0],
     [4.0, 1.0, 0.62],
     [7.2, 0.9, 0.38],
     [10.6, 0.8, 0.2],
