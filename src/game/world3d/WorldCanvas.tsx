@@ -515,7 +515,7 @@ import { beginDoorUse } from "./shopDoorStart";
 import { RestLedges } from "./restLedges";
 import { restLedgeFloor } from "./restLedgeRules";
 import { HEAVY_RATE } from "./heavySword";
-import { beginMelee, currentMeleeId, isSpearGear, melee, meleeRate, worldMeleeBlocked, markWorldMelee } from "./meleeFeel";
+import { beginMelee, canBufferSwing, canChainSwing, COMBO_WINDOW_S, currentMeleeId, isSpearGear, melee, meleeRate, worldMeleeBlocked, markWorldMelee } from "./meleeFeel";
 import { camFollowStep } from "./cameraFollow";
 import { installMemShare, memShareOn } from "./memShare";
 import { MemSharePass } from "./MemSharePass";
@@ -5741,7 +5741,16 @@ function Player({
           live.x = rh.x;
           live.z = rh.z;
         }
-        if (live.swingU >= 1) {
+        const chainNow =
+          !live.sneakStrike &&
+          canChainSwing(
+            live.swingBuf,
+            live.swingU,
+            melee.hitShown,
+            melee.active && !melee.spear && canBufferSwing(live.holding, live.swingKind),
+            bounce.on,
+          );
+        if (live.swingU >= 1 || chainNow) {
           live.swinging = false;
           live.swingU = 0;
           live.swingEndAt = live.playT;
@@ -5767,8 +5776,11 @@ function Player({
       // Run 554A (NUM-95): no sword on horseback, on the kite, on a pig, or while holding a chicken.
       const swordLock = swordLocked({ mounted: live.mounted || live.wildRide >= 0, gliding: live.gliding, carryHen: live.carry === "cucco", pigRide: live.pigRide, raft: live.raft });
       if (swordLock && (live.holding === "sword" || live.holding === "axe")) wantSwing = false;
-      // Run 294 HEAVY_SWORD: a press late in a cut is kept and chains the next cut of the combo when this one ends.
-      if (wantSwing && live.swinging && live.swingKind < 3 && ((live.swingU > 0.3 && heavySword()) || (melee.active && melee.spear))) {
+      // NUM-233: every press during a melee attack is kept, and the next cut starts as soon as this hit is done.
+      if (
+        wantSwing && live.swinging && (melee.active || live.swingKind < 3) &&
+        (canBufferSwing(live.holding, live.swingKind) || (melee.active && melee.spear)) && !live.sneakStrike
+      ) {
         live.swingBuf = true;
         wantSwing = false;
       } else if (!live.swinging && live.swingBuf) {
@@ -6016,7 +6028,7 @@ function Player({
           // Run 294 HEAVY_SWORD: with the sword, standing or walking, it is the 3-cut combo (cut, backhand, overhead
           // finisher); a pause of ~0.75 s starts it over at the first cut.
           const heavy = heavySword();
-          const step = heavy && live.playT - live.swingEndAt > 0.75 ? 0 : live.combo;
+          const step = heavy && live.playT - live.swingEndAt > COMBO_WINDOW_S ? 0 : live.combo;
           // Run 427 JUMP_SLAM: a swing pressed while airborne (a jump, then the sword button) is the two-handed slam.
           const spearNow = isSpearGear(GEAR[meleeGear() ?? ""]);
           const airSlam = !spearNow && heavy && live.blade !== "knife" && live.holding === "sword" && !live.grounded && !live.swim && !live.climbing && !live.mounted && !live.hop && live.y - heightAt(live.x, live.z) > 0.15;

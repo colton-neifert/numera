@@ -1,7 +1,7 @@
 /** NUM-233: hero melee timing and one-hit-per-attack tracking. */
 
 /** Legacy light / knife swing rate (progress per second). */
-export const LIGHT_SWING_RATE = 4.8;
+export const LIGHT_SWING_RATE = 6.2;
 /** One spear stab, including pulling back and returning to ready. */
 export const STAB_RATE = 8;
 
@@ -13,6 +13,18 @@ export function meleeRate(spear: boolean, kind: number, heavy: boolean, bladeRat
   if (spear) return STAB_RATE;
   if (kind === 3) return 3.2 * bladeRate;
   return (heavy ? heavyRates[kind] ?? 3 : LIGHT_SWING_RATE) * bladeRate;
+}
+
+/** A buffered follow-up may start once the current swing has finished its active hit window. */
+export const CHAIN_AT = 0.78;
+export const COMBO_WINDOW_S = 1.5;
+
+export function canBufferSwing(holding: string | null | undefined, kind: number): boolean {
+  return (holding === "sword" || holding === "axe") && kind !== 3;
+}
+
+export function canChainSwing(buffered: boolean, u: number, hitShown: boolean, swingingWeapon: boolean, bounced: boolean): boolean {
+  return buffered && swingingWeapon && hitShown && !bounced && u >= CHAIN_AT;
 }
 
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
