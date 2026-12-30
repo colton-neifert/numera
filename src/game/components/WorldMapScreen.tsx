@@ -431,11 +431,9 @@ function illustrate(c: HTMLCanvasElement) {
   }
   for (const t of feat.trees) drawTree(g, mpx(t.x), mpz(t.z), t.kind, t.s, t.tone);
   const houses = feat.houses.filter((hs) => hs.town !== "oakstead").map((hs) => ({ ...hs }));
-  // NUM-187: Alderhaven as a small ink village just beside its marker; New Town at (300, 460).
+  // NUM-187: Alderhaven as a small ink village just beside its marker.
   const alder: [number, number, number][] = [[-62, -6, 1.25], [-46, 6, 1.6], [-58, 18, 1.15], [50, -10, 1.2], [66, 2, 1.3], [54, 16, 1.15]];
   for (const [dx, dz, sc] of alder) houses.push({ x: ALDERHAVEN_SITE.x + dx, z: ALDERHAVEN_SITE.z + dz, s: sc, roof: "#b98a55", town: "alderhaven" });
-  const newTown: [number, number, number][] = [[-30, -8, 1.2], [-12, -16, 1.3], [8, -10, 1.6], [28, -4, 1.2], [-20, 12, 1.15], [4, 14, 1.25], [24, 16, 1.1], [-2, 0, 1.1]];
-  for (const [dx, dz, sc] of newTown) houses.push({ x: 300 + dx, z: 460 + dz, s: sc, roof: "#b98a55", town: "newtown" });
   type Item = { z: number; draw: () => void };
   const items: Item[] = [];
   for (const hs of houses) items.push({ z: hs.z, draw: () => drawHouse(g, mpx(hs.x), mpz(hs.z), hs.s, hs.roof) });
@@ -638,6 +636,11 @@ export function WorldMapScreen() {
 }
 
 /** Current view of the tilted map for a canvas of this size. */
+function villageScale(dpr: number, cw: number, zoom: number) {
+  const fit = cw / dpr < 600 ? 0.68 : 1;
+  return dpr * fit * Math.min(1.65, 1 + Math.max(0, zoom - 1) * 0.22);
+}
+
 export function currentMapView(cw: number, ch: number, dpr: number): MapView {
   const pan = clampPan({ W, H, cw, ch, dpr, zoom: mapView.zoom, panU: mapView.panU, panV: mapView.panV });
   return { W, H, cw, ch, dpr, zoom: mapView.zoom, panU: pan.panU, panV: pan.panV };
@@ -731,7 +734,7 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
   {
     const c = P(CITY.x, CITY.z);
     const rr = Math.max(4 * dpr, CITY_R * pxPerM);
-    mapLabels.push({ text: CITY_NAME, x: c.x, y: c.y, style: "town", r: rr * 0.8, priority: 2 });
+    mapLabels.push({ text: CITY_NAME, x: c.x, y: c.y, style: "town", r: rr * 0.8, priority: 2, prefer: "right" });
     labelBlocks.push({ x0: c.x - rr, y0: c.y - rr * 0.7, x1: c.x + rr, y1: c.y + rr * 0.7 });
   }
 
@@ -744,7 +747,7 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
     const labels: { text: string; x: number; z: number; kind: "region" | "sea" | "island" | "town" }[] = [
       { text: "Westland", x: -3150, z: -1180, kind: "region" },
       { text: "Eastreach", x: 3260, z: -1480, kind: "region" },
-      { text: "Frostreach", x: -220, z: 2050, kind: "region" },
+      { text: "Frostreach", x: -220, z: 1830, kind: "region" },
       { text: "The Middle Sound", x: 1920, z: -880, kind: "sea" },
       { text: "Silverleaf Woods", x: 2730, z: 510, kind: "region" },
       { text: "Pinewood", x: -1240, z: 360, kind: "region" },
@@ -753,16 +756,25 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
     ];
     for (const lb of labels) {
       if (wokeNames.has(lb.text)) continue;
-      if (wokeStations.some((ws) => Math.hypot(ws.x - lb.x, ws.z - lb.z) < 420)) continue;
+      if (lb.kind !== "region" && lb.kind !== "sea" && wokeStations.some((ws) => Math.hypot(ws.x - lb.x, ws.z - lb.z) < 420)) continue;
       const lp = P(lb.x, lb.z);
-      const tw = 60 * dpr;
-      if ((view.zoom ?? 1) > 1 && (lp.x < -tw || lp.x > cw + tw || lp.y < -20 * dpr || lp.y > ch + 20 * dpr)) continue;
-      mapLabels.push({ text: lb.text, x: lp.x, y: lp.y, style: lb.kind === "town" ? "town" : "cursive", r: lb.kind === "town" ? ar * 0.6 : 0, priority: lb.kind === "town" ? 2 : 4 });
+      const tw = 100 * dpr;
+      if ((view.zoom ?? 1) > 1 && (lp.x < -tw || lp.x > cw + tw || lp.y < -40 * dpr || lp.y > ch + 40 * dpr)) continue;
+      const major = ["Westland", "Eastreach", "Frostreach", "The Middle Sound"].includes(lb.text);
+      mapLabels.push({ text: lb.text, x: lp.x, y: lp.y, style: lb.kind === "town" ? "town" : major ? "region" : "cursive", r: lb.kind === "town" ? ar * 0.6 : 0, priority: major ? 0 : lb.kind === "town" ? 2 : 4 });
     }
     void ap;
   }
 
   if (baked) drawOakstead(g, P(OAKSTEAD.x, OAKSTEAD.z), P(live.x, live.z), dpr, cw, view.zoom ?? 1, false);
+
+  // New Town: a readable cluster of houses at its actual place, like the Oakstead symbol.
+  if (baked) {
+    const nt = P(300, 460);
+    const k = villageScale(dpr, cw, view.zoom ?? 1);
+    const houses: [number, number, boolean][] = [[-13, -6, false], [0, -10, true], [13, -5, false], [-17, 6, true], [-3, 3, false], [11, 7, false]];
+    houses.forEach(([x, y, tall], i) => inkHouse(g, nt.x + x * k, nt.y + y * k, k * 1.3, { flip: i % 2 === 0, tall, roofShade: i % 3 === 0 ? "#a96f45" : "#b98a55" }));
+  }
 
   // Markers: awakened stations and the hero only.
   const quests = useGame.getState().quests;
@@ -794,7 +806,12 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
     g.lineTo(p.x - r * 0.45, p.y);
     g.closePath();
     g.fill();
-    mapLabels.push({ text: mk.name, x: p.x, y: p.y, style: "station", r: r + 1 * dpr, priority: 1 });
+    const natural = /wood|marsh|dunes|isle|island|cay|atoll|canyon/i.test(mk.name) || mk.name === "Pinewood";
+    const style = mk.name === "Frostreach" ? "region" : natural ? "cursive" : ["Oakstead", "Alderhaven", "Sunreach", "Far Savanna"].includes(mk.name) ? "town" : "station";
+    const prefer = mk.name === "Ember Peak" ? "left" : mk.name === "Hush Wood" ? "above" : mk.name === "Ringhold Gate" ? "right" : mk.name === "Oakstead" ? "above" : mk.name === "Wind Cliff" ? "right" : undefined;
+    // Frostreach keeps its large regional name away from the station, on the open snow to the north.
+    const north = mk.name === "Frostreach" && (view.zoom ?? 1) <= 1 ? P(-450, 1800) : p;
+    mapLabels.push({ text: mk.name, x: north.x, y: north.y, style, r: north === p ? r + 1 * dpr : 0, priority: style === "region" ? 0 : 1, prefer });
     labelBlocks.push({ x0: p.x - r, y0: p.y - r, x1: p.x + r, y1: p.y + r });
   }
 
@@ -847,10 +864,31 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
       const op = P(OAKSTEAD.x, OAKSTEAD.z);
       mapLabels.push({ text: "Oakstead", x: op.x, y: op.y, style: "town", r: 22 * dpr, priority: 2 });
     }
-    // Leave room for the coming "New Town" name just right of Oakstead, near Wind Cliff.
     {
       const nt = P(300, 460);
-      labelBlocks.push({ x0: nt.x - 34 * dpr, y0: nt.y - 12 * dpr, x1: nt.x + 34 * dpr, y1: nt.y + 12 * dpr });
+      const k = villageScale(dpr, cw, view.zoom ?? 1);
+      labelBlocks.push({ x0: nt.x - 25 * k, y0: nt.y - 20 * k, x1: nt.x + 25 * k, y1: nt.y + 10 * k });
+      if (baked && !stations.some((m) => m.name === "New Town")) {
+        mapLabels.push({ text: "New Town", x: nt.x, y: nt.y - 5 * k, style: "town", r: 17 * k, priority: 0.5, prefer: "left" });
+      }
+      const op = P(OAKSTEAD.x, OAKSTEAD.z);
+      labelBlocks.push({ x0: op.x - 31 * k, y0: op.y - 33 * k, x1: op.x + 31 * k, y1: op.y + 6 * k });
+      const rect = (x0: number, z0: number, x1: number, z1: number) => {
+        const a = P(x0, z0), b = P(x1, z1);
+        labelBlocks.push({ x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) });
+      };
+      if (baked) {
+        rect(-1300, 330, -620, 870); // Ember Peak volcano and smoke
+        rect(1710, -555, 2150, -90); // Duskspire castle
+        rect(2560, -560, 2800, -350); // Alderhaven houses
+        rect(2510, -130, 2660, 20); // Alderhaven inn
+        rect(2830, 2180, 3770, 3220); // compass rose
+        rect(-3200, 1920, -2020, 2600); // sea serpent
+      }
+    }
+    {
+      const cp = P(worldMap.cx, worldMap.cz);
+      labelBlocks.push({ x0: cp.x - 8 * dpr, y0: cp.y - 8 * dpr, x1: cp.x + 8 * dpr, y1: cp.y + 8 * dpr });
     }
     const hp = P(live.x, live.z);
     labelBlocks.push({ x0: hp.x - 16 * dpr, y0: hp.y - 16 * dpr, x1: hp.x + 16 * dpr, y1: hp.y + 14 * dpr });

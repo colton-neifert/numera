@@ -14,6 +14,13 @@ export function mapFontsReady() {
   return ready;
 }
 
+/** Offline renderers that register the bundled fonts themselves can mark them ready before drawing. */
+export function markMapFontsReady() {
+  started = true;
+  ready = true;
+  epoch++;
+}
+
 /** Changes when the fonts finish loading, so the map redraws with them. */
 export function mapFontEpoch() {
   return epoch;
