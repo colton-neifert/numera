@@ -700,6 +700,38 @@ export function SledHill() {
 }
 
 /** The kicker: packed snow wedge with board edges and two blue marker poles (reads from the top of the run). */
+/** The shield under the hero when sledding outside the original Sled Hill ride. */
+export function FreeSledShield() {
+  const ref = useRef<THREE.Group>(null);
+  useFrame(() => {
+    const m = ref.current;
+    if (!m) return;
+    const s = live.sled;
+    m.visible = Boolean(s?.free);
+    if (!s?.free) return;
+    m.position.set(live.x, live.y - 0.12, live.z);
+    m.rotation.order = "YXZ";
+    const fx = -Math.sin(live.yaw), fz = -Math.cos(live.yaw);
+    const h0 = heightAt(live.x, live.z), h1 = heightAt(live.x + fx * 0.6, live.z + fz * 0.6);
+    const grade = (h1 - h0) / 0.6;
+    // Local -Z is forward: a positive X rotation raises -Z.
+    const pitch = s.hop < 0.05 && Number.isFinite(grade) && Math.abs(grade) < 1.5 ? Math.atan(grade) : 0;
+    m.rotation.set(pitch, live.yaw, 0);
+  });
+  return (
+    <group ref={ref} visible={false} name="free-shield-sled">
+      <mesh rotation={[-Math.PI / 2, 0, 0]} scale={[0.55, 0.75, 1]}>
+        <circleGeometry args={[1, 18]} />
+        <meshStandardMaterial color="#6a7a8a" metalness={0.5} roughness={0.4} side={THREE.DoubleSide} />
+      </mesh>
+      <mesh position={[0, -0.03, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[0.6, 0.8, 1]}>
+        <ringGeometry args={[0.92, 1, 18]} />
+        <meshStandardMaterial color="#c8a040" metalness={0.6} side={THREE.DoubleSide} />
+      </mesh>
+    </group>
+  );
+}
+
 function SledRampArt() {
   const geo = useMemo(() => {
     const R = SLED_RAMP;

@@ -1,3 +1,4 @@
+import { resetSledCombo, sledComboFinish, sledComboJump, watchSledCombo } from "./sledCombo";
 import { invertRightStickX, invertRightStickY, padAwareLookX, padAwareLookY } from "./cameraSettings";
 import { closeWorldMap, openWorldMap, worldMap } from "./worldMap"; // NUM-54 View map
 import { splitCoop, p1PadIndex } from "./world3d/splitCoop";
@@ -137,6 +138,7 @@ let busyEndAt = 0;
  * used to come back as a jump/swing/talk on the next frame) and releases one-shot holds.
  */
 export function flushInputs() {
+  resetSledCombo();
   busyEndAt = performance.now();
   (window as unknown as { __inputFlushAt?: number }).__inputFlushAt = busyEndAt;
   for (const k of Object.keys(touchState) as (keyof typeof touchState)[]) {
@@ -242,6 +244,18 @@ export function queueJump() {
   if (kneeLive.playing) return;
   touchState.jumpQueued = true;
   jumpPressAt = live.playT;
+  sledComboJump(!live.sled && Boolean(live.hasShield) && !live.paused && !live.talking && isShieldHeld());
+}
+
+/** Keyboard / touch attack, or gamepad B, completes the shield sled combo. */
+let sledAttackBlocked = false;
+export function trySledCombo(gamepad = false): boolean {
+  if (kneeLive.playing) return false;
+  const held = (gamepad ? touchState.lbShieldHeld : isShieldHeld()) && Boolean(live.hasShield) && !live.paused && !live.talking && !live.ocarina;
+  if (!sledComboFinish(held)) return false;
+  touchState.jumpQueued = false;
+  sledAttackBlocked = true;
+  return true;
 }
 
 let jumpPressAt = -9;
@@ -414,6 +428,7 @@ export function applyFieldPad(tick: { actions: PadAction[]; look: { lookX: numbe
     else if (a.type === "aHold") padAHold(a.held);
     else if (a.type === "jump") queueJump(); // Y
     else if (a.type === "mountBurst") {
+      if (trySledCombo(true)) continue;
       // B: gallop burst on a ride, otherwise use the selected item (that used to be Y).
       if (live.mounted) {
         if (live.rideKind === "bike") queueWheelie();
@@ -430,6 +445,7 @@ export function applyFieldPad(tick: { actions: PadAction[]; look: { lookX: numbe
         touchState.swingHeld = true;
       } else touchState.swingHeld = false;
     } else if (a.type === "useItem") {
+      if (trySledCombo(true)) continue;
       if (live.mounted && live.rideKind === "bike") queueWheelie();
       else useSelectedPadItem();
     }
@@ -520,6 +536,11 @@ export function aimLookY(): number {
   return Number.isFinite(y) ? y : 0;
 }
 
+/** Forget an unfinished combo if the player lets go of the shield between presses. */
+export function updateSledCombo() {
+  watchSledCombo(isShieldHeld());
+}
+
 export function isShieldHeld(): boolean {
   if (kneeLive.playing) return false;
   // NUM-115 FLUTE_LOCK: no shield guard while playing the flute.
@@ -535,6 +556,10 @@ export function isBrakeHeld(): boolean {
 
 export function isSwingHeld(): boolean {
   if (kneeLive.playing) return false;
+  if (sledAttackBlocked) {
+    if (isHeld("KeyV") || touchState.swingHeld) return false;
+    sledAttackBlocked = false;
+  }
   // NUM-115 FLUTE_LOCK: no sword charge / attack while playing the flute.
   if (live.ocarina) return false;
   return isHeld("KeyV") || touchState.swingHeld;
@@ -542,6 +567,8 @@ export function isSwingHeld(): boolean {
 
 export function queueSwing() {
   if (kneeLive.playing) return;
+  sledAttackBlocked = false;
+  watchSledCombo(false);
   touchState.swingQueued = true;
 }
 
@@ -710,6 +737,7 @@ export function noteUp(letter: string) {
 }
 
 function resetInputForKneeBall() {
+  resetSledCombo();
   clearQueuedInput();
   if (typeof window !== "undefined") flushInputs();
   for (const code of heldKeys) if (!KNEE_MOVE_KEYS.has(code)) kneeSuppressed.add(code);
@@ -867,7 +895,7 @@ export function bindGameKeys(): () => void {
         queueSwing();
       }
       if (e.code === "KeyV") {
-        queueSwing();
+        if (!trySledCombo()) queueSwing();
         touchState.swingHeld = true;
       }
       if (e.code === "KeyC" && !e.repeat && live.mounted && live.rideKind === "bike") queueWheelie();
@@ -951,6 +979,7 @@ export function bindGameKeys(): () => void {
     if (NOTE_LETTER[e.code]) noteUp(NOTE_LETTER[e.code]!);
   };
   const clear = () => {
+    resetSledCombo();
     heldKeys.clear();
     kneePhysicalKeys.clear();
     kneeSuppressed.clear();

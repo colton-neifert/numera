@@ -64,6 +64,10 @@ import { collideSparkShelf, sparkPath, sparkWayOpen } from "./sparkRules";
 import { softDot } from "./softDot";
 import { SledGate, SledHill, collideSled, collideSledGate, onSledHill, stepSled, trySledJump, watchIsleSled } from "./sledHill";
 import { sledFlipPose } from "./sledShape";
+import { FreeSledShield } from "./sledHill";
+import { consumeSledCombo } from "../sledCombo";
+import { startFreeSled, stepFreeSled } from "./freeSled";
+import { updateSledCombo } from "../input";
 import { FLIP_G, FLIP_LAND, FLIP_PRE, FLIP_RFOOT, FLIP_VY, backflipPose, flipArcY, flipSpin } from "./heroFlip";
 import { LEAP_AX, LeapfrogBoy, boyAt, startLeap, stepLeap } from "./leapfrog";
 import { CHEST_TIMES, chestKindOf } from "./chestFeel";
@@ -3865,6 +3869,80 @@ function Player({
     tryHouse(live.x, live.z, worldId);
 
     const hut = live.house ? HOUSES.find((h) => h.id === live.house) : null;
+    const freeGroundCache = { ground: 0, terrain: 0, sink: 0 };
+    const heroGroundHere = () => {
+      // Roof perches are for the outside. Indoors (except the tree house, whose floor *is* that perch) they
+      // lifted you to the roof line, so shops and cottages showed a floating hero and a camera above the walls.
+      // Run 58: never while riding: the rider was lifted onto cottage roof edges and floated 2 m over the horse.
+      const perch = worldId === "meadow" && !live.mounted && (!live.house || live.house === "yours") ? roofAt(live.x, live.z, worldId) : 0;
+      // Run 487 ROOF_WALK: standing on a roof, follow the tiles up the slope. On a slow frame one step up the pitch
+      // rises more than 0.42 m, the roof stopped being his floor and he fell through it and off the house.
+      const roofStep = perch > 0 && live.grounded && !live.climbing && perch - live.y < 1.6 ? 1.6 : 0.42;
+      const terrain0 = live.realm === "crystal" ? heightAt(CRYSTAL_AT.x, CRYSTAL_AT.z) : live.realm === TREASURE_REALM ? heightAt(TREASURE_AT.x, TREASURE_AT.z) : live.house || live.dungeon || live.flat || live.realm === "waystone" || (ISLAND_ON && inWayZone(live.x, live.z)) ? heightAt(live.x, live.z) : sampleH(live.x, live.z) - grottoDrop(live.x, live.z);
+      const terrain = terrain0 + (worldId === "meadow" && !live.house && !live.dungeon ? terraceLift(live.x, live.z) + houseLift(live.x, live.z) + (FIELD_LEDGES_ACTIVE ? fieldLedgeLift(live.x, live.z) : 0) + oakHillFallCliffLift(live.x, live.z) : 0);
+      const logTop = worldId === "meadow" && !live.house ? creekLift(live.x, live.z) : 0;
+      // NUM-172: once the slab puzzle is solved, the raised slab is a dry floor across the gorge river.
+      const slabDeck = worldId === "meadow" && !live.house && onGorgeSlab(live.x, live.z) && Boolean(useGame.getState().quests?.canyonSlab) ? gorgeSlabDeckY() : null;
+      const ledge = worldId === "meadow" && !live.house ? ledgeLift(live.x, live.z) : 0;
+      const traps = trapHeight(live.x, live.z);
+      const sink = trapSink();
+      // Brief 20 phase 9a: a temple floor can dip below 0 (the Reed Crypt's pool), so the "no extra floor here"
+      // terms must not clamp it back up to 0 there.
+      const lo = live.dungeon ? -99 : 0;
+      let ground =
+        Math.max(
+          terrain + (live.flat ? 0 : climbOnRocks(live.x, live.z)) + (hut ? innStairLift(hut, live.x, live.z) + townGalleryLift(hut, live.x, live.z) : 0) + logTop + traps + ledge,
+          slabDeck ?? lo,
+          live.dungeon ? lo : perch > live.y + roofStep && live.house !== "yours" ? 0 : perch,
+          // The lowered drawbridge is a floor of its own over the moat and through the gate passage.
+          // Run 158 UNDER_DECKS: a deck is your floor only from its own level (walk under a bridge, not onto it).
+          worldId === "meadow" && !live.house && onDrawbridge(live.x, live.z) && live.y > drawbridgeDeckY() - 0.42 ? drawbridgeDeckY() : lo,
+          // Run 33: the arched stone bridge over the east stream.
+          worldId === "meadow" && !live.house && onStreamBridge(live.x, live.z) && live.y > streamBridgeDeck(live.x) - 0.42 ? streamBridgeDeck(live.x) : lo,
+          // Run 490 PROP_TOPOUT: the top of a crate, the abandoned cart or the hay stack is a floor once he is up on it.
+          worldId === "meadow" && !live.house && propPerch(live.x, live.z) > 0 && live.y > propPerch(live.x, live.z) - 0.3 ? propPerch(live.x, live.z) : lo,
+          // NUM-89 Run 552 TREE_CLIMB: a drawn tree's branch ring is a floor once he has climbed up onto it.
+          !isDungeon(worldId) && !live.house && live.y > terrain + 1 ? branchFloor(live.x, live.z, live.y, lo) : lo,
+          // Run 331 KEEP_BROOK: the plank bridge over the keep-road brook (same rule: a floor only from its own level).
+          worldId === "meadow" && !live.house && onKeepBridge(live.x, live.z) && live.y > keepBridgeDeck(live.z) - 0.42 ? keepBridgeDeck(live.z) : lo,
+          worldId === "meadow" && !live.house ? ladderDeckFloor(live.x, live.z, live.y) : lo,
+          // Run 419 REST_LEDGES: rock shelves part-way up the tall cliffs (a floor only from their own level).
+          worldId === "meadow" && !live.house ? restLedgeFloor(live.x, live.z, live.y) || lo : lo,
+          // Far Tower ledge fix: the little balcony by the high door holds him once he is up at its level.
+          worldId === "meadow" && !live.house ? farBalconyFloor(live.x, live.z, live.y, heightAt(FD_TOWER.x, FD_TOWER.z) - FD_GROUP_SINK) || lo : lo,
+        ) + sink;
+      // Run 426 BIG_LAKES: the big lakes' beds dip under 0 (no decks or ledges there), so the bed is the floor, not 0.
+      if (worldId === "meadow" && !live.house && !live.dungeon && inBigLake(live.x, live.z)) ground = terrain + sink;
+      // NUM-8 COAST (Run 535): the same out past the island beach, so he wades down into the sea instead of walking on air.
+      if (worldId === "meadow" && !live.house && !live.dungeon && inIslandSea(live.x, live.z)) ground = terrain + sink;
+      // NUM-163: past the rim the sea has poured away; no floor until the fall respawn catches him.
+      if (ISLAND_ON && worldId === "meadow" && !live.house && !live.dungeon && edgeSD(live.x, live.z) > 0) ground = -600;
+      freeGroundCache.ground = ground;
+      freeGroundCache.terrain = terrain;
+      freeGroundCache.sink = sink;
+      return freeGroundCache;
+    };
+    const freeSledWorld = {
+      ground: (x: number, z: number, y: number) => freeSledFloorAt(x, z, y),
+      collide: (x: number, z: number) => collideWorld(x, z, worldId, rt),
+      water: (x: number, z: number) => worldId === "meadow" && !live.house && !live.dungeon &&
+        !onDrawbridge(x, z) && !onStreamBridge(x, z) && !onKeepBridge(x, z) &&
+        (standingInWater(x, z) || inIslandSea(x, z) || inBigLake(x, z)) &&
+        !(onGorgeSlab(x, z) && useGame.getState().quests?.canyonSlab),
+    };
+    const freeSledFloorAt = (x: number, z: number, y: number) => {
+      const ox = live.x, oz = live.z, oy = live.y;
+      try {
+        live.x = x;
+        live.z = z;
+        live.y = y;
+        return heroGroundHere().ground;
+      } finally {
+        live.x = ox;
+        live.z = oz;
+        live.y = oy;
+      }
+    };
     if (hut && (hut.kind === "home" || hut.kind === "inn" || hut.id === "yours")) {
       const bunk = bunkSpots(hut);
       const dTop = Math.hypot(live.x - bunk.top.x, live.z - bunk.top.z);
@@ -4379,7 +4457,7 @@ function Player({
       // Run 150 SHIELD_KNEEL (OoT): shield up on foot = kneel behind it. No walking or turning; up/down on the
       // stick only tilts the shield (up = raised to the sky, down = low to the ground).
       // Run 158 b35: on Sled Hill, raising the shield while already running keeps him running with it out (to jump onto it).
-      const sledRun = onSledHill() && Math.abs(live.speed) > 1.2 && Math.abs(wish) > 0.3;
+      const sledRun = (live.sled?.free || onSledHill()) && Math.abs(live.speed) > 1.2 && Math.abs(wish) > 0.3;
       live.shieldKneel = Boolean(live.shieldUp && live.hasShield && live.grounded && !live.mounted && !live.swim && !live.climbing && !sledRun);
       if (live.shieldKneel) {
         live.shieldTilt += (Math.max(-1, Math.min(1, throttle)) - live.shieldTilt) * Math.min(1, dt * 8);
@@ -5059,6 +5137,12 @@ function Player({
         live.speed = 0;
         sfx.select?.();
       }
+      updateSledCombo();
+      if (consumeSledCombo() && !freeze && startFreeSled(freeSledWorld, worldId)) {
+        consumeJump();
+        vy.current = 0;
+        sfx.jump();
+      }
       if (!freeze && live.climbing?.startsWith("wall:") && consumeJump()) {
         dropWall();
         vy.current = 3.2;
@@ -5181,52 +5265,9 @@ function Player({
       }
     }
     {
-      // Roof perches are for the outside. Indoors (except the tree house, whose floor *is* that perch) they
-      // lifted you to the roof line, so shops and cottages showed a floating hero and a camera above the walls.
-      // Run 58: never while riding: the rider was lifted onto cottage roof edges and floated 2 m over the horse.
-      const perch = worldId === "meadow" && !live.mounted && (!live.house || live.house === "yours") ? roofAt(live.x, live.z, worldId) : 0;
-      // Run 487 ROOF_WALK: standing on a roof, follow the tiles up the slope. On a slow frame one step up the pitch
-      // rises more than 0.42 m, the roof stopped being his floor and he fell through it and off the house.
-      const roofStep = perch > 0 && live.grounded && !live.climbing && perch - live.y < 1.6 ? 1.6 : 0.42;
-      const terrain0 = live.realm === "crystal" ? heightAt(CRYSTAL_AT.x, CRYSTAL_AT.z) : live.realm === TREASURE_REALM ? heightAt(TREASURE_AT.x, TREASURE_AT.z) : live.house || live.dungeon || live.flat || live.realm === "waystone" || (ISLAND_ON && inWayZone(live.x, live.z)) ? heightAt(live.x, live.z) : sampleH(live.x, live.z) - grottoDrop(live.x, live.z);
-      const terrain = terrain0 + (worldId === "meadow" && !live.house && !live.dungeon ? terraceLift(live.x, live.z) + houseLift(live.x, live.z) + (FIELD_LEDGES_ACTIVE ? fieldLedgeLift(live.x, live.z) : 0) + oakHillFallCliffLift(live.x, live.z) : 0);
-      const logTop = worldId === "meadow" && !live.house ? creekLift(live.x, live.z) : 0;
-      // NUM-172: once the slab puzzle is solved, the raised slab is a dry floor across the gorge river.
-      const slabDeck = worldId === "meadow" && !live.house && onGorgeSlab(live.x, live.z) && Boolean(useGame.getState().quests?.canyonSlab) ? gorgeSlabDeckY() : null;
-      const ledge = worldId === "meadow" && !live.house ? ledgeLift(live.x, live.z) : 0;
-      const traps = trapHeight(live.x, live.z);
-      const sink = trapSink();
-      // Brief 20 phase 9a: a temple floor can dip below 0 (the Reed Crypt's pool), so the "no extra floor here"
-      // terms must not clamp it back up to 0 there.
-      const lo = live.dungeon ? -99 : 0;
-      let ground =
-        Math.max(
-          terrain + (live.flat ? 0 : climbOnRocks(live.x, live.z)) + (hut ? innStairLift(hut, live.x, live.z) + townGalleryLift(hut, live.x, live.z) : 0) + logTop + traps + ledge,
-          slabDeck ?? lo,
-          live.dungeon ? lo : perch > live.y + roofStep && live.house !== "yours" ? 0 : perch,
-          // The lowered drawbridge is a floor of its own over the moat and through the gate passage.
-          // Run 158 UNDER_DECKS: a deck is your floor only from its own level (walk under a bridge, not onto it).
-          worldId === "meadow" && !live.house && onDrawbridge(live.x, live.z) && live.y > drawbridgeDeckY() - 0.42 ? drawbridgeDeckY() : lo,
-          // Run 33: the arched stone bridge over the east stream.
-          worldId === "meadow" && !live.house && onStreamBridge(live.x, live.z) && live.y > streamBridgeDeck(live.x) - 0.42 ? streamBridgeDeck(live.x) : lo,
-          // Run 490 PROP_TOPOUT: the top of a crate, the abandoned cart or the hay stack is a floor once he is up on it.
-          worldId === "meadow" && !live.house && propPerch(live.x, live.z) > 0 && live.y > propPerch(live.x, live.z) - 0.3 ? propPerch(live.x, live.z) : lo,
-          // NUM-89 Run 552 TREE_CLIMB: a drawn tree's branch ring is a floor once he has climbed up onto it.
-          !isDungeon(worldId) && !live.house && live.y > terrain + 1 ? branchFloor(live.x, live.z, live.y, lo) : lo,
-          // Run 331 KEEP_BROOK: the plank bridge over the keep-road brook (same rule: a floor only from its own level).
-          worldId === "meadow" && !live.house && onKeepBridge(live.x, live.z) && live.y > keepBridgeDeck(live.z) - 0.42 ? keepBridgeDeck(live.z) : lo,
-          worldId === "meadow" && !live.house ? ladderDeckFloor(live.x, live.z, live.y) : lo,
-          // Run 419 REST_LEDGES: rock shelves part-way up the tall cliffs (a floor only from their own level).
-          worldId === "meadow" && !live.house ? restLedgeFloor(live.x, live.z, live.y) || lo : lo,
-          // Far Tower ledge fix: the little balcony by the high door holds him once he is up at its level.
-          worldId === "meadow" && !live.house ? farBalconyFloor(live.x, live.z, live.y, heightAt(FD_TOWER.x, FD_TOWER.z) - FD_GROUP_SINK) || lo : lo,
-        ) + sink;
-      // Run 426 BIG_LAKES: the big lakes' beds dip under 0 (no decks or ledges there), so the bed is the floor, not 0.
-      if (worldId === "meadow" && !live.house && !live.dungeon && inBigLake(live.x, live.z)) ground = terrain + sink;
-      // NUM-8 COAST (Run 535): the same out past the island beach, so he wades down into the sea instead of walking on air.
-      if (worldId === "meadow" && !live.house && !live.dungeon && inIslandSea(live.x, live.z)) ground = terrain + sink;
-      // NUM-163: past the rim the sea has poured away; no floor until the fall respawn catches him.
-      if (ISLAND_ON && worldId === "meadow" && !live.house && !live.dungeon && edgeSD(live.x, live.z) > 0) ground = -600;
+      const freeGroundNow = heroGroundHere();
+      let { ground } = freeGroundNow;
+      const { terrain, sink } = freeGroundNow;
       // Run 158 NO_LAUNCH (Payton: "random spots near the woods fling me up"): walking into a floor that is suddenly
       // much higher (a big rock's top, a roof edge, a ledge or log lift overlapping the slope) used to snap the hero
       // straight up onto it in one frame, which read as a launch and let him onto cliff tops. More than a step up
@@ -6287,7 +6328,14 @@ function Player({
     // Run 155 GEM_DIVE: talk by the diver pays him and he throws the gems in.
     if (worldId === "meadow" && Boolean(talk) && !leapTook && live.nearDiver && !dive.cur && !freeze && !live.nearNpc) startDive();
     // Run 155 SLED_HILL: the sled runs inside the freeze (like leapfrog); talk by the keeper pays for the pins.
-    if (worldId === "meadow") stepSled(dt, Boolean(talk) && !leapTook && !freeze);
+    if (live.sled?.free) {
+      if (!paused && !live.paused) {
+        const jump = !peekJump() ? false : live.sled.hop < 0.05 && consumeJump();
+        if (jump) sfx.jump();
+        const fall = stepFreeSled(dt, { steer, throttle, jump, brake: isBrakeHeld() }, freeSledWorld, worldId);
+        vy.current = fall;
+      }
+    } else if (worldId === "meadow") stepSled(dt, Boolean(talk) && !leapTook && !freeze);
     // NUM-245: weapon hits break bomb rocks and the grotto walls now that bombs are gone.
     if (!live.paused) smashRocksTick();
     // NUM-8 RAFT_SAIL (Run 532): board / sail / hop off the big-lake rafts.
@@ -9715,6 +9763,7 @@ function WorldScene({
       {worldId === "meadow" && !inside ? <PantryWorld /> : null}
         {worldId === "meadow" && !inside ? <ForageWorld /> : null}
       {worldId === "meadow" && !inside ? <FallenSticks /> : null}
+      <FreeSledShield />
       {worldId === "meadow" && !inside ? <SledGate /> : null}
       {worldId === "meadow" && !inside ? <SledHill /> : null}
       {worldId === "meadow" && !inside ? <JailOutside /> : null}

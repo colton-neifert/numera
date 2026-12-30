@@ -9,7 +9,7 @@ import { useGame } from "../store";
 import { live } from "../world3d/live";
 import { C_DIRS, C_ITEMS, assignC, cSlots, ownsC, pressC, type CItem } from "../cButtons";
 import { aLabel, pressA, releaseA } from "../aButton";
-import { kneeInputBlocked, queueSwing, touchState } from "../input";
+import { kneeInputBlocked, queueSwing, touchState, trySledCombo } from "../input";
 import { useSmallScreen } from "../useSmallScreen";
 import { isGamepadActive, selectedCIndex, subscribePad } from "../padState";
 import { HudIcon } from "./ItemArt";
@@ -243,7 +243,7 @@ export function ItemCluster(p: Props) {
         on={p.pad && (p.hasSword || blade === "axe")}
         label={`B · ${NAME[blade]}`}
         onDown={() => {
-          queueSwing();
+          if (!trySledCombo()) queueSwing();
           touchState.swingHeld = true;
         }}
         onUp={() => {
