@@ -208,3 +208,22 @@ function bridgeJunction(out: Float32Array) {
     if (line > out[i]!) out[i] = line;
   }
 }
+
+/** NUM-172: perpendicular distance from the vale river near its crossing with the gorge river by Oakstead. */
+export function oaksteadValeDistance(x: number, z: number) {
+  const cx = 70 + (z + 268) * (22 / 72);
+  return Math.abs(x - cx) / Math.hypot(1, 22 / 72);
+}
+
+/** True where a trunk or stone of the given radius would stand in either river near Oakstead. */
+export function riverChannelBlocked(x: number, z: number, margin = 0) {
+  if (gorgeWeight(x) > 0) {
+    const half = gorgeHalf(x, z - RIVER_Z) * 1.04;
+    if (Math.abs(z - RIVER_Z) <= half + margin) return true;
+  }
+  if (x > 48 && x < 82 && z > -310 && z < -268) {
+    // The vale ribbon is 7 m wide, varying by up to 8%.
+    if (oaksteadValeDistance(x, z) <= 3.5 * 1.08 + margin) return true;
+  }
+  return false;
+}

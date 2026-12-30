@@ -181,10 +181,12 @@ export function waterMaterial(kind: WaterKind = "river") {
         // (half width about 3 m), and only then fades into it, so no dry gap is left at the banks.
         float gIn = smoothstep(20.0, 23.0, vW.x) * (1.0 - smoothstep(172.0, 175.0, vW.x));
         float gJoin = gIn * (1.0 - smoothstep(0.3, 2.6, abs(vW.z + 289.0)));
-        if (gJoin > 0.001) {
+        // NUM-172: the two rivers at Oakstead already look alike before they meet.
+        float oakBlend = step(50.0, vW.x) * step(vW.x, 78.0) * (1.0 - smoothstep(2.6, 12.0, abs(vW.z + 289.0)));
+        if (gJoin > 0.001 || oakBlend > 0.001) {
           vec3 gCol = mix(body, sky, clamp(fres * 0.45, 0.0, 0.32));
           gCol = mix(gCol, nightCol, uNight);
-          col = mix(col, gCol, smoothstep(0.0, 0.6, gJoin));
+          col = mix(col, gCol, max(smoothstep(0.0, 0.6, gJoin), oakBlend));
           alpha *= 1.0 - smoothstep(0.35, 1.0, gJoin);
           if (alpha < 0.01) discard;
         }

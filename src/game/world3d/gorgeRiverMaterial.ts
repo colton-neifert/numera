@@ -73,7 +73,12 @@ export function gorgeRiverMaterial() {
         vec3 V = normalize(cameraPosition - vW);
         float cosV = max(dot(V, n), 0.0);
         float fres = 0.02 + 0.98 * pow(1.0 - cosV, 5.0);
-        float shore = clamp(vEdge, 0.0, 1.0);
+        // NUM-172: where the vale river crosses, the gorge has no banks. Remove its pale shore lines there so
+        // the two waters form one surface, and let the remaining banks curve into the vale.
+        float valeX = 70.0 + (vW.z + 268.0) * (22.0 / 72.0);
+        float valeD = abs(vW.x - valeX) * 0.9565;
+        float mouth = step(50.0, vW.x) * step(vW.x, 78.0) * (1.0 - smoothstep(1.8, 3.3, valeD));
+        float shore = clamp(vEdge, 0.0, 1.0) * (1.0 - mouth);
         float shallow = smoothstep(0.2, 0.95, shore);
         vec3 deep = vec3(0.03, 0.09, 0.1);
         vec3 shal = vec3(0.2, 0.22, 0.15);
