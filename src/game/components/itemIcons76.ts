@@ -671,7 +671,7 @@ function fallenStick96(): string {
   s += ellipse(66, 41.2, 2.2, 1.6, "#e8cfa0", `${ol(1.1)} transform="rotate(-38 66 41.2)"`);
   s += path("M46 34 L35 26 L33 29 L45 39 Z", "#785130", S);
   s += ellipse(34, 27.5, 1.9, 1.4, "#e8cfa0", `${ol(1.1)} transform="rotate(40 34 27.5)"`);
-  s += path("M49.4 10.5 L50 8 L52.6 12.5 L51.5 14 L49.8 13 Z", "#e8cfa0", ol(1.1));
+  s += path("M44.8 25 L50 6 L54.6 25 Q49.7 27 44.8 25 Z", "#e8cfa0", ol(1.1)) + stk("M50 8 L50.5 25", "#b88a3a", 1.2) + stk("M44.7 27 L54.5 26.5 M44.7 29.5 L54.4 29", "#8b9b45", 1.8);
   s += path("M52.5 74 Q60 72 62 66 Q55 67 52.5 74 Z", "#b88a3a", ol(1.2));
   return s;
 }

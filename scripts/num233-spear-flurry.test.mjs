@@ -23,6 +23,7 @@ function build(file) {
   }).outputText;
   js = js.replace(/from\s+["']([^"']+)["']/g, (whole, spec) => {
     if (spec === "three") return 'from "' + pathToFileURL(join(root, "node_modules/three/build/three.module.js")).href + '"';
+    if (spec.startsWith("three/")) return 'from "' + pathToFileURL(join(root, "node_modules", spec)).href + '"';
     if (spec.startsWith(".")) return 'from "' + build(resolve(dirname(file), spec)) + '"';
     return whole;
   });
@@ -69,6 +70,9 @@ const compiled = new vm.Script(ts.transpileModule("(function(){\n" + balanced + 
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
 }).outputText);
 
+const stickBlock = source("src/game/heroGear.ts").match(/id: "fallen_stick",[\s\S]*?model: "fallen_stick"/);
+const stickType = stickBlock?.[0].match(/type: "([^"]+)"/)?.[1];
+
 function harness(gear = "spear", fps = 60) {
   F.resetSpearFlurry(F.spearFlurry);
   F.resetSpearFlurry(F.spearFlurryP2);
@@ -91,7 +95,7 @@ function harness(gear = "spear", fps = 60) {
   const env = {
     ...F, ...M, ...H, ...bow,
     M, live, g, dt, hits, worldId: "meadow", rt: {}, freeze: false,
-    GEAR: { spear: { type: "spear" }, sword: { type: "sword" } },
+    GEAR: { spear: { type: "spear" }, sword: { type: "sword" }, fallen_stick: { type: stickType } },
     meleeGear: () => state.gear,
     bowGear: () => null,
     isSwingHeld: () => input.held,
@@ -358,4 +362,48 @@ test("tired pose places both hands on the knees", () => {
       }
     }
   }
+});
+
+test("Fallen Stick is a wooden spear for taps and flurries and keeps its weak damage and durability", async () => {
+  assert.equal(stickType, "spear");
+  assert.equal(M.isSpearGear({ type: stickType }), true);
+  assert.match(stickBlock[0], /attack: 0.5/);
+  assert.match(stickBlock[0], /uses: 6/);
+
+  const tap = harness("fallen_stick");
+  tap.tap();
+  tap.run(0.5);
+  assert.equal(tap.events.starts.length, 1);
+  assert.equal(tap.events.starts[0].spear, true);
+
+  const h = harness("fallen_stick");
+  h.charge();
+  h.step();
+  h.run(2.6);
+  assert.equal(h.events.starts.filter((e) => e.phase === "flurry").length, 25);
+
+  const { weaponModel } = await load("world3d/soldiers/soldierWeaponModels.ts");
+  const model = weaponModel("fallen_stick");
+  model.geo.computeBoundingBox();
+  const pos = model.geo.attributes.position;
+  const colors = model.geo.attributes.color;
+  assert.ok(Math.abs(model.geo.boundingBox.max.y - model.len) < 0.01, "trail ends at the sharpened tip");
+  const pale = new THREE.Color("#e8cfa0");
+  let paleVertices = 0, tipVertices = 0;
+  for (let i = 0; i < pos.count; i++) {
+    if (pos.getY(i) > 1.095) tipVertices++;
+    if (pos.getY(i) > 0.82 && pos.getY(i) < 0.84) {
+      const c = new THREE.Color(colors.getX(i), colors.getY(i), colors.getZ(i));
+      if (Math.abs(c.r - pale.r) + Math.abs(c.g - pale.g) + Math.abs(c.b - pale.b) < 0.2) paleVertices++;
+    }
+  }
+  assert.ok(tipVertices > 0);
+  assert.ok(paleVertices > 0, "sharpened point is pale carved wood");
+
+  const blade = new THREE.Group(), gear = new THREE.Group(), weapon = new THREE.Group();
+  gear.name = "gear";
+  weapon.userData.heldWeapon = { id: "fallen_stick", type: stickType, tip: model.len };
+  blade.add(gear);
+  gear.add(weapon);
+  assert.equal(S.isHeldSpear(blade), true);
 });
