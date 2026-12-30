@@ -1,7 +1,7 @@
 import { townVillagerById } from "./world3d/newTownFolk";
-import { flagManPickupPick, withPickupPicks } from "./world3d/kneePickup"; // NUM-230
 import { enemiesOn } from "./foesSwitch";
 import { flagManWorld, KNEE_FLAGMAN_ID, KNEE_JOIN_ACT, KNEE_DECLINE_ACT } from "./world3d/kneeBallActs";
+import { flagManPickupPick, withPickupPicks } from "./world3d/kneePickup"; // NUM-230
 import { canJoinTournament, hourOf, nextTournamentWords } from "./world3d/kneeTournament";
 import { folkById, folkLines } from "./world3d/folkSites";
 import { ambushLines, isAmbushId } from "./world3d/malverakAmbush104";
@@ -2451,7 +2451,8 @@ export const NPCS: NpcDef[] = distinctLooks([...NPCS_RAW, ...sceneNpcs(L)]).map(
 {
   const at = flagManWorld();
   NPCS.push({
-    id: KNEE_FLAGMAN_ID,
+    // NUM-230: literal id, because a circular import can leave KNEE_FLAGMAN_ID unset while this runs.
+    id: "kneeball-flagman",
     name: "Knee Ball Flag Man",
     world: "meadow",
     worldAt: true,

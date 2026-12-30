@@ -10,30 +10,10 @@ import { openNpcDoor } from "./villageNight";
 import {
   CATCH_LAND, CATCH_PLAYERS, CATCH_RELEASE, HOOP_COLORS, HOOP_PLAYERS, HOOP_POST, TOWN_VILLAGERS,
   arcPoint, atDaySpot, catchPhase, createVillager, hoopPhase, stepVillager, townFolkActive, yawTo,
-  type V3, type VillagerState,
+  releaseVillagerToDay, type V3, type VillagerState,
 } from "./newTownFolk";
 import { kneePickup, pickupControlsVillager, pickupHidesVillager, takePickupRelease } from "./kneePickup";
-import { townGraph } from "./newTownFolk";
 
-/** NUM-230: a friend who stopped following goes back to its own day spot from the nearest path point. */
-function releaseToDay(s: VillagerState) {
-  const nodes = townGraph().nodes;
-  let best = 0;
-  let bd = Infinity;
-  nodes.forEach((n, i) => {
-    const d = Math.hypot(n.x - s.pos.x, n.z - s.pos.z);
-    if (d < bd) {
-      bd = d;
-      best = i;
-    }
-  });
-  s.a = best;
-  s.b = best;
-  s.queue = [best];
-  s.mode = "day";
-  s.stop = 0;
-  s.wait = 0;
-}
 
 type Sim = {
   states: VillagerState[];
@@ -99,7 +79,7 @@ function TownFolkScene({ sim }: { sim: Sim }) {
     for (const s of sim.states) {
       const id = s.v.id;
       // NUM-230: friends who joined a pickup game follow the hero instead of their daily walk.
-      if (takePickupRelease(id)) releaseToDay(s);
+      if (takePickupRelease(id)) releaseVillagerToDay(s);
       if (pickupControlsVillager(id)) {
         const p = kneePickup.pos[id]!;
         s.pos = { x: p.x, z: p.z };
