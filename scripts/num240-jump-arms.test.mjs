@@ -63,6 +63,7 @@ test("jump arms hang beside the hips, rise on takeoff, relax in the air and lowe
         for (let i = 0; i < 2; i++) {
             const d = local(r, r.hands[i]).sub(local(r, r.arms[i]));
             assert.ok(d.y > 0.4, "both hands are above the shoulders");
+                assert.ok((i === 0 ? -d.x : d.x) > 0.1, "raised hands spread outward, away from the face");
         }
         advance(0.55);
         assert.equal(s.phase, "air");
