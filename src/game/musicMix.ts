@@ -72,7 +72,7 @@ export function villageNightLevel(hour: number) {
   return 0;
 }
 
-export type Bed = "boss" | "battle" | "shop" | "house";
+export type Bed = "boss" | "battle" | "shop" | "house" | "knee";
 export type BedInput = { boss: boolean; combat: boolean; shop: boolean; house?: boolean };
 export type BedState = { bed: Bed | null; lastCombatAt: number };
 

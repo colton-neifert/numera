@@ -10,7 +10,7 @@ import { applyKneeRequests, heroHasBall, kneeLive, kneeStandingUp, resetKneeInpu
 import { TEAM_NAMES, insideField, kneeBallHome, toWorld, type KneeField } from "./kneeBallRules";
 import { heroOf, holderOf, heroResult, leaveHeroMatch, startHeroMatch, stepMatch, yawTo, type KneeMatch } from "./kneeBallSim";
 import { canJoinTournament, hourOf, kneeTestKitOn, nextTournamentWords, noteKitJoin, stepTournament, windowAt } from "./kneeTournament";
-import { playKneeSound, startKneeCrowd, stopKneeCrowd } from "../kneeSounds";
+import { playKneeSound, startKneeCrowd, stopKneeCrowd, syncKneeMatchMusic } from "../kneeSounds";
 import { cheat, cheatHeld, cheatSceneActive, cheatState, clearCheat, skipCheatScene } from "./kneeCheat";
 import { clearKneeCutscene, registerKneeCutsceneEnd, rememberKneeCutscene } from "./kneeMatchBusy";
 import { clearPracticeMatch, isPractice, kneePractice, setPracticeEvents, tickKneePractice } from "./kneePractice";
@@ -247,6 +247,15 @@ export function onKneePoseReset(fn: (immediate: boolean) => void) {
 
 /** Every way out of a match: clears the match session, stands the hero up and gives controls back. */
 export function endKneeBall(reason: KneeEndReason) {
+  try {
+    endKneeBallInner(reason);
+  } finally {
+    const m = kneeLive.match;
+    syncKneeMatchMusic(kneeLive.playing, m);
+  }
+}
+
+function endKneeBallInner(reason: KneeEndReason) {
   const was = kneeLive.playing;
   if (!was && kneeStandingUp()) {
     // The match is already cleaned up and paid. Only the pose and return fade remain.
@@ -439,10 +448,14 @@ function playKneeEvents(m: KneeMatch, events: string[], before: { score: [number
         break;
       case "end":
         playKneeSound("whistle-double", 0.9, dField);
+        if (kneeLive.playing) {
+          if (m.score[0] > m.score[1]) playKneeSound("crowd-win", 0.75, dField, 110);
+          else if (m.score[0] < m.score[1]) playKneeSound("crowd-aww", 0.6, dField, 110);
+        }
         break;
       case "cheat-whistle":
-        // NUM-216: a short whistle when the cheater is caught on his feet.
-        playKneeSound("whistle", 0.8, dField);
+        // NUM-216: the referee stops play when the cheater is caught on his feet.
+        playKneeSound("whistle-double", 0.8, dField);
         break;
     }
   }
@@ -514,6 +527,15 @@ function handleEvents(m: KneeMatch, before: {
 
 /** One frame of the match, run by KneeBall.tsx. */
 export function tickKneeBall(m: KneeMatch, dt0: number) {
+  try {
+    tickKneeBallInner(m, dt0);
+  } finally {
+    const current = kneeLive.match;
+    syncKneeMatchMusic(kneeLive.playing, current);
+  }
+}
+
+function tickKneeBallInner(m: KneeMatch, dt0: number) {
   const dt = Math.max(0, Math.min(0.05, Number.isFinite(dt0) ? dt0 : 0));
   // NUM-230: pickup friends follow the hero, and a pickup game ends or breaks up here.
   tickPickup(dt);
@@ -571,6 +593,7 @@ export function tickKneeBall(m: KneeMatch, dt0: number) {
         kneePlay.stage = "fadeIn";
         kneePlay.t = 0;
         kneePlay.kneeling = true;
+        playKneeSound("knee-slide", 0.8, 0);
         drawFade(1);
         followKneeHero();
       }
