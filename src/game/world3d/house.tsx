@@ -872,6 +872,10 @@ export function camNudge(x, z, y, worldId) {
 
 /** World Y of the pitched tiles at (px, pz). Ridge runs along x; the slope falls toward the eaves in z. */
 export function roofStandY(h, px, pz) {
+	if (h.id?.startsWith("os-") || h.id?.startsWith("nt-")) {
+		const drawn = roofSurfaceAt(h, px, pz);
+		if (drawn > 0) return drawn;
+	}
 	if (OAK_SCATTER_IDS.has(h.id)) return scatterRoofY(scatterById(h.id)!, px, pz);
 	const { d } = houseSize(h);
 	const { half, yE, yR } = roofDims(d);
@@ -912,7 +916,12 @@ export function roofAt(x, z, worldId) {
 		if (h.kind === "shrine" || h.kind === "eatery") continue;
 		if (OAK_SCATTER_IDS.has(h.id)) {
 			const s = scatterById(h.id)!;
-			if (Math.abs(x - s.x) < 20 && Math.abs(z - s.z) < 20 && inScatterFootprint(s, x, z)) best = Math.max(best, scatterRoofY(s, x, z));
+			if (Math.abs(x - s.x) < 20 && Math.abs(z - s.z) < 20) {
+				// NUM-206: the whole drawn roof, overhang included, matching the pull-up.
+				const drawn = roofSurfaceAt(h, x, z);
+				if (drawn > 0) best = Math.max(best, drawn);
+				else if (inScatterFootprint(s, x, z)) best = Math.max(best, scatterRoofY(s, x, z));
+			}
 			continue;
 		}
 		const gy = heightAt(h.x, h.z);

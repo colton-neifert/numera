@@ -14,6 +14,7 @@ import { HOUSES, houseLive, houseSize, roofAt, roofLift } from "./house";
 import { roofEdgeNear, roofShapeOf, roofSurfaceAt, roofUnderAt, roofUnderDepth, toLocal, type RoofHouse } from "./roofEdge";
 import { createMantle, createMantlePose, dropMantle, startMantle, stepMantle, MANTLE_T } from "./roofMantle";
 import { scatterById, scatterFace, scatterWallDistance } from "./oakScatter";
+import { customWallDistance, customWallFace } from "./customRoofs";
 import { DRAIN_HANG, DRAIN_PER_M } from "./cliffClimb";
 
 /**
@@ -363,6 +364,12 @@ function classifySolid(x: number, z: number, hx = x, hz = z, ux = 0, uz = 0): { 
         dd = near;
       }
     }
+    if (h.id.startsWith("nt-")) {
+      if (Math.abs(x - h.x) > 40 || Math.abs(z - h.z) > 40) continue;
+      const near = customWallDistance(h, x, z);
+      if (near >= 1.8) continue;
+      dd = near;
+    }
     if (dd < 1.8 && dd < bestD) {
       bestD = dd;
       best = h;
@@ -374,7 +381,7 @@ function classifySolid(x: number, z: number, hx = x, hz = z, ux = 0, uz = 0): { 
     // Going into the house uses the interact button, so walking up to the door and pushing up starts the climb.
     if (ux || uz) {
       const s = best.id.startsWith("os-") ? scatterById(best.id) : undefined;
-      lastFace = s ? scatterFace(s, hx, hz, ux, uz) : houseFace(best, hx, hz, ux, uz);
+      lastFace = s ? scatterFace(s, hx, hz, ux, uz) : best.id.startsWith("nt-") ? customWallFace(best, hx, hz, ux, uz) : houseFace(best, hx, hz, ux, uz);
     }
     lastHouse = best;
     // NUM-206: a house wall is climbed up to the real roof edge at this spot (the gable edge on a side wall is far
@@ -571,6 +578,8 @@ function beginRoofMantle(S: Solid): boolean {
     ex: e.x, ey: e.y, ez: e.z, nx: e.nx, nz: e.nz, over: e.over, tall: HERO_TALL,
     roofY: (x, z) => roofSurfaceAt(h, x, z),
     underY: (x, z) => roofUnderAt(h, x, z),
+    align: roofShapeOf(h)?.kind === "custom",
+    limitSpeed: roofShapeOf(h)?.kind === "custom",
   });
   if (mantle.settleT > 0 && !preSettleDone) {
     // NUM-206: his head is already in the roof (grabbed from door height). Slide down the wall to the clear hang

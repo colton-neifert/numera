@@ -15,9 +15,10 @@ import { heightAt } from "./field";
 import { MKT_ROOFS } from "./market";
 import { HILL_ROOFS, HILL_ON, MARKET_HILL_ON, type HillKind } from "./townHouseList";
 import { cityHouses, GROUND_H, FLOOR_H } from "./cityShape";
+import { customRoof, isCustomRoof, type CustomRoof } from "./customRoofs";
 
 export type RoofHouse = (typeof HOUSES)[number];
-export type RoofKind = "story" | "townkit" | "city";
+export type RoofKind = "story" | "townkit" | "city" | "custom";
 export type RoofSide = "door" | "back" | "left" | "right";
 
 export type RoofShape = {
@@ -37,6 +38,7 @@ export type RoofShape = {
   baseY: number;
   /** Roof surface height above baseY at local (lx, lz); null outside the roof footprint. */
   surf: (lx: number, lz: number) => number | null;
+  custom?: CustomRoof;
 };
 
 const STORY_COLS = ["#b4583a", "#c8763e", "#6c7c92", "#7a8c48", "#a24a34", "#b89456"];
@@ -67,6 +69,7 @@ function townKitPitch(h: RoofHouse) {
 
 export function roofKindOf(h: RoofHouse): RoofKind | null {
   if (h.world && h.world !== "meadow") return null;
+  if (isCustomRoof(h.id)) return "custom";
   if (h.kit === "town") return cityOf(h.id) ? "city" : "townkit";
   if (h.kind === "mill" || h.kind === "tree" || h.kind === "keep" || h.kind === "shrine" || h.kind === "eatery") return null;
   return "story";
@@ -83,7 +86,13 @@ export function roofShapeOf(h: RoofHouse): RoofShape | null {
     const { w, d } = houseSize(h);
     const yaw = h.yaw ?? 0;
     const gy = heightAt(h.x, h.z);
-    if (kind === "story") {
+    if (kind === "custom") {
+      const c = customRoof(h.id)!;
+      out = {
+        kind, w, d, yaw: c.yaw, eaveZ: c.eaveZ, endX: c.endX, wallZ: c.wallZ, wallX: c.wallX, zOff: 0,
+        baseY: c.baseY, surf: c.surf, custom: c,
+      };
+    } else if (kind === "story") {
       const tall = houseTallOf(h.id);
       const { half } = roofDims(d);
       const endOver = roofEndOver(roofStyleFor(storyCol(h.id)));
@@ -181,6 +190,14 @@ export function roofEdgeNear(h: RoofHouse, x: number, z: number): RoofEdge | nul
   const s = roofShapeOf(h);
   if (!s) return null;
   const { lx, lz } = toLocal(s, h, x, z);
+  if (s.custom) {
+    const c = s.custom.edge(lx, lz);
+    const y = s.surf(c.ex - c.nlx * 0.001, c.ez - c.nlz * 0.001) ?? s.surf(0, 0) ?? 0;
+    const p = toWorld(s, h, c.ex, c.ez);
+    const n = toWorld(s, { x: 0, z: 0 }, c.nlx, c.nlz);
+    const side: RoofSide = Math.abs(c.nlz) >= Math.abs(c.nlx) ? (c.nlz >= 0 ? "door" : "back") : c.nlx >= 0 ? "right" : "left";
+    return { side, nx: n.x, nz: n.z, x: p.x, z: p.z, y: s.baseY + y, over: c.over };
+  }
   // Which face: compare how far outside each wall he is, relative to the wall size.
   const fz = (Math.abs(lz) - s.wallZ) / Math.max(0.5, s.wallZ) ;
   const fx = (Math.abs(lx) - s.wallX) / Math.max(0.5, s.wallX);
@@ -215,6 +232,11 @@ export function roofEdgeNear(h: RoofHouse, x: number, z: number): RoofEdge | nul
 export function roofUnderDepth(h: RoofHouse, x: number, z: number): number {
   const s = roofShapeOf(h);
   if (!s) return 0.1;
+  if (s.custom) {
+    const { lx, lz } = toLocal(s, h, x, z);
+    const top = s.custom.surf(lx, lz), un = s.custom.under(lx, lz);
+    return top !== null && un !== null ? Math.max(0.1, top - un) : 0.28;
+  }
   if (s.kind !== "story") return 0.2;
   const tall = houseTallOf(h.id);
   const { lx, lz } = toLocal(s, h, x, z);

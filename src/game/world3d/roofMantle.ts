@@ -29,6 +29,10 @@ export type MantleInput = {
   roofY: (x: number, z: number) => number;
   /** NUM-206: world y of the lowest drawn part of the roof at (x, z), 0 when not under it. Enables the settle. */
   underY?: (x: number, z: number) => number;
+  /** Move sideways to the chosen edge (inner corners, outer corners of the custom houses). */
+  align?: boolean;
+  /** Spread the timing over the whole pull-up when one phase would otherwise move too fast. */
+  limitSpeed?: boolean;
 };
 
 export type Mantle = {
@@ -53,6 +57,11 @@ export type Mantle = {
   tx: number; tz: number;
   hangY: number;
   outHang: number;
+  alignX?: number;
+  alignZ?: number;
+  limitSpeed?: boolean;
+  /** Time boundaries of reach, hang, pull, knee and stand (only when retimed). */
+  timing?: number[];
 };
 
 export type MantlePose = {
@@ -121,6 +130,20 @@ export function startMantle(m: Mantle, i: MantleInput): Mantle {
       m.phase = "settle";
     }
   }
+  m.alignX = 0;
+  m.alignZ = 0;
+  m.limitSpeed = !!i.limitSpeed;
+  m.timing = undefined;
+  if (i.align) {
+    m.alignX = m.tx;
+    m.alignZ = m.tz;
+    m.tx = 0;
+    m.tz = 0;
+    const ry2 = i.roofY(m.lx, m.lz);
+    m.ly = ry2 > 0 ? ry2 : i.ey;
+    m.dx = i.ex + m.nx * Math.max(m.s0, OUT_MIN);
+    m.dz = i.ez + m.nz * Math.max(m.s0, OUT_MIN);
+  }
   buildPath(m);
   return m;
 }
@@ -182,6 +205,18 @@ export function mantlePhaseAt(t: number, settleT = 0): MantlePhase {
   return "done";
 }
 
+function phaseOf(m: Mantle, t: number): MantlePhase {
+  if (!m.timing || t < m.settleT) return mantlePhaseAt(t, m.settleT);
+  const tt = t - m.settleT, b = m.timing;
+  return tt < b[1]! ? "reach" : tt < b[2]! ? "hang" : tt < b[3]! ? "pull" : tt < b[4]! ? "knee" : tt < b[5]! ? "stand" : "done";
+}
+
+function lateralLeft(m: Mantle, t: number): number {
+  if (!m.alignX && !m.alignZ) return 0;
+  const k = clamp((t - m.settleT) / (m.timing ? m.timing[2]! : MANTLE_T.hang), 0, 1);
+  return 1 - k * k * (3 - 2 * k);
+}
+
 export function mantleCanDrop(m: Mantle): boolean {
   // NUM-206: back input or A lets go at any point of the pull-up, not only while hanging.
   return m.active && m.phase !== "done" && m.phase !== "dropped";
@@ -202,7 +237,7 @@ export function stepMantle(m: Mantle, dt: number, letGo: boolean, out: MantlePos
   }
   if (m.active) {
     m.t = Math.min(mantleEndT(m), m.t + Math.max(0, dt));
-    m.phase = mantlePhaseAt(m.t, m.settleT);
+    m.phase = phaseOf(m, m.t);
     if (letGo && mantleCanDrop(m)) {
       dropMantle(m);
       droppedPose(m, out);
@@ -238,8 +273,9 @@ function droppedPose(m: Mantle, out: MantlePose) {
   }
   (out as MantlePose & { onRoof?: boolean }).onRoof = false;
   const outS = Math.max(s, m.outHang, DROP_OUT);
-  out.x = m.ex + m.nx * outS + m.tx;
-  out.z = m.ez + m.nz * outS + m.tz;
+  const left = lateralLeft(m, m.t);
+  out.x = m.ex + m.nx * outS + m.tx + (m.alignX ?? 0) * left;
+  out.z = m.ez + m.nz * outS + m.tz + (m.alignZ ?? 0) * left;
   out.y = dropNow.y;
   out.phase = "dropped"; out.u = m.t / mantleEndT(m); out.done = true; out.dropped = true;
   out.yaw = Math.atan2(-m.nx, -m.nz);
@@ -327,6 +363,41 @@ function buildPath(m0: Mantle) {
     [pullEnd, kneeEnd, T.pull, T.knee],
     [kneeEnd, standEnd, T.knee, T.end],
   ];
+  if (m.limitSpeed) {
+    // Keep the 0.9 s pull-up, but give time from slower phases to the fast ones (steep barn roofs, inner corners).
+    const lateral = Math.hypot(m.alignX ?? 0, m.alignZ ?? 0);
+    const lens = spans.map(([a, b], i) => {
+      let len = 0;
+      for (let k = a + 1; k <= b; k++) len += Math.hypot(m.ps[k]! - m.ps[k - 1]!, m.py[k]! - m.py[k - 1]!);
+      if (i < 2) len += lateral * 0.75;
+      return len;
+    });
+    const maxV = 0.135 * 60;
+    const dur = spans.map((q) => q[3] - q[2]);
+    const need = lens.map((l) => Math.max(0.04, l / maxV));
+    if (dur.some((d, i) => d < need[i]!)) {
+      for (let i = 0; i < dur.length; i++) {
+        if (dur[i]! >= need[i]!) continue;
+        let want = need[i]! - dur[i]!;
+        for (let j = 0; j < dur.length && want > 1e-9; j++) {
+          if (j === i) continue;
+          const spare = dur[j]! - Math.max(need[j]!, dur[j]! * 0.45);
+          if (spare <= 0) continue;
+          const take = Math.min(want, spare);
+          dur[j]! -= take;
+          dur[i]! += take;
+          want -= take;
+        }
+      }
+      let at = 0;
+      for (let i = 0; i < spans.length; i++) {
+        spans[i]![2] = at;
+        at += dur[i]!;
+        spans[i]![3] = i === spans.length - 1 ? T.end : at;
+      }
+      m.timing = [0, ...spans.map((q) => q[3])];
+    }
+  }
   for (const [a, b, t0, t1] of spans) {
     let len = 0;
     for (let k = a + 1; k <= b; k++) len += Math.hypot(m.ps[k] - m.ps[k - 1], m.py[k] - m.py[k - 1]);
@@ -366,10 +437,11 @@ export function sampleMantle(m0: Mantle, t: number, out: MantlePose): MantlePose
   // Ease within the segment only at phase starts/ends would change speed; linear along arc keeps the speed even.
   const s = m.ps[k] + (m.ps[k + 1] - m.ps[k]) * u;
   const y = m.py[k] + (m.py[k + 1] - m.py[k]) * u;
-  out.x = m.ex + m.nx * s + m.tx;
-  out.z = m.ez + m.nz * s + m.tz;
+  const left = lateralLeft(m, t);
+  out.x = m.ex + m.nx * s + m.tx + (m.alignX ?? 0) * left;
+  out.z = m.ez + m.nz * s + m.tz + (m.alignZ ?? 0) * left;
   out.y = y;
-  out.phase = t >= mantleEndT(m) ? "done" : mantlePhaseAt(t, st);
+  out.phase = t >= mantleEndT(m) ? "done" : phaseOf(m, t);
   out.u = clamp(t / mantleEndT(m), 0, 1);
   out.yaw = Math.atan2(-m.nx, -m.nz);
   out.done = t >= mantleEndT(m);

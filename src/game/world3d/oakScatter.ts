@@ -217,7 +217,8 @@ export function scatterRoofY(h: ScatterHouse, x: number, z: number) {
     const barn = townBarn(h.w);
     const upper = barn.lift + top(barn.upperSpan, 2.0, L.lx);
     const lower = barn.lowerUnderside(L.lx) + (2 * GABLE_THICKNESS) / (2 * Math.cos(barn.ang));
-    return g.floor + h.h + (Math.abs(L.lx) <= barn.upperSpan / 2 ? Math.max(upper, lower) : lower);
+    // The lower panels end where the upper roof begins; extending them across the ridge would float above the tiles.
+    return g.floor + h.h + (Math.abs(L.lx) <= barn.upperSpan / 2 ? upper : lower);
   }
   const wg = wingOf(h);
   if (h.shape === "lshape" && wg && L.lx >= h.w / 2 - wg.ww!) {
