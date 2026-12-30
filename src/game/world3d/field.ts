@@ -16,6 +16,7 @@ import type { WorldId } from "../types";
 import { KNEEBALL_FIELD, TOWN_HOUSES, houseBounds } from "./newTownRules";
 import { LEVELS } from "../phaser/levels";
 import { live } from "./live";
+import { gradeScatterTerrain } from "./oakScatterGrade";
 import { CASTLE } from "./openWorld";
 import { OAK_PATH, OAK_PATH_HALF, oakHillCalm, oakHillGround } from "./oakHill";
 import { marketHillHeight } from "./marketHill";
@@ -28,7 +29,8 @@ import { hushDelta, hushShallow, hushSwimU, DEER_TRAIL, CLIFF_TRAIL, SOUTH_TRAIL
 import { RIDGE_C, RIDGE_RX, RIDGE_RZ, angDiff, ellipseR, fieldBowl, ridgeLift } from "./ridgeData";
 import { treeLift } from "./giantTreeData";
 import { RANGE_HALF, RANGE_X0, RANGE_X1, RANGE_Z, rangeFoothillLift, rangeLift } from "./rangeData";
-import { canyonBankLift, canyonLift } from "./canyonData";
+import { canyonBankLift, canyonLift, RIVER_Z } from "./canyonData";
+import { GORGE_BANK_OUT, GORGE_SWIM_DEPTH, buildGorgeSurface, gorgeProfile, GORGE_JOIN_W, GORGE_JOIN_E, gorgeSurface, gorgeSurfaceReady, gorgeWaterDepth, onGorgeSlab, gorgeSlabDeckY as gorgeSlabTop } from "./canyonRiver";
 import { enemiesOn } from "../foesSwitch";
 import * as SELF from "./field";
 import { keepBrookCarve, keepBrookU, keepBrookZ, KEEP_BROOK, KEEP_BRIDGE, onKeepBridge } from "./keepBrook";
@@ -1598,6 +1600,28 @@ let kneeGroundY = 0;
 let kneeGroundRev = -1;
 
 export function fieldHeight(x: number, z: number): number {
+  const y = fieldHeightOpen(x, z);
+  // NUM-172: the gorge river south of Oakstead gets a real carved bed with gentle banks.
+  if (z > RIVER_Z - GORGE_BANK_OUT && z < RIVER_Z + GORGE_BANK_OUT && x > -250 && x < 175) {
+    if (!gorgeSurfaceReady()) buildGorgeSurface(fieldHeightOpen);
+    const g = gorgeProfile(x, z, y, gorgeSurface(x));
+    // NUM-172: the gorge's raised bank rim (surface + 0.10) crossed the vale river's channel on both sides of
+    // the junction, a dry ridge that blocked the vale water. Inside the vale channel, cut that rim back down
+    // below the shared water level, easing out toward the vale's own banks.
+    if (x > GORGE_JOIN_W - 4 && x < GORGE_JOIN_E + 4) {
+      const u = waterU(x, z, 1.6);
+      if (u > 0.02) {
+        const t = Math.min(1, u / 0.6);
+        const k = t * t * (3 - 2 * t);
+        const bed = gorgeSurface(x) - 0.6;
+        if (g > bed) return g + (bed - g) * k;
+      }
+    }
+    return g;
+  }
+  return y;
+}
+function fieldHeightOpen(x: number, z: number): number {
   if (x > 135 && x < 510 && z > 260 && z < 655) {
     if (!kneePads) {
       const f = KNEEBALL_FIELD;
@@ -1646,7 +1670,9 @@ export function fieldHeight(x: number, z: number): number {
       return kneeGroundY + (y - kneeGroundY) * w;
     }
   }
-  return fieldHeightTownPad(x, z);
+  const town = fieldHeightTownPad(x, z);
+  if (x > 45 && x < 260 && z > -470 && z < -360) return gradeScatterTerrain(x, z, town, fieldHeightTownPad, TERRAIN_REV);
+  return town;
 }
 
 // NUM-185: level landing pad under the new town's waystone (300, 430) and its arrival spot.
@@ -1654,7 +1680,7 @@ export function fieldHeight(x: number, z: number): number {
 let townPadY = 0;
 let townPadRev = -1;
 
-function fieldHeightTownPad(x: number, z: number): number {
+export function fieldHeightTownPad(x: number, z: number): number {
   const y = fieldHeightUnpadded(x, z);
   if (x > 287 && x < 313 && z > 417 && z < 443) {
     const d = Math.hypot(x - 300, z - 430);
@@ -2344,7 +2370,38 @@ export function standingInWater(x: number, z: number) {
   // Run 136: the wild pond's shallow shelf is wading too (splash steps, wet feet), not just its deep middle.
   // Run 225: a drained woods lake is dry floor, not a swim. Other ponds still use pondU via pondWetU.
   const stream = waterU(x, z, 0.15) > 0.78 && !(mainPondDrained() && nearTownDrain(x, z));
-  return pondWetU(x, z) > 0.48 || stream || creekU(x, z) > 0.58 || hushShallow(x, z) || wildPondQ(x, z) < 0.96 || inBrook(x, z) || (keepBrookU(x, z) > 0.55 && !onKeepBridge(x, z));
+  if (pondWetU(x, z) > 0.48 || stream || creekU(x, z) > 0.58 || hushShallow(x, z) || wildPondQ(x, z) < 0.96 || inBrook(x, z) || (keepBrookU(x, z) > 0.55 && !onKeepBridge(x, z))) return true;
+  // NUM-172: the gorge river south of Oakstead is real water now (wade the shallows, swim the middle).
+  return gorgeWet(x, z);
+}
+
+function gorgeWet(x: number, z: number) {
+  if (z <= RIVER_Z - GORGE_BANK_OUT || z >= RIVER_Z + GORGE_BANK_OUT || x <= -250 || x >= 175) return false;
+  if (!gorgeSurfaceReady()) buildGorgeSurface(fieldHeightOpen);
+  return gorgeWaterDepth(x, z, fieldHeight(x, z)) > 0.04;
+}
+
+/** NUM-172: the gorge river surface where its water is deep enough to swim (else null). */
+export function gorgeSwimY(x: number, z: number): number | null {
+  if (!gorgeWet(x, z)) return null;
+  return gorgeWaterDepth(x, z, fieldHeight(x, z)) > GORGE_SWIM_DEPTH ? gorgeSurface(x) : null;
+}
+
+export { onGorgeSlab };
+/** NUM-172: top of the raised slab in the gorge river. */
+export function gorgeSlabDeckY() {
+  if (!gorgeSurfaceReady()) buildGorgeSurface(fieldHeightOpen);
+  return gorgeSlabTop();
+}
+/** NUM-172: the gorge river's water level at x. */
+export function gorgeRiverY(x: number) {
+  if (!gorgeSurfaceReady()) buildGorgeSurface(fieldHeightOpen);
+  return gorgeSurface(x);
+}
+
+/** NUM-172: inside the gorge river's water, deep or shallow. */
+export function inGorgeRiver(x: number, z: number) {
+  return gorgeWet(x, z);
 }
 
 export function footKind(x: number, z: number, indoor?: boolean, dungeon?: boolean): "grass" | "stone" | "dirt" | "wood" | "water" {

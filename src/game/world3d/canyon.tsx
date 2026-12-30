@@ -3,7 +3,7 @@ import { payOnce } from "./discovery";
 import { useLayoutEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { fieldHeight, heightAt } from "./field";
+import { fieldHeight, heightAt, gorgeSlabDeckY, gorgeRiverY } from "./field";
 import { live } from "./live";
 import { lamb } from "./mats";
 import { registerWaterRibbon } from "./lush/waterRuns";
@@ -15,7 +15,8 @@ import { CLEFT_X, DECK, NOTCH_X, N_WALL, RIVER_Z, S_WALL, WALL_HALF, canyonLift 
 import { useDisposable } from "./useDisposable";
 import { VolumeFall, FAR_CLIFF_FALL } from "./waterArt";
 import { creekBedMaterial, creekWaterMaterial, creekFoamMaterial } from "./fallsMesh";
-import { waterMaterial } from "./lush/water";
+import { gorgeWaterHalf } from "./canyonRiver";
+import { gorgeRiverMaterial } from "./gorgeRiverMaterial";
 import { StaticMerge } from "./staticMerge";
 
 function openAt(x: number, north: boolean) {
@@ -251,25 +252,71 @@ function Cliffs() {
  * (canyonLift +13 m), so the whole river floated ~12 m over the gorge floor. Now it follows the floor: a hand over the
  * lowest ground across the channel (the floor slopes across it in places), skipping the deck's footprint.
  */
-export function riverY(x: number, w = 4.2) {
-  const sx = Math.abs(x) < 4.5 ? (x < 0 ? -4.5 : 4.5) : x;
-  let lo = Infinity;
-  for (const dz of [-w / 2, -w / 4, 0, w / 4, w / 2]) lo = Math.min(lo, fieldHeight(sx, RIVER_Z + dz));
-  return lo + 0.1;
+export function riverY(x: number, _w = 4.2) {
+  // NUM-172: the carved river has one level surface per x (gorgeRiverY); the old lowest-ground rule would now
+  // read the bottom of the carved bed.
+  return gorgeRiverY(x);
 }
 
-function waterStrip(x0: number, x1: number, z: number, w: number) {
-  const g = new THREE.PlaneGeometry(Math.abs(x1 - x0), w, Math.ceil(Math.abs(x1 - x0) / 4), 1);
-  g.rotateX(-Math.PI / 2);
-  const cx = (x0 + x1) / 2;
-  const pos = g.attributes.position;
-  for (let i = 0; i < pos.count; i++) pos.setY(i, riverY(cx + pos.getX(i), w));
+/**
+ * NUM-172: the river ribbon follows the carved channel: rows across from one bank to the other, edges just past
+ * the water line where the bed meets the surface, aEdge 0 mid-stream rising to 1 at the banks (soft, see-through
+ * edges), and aFlow = downstream direction so the water shader drifts along the river.
+ */
+function waterStrip(x0: number, x1: number, z: number, _w: number) {
+  const step = 0.75;
+  const nx = Math.ceil((x1 - x0) / step);
+  const rows = [-1.04, -0.9, -0.7, -0.45, -0.2, 0, 0.2, 0.45, 0.7, 0.9, 1.04];
+  const edges = [1, 0.82, 0.5, 0.22, 0.05, 0, 0.05, 0.22, 0.5, 0.82, 1];
+  const pos: number[] = [];
+  const edge: number[] = [];
+  const flow: number[] = [];
+  const endA: number[] = [];
+  const joinA: number[] = [];
+  const bankPos: number[] = [];
+  const idx: number[] = [];
+  for (let i = 0; i <= nx; i++) {
+    const x = x0 + ((x1 - x0) * i) / nx;
+    const y = gorgeRiverY(x) + 0.02;
+    const dir = x < 0 ? 1 : -1;
+    // 0 along the reach, rising to 1 at the rounded end pools so the tip melts into the bed.
+    const dEnd = Math.min(x - x0, x1 - x);
+    const tip = 1 - Math.max(0, Math.min(1, dEnd / 2.2));
+    for (let r = 0; r < rows.length; r++) {
+      const k = rows[r]!;
+      const half = gorgeWaterHalf(x, RIVER_Z + (k < 0 ? -1 : 1));
+      bankPos.push(x, y, z + k * half);
+      // NUM-172: draw one continuous surface through the Oakstead crossing. The shader keeps only the union
+      // of the two channels, avoiding angular gaps and depth conflicts between the overlapping ribbons.
+      const extend = x0 === 20 ? Math.max(0, Math.min(1, (x - 53) / 2, (76 - x) / 2)) : 0;
+      const drawnHalf = half + (9.6 / 1.04 - half) * extend;
+      pos.push(x, y, z + k * drawnHalf);
+      joinA.push(half, extend);
+      edge.push(edges[r]!);
+      flow.push(dir);
+      endA.push(tip * tip);
+    }
+  }
+  const R = rows.length;
+  for (let i = 0; i < nx; i++) {
+    for (let r = 0; r < R - 1; r++) {
+      const a = i * R + r;
+      const b = a + 1;
+      const c = a + R;
+      const d = c + 1;
+      idx.push(a, b, c, b, d, c); // counterclockwise when viewed from above
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("aEdge", new THREE.Float32BufferAttribute(edge, 1));
+  g.setAttribute("aFlow", new THREE.Float32BufferAttribute(flow, 1));
+  g.setAttribute("aEnd", new THREE.Float32BufferAttribute(endA, 1));
+  g.setAttribute("aJoin", new THREE.Float32BufferAttribute(joinA, 2));
+  g.setIndex(idx);
   g.computeBoundingBox();
   g.computeBoundingSphere();
-  const edge = new Float32Array(g.attributes.position.count);
-  edge.fill(0.25);
-  g.setAttribute("aEdge", new THREE.BufferAttribute(edge, 1));
-  return { g, x: (x0 + x1) / 2, z };
+  return { g, x: 0, z: 0, bankPos: new Float32Array(bankPos) };
 }
 
 function Bridge() {
@@ -331,13 +378,13 @@ function River() {
   const strips = useMemo(() => {
     const l = [waterStrip(-250, -20, RIVER_Z, 4.2), waterStrip(20, 175, RIVER_Z, 3.6)];
     // Look pass 3g: no grass through the canyon river or on its banks.
-    l.forEach((s, i) => s.g.index && registerWaterRibbon(`canyonRiver${i}`, s.g.getAttribute("position").array, s.g.index.array, s.x, 0, s.z));
+    l.forEach((s, i) => s.g.index && registerWaterRibbon(`canyonRiver${i}`, s.bankPos, s.g.index.array, s.x, 0, s.z));
     return l;
   }, []);
   return (
     <group>
       {strips.map((s, i) => (
-        <mesh key={i} geometry={s.g} position={[s.x, 0, s.z]} material={waterMaterial()} />
+        <mesh key={i} geometry={s.g} position={[s.x, 0, s.z]} material={gorgeRiverMaterial()} />
       ))}
       {[-210, -150, -100, 40, 90, 140].map((x) => (
         <mesh geometry={rockGeo(0.55)} key={x} position={[x, riverY(x) + 0.1, RIVER_Z + (x % 2 ? 0.8 : -0.6)]} castShadow>
@@ -587,6 +634,58 @@ export function stepCanyon(talk: boolean) {
   return false;
 }
 
+export type BankRockSpot = {
+  x: number; z: number; r: number; variant: number;
+  lift: number; rotation: [number, number, number]; scale: [number, number, number];
+};
+let bankRockCache: BankRockSpot[] | null = null;
+
+/** Shared positions and sizes of every bank boulder, including the smaller rocks beside the larger ones. */
+export function bankRockSpots(): readonly BankRockSpot[] {
+  if (bankRockCache) return bankRockCache;
+  const out: BankRockSpot[] = [];
+  // Rock geometry is flattened somewhat; include its largest horizontal extent.
+  const radius = (variant: number, scale: [number, number, number], rotation: [number, number, number]) => {
+    const g = rockGeo(1, variant);
+    const p = g.getAttribute("position");
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(...rotation));
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(), q, new THREE.Vector3(...scale));
+    const v = new THREE.Vector3();
+    let r = 0;
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i).applyMatrix4(m);
+      r = Math.max(r, Math.hypot(v.x, v.z));
+    }
+    return r;
+  };
+  let n = 0;
+  for (const [wall, seed] of [[N_WALL, 3], [S_WALL, 17]] as const) {
+    for (let x = -395; x <= 395; x += 7) {
+      n++;
+      const r1 = hashN(n * 1.7 + seed), r2 = hashN(n * 3.1 + seed * 2), r3 = hashN(n * 5.3 + seed * 3), r4 = hashN(n * 7.9 + seed);
+      if (r1 < 0.3) continue;
+      const px = x + (r2 - 0.5) * 6;
+      const pz = wall + (r3 - 0.5) * 18;
+      if (Math.hypot(px - 87, pz + 280) < 26) continue; // ranch stays open
+      if (Math.abs(px) < 9) continue; // bridge
+      const s = 0.9 + r4 * r4 * 2.4;
+      const rotation: [number, number, number] = [(r3 - 0.5) * 0.3, r1 * Math.PI * 2, (r4 - 0.5) * 0.3];
+      const scale: [number, number, number] = [s * (1 + r3 * 0.3), s * (0.7 + r1 * 0.3), s];
+      const variant = Math.floor(r2 * 6);
+      out.push({ x: px, z: pz, r: radius(variant, scale, rotation), variant, lift: s * 0.25, rotation, scale });
+      if (r4 > 0.72) {
+        const s2 = s * 0.55;
+        const ox = px + (r1 - 0.5) * s * 2.2, oz = pz + (r2 - 0.5) * s * 2.2;
+        const scale2: [number, number, number] = [s2, s2 * 0.75, s2];
+        const variant2 = Math.floor(r3 * 6);
+        out.push({ x: ox, z: oz, r: radius(variant2, scale2, rotation), variant: variant2, lift: s2 * 0.2, rotation, scale: scale2 });
+      }
+    }
+  }
+  bankRockCache = out;
+  return out;
+}
+
 /** Run 505 NO_CANYON_WALLS (Kal t1432u): rounded boulders and small rock heaps scattered along the low banks that
  * replace the tall canyon walls. One merged draw; kept off the ranch, the bridge and the old gaps. */
 function BankRocks() {
@@ -595,34 +694,14 @@ function BankRocks() {
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const e = new THREE.Euler();
-    let n = 0;
-    for (const [wall, seed] of [[N_WALL, 3], [S_WALL, 17]] as const) {
-      for (let x = -395; x <= 395; x += 7) {
-        n++;
-        const r1 = hashN(n * 1.7 + seed), r2 = hashN(n * 3.1 + seed * 2), r3 = hashN(n * 5.3 + seed * 3), r4 = hashN(n * 7.9 + seed);
-        if (r1 < 0.3) continue;
-        const px = x + (r2 - 0.5) * 6;
-        const pz = wall + (r3 - 0.5) * 18;
-        if (Math.hypot(px - 87, pz + 280) < 26) continue; // ranch stays open
-        if (Math.abs(px) < 9) continue; // bridge
-        const s = 0.9 + r4 * r4 * 2.4;
-        const g = rockGeo(1, Math.floor(r2 * 6)).clone();
-        e.set((r3 - 0.5) * 0.3, r1 * Math.PI * 2, (r4 - 0.5) * 0.3);
-        q.setFromEuler(e);
-        m.compose(new THREE.Vector3(px, heightAt(px, pz) + s * 0.25, pz), q, new THREE.Vector3(s * (1 + r3 * 0.3), s * (0.7 + r1 * 0.3), s));
-        g.applyMatrix4(m);
-        for (const k of Object.keys(g.attributes)) if (k !== "position" && k !== "normal") g.deleteAttribute(k);
-        parts.push(g);
-        if (r4 > 0.72) {
-          const s2 = s * 0.55;
-          const ox = px + (r1 - 0.5) * s * 2.2, oz = pz + (r2 - 0.5) * s * 2.2;
-          const g2 = rockGeo(1, Math.floor(r3 * 6)).clone();
-          m.compose(new THREE.Vector3(ox, heightAt(ox, oz) + s2 * 0.2, oz), q, new THREE.Vector3(s2, s2 * 0.75, s2));
-          g2.applyMatrix4(m);
-          for (const k of Object.keys(g2.attributes)) if (k !== "position" && k !== "normal") g2.deleteAttribute(k);
-          parts.push(g2);
-        }
-      }
+    for (const rock of bankRockSpots()) {
+      const g = rockGeo(1, rock.variant).clone();
+      e.set(...rock.rotation);
+      q.setFromEuler(e);
+      m.compose(new THREE.Vector3(rock.x, heightAt(rock.x, rock.z) + rock.lift, rock.z), q, new THREE.Vector3(...rock.scale));
+      g.applyMatrix4(m);
+      for (const k of Object.keys(g.attributes)) if (k !== "position" && k !== "normal") g.deleteAttribute(k);
+      parts.push(g);
     }
     const merged = mergeGeometries(parts, false)!;
     parts.forEach((g) => g.dispose());
@@ -646,7 +725,7 @@ export function Canyon() {
   useFrame(() => {
     const q = useGame.getState().quests;
     const up = Boolean(q?.canyonSlab);
-    if (slab.current) slab.current.position.y = heightAt(-40, RIVER_Z) + (up ? 0.35 : -1.2);
+    if (slab.current) slab.current.position.y = up ? gorgeSlabDeckY() - 0.2 : heightAt(-40, RIVER_Z) - 1.2;
     if (rock.current) rock.current.visible = !up;
     if (!saw.current && live.z < S_WALL - 10 && Math.abs(live.x) < 8) {
       saw.current = true;
@@ -736,10 +815,6 @@ export function Canyon() {
       <mesh position={[14, heightAt(14, RIVER_Z) + 0.35, RIVER_Z]}>
         <boxGeometry args={[0.7, 0.7, 0.7]} />
         {lamb("#e8d48a")}
-      </mesh>
-      <mesh position={[-2, heightAt(-2, S_WALL - 26) + 16, S_WALL - 26]} castShadow>
-        <boxGeometry args={[14, 32, 5]} />
-        {lamb("#6a5644", { kind: "stone" })}
       </mesh>
     </group>
   );
