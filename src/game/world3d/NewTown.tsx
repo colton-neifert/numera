@@ -206,6 +206,19 @@ function Chimney({ p, top }: { p: [number, number]; top: number }) {
   );
 }
 
+/** NUM-231: plaster wall block with a timber frame and stone base course. */
+function WallBox({ w, d, h, c }: { w: number; d: number; h: number; c: string }) {
+  return (
+    <>
+      <mesh position={[0, h / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[w, h, d]} />
+        <PlasterMaterial color={c} />
+      </mesh>
+      <TimberFrame w={w} d={d} h={h} />
+    </>
+  );
+}
+
 function Plinth({ w, d, c = STONE }: { w: number; d: number; c?: string }) {
   return <Box p={[0, 0.35, 0]} s={[w + 0.3, 1.1, d + 0.3]} c={c} />;
 }
@@ -216,7 +229,7 @@ function House({ h }: { h: TownHouse }) {
   const body = (
     <>
       <Plinth w={w} d={d} />
-      <Box p={[0, h.h / 2, 0]} s={[w, h.h, d]} c={h.wall} />
+      <WallBox w={w} d={d} h={h.h} c={h.wall} />
     </>
   );
   let shape: React.ReactNode = null;
@@ -231,7 +244,7 @@ function House({ h }: { h: TownHouse }) {
         <Gable w={w} d={d} y={h.h} rise={3.4} c={h.roof} />
         <group position={[wx, 0, wz]}>
           <Plinth w={ww} d={wd} />
-          <Box p={[0, h.h / 2, 0]} s={[ww, h.h, wd]} c={h.wall} />
+          <WallBox w={ww} d={wd} h={h.h} c={h.wall} />
           <Gable w={ww} d={wd} y={h.h} rise={2.8} c={h.roof} alongZ />
           <Window p={[ww / 2 + 0.05, 2.2, 0]} ry={Math.PI / 2} />
           <Window p={[0, 2.2, -wd / 2 - 0.05]} ry={Math.PI} />
@@ -271,7 +284,7 @@ function House({ h }: { h: TownHouse }) {
         </mesh>
         <mesh position={[0, h.h / 2, 0]} castShadow receiveShadow>
           <cylinderGeometry args={[r, r + 0.25, h.h, 20]} />
-          <meshStandardMaterial color={h.wall} roughness={0.92} />
+          <PlasterMaterial color={h.wall} />
         </mesh>
         {[3.6, 7.0].map((y) => (
           <mesh key={y} position={[0, y, 0]}>
@@ -318,7 +331,7 @@ function House({ h }: { h: TownHouse }) {
     shape = (
       <>
         <Plinth w={w} d={d} />
-        <Box p={[0, h.h / 2, 0]} s={[w, h.h, d]} c={h.wall} />
+        <WallBox w={w} d={d} h={h.h} c={h.wall} />
         {/* gambrel roof */}
         <BarnRoof w={w} d={d} y={h.h} c={h.roof} />
         {/* big barn doors on the front, plus the house door beside them */}
@@ -337,7 +350,7 @@ function House({ h }: { h: TownHouse }) {
         <Gable w={w} d={d} y={h.h} rise={3.4} c={h.roof} />
         <group>
           <Plinth w={10} d={d + 12} />
-          <Box p={[0, h.h / 2 + 0.2, 0]} s={[10, h.h + 0.4, d + 12]} c={h.wall} />
+          <WallBox w={10} d={d + 12} h={h.h + 0.4} c={h.wall} />
           <Gable w={10} d={d + 12} y={h.h + 0.4} rise={3.2} c={h.roof} alongZ />
         </group>
         <Chimney p={[w / 2 - 3, d / 2 - 3]} top={h.h + 4} />
@@ -570,9 +583,11 @@ export function NewTown() {
   return (
     <group ref={root} name="new-town">
       <Paths />
-      {TOWN_HOUSES.map((h) => (
-        <House key={h.id} h={h} />
-      ))}
+      <StaticMerge>
+        {TOWN_HOUSES.map((h) => (
+          <HouseTint.Provider key={h.id} value={houseWallTint(h.id, h.wall, h.shape)}><House h={h} /></HouseTint.Provider>
+        ))}
+      </StaticMerge>
       {TOWN_WELLS.map((w, i) => (
         <Well key={i} x={w.x} z={w.z} />
       ))}

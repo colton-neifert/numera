@@ -38,6 +38,19 @@ function Box({ p, s, c, ry = 0, rx = 0 }: { p: [number, number, number]; s: [num
   );
 }
 
+/** NUM-231: plaster wall block with a timber frame and stone base course. */
+function WallBox({ w, d, h, c }: { w: number; d: number; h: number; c: string }) {
+  return (
+    <>
+      <mesh position={[0, h / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[w, h, d]} />
+        <PlasterMaterial color={c} />
+      </mesh>
+      <TimberFrame w={w} d={d} h={h} />
+    </>
+  );
+}
+
 function gableShape(points: [number, number][]) {
   const s = new THREE.Shape();
   points.forEach(([x, y], i) => (i === 0 ? s.moveTo(x, y) : s.lineTo(x, y)));
@@ -263,7 +276,7 @@ function House({ h }: { h: ScatterHouse }) {
   const g = scatterGround(h);
   const { w, d } = h;
   const rise = scatterRoofRise(h);
-  const body = <Box p={[0, h.h / 2, 0]} s={[w, h.h, d]} c={h.wall} />;
+  const body = <WallBox w={w} d={d} h={h.h} c={h.wall} />;
   const wg = wingOf(h);
   let shape: React.ReactNode;
   if (h.shape === "lshape" && wg) {
@@ -274,7 +287,7 @@ function House({ h }: { h: ScatterHouse }) {
         {body}
         <Gable w={w} d={d} y={h.h} rise={rise} c={h.roof} />
         <group position={[w / 2 - ww / 2, 0, -d / 2 - wd / 2]}>
-          <Box p={[0, h.h / 2, 0]} s={[ww, h.h, wd]} c={h.wall} />
+          <WallBox w={ww} d={wd} h={h.h} c={h.wall} />
           <Gable w={ww} d={wd} y={h.h} rise={rise * 0.85} c={h.roof} alongZ />
           <Window p={[ww / 2 + 0.05, 2.1, 0]} ry={Math.PI / 2} />
         </group>
@@ -306,7 +319,7 @@ function House({ h }: { h: ScatterHouse }) {
       <>
         <mesh position={[0, h.h / 2, 0]} castShadow receiveShadow>
           <cylinderGeometry args={[r, r + 0.25, h.h, 18]} />
-          <meshStandardMaterial color={h.wall} roughness={0.92} />
+          <PlasterMaterial color={h.wall} />
         </mesh>
         {[3.4, 6.4].map((y) => (
           <mesh key={y} position={[0, y, 0]}>
@@ -361,7 +374,7 @@ function House({ h }: { h: ScatterHouse }) {
       <>
         {body}
         <Gable w={w} d={d} y={h.h} rise={rise} c={h.roof} />
-        <Box p={[0, h.h / 2 + 0.2, 0]} s={[w + ext * 2, h.h + 0.4, cw]} c={h.wall} />
+        <group><WallBox w={w + ext * 2} d={cw} h={h.h + 0.4} c={h.wall} /></group>
         <Gable w={w + ext * 2} d={cw} y={h.h + 0.4} rise={rise * 0.9} c={h.roof} />
         <Chimney p={[w / 2 - 1.6, -d / 2 + 1.6]} top={h.h + rise + 0.8} />
       </>
@@ -403,7 +416,7 @@ export function OakScatter() {
     <group ref={root} name="oakstead-scatter">
       <StaticMerge>
         {houses.map((h) => (
-          <House key={h.id} h={h} />
+          <HouseTint.Provider key={h.id} value={houseWallTint(h.id, h.wall, h.shape)}><House h={h} /></HouseTint.Provider>
         ))}
         <OakScatterYards />
       </StaticMerge>
