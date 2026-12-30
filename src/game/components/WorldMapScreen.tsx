@@ -9,12 +9,15 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { live } from "../world3d/live";
-import { fieldHeight, pathU, standingInWater, VX, VZ, VR, VILLAGE_LOTS, vWorld } from "../world3d/field";
+import { fieldHeight, pathU, standingInWater, pondWetU, wildPondQ, POND, WILD_POND, FAR_POND, MIRROR_LAKE, VX, VZ, VR, VILLAGE_LOTS, vWorld } from "../world3d/field";
 import { CITY, CITY_R, CITY_NAME, GATES, PLAZA_R } from "../world3d/cityShape";
 import { ALDERHAVEN_SITE, NAMED_ISLANDS, SEA_Y, coastQ, coreKeep, islandBiome, islandMacro, snowW, vnoise } from "../world3d/island/islandShape";
 import { drawPeak, fitPeakToLand, peakShape } from "../worldMapArt";
 import { drawDottedPathRuns, drawInkRiversAndPaths, drawInkCoast, parchmentLand, parchmentWater } from "../worldMapInk";
 import { mapTrails } from "../worldMapTrails";
+import { drawMapRivers, nearestOnLine, prepareMapRivers, type MapRiverLine } from "../worldMapRivers";
+import { BIG_LAKES } from "../world3d/bigLakeData";
+import { HUSH_POOL, VEIL } from "../world3d/hidden";
 import { detailRegionFor, paintDetailTerrain, prepareDetailTerrain, visibleDetailArea, type DetailRegion, type DetailTerrain, type RGBOut, type VisibleDetailArea } from "../worldMapDetail";
 import { finishMapSteps, releaseMapCanvas, runMapSlice } from "../worldMapSchedule";
 import { drawAgedEdges, drawMapFrame, frameBorderObstacles } from "../worldMapFrame";
@@ -87,7 +90,10 @@ const mix = (a: number, b: number, f: number) => a + (b - a) * f;
 
 function sampleKind(x: number, z: number, h: number): Kind {
   if (h < SEA_Y + 0.05) return 3;
-  if (h < 70 && standingInWater(x, z)) return 2;
+  if (h < 70 && standingInWater(x, z)) {
+    // Ponds and lakes keep their own shape; narrow running water is drawn as a continuous line later.
+    if (pondWetU(x, z) > 0.48 || wildPondQ(x, z) < 0.96) return 2;
+  }
   if (pathU(x, z) > 0.35) return 1;
   if ((x - VX) * (x - VX) + (z - VZ) * (z - VZ) < VR * VR) return 4;
   return 0;
@@ -508,6 +514,7 @@ function illustrate(c: HTMLCanvasElement) {
     extraItems.push({ draw, box: { x0: x - 21, y0: y - 46, x1: x + 22, y1: y + 2 }, tree: -1 });
   }
   for (const e of extraItems) bakedSymbols.push(e.box);
+  const buildingDraws = new Set(extraItems.map((e) => e.draw));
   for (const p of feat.peaks) {
     const fit = fitPeakToLand(p, (dx, dy) => {
       const i = Math.floor(mpx(p.x) + dx), j = Math.floor(mpz(p.z) + dy);
@@ -613,6 +620,82 @@ function illustrate(c: HTMLCanvasElement) {
     }
   }
   g.putImageData(finished, 0, 0);
+  // Watercourses from the game code. Draw them after the coast ink so their mouths open into the sea.
+  const riverKinds = bakeK!, riverHeights = bakeH!;
+  const mapRivers: MapRiverLine[] = prepareMapRivers(
+    (x, z) => {
+      const i = Math.floor((x - B.x0) / SX), j = Math.floor((z - B.z0) / SZ);
+      if (i < 0 || j < 0 || i >= W || j >= H) return true;
+      const idx = (j + HALO) * GW + i + HALO;
+      return riverKinds[idx] === 3 || riverHeights[idx]! < SEA_Y + 0.05;
+    },
+    [
+      { x: POND.x, z: POND.z, r: POND.r },
+      { x: WILD_POND.x, z: WILD_POND.z, r: WILD_POND.r },
+      { x: FAR_POND.x, z: FAR_POND.z, r: 11 },
+      { x: MIRROR_LAKE.x, z: MIRROR_LAKE.z, r: 11.4 },
+      HUSH_POOL, VEIL, ...BIG_LAKES,
+    ],
+  );
+  const riverBoxOf = (line: MapRiverLine): Box => {
+    const xs = line.pts.map((p) => (p[0] - B.x0) / SX), ys = line.pts.map((p) => (p[1] - B.z0) / SZ);
+    return { x0: Math.min(...xs) - 2, y0: Math.min(...ys) - 2, x1: Math.max(...xs) + 2, y1: Math.max(...ys) + 2 };
+  };
+  const riverHit = (box: Box) => mapRivers.some((line) => {
+    if (!boxesOverlap(riverBoxOf(line), box)) return false;
+    return line.pts.some(([x, z]) => {
+      const u = (x - B.x0) / SX, v = (z - B.z0) / SZ;
+      return u >= box.x0 - 2 && u <= box.x1 + 2 && v >= box.y0 - 2 && v <= box.y1 + 2;
+    });
+  });
+  // Mountains are natural ground; only buildings stay above the river.
+  const riverBuildings = extraItems.filter((e) => buildingDraws.has(e.draw) && riverHit(e.box));
+  const riverCrossesCity = mapRivers.some((line) => nearestOnLine(line.pts, CITY.x, CITY.z).d < CITY_R + 30);
+  const paintRivers = () => {
+    const target = g;
+    const toPx = (x: number, z: number): [number, number] => [(x - B.x0) / SX, (z - B.z0) / SZ];
+    if (!riverBuildings.length && !riverCrossesCity) {
+      drawMapRivers(target, mapRivers, toPx);
+      return;
+    }
+    // Draw the water on its own layer and cut out the buildings, leaving their existing ink untouched.
+    const layer = document.createElement("canvas");
+    layer.width = target.canvas.width;
+    layer.height = target.canvas.height;
+    const masks = document.createElement("canvas");
+    masks.width = layer.width;
+    masks.height = layer.height;
+    try {
+      const lg = layer.getContext("2d")!, mg = masks.getContext("2d")!;
+      const transform = target.getTransform();
+      lg.setTransform(transform);
+      mg.setTransform(transform);
+      drawMapRivers(lg, mapRivers, toPx);
+      try {
+        g = mg;
+        if (riverCrossesCity) {
+          mg.fillStyle = "#000";
+          mg.beginPath();
+          mg.arc(mpx(CITY.x), mpz(CITY.z), CITY_R / MPP + 1, 0, Math.PI * 2);
+          mg.fill();
+        }
+        for (const b of riverBuildings) b.draw();
+      } finally {
+        g = target;
+      }
+      lg.setTransform(1, 0, 0, 1, 0, 0);
+      lg.globalCompositeOperation = "destination-out";
+      lg.drawImage(masks, 0, 0);
+      target.save();
+      target.setTransform(1, 0, 0, 1, 0, 0);
+      target.drawImage(layer, 0, 0);
+      target.restore();
+    } finally {
+      releaseMapCanvas(layer);
+      releaseMapCanvas(masks);
+    }
+  };
+  paintRivers();
   // NUM-187: ink symbols. Volcano replaces nothing; it stands on the Ember Peak crater.
   const bx = (x: number) => (x - B.x0) / SX;
   const bz = (z: number) => (z - B.z0) / SZ;
@@ -702,6 +785,7 @@ function illustrate(c: HTMLCanvasElement) {
         if (!cuts.some((cut) => boxesOverlap(cut, d.box))) continue;
         d.draw();
       }
+      paintRivers();
       finishDetails();
       cg.restore();
     } finally {
@@ -861,6 +945,7 @@ function illustrate(c: HTMLCanvasElement) {
           }
           dg.putImageData(part, 0, y);
         }
+        paintRivers();
         finishDetails();
       } finally {
         g = original;
