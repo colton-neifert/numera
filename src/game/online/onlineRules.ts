@@ -1,4 +1,3 @@
-import type { HeroLookPick } from "../looks";
 import { BOY_LOOK, HAIR_STYLES, type HeroLookPick } from "../looks";
 
 /**
