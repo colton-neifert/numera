@@ -98,6 +98,7 @@ import { swingCurve } from "./swingCurve";
 import { heavyPose, solveTwoBone } from "./heavySword";
 import { applySpearPose, applyTiredPose, createSpearRig, isHeldSpear } from "./spearPose";
 import { BREATH_S, spearFlurry, spearFlurryP2 } from "./spearFlurry";
+import { applyJumpArms, createJumpArms, stepJumpArms } from "./jumpArms";
 import { stabCurve } from "./meleeFeel";
 import { freshVary, idleEnv, stepVary } from "./heroVary";
 /** Run 294 HEAVY_SWORD scratch: the left-hand grip point and the left elbow's pole (out, down and back). */
@@ -4646,13 +4647,72 @@ export function Humanoid({
     s.init = true; s.swim = swimming;
     s.x = swimMoveV.x; s.y = swimMoveV.y; s.z = swimMoveV.z;
   });
+  // NUM-240: the jump itself is never delayed; only the arms show a very short wind-up.
+  const jumpArms = useRef(createJumpArms());
+  useFrame((_, dtRaw) => {
+    if (!hero || !root.current || !torso.current) return;
+    const flurry = kneeCtx?.playerId === "p2" ? spearFlurryP2 : spearFlurry;
+    const knee = Boolean(kneeHero && (heroKneeActive() || heroKneeTransition(root.current)));
+    const h = live.holding;
+    const heldTool = !live.itemsAway && (h === "bow" || h === "hook" || h === "pole" || h === "bomb" || h === "bottle");
+    const blocked = Boolean(
+      act || live.charView || knee || live.swim || live.climbing || live.ledge || hang?.current ||
+      live.mounted || live.wildRide >= 0 || live.mountT > 0 || live.dismountT > 0 || live.dragonRide ||
+      live.zipping || live.gliding || live.rolling || live.passedOut || live.reviveT > 0 ||
+      live.knock || live.hurtT > 0 || live.swinging || live.charging || live.spinning || live.jumpAtk ||
+      flurry.phase !== "idle" || live.shieldUp || live.shieldKneel ||
+      live.heldRock || live.heldWood || live.carry || live.ocarina || live.bombCarry || live.potHeld ||
+      live.storyHand > 0.01 || live.cheerT > 0 || live.getItem || live.titlePose || live.bigDaddy ||
+      live.sit || live.bed || sitPose?.current || sleep?.current || live.talking ||
+      live.hop?.kind === "back" || live.flipLand >= 0 || live.qaFlip != null ||
+      live.sled || live.raft >= 0 || live.pigRide > 0 || live.balloonRide || live.lavaSink ||
+      live.dashCast || live.sparkCast || live.lightCast || live.growCast || live.dizzyT > 0 ||
+      drawAnim.current || heldTool
+    );
+    const leapBase = Boolean(live.leap);
+    const j = stepJumpArms(jumpArms.current, {
+      dt: dtRaw, grounded: live.grounded, airVy: live.airVy, jumpStretch: live.jumpStretch,
+      blocked: blocked || (leapBase && live.grounded),
+      crouch: live.grounded && live.crouch && !leapBase,
+      paused: live.paused,
+    });
+    root.current.userData.jumpArmsW = j.weight;
+    root.current.userData.jumpArmsPhase = j.phase;
+    if (j.weight <= 0) return;
+
+    const changed: THREE.Object3D[] = [];
+    if (j.phase === "windup") {
+      // A quick visual dip; physics has already started the jump.
+      torso.current.rotation.x -= 0.18;
+      changed.push(torso.current);
+      for (const [leg, shin] of [[lLeg.current, lShin.current], [rLeg.current, rShin.current]] as const) {
+        if (leg) { leg.rotation.x = 0.48; changed.push(leg); }
+        if (shin) { shin.rotation.x = -0.96; changed.push(shin); }
+      }
+    }
+    applyJumpArms(j, {
+      root: root.current, torso: torso.current,
+      arms: [lArm.current, rArm.current], fores: [lFore.current, rFore.current],
+    });
+    for (const o of [lArm.current, rArm.current, lFore.current, rFore.current]) if (o) changed.push(o);
+    for (const o of changed) {
+      const e = eased.current.get(o);
+      if (e) {
+        e.shown.copy(o.quaternion);
+        e.written.copy(o.quaternion);
+      }
+    }
+  });
+
   // NUM-233: two-handed spear grip, applied after the eased animation layers.
   useFrame(() => {
     const b = blade.current;
     if (!hero || !b) return;
     const knee = Boolean(kneeHero && (heroKneeActive() || heroKneeTransition(root.current)));
+    const jumpFree = Boolean(root.current && Number(root.current.userData.jumpArmsW ?? 0) > 0 &&
+      (kneeCtx?.playerId === "p2" ? spearFlurryP2 : spearFlurry).phase === "idle");
     const on = Boolean(
-      isHeldSpear(b) && b.visible && live.holding === "sword" && root.current && torso.current &&
+      !jumpFree && isHeldSpear(b) && b.visible && live.holding === "sword" && root.current && torso.current &&
       !act && !drawAnim.current && !knee && !hang?.current && !sleep && !sitPose &&
       !live.mounted && !(live.wildRide >= 0) && !live.zipping && !live.rolling && !live.swim &&
       !live.climbing && !live.shieldUp && !live.spinning && !live.gliding && !live.passedOut &&

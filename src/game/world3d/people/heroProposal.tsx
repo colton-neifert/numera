@@ -2251,7 +2251,9 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
     if (!heavy && !live.bigDaddy && !aimingBow && !ridingHorse && !playingHarp /* Run 309: the Big Daddy pose is solved for his own arms */) {
       for (let i = 0; i < 2; i++) {
         const a = J.arm[i]!.current;
-        if (a) a.quaternion.premultiply(_qc.setFromAxisAngle(Z_AXIS, i === 0 ? ARM_IN : -ARM_IN));
+        const jumpW = !puppet ? Number(refs.root.current?.userData.jumpArmsW ?? 0) : 0;
+        const inward = ARM_IN * (1 - jumpW);
+        if (a) a.quaternion.premultiply(_qc.setFromAxisAngle(Z_AXIS, i === 0 ? inward : -inward));
         const hd = J.hand[i]!.current;
         if (hd) hd.quaternion.multiply(_qc.setFromAxisAngle(Y_AXIS, (i === 0 ? 1 : -1) * HAND_TWIST));
       }
