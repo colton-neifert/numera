@@ -205,3 +205,34 @@ export function roofEdgeNear(h: RoofHouse, x: number, z: number): RoofEdge | nul
   const over = fz >= fx ? s.eaveZ - s.wallZ : s.endX - s.wallX;
   return { side, nx: n.x, nz: n.z, x: p.x, z: p.z, y: s.baseY + y, over };
 }
+
+/**
+ * NUM-206: how far (m, vertical) the drawn roof reaches below its top surface at world (x, z).
+ * Story roofs (roofGeo): deck soffit 0.18 under the deck, tiles 0.08 on it (0.26); eave fascia down to 0.26 under
+ * the deck (0.34); barge boards on the gable ends down to 0.34 (0.42) or 0.42 for thatch (0.50). Scaled by houseTallOf.
+ * Town-kit and Ringhold roofs are thinner slabs; 0.2 is a safe bound.
+ */
+export function roofUnderDepth(h: RoofHouse, x: number, z: number): number {
+  const s = roofShapeOf(h);
+  if (!s) return 0.1;
+  if (s.kind !== "story") return 0.2;
+  const tall = houseTallOf(h.id);
+  const { lx, lz } = toLocal(s, h, x, z);
+  const style = roofStyleFor(storyCol(h.id));
+  let below = 0.18; // soffit under the deck
+  if (Math.abs(lz) > s.eaveZ - 0.14) below = 0.26; // eave fascia board
+  if (Math.abs(lx) > s.endX - 0.14) below = Math.max(below, style === "thatch" ? 0.42 : 0.34); // barge boards
+  // Lift is along the slope normal; vertical drop is that times the normal's y.
+  const { half } = roofDims(s.d);
+  const sp = Math.max(0, Math.min(1, 1 - Math.abs(lz) / half));
+  const { yE, yR } = roofDims(s.d);
+  const dyds = (yR - yE) * (0.8 + 0.4 * sp);
+  const ny = half / Math.hypot(half, dyds);
+  return (below + TILE_TOP) * ny * tall;
+}
+
+/** World y of the lowest drawn part of the roof at (x, z), or 0 when not under this roof. */
+export function roofUnderAt(h: RoofHouse, x: number, z: number): number {
+  const top = roofSurfaceAt(h, x, z);
+  return top > 0 ? top - roofUnderDepth(h, x, z) : 0;
+}

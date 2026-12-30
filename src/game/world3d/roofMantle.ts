@@ -233,7 +233,9 @@ function buildPath(m0: Mantle) {
   // climb is shared over more time and no frame moves more than 0.15 m.
   const pullTop = Math.max(m.hangY + (topY - m.hangY) * 0.72, m.hangY);
   // Stay at least a body radius outside the lip until the feet are above the tiles.
-  const pullS = Math.max(0.36, outHang * 0.6);
+  // NUM-206: stay a body radius (about 0.32 m) plus margin outside the lip until the feet are above the tiles,
+  // so shoulders and head (not just the centre line) clear the thick roof edge.
+  const pullS = Math.max(0.46, outHang * 0.6);
   add(pullS, pullTop);
   const pullEnd = n - 1;
   // knee: across the lip, then in, staying above the tiles

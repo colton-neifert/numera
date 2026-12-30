@@ -11,7 +11,7 @@ import { allFenceRuns, FENCES_DRAWN } from "./village";
 import { OAK_SIGN } from "./oakHill";
 import { wallSolidTop } from "./wallSolids";
 import { HOUSES, houseLive, houseSize, roofAt, roofLift } from "./house";
-import { roofEdgeNear, roofShapeOf, roofSurfaceAt, toLocal, type RoofHouse } from "./roofEdge";
+import { roofEdgeNear, roofShapeOf, roofSurfaceAt, roofUnderAt, roofUnderDepth, toLocal, type RoofHouse } from "./roofEdge";
 import { createMantle, createMantlePose, dropMantle, startMantle, stepMantle, MANTLE_T } from "./roofMantle";
 import { DRAIN_HANG, DRAIN_PER_M } from "./cliffClimb";
 
@@ -328,6 +328,8 @@ let mantleOn = false;
 let mantleHouse: RoofHouse | null = null;
 const HERO_TALL = 1.6;
 const ROOF_UNDER = 0.1;
+/** NUM-206: hero body radius (m) for roof clearance. */
+const BODY_R = 0.3;
 
 /** NUM-206: how high the wall climb goes on this house: the drawn roof edge above the climber, or the old roof line. */
 function houseClimbTop(h: RoofHouse, x: number, z: number): number {
@@ -490,8 +492,18 @@ function roofBlocks(S: Solid): boolean {
   if (!h || !roofShapeOf(h)) return false;
   const e = roofEdgeNear(h, live.x, live.z);
   if (!e) return false;
-  const under = e.y - ROOF_UNDER;
-  return live.y + HERO_TALL >= under - 0.05 || live.y >= e.y - EAVE_REACH;
+  // NUM-206: the real drawn underside (story roofs 0.26-0.34 m under the tiles, barge boards more), not 0.1.
+  let under = e.y - Math.max(ROOF_UNDER, roofUnderDepth(h, e.x - e.nx * 0.05, e.z - e.nz * 0.05));
+  // On a gable side the roof slopes down along the edge, so the sides of his head / shoulders (body width) meet a
+  // lower part of the roof than the centre line. Use the lowest underside within a body radius around him.
+  for (let k = 0; k < 12; k++) {
+    const a = (k * Math.PI) / 6;
+    const u = roofUnderAt(h, live.x + Math.cos(a) * BODY_R, live.z + Math.sin(a) * BODY_R);
+    if (u > 0) under = Math.min(under, u);
+  }
+  const uc = roofUnderAt(h, live.x, live.z);
+  if (uc > 0) under = Math.min(under, uc);
+  return live.y + HERO_TALL >= under - 0.08 || live.y >= e.y - EAVE_REACH;
 }
 
 function beginRoofMantle(S: Solid): boolean {
