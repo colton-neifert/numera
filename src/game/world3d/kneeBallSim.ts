@@ -2,6 +2,7 @@
  * NUM-186 KNEE BALL: the match simulation (teams, ball, catches, tackles, goals, clock, AI). Pure and
  * place-independent: everything runs on the field passed in. The React scene (kneeBall.tsx) draws this state.
  */
+import { clearCheat, driveCheatRun, holdSitOut, planCheat, stepCheat } from "./kneeCheat";
 import {
   BALL_R,
   CATCH_R,
@@ -48,6 +49,10 @@ export type KneePlayer = {
   holdT: number;
   /** Set for a moment after a tackle / catch, for the pose. */
   reach: number;
+  /** NUM-216: sitting out on the bench (the cheater), so he is not part of play. */
+  out: boolean;
+  /** NUM-216: 0 on his knees .. 1 up on his feet (the cheater getting up). */
+  cheatUp: number;
 };
 
 export type KneeBall = {
@@ -69,7 +74,9 @@ export type KneeBall = {
   bounces: number;
 };
 
-export type KneeEvent = "throw" | "catch" | "pickup" | "tackle" | "goal" | "bounce" | "start" | "end" | "hay";
+export type KneeEvent =
+  | "throw" | "catch" | "pickup" | "tackle" | "goal" | "bounce" | "start" | "end" | "hay"
+  | "cheat-whistle" | "cheat-out" | "cheat-back";
 
 export type KneeMatch = {
   field: KneeField;
@@ -139,7 +146,7 @@ export function makeMatch(field: KneeField, seed = 7): KneeMatch {
 }
 
 function newPlayer(id: number, team: Team, hero: boolean, home: { u: number; v: number }): KneePlayer {
-  return { id, team, hero, home, x: 0, z: 0, yaw: 0, speed: 0, gait: 0, stun: 0, tackleCd: 0, throwCd: 0, holdT: 0, reach: 0 };
+  return { id, team, hero, home, x: 0, z: 0, yaw: 0, speed: 0, gait: 0, stun: 0, tackleCd: 0, throwCd: 0, holdT: 0, reach: 0, out: false, cheatUp: 0 };
 }
 
 export const heroOf = (m: KneeMatch) => m.players.find((p) => p.hero)!;
@@ -147,7 +154,7 @@ export const holderOf = (m: KneeMatch) => (m.ball.mode === "held" && m.ball.hold
 
 /** Active players: villagers always; the hero only while he is in the match. */
 export function activePlayers(m: KneeMatch) {
-  return m.players.filter((p) => !p.hero || m.heroIn);
+  return m.players.filter((p) => (!p.hero || m.heroIn) && !p.out);
 }
 
 function placeHome(m: KneeMatch, p: KneePlayer) {
@@ -183,6 +190,7 @@ export function startHeroMatch(m: KneeMatch) {
   m.score = [0, 0];
   m.overT = 0;
   kickoff(m);
+  planCheat(m);
   m.events.push("start");
 }
 
@@ -192,6 +200,7 @@ export function leaveHeroMatch(m: KneeMatch) {
   const h = heroOf(m);
   if (m.ball.holder === h.id) dropBall(m, h);
   m.heroIn = false;
+  clearCheat(m);
   m.phase = "ambient";
   m.clock = MATCH_S;
   m.score = [0, 0];
@@ -669,6 +678,8 @@ export function stepMatch(m: KneeMatch, dt: number, heroInput?: HeroInput) {
   const mm = m as KneeMatch & { kickNext?: boolean };
   m.stackHit[0] += dt;
   m.stackHit[1] += dt;
+  // NUM-216: the cheater. After the whistle the scene owns the players; the clock and play wait.
+  if (stepCheat(m, dt)) return;
   if (m.phase === "over") {
     m.overT += dt;
     return;
@@ -682,6 +693,7 @@ export function stepMatch(m: KneeMatch, dt: number, heroInput?: HeroInput) {
     if (m.pause <= 0 && mm.kickNext) {
       mm.kickNext = false;
       kickoff(m);
+      holdSitOut(m);
     }
     stepBallHeldOnly(m);
     return;
@@ -690,6 +702,7 @@ export function stepMatch(m: KneeMatch, dt: number, heroInput?: HeroInput) {
   const h = heroOf(m);
   if (m.heroIn && heroInput) drivePlayer(m, h, heroInput.dx, heroInput.dz, dt, HERO_KNEE_SPEED);
   stepAI(m, dt);
+  driveCheatRun(m, dt);
   for (const p of m.players) {
     p.stun = Math.max(0, p.stun - dt);
     p.tackleCd = Math.max(0, p.tackleCd - dt);
@@ -727,3 +740,5 @@ export function heroResult(m: KneeMatch) {
 }
 
 export { VILLAGERS_PER_TEAM };
+
+export { cheatState } from "./kneeCheat";

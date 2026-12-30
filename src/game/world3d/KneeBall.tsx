@@ -31,6 +31,7 @@ import { easeKnee, stepKneeBlend, type FolkKneel } from "./kneeGround";
 import { applyFolkTeamShirt, disposeFolkTeamShirt, villagerShirtsOn } from "./kneeTeamShirt";
 import { announcerQuiet, announcerVolume, isResting, stepTournament } from "./kneeTournament";
 import { playKneeSound, stopKneeCrowd } from "../kneeSounds";
+import { cheat, cheaterPose, type CheaterPose } from "./kneeCheat";
 
 /** How close the hero must be (m from the field centre) before the match runs and is drawn. */
 export const KNEEBALL_NEAR = 150;
@@ -534,6 +535,52 @@ export function poseKneel(j: Joints, p: { gait: number; speed: number; hold: boo
   setJ(j.rFore, rFore);
 }
 
+/**
+ * NUM-216: the cheater on his feet. up 0 = kneeling pose as it is, 1 = standing (or sitting on the bench).
+ * Standing: thighs and shins straight down. Walking: legs and arms swing. Sitting: thighs forward, shins down.
+ * hang: head bowed.
+ */
+function poseCheat(j: Joints, pose: CheaterPose, up: number, gait: number, speed: number) {
+  if (pose === "none" || up <= 0) return;
+  const k = Math.max(0, Math.min(1, up));
+  const mix = (r: RefObject<THREE.Group | null>, x: number, y = 0, z = 0) => {
+    const o = r.current;
+    if (!o) return;
+    o.rotation.set(o.rotation.x + (x - o.rotation.x) * k, o.rotation.y + (y - o.rotation.y) * k, o.rotation.z + (z - o.rotation.z) * k);
+  };
+  const walking = pose === "run" || pose === "walk";
+  const swing = walking ? Math.sin(gait) * (pose === "run" ? 0.55 : 0.38) * Math.min(1, speed / 1.2 + 0.3) : 0;
+  if (pose === "sit") {
+    mix(j.lLeg, -Math.PI / 2, 0, 0.06);
+    mix(j.rLeg, -Math.PI / 2, 0, -0.06);
+    mix(j.lShin, 0);
+    mix(j.rShin, 0);
+    mix(j.lBoot, 0);
+    mix(j.rBoot, 0);
+  } else {
+    mix(j.lLeg, swing, 0, 0.03);
+    mix(j.rLeg, -swing, 0, -0.03);
+    mix(j.lShin, walking ? Math.max(0, -Math.sin(gait)) * 0.35 : 0);
+    mix(j.rShin, walking ? Math.max(0, Math.sin(gait)) * 0.35 : 0);
+    mix(j.lBoot, 0);
+    mix(j.rBoot, 0);
+  }
+  const bowed = pose === "hang" || pose === "walk" || pose === "sit";
+  mix(j.torso, bowed ? 0.12 : 0.04);
+  mix(j.head, bowed ? 0.55 : 0.05);
+  if (pose === "sit") {
+    mix(j.lArm, 0.55, 0, 0.1);
+    mix(j.rArm, 0.55, 0, -0.1);
+    mix(j.lFore, 0.5);
+    mix(j.rFore, 0.5);
+  } else {
+    mix(j.lArm, -swing * 0.8, 0, 0.1);
+    mix(j.rArm, swing * 0.8, 0, -0.1);
+    mix(j.lFore, 0.2);
+    mix(j.rFore, 0.2);
+  }
+}
+
 function HiddenJoints({ refs, bodyLift }: { refs: FolkRefs; bodyLift: RefObject<THREE.Group | null> }) {
   return (
     <group visible={false}>
@@ -620,6 +667,7 @@ function KneeVillager({ m, p }: { m: KneeMatch; p: KneePlayer }) {
     tm.catchT = Math.max(0, tm.catchT - dt);
     if (p.tackleCd > 1.3) tm.tackleT = Math.max(tm.tackleT, 0.4);
     tm.tackleT = Math.max(0, tm.tackleT - dt);
+    const cheatPose = cheaterPose(p);
     poseKneel(refs as unknown as Joints, {
       gait: p.gait,
       speed: p.speed,
@@ -631,6 +679,8 @@ function KneeVillager({ m, p }: { m: KneeMatch; p: KneePlayer }) {
       t: st.clock.elapsedTime,
       seed: p.id,
     });
+    // NUM-216: the cheater stands up on his feet, walks to the bench and sits there.
+    poseCheat(refs as unknown as Joints, cheatPose.pose, cheatPose.up, p.gait, p.speed);
     // Villagers play here on their own too; they kneel down smoothly when they arrive.
     const kneel = kneelRef.current;
     kneel.phase = stepKneeBlend(kneel.phase, 1, dt);
@@ -684,7 +734,25 @@ function FlagMan({ f }: { f: KneeField }) {
     setJ(j.head, 0, Math.sin(t * 0.5) * 0.25, 0);
     // right arm raised holding the flag up, left arm relaxed
     setJ(j.lArm, 0.05, 0, 0.12);
-    setJ(j.lFore, 0.2);
+    // NUM-216: during the cheater scene he points at the cheater with his free left arm.
+    const pt = cheat.point;
+    if (pt > 0 && root.current) {
+      const g = root.current.parent;
+      const baseYaw = g ? g.rotation.y : yaw;
+      // world direction from the flag man to the cheater, in his own frame
+      const dx = cheat.pointAt.x - w.x;
+      const dz = cheat.pointAt.z - w.z;
+      const local = Math.atan2(-(dx * Math.cos(baseYaw) - dz * Math.sin(baseYaw)), -(dx * Math.sin(baseYaw) + dz * Math.cos(baseYaw)));
+      // arm rotation.x = PI/2 points straight ahead (-z); turn the shoulder so it aims at him
+      const aimY = Math.max(-1.4, Math.min(1.4, local));
+      const o = j.lArm.current;
+      if (o) o.rotation.set(0.05 + (Math.PI / 2 - 0.12 - 0.05) * pt, aimY * pt, 0.12 * (1 - pt));
+      const fo = j.lFore.current;
+      if (fo) fo.rotation.set(0.2 * (1 - pt), 0, 0);
+      const hd = j.head.current;
+      if (hd) hd.rotation.set(0, Math.sin(t * 0.5) * 0.25 * (1 - pt) + aimY * 0.6 * pt, 0);
+    }
+    if (!(pt > 0 && root.current)) setJ(j.lFore, 0.2);
     setJ(j.rArm, 2.75, 0, -0.25);
     setJ(j.rFore, 0.15);
     setJ(j.lLeg, 0);

@@ -11,6 +11,7 @@ import { TEAM_NAMES, insideField, kneeBallHome, toWorld, type KneeField } from "
 import { heroOf, holderOf, heroResult, leaveHeroMatch, startHeroMatch, stepMatch, yawTo, type KneeMatch } from "./kneeBallSim";
 import { canJoinTournament, hourOf, kneeTestKitOn, nextTournamentWords, noteKitJoin, stepTournament, windowAt } from "./kneeTournament";
 import { playKneeSound, startKneeCrowd, stopKneeCrowd } from "../kneeSounds";
+import { cheat, cheatHeld, cheatSceneActive, cheatState, clearCheat, skipCheatScene } from "./kneeCheat";
 
 export const KNEE_FLAGMAN_ID = "kneeball-flagman";
 export const KNEE_JOIN_ACT = "knee-ball-play";
@@ -309,6 +310,8 @@ export function endKneeBall(reason: KneeEndReason) {
     return;
   }
   const m = kneeLive.match;
+  // NUM-216: leaving or ending during the cheater scene clears it (players back on their knees, camera back).
+  clearCheat(m);
   const result = was && m && m.phase === "over" ? kneeResultText(m) : "";
   // Pay only a finished match that ended normally. Quitting or being interrupted before the end pays nothing.
   if (was && m && reason === "end" && m.phase === "over") payPrize(m);
@@ -464,6 +467,10 @@ function playKneeEvents(m: KneeMatch, events: string[], before: { score: [number
       case "end":
         playKneeSound("whistle-double", 0.9, dField);
         break;
+      case "cheat-whistle":
+        // NUM-216: a short whistle when the cheater is caught on his feet.
+        playKneeSound("whistle", 0.8, dField);
+        break;
     }
   }
 }
@@ -521,6 +528,12 @@ function handleEvents(m: KneeMatch, before: {
       case "bounce":
         break;
       case "end":
+        break;
+      case "cheat-whistle":
+        kneeMessage("Hey! Knees only! You sit out.", 3.2);
+        break;
+      case "cheat-back":
+        kneeMessage("He's back on his knees. Play on!", 1.8);
         break;
     }
   }
@@ -723,3 +736,56 @@ export function detachKneeMatch(m: KneeMatch) {
   kneeLive.messageT = 0;
   resetKneeInput();
 }
+
+/**
+ * NUM-216 test hook, not a player feature: only while the test kit is on, lets a test force the cheater,
+ * skip the scene, speed the match clock and read the cheat state. Nothing is added to any menu.
+ */
+function installCheatTestHook() {
+  if (typeof window === "undefined") return;
+  const w = window as unknown as { __kneeCheatTest?: unknown };
+  if (w.__kneeCheatTest) return;
+  w.__kneeCheatTest = {
+    state: () => (kneeTestKitOn() ? cheatState() : null),
+    force: (v: boolean | null, at: number | null = null) => {
+      if (!kneeTestKitOn()) return false;
+      cheat.force = v;
+      cheat.forceAt = at;
+      return true;
+    },
+    skip: () => {
+      if (kneeTestKitOn()) skipCheatScene();
+    },
+    setClock: (s: number) => {
+      const m = kneeLive.match;
+      if (kneeTestKitOn() && m && m.phase === "play") m.clock = s;
+    },
+    scene: () => cheatSceneActive(),
+    held: () => cheatHeld(),
+  };
+}
+installCheatTestHook();
+
+/** A tap or click during the cheater scene skips it. */
+function installCheatSkip() {
+  if (typeof window === "undefined") return;
+  window.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (!cheatSceneActive() || !cheatHeld()) return;
+      const t = e.target as HTMLElement | null;
+      if (t && t.closest && t.closest("button")) return;
+      skipCheatScene();
+    },
+    true,
+  );
+  window.addEventListener(
+    "keydown",
+    (e) => {
+      if (!cheatSceneActive() || !cheatHeld()) return;
+      if (e.code === "Space" || e.code === "Enter" || e.code === "Escape") skipCheatScene();
+    },
+    true,
+  );
+}
+installCheatSkip();
