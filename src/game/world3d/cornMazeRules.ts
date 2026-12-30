@@ -205,6 +205,14 @@ export function inCornMazeBounds(x: number, z: number, pad = 2.0): boolean {
   );
 }
 
+/** Keep loose decorative rocks, including their width, out of the bush maze and its exits. */
+export function wildRockInBushMaze(x: number, z: number): boolean {
+  return (
+    Math.abs(x - CORN_MAZE_CENTER.x) <= CORN_MAZE_HALF_W + 3 &&
+    Math.abs(z - CORN_MAZE_CENTER.z) <= CORN_MAZE_HALF_D + 3
+  );
+}
+
 /** True when (x, z) has crossed through the Finish Arch at the north exit. */
 export function reachedCornMazeFinish(x: number, z: number): boolean {
   const p = mazeWorldToLocal(x, z);
