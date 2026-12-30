@@ -733,7 +733,7 @@ export function Canyon() {
         useGame.getState().setQuest("sawCanyonFar", 1);
         live.banner = "The far side of the gorge.";
         live.objective = "The bridge brought you somewhere greener.";
-        sfx.chime();
+        sfx.secretFound();
       }
     }
     if (!gotCave.current && Math.hypot(live.x + 240, live.z - (N_WALL - WALL_HALF)) < 2.2 && !q?.canyonGem) {
@@ -741,14 +741,14 @@ export function Canyon() {
       useGame.getState().setQuest("canyonGem", 1);
       payOnce("canyon#1", 16);
       live.banner = "Behind the waterfall.";
-      sfx.chime();
+      sfx.secretFound();
     }
     if (!got.current && Math.hypot(live.x - 14, live.z - RIVER_Z) < 1.6 && !q?.canyonUnder) {
       got.current = true;
       useGame.getState().setQuest("canyonUnder", 1);
       payOnce("canyon#2", 18);
       live.banner = "Under the old arches.";
-      sfx.chime();
+      sfx.secretFound();
     }
     let plate = -1;
     if (Math.hypot(live.x + 78, live.z - (RIVER_Z + 5)) < 1.2) plate = 0;
@@ -761,7 +761,7 @@ export function Canyon() {
         if (step.current >= 3 && !useGame.getState().quests?.canyonSlab) {
           useGame.getState().setQuest("canyonSlab", 1);
           live.banner = "One, then two, then three. A slab rises in the river.";
-          sfx.chime();
+          sfx.secretFound();
         }
       }
     }

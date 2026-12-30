@@ -65,7 +65,7 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
     if (cue.sfx === "ok") sfx.ok();
     else if (cue.sfx === "miss") sfx.miss();
     else if (cue.sfx === "chime") {
-      sfx.chime();
+      sfx.secretFound();
       // Run 148 NPC_REACT: a solved puzzle (door opens) is a celebration: the hero pumps a fist and anyone near cheers.
       if (!live.cheerT) live.cheerT = 0.9;
     }
@@ -206,7 +206,7 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
     if (climbPlatesSatisfied(rt, spec) && !rt.opened.has("climb")) {
       rt.opened.add("climb");
       live.hint = "The climb stone clicked. A chest opened on the step!";
-      sfx.chime();
+      sfx.secretFound();
     }
     for (let i = 0; i < rt.blocks.length; i++) {
       const b = rt.blocks[i]!;

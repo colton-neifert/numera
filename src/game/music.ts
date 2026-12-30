@@ -2,6 +2,7 @@ import { gameClock, live } from "./world3d/live";
 import { ScorePlayer } from "./score/engine";
 import { themeForBed } from "./score/score";
 import { clipMusicScene, clipMusicTick, clipWindScene, stopClipMusic } from "./clipMusic";
+import { indoorMusicFor } from "./indoorMusic";
 import { villageNightLevel } from "./musicMix";
 import { selectVillageMusic, type VillageMusicState } from "./villageMusic";
 import { alertedSoldiers } from "./world3d/soldiers/soldierAlert";
@@ -1112,12 +1113,18 @@ function villageHere() {
 
 /** Shop music: inside a shop house (same rule as the scene: bed "shop" and indoors). Read fresh, no 2.5 s lag. */
 function shopHere() {
-  return live.house === "shop";
+  return indoorMusicFor(live.house, clipWorld) === "shop";
 }
 
-/** Cozy house music: inside any non-shop house. */
+/** Indoor music: any non-shop interior, including the castle world. */
 function houseHere() {
-  return Boolean(live.house) && !shopHere();
+  const indoor = indoorMusicFor(live.house, clipWorld);
+  return indoor !== null && indoor !== "shop";
+}
+
+function indoorVariant(): "ash" | "special" | null {
+  const indoor = indoorMusicFor(live.house, clipWorld);
+  return indoor === "ash" || indoor === "special" ? indoor : null;
 }
 
 /** Hold the mix while a story reel, talking, the ocarina or a turn-based fight / quiz owns the moment. */
@@ -1145,7 +1152,7 @@ function startClipTick() {
     // camp soldiers (the active enemies) count as well as the older foes in live.aggroIds
     const n = live.aggroIds.size + alertedSoldiers();
     const combatN = live.rookFight || n > 0 ? Math.min(1, 0.45 + n * 0.18) : 0;
-    clipMusicTick({ combat: combatN, boss: clipBoss(), ...villageHere(), shop: shopHere(), house: houseHere() });
+    clipMusicTick({ combat: combatN, boss: clipBoss(), ...villageHere(), shop: shopHere(), house: houseHere(), indoorVariant: indoorVariant() });
   }, 250);
 }
 
@@ -1169,6 +1176,7 @@ export function setScene(s: MusicScene) {
   clipMusicScene({
     shop: clipShop,
     house: houseHere(),
+    indoorVariant: indoorVariant(),
     combat: battleAmt,
     boss: clipBoss(s.bed),
     ...villageHere(),

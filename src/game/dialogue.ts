@@ -711,7 +711,7 @@ const NPCS_RAW: NpcDef[] = [
         const g = useGame.getState();
         g.setQuest("arc:sack", 3);
         g.addCoins(12);
-        sfx.ok();
+        sfx.secretFound();
       }
       if (four || done) {
         return [
@@ -1620,7 +1620,7 @@ const NPCS_RAW: NpcDef[] = [
           g.setQuest("finn-tally", 2);
           g.addFish();
           g.addCoins(6);
-          sfx.ok();
+          sfx.secretFound();
         }
         return [
           ...rumor,

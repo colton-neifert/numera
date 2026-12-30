@@ -423,7 +423,7 @@ export function GiantTree() {
       useGame.getState().setQuest("sawValley", 1);
       live.banner = "A hidden valley.";
       live.objective = "The tree was the door.";
-      sfx.chime();
+      sfx.secretFound();
     }
     const midZ = passageZ(TREE.x + 2);
     if (!pocket.current && Math.abs(live.x - (TREE.x + 2)) < 2.4 && live.z < midZ - 5 && live.z > midZ - 9) {
@@ -432,7 +432,7 @@ export function GiantTree() {
         useGame.getState().setQuest("treePocket", 1);
         payOnce("giantTree#1", 16);
         live.banner = "A pocket in the roots.";
-        sfx.chime();
+        sfx.secretFound();
       }
     }
     const top = CLIMB[CLIMB.length - 1]!;
@@ -441,7 +441,7 @@ export function GiantTree() {
       useGame.getState().setQuest("treeBranch", 1);
       payOnce("giantTree#2", 20);
       live.banner = "A cache on the high branch. +20 glimmers.";
-      sfx.chime();
+      sfx.secretFound();
     }
     if (!stone.current && Math.hypot(live.x - (VALLEY.x - 6), live.z - (VALLEY.z + 4)) < 1.8 && !useGame.getState().quests?.valleyStone) {
       stone.current = true;

@@ -54,7 +54,7 @@ export function StoryPickup({ worldId }: { worldId: WorldId }) {
     if (Math.hypot(live.x - spot.x, live.z - spot.z) < 1.5) {
       taken.current = true;
       useGame.getState().setQuest(pickupKey(worldId), 1);
-      sfx.chime();
+      sfx.secretFound();
       companion.tip = pickupLine(worldId);
     }
   });

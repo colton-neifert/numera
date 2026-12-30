@@ -124,7 +124,7 @@ function markSolved(world: string, msg: string) {
   const g = useGame.getState();
   if (!(g.quests?.[sigQuest(world)] ?? 0)) g.setQuest(sigQuest(world), 1);
   live.hint = msg;
-  sfx.chime();
+  sfx.secretFound();
   if (!live.cheerT) live.cheerT = 0.9;
 }
 

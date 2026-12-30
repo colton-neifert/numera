@@ -183,7 +183,7 @@ function pay(n: Nook) {
     if (!gotA) payOnce(`nooks#5:${n.id}`, 8);
     sfx.chest();
   } else {
-    sfx.chime();
+    sfx.secretFound();
   }
   if (n.hole) sfx.secret();
   live.listen = n.line;

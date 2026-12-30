@@ -27,6 +27,7 @@ emit("musicMix", "src/game/musicMix.ts");
 emit("villageMusic", "src/game/villageMusic.ts");
 emit("ambienceSched", "src/game/ambienceSched.ts");
 emit("clipMusic", "src/game/clipMusic.ts");
+emit("indoorMusic", "src/game/indoorMusic.ts");
 emit("live", "src/game/world3d/live.ts");
 emit("soldiers", "src/game/world3d/soldiers/soldierAlert.ts");
 emit("score_score", "src/game/score/score.ts");
@@ -44,6 +45,7 @@ const deps = {
   "./score/engine": "score_engine",
   "./score/score": "score_score",
   "./clipMusic": "clipMusic",
+  "./indoorMusic": "indoorMusic",
   "./musicMix": "musicMix",
   "./villageMusic": "villageMusic",
   "./world3d/soldiers/soldierAlert": "soldiers",

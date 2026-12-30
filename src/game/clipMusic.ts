@@ -33,13 +33,15 @@ export function setClipMusicHost(h: Host) {
   host = h;
 }
 
-export type ClipBed = "shop" | "battle" | "boss" | "house" | "knee";
+export type ClipBed = "shop" | "battle" | "boss" | "house" | "knee" | "ash" | "special";
 /** len = exact loop length in seconds of the file (the mp3 may carry encoder padding after it). */
 const BEDS: Record<ClipBed, { file: string; len: number; vol: number; fadeIn: number; fadeOut: number }> = {
-  shop: { file: "music-shop", len: 38.789, vol: 0.62, fadeIn: 1.2, fadeOut: 1.6 },
+  shop: { file: "indoor-shop", len: 64.0, vol: 0.5, fadeIn: 1.2, fadeOut: 1.6 },
   battle: { file: "music-battle", len: 38.4026, vol: 0.55, fadeIn: 2.2, fadeOut: 2.6 },
   boss: { file: "music-boss", len: 39.857, vol: 0.66, fadeIn: 1.0, fadeOut: 2.2 },
-  house: { file: "music-house", len: 32.0, vol: 0.56, fadeIn: 1.1, fadeOut: 1.4 },
+  house: { file: "indoor-home", len: 72.0, vol: 0.5, fadeIn: 1.1, fadeOut: 1.4 },
+  ash: { file: "indoor-ash-training", len: 64.0, vol: 0.46, fadeIn: 1.1, fadeOut: 1.4 },
+  special: { file: "indoor-special", len: 72.0, vol: 0.5, fadeIn: 1.1, fadeOut: 1.4 },
   // NUM-237: knee ball tournament and pickup matches.
   knee: { file: "kneeball-tournament-phonk", len: 64.0, vol: 0.42, fadeIn: 1.2, fadeOut: 1.6 },
 };
@@ -128,6 +130,9 @@ function setBed(b: ClipBed | null) {
   const a = host.ctx();
   if (!a) return;
   const spec = BEDS[b];
+  // Decoded songs are large; keep only the current indoor song in the cache.
+  const indoorFiles = [BEDS.shop.file, BEDS.house.file, BEDS.ash.file, BEDS.special.file];
+  for (const f of indoorFiles) if (f !== spec.file) host.release?.(f);
   const v: Voice = { src: null, g: null, dead: false, out: spec.fadeOut };
   bedVoice = v;
   void host.load(spec.file).then((buf) => {
@@ -151,8 +156,10 @@ function setBed(b: ClipBed | null) {
 /** Called with every scene update (music.ts setScene). shop = inside a shop; combat = enemies near (0..1); boss = a boss fight. */
 const wallMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
-export function clipMusicScene(s: { shop: boolean; house?: boolean; combat: number; boss: boolean; village?: number; villageTrack?: VillageTrack | null }) {
+let indoorVariant: "ash" | "special" | null = null;
+export function clipMusicScene(s: { indoorVariant?: "ash" | "special" | null; shop: boolean; house?: boolean; combat: number; boss: boolean; village?: number; villageTrack?: VillageTrack | null }) {
   worldStopped = false;
+  indoorVariant = s.indoorVariant ?? null;
   stepBed(bedState, { boss: s.boss, combat: s.combat > 0, shop: s.shop, house: Boolean(s.house) }, wallMs());
   if (typeof s.village === "number") {
     villageLevel = s.village;
@@ -162,8 +169,9 @@ export function clipMusicScene(s: { shop: boolean; house?: boolean; combat: numb
 }
 
 /** Run 515: the fast check (music.ts, every 250 ms) with fresh combat / village values; keeps the last shop flag. */
-export function clipMusicTick(s: { combat: number; boss: boolean; village: number; villageTrack?: VillageTrack | null; shop?: boolean; house?: boolean }) {
+export function clipMusicTick(s: { indoorVariant?: "ash" | "special" | null; combat: number; boss: boolean; village: number; villageTrack?: VillageTrack | null; shop?: boolean; house?: boolean }) {
   if (worldStopped) return;
+  if (s.indoorVariant !== undefined) indoorVariant = s.indoorVariant;
   stepBed(bedState, { boss: s.boss, combat: s.combat > 0, shop: s.shop ?? bedState.bed === "shop", house: s.house ?? bedState.bed === "house" }, wallMs());
   villageLevel = s.village;
   villageTrack = s.villageTrack ?? "music-village";
@@ -182,7 +190,8 @@ function applyMix() {
   const t = kneeMatchMusic && !muted && !worldStopped
     ? { bed: "knee" as const, village: 0, music: true }
     : mixTargets({ village: villageLevel, bed: bedState.bed, muted, stopped: worldStopped });
-  setBed(t.bed);
+  const chosen: ClipBed | null = t.bed === "house" && indoorVariant ? indoorVariant : t.bed;
+  setBed(chosen);
   villageApply(t.village);
   const was = lastMix.music;
   lastMix = t;

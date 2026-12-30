@@ -286,11 +286,15 @@ export function RoomFind({ id, hx0, hz0 }: { id: string; hx0: number; hz0: numbe
         markChestOpen(roomFindFlag(id));
         g.addCoins(f.coins);
         live.listen = f.say;
+        sfx.secretFound();
       }
-      sfx.ok();
     } else {
       live.listen = f.coins ? "Just the empty spot now. Someone was kind to you here." : f.say;
-      sfx.ok();
+      const clueKey = "room-clue:" + id;
+      if (!f.coins && !live.smashed[clueKey]) {
+        live.smashed[clueKey] = true;
+        sfx.secretFound();
+      } else sfx.ok();
     }
   });
   if (!f) return null;

@@ -195,7 +195,7 @@ export function WaterGates() {
         if (sluiceSolved(open.current)) {
           gateStats.solved++;
           live.dungFlags.sluice = true;
-          sfx.chime();
+          sfx.secretFound();
           live.hint = `${nums.join(" + ")} = ${SLUICE_TARGET}! The water drains away.`;
         } else if (nums.length === 0) live.hint = "All the gates are shut.";
         else live.hint = `Open gates: ${nums.join(" + ")} = ${sum}. The wall says ${SLUICE_TARGET}.`;

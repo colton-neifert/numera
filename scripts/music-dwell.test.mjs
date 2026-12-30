@@ -23,6 +23,7 @@ async function loadMusic() {
       .replace(/from ["']\.\/score\/engine["']/, 'from "./engine.mjs"')
       .replace(/from ["']\.\/score\/score["']/, 'from "./score.mjs"')
       .replace(/from ["']\.\/clipMusic["']/, 'from "./clipMusic.mjs"')
+      .replace(/from ["']\.\/indoorMusic["']/, 'from "./indoorMusic.mjs"')
       .replace(/from ["']\.\/ambience["']/, 'from "./ambience.mjs"')
       .replace(/from ["']\.\/musicMix["']/, 'from "./musicMix.mjs"').replace(/from ["']\.\/villageMusic["']/, 'from "./villageMusic.mjs"')
       .replace(/from ["']\.\/world3d\/soldiers\/soldierAlert["']/, 'from "./soldierAlert.mjs"')
@@ -34,6 +35,7 @@ async function loadMusic() {
       .replace(/from ["']\.\/ambienceSched["']/, 'from "./ambienceSched.mjs"')
       .replace(/from ["']\.\/musicMix["']/, 'from "./musicMix.mjs"').replace(/from ["']\.\/villageMusic["']/, 'from "./villageMusic.mjs"'),
   );
+  writeFileSync(join(dir, "indoorMusic.mjs"), js("src/game/indoorMusic.ts"));
   writeFileSync(join(dir, "musicMix.mjs"), js("src/game/musicMix.ts"));
   writeFileSync(join(dir, "villageMusic.mjs"), js("src/game/villageMusic.ts"));
   writeFileSync(join(dir, "soldierAlert.mjs"), js("src/game/world3d/soldiers/soldierAlert.ts"));

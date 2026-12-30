@@ -273,7 +273,7 @@ export function MountainRange() {
       useGame.getState().setQuest("sawHigh", 1);
       live.banner = "The high country.";
       live.objective = "You walked through the mountain.";
-      sfx.chime();
+      sfx.secretFound();
     }
     if (!gotCrystal.current && Math.hypot(live.x - CRYSTAL.x, live.z - CRYSTAL.z) < 1.6) {
       gotCrystal.current = true;
@@ -281,7 +281,7 @@ export function MountainRange() {
         useGame.getState().setQuest("rangeCrystal", 1);
         payOnce("range#1", 18);
         live.banner = "A mountain crystal. The old mine answers it.";
-        sfx.chime();
+        sfx.secretFound();
       }
     }
     if (!gotLedge.current && Math.hypot(live.x + 42, live.z - 256) < 2.2) {
@@ -321,7 +321,7 @@ export function MountainRange() {
           useGame.getState().setQuest("rangePlates", 1);
           payOnce("range#5", 20);
           live.banner = "You stepped the plates in the right order. +20 glimmers.";
-          sfx.chime();
+          sfx.secretFound();
         }
       }
     }

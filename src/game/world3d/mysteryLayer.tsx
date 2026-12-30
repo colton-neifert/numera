@@ -160,7 +160,7 @@ function SecretPickup({
       revealItem("heart");
     }
     live.hint = hint;
-    sfx.chime();
+    sfx.secretFound();
     puffAt(x, z, heightAt(x, z) + 0.5, true);
   });
   if (loose || gone.current) return null;
@@ -236,7 +236,7 @@ function HiddenHole() {
       const n = payOnce("mysteryLayer#1", 15);
       if (n > 0) revealItem("coin");
       live.hint = "Something glittered in the dark.";
-      sfx.chime();
+      sfx.secretFound();
     }
   });
   if (!on) return null;
@@ -342,7 +342,7 @@ function EchoLure() {
       payOnce("mysteryLayer#3", 25);
       revealItem("coin");
       live.hint = "The sound was a glimmer, tapping stone.";
-      sfx.chime();
+      sfx.secretFound();
     }
   });
   return null;

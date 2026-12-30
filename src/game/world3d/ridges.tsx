@@ -540,7 +540,7 @@ export function Ridges() {
       useGame.getState().setQuest("passGold", 1);
       payOnce("ridges#1", 12);
       live.banner = "A cache in the side of the pass.";
-      sfx.chime();
+      sfx.secretFound();
     }
   });
   // Run 471 OPEN_WORLD: no ring rock, arches, rockfalls or pass signs; the west brook and its springs stay.

@@ -165,7 +165,7 @@ function NumberPath() {
         const n = payOnce("secrets#1", 20);
         if (n > 0) revealItem("coin");
         live.hint = "Two plus three is five. The stones liked that.";
-        sfx.chime();
+        sfx.secretFound();
         puffAt(p.x, p.z, heightAt(p.x, p.z) + 0.4, true);
       } else if (p.n === 5 && seq.current.length === 1) {
         seq.current = [];
@@ -2359,7 +2359,7 @@ function FieldRabbit() {
         const n = payOnce("secrets#41", 20);
         if (n > 0) revealItem("coin");
         live.hint = "It let you hold it. Then it hopped off and left a glimmer.";
-        sfx.chime();
+        sfx.secretFound();
         puffAt(p.x, p.z, heightAt(p.x, p.z) + 0.3, true);
         bump((v) => v + 1);
         return;
@@ -2373,7 +2373,7 @@ function FieldRabbit() {
       const n = payOnce("secrets#42", 20);
       if (n > 0) revealItem("coin");
       live.hint = "The rabbit led you to a glimmer and vanished.";
-      sfx.chime();
+      sfx.secretFound();
       puffAt(p.x, p.z, heightAt(p.x, p.z) + 0.3, true);
       bump((v) => v + 1);
       return;
@@ -2658,7 +2658,7 @@ function NightStar() {
         const n = payOnce("secrets#48", 20);
         if (n > 0) revealItem("coin");
         live.hint = "You wished on a star.";
-        sfx.chime();
+        sfx.secretFound();
       }
     }
   });
@@ -3233,7 +3233,7 @@ function NorthLights() {
       live.hint = "The sky is doing something.";
       const n = payOnce("secrets#55", 20);
       if (n > 0) revealItem("coin");
-      sfx.chime();
+      sfx.secretFound();
     }
   });
   return (

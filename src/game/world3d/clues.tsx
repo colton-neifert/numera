@@ -223,6 +223,7 @@ function TrailBeast() {
         const n = payOnce("clues#1", 10);
         if (n > 0) sfx.coin();
         useGame.getState().setQuest("clawBeast", 1);
+        sfx.secretFound();
         live.hint = "It squeezed under the rock. Something down there is hollow.";
       }
     } else {

@@ -6596,18 +6596,18 @@ function Player({
           gg.addCoins(50);
           live.secretGot = 4;
           live.hint = "A hidden coin purse! 50 coins.";
-          sfx.chime();
+          sfx.secretFound();
         } else if (worldId === "ridge" && !gg.hasGlider) {
           gg.grantGlider();
           live.secretGot = 4;
           live.hint = "A wind cloth. Jump off something high. Up goes up. Down goes down.";
-          sfx.chime();
+          sfx.secretFound();
         } else if (worldId === "ridge" && (gg.quests?.wsChest ?? 0) > 0 && gg.grantHeartContainer("ridgeKiteSpare")) {
           // NUM-8 Phase 4: the Wind Cliff workshop already gave this file the kite, so the ridge prize is a heart.
           live.secretGot = 4;
           revealItem("container", true);
           live.hint = "You already have a kite, so the wind left you a Golden Heart.";
-          sfx.chime();
+          sfx.secretFound();
         }
       }
     }

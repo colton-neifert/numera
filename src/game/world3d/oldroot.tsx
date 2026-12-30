@@ -222,7 +222,7 @@ function Cave() {
       useGame.getState().setQuest("oldrootGem", 1);
       payOnce("oldroot#1", 12);
       live.banner = "A cave crystal. It belongs to this place.";
-      sfx.chime();
+      sfx.secretFound();
     }
   });
   return (

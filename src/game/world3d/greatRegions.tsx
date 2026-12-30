@@ -152,7 +152,7 @@ export function stepRegions(talk: boolean) {
       useGame.getState().setQuest("opt3", 1);
       payOnce("greatRegions#4", 40);
       live.banner = "You were not supposed to find this. Good.";
-      sfx.chime();
+      sfx.secretFound();
       return true;
     }
     if (s.id === "math") {

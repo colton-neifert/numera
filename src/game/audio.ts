@@ -246,6 +246,7 @@ function rumble(ms: number, strong = 0.9, weak = 0.45, exact = false) {
 export function unlockAudio() {
   ac();
   unlockMusic();
+  if (!muted) void loadClip("discovery-jingle");
 }
 
 function tone(freq: number, dur: number, type: OscillatorType, gain = 0.05) {
@@ -682,6 +683,18 @@ export function setBikeEngine(on: boolean, speed = 0) {
   bikeEng.gain.gain.setTargetAtTime(0.18 + t * 0.26, now, 0.08);
 }
 
+let lastDiscoveryJingle = -1e9;
+function discoveryJingleActive() {
+  const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+  return now - lastDiscoveryJingle < 2600;
+}
+/** One jingle per discovery moment, even when several reward events fire together. */
+function playDiscoveryJingle() {
+  if (muted || discoveryJingleActive()) return;
+  lastDiscoveryJingle = typeof performance !== "undefined" ? performance.now() : Date.now();
+  playClip("discovery-jingle", 0.85);
+}
+
 export const sfx = {
   /** Run 457 ROUND13 enemy war cry when an enemy first notices the hero; at most one every 3 s. */
   warCry: () => {
@@ -731,7 +744,7 @@ export const sfx = {
     tone(2100, 0.035, "triangle", 0.032);
     window.setTimeout(() => noise(0.05, 0.03 * v, 1600), 28);
   },
-  ok: () => sting("yes"),
+  ok: () => { queueMicrotask(() => { if (!discoveryJingleActive()) sting("yes"); }); },
   miss: () => {
     rumble(55, 0.5, 0.3);
     tone(196, 0.2, "triangle", 0.03);
@@ -1342,9 +1355,13 @@ export const sfx = {
     window.setTimeout(() => tone(2349, 1.0, "sine", 0.004), 1180);
   },
   chime: () => {
-    tone(1046, 0.18, "sine", 0.016);
-    window.setTimeout(() => tone(1318, 0.22, "sine", 0.012), 80);
-    window.setTimeout(() => tone(1568, 0.28, "sine", 0.01), 180);
+    const note = (f: number, d: number, g: number) => { if (!discoveryJingleActive()) tone(f, d, "sine", g); };
+    queueMicrotask(() => {
+      if (discoveryJingleActive()) return;
+      note(1046, 0.18, 0.016);
+      window.setTimeout(() => note(1318, 0.22, 0.012), 80);
+      window.setTimeout(() => note(1568, 0.28, 0.01), 180);
+    });
   },
   morning: () => {
     setMusicDuck(true);
@@ -1462,7 +1479,7 @@ export const sfx = {
       V.burst(a, out, t, 0.18, 0.03, "lowpass", 260, 0.6);
       V.thump(a, out, t + 0.12, 140, 60, 0.12, 0.035);
     });
-    window.setTimeout(() => sting("yes"), 160);
+    window.setTimeout(() => { if (!discoveryJingleActive()) sting("yes"); }, 160);
   },
   /** Lever/switch: a mechanical click-clack, then the confirm sting. */
   switch: () => {
@@ -1472,7 +1489,7 @@ export const sfx = {
       V.burst(a, out, t + 0.07, 0.04, 0.03, "bandpass", 1500, 2);
       V.thump(a, out, t + 0.07, 220, 120, 0.06, 0.02, "triangle");
     });
-    window.setTimeout(() => sting("yes"), 140);
+    window.setTimeout(() => { if (!discoveryJingleActive()) sting("yes"); }, 140);
   },
   key: () => sting("key"),
   chest: () => {
@@ -1488,12 +1505,11 @@ export const sfx = {
     onBus((a, out, t) => V.chestLid(a, out, t));
     window.setTimeout(() => numeriaChest("rare"), 380);
   },
-  secret: () => numeriaChest("secret"),
-  /** "Secret found": a short rising G-major arpeggio with a soft high shimmer (original, ~0.6 s). */
+  secret: () => playDiscoveryJingle(),
+  /** NUM-237: recorded magical discovery jingle for puzzles, secrets, clues and reveals. */
   secretFound: () => {
     count("secretFound");
-    [784, 988, 1175, 1568].forEach((f, i) => window.setTimeout(() => tone(f, 0.22 + i * 0.05, "sine", 0.03 - i * 0.003), i * 85));
-    window.setTimeout(() => tone(2349, 0.42, "triangle", 0.012), 340);
+    playDiscoveryJingle();
   },
   heart: () => {
     rumble(28, 0.25, 0.45);
@@ -1621,8 +1637,11 @@ export const sfx = {
     playClip("chest-kick", 0.5, { rate: 0.72 });
   },
   sparkle: () => {
-    tone(1175, 0.07, "sine", 0.018);
-    window.setTimeout(() => tone(1568, 0.1, "sine", 0.016), 50);
+    queueMicrotask(() => {
+      if (discoveryJingleActive()) return;
+      tone(1175, 0.07, "sine", 0.018);
+      window.setTimeout(() => { if (!discoveryJingleActive()) tone(1568, 0.1, "sine", 0.016); }, 50);
+    });
   },
   dive: () => {
     rumble(50, 0.35, 0.25);
