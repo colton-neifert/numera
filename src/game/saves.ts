@@ -500,7 +500,7 @@ export function loadSlot(i: number) {
   restoreHorse(data.horse);
   restoreBalloon(data.balloon);
   live.mealFastLeft = 0; // NUM-106: a loaded / new game starts with no speedy-food timer
-  resetCornMazeRun(); // NUM-97: loaded / new game clears any active corn maze run
+  resetCornMazeRun(); // NUM-97 / NUM-217: loaded / new game clears any active maze run and banner
   live.bossTitle = null;
   live.bossTitleT = 0;
   live.bossHp = 0;

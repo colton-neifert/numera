@@ -34,6 +34,7 @@ export function isCornMazeActive(): boolean {
 export function resetCornMazeRun() {
   cancelCornMazeState(state);
   syncLive();
+  live.cornMazeBanner = null;
 }
 
 export function setCornMazeBanner(kind: "start" | "win" | "timeout", text: string, sub?: string, ms = 4200) {
