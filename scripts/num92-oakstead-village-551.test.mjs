@@ -193,7 +193,8 @@ test("Run 551: village music fades out at night (7:30-8:30 PM) and back in at da
   assert.ok(half > 0.2 && half < 0.8);
   assert.equal(d, 1);
   assert.equal(nine, 1);
-  assert.match(read("src/game/music.ts"), /villageAmount\([^)]*\) \* villageNightLevel\(gameClock\(\)\.t\)/);
+  assert.match(read("src/game/music.ts"), /selectVillageMusic\([\s\S]*?villageNightLevel\(gameClock\(\)\.t\),?\s*\)/);
+  assert.match(read("src/game/villageMusic.ts"), /level: amount \* night/);
 });
 
 test("Run 551: villagers on Oakstead's hill walk home by the stairs, open their doors, and come back down at dawn", () => {

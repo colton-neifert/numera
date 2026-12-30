@@ -2884,7 +2884,7 @@ import { setBabblePlayer } from "./babble";
 setBabblePlayer((name, vol, opt) => playClip(name, vol, opt));
 
 // Run 456 CLIP_MUSIC: the recorded music beds, title song and wind (clipMusic.ts) share this file's context and clip loader.
-setClipMusicHost({ ctx: ac, load: loadClip, music: getMusicMix, amb: getAmbMix });
+setClipMusicHost({ ctx: ac, load: loadClip, music: getMusicMix, amb: getAmbMix, release: (name) => clipBufs.delete(name) });
 setAmbienceHost(ac, getAmbMix);
 
 // Run 499 SIMPLE_SPARKS (NUM-42): the steel shield rings with the sword clang (NUM-52 candidate A1).
