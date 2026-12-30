@@ -82,7 +82,7 @@ function rig(A = buildFor("young"), legH = 1) {
   const baseline = actors.slice(start, actors.indexOf("    if (hero && live.bigDaddy && !act) {", marker));
   const swimming = section("    if (hero && live.swim && !act) {", "    if (hero && live.climbing && !act) {");
   const blending = section("  const blendRef = useRef", "  /** Run 50: hand the pose code the head");
-  const moving = section("  const swimMove = useRef", "  if (hero) return <AuthoredHeroPart");
+  const moving = section("  const swimMove = useRef", "  // NUM-186 KNEE BALL: last animation step");
   const hooks = { move: null };
   env.useRef = (v) => ({ current: v });
   env.useMemo = (f) => f();
