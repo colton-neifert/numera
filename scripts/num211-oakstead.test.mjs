@@ -354,3 +354,154 @@ test("trails lie on dry ground, avoid houses and fade out on the ground", () => 
     }
   } finally { g.dispose(); }
 });
+
+const WR = await L("world3d/lush/waterRuns.ts");
+const CR = await L("world3d/canyonRiver.ts");
+const Canyon = await L("world3d/canyon.tsx");
+
+// The vale ribbons follow a smoothed curve through the same points and widen by up to 8%.
+const drawnRuns = [];
+for (const run of WR.WATER_RUNS) {
+  const pts = run.pts;
+  const half = run.pts === WR.RIVER ? 3.5 * 1.08 : run.pts === WR.STREAM ? 1.95 * 1.08 : run.half;
+  const cp = (i) => pts[Math.max(0, Math.min(pts.length - 1, i))];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = cp(i - 1), p1 = cp(i), p2 = cp(i + 1), p3 = cp(i + 2);
+    const corners = [p0, p1, p2, p3];
+    if (Math.max(...corners.map((p) => p[0])) < -30 || Math.min(...corners.map((p) => p[0])) > 320 ||
+        Math.max(...corners.map((p) => p[1])) < -510 || Math.min(...corners.map((p) => p[1])) > -210) continue;
+    const n = Math.max(2, Math.round(dist(p1, p2) / 2));
+    drawnRuns.push({ a: p1, b: p2, half: run.half });
+    let prev = p1;
+    for (let k = 1; k <= n; k++) {
+      const t = k / n, t2 = t * t, t3 = t2 * t;
+      const f = (j) => .5 * (2 * p1[j] + (-p0[j] + p2[j]) * t + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * t2 +
+        (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * t3);
+      const q = [f(0), f(1)];
+      drawnRuns.push({ a: prev, b: q, half });
+      prev = q;
+    }
+  }
+}
+for (const s of drawnRuns) {
+  s.x0 = Math.min(s.a[0], s.b[0]) - s.half; s.x1 = Math.max(s.a[0], s.b[0]) + s.half;
+  s.z0 = Math.min(s.a[1], s.b[1]) - s.half; s.z1 = Math.max(s.a[1], s.b[1]) + s.half;
+}
+function riverOrStream(x, z) {
+  if (F.standingInWater(x, z) || F.inGorgeRiver(x, z) || CR.gorgeInWater(x, z) || CR.riverChannelBlocked(x, z) ||
+      WR.creekU(x, z) > .05 || WR.runNear(x, z, 1).u >= 1) return true;
+  return drawnRuns.some((s) => x >= s.x0 && x <= s.x1 && z >= s.z0 && z <= s.z1 && segDist([x, z], s.a, s.b) <= s.half);
+}
+
+function scatterFeatures() {
+  const out = [];
+  const addPoly = (id, name, poly) => {
+    const xs = poly.map((p) => p[0]), zs = poly.map((p) => p[1]);
+    out.push({ id, name, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), d: (p) => pointPoly(p, poly) });
+  };
+  const addLine = (id, name, a, b, r) => out.push({
+    id, name, x0: Math.min(a[0], b[0]) - r, x1: Math.max(a[0], b[0]) + r,
+    z0: Math.min(a[1], b[1]) - r, z1: Math.max(a[1], b[1]) + r,
+    d: (p) => Math.max(0, segDist(p, a, b) - r),
+  });
+  for (const h of houses) {
+    // Include the stone footing around the walls, and every part of the porch and steps.
+    for (const b of S.scatterLocalBoxes(h)) {
+      const m = h.shape === "tower" ? .65 : .25;
+      addPoly(h.id, h.id + " house", box(h, { lx0: b.lx0 - m, lx1: b.lx1 + m, lz0: b.lz0 - m, lz1: b.lz1 + m }));
+    }
+    for (const b of E.scatterEntry(h).blocks) addPoly(h.id, h.id + " " + b.kind, box(h, b));
+    for (const p of E.scatterEntry(h).posts) {
+      const at = world(h, p.lx, p.lz);
+      addLine(h.id, h.id + " porch post", at, at, .14);
+    }
+  }
+  for (const p of P.OAK_FOOTPATHS) for (let i = 1; i < p.pts.length; i++)
+    addLine(p.id, p.id + " trail", p.pts[i - 1], p.pts[i], P.OAK_FOOTPATH_HALF + .08 + (i === 1 ? .2 : 0));
+  for (const y of P.OAK_YARDS)
+    addLine(y.house, y.house + " yard " + y.kind, [y.x, y.z], [y.x, y.z], y.r);
+  return out;
+}
+
+test("houses, steps, trails and yard objects keep at least 2 m of dry ground from rivers and streams", () => {
+  assert.ok(riverOrStream(108, -289), "the gorge river is recognised as water");
+  assert.ok(riverOrStream(54.5, -318.8), "the vale river is recognised as water");
+  const features = scatterFeatures();
+  const grid = .5, cells = 4;
+  const wet = new Map();
+  const cache = new Map();
+  for (const f of features) {
+    const required = f.id === "os-north" ? 3 : 2;
+    for (let x = Math.floor((f.x0 - required - grid) / grid) * grid; x <= f.x1 + required + grid; x += grid)
+      for (let z = Math.floor((f.z0 - required - grid) / grid) * grid; z <= f.z1 + required + grid; z += grid) {
+        const key = x + "," + z;
+        if (cache.has(key)) continue;
+        const isWet = riverOrStream(x, z);
+        cache.set(key, isWet);
+        if (isWet) {
+          const k = Math.floor(x / cells) + "," + Math.floor(z / cells);
+          if (!wet.has(k)) wet.set(k, []);
+          wet.get(k).push([x, z]);
+        }
+      }
+  }
+  const bad = new Map();
+  for (const f of features) {
+    if (bad.has(f.name)) continue;
+    const required = f.id === "os-north" ? 3 : 2;
+    // Half a grid diagonal allows for water between sampled points.
+    const limit = required + grid * Math.SQRT2 / 2;
+    for (let ix = Math.floor((f.x0 - limit) / cells); ix <= Math.floor((f.x1 + limit) / cells) && !bad.has(f.name); ix++)
+      for (let iz = Math.floor((f.z0 - limit) / cells); iz <= Math.floor((f.z1 + limit) / cells) && !bad.has(f.name); iz++)
+        for (const p of wet.get(ix + "," + iz) ?? []) {
+          if (p[0] < f.x0 - limit || p[0] > f.x1 + limit || p[1] < f.z0 - limit || p[1] > f.z1 + limit) continue;
+          const d = f.d(p);
+          if (d <= limit) { bad.set(f.name, f.name + " is " + d.toFixed(2) + " m from water at " + p.join(",")); break; }
+        }
+  }
+  assert.deepEqual([...bad.values()], []);
+});
+
+test("houses, steps, trails and yard objects do not overlap boulders", () => {
+  const bank = Canyon.bankRockSpots();
+  assert.ok(bank.length > 100, "bank boulders are exported");
+  assert.ok(new Set(bank.map((r) => r.x + "," + r.z)).size === bank.length);
+  const boulders = [
+    ...bank.filter((r) => near(r.x, r.z)),
+    ...rocks.map((r) => ({ x: r.x, z: r.z, r: F.rockRadius(r.s) })),
+  ];
+  const bad = new Set();
+  for (const f of scatterFeatures()) for (const r of boulders) {
+    if (f.x1 + r.r < r.x || f.x0 - r.r > r.x || f.z1 + r.r < r.z || f.z0 - r.r > r.z) continue;
+    if (f.d([r.x, r.z]) <= r.r) bad.add(f.name + " overlaps boulder at " + r.x.toFixed(1) + "," + r.z.toFixed(1));
+  }
+  assert.deepEqual([...bad], []);
+});
+
+test("every door can still be reached from its trail without crossing boulders", () => {
+  const boulders = [...Canyon.bankRockSpots().filter((r) => near(r.x, r.z)), ...rocks.map((r) => ({ x: r.x, z: r.z, r: F.rockRadius(r.s) }))];
+  for (const h of houses) {
+    const trail = P.OAK_FOOTPATHS.find((p) => p.id === h.id);
+    assert.ok(trail, h.id + " trail");
+    const door = S.scatterDoor(h, .9);
+    const route = [];
+    route.push(trail.pts.at(-1), ...[...trail.pts].reverse().slice(1), [door.x, door.z]);
+    for (let i = 1; i < route.length; i++) {
+      const a = route[i - 1], b = route[i], n = Math.max(1, Math.ceil(dist(a, b) / .25));
+      for (let k = 0; k <= n; k++) {
+        const x = a[0] + (b[0] - a[0]) * k / n, z = a[1] + (b[1] - a[1]) * k / n;
+        assert.ok(!boulders.some((r) => Math.abs(r.x - x) < r.r + .42 && Math.abs(r.z - z) < r.r + .42 && Math.hypot(r.x - x, r.z - z) < r.r + .42),
+          h.id + " boulder blocks the way to the door at " + x.toFixed(1) + "," + z.toFixed(1));
+        assert.equal(P.collideOakYards(x, z), null, h.id + " yard object blocks the door");
+      }
+    }
+    const inward = [...trail.pts].reverse().filter(([x, z]) => S.worldToLocal(h, x, z).lz >= h.d / 2 + .9);
+    const startLocal = S.worldToLocal(h, ...inward.at(-1));
+    for (let lz = startLocal.lz - .5; lz > h.d / 2 + .9; lz -= .5) inward.push(world(h, 0, lz));
+    inward.push([door.x, door.z]);
+    for (let i = 1; i < inward.length; i++) {
+      const walked = walk(inward[i - 1], inward[i]);
+      assert.ok(walked.ok, h.id + " approach: " + walked.why + " at " + inward[i].map((v) => v.toFixed(1)).join(","));
+    }
+  }
+});
