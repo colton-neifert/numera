@@ -291,7 +291,7 @@ export type TourCue = "trumpets" | "announcer" | "lastcall";
 export function stepTournament(m: KneeMatch, day: number, dt: number, heroBusy: boolean, quiet = false): TourCue[] {
   const cues: TourCue[] = [];
   // NUM-230: while the hero practises alone, the benches stay as they are (practice ends itself if a tournament starts).
-  if ((m as KneeMatch & { practice?: boolean }).practice) {
+  if ((m as KneeMatch & { practice?: boolean; pickup?: boolean }).practice || (m as KneeMatch & { pickup?: boolean }).pickup) {
     tournament.prevDay = day;
     return cues;
   }

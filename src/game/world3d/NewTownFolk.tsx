@@ -12,6 +12,28 @@ import {
   arcPoint, atDaySpot, catchPhase, createVillager, hoopPhase, stepVillager, townFolkActive, yawTo,
   type V3, type VillagerState,
 } from "./newTownFolk";
+import { kneePickup, pickupControlsVillager, pickupHidesVillager, takePickupRelease } from "./kneePickup";
+import { townGraph } from "./newTownFolk";
+
+/** NUM-230: a friend who stopped following goes back to its own day spot from the nearest path point. */
+function releaseToDay(s: VillagerState) {
+  const nodes = townGraph().nodes;
+  let best = 0;
+  let bd = Infinity;
+  nodes.forEach((n, i) => {
+    const d = Math.hypot(n.x - s.pos.x, n.z - s.pos.z);
+    if (d < bd) {
+      bd = d;
+      best = i;
+    }
+  });
+  s.a = best;
+  s.b = best;
+  s.queue = [best];
+  s.mode = "day";
+  s.stop = 0;
+  s.wait = 0;
+}
 
 type Sim = {
   states: VillagerState[];
@@ -75,10 +97,22 @@ function TownFolkScene({ sim }: { sim: Sim }) {
     }
     sim.elapsed += dt;
     for (const s of sim.states) {
+      const id = s.v.id;
+      // NUM-230: friends who joined a pickup game follow the hero instead of their daily walk.
+      if (takePickupRelease(id)) releaseToDay(s);
+      if (pickupControlsVillager(id)) {
+        const p = kneePickup.pos[id]!;
+        s.pos = { x: p.x, z: p.z };
+        s.yaw = p.yaw;
+        s.moving = p.moving;
+        if (s.moving) s.walked += dt * 1.6;
+        live.npcPos[id] = { x: s.pos.x, z: s.pos.z, yaw: s.yaw };
+        continue;
+      }
       const door = stepVillager(s, dt, night, talkingTo(s));
       if (door) openNpcDoor(door, st.clock.elapsedTime);
-      if (s.mode === "inside") delete live.npcPos[s.v.id];
-      else live.npcPos[s.v.id] = { x: s.pos.x, z: s.pos.z, yaw: s.yaw };
+      if (s.mode === "inside") delete live.npcPos[id];
+      else live.npcPos[id] = { x: s.pos.x, z: s.pos.z, yaw: s.yaw };
     }
     sim.catchReady = !night && CATCH_IDS.every((i) => atDaySpot(sim.states[i]!));
     sim.hoopReady = !night && HOOP_IDS.every((i) => atDaySpot(sim.states[i]!));
@@ -176,7 +210,7 @@ function Villager({ s, i, sim }: { s: VillagerState; i: number; sim: Sim }) {
     const o = place.current;
     if (!o || !townFolkActive(live.x, live.z, outdoors(), true) || live.paused) return;
     const dt = Math.max(0, Math.min(rawDt, 0.1));
-    o.visible = s.mode !== "inside";
+    o.visible = s.mode !== "inside" && !pickupHidesVillager(s.v.id);
     if (!o.visible) return;
     o.position.set(s.pos.x, heightAt(s.pos.x, s.pos.z), s.pos.z);
     const talking = talkingTo(s);

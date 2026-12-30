@@ -8,6 +8,7 @@ import { kneeDevices, kneeQuit, type KneeDevice } from "../world3d/kneeBallContr
 import { useKneePlaying } from "./useKneePlaying";
 import { practiceButton, toggleKneePractice } from "../world3d/kneePractice";
 import { pollKneeFieldPad, registerKneeFieldButton } from "../world3d/kneeFieldButtons";
+import { pickupStartButton, startPickupGame } from "../world3d/kneePickup";
 
 const HINTS: Record<KneeDevice, [string, string, string]> = {
   touch: [
@@ -38,7 +39,63 @@ export function KneeBallHud({ hidden = false }: { hidden?: boolean }) {
     <>
       {playing ? <ScorePanel /> : <TournamentInvite />}
       <PracticeButton />
+      <PickupStartButton />
     </>
+  );
+}
+
+/** NUM-230: "Start game" on the field once friends have joined a pickup game (sits above the practice button). */
+function PickupStartButton() {
+  const [show, setShow] = useState(false);
+  const showRef = useRef(false);
+  useEffect(() => {
+    const update = () => {
+      const next = pickupStartButton();
+      if (next !== showRef.current) {
+        showRef.current = next;
+        setShow(next);
+      }
+    };
+    update();
+    const id = window.setInterval(update, 120);
+    const off = registerKneeFieldButton({
+      id: "pickup-start",
+      show: () => pickupStartButton(),
+      press: () => {
+        startPickupGame(true);
+        update();
+      },
+    });
+    return () => {
+      window.clearInterval(id);
+      off();
+    };
+  }, []);
+  if (!show) return null;
+  return (
+    <button
+      type="button"
+      data-testid="knee-pickup-start-button"
+      className="pointer-events-auto absolute z-30 min-h-11 touch-none rounded-full px-4 text-sm font-extrabold whitespace-nowrap select-none"
+      style={{
+        left: "max(0.75rem, env(safe-area-inset-left))",
+        bottom: "calc(max(1rem, env(safe-area-inset-bottom)) + 15rem)",
+        background: "rgba(20,52,96,0.92)",
+        color: "#eaf3ff",
+        border: "1.5px solid #7fb0e8",
+        boxShadow: "0 2px 10px rgba(0,0,0,0.45)",
+        fontFamily: "'Trebuchet MS', sans-serif",
+      }}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={() => {
+        startPickupGame(true);
+        const next = pickupStartButton();
+        showRef.current = next;
+        setShow(next);
+      }}
+    >
+      Start game
+    </button>
   );
 }
 

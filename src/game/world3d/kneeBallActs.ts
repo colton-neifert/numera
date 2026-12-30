@@ -14,6 +14,7 @@ import { playKneeSound, startKneeCrowd, stopKneeCrowd } from "../kneeSounds";
 import { cheat, cheatHeld, cheatSceneActive, cheatState, clearCheat, skipCheatScene } from "./kneeCheat";
 import { clearKneeCutscene, registerKneeCutsceneEnd, rememberKneeCutscene } from "./kneeMatchBusy";
 import { clearPracticeMatch, isPractice, kneePractice, setPracticeEvents, tickKneePractice } from "./kneePractice";
+import { breakUpPickup, clearPickupMatch, isPickup, kneePickup, tickPickup } from "./kneePickup";
 
 export const KNEE_FLAGMAN_ID = "kneeball-flagman";
 export const KNEE_JOIN_ACT = "knee-ball-play";
@@ -267,6 +268,17 @@ export function endKneeBall(reason: KneeEndReason) {
     clearPracticeMatch(m);
     if (m) m.resting = true;
   }
+  // NUM-230: any way out of a pickup game puts every villager back in play.
+  if (isPickup(m)) {
+    kneePickup.active = false;
+    clearPickupMatch(m);
+    // After a pickup game the friends wave goodbye and go back to their games.
+    if (reason !== "load") breakUpPickup(windowAt(live.day) ? "tournament" : "done");
+    else {
+      kneePickup.friends = [];
+      kneePickup.pos = {};
+    }
+  }
   // NUM-216: leaving or ending during the cheater scene clears it (players back on their knees, camera back).
   clearCheat(m);
   const result = was && m && m.phase === "over" ? kneeResultText(m) : "";
@@ -503,6 +515,8 @@ function handleEvents(m: KneeMatch, before: {
 /** One frame of the match, run by KneeBall.tsx. */
 export function tickKneeBall(m: KneeMatch, dt0: number) {
   const dt = Math.max(0, Math.min(0.05, Number.isFinite(dt0) ? dt0 : 0));
+  // NUM-230: pickup friends follow the hero, and a pickup game ends or breaks up here.
+  tickPickup(dt);
   // NUM-230: practice runs on its own, alone on the field.
   if (kneePractice.active && tickKneePractice(m, dt, (mm, d) => stepMatch(mm, d, kneeLive.move))) {
     followKneeHero();

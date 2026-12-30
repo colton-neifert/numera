@@ -750,7 +750,7 @@ export function stepMatch(m: KneeMatch, dt: number, heroInput?: HeroInput) {
     m.overT += dt;
     return;
   }
-  if (m.resting && !(m as KneeMatch & { practice?: boolean }).practice) {
+  if (m.resting && !(m as KneeMatch & { practice?: boolean; pickup?: boolean }).practice && !(m as KneeMatch & { pickup?: boolean }).pickup) {
     // NUM-216: no tournament on: the tournament code places the players on the benches.
     return;
   }
