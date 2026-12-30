@@ -1,4 +1,7 @@
 // @ts-nocheck
+import { collideOakEntries } from "./oakScatterEntry";
+import { collideOakYards } from "./oakScatterPaths";
+import { OAK_SCATTER_IDS, collideOakScatter, oakScatterHouses, scatterById, scatterGround, scatterRoofY, inScatterFootprint } from "./oakScatter";
 import { newTownHouses, newTownDoorDistance } from "./newTownRules";
 import { OAK_HOUSE_AT, OAK_HOUSE_SIZE } from "./oakHill";
 import { npcDoorOpen } from "./villageNight";
@@ -309,7 +312,7 @@ export const HOUSES: {
 	lockSay?: string;
 	plaster?: string;
 	site?: string;
-}[] = [...OAKSTEAD_HOUSES, ...farSiteHouses(SITES), ...marketTownHouses(MARKET, PLAZA_R), ...cityEnterHouses(), ...newTownHouses()];
+}[] = [...OAKSTEAD_HOUSES, ...farSiteHouses(SITES), ...marketTownHouses(MARKET, PLAZA_R), ...cityEnterHouses(), ...newTownHouses(), ...oakScatterHouses()];
 
 export function doorOutSpot(h) {
 	const { d } = houseSize(h);
@@ -797,6 +800,30 @@ export function collideHouses(nx, nz, worldId, forNpc = false) {
 			hitAny = true;
 		}
 	}
+	if (worldId === "meadow") {
+		const sc = collideOakScatter(x, z, forNpc ? undefined : live.y, forNpc ? 0.35 : 0.42);
+		if (sc) {
+			x = sc.x;
+			z = sc.z;
+			hitAny = true;
+		}
+	}
+	if (worldId === "meadow") {
+		const en = collideOakEntries(x, z, forNpc ? undefined : live.y, forNpc ? 0.35 : 0.42);
+		if (en) {
+			x = en.x;
+			z = en.z;
+			hitAny = true;
+		}
+	}
+	if (worldId === "meadow") {
+		const yard = collideOakYards(x, z, forNpc ? undefined : live.y, forNpc ? 0.35 : 0.42);
+		if (yard) {
+			x = yard.x;
+			z = yard.z;
+			hitAny = true;
+		}
+	}
 	const box = homeMailSpot();
 	const mdx = x - box.x;
 	const mdz = z - box.z;
@@ -832,11 +859,19 @@ export function camNudge(x, z, y, worldId) {
 			cz = hit.z;
 		}
 	}
+	if (worldId === "meadow") {
+		const sc = collideOakScatter(cx, cz, undefined, 0.84, y);
+		if (sc) {
+			cx = sc.x;
+			cz = sc.z;
+		}
+	}
 	return { x: cx, z: cz };
 }
 
 /** World Y of the pitched tiles at (px, pz). Ridge runs along x; the slope falls toward the eaves in z. */
 export function roofStandY(h, px, pz) {
+	if (OAK_SCATTER_IDS.has(h.id)) return scatterRoofY(scatterById(h.id)!, px, pz);
 	const { d } = houseSize(h);
 	const { half, yE, yR } = roofDims(d);
 	const u = Math.min(1, Math.abs(pz - h.z) / Math.max(0.25, half * 0.85));
@@ -844,6 +879,11 @@ export function roofStandY(h, px, pz) {
 	return heightAt(h.x, h.z) + (yR + (yE - yR) * u) * houseTallOf(h.id) + 0.15;
 }
 export function roofLift(h) {
+	if (OAK_SCATTER_IDS.has(h.id)) {
+		// Callers add this to the ground at the centre; the scattered house stands on its own higher floor.
+		const s = scatterById(h.id)!;
+		return scatterGround(s).floor - heightAt(s.x, s.z) + s.h;
+	}
 	if (h.kind === "mill") return 4.2;
 	if (h.kind === "cottage") return 2.85;
 	if (h.kind === "cabin") return 3.05;
@@ -869,6 +909,11 @@ export function roofAt(x, z, worldId) {
 		if (h.world !== worldId) continue;
 		if (!houseLive(h)) continue;
 		if (h.kind === "shrine" || h.kind === "eatery") continue;
+		if (OAK_SCATTER_IDS.has(h.id)) {
+			const s = scatterById(h.id)!;
+			if (Math.abs(x - s.x) < 20 && Math.abs(z - s.z) < 20 && inScatterFootprint(s, x, z)) best = Math.max(best, scatterRoofY(s, x, z));
+			continue;
+		}
 		const gy = heightAt(h.x, h.z);
 		const lift = roofLift(h);
 		if (h.kind === "mill") {

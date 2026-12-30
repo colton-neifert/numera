@@ -16,6 +16,8 @@ export const kneeLive = {
   level: 0,
   /** True from "Play" until the hero stands up again. */
   playing: false,
+  /** Picked Play indoors; the outdoor field has not mounted yet. */
+  pendingJoin: false,
   /** World-space walking-stick direction, length 0..1. */
   move: { dx: 0, dz: 0 },
   /** Set while the pass button is held and the hero has the ball. */
@@ -92,5 +94,10 @@ export function registerKneePosesReset(fn: () => void) { allPosesReset = fn; }
 export function resetAllRegisteredKneePoses() { allPosesReset?.(); }
 
 export function endActiveKneeBall(reason: "load" | "death") {
+  if (kneeLive.pendingJoin) {
+    kneeLive.pendingJoin = false;
+    matchEnder?.(reason);
+    return;
+  }
   if (kneeLive.playing || standingUp) matchEnder?.(reason);
 }

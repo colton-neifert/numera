@@ -124,6 +124,8 @@ export async function kneeTestEnv() {
     E.m = m;
     E.h = E.S.heroOf(m);
     E.join = () => {
+      // Existing gameplay checks run with the test kit, independent of the tournament clock.
+      localStorage.setItem("numera.kit", "1");
       if (!E.A.joinKneeBall()) throw new Error("Could not join knee ball: " + live.hint);
       for (let i = 0; i < 20; i++) E.A.tickKneeBall(m, 0.05);
       m.pause = 0;

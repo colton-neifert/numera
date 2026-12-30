@@ -634,6 +634,58 @@ export function stepCanyon(talk: boolean) {
   return false;
 }
 
+export type BankRockSpot = {
+  x: number; z: number; r: number; variant: number;
+  lift: number; rotation: [number, number, number]; scale: [number, number, number];
+};
+let bankRockCache: BankRockSpot[] | null = null;
+
+/** Shared positions and sizes of every bank boulder, including the smaller rocks beside the larger ones. */
+export function bankRockSpots(): readonly BankRockSpot[] {
+  if (bankRockCache) return bankRockCache;
+  const out: BankRockSpot[] = [];
+  // Rock geometry is flattened somewhat; include its largest horizontal extent.
+  const radius = (variant: number, scale: [number, number, number], rotation: [number, number, number]) => {
+    const g = rockGeo(1, variant);
+    const p = g.getAttribute("position");
+    const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(...rotation));
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(), q, new THREE.Vector3(...scale));
+    const v = new THREE.Vector3();
+    let r = 0;
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i).applyMatrix4(m);
+      r = Math.max(r, Math.hypot(v.x, v.z));
+    }
+    return r;
+  };
+  let n = 0;
+  for (const [wall, seed] of [[N_WALL, 3], [S_WALL, 17]] as const) {
+    for (let x = -395; x <= 395; x += 7) {
+      n++;
+      const r1 = hashN(n * 1.7 + seed), r2 = hashN(n * 3.1 + seed * 2), r3 = hashN(n * 5.3 + seed * 3), r4 = hashN(n * 7.9 + seed);
+      if (r1 < 0.3) continue;
+      const px = x + (r2 - 0.5) * 6;
+      const pz = wall + (r3 - 0.5) * 18;
+      if (Math.hypot(px - 87, pz + 280) < 26) continue; // ranch stays open
+      if (Math.abs(px) < 9) continue; // bridge
+      const s = 0.9 + r4 * r4 * 2.4;
+      const rotation: [number, number, number] = [(r3 - 0.5) * 0.3, r1 * Math.PI * 2, (r4 - 0.5) * 0.3];
+      const scale: [number, number, number] = [s * (1 + r3 * 0.3), s * (0.7 + r1 * 0.3), s];
+      const variant = Math.floor(r2 * 6);
+      out.push({ x: px, z: pz, r: radius(variant, scale, rotation), variant, lift: s * 0.25, rotation, scale });
+      if (r4 > 0.72) {
+        const s2 = s * 0.55;
+        const ox = px + (r1 - 0.5) * s * 2.2, oz = pz + (r2 - 0.5) * s * 2.2;
+        const scale2: [number, number, number] = [s2, s2 * 0.75, s2];
+        const variant2 = Math.floor(r3 * 6);
+        out.push({ x: ox, z: oz, r: radius(variant2, scale2, rotation), variant: variant2, lift: s2 * 0.2, rotation, scale: scale2 });
+      }
+    }
+  }
+  bankRockCache = out;
+  return out;
+}
+
 /** Run 505 NO_CANYON_WALLS (Kal t1432u): rounded boulders and small rock heaps scattered along the low banks that
  * replace the tall canyon walls. One merged draw; kept off the ranch, the bridge and the old gaps. */
 function BankRocks() {
@@ -642,34 +694,14 @@ function BankRocks() {
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const e = new THREE.Euler();
-    let n = 0;
-    for (const [wall, seed] of [[N_WALL, 3], [S_WALL, 17]] as const) {
-      for (let x = -395; x <= 395; x += 7) {
-        n++;
-        const r1 = hashN(n * 1.7 + seed), r2 = hashN(n * 3.1 + seed * 2), r3 = hashN(n * 5.3 + seed * 3), r4 = hashN(n * 7.9 + seed);
-        if (r1 < 0.3) continue;
-        const px = x + (r2 - 0.5) * 6;
-        const pz = wall + (r3 - 0.5) * 18;
-        if (Math.hypot(px - 87, pz + 280) < 26) continue; // ranch stays open
-        if (Math.abs(px) < 9) continue; // bridge
-        const s = 0.9 + r4 * r4 * 2.4;
-        const g = rockGeo(1, Math.floor(r2 * 6)).clone();
-        e.set((r3 - 0.5) * 0.3, r1 * Math.PI * 2, (r4 - 0.5) * 0.3);
-        q.setFromEuler(e);
-        m.compose(new THREE.Vector3(px, heightAt(px, pz) + s * 0.25, pz), q, new THREE.Vector3(s * (1 + r3 * 0.3), s * (0.7 + r1 * 0.3), s));
-        g.applyMatrix4(m);
-        for (const k of Object.keys(g.attributes)) if (k !== "position" && k !== "normal") g.deleteAttribute(k);
-        parts.push(g);
-        if (r4 > 0.72) {
-          const s2 = s * 0.55;
-          const ox = px + (r1 - 0.5) * s * 2.2, oz = pz + (r2 - 0.5) * s * 2.2;
-          const g2 = rockGeo(1, Math.floor(r3 * 6)).clone();
-          m.compose(new THREE.Vector3(ox, heightAt(ox, oz) + s2 * 0.2, oz), q, new THREE.Vector3(s2, s2 * 0.75, s2));
-          g2.applyMatrix4(m);
-          for (const k of Object.keys(g2.attributes)) if (k !== "position" && k !== "normal") g2.deleteAttribute(k);
-          parts.push(g2);
-        }
-      }
+    for (const rock of bankRockSpots()) {
+      const g = rockGeo(1, rock.variant).clone();
+      e.set(...rock.rotation);
+      q.setFromEuler(e);
+      m.compose(new THREE.Vector3(rock.x, heightAt(rock.x, rock.z) + rock.lift, rock.z), q, new THREE.Vector3(...rock.scale));
+      g.applyMatrix4(m);
+      for (const k of Object.keys(g.attributes)) if (k !== "position" && k !== "normal") g.deleteAttribute(k);
+      parts.push(g);
     }
     const merged = mergeGeometries(parts, false)!;
     parts.forEach((g) => g.dispose());
@@ -783,10 +815,6 @@ export function Canyon() {
       <mesh position={[14, heightAt(14, RIVER_Z) + 0.35, RIVER_Z]}>
         <boxGeometry args={[0.7, 0.7, 0.7]} />
         {lamb("#e8d48a")}
-      </mesh>
-      <mesh position={[-2, heightAt(-2, S_WALL - 26) + 16, S_WALL - 26]} castShadow>
-        <boxGeometry args={[14, 32, 5]} />
-        {lamb("#6a5644", { kind: "stone" })}
       </mesh>
     </group>
   );

@@ -20,6 +20,9 @@ import {
   QUAKE_ROCKS, QUAKE_SFX, BOOK_MUSIC, TENSE_MUSIC, NO_BOOK, HERO_GASP, type Rock,
 } from "./storybookCine";
 import { live } from "./live";
+import { kneeMatchBusy } from "./kneeMatchBusy";
+import { MOSS_QUEST } from "./mossCine";
+import { tryStartMossCine, MOSS_DEFERRED } from "./mossCineStart";
 import { heightAt, KEEP_Z } from "./field";
 import { onSurface } from "./realms";
 import { FAR_TOWER_AT } from "./pipHideout";
@@ -28,7 +31,7 @@ import { softDot } from "./softDot";
 import { HandGlow } from "./HandGlow";
 import { idleCue } from "./heroVary";
 import {
-  STORY_BY_ID, STORY_SETTLE_S, camBlend, cineLength, isSeen, nextStory, storyAt, storyKey, storyMigrate, nextShotT,
+  STORY_BY_ID, STORY_CINES, STORY_SETTLE_S, camBlend, cineLength, isSeen, nextStory, storyAt, storyKey, storyMigrate, nextShotT,
   typedChars, fillName, shotDur, STORY_TYPE_CPS, type Fx, type StoryCine as Cine, type StoryState, type Shot,
 } from "./storyCines";
 
@@ -74,6 +77,8 @@ function storyState(): StoryState {
 /** Nothing else is going on: safe to take the camera for a while. */
 export function heroFree() {
   const g = useGame.getState();
+  // NUM-216: story and mold cutscenes wait until the knee ball match and the join window are over.
+  if (kneeMatchBusy()) return false;
   return (
     !live.cine && !live.shotCam && !live.talking && !live.pendingTalk && !live.paused && !live.storyOpen && !live.storybook &&
     !live.doorMath && !g.doorQuiz && g.screen === "overworld" && !live.engaged && live.aggroIds.size === 0 && !(live.bossHp > 0) &&
@@ -105,9 +110,36 @@ function leaveStage() {
   stageBack = null;
 }
 
+const deferredKey = (id: string) => "kneeDeferred_" + id;
+let deferredReplay: string | null = null;
+
+/** A first meeting or replay that knee ball postponed. The director calls this once the hero is free. */
+export function startDeferredStory(): boolean {
+  if (kneeMatchBusy() || live.cine) return false;
+  const replay = deferredReplay;
+  deferredReplay = null;
+  if (replay && playStoryCine(replay)) return true;
+  const g = useGame.getState();
+  const quests = g.quests ?? {};
+  if (quests[MOSS_DEFERRED]) {
+    if ((quests[MOSS_QUEST] ?? 0) === 1) g.setQuest(MOSS_DEFERRED, 0);
+    else if (tryStartMossCine()) {
+      g.setQuest(MOSS_DEFERRED, 0);
+      return true;
+    }
+  }
+  const meet = STORY_CINES.find((s) => quests[deferredKey(s.id)] && !isSeen(quests, s.id));
+  if (!meet) return false;
+  live.storyNpc = meet.npc ?? null;
+  begin(meet);
+  return true;
+}
+
 function begin(c: Cine) {
+  if (kneeMatchBusy()) return;
   const g = useGame.getState();
   g.setQuest(storyKey(c.id), 1);
+  if (useGame.getState().quests?.[deferredKey(c.id)]) g.setQuest(deferredKey(c.id), 0);
   const st = storyState();
   for (const k of c.alsoSeen?.(st) ?? []) g.setQuest(k, 1);
   enterStage(c);
@@ -125,6 +157,11 @@ export function tryStartMeetCine(npc: string) {
   if (!c || live.cine || storyOffNow()) return false;
   const g = useGame.getState();
   if (isSeen(g.quests, c.id) || (g.metNpcs ?? []).includes(npc)) return false;
+  // The normal talk marks the villager as met, so remember this meeting and play its cutscene afterwards.
+  if (kneeMatchBusy()) {
+    g.setQuest(deferredKey(c.id), 1);
+    return false;
+  }
   live.storyNpc = npc;
   afterTalk = npc;
   begin(c);
@@ -135,6 +172,10 @@ export function tryStartMeetCine(npc: string) {
 export function playStoryCine(id: string) {
   const c = STORY_BY_ID[id];
   if (!c || live.cine) return false;
+  if (kneeMatchBusy()) {
+    deferredReplay = id;
+    return false;
+  }
   enterStage(c);
   live.cine = { kind: "story", phase: "pose", t: 0, short: false, name: c.id };
   if (c.npc) live.storyNpc = c.npc;
@@ -544,8 +585,10 @@ export function StoryCine() {
         settle += dt;
         if (settle >= STORY_SETTLE_S) {
           settle = 0;
-          const next = nextStory(storyState());
-          if (next) begin(next);
+          if (!startDeferredStory()) {
+            const next = nextStory(storyState());
+            if (next) begin(next);
+          }
         }
       }
       if (glow.current) glow.current.visible = false;

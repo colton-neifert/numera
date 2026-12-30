@@ -381,6 +381,7 @@ import { collideRidge, watchRidgeGate } from "./ridgeData";
 import { CASTLE, FIELD_LEDGES_ACTIVE } from "./openWorld";
 import { OAK_HILL } from "./oakHill";
 import { OakHillArt } from "./oakHillArt";
+import { OakScatter } from "./OakScatter";
 import { WildRocks } from "./wildRocks";
 import { watchFieldHub } from "./fieldHub";
 import { collideFieldProps } from "./oakField";
@@ -434,7 +435,6 @@ import { LavaSpouts } from "./lavaSpout";
 import { LavaBridge } from "./lavaBridge";
 import { CrackedWalls } from "./crackedWalls";
 import { collideRange, watchRangeGate } from "./rangeData";
-import { collideCanyon } from "./canyonData";
 import { stepCanyon } from "./canyon";
 import { collideMouth, collideCave, watchRealm, onSurface } from "./realms";
 import { watchChart } from "./chart";
@@ -1734,12 +1734,6 @@ function collideWorld(nx: number, nz: number, worldId: WorldId, rt: PuzzleRuntim
     if (colTrace.on) colTrace.tags.push("rangeHit");
     x = rangeHit.x;
     z = rangeHit.z;
-  }
-  const canyonHit = worldId === "meadow" ? collideCanyon(x, z, Boolean(useGame.getState().quests?.canyonSlab)) : null;
-  if (canyonHit) {
-    if (colTrace.on) colTrace.tags.push("canyonHit");
-    x = canyonHit.x;
-    z = canyonHit.z;
   }
   const pale = worldId === "meadow" && onSurface() ? collidePale(x, z, Boolean(useGame.getState().quests?.rangeCrystal)) : null;
   if (pale) {
@@ -9714,6 +9708,8 @@ function WorldScene({
                 }}
               />
               {worldId === "meadow" ? <Near x={OAK_HILL.x} z={OAK_HILL.z} r={150}><OakHillArt /></Near> : null}
+              {/* The outer houses stand up to ~134 m from the village centre, so draw them from further out. */}
+              {worldId === "meadow" ? <Near x={OAK_HILL.x} z={OAK_HILL.z} r={270}><OakScatter /></Near> : null}
               {worldId === "meadow" ? <WildRocks /> : null}
               <Near {...vPull(VX, VZ)} r={70}>
                 <Campfires />

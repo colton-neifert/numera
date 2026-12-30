@@ -1,0 +1,115 @@
+// Shared placement of the extra Oakstead houses; independent of terrain so entrances can grade the ground.
+import type { HouseShape } from "./newTownRules";
+
+export type ScatterHouse = {
+  id: string;
+  name: string;
+  shape: HouseShape;
+  /** Where it sits, for the report. */
+  place: string;
+  x: number;
+  z: number;
+  /** Main block: w along local x, d along local z (door on +d/2). */
+  w: number;
+  d: number;
+  /** Wall height to the eaves. */
+  h: number;
+  yaw: number;
+  wall: string;
+  roof: string;
+  knock: string;
+};
+
+const D = Math.PI / 180;
+
+export const OAK_SCATTER: ScatterHouse[] = [
+  // Beside the way in, west of the river, south of the path's first corner.
+  { id: "os-gate", name: "Gate cottage", shape: "porch", place: "beside the way in", x: 26, z: -321, w: 9.5, d: 7.5, h: 4.0, yaw: 38 * D, wall: "#efe3c8", roof: "#9a4a34", knock: "You knock, but nobody answers. A cat naps on the porch bench." },
+  // Pair close together, west side between the river and the west bends.
+  { id: "os-pair-a", name: "Riverside cottage", shape: "wide", place: "west pair, west of the bends", x: 80, z: -396, w: 10, d: 7.5, h: 4.2, yaw: 132 * D, wall: "#c4bcaa", roof: "#6e5a48", knock: "You knock. A voice inside says, \"Come back after supper!\"" },
+  { id: "os-pair-b", name: "Riverside hut", shape: "twostorey", place: "west pair, west of the bends", x: 63, z: -395, w: 8, d: 7.5, h: 6.6, yaw: -32 * D, wall: "#e6dcc6", roof: "#5d6b78", knock: "You knock. Someone upstairs calls, \"Who is it?\" but the door stays shut." },
+  // North edge, between the hen pen and the maze.
+  { id: "os-north", name: "North longhouse", shape: "longlow", place: "north edge, below the maze", x: 104, z: -316, w: 12, d: 6.5, h: 3.6, yaw: 151 * D, wall: "#efe3c8", roof: "#8a5a36", knock: "You knock. It smells like fresh bread, but the door is shut." },
+  // East side, past the fire pit.
+  { id: "os-east", name: "East barn house", shape: "barn", place: "east edge, past the fire pit", x: 236, z: -322, w: 8.5, d: 11, h: 4.6, yaw: -82 * D, wall: "#9c4a34", roof: "#5a4636", knock: "You knock. You hear hens clucking inside, but nobody opens the door." },
+  // Group of three round a small yard, on the high ground behind the top path.
+  { id: "os-yard-a", name: "Yard house", shape: "lshape", place: "group of three round a yard, high up", x: 179, z: -432, w: 10, d: 7.5, h: 4.2, yaw: 48 * D, wall: "#efe3c8", roof: "#9a4a34", knock: "You knock. A dog barks inside, then it goes quiet." },
+  { id: "os-yard-b", name: "Yard cottage", shape: "cross", place: "group of three round a yard, high up", x: 205, z: -432, w: 9.5, d: 8.5, h: 4.2, yaw: -48 * D, wall: "#eadfc4", roof: "#8c4a3a", knock: "You knock. A little note on the door says, \"Gone fishing.\"" },
+  { id: "os-yard-c", name: "Yard tall house", shape: "twostorey", place: "group of three round a yard, high up", x: 192, z: -443, w: 8.5, d: 8, h: 6.8, yaw: 5 * D, wall: "#f1e6cc", roof: "#4f6a5a", knock: "You knock. Someone hums inside but does not come to the door." },
+  // Higher up, behind Cole's house.
+  { id: "os-high", name: "Hilltop tower house", shape: "tower", place: "higher up, behind the top row", x: 112, z: -438, w: 7.5, d: 7.5, h: 9.5, yaw: 30 * D, wall: "#b9b3a6", roof: "#4f5f6e", knock: "You knock. The sound echoes up the tower, but the door stays shut." },
+  // Near the wild pond, on its west bank.
+  { id: "os-pond", name: "Pond cottage", shape: "porch", place: "near the wild pond", x: 236, z: -446, w: 9, d: 7.5, h: 4.0, yaw: 25 * D, wall: "#f1e6cc", roof: "#7a4a32", knock: "You knock. You hear frogs by the pond, but nobody answers." },
+];
+
+export const OAK_SCATTER_IDS = new Set(OAK_SCATTER.map((h) => h.id));
+
+export function scatterById(id: string) {
+  return OAK_SCATTER.find((h) => h.id === id);
+}
+
+export function localToWorld(h: { x: number; z: number; yaw: number }, lx: number, lz: number) {
+  const c = Math.cos(h.yaw);
+  const s = Math.sin(h.yaw);
+  return { x: h.x + lx * c + lz * s, z: h.z - lx * s + lz * c };
+}
+export function worldToLocal(h: { x: number; z: number; yaw: number }, x: number, z: number) {
+  const c = Math.cos(h.yaw);
+  const s = Math.sin(h.yaw);
+  const rx = x - h.x;
+  const rz = z - h.z;
+  return { lx: rx * c - rz * s, lz: rx * s + rz * c };
+}
+
+/** Wing sizes scale with the house so village-sized houses keep the new town's shapes. */
+export function wingOf(h: ScatterHouse) {
+  if (h.shape === "lshape") return { ww: h.w * 0.42, wd: h.d * 0.75 };
+  if (h.shape === "cross") return { cw: h.w * 0.46, ext: h.d * 0.34 };
+  if (h.shape === "porch") return { pw: h.w - 1, pd: 3.0 };
+  return null;
+}
+
+export type LocalBox = { lx0: number; lx1: number; lz0: number; lz1: number };
+
+/** Solid wall boxes in local space (the porch is open, so it is not solid). */
+export function scatterLocalBoxes(h: ScatterHouse): LocalBox[] {
+  const hw = h.w / 2;
+  const hd = h.d / 2;
+  const main = { lx0: -hw, lx1: hw, lz0: -hd, lz1: hd };
+  const wg = wingOf(h);
+  if (h.shape === "lshape" && wg) return [main, { lx0: hw - wg.ww!, lx1: hw, lz0: -hd - wg.wd!, lz1: -hd }];
+  // Cross arms run along local x, so the front (+z) door stays clear.
+  if (h.shape === "cross" && wg) return [main, { lx0: -hw - wg.ext!, lx1: hw + wg.ext!, lz0: -wg.cw! / 2, lz1: wg.cw! / 2 }];
+  return [main];
+}
+
+/** Whole footprint including wings and porch, local. */
+export function scatterLocalBounds(h: ScatterHouse): LocalBox {
+  const bs = scatterLocalBoxes(h);
+  const b = { lx0: Math.min(...bs.map((q) => q.lx0)), lx1: Math.max(...bs.map((q) => q.lx1)), lz0: Math.min(...bs.map((q) => q.lz0)), lz1: Math.max(...bs.map((q) => q.lz1)) };
+  const wg = wingOf(h);
+  if (h.shape === "porch" && wg) b.lz1 = h.d / 2 + wg.pd!;
+  return b;
+}
+
+export function scatterCorners(h: ScatterHouse) {
+  const b = scatterLocalBounds(h);
+  return [[b.lx0, b.lz0], [b.lx1, b.lz0], [b.lx1, b.lz1], [b.lx0, b.lz1]].map(([lx, lz]) => localToWorld(h, lx!, lz!));
+}
+
+/** Roof rise above the eaves, matching the drawing. */
+export function scatterRoofRise(h: ScatterHouse) {
+  if (h.shape === "tower") return 5.2 * (h.w / 16) * 1.6;
+  if (h.shape === "longlow") return 2.2;
+  if (h.shape === "twostorey") return 3.0;
+  return 2.8;
+}
+
+/** Wall top above the floor (climb top / roof edge). */
+export function scatterWallTop(h: ScatterHouse) {
+  return h.h;
+}
+
+export function scatterDoor(h: ScatterHouse, extra = 0) {
+  return localToWorld(h, 0, h.d / 2 + extra);
+}

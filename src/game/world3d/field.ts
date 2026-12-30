@@ -17,6 +17,7 @@ import { KNEEBALL_FIELD, TOWN_HOUSES, houseBounds } from "./newTownRules";
 import { CORN_MAZE_CENTER, CORN_MAZE_HALF_W, CORN_MAZE_HALF_D } from "./cornMazeRules";
 import { LEVELS } from "../phaser/levels";
 import { live } from "./live";
+import { gradeScatterTerrain } from "./oakScatterGrade";
 import { CASTLE } from "./openWorld";
 import { OAK_PATH, OAK_PATH_HALF, oakHillCalm, oakHillGround } from "./oakHill";
 import { marketHillHeight } from "./marketHill";
@@ -1712,7 +1713,9 @@ function fieldHeightOpen(x: number, z: number): number {
       return mazeFlatten(x, z, kneeGroundY + (y - kneeGroundY) * w);
     }
   }
-  return mazeFlatten(x, z, fieldHeightTownPad(x, z));
+  const town = fieldHeightTownPad(x, z);
+  if (x > 45 && x < 260 && z > -470 && z < -360) return mazeFlatten(x, z, gradeScatterTerrain(x, z, town, fieldHeightTownPad, TERRAIN_REV));
+  return mazeFlatten(x, z, town);
 }
 
 // NUM-185: level landing pad under the new town's waystone (300, 430) and its arrival spot.
@@ -1720,7 +1723,7 @@ function fieldHeightOpen(x: number, z: number): number {
 let townPadY = 0;
 let townPadRev = -1;
 
-function fieldHeightTownPad(x: number, z: number): number {
+export function fieldHeightTownPad(x: number, z: number): number {
   const y = fieldHeightUnpadded(x, z);
   if (x > 287 && x < 313 && z > 417 && z < 443) {
     const d = Math.hypot(x - 300, z - 430);
