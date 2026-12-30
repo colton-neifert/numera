@@ -39,6 +39,7 @@ writeFileSync(
 );
 writeFileSync(join(dir, "ambienceStub.mjs"), "export function ambienceScene() {}");
 
+writeFileSync(join(dir, "areaMusicStub.mjs"), "export function areaMusicHere() { return null; } export function villageTimeMusic() { return null; }");
 let musicCode = js("src/game/music.ts");
 const deps = {
   "./world3d/live": "live",
@@ -46,6 +47,7 @@ const deps = {
   "./score/score": "score_score",
   "./clipMusic": "clipMusic",
   "./indoorMusic": "indoorMusic",
+  "./areaMusic": "areaMusicStub",
   "./musicMix": "musicMix",
   "./villageMusic": "villageMusic",
   "./world3d/soldiers/soldierAlert": "soldiers",

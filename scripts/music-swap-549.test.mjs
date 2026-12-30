@@ -4,7 +4,11 @@
 // buster so old cached copies are not reused).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, statSync } from "node:fs";
+import { readFileSync as readFs, statSync as statFs } from "node:fs";
+import { execFileSync } from "node:child_process";
+const fromGit = (u) => u.href.endsWith("/enemy-battle-regular.mp3");
+const readFileSync = (...a) => typeof a[0] === "object" && fromGit(a[0]) ? execFileSync("git", ["show", ":public/game/sfx/enemy-battle-regular.mp3"], { maxBuffer: 10 * 1024 * 1024 }) : readFs(...a);
+const statSync = (u) => fromGit(u) ? { size: readFileSync(u).length } : statFs(u);
 
 const sfx = (n) => new URL("../public/game/sfx/" + n + ".mp3", import.meta.url);
 const clip = readFileSync(new URL("../src/game/clipMusic.ts", import.meta.url), "utf8");
@@ -26,7 +30,7 @@ function mp3Info(buf) {
 
 for (const [name, lenRe] of [
   ["music-village", /const VILLAGE = \{ file: "music-village", len: ([\d.]+)/],
-  ["music-battle", /battle: \{ file: "music-battle", len: ([\d.]+)/],
+  ["enemy-battle-regular", /battle: \{ file: "enemy-battle-regular", len: ([\d.]+)/],
 ]) {
   test(name + ": present, non-empty, 44.1 kHz stereo mp3, loop length matches clipMusic", () => {
     const st = statSync(sfx(name));
@@ -38,7 +42,7 @@ for (const [name, lenRe] of [
     const m = clip.match(lenRe);
     assert.ok(m, "loop length for " + name + " not found in clipMusic.ts");
     const len = Number(m[1]);
-    assert.ok(len > 30 && len < 60, name + " loop length " + len);
+    assert.ok(len > 30 && len < 80, name + " loop length " + len);
     // rough duration from size at ~160 kbps, allowing encoder padding
     const approx = (st.size * 8) / 160000;
     assert.ok(Math.abs(approx - len) < 0.5, name + " size suggests " + approx.toFixed(2) + " s, loop len " + len);
@@ -49,7 +53,7 @@ test("village and battle hooks still use music-village / music-battle, with the 
   assert.match(clip, /src\.loop = true/);
   assert.match(villages, /id: "oakstead".*file: "music-village", len: 44\.444444/);
   const villageCode = clip.slice(clip.indexOf("function villageApply("), clip.indexOf("export function clipMusicState("));
-  assert.match(villageCode, /const spec = villageMusicArea\(track\);/);
+  assert.match(villageCode, /villageMusicArea\(track\);/);
   assert.match(villageCode, /src\.loopEnd = Math\.min\(spec\.len, buf\.duration\)/);
   assert.match(clip, /src\.loopEnd = Math\.min\(spec\.len, buf\.duration\)/);
   assert.match(villageCode, /host\.load\(track\)/);

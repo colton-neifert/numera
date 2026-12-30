@@ -209,7 +209,7 @@ export function stopClipMusic() {
 }
 
 function applyMix() {
-  const t = kneeMatchMusic && !muted && !worldStopped
+  let t = kneeMatchMusic && !muted && !worldStopped
     ? { bed: "knee" as const, village: 0, music: true }
     : mixTargets({ village: villageLevel, bed: bedState.bed, muted, stopped: worldStopped });
   let chosen: ClipBed | null = t.bed === "house" && indoorVariant ? indoorVariant : t.bed;

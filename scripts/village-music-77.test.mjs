@@ -163,7 +163,7 @@ test("clip mixer: village voice follows distance, yields to enemy music, returns
   await flush();
   assert.equal(clip.clipMusicState().bed, "battle");
   assert.equal(clip.clipMusicState().village, 0);
-  assert.ok(names.includes("music-battle"));
+  assert.ok(names.includes("enemy-battle-regular"));
   // boss takes over
   clip.clipMusicTick({ combat: 0.63, boss: true, village: 1, shop: false });
   await flush();
