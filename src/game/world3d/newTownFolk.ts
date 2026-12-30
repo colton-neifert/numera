@@ -411,6 +411,36 @@ function follow(s: VillagerState, amount: number) {
   }
 }
 
+/**
+ * NUM-230: a villager who stopped following the hero for a pickup game walks back to its day spot along the town
+ * paths, starting from the path point nearest to where it stands now.
+ */
+export function releaseVillagerToDay(s: VillagerState) {
+  const g = townGraph();
+  let best = 0;
+  let bd = Infinity;
+  g.nodes.forEach((n, i) => {
+    const d = dist(n, s.pos);
+    if (d < bd) {
+      bd = d;
+      best = i;
+    }
+  });
+  s.mode = "day";
+  s.a = best;
+  s.b = best;
+  s.stop = 0;
+  s.wait = 0;
+  const goal = nodeIndex(s.v.day[0]!);
+  let route: number[];
+  try {
+    route = villagerPath(s.v, best, goal).nodes;
+  } catch {
+    route = [best, goal];
+  }
+  s.queue = route.filter((n, i) => i > 0 || dist(s.pos, g.nodes[n]!) > 0.05);
+}
+
 export function atDaySpot(s: VillagerState) {
   return s.mode === "day" && !s.queue.length && (s.v.activity === "walk" || dist(s.pos, s.v.day[0]!) < 0.03);
 }

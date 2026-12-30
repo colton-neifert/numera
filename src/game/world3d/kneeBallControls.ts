@@ -7,6 +7,7 @@ import { currentPadMode, isGamepadActive, readPadSample } from "../padState";
 import { PAD, padLookFromStick } from "../padMap";
 import { live } from "./live";
 import { kneeLive, onKneeInputReset } from "./kneeBallLive";
+import { endKneePractice, kneePractice } from "./kneePractice";
 import { makeKneeControls, stepKneeControls, type KneeControlInput } from "./kneeBallInput";
 
 export type KneeDevice = "touch" | "gamepad" | "keyboard";
@@ -214,6 +215,11 @@ export function installKneeInput(): () => void {
     if (!GAME_KEYS.has(e.code)) return;
     e.preventDefault();
     e.stopImmediatePropagation();
+    // NUM-230: K stands the hero up from practice (the match input swallows other keys).
+    if (e.code === "KeyK" && kneePractice.active) {
+      if (!e.repeat) endKneePractice("stand");
+      return;
+    }
     if (e.code === "KeyV") {
       if (!e.repeat && !d.key) kneeButton("key", true);
     } else if (e.code === "KeyR") {

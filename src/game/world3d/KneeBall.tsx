@@ -658,6 +658,8 @@ function KneeVillager({ m, p }: { m: KneeMatch; p: KneePlayer }) {
     if (!o) return;
     const gy = heightAt(p.x, p.z);
     o.position.set(p.x, gy, p.z);
+    // NUM-230: players sitting out of practice or a small pickup game are not drawn (the cheater still sits on his bench).
+    o.visible = !p.out || cheat.who === p.id;
     o.rotation.y = p.yaw;
     const tm = timers.current;
     // pose timers from the sim's cooldowns

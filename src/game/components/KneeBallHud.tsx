@@ -6,6 +6,9 @@ import { heroHasBall, kneeLive } from "../world3d/kneeBallLive";
 import { fmtClock } from "../world3d/kneeBallRules";
 import { kneeDevices, kneeQuit, type KneeDevice } from "../world3d/kneeBallControls";
 import { useKneePlaying } from "./useKneePlaying";
+import { practiceButton, toggleKneePractice } from "../world3d/kneePractice";
+import { pollKneeFieldPad, registerKneeFieldButton } from "../world3d/kneeFieldButtons";
+import { pickupStartButton, startPickupGame } from "../world3d/kneePickup";
 
 const HINTS: Record<KneeDevice, [string, string, string]> = {
   touch: [
@@ -32,7 +35,124 @@ function setText(el: HTMLElement | null, text: string) {
 export function KneeBallHud({ hidden = false }: { hidden?: boolean }) {
   const playing = useKneePlaying();
   if (hidden) return null;
-  return playing ? <ScorePanel /> : <TournamentInvite />;
+  return (
+    <>
+      {playing ? <ScorePanel /> : <TournamentInvite />}
+      <PracticeButton />
+      <PickupStartButton />
+    </>
+  );
+}
+
+/** NUM-230: "Start game" on the field once friends have joined a pickup game (sits above the practice button). */
+function PickupStartButton() {
+  const [show, setShow] = useState(false);
+  const showRef = useRef(false);
+  useEffect(() => {
+    const update = () => {
+      const next = pickupStartButton();
+      if (next !== showRef.current) {
+        showRef.current = next;
+        setShow(next);
+      }
+    };
+    update();
+    const id = window.setInterval(update, 120);
+    const off = registerKneeFieldButton({
+      id: "pickup-start",
+      show: () => pickupStartButton(),
+      press: () => {
+        startPickupGame(true);
+        update();
+      },
+    });
+    return () => {
+      window.clearInterval(id);
+      off();
+    };
+  }, []);
+  if (!show) return null;
+  return (
+    <button
+      type="button"
+      data-testid="knee-pickup-start-button"
+      className="pointer-events-auto absolute z-30 min-h-11 touch-none rounded-full px-4 text-sm font-extrabold whitespace-nowrap select-none"
+      style={{
+        left: "max(0.75rem, env(safe-area-inset-left))",
+        bottom: "calc(max(1rem, env(safe-area-inset-bottom)) + 15rem)",
+        background: "rgba(20,52,96,0.92)",
+        color: "#eaf3ff",
+        border: "1.5px solid #7fb0e8",
+        boxShadow: "0 2px 10px rgba(0,0,0,0.45)",
+        fontFamily: "'Trebuchet MS', sans-serif",
+      }}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={() => {
+        startPickupGame(true);
+        const next = pickupStartButton();
+        showRef.current = next;
+        setShow(next);
+      }}
+    >
+      Start game
+    </button>
+  );
+}
+
+/** NUM-230: small bottom-left button on the field: "Get on your knees" to practise, "Stand up" to stop. */
+function PracticeButton() {
+  const [mode, setMode] = useState<"kneel" | "stand" | null>(null);
+  const modeRef = useRef<"kneel" | "stand" | null>(null);
+  useEffect(() => {
+    const update = () => {
+      const next = practiceButton();
+      if (next !== modeRef.current) {
+        modeRef.current = next;
+        setMode(next);
+      }
+      pollKneeFieldPad();
+    };
+    update();
+    const id = window.setInterval(update, 120);
+    const off = registerKneeFieldButton({
+      id: "practice",
+      show: () => practiceButton() !== null,
+      press: () => {
+        toggleKneePractice();
+        update();
+      },
+    });
+    return () => {
+      window.clearInterval(id);
+      off();
+    };
+  }, []);
+  if (!mode) return null;
+  return (
+    <button
+      type="button"
+      data-testid="knee-practice-button"
+      className="pointer-events-auto absolute z-30 min-h-11 touch-none rounded-full px-4 text-sm font-extrabold whitespace-nowrap select-none"
+      style={{
+        left: "max(0.75rem, env(safe-area-inset-left))",
+        bottom: "calc(max(1rem, env(safe-area-inset-bottom)) + 11.5rem)",
+        background: "rgba(44,30,10,0.9)",
+        color: "#fff2b2",
+        border: "1.5px solid #d8b048",
+        boxShadow: "0 2px 10px rgba(0,0,0,0.45)",
+        fontFamily: "'Trebuchet MS', sans-serif",
+      }}
+      onPointerDown={(e) => e.stopPropagation()}
+      onClick={() => {
+        toggleKneePractice();
+        const next = practiceButton();
+        modeRef.current = next;
+        setMode(next);
+      }}
+    >
+      {mode === "kneel" ? "Get on your knees" : "Stand up"}
+    </button>
+  );
 }
 
 /** Countdown shown only in New Town. The player joins by talking to the flag man at the field. */
