@@ -62,8 +62,10 @@ export const THROW_MIN = 3;
 export const THROW_MAX = 17; // hard throwing limit (m)
 export const THROW_SPEED = 11; // horizontal m/s
 export const CATCH_R = 1.35;
-/** Kal (Dec 30): the aiming circle is 5 times its previous radius, and the ball lands somewhere inside it. */
-export const AIM_CIRCLE_R = CATCH_R * 0.85 * 1.5 * 5;
+/** The hero's throw lands within this distance of the aim point. */
+export const AIM_SPREAD_R = CATCH_R * 0.85 * 1.5;
+/** Kal (Dec 30): the displayed aiming circle is 5 times larger; throw accuracy stays the same. */
+export const AIM_CIRCLE_R = AIM_SPREAD_R * 5;
 export const PICKUP_R = 0.85;
 export const TACKLE_R = 1.15;
 export const PLAYER_R = 0.38;
@@ -139,7 +141,7 @@ export function planThrow(f: KneeField, x: number, y0: number, z: number, yaw: n
 /** A hero throw toward a uniformly distributed point (by area) inside the aiming circle. */
 export function planSpreadThrow(f: KneeField, x: number, y0: number, z: number, yaw: number, dist: number, random: () => number): ThrowArc {
   const aim = planThrow(f, x, y0, z, yaw, dist);
-  const r = AIM_CIRCLE_R * Math.sqrt(random());
+  const r = AIM_SPREAD_R * Math.sqrt(random());
   const angle = Math.PI * 2 * random();
   const lx = aim.land.x + Math.cos(angle) * r;
   const lz = aim.land.z + Math.sin(angle) * r;

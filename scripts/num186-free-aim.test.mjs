@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 // Free aiming: the landing circle moves only when the player moves it.
 import { test, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
@@ -165,7 +166,7 @@ test("quick tap throws to the starting spot; cancel and release keep their behav
   E.key("keydown", "KeyV"); E.key("keyup", "KeyV"); E.tick();
   assert.equal(E.m.ball.mode, "flight");
   const landed = { x: E.m.ball.landX, z: E.m.ball.landZ };
-  assert.ok(Math.hypot(landed.x - want.x, landed.z - want.z) <= R.AIM_CIRCLE_R + 1e-8);
+  assert.ok(Math.hypot(landed.x - want.x, landed.z - want.z) <= R.AIM_SPREAD_R + 1e-8);
   assert.ok(Math.hypot(landed.x - want.x, landed.z - want.z) > 0);
 
   E.ball(true);
@@ -293,11 +294,14 @@ test("keyboard, controller, mouse and touch move in the same camera directions",
   }
 });
 
-test("the aiming circle is 5 times its previous radius and its indicator covers the bigger area", () => {
-  const old = 1.35 * 0.85 * 1.5;
-  near(R.AIM_CIRCLE_R, old * 5);
-  const mid = (old + R.AIM_CIRCLE_R) / 2;
+test("the displayed aiming circle is 5 times larger while throws keep their previous accuracy", () => {
+  near(R.AIM_SPREAD_R, 1.35 * 0.85 * 1.5);
+  near(R.AIM_CIRCLE_R, R.AIM_SPREAD_R * 5);
+  const old = 1.35 * 0.85;
+  const mid = (old + R.AIM_SPREAD_R) / 2;
   const f = E.m.field;
+  const view = readFileSync(new URL("../src/game/world3d/kneeBallAim.tsx", import.meta.url), "utf8");
+  assert.ok(view.includes("ring.scale.setScalar(AIM_CIRCLE_R)"), "the rendered circle uses the bigger radius");
   E.h.team = 0;
   const away = R.toWorld(f, -20, 16);
   for (const q of E.m.players) if (q !== E.h) { q.x = away.x; q.z = away.z; }
@@ -306,7 +310,7 @@ test("the aiming circle is 5 times its previous radius and its indicator covers 
   E.h.x = from.x; E.h.z = from.z;
   const land = R.toWorld(f, 4, 0);
   const mate = E.m.players.find((q) => !q.hero && q.team === 0);
-  for (const [offset, expected] of [[mid, "mate"], [R.AIM_CIRCLE_R + 0.1, "ground"]]) {
+  for (const [offset, expected] of [[mid, "mate"], [R.AIM_SPREAD_R + 0.1, "ground"]]) {
     const at = R.toWorld(f, 4, offset);
     mate.x = at.x; mate.z = at.z;
     const arc = R.planThrow(f, E.h.x, R.HOLD_Y, E.h.z, E.S.yawTo(E.h.x, E.h.z, land.x, land.z), 8);
@@ -315,11 +319,11 @@ test("the aiming circle is 5 times its previous radius and its indicator covers 
   mate.x = away.x; mate.z = away.z;
 
   const st = R.goalStacks(f).find((q) => q.team === 1);
-  const sideFrom = R.toWorld(f, st.u, -17);
+  const sideFrom = R.toWorld(f, st.u, -10);
   E.h.x = sideFrom.x; E.h.z = sideFrom.z;
-  for (const [offset, goal] of [[R.STACK_R + mid, true], [R.STACK_R + R.AIM_CIRCLE_R + 0.1, false]]) {
+  for (const [offset, goal] of [[R.STACK_R + mid, true], [R.STACK_R + R.AIM_SPREAD_R + 0.1, false]]) {
     const at = R.toWorld(f, st.u, -offset);
-    const arc = R.planThrow(f, E.h.x, R.HOLD_Y, E.h.z, E.S.yawTo(E.h.x, E.h.z, at.x, at.z), 17 - offset);
+    const arc = R.planThrow(f, E.h.x, R.HOLD_Y, E.h.z, E.S.yawTo(E.h.x, E.h.z, at.x, at.z), 10 - offset);
     assert.equal(["goal", "goalLimit"].includes(K.aimKind(E.m, arc)), goal);
   }
 });
@@ -355,9 +359,9 @@ test("released throws land uniformly over the aiming circle and repeat with the 
     points.push(at);
     const dx = at.x - want.x, dz = at.z - want.z;
     const d = Math.hypot(dx, dz);
-    assert.ok(d > 0 && d <= R.AIM_CIRCLE_R + 1e-8, "landing is inside the circle and off centre");
-    if (d < R.AIM_CIRCLE_R / 2) inner++;
-    if (d < R.AIM_CIRCLE_R / Math.SQRT2) half++;
+    assert.ok(d > 0 && d <= R.AIM_SPREAD_R + 1e-8, "landing is inside the circle and off centre");
+    if (d < R.AIM_SPREAD_R / 2) inner++;
+    if (d < R.AIM_SPREAD_R / Math.SQRT2) half++;
     quadrants[(dx >= 0 ? 1 : 0) + (dz >= 0 ? 2 : 0)]++;
   }
   assert.equal(E.m.rng, rngBefore);
@@ -365,7 +369,7 @@ test("released throws land uniformly over the aiming circle and repeat with the 
   near(inner / N, 0.25, 0.04);
   near(half / N, 0.5, 0.04);
   for (const q of quadrants) near(q / N, 0.25, 0.04);
-  assert.ok(points.some((at) => Math.hypot(at.x - want.x, at.z - want.z) > R.AIM_CIRCLE_R * 0.8), "some throws use the enlarged outer part");
+  assert.ok(points.some((at) => Math.hypot(at.x - want.x, at.z - want.z) > R.CATCH_R * 0.85), "some throws use the enlarged outer part");
 
   E.L.seedKneeSpread(42);
   for (let i = 0; i < 10; i++) same(throwOne(), points[i], 0);
@@ -381,13 +385,13 @@ test("released throws land uniformly over the aiming circle and repeat with the 
       const aim = R.planThrow(f, E.h.x, R.HOLD_Y, E.h.z, p.s.aimed.yaw, dist);
       L.passRequest = { yaw: p.s.aimed.yaw, dist };
       E.L.applyKneeRequests();
-      near(Math.hypot(E.m.ball.landX - aim.land.x, E.m.ball.landZ - aim.land.z), R.AIM_CIRCLE_R * Math.sqrt(u));
+      near(Math.hypot(E.m.ball.landX - aim.land.x, E.m.ball.landZ - aim.land.z), R.AIM_SPREAD_R * Math.sqrt(u));
       near(E.m.ball.x, E.h.x);
     }
   }
 });
 
-test("with the enlarged spread, aiming at the hay stack or near its edge can still score", () => {
+test("aiming at the middle usually scores; aiming near the edge of the hay stack can hit or miss", () => {
   const results = {};
   for (const team of [0, 1]) {
     results[team] = {};
@@ -400,7 +404,7 @@ test("with the enlarged spread, aiming at the hay stack or near its edge can sti
         E.h.team = team;
         const st = R.goalStacks(f).find((q) => q.team !== team);
         const sign = team === 0 ? 1 : -1;
-        const offset = where === "middle" ? 0 : R.STACK_R + R.BALL_R + R.AIM_CIRCLE_R * 0.5;
+        const offset = where === "middle" ? 0 : R.STACK_R + R.BALL_R + R.AIM_SPREAD_R * 0.5;
         const g = R.toWorld(f, st.u, offset);
         const from = R.toWorld(f, st.u - sign * 9, offset);
         E.h.x = from.x; E.h.z = from.z;
@@ -423,7 +427,7 @@ test("with the enlarged spread, aiming at the hay stack or near its edge can sti
         E.L.seedKneeSpread(1000 + i);
         step({ actionHeld: false });
         E.L.applyKneeRequests();
-        assert.ok(Math.hypot(E.m.ball.landX - g.x, E.m.ball.landZ - g.z) <= R.AIM_CIRCLE_R + 1e-8);
+        assert.ok(Math.hypot(E.m.ball.landX - g.x, E.m.ball.landZ - g.z) <= R.AIM_SPREAD_R + 1e-8);
         for (let t = 0; t < 180 && E.m.score[team] === 0; t++) {
           clear();
           E.S.stepMatch(E.m, 1 / 60);
@@ -432,7 +436,8 @@ test("with the enlarged spread, aiming at the hay stack or near its edge can sti
       }
       results[team][where] = hits;
     }
-    assert.ok(results[team].middle > 0 && results[team].middle < 20, JSON.stringify(results));
+    assert.ok(results[team].middle > results[team].edge, JSON.stringify(results));
+    assert.ok(results[team].middle >= 25, JSON.stringify(results));
     assert.ok(results[team].edge > 0 && results[team].edge < 20, JSON.stringify(results));
   }
 });
