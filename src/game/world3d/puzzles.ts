@@ -2,6 +2,8 @@ import { vPull } from "./field";
 import type { WorldId } from "../types";
 import { useGame } from "../store";
 import { lastRoomZ, roomZ, splitZ } from "./dungeonLayout";
+import { trialsFor, trialById, trialDone, stepTrial, type SealTrial } from "./dungeonTrials";
+import { wingsFor, wingTrialsFor, wingOpen } from "./sealWings";
 
 /** faces: which sides can be pushed from (n = hero north of it pushing south, etc.); omitted = any face. */
 export type Block = { id: string; x: number; z: number; color?: string; faces?: ("n" | "s" | "e" | "w")[] };
@@ -14,7 +16,7 @@ export type SwitchSpot = {
   /** Run 252 (Far Tower timed switch): the lever's door stays open this many seconds unless you get through it. */
   timed?: number;
 };
-export type DoorNeed = "plates" | "switch" | "key" | "switch2" | "key2" | "boss" | "shortcut" | "pads" | "eyes" | "far" | "foes" | "trap";
+export type DoorNeed = "wing" | "trial" | "plates" | "switch" | "key" | "switch2" | "key2" | "boss" | "shortcut" | "pads" | "eyes" | "far" | "foes" | "trap";
 export type Door = { id: string; x: number; z: number; w: number; need: DoorNeed; axis?: "x" | "z" };
 export type KeySpot = {
   id: string;
@@ -60,6 +62,8 @@ export type PuzzleSpec = {
   torches?: TorchSpot[];
   torchOrder?: number[];
   memory?: boolean;
+  /** NUM-146: Seal Trials (dungeonTrials.ts) in the three jewel temples. */
+  trials?: SealTrial[];
 };
 
 function doorsFor(p: string, first: "plates" | "switch"): Door[] {
@@ -992,6 +996,11 @@ export function doorOpen(rt: PuzzleRuntime, door: Door): boolean {
   if (door.need === "far") return rt.farOn;
   // Brief 20 phase 9c: a fight room's door (the Current Room's Snapjaws); kept in the runtime's opened set.
   if (door.need === "foes") return rt.opened.has("foes");
+  if (door.need === "wing") return wingOpen(rt.opened, door.id);
+  if (door.need === "trial") {
+    const t = trialById(door.id);
+    return !t || trialDone(rt.opened, t);
+  }
   return false;
 }
 
@@ -1107,6 +1116,8 @@ export function memoryInView(spec: PuzzleSpec, px: number, pz: number): boolean 
   }
   return !blocked;
 }
+
+const trialLast = new WeakMap<PuzzleRuntime, string>();
 
 export function stepPuzzle(
   world: WorldId,
@@ -1348,6 +1359,30 @@ export function stepPuzzle(
   if (world === "cavern" && pz > 8) {
     say("enter", "Sun Hollow. Gold stone on gold. Fire stone on fire.", null);
   }
+  // NUM-146: Seal Trials. Step the rune stones in the tablet's order to lift that trial's gate.
+  if (spec.trials) {
+    let on: { t: SealTrial; id: string; n: number } | null = null;
+    for (const t of spec.trials) {
+      if (trialDone(rt.opened, t)) continue;
+      // Only the trial whose gate is still ahead and whose stones are in this room band.
+      for (const r of t.runes) {
+        if (Math.hypot(px - r.x, pz - r.z) < 1.2) {
+          on = { t, id: r.id, n: r.n };
+          break;
+        }
+      }
+      if (on) break;
+    }
+    if (!on) trialLast.delete(rt);
+    else if (trialLast.get(rt) !== on.id) {
+      trialLast.set(rt, on.id);
+      const res = stepTrial(rt.opened, on.t, on.n);
+      if (res === "done") blurt("The rune gate opens!", "chime");
+      else if (res === "good") blurt("Good. Next stone.", "ok");
+      else if (res === "reset") blurt("Not that stone. Start again from the tablet's first.", "miss");
+    }
+  }
+
   const prizeZ = lastRoomZ(world);
   if (prizeZ && pz < prizeZ + 16) {
     say(
@@ -1362,4 +1397,23 @@ export function stepPuzzle(
 
 export function dungeonPrizeWorld(world: WorldId) {
   return world === "cavern" || world === "marsh" || world === "crater";
+}
+
+// NUM-146 (Kal): Seal Trials in the three jewel temples. Each trial adds a full-width rune gate.
+for (const w of ["cavern", "marsh", "crater"] as WorldId[]) {
+  const spec = PUZZLES[w];
+  const trials = trialsFor(w);
+  if (!spec || !trials.length) continue;
+  spec.trials = trials;
+  for (const t of trials) spec.doors.push({ id: t.id, x: 0, z: t.z, w: 240, need: "trial" });
+}
+// NUM-146 (Kal): Seal Wings. Lane gates across each lane, and a sealed gate on the main path per wing.
+for (const w of ["cavern", "marsh", "crater"] as WorldId[]) {
+  const spec = PUZZLES[w];
+  if (!spec) continue;
+  const wt = wingTrialsFor(w);
+  if (!wt.length) continue;
+  spec.trials = [...(spec.trials ?? []), ...wt];
+  for (const t of wt) spec.doors.push({ id: t.id, x: t.gx ?? 0, z: t.z, w: t.gw ?? 19, need: "trial", axis: "x" });
+  for (const wing of wingsFor(w)) spec.doors.push({ id: wing.id, x: 0, z: wing.lockZ, w: 240, need: "wing" });
 }

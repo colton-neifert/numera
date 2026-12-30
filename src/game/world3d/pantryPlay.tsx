@@ -8,6 +8,7 @@ import { sfx } from "../audio";
 import { useGame } from "../store";
 import { heightAt } from "./field";
 import { live } from "./live";
+import { checkpointMath } from "../checkpointMath";
 import { GRAB_T } from "./grabPose";
 import { offerPickup } from "../groundPickup";
 import { Near } from "./nearMount";
@@ -172,7 +173,8 @@ export function stepPantry(dt: number, talk: boolean) {
   }
   if (!talk || live.nearNpc) return;
   if (cook >= 0 && !pick) {
-    live.cookOpen = true;
+    // NUM-146: starting to cook sometimes asks a math problem first.
+    if (!checkpointMath("cook", () => (live.cookOpen = true))) live.cookOpen = true;
   }
 }
 

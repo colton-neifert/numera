@@ -20,6 +20,7 @@ import { POOL_HOLES, SWIRL_POOL_ON } from "./swirlPool";
 import { Near } from "./nearMount";
 import { WallTorch, WALL_GAP } from "./wallTorch";
 import { DungeonStyle, STYLED, styleAmbient, styleWalls } from "./dungeonStyles";
+import { cutWingDoors, wingOnlyWalls } from "./sealWings";
 import { collideDarkProps, darkRoomLayout, darkWorld, hash, type DarkCol } from "./darkProps";
 import { sigClampRaft, sigHoles, sigWalls } from "./templeSig";
 import { TempleSig } from "./templeSigArt";
@@ -75,7 +76,7 @@ export function dungeonWalls(world: WorldId): Wall[] {
     if (!w) {
       const graph = world === "cavern" ? cavernWalls() : world === "crater" ? craterWalls() : marshWalls();
       // Cavern jungle style is visual-only (no styleWalls). Cinder/Reed keep style side-bands inside halfW.
-      const style = world === "cavern" ? [] : styleWalls(world);
+      const style = world === "cavern" ? [] : cutWingDoors(world, styleWalls(world)); // NUM-146: wing side doors
       w = [...graph, ...style, ...jewelPartWalls(world)];
       JEWEL_WALLS.set(world, w);
     }
@@ -235,7 +236,8 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
   const rooms = dungeonRoomCount(worldId);
   const depth = rooms * DUNGEON_ROOM;
   const floorZ = 28.4 - depth * 0.5;
-  const floorW = worldId === "cavern" ? 148 : worldId === "crater" || worldId === "marsh" ? 148 : HALL_HALF * 2 + 8;
+  // NUM-146: Seal Wings reach x = +/-190, so the jewel temples get a wider floor and ceiling.
+  const floorW = worldId === "cavern" || worldId === "crater" || worldId === "marsh" ? 392 : HALL_HALF * 2 + 8;
   const floorSize: [number, number] = [floorW, depth + 24];
   const centers = roomCenters(rooms);
   const walls = baseWalls(worldId);
@@ -279,6 +281,15 @@ export function DungeonShell({ worldId }: { worldId: WorldId }) {
           <meshLambertMaterial color={i < 4 ? wall : worldId === "cavern" || worldId === "crater" || darkWorld(worldId) ? wall : floor} />
         </mesh>
       ))}
+      {/* NUM-146: the Reed Crypt style does not draw the base walls, so draw its Seal Wing walls here. */}
+      {worldId === "marsh"
+        ? wingOnlyWalls("marsh").map((w, i) => (
+            <mesh key={`wing${i}`} position={[w.x, 3.2, w.z]} castShadow receiveShadow>
+              <boxGeometry args={[w.w, 6.4, w.d]} />
+              <meshLambertMaterial color="#6a5236" />
+            </mesh>
+          ))
+        : null}
       {worldId === "cavern" ? (
         <>
           <CavernRooms />

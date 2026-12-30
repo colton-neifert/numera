@@ -120,6 +120,8 @@ function spireTowers(i: number): [number, number][] {
 }
 
 const STYLE_WALLS = new Map<string, Wall[]>();
+import { cutWingDoors } from "./sealWings";
+
 export function styleWalls(world: WorldId): Wall[] {
   const hit = STYLE_WALLS.get(world);
   if (hit) return hit;
@@ -179,8 +181,9 @@ export function styleWalls(world: WorldId): Wall[] {
       out.push({ x: HEART_LEDGE.x1 - 0.5, z: HEART_CHEST.z, w: 1.0, d: HEART_FALL.w + 1.4 });
     }
   }
-  STYLE_WALLS.set(world, out);
-  return out;
+  const cut = cutWingDoors(world, out); // NUM-146: Seal Wing side doors through the style side bands
+  STYLE_WALLS.set(world, cut);
+  return cut;
 }
 
 // ---------- pieces ----------

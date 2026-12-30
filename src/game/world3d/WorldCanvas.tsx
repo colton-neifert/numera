@@ -142,7 +142,8 @@ import {
   isBrakeHeld,
   isSlideHeld,
 } from "../input";
-import { beginTalk, doorNeedsMath, noteMathAsked } from "../mathSpots";
+import { beginTalk, noteMathAsked } from "../mathSpots";
+import { checkpointMath, openMailboxNow } from "../checkpointMath";
 import { setNpcSolid } from "./npcSolid";
 import { WandChest } from "./wandChest";
 import { SpinGlow } from "./spinGlow";
@@ -5947,9 +5948,13 @@ function Player({
         seatSit: live.sit && !live.groundSit,
       });
       if (r === "sit") {
-        live.groundSit = true;
-        live.sit = true;
-        live.speed = 0;
+        // NUM-146: sitting down sometimes asks a math problem first.
+        const sitDown = () => {
+          live.groundSit = true;
+          live.sit = true;
+          live.speed = 0;
+        };
+        if (!checkpointMath("sit", sitDown)) sitDown();
       } else if (r === "stand") {
         live.groundSit = false;
         live.sit = false;
@@ -6077,17 +6082,30 @@ function Player({
         if (hut && hut.locked) {
           live.listen = hut.lockSay || "The door is boarded.";
           sfx.thud();
-        } else if (doorNeedsMath(live.nearHouse)) {
-          noteMathAsked(`door:${live.nearHouse}`);
-          useGame.getState().startDoorQuiz(live.nearHouse, "door");
+        } else if (
+          // NUM-146 (Kal): doors sometimes ask a math problem (never every time, about every 4-5 minutes overall).
+          (() => {
+            const id = live.nearHouse!;
+            return checkpointMath("door", () => {
+              beginDoorUse(id);
+              sfx.doorOpen();
+            });
+          })()
+        ) {
+          /* the problem is open; the door opens when it closes */
         } else {
           // Run 143: solved once (saved), a free door, or foes near: the door just opens.
           beginDoorUse(live.nearHouse); // Run 448: same doorUse start; the stall's door adds a short cutscene (shopDoorCine.ts)
           sfx.doorOpen(); // Run 360: the door swings open (Run 457 ROUND13)
         }
       } else if (live.nearExit && live.house) {
-        live.doorUse = { id: live.house, t: 0, dir: "out", opened: true };
-        sfx.doorOpen(); // Run 457 ROUND13
+        // NUM-146: leaving a house is a checkpoint too (sometimes a problem first).
+        const outId = live.house;
+        const goOut = () => {
+          live.doorUse = { id: outId, t: 0, dir: "out", opened: true };
+          sfx.doorOpen(); // Run 457 ROUND13
+        };
+        if (!checkpointMath("leave", goOut)) goOut();
       } else if (live.nearChest && live.nearChestLocked) {
         live.hint =
           live.nearChest === "flk"
@@ -6095,13 +6113,20 @@ function Player({
             : "Locked tight. A small key would open it.";
         sfx.block(false);
       } else if (live.nearChest) {
-        useGame.getState().startDoorQuiz(live.nearChest, "chest");
+        // NUM-146: a chest sometimes asks a problem first; it opens afterwards either way.
+        {
+          const id = live.nearChest;
+          if (!checkpointMath("chest", () => (live.chestUnlock = id))) live.chestUnlock = id;
+        }
       } else if (live.nearCave) {
-        beginRoomWarp("cavern", 0, 16.2, CAVE_MOUTH);
+        // NUM-146: a temple door is a checkpoint (sometimes a problem first).
+        const goCave = () => beginRoomWarp("cavern", 0, 16.2, CAVE_MOUTH);
+        if (!checkpointMath("temple", goCave)) goCave();
       } else if (live.nearGate) {
         const id = live.nearGate as WorldId;
         const mouth = TEMPLE_GATES.find((g) => g.world === id) ?? SECRET_MOUTHS.find((g) => g.world === id);
-        beginRoomWarp(id, 0, 16.2, mouth ?? { x: live.x, z: live.z });
+        const goGate = () => beginRoomWarp(id, 0, 16.2, mouth ?? { x: live.x, z: live.z });
+        if (!checkpointMath("temple", goGate)) goGate();
       } else if (live.nearDungeonExit && -Math.cos(live.yaw) > 0.3 && !(puzzle.current && nearestBlock(puzzle.current, live.x, live.z, 2.6))) {
         // Run 43: F leaves only facing back out (+z), and F at a stone beside the exit grabs the stone instead.
         // Marsh and crater come out in front of their own gate (dry ground on the stone trail, 4.5 m out from the
@@ -6127,10 +6152,14 @@ function Player({
         live.mountT = 0.01;
         live.speed = 0;
       } else if (live.nearHorse && g.hasHorse && !live.mounted && !live.bigDaddy && live.mountT <= 0 && Math.abs(live.speed) < 7 && live.horseFlee < 0.08) {
-        live.rideKind = "horse";
-        live.mountT = 0.01;
-        live.speed = 0;
-        sfx.neigh();
+        // NUM-146: getting on the horse is a checkpoint (sometimes a problem first).
+        const mountUp = () => {
+          live.rideKind = "horse";
+          live.mountT = 0.01;
+          live.speed = 0;
+          sfx.neigh();
+        };
+        if (!checkpointMath("mount", mountUp)) mountUp();
       } else if (live.mounted && (live.nearHorse || live.nearBike)) {
         live.mounted = false;
         live.mountT = 0;
@@ -6141,20 +6170,30 @@ function Player({
         live.hint = "She's spooked. Walk up.";
         sfx.neigh();
       } else if (live.nearBed && live.house) {
-        live.bed = live.nearBed;
-        live.bedLie = true;
-        live.bedT = 0;
-        live.sleepPhase = "enter";
-        live.sleepFade = 0;
+        // NUM-146: going to sleep sometimes asks a math problem first.
+        const bed = live.nearBed;
+        const goSleep = () => {
+          live.bed = bed;
+          live.bedLie = true;
+          live.bedT = 0;
+          live.sleepPhase = "enter";
+          live.sleepFade = 0;
+        };
+        if (!checkpointMath("sleep", goSleep)) goSleep();
       } else if (live.sit) {
         live.sit = false;
       } else if (live.nearChair && live.sitAt && Math.hypot(live.x - live.sitAt.x, live.z - live.sitAt.z) < 0.9) {
-        live.sit = true;
-        live.x = live.sitAt.x;
-        live.z = live.sitAt.z;
-        live.yaw = live.sitAt.yaw;
+        const at = live.sitAt;
+        const sitChair = () => {
+          live.sit = true;
+          live.x = at.x;
+          live.z = at.z;
+          live.yaw = at.yaw;
+        };
+        if (!checkpointMath("sit", sitChair)) sitChair();
       } else if (live.nearMail) {
-        useGame.getState().startDoorQuiz("mail", "mail");
+        // NUM-146: the mailbox sometimes asks a problem (it used to ask every time); the mail opens afterwards.
+        if (!checkpointMath("mail", openMailboxNow)) openMailboxNow();
       } else if (tryHiddenRead()) {
         sfx.ok();
       } else {

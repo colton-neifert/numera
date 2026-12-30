@@ -1,4 +1,5 @@
 import type { GradeBand, MathProblem } from "./types";
+import { answerValue, makeGradeProblem } from "./mathGrades";
 
 function randInt(min: number, max: number): number {
   return min + Math.floor(Math.random() * (max - min + 1));
@@ -444,9 +445,28 @@ export function adjustRung(
 }
 
 export function makeProblem(grade: GradeBand, rung?: number): MathProblem {
+  // NUM-146 (Kal): problems come straight from the grade the player picked, at that grade's level.
+  void rung;
+  return makeGradeProblem(grade);
   const r = clampRung(grade, rung);
   const pool = RUNGS[r] ?? RUNGS[0]!;
   return wrap(pick(pool)());
+}
+
+/** "q R r" / "q rem r" / "q remainder r" -> [q, r]; null otherwise. */
+function parseRemainder(s: string): [number, number] | null {
+  const m = /^(-?\d+)\s*(?:r|rem|remainder|remainders|left\s*over|leftover)\s*(\d+)$/i.exec(s.trim().replace(/,/g, ""));
+  return m ? [Number(m[1]), Number(m[2])] : null;
+}
+
+/** Clock time "h:mm" -> minutes past 12 (h mod 12); null otherwise. */
+function parseClock(s: string): number | null {
+  const m = /^(\d{1,2})\s*:\s*(\d{2})$/.exec(s.trim());
+  if (!m) return null;
+  const h = Number(m[1]);
+  const mi = Number(m[2]);
+  if (mi > 59) return null;
+  return (h % 12) * 60 + mi;
 }
 
 export function answersMatch(given: string, expected: string): boolean {
@@ -463,6 +483,23 @@ export function answersMatch(given: string, expected: string): boolean {
   const b = norm(expected);
   if (!a) return false;
   if (a === b) return true;
+  // NUM-146: remainders ("28 R 4", "28 rem 4", "28r4") and clock times ("4:00", "04:00", "16:00").
+  const er = parseRemainder(expected);
+  if (er) {
+    const gr = parseRemainder(given);
+    return Boolean(gr && gr[0] === er[0] && gr[1] === er[1]);
+  }
+  const ec = parseClock(expected);
+  if (ec !== null) {
+    const gc = parseClock(given);
+    return gc !== null && gc === ec;
+  }
+  // NUM-146: equivalent fractions / decimals ("2/4" or "0.5" for "1/2", "1 1/2" for "3/2").
+  const va = answerValue(given);
+  const vb = answerValue(expected);
+  const fracLike = (s: string) => /\//.test(s);
+  if ((fracLike(expected) || fracLike(given)) && va !== null && vb !== null) return Math.abs(va - vb) < 1e-9;
+  if (fracLike(expected) || parseRemainder(given) || parseClock(given)) return a.toLowerCase() === b.toLowerCase();
   const na = Number(a);
   const nb = Number(b);
   if (Number.isFinite(na) && Number.isFinite(nb) && Math.abs(na - nb) < 1e-6) return true;

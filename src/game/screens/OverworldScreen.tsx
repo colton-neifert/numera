@@ -12,6 +12,7 @@ import { StoryOverlay } from "../components/StoryOverlay";
 import { useSmallScreen } from "../useSmallScreen";
 import { BalloonMap } from "../components/BalloonMap";
 import { canAskMath, noteMathAsked, signRead } from "../mathSpots";
+import { checkpointMath, openMenuNow } from "../checkpointMath";
 import { CalmHeartOffer, PackOffers, TalkBonus } from "../components/MathOffers";
 import { HEARTS } from "../hearts";
 import { actionLabel } from "../actionLabel";
@@ -775,7 +776,8 @@ export function OverworldScreen() {
         live.wantMenu = false;
         const ph = live.dine?.phase;
         if (live.house === "eatery" && (ph === "ready" || ph === "menu") && !useGame.getState().doorQuiz) {
-          useGame.getState().startDoorQuiz("eatery", "menu");
+          // NUM-146: the menu used to ask a problem every time; now only sometimes (the menu opens afterwards).
+          if (!checkpointMath("menu", openMenuNow)) openMenuNow();
         }
       }
       if (live.wantPause) {

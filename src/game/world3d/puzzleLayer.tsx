@@ -24,6 +24,7 @@ import { TreasureChest } from "./secrets";
 import { doorStyle, DoorFace } from "./doorStyles";
 import { CarvedBlock, LeverBody } from "./pushBlock";
 import { DUNGEON_ROOM, HALL_HALF } from "./dungeonLayout";
+import { trialDone, trialProgress } from "./dungeonTrials";
 import { ashmawGone } from "./ashmawRules";
 import { thornmantisGone } from "./thornmantisRules";
 
@@ -350,6 +351,9 @@ export function PuzzleLayer({ worldId, puzzle }: { worldId: WorldId; puzzle: Mut
       {(spec.pads ?? []).map((p) => (
         <NumberPad key={p.id} pad={p} active={rt.padSeq.includes(p.n) && rt.padSeq.indexOf(p.n) < rt.padSeq.length} />
       ))}
+      {(spec.trials ?? []).map((t) => (
+        <TrialArt key={t.id} t={t} done={trialDone(rt.opened, t)} progress={trialProgress(rt.opened, t)} />
+      ))}
       {(spec.torches ?? []).map((t, i) => (
         <PuzzleTorch
           key={t.id}
@@ -388,6 +392,8 @@ const DOOR_SAYS: Record<Door["need"], string> = {
   far: "Shut. Something far off opens it.",
   foes: "Shut. Beat the Snapjaws in this room.",
   trap: "Beat the monsters in this room to open it!",
+  wing: "Sealed! Solve every rune lane through the side door to open it.",
+  trial: "A rune gate. Step on its stones in the order the tablet shows.",
 };
 
 function DungeonDoor({ d, open, slam, world }: { d: Door; open: boolean; slam?: boolean; world: WorldId }) {
@@ -796,6 +802,96 @@ function Mural({
           </group>
         );
       })}
+    </group>
+  );
+}
+
+/** NUM-146: a Seal Trial's rune stones (numbers painted on) and its wall tablet with the rule. */
+const trialTexCache = new Map<string, THREE.CanvasTexture>();
+function trialTexture(text: string, kind: "rune" | "tablet"): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const key = kind + ":" + text;
+  const hit = trialTexCache.get(key);
+  if (hit) return hit;
+  const c = document.createElement("canvas");
+  const ctx = c.getContext("2d");
+  if (!ctx) return null;
+  if (kind === "rune") {
+    c.width = 128;
+    c.height = 128;
+    ctx.clearRect(0, 0, 128, 128);
+    ctx.fillStyle = "#fff4d6";
+    ctx.font = "bold 76px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(text, 64, 68);
+  } else {
+    c.width = 512;
+    c.height = 256;
+    ctx.fillStyle = "#3a2e24";
+    ctx.fillRect(0, 0, 512, 256);
+    ctx.fillStyle = "#f6e7b8";
+    ctx.font = "bold 34px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    const words = text.split(" ");
+    const lines: string[] = [];
+    let cur = "";
+    for (const w of words) {
+      if ((cur + " " + w).trim().length > 24) {
+        lines.push(cur.trim());
+        cur = w;
+      } else cur += " " + w;
+    }
+    if (cur.trim()) lines.push(cur.trim());
+    lines.slice(0, 5).forEach((ln, i) => ctx.fillText(ln, 256, 128 + (i - (Math.min(lines.length, 5) - 1) / 2) * 44));
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.anisotropy = 2;
+  trialTexCache.set(key, tex);
+  return tex;
+}
+
+function TrialArt({ t, done, progress }: { t: import("./dungeonTrials").SealTrial; done: boolean; progress: number }) {
+  const tablet = trialTexture(t.tablet.caption, "tablet");
+  return (
+    <group>
+      {t.runes.map((r) => {
+        const k = t.order.indexOf(r.n);
+        const lit = done || (k >= 0 && k < progress);
+        const tex = trialTexture(String(r.n), "rune");
+        const y = heightAt(r.x, r.z) + 0.06;
+        return (
+          <group key={r.id} position={[r.x, y, r.z]}>
+            <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+              <circleGeometry args={[1.15, 18]} />
+              <meshLambertMaterial color={lit ? "#e0b040" : "#4a6a8a"} emissive={lit ? "#c9a227" : "#1a2a3a"} emissiveIntensity={lit ? 0.5 : 0.2} />
+            </mesh>
+            <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.015, 0]}>
+              <ringGeometry args={[1.0, 1.15, 18]} />
+              <meshBasicMaterial color="#efe6d4" />
+            </mesh>
+            {tex ? (
+              <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.03, 0]}>
+                <planeGeometry args={[1.7, 1.7]} />
+                <meshBasicMaterial map={tex} transparent depthWrite={false} />
+              </mesh>
+            ) : null}
+          </group>
+        );
+      })}
+      <group position={[t.tablet.x, heightAt(t.tablet.x, t.tablet.z) + 2.2, t.tablet.z]} rotation={[0, t.tablet.yaw ?? 0, 0]}>
+        <mesh castShadow>
+          <boxGeometry args={[5.2, 2.8, 0.24]} />
+          <meshLambertMaterial color={done ? "#8a7a40" : "#6a5848"} />
+        </mesh>
+        {tablet ? (
+          <mesh position={[0, 0, 0.14]}>
+            <planeGeometry args={[4.8, 2.4]} />
+            <meshBasicMaterial map={tablet} />
+          </mesh>
+        ) : null}
+      </group>
     </group>
   );
 }

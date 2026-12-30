@@ -1,4 +1,5 @@
 import type { WorldId } from "../types";
+import { withWingWalls, WING_OUTER } from "./sealWings";
 
 export const DUNGEON_ROOM = 64;
 export const HALL_HALF = 48;
@@ -48,13 +49,13 @@ export function lastRoomZ(world: WorldId) {
 export function dungeonSpan(world: WorldId): { x: number; zMin: number; zMax: number } {
   const n = dungeonRoomCount(world);
   if (!n) return { x: 39.4, zMin: -43.2, zMax: 35.2 };
-  if (world === "cavern") return { x: 68.4, zMin: Z_MAX - n * DUNGEON_ROOM + 1.35, zMax: 27.05 };
+  if (world === "cavern") return { x: WING_OUTER + 1.2, zMin: Z_MAX - n * DUNGEON_ROOM + 1.35, zMax: 27.05 };
   // Run 177 DUNGEON_GRAPH: Cinder/Reed room graphs push past HALL_HALF via alcoves.
   if (world === "crater" || world === "marsh") {
     const shapes = world === "crater" ? CRATER_SHAPE : MARSH_SHAPE;
     let maxX = HALL_HALF;
     for (const s of shapes) maxX = Math.max(maxX, s.halfW + (s.east ?? 0), s.halfW + (s.west ?? 0));
-    return { x: maxX + 0.9, zMin: Z_MAX - n * DUNGEON_ROOM + 1.35, zMax: 27.05 };
+    return { x: Math.max(maxX + 0.9, WING_OUTER + 1.2), zMin: Z_MAX - n * DUNGEON_ROOM + 1.35, zMax: 27.05 };
   }
   return { x: HALL_HALF - 0.55, zMin: Z_MAX - n * DUNGEON_ROOM + 1.35, zMax: 27.05 };
 }
@@ -228,15 +229,15 @@ export function cavernWalls(): Wall[] {
   const run = Math.abs(zSouth - zNorth);
   walls.push(wall(hx + hw, mid, WALL_T, run + WALL_T));
   walls.push(wall(hx - hw, mid, WALL_T, run + WALL_T));
-  return walls;
+  return withWingWalls("cavern", walls); // NUM-146 Seal Wings
 }
 
 export function craterWalls(): Wall[] {
-  return shapeWalls(CRATER_SHAPE);
+  return withWingWalls("crater", shapeWalls(CRATER_SHAPE));
 }
 
 export function marshWalls(): Wall[] {
-  return shapeWalls(MARSH_SHAPE);
+  return withWingWalls("marsh", shapeWalls(MARSH_SHAPE));
 }
 
 export function cavernHalfW(i: number) {

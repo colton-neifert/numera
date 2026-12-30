@@ -9,6 +9,7 @@ import { live, parseDinnerInvite, formatHour, afterMeal, blankDine } from "./wor
 import { splitCoop, damageSplit } from "./world3d/splitCoop";
 import { resetCornMazeRun } from "./world3d/cornMazeActs";
 import { beginDoorUse } from "./world3d/shopDoorStart";
+import { checkpointMath, finishCheckpoint } from "./checkpointMath";
 import { sfx, setMusicMix, setSfxMix, setTalkMix, setAmbMix, playHeroVocal } from "./audio";
 import { heroVoiceWho } from "./heroVoices";
 
@@ -106,7 +107,7 @@ type GameStore = {
   currentWorld: WorldId | null;
   resumeAt: { x: number; y: number } | null;
   combat: CombatState | null;
-  doorQuiz: { houseId: string; tries: number; kind: "door" | "chest" | "heart" | "fish" | "shake" | "shroom" | "talk" | "read" | "climb" | "pack" | "wake" | "mail" | "menu" | "host" | "boss" | "core"; need?: number } | null;
+  doorQuiz: { houseId: string; tries: number; kind: "door" | "chest" | "heart" | "fish" | "shake" | "shroom" | "talk" | "read" | "climb" | "pack" | "wake" | "mail" | "menu" | "host" | "boss" | "core" | "check"; need?: number } | null;
   lastResult: "win" | "lose" | null;
   heroName: string;
   heroGender: "boy" | "girl";
@@ -265,7 +266,7 @@ type GameStore = {
   goMarket: () => void;
   enterWorld: (world: WorldId) => void;
   startEncounter: (encounter: Encounter, at: { x: number; y: number }, style?: StrikeStyle) => void;
-  startDoorQuiz: (houseId: string, kind?: "door" | "chest" | "heart" | "fish" | "shake" | "shroom" | "talk" | "read" | "climb" | "wake" | "mail" | "menu" | "host" | "boss" | "pack" | "core") => void;
+  startDoorQuiz: (houseId: string, kind?: "door" | "chest" | "heart" | "fish" | "shake" | "shroom" | "talk" | "read" | "climb" | "wake" | "mail" | "menu" | "host" | "boss" | "pack" | "core" | "check") => void;
   startHeartQuiz: () => void;
   startFishQuiz: () => void;
   startHarvestQuiz: (kind: "shake" | "shroom" | "talk" | "read" | "climb", id: string) => void;
@@ -1120,6 +1121,8 @@ export const useGame = create<GameStore>()(
         if (live.talking || live.doorMath) return;
         // Run 143 (Payton): the backpack opens straight away; it used to ask a problem every single time. The
         // "pack" quiz is now the optional bonus offered inside it (startBonusQuiz).
+        // NUM-146 (Kal): opening the backpack sometimes asks a problem first; the pack opens afterwards.
+        if (checkpointMath("pack", () => (live.openPack = true))) return;
         live.openPack = true;
       },
       startBonusQuiz: (from = "bonus") => {
@@ -1134,6 +1137,7 @@ export const useGame = create<GameStore>()(
         live.paused = false;
         set({ doorQuiz: null });
         // Run 143: closing a talk problem still lets the talk go on (never blocks a person).
+        if (q?.kind === "check") finishCheckpoint(); // NUM-146: closing a checkpoint problem still does the thing
         if (q?.kind === "talk") {
           live.pendingTalk = q.houseId;
           live.talking = true;
@@ -1154,6 +1158,20 @@ export const useGame = create<GameStore>()(
           live.hint = left === 1 ? "One more proof." : `${left} more.`;
           sfx.ok();
           set({ doorQuiz: { houseId: q.houseId, tries: 2, kind: q.kind, need: left } });
+          return;
+        }
+        if (q.kind === "check") {
+          // NUM-146 (Kal): a checkpoint problem (door, map, backpack, sit, cook, sleep...). Right or wrong, then the
+          // thing you were doing happens. One friendly retry first; nothing is lost.
+          if (correct || q.tries <= 1) {
+            live.doorMath = false;
+            live.paused = false;
+            set({ doorQuiz: null });
+            if (!correct) live.hint = "Good try!";
+            finishCheckpoint();
+          } else {
+            set({ doorQuiz: { houseId: q.houseId, tries: q.tries - 1, kind: "check" } });
+          }
           return;
         }
         if (q.kind === "pack") {

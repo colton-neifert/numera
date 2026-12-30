@@ -11,6 +11,7 @@ export { MAP_BOUNDS, mapStations, mapMarkers, worldToMap, stationNearCursor } fr
 import { startTeleportCine } from "./world3d/shortCine";
 import { sfx } from "./audio";
 import { useGame } from "./store";
+import { checkpointMath } from "./checkpointMath";
 
 function questsNow(): Record<string, number> | undefined {
   try {
@@ -44,9 +45,16 @@ function clampCursor() {
   worldMap.cz = Math.max(b.z0, Math.min(b.z1, worldMap.cz));
 }
 
+let mapMathDone = false;
 export function openWorldMap() {
   if (worldMap.open) return;
   if (!canOpenMap(live)) return;
+  // NUM-146 (Kal): opening the map sometimes asks a math problem first; the map opens afterwards.
+  if (!mapMathDone && checkpointMath("map", () => {
+    mapMathDone = true;
+    openWorldMap();
+    mapMathDone = false;
+  })) return;
   worldMap.open = true;
   worldMap.cx = live.x;
   worldMap.cz = live.z;

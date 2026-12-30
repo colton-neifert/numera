@@ -162,6 +162,8 @@ export function FightOverlay() {
                   : "Rook waits for a proof"
               : doorQuiz?.kind === "host"
                 ? "Pell waits for a proof"
+              : doorQuiz?.kind === "check"
+                ? "A quick math problem"
               : doorQuiz?.kind === "read"
                 ? "Solve this to read the sign"
               : doorQuiz?.kind === "climb"
@@ -212,7 +214,7 @@ export function FightOverlay() {
           doorQuiz?.kind === "host" ||
           doorQuiz?.kind === "boss" ||
           doorQuiz?.kind === "core" ||
-          doorQuiz?.kind === "door" ? (
+          doorQuiz?.kind === "door" || doorQuiz?.kind === "check" ? (
             <button
               type="button"
               className="quiz-key absolute top-3 left-3 z-50 flex h-12 w-12 items-center justify-center rounded-md pt-1 text-3xl leading-none font-bold shadow-lg"
@@ -250,14 +252,15 @@ export function FightOverlay() {
           >
             {pad ? (
               <div className="grid grid-cols-3 gap-1.5">
-                {["1", "2", "3", "4", "5", "6", "7", "8", "9", "-", "0", "."].map((k) => (
+                {/* NUM-146: "/", "R" and ":" so fractions (4/5), remainders (28 R 4) and clock times (4:00) can be typed. */}
+                {["1", "2", "3", "4", "5", "6", "7", "8", "9", "-", "0", ".", "/", "R", ":"].map((k) => (
                   <button
                     key={k}
                     type="button"
                     className="quiz-key min-h-14 rounded-md text-2xl font-semibold"
                     onClick={() => {
                       if (k === "-") setTyped((t) => (t.startsWith("-") ? t.slice(1) : `-${t}`.slice(0, 12)));
-                      else setTyped((t) => (t + k).slice(0, 12));
+                      else setTyped((t) => (t + (k === "R" && t && !t.endsWith(" ") ? " R " : k)).slice(0, 12));
                     }}
                   >
                     {k}
