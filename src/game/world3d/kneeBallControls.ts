@@ -147,7 +147,7 @@ export function updateKneeInput(dt: number) {
   if (Math.abs(aimX) > 0.3 || Math.abs(aimY) > 0.3) d.device = "gamepad";
   if (kneeKeys.has("KeyQ") || touchState.lookLeft) aimX -= 1;
   if (kneeKeys.has("KeyT") || touchState.lookRight) aimX += 1;
-  // Keyboard-only distance: while aiming, Z throws farther and C shorter.
+  // Keyboard aim: Q/T move left/right, Z/C move away from/toward the camera.
   if (kneeKeys.has("KeyZ")) aimY += 1;
   if (kneeKeys.has("KeyC")) aimY -= 1;
   aimX += kneeTouchAim.x;
@@ -258,7 +258,7 @@ export function installKneeInput(): () => void {
     if (blocked() || !kneeLive.aim) return;
     // Moving the mouse while holding V adjusts the aim; dragging with the left button does too.
     const locked = Boolean(document.pointerLockElement);
-    kneeDrag((locked ? e.movementX : dx) * 0.005, -(locked ? e.movementY : dy) * 0.0045);
+    kneeDrag((locked ? e.movementX : dx) * 0.005, -(locked ? e.movementY : dy) * 0.005);
   };
   const pointerUp = (e: PointerEvent) => {
     if (e.pointerType !== "mouse") return;
