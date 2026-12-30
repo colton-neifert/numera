@@ -276,7 +276,7 @@ const ISLE_COL = {
   dry: new THREE.Color("#b8955c"),
   rock: new THREE.Color("#a0968a"), // pass 6: lighter (shadowed canyon / Windcliff faces went near-black)
   rockDark: new THREE.Color("#847a70"),
-  bandWarm: new THREE.Color("#a07a52"),
+  bandWarm: new THREE.Color("#7d7264"), // NUM-228: gray-brown beds, not tan
   bandCool: new THREE.Color("#7a6c5e"),
   snow: new THREE.Color("#eef1f4"),
   moss: new THREE.Color("#3a5a32"),
@@ -306,7 +306,8 @@ function dryEarth(x: number, z: number, y: number, slope: number, out: THREE.Col
   return out;
 }
 /** Run 313: rock faces are faceted coloured stone (warm sandstone, rust, cool slate, mossy ledges), not one flat grey. */
-const STONE = ["#b89468", "#9c6a48", "#8a8590", "#c8a878", "#7d7468", "#a87c58", "#6f7a62"].map((c) => new THREE.Color(c));
+// NUM-228: gray / brown natural stone (was warm sandstone, rust and ochre, which read as orange paper).
+const STONE = ["#7d7870", "#6a5c4e", "#8a8590", "#8c847a", "#6d665c", "#75685a", "#6a7262"].map((c) => new THREE.Color(c));
 function stoneFacet(x: number, z: number, y: number, out: THREE.Color) {
   // Blocky plates: noise snapped to steps so neighbouring facets differ in hue, with soft seams between.
   const n = vnoise(x * 0.045 + 9.1, z * 0.045 - 3.3) * 3 + vnoise(x * 0.15 + y * 0.2, z * 0.15 - y * 0.2) * 1.2;
@@ -724,24 +725,23 @@ function groundMaterial(level: number, shared: Shared) {
             cr *= snowK;
             // Rock: broad wavy beds by height (warped slowly along the wall), soft grit across the face.
             float bw = lushNoise(wp * 0.021 + 3.1) * 4.0 + lushNoise(wp * 0.006) * 3.0;
-            float bandR = sin(vLushPos.y * 0.42 + bw) * 0.5 + 0.5;
+            float bandR = lushNoise(vec2(bw * 0.7, vLushPos.y * 0.09 + bw * 0.35)); // NUM-228: irregular tone drift, no ruled beds
             float bed = lushNoise(vec2(lushNoise(wp * 0.04) * 5.0, vLushPos.y * 0.55 + lushNoise(wp * 0.05) * 2.0));
             vec3 rockC = mix(vec3(0.40, 0.375, 0.34), vec3(0.47, 0.40, 0.32), bandR);
             // Run 313: faceted coloured stone. Layered beds (rows by height) split by irregular vertical joints into
             // chunky blocks; each block picks warm sandstone, rust, cool slate or ochre, with a soft darker joint.
             {
               float along = mix(pB.x, pA.x, wx);
-              float rowF = vLushPos.y * 0.34 + lushNoise(vec2(along * 0.03, 5.0)) * 1.2;
-              float row = floor(rowF);
-              float colF = along * 0.06 + fract(sin(row * 78.233) * 43758.5453) * 9.0 + lushNoise(vec2(along * 0.05, row)) * 0.8;
-              float col = floor(colF);
-              float hb = fract(sin(row * 12.9898 + col * 78.233) * 43758.5453);
-              vec3 blk = hb < 0.22 ? vec3(0.54, 0.40, 0.24) : (hb < 0.44 ? vec3(0.47, 0.30, 0.20) : (hb < 0.66 ? vec3(0.40, 0.39, 0.40) : (hb < 0.85 ? vec3(0.56, 0.46, 0.27) : vec3(0.42, 0.40, 0.30))));
-              blk *= 0.88 + fract(hb * 37.0) * 0.24;
-              float jx = min(fract(colF), 1.0 - fract(colF));
-              float jy = min(fract(rowF), 1.0 - fract(rowF));
-              float joint = smoothstep(0.0, 0.07, jx) * smoothstep(0.0, 0.05, jy);
-              rockC = mix(rockC, blk, 0.62) * (0.78 + 0.22 * joint);
+              // NUM-228 (Kal: "why like BRICK?"): no rows of blocks / horizontal courses. Irregular chunky patches of
+              // gray and brown stone from warped 3-D noise, with soft uneven tone changes instead of a block grid.
+              vec3 cp = vec3(along * 0.045, vLushPos.y * 0.06, 0.0);
+              float w1 = lushNoise(vec2(along * 0.05 + vLushPos.y * 0.03, vLushPos.y * 0.07 - along * 0.02));
+              float w2 = lushNoise(vec2(along * 0.11 - 3.0, vLushPos.y * 0.13 + along * 0.04));
+              float hb = clamp(w1 * 0.65 + w2 * 0.35 + (lushNoise(cp.xy * 2.3 + 7.0) - 0.5) * 0.25, 0.0, 1.0);
+              vec3 blk = hb < 0.3 ? vec3(0.40, 0.385, 0.36) : (hb < 0.52 ? vec3(0.36, 0.32, 0.27) : (hb < 0.72 ? vec3(0.46, 0.445, 0.42) : (hb < 0.88 ? vec3(0.43, 0.39, 0.33) : vec3(0.33, 0.33, 0.34))));
+              blk *= 0.9 + w2 * 0.2;
+              float patchEdge = 1.0 - smoothstep(0.0, 0.06, abs(w1 - 0.5));
+              rockC = mix(rockC, blk, 0.62) * (0.9 + 0.1 * (1.0 - patchEdge));
             }
             float grit = mix(lushNoise(vec2(pB.x * 0.9, vLushPos.y * 2.2)), lushNoise(vec2(pA.x * 0.9, vLushPos.y * 2.2)), wx);
             rockC *= (0.84 + grit * 0.2 + broad * 0.12) * (1.04 - bed * 0.16);

@@ -104,11 +104,11 @@ function nookOf(a: number) {
 }
 
 // Warm brown/tan canyon rock (OoT reference): darker at the foot, strata bands, small per-vertex variation.
-const C_FOOT = new THREE.Color("#6a5238");
-const C_MID = new THREE.Color("#8e7350");
-const C_HIGH = new THREE.Color("#a48862");
-const C_BAND = new THREE.Color("#6a5238");
-const C_TOP = new THREE.Color("#8a7252");
+const C_FOOT = new THREE.Color("#56504a");
+const C_MID = new THREE.Color("#6e675e");
+const C_HIGH = new THREE.Color("#847d72");
+const C_BAND = new THREE.Color("#56504a");
+const C_TOP = new THREE.Color("#756e64");
 
 let rockTex177: THREE.Texture | null = null;
 /** Smooth value noise on a wrapping grid (period p). */
@@ -325,7 +325,7 @@ function caveGeo() {
   const p = g.getAttribute("position") as THREE.BufferAttribute;
   const col: number[] = [];
   const c = new THREE.Color();
-  const mouth = new THREE.Color("#a08462");
+  const mouth = new THREE.Color("#7c756a");
   const back = new THREE.Color("#4a3826");
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i);
@@ -437,7 +437,7 @@ function NookView({ n }: { n: Nook }) {
         ].map(([x, z, r], i) => (
           <mesh key={i} position={[x!, r! * 0.6, z!]} rotation={[i, i * 1.3, 0]}>
             <dodecahedronGeometry args={[r!, 1]} />
-            {lamb(i % 2 ? "#6a5238" : "#7c6446", { kind: "stone" })}
+            {lamb(i % 2 ? "#56504a" : "#7c6446", { kind: "stone" })}
           </mesh>
         ))}
       </group>

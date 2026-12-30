@@ -59,12 +59,12 @@ function gorgeCarve(x: number, z: number) {
   return u * u * (3 - 2 * u);
 }
 
-const ROCK_LOW = new THREE.Color("#8e6c48");
-const ROCK_MID = new THREE.Color("#b08c60");
-const ROCK_HI = new THREE.Color("#c8a878");
+const ROCK_LOW = new THREE.Color("#5e564c");
+const ROCK_MID = new THREE.Color("#76706a");
+const ROCK_HI = new THREE.Color("#8e8880");
 const SNOW = new THREE.Color("#f6ead2");
-const MOSS = new THREE.Color("#5f7040");
-const TURF = new THREE.Color("#5e7a36");
+const MOSS = new THREE.Color("#4f6a32");
+const TURF = new THREE.Color("#557a30");
 
 /**
  * The border range: faceted ridge pieces rather than boxes, so it reads as mountains, not a town wall.
@@ -114,7 +114,9 @@ function rangeGeo() {
         const u = Math.max(0, Math.min(1, (cy + j - 24) / 30));
         out.copy(ROCK_LOW).lerp(ROCK_MID, Math.min(1, u * 1.4)).lerp(ROCK_HI, u * rnd * 0.8);
       }
+      // NUM-228: grass and moss patches on the lower slopes (up-facing facets, broken up by noise).
       if (cy + j < 32 && ny > 0.62) out.lerp(MOSS, 0.6);
+      if (rel + j * 0.3 < 20 && ny > 0.5) out.lerp(TURF, 0.55 * Math.min(1, (ny - 0.5) / 0.25) * (1 - Math.max(0, rel + j * 0.3 - 8) / 12) * (0.45 + 0.55 * rnd));
       // Pass 6: the foot grows out of the turf — the lowest facets take the meadow tone whatever their slope, so the
       // rock has no hard bottom edge against the grass.
       const foot = 1 - Math.max(0, Math.min(1, (rel + j * 0.4 - 3) / 12));
@@ -124,11 +126,11 @@ function rangeGeo() {
 }
 
 function Rocks() {
-  const geo = useDisposable(() => smoothByPosition(subdivideRock(rangeGeo(), { amp: 3.0, freq: 0.042, ground: heightAt }), 38), []); // Run 177 CLIFF_SOLID
+  const geo = useDisposable(() => smoothByPosition(subdivideRock(rangeGeo(), { amp: 4.2, freq: 0.05, ground: heightAt }), 44), []); // Run 177 CLIFF_SOLID
   useLayoutEffect(() => () => geo.dispose(), [geo]);
   return (
     <mesh geometry={geo} receiveShadow castShadow={live.quality === "high"}>
-      <primitive object={rockDetailMaterial(0.06, 1.4)} attach="material" />
+      <primitive object={rockDetailMaterial(0.06, 1.4, { strataY: 0.2, warp: 0.09, warpAmp: 4.5, gateXZ: 0.06, gateLo: 0.5, gateHi: 0.72 })} attach="material" />
     </mesh>
   );
 }
