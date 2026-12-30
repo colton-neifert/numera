@@ -26,7 +26,7 @@ beforeEach(() => {
   localStorage.removeItem("numera.kit");
   T.resetTournament();
   m = E.m;
-  live.day = T.dayAt(12); // noon: no tournament
+  live.day = T.dayAt(14.5); // mid-afternoon: between the tournament windows (morning window runs 9:00-13:30)
   live.house = null;
   live.paused = false;
   live.talking = false;
