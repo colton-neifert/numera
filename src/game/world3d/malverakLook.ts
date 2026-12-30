@@ -984,7 +984,10 @@ export function cuffGeos(s: number) {
     const p1 = pt(0, i / segs, 0.004); topRim.push(V(p1[0], p1[1], p1[2]));
     const p2 = pt(1, i / segs, 0.004); botRim.push(V(p2[0], p2[1], p2[2]));
   }
-  const gemPos = pt(0.5, 0.55 / (Math.PI * 2), 0.03);
+  // Same spot on both cuffs: outer front, so the gem stays seated on the cuff in the roar.
+  // (sideZ points forward on the right cuff and backward on the left, so mirror the angle.)
+  const gemA = s * 0.8;
+  const gemPos = pt(0.5, ((gemA + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2), 0.012);
   const bezel = new THREE.OctahedronGeometry(0.11, 0);
   bezel.scale(0.35, 1.15, 0.85);
   bezel.translate(gemPos[0], gemPos[1], gemPos[2]);
@@ -1289,6 +1292,16 @@ function stretchShin(g: THREE.BufferGeometry, dy: number) {
 const SLIM_THIGH = 0.47;
 export const LEG_STANCE_X = 0.25; // leg groups sit farther apart for a wide planted stance (was 0.2)
 export const LEG_TOE_OUT = 0.2; // feet turned slightly out (radians)
+/** The baked boots are nearly black, so the shin, ankle and foot read as one dark lump. Lift them to a dark royal purple. */
+function lightenBoot(g: THREE.BufferGeometry) {
+  const c = g.getAttribute("color");
+  if (c) {
+    for (let i = 0; i < c.count; i++) c.setXYZ(i, c.getX(i) * 2.5, c.getY(i) * 2.3, c.getZ(i) * 2.6);
+    c.needsUpdate = true;
+  }
+  return g;
+}
+
 function muscleLegs(g: THREE.BufferGeometry, dy: number, boot: boolean) {
   const p = g.getAttribute("position");
   // [leg-space y, width scale, depth scale]
@@ -1328,6 +1341,18 @@ function muscleLegs(g: THREE.BufferGeometry, dy: number, boot: boolean) {
       p.setXYZ(i, nx, ny, nz);
       continue;
     }
+    // Boot (shin-group space, knee near y 0.25, ankle near -0.10, sole near -0.35):
+    // shaped calf at the back, a narrower ankle, and a longer flatter boot with a clear toe in front.
+    const calf = gs(((y - 0.06) / 0.13) ** 2);
+    if (z < 0) nz -= 0.055 * calf * Math.min(1, -z / 0.16);
+    nx *= 1 + 0.10 * calf;
+    const ankle = gs(((y + 0.11) / 0.055) ** 2);
+    nx *= 1 - 0.30 * ankle;
+    nz *= 1 - 0.26 * ankle;
+    const foot = smooth(-0.12, -0.22, y);
+    if (z > 0) nz = nz * (1 + 0.42 * foot) + 0.03 * foot;
+    if (z < 0) nz *= 1 + 0.10 * foot; // heel stays behind the ankle
+    nx *= 1 + 0.10 * foot;
     p.setXYZ(i, nx, p.getY(i), nz);
   }
   p.needsUpdate = true;
@@ -1431,7 +1456,7 @@ function buildAll() {
     cuffGemAt: [cuffL.gemAt, cuffR.gemAt] as const,
     fist: [fistGeo(-1), fistGeo(1)] as const,
     leg: muscleLegs(stretchShin(legGeo(), 0), 0, false),
-    boot: muscleLegs(stretchShin(bootGeo(), -0.6), -0.6, true),
+    boot: lightenBoot(muscleLegs(stretchShin(bootGeo(), -0.6), -0.6, true)),
     head: malvHeadGeo(),
     nose: malvNoseGeo(),
     brows: browGeos(),

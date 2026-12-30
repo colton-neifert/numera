@@ -317,9 +317,14 @@ export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?:
           ))}
           {EYE_AT.map(([x, y, z], i) => (
             <group key={i} position={[x, y, z + 0.01]} rotation={[0, 0, i === 0 ? -0.25 : 0.25]}>
-              <mesh scale={[1.5, 0.66, 0.42]} rotation={[0, 0, i === 0 ? -0.12 : 0.12]}>
+              {/* soft violet glow around the eye, readable from boss-fight distance */}
+              <mesh scale={[3.4, 2.3, 0.5]} rotation={[0, 0, i === 0 ? -0.12 : 0.12]} position={[0, 0, -0.004]}>
                 <sphereGeometry args={[0.04, 12, 8]} />
-                <meshBasicMaterial color={C.eye} toneMapped={false} />
+                <meshBasicMaterial color="#c9a4ff" transparent opacity={0.55} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+              </mesh>
+              <mesh scale={[2.15, 1.25, 0.5]} rotation={[0, 0, i === 0 ? -0.12 : 0.12]}>
+                <sphereGeometry args={[0.04, 12, 8]} />
+                <meshBasicMaterial color="#f6f0ff" toneMapped={false} />
               </mesh>
             </group>
           ))}
