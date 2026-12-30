@@ -19,6 +19,7 @@ import {
   stackAt,
   insideField,
   planThrow,
+  planSpreadThrow,
   prizeFor,
   resolveSolids,
   stepFlight,
@@ -231,8 +232,10 @@ export function giveBall(m: KneeMatch, p: KneePlayer) {
   p.reach = 0.3;
 }
 
-export function throwBall(m: KneeMatch, p: KneePlayer, yaw: number, dist: number): ThrowArc {
-  const arc = planThrow(m.field, p.x, HOLD_Y, p.z, yaw, dist);
+export function throwBall(m: KneeMatch, p: KneePlayer, yaw: number, dist: number, spread?: () => number): ThrowArc {
+  const arc = spread
+    ? planSpreadThrow(m.field, p.x, HOLD_Y, p.z, yaw, dist, spread)
+    : planThrow(m.field, p.x, HOLD_Y, p.z, yaw, dist);
   const b = m.ball;
   b.mode = "flight";
   b.holder = null;

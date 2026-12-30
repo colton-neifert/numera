@@ -36,7 +36,7 @@ export function heroHasBall() {
   return !!(m && m.heroIn && holderOf(m) === heroOf(m));
 }
 
-/** The exact throw the current aim would make: draw this, then throw this. Heights are relative to kneeLive.level. */
+/** The centre of the current aim: draw this; the released ball lands somewhere inside the circle around it. Heights are relative to kneeLive.level. */
 export function aimArc(): ThrowArc | null {
   const m = kneeLive.match;
   const a = kneeLive.aim;
@@ -45,12 +45,34 @@ export function aimArc(): ThrowArc | null {
   return planThrow(m.field, h.x, HOLD_Y, h.z, a.yaw, clampThrowDist(a.dist));
 }
 
+// Separate from the match RNG so the hero's spread does not change what the villagers do.
+let spreadState = (Math.random() * 4294967296) >>> 0;
+let spreadOverride: (() => number) | null = null;
+
+/** Repeatable spread for tests; an override supplies specific values when given. */
+export function seedKneeSpread(seed: number, random?: () => number) {
+  spreadState = seed >>> 0;
+  spreadOverride = random ?? null;
+}
+
+function nextSpread() {
+  return spreadOverride ? spreadOverride() : spreadRandom();
+}
+
+function spreadRandom() {
+  spreadState = (spreadState + 0x6d2b79f5) >>> 0;
+  let t = spreadState;
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+
 /** Run once per frame just before stepMatch. */
 export function applyKneeRequests() {
   const m = kneeLive.match;
   if (m && kneeLive.playing && m.phase === "play" && m.pause <= 0) {
     if (kneeLive.passRequest && heroHasBall()) {
-      throwBall(m, heroOf(m), kneeLive.passRequest.yaw, clampThrowDist(kneeLive.passRequest.dist));
+      throwBall(m, heroOf(m), kneeLive.passRequest.yaw, clampThrowDist(kneeLive.passRequest.dist), nextSpread);
     }
     if (kneeLive.tackleRequest) tryTackle(m, heroOf(m));
   }
