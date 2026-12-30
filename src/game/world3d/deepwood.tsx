@@ -18,6 +18,7 @@ import { sparkAt } from "./fx";
 import { sparkSpots } from "./sparkSpotsRegistry";
 import { DEEP_FLOOR, GLADES, inDeepZone } from "./deepShape";
 import { heightAt } from "./field";
+import { riverChannelBlocked } from "./canyonRiver";
 import { collideRootArch, RootArch, stepRootArch, stepRootsCine } from "./rootArch";
 import { DEEP_A, DEEP_IN, FOREST, HollowLog, LOG_R, Trees, hash, type Tree } from "./forestPocket";
 
@@ -93,11 +94,15 @@ const FALLEN = { x: G0.x + 6.5, z: G0.z + 3, a: 0.7, len: 9 };
 export const MUSHROOMS = [
   [-7, -3], [-9, 5], [5, -7], [9, -1], [-3, 9], [3, 11],
 ].map(([dx, dz]) => ({ x: G0.x + dx!, z: G0.z + dz! }));
+// NUM-172: the wood wall used to run straight through both rivers west of Oakstead. Leave the channel open;
+// drawing and collision share these lists, so no invisible trunks remain in the water.
+const onDryBank = (t: Tree) => !ISLAND_ON || !riverChannelBlocked(t.x, t.z, t.r * 0.55 + 0.25);
 const INNER = [
   innerTrees(0, 6, [...MUSHROOMS.map((m) => ({ ...m, r: 2.5 })), { x: FALLEN.x, z: FALLEN.z, r: 6 }, { x: G0.x, z: G0.z, r: 4 }]),
   innerTrees(1, 4, [{ ...POOL, r: 6 }, { ...STUMP, r: 3.5 }, { ...OWL, r: 3 }, { x: G1.x, z: G1.z, r: 3 }]),
-];
-const RINGS = [ringTrees(0), ringTrees(1)];
+].map((list) => list.filter(onDryBank));
+const RINGS = [ringTrees(0), ringTrees(1)].map((list) => list.filter(onDryBank));
+export const DEEPWOOD_TREES: readonly Tree[] = [...INNER.flat(), ...RINGS.flat()];
 
 export const deepState = { eaten: 0, lastGlade: -1 };
 
@@ -367,7 +372,10 @@ function Boulders() {
         const a = ((i + 0.25) / n) * Math.PI * 2;
         if (gapAt(gi, a, 0.2)) continue;
         const rr = gl.r + 1.8;
-        out.push({ x: gl.x + Math.sin(a) * rr, z: gl.z + Math.cos(a) * rr, s: 1.5 + hash(i * 13 + gi) * 0.9, i });
+        const x = gl.x + Math.sin(a) * rr, z = gl.z + Math.cos(a) * rr;
+        const s = 1.5 + hash(i * 13 + gi) * 0.9;
+        if (ISLAND_ON && riverChannelBlocked(x, z, s * 1.4)) continue;
+        out.push({ x, z, s, i });
       }
     });
     return out;

@@ -485,3 +485,6 @@ setRealmLeaveRedirect((x, z) => {
 });
 
 if (typeof window !== "undefined") (window as unknown as { __hubSignSpot?: typeof hubSignSpot }).__hubSignSpot = hubSignSpot;
+
+/** NUM-185: signpost where the new town path leaves the long east road (drawn by NewTown.tsx). */
+export const NEW_TOWN_SIGNPOST = { x: 232, z: 448, yaw: Math.PI / 2, name: "New Town" };

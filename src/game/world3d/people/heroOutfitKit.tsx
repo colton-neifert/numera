@@ -7,6 +7,7 @@ import { heroWearShown } from "../../freshStart";
 import { useFreshHero } from "../freshHero";
 import { V, cloth, leather, mat, patch, sm, sweep, lath, weaveTex } from "./heroProposal";
 import { MASK_DEBUG } from "../secretSkullMask";
+import { KNEE_SHIRT_TAG } from "../kneeTeamShirt";
 
 /**
  * Run 333 HERO_OUTFITS_NEW_RIG (Payton: "the different suits on this guy don't work"). The ten backpack outfits and the
@@ -1319,7 +1320,7 @@ function build(slot: Slot, id: string, i: number, B: KitBody) {
 }
 
 /** Mounts one slot's gear inside a joint group whose parent already applies the body's own space (head, torso squash, leg stretch). */
-export function KitSlot({ slot, i = 0, B }: { slot: Slot; i?: number; B: KitBody }) {
+export function KitSlot({ slot, i = 0, B, shirt = false }: { slot: Slot; i?: number; B: KitBody; shirt?: boolean }) {
   const id = useKitId();
   // Run 520 NUM-46: the secret Skull Mask sits where hats / circlets / goggles go, so head gear steps aside while it is worn.
   const fresh = useFreshHero();
@@ -1332,7 +1333,7 @@ export function KitSlot({ slot, i = 0, B }: { slot: Slot; i?: number; B: KitBody
   return (
     <>
       {baked.map((b, k) => (
-        <mesh key={k} geometry={b.g} material={b.m} castShadow />
+        <mesh key={k} geometry={b.g} material={b.m} userData={shirt ? KNEE_SHIRT_TAG : undefined} castShadow />
       ))}
     </>
   );

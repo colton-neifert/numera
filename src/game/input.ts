@@ -6,6 +6,7 @@ import { STORE_BUILD } from "./storeBuild";
 import { selectWeapon } from "./weaponWear";
 import { equippedGear, nextMelee, ownedGear } from "./heroGear";
 import { live } from "./world3d/live";
+import { kneeLive, onKneeInputReset } from "./world3d/kneeBallLive";
 import { sneakPrompt, tapSneakStrike } from "./world3d/combatFeel557";
 import { bombBall } from "./bombBall";
 import { sfx, stopOcarina, stopHarp, playHeroHarpNote, setMusicDuck } from "./audio";
@@ -120,6 +121,7 @@ function evAt(t?: number) {
 // Press and release are timed by the events' own timestamps, not by when the handler ran: a long frame delays
 // the handlers, which made a quick tap during a hitch measure as a hold (no jump, then a crouch).
 export function noteSpaceDown(t?: number) {
+  if (kneeLive.playing) return;
   spaceAt = evAt(t);
   // Run 152 JUMP (Payton): Space jumps on press. Holding it no longer crouches.
   if (!live.talking && !live.doorMath && !live.paused && performance.now() - busyEndAt > 150) queueJump();
@@ -154,6 +156,7 @@ export function noteSpaceUp(t?: number) {
 let sitQueued = false;
 /** Run 419 SITTING: C on foot / D-pad down. */
 export function queueSit() {
+  if (kneeLive.playing) return;
   sitQueued = true;
 }
 export function consumeSit(): boolean {
@@ -165,6 +168,7 @@ export function consumeSit(): boolean {
 /** Run 430 A_DROP (Payton t1251u): the A button let-go. Consumed once a frame in WorldCanvas (wall / ladder / cliff
  *  climb, ledge pull-up, kite glide). */
 export function queueDrop() {
+  if (kneeLive.playing) return;
   touchState.dropQueued = true;
 }
 export function consumeDrop(): boolean {
@@ -216,6 +220,7 @@ function padMoveNow(): boolean {
 
 /** Called every pad frame: a held A becomes a sprint once it has been down A_HOLD_S. */
 export function padASprintTick(nowMs: number) {
+  if (kneeLive.playing) return;
   if (padADownAt < 0 || padASprintHeld) return;
   const moving = Math.hypot(touchState.stickX, touchState.stickY) > 0.3 || touchState.forward || touchState.back || touchState.left || touchState.right || isHeld("KeyW") || isHeld("KeyS") || isHeld("KeyA") || isHeld("KeyD");
   const stick = padMoveNow();
@@ -229,6 +234,7 @@ export function isPadASprint(): boolean {
 }
 
 export function queueJump() {
+  if (kneeLive.playing) return;
   touchState.jumpQueued = true;
   jumpPressAt = live.playT;
 }
@@ -241,11 +247,13 @@ export function jumpPressT(): number {
 
 /** Gallop / boost on a horse or bike (the old on-foot roll and knee-slide are gone). Ignored on foot. */
 export function queueMountBurst() {
+  if (kneeLive.playing) return;
   if (live.mounted) touchState.slideQueued = true;
 }
 
 /** Run 317 BIKE_WHEELIE: wheelie + speed boost on Big Daddy (C key, pad Y, touch button). */
 export function queueWheelie() {
+  if (kneeLive.playing) return;
   touchState.wheelieQueued = true;
 }
 
@@ -262,6 +270,7 @@ export function consumeSlide(): boolean {
 }
 
 export function isSprintHeld(): boolean {
+  if (kneeLive.playing) return false;
   // NUM-45 SPLIT_COOP: Right Shift is Player 2's jump while split screen is on.
   return touchState.sprintHeld || touchState.sprintToggle || padASprintHeld || isHeld("ShiftLeft") || (!splitCoop.on && isHeld("ShiftRight"));
 }
@@ -275,6 +284,7 @@ export function isWadePush(): boolean {
 }
 
 export function isSlideHeld(): boolean {
+  if (kneeLive.playing) return false;
   // Run 152 (Payton): C no longer slides/rolls (it read as a C-button press). Mounted slide stays on Shift.
   if (live.mounted) return touchState.slideHeld || isHeld("ShiftLeft") || isHeld("ShiftRight");
   return touchState.slideHeld;
@@ -292,10 +302,12 @@ export function jumpHeldFor(): number {
 }
 
 export function isJumpHeld(): boolean {
+  if (kneeLive.playing) return false;
   return touchState.jumpHeld || isHeld("Space");
 }
 
 export function queueTalk() {
+  if (kneeLive.playing) return;
   touchState.talkQueued = true;
 }
 
@@ -311,12 +323,28 @@ export function clearQueuedInput() {
   touchState.dropQueued = false;
   touchState.targetNextQueued = false;
   touchState.camAlignQueued = false;
+  touchState.listenQueued = false;
+  touchState.bombThrowQueued = false;
+  touchState.bombDropQueued = false;
+  touchState.sheathQueued = false;
+  sitQueued = false;
 }
 
 export const heldKeys = new Set<string>();
 export const injectedKeys = new Set<string>();
 
+const kneeSuppressed = new Set<string>();
+const KNEE_MOVE_KEYS = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]);
+const kneePhysicalKeys = new Set<string>();
+
+/** Ordinary keyboard action blocked during knee ball or until a held key is released. */
+export function kneeInputBlocked(e: KeyboardEvent): boolean {
+  if (KNEE_MOVE_KEYS.has(e.code) || e.code === "Escape") return false;
+  return kneeLive.playing || kneeSuppressed.has(e.code);
+}
+
 export function isHeld(code: string): boolean {
+  if (kneeLive.playing && !KNEE_MOVE_KEYS.has(code)) return false;
   return heldKeys.has(code) || injectedKeys.has(code);
 }
 
@@ -340,6 +368,7 @@ function movingNow() {
 let fieldPadAt = -1;
 
 function cyclePadItem(dir: 1 | -1) {
+  if (kneeLive.playing) return;
   const slots = cSlots(useGame.getState());
   const filled = slots.map((s, i) => (s ? i : -1)).filter((i) => i >= 0);
   if (!filled.length) return;
@@ -349,6 +378,7 @@ function cyclePadItem(dir: 1 | -1) {
 }
 
 function useSelectedPadItem() {
+  if (kneeLive.playing) return;
   const slots = cSlots(useGame.getState());
   let i = selectedCIndex();
   if (i < 0 || !slots[i]) i = slots.findIndex(Boolean);
@@ -360,6 +390,14 @@ function useSelectedPadItem() {
 export function applyFieldPad(tick: { actions: PadAction[]; look: { lookX: number; lookY: number } }, now: number) {
   if (now === fieldPadAt) return;
   fieldPadAt = now;
+  if (kneeLive.playing) {
+    lookDrag.x += tick.look.lookX * 0.045;
+    lookDrag.y += tick.look.lookY * 0.028;
+    padLookY.v += tick.look.lookY * 0.028;
+    padLookX.v += tick.look.lookX * 0.045;
+    if (tick.actions.some((a) => a.type === "menu")) live.wantPause = true;
+    return;
+  }
   padBowTick(now);
   padASprintTick(now);
   lookDrag.x += tick.look.lookX * 0.045;
@@ -475,22 +513,26 @@ export function aimLookY(): number {
 }
 
 export function isShieldHeld(): boolean {
+  if (kneeLive.playing) return false;
   // NUM-115 FLUTE_LOCK: no shield guard while playing the flute.
   if (live.ocarina) return false;
   return touchState.shieldHeld || isHeld("KeyR");
 }
 
 export function isBrakeHeld(): boolean {
+  if (kneeLive.playing) return false;
   return touchState.brakeHeld || isHeld("ControlLeft") || isHeld("ControlRight") || isHeld("KeyX");
 }
 
 export function isSwingHeld(): boolean {
+  if (kneeLive.playing) return false;
   // NUM-115 FLUTE_LOCK: no sword charge / attack while playing the flute.
   if (live.ocarina) return false;
   return isHeld("KeyV") || touchState.swingHeld;
 }
 
 export function queueSwing() {
+  if (kneeLive.playing) return;
   touchState.swingQueued = true;
 }
 
@@ -508,6 +550,7 @@ export function consumeJump(): boolean {
 }
 
 export function isTalkHeld(): boolean {
+  if (kneeLive.playing) return false;
   return isHeld("KeyF") || isHeld("KeyE") || touchState.talkHeld;
 }
 
@@ -553,10 +596,12 @@ export function consumeBomb(): boolean {
 }
 
 export function isBombHeld(): boolean {
+  if (kneeLive.playing) return false;
   return isHeld("KeyB") || touchState.bombHeld;
 }
 
 export function queueBomb() {
+  if (kneeLive.playing) return;
   touchState.bombQueued = true;
 }
 
@@ -572,10 +617,12 @@ export function consumeBombDrop(): boolean {
   return true;
 }
 export function queueBombDrop() {
+  if (kneeLive.playing) return;
   touchState.bombDropQueued = true;
 }
 
 export function queueThrow() {
+  if (kneeLive.playing) return;
   touchState.throwQueued = true;
 }
 
@@ -586,11 +633,13 @@ export function consumeThrow(): boolean {
 }
 
 export function queueTarget() {
+  if (kneeLive.playing) return;
   touchState.targetQueued = true;
 }
 
 /** Cycle the Z-target to the next valid one (Tab / touch "Next"). */
 export function queueTargetNext() {
+  if (kneeLive.playing) return;
   touchState.targetNextQueued = true;
 }
 
@@ -613,6 +662,7 @@ export function consumeCamAlign(): boolean {
 }
 
 export function queueSheathe() {
+  if (kneeLive.playing) return;
   touchState.sheathQueued = true;
 }
 
@@ -650,12 +700,60 @@ export function noteUp(letter: string) {
   if (!live.songLock) stopOcarina();
 }
 
+function resetInputForKneeBall() {
+  clearQueuedInput();
+  if (typeof window !== "undefined") flushInputs();
+  for (const code of heldKeys) if (!KNEE_MOVE_KEYS.has(code)) kneeSuppressed.add(code);
+  for (const code of kneePhysicalKeys) if (!KNEE_MOVE_KEYS.has(code) && code !== "Escape") kneeSuppressed.add(code);
+  // A movement key or touch stick that is still physically held keeps moving the hero; only the
+  // next key repeat or stick move used to bring it back, so walking stopped for a moment.
+  const stickX = touchState.stickX;
+  const stickY = touchState.stickY;
+  heldKeys.clear();
+  for (const code of kneePhysicalKeys) if (KNEE_MOVE_KEYS.has(code)) heldKeys.add(code);
+  lookDrag.x = lookDrag.y = 0;
+  padLookX.v = padLookY.v = 0;
+  injectedKeys.clear();
+  for (const k of Object.keys(touchState) as (keyof typeof touchState)[]) {
+    (touchState as Record<string, unknown>)[k] = typeof touchState[k] === "number" ? 0 : false;
+  }
+  touchState.stickX = stickX;
+  touchState.stickY = stickY;
+  padADownAt = -1;
+  padASprinted = false;
+  padASprintHeld = false;
+  spaceAt = 0;
+  jumpPressAt = -9;
+  if (heldNote !== null) noteUp(heldNote);
+  live.spareTalkT = -9;
+}
+onKneeInputReset(resetInputForKneeBall);
+
+/** Record physical keys even when knee ball handles the event and stops it. */
+export function trackKneePress(e: KeyboardEvent) {
+  if (!e.code) return;
+  if (e.type === "keyup") {
+    kneePhysicalKeys.delete(e.code);
+    kneeSuppressed.delete(e.code);
+    return;
+  }
+  if (!e.repeat) kneeSuppressed.delete(e.code);
+  kneePhysicalKeys.add(e.code);
+  if (kneeLive.playing && !KNEE_MOVE_KEYS.has(e.code) && e.code !== "Escape") kneeSuppressed.add(e.code);
+}
+
 export function bindGameKeys(): () => void {
   const down = (e: KeyboardEvent) => {
+    trackKneePress(e);
     const activeEl = document.activeElement as HTMLElement | null;
     if (activeEl && (activeEl.tagName === "INPUT" || activeEl.tagName === "TEXTAREA" || activeEl.isContentEditable)) {
       return;
     }
+    if (kneeInputBlocked(e)) {
+      if (!e.metaKey && !e.ctrlKey && (e.code === "Space" || e.code === "Tab")) e.preventDefault();
+      return;
+    }
+
     // NUM-54 VIEW MAP: M opens / closes the full-screen world map; Escape closes it. Handled before the paused check.
     if (worldMap.open) {
       if (!e.repeat && (e.code === "KeyM" || e.code === "Escape")) {
@@ -833,6 +931,7 @@ export function bindGameKeys(): () => void {
     heldKeys.add(e.code);
   };
   const up = (e: KeyboardEvent) => {
+    trackKneePress(e);
     heldKeys.delete(e.code);
     if (e.code === "Space") noteSpaceUp(e.timeStamp);
     if (e.code === "KeyB") touchState.bombHeld = false;
@@ -844,17 +943,23 @@ export function bindGameKeys(): () => void {
   };
   const clear = () => {
     heldKeys.clear();
+    kneePhysicalKeys.clear();
+    kneeSuppressed.clear();
     touchState.swingHeld = false;
     touchState.bombHeld = false;
     touchState.sprintHeld = false;
     touchState.slideHeld = false;
     touchState.jumpHeld = false;
   };
+  window.addEventListener("keydown", trackKneePress, { capture: true, passive: true });
+  window.addEventListener("keyup", trackKneePress, { capture: true, passive: true });
   window.addEventListener("keydown", down, { passive: false });
   window.addEventListener("keyup", up);
   window.addEventListener("blur", clear);
   document.addEventListener("visibilitychange", clear);
   return () => {
+    window.removeEventListener("keydown", trackKneePress, true);
+    window.removeEventListener("keyup", trackKneePress, true);
     window.removeEventListener("keydown", down);
     window.removeEventListener("keyup", up);
     window.removeEventListener("blur", clear);

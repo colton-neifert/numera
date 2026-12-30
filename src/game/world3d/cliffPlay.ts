@@ -12,6 +12,7 @@ import { allFenceRuns, FENCES_DRAWN } from "./village";
 import { OAK_SIGN } from "./oakHill";
 import { wallSolidTop } from "./wallSolids";
 import { HOUSES, houseLive, houseSize, roofAt, roofLift } from "./house";
+import { scatterById, scatterFace, scatterWallDistance } from "./oakScatter";
 import { DRAIN_HANG, DRAIN_PER_M } from "./cliffClimb";
 
 /**
@@ -298,7 +299,16 @@ function classifySolid(x: number, z: number, hx = x, hz = z, ux = 0, uz = 0): { 
   for (const h of HOUSES) {
     if (h.world !== "meadow" || !houseLive(h)) continue;
     const { w, d } = houseSize(h);
-    const dd = Math.hypot(x - h.x, z - h.z) - Math.max(w, d) * 0.5;
+    let dd = Math.hypot(x - h.x, z - h.z) - Math.max(w, d) * 0.5;
+    if (h.id.startsWith("os-")) {
+      const s = scatterById(h.id);
+      if (s) {
+        if (Math.abs(x - h.x) > 22 || Math.abs(z - h.z) > 22) continue;
+        const near = scatterWallDistance(s, x, z);
+        if (near >= 1.8) continue;
+        dd = near;
+      }
+    }
     if (dd < 1.8 && dd < bestD) {
       bestD = dd;
       best = h;
@@ -309,7 +319,10 @@ function classifySolid(x: number, z: number, hx = x, hz = z, ux = 0, uz = 0): { 
     // Never on the door side: that is the entrance, not a wall.
     const dp = doorPos({ x: best.x, z: best.z, d: houseSize(best).d, yaw: (best as { yaw?: number }).yaw, kind: String(best.kind) }, 0);
     if (Math.hypot(x - dp.x, z - dp.z) < 3.6) return null;
-    if (ux || uz) lastFace = houseFace(best, hx, hz, ux, uz);
+    if (ux || uz) {
+      const s = best.id.startsWith("os-") ? scatterById(best.id) : undefined;
+      lastFace = s ? scatterFace(s, hx, hz, ux, uz) : houseFace(best, hx, hz, ux, uz);
+    }
     return { top: heightAt(best.x, best.z) + roofLift(best), kind: "house" };
   }
   for (const list of treeSolids.values()) {

@@ -754,9 +754,9 @@ export function islandTallU(x: number, z: number, y: number) {
  * mirrored from waystoneRules WAYSTONES (islandShape stays import-free); the test checks the two lists match.
  */
 export const ROCK_WAYSTONE_SPOTS: readonly (readonly [number, number])[] = [
-  [26, -293.5], [500, -60], [470, 520], [-164, 899], [-680, 820], [-1000, -100], [-820, -820], [900, -420], [-40, -1335],
+  [16, -290.5], [500, -60], [470, 520], [-164, 899], [-680, 820], [-1000, -100], [-820, -820], [900, -420], [-40, -1335],
   [-1900, -250], [-2700, -450], [-4000, -300], [2400, -1250], [3400, -1900], [-150, 2450], [-700, 3100], [-295, -220], [978, 477],
-  [2680, -512], [1858, -220], [1480, -1560], [1860, 920], [-2150, -2050], [3760, 1680], [2950, 620],
+  [2680, -512], [1858, -220], [1480, -1560], [1860, 920], [-2150, -2050], [3760, 1680], [2950, 620], [300, 430],
 ];
 /** Clear distance from a waystone centre for a rock of size s: ring outer edge (~3.6 m) + the rock's reach + a gap. */
 export const rockWayClear = (s: number) => 4.0 + s * 1.35;

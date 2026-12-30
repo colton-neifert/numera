@@ -40,12 +40,10 @@ export function creekLift(x: number, z: number) {
   return 0;
 }
 
-export function collideCreek(nx: number, nz: number): { x: number; z: number } | null {
-  if (live.house || live.doorUse || live.cave) return null;
-  if (creekLift(nx, nz) > 0) return null;
-  if (creekU(nx, nz) < 0.7) return null;
-  const bank = CREEK.half + 0.95;
-  return { x: nx, z: nz >= CREEK.z ? CREEK.z + bank : CREEK.z - bank };
+export function collideCreek(_nx: number, _nz: number): { x: number; z: number } | null {
+  // NUM-172 (Kal: water by Oakstead should be passable): the brook no longer has an invisible wall. Its bed is
+  // carved about 1.3 m deep, so he wades across and climbs out on either bank. The log is still a dry way over.
+  return null;
 }
 
 export function collideLog(nx: number, nz: number): { x: number; z: number } | null {
@@ -239,7 +237,7 @@ function PushLog() {
       o.z = Math.max(CREEK.z - 2.2, Math.min(CREEK.z + 10, o.z));
     }
     if (d < 2.4 && !bridged && creekU(live.x, live.z) > 0.35 && !live.talking && !live.listen) {
-      live.hint = "The water runs too fast to wade.";
+      live.hint = "You can wade through this brook, or push the log across to stay dry.";
     }
     const across = Math.abs(o.z - CREEK.z) < 0.7 && o.x > CREEK.x0 + 2 && o.x < CREEK.x1 - 2;
     if (across && !bridged) {
