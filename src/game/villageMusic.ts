@@ -14,7 +14,7 @@ export const VILLAGE_MUSIC = [
 ] as const;
 
 export type VillageMusicArea = (typeof VILLAGE_MUSIC)[number];
-export type VillageTrack = VillageMusicArea["file"];
+export type VillageTrack = VillageMusicArea["file"] | "sunset-village-evening" | "night-village-lullaby";
 
 export type VillageMusicWhere = { x: number; z: number; place: "meadow" | "market" | "other"; house: boolean };
 export type VillageMusicState = { area: VillageMusicArea | null };

@@ -33,15 +33,23 @@ export function setClipMusicHost(h: Host) {
   host = h;
 }
 
-export type ClipBed = "shop" | "battle" | "boss" | "house" | "knee" | "ash" | "special";
+export type AreaBed = "forest-exploring" | "mountain-pass-adventure" | "snowy-lands" | "desert-hot-lands" | "enemy-camp-sneaking";
+export type ClipBed = "shop" | "battle" | "boss" | "house" | "knee" | "ash" | "special" | AreaBed;
+const AREA_BEDS: AreaBed[] = ["forest-exploring", "mountain-pass-adventure", "snowy-lands", "desert-hot-lands", "enemy-camp-sneaking"];
+const TIMED_VILLAGE = { "sunset-village-evening": 71.4, "night-village-lullaby": 79.4 };
 /** len = exact loop length in seconds of the file (the mp3 may carry encoder padding after it). */
 const BEDS: Record<ClipBed, { file: string; len: number; vol: number; fadeIn: number; fadeOut: number }> = {
   shop: { file: "indoor-shop", len: 64.0, vol: 0.5, fadeIn: 1.2, fadeOut: 1.6 },
-  battle: { file: "music-battle", len: 38.4026, vol: 0.55, fadeIn: 2.2, fadeOut: 2.6 },
+  battle: { file: "enemy-battle-regular", len: 63.4, vol: 0.55, fadeIn: 1.4, fadeOut: 2.0 },
   boss: { file: "music-boss", len: 39.857, vol: 0.66, fadeIn: 1.0, fadeOut: 2.2 },
   house: { file: "indoor-home", len: 72.0, vol: 0.5, fadeIn: 1.1, fadeOut: 1.4 },
   ash: { file: "indoor-ash-training", len: 64.0, vol: 0.46, fadeIn: 1.1, fadeOut: 1.4 },
   special: { file: "indoor-special", len: 72.0, vol: 0.5, fadeIn: 1.1, fadeOut: 1.4 },
+  "forest-exploring": { file: "forest-exploring", len: 63.4, vol: 0.46, fadeIn: 1.8, fadeOut: 1.8 },
+  "mountain-pass-adventure": { file: "mountain-pass-adventure", len: 71.4, vol: 0.46, fadeIn: 1.8, fadeOut: 1.8 },
+  "snowy-lands": { file: "snowy-lands", len: 71.4, vol: 0.46, fadeIn: 1.8, fadeOut: 1.8 },
+  "desert-hot-lands": { file: "desert-hot-lands", len: 63.173, vol: 0.46, fadeIn: 1.8, fadeOut: 1.8 },
+  "enemy-camp-sneaking": { file: "enemy-camp-sneaking", len: 63.4, vol: 0.46, fadeIn: 1.8, fadeOut: 1.8 },
   // NUM-237: knee ball tournament and pickup matches.
   knee: { file: "kneeball-tournament-phonk", len: 64.0, vol: 0.42, fadeIn: 1.2, fadeOut: 1.6 },
 };
@@ -103,6 +111,7 @@ let bedVoice: Voice | null = null;
 let bedWant: ClipBed | null = null;
 let bedOnChange: (() => void) | null = null;
 const bedState = newBedState();
+const bedFading = new Set<Voice>();
 
 // ---- Village tunes: one selected track; a previous track remains only while crossfading or fading out. ----
 const VILLAGE = { file: "music-village", len: 44.444444, vol: 0.56 };
@@ -123,6 +132,14 @@ function setBed(b: ClipBed | null) {
   bedWant = b;
   bedOnChange?.();
   if (bedVoice) {
+    // At most one outgoing bed: a quick third change ends anything already fading out.
+    for (const old of bedFading) stopVillageNow(old);
+    bedFading.clear();
+    if (bedVoice.src) {
+      const old = bedVoice;
+      bedFading.add(old);
+      window.setTimeout(() => bedFading.delete(old), (old.out ?? 1.5) * 1000 + 80);
+    }
     fade(bedVoice, bedVoice.out ?? 1.5);
     bedVoice = null;
   }
@@ -133,6 +150,7 @@ function setBed(b: ClipBed | null) {
   // Decoded songs are large; keep only the current indoor song in the cache.
   const indoorFiles = [BEDS.shop.file, BEDS.house.file, BEDS.ash.file, BEDS.special.file];
   for (const f of indoorFiles) if (f !== spec.file) host.release?.(f);
+  for (const area of AREA_BEDS) if (area !== spec.file) host.release?.(area);
   const v: Voice = { src: null, g: null, dead: false, out: spec.fadeOut };
   bedVoice = v;
   void host.load(spec.file).then((buf) => {
@@ -157,8 +175,10 @@ function setBed(b: ClipBed | null) {
 const wallMs = () => (typeof performance !== "undefined" ? performance.now() : Date.now());
 
 let indoorVariant: "ash" | "special" | null = null;
-export function clipMusicScene(s: { indoorVariant?: "ash" | "special" | null; shop: boolean; house?: boolean; combat: number; boss: boolean; village?: number; villageTrack?: VillageTrack | null }) {
+let areaBed: AreaBed | null = null;
+export function clipMusicScene(s: { area?: AreaBed | null; indoorVariant?: "ash" | "special" | null; shop: boolean; house?: boolean; combat: number; boss: boolean; village?: number; villageTrack?: VillageTrack | null }) {
   worldStopped = false;
+  areaBed = s.area ?? null;
   indoorVariant = s.indoorVariant ?? null;
   stepBed(bedState, { boss: s.boss, combat: s.combat > 0, shop: s.shop, house: Boolean(s.house) }, wallMs());
   if (typeof s.village === "number") {
@@ -169,9 +189,10 @@ export function clipMusicScene(s: { indoorVariant?: "ash" | "special" | null; sh
 }
 
 /** Run 515: the fast check (music.ts, every 250 ms) with fresh combat / village values; keeps the last shop flag. */
-export function clipMusicTick(s: { indoorVariant?: "ash" | "special" | null; combat: number; boss: boolean; village: number; villageTrack?: VillageTrack | null; shop?: boolean; house?: boolean }) {
+export function clipMusicTick(s: { area?: AreaBed | null; indoorVariant?: "ash" | "special" | null; combat: number; boss: boolean; village: number; villageTrack?: VillageTrack | null; shop?: boolean; house?: boolean }) {
   if (worldStopped) return;
   if (s.indoorVariant !== undefined) indoorVariant = s.indoorVariant;
+  if (s.area !== undefined) areaBed = s.area;
   stepBed(bedState, { boss: s.boss, combat: s.combat > 0, shop: s.shop ?? bedState.bed === "shop", house: s.house ?? bedState.bed === "house" }, wallMs());
   villageLevel = s.village;
   villageTrack = s.villageTrack ?? "music-village";
@@ -181,6 +202,7 @@ export function clipMusicTick(s: { indoorVariant?: "ash" | "special" | null; com
 /** Leaving the world (title, story reel, game over): every clip bed fades out. */
 export function stopClipMusic() {
   worldStopped = true;
+  areaBed = null;
   stepBed(bedState, { boss: false, combat: false, shop: false, house: false }, wallMs() + 1e6);
   bedState.lastCombatAt = -1e9;
   applyMix();
@@ -190,7 +212,14 @@ function applyMix() {
   const t = kneeMatchMusic && !muted && !worldStopped
     ? { bed: "knee" as const, village: 0, music: true }
     : mixTargets({ village: villageLevel, bed: bedState.bed, muted, stopped: worldStopped });
-  const chosen: ClipBed | null = t.bed === "house" && indoorVariant ? indoorVariant : t.bed;
+  let chosen: ClipBed | null = t.bed === "house" && indoorVariant ? indoorVariant : t.bed;
+  if (!chosen && areaBed && !muted && !worldStopped) {
+    // Enemy camps take over the outskirts of a village; villages otherwise keep their own music.
+    if (t.village <= 0 || areaBed === "enemy-camp-sneaking") {
+      chosen = areaBed;
+      t = { bed: null, village: 0, music: true };
+    }
+  }
   setBed(chosen);
   villageApply(t.village);
   const was = lastMix.music;
@@ -274,6 +303,7 @@ function villageApply(level: number) {
   villagePending = v;
   // Keep only the requested village song in the decoded cache; active voices retain their own buffers until stopped.
   for (const area of VILLAGE_MUSIC) if (area.file !== track) host.release?.(area.file);
+  for (const f of Object.keys(TIMED_VILLAGE)) if (f !== track) host.release?.(f);
   void host.load(track).then((buf) => {
     if (v.dead || villagePending !== v) return;
     villagePending = null;
@@ -284,7 +314,9 @@ function villageApply(level: number) {
     for (const old of fading) stopVillageNow(old);
     if (villageVoice) retireVillage(villageVoice, VILLAGE_CROSSFADE);
     villageVoice = v;
-    const spec = villageMusicArea(track);
+    const spec: { len: number } = track === "sunset-village-evening" || track === "night-village-lullaby"
+      ? { len: TIMED_VILLAGE[track] }
+      : villageMusicArea(track);
     const src = a.createBufferSource();
     const g = a.createGain();
     src.buffer = buf;

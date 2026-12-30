@@ -3,8 +3,9 @@ import { ScorePlayer } from "./score/engine";
 import { themeForBed } from "./score/score";
 import { clipMusicScene, clipMusicTick, clipWindScene, stopClipMusic } from "./clipMusic";
 import { indoorMusicFor } from "./indoorMusic";
+import { areaMusicHere, villageTimeMusic } from "./areaMusic";
 import { villageNightLevel } from "./musicMix";
-import { selectVillageMusic, type VillageMusicState } from "./villageMusic";
+import { selectVillageMusic, type VillageMusicState, type VillageTrack } from "./villageMusic";
 import { alertedSoldiers } from "./world3d/soldiers/soldierAlert";
 import { useGame } from "./store";
 import { ambienceScene } from "./ambience";
@@ -1108,7 +1109,19 @@ function villageHere() {
     { x: live.x, z: live.z, place, house: Boolean(live.house) },
     villageNightLevel(gameClock().t),
   );
-  return { village: selected.level, villageTrack: selected.track };
+  const area = villageMusicState.area;
+  const core = Boolean(area && Math.hypot(live.x - area.x, live.z - area.z) <= area.full);
+  const outdoorArea = areaMusicHere(clipWorld, core);
+  const timed = villageTimeMusic(gameClock().t);
+  if (timed && area && !live.house) {
+    // NUM-237: villages now play the sunset song at dusk and a soft lullaby at night.
+    // Stay with the already selected village even on its outer hysteresis edge.
+    const dist = Math.hypot(live.x - area.x, live.z - area.z);
+    const u = area.place === "market" ? 1 : Math.max(0, Math.min(1, (area.exit - dist) / (area.exit - area.full)));
+    const level = u * u * (3 - 2 * u);
+    return { village: level * (timed === "night-village-lullaby" ? 0.8 : 1), villageTrack: timed as VillageTrack, area: outdoorArea };
+  }
+  return { village: selected.level, villageTrack: selected.track, area: outdoorArea };
 }
 
 /** Shop music: inside a shop house (same rule as the scene: bed "shop" and indoors). Read fresh, no 2.5 s lag. */
