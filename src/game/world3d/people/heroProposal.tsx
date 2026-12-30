@@ -2078,7 +2078,7 @@ function HeroGarments({
   const geos = useMemo(() => heroGarmentGeos(age), [age]);
   const shirtRef = useRef<THREE.SkinnedMesh>(null);
   const trousersRef = useRef<THREE.SkinnedMesh>(null);
-  useLayoutEffect(() => {
+  const bind = () => {
     const shirtMesh = shirtRef.current, trousersMesh = trousersRef.current;
     const rt = root.current, tor = torso.current;
     const a0 = arm[0].current, a1 = arm[1].current, f0 = fore[0].current, f1 = fore[1].current;
@@ -2099,11 +2099,19 @@ function HeroGarments({
       leg: [l0, l1],
       shin: [s0, s1],
     });
-  }, [geos, bindKey, waistRestY, hipRestY]);
+  };
+  // The live hero's joints may mount after this component's first layout effect.
+  // Retry before the first shadow or colour pass so an unbound garment never reaches the renderer.
+  useLayoutEffect(() => { bind(); }, [geos, bindKey, waistRestY, hipRestY]);
+  const ensureBound = () => {
+    const shirt = shirtRef.current, trousers = trousersRef.current;
+    if (shirt && trousers && (!shirt.skeleton || !trousers.skeleton)) bind();
+  };
+  useFrame(ensureBound, -1);
   return (
     <>
-      <skinnedMesh ref={shirtRef} name="heroShirtGarment" userData={HERO_SHIRT_TAG} geometry={geos.shirt} material={cloth(pal.shirt)} castShadow receiveShadow frustumCulled={false} />
-      <skinnedMesh ref={trousersRef} name="heroTrousersGarment" geometry={geos.trousers} material={cloth(pal.overalls)} castShadow receiveShadow frustumCulled={false} />
+      <skinnedMesh ref={shirtRef} onBeforeRender={ensureBound} onBeforeShadow={ensureBound} name="heroShirtGarment" userData={HERO_SHIRT_TAG} geometry={geos.shirt} material={cloth(pal.shirt)} castShadow receiveShadow frustumCulled={false} />
+      <skinnedMesh ref={trousersRef} onBeforeRender={ensureBound} onBeforeShadow={ensureBound} name="heroTrousersGarment" geometry={geos.trousers} material={cloth(pal.overalls)} castShadow receiveShadow frustumCulled={false} />
     </>
   );
 }
