@@ -2079,7 +2079,8 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
   }, [B, AB]);
   // NUM-93 LEG_HEIGHT (Kal t1496u): the picked leg length scales each leg about its hip and lifts the body by the
   // same amount, so the boots stay planted on the ground.
-  const legH = clampLegH(lookCtx?.look.legH);
+  // NUM-248: the age build's leg length rides on the picked leg length (shorter legs lower the body the same way).
+  const legH = clampLegH(lookCtx?.look.legH) * AB.legLen;
   const legLift = (legH - 1) * P.leg[0]!.hip.y;
   const mHead = useRef<THREE.Group>(null);
   const root = useRef<THREE.Group>(null);
@@ -2560,7 +2561,10 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
           );
         })}
       </group>
-      <CrotchPart B={B} />
+      {/* NUM-248: the crotch piece lives in leg space, so it follows the age leg length (scaled about the ground). */}
+      <group scale={[1, legH, 1]}>
+        <CrotchPart B={B} />
+      </group>
       {[0, 1].map((i) => {
         const L = P.leg[i]!;
         return (

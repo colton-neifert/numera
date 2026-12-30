@@ -12,7 +12,8 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { Flame, HERO_LOOK, Humanoid, type HumanLook } from "./actors";
+import { Flame, Humanoid } from "./actors";
+import { HERO_LOOK, type HumanLook } from "./heroLookData";
 import { heightAt, POND, pondSurfaceY } from "./field";
 import { SEA_Y } from "./island/islandShape";
 import { live } from "./live";

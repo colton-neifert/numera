@@ -24,13 +24,20 @@ test("one time skip: 8 before, 15 after, seven years", () => {
   assert.ok(!/^import /m.test(src), "pure module, no imports");
 });
 
-test("the teen is a little taller and broader, with a smaller head share; the kid is unchanged", () => {
+test("the young hero has child proportions; the teen keeps his grown build", () => {
   const y = T.buildFor("young");
-  for (const k of ["tall", "shoulder", "chest", "chestDepth", "arm", "leg", "hip", "head"]) assert.equal(y[k], 1, "young " + k);
+  assert.ok(y.tall > 0.9 && y.tall < 1, "young hero is a little shorter");
+  assert.ok(y.head > 1.1 && y.head < 1.25, "bigger head for his body");
+  assert.ok(y.legLen > 0.8 && y.legLen < 0.95, "shorter legs");
+  for (const k of ["shoulder", "chest", "arm", "hip"]) assert.ok(y[k] < 1, "young " + k);
   const t = T.buildFor("teen");
-  assert.ok(t.tall > 1.04 && t.tall < 1.12, "a little taller");
-  assert.ok(t.shoulder > 1.08 && t.chest > 1.08 && t.arm > 1.05 && t.leg > 1.0, "more muscly");
-  assert.ok(t.head < 1 && t.head > 0.9);
+  assert.deepEqual(
+    [t.tall, t.shoulder, t.chest, t.chestDepth, t.arm, t.leg, t.hip, t.head, t.legLen],
+    [1.08, 1.13, 1.12, 1.07, 1.12, 1.07, 1.05, 0.94, 1],
+    "the 15-year-old keeps his previous absolute build",
+  );
+  assert.ok(t.head / t.tall < y.head / y.tall);
+  assert.match(read("src/game/world3d/people/heroProposal.tsx"), /clampLegH\(lookCtx\?\.look\.legH\) \* AB\.legLen/);
   assert.equal(y.hair, "short");
   assert.equal(t.hair, "long");
   assert.equal(y.hairColor, "#6e4a2d", "the kid keeps his lighter short hair");

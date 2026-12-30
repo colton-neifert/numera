@@ -3,7 +3,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt } from "./field";
 import { live } from "./live";
-import { Humanoid, HERO_LOOK, type HumanLook } from "./actors";
+import { Humanoid, type HumanLook } from "./actors";
 import { HOUSES, houseSize } from "./house";
 import { BUNDLE_LEN } from "./treeChop";
 import { useGame } from "../store";
@@ -27,8 +27,19 @@ import {
   type VillageLogBundle,
 } from "./npcLifeRules";
 
+// NUM-248: spelled out (was ...HERO_LOOK) so this module never reads actors' HERO_LOOK while actors is still
+// initialising (circular import crashed /charlab with "Cannot access 'HERO_LOOK' before initialization").
 const FIRELIGHTER_LOOK: HumanLook = {
-  ...HERO_LOOK,
+  boots: "#5a3a22",
+  shirt: "#e8dcc4",
+  mouth: "cat",
+  brows: "neutral",
+  eyes: "#4a2e18",
+  eyeShape: "keen",
+  nose: "hero",
+  blush: "#e8a090",
+  blushAmt: 0.06,
+  hairStyle: "parted",
   tunic: "#5c6f48",
   sash: "#b87838",
   hair: "#4c3220",

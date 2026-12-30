@@ -47,14 +47,20 @@ export type AgeBuild = {
   leg: number;
   hip: number;
   head: number;
+  /** NUM-248: leg LENGTH (1 = the rig's own legs). Shorter legs also lower the body so the boots stay planted. */
+  legLen: number;
   hair: "short" | "long";
   hairColor: string;
 };
 export const AGE_BUILD: Readonly<Record<HeroAge, AgeBuild>> = {
   // The current hero (Run 432: modestly lighter warm brown, short spiky hair). All 1 = no change from today.
-  young: { tall: 1, shoulder: 1, chest: 1, chestDepth: 1, arm: 1, leg: 1, hip: 1, head: 1, hair: "short", hairColor: "#6e4a2d" },
+  // NUM-248 (Kal): the young hero should look about 9-10, not a slim 12-14-year-old: bigger head (~1:6), shorter
+  // legs, narrower shoulders and hips, slimmer arms, a little shorter overall.
+  young: { tall: 0.95, shoulder: 0.92, chest: 0.95, chestDepth: 0.97, arm: 0.9, leg: 0.93, hip: 0.94, head: 1.15, legLen: 0.88, hair: "short", hairColor: "#6e4a2d" },
   // The 15-year-old: hair grown out and a little darker (the original darker brown before Run 432 lightened the kid).
-  teen: { tall: 1.08, shoulder: 1.13, chest: 1.12, chestDepth: 1.07, arm: 1.12, leg: 1.07, hip: 1.05, head: 0.94, hair: "long", hairColor: "#5a3b24" },
+  // NUM-248: unchanged. These are absolute multipliers on the base rig (not relative to the young build), so the
+  // 15-year-old keeps exactly his old look; legLen 1 = the rig's own legs.
+  teen: { tall: 1.08, shoulder: 1.13, chest: 1.12, chestDepth: 1.07, arm: 1.12, leg: 1.07, hip: 1.05, head: 0.94, legLen: 1, hair: "long", hairColor: "#5a3b24" },
 };
 export function buildFor(age: HeroAge): AgeBuild {
   return AGE_BUILD[age];
