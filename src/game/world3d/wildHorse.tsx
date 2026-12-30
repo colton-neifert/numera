@@ -9,7 +9,7 @@ import { useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { live } from "./live";
-import { npcSolid } from "./npcSolid";
+import { npcSolidAt as npcSolid } from "./npcSolid";
 import { heightAt } from "./field";
 import { sfx, playHeroVocal } from "../audio";
 import { useGame } from "../store";

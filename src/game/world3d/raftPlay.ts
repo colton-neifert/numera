@@ -6,6 +6,7 @@
  * Jump or Interact = hop off toward the nearest bank.
  */
 import { live } from "./live";
+import { npcSolidAt } from "./npcSolid";
 import { setHeroCue } from "./heroExpr";
 import { RAFTS, RAFT_BOARD_R, RAFT_DECK, RAFT_HERO_Z, clampYaw, fanGust, fwdOf, hopDir, raftWater, nearestRaft, onDeck, raftDeckY, riderSpot, stepRaftPhysics, type Raft } from "./raftSail";
 import { fanWhitewaterGust, hornStreamAt, makeWhitewaterRaft, stepWhitewaterRaft, type WhitewaterRaftState } from "./num95bRules";
@@ -149,8 +150,27 @@ export function stepRaft(dt: number, talk: boolean, frozen: boolean): boolean {
   if (st.hopT > 0) {
     const k = Math.min(dt, st.hopT);
     st.hopT -= k;
-    live.x += st.hopX * 7 * k;
-    live.z += st.hopZ * 7 * k;
+    // NUM-205: the hop-off glide stops at solids (rocks, walls, trees) instead of sliding through them.
+    const hx0 = live.x;
+    const hz0 = live.z;
+    const htx = hx0 + st.hopX * 7 * k;
+    const htz = hz0 + st.hopZ * 7 * k;
+    const hn = Math.max(1, Math.ceil(Math.hypot(htx - hx0, htz - hz0) / 0.2));
+    let hsx = hx0;
+    let hsz = hz0;
+    for (let i = 0; i < hn; i++) {
+      const tx = hsx + (htx - hx0) / hn;
+      const tz = hsz + (htz - hz0) / hn;
+      const hit = npcSolidAt(tx, tz);
+      if (hit && Math.hypot(hit.x - tx, hit.z - tz) > 0.02) {
+        st.hopT = 0;
+        break;
+      }
+      hsx = tx;
+      hsz = tz;
+    }
+    live.x = hsx;
+    live.z = hsz;
   }
   live.nearRaft = -1;
   if (ridingWW) {
