@@ -5,6 +5,9 @@ import { useSmallScreen } from "../useSmallScreen";
 import { useGame } from "../store";
 import { live } from "../world3d/live";
 import { sfx, stopOcarina, stopHarp, setMusicDuck } from "../audio";
+import { useKneePlaying } from "./useKneePlaying";
+import { heroHasBall, kneeLive } from "../world3d/kneeBallLive";
+import { touchAimAbort, touchAimCancel, touchAimDrag, touchAimEnd, touchAimMove, touchAimStart, kneeGesture } from "../world3d/kneeBallTouch";
 
 /** mapLift (px): how far the right-hand buttons sit above the bottom-right minimap (0 when there is no map). */
 export function TouchPad({ hidden, mapLift = 0 }: { hidden?: boolean; mapLift?: number }) {
@@ -21,6 +24,7 @@ export function TouchPad({ hidden, mapLift = 0 }: { hidden?: boolean; mapLift?: 
   const [sprintOn, setSprintOn] = useState(false);
   const [winded, setWinded] = useState(false);
   const sm = useSmallScreen();
+  const knee = useKneePlaying();
 
   useEffect(() => {
     const go = () => {
@@ -65,6 +69,10 @@ export function TouchPad({ hidden, mapLift = 0 }: { hidden?: boolean; mapLift?: 
   return (
     <div className="touch-pad-root pointer-events-none absolute inset-0 z-20">
       <MoveStick sm={sm} />
+      {knee ? (
+        <KneeBallTouch sm={sm} mapLift={mapLift} />
+      ) : (
+        <>
       <LookPad />
       {flute ? (
         // Flute notes on touch (keyboard A S D F G H). The pad used to hide entirely while the flute was up, so touch
@@ -139,7 +147,131 @@ export function TouchPad({ hidden, mapLift = 0 }: { hidden?: boolean; mapLift?: 
           />
         </div>
       </div>
+        </>
+      )}
     </div>
+  );
+}
+
+function KneeBallTouch({ sm, mapLift }: { sm?: boolean; mapLift: number }) {
+  const [view, setView] = useState(() => (heroHasBall() ? 1 : 0) | (kneeLive.aim ? 2 : 0));
+  const side = useRef({ id: -1, x: 0, y: 0, aim: false });
+
+  useEffect(() => {
+    let raf = 0;
+    const tick = () => {
+      setView((heroHasBall() ? 1 : 0) | (kneeLive.aim ? 2 : 0));
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf);
+      touchAimAbort();
+    };
+  }, []);
+
+  const has = (view & 1) !== 0;
+  const aiming = (view & 2) !== 0;
+
+  return (
+    <>
+      <div
+        data-testid="knee-look"
+        className="pointer-events-auto absolute inset-y-0 right-0 w-[62%] touch-none"
+        onPointerDown={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (side.current.id !== -1 && side.current.id !== e.pointerId) return;
+          const aim = Boolean(kneeLive.aim || (kneeGesture.id !== -1 && kneeGesture.aiming));
+          side.current = { id: e.pointerId, x: e.clientX, y: e.clientY, aim };
+          if (!aim) side.current.aim = touchAimStart(e.pointerId, e.clientX, e.clientY, true);
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
+        onPointerMove={(e) => {
+          const t = side.current;
+          if (t.id !== e.pointerId) return;
+          const dx = e.clientX - t.x, dy = e.clientY - t.y;
+          t.x = e.clientX;
+          t.y = e.clientY;
+          if (kneeGesture.id === e.pointerId) touchAimMove(e.pointerId, e.clientX, e.clientY);
+          else if (t.aim || kneeLive.aim) touchAimDrag(dx, dy);
+          else if (!live.paused && !live.talking) {
+            lookDrag.x -= dx * 0.0075;
+            lookDrag.y += dy * 0.0045;
+          }
+        }}
+        onPointerUp={(e) => {
+          if (side.current.id !== e.pointerId) return;
+          side.current.id = -1;
+          touchAimEnd(e.pointerId, e.clientX, e.clientY);
+          if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+        }}
+        onPointerCancel={(e) => {
+          if (side.current.id !== e.pointerId) return;
+          side.current.id = -1;
+          touchAimAbort(e.pointerId);
+        }}
+        onLostPointerCapture={(e) => {
+          if (side.current.id !== e.pointerId) return;
+          side.current.id = -1;
+          touchAimAbort(e.pointerId);
+        }}
+      />
+      <div
+        className="pointer-events-none absolute right-[max(0.75rem,env(safe-area-inset-right))] z-10 flex items-center gap-3"
+        style={{ bottom: `calc(max(1rem, env(safe-area-inset-bottom)) + ${mapLift}px)` }}
+      >
+        {aiming ? (
+          <button
+            type="button"
+            data-act="Knee Cancel"
+            className="pointer-events-auto min-h-11 touch-none rounded-full border-0 bg-[#1a1410]/85 px-4 text-sm font-semibold text-[#f6f1e6] shadow-md select-none"
+            onPointerDown={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              touchAimCancel();
+            }}
+            onClick={(e) => {
+              // Keyboard activation; pointer activation already cancelled on pointer down.
+              if (e.detail === 0) touchAimCancel();
+            }}
+            onContextMenu={(e) => e.preventDefault()}
+          >
+            Cancel
+          </button>
+        ) : null}
+        <button
+          type="button"
+          data-act={has ? "Knee Throw" : "Knee Tackle"}
+          aria-label={has ? "Throw" : "Tackle"}
+          className={`pointer-events-auto touch-none rounded-full border border-[#a8c8ff] font-display font-bold text-white shadow-lg select-none [text-shadow:0_1px_2px_#000] ${
+            sm ? "size-[5.5rem] text-lg" : "size-28 text-2xl"
+          } ${aiming ? "bg-[#c9a227] text-[#1a1410]" : "bg-[#2a5fb0]"}`}
+          onPointerDown={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (e.pointerType === "mouse" && e.button !== 0) return;
+            if (touchAimStart(e.pointerId, e.clientX, e.clientY)) {
+              e.currentTarget.setPointerCapture(e.pointerId);
+            }
+          }}
+          onPointerMove={(e) => {
+            e.stopPropagation();
+            touchAimMove(e.pointerId, e.clientX, e.clientY);
+          }}
+          onPointerUp={(e) => {
+            e.stopPropagation();
+            touchAimEnd(e.pointerId, e.clientX, e.clientY);
+            if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+          }}
+          onPointerCancel={(e) => touchAimAbort(e.pointerId)}
+          onLostPointerCapture={(e) => touchAimAbort(e.pointerId)}
+          onContextMenu={(e) => e.preventDefault()}
+        >
+          {has ? "Throw" : "Tackle"}
+        </button>
+      </div>
+    </>
   );
 }
 

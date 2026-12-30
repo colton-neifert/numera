@@ -1,3 +1,4 @@
+import { endActiveKneeBall } from "./world3d/kneeBallLive";
 import { grantedMax, normStaminaMax } from "./stamina";
 import { skipArm, yearsGone } from "./timeSkip";
 import { drinkFast, isDrink } from "./world3d/ranchRules";
@@ -318,6 +319,7 @@ export function shieldFacing(sx: number, sz: number) {
 }
 
 function sendHomeFromDeath() {
+  endActiveKneeBall("death");
   live.passedOut = true;
   live.wakeHome = true;
   live.wakeT = 0;
@@ -912,6 +914,7 @@ export const useGame = create<GameStore>()(
         }
         if (hp <= 0) {
           if (splitCoop.on) {
+            endActiveKneeBall("death");
             damageSplit("p1", 9999);
             sfx.over();
             set({ hp: 0, combat: null, doorQuiz: null });

@@ -7,6 +7,7 @@ import {
   browCardGeo, eyeCardGeo, eyeOrient, faceAt, hairPaint, headPoint, heroBrowMap, heroEyeMap, heroGeos, IRIS_PX, lath, legPt, patch, sm, sweep, torsoPt, V, weaveTex,
 } from "./heroProposal";
 import { live } from "../live";
+import { applyFolkKneel, type FolkKneel } from "../kneeGround";
 import { getLifePose, type LifePose } from "../npcLifePose";
 import { dismountCurve, lieCrossedCurve, mountCurve, swimCurve } from "../npcLifeRules";
 
@@ -1312,7 +1313,7 @@ const _m = new THREE.Matrix4(), _m2 = new THREE.Matrix4(), _v = new THREE.Vector
 const _qc = new THREE.Quaternion();
 const ZA = V(0, 0, 1), YA = V(0, 1, 0), XA = V(1, 0, 0);
 
-export function FolkRig({ spec, refs, link, lift, talking, sleep, hideRoot, moodId }: { spec: FolkSpec; refs: FolkRefs; link: RefObject<FolkLink>; lift: G3; talking?: boolean; sleep?: { current: boolean }; hideRoot: G3; moodId?: string }) {
+export function FolkRig({ spec, refs, link, lift, talking, sleep, hideRoot, moodId, kneel }:  { spec: FolkSpec; refs: FolkRefs; link: RefObject<FolkLink>; lift: G3; talking?: boolean; sleep?: { current: boolean }; hideRoot: G3; moodId?: string; kneel?: FolkKneel }) {
   const built = useMemo(() => buildFolk(spec), [spec]);
   const rig = useMemo(() => {
     const bones = built.rest.map((_, j) => {
@@ -1412,6 +1413,7 @@ export function FolkRig({ spec, refs, link, lift, talking, sleep, hideRoot, mood
       b[J.foreL + i]!.quaternion.multiply(_qc.setFromAxisAngle(XA, spec.elbow[i]! + sw * 1.5));
       b[J.handL + i]!.quaternion.multiply(_qc.setFromAxisAngle(YA, (i === 0 ? 1 : -1) * HAND_TWIST * 0.8)).multiply(_qc.setFromAxisAngle(XA, 0.32 + sw * 2));
     }
+    if (kneel && place.current) applyFolkKneel(kneel, rig.group, b, place.current);
     // Free-living villager pose overlay (smoothly blended; never touches actors.tsx).
     // Only villagers that have (or just had) a free-living pose touch the root bone, so every other villager keeps
     // exactly the root it had before.

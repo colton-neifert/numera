@@ -5,6 +5,7 @@ import { atmo } from "../lush/atmo";
 import { handGeo, handNailGeo } from "./softBody";
 import { solveTwoBone } from "../heavySword";
 import { live } from "../live";
+import { beginVisibleKnee, endVisibleKnee, registerVisibleKneeHero, visibleKneeRegistered, type HeroKneeRefs } from "../kneeHeroPose";
 import { harpPluck, pluckAge, pluckFlick } from "../../harpPluck";
 import { reachBackPose } from "../reachBack";
 import { climbLimbs, climbState } from "../climbLimbs";
@@ -2229,7 +2230,33 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
   const ownFace = useMemo(() => (isP2 ? newHeroFace() : null), [isP2]);
   const activeFace = ownFace ?? heroFace;
   const kneeOn = useRef(false);
+  const kneeRig = useRef<(() => void) | null>(null);
+  const kneeSource = useRef<THREE.Group | null>(null);
+  const kneeVisible = () => registerVisibleKneeHero(refs.root.current!, refs as unknown as HeroKneeRefs, () => ({
+    root, torso: J.torso, head: J.head, arm: J.arm, fore: J.fore, hand: J.hand,
+    leg: J.leg, shin: J.shin, boot: J.boot, open: J.open, fist: J.fist, mudra: J.mudra, cap: J.cap,
+    shoulders: P.arm.map((a) => new THREE.Vector3(a.sh.x - P.waist.x, a.sh.y - P.waist.y, a.sh.z - P.waist.z)),
+    mounts: [mHand, mBow, mFore, mBack, mStow, mSheath],
+  }));
+  const kneeVisibleRef = useRef(kneeVisible);
+  kneeVisibleRef.current = kneeVisible;
+  useLayoutEffect(() => () => {
+    kneeRig.current?.();
+    kneeRig.current = null;
+    kneeSource.current = null;
+  }, []);
+  const syncKneeRegistration = () => {
+    if (puppet || isP2 || lookCtx?.plainLook) return;
+    const source = refs.root.current;
+    if (source === kneeSource.current && kneeRig.current && visibleKneeRegistered(source)) return;
+    kneeRig.current?.();
+    kneeRig.current = null;
+    kneeSource.current = source;
+    if (source) kneeRig.current = kneeVisibleRef.current();
+  };
   useFrame((_, dtFrame) => {
+    syncKneeRegistration();
+    beginVisibleKnee(kneeSource.current);
     // NUM-93: a puppet never steps Player 1's face or reads Player 1's live state; NUM-131 real P2 uses its own face state.
     const live = puppet ? PUPPET_LIVE : liveOf();
     if (!puppet) {
@@ -2507,6 +2534,8 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
       }
       if (m) m.visible = zen;
     }
+    // NUM-186: the visible hero ends on the same kneeling pose, with his own knees on the pitch.
+    if (kneeSource.current) endVisibleKnee(kneeSource.current);
   });
   const at = (p: THREE.Vector3, parent?: THREE.Vector3): [number, number, number] => (parent ? [p.x - parent.x, p.y - parent.y, p.z - parent.z] : [p.x, p.y, p.z]);
   const back = (p: THREE.Vector3): [number, number, number] => [-p.x, -p.y, -p.z];

@@ -5,6 +5,7 @@
  * A short D-pad tap keeps its old job (left / right cycle items, down sits, up taps are the Xbox escape).
  */
 import { live } from "./world3d/live";
+import { kneeLive } from "./world3d/kneeBallLive";
 import { useGame } from "./store";
 import { GEAR, ownedGear, RARITY_COLOR, equippedGear } from "./heroGear";
 import { selectWeapon, equipBladeCheck, equipShieldCheck, meleeGear, bowGear, putAwayGear } from "./weaponWear";
@@ -110,6 +111,7 @@ function setPaused(on: boolean) {
 }
 
 export function openQuick(cat: QuickCat) {
+  if (kneeLive.playing) return;
   if (quickSel.open) return;
   if (live.talking || live.paused || live.cine || live.doorMath || live.bazaar) return;
   const list = quickEntries(cat);
