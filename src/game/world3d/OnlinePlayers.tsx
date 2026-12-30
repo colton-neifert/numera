@@ -249,7 +249,6 @@ function RemoteHeroActor({ peerId }: { peerId: string }) {
         if (
           prev.peer?.name === p?.name &&
           prev.peer?.state.micOn === p?.state.micOn &&
-          prev.peer?.state.gender === p?.state.gender &&
           prev.peer?.state.outfit === p?.state.outfit &&
           prev.peer?.state.look.hair === p?.state.look.hair &&
           prev.peer?.state.look.hairStyle === p?.state.look.hairStyle &&
@@ -471,7 +470,6 @@ function RemoteHeroActor({ peerId }: { peerId: string }) {
             <HeroLookCtx.Provider
               value={{
                 look: st.look,
-                gender: st.gender,
                 plainLook: true,
                 outfitOverride: st.outfit || undefined,
                 // NUM-45: the remote player's own age (their saved progress is not sent, only this).

@@ -1,5 +1,5 @@
 import type { HeroLookPick } from "../looks";
-import { BOY_LOOK, GIRL_LOOK } from "../looks";
+import { BOY_LOOK, HAIR_STYLES, type HeroLookPick } from "../looks";
 
 /**
  * NUM-45 Online Multiplayer: pure protocol, room code, friends-only room registry,
@@ -52,7 +52,6 @@ export interface OnlineHeroState {
   rideKind: "" | "horse" | "bike";
   holding: string;
   roomKey: string;
-  gender: "boy" | "girl";
   look: HeroLookPick;
   outfit: string;
   hasSword: boolean;
@@ -151,14 +150,21 @@ function finiteNum(v: unknown, fallback = 0): number {
 }
 
 export function sanitizeHeroState(raw: Partial<OnlineHeroState> | null | undefined): OnlineHeroState {
-  const gender: "boy" | "girl" = raw?.gender === "girl" ? "girl" : "boy";
-  const baseLook = gender === "girl" ? GIRL_LOOK : BOY_LOOK;
+  const baseLook = BOY_LOOK;
   const rawLook = raw?.look && typeof raw.look === "object" ? raw.look : baseLook;
   const look: HeroLookPick = {
     ...baseLook,
     ...rawLook,
     legH: Math.max(0.9, Math.min(1.1, finiteNum((rawLook as Partial<HeroLookPick>).legH, 1))),
   };
+  // Older peers may still send the removed girl hero; render every remote player as the boy hero.
+  if ((raw as { gender?: unknown } | null | undefined)?.gender === "girl") {
+    look.lashes = BOY_LOOK.lashes;
+    look.nose = BOY_LOOK.nose;
+    look.blush = BOY_LOOK.blush;
+    look.blushAmt = BOY_LOOK.blushAmt;
+  }
+  if (!HAIR_STYLES.some((h) => h.id === look.hairStyle)) look.hairStyle = BOY_LOOK.hairStyle;
   const rideKind = raw?.rideKind === "horse" || raw?.rideKind === "bike" ? raw.rideKind : "";
   return {
     x: finiteNum(raw?.x, 0),
@@ -181,7 +187,6 @@ export function sanitizeHeroState(raw: Partial<OnlineHeroState> | null | undefin
     rideKind,
     holding: typeof raw?.holding === "string" ? raw.holding.slice(0, 24) : "sword",
     roomKey: typeof raw?.roomKey === "string" ? raw.roomKey.slice(0, 64) : "meadow||surface",
-    gender,
     look,
     outfit: typeof raw?.outfit === "string" ? raw.outfit.slice(0, 32) : "",
     hasSword: raw?.hasSword !== false,
