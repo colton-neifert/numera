@@ -1,7 +1,3 @@
-/**
- * NUM-187: old-map lettering and label placement for the world map.
- * Lands and natural places are written in cursive; towns and stations in upright serif capitals.
- */
 import { MAP_CAPS, MAP_CURSIVE, mapFontsReady } from "./worldMapFonts";
 
 export type LabelStyle = "region" | "cursive" | "town" | "station";
@@ -17,9 +13,11 @@ export type MapLabel = {
   /** Lower goes first and keeps its favourite spot. */
   priority?: number;
   prefer?: "below" | "above" | "left" | "right" | "center";
+  /** Own symbol that the name sits beside. */
+  anchor?: Box;
 };
 
-export type Box = { x0: number; y0: number; x1: number; y1: number };
+export type Box = { x0: number; y0: number; x1: number; y1: number; weight?: number };
 
 const INK = "rgba(48, 31, 14, 0.98)";
 const INK_SEA = "rgba(40, 34, 24, 0.96)";
@@ -33,9 +31,9 @@ export function labelFont(style: LabelStyle, size: number) {
   const ok = mapFontsReady();
   if (script(style)) {
     const fontSize = Math.round(size * (style === "region" ? 1.65 : 1.5));
-    return ok ? String(fontSize) + ' "' + MAP_CURSIVE + '", cursive' : "italic " + Math.round(size * 1.15) + "px serif";
+    return ok ? String(fontSize) + 'px "' + MAP_CURSIVE + '", cursive' : "italic " + Math.round(size * 1.15) + "px serif";
   }
-  return ok ? String(Math.round(size)) + ' "' + MAP_CAPS + '", serif' : "bold " + Math.round(size * 0.9) + "px serif";
+  return ok ? String(Math.round(size)) + 'px "' + MAP_CAPS + '", serif' : "bold " + Math.round(size * 0.9) + "px serif";
 }
 
 export function labelSize(style: LabelStyle, dpr: number, small: boolean) {
@@ -49,12 +47,6 @@ function overlaps(a: Box, b: Box, pad = 0) {
   return a.x0 < b.x1 + pad && a.x1 > b.x0 - pad && a.y0 < b.y1 + pad && a.y1 > b.y0 - pad;
 }
 
-function overlapArea(a: Box, b: Box) {
-  const w = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
-  const h = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
-  return w > 0 && h > 0 ? w * h : 0;
-}
-
 /** Is a screen point inside the projected map quad? */
 function inQuad(px: number, py: number, q: { x: number; y: number }[]) {
   let inside = false;
@@ -66,18 +58,30 @@ function inQuad(px: number, py: number, q: { x: number; y: number }[]) {
 }
 
 function boxInQuad(b: Box, q: { x: number; y: number }[], zoomed: boolean) {
-  if (zoomed) return true;
-  const m = 8;
+  const m = zoomed ? 0 : 8;
+  // When zoomed, a map edge still must not cut through a name if that edge is on screen.
+  if (zoomed) {
+    const inside = (x: number, y: number) => inQuad(x, y, q);
+    return inside(b.x0, b.y0) && inside(b.x1, b.y0) && inside(b.x0, b.y1) && inside(b.x1, b.y1);
+  }
   return (
     inQuad(b.x0 - m, b.y0 - m, q) && inQuad(b.x1 + m, b.y0 - m, q) && inQuad(b.x0 - m, b.y1 + m, q) && inQuad(b.x1 + m, b.y1 + m, q)
   );
 }
 
-export type PlacedLabel = MapLabel & { lx: number; ly: number; box: Box; size: number; angle: number; curve: number };
+type Part = { part: string; x: number; y: number; angle: number };
+export type PlacedLabel = MapLabel & { lx: number; ly: number; box: Box; size: number; angle: number; curve: number; parts?: Part[] };
 
 /** Split cursive names into whole words so joined letters stay joined along a gentle curve. */
-function glyphs(g: CanvasRenderingContext2D, text: string, curve: number) {
-  const parts = curve ? text.split(" ") : [text];
+function glyphs(g: CanvasRenderingContext2D, text: string, curve: number, stacked = false, size = 14): Part[] {
+  const words = text.split(" ");
+  if (stacked && words.length > 1) {
+    const split = Math.ceil(words.length / 2);
+    const lines = [words.slice(0, split).join(" "), words.slice(split).join(" ")];
+    const lineH = size;
+    return lines.map((part, i) => ({ part, x: 0, y: (i - 0.5) * lineH, angle: 0 }));
+  }
+  const parts = curve ? words : [text];
   const width = g.measureText(text).width;
   let prefix = "";
   return parts.map((part) => {
@@ -90,8 +94,55 @@ function glyphs(g: CanvasRenderingContext2D, text: string, curve: number) {
   });
 }
 
+type Grid = { hit: (b: Box) => number };
+
+/** Spatial buckets with exact rectangle checks. */
+function makeGrid(boxes: Box[], cw: number, ch: number, dpr: number, countArea = false): Grid {
+  const cell = Math.max(24, 32 * dpr);
+  const w = Math.max(1, Math.ceil(cw / cell)), h = Math.max(1, Math.ceil(ch / cell));
+  const buckets: number[][] = Array.from({ length: w * h }, () => []);
+  const clampX = (x: number) => Math.max(0, Math.min(w - 1, Math.floor(x / cell)));
+  const clampY = (y: number) => Math.max(0, Math.min(h - 1, Math.floor(y / cell)));
+  boxes.forEach((b, i) => {
+    if (b.x1 < 0 || b.y1 < 0 || b.x0 > cw || b.y0 > ch) return;
+    for (let y = clampY(b.y0); y <= clampY(b.y1); y++)
+      for (let x = clampX(b.x0); x <= clampX(b.x1); x++) buckets[y * w + x]!.push(i);
+  });
+  const seen = new Uint32Array(boxes.length);
+  let stamp = 0;
+  return {
+    hit(b: Box) {
+      stamp++;
+      let area = 0;
+      for (let y = clampY(b.y0); y <= clampY(b.y1); y++) {
+        for (let x = clampX(b.x0); x <= clampX(b.x1); x++) {
+          const ids = buckets[y * w + x]!;
+          for (let j = 0; j < ids.length; j++) {
+            const i = ids[j]!;
+            if (seen[i] === stamp) continue;
+            seen[i] = stamp;
+            const o = boxes[i]!;
+            if (overlaps(b, o)) {
+              if (!countArea) return 1;
+              area += (Math.min(b.x1, o.x1) - Math.max(b.x0, o.x0)) * (Math.min(b.y1, o.y1) - Math.max(b.y0, o.y0)) * (o.weight ?? 1);
+            }
+          }
+        }
+      }
+      return area / (dpr * dpr * 30);
+    },
+  };
+}
+
+function distanceToBox(x: number, y: number, b: Box) {
+  return Math.hypot(Math.max(b.x0 - x, 0, x - b.x1), Math.max(b.y0 - y, 0, y - b.y1));
+}
+
+type Candidate = PlacedLabel & { score: number };
+
 /**
- * Place labels. Obstacles are station markers, village houses, the hero and other symbols.
+ * Place labels beside their own markers. Trees may be cleared locally when clearable is set;
+ * every other marker and symbol is a hard obstacle.
  */
 export function placeLabels(
   g: CanvasRenderingContext2D,
@@ -102,111 +153,198 @@ export function placeLabels(
   small: boolean,
   zoomed: boolean,
   screen: { cw: number; ch: number },
+  trees: Box[] = [],
 ): PlacedLabel[] {
   g.save();
   g.textAlign = "center";
   g.textBaseline = "alphabetic";
-  const placed: PlacedLabel[] = [];
-  const taken: Box[] = [...obstacles];
-  const order = labels.map((l, i) => ({ l, i })).sort((a, b) => (a.l.priority ?? 5) - (b.l.priority ?? 5) || a.i - b.i);
-  for (const { l } of order) {
+  const hard = makeGrid(obstacles, screen.cw, screen.ch, dpr);
+  const woods = makeGrid(trees, screen.cw, screen.ch, dpr, true);
+  const anchored = labels.filter((l) => (l.r ?? 0) > 0 || l.anchor);
+  const cache = new Map<MapLabel, Candidate[]>();
+
+  const candidates = (l: MapLabel): Candidate[] => {
+    const cached = cache.get(l);
+    if (cached) return cached;
+    const out: Candidate[] = [];
     const baseSize = labelSize(l.style, dpr, small);
     let seed = 0;
     for (let i = 0; i < l.text.length; i++) seed = (seed * 31 + l.text.charCodeAt(i)) >>> 0;
     const dir = seed % 2 === 0 ? 1 : -1;
-    const angle = l.style === "region" ? dir * 0.085 : l.style === "cursive" ? dir * 0.065 : 0;
-    let best: { x: number; y: number; box: Box; score: number; size: number; curve: number } | null = null;
-    const scales = l.style === "region" ? [1, 0.9, 0.8] : [1, 0.88, 0.76];
+    const originalAngle = l.style === "region" ? dir * 0.085 : l.style === "cursive" ? dir * 0.065 : 0;
+    const regional = !(l.r ?? 0) && !l.anchor;
+    const scales = l.style === "region" && regional ? [1, 0.9, 0.8, 0.7] : [1, 0.88, 0.78, 0.7];
+    const r = l.r ?? 0;
+    const a: Box = l.anchor ?? { x0: l.x - r, x1: l.x + r, y0: l.y - r, y1: l.y + r };
 
     for (let si = 0; si < scales.length; si++) {
       const size = baseSize * scales[si]!;
       g.font = labelFont(l.style, size);
-      const m = g.measureText(l.text);
-      // Cursive swashes can extend beyond the advance width on either side.
-      const tw = Math.max(m.width, 2 * Math.max(m.actualBoundingBoxLeft ?? 0, m.actualBoundingBoxRight ?? 0)) + 5 * dpr;
-      const curve = l.style === "region" ? -size * 0.16 : 0;
-      const asc = Number.isFinite(m.actualBoundingBoxAscent) ? m.actualBoundingBoxAscent : size * 0.8;
-      const desc = Number.isFinite(m.actualBoundingBoxDescent) ? Math.max(0, m.actualBoundingBoxDescent) : size * 0.22;
-      const bend = Math.max(Math.abs(curve), script(l.style) && l.text.includes(" ") ? size * 0.09 : 0);
-      const top = -asc - bend - 3 * dpr;
-      const bottom = bend + desc + 3 * dpr;
-      const offset = (top + bottom) / 2;
-      const halfW = tw / 2 + 2 * dpr;
-      const halfH = (bottom - top) / 2;
-      const ex = Math.abs(Math.cos(angle)) * halfW + Math.abs(Math.sin(angle)) * halfH;
-      const ey = Math.abs(Math.sin(angle)) * halfW + Math.abs(Math.cos(angle)) * halfH;
-      const r = l.r ?? 0;
-      type Side = "below" | "above" | "left" | "right" | "center" | "diag";
-      const cands: { cx: number; cy: number; side: Side; cost: number }[] = [];
-      const preferred = l.prefer ?? (l.style === "region" && r === 0 ? "center" : "below");
+      const stacks = l.text.includes(" ") ? [false, true] : [false];
+      for (const stacked of stacks) {
+        // Flat lettering is a compact alternative when the original slope does not fit.
+        const angles = originalAngle ? (stacked ? [0] : [originalAngle, 0]) : [0];
+        for (const angle of angles) {
+          const curve = stacked ? 0 : l.style === "region" ? -size * 0.16 : script(l.style) && l.text.includes(" ") ? dir * size * 0.09 : 0;
+          const lineHeight = size * (script(l.style) ? 1.35 : 1.2);
+          const parts = glyphs(g, l.text, curve, stacked, lineHeight);
+          let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+          for (const p of parts) {
+            const m = g.measureText(p.part);
+            const half = m.width / 2;
+            const left = -(Number.isFinite(m.actualBoundingBoxLeft) ? Math.max(half, m.actualBoundingBoxLeft) : half);
+            const right = Number.isFinite(m.actualBoundingBoxRight) ? Math.max(half, m.actualBoundingBoxRight) : half;
+            const asc = Number.isFinite(m.actualBoundingBoxAscent) ? m.actualBoundingBoxAscent : size;
+            const desc = Number.isFinite(m.actualBoundingBoxDescent) ? Math.max(0, m.actualBoundingBoxDescent) : size * 0.25;
+            for (const [u, v] of [[left, -asc], [right, -asc], [left, desc], [right, desc]] as const) {
+              const px = p.x + Math.cos(p.angle) * u - Math.sin(p.angle) * v;
+              const py = p.y + Math.sin(p.angle) * u + Math.cos(p.angle) * v;
+              const rx = Math.cos(angle) * px - Math.sin(angle) * py;
+              const ry = Math.sin(angle) * px + Math.cos(angle) * py;
+              x0 = Math.min(x0, rx); x1 = Math.max(x1, rx);
+              y0 = Math.min(y0, ry); y1 = Math.max(y1, ry);
+            }
+          }
+          const pad = 2 * dpr;
+          const ex = (x1 - x0) / 2 + pad, ey = (y1 - y0) / 2 + pad;
+          const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+          const preferred = l.prefer ?? (regional ? "center" : "below");
+          const shapeCost = si * 9 + (stacked ? 8 : 0) + (angle !== originalAngle && !stacked ? 3 : 0);
+          const add = (cx: number, cy: number, side: string, cost: number) => {
+            const box = { x0: cx - ex, y0: cy - ey, x1: cx + ex, y1: cy + ey };
+            if (box.x0 < 2 || box.y0 < 2 || box.x1 > screen.cw - 2 || box.y1 > screen.ch - 2) return;
+            if (!boxInQuad(box, quad, zoomed) || hard.hit(box)) return;
+            let score = shapeCost + cost + (side === preferred ? 0 : 3);
+            const treeHits = woods.hit(box);
+            score += treeHits * 0.65;
+            if (!regional) {
+              const own = distanceToBox(l.x, l.y, box);
+              const ownAnchor = Math.hypot(
+                Math.max(a.x0 - box.x1, box.x0 - a.x1, 0),
+                Math.max(a.y0 - box.y1, box.y0 - a.y1, 0),
+              );
+              // Reject positions that are far from the named place.
+              if (ownAnchor > 25 * dpr || own > (l.anchor ? 58 : 58) * dpr) return;
+              for (const o of anchored) {
+                if (o === l) continue;
+                const other = distanceToBox(o.x, o.y, box);
+                if (other + 2 * dpr < own) score += 12 + Math.min(30, (own - other) / dpr);
+                // Keep the centre of the writing closer to its own place.
+                const dcOwn = Math.hypot(cx - l.x, (cy - l.y) * 1.15);
+                const dcOther = Math.hypot(cx - o.x, (cy - o.y) * 1.15);
+                if (dcOther < dcOwn) score += 8;
+              }
+            }
+            out.push({ ...l, lx: cx - mx, ly: cy - my, box, size, angle, curve, parts, score });
+          };
 
-      if (preferred === "center") {
-        cands.push({ cx: l.x, cy: l.y, side: "center", cost: 0 });
-      }
-      for (let ring = 0; ring < 5; ring++) {
-        const gap = (4 + ring * 12) * dpr;
-        const ringCost = ring * 9;
-        const add = (cx: number, cy: number, side: Side, cost = 0) => {
-          const pref = side === preferred ? -3 : 0;
-          cands.push({ cx: l.x + cx, cy: l.y + cy, side, cost: ringCost + cost + pref + 3 });
-        };
-        add(0, r + gap + ey, "below");
-        add(0, -r - gap - ey, "above", 1);
-        add(r + gap + ex, 0, "right", 2);
-        add(-r - gap - ex, 0, "left", 2);
-        for (const sy of [1, -1]) {
-          for (const sx of [1, -1]) {
-            add(sx * (r * 0.7 + gap + ex * 0.72), sy * (r * 0.7 + gap + ey), "diag", 4);
-            add(sx * (r + gap + ex), sy * (r * 0.5 + ey * 0.8), "diag", 5);
+          if (regional) {
+            add(l.x, l.y, "center", 0);
+            for (let ring = 1; ring <= 7; ring++) {
+              const radius = ring * 14 * dpr;
+              for (let k = 0; k < 16; k++) {
+                const t = k / 16 * Math.PI * 2;
+                add(l.x + Math.cos(t) * radius * 1.4, l.y + Math.sin(t) * radius, "center", ring * 2.5);
+              }
+            }
+            continue;
+          }
+
+          const midX = (a.x0 + a.x1) / 2, midY = (a.y0 + a.y1) / 2;
+          const aw = (a.x1 - a.x0) / 2, ah = (a.y1 - a.y0) / 2;
+          for (const gap0 of [2.5, 8, 15]) {
+            const gap = gap0 * dpr;
+            const gc = (gap0 - 2.5) * 0.85;
+            for (const shift of [0, -0.3, 0.3, -0.6, 0.6, -0.85, 0.85]) {
+              const off = shift * ex;
+              const sc = Math.abs(shift) * 7;
+              add(midX + off, a.y1 + gap + ey, "below", gc + sc);
+              add(midX + off, a.y0 - gap - ey, "above", gc + sc + 0.7);
+            }
+            for (const shift of [0, -0.55, 0.55, -1, 1]) {
+              const off = shift * Math.max(ey, ah) * 0.8;
+              const sc = Math.abs(shift) * 4;
+              add(a.x1 + gap + ex, midY + off, "right", gc + sc + 1.5);
+              add(a.x0 - gap - ex, midY + off, "left", gc + sc + 1.5);
+            }
+            for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+              add(midX + sx * (aw + gap + ex * 0.55), midY + sy * (ah + gap + ey * 0.65), "diag", gc + 6);
+            }
+            if (l.anchor) {
+              add(l.x, l.y + r + gap + ey, "below", gc);
+              add(l.x, l.y - r - gap - ey, "above", gc);
+            }
           }
         }
       }
-
-      for (const c of cands) {
-        const cx = c.cx, cy = c.cy;
-        const x = cx + Math.sin(angle) * offset;
-        const y = cy - Math.cos(angle) * offset;
-        const box: Box = { x0: cx - ex, y0: cy - ey, x1: cx + ex, y1: cy + ey };
-        let score = c.cost + si * 18;
-        for (const t of taken) {
-          if (overlaps(box, t, dpr)) score += 10000 + overlapArea(box, t) / (dpr * dpr) * 4;
-        }
-        if (!boxInQuad(box, quad, zoomed)) score += 30000;
-        if (box.x0 < 2 || box.y0 < 2 || box.x1 > screen.cw - 2 || box.y1 > screen.ch - 2) score += 30000;
-        if (!best || score < best.score) best = { x, y, box, score, size, curve };
-      }
-      if (best && best.score < 100) break;
     }
-    const b = best!;
-    placed.push({ ...l, lx: b.x, ly: b.y, box: b.box, size: b.size, angle, curve: b.curve });
-    taken.push(b.box);
-  }
+    out.sort((p, q) => p.score - q.score);
+    // Always prefer clear ground over clearing trees, when a nearby clear spot exists.
+    cache.set(l, out);
+    return out;
+  };
 
-  // Search farther for any label still blocked, rather than covering another name or symbol.
-  for (const p of placed) {
-    const others = [...obstacles, ...placed.filter((q) => q !== p).map((q) => q.box)];
-    if (!others.some((o) => overlaps(p.box, o, dpr))) continue;
-    const w = p.box.x1 - p.box.x0, h = p.box.y1 - p.box.y0;
-    const cx0 = (p.box.x0 + p.box.x1) / 2, cy0 = (p.box.y0 + p.box.y1) / 2;
-    let found = false;
-    for (let radius = 8; radius <= 240 && !found; radius += 8) {
-      for (let k = 0; k < 32; k++) {
-        const a = (k / 32) * Math.PI * 2;
-        const cx = p.x + Math.cos(a) * (radius * dpr + w / 2);
-        const cy = p.y + Math.sin(a) * (radius * dpr + h / 2);
-        const box = { x0: cx - w / 2, x1: cx + w / 2, y0: cy - h / 2, y1: cy + h / 2 };
-        if (!boxInQuad(box, quad, zoomed) || box.x0 < 2 || box.y0 < 2 || box.x1 > screen.cw - 2 || box.y1 > screen.ch - 2) continue;
-        if (others.some((o) => overlaps(box, o, dpr))) continue;
-        p.lx += cx - cx0;
-        p.ly += cy - cy0;
-        p.box = box;
-        found = true;
+  type Entry = { l: MapLabel; p: Candidate | null };
+  const order = labels.map((l, i) => ({ l, i })).sort((a, b) => (a.l.priority ?? 5) - (b.l.priority ?? 5) || a.i - b.i).map((v) => v.l);
+
+  const solve = (list: MapLabel[]): Entry[] => {
+    const entries: Entry[] = list.map((l) => ({ l, p: null }));
+    const free = (c: Candidate, ignore?: Entry, ignore2?: Entry) => {
+      for (const e of entries) {
+        if (!e.p || e === ignore || e === ignore2) continue;
+        if (overlaps(c.box, e.p.box, dpr)) return false;
+      }
+      return true;
+    };
+    // Choose a clear candidate unless clearing trees gives a much better nearby position.
+    const choose = (e: Entry, ignore?: Entry) => {
+      let best: Candidate | null = null;
+      for (const c of candidates(e.l)) {
+        if (!free(c, e, ignore)) continue;
+        if (!best) best = c;
         break;
       }
+      return best;
+    };
+    for (const e of entries) e.p = choose(e);
+
+    // A blocked name may move one earlier name to another nearby spot.
+    for (const e of entries) {
+      if (e.p) continue;
+      let best: { c: Candidate; other: Entry; replacement: Candidate; cost: number } | null = null;
+      for (const c of candidates(e.l)) {
+        const conflicts = entries.filter((o) => o !== e && o.p && overlaps(c.box, o.p.box, dpr));
+        if (conflicts.length !== 1) continue;
+        const other = conflicts[0]!;
+        for (const replacement of candidates(other.l)) {
+          if (overlaps(replacement.box, c.box, dpr)) continue;
+          if (!free(replacement, e, other)) continue;
+          const cost = c.score + replacement.score - other.p!.score;
+          if (!best || cost < best.cost) best = { c, other, replacement, cost };
+          break;
+        }
+        if (best && best.cost < 35) break;
+      }
+      if (best) {
+        e.p = best.c;
+        best.other.p = best.replacement;
+      }
+    }
+    return entries;
+  };
+
+  let result = solve(order);
+  const gate = order.find((l) => l.text === "Ringhold Gate");
+  const oak = order.find((l) => l.text === "Oakstead");
+  if (!zoomed && gate && oak) {
+    const crowd = result.filter((e) => e.l !== gate && Math.hypot(e.l.x - oak.x, e.l.y - oak.y) < 180 * dpr);
+    const gateEntry = result.find((e) => e.l === gate);
+    if (!gateEntry?.p || crowd.some((e) => !e.p)) {
+      result = solve(order.filter((l) => l !== gate));
     }
   }
   g.restore();
-  return placed;
+  return result.flatMap((e) => e.p ? [e.p] : []);
 }
 
 /** Draw placed labels in ink with a soft parchment edge. */
@@ -218,7 +356,7 @@ export function drawLabels(g: CanvasRenderingContext2D, placed: PlacedLabel[], d
   for (const p of placed) {
     g.font = labelFont(p.style, p.size);
     const hand = script(p.style);
-    const parts = glyphs(g, p.text, hand && p.text.includes(" ") ? (p.curve || (p.angle < 0 ? -1 : 1) * p.size * 0.09) : 0);
+    const parts = p.parts ?? glyphs(g, p.text, hand && p.text.includes(" ") ? (p.curve || (p.angle < 0 ? -1 : 1) * p.size * 0.09) : 0);
     const paint = (mode: "halo" | "ink") => {
       for (const part of parts) {
         g.save();
@@ -242,9 +380,9 @@ export function drawLabels(g: CanvasRenderingContext2D, placed: PlacedLabel[], d
       }
     };
     const halo: [number, number][] = [
-      [5.5, 0.25],
-      [3.8, 0.48],
-      [2.4, 0.78],
+      [4.2, 0.25],
+      [3.0, 0.48],
+      [2.0, 0.78],
     ];
     for (const [w, a] of halo) {
       g.lineWidth = w * dpr;

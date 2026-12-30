@@ -114,6 +114,28 @@ export function mapUnproject(view: MapView, sx: number, sy: number): { u: number
   return { u: mx + f.W / 2, v: my + f.H / 2 };
 }
 
+/** Project many map boxes with one camera calculation. */
+export function mapBoxProjector(view: MapView): (b: { x0: number; y0: number; x1: number; y1: number }) => { x0: number; y0: number; x1: number; y1: number } {
+  const f = mapFit(view);
+  const centre = rawProject(f.panU, f.panV, f);
+  // The zoomed screen is measured around the projected centre of the base camera.
+  const sx = f.s0 * f.zoom;
+  const ox = f.ox + centre.x * f.s0 - centre.x * sx;
+  const oy = f.oy + centre.y * f.s0 - centre.y * sx;
+  return (b) => {
+    const dt = f.D - (b.y0 - f.H / 2) * f.st;
+    const db = f.D - (b.y1 - f.H / 2) * f.st;
+    const xa = (b.x0 - f.W / 2) / dt, xb = (b.x1 - f.W / 2) / dt;
+    const xc = (b.x0 - f.W / 2) / db, xd = (b.x1 - f.W / 2) / db;
+    return {
+      x0: ox + Math.min(xa, xb, xc, xd) * sx,
+      x1: ox + Math.max(xa, xb, xc, xd) * sx,
+      y0: oy + (((b.y0 - f.H / 2) * f.ct) / dt) * sx,
+      y1: oy + (((b.y1 - f.H / 2) * f.ct) / db) * sx,
+    };
+  };
+}
+
 /** Keep the zoomed, tilted map covering the original map area (also on tall phone screens). */
 export function clampPan(view: MapView): { panU: number; panV: number } {
   const W = view.W, H = view.H;

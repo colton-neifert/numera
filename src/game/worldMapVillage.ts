@@ -3,6 +3,16 @@ import { inkHouse } from "./worldMapInkHouses";
 
 export const OAKSTEAD = { x: 0, z: -108 } as const;
 
+export const OAKSTEAD_HOUSES: [number, number, string, boolean?][] = [
+    [-22, -12, "#b85335"],
+    [-8, -17, "#c46a3c", true],
+    [8, -14, "#a94d36"],
+    [23, -9, "#b85335"],
+    [-17, 6, "#c46a3c"],
+    [19, 8, "#a94d36"],
+    [1, 3, "#b85335"],
+  ];
+
 type Point = { x: number; y: number };
 
 /** A compact village symbol centred on the real Oakstead green; never follows or moves the player. */
@@ -11,15 +21,7 @@ export function drawOakstead(g: CanvasRenderingContext2D, p: Point, hero: Point,
   const k = dpr * fit * Math.min(1.65, 1 + Math.max(0, zoom - 1) * 0.22);
 
   // NUM-187: a small cluster of houses (not a ring), a bit bigger, set around the green.
-  const houses: [number, number, string][] = [
-    [-22, -12, "#b85335"],
-    [-8, -17, "#c46a3c"],
-    [8, -14, "#a94d36"],
-    [23, -9, "#b85335"],
-    [-17, 6, "#c46a3c"],
-    [19, 8, "#a94d36"],
-    [1, 3, "#b85335"],
-  ];
+  const houses = OAKSTEAD_HOUSES;
   g.save();
   // NUM-187: tiny side-on ink houses instead of the coloured ring.
   const roofs = ["#b98a55", "#a87a4a", "#c2965f"];

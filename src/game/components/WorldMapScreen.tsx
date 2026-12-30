@@ -12,20 +12,20 @@ import { live } from "../world3d/live";
 import { fieldHeight, pathU, standingInWater, VX, VZ, VR, VILLAGE_LOTS, vWorld } from "../world3d/field";
 import { CITY, CITY_R, CITY_NAME, GATES, PLAZA_R } from "../world3d/cityShape";
 import { ALDERHAVEN_SITE, NAMED_ISLANDS, SEA_Y, coastQ, coreKeep, islandBiome, islandMacro, snowW, vnoise } from "../world3d/island/islandShape";
-import { drawPeak, fitPeakToLand } from "../worldMapArt";
+import { drawPeak, fitPeakToLand, peakShape } from "../worldMapArt";
 import { drawDottedPathRuns, drawInkRiversAndPaths, drawInkCoast, parchmentLand, parchmentWater } from "../worldMapInk";
 import { mapTrails } from "../worldMapTrails";
 import { inkHouse } from "../worldMapInkHouses";
 import { drawCompassRose, drawInnSymbol, drawSeaSerpent, drawVolcanoSymbol } from "../worldMapSymbols";
-import { drawMeadowDetail, drawOakstead, heroNearOakstead, OAKSTEAD } from "../worldMapVillage";
-import { buildMapFeatures, clampPan, mapFit, mapProject, mapUnproject, type MapView } from "../worldMapView";
+import { drawMeadowDetail, drawOakstead, heroNearOakstead, OAKSTEAD, OAKSTEAD_HOUSES } from "../worldMapVillage";
+import { buildMapFeatures, clampPan, mapFit, mapBoxProjector, mapProject, mapUnproject, type MapView } from "../worldMapView";
 import { useGame } from "../store";
 import { MAP_BOUNDS, mapMarkers, worldToMap } from "../worldMapRules";
 import { closeWorldMap, selectMapPoint, setMapStickNavigation, subscribeWorldMap, toggleWorldMap, travelToHovered, worldMap } from "../worldMap";
 import { attachMapControls, followMapCursor } from "../worldMapControls";
 import { mapStations } from "../worldMapRules";
 import { loadMapFonts, mapFontEpoch } from "../worldMapFonts";
-import { drawLabels, placeLabels, type Box, type MapLabel } from "../worldMapLabels";
+import { boxesOverlap, drawLabels, placeLabels, type Box, type MapLabel, type PlacedLabel } from "../worldMapLabels";
 
 const MPP = 15; // NUM-187: metres per baked pixel (~614 x 467) so trees, shores and ridges stay crisp when zoomed.
 const B = MAP_BOUNDS;
@@ -44,6 +44,17 @@ let bakeK: Uint8Array | null = null;
 let bakeRow = 0;
 let baked: HTMLCanvasElement | null = null;
 let bakeVersion = 0;
+/** Baked symbols in flat map pixels, projected whenever names are laid out. */
+let bakedSymbols: Box[] = [];
+let bakedTrees: Box[] = [];
+let clearableBounds: Box[] = [];
+let clearableIds: number[] = [];
+type Decoration = { draw: () => void; box: Box; tree: number };
+let decorations: Decoration[] = [];
+let redrawClearings: ((removed: Set<number>) => HTMLCanvasElement) | null = null;
+let clearedKey = "";
+let clearedCanvas: HTMLCanvasElement | null = null;
+let clearingRetry = false;
 
 /** NUM-187: zoom / pan of the tilted map view (1 = whole map). */
 export const mapView = { zoom: 1, panU: W / 2, panV: H / 2 };
@@ -353,7 +364,7 @@ function drawCastle(g: CanvasRenderingContext2D, px: number, py: number) {
 }
 
 function illustrate(c: HTMLCanvasElement) {
-  const g = c.getContext("2d")!;
+  let g = c.getContext("2d")!;
   const feat = buildMapFeatures((x, z) => (coreKeep(x, z) > 0.01 ? fieldHeight(x, z) : islandMacro(x, z)), VILLAGE_LOTS.map((l) => vWorld(l.ox, l.oz)));
   // Shoreline shading: just off the light shallow shelf, a slightly deeper band gives the coast depth.
   const img = g.getImageData(0, 0, W, H);
@@ -398,6 +409,19 @@ function illustrate(c: HTMLCanvasElement) {
     }
   }
   const basePixels = new Uint8ClampedArray(d);
+  bakedSymbols = [];
+  bakedTrees = [];
+  clearableBounds = [];
+  clearableIds = [];
+  decorations = [];
+  clearedKey = "";
+  clearedCanvas = null;
+  const symbol = (x: number, y: number, x0: number, y0: number, x1: number, y1: number) => {
+    bakedSymbols.push({ x0: x + x0, y0: y + y0, x1: x + x1, y1: y + y1 });
+  };
+  const treeSymbol = (x: number, y: number, x0: number, y0: number, x1: number, y1: number) => {
+    bakedTrees.push({ x0: x + x0, y0: y + y0, x1: x + x1, y1: y + y1 });
+  };
   const ground = (i: number, j: number) => {
     const idx = (j + HALO) * GW + i + HALO;
     const x = B.x0 + (i + 0.5) * SX, z = B.z0 + (j + 0.5) * SZ;
@@ -429,28 +453,77 @@ function illustrate(c: HTMLCanvasElement) {
       g.fill();
     }
   }
-  for (const t of feat.trees) drawTree(g, mpx(t.x), mpz(t.z), t.kind, t.s, t.tone);
+  const bareGround = document.createElement("canvas");
+  bareGround.width = W;
+  bareGround.height = H;
+  bareGround.getContext("2d")!.drawImage(c, 0, 0);
+  for (const t of feat.trees) {
+    const x = mpx(t.x), y = mpz(t.z), k = 5.4 * t.s;
+    const draw = () => drawTree(g, x, y, t.kind, t.s, t.tone);
+    draw();
+    treeSymbol(x, y, -k * 0.62 - 0.5, -k * (t.kind === "leaf" ? 1.2 : 1.28) - 0.5, k * 0.62 + 0.5, k * 0.1 + 0.5);
+    const id = clearableBounds.length;
+    const box = bakedTrees[bakedTrees.length - 1]!;
+    clearableBounds.push(box);
+    clearableIds.push(id);
+    decorations.push({ draw, box, tree: id });
+  }
   const houses = feat.houses.filter((hs) => hs.town !== "oakstead").map((hs) => ({ ...hs }));
   // NUM-187: Alderhaven as a small ink village just beside its marker.
   const alder: [number, number, number][] = [[-62, -6, 1.25], [-46, 6, 1.6], [-58, 18, 1.15], [50, -10, 1.2], [66, 2, 1.3], [54, 16, 1.15]];
   for (const [dx, dz, sc] of alder) houses.push({ x: ALDERHAVEN_SITE.x + dx, z: ALDERHAVEN_SITE.z + dz, s: sc, roof: "#b98a55", town: "alderhaven" });
   type Item = { z: number; draw: () => void };
   const items: Item[] = [];
-  for (const hs of houses) items.push({ z: hs.z, draw: () => drawHouse(g, mpx(hs.x), mpz(hs.z), hs.s, hs.roof) });
-  items.push({ z: feat.castle.z, draw: () => drawCastle(g, mpx(feat.castle.x), mpz(feat.castle.z)) });
-  for (const p of feat.peaks) items.push({ z: p.z, draw: () => {
+  const extraItems: Decoration[] = [];
+  for (const hs of houses) {
+    const x = mpx(hs.x), y = mpz(hs.z), sc = Math.max(0.7, hs.s * 0.95);
+    const draw = () => drawHouse(g, x, y, hs.s, hs.roof);
+    items.push({ z: hs.z, draw });
+    extraItems.push({ draw, box: { x0: x - 5 * sc, y0: y + 1.5 * sc - 9.5 * sc, x1: x + 5 * sc, y1: y + 1.5 * sc + sc }, tree: -1 });
+  }
+  {
+    const draw = () => drawCastle(g, mpx(feat.castle.x), mpz(feat.castle.z));
+    const x = mpx(feat.castle.x), y = mpz(feat.castle.z) + 4;
+    items.push({ z: feat.castle.z, draw });
+    extraItems.push({ draw, box: { x0: x - 21, y0: y - 46, x1: x + 22, y1: y + 2 }, tree: -1 });
+  }
+  for (const e of extraItems) bakedSymbols.push(e.box);
+  for (const p of feat.peaks) {
     const fit = fitPeakToLand(p, (dx, dy) => {
       const i = Math.floor(mpx(p.x) + dx), j = Math.floor(mpz(p.z) + dy);
       return i >= 0 && j >= 0 && i < W && j < H && landMask[j * W + i] === 1;
     });
-    g.save();
-    g.translate(mpx(p.x), mpz(p.z));
-    g.scale(fit, fit);
-    drawPeak(g, 0, 0, p);
-    g.restore();
-  } });
+    const draw = () => {
+      g.save();
+      g.translate(mpx(p.x), mpz(p.z));
+      g.scale(fit, fit);
+      drawPeak(g, 0, 0, p);
+      g.restore();
+    };
+    items.push({ z: p.z, draw });
+    const { width, height } = peakShape(p);
+    const x = mpx(p.x), y = mpz(p.z);
+    const id = clearableBounds.length;
+    const box = { x0: x - width * fit, y0: y - height * 1.2 * fit, x1: x + width * fit, y1: y + height * 0.5 * fit };
+    clearableBounds.push(box);
+    extraItems.push({ draw, tree: id, box });
+    // Horizontal bands leave room for names beside the sloping sides.
+    for (let band = 0; band < 4; band++) {
+      const t0 = band / 4, t1 = (band + 1) / 4;
+      const half = width * Math.min(0.72, 0.1 + 0.62 * t1) * fit;
+      bakedTrees.push({ x0: x - half, y0: y + (-height + t0 * height) * fit, x1: x + half, y1: y + (-height + t1 * height + (band === 3 ? height * 0.05 : 0)) * fit, weight: 5 });
+      clearableIds.push(id);
+    }
+  }
   items.sort((a, b) => a.z - b.z);
   for (const it of items) it.draw();
+  {
+    const byDraw = new Map(extraItems.map((e) => [e.draw, e]));
+    for (const it of items) {
+      const e = byDraw.get(it.draw);
+      if (e) decorations.push(e);
+    }
+  }
   const finished = g.getImageData(0, 0, W, H);
   const fd = finished.data;
   for (let n = 0; n < W * H; n++) {
@@ -475,18 +548,93 @@ function illustrate(c: HTMLCanvasElement) {
   }
   g.putImageData(finished, 0, 0);
   // NUM-187: ink symbols. Volcano replaces nothing; it stands on the Ember Peak crater.
-  {
-    const bx = (x: number) => (x - B.x0) / SX;
-    const bz = (z: number) => (z - B.z0) / SZ;
+  const bx = (x: number) => (x - B.x0) / SX;
+  const bz = (z: number) => (z - B.z0) / SZ;
+  const trails = mapTrails((x, z) => {
+    const i = Math.floor((x - B.x0) / SX), j = Math.floor((z - B.z0) / SZ);
+    return i >= 0 && j >= 0 && i < W && j < H && landMask[j * W + i] === 1;
+  });
+  const finishDetails = () => {
     drawVolcanoSymbol(g, bx(-960), bz(800) + 4, 1.05);
-    drawInnSymbol(g, bx(ALDERHAVEN_SITE.x - 46) , bz(ALDERHAVEN_SITE.z + 6) + 22, 0.9);
+    drawInnSymbol(g, bx(ALDERHAVEN_SITE.x - 46), bz(ALDERHAVEN_SITE.z + 6) + 22, 0.9);
     drawCompassRose(g, bx(3300), bz(2700), 1);
     drawSeaSerpent(g, bx(-2600), bz(2300), 1.25);
+    drawDottedPathRuns(g, trails, (x, z) => [(x - B.x0) / SX, (z - B.z0) / SZ], landMask, W, H);
+  };
+  finishDetails();
+  symbol(bx(-960), bz(800) + 4, -15, -21, 15, -12);
+  symbol(bx(-960), bz(800) + 4, -24, -12, 24, 1);
+  symbol(bx(-960), bz(800) + 4, -5, -37, 8, -21);
+  symbol(bx(ALDERHAVEN_SITE.x - 46), bz(ALDERHAVEN_SITE.z + 6) + 22, -8, -16, 11, 1);
+  symbol(bx(3300), bz(2700), -24, -37, 24, 24);
+  symbol(bx(-2600), bz(2300), -42, -37, 31, 17);
+
+  const finalPixels = new Uint8ClampedArray(g.getImageData(0, 0, W, H).data);
+  const preserve = new Uint8Array(W * H);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const n = j * W + i;
+    if (!landMask[n]) preserve[n] = 1;
   }
-  drawDottedPathRuns(g, mapTrails((x, z) => {
-      const i = Math.floor((x - B.x0) / SX), j = Math.floor((z - B.z0) / SZ);
-      return i >= 0 && j >= 0 && i < W && j < H && landMask[j * W + i] === 1;
-    }), (x, z) => [(x - B.x0) / SX, (z - B.z0) / SZ], landMask, W, H);
+  redrawClearings = (removed) => {
+    const out = document.createElement("canvas");
+    out.width = W;
+    out.height = H;
+    const cg = out.getContext("2d")!;
+    cg.drawImage(c, 0, 0);
+    const cuts: Box[] = [];
+    for (const i of removed) {
+      const t = clearableBounds[i]!;
+      cuts.push({ x0: Math.floor(t.x0 - 1), y0: Math.floor(t.y0 - 1), x1: Math.ceil(t.x1 + 1), y1: Math.ceil(t.y1 + 1) });
+    }
+    const active = new Uint8Array(W * H);
+    for (const cut of cuts) {
+      for (let j = Math.max(0, cut.y0); j < Math.min(H, cut.y1); j++)
+        for (let i = Math.max(0, cut.x0); i < Math.min(W, cut.x1); i++) active[j * W + i] = 1;
+    }
+    const original = g;
+    try {
+      g = cg;
+      cg.save();
+      cg.beginPath();
+      for (const cut of cuts) cg.rect(cut.x0, cut.y0, cut.x1 - cut.x0, cut.y1 - cut.y0);
+      cg.clip();
+      cg.drawImage(bareGround, 0, 0);
+      for (const d of decorations) {
+        if (d.tree >= 0 && removed.has(d.tree)) continue;
+        if (!cuts.some((cut) => boxesOverlap(cut, d.box))) continue;
+        d.draw();
+      }
+      finishDetails();
+      cg.restore();
+    } finally {
+      g = original;
+    }
+    const img = cg.getImageData(0, 0, W, H);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const n = j * W + i, o = n * 4;
+      if (!active[n]) continue;
+      if (preserve[n]) {
+        img.data[o] = finalPixels[o]!;
+        img.data[o + 1] = finalPixels[o + 1]!;
+        img.data[o + 2] = finalPixels[o + 2]!;
+        img.data[o + 3] = finalPixels[o + 3]!;
+      } else if (i > 0 && j > 0 && i < W - 1 && j < H - 1 && (!landMask[n - 1] || !landMask[n + 1] || !landMask[n - W] || !landMask[n + W])) {
+        img.data[o] = img.data[o]! * 0.55 + 40 * 0.45;
+        img.data[o + 1] = img.data[o + 1]! * 0.55 + 34 * 0.45;
+        img.data[o + 2] = img.data[o + 2]! * 0.55 + 24 * 0.45;
+      }
+    }
+    cg.putImageData(img, 0, 0);
+    return out;
+  };
+}
+
+function clearedTrees(placed: PlacedLabel[], trees: Box[]): Set<number> {
+  const removed = new Set<number>();
+  trees.forEach((t, i) => {
+    if (placed.some((p) => boxesOverlap(p.box, t))) removed.add(i);
+  });
+  return removed;
 }
 
 function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -635,6 +783,10 @@ export function WorldMapScreen() {
   );
 }
 
+const NEW_TOWN_HOUSES: [number, number, boolean][] = [
+  [-29, -13, false], [-17, -14, true], [-30, 0, true], [-18, 0, false], [-7, -13, false],
+];
+
 /** Current view of the tilted map for a canvas of this size. */
 function villageScale(dpr: number, cw: number, zoom: number) {
   const fit = cw / dpr < 600 ? 0.68 : 1;
@@ -716,7 +868,8 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
   g.imageSmoothingEnabled = true;
   g.imageSmoothingQuality = "high";
   if (!baked) bakeSlice(5000);
-  if (baked) drawTiltedImage(g, baked, view);
+  const usedCleared = clearedCanvas;
+  if (baked) drawTiltedImage(g, clearedCanvas ?? baked, view);
   else {
     g.fillStyle = "#4d6b3c";
     g.fillRect(0, 0, cw, ch);
@@ -734,7 +887,7 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
   {
     const c = P(CITY.x, CITY.z);
     const rr = Math.max(4 * dpr, CITY_R * pxPerM);
-    mapLabels.push({ text: CITY_NAME, x: c.x, y: c.y, style: "town", r: rr * 0.8, priority: 2, prefer: "right" });
+    mapLabels.push({ text: CITY_NAME, x: c.x, y: c.y, style: "town", r: rr + dpr, priority: 0.8, prefer: "right" });
     labelBlocks.push({ x0: c.x - rr, y0: c.y - rr * 0.7, x1: c.x + rr, y1: c.y + rr * 0.7 });
   }
 
@@ -761,19 +914,34 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
       const tw = 100 * dpr;
       if ((view.zoom ?? 1) > 1 && (lp.x < -tw || lp.x > cw + tw || lp.y < -40 * dpr || lp.y > ch + 40 * dpr)) continue;
       const major = ["Westland", "Eastreach", "Frostreach", "The Middle Sound"].includes(lb.text);
-      mapLabels.push({ text: lb.text, x: lp.x, y: lp.y, style: lb.kind === "town" ? "town" : major ? "region" : "cursive", r: lb.kind === "town" ? ar * 0.6 : 0, priority: major ? 0 : lb.kind === "town" ? 2 : 4 });
+      mapLabels.push({ text: lb.text, x: lp.x, y: lp.y, style: lb.kind === "town" ? "town" : major ? "region" : "cursive", r: lb.kind === "town" ? ar * 0.6 : 0, priority: major ? 4 : lb.kind === "town" ? 2 : 3 });
     }
     void ap;
   }
 
   if (baked) drawOakstead(g, P(OAKSTEAD.x, OAKSTEAD.z), P(live.x, live.z), dpr, cw, view.zoom ?? 1, false);
 
-  // New Town: a readable cluster of houses at its actual place, like the Oakstead symbol.
+  // New Town: houses immediately west of its own marker, clear of Wind Cliff to the east.
   if (baked) {
     const nt = P(300, 460);
     const k = villageScale(dpr, cw, view.zoom ?? 1);
-    const houses: [number, number, boolean][] = [[-13, -6, false], [0, -10, true], [13, -5, false], [-17, 6, true], [-3, 3, false], [11, 7, false]];
-    houses.forEach(([x, y, tall], i) => inkHouse(g, nt.x + x * k, nt.y + y * k, k * 1.3, { flip: i % 2 === 0, tall, roofShade: i % 3 === 0 ? "#a96f45" : "#b98a55" }));
+    NEW_TOWN_HOUSES.forEach(([x, y, tall], i) => inkHouse(g, nt.x + x * k, nt.y + y * k, k * 1.3, { flip: i % 2 === 0, tall, roofShade: i % 3 === 0 ? "#a96f45" : "#b98a55" }));
+    // A drawn town marker, distinct from the teal teleport stations.
+    g.save();
+    g.translate(nt.x, nt.y);
+    const mr = 6.5 * dpr;
+    g.beginPath();
+    g.arc(0, 0, mr, 0, Math.PI * 2);
+    g.fillStyle = "#f3e5bd";
+    g.fill();
+    g.lineWidth = 1.6 * dpr;
+    g.strokeStyle = "#3d2a16";
+    g.stroke();
+    g.beginPath();
+    g.arc(0, 0, mr * 0.43, 0, Math.PI * 2);
+    g.fillStyle = "#8b4e2c";
+    g.fill();
+    g.restore();
   }
 
   // Markers: awakened stations and the hero only.
@@ -809,10 +977,10 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
     const natural = /wood|marsh|dunes|isle|island|cay|atoll|canyon/i.test(mk.name) || mk.name === "Pinewood";
     const style = mk.name === "Frostreach" ? "region" : natural ? "cursive" : ["Oakstead", "Alderhaven", "Sunreach", "Far Savanna"].includes(mk.name) ? "town" : "station";
     const prefer = mk.name === "Ember Peak" ? "left" : mk.name === "Hush Wood" ? "above" : mk.name === "Ringhold Gate" ? "right" : mk.name === "Oakstead" ? "above" : mk.name === "Wind Cliff" ? "right" : undefined;
-    // Frostreach keeps its large regional name away from the station, on the open snow to the north.
-    const north = mk.name === "Frostreach" && (view.zoom ?? 1) <= 1 ? P(-450, 1800) : p;
-    mapLabels.push({ text: mk.name, x: north.x, y: north.y, style, r: north === p ? r + 1 * dpr : 0, priority: style === "region" ? 0 : 1, prefer });
-    labelBlocks.push({ x0: p.x - r, y0: p.y - r, x1: p.x + r, y1: p.y + r });
+    const crowded = ["Hush Wood", "Oakstead", "Wind Cliff", "Sunny Dunes", "Duskspire Isle", "Pinewood"].includes(mk.name);
+    const priority = mk.name === "Ringhold Gate" ? 3.5 : crowded ? 1 : 1.5;
+    mapLabels.push({ text: mk.name, x: p.x, y: p.y, style, r: r + dpr, priority, prefer });
+    labelBlocks.push({ x0: p.x - r - dpr, y0: p.y - r - dpr, x1: p.x + r + dpr, y1: p.y + r + dpr });
   }
 
   // Hero arrow, turned with his facing (yaw 0 faces -z = north = up; screen rotation is -yaw).
@@ -860,40 +1028,71 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
   {
     loadMapFonts();
     const stations = markers.filter((m) => m.kind === "station");
-    if (baked && !stations.some((m) => m.name === "Oakstead")) {
-      const op = P(OAKSTEAD.x, OAKSTEAD.z);
-      mapLabels.push({ text: "Oakstead", x: op.x, y: op.y, style: "town", r: 22 * dpr, priority: 2 });
-    }
+    const treeBlocks: Box[] = [];
     {
       const nt = P(300, 460);
       const k = villageScale(dpr, cw, view.zoom ?? 1);
-      labelBlocks.push({ x0: nt.x - 25 * k, y0: nt.y - 20 * k, x1: nt.x + 25 * k, y1: nt.y + 10 * k });
-      if (baked && !stations.some((m) => m.name === "New Town")) {
-        mapLabels.push({ text: "New Town", x: nt.x, y: nt.y - 5 * k, style: "town", r: 17 * k, priority: 0.5, prefer: "left" });
-      }
       const op = P(OAKSTEAD.x, OAKSTEAD.z);
-      labelBlocks.push({ x0: op.x - 31 * k, y0: op.y - 33 * k, x1: op.x + 31 * k, y1: op.y + 6 * k });
-      const rect = (x0: number, z0: number, x1: number, z1: number) => {
-        const a = P(x0, z0), b = P(x1, z1);
-        labelBlocks.push({ x0: Math.min(a.x, b.x), y0: Math.min(a.y, b.y), x1: Math.max(a.x, b.x), y1: Math.max(a.y, b.y) });
-      };
       if (baked) {
-        rect(-1300, 330, -620, 870); // Ember Peak volcano and smoke
-        rect(1710, -555, 2150, -90); // Duskspire castle
-        rect(2560, -560, 2800, -350); // Alderhaven houses
-        rect(2510, -130, 2660, 20); // Alderhaven inn
-        rect(2830, 2180, 3770, 3220); // compass rose
-        rect(-3200, 1920, -2020, 2600); // sea serpent
+        for (const [x, y, tall] of NEW_TOWN_HOUSES) {
+          const hx = nt.x + x * k, hy = nt.y + y * k, hs = k * 1.3;
+          labelBlocks.push({ x0: hx - 5 * hs, y0: hy - (tall ? 9.4 : 6.9) * hs, x1: hx + 5 * hs, y1: hy + hs });
+        }
+        labelBlocks.push({ x0: nt.x - 7.5 * dpr, y0: nt.y - 7.5 * dpr, x1: nt.x + 7.5 * dpr, y1: nt.y + 7.5 * dpr });
+        if (!stations.some((m) => m.name === "New Town")) {
+          mapLabels.push({
+            text: "New Town", x: nt.x, y: nt.y, style: "town", r: 7.5 * dpr, priority: 0.5, prefer: "above",
+            anchor: { x0: nt.x - 36 * k, y0: nt.y - 25 * k, x1: nt.x + 7.5 * dpr, y1: nt.y + 7.5 * dpr },
+          });
+        }
+        for (const [x, y, tall] of OAKSTEAD_HOUSES) {
+          const hx = op.x + x * k, hy = op.y + (y + 6) * k, hs = k * 1.4;
+          labelBlocks.push({ x0: hx - 5 * hs, y0: hy - (tall ? 9.4 : 6.9) * hs, x1: hx + 5 * hs, y1: hy + hs });
+        }
+        if (!stations.some((m) => m.name === "Oakstead")) {
+          mapLabels.push({ text: "Oakstead", x: op.x, y: op.y, style: "town", r: 22 * dpr, priority: 1 });
+        }
+        const projectBox = mapBoxProjector(view);
+        for (const b of bakedSymbols) {
+          const box = projectBox(b);
+          if (box.x1 >= 0 && box.y1 >= 0 && box.x0 <= cw && box.y0 <= ch) labelBlocks.push(box);
+        }
+        for (const b of bakedTrees) {
+          const box: Box = projectBox(b);
+          if (b.weight) box.weight = b.weight;
+          treeBlocks.push(box);
+        }
       }
-    }
+      }
     {
       const cp = P(worldMap.cx, worldMap.cz);
-      labelBlocks.push({ x0: cp.x - 8 * dpr, y0: cp.y - 8 * dpr, x1: cp.x + 8 * dpr, y1: cp.y + 8 * dpr });
+      const cr = (worldMap.hover ? 21 : 15) * dpr;
+      labelBlocks.push({ x0: cp.x - cr, y0: cp.y - cr, x1: cp.x + cr, y1: cp.y + cr });
     }
     const hp = P(live.x, live.z);
-    labelBlocks.push({ x0: hp.x - 16 * dpr, y0: hp.y - 16 * dpr, x1: hp.x + 16 * dpr, y1: hp.y + 14 * dpr });
+    const hs = (heroNearOakstead(hp, P(OAKSTEAD.x, OAKSTEAD.z), dpr, cw, view.zoom ?? 1) ? (cw / dpr < 600 ? 7 : 9) : 15) * dpr + dpr;
+    labelBlocks.push({ x0: hp.x - hs, y0: hp.y - hs, x1: hp.x + hs, y1: hp.y + hs });
     const small = cw / dpr < 600;
-    const placed = placeLabels(g, mapLabels, labelBlocks, corners, dpr, small, (view.zoom ?? 1) > 1, { cw, ch });
+    const placed = placeLabels(g, mapLabels, labelBlocks, corners, dpr, small, (view.zoom ?? 1) > 1, { cw, ch }, treeBlocks);
+    if (baked && redrawClearings && !clearingRetry) {
+      const removed = new Set<number>();
+      for (const i of clearedTrees(placed, treeBlocks)) removed.add(clearableIds[i]!);
+      const key = Array.from(removed).join(",");
+      if (key !== clearedKey) {
+        clearedCanvas = removed.size ? redrawClearings(removed) : null;
+        clearedKey = key;
+      }
+      if (usedCleared !== clearedCanvas) {
+        g.restore();
+        clearingRetry = true;
+        try {
+          draw(g, cw, ch, dpr);
+        } finally {
+          clearingRetry = false;
+        }
+        return;
+      }
+    }
     drawLabels(g, placed, dpr);
   }
   g.restore();
