@@ -314,21 +314,6 @@ function houseClimbTop(h: RoofHouse, x: number, z: number): number {
   return e ? Math.max(old, e.y) : old;
 }
 
-/** NUM-206: true when (x, z) is on the door face, within the doorway, and he is still down at door height. */
-function inDoorway(h: RoofHouse, x: number, z: number, y: number): boolean {
-  const s = roofShapeOf(h);
-  const yaw = (h as { yaw?: number }).yaw ?? 0;
-  const { d } = houseSize(h);
-  const c = Math.cos(yaw), sn = Math.sin(yaw);
-  const lx = (x - h.x) * c - (z - h.z) * sn;
-  const lz = (x - h.x) * sn + (z - h.z) * c;
-  const wallZ = s ? s.wallZ : d / 2;
-  if (lz < wallZ - 1.2) return false; // not on the door side
-  if (Math.abs(lx) > 1.25) return false; // beside the door
-  const base = heightAt(h.x, h.z);
-  return y < base + 2.1; // above the door the wall climbs
-}
-
 /** NUM-89: the trunk classifySolid last named (read right after a "tree" answer). */
 let lastTree: SolidTree | null = null;
 function classifySolid(x: number, z: number, hx = x, hz = z, ux = 0, uz = 0): { top: number; kind: Solid["kind"] } | null {
@@ -349,9 +334,8 @@ function classifySolid(x: number, z: number, hx = x, hz = z, ux = 0, uz = 0): { 
   }
   if (best) {
     if (NO_CLIMB_HOUSE.has(String(best.kind)) || (best as { noClimb?: boolean }).noClimb) return null;
-    // NUM-206 (Kal: climb beside and above the door): only the doorway itself, down at door height, stays an
-    // entrance and is not climbed, so walking into the door still enters the house. Beside it and above it he climbs.
-    if (inDoorway(best, hx, hz, live.y) && inDoorway(best, x, z, live.y)) return null;
+    // NUM-206 (Kal: climb beside and above the door; doors): a closed door is climbed too, also from door height.
+    // Going into the house uses the interact button, so walking up to the door and pushing up starts the climb.
     if (ux || uz) lastFace = houseFace(best, hx, hz, ux, uz);
     lastHouse = best;
     // NUM-206: a house wall is climbed up to the real roof edge at this spot (the gable edge on a side wall is far
