@@ -61,8 +61,8 @@ function gorgeCarve(x: number, z: number) {
 
 const ROCK_LOW = new THREE.Color("#5e564c");
 const ROCK_MID = new THREE.Color("#76706a");
-const ROCK_HI = new THREE.Color("#8e8880");
-const SNOW = new THREE.Color("#f6ead2");
+const ROCK_HI = new THREE.Color("#85837e");
+const UPPER_ROCK = new THREE.Color("#85847e");
 const MOSS = new THREE.Color("#4f6a32");
 const TURF = new THREE.Color("#557a30");
 
@@ -108,8 +108,8 @@ function rangeGeo() {
     paint: ({ cy, ny, rel, rnd, out }) => {
       // Pass 5: soft, jittered height zones (the hard 40 m line read as a painted stripe from afar).
       const j = (rnd - 0.5) * 16;
-      if (cy + j > 68 && ny > 0.35) out.copy(SNOW);
-      else if (cy + j > 60 && ny > 0.6) out.copy(SNOW).lerp(ROCK_HI, 0.25);
+      if (cy + j > 68 && ny > 0.35) out.copy(UPPER_ROCK);
+      else if (cy + j > 60 && ny > 0.6) out.copy(UPPER_ROCK).lerp(ROCK_HI, 0.25);
       else {
         const u = Math.max(0, Math.min(1, (cy + j - 24) / 30));
         out.copy(ROCK_LOW).lerp(ROCK_MID, Math.min(1, u * 1.4)).lerp(ROCK_HI, u * rnd * 0.8);
@@ -130,7 +130,7 @@ function Rocks() {
   useLayoutEffect(() => () => geo.dispose(), [geo]);
   return (
     <mesh geometry={geo} receiveShadow castShadow={live.quality === "high"}>
-      <primitive object={rockDetailMaterial(0.06, 1.4, { strataY: 0.2, warp: 0.09, warpAmp: 4.5, gateXZ: 0.06, gateLo: 0.5, gateHi: 0.72 })} attach="material" />
+      <primitive object={rockDetailMaterial(0.06, 1.4, { natural228: true, strataY: 0.2, warp: 0.09, warpAmp: 4.5, gateXZ: 0.06, gateLo: 0.5, gateHi: 0.72 })} attach="material" />
     </mesh>
   );
 }

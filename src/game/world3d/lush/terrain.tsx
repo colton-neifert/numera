@@ -317,7 +317,7 @@ function stoneFacet(x: number, z: number, y: number, out: THREE.Color) {
   const f = n * 1.7 - Math.floor(n * 1.7);
   out.copy(STONE[i]!).lerp(STONE[j]!, Math.max(0, f - 0.7) * 3.3 * 0.5);
   // Bedding lines + fine grain, darker in cracks.
-  const bed = Math.sin(y * 1.3 + vnoise(x * 0.05, z * 0.05) * 6);
+  const bed = vnoise(x * 0.12 + y * 0.09, z * 0.12 - y * 0.07) * 2 - 1;
   out.multiplyScalar(0.84 + 0.16 * bed + (vnoise(x * 0.6, z * 0.6 + y) - 0.5) * 0.22);
   return out;
 }
@@ -332,9 +332,9 @@ function islandColor(x: number, z: number, y: number, slope: number, out: THREE.
     if (p.wall > 0.08) {
       // Pass 5: beds warped by noise and blended softly (the hard sin threshold read as ruled cardboard stripes).
       const warp = vnoise(x * 0.018 + 4.2, z * 0.018 - 1.3) * 5 + vnoise(x * 0.06, z * 0.06) * 1.2;
-      const band = Math.sin(y * 0.42 + warp);
-      _dc.copy(ISLE_COL.bandCool).lerp(ISLE_COL.bandWarm, band * 0.5 + 0.5);
-      _dc.lerp(ISLE_COL.clay, Math.max(0, vnoise(x * 0.035 - 7, z * 0.035 + 2) - 0.55) * 1.6);
+      const band = vnoise(x * 0.04 + warp * 0.12, z * 0.04 + y * 0.035);
+      _dc.copy(ISLE_COL.bandCool).lerp(ISLE_COL.bandWarm, band);
+      _dc.lerp(ISLE_COL.rockDark, Math.max(0, vnoise(x * 0.035 - 7, z * 0.035 + 2) - 0.55) * 1.6);
       out.lerp(_dc, p.wall * 0.42);
     }
     if (p.snow > 0.02) out.lerp(ISLE_COL.snow, p.snow * 0.95);
@@ -716,6 +716,17 @@ function groundMaterial(level: number, shared: Shared) {
             }
           }
           float snowK = 1.0 - smoothstep(0.72, 0.86, lum); // leave snow alone
+          // NUM-228: smoothed vertex steepness misses much of a narrow mesa or cliff face.
+          // Paint the actual steep faces as rock, without changing geometry or collision.
+          vec3 natCross228 = cross(dFdx(vLushPos), dFdy(vLushPos));
+          float natUp228 = abs(natCross228.y) / max(length(natCross228), 0.0000001);
+          float natFace228 = 1.0 - natUp228;
+          float natSlope228 = max(vLushSteep * 0.85, natFace228 * 0.8 + vLushSteep * 0.2);
+          float natRock228 = smoothstep(0.14, 0.32, natSlope228);
+          // Keep gentle green hillside transitions; dry tan slopes expose rock sooner.
+          float natDry228 = smoothstep(0.015, 0.09, diffuseColor.r - diffuseColor.g);
+          float natGray228 = 1.0 - smoothstep(0.015, 0.06, diffuseColor.g - diffuseColor.r);
+          stS = max(stS, natRock228 * max(natDry228, natGray228 * 0.85));
           if (stS > 0.12) {
             // Height above the lowest ground nearby: the foot line is level and soft, not the grid's saw-tooth.
             float above = vLushPos.y - vLushCliff.y;
@@ -726,8 +737,8 @@ function groundMaterial(level: number, shared: Shared) {
             // Rock: broad wavy beds by height (warped slowly along the wall), soft grit across the face.
             float bw = lushNoise(wp * 0.021 + 3.1) * 4.0 + lushNoise(wp * 0.006) * 3.0;
             float bandR = lushNoise(vec2(bw * 0.7, vLushPos.y * 0.09 + bw * 0.35)); // NUM-228: irregular tone drift, no ruled beds
-            float bed = lushNoise(vec2(lushNoise(wp * 0.04) * 5.0, vLushPos.y * 0.55 + lushNoise(wp * 0.05) * 2.0));
-            vec3 rockC = mix(vec3(0.40, 0.375, 0.34), vec3(0.47, 0.40, 0.32), bandR);
+            float bed = lushNoise(wp * 0.18 + vec2(vLushPos.y * 0.13, -vLushPos.y * 0.11));
+            vec3 rockC = mix(vec3(0.30, 0.30, 0.295), vec3(0.34, 0.315, 0.285), bandR);
             // Run 313: faceted coloured stone. Layered beds (rows by height) split by irregular vertical joints into
             // chunky blocks; each block picks warm sandstone, rust, cool slate or ochre, with a soft darker joint.
             {
@@ -737,11 +748,12 @@ function groundMaterial(level: number, shared: Shared) {
               vec3 cp = vec3(along * 0.045, vLushPos.y * 0.06, 0.0);
               float w1 = lushNoise(vec2(along * 0.05 + vLushPos.y * 0.03, vLushPos.y * 0.07 - along * 0.02));
               float w2 = lushNoise(vec2(along * 0.11 - 3.0, vLushPos.y * 0.13 + along * 0.04));
-              float hb = clamp(w1 * 0.65 + w2 * 0.35 + (lushNoise(cp.xy * 2.3 + 7.0) - 0.5) * 0.25, 0.0, 1.0);
-              vec3 blk = hb < 0.3 ? vec3(0.40, 0.385, 0.36) : (hb < 0.52 ? vec3(0.36, 0.32, 0.27) : (hb < 0.72 ? vec3(0.46, 0.445, 0.42) : (hb < 0.88 ? vec3(0.43, 0.39, 0.33) : vec3(0.33, 0.33, 0.34))));
-              blk *= 0.9 + w2 * 0.2;
-              float patchEdge = 1.0 - smoothstep(0.0, 0.06, abs(w1 - 0.5));
-              rockC = mix(rockC, blk, 0.62) * (0.9 + 0.1 * (1.0 - patchEdge));
+              float natPatch228 = clamp(w1 * 0.65 + w2 * 0.35 + (lushNoise(cp.xy * 2.3 + 7.0) - 0.5) * 0.25, 0.0, 1.0);
+              vec3 blk = mix(vec3(0.21, 0.205, 0.195), vec3(0.39, 0.38, 0.36), smoothstep(0.18, 0.82, natPatch228));
+              blk = mix(blk, vec3(0.27, 0.235, 0.20), smoothstep(0.5, 0.8, w2) * 0.45);
+              float natCrackLine228 = abs(w1 - 0.5 + (w2 - 0.5) * 0.18);
+              float patchEdge = (1.0 - smoothstep(0.008, 0.035, natCrackLine228)) * smoothstep(0.38, 0.68, w2);
+              rockC = mix(rockC, blk, 0.72) * (1.0 - 0.27 * patchEdge);
             }
             float grit = mix(lushNoise(vec2(pB.x * 0.9, vLushPos.y * 2.2)), lushNoise(vec2(pA.x * 0.9, vLushPos.y * 2.2)), wx);
             rockC *= (0.84 + grit * 0.2 + broad * 0.12) * (1.04 - bed * 0.16);
@@ -749,6 +761,11 @@ function groundMaterial(level: number, shared: Shared) {
             float lichen = smoothstep(0.62, 0.8, broad + (fine - 0.5) * 0.4);
             rockC = mix(rockC, vec3(0.36, 0.40, 0.27), lichen * 0.35 * (1.0 - volcK));
             rockC *= mix(vec3(1.0), vec3(0.56, 0.45, 0.39), volcK);
+            float natMossN228 = lushNoise(wp * 0.13 + vec2(vLushPos.y * 0.07, -vLushPos.y * 0.05));
+            float natLow228 = 1.0 - smoothstep(2.0, 13.0, above + (natMossN228 - 0.5) * 8.0);
+            float natLedge228 = 1.0 - smoothstep(0.22, 0.48, natFace228);
+            float natMoss228 = smoothstep(0.46, 0.68, natMossN228) * max(natLow228 * 0.85, natLedge228 * 0.7) * (1.0 - volcK) * snowK;
+            rockC = mix(rockC, mix(vec3(0.10, 0.18, 0.055), vec3(0.18, 0.27, 0.075), broad), natMoss228 * 0.8);
             diffuseColor.rgb = mix(diffuseColor.rgb, rockC, cr);
             // Scree and moss apron at the foot (and on the lowest metre of the face), broken up by noise.
             float apron = smoothstep(0.14, 0.4, stS + fray) * (1.0 - cr) * (1.0 - smoothstep(0.8, 2.6, above));
