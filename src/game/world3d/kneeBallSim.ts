@@ -73,6 +73,12 @@ export type KneePlayer = {
   callCd: number;
   /** NUM-220: current pass-request shout line. */
   callLine: string;
+  /** NUM-220: human-like flight reading state (reaction delay + shrinking initial guess error). */
+  readFlightId?: number;
+  readDelay?: number;
+  readErrX?: number;
+  readErrZ?: number;
+  readSpeedVar?: number;
 };
 
 export type KneeBall = {
@@ -88,6 +94,10 @@ export type KneeBall = {
   landZ: number;
   /** Seconds left in the air. */
   air: number;
+  /** NUM-220: total planned flight time & elapsed time for human-like arc reading. */
+  flightTotal?: number;
+  flightAge?: number;
+  flightId?: number;
   thrownBy: number | null;
   /** Last team to touch it. */
   lastTeam: Team | null;
@@ -351,6 +361,9 @@ export function throwBall(m: KneeMatch, p: KneePlayer, yaw: number, dist: number
   b.landX = arc.land.x;
   b.landZ = arc.land.z;
   b.air = arc.flight;
+  b.flightTotal = arc.flight;
+  b.flightAge = 0;
+  b.flightId = (b.flightId ?? 0) + 1;
   b.thrownBy = p.id;
   b.lastTeam = p.team;
   m.shotTeam = p.team;
@@ -445,6 +458,7 @@ function stepBall(m: KneeMatch, dt: number) {
     const pz = b.z;
     stepFlight(b, dt);
     b.air -= dt;
+    b.flightAge = (b.flightAge ?? 0) + dt;
     const L = toLocal(f, b.x, b.z);
     if (stackTouch(m, px, pz)) return;
     // a flying ball that hits a stack high up (own stack) or after a bounce is pushed out by the solid stacks
@@ -937,13 +951,36 @@ function stepAI(m: KneeMatch, dt: number) {
     }
     // not holding
     if (b.mode === "flight") {
-      // go to where it will land if you're one of the closest
-      const land = { x: b.landX, z: b.landZ };
-      const myD = Math.hypot(p.x - land.x, p.z - land.z);
+      // NUM-220: human-like arc reading — reaction delay, initial guess error that shrinks over the flight, and varied speed.
+      const fid = b.flightId ?? 0;
+      if (p.readFlightId !== fid) {
+        p.readFlightId = fid;
+        const baseDelay = isOpp ? Math.max(0.14, 0.34 - (oppTune.level - 4) * 0.025) : 0.26;
+        p.readDelay = baseDelay + (rand(m) - 0.3) * 0.18;
+        const errAng = rand(m) * Math.PI * 2;
+        const errMag = 1.8 + rand(m) * 2.2;
+        p.readErrX = Math.cos(errAng) * errMag;
+        p.readErrZ = Math.sin(errAng) * errMag;
+        p.readSpeedVar = 0.88 + rand(m) * 0.17;
+      }
+      const age = b.flightAge ?? 0;
+      const delay = p.readDelay ?? 0.25;
+      const total = Math.max(0.35, b.flightTotal ?? (age + Math.max(0.1, b.air)));
+      if (age < delay) {
+        // Still reacting to the throw: drift gently rather than snapping instantly.
+        p.speed *= Math.exp(-dt * 4);
+        p.yaw = yawTo(p.x, p.z, b.x, b.z);
+        continue;
+      }
+      const progress = Math.max(0, Math.min(1, (age - delay) / Math.max(0.25, total - delay)));
+      const errScale = (1 - progress) * (1 - progress);
+      const guessX = b.landX + (p.readErrX ?? 0) * errScale;
+      const guessZ = b.landZ + (p.readErrZ ?? 0) * errScale;
+      const myD = Math.hypot(p.x - guessX, p.z - guessZ);
       let closer = 0;
-      for (const o of activePlayers(m)) if (o !== p && o.team === p.team && Math.hypot(o.x - land.x, o.z - land.z) < myD) closer++;
-      if (closer === 0 || myD < 5) {
-        movePlayer(m, p, land.x, land.z, dt, spd);
+      for (const o of activePlayers(m)) if (o !== p && o.team === p.team && Math.hypot(o.x - b.landX, o.z - b.landZ) < myD) closer++;
+      if (closer === 0 || myD < 5.5) {
+        movePlayer(m, p, guessX, guessZ, dt, spd * (p.readSpeedVar ?? 1));
         continue;
       }
     }

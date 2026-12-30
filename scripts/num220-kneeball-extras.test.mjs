@@ -132,7 +132,7 @@ test("NUM-220: tackle-win boost gives tackler a short burst and brief tackle pro
   assert.equal(S.tryTackle(m, red2), true, "tackling succeeds after protection expires");
 });
 
-test("NUM-220: saved boosts earn 1 every 1 minute (60 s), cap at 5, persist across reload, and spend via kneeLive", () => {
+test("NUM-220: saved boosts earn 1 every 30 seconds (30 s), cap at 5, persist across reload, and spend via kneeLive", () => {
   const mem = new Map();
   globalThis.localStorage = {
     getItem: (k) => (mem.has(k) ? mem.get(k) : null),
@@ -142,8 +142,8 @@ test("NUM-220: saved boosts earn 1 every 1 minute (60 s), cap at 5, persist acro
   B.resetSavedBoostsForTest(0, 0, true);
   assert.equal(B.getSavedBoosts().count, 0);
 
-  // 59 s -> still 0
-  assert.equal(B.tickSavedBoosts(59), 0);
+  // 29 s -> still 0
+  assert.equal(B.tickSavedBoosts(29), 0);
   assert.equal(B.getSavedBoosts().count, 0);
 
   // +1 s -> earns 1st boost
@@ -527,4 +527,34 @@ test("NUM-220: referee drag-off marches trespassing hero to sideline with messag
   });
   assert.equal(safe.locked, false, "interruption releases drag-off lock immediately");
   REF.resetRefDrag();
+});
+
+test("NUM-220: human-like flight reading gives AI a reaction delay and initial guess error before homing in", () => {
+  const m = S.makeMatch(F);
+  m.pause = 0;
+  const thrower = m.players[0];
+  const chaser = m.players[5];
+  for (const p of m.players) {
+    if (p !== thrower && p !== chaser) {
+      const far = R.toWorld(F, -27, 15);
+      p.x = far.x; p.z = far.z; p.stun = 99;
+    }
+  }
+  const tPos = R.toWorld(F, -12, 0);
+  const cPos = R.toWorld(F, 2, -6);
+  const target = R.toWorld(F, 4, 2);
+  thrower.x = tPos.x; thrower.z = tPos.z;
+  chaser.x = cPos.x; chaser.z = cPos.z;
+  S.giveBall(m, thrower);
+  S.throwBall(m, thrower, S.yawTo(tPos.x, tPos.z, target.x, target.z), Math.hypot(target.x - tPos.x, target.z - tPos.z));
+
+  // Immediately after throw (0.05 s < reaction delay): chaser hasn't snapped straight to landing spot yet
+  S.stepMatch(m, 0.05);
+  assert.ok((chaser.readDelay ?? 0) >= 0.1, "chaser has a reaction delay");
+  assert.ok(Math.hypot(chaser.readErrX ?? 0, chaser.readErrZ ?? 0) >= 1.5, "chaser starts with an initial guess error");
+  assert.ok(Math.hypot(chaser.x - cPos.x, chaser.z - cPos.z) < 0.05, "chaser does not snap-sprint during reaction delay");
+
+  // Later in the flight (after reaction delay), chaser moves toward the general area and homes in
+  for (let i = 0; i < 16 && m.ball.mode === "flight"; i++) S.stepMatch(m, 0.05);
+  assert.ok(Math.hypot(chaser.x - cPos.x, chaser.z - cPos.z) > 0.4, "chaser moves toward the ball after reacting");
 });

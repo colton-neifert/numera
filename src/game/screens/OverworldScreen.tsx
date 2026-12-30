@@ -1750,7 +1750,7 @@ export function OverworldScreen() {
       {/* Run 158 OOT_HUD (Payton, OoT reference; original art): hearts in rows top-left with the green magic bar right
           under them, B / A / C buttons top-right; minimap bottom-right. Run 274: no always-on coins or Find Pip chip. */}
       <div className={`pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between ${smUi ? "gap-2 p-2 pt-[max(0.5rem,env(safe-area-inset-top))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))]" : "gap-3 p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))]"} ${pack || cineKind === "story" || cineKind === "teleport" || cineKind === "mold" ? "hidden" : ""}`}>
-        <div className={`flex flex-col items-start gap-1 ${smUi ? "max-w-[calc(100%-15rem)]" : "max-w-[46%]"}`}>
+        <div className={`flex flex-col items-start gap-1 ${smUi ? "max-w-[calc(100%-15rem)]" : "max-w-[46%]"} ${kneePlaying ? "hidden" : ""}`}>
           <div
             className="oot-hearts pointer-events-auto cursor-pointer"
             style={{ ["--heart" as string]: `${hudOpen ? 28 : smUi ? 18 : padUi ? 27 : 22}px` }}
@@ -1866,27 +1866,27 @@ export function OverworldScreen() {
           )}
         </div>
         {/* NUM-106 (Kal): speedy-food countdown, fixed top-right, just left of the touch menu button. */}
-        <MealBuff touch={padUi} hidden={Boolean(pack || cineKind === "story" || cineKind === "teleport" || cineKind === "mold")} />
-        <CornMazeHud hidden={Boolean(pack || cineKind === "story" || cineKind === "teleport" || cineKind === "mold")} />
+        <MealBuff touch={padUi} hidden={Boolean(kneePlaying || pack || cineKind === "story" || cineKind === "teleport" || cineKind === "mold")} />
+        <CornMazeHud hidden={Boolean(kneePlaying || pack || cineKind === "story" || cineKind === "teleport" || cineKind === "mold")} />
       </div>
       {/* Run 430 HUD_CLEAN (Payton): the compass rose is gone from the play HUD; the corner minimap now carries N/E/S/W. */}
       {/* Run 380 HUD_MAP (Payton): the map sits in the true bottom-right corner like the picture (inside the safe area:
           home bar / rounded corners). The touch button stack, the flute Song button and the desktop whisper tip are lifted
           above it (TouchPad takes mapLift), so nothing is covered. Hidden in houses, dungeons and underground realms. */}
-      <div className={`pointer-events-none absolute z-30 bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-[max(0.75rem,env(safe-area-inset-right))] ${pack || cineKind === "story" || cineKind === "teleport" || cineKind === "mold" ? "hidden" : ""}`}>
+      <div className={`pointer-events-none absolute z-30 bottom-[max(0.75rem,env(safe-area-inset-bottom))] right-[max(0.75rem,env(safe-area-inset-right))] ${kneePlaying || pack || cineKind === "story" || cineKind === "teleport" || cineKind === "mold" ? "hidden" : ""}`}>
         <Minimap show={mapOn} size={mapSize} />
       </div>
-      <CollectPopup hidden={pack} />
+      <CollectPopup hidden={Boolean(pack || kneePlaying)} />
       <SecretGuest />
-      <AirMeter />
-      <HeatGauge hidden={Boolean(pack || talkId || cineKind)} />
+      {!kneePlaying ? <AirMeter /> : null}
+      <HeatGauge hidden={Boolean(kneePlaying || pack || talkId || cineKind)} />
       <UnderTint />
       <GoggleRim />
       <TimeFreezeTint />
       {/* On touch the bottom-right is the button cluster: the whisper sat on top of Sword. Top-centre there.
           Run 256: while a boss name + health bar is up (top 4.6rem, ~4.5rem tall when big) the tip drops below it. */}
       <div className={`pointer-events-none absolute z-30 ${padUi ? (bossTitle ? "top-[10.6rem] left-1/2 -translate-x-1/2 [@media(max-height:500px)]:top-[8.6rem]" : "top-24 left-1/2 -translate-x-1/2 [@media(max-height:500px)]:top-16") : mapOn ? "right-4 bottom-[13.25rem]" : "right-4 bottom-40"}`} data-testid="whisper-slot">
-        <QuestWhisper text={padHint(whisper)} />
+        {!kneePlaying ? <QuestWhisper text={padHint(whisper)} /> : null}
       </div>
       <BreakBar />
       {!kneePlaying ? (
@@ -1904,7 +1904,7 @@ export function OverworldScreen() {
           </p>
         </div>
       ) : null}
-      <PlaceReveal />
+      {!kneePlaying ? <PlaceReveal /> : null}
       {bossTitle ? (
         <div className="pointer-events-none absolute inset-x-0 top-[4.6rem] z-40 flex flex-col items-center">
           <p
@@ -1923,7 +1923,7 @@ export function OverworldScreen() {
           ) : null}
         </div>
       ) : null}
-      {!pack ? <WaystoneTravel /> : null}
+      {!pack && !kneePlaying ? <WaystoneTravel /> : null}
       {pack ? (
         <Backpack
           splitHalf={splitOn ? "p1" : null}
@@ -1936,7 +1936,7 @@ export function OverworldScreen() {
       ) : null}
       {pack && !doorQuiz ? <PackOffers closePack={() => setPack(false)} /> : null}
       {talkId && talkId !== "__letter__" && !doorQuiz ? <TalkBonus key={talkId} id={talkId} /> : null}
-      <CalmHeartOffer hidden={Boolean(pack || talkId || doorQuiz)} />
+      <CalmHeartOffer hidden={Boolean(kneePlaying || pack || talkId || doorQuiz)} />
       {/* Run 55: the A label already names this action (and the mounted stamina panel lives in the horse branch). */}
       {kneePlaying ? null : aLbl && !live.mounted ? null : altar && !talkId ? (
         <button
@@ -3179,7 +3179,7 @@ export function OverworldScreen() {
       ) : null}
       <FightOverlay />
       <KneeBallHud hidden={Boolean(pack || cineKind === "story" || cineKind === "teleport" || cineKind === "mold")} />
-      <TouchPad hidden={Boolean(coach || pack || talkId || dinePhase || mailSend || got || nameHorse || skip || cineKind === "teleport")} mapLift={mapOn ? mapSize + 12 : 0} />
+      <TouchPad hidden={Boolean(coach || pack || talkId || dinePhase || mailSend || got || nameHorse || skip || cineKind === "teleport")} mapLift={mapOn && !kneePlaying ? mapSize + 12 : 0} />
       <DevPanel />
       {/* Run 158 NO_CHEATS (Payton: "no cheats at bottom"): the cheat button and panel only exist in dev builds or
           with ?dev=1 in the address; the live game shows nothing there. */}

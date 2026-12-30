@@ -3,6 +3,7 @@ import { useEffect, useMemo } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { kneeLive } from "./kneeBallLive";
+import { heroOf } from "./kneeBallSim";
 import { AIM_CIRCLE_R, CATCH_R, type ThrowArc } from "./kneeBallRules";
 import { AIM_COLORS, aimKind, fillArcPoints, makeArcBuffer, reuseAimArc, type AimKind } from "./kneeBallInput";
 import { installKneeInput, updateKneeInput } from "./kneeBallControls";
@@ -159,7 +160,8 @@ export function KneeBallAim() {
     }
 
     const b = m.ball;
-    if (b.mode === "flight" && Number.isFinite(b.landX) && Number.isFinite(b.landZ)) {
+    // NUM-220: only show the landing circle for the hero's own throws, not NPC throws.
+    if (b.mode === "flight" && b.thrownBy === heroOf(m).id && Number.isFinite(b.landX) && Number.isFinite(b.landZ)) {
       a.catchRing.position.set(b.landX, kneeLive.level + 0.07, b.landZ);
       a.catchRing.visible = true;
     } else {

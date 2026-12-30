@@ -4,34 +4,16 @@ import { kneeTournamentNotice } from "../world3d/kneeTournament";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { heroHasBall, kneeLive } from "../world3d/kneeBallLive";
 import { fmtClock } from "../world3d/kneeBallRules";
-import { kneeBoost, kneeCallPass, kneeDevices, kneeQuit, type KneeDevice } from "../world3d/kneeBallControls";
+import { kneeBoost, kneeCallPass, kneeDevices, kneeQuit } from "../world3d/kneeBallControls";
 import { heroOf } from "../world3d/kneeBallSim";
 import { getSavedBoosts } from "../world3d/kneeBoosts";
 import { getHeroTeam, getKneeDifficulty, onKneeSettingsChange, setHeroTeam, setKneeDifficulty } from "../world3d/kneeSettings";
-import { kneeBallHome, TEAM_COLORS, TEAM_NAMES } from "../world3d/kneeBallRules";
+import { kneeBallHome, TEAM_COLORS } from "../world3d/kneeBallRules";
 import { useKneePlaying } from "./useKneePlaying";
 import { practiceButton, toggleKneePractice } from "../world3d/kneePractice";
 import { benchWatchButton, toggleKneeBenchWatch } from "../world3d/kneeBallActs";
 import { pollKneeFieldPad, registerKneeFieldButton } from "../world3d/kneeFieldButtons";
 import { pickupStartButton, startPickupGame } from "../world3d/kneePickup";
-
-const HINTS: Record<KneeDevice, [string, string, string]> = {
-  touch: [
-    "Left stick moves · Tackle near ball · Tap Pass! or Boost",
-    "Left stick aims · Hold Throw and let go to throw",
-    "Drag to aim · Let go to throw · Cancel to keep it",
-  ],
-  gamepad: [
-    "Left stick moves · X tackles · A calls pass · Y/RB boosts · B leaves",
-    "Sticks aim · Hold X and let go to throw",
-    "Right stick aims · Let go of X to throw · B cancels",
-  ],
-  keyboard: [
-    "WASD moves · V/click tackles · E/Space calls pass · Shift/F boosts · R leaves",
-    "WASD / arrows aim · Hold V or left click, let go to throw",
-    "Mouse or Q/T aims · Z/C distance · Esc / R cancels",
-  ],
-};
 
 function setText(el: HTMLElement | null, text: string) {
   if (el && el.textContent !== text) el.textContent = text;
@@ -209,48 +191,44 @@ function TournamentInvite() {
 }
 
 function ScorePanel() {
-  const score = useRef<HTMLSpanElement>(null);
+  const blueScore = useRef<HTMLSpanElement>(null);
+  const redScore = useRef<HTMLSpanElement>(null);
+  const blueDot = useRef<HTMLSpanElement>(null);
+  const redDot = useRef<HTMLSpanElement>(null);
   const clock = useRef<HTMLSpanElement>(null);
   const boostCount = useRef<HTMLSpanElement>(null);
-  const boostBar = useRef<HTMLDivElement>(null);
+  const boostBar = useRef<HTMLSpanElement>(null);
   const boostBtn = useRef<HTMLButtonElement>(null);
   const callBtn = useRef<HTMLButtonElement>(null);
-  const teamBadge = useRef<HTMLSpanElement>(null);
   const message = useRef<HTMLDivElement>(null);
-  const hint = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let raf = 0;
-    let prevBlue = -1, prevRed = -1, prevClock = -1, prevBoost = -1, prevProg = -1, prevTeam = -1, prevDiff = -1, prevHasBall: boolean | null = null;
+    let prevBlue = -1, prevRed = -1, prevClock = -1, prevBoost = -1, prevProg = -1, prevTeam = -1;
     let prevMessage: string | null = null;
-    let prevDevice: KneeDevice | null = null;
-    let prevHint = -1;
+    let prevHasBall: boolean | null = null;
     const tick = () => {
       const m = kneeLive.match;
       if (kneeLive.playing && m) {
         const blue = m.score[0], red = m.score[1];
-        if (blue !== prevBlue || red !== prevRed) {
+        if (blue !== prevBlue) {
           prevBlue = blue;
+          setText(blueScore.current, String(blue));
+        }
+        if (red !== prevRed) {
           prevRed = red;
-          setText(score.current, "Blue " + blue + " - " + red + " Red");
+          setText(redScore.current, String(red));
+        }
+        const ht = heroOf(m).team;
+        if (ht !== prevTeam) {
+          prevTeam = ht;
+          if (blueDot.current) blueDot.current.style.boxShadow = ht === 0 ? "0 0 0 2px #fff" : "none";
+          if (redDot.current) redDot.current.style.boxShadow = ht === 1 ? "0 0 0 2px #fff" : "none";
         }
         const seconds = Math.max(0, Math.ceil(m.clock));
         if (seconds !== prevClock) {
           prevClock = seconds;
           setText(clock.current, fmtClock(seconds));
-        }
-        const ht = heroOf(m).team;
-        const df = m.difficulty ?? getKneeDifficulty();
-        if (ht !== prevTeam || df !== prevDiff) {
-          prevTeam = ht;
-          prevDiff = df;
-          setText(teamBadge.current, "You: " + TEAM_NAMES[ht] + " · Lv " + df);
-          if (teamBadge.current) teamBadge.current.style.background = TEAM_COLORS[ht];
-        }
-        const has = heroHasBall();
-        if (has !== prevHasBall) {
-          prevHasBall = has;
-          if (callBtn.current) callBtn.current.style.display = has ? "none" : "inline-flex";
         }
         const b = getSavedBoosts();
         if (b.count !== prevBoost) {
@@ -258,7 +236,7 @@ function ScorePanel() {
           setText(boostCount.current, "⚡ " + b.count + "/" + b.max);
           if (boostBtn.current) {
             boostBtn.current.disabled = b.count <= 0;
-            boostBtn.current.style.opacity = b.count > 0 ? "1" : "0.5";
+            boostBtn.current.style.opacity = b.count > 0 ? "1" : "0.45";
           }
         }
         const progPct = Math.round(b.progress * 100);
@@ -266,17 +244,15 @@ function ScorePanel() {
           prevProg = progPct;
           if (boostBar.current) boostBar.current.style.width = progPct + "%";
         }
+        const has = heroHasBall();
+        if (has !== prevHasBall) {
+          prevHasBall = has;
+          if (callBtn.current) callBtn.current.style.display = has ? "none" : "inline-flex";
+        }
         if (kneeLive.message !== prevMessage) {
           prevMessage = kneeLive.message;
           setText(message.current, prevMessage);
           if (message.current) message.current.style.display = prevMessage ? "block" : "none";
-        }
-        const device = kneeDevices.device;
-        const h = m.phase === "over" ? 3 : kneeLive.aim && !kneeLive.aim.preview ? 2 : heroHasBall() ? 1 : 0;
-        if (device !== prevDevice || h !== prevHint) {
-          prevDevice = device;
-          prevHint = h;
-          setText(hint.current, h === 3 ? "Match over" : HINTS[device][h]!);
         }
       }
       raf = requestAnimationFrame(tick);
@@ -293,64 +269,77 @@ function ScorePanel() {
   }, []);
 
   const chip: CSSProperties = {
-    background: "rgba(44,30,10,0.84)",
-    border: "1.5px solid #d8b048",
-    boxShadow: "0 2px 10px rgba(0,0,0,0.45)",
-    color: "#fff2b2",
-    borderRadius: 16,
+    background: "rgba(28,20,10,0.82)",
+    border: "1.5px solid rgba(216,176,72,0.8)",
+    boxShadow: "0 2px 10px rgba(0,0,0,0.4)",
+    color: "#fff5cc",
+    borderRadius: 999,
   };
 
   return (
     <div
       data-knee-hud
       data-testid="knee-ball-hud"
-      className="pointer-events-none absolute inset-x-0 z-30 flex flex-col items-center gap-1 text-center top-[max(0.75rem,env(safe-area-inset-top))] max-[1100px]:top-[calc(max(0.5rem,env(safe-area-inset-top))+3.6rem)] max-[600px]:top-[calc(max(0.5rem,env(safe-area-inset-top))+4rem)]"
+      className="pointer-events-none absolute inset-x-0 top-[max(0.65rem,env(safe-area-inset-top))] z-30 flex flex-col items-center gap-1.5 text-center"
       style={{
         paddingLeft: "max(0.5rem, env(safe-area-inset-left))",
         paddingRight: "max(0.5rem, env(safe-area-inset-right))",
         fontFamily: "'Trebuchet MS', sans-serif",
       }}
     >
-      <div className="flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 px-3 py-1.5 sm:gap-x-3 sm:px-4" style={chip}>
-        <span ref={teamBadge} data-testid="knee-ball-team-badge" className="rounded-full px-2.5 py-0.5 text-xs font-extrabold whitespace-nowrap text-white">You: Blue · Lv 4</span>
-        <span ref={score} className="text-[17px] font-extrabold whitespace-nowrap tabular-nums sm:text-xl" aria-live="polite" />
-        <span ref={clock} aria-label="Time left" role="timer" className="border-l border-[#d8b048]/60 pl-2 text-base font-bold tabular-nums text-[#f6f1e6] sm:text-lg" />
-        <button
-          ref={callBtn}
-          type="button"
-          data-testid="knee-ball-call-btn"
-          aria-label="Call for a pass"
-          className="pointer-events-auto inline-flex min-h-11 touch-none items-center justify-center rounded-full border border-[#ffe27a]/80 bg-[#523b0e]/90 px-3 text-sm font-extrabold whitespace-nowrap text-[#fff3b8] select-none"
-          onPointerDown={(e) => e.stopPropagation()}
-          onClick={() => kneeCallPass()}
-        >
-          ✋ Pass to me!
-        </button>
+      <div className="flex max-w-full items-center gap-2.5 px-3.5 py-1.5" style={chip}>
+        <div className="flex items-center gap-1.5 text-lg font-extrabold tabular-nums" aria-live="polite">
+          <span ref={blueDot} className="inline-block h-3.5 w-3.5 rounded-full" style={{ background: TEAM_COLORS[0] }} title="Blue" />
+          <span ref={blueScore} className="text-[#8fc2ff]">0</span>
+          <span className="text-xs text-[#d8b048]">–</span>
+          <span ref={redScore} className="text-[#ff8f7a]">0</span>
+          <span ref={redDot} className="inline-block h-3.5 w-3.5 rounded-full" style={{ background: TEAM_COLORS[1] }} title="Red" />
+        </div>
+        <span ref={clock} aria-label="Time left" role="timer" className="border-l border-[#d8b048]/45 pl-2.5 text-sm font-bold tabular-nums text-[#f6f1e6]">
+          1:30
+        </span>
         <button
           ref={boostBtn}
           type="button"
           data-testid="knee-ball-boost-btn"
           aria-label="Use speed boost"
-          className="pointer-events-auto relative flex min-h-11 touch-none flex-col items-center justify-center overflow-hidden rounded-full border border-[#6fd4ff]/70 bg-[#14304a]/90 px-3 py-1 text-sm font-extrabold whitespace-nowrap text-[#dff6ff] select-none"
+          className="pointer-events-auto relative flex min-h-9 touch-none flex-col items-center justify-center rounded-full border border-[#6fd4ff]/70 bg-[#14304a]/90 px-2.5 py-0.5 text-xs font-extrabold whitespace-nowrap text-[#dff6ff] select-none"
           onPointerDown={(e) => e.stopPropagation()}
           onClick={() => kneeBoost()}
         >
           <span ref={boostCount} className="leading-tight tabular-nums">⚡ 1/5</span>
-          <span className="mt-0.5 block h-1 w-12 overflow-hidden rounded-full bg-white/20">
+          <span className="mt-0.5 block h-0.5 w-9 overflow-hidden rounded-full bg-white/20">
             <span ref={boostBar} className="block h-full rounded-full bg-[#6fd4ff]" style={{ width: "0%" }} />
           </span>
         </button>
         <button
+          ref={callBtn}
           type="button"
-          className="pointer-events-auto min-h-11 touch-none rounded-full border-0 bg-[#1a1410]/80 px-3 text-sm font-bold whitespace-nowrap text-[#f6f1e6] select-none"
+          data-testid="knee-ball-call-btn"
+          aria-label="Call for a pass"
+          title="Call for a pass (E / Space)"
+          className="pointer-events-auto inline-flex min-h-9 touch-none items-center justify-center rounded-full border border-[#ffe27a]/70 bg-[#523b0e]/85 px-2.5 text-xs font-extrabold whitespace-nowrap text-[#fff3b8] select-none"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={() => kneeCallPass()}
+        >
+          ✋ Pass
+        </button>
+        <button
+          type="button"
+          className="pointer-events-auto min-h-9 touch-none rounded-full border-0 bg-white/10 px-2.5 text-xs font-bold whitespace-nowrap text-[#e6dfd2] select-none"
           onPointerDown={(e) => e.stopPropagation()}
           onClick={() => kneeQuit()}
         >
-          Leave game
+          Leave
         </button>
       </div>
-      <div ref={message} role="status" aria-live="polite" className="max-w-[min(34rem,100%)] px-3 py-1 text-base leading-tight font-bold text-[#f6f1e6] sm:text-lg" style={{ ...chip, display: "none" }} />
-      <div ref={hint} className="max-w-[min(36rem,100%)] rounded-xl bg-[#1a1410]/80 px-3 py-1 text-sm leading-tight font-semibold text-[#f6f1e6] sm:text-base" />
+      <div
+        ref={message}
+        role="status"
+        aria-live="polite"
+        className="max-w-[min(28rem,92vw)] rounded-full px-3.5 py-1 text-sm leading-tight font-bold text-[#f6f1e6]"
+        style={{ ...chip, display: "none" }}
+      />
     </div>
   );
 }
