@@ -451,7 +451,7 @@ function setJ(r: RefObject<THREE.Group | null>, x: number, y = 0, z = 0) {
  * shins folded back flat on the ground, body leaning forward a little. Knee-shuffle: the knees rock forward one
  * after the other and the arms swing. Forward is local -z.
  */
-export function poseKneel(j: Joints, p: { gait: number; speed: number; hold: boolean; throwT: number; catchT: number; tackleT: number; stunT: number; t: number; seed: number; burst?: number }) {
+export function poseKneel(j: Joints, p: { gait: number; speed: number; hold: boolean; throwT: number; catchT: number; tackleT: number; stunT: number; t: number; seed: number; burst?: number; callT?: number }) {
   const move = Math.min(1, p.speed / 1.2);
   const burst = Math.max(0, Math.min(1, p.burst ?? 0));
   const g = p.gait;
@@ -523,6 +523,14 @@ export function poseKneel(j: Joints, p: { gait: number; speed: number; hold: boo
     rFore = 0.1;
     lArmZ = -0.1;
     rArmZ = 0.1;
+  }
+  if ((p.callT ?? 0) > 0 && !p.hold && p.throwT <= 0 && p.tackleT <= 0 && p.stunT <= 0) {
+    // NUM-220: "Pass to me!" — raise right arm overhead and wave side-to-side.
+    const k = Math.min(1, (p.callT ?? 0) / 0.2);
+    const wave = Math.sin(p.t * 14 + p.seed) * 0.34;
+    rArm = rArm * (1 - k) + 2.65 * k;
+    rArmZ = rArmZ * (1 - k) + (-0.32 + wave) * k;
+    rFore = 0.32;
   }
   if (p.stunT > 0) {
     // stumbled by a tackle: sit back on the heels, arms out for balance
@@ -686,6 +694,7 @@ function KneeVillager({ m, p }: { m: KneeMatch; p: KneePlayer }) {
       t: st.clock.elapsedTime,
       seed: p.id,
       burst: p.burstT > 0 ? Math.min(1, p.burstT / 0.2) : 0,
+      callT: p.callT,
     });
     // NUM-216: the cheater stands up on his feet, walks to the bench and sits there.
     poseCheat(refs as unknown as Joints, cheatPose.pose, cheatPose.up, p.gait, p.speed);
@@ -799,6 +808,107 @@ function BurstWindStreaks({ m }: { m: KneeMatch }) {
 /* ------------------------------------------------------------------ the flag man */
 
 export { flagManSpot } from "./kneeBallActs";
+
+
+/** NUM-220: floating shout bubbles above players calling "Pass to me!" */
+function makeBubbleTexture(text: string): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  const cv = document.createElement("canvas");
+  cv.width = 320;
+  cv.height = 96;
+  const c = cv.getContext("2d");
+  if (!c) return null;
+  c.clearRect(0, 0, cv.width, cv.height);
+  c.fillStyle = "rgba(255, 251, 232, 0.96)";
+  c.strokeStyle = "#3a2810";
+  c.lineWidth = 5;
+  const r = 24;
+  const x = 14, y = 10, w = 292, h = 62;
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.lineTo(x + w - r, y);
+  c.quadraticCurveTo(x + w, y, x + w, y + r);
+  c.lineTo(x + w, y + h - r);
+  c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  c.lineTo(x + w * 0.56, y + h);
+  c.lineTo(x + w * 0.5, y + h + 16);
+  c.lineTo(x + w * 0.44, y + h);
+  c.lineTo(x + r, y + h);
+  c.quadraticCurveTo(x, y + h, x, y + h - r);
+  c.lineTo(x, y + r);
+  c.quadraticCurveTo(x, y, x + r, y);
+  c.closePath();
+  c.fill();
+  c.stroke();
+  c.fillStyle = "#2b1c08";
+  c.font = "bold 30px 'Trebuchet MS', sans-serif";
+  c.textAlign = "center";
+  c.textBaseline = "middle";
+  c.fillText(text, cv.width / 2, y + h / 2 + 1);
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function KneeCallBubbles({ m }: { m: KneeMatch }) {
+  const sprites = useRef<(THREE.Sprite | null)[]>([]);
+  const texCache = useRef<Map<string, THREE.CanvasTexture>>(new Map());
+  const shownLine = useRef<string[]>([]);
+
+  useEffect(
+    () => () => {
+      for (const tex of texCache.current.values()) tex.dispose();
+      texCache.current.clear();
+    },
+    [],
+  );
+
+  useFrame(() => {
+    for (let i = 0; i < m.players.length; i++) {
+      const p = m.players[i]!;
+      const sp = sprites.current[i];
+      if (!sp) continue;
+      const active = (!p.hero || m.heroIn) && !p.out && p.callT > 0 && Boolean(p.callLine);
+      sp.visible = active;
+      if (!active) continue;
+      if (shownLine.current[i] !== p.callLine) {
+        shownLine.current[i] = p.callLine;
+        let tex = texCache.current.get(p.callLine);
+        if (!tex) {
+          const built = makeBubbleTexture(p.callLine);
+          if (built) {
+            texCache.current.set(p.callLine, built);
+            tex = built;
+          }
+        }
+        if (tex) {
+          sp.material.map = tex;
+          sp.material.needsUpdate = true;
+        }
+      }
+      const gy = heightAt(p.x, p.z);
+      const pop = Math.min(1, p.callT / 0.25);
+      sp.position.set(p.x, gy + 1.85, p.z);
+      sp.scale.set(2.1 * pop, 0.63 * pop, 1);
+      sp.material.opacity = pop;
+    }
+  });
+
+  return (
+    <group name="kneeBallCallBubbles">
+      {m.players.map((p, i) => (
+        <sprite
+          key={p.id}
+          ref={(el) => { sprites.current[i] = el; }}
+          visible={false}
+          frustumCulled={false}
+        >
+          <spriteMaterial transparent depthTest={false} depthWrite={false} />
+        </sprite>
+      ))}
+    </group>
+  );
+}
 
 function FlagMan({ f }: { f: KneeField }) {
   const { refs, bodyLift, link, root } = useFolkRefs();
@@ -928,6 +1038,7 @@ export function KneeBall({ field }: { field?: KneeField }) {
       <KneeBallMesh m={match} leather={leather} />
       <KneeTeams m={match} />
       <BurstWindStreaks m={match} />
+      <KneeCallBubbles m={match} />
       <FlagMan f={f} />
     </group>
   );

@@ -23,6 +23,7 @@ export const kneeDevices = {
   padBlocked: false,
   cancelPrev: false,
   boostPrev: false,
+  callPrev: false,
   pressed: false,
   released: false,
   cancel: false,
@@ -73,6 +74,10 @@ export function kneeBoost() {
   if (kneeLive.playing) kneeLive.boostRequest = true;
 }
 
+export function kneeCallPass() {
+  if (kneeLive.playing) kneeLive.callRequest = true;
+}
+
 function clearLocal() {
   kneeDevices.touch = kneeDevices.key = kneeDevices.mouse = false;
   kneeDevices.pressed = kneeDevices.released = kneeDevices.cancel = false;
@@ -107,6 +112,7 @@ export function updateKneeInput(dt: number) {
   const padHeld = !kneeDevices.padBlocked && Boolean(pad.connected && pad.buttons[PAD.X]);
   const padCancel = Boolean(pad.connected && pad.buttons[PAD.B]);
   const padBoost = Boolean(pad.connected && (pad.buttons[PAD.Y] || pad.buttons[PAD.RB]));
+  const padCall = Boolean(pad.connected && pad.buttons[PAD.A]);
 
   if (!d.active) {
     d.active = true;
@@ -117,7 +123,13 @@ export function updateKneeInput(dt: number) {
     kneeBoost();
   }
   d.boostPrev = padBoost;
+  if (padCall && !d.callPrev) {
+    d.device = "gamepad";
+    kneeCallPass();
+  }
+  d.callPrev = padCall;
     d.boostPrev = padBoost;
+    d.callPrev = padCall;
     d.device = isGamepadActive() ? "gamepad" : isPad() ? "touch" : "keyboard";
   }
 
@@ -137,6 +149,7 @@ export function updateKneeInput(dt: number) {
     d.padPrev = padHeld;
     d.cancelPrev = padCancel;
     d.boostPrev = padBoost;
+    d.callPrev = padCall;
     return;
   }
 
@@ -237,6 +250,8 @@ export function installKneeInput(): () => void {
       if (!e.repeat && !d.key) kneeButton("key", true);
     } else if (e.code === "ShiftLeft" || e.code === "ShiftRight" || e.code === "KeyF") {
       if (!e.repeat) kneeBoost();
+    } else if (e.code === "KeyE" || e.code === "Space") {
+      if (!e.repeat) kneeCallPass();
     } else if (e.code === "KeyR") {
       if (!e.repeat) {
         if ((kneeLive.aim && !kneeLive.aim.preview) || controls.mode === "aim") kneeCancel();

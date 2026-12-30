@@ -11,7 +11,7 @@ import { applyKneeRequests, heroHasBall, kneeLive, kneeStandingUp, resetKneeInpu
 import { TEAM_NAMES, insideField, kneeBallHome, toWorld, type KneeField } from "./kneeBallRules";
 import { heroOf, holderOf, heroResult, leaveHeroMatch, startHeroMatch, stepMatch, yawTo, type KneeMatch } from "./kneeBallSim";
 import { canJoinTournament, hourOf, kneeTestKitOn, nextTournamentWords, noteKitJoin, stepTournament, windowAt } from "./kneeTournament";
-import { playKneeSound, startKneeCrowd, stopKneeCrowd, syncKneeMatchMusic } from "../kneeSounds";
+import { playKneeCallout, playKneeSound, startKneeCrowd, stopKneeCrowd, syncKneeMatchMusic } from "../kneeSounds";
 import { cheat, cheatHeld, cheatSceneActive, cheatState, clearCheat, skipCheatScene } from "./kneeCheat";
 import { clearKneeCutscene, registerKneeCutsceneEnd, rememberKneeCutscene } from "./kneeMatchBusy";
 import { clearPracticeMatch, isPractice, kneePractice, setPracticeEvents, tickKneePractice } from "./kneePractice";
@@ -208,7 +208,7 @@ export function joinKneeBall(): boolean {
   startHeroMatch(m);
   noteKitJoin();
   setKneePlaying(true);
-  kneeMessage("You're on the Blue team! Get ready.", 2.6);
+  kneeMessage("You're on the " + TEAM_NAMES[heroOf(m).team] + " team! Get ready.", 2.6);
   return true;
 }
 
@@ -232,9 +232,10 @@ function payPrize(m: KneeMatch) {
 
 export function kneeResultText(m: KneeMatch) {
   const r = heroResult(m);
-  const title = r.mine > r.theirs ? "You win!" : r.mine === r.theirs ? "It's a draw!" : "Red team wins this time!";
+  const oppName = TEAM_NAMES[1 - r.team];
+  const title = r.mine > r.theirs ? "You win!" : r.mine === r.theirs ? "It's a draw!" : oppName + " team wins this time!";
   const prize = r.prize > 0 ? (kneePlay.prize > 0 ? " +" + kneePlay.prize + " coins!" : " Your coin bag is full!") : "";
-  return title + " Blue " + r.mine + " – Red " + r.theirs + "." + prize;
+  return title + " Blue " + m.score[0] + " – Red " + m.score[1] + "." + prize;
 }
 
 /** Pose callbacks register here to put the hero's joints back upright at once. */
@@ -318,6 +319,9 @@ function endKneeBallInner(reason: KneeEndReason) {
     h.burstKind = "none";
     h.burstCd = 0;
     h.tackleProtect = 0;
+    h.callT = 0;
+    h.callCd = 0;
+    h.callLine = "";
   }
   const holding = kneePlay.holding;
   const moved = kneePlay.kneeling;
@@ -445,7 +449,7 @@ function playKneeEvents(m: KneeMatch, events: string[], before: { score: [number
       case "goal": {
         const team = m.score[0] > before.score[0] ? 0 : 1;
         playKneeSound("hay-hit", 0.9, d);
-        playKneeSound(team === 0 || !kneeLive.playing ? "crowd-cheer" : "crowd-aww", 0.8, dField, 110);
+        playKneeSound(team === h.team || !kneeLive.playing ? "crowd-cheer" : "crowd-aww", 0.8, dField, 110);
         break;
       }
       case "hay":
@@ -457,8 +461,9 @@ function playKneeEvents(m: KneeMatch, events: string[], before: { score: [number
       case "end":
         playKneeSound("whistle-double", 0.9, dField);
         if (kneeLive.playing) {
-          if (m.score[0] > m.score[1]) playKneeSound("crowd-win", 0.75, dField, 110);
-          else if (m.score[0] < m.score[1]) playKneeSound("crowd-aww", 0.6, dField, 110);
+          const myS = m.score[h.team], oppS = m.score[1 - h.team];
+          if (myS > oppS) playKneeSound("crowd-win", 0.75, dField, 110);
+          else if (myS < oppS) playKneeSound("crowd-aww", 0.6, dField, 110);
         }
         break;
       case "cheat-whistle":
@@ -469,6 +474,15 @@ function playKneeEvents(m: KneeMatch, events: string[], before: { score: [number
       case "boost":
         playKneeSound("ball-throw", 0.65, d);
         break;
+      case "call": {
+        const c = m.lastCall;
+        if (c) {
+          const caller = m.players[c.id];
+          const dc = caller ? Math.hypot(live.x - caller.x, live.z - caller.z) : d;
+          playKneeCallout(c.id, Boolean(caller?.hero), c.line, kneeLive.playing ? Math.min(dc, 12) : dc);
+        }
+        break;
+      }
     }
   }
 }

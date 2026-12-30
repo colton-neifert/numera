@@ -11,11 +11,19 @@
 import * as THREE from "three";
 import { TEAM_COLORS } from "./kneeBallRules";
 import { kneeLive } from "./kneeBallLive";
+import { heroOf } from "./kneeBallSim";
+import { getHeroTeam } from "./kneeSettings";
 
 export type ShirtTeam = 0 | 1;
 
-/** The hero always plays on the Blue team (team 0). */
+/** Default hero team (Blue = 0). Live matches use heroTeamNow(). */
 export const HERO_TEAM: ShirtTeam = 0;
+
+/** Current hero team colour (0 = Blue, 1 = Red). */
+export function heroTeamNow(): ShirtTeam {
+  const m = kneeLive.match;
+  return m && m.heroIn ? heroOf(m).team : getHeroTeam();
+}
 
 /** Mark a hero clothing mesh (torso or sleeve) so the team shirt can find it. */
 export const KNEE_SHIRT_TAG = { kneeShirt: true } as const;

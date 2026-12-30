@@ -4,9 +4,11 @@ import { kneeTournamentNotice } from "../world3d/kneeTournament";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { heroHasBall, kneeLive } from "../world3d/kneeBallLive";
 import { fmtClock } from "../world3d/kneeBallRules";
-import { kneeBoost, kneeDevices, kneeQuit, type KneeDevice } from "../world3d/kneeBallControls";
+import { kneeBoost, kneeCallPass, kneeDevices, kneeQuit, type KneeDevice } from "../world3d/kneeBallControls";
 import { heroOf } from "../world3d/kneeBallSim";
 import { getSavedBoosts } from "../world3d/kneeBoosts";
+import { getHeroTeam, getKneeDifficulty, onKneeSettingsChange, setHeroTeam, setKneeDifficulty } from "../world3d/kneeSettings";
+import { kneeBallHome, TEAM_COLORS, TEAM_NAMES } from "../world3d/kneeBallRules";
 import { useKneePlaying } from "./useKneePlaying";
 import { practiceButton, toggleKneePractice } from "../world3d/kneePractice";
 import { pollKneeFieldPad, registerKneeFieldButton } from "../world3d/kneeFieldButtons";
@@ -14,17 +16,17 @@ import { pickupStartButton, startPickupGame } from "../world3d/kneePickup";
 
 const HINTS: Record<KneeDevice, [string, string, string]> = {
   touch: [
-    "Move with the left stick · Tap Tackle near the ball · Tap Boost",
+    "Left stick moves · Tackle near ball · Tap Pass! or Boost",
     "Left stick aims · Hold Throw and let go to throw",
     "Drag to aim · Let go to throw · Cancel to keep it",
   ],
   gamepad: [
-    "Left stick moves · X tackles · Y/RB boosts · B leaves",
+    "Left stick moves · X tackles · A calls pass · Y/RB boosts · B leaves",
     "Sticks aim · Hold X and let go to throw",
     "Right stick aims · Let go of X to throw · B cancels",
   ],
   keyboard: [
-    "WASD moves · V or left click tackles · Shift/F boosts · R leaves",
+    "WASD moves · V/click tackles · E/Space calls pass · Shift/F boosts · R leaves",
     "WASD / arrows aim · Hold V or left click, let go to throw",
     "Mouse or Q/T aims · Z/C distance · Esc / R cancels",
   ],
@@ -43,10 +45,14 @@ export function KneeBallHud({ hidden = false }: { hidden?: boolean }) {
         <>
           <BurstBlurOverlay />
           <ScorePanel />
+          <TouchCallButton />
           <TouchBoostButton />
         </>
       ) : (
-        <TournamentInvite />
+        <>
+          <TournamentInvite />
+          <KneeSetupBar />
+        </>
       )}
       <PracticeButton />
       <PickupStartButton />
@@ -206,12 +212,14 @@ function ScorePanel() {
   const boostCount = useRef<HTMLSpanElement>(null);
   const boostBar = useRef<HTMLDivElement>(null);
   const boostBtn = useRef<HTMLButtonElement>(null);
+  const callBtn = useRef<HTMLButtonElement>(null);
+  const teamBadge = useRef<HTMLSpanElement>(null);
   const message = useRef<HTMLDivElement>(null);
   const hint = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let raf = 0;
-    let prevBlue = -1, prevRed = -1, prevClock = -1, prevBoost = -1, prevProg = -1;
+    let prevBlue = -1, prevRed = -1, prevClock = -1, prevBoost = -1, prevProg = -1, prevTeam = -1, prevDiff = -1, prevHasBall: boolean | null = null;
     let prevMessage: string | null = null;
     let prevDevice: KneeDevice | null = null;
     let prevHint = -1;
@@ -228,6 +236,19 @@ function ScorePanel() {
         if (seconds !== prevClock) {
           prevClock = seconds;
           setText(clock.current, fmtClock(seconds));
+        }
+        const ht = heroOf(m).team;
+        const df = m.difficulty ?? getKneeDifficulty();
+        if (ht !== prevTeam || df !== prevDiff) {
+          prevTeam = ht;
+          prevDiff = df;
+          setText(teamBadge.current, "You: " + TEAM_NAMES[ht] + " · Lv " + df);
+          if (teamBadge.current) teamBadge.current.style.background = TEAM_COLORS[ht];
+        }
+        const has = heroHasBall();
+        if (has !== prevHasBall) {
+          prevHasBall = has;
+          if (callBtn.current) callBtn.current.style.display = has ? "none" : "inline-flex";
         }
         const b = getSavedBoosts();
         if (b.count !== prevBoost) {
@@ -289,8 +310,20 @@ function ScorePanel() {
       }}
     >
       <div className="flex max-w-full flex-wrap items-center justify-center gap-x-2 gap-y-1 px-3 py-1.5 sm:gap-x-3 sm:px-4" style={chip}>
+        <span ref={teamBadge} data-testid="knee-ball-team-badge" className="rounded-full px-2.5 py-0.5 text-xs font-extrabold whitespace-nowrap text-white">You: Blue · Lv 4</span>
         <span ref={score} className="text-[17px] font-extrabold whitespace-nowrap tabular-nums sm:text-xl" aria-live="polite" />
         <span ref={clock} aria-label="Time left" role="timer" className="border-l border-[#d8b048]/60 pl-2 text-base font-bold tabular-nums text-[#f6f1e6] sm:text-lg" />
+        <button
+          ref={callBtn}
+          type="button"
+          data-testid="knee-ball-call-btn"
+          aria-label="Call for a pass"
+          className="pointer-events-auto inline-flex min-h-11 touch-none items-center justify-center rounded-full border border-[#ffe27a]/80 bg-[#523b0e]/90 px-3 text-sm font-extrabold whitespace-nowrap text-[#fff3b8] select-none"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={() => kneeCallPass()}
+        >
+          ✋ Pass to me!
+        </button>
         <button
           ref={boostBtn}
           type="button"
@@ -396,6 +429,142 @@ function TouchBoostButton() {
     >
       <span className="text-lg leading-none">⚡</span>
       <span className="text-xs leading-tight">Boost {count}</span>
+    </button>
+  );
+}
+
+/** NUM-220: pre-match Team Color (Blue/Red) and Difficulty (1–9) picker near the knee ball field. */
+function KneeSetupBar() {
+  const [show, setShow] = useState(false);
+  const [team, setTeam] = useState<0 | 1>(() => getHeroTeam());
+  const [diff, setDiff] = useState<number>(() => getKneeDifficulty());
+
+  useEffect(() => {
+    const off = onKneeSettingsChange(() => {
+      setTeam(getHeroTeam());
+      setDiff(getKneeDifficulty());
+    });
+    const update = () => {
+      const g = useGame.getState();
+      const f = kneeLive.match?.field ?? kneeBallHome();
+      const near = Math.hypot(live.x - f.x, live.z - f.z) < 42;
+      const busy =
+        kneeLive.playing || live.paused || live.menuOpen || live.cine || live.flyover || live.storybook ||
+        live.storyOpen || live.house || live.dungeon || live.cave || live.doorUse || live.passedOut ||
+        live.sleepPhase !== "" || live.dragonRide || live.cornMazeActive || g.screen !== "overworld" ||
+        (g.currentWorld ?? "meadow") !== "meadow" || (live.realm && live.realm !== "surface");
+      setShow(Boolean(near && !busy));
+    };
+    update();
+    const id = window.setInterval(update, 250);
+    return () => {
+      off();
+      window.clearInterval(id);
+    };
+  }, []);
+
+  if (!show) return null;
+
+  return (
+    <div
+      data-knee-hud
+      data-testid="knee-ball-setup-bar"
+      className="pointer-events-auto fixed z-30 flex flex-wrap items-center gap-2 rounded-2xl px-3 py-2 text-xs font-bold shadow-lg select-none sm:text-sm"
+      style={{
+        right: "max(0.75rem, env(safe-area-inset-right))",
+        bottom: "calc(max(0.75rem, env(safe-area-inset-bottom)) + 0.5rem)",
+        background: "rgba(38,26,10,0.92)",
+        border: "1.5px solid #d8b048",
+        color: "#fff2b2",
+        fontFamily: "'Trebuchet MS', sans-serif",
+      }}
+      onPointerDown={(e) => e.stopPropagation()}
+    >
+      <div className="flex items-center gap-1">
+        <span className="mr-0.5 text-[#f2df9b]">Team:</span>
+        <button
+          type="button"
+          data-testid="knee-pick-blue"
+          className="min-h-9 touch-none rounded-full px-3 py-1 font-extrabold transition"
+          style={{
+            background: team === 0 ? TEAM_COLORS[0] : "rgba(255,255,255,0.1)",
+            color: "#ffffff",
+            border: team === 0 ? "2px solid #ffffff" : "1px solid rgba(255,255,255,0.25)",
+          }}
+          onClick={() => setHeroTeam(0)}
+        >
+          Blue
+        </button>
+        <button
+          type="button"
+          data-testid="knee-pick-red"
+          className="min-h-9 touch-none rounded-full px-3 py-1 font-extrabold transition"
+          style={{
+            background: team === 1 ? TEAM_COLORS[1] : "rgba(255,255,255,0.1)",
+            color: "#ffffff",
+            border: team === 1 ? "2px solid #ffffff" : "1px solid rgba(255,255,255,0.25)",
+          }}
+          onClick={() => setHeroTeam(1)}
+        >
+          Red
+        </button>
+      </div>
+      <div className="flex items-center gap-1 border-l border-[#d8b048]/40 pl-2">
+        <span className="mr-0.5 text-[#f2df9b]">Level:</span>
+        <button
+          type="button"
+          data-testid="knee-diff-down"
+          aria-label="Easier opponent"
+          className="min-h-9 min-w-9 touch-none rounded-full bg-white/15 font-extrabold text-white"
+          onClick={() => setKneeDifficulty(diff - 1)}
+        >
+          −
+        </button>
+        <span data-testid="knee-diff-val" className="min-w-[2.2rem] text-center text-sm font-extrabold tabular-nums text-white">
+          {diff}/9
+        </span>
+        <button
+          type="button"
+          data-testid="knee-diff-up"
+          aria-label="Harder opponent"
+          className="min-h-9 min-w-9 touch-none rounded-full bg-white/15 font-extrabold text-white"
+          onClick={() => setKneeDifficulty(diff + 1)}
+        >
+          +
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** NUM-220: dedicated mobile/touch "Pass to me!" button right above Boost when not holding the ball. */
+function TouchCallButton() {
+  const [show, setShow] = useState(false);
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      setShow(kneeDevices.device === "touch" && !heroHasBall());
+    }, 150);
+    return () => window.clearInterval(id);
+  }, []);
+  if (!show) return null;
+  return (
+    <button
+      type="button"
+      data-knee-hud
+      data-testid="knee-ball-touch-call"
+      className="pointer-events-auto fixed z-30 flex h-16 w-16 touch-none flex-col items-center justify-center rounded-full border-2 border-[#ffe27a] bg-[#523b0e]/90 font-extrabold text-[#fff4c2] shadow-lg select-none"
+      style={{
+        right: "max(1rem, env(safe-area-inset-right))",
+        bottom: "calc(max(1rem, env(safe-area-inset-bottom)) + 12.2rem)",
+        fontFamily: "'Trebuchet MS', sans-serif",
+      }}
+      onPointerDown={(e) => {
+        e.stopPropagation();
+        kneeCallPass();
+      }}
+    >
+      <span className="text-lg leading-none">✋</span>
+      <span className="text-xs leading-tight">Pass!</span>
     </button>
   );
 }

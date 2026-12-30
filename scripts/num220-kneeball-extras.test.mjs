@@ -9,6 +9,7 @@ const S = await import("../src/game/world3d/kneeBallSim.ts");
 const B = await import("../src/game/world3d/kneeBoosts.ts");
 const L = await import("../src/game/world3d/kneeBallLive.ts");
 const I = await import("../src/game/world3d/kneeBallInput.ts");
+const CFG = await import("../src/game/world3d/kneeSettings.ts");
 
 const F = { x: 100, z: -50, w: 60, d: 36, rotation: 0.4 };
 
@@ -225,4 +226,169 @@ test("NUM-220: aiming circle is ~3.5x (~6 m), moves 1.6x faster, hero stays plan
   L.kneeLive.match = null;
   L.kneeLive.playing = false;
   L.kneeLive.aim = null;
+});
+
+test("NUM-220: team color pick (Blue or Red) keeps teams even, mirrored, and scores correctly", () => {
+  const mem = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => { mem.set(k, String(v)); },
+    removeItem: (k) => { mem.delete(k); },
+  };
+  CFG.resetKneeSettingsForTest(0, 4, true);
+  CFG.setHeroTeam(1);
+  CFG.reloadKneeSettingsForTest();
+  assert.equal(CFG.getHeroTeam(), 1, "Red team choice persists");
+
+  const m = S.makeMatch(F);
+  S.startHeroMatch(m, 1, 4);
+  const hero = S.heroOf(m);
+  assert.equal(hero.team, 1, "hero is on Red team");
+  const activeBlue = S.activePlayers(m).filter((p) => p.team === 0);
+  const activeRed = S.activePlayers(m).filter((p) => p.team === 1);
+  assert.equal(activeBlue.length, 4);
+  assert.equal(activeRed.length, 4);
+  // Hero starts in Red's front spot (+5, 0) mirrored from Blue's (-5, 0)
+  assert.equal(hero.home.u, 5);
+  assert.equal(hero.home.v, 0);
+
+  // heroResult counts Red's score as mine when hero picked Red
+  m.score = [1, 3];
+  const r = S.heroResult(m);
+  assert.equal(r.mine, 3);
+  assert.equal(r.theirs, 1);
+  assert.equal(r.won, true);
+  CFG.resetKneeSettingsForTest(0, 4, false);
+});
+
+test("NUM-220: difficulty 1–9 defaults to 4, remembers pick, scales opponent only, level 9 stays beatable", () => {
+  const mem = new Map();
+  globalThis.localStorage = {
+    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => { mem.set(k, String(v)); },
+    removeItem: (k) => { mem.delete(k); },
+  };
+  CFG.resetKneeSettingsForTest(0, CFG.DEFAULT_KNEE_DIFFICULTY, true);
+  assert.equal(CFG.getKneeDifficulty(), 4);
+
+  const t1 = CFG.opponentTuning(1);
+  const t4 = CFG.opponentTuning(4);
+  const t9 = CFG.opponentTuning(9);
+  // Level 4 equals original AI numbers
+  assert.equal(t4.speedMult, 1.0);
+  assert.equal(t4.shotSpread, 3.2);
+  assert.equal(t4.catchR, R.CATCH_R);
+  assert.equal(t4.tackleWaitHero, 1.0);
+  assert.equal(t4.tackleCd, 1.6);
+  // Monotonic scaling: 1 easier than 4, 9 harder than 4
+  assert.ok(t1.speedMult < t4.speedMult && t4.speedMult < t9.speedMult);
+  assert.ok(t1.shotSpread > t4.shotSpread && t4.shotSpread > t9.shotSpread);
+  assert.ok(t1.catchR < t4.catchR && t4.catchR < t9.catchR);
+  assert.ok(t1.tackleWaitHero > t4.tackleWaitHero && t4.tackleWaitHero > t9.tackleWaitHero);
+  // Level 9 opponent base speed is still below HERO_KNEE_SPEED so it remains beatable
+  const level9BaseSpeed = R.KNEE_SPEED * 0.86 * t9.speedMult;
+  assert.ok(level9BaseSpeed < R.HERO_KNEE_SPEED, `level 9 speed ${level9BaseSpeed} must stay below hero speed ${R.HERO_KNEE_SPEED}`);
+
+  // Persists across reload
+  CFG.setKneeDifficulty(7);
+  CFG.reloadKneeSettingsForTest();
+  assert.equal(CFG.getKneeDifficulty(), 7);
+  CFG.resetKneeSettingsForTest(0, 4, false);
+});
+
+test("NUM-220: Pass-to-me rule — open hero ALWAYS gets the pass; covered hero (<1.5 m) does not force a bad pass", () => {
+  const m = S.makeMatch(F);
+  S.startHeroMatch(m, 0, 4);
+  m.pause = 0;
+  const hero = S.heroOf(m);
+  const mates = S.activePlayers(m).filter((p) => !p.hero && p.team === 0);
+  const foes = S.activePlayers(m).filter((p) => p.team === 1);
+  const carrier = mates[0];
+  const otherMate = mates[1];
+
+  // Place carrier and hero with clear lane and NO opponent within 1.5 m
+  const cPos = R.toWorld(F, -6, 0);
+  const hPos = R.toWorld(F, 2, -4);
+  carrier.x = cPos.x; carrier.z = cPos.z;
+  hero.x = hPos.x; hero.z = hPos.z;
+  // Park all opponents far away
+  foes.forEach((f, i) => {
+    const w = R.toWorld(F, 20, -12 + i * 7);
+    f.x = w.x; f.z = w.z; f.stun = 99;
+  });
+  mates.slice(1).forEach((p, i) => {
+    const w = R.toWorld(F, -20, -8 + i * 8);
+    p.x = w.x; p.z = w.z; p.stun = 99;
+  });
+
+  S.giveBall(m, carrier);
+  carrier.holdT = 0.3;
+  assert.equal(S.requestPassCall(m, hero, "Hey, over here!"), true);
+  assert.ok(hero.callT > 0);
+  assert.equal(hero.callLine, "Hey, over here!");
+  assert.equal(S.isOpenForCallPass(m, carrier, hero), true);
+
+  S.stepMatch(m, 0.05);
+  assert.equal(m.ball.mode, "flight", "carrier must ALWAYS pass to open calling hero");
+  assert.ok(Math.hypot(m.ball.landX - hero.x, m.ball.landZ - hero.z) < 2.0, "pass aimed at hero");
+
+  // Now put an opponent within 1.0 m (< 1.5 m) of hero, and put otherMate wide open ahead
+  const m2 = S.makeMatch(F);
+  S.startHeroMatch(m2, 0, 4);
+  m2.pause = 0;
+  const hero2 = S.heroOf(m2);
+  const mates2 = S.activePlayers(m2).filter((p) => !p.hero && p.team === 0);
+  const foes2 = S.activePlayers(m2).filter((p) => p.team === 1);
+  const carrier2 = mates2[0];
+  const openMate2 = mates2[1];
+  const guard = foes2[0];
+
+  const c2 = R.toWorld(F, -8, 0);
+  const h2 = R.toWorld(F, -1, -6);
+  const g2 = R.toWorld(F, -0.2, -6); // 0.8 m away from hero!
+  const o2 = R.toWorld(F, 2, 6);     // wide open teammate
+  carrier2.x = c2.x; carrier2.z = c2.z;
+  hero2.x = h2.x; hero2.z = h2.z;
+  guard.x = g2.x; guard.z = g2.z; guard.stun = 99;
+  openMate2.x = o2.x; openMate2.z = o2.z;
+  foes2.slice(1).forEach((f, i) => { const w = R.toWorld(F, 24, -10 + i * 8); f.x = w.x; f.z = w.z; f.stun = 99; });
+  mates2.slice(2).forEach((p) => { const w = R.toWorld(F, -24, 0); p.x = w.x; p.z = w.z; p.stun = 99; });
+
+  S.giveBall(m2, carrier2);
+  carrier2.holdT = 1.1;
+  hero2.callCd = 0;
+  S.requestPassCall(m2, hero2, "Pass it!");
+  assert.equal(S.isOpenForCallPass(m2, carrier2, hero2), false, "hero with defender 0.8 m away is NOT open");
+  S.stepMatch(m2, 0.05);
+  if (m2.ball.mode === "flight") {
+    assert.ok(
+      Math.hypot(m2.ball.landX - openMate2.x, m2.ball.landZ - openMate2.z) < Math.hypot(m2.ball.landX - hero2.x, m2.ball.landZ - hero2.z),
+      "when hero is covered, carrier passes to the open teammate instead",
+    );
+  }
+});
+
+test("NUM-220: AI teammates call for the ball only when open and closer to goal (or carrier pressed)", () => {
+  const m = S.makeMatch(F);
+  S.startHeroMatch(m, 0, 4);
+  m.pause = 0;
+  const hero = S.heroOf(m);
+  const mates = S.activePlayers(m).filter((p) => !p.hero && p.team === 0);
+  const foes = S.activePlayers(m).filter((p) => p.team === 1);
+  const openAhead = mates[0];
+  const behindMate = mates[1];
+
+  const hPos = R.toWorld(F, -6, 0);
+  const aPos = R.toWorld(F, 4, -5);
+  const bPos = R.toWorld(F, -14, 5);
+  hero.x = hPos.x; hero.z = hPos.z;
+  openAhead.x = aPos.x; openAhead.z = aPos.z;
+  behindMate.x = bPos.x; behindMate.z = bPos.z;
+  mates.slice(2).forEach((p) => { const w = R.toWorld(F, -20, -10); p.x = w.x; p.z = w.z; p.stun = 99; });
+  foes.forEach((f, i) => { const w = R.toWorld(F, 24, -10 + i * 6); f.x = w.x; f.z = w.z; f.stun = 99; });
+
+  S.giveBall(m, hero);
+  S.stepMatch(m, 0.05);
+  assert.ok(openAhead.callT > 0, "open teammate closer to goal should wave & call for the ball");
+  assert.equal(behindMate.callT, 0, "teammate behind an unpressed carrier should NOT call");
 });

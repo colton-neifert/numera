@@ -8,6 +8,7 @@ import { playKneeSound } from "../kneeSounds";
 import { live } from "./live";
 import { BALL_R, insideField, toLocal, toWorld } from "./kneeBallRules";
 import { giveBall, heroOf, type KneeMatch } from "./kneeBallSim";
+import { getHeroTeam } from "./kneeSettings";
 import { kneeLive, resetKneeInput, setKneePlaying, setKneeStandingUp } from "./kneeBallLive";
 import { checkKneeInterruptions, endKneeBall, kneeMessage, kneePlay } from "./kneeBallActs";
 import { windowAt } from "./kneeTournament";
@@ -116,6 +117,7 @@ export function startKneePractice(): boolean {
   m.events.length = 0;
   for (const p of m.players) if (!p.hero) p.out = true;
   const h = heroOf(m);
+  h.team = getHeroTeam();
   h.x = live.x;
   h.z = live.z;
   h.yaw = live.yaw;

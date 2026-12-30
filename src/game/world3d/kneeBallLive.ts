@@ -4,7 +4,7 @@
  * Input side (stick, keys, touch, aim line, HUD) owns: move, aim, passRequest, tackleRequest, quitRequest.
  */
 import { clampThrowDist, planThrow, THROW_MIN, type ThrowArc } from "./kneeBallRules";
-import { heroOf, holderOf, throwBall, tryTackle, type KneeMatch } from "./kneeBallSim";
+import { heroOf, holderOf, requestPassCall, throwBall, tryTackle, type KneeMatch } from "./kneeBallSim";
 import { consumeSavedBoost } from "./kneeBoosts";
 import { HOLD_Y } from "./kneeBallRules";
 
@@ -24,6 +24,7 @@ export const kneeLive = {
   passRequest: null as KneeAim | null,
   tackleRequest: false,
   boostRequest: false,
+  callRequest: false,
   quitRequest: false,
   message: "" as string,
   messageT: 0,
@@ -76,10 +77,12 @@ export function applyKneeRequests() {
     }
     if (kneeLive.tackleRequest) tryTackle(m, heroOf(m));
     if (kneeLive.boostRequest) consumeSavedBoost(m);
+    if (kneeLive.callRequest) requestPassCall(m, heroOf(m));
   }
   kneeLive.passRequest = null;
   kneeLive.tackleRequest = false;
   kneeLive.boostRequest = false;
+  kneeLive.callRequest = false;
 }
 
 export function resetKneeInput() {
@@ -89,6 +92,7 @@ export function resetKneeInput() {
   kneeLive.passRequest = null;
   kneeLive.tackleRequest = false;
   kneeLive.boostRequest = false;
+  kneeLive.callRequest = false;
   kneeLive.quitRequest = false;
 }
 

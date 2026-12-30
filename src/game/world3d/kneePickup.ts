@@ -337,9 +337,11 @@ export function startPickupGame(fromButton = false): boolean {
   kneePickup.waiting = kneePickup.friends.slice(PICKUP_MAX_FRIENDS);
   kneePickup.friends = playing;
   const teams = pickupTeams(playing.length);
-  const blue = m.players.filter((p) => !p.hero && p.team === 0);
-  const red = m.players.filter((p) => !p.hero && p.team === 1);
-  const keep = new Set([...blue.slice(0, teams.blueVillagers), ...red.slice(0, teams.redVillagers)].map((p) => p.id));
+  const myTeam = heroOf(m).team;
+  const oppTeam = myTeam === 0 ? 1 : 0;
+  const mine = m.players.filter((p) => !p.hero && p.team === myTeam);
+  const theirs = m.players.filter((p) => !p.hero && p.team === oppTeam);
+  const keep = new Set([...mine.slice(0, teams.perTeam - 1), ...theirs.slice(0, teams.perTeam)].map((p) => p.id));
   m.sidelined = m.players.filter((p) => !p.hero && !keep.has(p.id)).map((p) => p.id);
   for (const p of m.players) if (!p.hero) p.out = !keep.has(p.id);
   kickoff(m);

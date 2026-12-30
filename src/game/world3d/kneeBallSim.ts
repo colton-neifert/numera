@@ -3,6 +3,7 @@
  * place-independent: everything runs on the field passed in. The React scene (kneeBall.tsx) draws this state.
  */
 import { cheat, clearCheat, driveCheatRun, holdSitOut, planCheat, stepCheat } from "./kneeCheat";
+import { DEFAULT_KNEE_DIFFICULTY, getHeroTeam, getKneeDifficulty, opponentTuning, clampKneeDifficulty } from "./kneeSettings";
 import {
   BALL_R,
   CATCH_R,
@@ -64,6 +65,12 @@ export type KneePlayer = {
   burstCd: number;
   /** NUM-220: brief tackle immunity after winning a tackle so it can't ping-pong. */
   tackleProtect: number;
+  /** NUM-220: seconds left waving / calling for a pass. */
+  callT: number;
+  /** NUM-220: cooldown before calling for a pass again. */
+  callCd: number;
+  /** NUM-220: current pass-request shout line. */
+  callLine: string;
 };
 
 export type KneeBall = {
@@ -88,7 +95,7 @@ export type KneeBall = {
 export type KneeEvent =
   | "throw" | "catch" | "pickup" | "tackle" | "goal" | "bounce" | "start" | "end" | "hay"
   | "cheat-whistle" | "cheat-out" | "cheat-back"
-  | "burst" | "boost";
+  | "burst" | "boost" | "call";
 
 export type KneeMatch = {
   field: KneeField;
@@ -115,6 +122,10 @@ export type KneeMatch = {
   sidelined?: number[];
   /** NUM-220: recent tackler who knocked the ball loose, so scooping it refreshes tackle protection. */
   tackleWin?: { id: number; until: number } | null;
+  /** NUM-220: opponent difficulty 1–9 (default 4 = original AI). Affects only the opponent team. */
+  difficulty: number;
+  /** NUM-220: most recent pass call-out for sound + shout bubble. */
+  lastCall?: { id: number; line: string } | null;
 };
 
 /** NUM-220: chase balance & burst tuning constants. */
@@ -126,6 +137,10 @@ export const BURST_SPEED_MULT = 1.38;
 export const BURST_COOLDOWN_S = 2.5;
 export const TACKLE_BURST_S = 0.85;
 export const TACKLE_PROTECT_S = 1.6;
+/** NUM-220: "Pass to me!" call-out constants (~5 feet = 1.5 m open check). */
+export const CALL_OPEN_DIST = 1.5;
+export const CALL_DURATION_S = 1.6;
+export const CALL_LINES = ["Hey, over here!", "Pass it!", "I'm open!", "Over here!", "Me! Me!", "Throw it!"] as const;
 
 const VILLAGERS_PER_TEAM = 4;
 
@@ -161,6 +176,8 @@ export function makeMatch(field: KneeField, seed = 7): KneeMatch {
     stackHit: [Infinity, Infinity],
     shotTeam: null,
     resting: false,
+    difficulty: DEFAULT_KNEE_DIFFICULTY,
+    lastCall: null,
   };
   let id = 0;
   for (const team of [0, 1] as Team[]) {
@@ -176,6 +193,7 @@ function newPlayer(id: number, team: Team, hero: boolean, home: { u: number; v: 
     id, team, hero, home, x: 0, z: 0, yaw: 0, speed: 0, gait: 0, stun: 0,
     tackleCd: 0, throwCd: 0, holdT: 0, reach: 0, out: false, cheatUp: 0,
     behindT: 0, burstT: 0, burstKind: "none", burstCd: 0, tackleProtect: 0,
+    callT: 0, callCd: 0, callLine: "",
   };
 }
 
@@ -199,6 +217,9 @@ function placeHome(m: KneeMatch, p: KneePlayer) {
   p.burstKind = "none";
   p.burstCd = 0;
   p.tackleProtect = 0;
+  p.callT = 0;
+  p.callCd = 0;
+  p.callLine = "";
 }
 
 export function yawTo(x: number, z: number, tx: number, tz: number) {
@@ -220,17 +241,18 @@ export function arrangeTeams(m: KneeMatch) {
   const h = heroOf(m);
   const byTeam = ([0, 1] as Team[]).map((t) => m.players.filter((p) => !p.hero && p.team === t));
   byTeam.forEach((ps, t) => ps.forEach((p, i) => { p.home = { ...homeSpots(t as Team)[i]! }; }));
-  h.home = { u: -5, v: 0 };
+  h.home = { u: (h.team === 0 ? -1 : 1) * 5, v: 0 };
   if (!m.heroIn || (m as KneeMatch & { practice?: boolean }).practice) return;
   const excluded = new Set(m.sidelined ?? []);
   for (const p of m.players) if (excluded.has(p.id)) p.out = true;
-  const red = byTeam[1]!.filter((p) => !excluded.has(p.id));
-  const blue = byTeam[0]!.filter((p) => !excluded.has(p.id));
-  const size = red.length;
+  const oppTeam: Team = h.team === 0 ? 1 : 0;
+  const opp = byTeam[oppTeam]!.filter((p) => !excluded.has(p.id));
+  const mine = byTeam[h.team]!.filter((p) => !excluded.has(p.id));
+  const size = opp.length;
   if (size < 1 || size > 4) return;
   for (const team of [0, 1] as Team[]) {
     const spots = formation(team, size);
-    const line = team === 0 ? [...blue, h] : red;
+    const line = team === h.team ? [...mine, h] : opp;
     line.forEach((p, i) => { p.home = { ...spots[i]! }; });
   }
 }
@@ -249,15 +271,19 @@ export function kickoff(m: KneeMatch) {
   m.pause = 1.2;
 }
 
-export function startHeroMatch(m: KneeMatch) {
+export function startHeroMatch(m: KneeMatch, heroTeam?: Team, difficulty?: number) {
+  const h = heroOf(m);
+  h.team = heroTeam ?? getHeroTeam();
+  m.difficulty = clampKneeDifficulty(difficulty ?? getKneeDifficulty());
   m.heroIn = true;
   m.phase = "play";
   m.clock = MATCH_S;
   m.score = [0, 0];
   m.overT = 0;
-  // NUM-239: the hero takes the place of one Blue villager, so both teams have four players.
-  const blue = m.players.filter((p) => !p.hero && p.team === 0);
-  m.sidelined = blue.slice(3).map((p) => p.id);
+  // NUM-239 + NUM-220: the hero takes the place of one villager on his chosen team, so both teams have 4 players.
+  const sameTeam = m.players.filter((p) => !p.hero && p.team === h.team);
+  m.sidelined = sameTeam.slice(3).map((p) => p.id);
+  for (const p of m.players) if (!p.hero) p.out = m.sidelined.includes(p.id);
   planCheat(m);
   kickoff(m);
   m.events.push("start");
@@ -489,12 +515,15 @@ function tryCatch(m: KneeMatch) {
   // Let a fresh throw leave the crowd around a stationary holder.
   const thrower = b.thrownBy != null ? m.players[b.thrownBy] : null;
   if (thrower && b.vy > 0 && Math.hypot(b.x - thrower.x, b.z - thrower.z) < 2.5) return;
+  const heroTeam = m.heroIn ? heroOf(m).team : -1;
+  const oppTune = opponentTuning(m.difficulty);
   let best: KneePlayer | null = null;
-  let bd = CATCH_R;
+  let bd = Infinity;
   for (const p of activePlayers(m)) {
     if (p.id === b.thrownBy || p.stun > 0) continue;
+    const reach = m.heroIn && p.team !== heroTeam ? oppTune.catchR : CATCH_R;
     const d = Math.hypot(p.x - b.x, p.z - b.z);
-    if (d < bd && b.y < 2.1) {
+    if (d < reach && d < bd && b.y < 2.1) {
       bd = d;
       best = p;
     }
@@ -539,7 +568,8 @@ export function tryTackle(m: KneeMatch, tackler: KneePlayer) {
   m.ball.vz = (dz / dl) * 2.2;
   h.stun = 0.7;
   h.throwCd = 0.5;
-  tackler.tackleCd = 1.6;
+  const isOpp = m.heroIn && !tackler.hero && tackler.team !== heroOf(m).team;
+  tackler.tackleCd = isOpp ? opponentTuning(m.difficulty).tackleCd : 1.6;
   tackler.reach = 0.4;
   // NUM-220: tackle-win boost + brief tackle protection so it can't turn into tackle ping-pong.
   tackler.burstT = Math.max(tackler.burstT, TACKLE_BURST_S);
@@ -690,13 +720,58 @@ function nearestOpponentDist(m: KneeMatch, p: KneePlayer) {
   return bd;
 }
 
+/** True when no opponent stands within pad metres of the straight passing lane from passer to receiver. */
+export function isPassingLaneClear(m: KneeMatch, passer: KneePlayer, receiver: KneePlayer, pad = 1.45): boolean {
+  const vx = receiver.x - passer.x;
+  const vz = receiver.z - passer.z;
+  const d = Math.hypot(vx, vz);
+  if (d < 1e-4) return false;
+  for (const foe of activePlayers(m)) {
+    if (foe.team === passer.team) continue;
+    const t = Math.max(0, Math.min(1, ((foe.x - passer.x) * vx + (foe.z - passer.z) * vz) / (d * d)));
+    // Ignore defenders standing right behind the passer's own shoulder.
+    if (t * d < 0.85) continue;
+    if (Math.hypot(foe.x - (passer.x + vx * t), foe.z - (passer.z + vz * t)) < pad) return false;
+  }
+  return true;
+}
+
+/**
+ * NUM-220 (Kal's exact pass-to-me rule): caller is open when NO opponent is within ~5 ft (1.5 m)
+ * of the caller AND the passing lane from passer to caller is clear AND caller is within throw range.
+ */
+export function isOpenForCallPass(m: KneeMatch, passer: KneePlayer, caller: KneePlayer): boolean {
+  if (caller === passer || caller.team !== passer.team || caller.out || caller.stun > 0) return false;
+  const d = Math.hypot(caller.x - passer.x, caller.z - passer.z);
+  if (d < 2.0 || d > 17) return false;
+  if (nearestOpponentDist(m, caller) <= CALL_OPEN_DIST) return false;
+  return isPassingLaneClear(m, passer, caller, 1.45);
+}
+
+/** Trigger a "Pass to me!" wave + shout line for a player (hero or AI). */
+export function requestPassCall(m: KneeMatch, p: KneePlayer, line?: string): boolean {
+  if (p.out || p.stun > 0 || p.callCd > 0) return false;
+  if (holderOf(m) === p) return false;
+  const chosen = line ?? CALL_LINES[Math.floor(rand(m) * CALL_LINES.length)]!;
+  p.callT = CALL_DURATION_S;
+  p.callCd = p.hero ? 0.9 : 3.2 + rand(m) * 1.8;
+  p.callLine = chosen;
+  m.lastCall = { id: p.id, line: chosen };
+  m.events.push("call");
+  return true;
+}
+
 function stepAI(m: KneeMatch, dt: number) {
   const b = m.ball;
   const f = m.field;
   const holder = holderOf(m);
+  const heroTeam = m.heroIn ? heroOf(m).team : -1;
+  const oppTune = opponentTuning(m.difficulty);
   for (const p of activePlayers(m)) {
     if (p.hero) continue;
-    const baseSpd = p.team === 1 && m.heroIn ? AI_SPEED : p.team === 0 ? MATE_SPEED : KNEE_SPEED * 0.9;
+    const isOpp = m.heroIn && p.team !== heroTeam;
+    const isMate = m.heroIn && p.team === heroTeam;
+    const baseSpd = isOpp ? AI_SPEED * oppTune.speedMult : isMate ? MATE_SPEED : KNEE_SPEED * 0.9;
     const spd = baseSpd * playerSpeedMult(m, p);
     if (holder === p) {
       // carry toward the goal, drift away from the nearest opponent
@@ -731,10 +806,30 @@ function stepAI(m: KneeMatch, dt: number) {
       const gl = toLocal(f, g.x, g.z);
       const me = toLocal(f, p.x, p.z);
       const goalD = Math.hypot(g.x - p.x, g.z - p.z);
-      if (p.holdT > 0.7 && p.throwCd <= 0) {
+      // NUM-220: Kal's exact pass-to-me rule — if a calling teammate has no opponent within ~1.5 m and a clear lane, ALWAYS pass!
+      if (p.holdT >= 0.25 && p.throwCd <= 0) {
+        let openCaller: KneePlayer | null = null;
+        for (const o of activePlayers(m)) {
+          if (o === p || o.team !== p.team || o.callT <= 0) continue;
+          if (!isOpenForCallPass(m, p, o)) continue;
+          if (!openCaller || o.hero) openCaller = o;
+        }
+        if (openCaller) {
+          const flight = Math.hypot(openCaller.x - p.x, openCaller.z - p.z) / 11;
+          const lead = Math.min(2.6, openCaller.speed * flight);
+          const lx = openCaller.x - Math.sin(openCaller.yaw) * lead;
+          const lz = openCaller.z - Math.cos(openCaller.yaw) * lead;
+          throwBall(m, p, yawTo(p.x, p.z, lx, lz), Math.hypot(lx - p.x, lz - p.z));
+          openCaller.callT = 0;
+          continue;
+        }
+      }
+      const holdDelay = isOpp ? oppTune.holdDelay : 0.7;
+      const shotSpread = isOpp ? oppTune.shotSpread : 3.2;
+      if (p.holdT > holdDelay && p.throwCd <= 0) {
         if (goalD <= 17 && Math.abs(me.v) < 12) {
-          // aim at the stack, with a child-friendly spread so not every shot hits
-          throwBall(m, p, yawTo(p.x, p.z, g.x, g.z + (rand(m) - 0.5) * 3.2), Math.min(goalD + 0.4, 17));
+          // aim at the stack, with difficulty-scaled spread for opponents
+          throwBall(m, p, yawTo(p.x, p.z, g.x, g.z + (rand(m) - 0.5) * shotSpread), Math.min(goalD + 0.4, 17));
           continue;
         }
         let mate: KneePlayer | null = null;
@@ -749,6 +844,7 @@ function stepAI(m: KneeMatch, dt: number) {
           const ahead = (oL.u - me.u) * attackDir(p.team);
           const open = nearestOpponentDist(m, o);
           const heroBonus = o.hero && open > 2.5 ? 4 : 0;
+          const coveredCallPenalty = o.callT > 0 && open <= CALL_OPEN_DIST ? 12 : 0;
           let blocked = 0;
           for (const foe of activePlayers(m)) {
             if (foe.team === p.team) continue;
@@ -756,7 +852,7 @@ function stepAI(m: KneeMatch, dt: number) {
             const t = Math.max(0, Math.min(1, ((foe.x - p.x) * vx + (foe.z - p.z) * vz) / (d * d)));
             if (Math.hypot(foe.x - (p.x + vx * t), foe.z - (p.z + vz * t)) < 1.8) blocked += 6;
           }
-          const s = ahead * 1.6 + open * 1.2 + heroBonus - d * 0.1 - Math.abs(oL.v) * 0.15 + rand(m) - blocked;
+          const s = ahead * 1.6 + open * 1.2 + heroBonus - d * 0.1 - Math.abs(oL.v) * 0.15 + rand(m) - blocked - coveredCallPenalty;
           if (s > score) {
             score = s;
             mate = o;
@@ -818,10 +914,12 @@ function stepAI(m: KneeMatch, dt: number) {
       const myD = Math.hypot(p.x - holder.x, p.z - holder.z);
       let closer = 0;
       for (const o of activePlayers(m)) if (o !== p && o.team === p.team && !o.hero && Math.hypot(o.x - holder.x, o.z - holder.z) < myD) closer++;
-      if (closer < 1) {
+      const maxChasers = isOpp ? oppTune.chaserCount : 1;
+      if (closer < maxChasers) {
         movePlayer(m, p, holder.x, holder.z, dt, spd);
         // A stationary holder gets a moment to aim and throw.
-        if (holder.holdT >= (holder.hero ? 1.0 : 0.6)) tryTackle(m, p);
+        const waitHero = isOpp ? oppTune.tackleWaitHero : 1.0;
+        if (holder.holdT >= (holder.hero ? waitHero : 0.6)) tryTackle(m, p);
       } else {
         const own = toWorld(f, -attackDir(p.team) * (f.w / 2 - 7), 0);
         const w = { x: holder.x * 0.45 + own.x * 0.55, z: holder.z * 0.45 + own.z * 0.55 };
@@ -838,6 +936,15 @@ function stepAI(m: KneeMatch, dt: number) {
     const forwardU = anchor ? base.u + attackDir(p.team) * (8 + (p.id % 2) * 3) : aheadU + p.home.u * 0.15;
     const w = toWorld(f, Math.max(-f.w / 2 + 3, Math.min(f.w / 2 - 4, forwardU)), lane);
     movePlayer(m, p, w.x, w.z, dt, anchor ? spd : spd * 0.8);
+    // NUM-220: AI teammates (both teams) wave & call for the ball ONLY when it makes sense:
+    // open (no defender within ~1.5 m, clear lane) AND (closer to goal than carrier OR carrier about to be tackled).
+    if (holder && holder.team === p.team && holder !== p && p.callT <= 0 && p.callCd <= 0 && isOpenForCallPass(m, holder, p)) {
+      const myU = toLocal(f, p.x, p.z).u;
+      const holdU = toLocal(f, holder.x, holder.z).u;
+      const closerToGoal = (myU - holdU) * attackDir(p.team) > 1.5;
+      const carrierPressed = nearestOpponentDist(m, holder) < 2.6;
+      if (closerToGoal || carrierPressed) requestPassCall(m, p);
+    }
   }
 }
 
@@ -925,6 +1032,9 @@ export function stepMatch(m: KneeMatch, dt: number, heroInput?: HeroInput) {
     p.reach = Math.max(0, p.reach - dt);
     p.burstCd = Math.max(0, p.burstCd - dt);
     p.tackleProtect = Math.max(0, p.tackleProtect - dt);
+    p.callT = Math.max(0, p.callT - dt);
+    p.callCd = Math.max(0, p.callCd - dt);
+    if (p.callT <= 0) p.callLine = "";
   }
   // hero tackle: brushing into the holder
   if (m.heroIn) tryTackle(m, h);
@@ -951,9 +1061,10 @@ function stepBallHeldOnly(m: KneeMatch) {
 }
 
 export function heroResult(m: KneeMatch) {
-  const mine = m.score[0];
-  const theirs = m.score[1];
-  return { mine, theirs, prize: prizeFor(mine, theirs), won: mine > theirs };
+  const h = heroOf(m);
+  const mine = m.score[h.team];
+  const theirs = m.score[1 - h.team];
+  return { mine, theirs, team: h.team, prize: prizeFor(mine, theirs), won: mine > theirs };
 }
 
 export { VILLAGERS_PER_TEAM };

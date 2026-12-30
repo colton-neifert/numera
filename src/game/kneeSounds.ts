@@ -175,3 +175,47 @@ export function stopKneeCrowd() {
 export function kneeCrowdPlaying() {
   return crowd != null;
 }
+
+/* ------------------------------------------------------------------ NUM-220: pass-to-me voice callouts */
+
+export const KNEE_CALLOUT_VOICES = [
+  "kid-boy-valf",
+  "kid-girl-candy",
+  "teen-boy-aaron",
+  "teen-girl-penelope",
+  "man-ozzy",
+  "man-villager",
+  "woman-anna",
+  "woman-annend",
+] as const;
+
+const CALLOUT_LINE_SLUGS: Record<string, string> = {
+  "Hey, over here!": "hey-over-here",
+  "Pass it!": "pass-it",
+  "I'm open!": "im-open",
+  "Over here!": "over-here",
+  "Me! Me!": "me-me",
+  "Throw it!": "throw-it",
+};
+
+/** Consistent voice per player: the hero always uses Valf; villagers map deterministically across the 8 voices. */
+export function voiceForKneePlayer(playerId: number, isHero: boolean): string {
+  if (isHero) return KNEE_CALLOUT_VOICES[0];
+  const idx = ((Math.floor(playerId) % KNEE_CALLOUT_VOICES.length) + KNEE_CALLOUT_VOICES.length) % KNEE_CALLOUT_VOICES.length;
+  return KNEE_CALLOUT_VOICES[idx]!;
+}
+
+/** Play a player's pass-request voice line from public/game/sfx/kneeball-callouts/. */
+export function playKneeCallout(playerId: number, isHero: boolean, line: string, dist = 0, vol = 0.85): boolean {
+  const d = kneeDistanceGain(dist, KNEE_SOUND_RANGE_M);
+  if (d <= 0) return false;
+  const voice = voiceForKneePlayer(playerId, isHero);
+  const slug = CALLOUT_LINE_SLUGS[line] ?? "hey-over-here";
+  const clip = `kneeball-callouts/${voice}-${slug}`;
+  try {
+    playClip(clip, Math.min(2, vol * d));
+  } catch {
+    return false;
+  }
+  return true;
+}
