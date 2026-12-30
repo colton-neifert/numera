@@ -71,6 +71,7 @@ let detailController: DetailController | null = null;
 let detailVersion = 0;
 let currentRemoved = new Set<number>();
 let forceDetailPass = false;
+let loadingPreview: HTMLCanvasElement | null = null;
 type LabelTerrain = { width: number; land: Uint32Array; rough: Uint32Array };
 let labelTerrain: LabelTerrain | null = null;
 
@@ -1235,12 +1236,44 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
     drawTiltedImage(g, clearedCanvas ?? baked, view);
   if (shownDetail) drawDetailImage(g, shownDetail, view);
   if (!baked) {
-    g.fillStyle = "#4d6b3c";
-    g.fillRect(0, 0, cw, ch);
-    g.fillStyle = "rgba(255,246,214,0.9)";
+    // Show a coarse view of the terrain while the detailed illustration is prepared.
+    if (!loadingPreview) {
+      const pw = 92, ph = 70;
+      loadingPreview = document.createElement("canvas");
+      loadingPreview.width = pw;
+      loadingPreview.height = ph;
+      const pg = loadingPreview.getContext("2d")!;
+      const img = pg.createImageData(pw, ph);
+      const col: [number, number, number] = [0, 0, 0];
+      for (let j = 0; j < ph; j++) for (let i = 0; i < pw; i++) {
+        const x = B.x0 + (i + 0.5) / pw * (B.x1 - B.x0);
+        const z = B.z0 + (j + 0.5) / ph * (B.z1 - B.z0);
+        const h = coastQ(x, z) > 1.28 ? SEA_Y - 9 : islandMacro(x, z);
+        if (h < SEA_Y + 0.05) parchmentWater(h, 3, col);
+        else parchmentLand(x, z, h, 0, 0, col);
+        const o = (j * pw + i) * 4;
+        img.data[o] = col[0]; img.data[o + 1] = col[1]; img.data[o + 2] = col[2]; img.data[o + 3] = 255;
+      }
+      pg.putImageData(img, 0, 0);
+    }
+    drawTiltedImage(g, loadingPreview, view);
+    g.save();
     g.font = `bold ${Math.round(16 * dpr)}px sans-serif`;
     g.textAlign = "center";
-    g.fillText("Drawing the map…", cw / 2, ch / 2);
+    g.textBaseline = "middle";
+    const message = "Drawing the map…";
+    const noticeW = Math.min(cw - 16 * dpr, g.measureText(message).width + 24 * dpr);
+    const noticeH = 30 * dpr;
+    const noticeY = Math.max(noticeH, Math.min(ch, by1) - 44 * dpr);
+    g.fillStyle = "rgba(92, 62, 32, 0.9)";
+    g.fillRect(cw / 2 - noticeW / 2, noticeY - noticeH / 2, noticeW, noticeH);
+    g.fillStyle = "rgba(255,246,214,0.9)";
+    g.fillText(message, cw / 2, noticeY);
+    g.restore();
+  }
+  if (baked && loadingPreview) {
+    releaseMapCanvas(loadingPreview);
+    loadingPreview = null;
   }
 
   if (baked) drawAgedEdges(g, corners, dpr, cw);
