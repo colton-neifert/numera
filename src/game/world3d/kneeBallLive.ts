@@ -5,6 +5,7 @@
  */
 import { clampThrowDist, planThrow, THROW_MIN, type ThrowArc } from "./kneeBallRules";
 import { heroOf, holderOf, throwBall, tryTackle, type KneeMatch } from "./kneeBallSim";
+import { consumeSavedBoost } from "./kneeBoosts";
 import { HOLD_Y } from "./kneeBallRules";
 
 export type KneeAim = { yaw: number; dist: number; /** Shown while holding the ball, before the throw button is held. */ preview?: boolean };
@@ -22,6 +23,7 @@ export const kneeLive = {
   aim: null as KneeAim | null,
   passRequest: null as KneeAim | null,
   tackleRequest: false,
+  boostRequest: false,
   quitRequest: false,
   message: "" as string,
   messageT: 0,
@@ -73,9 +75,11 @@ export function applyKneeRequests() {
       throwBall(m, heroOf(m), kneeLive.passRequest.yaw, clampThrowDist(kneeLive.passRequest.dist), nextSpread);
     }
     if (kneeLive.tackleRequest) tryTackle(m, heroOf(m));
+    if (kneeLive.boostRequest) consumeSavedBoost(m);
   }
   kneeLive.passRequest = null;
   kneeLive.tackleRequest = false;
+  kneeLive.boostRequest = false;
 }
 
 export function resetKneeInput() {
@@ -84,6 +88,7 @@ export function resetKneeInput() {
   kneeLive.aim = null;
   kneeLive.passRequest = null;
   kneeLive.tackleRequest = false;
+  kneeLive.boostRequest = false;
   kneeLive.quitRequest = false;
 }
 

@@ -162,9 +162,13 @@ export function updateKneeCamera(
     camera.lookAt(cam.focus.x + fx * 5, kneeLive.level + 0.4, cam.focus.z + fz * 5);
 
     if (p.isPerspectiveCamera && cam.fovSaved) {
-      const target = Math.max(cam.baseFov, aspect < 1 ? 68 : 60);
+      // NUM-220: small FOV kick while the hero is bursting, returning smoothly to normal.
+      const baseTarget = Math.max(cam.baseFov, aspect < 1 ? 68 : 60);
+      const heroBurst = h.burstT > 0 ? Math.min(1, h.burstT / 0.25) : 0;
+      const target = baseTarget + heroBurst * 6;
+      const rate = heroBurst > 0 ? 8 : 5;
       if (Math.abs(p.fov - target) > 0.01) {
-        p.fov += (target - p.fov) * (1 - Math.exp(-dt * 4));
+        p.fov += (target - p.fov) * (1 - Math.exp(-dt * rate));
         if (Math.abs(p.fov - target) < 0.02) p.fov = target;
         p.updateProjectionMatrix();
       }

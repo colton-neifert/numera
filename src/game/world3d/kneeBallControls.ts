@@ -22,6 +22,7 @@ export const kneeDevices = {
   padPrev: false,
   padBlocked: false,
   cancelPrev: false,
+  boostPrev: false,
   pressed: false,
   released: false,
   cancel: false,
@@ -68,6 +69,10 @@ export function kneeQuit() {
   if (kneeLive.playing) kneeLive.quitRequest = true;
 }
 
+export function kneeBoost() {
+  if (kneeLive.playing) kneeLive.boostRequest = true;
+}
+
 function clearLocal() {
   kneeDevices.touch = kneeDevices.key = kneeDevices.mouse = false;
   kneeDevices.pressed = kneeDevices.released = kneeDevices.cancel = false;
@@ -101,11 +106,18 @@ export function updateKneeInput(dt: number) {
   if (!pad.connected || !pad.buttons[PAD.X]) kneeDevices.padBlocked = false;
   const padHeld = !kneeDevices.padBlocked && Boolean(pad.connected && pad.buttons[PAD.X]);
   const padCancel = Boolean(pad.connected && pad.buttons[PAD.B]);
+  const padBoost = Boolean(pad.connected && (pad.buttons[PAD.Y] || pad.buttons[PAD.RB]));
 
   if (!d.active) {
     d.active = true;
     d.padPrev = padHeld;
     d.cancelPrev = padCancel;
+  if (padBoost && !d.boostPrev) {
+    d.device = "gamepad";
+    kneeBoost();
+  }
+  d.boostPrev = padBoost;
+    d.boostPrev = padBoost;
     d.device = isGamepadActive() ? "gamepad" : isPad() ? "touch" : "keyboard";
   }
 
@@ -124,6 +136,7 @@ export function updateKneeInput(dt: number) {
     clearKneeDrag();
     d.padPrev = padHeld;
     d.cancelPrev = padCancel;
+    d.boostPrev = padBoost;
     return;
   }
 
@@ -222,6 +235,8 @@ export function installKneeInput(): () => void {
     }
     if (e.code === "KeyV") {
       if (!e.repeat && !d.key) kneeButton("key", true);
+    } else if (e.code === "ShiftLeft" || e.code === "ShiftRight" || e.code === "KeyF") {
+      if (!e.repeat) kneeBoost();
     } else if (e.code === "KeyR") {
       if (!e.repeat) {
         if ((kneeLive.aim && !kneeLive.aim.preview) || controls.mode === "aim") kneeCancel();

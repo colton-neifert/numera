@@ -1,3 +1,4 @@
+import { tickSavedBoosts } from "./kneeBoosts";
 /**
  * NUM-186 KNEE BALL: the flag man's dialogue acts and the hero's whole match lifecycle.
  * Session only: nothing here is written into a save.
@@ -312,6 +313,11 @@ function endKneeBallInner(reason: KneeEndReason) {
     h.throwCd = 0;
     h.tackleCd = 0;
     h.holdT = 0;
+    h.behindT = 0;
+    h.burstT = 0;
+    h.burstKind = "none";
+    h.burstCd = 0;
+    h.tackleProtect = 0;
   }
   const holding = kneePlay.holding;
   const moved = kneePlay.kneeling;
@@ -459,6 +465,10 @@ function playKneeEvents(m: KneeMatch, events: string[], before: { score: [number
         // NUM-216: the referee stops play when the cheater is caught on his feet.
         playKneeSound("whistle-double", 0.8, dField);
         break;
+      case "burst":
+      case "boost":
+        playKneeSound("ball-throw", 0.65, d);
+        break;
     }
   }
 }
@@ -578,8 +588,10 @@ function tickKneeBallInner(m: KneeMatch, dt0: number) {
   if (live.paused) {
     kneeLive.passRequest = null;
     kneeLive.tackleRequest = false;
+    kneeLive.boostRequest = false;
     return;
   }
+  if (m.heroIn && m.phase === "play") tickSavedBoosts(dt);
 
   if (kneeLive.messageT > 0 && m.phase !== "over") {
     kneeLive.messageT = Math.max(0, kneeLive.messageT - dt);

@@ -12,7 +12,7 @@ type R = { current: THREE.Group | null };
 export type KneeJointName = "torso" | "head" | "lArm" | "rArm" | "lFore" | "rFore" | "lLeg" | "rLeg" | "lShin" | "rShin" | "lBoot" | "rBoot";
 export type KneeJoints = Record<KneeJointName, R>;
 export type KneePoseArgs = {
-  gait: number; speed: number; hold: boolean; throwT: number; catchT: number; tackleT: number; stunT: number; t: number; seed: number;
+  gait: number; speed: number; hold: boolean; throwT: number; catchT: number; tackleT: number; stunT: number; t: number; seed: number; burst?: number;
 };
 export type KneePoser = (j: KneeJoints, p: KneePoseArgs) => void;
 
@@ -43,6 +43,7 @@ export function heroKneePose(t: number): KneePoseArgs | null {
     stunT: h.stun,
     t,
     seed: h.id + 1,
+    burst: h.burstT > 0 ? Math.min(1, h.burstT / 0.2) : 0,
   };
 }
 

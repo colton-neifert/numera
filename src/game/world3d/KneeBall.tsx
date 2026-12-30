@@ -34,6 +34,7 @@ import { applyFolkTeamShirt, disposeFolkTeamShirt, villagerShirtsOn } from "./kn
 import { announcerQuiet, announcerVolume, isResting, stepTournament } from "./kneeTournament";
 import { playKneeSound, stopKneeCrowd } from "../kneeSounds";
 import { cheat, cheaterPose, type CheaterPose } from "./kneeCheat";
+import { tickSavedBoosts } from "./kneeBoosts";
 
 /** How close the hero must be (m from the field centre) before the match runs and is drawn. */
 export const KNEEBALL_NEAR = 150;
@@ -450,14 +451,16 @@ function setJ(r: RefObject<THREE.Group | null>, x: number, y = 0, z = 0) {
  * shins folded back flat on the ground, body leaning forward a little. Knee-shuffle: the knees rock forward one
  * after the other and the arms swing. Forward is local -z.
  */
-export function poseKneel(j: Joints, p: { gait: number; speed: number; hold: boolean; throwT: number; catchT: number; tackleT: number; stunT: number; t: number; seed: number }) {
+export function poseKneel(j: Joints, p: { gait: number; speed: number; hold: boolean; throwT: number; catchT: number; tackleT: number; stunT: number; t: number; seed: number; burst?: number }) {
   const move = Math.min(1, p.speed / 1.2);
+  const burst = Math.max(0, Math.min(1, p.burst ?? 0));
   const g = p.gait;
-  const rock = Math.sin(g);
-  // Equal and opposite thighs while shuffling keep both knees at the same height.
+  const rock = Math.sin(g * (1 + burst * 0.55));
+  // Equal and opposite thighs while shuffling keep both knees at the same height; faster, wider rock when bursting.
   const base = 0.1 * (1 - move);
-  const thighL = base + rock * 0.24 * move;
-  const thighR = base - rock * 0.24 * move;
+  const kneeAmp = 0.24 + burst * 0.14;
+  const thighL = base + rock * kneeAmp * move;
+  const thighR = base - rock * kneeAmp * move;
   // shin folds back so it lies flat: world angle of the shin is -PI/2 (pointing back, +z)
   const flat = -Math.PI / 2;
   setJ(j.lLeg, thighL, 0, 0.03);
@@ -468,13 +471,13 @@ export function poseKneel(j: Joints, p: { gait: number; speed: number; hold: boo
   setJ(j.lBoot, -Math.PI - flat);
   setJ(j.rBoot, -Math.PI - flat);
 
-  let lean = -0.16 - move * 0.1 + Math.sin(p.t * 1.7 + p.seed) * 0.015;
-  const swing = rock * 0.45 * move;
-  // arms: swing opposite the knees
+  let lean = -0.16 - move * 0.1 - burst * 0.24 + Math.sin(p.t * 1.7 + p.seed) * 0.015;
+  const swing = rock * (0.45 + burst * 0.4) * move;
+  // arms: swing opposite the knees, bent like a sprinter during a burst
   let lArm = -swing;
   let rArm = swing;
-  let lFore = 0.35;
-  let rFore = 0.35;
+  let lFore = 0.35 + burst * 0.7;
+  let rFore = 0.35 + burst * 0.7;
   let lArmZ = 0.12;
   let rArmZ = -0.12;
 
@@ -682,6 +685,7 @@ function KneeVillager({ m, p }: { m: KneeMatch; p: KneePlayer }) {
       stunT: p.stun,
       t: st.clock.elapsedTime,
       seed: p.id,
+      burst: p.burstT > 0 ? Math.min(1, p.burstT / 0.2) : 0,
     });
     // NUM-216: the cheater stands up on his feet, walks to the bench and sits there.
     poseCheat(refs as unknown as Joints, cheatPose.pose, cheatPose.up, p.gait, p.speed);
@@ -714,6 +718,80 @@ function KneeTeams({ m }: { m: KneeMatch }) {
         .map((p) => (
           <KneeVillager key={p.id} m={m} p={p} />
         ))}
+    </group>
+  );
+}
+
+/** NUM-220: animated wind streaks trailing behind any bursting player (hero or AI). */
+const STREAKS_PER_PLAYER = 4;
+const STREAK_OFFSETS: readonly [number, number, number][] = [
+  [-0.36, 0.38, 0.0],
+  [0.36, 0.48, 0.25],
+  [-0.22, 0.78, 0.5],
+  [0.24, 0.88, 0.75],
+];
+
+function BurstWindStreaks({ m }: { m: KneeMatch }) {
+  const count = m.players.length * STREAKS_PER_PLAYER;
+  const refs = useRef<(THREE.Mesh | null)[]>([]);
+  const geo = useMemo(() => new THREE.PlaneGeometry(0.08, 1.35), []);
+  const mat = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({
+        color: "#eef9ff",
+        transparent: true,
+        opacity: 0.72,
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      }),
+    [],
+  );
+  useEffect(() => () => { geo.dispose(); mat.dispose(); }, [geo, mat]);
+
+  useFrame((st) => {
+    const time = st.clock.elapsedTime;
+    let idx = 0;
+    for (const p of m.players) {
+      const active = (!p.hero || m.heroIn) && !p.out && p.burstT > 0;
+      const bx = Math.sin(p.yaw);
+      const bz = Math.cos(p.yaw);
+      const rx = Math.cos(p.yaw);
+      const rz = -Math.sin(p.yaw);
+      const gy = active ? heightAt(p.x, p.z) : 0;
+      const fade = active ? Math.min(1, p.burstT / 0.2) : 0;
+      for (let k = 0; k < STREAKS_PER_PLAYER; k++) {
+        const mesh = refs.current[idx++];
+        if (!mesh) continue;
+        mesh.visible = active;
+        if (!active) continue;
+        const [side, height, phase] = STREAK_OFFSETS[k]!;
+        const cycle = (time * 4.2 + phase + p.id * 0.17) % 1;
+        const backDist = 0.55 + cycle * 1.45;
+        mesh.position.set(
+          p.x + bx * backDist + rx * side,
+          gy + height,
+          p.z + bz * backDist + rz * side,
+        );
+        // Lay flat along the backward direction so the streak whips behind the runner.
+        mesh.rotation.set(Math.PI / 2, p.yaw, 0);
+        const lenScale = (0.65 + (1 - cycle) * 0.75) * fade;
+        mesh.scale.set(0.8 + fade * 0.35, lenScale, 1);
+      }
+    }
+  });
+
+  return (
+    <group name="kneeBallWindStreaks">
+      {Array.from({ length: count }, (_, i) => (
+        <mesh
+          key={i}
+          ref={(el) => { refs.current[i] = el; }}
+          geometry={geo}
+          material={mat}
+          visible={false}
+          frustumCulled={false}
+        />
+      ))}
     </group>
   );
 }
@@ -819,6 +897,8 @@ export function KneeBall({ field }: { field?: KneeField }) {
         setNear(n);
       }
     }
+    // NUM-220: bank saved boosts steadily over time even between matches (not double-ticked during active play).
+    if (!live.paused && !(kneeLive.playing && match.heroIn && match.phase === "play")) tickSavedBoosts(Math.min(0.05, dt0));
     // NUM-216: the tournament clock runs even when the hero is far away.
     const quiet = announcerQuiet(live) || !inTown(live.x, live.z) || (useGame.getState().currentWorld ?? "meadow") !== "meadow";
     const cues = stepTournament(match, live.day, Math.min(0.05, dt0), kneeLive.playing || match.heroIn, quiet);
@@ -847,6 +927,7 @@ export function KneeBall({ field }: { field?: KneeField }) {
       </group>
       <KneeBallMesh m={match} leather={leather} />
       <KneeTeams m={match} />
+      <BurstWindStreaks m={match} />
       <FlagMan f={f} />
     </group>
   );

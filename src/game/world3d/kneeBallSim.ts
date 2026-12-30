@@ -54,6 +54,16 @@ export type KneePlayer = {
   out: boolean;
   /** NUM-216: 0 on his knees .. 1 up on his feet (the cheater getting up). */
   cheatUp: number;
+  /** NUM-220: seconds spent close behind the opposing ball carrier. */
+  behindT: number;
+  /** NUM-220: seconds remaining in an active speed burst (chase / tackle / saved). */
+  burstT: number;
+  /** NUM-220: source of the current burst. */
+  burstKind: "none" | "chase" | "tackle" | "saved";
+  /** NUM-220: cooldown before stuck-behind burst can auto-trigger again. */
+  burstCd: number;
+  /** NUM-220: brief tackle immunity after winning a tackle so it can't ping-pong. */
+  tackleProtect: number;
 };
 
 export type KneeBall = {
@@ -77,7 +87,8 @@ export type KneeBall = {
 
 export type KneeEvent =
   | "throw" | "catch" | "pickup" | "tackle" | "goal" | "bounce" | "start" | "end" | "hay"
-  | "cheat-whistle" | "cheat-out" | "cheat-back";
+  | "cheat-whistle" | "cheat-out" | "cheat-back"
+  | "burst" | "boost";
 
 export type KneeMatch = {
   field: KneeField;
@@ -102,7 +113,19 @@ export type KneeMatch = {
   resting: boolean;
   /** NUM-239: villagers outside this hero match, so Blue (with the hero) and Red are the same size. */
   sidelined?: number[];
+  /** NUM-220: recent tackler who knocked the ball loose, so scooping it refreshes tackle protection. */
+  tackleWin?: { id: number; until: number } | null;
 };
+
+/** NUM-220: chase balance & burst tuning constants. */
+export const CHASE_SPEED_MULT = 1.08;
+export const STUCK_BEHIND_DIST = 5.5;
+export const STUCK_BEHIND_TRIGGER_S = 1.5;
+export const BURST_DURATION_S = 1.0;
+export const BURST_SPEED_MULT = 1.38;
+export const BURST_COOLDOWN_S = 2.5;
+export const TACKLE_BURST_S = 0.85;
+export const TACKLE_PROTECT_S = 1.6;
 
 const VILLAGERS_PER_TEAM = 4;
 
@@ -149,7 +172,11 @@ export function makeMatch(field: KneeField, seed = 7): KneeMatch {
 }
 
 function newPlayer(id: number, team: Team, hero: boolean, home: { u: number; v: number }): KneePlayer {
-  return { id, team, hero, home, x: 0, z: 0, yaw: 0, speed: 0, gait: 0, stun: 0, tackleCd: 0, throwCd: 0, holdT: 0, reach: 0, out: false, cheatUp: 0 };
+  return {
+    id, team, hero, home, x: 0, z: 0, yaw: 0, speed: 0, gait: 0, stun: 0,
+    tackleCd: 0, throwCd: 0, holdT: 0, reach: 0, out: false, cheatUp: 0,
+    behindT: 0, burstT: 0, burstKind: "none", burstCd: 0, tackleProtect: 0,
+  };
 }
 
 export const heroOf = (m: KneeMatch) => m.players.find((p) => p.hero)!;
@@ -167,6 +194,11 @@ function placeHome(m: KneeMatch, p: KneePlayer) {
   p.yaw = yawTo(p.x, p.z, m.field.x, m.field.z);
   p.speed = 0;
   p.stun = 0;
+  p.behindT = 0;
+  p.burstT = 0;
+  p.burstKind = "none";
+  p.burstCd = 0;
+  p.tackleProtect = 0;
 }
 
 export function yawTo(x: number, z: number, tx: number, tz: number) {
@@ -267,6 +299,11 @@ export function giveBall(m: KneeMatch, p: KneePlayer) {
   m.ball.vx = m.ball.vy = m.ball.vz = 0;
   p.holdT = 0;
   p.reach = 0.3;
+  // NUM-220: scooping up the ball after winning a tackle refreshes tackle protection.
+  if (m.tackleWin && m.tackleWin.id === p.id) {
+    p.tackleProtect = Math.max(p.tackleProtect, TACKLE_PROTECT_S);
+    m.tackleWin = null;
+  }
 }
 
 export function throwBall(m: KneeMatch, p: KneePlayer, yaw: number, dist: number, spread?: () => number): ThrowArc {
@@ -490,6 +527,7 @@ function tryPickup(m: KneeMatch) {
 export function tryTackle(m: KneeMatch, tackler: KneePlayer) {
   const h = holderOf(m);
   if (!h || h.team === tackler.team || tackler.tackleCd > 0 || tackler.stun > 0) return false;
+  if (h.tackleProtect > 0) return false;
   if (Math.hypot(h.x - tackler.x, h.z - tackler.z) > TACKLE_R) return false;
   dropBall(m, h);
   // the loose ball pops a little away from the tackler
@@ -502,6 +540,12 @@ export function tryTackle(m: KneeMatch, tackler: KneePlayer) {
   h.throwCd = 0.5;
   tackler.tackleCd = 1.6;
   tackler.reach = 0.4;
+  // NUM-220: tackle-win boost + brief tackle protection so it can't turn into tackle ping-pong.
+  tackler.burstT = Math.max(tackler.burstT, TACKLE_BURST_S);
+  tackler.burstKind = "tackle";
+  tackler.tackleProtect = Math.max(tackler.tackleProtect, TACKLE_PROTECT_S);
+  tackler.behindT = 0;
+  m.tackleWin = { id: tackler.id, until: 1.5 };
   m.events.push("tackle");
   return true;
 }
@@ -566,6 +610,70 @@ function attackDir(team: Team) {
   return team === 0 ? 1 : -1;
 }
 
+/** NUM-220: the team WITHOUT the ball moves ~8% faster (both teams, including the hero). */
+export function chaseMult(m: KneeMatch, p: KneePlayer): number {
+  const holder = holderOf(m);
+  if (holder && holder.team !== p.team) return CHASE_SPEED_MULT;
+  return 1;
+}
+
+export function burstMult(p: KneePlayer): number {
+  return p.burstT > 0 ? BURST_SPEED_MULT : 1;
+}
+
+export function playerSpeedMult(m: KneeMatch, p: KneePlayer): number {
+  return chaseMult(m, p) * burstMult(p);
+}
+
+function isBehindCarrier(m: KneeMatch, p: KneePlayer, holder: KneePlayer, tryingToMove: boolean): boolean {
+  if (holder.team === p.team || p.stun > 0 || p.out) return false;
+  const d = Math.hypot(holder.x - p.x, holder.z - p.z);
+  if (d < 0.6 || d > STUCK_BEHIND_DIST) return false;
+  if (!tryingToMove && p.speed <= 0.35) return false;
+  const pL = toLocal(m.field, p.x, p.z);
+  const hL = toLocal(m.field, holder.x, holder.z);
+  const rel = (pL.u - hL.u) * attackDir(holder.team);
+  return rel <= 0.35;
+}
+
+function isAheadOfCarrier(m: KneeMatch, p: KneePlayer, holder: KneePlayer): boolean {
+  const pL = toLocal(m.field, p.x, p.z);
+  const hL = toLocal(m.field, holder.x, holder.z);
+  return (pL.u - hL.u) * attackDir(holder.team) >= 0.6;
+}
+
+function stepBursts(m: KneeMatch, dt: number, heroInput?: { dx: number; dz: number } | null) {
+  const holder = holderOf(m);
+  const heroMoving = Boolean(heroInput && Math.hypot(heroInput.dx, heroInput.dz) > 0.15);
+  if (m.tackleWin) {
+    m.tackleWin.until -= dt;
+    if (m.tackleWin.until <= 0) m.tackleWin = null;
+  }
+  for (const p of activePlayers(m)) {
+    if (p.burstT > 0) {
+      p.burstT = Math.max(0, p.burstT - dt);
+      if (p.burstKind === "chase" && holder && holder.team !== p.team && isAheadOfCarrier(m, p, holder)) {
+        p.burstT = 0;
+      }
+      if (p.burstT <= 0) p.burstKind = "none";
+      p.behindT = 0;
+      continue;
+    }
+    if (p.burstCd <= 0 && holder && isBehindCarrier(m, p, holder, p.hero ? heroMoving : false)) {
+      p.behindT += dt;
+      if (p.behindT >= STUCK_BEHIND_TRIGGER_S) {
+        p.behindT = 0;
+        p.burstT = BURST_DURATION_S;
+        p.burstKind = "chase";
+        p.burstCd = BURST_COOLDOWN_S;
+        m.events.push("burst");
+      }
+    } else {
+      p.behindT = Math.max(0, p.behindT - dt * 2);
+    }
+  }
+}
+
 function goalCentre(m: KneeMatch, team: Team) {
   const st = goalStacks(m.field).find((q) => q.team !== team)!;
   return toWorld(m.field, st.u, st.v);
@@ -587,7 +695,8 @@ function stepAI(m: KneeMatch, dt: number) {
   const holder = holderOf(m);
   for (const p of activePlayers(m)) {
     if (p.hero) continue;
-    const spd = p.team === 1 && m.heroIn ? AI_SPEED : p.team === 0 ? MATE_SPEED : KNEE_SPEED * 0.9;
+    const baseSpd = p.team === 1 && m.heroIn ? AI_SPEED : p.team === 0 ? MATE_SPEED : KNEE_SPEED * 0.9;
+    const spd = baseSpd * playerSpeedMult(m, p);
     if (holder === p) {
       // carry toward the goal, drift away from the nearest opponent
       const g = goalCentre(m, p.team);
@@ -804,14 +913,17 @@ export function stepMatch(m: KneeMatch, dt: number, heroInput?: HeroInput) {
   // NUM-230: practice has no clock.
   if (!(m as KneeMatch & { practice?: boolean }).practice) m.clock -= dt;
   const h = heroOf(m);
-  if (m.heroIn && heroInput) drivePlayer(m, h, heroInput.dx, heroInput.dz, dt, HERO_KNEE_SPEED);
+  if (m.heroIn && heroInput) drivePlayer(m, h, heroInput.dx, heroInput.dz, dt, HERO_KNEE_SPEED * playerSpeedMult(m, h));
   stepAI(m, dt);
   driveCheatRun(m, dt);
+  stepBursts(m, dt, heroInput);
   for (const p of m.players) {
     p.stun = Math.max(0, p.stun - dt);
     p.tackleCd = Math.max(0, p.tackleCd - dt);
     p.throwCd = Math.max(0, p.throwCd - dt);
     p.reach = Math.max(0, p.reach - dt);
+    p.burstCd = Math.max(0, p.burstCd - dt);
+    p.tackleProtect = Math.max(0, p.tackleProtect - dt);
   }
   // hero tackle: brushing into the holder
   if (m.heroIn) tryTackle(m, h);
