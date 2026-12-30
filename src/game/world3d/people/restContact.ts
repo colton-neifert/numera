@@ -112,7 +112,11 @@ export function createRestContact(
 export function registerRestContact(id: string, c: RestContact) {
   contacts.set(id, c);
   return () => {
-    if (contacts.get(id) === c) contacts.delete(id);
+    if (contacts.get(id) === c) {
+      contacts.delete(id);
+      blankets.get(c)?.group.removeFromParent();
+      blankets.delete(c);
+    }
   };
 }
 export function getRestContact(id?: string): RestContact | undefined {
@@ -284,6 +288,7 @@ export function applyRestLimbs(
   if (fit && lie > 0) {
     const l = lyingWeight(kind, u);
     b[J.head]!.quaternion.setFromAxisAngle(_fitX, fit.head * l);
+    if (fit.pillow) b[J.torso]!.quaternion.setFromAxisAngle(_fitX, -0.10 * l);
     const add = (j: number, angle: number) => {
       _fitQ.setFromAxisAngle(_fitX, angle * l);
       b[j]!.quaternion.premultiply(_fitQ);
@@ -491,7 +496,7 @@ function lyingWeight(kind: RestKind, u: number): number {
   return smoothStep((u - 0.3) / 0.7);
 }
 
-type Fit = { head: number; leg: [number, number]; arm: [number, number] };
+type Fit = { head: number; pillow?: boolean; leg: [number, number]; arm: [number, number] };
 const fitCache = new WeakMap<Float32Array, Fit>();
 const bodyFitCache = new WeakMap<RestBody, { K: number; fit: Fit }>();
 const _fitX = new THREE.Vector3(1, 0, 0);
@@ -626,6 +631,12 @@ function fitLimbs(body: RestBody, parent: readonly number[], K: number): Fit {
         fit.arm[side] = selected;
       }
     }
+  }
+  // A large head would otherwise force the neck forward to reach the ground.
+  // Keep the neck relaxed and support the head with a rolled blanket instead.
+  if (fit.head < -0.35) {
+    fit.head = -0.32;
+    fit.pillow = true;
   }
   bodyFitCache.set(body, { K, fit });
   return fit;
@@ -838,7 +849,11 @@ export function resolveRestContact(c: RestContact) {
     place.quaternion.copy(c.baseQuat);
     c.applied = false;
   }
-  if (!c.active) return;
+  if (!c.active) {
+    const blanket = blankets.get(c);
+    if (blanket) blanket.group.visible = false;
+    return;
+  }
 
   c.basePos.copy(place.position);
   c.baseQuat.copy(place.quaternion);
@@ -935,6 +950,7 @@ export function resolveRestContact(c: RestContact) {
   place.quaternion.copy(c.baseQuat).slerp(_worldQ, amount);
   c.applied = true;
   adjustTerrainLimbs(c);
+  updateHeadBlanket(c);
 }
 
 // Uneven ground can rise under the head or feet even when the back and hips fit.
@@ -951,7 +967,13 @@ type TerrainState = {
 };
 const terrainStates = new WeakMap<RestContact, TerrainState>();
 
+const headLifts = new WeakMap<RestContact, { bone: THREE.Bone; original: THREE.Vector3; result: THREE.Vector3 }>();
 function restoreTerrainLimbs(c: RestContact) {
+  const lift = headLifts.get(c);
+  if (lift) {
+    if (lift.bone.position.equals(lift.result)) lift.bone.position.copy(lift.original);
+    headLifts.delete(c);
+  }
   const state = terrainStates.get(c);
   if (!state) return;
   for (const saved of state.saved) {
@@ -1073,13 +1095,18 @@ function adjustTerrainLimbs(c: RestContact) {
         return { primary, all };
       };
       const current = measure(0);
-      const upper = n === 0 ? 0.075 : n >= 3 ? Infinity : 0.05;
+      const supportedHead = n === 0 && !!fitCache.get(c.table)?.pillow;
+      if (supportedHead) {
+        state.angles[n] = 0;
+        continue;
+      }
+      const upper = supportedHead ? Infinity : n === 0 ? 0.075 : n >= 3 ? Infinity : 0.05;
       let angle = 0;
       if (current.all < -0.02 || current.primary > upper) {
         let best = Infinity;
         // Head rises with a negative rotation; legs rise with a positive rotation.
-        const min = n === 0 ? -0.45 : n >= 3 ? 0 : -0.25;
-        const max = n === 0 ? 0.6 : n >= 3 ? 0.6 : 0.3;
+        const min = supportedHead ? -0.15 : n === 0 ? -0.45 : n >= 3 ? 0 : -0.25;
+        const max = supportedHead ? 0 : n === 0 ? 0.6 : n >= 3 ? 0.6 : 0.3;
         for (let a = min; a <= max + 1e-6; a += .015) {
           const h = measure(a);
           const score = Math.abs(h.primary - .012)
@@ -1100,4 +1127,168 @@ function adjustTerrainLimbs(c: RestContact) {
   state.key = key;
   state.table = c.table;
   state.heightAt = c.heightAt;
+}
+
+type HeadBlanket = { group: THREE.Group; roll: THREE.Group; head?: THREE.Bone };
+const blankets = new WeakMap<RestContact, HeadBlanket>();
+let blanketParts: {
+  cylinder: THREE.CylinderGeometry;
+  band: THREE.CylinderGeometry;
+  ring: THREE.TorusGeometry;
+  cloth: THREE.MeshLambertMaterial;
+  stripe: THREE.MeshLambertMaterial;
+  dark: THREE.MeshLambertMaterial;
+} | null = null;
+
+/** Small rolled blanket under heads that would otherwise need an uncomfortable bend. */
+function updateHeadBlanket(c: RestContact) {
+  const place = c.place, outer = c.outer.current;
+  if (!place || !outer || !c.table) return;
+  const fit = fitCache.get(c.table);
+  let blanket = blankets.get(c);
+  const lw = c.active ? lyingWeight(c.kind, c.u) : 0;
+  if (!fit?.pillow || lw <= 0.05) {
+    if (blanket) blanket.group.visible = false;
+    return;
+  }
+  const body = tableBody.get(c.table);
+  if (!body) return;
+  if (!blanket) {
+    if (!blanketParts) {
+      const cylinder = new THREE.CylinderGeometry(1, 1, 1, 20);
+      const band = new THREE.CylinderGeometry(1.015, 1.015, 0.07, 20, 1, true);
+      const ring = new THREE.TorusGeometry(0.58, 0.065, 6, 20);
+      cylinder.rotateZ(Math.PI / 2);
+      band.rotateZ(Math.PI / 2);
+      ring.rotateY(Math.PI / 2);
+      blanketParts = {
+        cylinder, band, ring,
+        cloth: new THREE.MeshLambertMaterial({ color: "#b96448" }),
+        stripe: new THREE.MeshLambertMaterial({ color: "#ecdcb4" }),
+        dark: new THREE.MeshLambertMaterial({ color: "#85452f" }),
+      };
+    }
+    const group = new THREE.Group();
+    group.name = "sleeper-rolled-blanket";
+    const roll = new THREE.Group();
+    group.add(roll);
+    const add = (g: THREE.BufferGeometry, m: THREE.Material, x: number) => {
+      const mesh = new THREE.Mesh(g, m);
+      mesh.position.x = x;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.raycast = () => {};
+      roll.add(mesh);
+    };
+    add(blanketParts.cylinder, blanketParts.cloth, 0);
+    for (const side of [-1, 1]) {
+      add(blanketParts.band, blanketParts.stripe, side * 0.32);
+      add(blanketParts.ring, blanketParts.dark, side * 0.505);
+      const inner = new THREE.Mesh(blanketParts.ring, blanketParts.stripe);
+      inner.position.x = side * 0.508;
+      inner.scale.set(1, 0.45, 0.45);
+      inner.raycast = () => {};
+      roll.add(inner);
+    }
+    blanket = { group, roll };
+    blankets.set(c, blanket);
+  }
+  let attached = false;
+  for (let o: THREE.Object3D | null = blanket.head ?? null; o; o = o.parent) {
+    if (o === place) { attached = true; break; }
+  }
+  if (!blanket.head || !attached) {
+    let found: THREE.Bone | undefined;
+    place.traverse(o => {
+      const sk = (o as THREE.SkinnedMesh).skeleton;
+      if (!found && sk && sk.bones.length === body.rest.length) found = sk.bones[J.head];
+    });
+    blanket.head = found;
+  }
+  const head = blanket.head;
+  if (!head) return;
+  if (blanket.group.parent !== outer) outer.add(blanket.group);
+
+  place.updateWorldMatrix(true, true);
+  outer.updateWorldMatrix(true, false);
+  // Work in the same space as resolveRestContact (the outer group's parent).
+  const inverse = new THREE.Matrix4();
+  if (outer.parent) inverse.copy(outer.parent.matrixWorld).invert();
+  const toSpace = new THREE.Matrix4().multiplyMatrices(inverse, head.matrixWorld);
+  const points = terrainLimbPoints(body)[0]!;
+  const box = new THREE.Box3();
+  const v = new THREE.Vector3();
+  // Raise a relaxed head onto the roll instead of bending the neck.
+  let gap = Infinity;
+  for (const point of points) {
+    v.copy(point.local).applyMatrix4(toSpace);
+    const h = c.heightAt
+      ? c.heightAt(v.x, v.z)
+      : c.surfaceY + c.gx * (v.x - outer.position.x) + c.gz * (v.z - outer.position.z);
+    gap = Math.min(gap, v.y - h - c.hop);
+  }
+  const target = 0.025 * lw;
+  if (Number.isFinite(gap) && head.parent) {
+    // Follow the lie-down transition so the head settles onto the blanket gradually.
+    const raise = Math.max(0, target - gap) * lw;
+    if (raise > 0) {
+      const original = head.position.clone();
+      const wp = head.getWorldPosition(new THREE.Vector3());
+      const offset = new THREE.Vector3(-c.gx * raise, raise, -c.gz * raise);
+      // Bring the raised head slightly back toward the shoulders so the neck stays joined.
+      const shoulder = head.parent.getWorldPosition(new THREE.Vector3()).applyMatrix4(inverse);
+      const currentHead = head.getWorldPosition(new THREE.Vector3()).applyMatrix4(inverse);
+      shoulder.sub(currentHead);
+      shoulder.y = 0;
+      if (shoulder.lengthSq() > 1e-8) {
+        shoulder.normalize().multiplyScalar(Math.min(0.035, raise * 0.55));
+        offset.add(shoulder);
+      }
+      const offsetLength = offset.length();
+      if (outer.parent) offset.transformDirection(outer.parent.matrixWorld).multiplyScalar(offsetLength);
+      wp.add(offset);
+      head.parent.worldToLocal(wp);
+      head.position.copy(wp);
+      headLifts.set(c, { bone: head, original, result: head.position.clone() });
+      head.updateMatrixWorld(true);
+      toSpace.multiplyMatrices(inverse, head.matrixWorld);
+    }
+  }
+  for (const point of points) box.expandByPoint(v.copy(point.local).applyMatrix4(toSpace));
+
+  const pivot = new THREE.Vector3().setFromMatrixPosition(toSpace);
+  const center = box.getCenter(new THREE.Vector3());
+  // Put the roll beneath the middle of the head, slightly toward the neck.
+  const x = center.x + (pivot.x - center.x) * 0.15;
+  const z = center.z + (pivot.z - center.z) * 0.15;
+  const ground = c.heightAt
+    ? c.heightAt(x, z)
+    : c.surfaceY + c.gx * (x - outer.position.x) + c.gz * (z - outer.position.z);
+
+  // Find the lowest part of the head near the centre of the roll.
+  let low = Infinity;
+  const near = 0.16;
+  for (const point of points) {
+    v.copy(point.local).applyMatrix4(toSpace);
+    if (Math.hypot(v.x - x, v.z - z) < near) low = Math.min(low, v.y);
+  }
+  if (!Number.isFinite(low)) low = box.min.y;
+  const height = Math.max(0.015, low - ground + 0.004);
+  const width = Math.max(0.22, Math.min(0.42, Math.max(box.max.x - box.min.x, box.max.z - box.min.z) * 1.25));
+  const normal = new THREE.Vector3(-c.gx, 1, -c.gz).normalize();
+  const world = new THREE.Matrix4().compose(
+    new THREE.Vector3(x, ground, z).addScaledVector(normal, height / 2),
+    new THREE.Quaternion().setFromUnitVectors(UP, normal).multiply(
+      new THREE.Quaternion().setFromAxisAngle(UP, Math.atan2(pivot.x - center.x, pivot.z - center.z)),
+    ),
+    new THREE.Vector3(1, 1, 1),
+  );
+  if (outer.parent) world.premultiply(outer.parent.matrixWorld);
+  world.premultiply(new THREE.Matrix4().copy(outer.matrixWorld).invert());
+  world.decompose(blanket.group.position, blanket.group.quaternion, blanket.group.scale);
+  const appear = smoothStep((lw - 0.05) / 0.6);
+  blanket.roll.scale.set(width * appear + 0.001, Math.max(0.001, height / 2 * appear), Math.max(0.09, height * 0.85) * appear + 0.001);
+  // Keep the bottom on the surface while the blanket appears.
+  blanket.roll.position.y = -height / 2 + (height / 2) * appear;
+  blanket.group.visible = true;
 }
