@@ -272,6 +272,8 @@ function waterStrip(x0: number, x1: number, z: number, _w: number) {
   const edge: number[] = [];
   const flow: number[] = [];
   const endA: number[] = [];
+  const joinA: number[] = [];
+  const bankPos: number[] = [];
   const idx: number[] = [];
   for (let i = 0; i <= nx; i++) {
     const x = x0 + ((x1 - x0) * i) / nx;
@@ -283,7 +285,13 @@ function waterStrip(x0: number, x1: number, z: number, _w: number) {
     for (let r = 0; r < rows.length; r++) {
       const k = rows[r]!;
       const half = gorgeWaterHalf(x, RIVER_Z + (k < 0 ? -1 : 1));
-      pos.push(x, y, z + k * half);
+      bankPos.push(x, y, z + k * half);
+      // NUM-172: draw one continuous surface through the Oakstead crossing. The shader keeps only the union
+      // of the two channels, avoiding angular gaps and depth conflicts between the overlapping ribbons.
+      const extend = x0 === 20 ? Math.max(0, Math.min(1, (x - 53) / 2, (76 - x) / 2)) : 0;
+      const drawnHalf = half + (9.6 / 1.04 - half) * extend;
+      pos.push(x, y, z + k * drawnHalf);
+      joinA.push(half, extend);
       edge.push(edges[r]!);
       flow.push(dir);
       endA.push(tip * tip);
@@ -304,10 +312,11 @@ function waterStrip(x0: number, x1: number, z: number, _w: number) {
   g.setAttribute("aEdge", new THREE.Float32BufferAttribute(edge, 1));
   g.setAttribute("aFlow", new THREE.Float32BufferAttribute(flow, 1));
   g.setAttribute("aEnd", new THREE.Float32BufferAttribute(endA, 1));
+  g.setAttribute("aJoin", new THREE.Float32BufferAttribute(joinA, 2));
   g.setIndex(idx);
   g.computeBoundingBox();
   g.computeBoundingSphere();
-  return { g, x: 0, z: 0 };
+  return { g, x: 0, z: 0, bankPos: new Float32Array(bankPos) };
 }
 
 function Bridge() {
@@ -369,7 +378,7 @@ function River() {
   const strips = useMemo(() => {
     const l = [waterStrip(-250, -20, RIVER_Z, 4.2), waterStrip(20, 175, RIVER_Z, 3.6)];
     // Look pass 3g: no grass through the canyon river or on its banks.
-    l.forEach((s, i) => s.g.index && registerWaterRibbon(`canyonRiver${i}`, s.g.getAttribute("position").array, s.g.index.array, s.x, 0, s.z));
+    l.forEach((s, i) => s.g.index && registerWaterRibbon(`canyonRiver${i}`, s.bankPos, s.g.index.array, s.x, 0, s.z));
     return l;
   }, []);
   return (
