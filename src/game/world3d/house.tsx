@@ -3356,8 +3356,8 @@ function HouseInteriorInner({ id }) {
 				}) : null,
 				id === "loft" ? _jsx(LoftStudio, {}) : null,
 				_jsx(RoomSet, { id }),
-				id === "oak1" || id === "nt-long" ? _jsx(WallPicture, { position: [3.6, 2.15, -5.08] }) : null,
-				id === "oak1" || id === "nt-long" ? _jsx(WallHanging, { position: [-3.0, 3.35, -5.08] }) : null,
+				id === "oak1" || id === "nt-long" ? _jsx(WallPicture, { position: [3.6, 2.15, id === "nt-long" ? -4.845 : -5.09] }) : null,
+				id === "oak1" || id === "nt-long" ? _jsx(WallHanging, { position: [-3.0, 3.35, id === "nt-long" ? -4.845 : -5.09] }) : null,
 				townPlanOf(id) === "tower" ? null : _jsx(TownPlanArt, { id }),
 				_jsx(RoomFind, { id, hx0: hut.x, hz0: hut.z }),
 			] }),
@@ -3901,15 +3901,15 @@ function Bunk({ x, z, single = false, houseId = "" }) {
 				children: [_jsx("boxGeometry", { args: [.72, .2, 1.6] }), _jsx("meshStandardMaterial", { color: "#f6efe2" })]
 			}),
 			single ? null : _jsxs("mesh", {
-				position: [L * .5 + .3, 2.2, W - .04],
+				position: [1.65, 2.2, W - .1],
 				castShadow: true,
 				userData: NO_CAM,
-				children: [_jsx("boxGeometry", { args: [2.9, .1, .06] }), _jsx("meshStandardMaterial", { color: "#4a3220" })]
+				children: [_jsx("boxGeometry", { args: [3.1, .1, .06] }), _jsx("meshStandardMaterial", { color: "#4a3220" })]
 			}),
 			single ? null : _jsxs("mesh", {
-				position: [L * .5 + .3, 2.02, W - .04],
+				position: [1.65, 2.02, W - .1],
 				userData: NO_CAM,
-				children: [_jsx("boxGeometry", { args: [2.9, .05, .05] }), _jsx("meshStandardMaterial", { color: "#5a3d24" })]
+				children: [_jsx("boxGeometry", { args: [3.1, .05, .05] }), _jsx("meshStandardMaterial", { color: "#5a3d24" })]
 			}),
 			single ? _jsxs("mesh", {
 				position: [
