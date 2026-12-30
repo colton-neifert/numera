@@ -555,8 +555,13 @@ export function collarGeo() {
     const z = -Math.cos(a) * (r * 0.75) - 0.08 - (1 - t) * 0.04;
     const yBase = 0.56 + (1 - wing) * 0.02;
     const yTop = 0.87 + wing * 0.16;
-    const y = lerp(yBase, yTop, t);
-    return [x, y, z];
+    let y = lerp(yBase, yTop, t);
+    // outer wing roots sweep down and forward onto the shoulder cape (no floating collar tips)
+    const side = Math.pow(Math.min(1, Math.abs(u - 0.5) * 2), 1.6);
+    const drop = side * Math.pow(1 - t, 1.3);
+    y = lerp(y, 0.72, drop * 0.85);
+    const zz = lerp(z, -0.16, drop * 0.8);
+    return [x, y, zz];
   };
   const g = uvGrid(rows, cols, (t, u) => pt(t, u), false);
   const collar = shell(g, 0.022, [0, 0, -1]);
@@ -574,31 +579,32 @@ export function collarGeo() {
   return { collar, trim };
 }
 
-/** Cape cloth draping over both shoulders from the collar, meeting at the round gem clasp on the chest. */
+/** Cape cloth draping over both shoulders from the back cape and collar, meeting at the round gem clasp on the chest. */
 export function shoulderDrapeGeos() {
   const drapeParts: THREE.BufferGeometry[] = [];
   const trimParts: THREE.BufferGeometry[] = [];
-  const clasp = V(-0.22, 0.64, 0.31);
+  const clasp = V(-0.22, 0.62, 0.32);
+  const sm = (x: number) => { const k = Math.min(1, Math.max(0, x)); return k * k * (3 - 2 * k); };
 
   for (const s of [-1, 1]) {
-    const rows = 10, cols = 12;
-    // t: 0 = back edge tucked into the cape/collar behind the shoulder, 1 = front edge
-    // u: 0 = inner edge at the collar/neck, 1 = outer edge over the deltoid
+    const rows = 12, cols = 14;
+    // t: 0 = back edge tucked into the cape and collar behind the shoulder, 1 = front gold edge on the chest
+    // u: 0 = inner edge beside the neck, 1 = outer edge over the deltoid
     const back = (u: number): [number, number, number] => {
-      const x = s * lerp(0.20, 0.66, u);
-      const y = lerp(0.80, 0.70, u) + Math.sin(u * Math.PI) * 0.05;
-      const z = -0.24 - u * 0.04;
+      const x = s * lerp(0.13, 0.64, u);
+      // inner back rises up behind the neck into the collar so the cape joins the collar
+      const y = lerp(0.93, 0.74, Math.pow(u, 0.8)) + Math.sin(u * Math.PI) * 0.02;
+      const z = -0.31 - (1 - u) * 0.02;
       return [x, y, z];
     };
     const front = (u: number): [number, number, number] => {
-      // outer front corner sits on the front of the shoulder; inner front corner runs to the clasp
-      const outer = V(s * 0.70, 0.67, 0.12);
-      const inner = clasp.clone().add(V(s * 0.02, 0.0, 0.0));
-      const p = inner.clone().lerp(outer, Math.pow(u, 0.9));
-      // bow the edge upward a little so it drapes over the chest
-      p.y += Math.sin(u * Math.PI) * 0.015;
-      p.z += Math.sin(u * Math.PI) * 0.02;
-      return [p.x, p.y, p.z];
+      // inner end meets the clasp; the edge climbs outward and up onto the front of the shoulder
+      const k = Math.pow(u, 0.85);
+      const x = lerp(clasp.x + s * 0.03, s * 0.72, k) ;
+      const xx = s < 0 ? lerp(clasp.x - 0.03, -0.72, k) : lerp(clasp.x + 0.03, 0.72, k);
+      const y = lerp(clasp.y - 0.01, 0.72, sm(u * 1.05));
+      const z = lerp(clasp.z, 0.17, k) + Math.sin(u * Math.PI) * 0.05;
+      return [xx, y, z];
     };
     const pt = (t: number, u: number): [number, number, number] => {
       const b = back(u), f = front(u);
@@ -606,7 +612,9 @@ export function shoulderDrapeGeos() {
       const z = lerp(b[2], f[2], t);
       let y = lerp(b[1], f[1], t);
       // lift over the shoulder dome in the middle of the drape
-      y += Math.sin(t * Math.PI) * (0.07 + 0.05 * Math.sin(u * Math.PI));
+      y += Math.sin(t * Math.PI) * (0.06 + 0.05 * Math.sin(u * Math.PI));
+      // outer edge rolls down over the side of the deltoid
+      if (u > 0.8) y -= (u - 0.8) * 0.25 * Math.sin(t * Math.PI);
       return [x, y, z];
     };
     const g = uvGrid(rows, cols, (t, u) => pt(t, u), s < 0);
@@ -614,7 +622,7 @@ export function shoulderDrapeGeos() {
 
     // Gold band on the front edge (runs from the clasp out over the shoulder) and the outer edge.
     const fr: THREE.Vector3[] = [];
-    for (let i = 0; i <= cols; i++) { const p = front(i / cols); fr.push(V(p[0], p[1] + 0.004, p[2] + 0.006)); }
+    for (let i = 0; i <= cols; i++) { const p = front(i / cols); fr.push(V(p[0], p[1] + 0.004, p[2] + 0.008)); }
     trimParts.push(goldBand(fr, 0.040, 0.014, V(0, 1, 0), { proud: 0.004 }));
     const out: THREE.Vector3[] = [];
     for (let j = 0; j <= rows; j++) { const p = pt(j / rows, 1); out.push(V(p[0], p[1], p[2])); }
