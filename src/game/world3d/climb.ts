@@ -113,8 +113,11 @@ export function snapToLadder(L: Ladder) {
   const fx = -Math.sin(face);
   const fz = -Math.cos(face);
   const c = rungCenter(L);
-  live.x = c.x - fx * 0.28;
-  live.z = c.z - fz * 0.28;
+  // Stand 10 cm further back on ladders so the chest stays close to the rungs without passing through them.
+  const vine = L.id === "vine" || L.id === "grow-wall" || L.id === "grow-wall-back";
+  const back = vine ? 0.28 : 0.38;
+  live.x = c.x - fx * back;
+  live.z = c.z - fz * back;
   live.yaw = face;
 }
 

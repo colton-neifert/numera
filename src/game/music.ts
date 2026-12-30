@@ -2,7 +2,8 @@ import { gameClock, live } from "./world3d/live";
 import { ScorePlayer } from "./score/engine";
 import { themeForBed } from "./score/score";
 import { clipMusicScene, clipMusicTick, clipWindScene, stopClipMusic } from "./clipMusic";
-import { villageAmount, villageNightLevel } from "./musicMix";
+import { villageNightLevel } from "./musicMix";
+import { selectVillageMusic, type VillageMusicState } from "./villageMusic";
 import { alertedSoldiers } from "./world3d/soldiers/soldierAlert";
 import { useGame } from "./store";
 import { ambienceScene } from "./ambience";
@@ -1092,7 +1093,8 @@ function clipBoss(bedName?: string) {
   return bedName === "boss" || live.rookFight || (Boolean(live.bossTitle) && live.bossHp > 0 && !live.bossDown && !live.bossDying);
 }
 
-/** 0..1 village music amount at the hero's position (musicMix.ts). */
+/** The village song and its level at the hero's position (villageMusic.ts). */
+const villageMusicState: VillageMusicState = { area: null };
 function villageHere() {
   const w = clipWorld;
   const realm = live.realm || "surface";
@@ -1100,7 +1102,12 @@ function villageHere() {
   if (realm === "market") place = "market";
   else if (realm === "surface" && (!w || w === "meadow") && !clipDungeon) place = "meadow";
   // Run 551 QUIET_NIGHT: no village tune after dark (fades out 7:30-8:30 PM, back in 5:30-6:30 AM).
-  return villageAmount({ x: live.x, z: live.z, place, house: Boolean(live.house) }) * villageNightLevel(gameClock().t);
+  const selected = selectVillageMusic(
+    villageMusicState,
+    { x: live.x, z: live.z, place, house: Boolean(live.house) },
+    villageNightLevel(gameClock().t),
+  );
+  return { village: selected.level, villageTrack: selected.track };
 }
 
 /** Shop music: inside a shop house (same rule as the scene: bed "shop" and indoors). Read fresh, no 2.5 s lag. */
@@ -1138,7 +1145,7 @@ function startClipTick() {
     // camp soldiers (the active enemies) count as well as the older foes in live.aggroIds
     const n = live.aggroIds.size + alertedSoldiers();
     const combatN = live.rookFight || n > 0 ? Math.min(1, 0.45 + n * 0.18) : 0;
-    clipMusicTick({ combat: combatN, boss: clipBoss(), village: villageHere(), shop: shopHere(), house: houseHere() });
+    clipMusicTick({ combat: combatN, boss: clipBoss(), ...villageHere(), shop: shopHere(), house: houseHere() });
   }, 250);
 }
 
@@ -1164,7 +1171,7 @@ export function setScene(s: MusicScene) {
     house: houseHere(),
     combat: battleAmt,
     boss: clipBoss(s.bed),
-    village: villageHere(),
+    ...villageHere(),
   });
   startClipTick();
   if (s.world && s.world !== curWorld && (bed === "dungeon" || bed === "forest") && !NO_MUSIC && !muted && player?.current) {

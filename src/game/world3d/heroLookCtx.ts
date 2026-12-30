@@ -16,7 +16,7 @@ export type HeroLookCtxValue = {
   outfitOverride?: string;
   /** NUM-120: Player 2's real save-slot quests so age/build & gear match P2's own save profile. */
   questsOverride?: Record<string, number>;
-  /** NUM-131: "p2" when rendering Player 2's real Hero so face, emotes, tag glow, and gear read P2's own state. */
+  /** NUM-131: "p2" when rendering Player 2's real Hero so face, tag glow, and gear read P2's own state. */
   playerId?: "p1" | "p2";
   /** NUM-131: Player 2's real save-slot profile (for gear, glider, crown, mask, flippers). */
   p2Profile?: P2ProfileInfo | null;

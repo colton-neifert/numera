@@ -1225,7 +1225,7 @@ export function Soldiers() {
         }
         const evs = stepCampWith(list, dt, views, hero);
         // NUM-94: active camp soldiers can also hurt Player 2 independently in 2P split-screen (with invuln window).
-        if (splitCoop.on && splitCoop.p2Synced && !splitCoop.ui.p2.dead && !splitCoop.emote && live.playT - splitCoop.p2HurtT > 1.4) {
+        if (splitCoop.on && splitCoop.p2Synced && !splitCoop.ui.p2.dead && live.playT - splitCoop.p2HurtT > 1.4) {
           const p2 = splitCoop.p2;
           for (const u of c.units) {
             const s = u.s;
