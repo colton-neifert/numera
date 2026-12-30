@@ -293,9 +293,9 @@ test("keyboard, controller, mouse and touch move in the same camera directions",
   }
 });
 
-test("the aiming circle is 1.5 times its previous radius and its indicator covers the bigger area", () => {
-  near(R.AIM_CIRCLE_R, 1.35 * 0.85 * 1.5);
-  const old = 1.35 * 0.85;
+test("the aiming circle is 5 times its previous radius and its indicator covers the bigger area", () => {
+  const old = 1.35 * 0.85 * 1.5;
+  near(R.AIM_CIRCLE_R, old * 5);
   const mid = (old + R.AIM_CIRCLE_R) / 2;
   const f = E.m.field;
   E.h.team = 0;
@@ -315,11 +315,11 @@ test("the aiming circle is 1.5 times its previous radius and its indicator cover
   mate.x = away.x; mate.z = away.z;
 
   const st = R.goalStacks(f).find((q) => q.team === 1);
-  const sideFrom = R.toWorld(f, st.u, -10);
+  const sideFrom = R.toWorld(f, st.u, -17);
   E.h.x = sideFrom.x; E.h.z = sideFrom.z;
   for (const [offset, goal] of [[R.STACK_R + mid, true], [R.STACK_R + R.AIM_CIRCLE_R + 0.1, false]]) {
     const at = R.toWorld(f, st.u, -offset);
-    const arc = R.planThrow(f, E.h.x, R.HOLD_Y, E.h.z, E.S.yawTo(E.h.x, E.h.z, at.x, at.z), 10 - offset);
+    const arc = R.planThrow(f, E.h.x, R.HOLD_Y, E.h.z, E.S.yawTo(E.h.x, E.h.z, at.x, at.z), 17 - offset);
     assert.equal(["goal", "goalLimit"].includes(K.aimKind(E.m, arc)), goal);
   }
 });
@@ -365,7 +365,7 @@ test("released throws land uniformly over the aiming circle and repeat with the 
   near(inner / N, 0.25, 0.04);
   near(half / N, 0.5, 0.04);
   for (const q of quadrants) near(q / N, 0.25, 0.04);
-  assert.ok(points.some((at) => Math.hypot(at.x - want.x, at.z - want.z) > R.CATCH_R * 0.85), "some throws use the enlarged outer part");
+  assert.ok(points.some((at) => Math.hypot(at.x - want.x, at.z - want.z) > R.AIM_CIRCLE_R * 0.8), "some throws use the enlarged outer part");
 
   E.L.seedKneeSpread(42);
   for (let i = 0; i < 10; i++) same(throwOne(), points[i], 0);
@@ -387,7 +387,7 @@ test("released throws land uniformly over the aiming circle and repeat with the 
   }
 });
 
-test("aiming at the middle usually scores; aiming near the edge of the hay stack can hit or miss", () => {
+test("with the enlarged spread, aiming at the hay stack or near its edge can still score", () => {
   const results = {};
   for (const team of [0, 1]) {
     results[team] = {};
@@ -432,8 +432,7 @@ test("aiming at the middle usually scores; aiming near the edge of the hay stack
       }
       results[team][where] = hits;
     }
-    assert.ok(results[team].middle > results[team].edge, JSON.stringify(results));
-    assert.ok(results[team].middle >= 25, JSON.stringify(results));
+    assert.ok(results[team].middle > 0 && results[team].middle < 20, JSON.stringify(results));
     assert.ok(results[team].edge > 0 && results[team].edge < 20, JSON.stringify(results));
   }
 });

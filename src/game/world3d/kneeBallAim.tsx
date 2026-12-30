@@ -23,6 +23,9 @@ function makeAim() {
   root.add(dots);
 
   const ringGeo = new THREE.RingGeometry(0.78, 1, 48);
+  // Keep the enlarged aiming circle's outline from becoming a very thick band.
+  const aimRingGeo = new THREE.RingGeometry(1 - 0.22 / 3, 1, 64);
+  aimRingGeo.rotateX(-Math.PI / 2);
   ringGeo.rotateX(-Math.PI / 2);
   const fillGeo = new THREE.CircleGeometry(1, 40);
   fillGeo.rotateX(-Math.PI / 2);
@@ -34,7 +37,7 @@ function makeAim() {
     color: AIM_COLORS.ground, transparent: true, opacity: 0.22, depthTest: false, depthWrite: false, side: THREE.DoubleSide,
   });
   const ring = new THREE.Group();
-  const outer = new THREE.Mesh(ringGeo, ringMat);
+  const outer = new THREE.Mesh(aimRingGeo, ringMat);
   const fill = new THREE.Mesh(fillGeo, fillMat);
   outer.renderOrder = 21;
   fill.renderOrder = 20;
@@ -93,7 +96,7 @@ function makeAim() {
   // Reused arc storage: filled in place every frame instead of allocating a new array.
   const arcBuf = makeArcBuffer(SEGMENTS);
   const matrix = new THREE.Matrix4();
-  return { root, dots, ring, catchRing, cross, square, dotGeo, dotMat, ringGeo, fillGeo, barGeo, ringMat, fillMat, catchMat, catchFillMat, markMat, arcBuf, matrix };
+  return { root, dots, ring, catchRing, cross, square, dotGeo, dotMat, ringGeo, aimRingGeo, fillGeo, barGeo, ringMat, fillMat, catchMat, catchFillMat, markMat, arcBuf, matrix };
 }
 
 export function KneeBallAim() {
@@ -105,6 +108,7 @@ export function KneeBallAim() {
       a.dotGeo.dispose();
       a.dotMat.dispose();
       a.ringGeo.dispose();
+      a.aimRingGeo.dispose();
       a.barGeo.dispose();
       a.fillGeo.dispose();
       a.ringMat.dispose();
