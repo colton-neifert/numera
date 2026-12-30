@@ -841,7 +841,8 @@ export function cuffGeos(s: number) {
   const segs = 20, rows = 6;
   const pt = (t: number, u: number, dr = 0): [number, number, number] => {
     const a = u * Math.PI * 2;
-    const crest = Math.pow(Math.max(0, Math.cos(a - 0.55)), 2.0) * 0.15 * (1 - t);
+    // Low flare at the top outer edge instead of a tall spike.
+    const crest = Math.pow(Math.max(0, Math.cos(a - 0.55)), 1.4) * 0.045 * (1 - t);
     const baseR = lerp(0.222, 0.2, t) + dr;
     const c = pTop.clone().lerp(pBot, t).addScaledVector(dir, -(1 - t) * crest);
     const p = c.addScaledVector(radX, Math.cos(a) * baseR).addScaledVector(sideZ, Math.sin(a) * baseR);
@@ -865,7 +866,7 @@ export function cuffGeos(s: number) {
 
   // Thick flat gold bands round the top and bottom of the cuff, and a pointed gold crest framing the diamond gem.
   const crestFrame = new THREE.OctahedronGeometry(0.16, 0);
-  crestFrame.scale(0.32, 1.45, 0.95);
+  crestFrame.scale(0.34, 0.62, 0.95); // low gold flare framing the gem, not a spike
   crestFrame.translate(gemPos[0] - s * 0.004, gemPos[1] + 0.012, gemPos[2]);
   const gold = merge([
     goldBand(densifyClosed(topRim, 2), 0.062, 0.026, dir, { closed: true, proud: 0.004 }),
@@ -1178,7 +1179,26 @@ function muscleLegs(g: THREE.BufferGeometry, dy: number, boot: boolean) {
     if (boot && y < -0.74 && z > 0) nz = z * keys(KD, y) * 1.08; // longer, heavier toe
     // calf bulge at the back of the lower leg
     if (boot && z < 0) nz += z * 0.25 * gs(((y + 0.52) / 0.11) ** 2);
-    p.setXYZ(i, x * keys(KW, y), p.getY(i), nz);
+    let nx = x * keys(KW, y);
+    if (!boot) {
+      // Blend the upper thigh into the hip: the top of the thigh rises into the pelvis and stays full,
+      // so the thigh reads as a leg coming out of the hip instead of a round ball hung below it.
+      const top = smooth(0.02, 0.36, y);
+      nx *= 1 + 0.06 * top;
+      nz *= 1 - 0.04 * top;
+      const ny = p.getY(i) + 0.10 * smooth(0.05, 0.34, y);
+      // Carry the thigh's fullness down toward the knee so it tapers like a leg, not a ball.
+      const low = smooth(-0.12, -0.34, y) * (1 - smooth(-0.40, -0.50, y));
+      nx *= 1 + 0.22 * low;
+      nz *= 1 + 0.14 * low;
+      // Shape a knee: kneecap on the front, slight pinch just above it.
+      const knee = gs(((y + 0.41) / 0.065) ** 2);
+      if (z > 0) nz += 0.07 * knee * Math.min(1, z / 0.14);
+      nx *= 1 + 0.06 * knee;
+      p.setXYZ(i, nx, ny, nz);
+      continue;
+    }
+    p.setXYZ(i, nx, p.getY(i), nz);
   }
   p.needsUpdate = true;
   g.computeVertexNormals();
@@ -1228,6 +1248,21 @@ function widenMouth(g: THREE.BufferGeometry) {
   return g;
 }
 
+/** Wider hips and seat so the big thighs blend into the body instead of hanging as separate balls. */
+function widenHips(g: THREE.BufferGeometry) {
+  const p = g.getAttribute("position");
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const band = smooth(0.02, -0.16, y) * (1 - smooth(-0.40, -0.50, y));
+    if (band <= 0) continue;
+    p.setX(i, x * (1 + 0.30 * band));
+    p.setZ(i, z * (1 + (z < 0 ? 0.34 : 0.16) * band));
+  }
+  p.needsUpdate = true;
+  g.computeVertexNormals();
+  return g;
+}
+
 function buildAll() {
   const cape = capeGeos();
   const collar = collarGeo();
@@ -1238,7 +1273,7 @@ function buildAll() {
   const mouth = mouthGeos();
   const cuffR = cuffGeos(1), cuffL = cuffGeos(-1);
   return {
-    torsoSkin: widenShoulders(torsoGeos()),
+    torsoSkin: widenHips(widenShoulders(torsoGeos())),
     cape: cape.cape,
     capeTrim: cape.trim,
     collar: collar.collar,
