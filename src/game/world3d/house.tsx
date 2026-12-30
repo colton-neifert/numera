@@ -2468,7 +2468,7 @@ function styleWallMap(st) {
 	if (st.tex === "planks") { const t = plankMap().clone(); t.repeat.set(2, 1); t.needsUpdate = true; return t; }
 	return worldTex(st.tex === "stone" ? "/game/world/stone.jpg" : "/game/world/plaster.jpg", 3, 1.4);
 }
-function RoomShell({ logs, children, big, tall, huge, openSouth, noTrim }) {
+function RoomShell({ logs, children, big, tall, huge, openSouth, noTrim, fit = null }) {
 	const st = useContext(RoomStyleCtx);
 	const sty = !logs && !huge && !big && !tall ? st : null;
 	const fmap = plankMap();
@@ -2476,6 +2476,30 @@ function RoomShell({ logs, children, big, tall, huge, openSouth, noTrim }) {
 	const wallCol = logs ? "#6a4628" : sty ? sty.wall : "#8a6a48";
 	const S = huge ? 2.85 : big ? 1.55 : 1;
 	const H = huge ? HUGE_H : tall ? TOWER_H : big ? BIG_H : COTTAGE_H;
+	// NUM-174: New Town rooms enclose their whole walkable area. Furniture (children) stays where it is.
+	if (fit) {
+		const wx = fit.hx + .2, wz = fit.hz + .2;
+		const ow = 2 * (wx + .2), od = 2 * (wz + .2);
+		const count = Math.max(5, Math.round(ow / 2.4));
+		const beams = Array.from({ length: count }, (_, i) => -fit.hx + (2 * fit.hx) * (i + 1) / (count + 1));
+		return _jsxs(_Fragment, { children: [
+			_jsxs("mesh", { position: [0, -.52, 0], receiveShadow: true, children: [_jsx("boxGeometry", { args: [Math.max(18.5, ow + 1), 1.15, Math.max(17.5, od + 1)] }), _jsx("meshStandardMaterial", { color: "#3a2414" })] }),
+			_jsxs("mesh", { position: [0, .08, 0], rotation: [-Math.PI / 2, 0, 0], receiveShadow: true, children: [_jsx("planeGeometry", { args: [ow, od] }), _jsx("meshStandardMaterial", { map: fmap, color: sty ? sty.floor : "#ffffff" })] }),
+			_jsxs("mesh", { position: [0, H, 0], rotation: [Math.PI / 2, 0, 0], userData: CEILING_TAG, children: [_jsx("planeGeometry", { args: [ow + .6, od + .6] }), _jsx("meshStandardMaterial", { map: fmap, color: "#8a5a34", side: 2 })] }),
+			...beams.map((bx) => _jsxs("mesh", { position: [bx, H - .14, 0], userData: CEILING_TAG, children: [_jsx("boxGeometry", { args: [.22, .26, 2 * wz] }), _jsx("meshStandardMaterial", { color: "#4a3220" })] }, "beam" + bx)),
+			_jsxs("mesh", { position: [0, H - .16, 0], userData: CEILING_TAG, children: [_jsx("boxGeometry", { args: [2 * wx, .3, .3] }), _jsx("meshStandardMaterial", { color: "#4a3220" })] }),
+			[
+			[0, wz, ow, .4],
+			[0, -wz, ow, .4],
+			[wx, 0, .4, od],
+			[-wx, 0, .4, od],
+			].map(([x, z, w, d], i) => _jsxs("mesh", { position: [x, H * .5, z], castShadow: true, children: [_jsx("boxGeometry", { args: [w, H, d] }), _jsx("meshStandardMaterial", { color: wallCol, map: wallMap })] }, i)),
+			!noTrim ? _jsx(RoomTrim326, { H, S: 1, sty, fit }) : null,
+			// Centered on the +z wall, where the town's exit spot already is.
+			_jsx(InnerDoor, { z: fit.hz - .04, scale: 1 }),
+			children
+		] });
+	}
 	return _jsxs(_Fragment, { children: [
 		_jsxs("mesh", {
 			position: [
@@ -2665,17 +2689,17 @@ function RoomShell({ logs, children, big, tall, huge, openSouth, noTrim }) {
 	] });
 }
 /** HOUSE_TRIM_326: plain brown cottage rooms get a wainscot, rail, baseboard, a rug and warm window glow (decor only, no collision). */
-function RoomTrim326({ H, S = 1, sty = null }) {
+function RoomTrim326({ H, S = 1, sty = null, fit = null }) {
 	const wood = sty ? sty.base : "#4e3420", rail = sty ? sty.rail : "#6a4a28", plank = sty ? sty.plank : "#7a5632";
 	const rugCol = sty ? sty.rug : "#8a3a2e", curtainCol = sty ? sty.curtain : "#8a2e2a";
 	// S 1 = the plain cottage shell. S > 1 (Oakstead stall, Ash's hall, run 328): trim sits just inside the real inner wall faces,
 	// and the door wall is split so the wainscot never runs through the door.
-	const zIn = S === 1 ? 4.88 : 5.3 * S - 0.2 - 0.06, xIn = S === 1 ? 5.58 : 5.8 * S - 0.2 - 0.06;
-	const fw = S === 1 ? 11.2 : 12 * S - 1.0, sw = S === 1 ? 9.8 : 11 * S - 1.0;
+	const zIn = fit ? fit.hz - 0.06 : S === 1 ? 4.88 : 5.3 * S - 0.2 - 0.06, xIn = fit ? fit.hx - 0.06 : S === 1 ? 5.58 : 5.8 * S - 0.2 - 0.06;
+	const fw = fit ? 2 * xIn : S === 1 ? 11.2 : 12 * S - 1.0, sw = fit ? 2 * zIn : S === 1 ? 9.8 : 11 * S - 1.0;
 	const doorGap = 1.7;
 	const walls = [
 		{ p: [0, 0, -zIn], r: 0, w: fw, x: 0 },
-		...(S === 1 ? [{ p: [0, 0, zIn], r: Math.PI, w: fw, x: 0 }] : [-1, 1].map((sg) => ({ p: [sg * (doorGap / 2 + (fw / 2 - doorGap / 2) / 2), 0, zIn], r: Math.PI, w: fw / 2 - doorGap / 2, x: 0 }))),
+		...(S === 1 && !fit ? [{ p: [0, 0, zIn], r: Math.PI, w: fw, x: 0 }] : [-1, 1].map((sg) => ({ p: [sg * (doorGap / 2 + (fw / 2 - doorGap / 2) / 2), 0, zIn], r: Math.PI, w: fw / 2 - doorGap / 2, x: 0 }))),
 		{ p: [xIn, 0, 0], r: -Math.PI / 2, w: sw, x: 0 },
 		{ p: [-xIn, 0, 0], r: Math.PI / 2, w: sw, x: 0 },
 	];
@@ -3262,6 +3286,7 @@ function HouseInteriorInner({ id }) {
 		children: _jsxs(RoomShell, {
 			logs,
 			tall: townPlanOf(id) === "tower",
+			fit: id.startsWith("nt-") ? interiorHalf(hut) : null,
 			openSouth: id === "yours",
 			// Run 54: each cottage mirrors the shared furniture its own way and adds its own props and find (roomFinds.tsx).
 			children: [_jsxs("group", { scale: [roomFlip(id), 1, 1], children: [
