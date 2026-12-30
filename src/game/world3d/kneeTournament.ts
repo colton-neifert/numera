@@ -184,6 +184,8 @@ export function resetTournament() {
   tournament.pendingCall = false;
   tournament.lastCallDone = false;
   tournament.from = [];
+  tournament.leftAt = null;
+  tournament.count = 0;
 }
 
 export const dayAt = dayFromHour;

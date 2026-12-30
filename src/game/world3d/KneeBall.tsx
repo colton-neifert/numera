@@ -29,7 +29,7 @@ import { kneeLive } from "./kneeBallLive";
 import { heroBallPoint } from "./kneeHeroPose";
 import { easeKnee, stepKneeBlend, type FolkKneel } from "./kneeGround";
 import { applyFolkTeamShirt, disposeFolkTeamShirt, villagerShirtsOn } from "./kneeTeamShirt";
-import { isResting, resetTournament, stepTournament } from "./kneeTournament";
+import { isResting, stepTournament } from "./kneeTournament";
 
 /** How close the hero must be (m from the field centre) before the match runs and is drawn. */
 export const KNEEBALL_NEAR = 150;
@@ -726,8 +726,8 @@ export function KneeBall({ field }: { field?: KneeField }) {
   const straw = useMemo(() => strawTexture(), []);
   useEffect(() => {
     attachKneeMatch(match, kneeLevel(f));
-    // NUM-216: a fresh load reads the clock again, so a save inside a join window can still join.
-    resetTournament();
+    // NUM-216: going indoors (or leaving the meadow) unmounts this, and coming back must not restart a running
+    // tournament or call it again. The tournament state lives in kneeTournament.ts; only a load resets it (saves.ts).
     return () => detachKneeMatch(match);
   }, [match, f]);
   useFrame((_, dt0) => {
