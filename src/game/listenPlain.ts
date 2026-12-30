@@ -37,7 +37,7 @@ export const LISTEN_PLAIN: Record<string, string> = {
     "Mushrooms in a circle. Nothing happens. It just looks nice.",
   "The root key turns. Twenty-five coins were under the well road.":
     "The root key worked! Twenty-five coins were under the well road.",
-  "I only sit here after dark. South, one trunk leans. I would not bomb it. Unless I would.":
+  "I only sit here after dark. South, one trunk leans. I would not hit it. Unless I would.":
     "I only come out at night. South of here, one tree leans over. Try hitting it.",
   "The grass is still warm. They only come at night.":
     "The grass is still warm. Something comes here at night.",
@@ -673,7 +673,7 @@ export const LISTEN_PLAIN: Record<string, string> = {
     "Someone wrote on the back of the sign.",
   "The oak did not talk. It creaked, which is almost talking.":
     "The oak didn't talk. It just creaked.",
-  "You bombed a pot. It had coins. That feels excessive.":
+  "You broke a pot. It had coins inside.":
     "You broke a pot. It had coins inside!",
   "The pot was empty. It seems personal.":
     "The pot was empty.",

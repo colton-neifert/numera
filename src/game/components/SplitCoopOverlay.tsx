@@ -225,9 +225,6 @@ function P2BackpackPanel() {
                   🛡️ Shield Equipped
                 </span>
               ) : null}
-              <span className="rounded-lg border border-cyan-400/50 bg-cyan-400/15 px-2.5 py-1.5 font-bold text-cyan-200">
-                💣 Rechargeable Bombs (1.2s)
-              </span>
             </div>
             <p className="mt-2 text-[11px] text-white/60">
               Player 1 keeps playing in the top half while your backpack is open. Changes save right to your file!

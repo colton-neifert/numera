@@ -42,7 +42,6 @@ const SPOTS: { label: string; x: number; z: number }[] = [
 const LOOT: { item: string; coins: number }[] = [
   { item: "coin", coins: 50 },
   { item: "coin", coins: 20 },
-  { item: "bombs", coins: 0 },
   { item: "bow", coins: 0 },
   { item: "boom", coins: 0 },
   { item: "compass", coins: 0 },
