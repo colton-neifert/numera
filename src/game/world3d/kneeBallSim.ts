@@ -100,6 +100,8 @@ export type KneeMatch = {
   shotTeam: Team | null;
   /** NUM-216: between tournaments the players wait on the benches and the match does not run. */
   resting: boolean;
+  /** NUM-239: villagers outside this hero match, so Blue (with the hero) and Red are the same size. */
+  sidelined?: number[];
 };
 
 const VILLAGERS_PER_TEAM = 4;
@@ -141,7 +143,7 @@ export function makeMatch(field: KneeField, seed = 7): KneeMatch {
   for (const team of [0, 1] as Team[]) {
     for (const h of homeSpots(team)) m.players.push(newPlayer(id++, team, false, h));
   }
-  m.players.push(newPlayer(id++, 0, true, { u: -6, v: 3 }));
+  m.players.push(newPlayer(id++, 0, true, { u: -5, v: 0 }));
   kickoff(m);
   return m;
 }
@@ -171,11 +173,42 @@ export function yawTo(x: number, z: number, tx: number, tz: number) {
   return Math.atan2(-(tx - x), -(tz - z));
 }
 
+/** NUM-239: the same formation spots on both halves; the hero always takes the front spot. */
+function formation(team: Team, size: number) {
+  const all = homeSpots(team);
+  const sets: Record<number, number[]> = { 1: [3], 2: [0, 3], 3: [0, 1, 3], 4: [0, 1, 2, 3] };
+  if (size === 3) {
+    // Balanced small team: two wide players and the front player.
+    return [all[1]!, all[2]!, all[3]!];
+  }
+  return (sets[size] ?? sets[4]!).map((i) => all[i]!);
+}
+
+export function arrangeTeams(m: KneeMatch) {
+  const h = heroOf(m);
+  const byTeam = ([0, 1] as Team[]).map((t) => m.players.filter((p) => !p.hero && p.team === t));
+  byTeam.forEach((ps, t) => ps.forEach((p, i) => { p.home = { ...homeSpots(t as Team)[i]! }; }));
+  h.home = { u: -5, v: 0 };
+  if (!m.heroIn || (m as KneeMatch & { practice?: boolean }).practice) return;
+  const excluded = new Set(m.sidelined ?? []);
+  for (const p of m.players) if (excluded.has(p.id)) p.out = true;
+  const red = byTeam[1]!.filter((p) => !excluded.has(p.id));
+  const blue = byTeam[0]!.filter((p) => !excluded.has(p.id));
+  const size = red.length;
+  if (size < 1 || size > 4) return;
+  for (const team of [0, 1] as Team[]) {
+    const spots = formation(team, size);
+    const line = team === 0 ? [...blue, h] : red;
+    line.forEach((p, i) => { p.home = { ...spots[i]! }; });
+  }
+}
+
 export function kickoff(m: KneeMatch) {
+  arrangeTeams(m);
   for (const p of m.players) placeHome(m, p);
   const h = heroOf(m);
   if (m.heroIn) {
-    const w = toWorld(m.field, -6, 3);
+    const w = toWorld(m.field, h.home.u, h.home.v);
     h.x = w.x;
     h.z = w.z;
   }
@@ -190,8 +223,11 @@ export function startHeroMatch(m: KneeMatch) {
   m.clock = MATCH_S;
   m.score = [0, 0];
   m.overT = 0;
-  kickoff(m);
+  // NUM-239: the hero takes the place of one Blue villager, so both teams have four players.
+  const blue = m.players.filter((p) => !p.hero && p.team === 0);
+  m.sidelined = blue.slice(3).map((p) => p.id);
   planCheat(m);
+  kickoff(m);
   m.events.push("start");
 }
 
@@ -201,6 +237,7 @@ export function leaveHeroMatch(m: KneeMatch) {
   const h = heroOf(m);
   if (m.ball.holder === h.id) dropBall(m, h);
   m.heroIn = false;
+  m.sidelined = [];
   clearCheat(m);
   m.phase = "ambient";
   m.clock = MATCH_S;

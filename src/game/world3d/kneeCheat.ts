@@ -92,7 +92,7 @@ export function isGoalie(m: KneeMatch, p: KneePlayer) {
 function resetPlayers(m: KneeMatch | null) {
   if (!m) return;
   for (const p of m.players) {
-    p.out = false;
+    p.out = Boolean(m.heroIn && m.sidelined?.includes(p.id));
     p.cheatUp = 0;
   }
 }

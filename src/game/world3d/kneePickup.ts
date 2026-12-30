@@ -8,7 +8,7 @@
 import { useGame } from "../store";
 import { live } from "./live";
 import { insideField, kneeBallHome, toWorld } from "./kneeBallRules";
-import { heroOf, startHeroMatch, type KneeMatch } from "./kneeBallSim";
+import { heroOf, kickoff, startHeroMatch, type KneeMatch } from "./kneeBallSim";
 import { kneeLive, resetKneeInput, setKneePlaying, setKneeStandingUp } from "./kneeBallLive";
 import { endKneeBall, flagManWorld, kneeMessage, kneePlay } from "./kneeBallActs";
 import { windowAt } from "./kneeTournament";
@@ -340,7 +340,9 @@ export function startPickupGame(fromButton = false): boolean {
   const blue = m.players.filter((p) => !p.hero && p.team === 0);
   const red = m.players.filter((p) => !p.hero && p.team === 1);
   const keep = new Set([...blue.slice(0, teams.blueVillagers), ...red.slice(0, teams.redVillagers)].map((p) => p.id));
+  m.sidelined = m.players.filter((p) => !p.hero && !keep.has(p.id)).map((p) => p.id);
   for (const p of m.players) if (!p.hero) p.out = !keep.has(p.id);
+  kickoff(m);
   kneePickup.active = true;
   setKneePlaying(true);
   const n = teams.perTeam;
@@ -354,6 +356,7 @@ export function clearPickupMatch(m: KneeMatch | null) {
   const pm = m as PickupMatch;
   if (!pm.pickup) return;
   pm.pickup = false;
+  m.sidelined = [];
   for (const p of m.players) if (!p.hero) p.out = false;
 }
 

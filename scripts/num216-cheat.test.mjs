@@ -124,8 +124,8 @@ test("one short for 20 seconds, then full again", () => {
   const who = m.players[C.cheat.who];
   assert.equal(who.out, true);
   const full = S.activePlayers(m).length;
-  const team = m.players.filter((p) => p.team === who.team && !p.hero).length;
-  assert.equal(m.players.filter((p) => p.team === who.team && !p.out && (!p.hero || m.heroIn)).length, team - 1 + (who.team === 0 ? 1 : 0));
+  // Both teams start with four; the cheater's team plays one short.
+  assert.equal(m.players.filter((p) => p.team === who.team && !p.out && (!p.hero || m.heroIn)).length, 3);
   step(m, 18);
   assert.equal(who.out, true, "still out at 18 s");
   assert.ok(Math.hypot(who.x - C.cheat.bench.x, who.z - C.cheat.bench.z) < 0.01, "stays on the bench");
