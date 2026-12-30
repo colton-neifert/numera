@@ -3901,13 +3901,13 @@ function Bunk({ x, z, single = false, houseId = "" }) {
 				children: [_jsx("boxGeometry", { args: [.72, .2, 1.6] }), _jsx("meshStandardMaterial", { color: "#f6efe2" })]
 			}),
 			single ? null : _jsxs("mesh", {
-				position: [1.65, 2.2, W - .1],
+				position: [2.25, 2.2, W - .1],
 				castShadow: true,
 				userData: NO_CAM,
 				children: [_jsx("boxGeometry", { args: [3.1, .1, .06] }), _jsx("meshStandardMaterial", { color: "#4a3220" })]
 			}),
 			single ? null : _jsxs("mesh", {
-				position: [1.65, 2.02, W - .1],
+				position: [2.25, 2.02, W - .1],
 				userData: NO_CAM,
 				children: [_jsx("boxGeometry", { args: [3.1, .05, .05] }), _jsx("meshStandardMaterial", { color: "#5a3d24" })]
 			}),
