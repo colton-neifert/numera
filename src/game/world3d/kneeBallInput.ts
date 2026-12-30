@@ -108,8 +108,8 @@ export function aimKind(m: KneeMatch, a: ThrowArc): AimKind {
 }
 
 const KNEE_AIM_START = 7;
-export const KNEE_AIM_REACH = 9; // m/s at full stick
-export const KNEE_AIM_DRAG = 7; // metres per drag unit
+export const KNEE_AIM_REACH = 14.4; // m/s at full stick (1.6x faster)
+export const KNEE_AIM_DRAG = 9.5; // metres per drag unit
 
 function storeAim(s: KneeControlState, m: KneeMatch) {
   const h = heroOf(m);
@@ -258,17 +258,21 @@ export function stepKneeControls(s: KneeControlState, input: KneeControlInput, d
 
       if (released && !down) {
         kneeLive.passRequest = { yaw: s.aimed.yaw, dist: clampThrowDist(s.aimed.dist) };
+        heroOf(m).yaw = s.aimed.yaw;
+        heroOf(m).speed = 0;
         kneeLive.aim = null;
         s.mode = "idle";
-        kneeLive.move.dx = moveDx;
-        kneeLive.move.dz = moveDz;
+        kneeLive.move.dx = 0;
+        kneeLive.move.dz = 0;
       } else if (released && down && !pressed) {
         // released and pressed again between frames: throw the first one
         kneeLive.passRequest = { yaw: s.aimed.yaw, dist: clampThrowDist(s.aimed.dist) };
+        heroOf(m).yaw = s.aimed.yaw;
+        heroOf(m).speed = 0;
         kneeLive.aim = null;
         s.mode = "spent";
-        kneeLive.move.dx = moveDx;
-        kneeLive.move.dz = moveDz;
+        kneeLive.move.dx = 0;
+        kneeLive.move.dz = 0;
       } else if (!down) {
         kneeLive.aim = null;
         s.mode = "idle";
@@ -310,7 +314,13 @@ export function stepKneeControls(s: KneeControlState, input: KneeControlInput, d
       }
     }
   }
-  if (has && kneeLive.aim) heroOf(m).yaw = kneeLive.aim.yaw;
+  if (has) {
+    kneeLive.move.dx = 0;
+    kneeLive.move.dz = 0;
+    const h = heroOf(m);
+    h.speed = 0;
+    if (kneeLive.aim) h.yaw = kneeLive.aim.yaw;
+  }
 }
 
 function applyAimInput(s: KneeControlState, m: KneeMatch, input: KneeControlInput, dt: number) {

@@ -8,6 +8,7 @@ const R = await import("../src/game/world3d/kneeBallRules.ts");
 const S = await import("../src/game/world3d/kneeBallSim.ts");
 const B = await import("../src/game/world3d/kneeBoosts.ts");
 const L = await import("../src/game/world3d/kneeBallLive.ts");
+const I = await import("../src/game/world3d/kneeBallInput.ts");
 
 const F = { x: 100, z: -50, w: 60, d: 36, rotation: 0.4 };
 
@@ -167,4 +168,61 @@ test("NUM-220: saved boosts earn 1 every 2 minutes, cap at 5, persist across rel
   assert.equal(S.heroOf(m).burstKind, "saved");
   L.kneeLive.match = null;
   L.kneeLive.playing = false;
+});
+
+test("NUM-220: aiming circle is ~3.5x (~6 m), moves 1.6x faster, hero stays planted and faces aim point", () => {
+  // Visual circle ~3.5x original spread (~6.0 m), landing accuracy unchanged
+  assert.ok(Math.abs(R.AIM_CIRCLE_R - R.AIM_SPREAD_R * 3.5) < 1e-6);
+  assert.ok(R.AIM_CIRCLE_R > 5.5 && R.AIM_CIRCLE_R < 6.5, `expected ~6 m radius, got ${R.AIM_CIRCLE_R}`);
+  assert.ok(I.KNEE_AIM_REACH >= 14, `expected ~1.6x aim speed, got ${I.KNEE_AIM_REACH}`);
+
+  const m = S.makeMatch(F);
+  S.startHeroMatch(m);
+  m.pause = 0;
+  const hero = S.heroOf(m);
+  const startX = hero.x;
+  const startZ = hero.z;
+  S.giveBall(m, hero);
+
+  L.kneeLive.match = m;
+  L.kneeLive.playing = true;
+  const ctrl = I.makeKneeControls();
+
+  // Hold throw button and push stick left + forward to move aim circle
+  for (let i = 0; i < 15; i++) {
+    I.stepKneeControls(
+      ctrl,
+      {
+        steer: 1,
+        throttle: 0.7,
+        view: 0,
+        actionHeld: true,
+        pressed: i === 0,
+        released: false,
+        cancel: false,
+        aimX: 0,
+        aimY: 0,
+        dragX: 0,
+        dragY: 0,
+      },
+      0.05,
+    );
+    // Simulate a match step with whatever kneeLive.move is
+    S.stepMatch(m, 0.05, L.kneeLive.move);
+  }
+
+  // Hero must NOT drift or move forward while holding/aiming
+  assert.ok(Math.hypot(hero.x - startX, hero.z - startZ) < 1e-6, "hero must stay planted while aiming");
+  assert.equal(hero.speed, 0, "hero speed must stay 0 while aiming");
+  assert.equal(L.kneeLive.move.dx, 0);
+  assert.equal(L.kneeLive.move.dz, 0);
+
+  // Hero must face the aim circle
+  assert.ok(L.kneeLive.aim !== null, "aim circle should be active");
+  const diff = Math.abs(I.wrapAngle(hero.yaw - L.kneeLive.aim.yaw));
+  assert.ok(diff < 1e-6, `hero must face aim point, yaw diff=${diff}`);
+
+  L.kneeLive.match = null;
+  L.kneeLive.playing = false;
+  L.kneeLive.aim = null;
 });

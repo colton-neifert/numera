@@ -64,8 +64,8 @@ export const THROW_SPEED = 11; // horizontal m/s
 export const CATCH_R = 1.35;
 /** The hero's throw lands within this distance of the aim point. */
 export const AIM_SPREAD_R = CATCH_R * 0.85 * 1.5;
-/** Kal (Dec 30): the displayed aiming circle is 5 times larger; throw accuracy stays the same. */
-export const AIM_CIRCLE_R = AIM_SPREAD_R * 5;
+/** Kal (Dec 30): the displayed aiming circle is 3.5 times larger (~6 m); throw accuracy stays the same. */
+export const AIM_CIRCLE_R = AIM_SPREAD_R * 3.5;
 export const PICKUP_R = 0.85;
 export const TACKLE_R = 1.15;
 export const PLAYER_R = 0.38;

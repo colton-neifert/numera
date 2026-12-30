@@ -298,6 +298,7 @@ export function giveBall(m: KneeMatch, p: KneePlayer) {
   m.shotTeam = null;
   m.ball.vx = m.ball.vy = m.ball.vz = 0;
   p.holdT = 0;
+  p.speed = 0;
   p.reach = 0.3;
   // NUM-220: scooping up the ball after winning a tackle refreshes tackle protection.
   if (m.tackleWin && m.tackleWin.id === p.id) {
