@@ -107,7 +107,7 @@ test("the test starter matches MoldCine.startMoldCine", () => {
 // ------------------------------------------------------------------ schedule rules
 
 test("first showing: after the intro, on a save without moldWatched, after 60 s of free outdoor play", () => {
-  const w = (o) => ({ quests: { sc_intro: 1 }, introSeen: true, sessionShown: false, firstFree: 60, ...o });
+  const w = (o) => ({ quests: { sc_intro: 1 }, introSeen: true, firstFree: 60, ...o });
   assert.equal(m.MOLD_FIRST_FREE_S, 60);
   assert.equal(m.MOLD_BUILD_S, 20);
   assert.equal(m.moldEventDue(w({})), "first");
@@ -119,19 +119,18 @@ test("first showing: after the intro, on a save without moldWatched, after 60 s 
   assert.deepEqual(m.moldMigrate({ quests: { sc_intro: 1 }, cleared: ["crater"], met: [], defeated: 0, metPurple: true, introSeen: true }), [m.MOLD_MIGRATED]);
 });
 
-test("repeats: every 25-40 min of outdoor play, at most once per session, never after Malverak is beaten", () => {
-  assert.equal(m.MOLD_REPEAT_MIN_S, 25 * 60);
-  assert.equal(m.MOLD_REPEAT_MAX_S, 40 * 60);
-  assert.equal(m.moldNextDue(100, 0), 100 + 25 * 60);
-  assert.equal(m.moldNextDue(100, 1), 100 + 40 * 60);
-  const w = (q, o = {}) => ({ quests: { sc_intro: 1, moldWatched: 1, ...q }, introSeen: true, sessionShown: false, firstFree: 999, ...o });
+test("repeats: every 45-60 min of outdoor play, never after Malverak is beaten", () => {
+  assert.equal(m.MOLD_REPEAT_MIN_S, 45 * 60);
+  assert.equal(m.MOLD_REPEAT_MAX_S, 60 * 60);
+  assert.equal(m.moldNextDue(100, 0), 100 + 45 * 60);
+  assert.equal(m.moldNextDue(100, 1), 100 + 60 * 60);
+  const w = (q, o = {}) => ({ quests: { sc_intro: 1, moldWatched: 1, ...q }, introSeen: true, firstFree: 999, ...o });
   assert.equal(m.moldEventDue(w({ moldPlay: 1700, moldDue: 1600 })), "repeat");
   assert.equal(m.moldEventDue(w({ moldPlay: 1500, moldDue: 1600 })), null);
-  assert.equal(m.moldEventDue(w({ moldPlay: 1700, moldDue: 1600 }, { sessionShown: true })), null);
   assert.equal(m.moldEventDue(w({ moldPlay: 9999 })), null, "no due time yet");
   assert.equal(m.moldEventDue(w({ moldPlay: 9999, moldDue: 1600, malverakBeaten: 1 })), null);
   assert.equal(m.moldEventDue(w({ moldPlay: 9999, moldDue: 1600, sc_ending: 1 })), null);
-  assert.equal(m.moldEventDue({ quests: { sc_intro: 1, malverakBeaten: 1 }, introSeen: true, sessionShown: false, firstFree: 999 }), null);
+  assert.equal(m.moldEventDue({ quests: { sc_intro: 1, malverakBeaten: 1 }, introSeen: true, firstFree: 999 }), null);
   // A short repeat lasts about 10 s.
   assert.ok(Math.abs(m.MOLD_T.end / m.moldClockRate(true) - 10) < 0.01);
   assert.equal(m.moldClockRate(false), 1);
@@ -158,18 +157,21 @@ test("in the game loop: 60 s free play, 20 s build-up, then the full first scene
   ev.stepMoldEvent(0.05);
   assert.equal(E().phase, "back");
   assert.equal(state.quests.moldWatched, 1);
-  assert.ok(state.quests.moldDue >= (state.quests.moldPlay ?? 0) + 25 * 60 - 1);
-  assert.ok(state.quests.moldDue <= (state.quests.moldPlay ?? 0) + 40 * 60 + 1);
+  assert.ok(state.quests.moldDue >= (state.quests.moldPlay ?? 0) + 45 * 60 - 1);
+  assert.ok(state.quests.moldDue <= (state.quests.moldPlay ?? 0) + 60 * 60 + 1);
   run(3.2);
   assert.equal(E().phase, "idle");
   assert.equal(E().mood, 0, "light fully back");
-  // Same session: no repeat even when due.
-  state.quests.moldPlay = 1e6;
+  // An hour later in the same session it comes back as the short cut.
   run(5);
   assert.equal(E().phase, "idle");
+  state.quests.moldPlay = state.quests.moldDue;
+  run(1);
+  assert.equal(E().phase, "build");
+  assert.equal(E().kind, "repeat");
 });
 
-test("a repeat is a short cut, and only one scene per session", () => {
+test("a repeat is a short cut", () => {
   reset({ sc_intro: 1, moldWatched: 1, moldPlay: 5000, moldDue: 4000 });
   sceneStarts = [];
   run(0.2);

@@ -35,8 +35,6 @@ export const moldEvent = {
   clock: 0,
   /** Free outdoor seconds this session, for the first showing. */
   firstFree: 0,
-  /** A scene already played this session (first, repeat or replay). */
-  sessionShown: false,
   /** Unsaved outdoor seconds not yet written to the save. */
   unsaved: 0,
   /** Settings asked to watch the scene. */
@@ -134,7 +132,6 @@ export function resetMoldEvent(session = true) {
   pending.length = 0;
   stopSounds(0.3);
   if (session) {
-    e.sessionShown = false;
     e.firstFree = 0;
   }
 }
@@ -159,7 +156,6 @@ export function stepMoldEvent(dt: number) {
   if (e.phase === "scene") {
     if (scenePlaying()) return;
     // scene finished (or was skipped)
-    e.sessionShown = true;
     if (e.aborted) {
       e.aborted = false;
       e.phase = "back";
@@ -229,7 +225,7 @@ export function stepMoldEvent(dt: number) {
   }
   if (busy) return;
   if (!moldHasWatchedSafe(q)) e.firstFree += dt;
-  const due = moldEventDue({ quests: q, introSeen: (q.sc_intro ?? 0) >= 1, sessionShown: e.sessionShown, firstFree: e.firstFree });
+  const due = moldEventDue({ quests: q, introSeen: (q.sc_intro ?? 0) >= 1, firstFree: e.firstFree });
   if (due) beginBuild(due);
 }
 

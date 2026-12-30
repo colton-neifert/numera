@@ -7,7 +7,7 @@
  * NUM-196: the first showing is tracked by the `moldWatched` flag, set only when the scene really starts. The old
  * `moldCine` flag was also set by the old-save migration (and the test kit's finished save looks far past), which hid
  * the scene from late saves and test-kit saves. After the first showing it comes back as a short repeat every
- * 25-40 minutes of outdoor play, at most once per session, until Malverak is really beaten.
+ * 45-60 minutes of outdoor play (Kal: about once an hour), until Malverak is really beaten.
  * Skippable after 0.4 s like the other cutscenes.
  */
 
@@ -162,9 +162,9 @@ export const MOLD_SFX = {
 export const MOLD_FIRST_FREE_S = 60;
 /** Build-up length before the scene, seconds. */
 export const MOLD_BUILD_S = 20;
-/** Repeats come every 25-40 minutes of outdoor play. */
-export const MOLD_REPEAT_MIN_S = 25 * 60;
-export const MOLD_REPEAT_MAX_S = 40 * 60;
+/** Repeats come every 45-60 minutes of outdoor play. */
+export const MOLD_REPEAT_MIN_S = 45 * 60;
+export const MOLD_REPEAT_MAX_S = 60 * 60;
 /** Repeats play a shorter cut of about this many seconds. */
 export const MOLD_SHORT_S = 10;
 /** Light returns over this many seconds after the scene. */
@@ -179,8 +179,6 @@ export function moldNextDue(play: number, rand: number): number {
 export type MoldWhen = {
   quests: Record<string, number>;
   introSeen: boolean;
-  /** This session already showed the first scene or a repeat. */
-  sessionShown: boolean;
   /** Free outdoor seconds so far this session (first showing). */
   firstFree: number;
 };
@@ -191,7 +189,6 @@ export function moldEventDue(w: MoldWhen): "first" | "repeat" | null {
   if (!w.introSeen) return null;
   if (moldKingBeaten(q)) return null;
   if (!moldHasWatched(q)) return w.firstFree >= MOLD_FIRST_FREE_S ? "first" : null;
-  if (w.sessionShown) return null;
   const due = q[MOLD_DUE] ?? 0;
   if (due <= 0) return null;
   return (q[MOLD_PLAY] ?? 0) >= due ? "repeat" : null;
