@@ -9,11 +9,12 @@
  */
 import { useEffect, useRef, useState } from "react";
 import { live } from "../world3d/live";
-import { fieldHeight, pathU, PATH_RUNS, standingInWater, VX, VZ, VR, VILLAGE_LOTS, vWorld } from "../world3d/field";
+import { fieldHeight, pathU, standingInWater, VX, VZ, VR, VILLAGE_LOTS, vWorld } from "../world3d/field";
 import { CITY, CITY_R, CITY_NAME, GATES, PLAZA_R } from "../world3d/cityShape";
 import { ALDERHAVEN_SITE, NAMED_ISLANDS, SEA_Y, coastQ, coreKeep, islandBiome, islandMacro, snowW, vnoise } from "../world3d/island/islandShape";
 import { drawPeak, fitPeakToLand } from "../worldMapArt";
 import { drawDottedPathRuns, drawInkRiversAndPaths, drawInkCoast, parchmentLand, parchmentWater } from "../worldMapInk";
+import { mapTrails } from "../worldMapTrails";
 import { inkHouse } from "../worldMapInkHouses";
 import { drawCompassRose, drawInnSymbol, drawSeaSerpent, drawVolcanoSymbol } from "../worldMapSymbols";
 import { drawMeadowDetail, drawOakstead, heroNearOakstead, OAKSTEAD } from "../worldMapVillage";
@@ -484,7 +485,10 @@ function illustrate(c: HTMLCanvasElement) {
     drawCompassRose(g, bx(3300), bz(2700), 1);
     drawSeaSerpent(g, bx(-2600), bz(2300), 1.25);
   }
-  drawDottedPathRuns(g, PATH_RUNS, (x, z) => [(x - B.x0) / SX, (z - B.z0) / SZ], landMask, W, H);
+  drawDottedPathRuns(g, mapTrails((x, z) => {
+      const i = Math.floor((x - B.x0) / SX), j = Math.floor((z - B.z0) / SZ);
+      return i >= 0 && j >= 0 && i < W && j < H && landMask[j * W + i] === 1;
+    }), (x, z) => [(x - B.x0) / SX, (z - B.z0) / SZ], landMask, W, H);
 }
 
 function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
