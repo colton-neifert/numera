@@ -13,7 +13,19 @@
 /** Run 557 (kept local so tests that transpile this file alone still load): sneak strike multiplier, and which kinds may roll. */
 const SNEAK_MULT = 3;
 const canRollKind = (kind: string) => kind === "rustback" || kind === "frostmaw";
-import { markMeleeHit, newMeleeHit, sameMeleeHit } from "../meleeFeel";
+// NUM-233: per-attack hit tracking. Kept local so tests that load this enemy file alone still work.
+const lastMeleeHits = new WeakMap<object, number>();
+function sameMeleeHit(target: object, id: number | undefined): boolean {
+  return id !== undefined && lastMeleeHits.get(target) === id;
+}
+function newMeleeHit(target: object, id: number | undefined): boolean {
+  const prev = lastMeleeHits.get(target);
+  return id !== undefined && prev !== undefined && prev !== id;
+}
+function markMeleeHit(target: object, id: number | undefined): void {
+  if (id === undefined) lastMeleeHits.delete(target);
+  else lastMeleeHits.set(target, id);
+}
 import { kindOf, TIER_MUL, VARIANT_MUL, LEASH_R, CALL_R, SEAT_R, type Camp, type Tier, type Variant, type SoldierKindId } from "./soldierDefs";
 import type { FoeWeaponId } from "./foeWeapons";
 

@@ -7,7 +7,19 @@
  * Pure rules (no three / React) so the tests can run them directly.
  */
 
-import { markMeleeHit, newMeleeHit, sameMeleeHit } from "./meleeFeel";
+// NUM-233: per-attack hit tracking. Kept local so tests that load this enemy file alone still work.
+const lastMeleeHits = new WeakMap<object, number>();
+function sameMeleeHit(target: object, id: number | undefined): boolean {
+  return id !== undefined && lastMeleeHits.get(target) === id;
+}
+function newMeleeHit(target: object, id: number | undefined): boolean {
+  const prev = lastMeleeHits.get(target);
+  return id !== undefined && prev !== undefined && prev !== id;
+}
+function markMeleeHit(target: object, id: number | undefined): void {
+  if (id === undefined) lastMeleeHits.delete(target);
+  else lastMeleeHits.set(target, id);
+}
 import { kneeMatchBusy } from "./kneeMatchBusy";
 
 export const AMBUSH_PREFIX = "malv-trav-";
