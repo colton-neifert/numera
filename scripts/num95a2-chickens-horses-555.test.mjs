@@ -130,7 +130,7 @@ test("wild horses: bucks; soothing (LB / B) builds tame progress until tamed; to
 
 test("wild horse ride wiring: hero follows the horse, LB / B soothes, Whoa + sparkles, thrown = hurt + knock back", () => {
   const src = read("src/game/world3d/wildHorse.tsx");
-  assert.match(src, /live\.hint = "LB \/ B Soothe"/);
+  assert.match(src, /live\.hint = "F \/ A: Soothe"/);
   assert.match(src, /Whoa, whoa!/);
   assert.match(src, /sparkAt\(/);
   assert.match(src, /hurtField\(WILD\.throwHurt, true\)/);
