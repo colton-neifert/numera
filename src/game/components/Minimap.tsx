@@ -9,12 +9,14 @@
  */
 import { memo, useEffect, useRef } from "react";
 import { live } from "../world3d/live";
-import { fieldHeight, pathU, standingInWater, VX, VZ, VR } from "../world3d/field";
+import { fieldHeight, pathU, standingInWater, SNOW_AT, VX, VZ, VR } from "../world3d/field";
 import { HUB_EXITS, hubSignSpot } from "../world3d/fieldHub";
 import { useGame } from "../store";
 import { ASH_HALL, ashHallGuideOn } from "../townKit";
 import { CITY, CITY_R, CITY_NAME, GATES, PLAZA_R } from "../world3d/cityShape";
-import { SEA_Y, coastQ } from "../world3d/island/islandShape";
+import { ISLAND_ON, SEA_Y, coastQ, coreKeep, snowAllowed, volcanoW } from "../world3d/island/islandShape";
+import { climateAt } from "../world3d/island/climate";
+import { isleSledCover } from "../world3d/sledShape";
 
 const MPP = 2; // metres per map pixel
 const T = 128; // tile size in pixels (256 m)
@@ -82,6 +84,23 @@ function bakeRow(t: Tile) {
 }
 
 const mix = (a: number, b: number, f: number) => a + (b - a) * f;
+
+/** Snow cover, following the same climate and ground layers as the painted terrain. */
+function mapSnow(x: number, z: number, h: number, slope: number): number {
+  if (!ISLAND_ON) {
+    return 1 - sstep(60, 75, Math.hypot(x - SNOW_AT.x, z - SNOW_AT.z));
+  }
+  const sled = isleSledCover(x, z);
+  const keep = coreKeep(x, z);
+  if (keep >= 1) return sled;
+  let snow = 0;
+  if (h > 145) {
+    snow = sstep(160, 180, h) * (slope < 1.1 ? 1 : 0.3) * (1 - volcanoW(x, z)) * snowAllowed(x, z) * (1 - keep) * 0.95;
+  }
+  const steep = Math.min(1, Math.max(0, (slope - 0.85) * 2.4));
+  const regional = climateAt(x, z).snow * (1 - steep * 0.55);
+  return Math.max(snow, regional, sled);
+}
 
 /** Water mask (1 = water) blurred twice with a 3 x 3 binomial kernel, so the shoreline is a soft edge, not stair steps. */
 function blurredWater(K: Uint8Array): Float32Array {
@@ -164,13 +183,28 @@ function paintTile(t: Tile) {
     br = mix(br, 150, rockF * (1 - sand));
     bg = mix(bg, 144, rockF * (1 - sand));
     bb = mix(bb, 136, rockF * (1 - sand));
+    const x = t.tx * TM + (i + 0.5) * MPP;
+    const z = t.tz * TM + (j + 0.5) * MPP;
+    let snow = mapSnow(x, z, h, s4);
+    if (snow > 0.02) {
+      // Keep dirt roads and town ground faintly readable on the snow.
+      if (k === 1) snow *= 0.65;
+      else if (k === 4) snow *= 0.8;
+      // Snowy shores are pale too, but thin snow gives way to beach sand.
+      snow *= 1 - sand * (1 - snow);
+      br = mix(br, 238, snow);
+      bg = mix(bg, 243, snow);
+      bb = mix(bb, 248, snow);
+    }
     // hillshade, light from the north-west
     const nl = Math.hypot(dx12, 1, dz12);
     const lam = (dx12 * 0.5 + 0.75 + dz12 * 0.45) / nl / 1.007;
     const f = Math.min(1.4, Math.max(0.55, 1 + 1.6 * (lam - 0.745)));
-    land[0] = br * f;
-    land[1] = bg * f;
-    land[2] = bb * f;
+    // Keep snow pale even on shaded slopes, with a cool blue cast in the shadows.
+    const shade = mix(f, 0.82 + 0.18 * Math.min(f, 1) + Math.max(0, f - 1) * 0.1, snow);
+    land[0] = br * shade;
+    land[1] = bg * mix(shade, Math.min(1.05, shade + 0.04), snow * (1 - Math.min(1, shade)));
+    land[2] = bb * shade;
   };
   /** Water colour: sea by depth, rivers / lakes a mid blue, lighter and foamier toward the shore (wm < 1). */
   const waterRGB = (i: number, j: number, h: number, k: number, wm: number) => {
@@ -320,7 +354,7 @@ function drawMap(g: CanvasRenderingContext2D, s: number) {
   g.clip();
   // Unbaked tiles used to show this fill as a navy disc (it read as ocean in Oakstead while the first tiles cooked).
   // A muted meadow green is honest: land is coming, not water.
-  g.fillStyle = "#4d6b3c";
+  g.fillStyle = mapSnow(px, pz, live.y, 0) > 0.5 ? "#dce3ea" : "#4d6b3c";
   g.fillRect(0, 0, s, s);
   g.imageSmoothingEnabled = true;
   g.imageSmoothingQuality = "medium";
