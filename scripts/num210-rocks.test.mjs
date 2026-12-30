@@ -187,7 +187,7 @@ test("whole rocks stay off paths, stations, doors and bridges and out of water",
 });
 
 test("chipped stones are closed, flat-shaded shapes sunk 25 to 40 percent into the ground", () => {
-  assert.equal(R.CHIPPED_STONES.length, 4);
+  assert.equal(R.CHIPPED_STONES.length, 7);
   for (const s of R.CHIPPED_STONES) {
     assert.ok(s.cuts >= 5 && s.cuts <= 8);
     assert.ok(s.positions.length > 0);
@@ -248,7 +248,19 @@ test("collision circles match the loaded rocks and disappear out of range", () =
             }
             for (let k = 1; k < cs.length; k++)
               assert.ok(Math.hypot(cs[k].x - cs[k - 1].x, cs[k].z - cs[k - 1].z) < cs[k].r + cs[k - 1].r);
-            if (r.shape === 0) assert.ok(cs.length >= 2, "long stone uses several circles");
+            if (r.shape === 0) {
+                const poly = R.wildRockOutline(r);
+                // Fit follows the actual outline; elongated stones use more than one circle.
+                let longest = 0;
+                for (const a of poly) for (const b of poly) longest = Math.max(longest, Math.hypot(a[0] - b[0], a[1] - b[1]));
+                let area = 0;
+                for (let i = 0; i < poly.length; i++) {
+                  const a = poly[i], b = poly[(i + 1) % poly.length];
+                  area += a[0] * b[1] - b[0] * a[1];
+                }
+                const meanWidth = Math.abs(area) / 2 / longest;
+                if (longest / meanWidth > 2.1) assert.ok(cs.length >= 2, "long stone uses several circles");
+              }
           }
           circles.push(...cs);
         }
@@ -276,4 +288,108 @@ test("collision circles match the loaded rocks and disappear out of range", () =
     F.treeSolids.delete("num210-unrelated");
     R.clearWildRockSolids();
   }
+});
+
+test("wild rock shapes are distinct broken stones with broad bases and no level tops", () => {
+  const signatures = new Set();
+  for (const [index, s] of R.CHIPPED_STONES.entries()) {
+    signatures.add(JSON.stringify(s.positions));
+    assert.ok(Math.min(s.hx, s.hz) / Math.max(s.hx, s.hz) > 0.6, s.name + " is not a thin blade");
+    const width = 2 * Math.max(s.hx, s.hz);
+    const peak = s.vertices.reduce((a, b) => a[1] > b[1] ? a : b);
+    assert.ok(Math.hypot(peak[0], peak[2]) > 0.08, s.name + " has an offset high point");
+    const low = s.vertices.filter((p) => p[1] >= 0.24 && p[1] <= 0.40);
+    const high = s.vertices.filter((p) => p[1] >= 0.82);
+    const spread = (ps) => Math.max(...ps.map((p) => p[0])) - Math.min(...ps.map((p) => p[0]))
+      + Math.max(...ps.map((p) => p[2])) - Math.min(...ps.map((p) => p[2]));
+    assert.ok(spread(low) > spread(high) * 1.2, s.name + " is wider at the bottom");
+    const areas = [];
+    for (let i = 0; i < s.positions.length; i += 9) {
+      const ps = [0, 1, 2].map((k) => s.positions.slice(i + 3 * k, i + 3 * k + 3));
+      const n = s.normals.slice(i, i + 3);
+      if (ps.some((p) => p[1] > 0.001)) assert.ok(Math.abs(n[1]) < 0.995, s.name + " has no level top");
+      if (Math.max(...ps.map((p) => p[1])) <= 0.25) continue;
+      for (let k = 0; k < 3; k++) {
+        const a = ps[k], b = ps[(k + 1) % 3];
+        assert.ok(Math.hypot(a[0] - b[0], a[2] - b[2]) <= width * 0.36, s.name + " facet too wide");
+      }
+      const [a, b, c] = ps;
+      const u = b.map((v, k) => v - a[k]), v = c.map((v, k) => v - a[k]);
+      areas.push(Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2);
+    }
+    assert.ok(Math.max(...areas) / Math.min(...areas) > 3, "mixed facet sizes " + index);
+
+    // Snow is a closed lump with real volume, and leaves the lower rock exposed.
+    assert.ok(s.snow.positions.length > 0);
+    let volume = 0;
+    const edges = new Map();
+    const key = (p) => p.map((v) => Math.round(v * 1e4)).join(",");
+    let minY = Infinity, maxY = -Infinity;
+    for (let i = 0; i < s.snow.positions.length; i += 9) {
+      const ps = [0, 1, 2].map((k) => s.snow.positions.slice(i + 3 * k, i + 3 * k + 3));
+      const [a, b, c] = ps;
+      volume += (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6;
+      for (const p of ps) { minY = Math.min(minY, p[1]); maxY = Math.max(maxY, p[1]); }
+      for (let k = 0; k < 3; k++) {
+        const e = [key(ps[k]), key(ps[(k + 1) % 3])].sort().join("|");
+        edges.set(e, (edges.get(e) ?? 0) + 1);
+      }
+    }
+    assert.ok(volume > 0.01, s.name + " snow has thickness");
+    assert.ok(maxY > 1.05, "snow stands above the summit");
+    assert.ok(minY > 0.48, "lower rock stays exposed");
+    assert.ok([...edges.values()].every((n) => n === 2), "snow lump is closed");
+  }
+  assert.equal(signatures.size, 7);
+});
+
+test("companions lean into the main rock at different tilts without forming a row", () => {
+  for (const g of groups()) {
+    const b = g.rocks[0];
+    const mids = g.rocks.filter((r) => r.role === "middle");
+    assert.ok(mids.length >= 1 && mids.length <= 2);
+    const tilts = [];
+    for (const m of mids) {
+      const up = R.rotateRock(m.quaternion, [0, 1, 0]);
+      const terrain = R.rotateRock(R.slopeQuaternion(m.x, m.z, m.yaw, Math.max(0.6, m.height * 0.6)), [0, 1, 0]);
+      const angle = Math.acos(Math.min(1, up[0] * terrain[0] + up[1] * terrain[1] + up[2] * terrain[2]));
+      tilts.push(angle);
+      const dx = b.x - m.x, dz = b.z - m.z;
+      const inward = ((up[0] - terrain[0]) * dx + (up[2] - terrain[2]) * dz) / Math.hypot(dx, dz);
+      assert.ok(inward > 0.05, "companion leans toward main rock: " + inward);
+    }
+    if (mids.length === 2) {
+      const a = Math.atan2(mids[0].z - b.z, mids[0].x - b.x);
+      const c = Math.atan2(mids[1].z - b.z, mids[1].x - b.x);
+      const d = Math.abs(Math.atan2(Math.sin(a - c), Math.cos(a - c)));
+      assert.ok(d > 0.9 && d < 2.7, "companions wrap around the main rock: " + d);
+      assert.ok(Math.abs(tilts[0] - tilts[1]) > 0.005, "different tilts");
+    }
+    if (g.rocks[0].ground !== "snow") assert.equal(g.drift, null);
+  }
+});
+
+test("collision circles follow the visible outlines of the new rocks", () => {
+  let total = 0, wrong = 0;
+  for (const g of groups()) for (const r of g.rocks) {
+    const circles = R.wildRockCircles(r);
+    if (!circles.length) continue;
+    const poly = R.wildRockOutline(r);
+    assert.ok(poly.length >= 3);
+    for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) {
+      const x = r.x + i / 4 * r.radius, z = r.z + j / 4 * r.radius;
+      let inside = true;
+      for (let k = 0; k < poly.length; k++) {
+        const a = poly[k], b = poly[(k + 1) % poly.length];
+        if ((b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0]) < -1e-8) { inside = false; break; }
+      }
+      const hit = circles.some((c) => Math.hypot(c.x - x, c.z - z) <= c.r);
+      if (inside || hit) {
+        total++;
+        if (inside !== hit) wrong++;
+      }
+    }
+  }
+  assert.ok(total > 0);
+  assert.ok(wrong / total < 0.20, "collision mismatch " + wrong / total);
 });

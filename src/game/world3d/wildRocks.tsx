@@ -9,38 +9,21 @@ import {
 } from "./wildRockRules";
 
 /**
- * NUM-210: loose chipped stones in clusters over all wild land. Four rock shapes and one snow drift:
- * at most five draw calls. Placement and collision live in wildRockRules.ts.
+ * NUM-210: loose chipped stones in clusters over all wild land. Seven rock shapes, each with its own
+ * snow lump in the same mesh, and one snow drift: at most eight draw calls.
  */
 const SNAP = 30;
-const SHAPES = [0, 1, 2, 3];
+const SHAPES = CHIPPED_STONES.map((_, i) => i);
 const CAP = 420;
 
 function stoneGeometry(shape: number) {
   const s = CHIPPED_STONES[shape]!;
   const g = new THREE.BufferGeometry();
-  // Add a thin inset cap to the same mesh: the bare rock remains visible around its edge.
-  const positions = s.positions.slice(), normals = s.normals.slice();
-  const caps = new Array<number>(positions.length / 3).fill(0);
-  const top = s.top;
-  if (top.length >= 3) {
-    const c = new THREE.Vector3();
-    for (const q of top) c.add(new THREE.Vector3(...q));
-    c.multiplyScalar(1 / top.length);
-    const n = new THREE.Vector3(...top[1]!).sub(new THREE.Vector3(...top[0]!))
-      .cross(new THREE.Vector3(...top[2]!).sub(new THREE.Vector3(...top[0]!))).normalize();
-    const ring = top.map((q, k) => {
-      const inset = 0.73 + 0.07 * Math.sin(k * 2.4 + shape);
-      return new THREE.Vector3(...q).sub(c).multiplyScalar(inset).add(c).addScaledVector(n, 0.009);
-    });
-    for (let k = 1; k < ring.length - 1; k++) {
-      for (const q of [ring[0]!, ring[k]!, ring[k + 1]!]) {
-        positions.push(q.x, q.y, q.z);
-        normals.push(n.x, n.y, n.z);
-        caps.push(1);
-      }
-    }
-  }
+  // The snow lump shares the rock mesh, so it costs no additional draw call.
+  const positions = s.positions.concat(s.snow.positions);
+  const normals = s.normals.concat(s.snow.normals);
+  const caps = new Array<number>(s.positions.length / 3).fill(0)
+    .concat(new Array<number>(s.snow.positions.length / 3).fill(1));
   g.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   g.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
   g.setAttribute("aSnowCap", new THREE.Float32BufferAttribute(caps, 1));
@@ -50,18 +33,20 @@ function stoneGeometry(shape: number) {
   return g;
 }
 
-/** A low mound whose edge runs below the ground. */
+/** A low mound banked against the rock (local -x), with its outer edge running below the ground. */
 function driftGeometry() {
-  const rings = 5, seg = 20;
-  const pos: number[] = [0, 1, 0];
+  const rings = 8, seg = 24;
+  const peakX = -0.38;
+  const pos: number[] = [peakX, 1, 0];
   const idx: number[] = [];
   for (let r = 1; r <= rings; r++) {
     const t = r / rings;
     for (let k = 0; k < seg; k++) {
       const a = (k / seg) * Math.PI * 2;
-      const wobble = 1 + 0.08 * Math.sin(a * 3 + 0.7) + 0.05 * Math.cos(a * 5);
-      const y = t === 1 ? -0.7 : Math.pow(1 - t * t, 2);
-      pos.push(Math.cos(a) * t * wobble, y, Math.sin(a) * t * wobble);
+      const wobble = 1 + 0.08 * Math.sin(a * 3 + 0.7) + 0.04 * Math.cos(a * 5);
+      const ex = Math.cos(a) * wobble, ez = Math.sin(a) * wobble;
+      const y = t === 1 ? -0.75 : Math.pow(1 - t * t, 1.45);
+      pos.push(peakX * (1 - t) + ex * t, y, ez * t);
     }
   }
   for (let k = 0; k < seg; k++) idx.push(0, 1 + ((k + 1) % seg), 1 + k);
@@ -88,26 +73,37 @@ const SNOW_FRAGMENT = [
   "  float streak = sin(wp.y * 15.0 + sin(wp.x * 1.7 + wp.z * 1.3) * 1.4);",
   "  diffuseColor.rgb *= 0.94 + 0.055 * grain + 0.035 * streak;",
   "  if (vSnowCap > 0.5) {",
-  "    vec3 wn = normalize(cross(dFdx(vWildW), dFdy(vWildW)));",
-  "    if (dot(wn, cameraPosition - vWildW) < 0.0) wn = -wn;",
-  "    if (vWildSnow < 0.5 || wn.y < 0.88) discard;",
-  "    diffuseColor.rgb = vec3(0.48, 0.57, 0.69);",
+  "    if (vWildSnow < 0.5) discard;",
+  "    diffuseColor.rgb = vec3(0.57, 0.69, 0.86);",
   "  }",
   "}",
 ].join("\n");
 
+const HIDE_BARE_SNOW = [
+  "#include <begin_vertex>",
+  "#ifdef USE_INSTANCING",
+  "if (aSnowCap > 0.5 && aSnow < 0.5) transformed = vec3(0.0);",
+  "#endif",
+].join("\n");
+
+function snowAttributes(sh: { vertexShader: string }) {
+  sh.vertexShader = sh.vertexShader
+    .replace("#include <common>", "#include <common>\nattribute float aSnow;\nattribute float aSnowCap;\nvarying float vWildSnow;\nvarying vec3 vWildW;\nvarying float vSnowCap;")
+    .replace("#include <begin_vertex>", HIDE_BARE_SNOW)
+    .replace(
+      "#include <project_vertex>",
+      "#include <project_vertex>\nvWildSnow = aSnow;\nvSnowCap = aSnowCap;\nvec4 wildP = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nwildP = instanceMatrix * wildP;\n#endif\nvWildW = (modelMatrix * wildP).xyz;",
+    );
+}
+
 function stoneMaterial() {
-  const m = new THREE.MeshLambertMaterial({ color: "#ffffff", flatShading: true });
+  // Rock vertices carry face normals; snow vertices carry smooth normals.
+  const m = new THREE.MeshLambertMaterial({ color: "#ffffff", flatShading: false });
   const fill = shadeFillPatch(0.16);
-  m.customProgramCacheKey = () => "wild-chipped-rocks-210-inset";
+  m.customProgramCacheKey = () => "wild-chipped-rocks-210-lumps";
   m.onBeforeCompile = (sh) => {
     fill(sh);
-    sh.vertexShader = sh.vertexShader
-      .replace("#include <common>", "#include <common>\nattribute float aSnow;\nattribute float aSnowCap;\nvarying float vWildSnow;\nvarying vec3 vWildW;\nvarying float vSnowCap;")
-      .replace(
-        "#include <project_vertex>",
-        "#include <project_vertex>\nvWildSnow = aSnow;\nvSnowCap = aSnowCap;\nvec4 wildP = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nwildP = instanceMatrix * wildP;\n#endif\nvWildW = (modelMatrix * wildP).xyz;",
-      );
+    snowAttributes(sh);
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", "#include <common>\nvarying float vWildSnow;\nvarying vec3 vWildW;\nvarying float vSnowCap;")
       .replace("#include <color_fragment>", SNOW_FRAGMENT);
@@ -124,12 +120,20 @@ export function createWildRockMeshes() {
   const group = new THREE.Group();
   group.name = "wildRocks";
   const mat = stoneMaterial();
-  const driftMat = new THREE.MeshLambertMaterial({ color: "#d6dfeb" });
+  const driftMat = new THREE.MeshLambertMaterial({ color: new THREE.Color().setRGB(0.57, 0.69, 0.86) });
   const dfill = shadeFillPatch(0.16);
   driftMat.onBeforeCompile = (sh) => dfill(sh);
   driftMat.customProgramCacheKey = () => "wild-rock-drift-210";
+  const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  depth.customProgramCacheKey = () => "wild-chipped-rocks-210-depth";
+  depth.onBeforeCompile = (sh) => snowAttributes(sh);
+  const distance = new THREE.MeshDistanceMaterial();
+  distance.customProgramCacheKey = () => "wild-chipped-rocks-210-distance";
+  distance.onBeforeCompile = (sh) => snowAttributes(sh);
   const rocks = SHAPES.map((s) => {
     const m = new THREE.InstancedMesh(stoneGeometry(s), mat, CAP);
+    m.customDepthMaterial = depth;
+    m.customDistanceMaterial = distance;
     m.count = 0;
     m.frustumCulled = false;
     m.receiveShadow = true;
@@ -149,7 +153,7 @@ export function createWildRockMeshes() {
 export type WildRockMeshes = ReturnType<typeof createWildRockMeshes>;
 
 export function fillWildRockMeshes(view: WildRockMeshes, groups: readonly WildRockGroup[]) {
-  const counts = [0, 0, 0, 0];
+  const counts = SHAPES.map(() => 0);
   let dc = 0;
   const o = new THREE.Object3D();
   const c = new THREE.Color();

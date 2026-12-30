@@ -42,9 +42,10 @@ export function rockHash(i: number, j: number, k: number) {
   return (h >>> 0) / 4294967296;
 }
 
-type Cut = [number, number, number, number];
+export type RockSnow = { positions: number[]; normals: number[] };
 export type ChippedStone = {
   /** Non-indexed triangles: unit height, bottom at y = 0, top at y = 1. */
+  name: string;
   positions: number[];
   normals: number[];
   vertices: V3[];
@@ -52,203 +53,436 @@ export type ChippedStone = {
   hz: number;
   cuts: number;
   top: V3[];
+  snow: RockSnow;
+  indices: number[];
+  bottom: V3[];
 };
 
-function sortRing(pts: V3[], n: V3): V3[] {
-  const c: V3 = [0, 0, 0];
-  for (const p of pts) for (let k = 0; k < 3; k++) c[k]! += p[k]! / pts.length;
-  const u = norm(cross(n, Math.abs(n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]));
-  const v = cross(n, u);
-  return pts.slice().sort((a, b) => {
-    const da = sub(a, c), db = sub(b, c);
-    return Math.atan2(dot(da, v), dot(da, u)) - Math.atan2(dot(db, v), dot(db, u));
-  });
+type RockDesign = {
+  name: string;
+  rx: number;
+  rz: number;
+  peak: [number, number];
+  phase: number;
+  fall: number;
+  corner: number;
+  /** Upper crown points, in units of the footprint: [x, height, z]. */
+  crown: V3[];
+  /** How far each shoulder draws inward: lower and upper shoulder fractions. */
+  shoulders: [number, number];
+};
+
+const TAU = Math.PI * 2;
+const lerp3 = (a: V3, b: V3, t: number): V3 => [
+  a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t,
+];
+function angleGap(a: number, b: number) {
+  return Math.atan2(Math.sin(a - b), Math.cos(a - b));
 }
 
-function hull(points: V3[]): V3[][] {
-  const faces: V3[][] = [];
-  const seen: { n: V3; d: number }[] = [];
-  for (let i = 0; i < points.length; i++)
-    for (let j = i + 1; j < points.length; j++)
-      for (let k = j + 1; k < points.length; k++) {
-        const a = points[i]!, b = points[j]!, c = points[k]!;
-        const raw = cross(sub(b, a), sub(c, a));
-        if (Math.hypot(...raw) < 1e-8) continue;
-        let n = norm(raw);
-        let d = dot(n, a);
-        let pos = false, neg = false;
-        for (const p of points) {
-          const s = dot(n, p) - d;
-          if (s > 1e-6) pos = true;
-          if (s < -1e-6) neg = true;
-        }
-        if (pos && neg) continue;
-        if (pos) {
-          n = [-n[0], -n[1], -n[2]];
-          d = -d;
-        }
-        if (seen.some((s) => dot(s.n, n) > 0.99999 && Math.abs(s.d - d) < 1e-5)) continue;
-        seen.push({ n, d });
-        faces.push(sortRing(points.filter((p) => Math.abs(dot(n, p) - d) < 1e-5), n));
-      }
+/** Highest point of the stone directly above or below (x, z). */
+function surfaceHeight(positions: readonly number[], x: number, z: number): number {
+  let best = -Infinity;
+  for (let i = 0; i < positions.length; i += 9) {
+    const ax = positions[i]!, ay = positions[i + 1]!, az = positions[i + 2]!;
+    const bx = positions[i + 3]!, by = positions[i + 4]!, bz = positions[i + 5]!;
+    const cx = positions[i + 6]!, cy = positions[i + 7]!, cz = positions[i + 8]!;
+    const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+    if (Math.abs(d) < 1e-10) continue;
+    const u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d;
+    const v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d;
+    const w = 1 - u - v;
+    if (u >= -1e-6 && v >= -1e-6 && w >= -1e-6) best = Math.max(best, u * ay + v * by + w * cy);
+  }
+  return best;
+}
+
+/** Incremental convex hull; the resulting planes give the stone its broad broken faces. */
+function convexFaces(points: V3[]): [number, number, number][] {
+  type T = [number, number, number];
+  let i0 = 0, i1 = 0;
+  points.forEach((p, i) => {
+    if (p[0] < points[i0]![0]) i0 = i;
+    if (p[0] > points[i1]![0]) i1 = i;
+  });
+  const axis = sub(points[i1]!, points[i0]!);
+  let i2 = -1, best = -1;
+  points.forEach((p, i) => {
+    const d = Math.hypot(...cross(axis, sub(p, points[i0]!)));
+    if (d > best) { best = d; i2 = i; }
+  });
+  const plane = norm(cross(axis, sub(points[i2]!, points[i0]!)));
+  let i3 = -1;
+  best = -1;
+  points.forEach((p, i) => {
+    const d = Math.abs(dot(plane, sub(p, points[i0]!)));
+    if (d > best) { best = d; i3 = i; }
+  });
+  const initial = [i0, i1, i2, i3];
+  const center: V3 = [0, 0, 0];
+  for (const i of initial) for (let k = 0; k < 3; k++) center[k]! += points[i]![k]! / 4;
+  let faces: T[] = [[i0, i1, i2], [i0, i1, i3], [i0, i2, i3], [i1, i2, i3]];
+  faces = faces.map((f) => {
+    const n = cross(sub(points[f[1]]!, points[f[0]]!), sub(points[f[2]]!, points[f[0]]!));
+    return dot(n, sub(center, points[f[0]]!)) > 0 ? [f[0], f[2], f[1]] : f;
+  });
+  points.forEach((p, i) => {
+    if (initial.includes(i)) return;
+    const visible = new Set<number>();
+    faces.forEach((f, j) => {
+      const raw = cross(sub(points[f[1]]!, points[f[0]]!), sub(points[f[2]]!, points[f[0]]!));
+      if (dot(norm(raw), sub(p, points[f[0]]!)) > 1e-7) visible.add(j);
+    });
+    if (!visible.size) return;
+    const edges = new Set<string>();
+    for (const j of visible) {
+      const f = faces[j]!;
+      for (let k = 0; k < 3; k++) edges.add(f[k] + ":" + f[(k + 1) % 3]);
+    }
+    const next = faces.filter((_, j) => !visible.has(j));
+    for (const e of edges) {
+      const [a, b] = e.split(":").map(Number) as [number, number];
+      if (!edges.has(b + ":" + a)) next.push([a, b, i]);
+    }
+    faces = next;
+  });
   return faces;
 }
 
-function cutFaces(faces: V3[][], cut: Cut): V3[][] {
-  const n = norm([cut[0], cut[1], cut[2]]);
-  const d = cut[3];
-  const out: V3[][] = [];
-  const cap: V3[] = [];
-  const addCap = (p: V3) => {
-    if (!cap.some((q) => Math.hypot(...sub(p, q)) < 1e-6)) cap.push(p);
+function broken(d: RockDesign, seed: number): ChippedStone {
+  let counter = 0;
+  const rnd = () => rockHash(seed + 17, ++counter, 210);
+  const jitter = (amount: number) => (rnd() * 2 - 1) * amount;
+  const input: V3[] = [];
+  type Tri = [number, number, number];
+
+  const footprint = (a: number): [number, number] => {
+    const wobble = 1 + 0.10 * Math.sin(2 * a + d.phase) + 0.075 * Math.cos(3 * a - d.phase * 1.7);
+    return [Math.cos(a) * d.rx * wobble, Math.sin(a) * d.rz * wobble];
   };
-  for (const f of faces) {
-    const poly: V3[] = [];
-    for (let i = 0; i < f.length; i++) {
-      const a = f[i]!, b = f[(i + 1) % f.length]!;
-      const da = dot(n, a) - d, db = dot(n, b) - d;
-      if (da <= 1e-8) {
-        poly.push(a);
-        if (da >= -1e-8) addCap(a);
+  const n = 8;
+  const angles = Array.from({ length: n }, (_, k) => d.phase * 0.37 + k / n * TAU + jitter(0.15));
+  // Buried underside and a broad foot where the stone comes out of the ground.
+  for (const a of angles) {
+    const [x, z] = footprint(a);
+    input.push([x * 0.87, 0, z * 0.87]);
+  }
+  for (const a of angles) {
+    const [x, z] = footprint(a + 0.12);
+    input.push([x, 0.31 + jitter(0.045), z]);
+  }
+  for (let k = 0; k < 8; k++) {
+    const a = d.phase * 0.37 + (k + 0.45) / 8 * TAU + jitter(0.13);
+    const [x, z] = footprint(a);
+    const side = 0.5 + 0.5 * Math.cos(a - d.phase);
+    const chip = k % 3 === seed % 3 ? 0.10 : 0;
+    const q = d.shoulders[0] - 0.10 * side - chip + jitter(0.035);
+    const y = 0.64 - d.fall * side + jitter(0.055);
+    input.push([x * q + d.peak[0] * 0.25, y, z * q + d.peak[1] * 0.25]);
+  }
+  for (let k = 0; k < 6; k++) {
+    const a = d.phase * 0.37 + (k + 0.15) / 6 * TAU + jitter(0.18);
+    const [x, z] = footprint(a);
+    const side = 0.5 + 0.5 * Math.cos(a - d.phase);
+    const q = d.shoulders[1] - 0.13 * side + jitter(0.045);
+    const y = 0.84 - d.fall * 1.25 * side + jitter(0.04);
+    input.push([x * q + d.peak[0] * 0.55, y, z * q + d.peak[1] * 0.55]);
+  }
+  for (const c of d.crown) input.push([c[0] * d.rx, c[1], c[2] * d.rz]);
+  const peakPoint: V3 = [d.peak[0], 1, d.peak[1]];
+  input.push(peakPoint);
+
+  const hull = convexFaces(input);
+  const used = [...new Set(hull.flat())].sort((a, b) => a - b);
+  const remap = new Map(used.map((old, i) => [old, i]));
+  const pts: V3[] = used.map((i) => input[i]!.slice() as V3);
+  let tris: Tri[] = hull.map((f) => f.map((i) => remap.get(i)!) as Tri);
+  const apex = remap.get(input.length - 1)!;
+  const bottomCenter = pts.reduce((c, p) => p[1] === 0 ? [c[0] + p[0], c[1] + p[2], c[2] + 1] : c, [0, 0, 0]);
+  const first = pts.map((p, i) => ({ p, i })).filter((v) => v.p[1] === 0)
+    .sort((a, b) =>
+      Math.atan2(a.p[2] - bottomCenter[1]! / bottomCenter[2]!, a.p[0] - bottomCenter[0]! / bottomCenter[2]!)
+      - Math.atan2(b.p[2] - bottomCenter[1]! / bottomCenter[2]!, b.p[0] - bottomCenter[0]! / bottomCenter[2]!));
+
+  const faceNormal = (t: Tri): V3 => norm(cross(sub(pts[t[1]]!, pts[t[0]]!), sub(pts[t[2]]!, pts[t[0]]!)));
+
+  // Centre the footprint.
+  const minX = Math.min(...pts.map((p) => p[0])), maxX = Math.max(...pts.map((p) => p[0]));
+  const minZ = Math.min(...pts.map((p) => p[2])), maxZ = Math.max(...pts.map((p) => p[2]));
+  for (const p of pts) {
+    p[0] -= (minX + maxX) / 2;
+    p[2] -= (minZ + maxZ) / 2;
+  }
+  const hx = (maxX - minX) / 2, hz = (maxZ - minZ) / 2;
+  const width = Math.max(hx, hz) * 2;
+
+  // Break up only the largest visible facets, keeping shared edges closed.
+  const edgeKey = (a: number, b: number) => a < b ? a + ":" + b : b + ":" + a;
+  for (let pass = 0; pass < 4; pass++) {
+    const marked = new Set<string>();
+    for (const t of tris) {
+      if (t.every((i) => pts[i]![1] < 0.20)) continue;
+      let longest = -1, score = 0;
+      for (let k = 0; k < 3; k++) {
+        const a = pts[t[k]!]!, b = pts[t[(k + 1) % 3]!]!;
+        const horizontal = Math.hypot(a[0] - b[0], a[2] - b[2]) / (width * 0.33);
+        const length = Math.hypot(...sub(a, b)) / (width * 0.46);
+        const s = Math.max(horizontal, length);
+        if (s > score) { score = s; longest = k; }
       }
-      if ((da < -1e-8 && db > 1e-8) || (da > 1e-8 && db < -1e-8)) {
-        const t = da / (da - db);
-        const p: V3 = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-        poly.push(p);
-        addCap(p);
+      if (score > 1 && longest >= 0) {
+        marked.add(edgeKey(t[longest]!, t[(longest + 1) % 3]!));
+        // Split a second long edge now and then to vary the patch sizes.
+        if (rnd() < 0.45) {
+          for (let k = 0; k < 3; k++) {
+            const a = pts[t[k]!]!, b = pts[t[(k + 1) % 3]!]!;
+            if (Math.hypot(...sub(a, b)) > width * 0.30) marked.add(edgeKey(t[k]!, t[(k + 1) % 3]!));
+          }
+        }
       }
     }
-    if (poly.length >= 3) out.push(poly);
-  }
-  if (cap.length >= 3) out.push(sortRing(cap, n));
-  return out;
-}
-
-function chipped(base: "box" | "ico", scale: V3, cuts: Cut[], lean: [number, number]): ChippedStone {
-  let pts: V3[] = [];
-  if (base === "box") {
-    for (const x of [-1, 1]) for (const y of [-1, 1]) for (const z of [-1, 1]) pts.push([x, y, z]);
-  } else {
-    const t = (1 + Math.sqrt(5)) / 2;
-    for (const a of [-1, 1]) for (const b of [-1, 1]) {
-      pts.push([0, a, b * t], [a, b * t, 0], [b * t, 0, a]);
+    if (!marked.size) break;
+    const normals = new Map<string, V3>();
+    for (const t of tris) for (let k = 0; k < 3; k++) {
+      const key = edgeKey(t[k]!, t[(k + 1) % 3]!);
+      if (!marked.has(key)) continue;
+      const n = faceNormal(t), old = normals.get(key) ?? [0, 0, 0];
+      normals.set(key, [old[0] + n[0], old[1] + n[1], old[2] + n[2]]);
     }
-    // Chunky irregular icosahedrons: retain varied facets while keeping the base broad.
-    pts = pts.map((p): V3 => {
-      const [x, y, z] = norm(p);
-      const h = Math.hypot(x, z);
-      if (h < 1e-6) return [0, y, 0];
-      const wide = Math.pow(Math.max(0, 1 - y * y * y * y), 0.32);
-      return [(x / h) * wide, y, (z / h) * wide];
-    });
+    const mids = new Map<string, number>();
+    for (const key of marked) {
+      const [ai, bi] = key.split(":").map(Number) as [number, number];
+      const a = pts[ai]!, b = pts[bi]!;
+      const p = lerp3(a, b, 0.40 + rnd() * 0.20);
+      const n = norm(normals.get(key)!);
+      if (a[1] > 0.001 || b[1] > 0.001) {
+        const amount = 0.008 + rnd() * 0.016;
+        for (let k = 0; k < 3; k++) p[k]! += n[k]! * amount;
+        p[0] = Math.max(-hx, Math.min(hx, p[0]));
+        p[2] = Math.max(-hz, Math.min(hz, p[2]));
+        p[1] = Math.max(0.01, Math.min(0.95, p[1]));
+        if (a[1] < 0.001 && b[1] < 0.001) p[1] = 0;
+      }
+      mids.set(key, pts.length);
+      pts.push(p);
+    }
+    const next: Tri[] = [];
+    for (const t of tris) {
+      const m = [0, 1, 2].map((k) => mids.get(edgeKey(t[k]!, t[(k + 1) % 3]!)));
+      const count = m.filter((v) => v !== undefined).length;
+      if (count === 0) {
+        next.push(t);
+      } else if (count === 3) {
+        const [a, b, c] = t, ab = m[0]!, bc = m[1]!, ca = m[2]!;
+        next.push([a, ab, ca], [ab, b, bc], [ca, bc, c], [ab, bc, ca]);
+      } else {
+        // Rotate so the first edge is split; for two edges, make the first two split.
+        let rot = 0;
+        for (let k = 0; k < 3; k++) {
+          if (m[k] !== undefined && (count === 1 || m[(k + 1) % 3] !== undefined)) { rot = k; break; }
+        }
+        const a = t[rot]!, b = t[(rot + 1) % 3]!, c = t[(rot + 2) % 3]!;
+        const ab = m[rot]!, bc = m[(rot + 1) % 3];
+        if (count === 1) next.push([a, ab, c], [ab, b, c]);
+        else next.push([ab, b, bc!], [a, ab, bc!], [a, bc!, c]);
+      }
+    }
+    tris = next;
   }
-  let faces = hull(pts);
-  for (const c of cuts) faces = cutFaces(faces, c);
-  // A broad, level base keeps the underside hidden inside the ground.
-  faces = cutFaces(faces, [0, -1, 0, base === "box" ? 0.8 : 0.48]);
 
-  const all = faces.flat();
-  const minY = Math.min(...all.map((p) => p[1]));
-  const maxY = Math.max(...all.map((p) => p[1]));
-  const shaped = faces.map((f) =>
-    f.map((p): V3 => {
-      const y = (p[1] - minY) / (maxY - minY);
-      return [p[0] * scale[0] + lean[0] * y, y, p[2] * scale[2] + lean[1] * y];
-    }),
-  );
-  // Centre on the lower part of the stone, where it meets the ground.
-  const vertices: V3[] = [];
-  for (const p of shaped.flat()) if (!vertices.some((q) => Math.hypot(...sub(p, q)) < 1e-6)) vertices.push(p);
-  const xs = vertices.map((p) => p[0]), zs = vertices.map((p) => p[2]);
-  const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
-  const cz = (Math.min(...zs) + Math.max(...zs)) / 2;
   const positions: number[] = [], normals: number[] = [];
-  for (const f of shaped) {
-    for (let i = 1; i < f.length - 1; i++) {
-      const a = f[0]!, b = f[i]!, c = f[i + 1]!;
-      const raw = cross(sub(b, a), sub(c, a));
-      if (Math.hypot(...raw) < 1e-9) continue;
-      const n = norm(raw);
-      for (const p of [a, b, c]) {
-        positions.push(p[0] - cx, p[1], p[2] - cz);
-        normals.push(...n);
-      }
+  for (const t of tris) {
+    const n = faceNormal(t);
+    for (const i of t) {
+      positions.push(...pts[i]!);
+      normals.push(...n);
     }
   }
-  const vs = vertices.map((p): V3 => [p[0] - cx, p[1], p[2] - cz]);
-  // The highest nearly horizontal face receives an inset snow cap.
-  let top: V3[] = [];
-  let bestUp = 0.9;
-  for (const f of shaped) {
-    if (f.length < 3) continue;
-    for (let k = 2; k < f.length; k++) {
-      const raw = cross(sub(f[1]!, f[0]!), sub(f[k]!, f[0]!));
-      if (Math.hypot(...raw) < 1e-9) continue;
-      const n = norm(raw);
-      if (n[1] > bestUp) {
-        bestUp = n[1];
-        top = f.map((q): V3 => [q[0] - cx, q[1], q[2] - cz]);
-      }
-      break;
-    }
-  }
-  return {
-    positions,
-    normals,
-    vertices: vs,
-    hx: (Math.max(...xs) - Math.min(...xs)) / 2,
-    hz: (Math.max(...zs) - Math.min(...zs)) / 2,
-    cuts: cuts.length,
-    top,
-  };
+  const snow = makeSnow(positions, pts[apex]!, d, seed);
+  return { name: d.name, positions, normals, vertices: pts, hx, hz, cuts: d.crown.length + 3, top: [pts[apex]!], snow,
+    indices: tris.flat(), bottom: first.map((p) => pts[p.i]!) };
 }
 
-/** Four angular stones. Each leans toward its local +x, so middle stones can rest against the big one. */
-export const CHIPPED_STONES: ChippedStone[] = [
-  // Long block with a broken flat top and chipped sides.
-  chipped("box", [0.74, 1, 0.49], [
-    [0.01, 1, -0.01, 0.64],
-    [1, 0.15, 1, 1.18],
-    [-1, 0.10, 1, 1.14],
-    [1, -0.10, -1, 1.22],
-    [-1, 0.15, -1, 1.16],
-    [0.10, 0.72, 1, 1.25],
-    [-0.25, 0.70, -1, 1.27],
-    [-1, 0.65, 0.1, 1.30],
-  ], [0.05, 0.02]),
-  // One sheer side, with the other sides broken into several facets.
-  chipped("ico", [0.66, 1, 0.60], [
-    [1, 0, 0.08, 0.70],
-    [0.01, 1, 0.01, 0.57],
-    [-1, 0.08, 0.45, 0.82],
-    [-0.15, 0.10, -1, 0.84],
-    [0.25, 0.48, 1, 0.86],
-    [-0.65, 0.55, -0.65, 0.88],
-    [-0.55, 0.50, 0.85, 0.91],
-  ], [0.06, -0.02]),
-  // Tall split block, faceted on every side.
-  chipped("box", [0.58, 1, 0.52], [
-    [-0.01, 1, 0.015, 0.62],
-    [1, 0.05, 0.8, 1.12],
-    [-0.8, 0.12, 1, 1.10],
-    [0.75, 0.0, -1, 1.15],
-    [-1, 0.08, -0.7, 1.13],
-    [0.05, 0.65, 1, 1.17],
-    [1, 0.60, -0.15, 1.22],
-    [-0.6, 0.75, -0.55, 1.28],
-  ], [0.08, 0.01]),
-  // Wide chipped slab.
-  chipped("ico", [0.75, 1, 0.57], [
-    [0, 1, 0.01, 0.48],
-    [-1, 0, 0.12, 0.76],
-    [1, 0.12, 0.55, 0.85],
-    [0.65, 0.08, -0.72, 0.82],
-    [0.05, 0.55, 1, 0.87],
-    [-0.20, 0.50, -1, 0.86],
-    [1, 0.35, -0.05, 0.87],
-    [-0.70, 0.40, 0.70, 0.88],
-  ], [0.04, -0.03]),
+/** A closed, rounded lump of snow draped over the upper slopes. */
+function makeSnow(rock: number[], apex: V3, d: RockDesign, seed: number): RockSnow {
+  const seg = 24;
+  const pts: V3[] = [];
+  const tris: [number, number, number][] = [];
+  const at = (x: number, z: number, fallback: number) => {
+    const y = surfaceHeight(rock, x, z);
+    return Number.isFinite(y) ? y : fallback;
+  };
+  const dips = [
+    [d.phase + 2.6, 0.30, 0.135],
+    [d.phase + 4.7 + rockHash(seed, 3, 8) * 0.5, 0.25, 0.115],
+    [d.phase + 0.5, 0.28, 0.085],
+  ];
+  const boundary: V3[] = [];
+  for (let k = 0; k < seg; k++) {
+    const a = (k / seg) * TAU;
+    let edge = 0.725 + 0.025 * Math.sin(3 * a + seed) + 0.018 * Math.cos(5 * a - seed);
+    for (const [c, w, depth] of dips) {
+      const g = angleGap(a, c!);
+      edge -= depth! * Math.exp(-(g * g) / (2 * w! * w!));
+    }
+    const dx = Math.cos(a), dz = Math.sin(a);
+    let prev = 0, prevY = apex[1];
+    let found = false;
+    for (let s = 1; s <= 60; s++) {
+      const r = s * 0.025;
+      const y = surfaceHeight(rock, apex[0] + dx * r, apex[2] + dz * r);
+      if (!Number.isFinite(y) || y <= edge) {
+        let lo = prev, hi = r;
+        for (let b = 0; b < 9; b++) {
+          const mid = (lo + hi) / 2;
+          const my = surfaceHeight(rock, apex[0] + dx * mid, apex[2] + dz * mid);
+          if (Number.isFinite(my) && my > edge) lo = mid;
+          else hi = mid;
+        }
+        const x = apex[0] + dx * lo, z = apex[2] + dz * lo;
+        boundary.push([x, at(x, z, prevY), z]);
+        found = true;
+        break;
+      }
+      prev = r;
+      prevY = y;
+    }
+    if (!found) boundary.push([apex[0] + dx * prev, prevY, apex[2] + dz * prev]);
+  }
+
+  const thick = 0.105 + rockHash(seed, 7, 4) * 0.025;
+  const add = (p: V3): number => { pts.push(p); return pts.length - 1; };
+    const centerBase = add([apex[0], apex[1] - 0.035, apex[2]]);
+  // Upper surface, thick in the middle and curling down over a rounded lip.
+  const profile: [number, number][] = [
+    [0.23, 1.00],
+    [0.45, 0.98],
+    [0.64, 0.91],
+    [0.78, 0.80],
+    [0.88, 0.63],
+    [0.95, 0.42],
+    [1.00, 0.18],
+    [0.995, -1],
+  ];
+  const topCenter = add([apex[0], apex[1] + thick, apex[2]]);
+  const rows: number[][] = [];
+  for (const [t, amount] of profile) {
+    const row: number[] = [];
+    for (let k = 0; k < seg; k++) {
+      const b = boundary[k]!, a = (k / seg) * TAU;
+      const x = apex[0] + (b[0] - apex[0]) * t;
+      const z = apex[2] + (b[2] - apex[2]) * t;
+      const y = at(x, z, b[1]);
+      const varies = 1 + 0.12 * Math.sin(2 * a + seed) + 0.08 * Math.cos(3 * a - seed);
+      // Push the rounded rim slightly outward so its thickness reads from the side.
+      const lip = amount < 0 || t >= 0.95 ? 0.018 : 0;
+      const lx = x + Math.cos(a) * lip, lz = z + Math.sin(a) * lip;
+      row.push(add([lx, amount < 0 ? y - 0.045 : y + thick * amount * varies, lz]));
+    }
+    rows.push(row);
+  }
+
+  // Soften the upper surface while keeping it above the stone.
+  for (let pass = 0; pass < 2; pass++) {
+    const copy = pts.map((p) => p.slice() as V3);
+    for (let r = 0; r < rows.length - 2; r++) {
+      for (let k = 0; k < seg; k++) {
+        const id = rows[r]![k]!;
+        const inner = r === 0 ? topCenter : rows[r - 1]![k]!;
+        const outer = rows[r + 1]![k]!;
+        const left = rows[r]![(k + seg - 1) % seg]!, right = rows[r]![(k + 1) % seg]!;
+        const avg = (copy[inner]![1] + copy[outer]![1] + copy[left]![1] + copy[right]![1]) / 4;
+        const p = pts[id]!;
+        const below = at(p[0], p[2], copy[id]![1] - 0.04);
+        p[1] = Math.max(below + 0.018, copy[id]![1] * 0.55 + avg * 0.45);
+      }
+    }
+  }
+
+  for (let k = 0; k < seg; k++) {
+    const n = (k + 1) % seg;
+    tris.push([topCenter, rows[0]![n]!, rows[0]![k]!]);
+  }
+  for (let r = 0; r < rows.length - 1; r++) {
+    for (let k = 0; k < seg; k++) {
+      const n = (k + 1) % seg;
+      const a = rows[r]![k]!, b = rows[r]![n]!, c = rows[r + 1]![k]!, e = rows[r + 1]![n]!;
+      tris.push([a, b, c], [b, e, c]);
+    }
+  }
+  const under: number[][] = [];
+  for (const t of [0.65, 0.32]) {
+    under.push(boundary.map((b) => {
+      const x = apex[0] + (b[0] - apex[0]) * t, z = apex[2] + (b[2] - apex[2]) * t;
+      return add([x, at(x, z, b[1]) - 0.06, z]);
+    }));
+  }
+  const underside = [rows[rows.length - 1]!, ...under];
+  for (let r = 0; r < underside.length - 1; r++) {
+    for (let k = 0; k < seg; k++) {
+      const n = (k + 1) % seg;
+      const a = underside[r]![k]!, b = underside[r]![n]!, c = underside[r + 1]![k]!, e = underside[r + 1]![n]!;
+      tris.push([a, c, b], [b, c, e]);
+    }
+  }
+  const innerUnder = under[under.length - 1]!;
+  for (let k = 0; k < seg; k++) {
+    const n = (k + 1) % seg;
+    tris.push([centerBase, innerUnder[k]!, innerUnder[n]!]);
+  }
+
+  const smooth: V3[] = pts.map(() => [0, 0, 0]);
+  for (const [a, b, c] of tris) {
+    const n = cross(sub(pts[b]!, pts[a]!), sub(pts[c]!, pts[a]!));
+    for (const i of [a, b, c]) for (let k = 0; k < 3; k++) smooth[i]![k]! += n[k]!;
+  }
+  const positions: number[] = [], normals: number[] = [];
+  for (const t of tris) for (const i of t) {
+    positions.push(...pts[i]!);
+    normals.push(...norm(smooth[i]!));
+  }
+  return { positions, normals };
+}
+
+/** Seven broken stones with different outlines, shoulders and offset high points. */
+const ROCK_DESIGNS: RockDesign[] = [
+  {
+    name: "long sloping wedge", rx: 0.69, rz: 0.50, peak: [-0.23, -0.06], phase: 0.1, fall: 0.13,
+    corner: 3, shoulders: [0.94, 0.75],
+    crown: [[-0.52, 0.91, 0.26], [0.08, 0.96, -0.12], [0.38, 0.84, 0.18], [-0.16, 0.91, -0.40]],
+  },
+  {
+    name: "crooked summit", rx: 0.56, rz: 0.52, peak: [0.15, -0.15], phase: 3.9, fall: 0.08,
+    corner: 2, shoulders: [0.96, 0.84],
+    crown: [[-0.20, 0.96, -0.30], [0.43, 0.90, 0.20], [-0.12, 0.88, 0.34], [0.12, 0.93, -0.52]],
+  },
+  {
+    name: "low spread stone", rx: 0.67, rz: 0.60, peak: [-0.12, 0.15], phase: 4.5, fall: 0.16,
+    corner: 3, shoulders: [0.88, 0.66],
+    crown: [[0.30, 0.95, 0.20], [-0.43, 0.91, -0.13], [0.12, 0.91, -0.40], [-0.05, 0.91, 0.45]],
+  },
+  {
+    name: "broken shoulder", rx: 0.61, rz: 0.53, peak: [0.22, 0.08], phase: 3.05, fall: 0.19,
+    corner: 2, shoulders: [0.92, 0.78],
+    crown: [[0.48, 0.92, -0.20], [0.10, 0.96, 0.37], [-0.35, 0.80, -0.20], [0.05, 0.89, -0.43]],
+  },
+  {
+    name: "slanted ridge", rx: 0.68, rz: 0.53, peak: [-0.20, 0.13], phase: 2.1, fall: 0.10,
+    corner: 4, shoulders: [0.95, 0.70],
+    crown: [[0.02, 0.98, -0.08], [0.35, 0.94, -0.30], [-0.48, 0.90, 0.26], [0.30, 0.84, 0.32]],
+  },
+  {
+    name: "chipped corner stone", rx: 0.59, rz: 0.57, peak: [0.08, -0.22], phase: 1.45, fall: 0.15,
+    corner: 3, shoulders: [0.90, 0.82],
+    crown: [[-0.35, 0.94, -0.25], [0.43, 0.95, -0.08], [0.30, 0.86, 0.38], [-0.30, 0.84, 0.30]],
+  },
+  {
+    name: "hunched stone", rx: 0.64, rz: 0.55, peak: [-0.18, -0.17], phase: 5.5, fall: 0.11,
+    corner: 2, shoulders: [0.97, 0.72],
+    crown: [[0.20, 0.95, -0.28], [-0.45, 0.92, 0.10], [0.02, 0.91, 0.30], [0.43, 0.82, 0.05]],
+  },
 ];
+export const CHIPPED_STONES: ChippedStone[] = ROCK_DESIGNS.map((d, i) => broken(d, i + 1));
 
 export const WILD_ROCK_CELL = 22;
 export const WILD_ROCK_RADIUS = 100;
@@ -487,13 +721,27 @@ function support(shape: number, yaw: number, sx: number, sz: number, dx: number,
   return best;
 }
 
+function worldSupport(r: WildRock, dx: number, dz: number) {
+  let best = 0;
+  for (const p of CHIPPED_STONES[r.shape]!.vertices) {
+    const w = rockPoint(r, p);
+    best = Math.max(best, (w[0] - r.x) * dx + (w[2] - r.z) * dz);
+  }
+  return best;
+}
+
 function makeRock(
   id: string, x: number, z: number, height: number, shape: number, yaw: number,
-  role: RockRole, stretch: number, burialSeed: number, tint: number,
+  role: RockRole, stretch: number, burialSeed: number, tint: number, lean = 0, sideways = 0,
 ): WildRock | null {
   const g = CHIPPED_STONES[shape]!;
   const sx = height * stretch, sy = height, sz = height;
-  const quaternion = slopeQuaternion(x, z, yaw, Math.max(0.6, height * 0.6));
+  // Negative rotation about local z tips the top toward local +x.
+  const tilt = qMul(
+    [0, 0, Math.sin(-lean / 2), Math.cos(lean / 2)],
+    [Math.sin(sideways / 2), 0, 0, Math.cos(sideways / 2)],
+  );
+  const quaternion = qMul(slopeQuaternion(x, z, yaw, Math.max(0.6, height * 0.6)), tilt);
   let radius = 0;
   for (const p of g.vertices) {
     const v = rotateRock(quaternion, [p[0] * sx, p[1] * sy, p[2] * sz]);
@@ -519,10 +767,12 @@ function makeRock(
     const w = rockPoint(r, p);
     drop = Math.max(drop, w[1] - heightAt(w[0], w[2]) + lift);
   };
-  for (const p of g.vertices) if (p[1] <= 0.08) check(p);
-  for (let k = 0; k < 8; k++) {
-    const a = k * Math.PI / 4;
-    check([Math.cos(a) * g.hx * 0.65, 0, Math.sin(a) * g.hz * 0.65]);
+  for (const p of g.vertices) if (p[1] <= 0.08 || (lean !== 0 && p[1] <= 0.001)) check(p);
+  // Check between the corners of the underside as well, for curved slopes.
+  for (let k = 0; k < g.bottom.length; k++) {
+    const a = g.bottom[k]!, b = g.bottom[(k + 1) % g.bottom.length]!;
+    check(lerp3(a, b, 0.5));
+    check(lerp3([0, 0, 0], a, 0.5));
   }
   if (drop > 0) {
     const extra = drop / up[1];
@@ -555,7 +805,8 @@ function buildCell(i: number, j: number): WildRockGroup | null {
     const rocky = Math.min(1, wildRock(px, pz, sl));
     if (h(0) >= 0.54 + 0.16 * rocky) return null;
 
-    const shape = Math.floor(h(3) * 4);
+    const N = CHIPPED_STONES.length;
+    const shape = Math.floor(h(3) * N);
     const height = 1.2 + h(4);
     const yaw = h(5) * Math.PI * 2;
     const big = makeRock(id, px, pz, height, shape, yaw, "big", 0.9 + h(6) * 0.2, h(7), h(8));
@@ -564,22 +815,62 @@ function buildCell(i: number, j: number): WildRockGroup | null {
 
     const side = h(9) * Math.PI * 2;
     const mids = h(10) < 0.5 ? 1 : 2;
+    const turn = h(90) < 0.5 ? -1 : 1;
+    // Wrap neighbouring stones around the main one instead of lining them up.
+    const first = side + turn * (1.35 + (h(11) - 0.5) * 0.35);
     for (let m = 0; m < mids; m++) {
       let placed: WildRock | null = null;
-      const base = side + (m === 0 ? 1.65 : -1.55) + (h(11 + m) - 0.5) * 0.5;
-      for (let t = 0; t < 3 && !placed; t++) {
-        const a = base + (t === 0 ? 0 : t === 1 ? 0.45 : -0.45);
-        const ms = (shape + 1 + m + Math.floor(h(13 + m) * 2)) % 4;
-        const mh = Math.min(1.15, Math.max(0.72, height * (0.48 + h(15 + m) * 0.12)));
-        // Every shape leans toward local +x, here turned toward the big stone.
-        const my = -(a + Math.PI);
+      const base = m === 0 ? first : first + turn * (1.65 + h(12) * 0.5);
+      for (let t = 0; t < 6 && !placed; t++) {
+        const a = base + [0, 0.25, -0.25, 0.12, -0.12, 0][t]!;
+        const ms = (shape + 1 + m * 3 + Math.floor(h(13 + m) * 2)) % N;
+        const mh = Math.min(1.15, Math.max(0.72, height * (0.48 + h(15 + m) * 0.12))) * (m === 1 ? 0.88 : 1);
+        const middleHeight = Math.max(0.72, mh);
+        // Local +x turns toward the big stone.
+        const sideways = (h(70 + m) - 0.5) * 0.22;
+        const my = -(a + Math.PI) + (h(72 + m) - 0.5) * 0.3;
+        const lean = (m === 0 ? 0.22 + h(74) * 0.08 : 0.33 + h(75) * 0.09) * (t >= 4 ? 0.65 : 1);
         const dx = Math.cos(a), dz = Math.sin(a);
-        const dist = support(big.shape, big.yaw, big.sx, big.sz, dx, dz)
-          + support(ms, my, mh, mh, -dx, -dz) * 0.78;
-        const overlap = Math.min(0.28, mh * 0.25);
-        placed = makeRock(id, big.x + dx * (dist - overlap), big.z + dz * (dist - overlap), mh, ms, my, "middle", 1, h(17 + m), h(19 + m));
+        const msStone = CHIPPED_STONES[ms]!;
+        const mq = qMul(
+          slopeQuaternion(big.x, big.z, my, Math.max(0.6, middleHeight * 0.6)),
+          qMul([0, 0, Math.sin(-lean / 2), Math.cos(lean / 2)],
+            [Math.sin(sideways / 2), 0, 0, Math.cos(sideways / 2)]),
+        );
+        // Distance between the lower bodies, before the leaning tops meet.
+        let midBack = 0;
+        for (const p of msStone.vertices) {
+          if (p[1] > 0.62) continue;
+          const v = rotateRock(mq, [p[0] * middleHeight, p[1] * middleHeight, p[2] * middleHeight]);
+          // Remove the shift caused by height: measure relative to the point at burial depth.
+          const axis = rotateRock(mq, [0, 0.34 * middleHeight, 0]);
+          midBack = Math.max(midBack, -(v[0] - axis[0]) * dx - (v[2] - axis[2]) * dz);
+        }
+        let bigFront = 0;
+        for (const p of CHIPPED_STONES[big.shape]!.vertices) {
+          if (p[1] > 0.65) continue;
+          const w = rockPoint(big, p);
+          bigFront = Math.max(bigFront, (w[0] - big.x) * dx + (w[2] - big.z) * dz);
+        }
+        const axis = rotateRock(mq, [0, 0.34 * middleHeight, 0]);
+        const dist = bigFront * 0.88 + midBack * 0.78 - Math.min(0.12, middleHeight * 0.1);
+        const x = big.x + dx * dist + axis[0] * 0, z = big.z + dz * dist + axis[2] * 0;
+        placed = makeRock(id, x, z, middleHeight, ms, my, "middle", 1, h(17 + m), h(19 + m), lean, sideways);
       }
       if (placed) rocks.push(placed);
+    }
+
+    if (rocks.length === 1) {
+      // Keep a leaning companion when the first directions are blocked.
+      for (let t = 0; t < 8 && rocks.length === 1; t++) {
+        const a = side + turn * (1.2 + t * 0.72);
+        const ms = (shape + 2 + t) % N;
+        const mh = 0.78;
+        const dx = Math.cos(a), dz = Math.sin(a);
+        const dist = worldSupport(big, dx, dz) * 0.86 + CHIPPED_STONES[ms]!.hx * mh * 0.65;
+        const p = makeRock(id, big.x + dx * dist, big.z + dz * dist, mh, ms, -(a + Math.PI), "middle", 1, h(17), h(19), 0.18, 0);
+        if (p) rocks.push(p);
+      }
     }
 
     const smallCount = 2 + Math.floor(h(21) * 3);
@@ -587,19 +878,21 @@ function buildCell(i: number, j: number): WildRockGroup | null {
       let placed: WildRock | null = null;
       for (let t = 0; t < 4 && !placed; t++) {
         const spread = (s / (smallCount - 1)) * 2 - 1;
-        const a = side + spread * 0.72 + (h(22 + s) - 0.5) * 0.2 + (t === 0 ? 0 : (t - 2) * 0.18);
-        const ss = Math.floor(h(27 + s) * 4);
+        const a = side + spread * 0.72 + (h(22 + s) - 0.5) * 0.3 + (t === 0 ? 0 : (t - 2) * 0.18);
+        const ss = Math.floor(h(27 + s) * N);
         const sh = 0.22 + h(32 + s) * 0.3;
-        const syaw = -(a + Math.PI + (h(37 + s) - 0.5));
+        const syaw = -(a + Math.PI + (h(37 + s) - 0.5) * 2.4);
         const dx = Math.cos(a), dz = Math.sin(a);
-        const edge = support(big.shape, big.yaw, big.sx, big.sz, dx, dz);
+        const edge = worldSupport(big, dx, dz);
         const g = CHIPPED_STONES[ss]!;
-        const inner = edge + Math.max(g.hx, g.hz) * sh * 0.8 + 0.08;
-        const dist = Math.min(2.95, inner + h(42 + s) * Math.max(0, 2.9 - inner) * 0.8 - t * 0.08);
+        const inner = edge + Math.max(g.hx, g.hz) * sh * 0.65 + 0.05;
+        const stagger = (s % 2 === 0 ? 0.12 : 0.58) + h(42 + s) * 0.3;
+        const dist = Math.min(2.95, inner + stagger * Math.max(0, 2.9 - inner) - t * 0.08);
         const x = big.x + dx * dist, z = big.z + dz * dist;
         const crowded = rocks.some((o) => o.role === "small" && Math.hypot(o.x - x, o.z - z) < (o.height + sh) * 0.65);
         if (crowded && t < 3) continue;
-        placed = makeRock(id, x, z, sh, ss, syaw, "small", 1 + h(47 + s) * 0.2, h(52 + s), h(57 + s));
+        const lean = (0.10 + h(80 + s) * 0.20) * (t === 3 ? 0 : 1);
+        placed = makeRock(id, x, z, sh, ss, syaw, "small", 1 + h(47 + s) * 0.2, h(52 + s), h(57 + s), lean, (h(85 + s) - 0.5) * 0.2);
         if (placed && Math.hypot(placed.x - big.x, placed.z - big.z) > 3) placed = null;
       }
       if (placed) rocks.push(placed);
@@ -607,13 +900,14 @@ function buildCell(i: number, j: number): WildRockGroup | null {
 
     let drift: WildDrift | null = null;
     if (big.ground === "snow") {
-      const a = side + Math.PI * 0.72 + (h(63) - 0.5) * 0.35;
+      const a = side - turn * (0.95 + (h(63) - 0.5) * 0.5);
       const dx = Math.cos(a), dz = Math.sin(a);
-      const edge = support(big.shape, big.yaw, big.sx, big.sz, dx, dz);
-      let x = big.x + dx * edge * 0.78, z = big.z + dz * edge * 0.78;
-      let sx = Math.max(0.75, big.height * 0.62);
-      let sz = Math.max(0.95, big.height * 0.88);
-      const sy = 0.22 + big.height * 0.15;
+      const edge = worldSupport(big, dx, dz);
+      let sx = Math.max(0.55, big.height * 0.40);
+      let sz = Math.max(0.80, big.height * 0.65);
+      // The high part of the mound is tucked into the side of the main stone.
+      let x = big.x + dx * (edge + sx * 0.22), z = big.z + dz * (edge + sx * 0.22);
+      const sy = 0.13 + big.height * 0.085;
       let radius = Math.max(sx, sz) * 1.14;
       if (wildRockBlock(x, z, radius)) {
         x = big.x; z = big.z;
@@ -658,34 +952,152 @@ export function wildRockGroupsNear(x: number, z: number, radius = WILD_ROCK_RADI
   return out;
 }
 
-/** Circles covering a rock. Long stones use two or three overlapping circles. */
+type P2 = [number, number];
+
+function hull2d(points: P2[]): P2[] {
+  const ps = points.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  if (ps.length < 3) return ps;
+  const turn = (o: P2, a: P2, b: P2) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo: P2[] = [], hi: P2[] = [];
+  for (const p of ps) {
+    while (lo.length >= 2 && turn(lo[lo.length - 2]!, lo[lo.length - 1]!, p) <= 1e-9) lo.pop();
+    lo.push(p);
+  }
+  for (let i = ps.length - 1; i >= 0; i--) {
+    const p = ps[i]!;
+    while (hi.length >= 2 && turn(hi[hi.length - 2]!, hi[hi.length - 1]!, p) <= 1e-9) hi.pop();
+    hi.push(p);
+  }
+  lo.pop(); hi.pop();
+  return lo.concat(hi);
+}
+
+/** Outline of the transformed stone above the ground at its centre. */
+export function wildRockOutline(r: WildRock): P2[] {
+  const g = CHIPPED_STONES[r.shape]!;
+  const ground = heightAt(r.x, r.z);
+  const world = g.vertices.map((p) => rockPoint(r, p));
+  const out: P2[] = [];
+  for (const p of world) if (p[1] >= ground) out.push([p[0], p[2]]);
+  for (let i = 0; i < g.indices.length; i += 3) {
+    for (let k = 0; k < 3; k++) {
+      const a = world[g.indices[i + k]!]!, b = world[g.indices[i + (k + 1) % 3]!]!;
+      if ((a[1] >= ground) === (b[1] >= ground)) continue;
+      const p = lerp3(a, b, (ground - a[1]) / (b[1] - a[1]));
+      out.push([p[0], p[2]]);
+    }
+  }
+  return hull2d(out);
+}
+
+const collisionCache = new WeakMap<WildRock, SolidTree[]>();
+
+/** One to three overlapping circles fitted to the visible outline. */
 export function wildRockCircles(r: WildRock): SolidTree[] {
   if (r.height < WILD_ROCK_SOLID_HEIGHT) return [];
+  const cached = collisionCache.get(r);
+  if (cached) return cached.map((c) => ({ ...c }));
+  const poly = wildRockOutline(r);
   const g = CHIPPED_STONES[r.shape]!;
-  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
   let top = -Infinity;
-  for (const p of g.vertices) {
-    top = Math.max(top, rockPoint(r, p)[1]);
-    if (p[1] < 0.15) continue;
-    minX = Math.min(minX, p[0] * r.sx); maxX = Math.max(maxX, p[0] * r.sx);
-    minZ = Math.min(minZ, p[2] * r.sz); maxZ = Math.max(maxZ, p[2] * r.sz);
+  for (const p of g.vertices) top = Math.max(top, rockPoint(r, p)[1]);
+
+  let mx = 0, mz = 0;
+  for (const p of poly) { mx += p[0] / poly.length; mz += p[1] / poly.length; }
+  let xx = 0, xz = 0, zz = 0;
+  for (const p of poly) {
+    const x = p[0] - mx, z = p[1] - mz;
+    xx += x * x; xz += x * z; zz += z * z;
   }
-  const alongX = maxX - minX >= maxZ - minZ;
-  const long = alongX ? (maxX - minX) / 2 : (maxZ - minZ) / 2;
-  const short = alongX ? (maxZ - minZ) / 2 : (maxX - minX) / 2;
-  const cx = (minX + maxX) / 2, cz = (minZ + maxZ) / 2;
+  const angle = 0.5 * Math.atan2(2 * xz, xx - zz);
+  const ux = Math.cos(angle), uz = Math.sin(angle);
+  const local: P2[] = poly.map((p) => {
+    const x = p[0] - mx, z = p[1] - mz;
+    return [x * ux + z * uz, -x * uz + z * ux];
+  });
+  const u0 = Math.min(...local.map((p) => p[0])), u1 = Math.max(...local.map((p) => p[0]));
+  const v0 = Math.min(...local.map((p) => p[1])), v1 = Math.max(...local.map((p) => p[1]));
+  const long = (u1 - u0) / 2, short = (v1 - v0) / 2;
   const ratio = long / Math.max(0.01, short);
-  const n = ratio >= 2.15 ? 3 : ratio >= 1.3 || r.shape === 0 ? 2 : 1;
-  const rad = n === 1 ? (long + short) * 0.48 : Math.max(short, long / (n === 2 ? 1.55 : 1.9)) * 0.94;
-  const span = n === 1 ? 0 : Math.max(0, long * 0.94 - rad);
-  const out: SolidTree[] = [];
-  for (let k = 0; k < n; k++) {
-    const off = n === 1 ? 0 : -span + (2 * span * k) / (n - 1);
-    const v = rotateRock(r.quaternion, [cx + (alongX ? off : 0), r.burial * r.sy, cz + (alongX ? 0 : off)]);
-    const x = r.x + v[0], z = r.z + v[2];
-    out.push({ x, z, r: rad, h: Math.max(0.1, top - heightAt(x, z)) });
+
+  let orientation = 0;
+  for (let i = 1; i + 1 < local.length && orientation === 0; i++) {
+    const a = local[0]!, b = local[i]!, c = local[i + 1]!;
+    orientation = Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
   }
-  return out;
+  const inside = (u: number, v: number) => {
+    for (let i = 0; i < local.length; i++) {
+      const a = local[i]!, b = local[(i + 1) % local.length]!;
+      if (((b[0] - a[0]) * (v - a[1]) - (b[1] - a[1]) * (u - a[0])) * orientation < -1e-8) return false;
+    }
+    return true;
+  };
+  type Sample = { u: number; v: number; inside: boolean };
+  const samples: Sample[] = [];
+  const pad = Math.max(long, short) * 0.22;
+  for (let i = 0; i < 11; i++) for (let j = 0; j < 11; j++) {
+    const u = u0 - pad + (u1 - u0 + 2 * pad) * (i + 0.5) / 11;
+    const v = v0 - pad + (v1 - v0 + 2 * pad) * (j + 0.5) / 11;
+    samples.push({ u, v, inside: inside(u, v) });
+  }
+
+  // Centre of each cross-section, so tilted and lopsided stones are followed.
+  const section = (u: number) => {
+    let lo = Infinity, hi = -Infinity;
+    for (let i = 0; i < local.length; i++) {
+      const a = local[i]!, b = local[(i + 1) % local.length]!;
+      if ((a[0] <= u && b[0] >= u) || (b[0] <= u && a[0] >= u)) {
+        if (Math.abs(b[0] - a[0]) < 1e-9) {
+          lo = Math.min(lo, a[1], b[1]); hi = Math.max(hi, a[1], b[1]);
+        } else {
+          const v = a[1] + (b[1] - a[1]) * (u - a[0]) / (b[0] - a[0]);
+          lo = Math.min(lo, v); hi = Math.max(hi, v);
+        }
+      }
+    }
+    return Number.isFinite(lo) ? { v: (lo + hi) / 2, half: (hi - lo) / 2 } : { v: (v0 + v1) / 2, half: short };
+  };
+
+  type Circle = { u: number; v: number; r: number };
+  let best: Circle[] = [], bestScore = Infinity;
+  const counts = ratio >= 1.85 ? [2, 3] : ratio >= 1.16 || r.shape === 0 ? [1, 2] : [1, 2];
+  for (const n of counts) {
+    const spans = n === 1 ? [0] : [0.30, 0.43, 0.55, 0.66];
+    for (const span of spans) {
+      const centers = Array.from({ length: n }, (_, k) => {
+        const u = n === 1 ? (u0 + u1) / 2 : (u0 + u1) / 2 + long * span * (-1 + 2 * k / (n - 1));
+        const s = section(u);
+        return { u, v: s.v, half: s.half };
+      });
+      for (const scale of [0.84, 0.93, 1.02]) {
+        const cs = centers.map((c, k) => {
+          let rad: number;
+          if (n === 1) rad = (long + short) * 0.5;
+          else {
+            const edge = Math.min(c.u - u0, u1 - c.u);
+            const end = k === 0 || k === n - 1;
+            rad = end ? (c.half + edge) * 0.5 : Math.max(c.half, long * span / (n - 1));
+            rad = Math.max(rad, long * span / (n - 1) * 0.85);
+          }
+          return { u: c.u, v: c.v, r: Math.max(0.03, rad * scale) };
+        });
+        let score = (n - 1) * 1.5;
+        for (const s of samples) {
+          let hit = false;
+          for (const c of cs) if ((s.u - c.u) ** 2 + (s.v - c.v) ** 2 <= c.r * c.r) { hit = true; break; }
+          if (hit !== s.inside) score += 1;
+        }
+        if (score < bestScore) { bestScore = score; best = cs; }
+      }
+    }
+  }
+  const out: SolidTree[] = best.map((c) => {
+    const x = mx + c.u * ux - c.v * uz;
+    const z = mz + c.u * uz + c.v * ux;
+    return { x, z, r: c.r, h: Math.max(0.1, top - heightAt(x, z)) };
+  });
+  collisionCache.set(r, out);
+  return out.map((c) => ({ ...c }));
 }
 
 export const WILD_ROCKS_SOLIDS = "wildRocks";
