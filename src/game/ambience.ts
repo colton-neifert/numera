@@ -9,7 +9,7 @@ import { loadClip, playClip } from "./audio";
  *   rooster at sunrise; wolf howl now and then at night; chickens near chickens.
  * NUM-121: night crickets are a real field recording (public/game/sfx/amb-crickets.mp3). Loops crossfade their own ends; everything fades down indoors. Silent if a clip fails to load. No imports beyond audio.ts.
  */
-import { live } from "./world3d/live";
+import { gameClock, live } from "./world3d/live";
 import { birdSongAmt, cricketAmt } from "./nightCritters";
 
 type Loop = { name: string; src: AudioBufferSourceNode | null; g: GainNode; target: number; started: boolean };
@@ -25,7 +25,8 @@ let lastNight = -1;
 let roosterDone = false;
 let nextWolf = 0;
 let nextChick = 0;
-let nextSwim = 0;
+let nextBirds = 0;
+let nextWindGust = 0;
 
 function loopOf(name: string): Loop | null {
   const a = ctxFn?.();
@@ -83,8 +84,25 @@ export function ambienceScene(s: AmbScene) {
   const deep = cricketAmt(night);
   const raining = Boolean(live.raining);
   setLoop("amb-rain", outdoor && raining ? 0.55 : 0);
-  setLoop("amb-birds", outdoor && !raining ? 0.42 * day : 0);
-  setLoop("amb-crickets", outdoor ? 0.4 * deep : 0);
+  const hour = gameClock().t;
+  const morning = hour >= 5.5 && hour < 12;
+  // NUM-237: morning bird calls replace the old bird bed until noon; the new cricket loop plays at night.
+  setLoop("amb-birds", outdoor && !raining && !morning && !live.cave ? 0.42 * day : 0);
+  setLoop("crickets-night-loop", outdoor && !live.cave ? 0.4 * deep : 0);
+  const quiet = live.paused || Boolean(live.story);
+  if (outdoor && !live.cave && !raining && morning && day > 0.3 && !quiet) {
+    if (now >= nextBirds) {
+      nextBirds = now + 9 + Math.random() * 9;
+      shot("birds-morning", 0.42 * day);
+    }
+  }
+  if (outdoor && !live.cave && s.bed !== "dungeon" && !quiet) {
+    if (nextWindGust === 0) nextWindGust = now + 12 + Math.random() * 12;
+    else if (now >= nextWindGust) {
+      nextWindGust = now + 20 + Math.random() * 25;
+      shot("wind-gust", 0.32);
+    }
+  }
   setLoop("amb-campfire", outdoor && Math.min(1, s.fire) > 0.05 ? 0.55 * Math.min(1, s.fire) : 0);
   setLoop("amb-chimes", outdoor && !raining ? 0.32 * Math.min(1, s.village) * (1 - 0.5 * night) : 0);
   setLoop("amb-waterfall", outdoor ? 0.6 * Math.min(1, s.fall) : 0);
@@ -123,11 +141,7 @@ export function ambienceScene(s: AmbScene) {
       }
     }
   }
-  // Swim strokes while swimming and moving.
-  if (live.swim && Math.abs(live.speed) > 1.2 && now >= nextSwim) {
-    nextSwim = now + 0.85;
-    shot("swim-stroke", 0.6);
-  }
+  // Swimming strokes are played by HeroActionAudio, which checks movement every frame.
 }
 
 export function setAmbienceMuted(m: boolean) {

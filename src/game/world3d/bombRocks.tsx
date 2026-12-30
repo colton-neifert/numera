@@ -636,7 +636,6 @@ export function smashRocksTick() {
       blownRocks.add(key);
       useGame.getState().discover(`rk:${key}`);
       synced = (useGame.getState().seenItems ?? []).length;
-      sfx.grind();
       if (SECRET_AT.has(key)) {
         sfx.secret();
         live.listen = "The ground gives way.";
@@ -650,7 +649,6 @@ export function smashRocksTick() {
 function grottoSmash(i: number) {
   useGame.getState().setQuest(`gw:${holeKey(i)}`, 1);
   secretFound(`gw:${holeKey(i)}`);
-  sfx.grind();
   sfx.secret();
   live.trauma = Math.min(1, live.trauma + 0.5);
   live.listen = "The wall falls in.";

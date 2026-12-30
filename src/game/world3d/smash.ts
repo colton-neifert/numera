@@ -46,6 +46,18 @@ const seenBy = new Map<string, number>();
 
 export type SmashResult = { broke: boolean; hit: boolean; hits: number };
 
+let breakSound: (() => void) | null = null;
+let lastBreakSound = -1e9;
+export function setSmashBreakSound(fn: () => void) {
+  breakSound = fn;
+}
+function brokeSound() {
+  const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+  if (now - lastBreakSound < 150) return;
+  lastBreakSound = now;
+  breakSound?.();
+}
+
 /**
  * Call every frame for a smashable target. Returns broke=true on the frame it should break.
  * reach: how close the swing's slash point must be to (x, z).
@@ -63,12 +75,14 @@ export function smashHit(id: string, x: number, z: number, reach = 2.6): SmashRe
   seenBy.set(id, swingSeq);
   if (swingFlurry) {
     targets.delete(id);
+    brokeSound();
     return { broke: true, hit: true, hits: SMASH_HITS };
   }
   t.hits++;
   t.lastHitAt = live.playT;
   if (t.hits >= SMASH_HITS) {
     targets.delete(id);
+    brokeSound();
     return { broke: true, hit: true, hits: SMASH_HITS };
   }
   return { broke: false, hit: true, hits: t.hits };

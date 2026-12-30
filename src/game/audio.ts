@@ -695,6 +695,7 @@ function playDiscoveryJingle() {
   playClip("discovery-jingle", 0.85);
 }
 
+let lastDoorOpenAt = -1e9;
 export const sfx = {
   /** Run 457 ROUND13 enemy war cry when an enemy first notices the hero; at most one every 3 s. */
   warCry: () => {
@@ -704,8 +705,15 @@ export const sfx = {
     playClip("enemy-warcry", 0.8, { rate: 0.94 + Math.random() * 0.12 });
   },
   /** Run 457 ROUND13 door open / close clips. */
-  doorOpen: () => playClip("door-open", 0.9),
-  doorClose: () => playClip("door-close", 0.9),
+  doorOpen: () => {
+    lastDoorOpenAt = performance.now();
+    playClip("wooden-door-open-close", 0.65);
+  },
+  doorClose: () => {
+    // The new wooden door clip already includes the door closing.
+    if (performance.now() - lastDoorOpenAt < 4000) return;
+    playClip("door-close", 0.9);
+  },
   /** NUM-134 BED_SFX: local cartoony bed / blanket / yawn sounds. */
   bedYawn: (rate = 1) => playClip("bed-yawn", 0.82, { rate }),
   bedBlanket: (rate = 1) => playClip("bed-blanket", 0.85, { rate }),
@@ -1012,17 +1020,22 @@ export const sfx = {
   },
   collect: () => {
     rumble(30, 0.25, 0.5);
+    playClip("item-pickup", 0.7);
+    return;
     tone(660, 0.12, "sine", 0.032);
     window.setTimeout(() => tone(880, 0.16, "sine", 0.026), 70);
     window.setTimeout(() => tone(1175, 0.18, "sine", 0.02), 140);
   },
   coin: () => {
-    playClip("coin-pick", 0.85, { rate: 0.97 + Math.random() * 0.06 }); // Run 457 ROUND13 coin
+    playClip("coin-pickup", 0.7, { rate: 0.97 + Math.random() * 0.06 });
     return;
     tone(740, 0.05, "triangle", 0.028);
     window.setTimeout(() => tone(980, 0.07, "triangle", 0.02), 45);
   },
   coinPile: () => {
+    playClip("coin-pickup", 0.8);
+    window.setTimeout(() => playClip("coin-pickup", 0.55, { rate: 1.08 }), 160);
+    return;
     [0, 42, 84, 126, 168, 210].forEach((ms, i) => {
       window.setTimeout(() => tone(620 + i * 36, 0.045, "triangle", 0.02), ms);
     });
@@ -1276,7 +1289,7 @@ export const sfx = {
   /** Run 467: the munch (round 13 MUNCH 1, snappiest take) then the happy "ahh" (round 13 AHH 1) when you eat from the pack. */
   munch: () => {
     count("munch");
-    playClip("eat-munch", 0.9);
+    playClip("eat-crunch", 0.75);
     window.setTimeout(() => playClip("eat-ahh", 0.7), 750); // the happy "ahh" after the bites
   },
   giggle: () => {
@@ -1420,6 +1433,10 @@ export const sfx = {
     }, 2500);
     window.setTimeout(() => tone(55, 2.2, "sine", 0.02), 3400);
   },
+  doorKnock: () => playClip("door-knock", 0.65),
+  potSmash: () => { rumble(120, 0.5, 0.5); playClip("pot-smash", 0.75, { rate: 0.95 + Math.random() * 0.1 }); },
+  crateSmash: () => { rumble(160, 0.6, 0.6); playClip("crate-smash", 0.75, { rate: 0.95 + Math.random() * 0.1 }); },
+  wallCrumble: () => playClip("wall-crumble-spear", 0.8, { rate: 0.96 + Math.random() * 0.08 }),
   knock: () => {
     noise(0.05, 0.02, 420);
     tone(210, 0.05, "triangle", 0.018);
@@ -1493,7 +1510,7 @@ export const sfx = {
   },
   key: () => sting("key"),
   chest: () => {
-    onBus((a, out, t) => V.chestLid(a, out, t));
+    playClip("treasure-chest-open", 0.6);
     window.setTimeout(() => numeriaChest("common"), 380);
   },
   climb: (wood = true) => {
@@ -1502,7 +1519,7 @@ export const sfx = {
   }, // Run 457 ROUND13
   // Run 49: rare chests creak their hinge too (they used to skip the lid sound and only play the jingle).
   chestRare: () => {
-    onBus((a, out, t) => V.chestLid(a, out, t));
+    playClip("treasure-chest-open", 0.6);
     window.setTimeout(() => numeriaChest("rare"), 380);
   },
   secret: () => playDiscoveryJingle(),
@@ -1519,7 +1536,7 @@ export const sfx = {
     window.setTimeout(() => tone(1175, 0.16, "sine", 0.03), 70);
     window.setTimeout(() => tone(1568, 0.2, "sine", 0.022), 150);
   },
-  pick: () => playClip("item-pickup-195", 0.85), // NUM-195: new item pickup sound; new name avoids the cached old clip
+  pick: () => playClip("item-pickup", 0.7), // NUM-237: new item pickup sound
   throw: () => {
     rumble(40, 0.45, 0.25);
     noise(0.08, 0.06, 640); // Run 114: was -72 dB RMS
@@ -1575,7 +1592,7 @@ export const sfx = {
   rooster: () => playRooster(),
   splash: () => {
     rumble(70, 0.45, 0.3);
-    playClip("splash", 0.9, { rate: 0.95 + Math.random() * 0.1 }); // Run 457 ROUND13 splash
+    playClip("water-splash", 0.75, { rate: 0.95 + Math.random() * 0.1 });
     return;
     noise(0.16, 0.04, 420);
     tone(180, 0.12, "sine", 0.03);

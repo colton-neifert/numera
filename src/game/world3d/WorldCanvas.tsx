@@ -111,6 +111,7 @@ import { footContacts } from "../sfxSched";
 import { soundCue } from "./heroFace";
 import { sfx, playClip, heroVoice, playHeroVocal, setShieldMetalProbe, foeHitSfx } from "../audio";
 import { HeroActionAudio } from "./HeroActionAudio";
+import { setSmashBreakSound } from "./smash";
 import { npcsIn, npcById, passerBy } from "../dialogue";
 import {
   bindGameKeys,
@@ -1348,6 +1349,7 @@ function clearShots() {
 // Run 456 SHIELD_CLIPS: which shield he carries picks the metal or the wooden hit clips.
 setShieldMetalProbe(() => heroShieldIsMetal()); // Run 502: the shield he carries now
 setShieldBlockHook(shieldBlocked);
+setSmashBreakSound(() => sfx.wallCrumble());
 setSparkShieldProbe(() => heroShieldIsMetal());
 
 /** Run 513 BOMB_BALL: blow up the square bomb where it sits; foes take one sword hit. Set by Projectiles. */
@@ -9995,7 +9997,7 @@ function WorldScene({
           <WorldPolish worldId={worldId} />
           {isDungeon(worldId) ? null : <AmbientBugs />}
           <SongAura />
-          <HeroActionAudio paused={paused} />
+          <HeroActionAudio paused={paused} worldId={worldId} />
           {import.meta.env.DEV ? <PlaceholderCheck /> : null}
           <Drops />
           <GroundPickupTicker />

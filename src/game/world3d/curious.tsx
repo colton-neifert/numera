@@ -330,7 +330,7 @@ export function Curious() {
     if (doorHit && knockIdle.current > 0.45) {
       knockIdle.current = 0;
       knocks.current += 1;
-      sfx.select();
+      sfx.doorKnock();
       const n = knocks.current;
       if (n === 1) live.listen = "Who is it?";
       else if (n === 2) live.listen = "I'm serious.";
@@ -351,7 +351,7 @@ export function Curious() {
         potGone.current = true;
         mark("curious-pot");
         if (potM.current) potM.current.visible = false;
-        sfx.smash();
+        sfx.potSmash();
         if (boom && !sword) {
           payOnce("curious#3", 7);
           sfx.secret();

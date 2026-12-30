@@ -419,7 +419,7 @@ function KickBarrel() {
       b.broke = true;
       b.vx = 0;
       b.vz = 0;
-      sfx.smash();
+      sfx.crateSmash();
       // NUM-110: the barrel-smashed crate bursts into splintered planks + splinters (and the barrel too), not squares.
       burstDebris("crate", crate.x, cy + 0.45, crate.z, cy);
       burstDebris("barrel", b.x, gy, b.z, gy - 0.42, 8);

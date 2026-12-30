@@ -11,7 +11,7 @@ import { waterFlowAt, waterSurfaceAt } from "./lush/waterRuns";
 import { BUSH_REGROW_S, bushDropsCoins, stepLeafClipping } from "./num95bRules";
 import { waterEntry } from "./townPolish";
 import { isChestOpen, markChestOpen } from "./puzzles";
-import { sfx } from "../audio";
+import { sfx, playClip } from "../audio";
 import { useGame } from "../store";
 import { playerMaxHp } from "../content";
 import { consumeTalkOrSpare } from "../input";
@@ -225,9 +225,11 @@ export function Breakables() {
           const fx = -Math.sin(live.yaw);
           const fz = -Math.cos(live.yaw);
           flying = { id: live.potHeld, x: live.x + fx * 0.3, y: live.y + 1.75, z: live.z + fz * 0.3, vx: fx * 7.5, vy: 3.6, vz: fz * 7.5 };
+          const thrownRock = BREAKABLES.find((b) => b.id === live.potHeld)?.kind === "rock";
           live.potHeld = null;
           live.potThrowT = 0.35;
-          sfx.throw();
+          if (thrownRock) playClip("rock-pickup-toss", 0.55);
+          else sfx.throw();
         }
       } else if (flying) live.nearPot = false;
       else if (!live.carry) {
@@ -300,8 +302,12 @@ export function Breakables() {
         sfx.rustle();
       } else {
         brokeAt[s.id] = live.playT;
-        if (s.kind === "rock") sfx.material("stone", true);
-        sfx.smash();
+        if (s.kind === "pot") sfx.potSmash();
+        else if (s.kind === "crate") sfx.crateSmash();
+        else {
+          sfx.material("stone", true);
+          sfx.smash();
+        }
         giveDrop(s, sx, sz);
       }
       live.broken = (live.broken ?? 0) + 1;

@@ -777,7 +777,7 @@ export function PipHideTree() {
     const now = live.playT;
 
     if (!openNow && (dDoor < 2.25 || tapped)) {
-      sfx.knock();
+      sfx.doorKnock();
       const next = pushKnock(knocks.current, now);
       knocks.current = next.times;
       if (next.opened) {
