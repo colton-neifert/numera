@@ -7231,6 +7231,20 @@ function Player({
       desired.x += (Math.random() - 0.5) * shake.current * 0.35;
       desired.y += (Math.random() - 0.5) * shake.current * 0.22;
     }
+    // NUM-206: during the roof pull-up the camera stays outside the roof edge and a little above it, never in the wall
+    // or the roof. It eases there (lerp below), so the move is smooth.
+    {
+      const rm = roofMantleNow();
+      if (rm && !live.shotCam && !live.house) {
+        const s = (desired.x - rm.ex) * rm.nx + (desired.z - rm.ez) * rm.nz;
+        const OUT = 3.4;
+        if (s < OUT) {
+          desired.x += rm.nx * (OUT - s);
+          desired.z += rm.nz * (OUT - s);
+        }
+        desired.y = Math.max(desired.y, rm.ey + 1.6, live.y + 1.9);
+      }
+    }
     if (!live.shotCam) {
     if (boot.current && (live.house === "yours" || camSnapBack.on)) {
       camera.position.copy(desired);
@@ -7260,6 +7274,20 @@ function Player({
       );
       stallCamProbe.on = false;
       camera.position.set(swept.x, swept.y, swept.z);
+    }
+    // NUM-206: after the sweep, keep the pull-up camera outside the roof edge and above the roof surface.
+    {
+      const rm = roofMantleNow();
+      if (rm && !live.shotCam && !live.house) {
+        const s = (camera.position.x - rm.ex) * rm.nx + (camera.position.z - rm.ez) * rm.nz;
+        if (s < 1.2) {
+          camera.position.x += rm.nx * (1.2 - s);
+          camera.position.z += rm.nz * (1.2 - s);
+        }
+        const top = roofAt(camera.position.x, camera.position.z, worldId);
+        if (top > 0 && camera.position.y < top + 0.6) camera.position.y = top + 0.6;
+        if (camera.position.y < rm.ey + 0.8) camera.position.y = rm.ey + 0.8;
+      }
     }
     // Run 148 CAM_MIN: running at the camera he could outrun its lag and stop 1.2 m from it; the lens itself keeps
     // 1.8 m (xz) on foot outdoors, carried along with him so it never pops.
