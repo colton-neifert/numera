@@ -45,6 +45,7 @@ import { makeArcherArrow, arrowHitsHero, archerDrawU, ARCHER_DMG, type ArcherArr
 import { wearHit, swordHitMult, gearAttackMult, meleeGear } from "../../weaponWear";
 import { GEAR, CAMP_LEGEND, RARE_DROP_CHANCE, addGear, pickRareDrop, type GearPower } from "../../heroGear";
 import { playerMaxHp } from "../../content";
+import { groundRestingSoldier } from "./soldierGround";
 import { rustbackRig, type SoldierRig } from "./rustbackModel";
 import { thornkinRig } from "./thornkinModel";
 import { cinderjawRig } from "./cinderjawModel";
@@ -1424,6 +1425,7 @@ export function Soldiers() {
         g.position.set(s.x, heightAt(s.x, s.z) + hopY + s.knockY, s.z);
         g.rotation.y = s.yaw;
         pose(u, t);
+        groundRestingSoldier(u, g, heightAt);
         u.flash = Math.max(0, u.flash - real);
         const charK = 0 * (s.st === "char" ? smooth(s.age / (CHAR_S * 0.8)) : s.st === "fall" ? smooth((s.age - FALL_S * 0.55) / (FALL_S * 0.45)) * 0.35 : 0) * (s.kind === "hollowknight" ? 0.55 : 1);
         u.mat.color.copy(WHITE).lerp(BLACK, charK);
