@@ -33,6 +33,7 @@ function game(state = { quests: { sc_intro: 1 } }) {
   const ctx = vm.createContext({
     ...m, live, useGame, onSurface: () => true, CAMPS: [{ x: 100, z: 0 }],
     moldScene: null, restoreMoldFog: () => {},
+    kneeMatchBusy: () => false,
     playClipHandle: (name) => { const h = { name, stopped: false, stop() { this.stopped = true; } }; sounds.push(h); return h; },
   });
   const code =

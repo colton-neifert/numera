@@ -13,8 +13,10 @@ import { ISLE_MOUTH, ISLE_MOUTH_FLOOR, ISLE_OLDROOT_PATH, ISLE_OLDROOT_PATH_HALF
 import { CAVE_AT, CAVE_FLOOR } from "./realms";
 import { remapIsleSave } from "./isleSave";
 import type { WorldId } from "../types";
+import { KNEEBALL_FIELD, TOWN_HOUSES, houseBounds } from "./newTownRules";
 import { LEVELS } from "../phaser/levels";
 import { live } from "./live";
+import { gradeScatterTerrain } from "./oakScatterGrade";
 import { CASTLE } from "./openWorld";
 import { OAK_PATH, OAK_PATH_HALF, oakHillCalm, oakHillGround } from "./oakHill";
 import { marketHillHeight } from "./marketHill";
@@ -27,7 +29,8 @@ import { hushDelta, hushShallow, hushSwimU, DEER_TRAIL, CLIFF_TRAIL, SOUTH_TRAIL
 import { RIDGE_C, RIDGE_RX, RIDGE_RZ, angDiff, ellipseR, fieldBowl, ridgeLift } from "./ridgeData";
 import { treeLift } from "./giantTreeData";
 import { RANGE_HALF, RANGE_X0, RANGE_X1, RANGE_Z, rangeFoothillLift, rangeLift } from "./rangeData";
-import { canyonBankLift, canyonLift } from "./canyonData";
+import { canyonBankLift, canyonLift, RIVER_Z } from "./canyonData";
+import { GORGE_BANK_OUT, GORGE_SWIM_DEPTH, buildGorgeSurface, gorgeProfile, GORGE_JOIN_W, GORGE_JOIN_E, gorgeSurface, gorgeSurfaceReady, gorgeWaterDepth, onGorgeSlab, gorgeSlabDeckY as gorgeSlabTop } from "./canyonRiver";
 import { enemiesOn } from "../foesSwitch";
 import * as SELF from "./field";
 import { keepBrookCarve, keepBrookU, keepBrookZ, KEEP_BROOK, KEEP_BRIDGE, onKeepBridge } from "./keepBrook";
@@ -1587,7 +1590,118 @@ export function padRetainWalls() {
   return out;
 }
 
+// NUM-186: the knee ball field is real level ground, cut and filled to the middle of the hillside.
+// 4 m flat margin holds the goals, benches and flag man. Nearby houses and the waystone share the level,
+// and the surrounding hillside eases back to the natural ground over a wide, gentle slope.
+const KNEE_MARGIN = 4;
+const KNEE_BLEND = 100;
+let kneePads: { x0: number; x1: number; z0: number; z1: number }[] | null = null;
+let kneeGroundY = 0;
+let kneeGroundRev = -1;
+
 export function fieldHeight(x: number, z: number): number {
+  const y = fieldHeightOpen(x, z);
+  // NUM-172: the gorge river south of Oakstead gets a real carved bed with gentle banks.
+  if (z > RIVER_Z - GORGE_BANK_OUT && z < RIVER_Z + GORGE_BANK_OUT && x > -250 && x < 175) {
+    if (!gorgeSurfaceReady()) buildGorgeSurface(fieldHeightOpen);
+    const g = gorgeProfile(x, z, y, gorgeSurface(x));
+    // NUM-172: the gorge's raised bank rim (surface + 0.10) crossed the vale river's channel on both sides of
+    // the junction, a dry ridge that blocked the vale water. Inside the vale channel, cut that rim back down
+    // below the shared water level, easing out toward the vale's own banks.
+    if (x > GORGE_JOIN_W - 4 && x < GORGE_JOIN_E + 4) {
+      const u = waterU(x, z, 1.6);
+      if (u > 0.02) {
+        const t = Math.min(1, u / 0.6);
+        const k = t * t * (3 - 2 * t);
+        const bed = gorgeSurface(x) - 0.6;
+        if (g > bed) return g + (bed - g) * k;
+      }
+    }
+    return g;
+  }
+  return y;
+}
+function fieldHeightOpen(x: number, z: number): number {
+  if (x > 135 && x < 510 && z > 260 && z < 655) {
+    if (!kneePads) {
+      const f = KNEEBALL_FIELD;
+      kneePads = [
+        { x0: f.x - f.w / 2 - KNEE_MARGIN, x1: f.x + f.w / 2 + KNEE_MARGIN, z0: f.z - f.d / 2 - KNEE_MARGIN, z1: f.z + f.d / 2 + KNEE_MARGIN },
+        // Level strip joining the field to the tall house, the long low house and the waystone.
+        { x0: 278, x1: 390, z0: 373, z1: 442 },
+        { x0: 247, x1: 300, z0: 365, z1: 442 },
+        // The other town houses and the paths between them also stand on level ground.
+        { x0: 284, x1: 350, z0: 442, z1: 456 },
+        ...TOWN_HOUSES.map((h) => {
+          const b = houseBounds(h);
+          return { x0: b.x0 - 4, x1: b.x1 + 4, z0: b.z0 - 4, z1: b.z1 + 4 };
+        }),
+      ];
+    }
+    let d = Infinity;
+    for (const b of kneePads) {
+      const dx = Math.max(b.x0 - x, 0, x - b.x1);
+      const dz = Math.max(b.z0 - z, 0, z - b.z1);
+      d = Math.min(d, Math.hypot(dx, dz));
+    }
+    if (d < KNEE_BLEND) {
+      if (kneeGroundRev !== TERRAIN_REV) {
+        const f = KNEEBALL_FIELD;
+        const samples: number[] = [];
+        for (let i = 0; i <= 10; i++) {
+          for (let j = 0; j <= 8; j++) {
+            samples.push(fieldHeightUnpadded(f.x - f.w / 2 + (f.w * i) / 10, f.z - f.d / 2 + (f.d * j) / 8));
+          }
+        }
+        samples.sort((a, b) => a - b);
+        kneeGroundY = samples[samples.length >> 1]!;
+        kneeGroundRev = TERRAIN_REV;
+      }
+      if (d === 0) return kneeGroundY;
+      const y = fieldHeightTownPad(x, z);
+      const t = d / KNEE_BLEND;
+      let w = t * t * t * (t * (t * 6 - 15) + 10);
+      // Leave Wind Cliff as it was.
+      if (ISLAND_ON) {
+        const c = Math.max(0, Math.min(1, (Math.hypot(x - WIND_CLIFF.x, z - WIND_CLIFF.z) - WIND_CLIFF.rOut - 9) / 45));
+        const keep = c * c * (3 - 2 * c);
+        w = 1 - (1 - w) * keep;
+      }
+      return kneeGroundY + (y - kneeGroundY) * w;
+    }
+  }
+  const town = fieldHeightTownPad(x, z);
+  if (x > 45 && x < 260 && z > -470 && z < -360) return gradeScatterTerrain(x, z, town, fieldHeightTownPad, TERRAIN_REV);
+  return town;
+}
+
+// NUM-185: level landing pad under the new town's waystone (300, 430) and its arrival spot.
+// Fully flat out to 6.5 m, easing back into the meadow by 13 m; nowhere near the knee ball field.
+let townPadY = 0;
+let townPadRev = -1;
+
+export function fieldHeightTownPad(x: number, z: number): number {
+  const y = fieldHeightUnpadded(x, z);
+  if (x > 287 && x < 313 && z > 417 && z < 443) {
+    const d = Math.hypot(x - 300, z - 430);
+    if (d < 13) {
+      if (townPadRev !== TERRAIN_REV) {
+        let sum = fieldHeightUnpadded(300, 430);
+        for (let k = 0; k < 8; k++) {
+          const a = (k / 8) * Math.PI * 2;
+          sum += fieldHeightUnpadded(300 + Math.cos(a) * 8, 430 + Math.sin(a) * 8);
+        }
+        townPadY = sum / 9;
+        townPadRev = TERRAIN_REV;
+      }
+      if (d <= 6.5) return townPadY;
+      const t = (d - 6.5) / 6.5;
+      return townPadY + (y - townPadY) * t * t * (3 - 2 * t);
+    }
+  }
+  return y;
+}
+function fieldHeightUnpadded(x: number, z: number): number {
   // Run 471 OAK_HILL: the rebuilt Oakstead's hill, path, terraces and stairs ride on the natural ground.
   // Run 475 SITE_HILLS: the three-cottage far towns ride on their own small hills the same way.
   return siteHillGround(x, z, oakHillGround(x, z, fieldHeightBase(x, z), fieldHeightBase, TERRAIN_REV), fieldHeightBase, TERRAIN_REV);
@@ -2256,7 +2370,38 @@ export function standingInWater(x: number, z: number) {
   // Run 136: the wild pond's shallow shelf is wading too (splash steps, wet feet), not just its deep middle.
   // Run 225: a drained woods lake is dry floor, not a swim. Other ponds still use pondU via pondWetU.
   const stream = waterU(x, z, 0.15) > 0.78 && !(mainPondDrained() && nearTownDrain(x, z));
-  return pondWetU(x, z) > 0.48 || stream || creekU(x, z) > 0.58 || hushShallow(x, z) || wildPondQ(x, z) < 0.96 || inBrook(x, z) || (keepBrookU(x, z) > 0.55 && !onKeepBridge(x, z));
+  if (pondWetU(x, z) > 0.48 || stream || creekU(x, z) > 0.58 || hushShallow(x, z) || wildPondQ(x, z) < 0.96 || inBrook(x, z) || (keepBrookU(x, z) > 0.55 && !onKeepBridge(x, z))) return true;
+  // NUM-172: the gorge river south of Oakstead is real water now (wade the shallows, swim the middle).
+  return gorgeWet(x, z);
+}
+
+function gorgeWet(x: number, z: number) {
+  if (z <= RIVER_Z - GORGE_BANK_OUT || z >= RIVER_Z + GORGE_BANK_OUT || x <= -250 || x >= 175) return false;
+  if (!gorgeSurfaceReady()) buildGorgeSurface(fieldHeightOpen);
+  return gorgeWaterDepth(x, z, fieldHeight(x, z)) > 0.04;
+}
+
+/** NUM-172: the gorge river surface where its water is deep enough to swim (else null). */
+export function gorgeSwimY(x: number, z: number): number | null {
+  if (!gorgeWet(x, z)) return null;
+  return gorgeWaterDepth(x, z, fieldHeight(x, z)) > GORGE_SWIM_DEPTH ? gorgeSurface(x) : null;
+}
+
+export { onGorgeSlab };
+/** NUM-172: top of the raised slab in the gorge river. */
+export function gorgeSlabDeckY() {
+  if (!gorgeSurfaceReady()) buildGorgeSurface(fieldHeightOpen);
+  return gorgeSlabTop();
+}
+/** NUM-172: the gorge river's water level at x. */
+export function gorgeRiverY(x: number) {
+  if (!gorgeSurfaceReady()) buildGorgeSurface(fieldHeightOpen);
+  return gorgeSurface(x);
+}
+
+/** NUM-172: inside the gorge river's water, deep or shallow. */
+export function inGorgeRiver(x: number, z: number) {
+  return gorgeWet(x, z);
 }
 
 export function footKind(x: number, z: number, indoor?: boolean, dungeon?: boolean): "grass" | "stone" | "dirt" | "wood" | "water" {

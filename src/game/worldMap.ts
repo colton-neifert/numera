@@ -4,6 +4,7 @@
  * The illustrated map includes the castle on Duskspire Isle, as Kal requested. No dungeon, boss or other castle or keep markers. Pure state + rules here; drawing lives in components/WorldMapScreen.tsx.
  */
 import { live } from "./world3d/live";
+import { kneeLive } from "./world3d/kneeBallLive";
 import { arriveAt } from "./world3d/island/waystoneRules";
 import { MAP_BOUNDS, MAP_HOVER_R, canOpenMap, mapStations, stationNearCursor } from "./worldMapRules";
 
@@ -45,6 +46,7 @@ function clampCursor() {
 }
 
 export function openWorldMap() {
+  if (kneeLive.playing) return;
   if (worldMap.open) return;
   if (!canOpenMap(live)) return;
   worldMap.open = true;

@@ -4,6 +4,7 @@ import * as THREE from "three";
 import { castleFieldD, CASTLE_FIELD, heightAt, wildBumpAt, wildRock } from "./field";
 import { fieldRockMaterial, rockGeo } from "./rockMat";
 import { live } from "./live";
+import { inTown } from "./newTownRules";
 
 /**
  * Run 472 WILD_ROCKS (Payton: "scatter rock decorations widely"): loose boulders and rock heaps over the open wild land.
@@ -53,6 +54,7 @@ export function WildRocks() {
         const bw = wildBumpAt(px, pz);
         if (bw < 0.6) continue;
         if (castleFieldD(px, pz) < CASTLE_FIELD.r + 8) continue;
+        if (inTown(px, pz, 6)) continue; // NUM-185: no loose rocks littering the new town or its knee ball field
         const y = heightAt(px, pz);
         if (y < 0.6) continue;
         const sl = Math.hypot(heightAt(px + 1.5, pz) - heightAt(px - 1.5, pz), heightAt(px, pz + 1.5) - heightAt(px, pz - 1.5)) / 3;

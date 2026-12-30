@@ -6,6 +6,7 @@
  */
 import { useGame } from "./store";
 import { live } from "./world3d/live";
+import { kneeLive, onKneeInputReset } from "./world3d/kneeBallLive";
 import { sfx } from "./audio";
 import { drawItem, noteHold, putAway } from "./world3d/itemStow";
 import { queueBomb, queueBombDrop, queueSwing, touchState } from "./input";
@@ -64,6 +65,7 @@ export function bottleIcon(g: G): string {
   return "🫙";
 }
 export function pressC(i: number) {
+  if (kneeLive.playing) return;
   const g = useGame.getState();
   if (live.engaged || live.passedOut || live.reviveT > 0) return;
   const it = cSlots(g)[i];
@@ -156,7 +158,12 @@ export function autoAssignC(it: CItem) {
 let padBowPrev: string | null = null;
 let padBowAt = 0;
 let padBowHeld = false;
+onKneeInputReset(() => {
+  padBowHeld = false;
+  padBowPrev = null;
+});
 export function padBow(held: boolean) {
+  if (kneeLive.playing) return;
   const g = useGame.getState();
   if (held) {
     if (live.engaged || live.passedOut || live.reviveT > 0) return;

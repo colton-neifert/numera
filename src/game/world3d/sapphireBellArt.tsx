@@ -1,3 +1,4 @@
+import { kneeInputBlocked } from "../input";
 /**
  * NUM-5 (Kal): Sapphire's giant bell, her wake, the Dragon-Scale Shield and riding her through the sky.
  * Rules and numbers: sapphireBell.ts. Cave art sits in the crystal-cave pocket (pipCrystal.ts CRYSTAL_AT); the
@@ -171,7 +172,10 @@ export function SapphireBell() {
   useEffect(() => {
     setClimbRect({ ...ledgeRect(ground), show: false });
     setExtraLadders("sappbell", [vineLadder()]);
-    const dn = (e: KeyboardEvent) => keys.add(e.code);
+    const dn = (e: KeyboardEvent) => {
+      if (e.code !== "Escape" && kneeInputBlocked(e)) return;
+      keys.add(e.code);
+    };
     const up = (e: KeyboardEvent) => keys.delete(e.code);
     window.addEventListener("keydown", dn);
     window.addEventListener("keyup", up);

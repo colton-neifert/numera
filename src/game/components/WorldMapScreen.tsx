@@ -1304,6 +1304,7 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
       { text: "Silverleaf Woods", x: 2730, z: 510, kind: "region" },
       { text: "Pinewood", x: -1240, z: 360, kind: "region" },
       { text: "Alderhaven", x: ALDERHAVEN_SITE.x, z: ALDERHAVEN_SITE.z - 220, kind: "town" },
+      { text: "New Town", x: 300, z: 460 - 125, kind: "town" },
       ...NAMED_ISLANDS.map((is) => ({ text: is.name, x: is.x, z: is.z + is.rz + 145, kind: "island" as const })),
     ];
     for (const lb of labels) {
