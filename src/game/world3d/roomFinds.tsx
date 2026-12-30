@@ -6,6 +6,7 @@ import { isChestOpen, markChestOpen } from "./puzzles";
 import { consumeTalkOrSpare } from "../input";
 import { useGame } from "../store";
 import { sfx } from "../audio";
+import { BookShelfReal } from "./interiorFurniture";
 
 /**
  * Run 54 — "reasons to enter": every plain village cottage gets its own furniture layout and one find.
@@ -175,6 +176,7 @@ function PropMesh({ k }: { k: PropKind }) {
     case "herbs":
       return (<group><Box p={[0, 1.9, 0]} s={[0.06, 0.06, 1.2]} c={WOOD} />{[-0.45, -0.15, 0.15, 0.45].map((z, i) => <Cyl key={z} p={[0, 1.65, z]} rt={0.1} rb={0.02} h={0.45} c={["#6a8a3a", "#8a7a3a", "#5a7a4a", "#9a8a4a"][i]} seg={6} />)}</group>);
     case "books":
+      return <BookShelfReal />;
       return (<group><Box p={[0, 0.9, 0]} s={[1.5, 1.8, 0.4]} c={DARK} />{[0.35, 0.95, 1.5].map((y) => <group key={y}>{[-0.55, -0.35, -0.15, 0.1, 0.3, 0.5].map((x, i) => <Box key={x} p={[x, y, 0.05]} s={[0.15, 0.4, 0.3]} c={["#8a3a2a", "#3a5a8a", "#5a7a3a", "#a08040", "#6a3a6a", "#3a6a6a"][(i + y * 3) % 6 | 0]} />)}</group>)}</group>);
     case "maptable":
       return (<group><Box p={[0, 0.72, 0]} s={[1.1, 0.07, 0.8]} c={WOOD} />{[[-0.45, -0.3], [0.45, -0.3], [-0.45, 0.3], [0.45, 0.3]].map(([x, z]) => <Box key={`${x}${z}`} p={[x, 0.36, z]} s={[0.07, 0.72, 0.07]} c={DARK} />)}<Box p={[0, 0.77, 0]} s={[0.9, 0.01, 0.6]} c="#e8d8a8" /><Box p={[0.1, 0.78, 0.05]} s={[0.3, 0.01, 0.02]} c="#8a3a2a" r={[0, 0.6, 0]} /></group>);

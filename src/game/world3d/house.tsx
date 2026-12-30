@@ -12,6 +12,7 @@ import { allTemplesClear } from "../templePlan";
 import { castleTrapDoorOpen, PEDESTAL_LOCAL, TRAPDOOR_LOCAL } from "../castleVault";
 import { StyleExtras } from "./interiorExtras";
 import { CandleClock, CandleHolder, IronLantern, WallSconce } from "./candleProps";
+import { HerbBundle, CandleBracket, plankTex244, BumpMug, Mug, WashStand, WallShelfReal, WallPicture, WallHanging, NO_CAM } from "./interiorFurniture";
 import { MAIL_UI } from "../features";
 import { payOnce } from "./discovery";
 import { shieldDue } from "../townKit";
@@ -2750,14 +2751,13 @@ function RoomTrim326({ H, S = 1, sty = null, fit = null }) {
 		] }, wx)),
 		// Run 329: herb bundles + iron pot hung on the back wall, a hanging lantern with a warm glow over the rug.
 		...[-3.2, -2.7, -2.2].map((x, i) => _jsxs("group", { position: [x * S, 2.2, -zIn + .12], children: [
-			_jsxs("mesh", { position: [0, .1, 0], children: [_jsx("coneGeometry", { args: [.1, .42, 6] }), _jsx("meshStandardMaterial", { color: ["#6a8a4a", "#a89a50", "#7a5a8a"][i] })] }),
-			_jsxs("mesh", { position: [0, .36, 0], children: [_jsx("boxGeometry", { args: [.03, .12, .03] }), _jsx("meshStandardMaterial", { color: "#3e2816" })] }),
+			_jsx(HerbBundle, { position: [0, 0, 0], leaf: ["#6f8f45", "#a89848", "#7d6a8f"][i], tie: ["#c8a050", "#8a4a3a", "#d8c890"][i] }),
 		] }, x)),
 		_jsxs("mesh", { position: [2.6 * S, 1.9, -zIn + .16], children: [_jsx("cylinderGeometry", { args: [.2, .17, .22, 10] }), _jsx("meshStandardMaterial", { color: "#2a2a2e" })] }),
 		// Run 424 OLD_DAYS_LIGHT (Payton: candles, not lights): the glowing hanging box is now an iron lantern with a candle inside.
 		_jsx(CandleClock, {}),
 		_jsx(IronLantern, { position: [0, H - 1.55, 0], chain: 1.2 }),
-		...[-1.3, 1.3].map((sx) => _jsx(WallSconce, { position: [sx * S, 2.1, -zIn + .12] }, `sc${sx}`)),
+		...[-1.3, 1.3].map((sx) => _jsx(CandleBracket, { position: [sx * S, 2.1, -zIn + .1] }, `sc${sx}`)),
 		S === 1 ? _jsxs("mesh", { position: [0, .095, 0], rotation: [-Math.PI / 2, 0, 0], receiveShadow: true, children: [_jsx("circleGeometry", { args: [1.7, 28] }), _jsx("meshStandardMaterial", { color: rugCol })] }) : null,
 		S === 1 ? _jsxs("mesh", { position: [0, .1, 0], rotation: [-Math.PI / 2, 0, 0], children: [_jsx("ringGeometry", { args: [1.15, 1.35, 28] }), _jsx("meshStandardMaterial", { color: "#d8b060" })] }) : null,
 	] });
@@ -3356,6 +3356,8 @@ function HouseInteriorInner({ id }) {
 				}) : null,
 				id === "loft" ? _jsx(LoftStudio, {}) : null,
 				_jsx(RoomSet, { id }),
+				id === "oak1" || id === "nt-long" ? _jsx(WallPicture, { position: [3.6, 2.15, -5.08] }) : null,
+				id === "oak1" || id === "nt-long" ? _jsx(WallHanging, { position: [-3.0, 3.35, -5.08] }) : null,
 				townPlanOf(id) === "tower" ? null : _jsx(TownPlanArt, { id }),
 				_jsx(RoomFind, { id, hx0: hut.x, hz0: hut.z }),
 			] }),
@@ -3882,7 +3884,32 @@ function Bunk({ x, z, single = false, houseId = "" }) {
 					4.22,
 					.16,
 					1.9999999999999998
-				] }), _jsx("meshStandardMaterial", { color: quiltB })]
+				] }), _jsx("meshStandardMaterial", { color: "#efe6d4" })]
+			}),
+			// NUM-244: the top bunk gets a real mattress, blanket, pillow and a guard rail (was a flat coloured slab).
+			single ? null : _jsx(SoftBlanket, {
+				length: 4.0,
+				width: 2.06,
+				color: quiltB,
+				position: [L * .5 + .08, 1.94, W * .5],
+				staticPose: { pull: 1, tuck: 0, kickAmt: 0, kickPhase: 0, breath: 0 }
+			}),
+			single ? null : _jsxs("mesh", {
+				position: [.55, 2.02, W * .5],
+				castShadow: true,
+				userData: NO_CAM,
+				children: [_jsx("boxGeometry", { args: [.72, .2, 1.6] }), _jsx("meshStandardMaterial", { color: "#f6efe2" })]
+			}),
+			single ? null : _jsxs("mesh", {
+				position: [L * .5 + .3, 2.2, W - .04],
+				castShadow: true,
+				userData: NO_CAM,
+				children: [_jsx("boxGeometry", { args: [2.9, .1, .06] }), _jsx("meshStandardMaterial", { color: "#4a3220" })]
+			}),
+			single ? null : _jsxs("mesh", {
+				position: [L * .5 + .3, 2.02, W - .04],
+				userData: NO_CAM,
+				children: [_jsx("boxGeometry", { args: [2.9, .05, .05] }), _jsx("meshStandardMaterial", { color: "#5a3d24" })]
 			}),
 			single ? _jsxs("mesh", {
 				position: [
@@ -5085,16 +5112,16 @@ function Table() {
 	const leg = (lx, lz, key) => _jsxs("mesh", { position: [lx, .36, lz], castShadow: true, children: [_jsx("boxGeometry", { args: [.1, .72, .1] }), _jsx("meshStandardMaterial", { color: f.leg })] }, key);
 	let body;
 	if (f.table === "round") body = [
-		_jsxs("mesh", { position: [0, .72, 0], castShadow: true, children: [_jsx("cylinderGeometry", { args: [.74, .74, .08, 24] }), _jsx("meshStandardMaterial", { color: f.top })] }, "top"),
+		_jsxs("mesh", { position: [0, .72, 0], castShadow: true, children: [_jsx("cylinderGeometry", { args: [.74, .74, .08, 24] }), _jsx("meshStandardMaterial", { color: f.top, map: plankTex244() })] }, "top"),
 		_jsxs("mesh", { position: [0, .36, 0], castShadow: true, children: [_jsx("cylinderGeometry", { args: [.09, .12, .68, 10] }), _jsx("meshStandardMaterial", { color: f.leg })] }, "ped"),
 		_jsxs("mesh", { position: [0, .05, 0], children: [_jsx("cylinderGeometry", { args: [.38, .42, .1, 14] }), _jsx("meshStandardMaterial", { color: f.leg })] }, "foot"),
 	];
 	else if (f.table === "slab") body = [
-		_jsxs("mesh", { position: [0, .72, 0], castShadow: true, children: [_jsx("boxGeometry", { args: [1.9, .14, 1.15] }), _jsx("meshStandardMaterial", { color: f.top, flatShading: true })] }, "top"),
+		_jsxs("mesh", { position: [0, .72, 0], castShadow: true, children: [_jsx("boxGeometry", { args: [1.9, .14, 1.15] }), _jsx("meshStandardMaterial", { color: f.top, map: plankTex244() })] }, "top"),
 		[-.7, .7].map((lx) => _jsxs("mesh", { position: [lx, .33, 0], castShadow: true, children: [_jsx("boxGeometry", { args: [.18, .66, 1.0] }), _jsx("meshStandardMaterial", { color: f.leg, flatShading: true })] }, lx)),
 	];
 	else body = [
-		_jsxs("mesh", { position: [0, .72, 0], castShadow: true, children: [_jsx("boxGeometry", { args: [1.9, .1, 1.15] }), _jsx("meshStandardMaterial", { color: f.top })] }, "top"),
+		_jsxs("mesh", { position: [0, .72, 0], castShadow: true, children: [_jsx("boxGeometry", { args: [1.9, .1, 1.15] }), _jsx("meshStandardMaterial", { color: f.top, map: plankTex244() })] }, "top"),
 		// apron under the top, and lower stretchers: a table that is built, not a board on four sticks
 		_jsxs("mesh", { position: [0, .64, 0], children: [_jsx("boxGeometry", { args: [1.7, .08, .96] }), _jsx("meshStandardMaterial", { color: f.leg })] }, "apron"),
 		[[-.8, -.45], [.8, -.45], [-.8, .45], [.8, .45]].map(([lx, lz], i) => leg(lx, lz, i)),
@@ -5107,7 +5134,8 @@ function Table() {
 		// a runner/cloth on some tables, plus a bowl or two
 		f.cloth ? _jsxs("mesh", { position: [0, .775, 0], children: [_jsx("boxGeometry", { args: [f.table === "round" ? .9 : 1.1, .012, f.table === "round" ? .9 : 1.0] }), _jsx("meshStandardMaterial", { color: f.cloth })] }) : null,
 		_jsxs("mesh", { position: [-.45, .8, .2], children: [_jsx("cylinderGeometry", { args: [.1, .07, .06, 10] }), _jsx("meshStandardMaterial", { color: "#d8c8a8" })] }),
-		_jsxs("mesh", { position: [.5, .82, -.15], children: [_jsx("cylinderGeometry", { args: [.05, .045, .12, 8] }), _jsx("meshStandardMaterial", { color: "#9a5a38" })] }),
+		_jsx(Mug, { position: [.5, .77, -.15], rotation: .8, color: "#e6dcc4", band: "#9a5a38" }),
+		_jsx(BumpMug, { position: [-.1, .77, -.32], rotation: 2.2, color: "#dfe6ea", band: "#3a5a8a" }),
 	] });
 }
 function TableCandle() {
@@ -5191,118 +5219,12 @@ function HomeFinds() {
 }
 
 function Shelf() {
-	return _jsxs("group", {
-		position: [
-			4.6,
-			1.35,
-			-1.4
-		],
-		children: [
-			_jsxs("mesh", {
-				castShadow: true,
-				children: [_jsx("boxGeometry", { args: [
-					1.6,
-					.1,
-					.4
-				] }), _jsx("meshStandardMaterial", { color: "#5a3d24" })]
-			}),
-			_jsxs("mesh", {
-				position: [
-					0,
-					.45,
-					0
-				],
-				castShadow: true,
-				children: [_jsx("boxGeometry", { args: [
-					1.6,
-					.1,
-					.4
-				] }), _jsx("meshStandardMaterial", { color: "#5a3d24" })]
-			}),
-			[
-				-.5,
-				-.22,
-				.08,
-				.38
-			].map((ox, i) => _jsxs("mesh", {
-				position: [
-					ox,
-					.22,
-					0
-				],
-				castShadow: true,
-				children: [_jsx("boxGeometry", { args: [
-					.12,
-					.28,
-					.22
-				] }), _jsx("meshStandardMaterial", { color: i % 2 ? "#6a3a28" : "#3a4a68" })]
-			}, i)),
-			_jsxs("mesh", {
-				position: [
-					.55,
-					.62,
-					0
-				],
-				castShadow: true,
-				children: [_jsx("cylinderGeometry", { args: [
-					.08,
-					.09,
-					.18,
-					8
-				] }), _jsx("meshStandardMaterial", { color: "#c45c48" })]
-			})
-		]
-	});
+	// NUM-244: framed shelf with side boards, varied books, jars and a brass oil lamp (was plain boards, box books, red cylinder).
+	return _jsx("group", { position: [4.6, 1.35, -1.4], children: _jsx(WallShelfReal, {}) });
 }
 function Basin() {
-	return _jsxs("group", {
-		position: [
-			3.6,
-			0,
-			-3.4
-		],
-		children: [
-			_jsxs("mesh", {
-				position: [
-					0,
-					.55,
-					0
-				],
-				castShadow: true,
-				children: [_jsx("boxGeometry", { args: [
-					.7,
-					.12,
-					.5
-				] }), _jsx("meshStandardMaterial", { color: "#8a8078" })]
-			}),
-			_jsxs("mesh", {
-				position: [
-					0,
-					.28,
-					0
-				],
-				children: [_jsx("boxGeometry", { args: [
-					.55,
-					.55,
-					.12
-				] }), _jsx("meshStandardMaterial", { color: "#4a3220" })]
-			}),
-			_jsxs("mesh", {
-				position: [
-					.22,
-					.72,
-					0
-				],
-				castShadow: true,
-				children: [_jsx("cylinderGeometry", { args: [
-					.06,
-					.07,
-					.16,
-					8
-				] }), _jsx("meshStandardMaterial", { color: "#efe6d4" })]
-			})
-		]
-	});
+	// NUM-244: a wooden washstand with legs, a ceramic basin, towel and a mug (was a gray slab on a dark block with a white cylinder).
+	return _jsx(WashStand, { position: [3.6, 0, -3.4] });
 }
 function StyleExtrasHere() {
 	const st = useContext(RoomStyleCtx);
