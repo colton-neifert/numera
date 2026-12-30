@@ -536,7 +536,7 @@ export function CornMazeHud({ hidden = false }: { hidden?: boolean } = {}) {
             pointerEvents: "none",
           }}
         >
-          <span aria-hidden="true" style={{ fontSize: 16 }}>🌽</span>
+          <span aria-hidden="true" style={{ fontSize: 16 }}>🍃</span>
           <span style={{ fontSize: 12, letterSpacing: "0.06em", textTransform: "uppercase", color: "#ffd866" }}>Maze</span>
           <span style={{ fontVariantNumeric: "tabular-nums", minWidth: 46, textAlign: "right" }}>
             {snap.left.toFixed(1)}s

@@ -2261,7 +2261,7 @@ export const NPCS: NpcDef[] = distinctLooks([...NPCS_RAW, ...sceneNpcs(L)]).map(
           speaker: "Farmer Barnaby",
           text: "If you can make it through my bush maze in under 30 seconds, I'll give you something special!",
           picks: [
-            { label: "I'm ready — start the 30s timer!", say: [{ speaker: "Farmer Barnaby", text: "Step right under the Start Arch and sprint for the glowing golden Finish Arch on the north side. On foot only — good luck!" }], act: "corn-maze-start" },
+            { label: "I'm ready — start the 30s timer!", say: [{ speaker: "Farmer Barnaby", text: "Step right under the Start Arch and sprint for the glowing golden Finish Arch on the far side. On foot only — good luck!" }], act: "corn-maze-start" },
             { label: "Maybe in a minute.", say: [{ speaker: "Farmer Barnaby", text: "Take your time, " + name + ". I'll be right here with the stopwatch!" }] },
           ],
         },
