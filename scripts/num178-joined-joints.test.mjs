@@ -70,13 +70,16 @@ function buildRig(opt) {
   for (const [n, g] of [['torso', B.torso], ['bib', B.bib], ['waistband', B.waistband], ['belt', B.belt], ['strap', B.strap], ['ovStrap0', B.ovStrap[0]], ['ovStrap1', B.ovStrap[1]], ...(B.pelvis && process.env.NOFIX ? [] : B.pelvis ? [['pelvis', B.pelvis]] : [])]) { const [a, b] = torsoSpace(); tb.add(a); b.userData.geo = g; parts[n] = b; }
   const arms = B.arms.map((a) => { const dx = hp.torsoPt(a.sh).x * (AB.shoulder - 1); const m = (q) => hp.torsoPt(q).add(V(dx, 0, 0)); return { sh: m(a.sh), el: m(a.el), wr: m(a.wr) }; });
   const legs = B.legs.map((l) => { const dx = hp.legPt(l.hip).x * (AB.hip - 1); const m = (q) => hp.legPt(q).add(V(dx, 0, 0)); return { hip: m(l.hip), knee: m(l.knee), ank: m(l.ank) }; });
+  const armG = [], halves = [], skins = [];
   for (let i = 0; i < 2; i++) {
     const A = arms[i];
-    const arm = new THREE.Group(); arm.position.copy(A.sh).sub(waist); if (pose.arm?.[i]) arm.rotation.set(...pose.arm[i]); torso.add(arm);
+    const arm = new THREE.Group(); armG.push(arm); arm.position.copy(A.sh).sub(waist); if (pose.arm?.[i]) arm.rotation.set(...pose.arm[i]); torso.add(arm);
     const as = new THREE.Group(); as.scale.set(AB.arm, 1, AB.arm); arm.add(as);
     const ab = new THREE.Group(); ab.position.copy(A.sh).negate(); as.add(ab);
-    { const [a, b] = torsoSpace(); ab.add(a); b.userData.geo = B.arms[i].upper; parts['upper' + i] = b; }
-    if (B.arms[i].shoulder && !process.env.NOFIX) { const sj = new THREE.Group(); torso.add(sj); sj.position.copy(arms[i].sh).sub(waist); sj.scale.set(AB.arm, 1, AB.arm); sj.userData.geo = B.arms[i].shoulder; parts['shoulder' + i] = sj; }
+    { const [a, b] = torsoSpace(); ab.add(a); b.userData.geo = B.arms[i].upper; parts['upper' + i] = b;
+      // NUM-178 smooth: the rig draws this sleeve skinned to the torso, the arm and a halfway helper bone.
+      const sm = new THREE.SkinnedMesh(B.arms[i].upper, new THREE.MeshBasicMaterial()); b.add(sm); skins.push(sm);
+      const hb = new THREE.Group(); hb.position.copy(A.sh).sub(waist); torso.add(hb); halves.push(hb); }
     const fore = new THREE.Group(); fore.position.copy(A.el).sub(A.sh); if (pose.fore?.[i]) fore.rotation.set(...pose.fore[i]); arm.add(fore);
     const fs = new THREE.Group(); fs.scale.set(AB.arm, 1, AB.arm); fore.add(fs);
     const fb = new THREE.Group(); fb.position.copy(A.el).negate(); fs.add(fb);
@@ -96,12 +99,37 @@ function buildRig(opt) {
     { const [a] = legSpace(); lb.add(a); a.userData.geo = B.legs[i].trousers; parts['thigh' + i] = a; }
     const shin = new THREE.Group(); shin.position.copy(L.knee).sub(L.hip); if (pose.shin?.[i]) shin.rotation.set(...pose.shin[i]); leg.add(shin);
   }
-  const crotchParent = (B.pelvis && !process.env.NOFIX) ? tb : root;
-  { const [a] = legSpace(); crotchParent.add(a); a.userData.geo = B.crotchF; parts.crotchF = a; }
-  { const [a] = legSpace(); crotchParent.add(a); a.userData.geo = B.crotchB; parts.crotchB = a; }
+  // Bind the skinned sleeves in the rest pose, like SkinnedSleeve, then put the pose back and turn each helper
+  // bone halfway with its arm (after the helper's position is set).
+  {
+    const saved = []; root.traverse((o) => { saved.push([o, o.quaternion.clone()]); o.quaternion.identity(); });
+    root.updateMatrixWorld(true);
+    for (let i = 0; i < 2; i++) { skins[i].updateMatrixWorld(true); const bones = [torso, armG[i], halves[i]].map((g) => { g.isBone = true; return g; }); skins[i].bind(new THREE.Skeleton(bones), skins[i].matrixWorld.clone()); }
+    for (const [o, q] of saved) o.quaternion.copy(q);
+    root.updateMatrixWorld(true);
+    for (let i = 0; i < 2; i++) { halves[i].quaternion.copy(new THREE.Quaternion()).slerp(armG[i].quaternion, 0.5); skins[i].skeleton.update(); }
+  }
   root.updateMatrixWorld(true);
   const out = {};
   for (const [k, o] of Object.entries(parts)) { const m = o.matrixWorld; out[k] = { S: prep(tris(o.userData.geo, m)), v: verts(o.userData.geo, m) }; }
+  for (let i = 0; i < 2; i++) {
+    const sm = skins[i], geo = sm.geometry, p = geo.getAttribute('position');
+    const sv = []; const v = new THREE.Vector3();
+    for (let k = 0; k < p.count; k++) { v.fromBufferAttribute(p, k); sm.applyBoneTransform(k, v); sv.push(v.clone().applyMatrix4(sm.matrixWorld)); }
+    const ix = geo.index; const T = [];
+    for (let t = 0; t < ix.count; t += 3) T.push(new THREE.Triangle(sv[ix.getX(t)], sv[ix.getX(t + 1)], sv[ix.getX(t + 2)]));
+    out['upper' + i] = { S: prep(T), v: sv, rings: ringThickness(sv) };
+  }
+  return out;
+}
+// Per ring of the swept upper sleeve (18 around, 21 rings): smallest distance from the ring centre.
+function ringThickness(sv) {
+  const out = [];
+  for (let j = 0; j <= 20; j++) {
+    const ring = sv.slice(j * 18, j * 18 + 18);
+    const c = ring.reduce((a, v) => a.clone().add(v), new THREE.Vector3()).multiplyScalar(1 / 18);
+    out.push(Math.min(...ring.map((v) => v.distanceTo(c))));
+  }
   return out;
 }
 
@@ -121,23 +149,18 @@ const poses = {
   climb: { leg: [[0.42, 0, 0.1], [0.42, 0, -0.1]], arm: [[-2.4, 0, 0.3], [-2.4, 0, -0.3]], torsoDy: 0.05, torsoRot: [0.22, 0, 0] },
 };
 
-test("NUM-178: hips, crotch, shoulders, elbows, wrists and strap stay joined for every age and leg length", () => {
+test("NUM-178: hips, seat, skinned sleeves, elbows, wrists and strap stay joined for every age and leg length", () => {
   const bad = [];
   for (const age of ["young", "teen"]) for (const legH of [0.9, 0.95, 1, 1.05, 1.1]) for (const [pn, pose] of Object.entries(poses)) {
     const P = buildRig({ age, legH, pose });
-    assert.ok(P.pelvis && P.shoulder0 && P.shoulder1, "seat and shoulder joins exist");
-    const top = ["torso", "bib", "waistband", "belt", "pelvis"];
+    assert.ok(P.pelvis, "seat exists");
+    assert.ok(B.arms[0].upper.getAttribute("skinIndex") && B.arms[1].upper.getAttribute("skinIndex"), "upper sleeves are skinned");
     const checks = {
       seatToShirt: gmin(P, "pelvis", ["torso", "bib", "waistband", "belt"]),
       seatToThigh0: gap(P.pelvis.S, P.thigh0.S, P.pelvis.v, P.thigh0.v),
       seatToThigh1: gap(P.pelvis.S, P.thigh1.S, P.pelvis.v, P.thigh1.v),
-      crotchFTop: gmin(P, "crotchF", top),
-      crotchBTop: gmin(P, "crotchB", top),
-      crotchFThighs: Math.max(gmin(P, "crotchF", ["thigh0", "pelvis"]), gmin(P, "crotchF", ["thigh1", "pelvis"])),
-      shoulderBall0: gmin(P, "shoulder0", ["torso", "bib", "ovStrap0"]),
-      shoulderBall1: gmin(P, "shoulder1", ["torso", "bib", "ovStrap1"]),
-      sleeve0: gmin(P, "upper0", ["torso", "bib", "ovStrap0", "shoulder0"]),
-      sleeve1: gmin(P, "upper1", ["torso", "bib", "ovStrap1", "shoulder1"]),
+      sleeve0: gmin(P, "upper0", ["torso", "bib", "ovStrap0"]),
+      sleeve1: gmin(P, "upper1", ["torso", "bib", "ovStrap1"]),
       elbow0: gap(P.fore0.S, P.upper0.S, P.fore0.v, P.upper0.v),
       elbow1: gap(P.fore1.S, P.upper1.S, P.fore1.v, P.upper1.v),
       wrist0: gmin(P, "cuff0", ["fore0", "bracer0"]),
