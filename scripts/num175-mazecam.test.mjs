@@ -279,16 +279,32 @@ test("rendered bush maze walls match collision walls and leave every lane open",
       const pos = mesh.geometry.getAttribute("position");
       for (let j = 0; j < pos.count; j++) {
         const loc = R.mazeWorldToLocal(pos.getX(j), pos.getZ(j));
-        assert.ok(inWall(R.CORN_MAZE_CENTER.x + loc.lx, R.CORN_MAZE_CENTER.z + loc.lz), mesh.name + " vertex stays inside the collision walls");
+        const x = R.CORN_MAZE_CENTER.x + loc.lx, z = R.CORN_MAZE_CENTER.z + loc.lz;
+        // The solid bush matches collision exactly. Decorative leaves may overhang by at most 11 cm.
+        let ok = inWall(x, z);
+        if (!ok && mesh === leaves) {
+          const X0 = R.CORN_MAZE_CENTER.x - R.CORN_MAZE_HALF_W, Z0 = R.CORN_MAZE_CENTER.z - R.CORN_MAZE_HALF_D;
+          const c0 = Math.floor((x - X0) / R.CORN_MAZE_CELL), r0 = Math.floor((z - Z0) / R.CORN_MAZE_CELL);
+          for (let r = r0 - 1; r <= r0 + 1 && !ok; r++) for (let c = c0 - 1; c <= c0 + 1 && !ok; c++) {
+            if (!R.isWallCell(c, r)) continue;
+            const minX = X0 + c * R.CORN_MAZE_CELL, minZ = Z0 + r * R.CORN_MAZE_CELL;
+            const dx = Math.max(minX - x, 0, x - minX - R.CORN_MAZE_CELL);
+            const dz = Math.max(minZ - z, 0, z - minZ - R.CORN_MAZE_CELL);
+            ok = Math.hypot(dx, dz) <= 0.11 + 1e-4;
+          }
+        }
+        assert.ok(ok, mesh.name + " vertex stays inside the collision walls");
       }
     }
-    // Every cut face of every wall cell is drawn exactly on the collision edge.
+    // Every cut face of every wall cell is drawn a fixed 9 cm inside the collision edge, behind the leaves.
     const pos = body.geometry.getAttribute("position");
     for (const { c, r } of walls) {
       const box = R.cellBox(c, r);
+      // The entrance faces west: local +col is world -Z, and local +row is world +X.
+      const inset = 0.09;
       const faces = [
-        [!R.isWallCell(c + 1, r), "x", box.maxX], [!R.isWallCell(c - 1, r), "x", box.minX],
-        [!R.isWallCell(c, r + 1), "z", box.maxZ], [!R.isWallCell(c, r - 1), "z", box.minZ],
+        [!R.isWallCell(c + 1, r), "z", box.minZ + inset], [!R.isWallCell(c - 1, r), "z", box.maxZ - inset],
+        [!R.isWallCell(c, r + 1), "x", box.maxX - inset], [!R.isWallCell(c, r - 1), "x", box.minX + inset],
       ];
       for (const [open, axis, at] of faces) {
         if (!open) continue;
