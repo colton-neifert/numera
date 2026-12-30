@@ -7,6 +7,7 @@
 import { actionLabel } from "./actionLabel";
 import { queueDrop, queueJump, queueSheathe, queueTalk, queueThrow, touchState } from "./input";
 import { live } from "./world3d/live";
+import { kneeLive } from "./world3d/kneeBallLive";
 import { useGame } from "./store";
 import { worldToRoom, treasureNear, TREASURE_REALM } from "./world3d/lakeTreasure";
 
@@ -35,6 +36,7 @@ export function aLabel() {
 }
 
 export function pressA() {
+  if (kneeLive.playing) return;
   const k = aKind().kind;
   if (k === "throw") queueThrow();
   else if (k === "listen") touchState.listenQueued = true;
@@ -54,6 +56,7 @@ export function releaseA() {
  * go: on a wall / ladder / cliff climb, a ledge pull-up or the kite glide it drops him (zip line: lets go too).
  */
 export function pressPadA() {
+  if (kneeLive.playing) return;
   if (live.zipping) {
     queueJump(); // the zip line lets go on the jump press
     return;

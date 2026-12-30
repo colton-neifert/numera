@@ -427,6 +427,7 @@ function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: number) 
       { text: "Silverleaf Woods", x: 3240, z: 680, kind: "region" },
       { text: "Pinewood", x: -1240, z: 360, kind: "region" },
       { text: "Alderhaven", x: ALDERHAVEN_SITE.x, z: ALDERHAVEN_SITE.z - 220, kind: "town" },
+      { text: "New Town", x: 300, z: 460 - 125, kind: "town" },
       ...NAMED_ISLANDS.map((is) => ({ text: is.name, x: is.x, z: is.z + is.rz + 145, kind: "island" as const })),
     ];
     g.textAlign = "center";

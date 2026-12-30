@@ -5,6 +5,7 @@ import { atmo } from "../lush/atmo";
 import { handGeo, handNailGeo } from "./softBody";
 import { solveTwoBone } from "../heavySword";
 import { live } from "../live";
+import { beginVisibleKnee, endVisibleKnee, registerVisibleKneeHero, visibleKneeRegistered, type HeroKneeRefs } from "../kneeHeroPose";
 import { harpPluck, pluckAge, pluckFlick } from "../../harpPluck";
 import { reachBackPose } from "../reachBack";
 import { climbLimbs, climbState } from "../climbLimbs";
@@ -22,7 +23,7 @@ import { useHeroLookCtx } from "../heroLookCtx";
 import { HeroStyleHair } from "../heroHairStyles";
 import { BOY_LOOK, GIRL_LOOK, clampLegH } from "../../looks";
 import { splitCoop } from "../splitCoop";
-import { isPlayerTagger, samplePartnerEmotePoses } from "../partnerTagRules";
+import { isPlayerTagger } from "../partnerTagRules";
 
 /**
  * Run 292 HERO_PROPOSAL (Payton: painterly-real; now the default in-game hero): a teen adventurer sculpted from
@@ -2132,7 +2133,6 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
   const fresh = useFreshHero();
   const lookCtx = useHeroLookCtx();
   const isP2 = lookCtx?.playerId === "p2";
-  const myId = isP2 ? "p2" : "p1";
   const p1Age = useGame((s) => heroAgeOf(heroWearShown(s, fresh).quests));
   const AB = buildFor(lookCtx?.questsOverride ? heroAgeOf(lookCtx.questsOverride) : p1Age);
   const P = useMemo(() => {
@@ -2167,14 +2167,6 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
   useFrame(() => {
     const g = lieG.current;
     if (!g) return;
-    if (!puppet && splitCoop.on && splitCoop.emote) {
-      const ep = samplePartnerEmotePoses(splitCoop.emote);
-      const mine = splitCoop.emote.initiator === myId ? ep.a : ep.b;
-      // HeroProposalRig faces -Z: +rotation.x tips face UP/BACK, so negate +Z-convention pitch for true backflip!
-      g.rotation.x = -mine.pitch;
-      g.position.y = mine.torsoBob;
-      return;
-    }
     const k = puppet || isP2 ? 0 : heroLie.k;
     g.rotation.x = (k * Math.PI) / 2;
     g.position.y = k * heroLie.y;
@@ -2260,7 +2252,33 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
   const ownFace = useMemo(() => (isP2 ? newHeroFace() : null), [isP2]);
   const activeFace = ownFace ?? heroFace;
   const kneeOn = useRef(false);
+  const kneeRig = useRef<(() => void) | null>(null);
+  const kneeSource = useRef<THREE.Group | null>(null);
+  const kneeVisible = () => registerVisibleKneeHero(refs.root.current!, refs as unknown as HeroKneeRefs, () => ({
+    root, torso: J.torso, head: J.head, arm: J.arm, fore: J.fore, hand: J.hand,
+    leg: J.leg, shin: J.shin, boot: J.boot, open: J.open, fist: J.fist, mudra: J.mudra, cap: J.cap,
+    shoulders: P.arm.map((a) => new THREE.Vector3(a.sh.x - P.waist.x, a.sh.y - P.waist.y, a.sh.z - P.waist.z)),
+    mounts: [mHand, mBow, mFore, mBack, mStow, mSheath],
+  }));
+  const kneeVisibleRef = useRef(kneeVisible);
+  kneeVisibleRef.current = kneeVisible;
+  useLayoutEffect(() => () => {
+    kneeRig.current?.();
+    kneeRig.current = null;
+    kneeSource.current = null;
+  }, []);
+  const syncKneeRegistration = () => {
+    if (puppet || isP2 || lookCtx?.plainLook) return;
+    const source = refs.root.current;
+    if (source === kneeSource.current && kneeRig.current && visibleKneeRegistered(source)) return;
+    kneeRig.current?.();
+    kneeRig.current = null;
+    kneeSource.current = source;
+    if (source) kneeRig.current = kneeVisibleRef.current();
+  };
   useFrame((_, dtFrame) => {
+    syncKneeRegistration();
+    beginVisibleKnee(kneeSource.current);
     // NUM-93: a puppet never steps Player 1's face or reads Player 1's live state; NUM-131 real P2 uses its own face state.
     const live = puppet ? PUPPET_LIVE : liveOf();
     if (!puppet) {
@@ -2307,24 +2325,7 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
     // NUM-115 FLUTE_POSE: keep the solved flute hold copied from the live rig — the idle inward roll / wrist twist
     // swung both hands up beside and above the head, off the flute.
     const playingHarp = Boolean(live.ocarina);
-    const inCoopEmote = Boolean(splitCoop.on && splitCoop.emote);
-    if (!puppet && inCoopEmote && splitCoop.emote) {
-      const ep = samplePartnerEmotePoses(splitCoop.emote);
-      const mine = splitCoop.emote.initiator === myId ? ep.a : ep.b;
-      if (J.torso.current) J.torso.current.rotation.set(mine.torsoX, mine.torsoY, mine.torsoZ);
-      if (J.head.current) J.head.current.rotation.set(mine.headX, mine.headY, mine.headZ);
-      if (J.arm[0]?.current) J.arm[0].current.rotation.set(-mine.lArmX, mine.lArmY, mine.lArmZ);
-      if (J.arm[1]?.current) J.arm[1].current.rotation.set(-mine.rArmX, mine.rArmY, mine.rArmZ);
-      if (J.fore[0]?.current) J.fore[0].current.rotation.set(mine.lForeX, 0, 0);
-      if (J.fore[1]?.current) J.fore[1].current.rotation.set(mine.rForeX, 0, 0);
-      if (J.leg[0]?.current) J.leg[0].current.rotation.set(-mine.lLegX, 0, 0);
-      if (J.leg[1]?.current) J.leg[1].current.rotation.set(-mine.rLegX, 0, 0);
-      if (J.shin[0]?.current) J.shin[0].current.rotation.set(mine.lShinX, 0, 0);
-      if (J.shin[1]?.current) J.shin[1].current.rotation.set(mine.rShinX, 0, 0);
-      if (J.boot[0]?.current) J.boot[0].current.rotation.set(mine.lBootX, 0, 0);
-      if (J.boot[1]?.current) J.boot[1].current.rotation.set(mine.rBootX, 0, 0);
-    }
-    if (!heavy && !live.bigDaddy && !aimingBow && !ridingHorse && !playingHarp && !inCoopEmote /* Run 309: the Big Daddy pose is solved for his own arms */) {
+    if (!heavy && !live.bigDaddy && !aimingBow && !ridingHorse && !playingHarp /* Run 309: the Big Daddy pose is solved for his own arms */) {
       for (let i = 0; i < 2; i++) {
         const a = J.arm[i]!.current;
         if (a) a.quaternion.premultiply(_qc.setFromAxisAngle(Z_AXIS, i === 0 ? ARM_IN : -ARM_IN));
@@ -2538,6 +2539,8 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
       }
       if (m) m.visible = zen;
     }
+    // NUM-186: the visible hero ends on the same kneeling pose, with his own knees on the pitch.
+    if (kneeSource.current) endVisibleKnee(kneeSource.current);
   });
   const at = (p: THREE.Vector3, parent?: THREE.Vector3): [number, number, number] => (parent ? [p.x - parent.x, p.y - parent.y, p.z - parent.z] : [p.x, p.y, p.z]);
   const back = (p: THREE.Vector3): [number, number, number] => [-p.x, -p.y, -p.z];

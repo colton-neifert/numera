@@ -1,4 +1,6 @@
+import { townVillagerById } from "./world3d/newTownFolk";
 import { enemiesOn } from "./foesSwitch";
+import { flagManWorld, KNEE_FLAGMAN_ID, KNEE_JOIN_ACT, KNEE_DECLINE_ACT } from "./world3d/kneeBallActs";
 import { folkById, folkLines } from "./world3d/folkSites";
 import { ambushLines, isAmbushId } from "./world3d/malverakAmbush104";
 import type { WorldId } from "./types";
@@ -2442,6 +2444,36 @@ export const NPCS: NpcDef[] = distinctLooks([...NPCS_RAW, ...sceneNpcs(L)]).map(
   },
 ]);
 
+// NUM-186: appended so every earlier villager keeps its place. KneeBall.tsx draws his body.
+{
+  const at = flagManWorld();
+  NPCS.push({
+    id: KNEE_FLAGMAN_ID,
+    name: "Knee Ball Flag Man",
+    world: "meadow",
+    worldAt: true,
+    stay: true,
+    x: at.x,
+    z: at.z,
+    facing: at.yaw,
+    look: L("#3a3a3e", "#f4f1e6", { hair: "#2a2018", skin: "#e0b090", boots: "#2a2018", pants: "#2e2e32" }),
+    lines: ({ name }) => {
+      const speaker = "Knee Ball Flag Man";
+      return [
+        { speaker, text: "Welcome to Knee ball, " + name + "! Everyone plays on their knees. Catch the ball where it lands, or go pick it up if it hits the ground." },
+        {
+          speaker,
+          text: "Hold the pass button to aim, and let go to throw. Bump into someone with the ball to tackle them. Hit the other team's hay bales with the ball to score! Want to play on the Blue team?",
+          picks: [
+            { label: "Play!", say: [{ speaker, text: "Great! Get ready to play!" }], act: KNEE_JOIN_ACT },
+            { label: "Not now", say: [{ speaker, text: "No problem! I'll be here when you want to play." }], act: KNEE_DECLINE_ACT },
+          ],
+        },
+      ];
+    },
+  });
+}
+
 export function npcsIn(world: WorldId): NpcDef[] {
   const lineupIds =
     typeof window !== "undefined"
@@ -2521,6 +2553,8 @@ const PASSER: Record<string, { name: string; say: string }> = {
 };
 
 export function passerBy(id: string): { id: string; name: string; lines: (hero: string) => TalkLine[] } | undefined {
+  const townFolk = townVillagerById(id);
+  if (townFolk) return { id, name: townFolk.name, lines: () => townFolk.lines.map((text) => ({ speaker: townFolk.name, text })) };
   // NUM-104 MALVERAK_AMBUSH: disguised backpack travelers, friendly for two lines, then "For King Malverak!"
   if (isAmbushId(id)) return { id, name: "Traveler", lines: (hero: string) => ambushLines(id, hero) as TalkLine[] };
   const folk = folkById(id); // Run 416 ALIVE_FOLK
