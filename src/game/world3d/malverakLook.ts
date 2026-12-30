@@ -1372,7 +1372,8 @@ function widenShoulders(g: THREE.BufferGeometry) {
   return g;
 }
 function widenMouth(g: THREE.BufferGeometry) {
-  g.scale(1.9, 1.7, 1.0);
+  g.scale(1.9, 2.7, 1.0);
+  g.translate(0, -0.018, 0);
   g.translate(0, 0.022 * 0.45, 0.012);
   g.computeBoundingBox();
   return g;

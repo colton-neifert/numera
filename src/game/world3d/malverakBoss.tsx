@@ -158,7 +158,11 @@ export function MalverakBoss({ pose = "walk", poseRef, act, seed = 0 }: { pose?:
       breath.current.position.set(0, -0.12, 0.38 + u * 0.35);
       (breath.current.material as THREE.MeshBasicMaterial).opacity = 0.5 * (1 - u) * f.puff;
     }
-    if (crown.current) crown.current.rotation.z = f.kneel * 0.5 + f.shake * Math.sin(t * 30) * 0.15;
+    // Keep the crown seated on top of the head when the head tips back (roar / yell), so it never slides over the eyes.
+    if (crown.current) {
+      crown.current.rotation.z = f.kneel * 0.5 + f.shake * Math.sin(t * 30) * 0.15;
+      if (head.current) crown.current.rotation.x = -head.current.rotation.x;
+    }
     if (gem.current) gem.current.color.set(STONE).multiplyScalar(1 + f.up * 1.2 + Math.sin(t * 0.8) * 0.1);
     // right arm holds the greatsword: over the head for the tell, chopping forward on the swipe
     // Breather: both arms hang down and forward from the bent body so the hands rest on the knees.
