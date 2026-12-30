@@ -71,6 +71,7 @@ function buildRig(opt) {
   const arms = B.arms.map((a) => { const dx = hp.torsoPt(a.sh).x * (AB.shoulder - 1); const m = (q) => hp.torsoPt(q).add(V(dx, 0, 0)); return { sh: m(a.sh), el: m(a.el), wr: m(a.wr) }; });
   const legs = B.legs.map((l) => { const dx = hp.legPt(l.hip).x * (AB.hip - 1); const m = (q) => hp.legPt(q).add(V(dx, 0, 0)); return { hip: m(l.hip), knee: m(l.knee), ank: m(l.ank) }; });
   const armG = [], halves = [], skins = [];
+  const HELP = [0.25, 0.5, 0.75];
   for (let i = 0; i < 2; i++) {
     const A = arms[i];
     const arm = new THREE.Group(); armG.push(arm); arm.position.copy(A.sh).sub(waist); if (pose.arm?.[i]) arm.rotation.set(...pose.arm[i]); torso.add(arm);
@@ -79,7 +80,7 @@ function buildRig(opt) {
     { const [a, b] = torsoSpace(); ab.add(a); b.userData.geo = B.arms[i].upper; parts['upper' + i] = b;
       // NUM-178 smooth: the rig draws this sleeve skinned to the torso, the arm and a halfway helper bone.
       const sm = new THREE.SkinnedMesh(B.arms[i].upper, new THREE.MeshBasicMaterial()); b.add(sm); skins.push(sm);
-      const hb = new THREE.Group(); hb.position.copy(A.sh).sub(waist); torso.add(hb); halves.push(hb); }
+      const hs = HELP.map(() => { const hb = new THREE.Group(); hb.position.copy(A.sh).sub(waist); torso.add(hb); return hb; }); halves.push(hs); }
     const fore = new THREE.Group(); fore.position.copy(A.el).sub(A.sh); if (pose.fore?.[i]) fore.rotation.set(...pose.fore[i]); arm.add(fore);
     const fs = new THREE.Group(); fs.scale.set(AB.arm, 1, AB.arm); fore.add(fs);
     const fb = new THREE.Group(); fb.position.copy(A.el).negate(); fs.add(fb);
@@ -104,10 +105,10 @@ function buildRig(opt) {
   {
     const saved = []; root.traverse((o) => { saved.push([o, o.quaternion.clone()]); o.quaternion.identity(); });
     root.updateMatrixWorld(true);
-    for (let i = 0; i < 2; i++) { skins[i].updateMatrixWorld(true); const bones = [torso, armG[i], halves[i]].map((g) => { g.isBone = true; return g; }); skins[i].bind(new THREE.Skeleton(bones), skins[i].matrixWorld.clone()); }
+    for (let i = 0; i < 2; i++) { skins[i].updateMatrixWorld(true); const bones = [torso, armG[i], ...halves[i]].map((g) => { g.isBone = true; return g; }); skins[i].bind(new THREE.Skeleton(bones), skins[i].matrixWorld.clone()); }
     for (const [o, q] of saved) o.quaternion.copy(q);
     root.updateMatrixWorld(true);
-    for (let i = 0; i < 2; i++) { halves[i].quaternion.copy(new THREE.Quaternion()).slerp(armG[i].quaternion, 0.5); skins[i].skeleton.update(); }
+    for (let i = 0; i < 2; i++) { halves[i].forEach((hb, k) => hb.quaternion.copy(new THREE.Quaternion()).slerp(armG[i].quaternion, HELP[k])); skins[i].skeleton.update(); }
   }
   root.updateMatrixWorld(true);
   const out = {};
@@ -172,6 +173,46 @@ test("NUM-178: hips, seat, skinned sleeves, elbows, wrists and strap stay joined
       ovStrap1: gmin(P, "ovStrap1", ["torso", "bib", "waistband"]),
     };
     for (const [k, v] of Object.entries(checks)) if (!(v <= 1e-6)) bad.push(`${age} legH ${legH} ${pn} ${k} gap ${v.toFixed(4)}`);
+  }
+  assert.deepEqual(bad, []);
+});
+
+// NUM-178 smooth: shoulder thickness. Each ring of the skinned upper sleeve, posed, compared with the same ring at rest.
+const thickPoses = {
+  raised: { arm: [[0, 0, -2.7], [0, 0, 2.7]] },
+  side: poses.armsSide,
+  climb: poses.climb,
+  reach: poses.reach,
+  sword: poses.sword,
+};
+test("NUM-178: the skinned shoulder keeps at least 0.85 of its rest thickness in raised, side, climb, reach and sword poses", () => {
+  const bad = [];
+  const report = [];
+  for (const age of ["young", "teen"]) {
+    const rest = buildRig({ age });
+    for (const [pn, pose] of Object.entries(thickPoses)) {
+      const P = buildRig({ age, pose });
+      for (const i of [0, 1]) {
+        const r0 = rest["upper" + i].rings, r1 = P["upper" + i].rings;
+        let worst = Infinity, at = -1;
+        for (let j = 0; j < r0.length; j++) { const q = r1[j] / r0[j]; if (q < worst) { worst = q; at = j; } }
+        report.push(`${age} ${pn} arm${i} min ${worst.toFixed(3)} ring ${at}`);
+        if (!(worst >= 0.85)) bad.push(`${age} ${pn} arm${i} thickness ${worst.toFixed(3)} at ring ${at}`);
+      }
+    }
+  }
+  console.log(report.join("\n"));
+  assert.deepEqual(bad, []);
+});
+
+test("NUM-178: the still hero's shoulders stay joined to the shirt", () => {
+  const bad = [];
+  for (const age of ["young", "teen"]) {
+    const P = buildRig({ age });
+    for (const i of [0, 1]) {
+      const g = gmin(P, "upper" + i, ["torso", "bib", "ovStrap" + i]);
+      if (!(g <= 1e-6)) bad.push(`${age} still shoulder ${i} gap ${g.toFixed(4)}`);
+    }
   }
   assert.deepEqual(bad, []);
 });

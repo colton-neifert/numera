@@ -1350,24 +1350,23 @@ function bodyGeos(straight = false) {
     }
     const sleeveCap = upper;
     // NUM-178 smooth: skin weights so the upper sleeve bends between the torso and the arm instead of turning
-    // rigidly with the arm (the separate shoulder ball is no longer drawn). Along the shoulder-to-elbow line the
-    // sleeve is fully on the torso at t = -0.3 and fully on the arm at t = 0.25; in between a helper bone halfway
-    // between torso and arm takes up to 0.9 of the weight, which keeps the shoulder rounded.
+    // rigidly with the arm (the separate shoulder ball is no longer drawn). The sleeve root stays on the torso and
+    // the upper arm follows the arm; in between three helper bones
+    // (a quarter, half and three quarters of the arm's turn) share the turn, so the shoulder keeps its thickness
+    // when the arm lifts. Each vertex blends only the two bones either side of it on that chain.
     if (straight) {
       const pos = upper.getAttribute("position") as THREE.BufferAttribute;
-      const S = sh, E = el;
-      const ex = E.x - S.x, ey = E.y - S.y, ez = E.z - S.z, e2 = ex * ex + ey * ey + ez * ez;
       const si = new Uint16Array(pos.count * 4), sw = new Float32Array(pos.count * 4);
-      const v = new THREE.Vector3();
+      const chain = [0, 2, 3, 4, 1]; // torso, helpers 1/4, 1/2, 3/4, arm
       for (let k = 0; k < pos.count; k++) {
-        v.fromBufferAttribute(pos, k);
-        // (an affine map keeps the fraction along the line, so proposal space gives the same t)
-        const tt = ((v.x - S.x) * ex + (v.y - S.y) * ey + (v.z - S.z) * ez) / e2;
-        let u = Math.max(0, Math.min(1, (tt + 0.3) / 0.55));
-        u = u * u * (3 - 2 * u);
-        const h = Math.sin(Math.PI * u) * 0.9;
-        si[k * 4] = 0; si[k * 4 + 1] = 1; si[k * 4 + 2] = 2; // torso, arm, halfway helper
-        sw[k * 4] = (1 - u) * (1 - h); sw[k * 4 + 1] = u * (1 - h); sw[k * 4 + 2] = h;
+        // The shoulder head is a sloped sweep, so one ring spans a wide range of t and its vertices would follow
+        // different bones and fold. Weight by ring instead (18 vertices per ring, 21 rings): the first ring stays
+        // on the torso and the sleeve is fully on the arm from ring 8 (t about 0.18) on.
+        const ring = Math.floor(k / 18) / 20;
+        const u = Math.max(0, Math.min(1, ring / 0.4)) * 4;
+        const seg = Math.min(3, Math.floor(u)), f = u - seg;
+        si[k * 4] = chain[seg]!; si[k * 4 + 1] = chain[seg + 1]!;
+        sw[k * 4] = 1 - f; sw[k * 4 + 1] = f;
       }
       upper.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(si, 4));
       upper.setAttribute("skinWeight", new THREE.Float32BufferAttribute(sw, 4));
@@ -1862,21 +1861,22 @@ function UpperArmPart({ B, i, skin }: { B: Body; i: number; cap?: boolean; skin?
     </TorsoSpace>
   );
 }
-type SleeveSkin = { torso: RefObject<THREE.Group | null>; arm: RefObject<THREE.Group | null>; half: RefObject<THREE.Group | null>; root: RefObject<THREE.Group | null>; key: unknown };
-/** NUM-178 smooth: the rig's upper sleeve as a skinned mesh on the torso, the arm and a halfway helper bone.
+type SleeveSkin = { torso: RefObject<THREE.Group | null>; arm: RefObject<THREE.Group | null>; help: RefObject<THREE.Group | null>[]; root: RefObject<THREE.Group | null>; key: unknown };
+/** NUM-178 smooth: the rig's upper sleeve as a skinned mesh on the torso, the arm and three helper bones.
  *  Bound in the rest pose (joint turns undone for a moment), otherwise the bind cancels the pose and nothing bends. */
 function SkinnedSleeve({ geo, skin }: { geo: THREE.BufferGeometry; skin: SleeveSkin }) {
   const pal = usePal();
   const ref = useRef<THREE.SkinnedMesh>(null);
   useLayoutEffect(() => {
-    const mesh = ref.current, torso = skin.torso.current, arm = skin.arm.current, half = skin.half.current, root = skin.root.current;
-    if (!mesh || !torso || !arm || !half || !root) return;
+    const mesh = ref.current, torso = skin.torso.current, arm = skin.arm.current, root = skin.root.current;
+    const helps = skin.help.map((h) => h.current);
+    if (!mesh || !torso || !arm || !root || helps.some((h) => !h)) return;
     const saved: { o: THREE.Object3D; q: THREE.Quaternion }[] = [];
     root.traverse((o) => { saved.push({ o, q: o.quaternion.clone() }); o.quaternion.identity(); });
-    half.quaternion.identity();
+    for (const h of helps) h!.quaternion.identity();
     root.updateMatrixWorld(true);
     mesh.updateMatrixWorld(true);
-    const bones = [torso, arm, half].map((g) => { if (!(g as unknown as THREE.Bone).isBone) { (g as unknown as { isBone: boolean }).isBone = true; } return g as unknown as THREE.Bone; });
+    const bones = [torso, arm, ...helps].map((g) => { if (!(g as unknown as THREE.Bone).isBone) { (g as unknown as { isBone: boolean }).isBone = true; } return g as unknown as THREE.Bone; });
     const skel = new THREE.Skeleton(bones);
     mesh.bind(skel, mesh.matrixWorld.clone());
     mesh.frustumCulled = false;
@@ -2295,9 +2295,12 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
     cap: [useRef<THREE.Group>(null), useRef<THREE.Group>(null)],
   };
   const scabG = useMemo(() => (SCAB ??= scabbardGeos()), []);
-  // NUM-178 smooth: helper bones halfway between the torso and each arm, for the skinned upper sleeves.
-  const halfBone = [useRef<THREE.Group>(null), useRef<THREE.Group>(null)];
-  const sleeveSkin = useMemo(() => [0, 1].map((i) => ({ torso: J.torso, arm: J.arm[i]!, half: halfBone[i]!, root, key: P })), [P]);
+  // NUM-178 smooth: three helper bones per arm between the torso and the arm, for the skinned upper sleeves.
+  const helpBone = [
+    [useRef<THREE.Group>(null), useRef<THREE.Group>(null), useRef<THREE.Group>(null)],
+    [useRef<THREE.Group>(null), useRef<THREE.Group>(null), useRef<THREE.Group>(null)],
+  ];
+  const sleeveSkin = useMemo(() => [0, 1].map((i) => ({ torso: J.torso, arm: J.arm[i]!, help: helpBone[i]!, root, key: P })), [P]);
   const scab = useRef<THREE.Group>(null);
   // NUM-57: his face parts, the expression inputs (filled from live each frame) and whether the knees were bent.
   const faceRig: FaceRig = {
@@ -2570,13 +2573,15 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
         c.quaternion.copy(_qI).slerp(a.quaternion, i === 0 ? 0.5 + 0.5 * gw : 0.5);
       }
     }
-    // NUM-178 smooth: the helper bone takes half of each arm's final turn.
+    // NUM-178 smooth: helper bone k takes (k + 1) / 4 of each arm's final turn.
     for (let i = 0; i < 2; i++) {
-      const hb = halfBone[i]!.current;
       const a = J.arm[i]!.current;
-      if (hb && a) {
+      if (!a) continue;
+      for (let k = 0; k < 3; k++) {
+        const hb = helpBone[i]![k]!.current;
+        if (!hb) continue;
         hb.position.copy(a.position);
-        hb.quaternion.copy(_qI).slerp(a.quaternion, 0.5);
+        hb.quaternion.copy(_qI).slerp(a.quaternion, (k + 1) / 4);
       }
     }
     const holdBow = Boolean(mBow.current?.children.some((c) => c.visible));
@@ -2650,9 +2655,9 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
             </group>
           );
         })}
-        {[0, 1].map((i) => (
-          <group key={`half${i}`} ref={halfBone[i]} name={`nhHalf${i}`} position={at(P.arm[i]!.sh, P.waist)} />
-        ))}
+        {[0, 1].map((i) =>
+          [0, 1, 2].map((k) => <group key={`help${i}-${k}`} ref={helpBone[i]![k]} name={`nhHelp${i}_${k}`} position={at(P.arm[i]!.sh, P.waist)} />),
+        )}
         {[0, 1].map((i) => {
           const A = P.arm[i]!;
           return (
