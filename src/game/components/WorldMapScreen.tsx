@@ -14,6 +14,7 @@ import { CITY, CITY_R, CITY_NAME, GATES, PLAZA_R } from "../world3d/cityShape";
 import { ALDERHAVEN_SITE, NAMED_ISLANDS, SEA_Y, coastQ, coreKeep, islandBiome, islandMacro, snowW, vnoise } from "../world3d/island/islandShape";
 import { ALDERHAVEN_BUILDINGS } from "../world3d/alderhavenRules";
 import { drawPeak, fitPeakToLand } from "../worldMapArt";
+import { drawInkCoast, parchmentLand, parchmentWater } from "../worldMapInk";
 import { drawMeadowDetail, drawOakstead, heroNearOakstead, OAKSTEAD } from "../worldMapVillage";
 import { buildMapFeatures, clampPan, mapFit, mapProject, mapUnproject, type MapView } from "../worldMapView";
 import { useGame } from "../store";
@@ -119,114 +120,20 @@ function paint() {
     const dx = (at(i + 2, j) - at(i - 2, j)) / (4 * SX);
     const dz = (at(i, j + 2) - at(i, j - 2)) / (4 * SZ);
     const s = Math.hypot(dx, dz);
-    const rockF = sstep(0.45, 0.95, s);
-    let br: number, bg: number, bb: number;
-    if (h < 30) {
-      const f = clamp01(h / 30);
-      br = mix(94, 106, f);
-      bg = mix(162, 158, f);
-      bb = mix(78, 76, f);
-    } else if (h < 90) {
-      const f = clamp01((h - 30) / 60);
-      br = mix(106, 148, f);
-      bg = mix(158, 148, f);
-      bb = mix(76, 92, f);
-    } else {
-      const f = clamp01((h - 90) / 70);
-      br = mix(148, 214, f);
-      bg = mix(148, 214, f);
-      bb = mix(92, 218, f);
-    }
     const wx = B.x0 + (i + 0.5) * SX;
     const wz = B.z0 + (j + 0.5) * SZ;
-    const bio = islandBiome(wx, wz);
-    if (bio.pine > 0.05) {
-      const pf = Math.min(1, bio.pine * 0.76);
-      br = mix(br, 46, pf);
-      bg = mix(bg, 108, pf);
-      bb = mix(bb, 52, pf);
-    }
-    if (bio.dry > 0.05) {
-      const df = Math.min(1, bio.dry * 0.72);
-      br = mix(br, 204, df);
-      bg = mix(bg, 174, df);
-      bb = mix(bb, 114, df);
-    }
-    const sn = snowW(wx, wz);
-    if (sn > 0.02) {
-      br = mix(br, 240, sn * 0.92);
-      bg = mix(bg, 248, sn * 0.92);
-      bb = mix(bb, 255, sn * 0.94);
-    }
-    const sand = (1 - sstep(SEA_Y + 1.0, SEA_Y + 2.6, h)) * (1 - sn * 0.75);
-    br = mix(br, 224, sand);
-    bg = mix(bg, 206, sand);
-    bb = mix(bb, 152, sand);
-    if (k === 1) {
-      br = mix(br, 226, 0.45);
-      bg = mix(bg, 200, 0.45);
-      bb = mix(bb, 144, 0.45);
-    } else if (k === 4) {
-      br = mix(br, 206, 0.25);
-      bg = mix(bg, 184, 0.25);
-      bb = mix(bb, 150, 0.25);
-    }
-    // NUM-187: fine texture so desert, snow, woods and grass read as ground, not flat paint.
-    {
-      const n1 = vnoise(wx * 0.021 + 3.1, wz * 0.021 - 1.7);
-      const n2 = vnoise(wx * 0.07 - 5.3, wz * 0.07 + 2.9);
-      const dry = bio.dry;
-      if (dry > 0.05) {
-        // Dune ripples: wavy bands across the sand.
-        const ripple = Math.sin(wz * 0.035 + Math.sin(wx * 0.006) * 3 + n1 * 2.5) * 0.5 + 0.5;
-        const t = dry * (ripple - 0.5) * 0.22;
-        br *= 1 + t; bg *= 1 + t; bb *= 1 + t * 0.8;
-      }
-      if (sn > 0.05) {
-        const drift = (n1 - 0.5) * 0.16 * sn;
-        br = mix(br, 196, Math.max(0, -drift) * 0.9);
-        bg = mix(bg, 214, Math.max(0, -drift) * 0.9);
-        bb = mix(bb, 236, Math.max(0, -drift));
-        br *= 1 + Math.max(0, drift) * 0.3; bg *= 1 + Math.max(0, drift) * 0.3; bb *= 1 + Math.max(0, drift) * 0.2;
-      }
-      const grain = (n2 - 0.5) * 0.09 * (1 - sand) + (n1 - 0.5) * 0.06;
-      br *= 1 + grain; bg *= 1 + grain; bb *= 1 + grain;
-    }
-    if ((wx < -1800 || wx > 2200) && k === 0 && h > SEA_Y + 2.6 && h < 100) {
-      const meadow = (1 - sn) * (1 - Math.min(1, bio.dry)) * (1 - sand);
-      const patch = vnoise(wx * 0.006 + 11.4, wz * 0.007 - 4.2) - 0.5;
-      const ridge = vnoise(wx * 0.014 - 3.7, wz * 0.018 + 8.1) - 0.5;
-      const t = meadow * (patch * 0.16 + ridge * 0.07);
-      br *= 1 + t * 1.15;
-      bg *= 1 + t;
-      bb *= 1 + t * 0.65;
-    }
-    br = mix(br, 150, rockF * (1 - sand));
-    bg = mix(bg, 144, rockF * (1 - sand));
-    bb = mix(bb, 136, rockF * (1 - sand));
+    // NUM-187: parchment paper with soft biome washes.
+    parchmentLand(wx, wz, h, s, k, land as [number, number, number]);
     const nl = Math.hypot(dx, 1, dz);
     const lam = (dx * 0.5 + 0.75 + dz * 0.45) / nl / 1.007;
-    const f = Math.min(1.4, Math.max(0.55, 1 + 1.6 * (lam - 0.745)));
-    land[0] = br * f;
-    land[1] = bg * f;
-    land[2] = bb * f;
+    const f = Math.min(1.12, Math.max(0.84, 1 + 0.7 * (lam - 0.745)));
+    land[0] = land[0]! * f;
+    land[1] = land[1]! * f;
+    land[2] = land[2]! * f;
   };
   const waterRGB = (h: number, k: number, wm: number) => {
-    let r: number, gg: number, b: number;
-    if (k === 2) {
-      r = 70;
-      gg = 158;
-      b = 218;
-    } else {
-      const depth = clamp01((SEA_Y - h) / 9);
-      r = mix(92, 16, depth);
-      gg = mix(202, 82, depth);
-      b = mix(212, 116, depth);
-    }
-    const edge = 0.6 * (1 - sstep(0.55, 0.97, wm));
-    water[0] = mix(r, 214, edge);
-    water[1] = mix(gg, 240, edge);
-    water[2] = mix(b, 246, edge);
+    parchmentWater(h, k, water as [number, number, number]);
+    void wm;
   };
   for (let j = 0; j < H; j++) {
     for (let i = 0; i < W; i++) {
@@ -494,6 +401,16 @@ function illustrate(c: HTMLCanvasElement) {
       fd[o + 2] = basePixels[o + 2]!;
       fd[o + 3] = basePixels[o + 3]!;
     }
+  }
+  // NUM-187: ink coast lines, drawn last so nothing covers them.
+  {
+    const coastLand = new Uint8Array(W * H);
+    for (let n = 0; n < W * H; n++) {
+      const o = n * 4;
+      const water = fd[o + 2]! > fd[o]! + 10 && fd[o + 2]! >= fd[o + 1]! - 6;
+      coastLand[n] = landMask[n] && !water ? 1 : 0;
+    }
+    drawInkCoast(fd, coastLand, W, H);
   }
   g.putImageData(finished, 0, 0);
 }
