@@ -99,6 +99,7 @@ const _shS = new THREE.Vector3();
 import { swingCurve } from "./swingCurve";
 import { heavyPose, solveTwoBone } from "./heavySword";
 import { applySpearPose, createSpearRig, isHeldSpear } from "./spearPose";
+import { stabCurve } from "./meleeFeel";
 import { freshVary, idleEnv, stepVary } from "./heroVary";
 /** Run 294 HEAVY_SWORD scratch: the left-hand grip point and the left elbow's pole (out, down and back). */
 const HEAVY_GRIP = new THREE.Vector3();
@@ -2867,6 +2868,32 @@ export function Humanoid({
       return;
     }
 
+    // NUM-233: spear attacks are straight forward jabs. The arms are solved later, after easing.
+    if (hero && hold === "sword" && isHeldSpear(blade.current) && swing && live.swinging && !live.spinning) {
+      const c = stabCurve(live.swingU);
+      const push = Math.max(0, c.thrust);
+      if (torso.current) {
+        torso.current.position.y = 0.58;
+        torso.current.rotation.set(-0.04 - 0.16 * push, -0.08 + 0.12 * push, 0);
+      }
+      if (head.current) head.current.rotation.set(0, 0, 0);
+      root.current.rotation.set(0, 0, 0);
+      root.current.position.y = hopY.current - 0.025 * push;
+      if (walk) walkLegs();
+      else {
+        if (lLeg.current) {
+          lLeg.current.position.set(-0.16, 0.52, 0);
+          lLeg.current.rotation.set(0.22 + 0.25 * push, 0, 0.06);
+        }
+        if (rLeg.current) {
+          rLeg.current.position.set(0.16, 0.52, 0);
+          rLeg.current.rotation.set(-0.12 - 0.18 * push, 0, -0.06);
+        }
+        if (lShin.current) lShin.current.rotation.x = -0.22 - 0.12 * push;
+        if (rShin.current) rShin.current.rotation.x = -0.18;
+      }
+      return;
+    }
     // Run 294 HEAVY_SWORD: the two-handed 3-cut combo (heavySword.ts). The right arm, chest, hips and legs follow
     // the cut's keys; the left hand is solved onto the hilt under the right one, so both hands hold the grip.
     const qaSw = hero ? live.qaSwing : null;
@@ -4605,6 +4632,10 @@ export function Humanoid({
       !live.titlePose && !(live.dizzyT > 0) && !live.bigDaddy
     );
     b.userData.spearPose = on;
+    const stab = on && live.swinging && !live.spinning ? stabCurve(live.swingU) : null;
+    b.userData.spearThrust = stab ? stab.thrust : 0;
+    b.userData.spearLevel = stab ? stab.level : 0;
+    b.userData.meleeSwinging = live.swinging;
     if (!on || !root.current || !torso.current) return;
     // The default hero's visible rig sets the final pose on its own joints and the shared blade.
     if (b.parent !== rHand.current) return;
@@ -4625,7 +4656,7 @@ export function Humanoid({
     rig.right.fore = rFore.current;
     rig.right.hand = rHand.current;
     rig.right.grip = b;
-    applySpearPose(rig);
+    applySpearPose(rig, b.userData.spearThrust as number, b.userData.spearLevel as number);
     for (const o of [lArm.current, lFore.current, rArm.current, rFore.current]) {
       const j = eased.current.get(o);
       if (j) {

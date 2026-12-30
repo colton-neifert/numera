@@ -5,6 +5,7 @@
  * Bloodless: a defeat is a dust / leaf / ash / frost / sparkle poof with a drop. They come back after a while once
  * you are far away (like re-entering an OoT field).
  */
+import { currentMeleeId } from "../meleeFeel";
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
@@ -174,6 +175,7 @@ export function CompendiumFoes() {
         slash: live.slash ? { x: live.slash.x, z: live.slash.z, r: live.slash.r ?? 2 } : null,
         shot: shotNow || (ateBomb && (f.sp === "cragpup" || f.sp === "tombshuffler" || f.sp === "maskedcolossus")),
         power: ateBomb && f.sp === "cragmaw" ? 8 : power,
+        meleeId: live.swinging && !live.spinning ? currentMeleeId() : undefined,
       };
       // Cragmaw: a bomb in the open mouth cracks it open (big damage + long stun)
       if (ateBomb && f.sp === "cragmaw" && f.st !== "defeat") {

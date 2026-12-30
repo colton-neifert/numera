@@ -13,6 +13,7 @@
 /** Run 557 (kept local so tests that transpile this file alone still load): sneak strike multiplier, and which kinds may roll. */
 const SNEAK_MULT = 3;
 const canRollKind = (kind: string) => kind === "rustback" || kind === "frostmaw";
+import { markMeleeHit, newMeleeHit, sameMeleeHit } from "../meleeFeel";
 import { kindOf, TIER_MUL, VARIANT_MUL, LEASH_R, CALL_R, SEAT_R, type Camp, type Tier, type Variant, type SoldierKindId } from "./soldierDefs";
 import type { FoeWeaponId } from "./foeWeapons";
 
@@ -167,6 +168,8 @@ export type SoldierHero = {
   sneak?: boolean;
   /** Run 557: this slash is a jump slam (strong knockback). */
   slam?: boolean;
+  /** NUM-233: id of the current hero melee attack; each attack hits a soldier at most once. */
+  meleeId?: number;
 };
 
 export type SoldierEvent =
@@ -597,6 +600,7 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
     if (canBlock && rnd(s) < Math.min(0.8, (def.block + mul.block) * (arrow ? 1.4 : 1))) {
       s.blockStreak++;
       s.hitCool = 0.4;
+      markMeleeHit(s, arrow ? undefined : hero.meleeId);
       set(s, "block", BLOCK_S);
       ev.push({ k: "guard" });
       alert(s, ev);
@@ -609,6 +613,7 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
     if (sneak) dmg *= SNEAK_MULT;
     s.hp -= dmg;
     s.hitCool = 0.38;
+    markMeleeHit(s, arrow ? undefined : hero.meleeId);
     s.engaged = true;
     const strong = sneak || Boolean(hero.spin) || Boolean(hero.slam) || (!arrow && hero.power >= 0.5);
     ev.push({ k: "struck", dmg, ...(strong ? { strong: true } : {}), front: fromFront });
@@ -631,7 +636,8 @@ export function stepSoldier(s: Soldier, dt: number, hero: SoldierHero, ctx: Step
       set(s, "stagger", STAGGER_S);
     }
   };
-  if (s.hitCool <= 0 && hero.slash && Math.hypot(hero.slash.x - s.x, hero.slash.z - s.z) < hero.slash.r + def.r * soldierScale(s)) {
+  const meleeReady = sameMeleeHit(s, hero.meleeId) ? false : s.hitCool <= 0 || (s.hitCool > 0 && newMeleeHit(s, hero.meleeId));
+  if (meleeReady && hero.slash && Math.hypot(hero.slash.x - s.x, hero.slash.z - s.z) < hero.slash.r + def.r * soldierScale(s)) {
     struck((1 + hero.power) * (hero.dmgMult ?? 1), facingDot(s, hero.x, hero.z) > 0.35, false);
     if (isDead(s)) return ev;
   } else if (s.hitCool <= 0 && hero.shot > 0) {

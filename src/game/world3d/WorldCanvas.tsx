@@ -515,6 +515,7 @@ import { beginDoorUse } from "./shopDoorStart";
 import { RestLedges } from "./restLedges";
 import { restLedgeFloor } from "./restLedgeRules";
 import { HEAVY_RATE } from "./heavySword";
+import { beginMelee, currentMeleeId, isSpearGear, melee, meleeRate, worldMeleeBlocked, markWorldMelee } from "./meleeFeel";
 import { camFollowStep } from "./cameraFollow";
 import { installMemShare, memShareOn } from "./memShare";
 import { MemSharePass } from "./MemSharePass";
@@ -1036,11 +1037,11 @@ function strikeFoeP2(worldId: WorldId, id: string, kind: string, x: number, z: n
 const JUMP_SECOND_GAP = 0.22;
 const jumpSecond: { id: string; kind: string; at: number }[] = [];
 
-function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: number, z: number, element = live.blade, mult = 1, secondTick = false): "hit" | "kill" | false {
+function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: number, z: number, element = live.blade, mult = 1, secondTick = false, meleeId?: number): "hit" | "kill" | false {
   if (!p2Strike) rumble("swordHit");
   const g = useGame.getState();
   if ((g.defeated[worldId] ?? []).includes(id)) return false;
-  if (!secondTick && live.playT - (live.foeHitT[id] ?? -9) < 0.42) return false;
+  if (!secondTick && worldMeleeBlocked(id, meleeId, live.playT, live.foeHitT[id])) return false;
   // NUM-61: no hits while King Malverak talks; double damage while he is out of breath (malverakPhases.ts).
   if (id === MALV_ID && MALV.fight && !hittable(MALV.fight.state)) return false;
   if (id === MALV_ID && MALV.fight) mult *= damageMult(MALV.fight.state, MALV.fight.staggerT > 0);
@@ -1056,6 +1057,7 @@ function strikeFoe(worldId: WorldId, id: string, kind: string, dmg: number, x: n
   // Run 152 SPIN_MULT: a spin multiplies the whole normal hit (blade element bonus included): x2 / x3 / x4.
   const hp = (live.foeHp[id] ?? max) - Math.max(1, dmg + bonus) * mult;
   live.foeHitT[id] = live.playT;
+  markWorldMelee(id, p2Strike ? undefined : meleeId, live.playT);
   live.foeHp[id] = hp;
   puffAt(x, z, undefined, true);
   {
@@ -5662,7 +5664,9 @@ function Player({
         (px, pz) => hardAt(px, pz, worldId, rt),
       );
       if (live.swinging) {
-        live.swingU = live.sneakStrike ? sneakSwingStep(live.swingU, dt) : live.swingU + dt * (live.swingKind === 3 ? 3.2 : heavySword() ? HEAVY_RATE[live.swingKind] ?? 3 : 4.8) * swingRate(live.blade); // Run 229: Nightfall swings slow // Run 294: heavy two-handed cuts
+        live.swingU = live.sneakStrike ? sneakSwingStep(live.swingU, dt) : live.swingU + dt * meleeRate(melee.active && melee.spear, live.swingKind, heavySword(), swingRate(live.blade), HEAVY_RATE); // Run 229: Nightfall swings slow // Run 294: heavy two-handed cuts
+        // At low frame rates a fast attack still gets one active hit frame.
+        if (melee.active && !bounce.on && !melee.hitShown && live.swingU >= 0.82 && live.holding === "sword") live.swingU = 0.6;
         if (bounce.on) {
           const bo = bounceStep(dt, live.swingU);
           live.swingU = bo.swingU;
@@ -5681,7 +5685,7 @@ function Player({
         // Run 108: the whoosh played on the button, ~150 ms before the blade was seen crossing the front (the
         // wind-up runs to u 0.24 and the joints ease in behind the pose). It now starts as the cut does, so its
         // peak (~80 ms in) lands with the blade.
-        if (live.swingKind !== 3 && cutCue.current === 0 && live.swingU >= (heavySword() ? 0.3 : 0.24)) {
+        if (live.swingKind !== 3 && cutCue.current === 0 && live.swingU >= (melee.active && melee.spear ? 0.16 : heavySword() ? 0.3 : 0.24)) {
           cutCue.current = 1;
           if (live.blade === "fire") sfx.fireSwing();
           else if (live.blade === "ice") sfx.iceSwing();
@@ -5730,7 +5734,7 @@ function Player({
         if (live.swingKind < 3 && !bounce.on && live.grounded && !live.mounted && !live.swim && live.holding === "sword" && live.swingU > 0.12 && live.swingU < 0.5) {
           const lx = -Math.sin(live.yaw);
           const lz = -Math.cos(live.yaw);
-          const ld = 6 * dt;
+          const ld = (melee.active && melee.spear ? 2 : 6) * dt;
           const tx = live.x + lx * ld;
           const tz = live.z + lz * ld;
           const rh = collideWorld(tx, tz, worldId, rt);
@@ -5764,7 +5768,7 @@ function Player({
       const swordLock = swordLocked({ mounted: live.mounted || live.wildRide >= 0, gliding: live.gliding, carryHen: live.carry === "cucco", pigRide: live.pigRide, raft: live.raft });
       if (swordLock && (live.holding === "sword" || live.holding === "axe")) wantSwing = false;
       // Run 294 HEAVY_SWORD: a press late in a cut is kept and chains the next cut of the combo when this one ends.
-      if (wantSwing && live.swinging && live.swingKind < 3 && live.swingU > 0.3 && heavySword()) {
+      if (wantSwing && live.swinging && live.swingKind < 3 && ((live.swingU > 0.3 && heavySword()) || (melee.active && melee.spear))) {
         live.swingBuf = true;
         wantSwing = false;
       } else if (!live.swinging && live.swingBuf) {
@@ -6014,7 +6018,8 @@ function Player({
           const heavy = heavySword();
           const step = heavy && live.playT - live.swingEndAt > 0.75 ? 0 : live.combo;
           // Run 427 JUMP_SLAM: a swing pressed while airborne (a jump, then the sword button) is the two-handed slam.
-          const airSlam = heavy && live.blade !== "knife" && live.holding === "sword" && !live.grounded && !live.swim && !live.climbing && !live.mounted && !live.hop && live.y - heightAt(live.x, live.z) > 0.15;
+          const spearNow = isSpearGear(GEAR[meleeGear() ?? ""]);
+          const airSlam = !spearNow && heavy && live.blade !== "knife" && live.holding === "sword" && !live.grounded && !live.swim && !live.climbing && !live.mounted && !live.hop && live.y - heightAt(live.x, live.z) > 0.15;
           live.swingKind = airSlam ? 3 : heavy ? step : spd > 1.6 ? 1 : live.combo;
           // Run 557 SNEAK_STRIKE (Kal ~t1627): the attack button next to an unaware / sleeping enemy is a two-handed
           // overhead slam (the jump slam's chop, on the ground) for about 3x damage.
@@ -6037,6 +6042,7 @@ function Player({
           live.heavySeed = Math.random() * 1000;
           live.swinging = true;
           live.swingU = 0;
+          beginMelee(spearNow);
           cutCue.current = 0;
           swingStruck = false;
           swingTap.current = false;
@@ -6054,9 +6060,11 @@ function Player({
       live.jumpAtk = false;
       if (live.swinging && live.holding === "sword" && (g.hasSword || meleeGear()) && !live.spinning) {
         const t = live.swingU;
+        const hitStart = melee.active && melee.spear && live.swingKind !== 3 ? 0.2 : 0.44;
+        if (t > hitStart && t < 0.82 && (live.swingKind !== 3 || t >= 0.54)) melee.hitShown = true;
         // Run 108: foes were hit (impact sound, hit-stop) from u 0.14, during the wind-up, ~100 ms before the
         // blade was seen in front. Now from u 0.44, when the shown blade is well into the cut.
-        if (t > 0.44 && t < 0.82) {
+        if (t > hitStart && t < 0.82) {
           const fx = -Math.sin(live.yaw);
           const fz = -Math.cos(live.yaw);
           const spin = live.spinning;
@@ -8894,7 +8902,7 @@ function FoeBody({
         const onTop = live.jumpAtk && !live.spinning && Math.hypot(live.x - pos.current.x, live.z - pos.current.z) < 1.5;
         const dmg = live.jumpAtk && !live.spinning && !onTop ? 2 : 1;
         const mult = live.spinning ? 1 + Math.max(1, live.spinLvl) : 1; // spin level 1/2/3 = x2 / x3 / x4 of a normal cut
-        const r = strikeFoe(worldId, spot.id, spot.kind, dmg, pos.current.x, pos.current.z, live.blade, mult);
+        const r = strikeFoe(worldId, spot.id, spot.kind, dmg, pos.current.x, pos.current.z, live.blade, mult, false, !live.spinning && currentMeleeId() !== undefined && live.swinging ? currentMeleeId() : undefined);
         // Run 430 JUMP_DOUBLE: landing right on top of the enemy (within 1.5 m of where he stands) queues one more hit.
         if (live.jumpAtk && !live.spinning && r === "hit" && Math.hypot(live.x - pos.current.x, live.z - pos.current.z) < 1.5) {
           jumpSecond.push({ id: spot.id, kind: spot.kind, at: live.playT + JUMP_SECOND_GAP });

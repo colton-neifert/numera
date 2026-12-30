@@ -14,6 +14,7 @@
  *   hopper (Hopplegs)   can't be hit in the air; strike while it is landed.
  *   archer              keeps range and looses a shieldable shot; close the gap between volleys.
  */
+import { markMeleeHit, newMeleeHit, sameMeleeHit } from "../meleeFeel";
 import { SPECIES, type Species, type SpeciesId } from "./foeDefs";
 
 export type FoeSt = "idle" | "move" | "windup" | "attack" | "recover" | "hit" | "stun" | "defeat" | "gone";
@@ -77,6 +78,8 @@ export type HeroIn = {
   shot: boolean;
   /** extra sword damage (spin, charged) */
   power: number;
+  /** NUM-233: id of the current hero melee attack. */
+  meleeId?: number;
 };
 
 export type FoeEvent =
@@ -276,11 +279,14 @@ export function stepFoe(f: Foe, dt: number, hero: HeroIn | null, solid: Solid | 
   const home = Math.hypot(f.x - f.homeX, f.z - f.homeZ);
 
   // --- getting hit (sword slash circle or a shot) ---
-  if (hero && f.hitCool <= 0 && f.st !== "hit") {
+  const meleeReady = hero && sameMeleeHit(f, hero.meleeId) ? false :
+    (f.hitCool <= 0 && f.st !== "hit") || Boolean(hero && f.hitCool > 0 && newMeleeHit(f, hero.meleeId));
+  if (hero && meleeReady) {
     const s = hero.slash;
     const reach = s ? Math.hypot(s.x - f.x, s.z - f.z) < s.r * 0.6 + def.r * def.scale && (def.ai !== "flyer" || f.y < 2.1) : false;
     if (reach || hero.shot) {
       f.hitCool = 0.32;
+      markMeleeHit(f, reach ? hero.meleeId : undefined);
       const rule = hitRule(f, def, hero);
       if (!rule.ok && !hero.shot) {
         ev.push({ k: "struck", dmg: 0, glance: true });

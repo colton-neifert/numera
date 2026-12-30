@@ -7,6 +7,7 @@
  * Pure rules (no three / React) so the tests can run them directly.
  */
 
+import { markMeleeHit, newMeleeHit, sameMeleeHit } from "./meleeFeel";
 import { kneeMatchBusy } from "./kneeMatchBusy";
 
 export const AMBUSH_PREFIX = "malv-trav-";
@@ -342,14 +343,16 @@ export function stepAmbusher(w: AmbushWorld, a: Ambusher, dt: number, ctx: StepC
 export type HitResult = { hit: boolean; defeated: boolean };
 
 /** A sword / arrow hit on an ambusher. Disguised travelers struck by the hero reveal themselves too. */
-export function hitAmbusher(w: AmbushWorld, a: Ambusher, dmg: number, fromX: number, fromZ: number): HitResult {
+export function hitAmbusher(w: AmbushWorld, a: Ambusher, dmg: number, fromX: number, fromZ: number, meleeId?: number): HitResult {
   if (a.phase === "defeated" || a.phase === "gone") return { hit: false, defeated: false };
   if (a.phase === "disguised") {
     revealAmbusher(w, a.id);
     return { hit: true, defeated: false };
   }
-  if (a.hitCool > 0) return { hit: false, defeated: false };
+  if (sameMeleeHit(a, meleeId)) return { hit: false, defeated: false };
+  if (a.hitCool > 0 && !newMeleeHit(a, meleeId)) return { hit: false, defeated: false };
   a.hitCool = 0.3;
+  markMeleeHit(a, meleeId);
   a.hp -= Math.max(0.25, dmg);
   a.flash = 0.16;
   const dx = a.x - fromX, dz = a.z - fromZ, d = Math.hypot(dx, dz) || 1;

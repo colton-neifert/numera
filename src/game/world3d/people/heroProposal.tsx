@@ -2500,7 +2500,7 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
       rig.right.fore = J.fore[1]!.current!;
       rig.right.hand = J.hand[1]!.current!;
       rig.right.grip = blade;
-      applySpearPose(rig);
+      applySpearPose(rig, Number(blade.userData.spearThrust ?? 0), Number(blade.userData.spearLevel ?? 0));
     }
 
     // Shoulder caps follow half of each arm's final turn (after the idle roll and the grip IK).
