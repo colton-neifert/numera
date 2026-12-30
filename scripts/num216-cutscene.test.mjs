@@ -58,10 +58,7 @@ test("the intro and other story cutscenes wait while a knee ball match runs", ()
   assert.equal(kneeLive.playing, true);
   assert.equal(g.getState().quests.sc_intro ?? 0, 0, "the intro is not marked as seen");
 
-  kneeLive.pendingJoin = true;
   E.A.endKneeBall("quit");
-  assert.equal(B.kneeMatchBusy(), true, "a pending join also waits");
-  kneeLive.pendingJoin = false;
 
   assert.equal(B.kneeMatchBusy(), false);
   live.talking = false;

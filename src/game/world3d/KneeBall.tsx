@@ -1,3 +1,4 @@
+import { useGame } from "../store";
 /**
  * NUM-186 KNEE BALL scene: the field (worn grass, chalk lines), a stack of 3 hay bales as each team's goal, a stitched leather ball, the two
  * teams of kneeling villagers and the flag man who lets you in. Everything is placed from the `field` prop, so the
@@ -9,6 +10,7 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { heightAt } from "./field";
+import { inTown } from "./newTownRules";
 import { live } from "./live";
 import { lamb } from "./mats";
 import { FolkRig, type FolkLink, type FolkRefs } from "./people/folkRig";
@@ -816,10 +818,10 @@ export function KneeBall({ field }: { field?: KneeField }) {
       }
     }
     // NUM-216: the tournament clock runs even when the hero is far away.
-    const quiet = announcerQuiet(live);
+    const quiet = announcerQuiet(live) || !inTown(live.x, live.z) || (useGame.getState().currentWorld ?? "meadow") !== "meadow";
     const cues = stepTournament(match, live.day, Math.min(0.05, dt0), kneeLive.playing || match.heroIn, quiet);
     if (cues.length && !quiet) {
-      // NUM-216: trumpets, then the megaphone man; last call. Heard up to 250 m away, quieter with distance.
+      // NUM-216: trumpets, then the megaphone man; last call. Heard only in New Town, quieter with distance.
       const vol = announcerVolume(Math.hypot(live.x - f.x, live.z - f.z));
       for (const c of cues) {
         if (c === "trumpets") playKneeSound("tournament-trumpets", vol);

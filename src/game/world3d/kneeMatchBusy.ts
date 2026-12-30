@@ -5,7 +5,7 @@ import { windowAt } from "./kneeTournament";
 
 export function kneeMatchBusy(): boolean {
   // The clock stays correct indoors too, where the knee ball field itself is unmounted.
-  return kneeLive.playing || kneeLive.pendingJoin || windowAt(live.day) !== null;
+  return kneeLive.playing || windowAt(live.day) !== null;
 }
 
 /** Where to put the hero when a cutscene that interrupted a knee ball match finishes or is skipped. */

@@ -157,85 +157,33 @@ function takeControl() {
   live.hurtT = 0;
 }
 
-/** More than this far from the flag man (m): picking Play first takes the hero to him. */
+/** The hero must be beside the flag man (m) to join a match. */
 export const KNEE_FLAGMAN_FAR_M = 8;
-let pendingIndoorJoin = false;
-  kneeLive.pendingJoin = false;
 
 export function kneeJoinAvailable(): boolean {
-  if (kneeTestKitOn()) return true;
-  if (live.house) return windowAt(live.day) !== null;
-  return canJoinTournament(false);
-}
-
-/** Cancel a join that was waiting for the outdoor field to appear (loading another save, for example). */
-export function cancelPendingKneeJoin() {
-  pendingIndoorJoin = false;
-  kneeLive.pendingJoin = false;
-  drawFade(0);
+  return canJoinTournament();
 }
 
 export function joinKneeBall(): boolean {
   if (kneeLive.playing) return true;
-  if (pendingIndoorJoin) return true;
-  const indoor = Boolean(live.house);
   // NUM-216: knee ball is only played during a tournament, unless the test kit is on.
   if (!kneeJoinAvailable()) {
     live.hint = "No knee ball tournament right now. " + nextTournamentWords(hourOf(live.day));
     return false;
   }
   const g0 = useGame.getState();
-  if (!kneeLive.match && !indoor) {
-    live.hint = "Come back to the knee ball field to play!";
+  const f = kneeLive.match?.field ?? kneeBallHome();
+  const flag = flagManWorld(f);
+  if (live.house || !kneeLive.match || Math.hypot(live.x - flag.x, live.z - flag.z) > KNEE_FLAGMAN_FAR_M) {
+    live.hint = "Go to the knee ball field and talk to the flag man to play!";
     return false;
   }
-  // Leaving a house is allowed only when Play takes the hero out to the flag man.
-  const house = live.house;
-  if (indoor) live.house = null;
   const why = interruption(g0.currentWorld ?? "meadow");
-  if (indoor) live.house = house;
   if (why || live.dragonRide || live.cornMazeActive || live.doorUse || live.shopDoor || live.dine) {
     live.hint = "You can play knee ball after this.";
     return false;
   }
-
-  const f = kneeLive.match?.field ?? kneeBallHome();
-  const flag = flagManWorld(f);
-  if (indoor || Math.hypot(live.x - flag.x, live.z - flag.z) > KNEE_FLAGMAN_FAR_M) {
-    const before = { x: live.x, y: live.y, z: live.z };
-    takeControl();
-    if (indoor) {
-      live.house = null;
-      live.houseY = 0;
-      live.nearExit = false;
-      live.houseHold = 0;
-      live.houseFace = false;
-      live.roomFade = 0;
-      live.roomFadeOut = false;
-      live.bed = null;
-      if (house === "inn") {
-        live.innFloor = 0;
-        live.innInRoom = false;
-      }
-    }
-    const spot = kneeExitSpot(f);
-    live.x = spot.x;
-    live.z = spot.z;
-    live.y = heightAt(spot.x, spot.z);
-    live.yaw = yawTo(spot.x, spot.z, flag.x, flag.z);
-    live.grounded = true;
-    live.place = { world: "meadow", x: live.x, z: live.z, house: null };
-    noteJump(before.x, before.y, before.z);
-    if (!kneeLive.match) {
-      // The field mounts once the hero is outside again; attachKneeMatch then starts the match.
-      pendingIndoorJoin = true;
-      kneeLive.pendingJoin = true;
-      drawFade(1);
-      return true;
-    }
-  }
   const m = kneeLive.match;
-  if (!m) return false;
   const g = useGame.getState();
   setKneeStandingUp(false);
   resetKneeInput();
@@ -398,7 +346,6 @@ function returnFade(reason: KneeEndReason, moved: boolean) {
 
 registerKneeEnd((reason) => {
   clearKneeCutscene();
-  if (pendingIndoorJoin) cancelPendingKneeJoin();
   endKneeBall(reason);
 });
 registerKneeCutsceneEnd(() => endKneeBall("cutscene"));
@@ -722,14 +669,6 @@ export function followKneeHero() {
 export function attachKneeMatch(m: KneeMatch, level: number) {
   kneeLive.match = m;
   kneeLive.level = level;
-  if (pendingIndoorJoin) {
-    pendingIndoorJoin = false;
-    kneeLive.pendingJoin = false;
-    // The outdoor field was away: bring the tournament up to the current clock, keeping any waiting sound call.
-    stepTournament(m, live.day, 0, false, true);
-    drawFade(0);
-    joinKneeBall();
-  }
 }
 
 export function detachKneeMatch(m: KneeMatch) {

@@ -214,7 +214,7 @@ export function Storybook() {
       const flag = live.storybook;
       if (!flag) return;
       // NUM-216: the ending book waits until the knee ball match is over.
-      if (flag === "ending" && (kneeLive.playing || kneeLive.pendingJoin)) return;
+      if (flag === "ending" && kneeLive.playing) return;
       live.storybook = null;
       // NUM-87 OPENING (Kal): no more 2D stick-figure book at the start. A new game marks it read (the live 3D opening
       // cutscene, storyCines.ts INTRO, tells the story at a real spot in Numeria); "watch the story again" from the
