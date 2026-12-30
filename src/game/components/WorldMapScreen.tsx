@@ -503,16 +503,15 @@ function illustrate(c: HTMLCanvasElement) {
     items.push({ z: p.z, draw });
     const { width, height } = peakShape(p);
     const x = mpx(p.x), y = mpz(p.z);
-    const id = clearableBounds.length;
+    // Mountains are never erased for lettering: a name can lie over them on a faded paper patch.
     const box = { x0: x - width * fit, y0: y - height * 1.2 * fit, x1: x + width * fit, y1: y + height * 0.5 * fit };
-    clearableBounds.push(box);
-    extraItems.push({ draw, tree: id, box });
+    extraItems.push({ draw, tree: -1, box });
     // Horizontal bands leave room for names beside the sloping sides.
     for (let band = 0; band < 4; band++) {
       const t0 = band / 4, t1 = (band + 1) / 4;
       const half = width * Math.min(0.72, 0.1 + 0.62 * t1) * fit;
-      bakedTrees.push({ x0: x - half, y0: y + (-height + t0 * height) * fit, x1: x + half, y1: y + (-height + t1 * height + (band === 3 ? height * 0.05 : 0)) * fit, weight: 5 });
-      clearableIds.push(id);
+      bakedTrees.push({ x0: x - half, y0: y + (-height + t0 * height) * fit, x1: x + half, y1: y + (-height + t1 * height + (band === 3 ? height * 0.05 : 0)) * fit, weight: 1.2 });
+      clearableIds.push(-1);
     }
   }
   items.sort((a, b) => a.z - b.z);
@@ -901,7 +900,7 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
       { text: "Westland", x: -3150, z: -1180, kind: "region" },
       { text: "Eastreach", x: 3260, z: -1480, kind: "region" },
       { text: "Frostreach", x: -220, z: 1830, kind: "region" },
-      { text: "The Middle Sound", x: 1920, z: -880, kind: "sea" },
+      { text: "The Middle Sound", x: 1920, z: -1120, kind: "sea" },
       { text: "Silverleaf Woods", x: 2730, z: 510, kind: "region" },
       { text: "Pinewood", x: -1240, z: 360, kind: "region" },
       { text: "Alderhaven", x: ALDERHAVEN_SITE.x, z: ALDERHAVEN_SITE.z - 220, kind: "town" },
@@ -913,8 +912,8 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
       const lp = P(lb.x, lb.z);
       const tw = 100 * dpr;
       if ((view.zoom ?? 1) > 1 && (lp.x < -tw || lp.x > cw + tw || lp.y < -40 * dpr || lp.y > ch + 40 * dpr)) continue;
-      const major = ["Westland", "Eastreach", "Frostreach", "The Middle Sound"].includes(lb.text);
-      mapLabels.push({ text: lb.text, x: lp.x, y: lp.y, style: lb.kind === "town" ? "town" : major ? "region" : "cursive", r: lb.kind === "town" ? ar * 0.6 : 0, priority: major ? 4 : lb.kind === "town" ? 2 : 3 });
+      const major = ["Westland", "Eastreach", "Frostreach"].includes(lb.text);
+      mapLabels.push({ text: lb.text, x: lp.x, y: lp.y, style: lb.kind === "town" ? "town" : major ? "region" : "cursive", r: lb.kind === "town" ? ar * 0.6 : 0, priority: lb.text === "The Middle Sound" ? 0.9 : major ? 4 : lb.kind === "town" ? 2 : 3 });
     }
     void ap;
   }
@@ -976,9 +975,9 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
     g.fill();
     const natural = /wood|marsh|dunes|isle|island|cay|atoll|canyon/i.test(mk.name) || mk.name === "Pinewood";
     const style = mk.name === "Frostreach" ? "region" : natural ? "cursive" : ["Oakstead", "Alderhaven", "Sunreach", "Far Savanna"].includes(mk.name) ? "town" : "station";
-    const prefer = mk.name === "Ember Peak" ? "left" : mk.name === "Hush Wood" ? "above" : mk.name === "Ringhold Gate" ? "right" : mk.name === "Oakstead" ? "above" : mk.name === "Wind Cliff" ? "right" : undefined;
+    const prefer = mk.name === "Silverleaf Woods" ? "below" : mk.name === "Frost Lookout" ? "above" : mk.name === "Ember Peak" ? "above" : mk.name === "Hush Wood" ? "above" : mk.name === "Ringhold Gate" ? "right" : mk.name === "Oakstead" ? "above" : mk.name === "Wind Cliff" ? "right" : undefined;
     const crowded = ["Hush Wood", "Oakstead", "Wind Cliff", "Sunny Dunes", "Duskspire Isle", "Pinewood"].includes(mk.name);
-    const priority = mk.name === "Ringhold Gate" ? 3.5 : crowded ? 1 : 1.5;
+    const priority = mk.name === "Ringhold Gate" ? 3.5 : ["Silverleaf Woods", "Driftwood Isle", "Ferncrest Isle", "Duskspire Isle", "Rainy Marsh"].includes(mk.name) ? 0.7 : crowded ? 1 : 1.5;
     mapLabels.push({ text: mk.name, x: p.x, y: p.y, style, r: r + dpr, priority, prefer });
     labelBlocks.push({ x0: p.x - r - dpr, y0: p.y - r - dpr, x1: p.x + r + dpr, y1: p.y + r + dpr });
   }
@@ -1042,7 +1041,6 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
         if (!stations.some((m) => m.name === "New Town")) {
           mapLabels.push({
             text: "New Town", x: nt.x, y: nt.y, style: "town", r: 7.5 * dpr, priority: 0.5, prefer: "above",
-            anchor: { x0: nt.x - 36 * k, y0: nt.y - 25 * k, x1: nt.x + 7.5 * dpr, y1: nt.y + 7.5 * dpr },
           });
         }
         for (const [x, y, tall] of OAKSTEAD_HOUSES) {
@@ -1076,7 +1074,10 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
     const placed = placeLabels(g, mapLabels, labelBlocks, corners, dpr, small, (view.zoom ?? 1) > 1, { cw, ch }, treeBlocks);
     if (baked && redrawClearings && !clearingRetry) {
       const removed = new Set<number>();
-      for (const i of clearedTrees(placed, treeBlocks)) removed.add(clearableIds[i]!);
+      for (const i of clearedTrees(placed, treeBlocks)) {
+        const id = clearableIds[i]!;
+        if (id >= 0) removed.add(id);
+      }
       const key = Array.from(removed).join(",");
       if (key !== clearedKey) {
         clearedCanvas = removed.size ? redrawClearings(removed) : null;
@@ -1092,6 +1093,11 @@ export function draw(g: CanvasRenderingContext2D, cw: number, ch: number, dpr: n
         }
         return;
       }
+    }
+    for (const p of placed) {
+      const overMountain = treeBlocks.some((t) => !!t.weight && boxesOverlap(p.box, t));
+      // Sea lettering also sits on a small paper wash so dark ink remains readable.
+      if (overMountain || p.text === "The Middle Sound" || /Isle$|Cay$|Atoll$/.test(p.text)) p.patch = true;
     }
     drawLabels(g, placed, dpr);
   }

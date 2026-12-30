@@ -414,24 +414,38 @@ export function* placePeaksSteps(h: HeightFn): Generator<void, MapPeak[], void> 
     }
   }
 
-  // The central spine below Frost Lookout and Wind Cliff: separate overlapping summits on staggered ground.
+  // The central spine below Frost Lookout and Wind Cliff: one continuous chain of overlapping drawn summits.
   const spine = (p: MapPeak) => !p.volcano && p.x >= -650 && p.x <= 1000 && p.z >= 700 && p.z <= 1250;
   if (kept.some(spine)) {
     const rest = kept.filter((p) => !spine(p));
     const range: [number, number, number][] = [
-      [-500, 1010, 1.05],
-      [-120, 960, 0.68],
-      [230, 1015, 1.28],
-      [650, 850, 0.62],
-      [-330, 1260, 0.72],
-      [70, 1300, 0.92],
-      [490, 1210, 0.78],
-      [850, 1050, 0.94],
+      [-500, 1190, 0.88],
+      [-20, 1240, 0.88],
+      [230, 1200, 1.10],
+      [650, 1080, 0.86],
+      [-330, 1230, 0.82],
+      [70, 1260, 0.90],
+      [490, 1150, 0.88],
+      [850, 1060, 0.86],
     ];
-    range.forEach(([x, z, size], i) => {
-      if (!isLand(h, x, z, 3)) return;
+    const crest = (x: number) => 1160 - 100 * sstepMap(150, 850, x);
+    // Connecting saddles between the existing summits.
+    for (let x = -600, i = 0; x <= 1080; x += 140, i++) {
+      range.push([x, crest(x) + [-35, 25, 0][i % 3]!, [0.76, 0.94, 0.84, 1.0][i % 4]!]);
+    }
+    range.sort((a, b) => a[0] - b[0]);
+    const originals = new Map<number, number>([-500, -20, 230, 650, -330, 70, 490, 850].map((x, i) => [x, 200 + i]));
+    range.forEach(([x0, z0, size0], i) => {
+      let x = x0, z = z0, size = size0;
+      if (!isLand(h, x, z, 3)) {
+        // Nudge an end summit inward rather than breaking off the chain.
+        x = x0 > 0 ? x0 - 150 : x0 + 150;
+        if (!isLand(h, x, z, 3)) return;
+      }
+      const end = x < -600 || x > 1060;
+      if (end) size *= 0.82;
       const y = h(x, z);
-      rest.push({ x, z, h: y, size, snow: 1, volcano: false, seed: 200 + i, sourceX: x, sourceZ: z, squeeze: 0.82 + (i % 3) * 0.09, solitary: true });
+      rest.push({ x, z, h: y, size, snow: 1, volcano: false, seed: originals.get(x0) ?? 400 + i, sourceX: x, sourceZ: z, squeeze: 1.12 + (i % 3) * 0.06, solitary: true });
     });
     kept.splice(0, kept.length, ...rest);
   }

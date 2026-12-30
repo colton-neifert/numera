@@ -70,7 +70,7 @@ function boxInQuad(b: Box, q: { x: number; y: number }[], zoomed: boolean) {
 }
 
 type Part = { part: string; x: number; y: number; angle: number };
-export type PlacedLabel = MapLabel & { lx: number; ly: number; box: Box; size: number; angle: number; curve: number; parts?: Part[] };
+export type PlacedLabel = MapLabel & { patch?: boolean; lx: number; ly: number; box: Box; size: number; angle: number; curve: number; parts?: Part[] };
 
 /** Split cursive names into whole words so joined letters stay joined along a gentle curve. */
 function glyphs(g: CanvasRenderingContext2D, text: string, curve: number, stacked = false, size = 14): Part[] {
@@ -173,14 +173,15 @@ export function placeLabels(
     const dir = seed % 2 === 0 ? 1 : -1;
     const originalAngle = l.style === "region" ? dir * 0.085 : l.style === "cursive" ? dir * 0.065 : 0;
     const regional = !(l.r ?? 0) && !l.anchor;
-    const scales = l.style === "region" && regional ? [1, 0.9, 0.8, 0.7] : [1, 0.88, 0.78, 0.7];
+    const scales = [1, 0.94, 0.88];
     const r = l.r ?? 0;
     const a: Box = l.anchor ?? { x0: l.x - r, x1: l.x + r, y0: l.y - r, y1: l.y + r };
 
     for (let si = 0; si < scales.length; si++) {
-      const size = baseSize * scales[si]!;
+      const size = baseSize * scales[si]! * (l.text === "The Middle Sound" ? 1.12 : 1);
       g.font = labelFont(l.style, size);
-      const stacks = l.text.includes(" ") ? [false, true] : [false];
+      const compact = ["The Middle Sound", "Silverleaf Woods"].includes(l.text);
+        const stacks = l.text.includes(" ") ? (compact ? [true] : [false, true]) : [false];
       for (const stacked of stacks) {
         // Flat lettering is a compact alternative when the original slope does not fit.
         const angles = originalAngle ? (stacked ? [0] : [originalAngle, 0]) : [0];
@@ -209,14 +210,15 @@ export function placeLabels(
           const ex = (x1 - x0) / 2 + pad, ey = (y1 - y0) / 2 + pad;
           const mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
           const preferred = l.prefer ?? (regional ? "center" : "below");
-          const shapeCost = si * 9 + (stacked ? 8 : 0) + (angle !== originalAngle && !stacked ? 3 : 0);
+          const shapeCost = si * 14 + (stacked && !compact ? 5 : 0) + (angle !== originalAngle && !stacked ? 3 : 0);
           const add = (cx: number, cy: number, side: string, cost: number) => {
             const box = { x0: cx - ex, y0: cy - ey, x1: cx + ex, y1: cy + ey };
             if (box.x0 < 2 || box.y0 < 2 || box.x1 > screen.cw - 2 || box.y1 > screen.ch - 2) return;
             if (!boxInQuad(box, quad, zoomed) || hard.hit(box)) return;
             let score = shapeCost + cost + (side === preferred ? 0 : 3);
+            if ((l.text === "Frost Lookout" || l.text === "Ember Peak") && side === preferred) score -= 12;
             const treeHits = woods.hit(box);
-            score += treeHits * 0.65;
+            score += Math.min(treeHits * 0.65, 18);
             if (!regional) {
               const own = distanceToBox(l.x, l.y, box);
               const ownAnchor = Math.hypot(
@@ -225,6 +227,8 @@ export function placeLabels(
               );
               // Reject positions that are far from the named place.
               if (ownAnchor > 25 * dpr || own > (l.anchor ? 58 : 58) * dpr) return;
+              // Favour the nearest available spot; terrain can be softened by a paper patch.
+              score += Math.max(0, ownAnchor / dpr - 3) * 0.8;
               for (const o of anchored) {
                 if (o === l) continue;
                 const other = distanceToBox(o.x, o.y, box);
@@ -240,8 +244,9 @@ export function placeLabels(
 
           if (regional) {
             add(l.x, l.y, "center", 0);
-            for (let ring = 1; ring <= 7; ring++) {
-              const radius = ring * 14 * dpr;
+            const sound = l.text === "The Middle Sound";
+            for (let ring = 1; ring <= (sound ? 2 : 7); ring++) {
+              const radius = ring * (sound ? 10 : 14) * dpr;
               for (let k = 0; k < 16; k++) {
                 const t = k / 16 * Math.PI * 2;
                 add(l.x + Math.cos(t) * radius * 1.4, l.y + Math.sin(t) * radius, "center", ring * 2.5);
@@ -379,6 +384,24 @@ export function drawLabels(g: CanvasRenderingContext2D, placed: PlacedLabel[], d
         g.restore();
       }
     };
+    if (p.patch) {
+      const cx = (p.box.x0 + p.box.x1) / 2, cy = (p.box.y0 + p.box.y1) / 2;
+      const rx = (p.box.x1 - p.box.x0) * 0.57 + 5 * dpr;
+      const ry = (p.box.y1 - p.box.y0) * 0.62 + 5 * dpr;
+      g.save();
+      g.translate(cx, cy);
+      g.scale(rx, ry);
+      const wash = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+      wash.addColorStop(0, "rgba(244, 229, 190, 0.88)");
+      wash.addColorStop(0.58, "rgba(244, 229, 190, 0.80)");
+      wash.addColorStop(0.82, "rgba(240, 223, 181, 0.43)");
+      wash.addColorStop(1, "rgba(240, 223, 181, 0)");
+      g.fillStyle = wash;
+      g.beginPath();
+      g.arc(0, 0, 1, 0, Math.PI * 2);
+      g.fill();
+      g.restore();
+    }
     const halo: [number, number][] = [
       [4.2, 0.25],
       [3.0, 0.48],
