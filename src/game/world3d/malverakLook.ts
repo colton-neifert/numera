@@ -552,8 +552,8 @@ export function collarGeo() {
     const rTop = 0.30 + wing * 0.26;
     const r = lerp(rBase, rTop, t);
     const x = Math.sin(a) * r;
-    const z = -Math.cos(a) * (r * 0.75) - 0.06;
-    const yBase = 0.65 + (1 - wing) * 0.04;
+    const z = -Math.cos(a) * (r * 0.75) - 0.08 - (1 - t) * 0.04;
+    const yBase = 0.56 + (1 - wing) * 0.02;
     const yTop = 0.87 + wing * 0.16;
     const y = lerp(yBase, yTop, t);
     return [x, y, z];
@@ -574,53 +574,52 @@ export function collarGeo() {
   return { collar, trim };
 }
 
-/** Real thick dark-purple shoulder mantle caps lying cleanly ON the shoulders + full shoulder-to-shoulder strap joining the cape under the clasp! */
+/** Cape cloth draping over both shoulders from the collar, meeting at the round gem clasp on the chest. */
 export function shoulderDrapeGeos() {
   const drapeParts: THREE.BufferGeometry[] = [];
   const trimParts: THREE.BufferGeometry[] = [];
+  const clasp = V(-0.22, 0.64, 0.31);
 
-  // 1. Real draped dark-purple mantle caps resting cleanly OVER traps & deltoids and joining seamlessly into the back cape
   for (const s of [-1, 1]) {
-    const rows = 8, cols = 12;
+    const rows = 10, cols = 12;
+    // t: 0 = back edge tucked into the cape/collar behind the shoulder, 1 = front edge
+    // u: 0 = inner edge at the collar/neck, 1 = outer edge over the deltoid
+    const back = (u: number): [number, number, number] => {
+      const x = s * lerp(0.20, 0.66, u);
+      const y = lerp(0.80, 0.70, u) + Math.sin(u * Math.PI) * 0.05;
+      const z = -0.24 - u * 0.04;
+      return [x, y, z];
+    };
+    const front = (u: number): [number, number, number] => {
+      // outer front corner sits on the front of the shoulder; inner front corner runs to the clasp
+      const outer = V(s * 0.70, 0.67, 0.12);
+      const inner = clasp.clone().add(V(s * 0.02, 0.0, 0.0));
+      const p = inner.clone().lerp(outer, Math.pow(u, 0.9));
+      // bow the edge upward a little so it drapes over the chest
+      p.y += Math.sin(u * Math.PI) * 0.015;
+      p.z += Math.sin(u * Math.PI) * 0.02;
+      return [p.x, p.y, p.z];
+    };
     const pt = (t: number, u: number): [number, number, number] => {
-      // u: 0 = front upper shoulder/clavicle edge -> 1 = rear cape join (-Z)
-      // t: 0 = inner collar/trap root -> 1 = outer deltoid edge
-      const ang = lerp(0.35, Math.PI * 0.98, u);
-      const x = s * lerp(0.22, 0.72, t) * (0.86 + 0.14 * Math.sin(ang));
-      // Arch high enough over the deltoid dome so ZERO purple skin pokes through!
-      const arch = Math.sin(t * Math.PI) * 0.085;
-      const y = lerp(0.80, 0.71, t) + arch - Math.pow(t, 2.2) * 0.06;
-      const z = Math.cos(ang) * lerp(0.18, 0.28, t) - 0.02;
+      const b = back(u), f = front(u);
+      const x = lerp(b[0], f[0], t);
+      const z = lerp(b[2], f[2], t);
+      let y = lerp(b[1], f[1], t);
+      // lift over the shoulder dome in the middle of the drape
+      y += Math.sin(t * Math.PI) * (0.07 + 0.05 * Math.sin(u * Math.PI));
       return [x, y, z];
     };
     const g = uvGrid(rows, cols, (t, u) => pt(t, u), s < 0);
     drapeParts.push(shell(g, 0.024, [0, -1, 0]));
 
-    // Continuous gold border strictly attached to the outer & front edge of this real mantle cloth!
-    const outPts: THREE.Vector3[] = [];
-    for (let i = 0; i <= cols; i++) { const p = pt(1, i / cols); outPts.push(V(p[0], p[1], p[2])); }
-    trimParts.push(goldBand(outPts, 0.044, 0.014, (t, p) => V(p.x, 0, p.z), { proud: 0.006 }));
-    const frPts: THREE.Vector3[] = [];
-    for (let j = 0; j <= rows; j++) { const p = pt(j / rows, 0); frPts.push(V(p[0], p[1], p[2])); }
-    trimParts.push(goldBand(frPts, 0.042, 0.014, V(0, 1, 0), { proud: 0.006 }));
+    // Gold band on the front edge (runs from the clasp out over the shoulder) and the outer edge.
+    const fr: THREE.Vector3[] = [];
+    for (let i = 0; i <= cols; i++) { const p = front(i / cols); fr.push(V(p[0], p[1] + 0.004, p[2] + 0.006)); }
+    trimParts.push(goldBand(fr, 0.040, 0.014, V(0, 1, 0), { proud: 0.004 }));
+    const out: THREE.Vector3[] = [];
+    for (let j = 0; j <= rows; j++) { const p = pt(j / rows, 1); out.push(V(p[0], p[1], p[2])); }
+    trimParts.push(goldBand(out, 0.040, 0.014, (t, p) => V(p.x, 0, p.z), { proud: 0.004 }));
   }
-
-  // 2. Full continuous shoulder-to-shoulder upper-chest mantle strap running from left shoulder mantle (-0.56)
-  //    proud across the upper chest (z=+0.28), passing cleanly UNDER the off-centre clasp (-0.22, 0.64, 0.29),
-  //    all the way into the right shoulder mantle (+0.56)!
-  const strapPts = [
-    V(-0.56, 0.73, 0.14),
-    V(-0.40, 0.68, 0.245),
-    V(-0.22, 0.64, 0.280),
-    V(0.00,  0.64, 0.282),
-    V(0.24,  0.65, 0.272),
-    V(0.42,  0.68, 0.235),
-    V(0.56,  0.73, 0.14),
-  ];
-  drapeParts.push(sweep(strapPts, () => 0.032, { segs: 18, n: 8, flat: 0.42 }));
-  // Flat wide gold bands along the top and bottom edges of the chest strap, ends closed.
-  trimParts.push(goldBand(strapPts.map((p) => V(p.x, p.y + 0.030, p.z + 0.040)), 0.034, 0.012, V(0, 1, 0), { sub: 3 }));
-  trimParts.push(goldBand(strapPts.map((p) => V(p.x, p.y - 0.030, p.z + 0.040)), 0.034, 0.012, V(0, 1, 0), { sub: 3 }));
 
   return { drape: merge(drapeParts, false), trim: merge(trimParts, false) };
 }
