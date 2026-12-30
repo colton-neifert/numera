@@ -147,12 +147,12 @@ export function drawPeak(g: Ctx, px: number, py: number, peak: MapPeak) {
         const end = i === 0 || i === side.length - 1;
         const upper = 1 - (p[1] - s.tip[1]) / tall;
         out.push([
-          p[0] + (snowPeak && !end ? j() * 0.012 : 0),
-          p[1] + b + (snowPeak && !end ? j() * 0.035 * tall : 0),
+          p[0] + (snowPeak && !end ? j() * 0.005 : 0),
+          p[1] + b + (snowPeak && !end ? j() * 0.014 * tall : 0),
         ]);
         if (snowPeak && i < side.length - 1 && upper > 0.3) {
           const q = side[i + 1]!;
-          const tooth = (i % 2 === 0 ? 1 : -0.6) * (0.02 + r() * 0.025);
+          const tooth = (i % 2 === 0 ? 1 : -0.6) * (0.02 + r() * 0.025) * 0.4;
           out.push([(p[0] + q[0]) / 2 + dir * tooth, (p[1] + q[1]) / 2 + b - tooth * 1.8 * tall]);
         }
       }
@@ -170,7 +170,7 @@ export function drawPeak(g: Ctx, px: number, py: number, peak: MapPeak) {
       closed.push([endR[0] + (endL[0] - endR[0]) * t, b - tall * (0.01 + r() * 0.05)]);
     }
 
-    const ink = snowPeak ? "27, 24, 22" : "48, 34, 18";
+    const ink = "48, 34, 18";
     trace(closed, true);
     g.fillStyle = fade(volcano ? "176, 138, 108" : snowPeak ? "245, 238, 220" : "230, 212, 169", 1, s);
     g.fill();
@@ -212,8 +212,8 @@ export function drawPeak(g: Ctx, px: number, py: number, peak: MapPeak) {
       const x1 = x0 + (shadowFoot[0] - tx) * (0.1 + r() * 0.16);
       stroke(
         [[x0, V(start)], [(x0 + x1) / 2 + j() * 0.008, V((start + end) / 2)], [x1, V(end)]],
-        snowPeak ? 0.96 : 0.88,
-        Math.max(0.5, (snowPeak ? 0.9 : 0.72) * scale),
+        0.88,
+        Math.max(0.5, 0.72 * scale),
       );
       if (r() < 0.4 && end < 0.8) {
         const a2 = end + 0.05 + r() * 0.04;
@@ -226,24 +226,24 @@ export function drawPeak(g: Ctx, px: number, py: number, peak: MapPeak) {
       ? [[tx, V(0.02)], [tx + (ridge1[0] - tx) * 0.55 + shadowDir * 0.015, V(0.15)], ridge1,
          [(ridge1[0] + ridge2[0]) / 2 + shadowDir * 0.02, V(0.43)], ridge2, ridge3]
       : [[tx, V(0.025)], ridge1, ridge2, ridge3];
-    stroke(mainRidge, snowPeak ? 1 : 0.9, Math.max(0.5, (snowPeak ? 1.1 : 0.85) * scale));
+    stroke(mainRidge, 0.9, Math.max(0.5, 0.85 * scale));
 
     const litEnd: P = [at(litFoot, 0.28 + r() * 0.28), V(0.55 + r() * 0.3)];
     const litMid: P = [tx + (litEnd[0] - tx) * (0.35 + r() * 0.2), V(0.25 + r() * 0.12)];
     stroke([[tx, V(0.06)], litMid,
       [(litMid[0] + litEnd[0]) / 2 + j() * 0.012, (litMid[1] + litEnd[1]) / 2], litEnd],
-      snowPeak ? 0.94 : 0.78, Math.max(0.45, (snowPeak ? 0.85 : 0.65) * scale));
+      0.78, Math.max(0.45, 0.65 * scale));
 
     const fork: P = [ridge2[0] + (shadowFoot[0] - ridge2[0]) * (0.25 + r() * 0.3), V(0.72 + r() * 0.22)];
     stroke([ridge1, [(ridge1[0] + fork[0]) / 2, (ridge1[1] + fork[1]) / 2 - 0.02 * tall], fork],
-      snowPeak ? 0.95 : 0.82, Math.max(0.45, 0.65 * scale));
+      0.82, Math.max(0.45, 0.65 * scale));
 
     const crevices = front ? 3 : 2;
     for (let k = 0; k < crevices; k++) {
       const t = 0.56 + k * 0.13 + r() * 0.05;
       const x0 = at(litFoot, Math.min(0.9, t));
       stroke([[x0, V(t)], [x0 + litDir * (0.025 + r() * 0.045), V(Math.min(1, t + 0.1 + r() * 0.16))]],
-        snowPeak ? 0.88 : 0.65, Math.max(0.4, 0.52 * scale));
+        0.65, Math.max(0.4, 0.52 * scale));
     }
 
     // Rocky snow boundary: short, dark, broken teeth under this summit.
@@ -254,14 +254,14 @@ export function drawPeak(g: Ctx, px: number, py: number, peak: MapPeak) {
         const x = k < 3 ? at(lf, (3 - k) * 0.09) : at(rf, (k - 3) * 0.13);
         line.push([x, V(depth)]);
       }
-      stroke(line.slice(0, 4), 0.92, Math.max(0.45, 0.65 * scale));
-      stroke(line.slice(3), 0.98, Math.max(0.5, 0.75 * scale));
+      stroke(line.slice(0, 4), 0.82, Math.max(0.45, 0.65 * scale));
+      stroke(line.slice(3), 0.82, Math.max(0.45, 0.65 * scale));
     }
     g.restore();
 
     // Open outline fades toward both feet. Nothing is drawn across the bottom.
-    g.strokeStyle = fade(snowPeak ? "25, 22, 19" : "44, 32, 18", snowPeak ? 1 : 0.94, s);
-    g.lineWidth = Math.max(0.75, (snowPeak ? 1.55 : 1.25) * scale);
+    g.strokeStyle = fade("44, 32, 18", 0.94, s);
+    g.lineWidth = Math.max(0.75, 1.25 * scale);
     trace(pts, false);
     g.stroke();
   };
