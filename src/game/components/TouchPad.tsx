@@ -244,7 +244,7 @@ function KneeBallTouch({ sm, mapLift }: { sm?: boolean; mapLift: number }) {
           type="button"
           data-act={has ? "Knee Throw" : "Knee Tackle"}
           aria-label={has ? "Throw" : "Tackle"}
-          className={`pointer-events-auto touch-none rounded-full border-2 border-[#a8c8ff] font-display font-bold text-white shadow-lg select-none [text-shadow:0_1px_2px_#000] ${
+          className={`pointer-events-auto touch-none rounded-full border border-[#a8c8ff] font-display font-bold text-white shadow-lg select-none [text-shadow:0_1px_2px_#000] ${
             sm ? "size-[5.5rem] text-lg" : "size-28 text-2xl"
           } ${aiming ? "bg-[#c9a227] text-[#1a1410]" : "bg-[#2a5fb0]"}`}
           onPointerDown={(e) => {
