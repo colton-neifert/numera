@@ -30,9 +30,9 @@ function openAt(x: number, north: boolean) {
 }
 
 const C_TOP = new THREE.Color("#5f9a3a");
-const C_ROCK = new THREE.Color("#9a7c5e");
-const C_ROCK2 = new THREE.Color("#7e6450");
-const C_BAND = new THREE.Color("#b08a64");
+const C_ROCK = new THREE.Color("#77706a");
+const C_ROCK2 = new THREE.Color("#5f564c");
+const C_BAND = new THREE.Color("#6b6258");
 
 /** Gorge walls: steep faceted cliffs with a grassy lip and banded strata, instead of stacked boxes. */
 /** The built canyon wall, so the far-cliff source can sit on its real (subdivided, jittered) surface. */
@@ -203,8 +203,8 @@ function Cliffs() {
   const geo = useDisposable(() => {
     const paint: FacetPaint = ({ ny, rel, rnd, out }) => {
       if (ny > 0.8 && rel > 20) out.copy(C_TOP).lerp(C_ROCK, rnd * 0.2);
-      else if (Math.floor(rel / 7) % 2 === 0) out.copy(C_ROCK).lerp(C_BAND, rnd * 0.6);
-      else out.copy(C_ROCK2).lerp(C_ROCK, rnd * 0.5);
+      else if (rnd < 0.55) out.copy(C_ROCK).lerp(C_BAND, rnd * 0.8);
+      else out.copy(C_ROCK2).lerp(C_ROCK, rnd * 0.7);
     };
     const W = WALL_HALF + 0.6;
     const rows: WallRow[] = [
@@ -242,7 +242,7 @@ function Cliffs() {
   useLayoutEffect(() => () => geo.dispose(), [geo]);
   return (
     <mesh geometry={geo} receiveShadow castShadow={live.quality === "high"}>
-      <primitive object={rockDetailMaterial(0.06, 1.4)} attach="material" />
+      <primitive object={rockDetailMaterial(0.06, 1.4, { natural228: true })} attach="material" />
     </mesh>
   );
 }

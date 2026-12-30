@@ -104,11 +104,11 @@ function nookOf(a: number) {
 }
 
 // Warm brown/tan canyon rock (OoT reference): darker at the foot, strata bands, small per-vertex variation.
-const C_FOOT = new THREE.Color("#6a5238");
-const C_MID = new THREE.Color("#8e7350");
-const C_HIGH = new THREE.Color("#a48862");
-const C_BAND = new THREE.Color("#6a5238");
-const C_TOP = new THREE.Color("#8a7252");
+const C_FOOT = new THREE.Color("#56504a");
+const C_MID = new THREE.Color("#6e675e");
+const C_HIGH = new THREE.Color("#807e78");
+const C_BAND = new THREE.Color("#56504a");
+const C_TOP = new THREE.Color("#756e64");
 
 let rockTex177: THREE.Texture | null = null;
 /** Smooth value noise on a wrapping grid (period p). */
@@ -325,7 +325,7 @@ function caveGeo() {
   const p = g.getAttribute("position") as THREE.BufferAttribute;
   const col: number[] = [];
   const c = new THREE.Color();
-  const mouth = new THREE.Color("#a08462");
+  const mouth = new THREE.Color("#7c756a");
   const back = new THREE.Color("#4a3826");
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i);
@@ -437,7 +437,7 @@ function NookView({ n }: { n: Nook }) {
         ].map(([x, z, r], i) => (
           <mesh key={i} position={[x!, r! * 0.6, z!]} rotation={[i, i * 1.3, 0]}>
             <dodecahedronGeometry args={[r!, 1]} />
-            {lamb(i % 2 ? "#6a5238" : "#7c6446", { kind: "stone" })}
+            {lamb(i % 2 ? "#56504a" : "#756f66", { kind: "stone" })}
           </mesh>
         ))}
       </group>
@@ -500,7 +500,7 @@ function NookView({ n }: { n: Nook }) {
 /** Run 553 NUM-90: grounded boulder outcrop backing each secret nook instead of floating paper-thin cliff ribbons. */
 function NookBacking({ n }: { n: Nook }) {
   const f = useMemo(() => nookFrame(n), [n]);
-  const mat = useMemo(() => rockDetailMaterial(0.085, 1.15), []);
+  const mat = useMemo(() => rockDetailMaterial(0.085, 1.15, { natural228: true }), []);
   const rocks = useMemo(() => {
     const out: { pos: [number, number, number]; scale: [number, number, number]; ry: number }[] = [
       { pos: [0, 1.8, 2.4], scale: [3.6, 2.8, 2.8], ry: 0.3 },
