@@ -22,7 +22,7 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { roomFlip, RoomSet, RoomFind, roomPropBoxes } from "./roomFinds";
 import { SoftBlanket, IndoorBedVillager } from "./BedRoutines";
-import { townExitSpot, townPlanBoxes, townPlanOf, townStairLift } from "./townPlans";
+import { townExitSpot, townPlanBoxes, townPlanOf, townStairLift, TOWER_ROOM_H } from "./townPlans";
 import { TownPlanArt } from "./townPlanArt";
 const CanvasTexture = THREE.CanvasTexture;
 const RepeatWrapping = THREE.RepeatWrapping;
@@ -31,7 +31,7 @@ const SRGBColorSpace = THREE.SRGBColorSpace;
 import { N64Person, type HumanLook, Humanoid, Flame } from "./actors";
 import { AshTraining143 } from "./ashTraining143";
 import { N64Foe } from "./n64";
-import { heightAt, vWorld, KEEP_Z, JAIL_Z, VX, VZ, TREE_HOME, TREE_TRUNK, TREE_HOUSE_H, TREE_HW, TREE_HD, TREE_DOOR, TREE_DECK_D } from "./field";
+import { heightAt, TREE_CEIL, vWorld, KEEP_Z, JAIL_Z, VX, VZ, TREE_HOME, TREE_TRUNK, TREE_HOUSE_H, TREE_HW, TREE_HD, TREE_DOOR, TREE_DECK_D } from "./field";
 import { live, gameClock, afterMeal } from "./live";
 import { shopLeafAngle, shopOuterAngle } from "./shopDoorCine";
 import { GEM_META, type GemId, playerMaxHp } from "../content";
@@ -578,21 +578,77 @@ export function interiorHalf(h) {
 	};
 }
 /** HOUSE_CAM_395: indoors the camera never leaves the room (no peeking out through a wall) and never rises above the ceiling. */
-export const COTTAGE_H = 4.5;
-export function clampHouseCam(cam) {
-	if (!live.house || live.house === "yours") return;
-	const hut = HOUSES.find((h) => h.id === live.house);
-	if (!hut || hut.kit !== "town") return;
+export const COTTAGE_H = 4.8;
+/** NUM-174: ceilings and their beams never fade. The camera stays below them through clampHouseCam, without raycasts. */
+export const CEILING_TAG = { ceiling: true, noCamHit: true, noCamFade: true };
+/** NUM-174: ordinary rooms are 4.8 m; big rooms and lofts are 6.2 m, leaving room for jumps and the camera. */
+export const BIG_H = 6.2;
+export const TOWER_H = TOWER_ROOM_H;
+export const HUGE_H = 7.2;
+/** Static room data, cached so the indoor camera and jump checks don't search every house each frame. */
+let indoorCache: { hut: (typeof HOUSES)[number]; c: number; hx: number; hz: number } | null = null;
+function indoorRoom(id) {
+	if (indoorCache && indoorCache.hut.id === id) return indoorCache;
+	const hut = HOUSES.find((h) => h.id === id);
+	if (!hut) return null;
 	const { hx, hz } = interiorHalf(hut);
+	indoorCache = { hut, c: roomCeilingH(hut), hx, hz };
+	return indoorCache;
+}
+/** Height of the ceiling above the room floor for every enterable interior (null = not a house interior). */
+export function interiorCeilingH(id) {
+	const room = indoorRoom(id);
+	return room ? room.c : null;
+}
+function roomCeilingH(hut: (typeof HOUSES)[number]): number {
+	const id = hut.id;
+	if (id === "yours") return TREE_CEIL - .08;
+	if (id === "sum-shrine") return 5.4;
+	if (id === "mill") return 5.08;
+	if (id === "keep-hall") return 4.2;
+	if (id === "jail") return 3.7;
 	const kind = hut.kind ?? "home";
-	const inx = hx - .3;
-	const inz = hz - .3;
+	if (kind === "eatery") return HUGE_H;
+	if (id === "inn" || id === "shop" || id === "ash" || kind === "inn" || kind === "shop" || kind === "dojo") return BIG_H;
+	return townPlanOf(id) === "tower" ? TOWER_H : COTTAGE_H;
+}
+/** World y of the room floor (the treehouse floor is up on its platform). */
+function roomFloorY(hut: (typeof HOUSES)[number]) {
+	if (hut.id === "yours") return heightAt(TREE_HOME.x, TREE_HOME.z) + TREE_HOUSE_H;
+	return heightAt(hut.x, hut.z);
+}
+export function interiorFloorY(id) {
+	const hut = indoorRoom(id)?.hut;
+	if (!hut) return 0;
+	return roomFloorY(hut);
+}
+/** NUM-174: the hero's head (about 1.75 m, hair included) never goes through a ceiling, even with a boosted jump. */
+export const HERO_HEAD_H = 1.75;
+export function indoorHeadLimit(id) {
+	const room = indoorRoom(id);
+	if (!room) return Infinity;
+	return roomFloorY(room.hut) + room.c - HERO_HEAD_H - 0.05;
+}
+export function clampHouseCam(cam) {
+	if (!live.house) return;
+	const room = indoorRoom(live.house);
+	if (!room) return;
+	const { hut, hx, hz, c } = room;
+	const inx = Math.max(0.6, hx - .3);
+	const inz = Math.max(0.6, hz - .3);
 	cam.position.x = Math.min(hut.x + inx, Math.max(hut.x - inx, cam.position.x));
 	cam.position.z = Math.min(hut.z + inz, Math.max(hut.z - inz, cam.position.z));
-	if (kind === "home" && hut.id !== "jail" && hut.id !== "keep-hall") {
-		const hh = townPlanOf(hut.id) === "tower" ? 5.2 : COTTAGE_H;
-		cam.position.y = Math.min(cam.position.y, heightAt(hut.x, hut.z) + hh - .4);
+	// The tree house and mill are round: keep the camera under their circular ceilings at the corners too.
+	if (hut.id === "yours" || hut.id === "mill") {
+		const r = hut.id === "yours" ? 5.15 : 3.15;
+		const dx = cam.position.x - hut.x, dz = cam.position.z - hut.z;
+		const d = Math.hypot(dx, dz);
+		if (d > r) {
+			cam.position.x = hut.x + dx / d * r;
+			cam.position.z = hut.z + dz / d * r;
+		}
 	}
+	cam.position.y = Math.min(cam.position.y, roomFloorY(hut) + c - .35);
 }
 export const EATERY_TABLES = [
 	{
@@ -2430,14 +2486,38 @@ function styleWallMap(st) {
 	if (st.tex === "planks") { const t = plankMap().clone(); t.repeat.set(2, 1); t.needsUpdate = true; return t; }
 	return worldTex(st.tex === "stone" ? "/game/world/stone.jpg" : "/game/world/plaster.jpg", 3, 1.4);
 }
-function RoomShell({ logs, children, big, tall, huge, openSouth, noTrim }) {
+function RoomShell({ logs, children, big, tall, huge, openSouth, noTrim, fit = null }) {
 	const st = useContext(RoomStyleCtx);
 	const sty = !logs && !huge && !big && !tall ? st : null;
 	const fmap = plankMap();
 	const wallMap = sty ? styleWallMap(sty) : null;
 	const wallCol = logs ? "#6a4628" : sty ? sty.wall : "#8a6a48";
 	const S = huge ? 2.85 : big ? 1.55 : 1;
-	const H = huge ? 7.2 : tall ? 5.2 : big ? 3.4 : COTTAGE_H;
+	const H = huge ? HUGE_H : tall ? TOWER_H : big ? BIG_H : COTTAGE_H;
+	// NUM-174: New Town rooms enclose their whole walkable area. Furniture (children) stays where it is.
+	if (fit) {
+		const wx = fit.hx + .2, wz = fit.hz + .2;
+		const ow = 2 * (wx + .2), od = 2 * (wz + .2);
+		const count = Math.max(5, Math.round(ow / 2.4));
+		const beams = Array.from({ length: count }, (_, i) => -fit.hx + (2 * fit.hx) * (i + 1) / (count + 1));
+		return _jsxs(_Fragment, { children: [
+			_jsxs("mesh", { position: [0, -.52, 0], receiveShadow: true, children: [_jsx("boxGeometry", { args: [Math.max(18.5, ow + 1), 1.15, Math.max(17.5, od + 1)] }), _jsx("meshStandardMaterial", { color: "#3a2414" })] }),
+			_jsxs("mesh", { position: [0, .08, 0], rotation: [-Math.PI / 2, 0, 0], receiveShadow: true, children: [_jsx("planeGeometry", { args: [ow, od] }), _jsx("meshStandardMaterial", { map: fmap, color: sty ? sty.floor : "#ffffff" })] }),
+			_jsxs("mesh", { position: [0, H, 0], rotation: [Math.PI / 2, 0, 0], userData: CEILING_TAG, children: [_jsx("planeGeometry", { args: [ow + .6, od + .6] }), _jsx("meshStandardMaterial", { map: fmap, color: "#8a5a34", side: 2 })] }),
+			...beams.map((bx) => _jsxs("mesh", { position: [bx, H - .14, 0], userData: CEILING_TAG, children: [_jsx("boxGeometry", { args: [.22, .26, 2 * wz] }), _jsx("meshStandardMaterial", { color: "#4a3220" })] }, "beam" + bx)),
+			_jsxs("mesh", { position: [0, H - .16, 0], userData: CEILING_TAG, children: [_jsx("boxGeometry", { args: [2 * wx, .3, .3] }), _jsx("meshStandardMaterial", { color: "#4a3220" })] }),
+			[
+			[0, wz, ow, .4],
+			[0, -wz, ow, .4],
+			[wx, 0, .4, od],
+			[-wx, 0, .4, od],
+			].map(([x, z, w, d], i) => _jsxs("mesh", { position: [x, H * .5, z], castShadow: true, children: [_jsx("boxGeometry", { args: [w, H, d] }), _jsx("meshStandardMaterial", { color: wallCol, map: wallMap })] }, i)),
+			!noTrim ? _jsx(RoomTrim326, { H, S: 1, sty, fit }) : null,
+			// Centered on the +z wall, where the town's exit spot already is.
+			_jsx(InnerDoor, { z: fit.hz - .04, scale: 1 }),
+			children
+		] });
+	}
 	return _jsxs(_Fragment, { children: [
 		_jsxs("mesh", {
 			position: [
@@ -2477,11 +2557,24 @@ function RoomShell({ logs, children, big, tall, huge, openSouth, noTrim }) {
 				0,
 				0
 			],
-			children: [_jsx("planeGeometry", { args: [12 * S, 11 * S] }), _jsx("meshStandardMaterial", { color: "#3a2a18", side: 2 })]
+			userData: CEILING_TAG,
+			children: [_jsx("planeGeometry", { args: [12.6 * S, 11.6 * S] }), _jsx("meshStandardMaterial", { map: fmap, color: "#8a5a34", side: 2 })]
 		}),
 		// HOUSE_CEIL_395: a high rafter ceiling: cross beams and a ridge beam so the roof reads tall from inside.
-		...(S === 1 && !huge ? [-4, -2, 0, 2, 4].map((bx) => _jsxs("mesh", { position: [bx, H - .14, 0], children: [_jsx("boxGeometry", { args: [.22, .26, 10.8] }), _jsx("meshStandardMaterial", { color: "#4a3220" })] }, `beam${bx}`)) : []),
+		// NUM-174: every room shell gets warm beams (big and huge rooms had none), scaled with the room.
+		...(huge ? [-12, -8, -4, 0, 4, 8, 12] : S > 1 ? [-6, -3, 0, 3, 6] : [-4, -2, 0, 2, 4]).map((bx) => _jsxs("mesh", { position: [bx, H - .14, 0], userData: CEILING_TAG, children: [_jsx("boxGeometry", { args: [.22, .26, 10.8 * S] }), _jsx("meshStandardMaterial", { color: "#4a3220" })] }, `beam${bx}`)),
+		_jsxs("mesh", { position: [0, H - .16, 0], userData: CEILING_TAG, children: [_jsx("boxGeometry", { args: [12 * S, .3, .3] }), _jsx("meshStandardMaterial", { color: "#4a3220" })] }),
 		logs ? _jsxs(_Fragment, { children: [
+			// Solid backing closes the gaps between log courses and beneath the ceiling.
+			...[
+				[0, 5.3 * S + H / 16, 12 * S + H / 4, .12],
+				[0, -5.3 * S - H / 16, 12 * S + H / 4, .12],
+				[5.8 * S + H / 16, 0, .12, 11 * S + H / 4],
+				[-5.8 * S - H / 16, 0, .12, 11 * S + H / 4],
+			].map(([x, z, w, d], i) => _jsxs("mesh", { position: [x, (H + .3) / 2, z], children: [
+				_jsx("boxGeometry", { args: [w, H + .3, d] }),
+				_jsx("meshStandardMaterial", { color: "#4e3420" })
+			] }, "log-back" + i)),
 			_jsx("group", {
 				position: [
 					0,
@@ -2624,17 +2717,17 @@ function RoomShell({ logs, children, big, tall, huge, openSouth, noTrim }) {
 	] });
 }
 /** HOUSE_TRIM_326: plain brown cottage rooms get a wainscot, rail, baseboard, a rug and warm window glow (decor only, no collision). */
-function RoomTrim326({ H, S = 1, sty = null }) {
+function RoomTrim326({ H, S = 1, sty = null, fit = null }) {
 	const wood = sty ? sty.base : "#4e3420", rail = sty ? sty.rail : "#6a4a28", plank = sty ? sty.plank : "#7a5632";
 	const rugCol = sty ? sty.rug : "#8a3a2e", curtainCol = sty ? sty.curtain : "#8a2e2a";
 	// S 1 = the plain cottage shell. S > 1 (Oakstead stall, Ash's hall, run 328): trim sits just inside the real inner wall faces,
 	// and the door wall is split so the wainscot never runs through the door.
-	const zIn = S === 1 ? 4.88 : 5.3 * S - 0.2 - 0.06, xIn = S === 1 ? 5.58 : 5.8 * S - 0.2 - 0.06;
-	const fw = S === 1 ? 11.2 : 12 * S - 1.0, sw = S === 1 ? 9.8 : 11 * S - 1.0;
+	const zIn = fit ? fit.hz - 0.06 : S === 1 ? 4.88 : 5.3 * S - 0.2 - 0.06, xIn = fit ? fit.hx - 0.06 : S === 1 ? 5.58 : 5.8 * S - 0.2 - 0.06;
+	const fw = fit ? 2 * xIn : S === 1 ? 11.2 : 12 * S - 1.0, sw = fit ? 2 * zIn : S === 1 ? 9.8 : 11 * S - 1.0;
 	const doorGap = 1.7;
 	const walls = [
 		{ p: [0, 0, -zIn], r: 0, w: fw, x: 0 },
-		...(S === 1 ? [{ p: [0, 0, zIn], r: Math.PI, w: fw, x: 0 }] : [-1, 1].map((sg) => ({ p: [sg * (doorGap / 2 + (fw / 2 - doorGap / 2) / 2), 0, zIn], r: Math.PI, w: fw / 2 - doorGap / 2, x: 0 }))),
+		...(S === 1 && !fit ? [{ p: [0, 0, zIn], r: Math.PI, w: fw, x: 0 }] : [-1, 1].map((sg) => ({ p: [sg * (doorGap / 2 + (fw / 2 - doorGap / 2) / 2), 0, zIn], r: Math.PI, w: fw / 2 - doorGap / 2, x: 0 }))),
 		{ p: [xIn, 0, 0], r: -Math.PI / 2, w: sw, x: 0 },
 		{ p: [-xIn, 0, 0], r: Math.PI / 2, w: sw, x: 0 },
 	];
@@ -2818,7 +2911,8 @@ function HouseInteriorInner({ id }) {
 						0,
 						0
 					],
-					children: [_jsx("planeGeometry", { args: [16.6, 35.4] }), _jsx("meshStandardMaterial", { color: "#2a241c" })]
+					userData: CEILING_TAG,
+					children: [_jsx("planeGeometry", { args: [16.6, 35.4] }), _jsx("meshStandardMaterial", { map: plankMap(), color: "#8a5a34", side: 2 })]
 				}),
 				[
 					[
@@ -3125,7 +3219,8 @@ function HouseInteriorInner({ id }) {
 					0,
 					0
 				],
-				children: [_jsx("circleGeometry", { args: [3.42, 20] }), _jsx("meshStandardMaterial", { color: "#3a2a18" })]
+				userData: CEILING_TAG,
+				children: [_jsx("circleGeometry", { args: [3.5, 20] }), _jsx("meshStandardMaterial", { map: plankMap(), color: "#8a5a34", side: 2 })]
 			}),
 			_jsx(InnerDoor, { z: 2.85 }),
 			_jsxs("mesh", {
@@ -3219,6 +3314,7 @@ function HouseInteriorInner({ id }) {
 		children: _jsxs(RoomShell, {
 			logs,
 			tall: townPlanOf(id) === "tower",
+			fit: id.startsWith("nt-") ? interiorHalf(hut) : null,
 			openSouth: id === "yours",
 			// Run 54: each cottage mirrors the shared furniture its own way and adds its own props and find (roomFinds.tsx).
 			children: [_jsxs("group", { scale: [roomFlip(id), 1, 1], children: [
@@ -3381,7 +3477,8 @@ function KeepHall({ hut, y }) {
 					0,
 					0
 				],
-				children: [_jsx("planeGeometry", { args: [14.4, 12.6] }), _jsx("meshStandardMaterial", { color: "#4a4844" })]
+				userData: CEILING_TAG,
+				children: [_jsx("planeGeometry", { args: [14.4, 12.6] }), _jsx("meshStandardMaterial", { map: plankMap(), color: "#8a5a34", side: 2 })]
 			}),
 			[
 				[
@@ -4146,7 +4243,7 @@ function InnInterior({ hut, y }) {
 						2.25,
 						.2
 					],
-					chain: .85
+					chain: BIG_H - 2.58
 				}),
 				_jsx("pointLight", {
 					position: [
@@ -6119,10 +6216,16 @@ function JailCell({ hut, y }: { hut: (typeof HOUSES)[number]; y: number }) {
         <planeGeometry args={[10.2, 9.4]} />
         <meshStandardMaterial color="#4a4640" />
       </mesh>
-      <mesh position={[0, 3.7, 0]} rotation={[Math.PI / 2, 0, 0]}>
+      <mesh position={[0, 3.7, 0]} rotation={[Math.PI / 2, 0, 0]} userData={CEILING_TAG}>
         <planeGeometry args={[10.4, 9.6]} />
-        <meshStandardMaterial color="#2a2620" />
+        <meshStandardMaterial map={plankMap()} color="#8a5a34" side={2} />
       </mesh>
+      {[-3, 0, 3].map((bz) => (
+        <mesh key={`jb${bz}`} position={[0, 3.56, bz]} userData={CEILING_TAG}>
+          <boxGeometry args={[10.2, 0.26, 0.24]} />
+          <meshStandardMaterial color="#4a3220" />
+        </mesh>
+      ))}
       {[
         [0, 4.7, 10.4, 0.4],
         [0, -4.7, 10.4, 0.4],
