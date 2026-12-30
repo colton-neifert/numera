@@ -1,11 +1,12 @@
 /** NUM-240: visual-only jump arms. The controller still launches the hero immediately. */
 import * as THREE from "three";
 
-export const JUMP_WINDUP_S = 0.055;
-export const JUMP_RISE_END_S = 0.125;
-export const JUMP_HOLD_END_S = 0.22;
-export const JUMP_SETTLE_END_S = 0.5;
-export const JUMP_LAND_S = 0.26;
+// A normal jump reaches its apex after about 0.26 s and lands after about 0.52 s.
+export const JUMP_WINDUP_S = 0.025;
+export const JUMP_RISE_END_S = 0.095;
+export const JUMP_HOLD_END_S = 0.16;
+export const JUMP_SETTLE_END_S = 0.34;
+export const JUMP_LAND_S = 0.10;
 
 export type JumpArmPhase = "idle" | "windup" | "up" | "air" | "land" | "crouch";
 export type JumpArmState = {
@@ -52,7 +53,8 @@ const AIR = { arm: 0.28, out: 0.52, elbow: 0.38 };
 const LAND = { arm: 0.02, out: 0.08, elbow: 0.08 };
 
 export function stepJumpArms(s: JumpArmState, i: JumpArmInput): JumpArmState {
-  const dt = Number.isFinite(i.dt) ? Math.max(0, Math.min(i.dt, 0.05)) : 0;
+  // The animation only follows the physics; use the elapsed time so slow frames do not leave it behind.
+  const dt = Number.isFinite(i.dt) ? Math.max(0, i.dt) : 0;
   if (i.blocked) {
     s.phase = "idle";
     s.t = 0;
@@ -72,7 +74,12 @@ export function stepJumpArms(s: JumpArmState, i: JumpArmInput): JumpArmState {
     s.phase = "windup";
     s.t = 0; // Always show the wind-up on the first frame, even at a low frame rate.
   } else if (!i.grounded) {
-    if (s.phase === "windup" || s.phase === "up" || s.phase === "air") s.t += dt;
+    if (s.phase === "windup" || s.phase === "up" || s.phase === "air") {
+      s.t += dt;
+      // Short hops and uphill landings: lower the arms as soon as the hero starts to fall.
+      if (i.airVy < -2) s.t = Math.max(s.t, JUMP_SETTLE_END_S);
+      else if (i.airVy < 0) s.t = Math.max(s.t, JUMP_HOLD_END_S + (JUMP_SETTLE_END_S - JUMP_HOLD_END_S) * (-i.airVy / 2));
+    }
     else {
       s.phase = "idle";
       s.weight = 0;
@@ -80,10 +87,12 @@ export function stepJumpArms(s: JumpArmState, i: JumpArmInput): JumpArmState {
   } else if (s.phase === "windup" || s.phase === "up" || s.phase === "air") {
     s.phase = "land";
     s.t = 0;
-    s.landArm = s.arm;
-    s.landOut = s.out;
-    s.landElbow = s.elbow;
-    s.landWeight = s.weight;
+    // Even an early landing releases the jump pose immediately.
+    s.landArm = LAND.arm;
+    s.landOut = LAND.out;
+    s.landElbow = LAND.elbow;
+    s.landWeight = 0;
+    s.phase = "idle";
   } else if (s.phase === "land") {
     s.t += dt;
     if (s.t >= JUMP_LAND_S) s.phase = "idle";
@@ -114,7 +123,8 @@ export function stepJumpArms(s: JumpArmState, i: JumpArmInput): JumpArmState {
       s.out = mix(UP.out, AIR.out, k);
       s.elbow = mix(UP.elbow, AIR.elbow, k);
     }
-    s.weight = 1;
+    // Hand control back to the normal walking/running animation before touchdown.
+    s.weight = 1 - smooth(JUMP_SETTLE_END_S, 0.42, t);
   } else if (s.phase === "crouch") {
     s.arm = DOWN.arm; s.out = DOWN.out; s.elbow = DOWN.elbow;
     s.weight = 1;
