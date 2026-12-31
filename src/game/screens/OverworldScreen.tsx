@@ -58,6 +58,7 @@ import { toggleBigDaddy } from "../world3d/bigDaddy";
 import { bazaarChoose, bazaarLeave, bazaarPick, bazaarStock } from "../world3d/castleYard";
 import { WareBoard, WareRow, WareSlot } from "../components/ShopBoard";
 import { TraderBoard } from "../components/TraderBoard";
+import { HERO_HOME_SPAWN } from "../world3d/newTownRules";
 import { KEEP_Z, MOAT_IN, POND, TREE_HOME, heightAt, SNOW_AT, VX, VZ, waterSoundAt } from "../world3d/field";
 import { hiddenMood } from "../world3d/hidden";
 import { pickTableIndex, TOWN_PARTY, HOUSES } from "../world3d/house";
@@ -3202,7 +3203,7 @@ export function OverworldScreen() {
           <div className="mb-2 flex max-h-[68vh] w-52 flex-col overflow-hidden rounded-md border border-[#3aa0ff] bg-black text-white">
             <p className="shrink-0 px-2 pt-2 text-[10px] tracking-[0.16em] text-[#6ad0e8] uppercase">Cheats</p>
             <div className="overflow-y-auto px-2 pb-2">
-              <button type="button" className="talk-pick" onClick={() => { useGame.getState().enterWorld("meadow"); live.house = "yours"; live.warpTo = { x: TREE_HOME.x, z: TREE_HOME.z }; }}>
+              <button type="button" className="talk-pick" onClick={() => { useGame.getState().enterWorld("meadow"); live.house = null; live.warpTo = { x: HERO_HOME_SPAWN.x, z: HERO_HOME_SPAWN.z }; live.yaw = HERO_HOME_SPAWN.yaw; }}>
                 Home
               </button>
               <button type="button" className="talk-pick" onClick={() => {

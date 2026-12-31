@@ -3,10 +3,10 @@
  * - Unique sculpted kid design (big head, rounder face, expressive big eyes, short legs, thin arms,
  *   tousled chestnut-auburn hair with cowlick, forest-teal vest over cream shirt, sunset-amber neckerchief,
  *   slate-brown shorts, cuffed leather boots, belt pouch, kid-sized sword).
- * - Voiced in-engine play cutscene (racing & playing tag across Alderhaven green).
+ * - Voiced in-engine play cutscene (racing & playing tag across New Town green).
  * - Organic, non-robotic companion AI (loose drifting offset, varied pace, smooth accel/decel with overshoot/lag,
  *   idle fidgets, varied sword swings with different angles/timing).
- * - Mom-goodbye beat after helping fight monsters, then returns home to Alderhaven as a village friend.
+ * - Mom-goodbye beat after helping fight monsters, then returns home to New Town as a village friend.
  */
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame } from "@react-three/fiber";
@@ -14,6 +14,7 @@ import * as THREE from "three";
 import { heightAt as terrainHeightAt } from "./field";
 import { ISLAND_ON } from "./island/islandShape";
 import { ALDERHAVEN } from "./alderhavenRules";
+import { inTown } from "./newTownRules";
 import { live } from "./live";
 import { useGame } from "../store";
 import { sfx } from "../audio";
@@ -206,7 +207,7 @@ export function BestFriend({ worldId, collide, paused }: Props) {
     const stage = friendStageFromQuests(useGame.getState().quests);
 
     // Visibility:
-    // - Stage 0 & 2: Milo lives in Alderhaven (meadow overworld, outdoors)
+    // - Stage 0 & 2: Milo lives in New Town (meadow overworld, outdoors)
     // - Stage 1 (companion): Milo follows the hero in any outdoor world (hidden indoors)
     const visible = !live.house && (stage === 1 || worldId === "meadow");
     g.visible = visible;
@@ -441,10 +442,10 @@ export function BestFriend({ worldId, collide, paused }: Props) {
 
       // Check if Milo's mom-goodbye beat should trigger:
       // Either after helping defeat BATTLES_BEFORE_MOM monsters once combat calms,
-      // OR when returning to Alderhaven village after helping in at least 1 battle!
+      // OR when returning to New Town village after helping in at least 1 battle!
       const fights = friendFightsFromQuests(gState.quests);
       const returnedToVillageAfterBattle =
-        fights >= 1 && worldId === "meadow" && Math.hypot(live.x - ALDERHAVEN.x, live.z - ALDERHAVEN.z) < ALDERHAVEN.r && !targetFoe;
+        fights >= 1 && worldId === "meadow" && inTown(live.x, live.z) && !targetFoe;
       if ((friendLive.goodbyePending || fights >= BATTLES_BEFORE_MOM || returnedToVillageAfterBattle) && !targetFoe) {
         combatCalmT.current += dt;
         if (combatCalmT.current > 1.3 && !live.talking && !live.cine) {
@@ -573,7 +574,7 @@ export function BestFriend({ worldId, collide, paused }: Props) {
         activeSpeed = step.speed;
       }
     } else if (stage === 2 && friendLive.walkingHome) {
-      // Jogging back home to Alderhaven after mom-goodbye!
+      // Jogging back home to New Town after mom-goodbye!
       swordDrawn.current = false;
       const dx = FRIEND_HOME.x - st.x;
       const dz = FRIEND_HOME.z - st.z;
@@ -597,7 +598,7 @@ export function BestFriend({ worldId, collide, paused }: Props) {
         activeSpeed = sp;
       }
     } else {
-      // Stage 0 (waiting in Alderhaven) or Stage 2 (at home in Alderhaven)
+      // Stage 0 (waiting in New Town) or Stage 2 (at home in New Town)
       swordDrawn.current = false;
       st.vx = 0;
       st.vz = 0;

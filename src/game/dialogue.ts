@@ -2486,7 +2486,7 @@ export const NPCS: NpcDef[] = distinctLooks([...NPCS_RAW, ...sceneNpcs(L)]).map(
   });
 }
 
-// NUM-249: Milo — the young hero's best friend in Alderhaven (rendered by BestFriend.tsx).
+// NUM-249: Milo — the young hero's best friend in New Town (rendered by BestFriend.tsx).
 NPCS.push({
   id: FRIEND_ID,
   name: FRIEND_NAME,

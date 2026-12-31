@@ -4,6 +4,7 @@
 import { useGame } from "../store";
 import { playClip } from "../audio";
 import { live } from "./live";
+import { inTown } from "./newTownRules";
 import { NO_BOOK } from "./storybookCine";
 import {
   BATTLES_BEFORE_MOM,
@@ -111,8 +112,8 @@ export function getFriendStage(): FriendStage {
 export function startFriendCine(kind: FriendCineKind): boolean {
   if (live.cine && live.cine.kind !== "friend") return false;
   const shots = kind === "play" ? FRIEND_PLAY_SHOTS : FRIEND_GOODBYE_SHOTS;
-  // The play cutscene always uses the open plaza beside Milo's home in Alderhaven.
-  const atHome = kind === "play" && !live.house && Math.hypot(live.x - FRIEND_HOME.x, live.z - FRIEND_HOME.z) < 86;
+  // The play cutscene always uses the open grass beside Milo's home in New Town.
+  const atHome = kind === "play" && !live.house && inTown(live.x, live.z);
   friendLive.cine = {
     kind,
     shots,
@@ -142,7 +143,7 @@ export function finishFriendCine(): void {
     g.setQuest(FRIEND_QUEST_KEY, 2);
     friendLive.goodbyePending = false;
     friendLive.walkingHome = true;
-    live.hint = `${FRIEND_NAME} headed home to Alderhaven. You can still visit and chat with him anytime!`;
+    live.hint = `${FRIEND_NAME} headed home to New Town. You can still visit and chat with him anytime!`;
   }
 }
 

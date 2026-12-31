@@ -1,4 +1,5 @@
 import { live } from "./world3d/live";
+import { FRIEND_QUEST_KEY } from "./world3d/bestFriendRules";
 import type { GemId } from "./content";
 import { useGame } from "./store";
 import { foundPip, nextTemple, TEMPLE_COUNT, TEMPLE_NAME, TEMPLE_WHERE, templesCleared } from "./templePlan";
@@ -18,7 +19,9 @@ export function nextStep(s: {
   const met = s.metNpcs;
   const cleared = s.worldsCleared;
   if (!met.includes("oak-note") && !s.hasSword) {
-    return "A note is pinned to a tree. Walk up and talk to read it.";
+    return (useGame.getState().quests?.[FRIEND_QUEST_KEY] ?? 0) === 0
+      ? "You're home in New Town. Say hello to Milo, just outside Grandpa and Mom's house!"
+      : "Explore New Town and play knee ball. When you're ready, Ash in Oakstead can give you a sword.";
   }
   if (!s.hasSword) {
     return "Ash in the paddock hall will put a blade in your hand. Or walk the keep road — a lone cedar hides a chest.";

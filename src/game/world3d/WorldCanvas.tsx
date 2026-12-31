@@ -383,6 +383,7 @@ import { NEW_TOWN, collideNewTown } from "./newTownRules";
 import { collideDuskspireCastle, nearDuskspireDoor, nearSoundFerry, DUSKSPIRE } from "./duskspireCastleRules";
 let duskspireReturn = false;
 import { collideAlderhaven, ALDERHAVEN_NPCS, alderhavenInteract } from "./alderhavenRules";
+import { HERO_HOME_SPAWN } from "./newTownRules";
 import { collideRegions, stepRegions } from "./greatRegions";
 import { collideRidge, watchRidgeGate } from "./ridgeData";
 import { CASTLE, FIELD_LEDGES_ACTIVE } from "./openWorld";
@@ -3088,6 +3089,16 @@ function Player({
     live.z = p.z;
     live.y = heightAt(p.x, p.z);
     live.yaw = worldId === "meadow" ? Math.PI : 0;
+    if (worldId === "meadow" && p.x === HERO_HOME_SPAWN.x && p.z === HERO_HOME_SPAWN.z) {
+      live.yaw = HERO_HOME_SPAWN.yaw;
+      orbit.current = 0;
+      camera.position.set(
+        p.x + Math.sin(live.yaw) * 5.8,
+        heightAt(p.x, p.z) + 2.72,
+        p.z + Math.cos(live.yaw) * 5.8,
+      );
+      camera.lookAt(p.x, heightAt(p.x, p.z) + 1.2, p.z);
+    }
     live.speed = 0;
     live.vx = 0;
     live.house = null;
@@ -3390,8 +3401,8 @@ function Player({
       useGame.getState().healAll();
       sfx.respawn();
       if (worldId !== "meadow") {
-        useGame.setState({ screen: "overworld", currentWorld: "meadow", resumeAt: { x: 14, y: -58 }, lastResult: null });
-      } else live.warpTo = { ...vPull(14, -58) };
+        useGame.setState({ screen: "overworld", currentWorld: "meadow", resumeAt: { x: HERO_HOME_SPAWN.x, y: HERO_HOME_SPAWN.z }, lastResult: null });
+      } else { live.warpTo = { x: HERO_HOME_SPAWN.x, z: HERO_HOME_SPAWN.z }; live.yaw = HERO_HOME_SPAWN.yaw; }
     }
     if (live.passedOut) {
       // Run 515 TAUNT (Kal t1438u): the faint pose holds (before the fade) while a soldier leans in and yells, at most 4 s
@@ -3410,8 +3421,8 @@ function Player({
         // From a temple, warpTo would be eaten by this (temple) frame before the meadow mounts, which then fell back
         // to the square (2,-130). The meadow mount honours resumeAt (spawnOnField) instead.
         if (worldId !== "meadow") {
-          useGame.setState({ screen: "overworld", currentWorld: "meadow", resumeAt: { x: 14, y: -58 }, lastResult: null });
-        } else live.warpTo = { ...vPull(14, -58) };
+          useGame.setState({ screen: "overworld", currentWorld: "meadow", resumeAt: { x: HERO_HOME_SPAWN.x, y: HERO_HOME_SPAWN.z }, lastResult: null });
+        } else { live.warpTo = { x: HERO_HOME_SPAWN.x, z: HERO_HOME_SPAWN.z }; live.yaw = HERO_HOME_SPAWN.yaw; }
       }
     } else if (live.wakeHome) {
       live.wakeT += dt;

@@ -59,7 +59,7 @@ export function askClue(raw: string, s: HintSnap): string {
 
   if (has(q, "sword", "blade", "weapon", "b button")) {
     if (s.hasSword) return "You already carry it. B swings. Hold B, then let go, for a spin.";
-    if (!s.metNpcs.includes("oak-note")) return "Something is pinned to a tree near where you woke. Read it first.";
+    if (!s.metNpcs.includes("oak-note")) return "Enjoy New Town with your friends first. When you want a sword, visit Ash at his hall in Oakstead.";
     return "Ash in the paddock hall will hand you one. Or follow the keep road to a lone cedar and open the chest.";
   }
 
@@ -245,7 +245,7 @@ function trailClue(s: HintSnap): string | null {
 }
 
 function nextClue(s: HintSnap): string {
-  if (!s.metNpcs.includes("oak-note") && !s.hasSword) return "Start with words on a tree, not with a fight.";
+  if (!s.metNpcs.includes("oak-note") && !s.hasSword) return "Start by exploring New Town and talking to Milo, outside your home.";
   if (!s.hasSword) return "The first blade is not in a house. It is under a tree in the field.";
   // Brief 20 phase 3: nobody leaves Oakstead without a sword AND a shield.
   if (!s.hasShield && !leaveExempt(s)) return "Ash gives a shield after his lesson. Swing three times, then hold V for a big spin. Nobody leaves Oakstead without both.";

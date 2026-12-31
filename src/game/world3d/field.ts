@@ -13,7 +13,7 @@ import { ISLE_MOUTH, ISLE_MOUTH_FLOOR, ISLE_OLDROOT_PATH, ISLE_OLDROOT_PATH_HALF
 import { CAVE_AT, CAVE_FLOOR } from "./realms";
 import { remapIsleSave } from "./isleSave";
 import type { WorldId } from "../types";
-import { KNEEBALL_FIELD, TOWN_HOUSES, houseBounds } from "./newTownRules";
+import { KNEEBALL_FIELD, TOWN_HOUSES, HERO_HOME_SPAWN, houseBounds } from "./newTownRules";
 import { LEVELS } from "../phaser/levels";
 import { live } from "./live";
 import { gradeScatterTerrain } from "./oakScatterGrade";
@@ -3057,8 +3057,11 @@ export function spawnOnField(
         return { x: resume.x, z: resume.y };
       }
     }
-    // Run 148 FOREST_POCKET: new games (and unreadable resumes) start in the home wood, below the tree-house ladder.
-    return { x: TREE_LADDER.x, z: TREE_LADDER.z + 2.2 };
+    if (resume && resume.x === HERO_HOME_SPAWN.x && resume.y === HERO_HOME_SPAWN.z) {
+      return { x: HERO_HOME_SPAWN.x, z: HERO_HOME_SPAWN.z };
+    }
+    // NUM-236: new games (and unreadable resumes) start outside Grandpa and Mom's house in New Town.
+    return { x: HERO_HOME_SPAWN.x, z: HERO_HOME_SPAWN.z };
   }
   if (resume && Number.isFinite(resume.x) && Number.isFinite(resume.y) && Math.abs(resume.x) < 15000 && Math.abs(resume.y) < 16000) {
     if (isDungeon(world)) return clampResumeToRooms(world, resume.x, resume.y);

@@ -13,6 +13,7 @@ import { fieldHeight, pathU, standingInWater, SNOW_AT, VX, VZ, VR } from "../wor
 import { HUB_EXITS, hubSignSpot } from "../world3d/fieldHub";
 import { useGame } from "../store";
 import { ASH_HALL, ashHallGuideOn } from "../townKit";
+import { FRIEND_HOME, FRIEND_NAME, FRIEND_QUEST_KEY } from "../world3d/bestFriendRules";
 import { CITY, CITY_R, CITY_NAME, GATES, PLAZA_R } from "../world3d/cityShape";
 import { ISLAND_ON, SEA_Y, coastQ, coreKeep, snowAllowed, volcanoW } from "../world3d/island/islandShape";
 import { climateAt } from "../world3d/island/climate";
@@ -441,8 +442,11 @@ function drawMap(g: CanvasRenderingContext2D, s: number) {
   }
   // NUM-88: until he has the sword AND the shield, Ash's Hall is a gold pin (or a rim arrow pointing to it).
   if (surface && ashHallGuideOn(useGame.getState())) {
-    const mx = s / 2 + (ASH_HALL.x - px) * sc;
-    const mz = s / 2 + (ASH_HALL.z - pz) * sc;
+    const firstGoalMilo = (useGame.getState().quests?.[FRIEND_QUEST_KEY] ?? 0) === 0;
+    const goalX = firstGoalMilo ? FRIEND_HOME.x : ASH_HALL.x;
+    const goalZ = firstGoalMilo ? FRIEND_HOME.z : ASH_HALL.z;
+    const mx = s / 2 + (goalX - px) * sc;
+    const mz = s / 2 + (goalZ - pz) * sc;
     const dx = mx - s / 2, dz = mz - s / 2;
     const rim = s / 2 - 12;
     const d = Math.hypot(dx, dz);
@@ -461,7 +465,7 @@ function drawMap(g: CanvasRenderingContext2D, s: number) {
       g.fill();
       g.stroke();
       g.font = "bold " + Math.max(9, Math.round(s * 0.06)) + "px sans-serif";
-      drawLabel(g, s, "Ash", mx, mz - s * 0.065, 0.98);
+      drawLabel(g, s, firstGoalMilo ? FRIEND_NAME : "Ash", mx, mz - s * 0.065, 0.98);
     } else {
       const ux = dx / d, uz = dz / d;
       const ax = s / 2 + ux * rim, az = s / 2 + uz * rim;

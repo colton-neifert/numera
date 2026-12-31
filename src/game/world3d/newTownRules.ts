@@ -70,7 +70,7 @@ export const DOOR_W = 1.5;
  * (Oakstead footprints are about 11-17 m by 10-15 m).
  */
 export const TOWN_HOUSES: TownHouse[] = [
-  { id: "nt-lshape", name: "L-shaped house", shape: "lshape", x: 262, z: 404, w: 24, d: 15, h: 4.6, door: "+z", wall: "#efe3c8", roof: "#9a4a34" },
+  { id: "nt-lshape", name: "Grandpa and Mom's House", shape: "lshape", x: 262, z: 404, w: 24, d: 15, h: 4.6, door: "+z", wall: "#efe3c8", roof: "#9a4a34" },
   { id: "nt-tall", name: "Tall house", shape: "twostorey", x: 290, z: 384, w: 18, d: 16, h: 8.2, door: "+z", wall: "#e6dcc6", roof: "#5d6b78" },
   { id: "nt-long", name: "Long low house", shape: "longlow", x: 372, z: 432, w: 30, d: 13, h: 4.0, door: "-x", wall: "#efe3c8", roof: "#8a5a36" },
   { id: "nt-tower", name: "Round tower house", shape: "tower", x: 250, z: 470, w: 16, d: 16, h: 11, door: "+x", wall: "#b9b3a6", roof: "#4f5f6e" },
@@ -114,6 +114,16 @@ export function doorSpot(h: TownHouse) {
   const half = f.x !== 0 ? h.w / 2 : h.d / 2;
   return { x: h.x + f.x * half, z: h.z + f.z * half };
 }
+
+/** NUM-236: the hero's family home in New Town. New games and home respawns start outside its front door. */
+export const HERO_HOME_HOUSE = TOWN_HOUSES.find((h) => h.id === "nt-lshape")!;
+export const HERO_HOME_SPAWN = (() => {
+  const d = doorSpot(HERO_HOME_HOUSE);
+  const f = sideDir(HERO_HOME_HOUSE.door);
+  const x = d.x + f.x * 3.5;
+  const z = d.z + f.z * 3.5;
+  return { x, z, yaw: Math.atan2(-(NEW_TOWN.x - x), -(NEW_TOWN.z - z)) };
+})();
 
 /** Distance from the centre to a new town door. The town's w and d are world axes, not rotated dimensions. */
 export function newTownDoorDistance(h: { id?: string }): number | undefined {

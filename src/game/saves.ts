@@ -24,6 +24,7 @@ import { GLADES, inDeepZone } from "./world3d/deepShape";
 import { inMarketZone } from "./world3d/marketShape";
 import { remapIsleSave } from "./world3d/isleSave";
 import { ISLAND_ON } from "./world3d/island/islandShape";
+import { HERO_HOME_SPAWN } from "./world3d/newTownRules";
 import { RIDE_AT, clampPlayable, heightAt, moatRing, onDrawbridge, spawnOnField, standingInWater, vPull } from "./world3d/field";
 
 export type SaveData = {
@@ -658,7 +659,11 @@ export function startNew(i: number, name: string, grade: GradeBand, _legacyGende
     live.x = sp.x;
     live.z = sp.z;
     live.y = standY(heightAt, sp.x, sp.z);
-    live.yaw = Math.PI;
+    live.yaw = HERO_HOME_SPAWN.yaw;
+    live.realm = "surface";
+    live.realmName = "";
+    live.spawnAt = null;
+    live.warpTo = null;
     live.grounded = true;
     live.speed = 0;
   }

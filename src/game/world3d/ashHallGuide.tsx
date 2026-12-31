@@ -3,7 +3,8 @@ import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useGame } from "../store";
 import { ASH_HALL, ashHallGuideOn } from "../townKit";
-import { heightAt, TREE_LADDER } from "./field";
+import { heightAt } from "./field";
+import { HERO_HOME_SPAWN } from "./newTownRules";
 import { lamb } from "./mats";
 import { useDisposable } from "./useDisposable";
 
@@ -15,7 +16,7 @@ import { useDisposable } from "./useDisposable";
  *  - a gold pin (or a rim arrow when it is off the map window) on the minimap (Minimap.tsx).
  * About 7 draw calls, no lights, nothing allocated per frame; all of it goes away once he has both.
  */
-export const ASH_SIGN = { x: TREE_LADDER.x + 2.4, z: TREE_LADDER.z + 3.8 } as const;
+export const ASH_SIGN = { x: HERO_HOME_SPAWN.x - 3.2, z: HERO_HOME_SPAWN.z + 2.5 } as const;
 /** The beacon rises from the hall itself (lot centre, behind the steps). */
 export const ASH_BEACON = { x: ASH_HALL.x, z: ASH_HALL.z - 7.3 } as const;
 export const ASH_LANTERN = { x: ASH_HALL.x - 2.3, z: ASH_HALL.z + 7.4 } as const;

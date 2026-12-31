@@ -103,10 +103,10 @@ test("Milo story stages and cutscene shots are properly defined", () => {
   }
 });
 
-test("Milo and his play area are on open ground in Alderhaven", () => {
+test("Milo and his play area are on open ground in New Town", () => {
   const probe = String.raw`
 globalThis.window={location:{search:"?island=1"},localStorage:{getItem:()=>null,setItem(){}},addEventListener(){}};globalThis.localStorage=window.localStorage;console.warn=()=>{};
-const A = await import("./src/game/world3d/alderhavenRules.ts");
+const A = await import("./src/game/world3d/newTownRules.ts"); const V = await import("./src/game/world3d/newTownFolk.ts");
 const F = await import("./src/game/world3d/bestFriendRules.ts");
 const W = await import("./src/game/world3d/field.ts");
 const ox = F.FRIEND_HOME.x - 1.8, oz = F.FRIEND_HOME.z + 0.6;
@@ -114,9 +114,10 @@ const bad = [];
 for (let dx = -3; dx <= 10; dx += 0.5) {
   for (let dz = -8; dz <= 3; dz += 0.5) {
     const x = ox + dx, z = oz + dz;
-    if (Math.hypot(x - A.ALDERHAVEN.x, z - A.ALDERHAVEN.z) >= A.ALDERHAVEN.r ||
-        A.collideAlderhaven(x, z) || W.standingInWater(x, z) ||
-        A.ALDERHAVEN_NPCS.some(n => Math.hypot(x - n.x, z - n.z) < 3)) bad.push([x, z]);
+    if (!A.inTown(x, z) ||
+        A.collideNewTown(x, z) || W.standingInWater(x, z) ||
+        A.TOWN_TREES.some(t => Math.hypot(x - t.x, z - t.z) < 2 * t.s) ||
+        V.TOWN_VILLAGERS.some(n => Math.hypot(x - n.day[0].x, z - n.day[0].z) < 3)) bad.push([x, z]);
   }
 }
 console.log(JSON.stringify({bad, home:F.FRIEND_HOME, h:W.heightAt(F.FRIEND_HOME.x,F.FRIEND_HOME.z)}));
@@ -124,4 +125,29 @@ console.log(JSON.stringify({bad, home:F.FRIEND_HOME, h:W.heightAt(F.FRIEND_HOME.
   const raw = execFileSync(process.execPath, ["--import", "./scripts/_tsregister.mjs", "--input-type=module", "-e", probe], {cwd:process.cwd(),encoding:"utf8"});
   const result = JSON.parse(raw.trim().split("\n").pop());
   assert.deepEqual(result.bad, []);
+});
+
+test("new game starts outside the family home in New Town", () => {
+  const source = fs.readFileSync("src/game/saves.ts", "utf8");
+  const probe = [
+    'globalThis.window={location:{search:"?island=1"},localStorage:{getItem:()=>null,setItem(){}},addEventListener(){}};globalThis.localStorage=window.localStorage;console.warn=()=>{};',
+    'const T=await import("./src/game/world3d/newTownRules.ts");',
+    'const W=await import("./src/game/world3d/field.ts");',
+    'const S=await import("./src/game/world3d/isleSave.ts");',
+    'const p=W.spawnOnField("meadow",null);',
+    'const d=T.doorSpot(T.HERO_HOME_HOUSE);',
+    'const yaw=T.HERO_HOME_SPAWN.yaw;',
+    'console.log(JSON.stringify({p,inTown:T.inTown(p.x,p.z),blocked:Boolean(T.collideNewTown(p.x,p.z)),water:W.standingInWater(p.x,p.z),remap:S.remapIsleSave(p.x,p.z),door:Math.hypot(p.x-d.x,p.z-d.z),toward:(T.NEW_TOWN.x-p.x)*-Math.sin(yaw)+(T.NEW_TOWN.z-p.z)*-Math.cos(yaw),home:W.spawnOnField("meadow",{x:p.x,y:p.z}),old:W.spawnOnField("meadow",{x:0,y:-120})}));'
+  ].join("\n");
+  const raw = execFileSync(process.execPath, ["--import", "./scripts/_tsregister.mjs", "--input-type=module", "-e", probe], {cwd:process.cwd(),encoding:"utf8"});
+  const r = JSON.parse(raw.trim().split("\n").pop());
+  assert.equal(r.inTown, true);
+  assert.equal(r.blocked, false);
+  assert.equal(r.water, false);
+  assert.equal(r.remap, null);
+  assert.ok(r.door >= 2 && r.door <= 5);
+  assert.ok(r.toward > 0);
+  assert.deepEqual(r.home, r.p);
+  assert.deepEqual(r.old, { x: 0, z: -120 });
+  assert.match(source, /live\.yaw = HERO_HOME_SPAWN\.yaw/);
 });
