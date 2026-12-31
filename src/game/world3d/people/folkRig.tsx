@@ -714,6 +714,7 @@ function glassesGeo() {
 /* ------------------------------------------------------------------ the builder */
 type Built = { geos: Partial<Record<Mat, THREE.BufferGeometry>>; rest: THREE.Vector3[]; soleY: number; mouthRel: THREE.Vector3 };
 const CACHE = new Map<string, Built>();
+const FOLK_WIDTH = 1.15, FOLK_DEPTH = 1.1;
 
 export function buildFolk(s: FolkSpec): Built {
   const hit = CACHE.get(s.key);
@@ -1182,6 +1183,28 @@ export function buildFolk(s: FolkSpec): Built {
     g.setAttribute("skinWeight", new THREE.BufferAttribute(sw, 4));
     g.setIndex(new THREE.BufferAttribute(idx, 1));
     geos[m] = g;
+  }
+  // NUM-255 (Kal): match the fuller teen hero (AGE_BUILD.teen) at the same height. Apply one horizontal transform
+  // to the body, clothes, accessories and bones so every seam and clothing layer stays together. Y, heads and faces
+  // stay unchanged; kids keep their own larger heads and shorter legs.
+  const bodyJoints: number[] = [J.root, J.torso, J.skirt, J.armL, J.armR, J.foreL, J.foreR, J.handL, J.handR, J.openL, J.openR, J.fistL, J.fistR, J.legL, J.legR, J.shinL, J.shinR, J.footL, J.footR];
+  const isBody = new Set(bodyJoints);
+  for (const g of Object.values(geos)) {
+    if (!g) continue;
+    const pos = g.getAttribute("position"), nor = g.getAttribute("normal"), idx = g.getAttribute("skinIndex");
+    for (let k = 0; k < pos.count; k++) {
+      if (!isBody.has(idx.getX(k))) continue;
+      pos.setX(k, pos.getX(k) * FOLK_WIDTH);
+      pos.setZ(k, pos.getZ(k) * FOLK_DEPTH);
+      const nx = nor.getX(k) / FOLK_WIDTH, ny = nor.getY(k), nz = nor.getZ(k) / FOLK_DEPTH;
+      const len = Math.hypot(nx, ny, nz) || 1;
+      nor.setXYZ(k, nx / len, ny / len, nz / len);
+    }
+  }
+  for (const j of bodyJoints) {
+    if (j === J.root) continue;
+    rest[j]!.x *= FOLK_WIDTH;
+    rest[j]!.z *= FOLK_DEPTH;
   }
   for (const p of parts) if (p.g !== G.head) p.g.dispose();
   const built: Built = { geos, rest, soleY: Number.isFinite(soleY) ? soleY : 0, mouthRel: rest[J.mouth]!.clone().sub(rest[J.head]!) };
