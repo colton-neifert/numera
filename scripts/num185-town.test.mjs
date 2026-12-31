@@ -18,9 +18,12 @@ test("placeholder name and a town area bigger than Oakstead", () => {
   assert.ok(T.townArea() > T.oaksteadArea(), `${T.townArea()} vs ${T.oaksteadArea()}`);
 });
 
-test("6-9 big houses with different shapes, about 1.5-2x Oakstead houses", () => {
-  assert.ok(T.TOWN_HOUSES.length >= 6 && T.TOWN_HOUSES.length <= 9);
-  assert.equal(new Set(T.TOWN_HOUSES.map((h) => h.shape)).size, T.TOWN_HOUSES.length);
+test("13 big houses with different shapes, about 1.5-2x Oakstead houses", () => {
+  assert.equal(T.TOWN_HOUSES.length, 13);
+  assert.equal(new Set(T.TOWN_HOUSES.slice(0, 8).map((h) => h.shape)).size, 8);
+  const added = T.TOWN_HOUSES.slice(8);
+  for (const key of ["wall", "roof"]) assert.equal(new Set(added.map((h) => h[key])).size, added.length);
+  assert.equal(new Set(added.map((h) => h.w + "x" + h.d)).size, added.length);
   for (const h of T.TOWN_HOUSES) assert.ok(Math.max(h.w, h.d) >= 16, h.id + " too small");
   const entries = T.newTownHouses();
   for (const e of entries) {

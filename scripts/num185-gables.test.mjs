@@ -7,8 +7,8 @@ const T = await jiti.import("../src/game/world3d/newTownRules.ts");
 const G = await jiti.import("../src/game/world3d/newTownGables.ts");
 const stub = () => null;
 const { House } = extract("src/game/world3d/NewTown.tsx",
-  ["WOOD", "DARK_WOOD", "STONE", "GLASS", "Box", "Gable", "gableShape", "BarnRoof", "Plinth", "House"],
-  { ...G, heightAt: () => 25.09, Chimney: stub, Windows: stub, Window: stub, Door: stub });
+  ["WOOD", "DARK_WOOD", "STONE", "GLASS", "Box", "Gable", "gableShape", "BarnRoof", "Plinth", "WallBox", "House"],
+  { ...G, heightAt: () => 25.09, Chimney: stub, SlopeTiles: stub, PlasterMaterial: stub, TimberFrame: stub, Windows: stub, Window: stub, Door: stub });
 
 function house(h) {
   const scene = toScene({ type: House, props: { h } });
@@ -73,5 +73,5 @@ test("every gabled house shape fills its end walls from the wall top to the unde
       }
     }
   }
-  assert.equal(total, 18);
+  assert.equal(total, 30);
 });

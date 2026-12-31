@@ -33,9 +33,9 @@ function collisions(route, pad = 0) {
   return hits;
 }
 
-test("twelve villagers include two boys playing catch, a hoop toss group, walkers, gardeners and chatters", () => {
+test("villagers include two boys playing catch, a hoop toss group, walkers, gardeners and chatters", () => {
   const vs = F.TOWN_VILLAGERS;
-  assert.ok(vs.length >= 8 && vs.length <= 12);
+  assert.ok(vs.length >= 8 && vs.length <= 22);
   assert.equal(new Set(vs.map((v) => v.id)).size, vs.length);
   assert.equal(new Set(vs.map((v) => v.name)).size, vs.length);
   const count = (a) => vs.filter((v) => v.activity === a).length;

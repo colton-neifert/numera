@@ -87,7 +87,7 @@ const reached = new Uint8Array(nx * nz);
   }
 }
 
-test("there are eight new town doors", () => assert.equal(T.TOWN_HOUSES.length, 8));
+test("there are thirteen new town doors", () => assert.equal(T.TOWN_HOUSES.length, 13));
 
 for (const h of T.TOWN_HOUSES) {
   test(h.name + ": walk to the door, enter, and leave outside facing away", () => {

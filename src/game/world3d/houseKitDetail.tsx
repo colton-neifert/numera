@@ -199,6 +199,7 @@ const WALL_COLORS = ["#f0d9a8", "#e8b98f", "#d9dfc0", "#efcfb8", "#cfe0dc", "#f1
 export const HouseTint = createContext<string | null>(null);
 export function houseWallTint(id: string, original: string, shape?: string): string {
   if (shape === "barn") return original;
+  if (["nt-sage", "nt-blue", "nt-rose", "nt-gold", "nt-lilac"].includes(id)) return original;
   let h = 0;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
   const order = ["nt-lshape", "nt-tall", "nt-long", "nt-tower", "nt-porch", "nt-barn", "nt-wide", "nt-cross",

@@ -113,6 +113,27 @@ export const TOWN_VILLAGERS: TownVillager[] = [
       "Anna and I meet here to talk in the afternoon.",
       "You can get fresh water from our wells. Please be careful near the edges.",
     ]),
+  // NUM-254: housemates share the new homes and return there at night.
+  folk("martha", "Martha", "nt-sage", "chat", ["#b56576", "#4a3528", "#d6a780"], { longHair: true, kit: "dress" },
+    [p(351, 429)], p(352.8, 429), ["I share the sage cottage with Eli. We have supper together every evening.", "We walk home when it gets dark, and leave the door ready for each other."]),
+  folk("eli", "Eli", "nt-sage", "chat", ["#4e7d6b", "#4a3528", "#d6a780"], { beard: true },
+    [p(352.8, 429)], p(351, 429), ["I share the sage cottage with Martha. We have supper together every evening.", "We walk home when it gets dark, and leave the door ready for each other."]),
+  folk("nora", "Nora", "nt-blue", "chat", ["#527ca6", "#4a3528", "#d6a780"], { longHair: true, kit: "dress" },
+    [p(396.5, 429)], p(394.7, 429), ["I share the blue two-storey house with Felix. We have supper together every evening.", "We walk home when it gets dark, and leave the door ready for each other."]),
+  folk("felix", "Felix", "nt-blue", "chat", ["#b68b43", "#4a3528", "#d6a780"], { beard: true },
+    [p(394.7, 429)], p(396.5, 429), ["I share the blue two-storey house with Nora. We have supper together every evening.", "We walk home when it gets dark, and leave the door ready for each other."]),
+  folk("grace", "Grace", "nt-rose", "chat", ["#a66d45", "#4a3528", "#d6a780"], { longHair: true, kit: "dress" },
+    [p(355, 486)], p(356.8, 486), ["I share the rose house with Adam. We have supper together every evening.", "We walk home when it gets dark, and leave the door ready for each other."]),
+  folk("adam", "Adam", "nt-rose", "chat", ["#6d719f", "#4a3528", "#d6a780"], { beard: true },
+    [p(356.8, 486)], p(355, 486), ["I share the rose house with Grace. We have supper together every evening.", "We walk home when it gets dark, and leave the door ready for each other."]),
+  folk("iris", "Iris", "nt-gold", "chat", ["#4f8d8a", "#4a3528", "#d6a780"], { longHair: true, kit: "dress" },
+    [p(306, 518.5)], p(306, 516.7), ["I share the golden house with Jonah. We have supper together every evening.", "We walk home when it gets dark, and leave the door ready for each other."]),
+  folk("jonah", "Jonah", "nt-gold", "chat", ["#b75e49", "#4a3528", "#d6a780"], { beard: true },
+    [p(306, 516.7)], p(306, 518.5), ["I share the golden house with Iris. We have supper together every evening.", "We walk home when it gets dark, and leave the door ready for each other."]),
+  folk("lucy", "Lucy", "nt-lilac", "chat", ["#80649e", "#4a3528", "#d6a780"], { longHair: true, kit: "dress" },
+    [p(385, 519)], p(385, 517.2), ["I share the lilac house with Peter. We have supper together every evening.", "We walk home when it gets dark, and leave the door ready for each other."]),
+  folk("peter", "Peter", "nt-lilac", "chat", ["#6e8548", "#4a3528", "#d6a780"], { beard: true },
+    [p(385, 517.2)], p(385, 519), ["I share the lilac house with Lucy. We have supper together every evening.", "We walk home when it gets dark, and leave the door ready for each other."]),
 ];
 
 export const CATCH_PLAYERS = TOWN_VILLAGERS.filter((v) => v.activity === "catch");

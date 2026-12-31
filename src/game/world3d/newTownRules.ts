@@ -78,6 +78,12 @@ export const TOWN_HOUSES: TownHouse[] = [
   { id: "nt-barn", name: "Barn house", shape: "barn", x: 336, z: 536, w: 20, d: 26, h: 5.2, door: "-z", wall: "#9c4a34", roof: "#5a4636" },
   { id: "nt-wide", name: "Wide stone house", shape: "wide", x: 392, z: 492, w: 24, d: 18, h: 5.0, door: "-x", wall: "#c4bcaa", roof: "#6e5a48" },
   { id: "nt-cross", name: "Cross house", shape: "cross", x: 318, z: 470, w: 18, d: 18, h: 5.0, door: "-x", wall: "#eadfc4", roof: "#8c4a3a" },
+  // NUM-254: five more homes for shared households around the village.
+  { id: "nt-sage", name: "Sage cottage", shape: "longlow", x: 338, z: 433, w: 18, d: 12, h: 3.8, door: "+x", wall: "#91b786", roof: "#4f6b4a" },
+  { id: "nt-blue", name: "Blue two-storey house", shape: "twostorey", x: 409, z: 433, w: 17, d: 15, h: 7.6, door: "-x", wall: "#83afd0", roof: "#405a7a" },
+  { id: "nt-rose", name: "Rose family house", shape: "wide", x: 341, z: 482, w: 20, d: 16, h: 4.8, door: "+x", wall: "#d99580", roof: "#a64b3c" },
+  { id: "nt-gold", name: "Golden south house", shape: "wide", x: 302, z: 532, w: 17, d: 19, h: 5.6, door: "-z", wall: "#dfbc68", roof: "#6d465e" },
+  { id: "nt-lilac", name: "Lilac family house", shape: "lshape", x: 389, z: 530, w: 22, d: 14, h: 4.5, door: "-z", wall: "#b29fc9", roof: "#b1763d" },
 ];
 
 export type Box = { x0: number; x1: number; z0: number; z1: number };
