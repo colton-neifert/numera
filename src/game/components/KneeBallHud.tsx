@@ -207,6 +207,7 @@ function ScorePanel() {
     let prevBlue = -1, prevRed = -1, prevClock = -1, prevBoost = -1, prevProg = -1, prevTeam = -1;
     let prevMessage: string | null = null;
     let prevHasBall: boolean | null = null;
+    let prevTouch: boolean | null = null;
     const tick = () => {
       const m = kneeLive.match;
       if (kneeLive.playing && m) {
@@ -245,9 +246,12 @@ function ScorePanel() {
           if (boostBar.current) boostBar.current.style.width = progPct + "%";
         }
         const has = heroHasBall();
-        if (has !== prevHasBall) {
+        const touch = kneeDevices.device === "touch";
+        if (has !== prevHasBall || touch !== prevTouch) {
           prevHasBall = has;
-          if (callBtn.current) callBtn.current.style.display = has ? "none" : "inline-flex";
+          prevTouch = touch;
+          if (boostBtn.current) boostBtn.current.style.display = touch ? "" : "none";
+          if (callBtn.current) callBtn.current.style.display = touch && !has ? "inline-flex" : "none";
         }
         if (kneeLive.message !== prevMessage) {
           prevMessage = kneeLive.message;
@@ -303,6 +307,7 @@ function ScorePanel() {
           type="button"
           data-testid="knee-ball-boost-btn"
           aria-label="Use speed boost"
+          style={{ display: kneeDevices.device === "touch" ? undefined : "none" }}
           className="pointer-events-auto relative flex min-h-9 touch-none flex-col items-center justify-center rounded-full border border-[#6fd4ff]/70 bg-[#14304a]/90 px-2.5 py-0.5 text-xs font-extrabold whitespace-nowrap text-[#dff6ff] select-none"
           onPointerDown={(e) => e.stopPropagation()}
           onClick={() => kneeBoost()}
@@ -317,6 +322,7 @@ function ScorePanel() {
           type="button"
           data-testid="knee-ball-call-btn"
           aria-label="Call for a pass"
+          style={{ display: kneeDevices.device === "touch" && !heroHasBall() ? "inline-flex" : "none" }}
           title="Call for a pass (E / Space)"
           className="pointer-events-auto inline-flex min-h-9 touch-none items-center justify-center rounded-full border border-[#ffe27a]/70 bg-[#523b0e]/85 px-2.5 text-xs font-extrabold whitespace-nowrap text-[#fff3b8] select-none"
           onPointerDown={(e) => e.stopPropagation()}

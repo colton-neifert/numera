@@ -98,6 +98,8 @@ function dragUp() {
   return -(lookDrag.y - padLookY.v);
 }
 
+let prevPadButtons: boolean[] = [];
+
 function blocked() {
   return Boolean(live.paused || live.talking);
 }
@@ -118,20 +120,20 @@ export function updateKneeInput(dt: number) {
     d.active = true;
     d.padPrev = padHeld;
     d.cancelPrev = padCancel;
-  if (padBoost && !d.boostPrev) {
-    d.device = "gamepad";
-    kneeBoost();
-  }
-  d.boostPrev = padBoost;
-  if (padCall && !d.callPrev) {
-    d.device = "gamepad";
-    kneeCallPass();
-  }
-  d.callPrev = padCall;
     d.boostPrev = padBoost;
     d.callPrev = padCall;
     d.device = isGamepadActive() ? "gamepad" : isPad() ? "touch" : "keyboard";
+    prevPadButtons = pad.buttons.slice();
   }
+
+  // Any deliberate controller input switches the HUD, including left-stick movement.
+  if (pad.connected) {
+    const newButton = pad.buttons.some((down, i) => down && !prevPadButtons[i]);
+    const stick = Math.hypot(pad.axes[0] ?? 0, pad.axes[1] ?? 0) > 0.3 ||
+      Math.hypot(pad.axes[2] ?? 0, pad.axes[3] ?? 0) > 0.3;
+    if (newButton || stick) d.device = "gamepad";
+  }
+  prevPadButtons = pad.buttons.slice();
 
   const axes = blocked() ? null : moveAxes();
   if (!axes || currentPadMode() === "menu") {
@@ -152,6 +154,17 @@ export function updateKneeInput(dt: number) {
     d.callPrev = padCall;
     return;
   }
+
+  if (padBoost && !d.boostPrev) {
+    d.device = "gamepad";
+    kneeBoost();
+  }
+  d.boostPrev = padBoost;
+  if (padCall && !d.callPrev) {
+    d.device = "gamepad";
+    kneeCallPass();
+  }
+  d.callPrev = padCall;
 
   if (padHeld && !d.padPrev) {
     if (!combined()) d.pressed = true;
@@ -293,6 +306,7 @@ export function installKneeInput(): () => void {
     const dy = e.clientY - lastY;
     lastX = e.clientX;
     lastY = e.clientY;
+    if (Math.abs(e.movementX || 0) + Math.abs(e.movementY || 0) > 0) d.device = "keyboard";
     if (blocked() || !kneeLive.aim || kneeLive.aim.preview) return;
     // Moving the mouse while holding V adjusts the aim; dragging with the left button does too.
     const locked = Boolean(document.pointerLockElement);
