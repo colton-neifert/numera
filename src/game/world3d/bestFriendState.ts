@@ -111,14 +111,16 @@ export function getFriendStage(): FriendStage {
 export function startFriendCine(kind: FriendCineKind): boolean {
   if (live.cine && live.cine.kind !== "friend") return false;
   const shots = kind === "play" ? FRIEND_PLAY_SHOTS : FRIEND_GOODBYE_SHOTS;
+  // The play cutscene always uses the open plaza beside Milo's home in Alderhaven.
+  const atHome = kind === "play" && !live.house && Math.hypot(live.x - FRIEND_HOME.x, live.z - FRIEND_HOME.z) < 86;
   friendLive.cine = {
     kind,
     shots,
     t: 0,
     shotIdx: 0,
     playedShot: -1,
-    originX: live.x,
-    originZ: live.z,
+    originX: atHome ? FRIEND_HOME.x - 1.8 : live.x,
+    originZ: atHome ? FRIEND_HOME.z + 0.6 : live.z,
     originYaw: live.yaw,
   };
   live.cine = { kind: "friend", phase: "talk", t: 0, short: false };
@@ -140,7 +142,7 @@ export function finishFriendCine(): void {
     g.setQuest(FRIEND_QUEST_KEY, 2);
     friendLive.goodbyePending = false;
     friendLive.walkingHome = true;
-    live.hint = `${FRIEND_NAME} headed home to Oakstead. You can still visit and chat with him anytime!`;
+    live.hint = `${FRIEND_NAME} headed home to Alderhaven. You can still visit and chat with him anytime!`;
   }
 }
 

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 import {
   BATTLES_BEFORE_MOM,
   FRIEND_CLIPS,
@@ -100,4 +101,27 @@ test("Milo story stages and cutscene shots are properly defined", () => {
     const p = path.join(process.cwd(), "public/game/sfx", `${c}.mp3`);
     assert.ok(fs.existsSync(p), `Missing voice clip: ${p}`);
   }
+});
+
+test("Milo and his play area are on open ground in Alderhaven", () => {
+  const probe = String.raw`
+globalThis.window={location:{search:"?island=1"},localStorage:{getItem:()=>null,setItem(){}},addEventListener(){}};globalThis.localStorage=window.localStorage;console.warn=()=>{};
+const A = await import("./src/game/world3d/alderhavenRules.ts");
+const F = await import("./src/game/world3d/bestFriendRules.ts");
+const W = await import("./src/game/world3d/field.ts");
+const ox = F.FRIEND_HOME.x - 1.8, oz = F.FRIEND_HOME.z + 0.6;
+const bad = [];
+for (let dx = -3; dx <= 10; dx += 0.5) {
+  for (let dz = -8; dz <= 3; dz += 0.5) {
+    const x = ox + dx, z = oz + dz;
+    if (Math.hypot(x - A.ALDERHAVEN.x, z - A.ALDERHAVEN.z) >= A.ALDERHAVEN.r ||
+        A.collideAlderhaven(x, z) || W.standingInWater(x, z) ||
+        A.ALDERHAVEN_NPCS.some(n => Math.hypot(x - n.x, z - n.z) < 3)) bad.push([x, z]);
+  }
+}
+console.log(JSON.stringify({bad, home:F.FRIEND_HOME, h:W.heightAt(F.FRIEND_HOME.x,F.FRIEND_HOME.z)}));
+`;
+  const raw = execFileSync(process.execPath, ["--import", "./scripts/_tsregister.mjs", "--input-type=module", "-e", probe], {cwd:process.cwd(),encoding:"utf8"});
+  const result = JSON.parse(raw.trim().split("\n").pop());
+  assert.deepEqual(result.bad, []);
 });

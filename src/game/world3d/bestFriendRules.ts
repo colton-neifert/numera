@@ -10,15 +10,15 @@ export const FRIEND_FIGHTS_KEY = "friend:milo:fights";
 
 /** Story stages stored in save quests[FRIEND_QUEST_KEY]. */
 export type FriendStage = 0 | 1 | 2;
-// 0 = unmet / waiting in Oakstead village ("Do you wanna be friends?")
+// 0 = unmet / waiting in Alderhaven village ("Do you wanna be friends?")
 // 1 = active companion (follows hero organically, fights monsters)
-// 2 = grounded by mom ("My mom found out..."), back home in Oakstead village as a friend to chat with
+// 2 = grounded by mom ("My mom found out..."), back home in Alderhaven village as a friend to chat with
 
 /** Number of monster battles Milo helps win before his mom finds out. */
 export const BATTLES_BEFORE_MOM = 3;
 
-/** Milo's home spot in Oakstead village green, right where the young hero naturally explores early. */
-export const FRIEND_HOME = { x: -4.2, z: -91.2 } as const;
+/** Open plaza southwest of Alderhaven's central fountain (2680, -420), clear of buildings and village games. */
+export const FRIEND_HOME = { x: 2669, z: -435 } as const;
 
 export const FRIEND_ACT_ACCEPT = "friend:milo:accept";
 export const FRIEND_ACT_DECLINE = "friend:milo:decline";
