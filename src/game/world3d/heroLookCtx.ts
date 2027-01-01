@@ -1,3 +1,5 @@
+import type { ReactNode, RefObject } from "react";
+import type * as THREE from "three";
 import { createContext, useContext } from "react";
 import type { HeroLookPick } from "../looks";
 import type { P2ProfileInfo } from "./partnerTagRules";
@@ -19,6 +21,18 @@ export type HeroLookCtxValue = {
   playerId?: "p1" | "p2";
   /** NUM-131: Player 2's real save-slot profile (for gear, glider, crown, mask, flippers). */
   p2Profile?: P2ProfileInfo | null;
+  /** Milo uses the young hero's own rig with independent clothes. */
+  companion?: {
+    vest: string;
+    scarf: string;
+    shirt: string;
+    pants: string;
+    boots: string;
+    scarfTailL: RefObject<THREE.Mesh | null>;
+    scarfTailR: RefObject<THREE.Mesh | null>;
+    handSword: ReactNode;
+    backSword: ReactNode;
+  };
 } | null;
 export const HeroLookCtx = createContext<HeroLookCtxValue>(null);
 export function useHeroLookCtx() {

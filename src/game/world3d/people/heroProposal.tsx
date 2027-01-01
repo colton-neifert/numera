@@ -20,7 +20,7 @@ import { readHeroExprInputs } from "../heroExprLive";
 import { useGame } from "../../store";
 import { heroWearShown } from "../../freshStart";
 import { useFreshHero } from "../freshHero";
-import { buildFor, heroAgeOf, heroLie, TEEN_HAIR_LOCKS, TEEN_BANG_DROP, TEEN_SPIKE_K } from "../../timeSkip";
+import { AGE_BUILD, buildFor, heroAgeOf, heroLie, TEEN_HAIR_LOCKS, TEEN_BANG_DROP, TEEN_SPIKE_K } from "../../timeSkip";
 import { useHeroLookCtx } from "../heroLookCtx";
 import { HeroStyleHair } from "../heroHairStyles";
 import { BOY_LOOK, clampLegH } from "../../looks";
@@ -1628,8 +1628,9 @@ function HeadPart({ G, face, puppet = false }: { G: Geos; face?: FaceRig; puppet
   });
   const ctx = useHeroLookCtx();
   const isP2Head = puppet || ctx?.playerId === "p2";
+  const isCompanion = Boolean(ctx?.companion);
   useFrame(({ clock }) => {
-    const on = isPlayerTagger(splitCoop.tag, isP2Head ? "p2" : "p1");
+    const on = !isCompanion && isPlayerTagger(splitCoop.tag, isP2Head ? "p2" : "p1");
     const pulse = on ? 1 + Math.sin(clock.elapsedTime * 9) * 0.14 : 1;
     for (const ref of tagEyes) {
       if (!ref.current) continue;
@@ -1734,15 +1735,92 @@ function LegSpace({ children }: { children: ReactNode }) {
   return <group scale={[1, LEG_K, 1]}>{children}</group>;
 }
 
+/* Milo's clothing follows the same sculpted torso as the young hero. */
+let COMPANION_CLOTHES: { vest: THREE.BufferGeometry; buttons: THREE.BufferGeometry; ring: THREE.BufferGeometry; front: THREE.BufferGeometry; tail: THREE.BufferGeometry } | null = null;
+function companionClothes() {
+  if (COMPANION_CLOTHES) return COMPANION_CLOTHES;
+  const rows: [number, number][] = [[0.855, 0.143], [0.91, 0.147], [0.97, 0.151], [1.04, 0.172], [1.1, 0.172], [1.165, 0.152], [1.22, 0.124], [1.25, 0.086]];
+  const pos: number[] = [];
+  const idx: number[] = [];
+  const n = 40;
+  rows.forEach(([y, r], j) => {
+    const opening = y > 1.08 ? 0.15 + (y - 1.08) * 3.1 : 0.15;
+    for (let i = 0; i <= n; i++) {
+      const a = opening + ((Math.PI * 2 - 2 * opening) * i) / n;
+      pos.push(Math.sin(a) * r, y, -Math.cos(a) * r * 0.75);
+      if (j < rows.length - 1 && i < n) {
+        const k = j * (n + 1) + i;
+        idx.push(k, k + 1, k + n + 1, k + 1, k + n + 2, k + n + 1);
+      }
+    }
+  });
+  const vest = new THREE.BufferGeometry();
+  vest.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  const uv: number[] = [];
+  for (let i = 0; i < pos.length; i += 3) uv.push(pos[i]! * 3, pos[i + 1]! * 3);
+  vest.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  vest.setIndex(idx);
+  vest.computeVertexNormals();
+  const buttons = mergeGeos([0.93, 1.0, 1.07].map((y, i) => {
+    const g = new THREE.SphereGeometry(0.009, 10, 8);
+    g.scale(1, 1, 0.45);
+    g.translate(0.035, y, -([0.15, 0.16, 0.172][i]! * 0.75) - 0.003);
+    return g;
+  }));
+  const ring = sweep(Array.from({ length: 16 }, (_, i) => {
+    const a = (i / 16) * Math.PI * 2;
+    return V(Math.sin(a) * 0.073, 1.272 - 0.01 * Math.cos(a), -Math.cos(a) * 0.065);
+  }), () => 0.024, { closed: true, segs: 40, n: 10, flat: 0.8, up: V(0, 1, 0) });
+  const front = new THREE.BufferGeometry();
+  front.setAttribute("position", new THREE.Float32BufferAttribute([
+    -0.075, 1.265, -0.065, 0, 1.25, -0.105, 0.075, 1.265, -0.065,
+    0, 1.14, -0.139,
+  ], 3));
+  front.setAttribute("uv", new THREE.Float32BufferAttribute([0, 1, 0.5, 1, 1, 1, 0.5, 0], 2));
+  front.setIndex([0, 1, 3, 1, 2, 3]);
+  front.computeVertexNormals();
+  const tail = sweep([V(0, 0, 0), V(0.003, -0.06, 0), V(0, -0.14, 0)], (t) => 0.025 - 0.006 * t,
+    { segs: 8, n: 10, flat: 0.3, capStart: true, capEnd: true, up: V(0, 0, 1) });
+  COMPANION_CLOTHES = { vest, buttons, ring, front, tail };
+  return COMPANION_CLOTHES;
+}
+const companionCloth = (c: string) => mat("companion-" + c, () =>
+  patch(new THREE.MeshLambertMaterial({ color: c, map: weaveTex(), side: THREE.DoubleSide }), "pro-cloth", null));
+
+function CompanionClothes() {
+  const c = useHeroLookCtx()?.companion;
+  const g = useMemo(companionClothes, []);
+  if (!c) return null;
+  return (
+    <group name="milo-clothes">
+      <mesh geometry={g.vest} material={companionCloth(c.vest)} castShadow receiveShadow />
+      <mesh geometry={g.buttons} material={leather("#7a5232")} />
+      <mesh geometry={g.ring} material={cloth(c.scarf)} castShadow />
+      <mesh geometry={g.front} material={companionCloth(c.scarf)} castShadow />
+      <mesh ref={c.scarfTailL} geometry={g.tail} position={[-0.035, 1.26, 0.09]} material={cloth(c.scarf)} castShadow />
+      <mesh ref={c.scarfTailR} geometry={g.tail} position={[0.035, 1.26, 0.09]} scale={[0.9, 0.85, 1]} material={cloth(c.scarf)} castShadow />
+      {c.backSword}
+    </group>
+  );
+}
+
 function TorsoPart({ B }: { B: Body }) {
   const pal = usePal();
   const skinT = useBodySkinTint();
+  const companion = useHeroLookCtx()?.companion;
   const ov = cloth(pal.overalls);
   return (
     <TorsoSpace>
       <mesh geometry={B.neck} material={skinMat(false, skinT)} castShadow />
       <mesh geometry={B.torso} userData={KNEE_SHIRT_TAG} material={cloth(pal.shirt)} castShadow />
       <mesh geometry={B.collar} userData={KNEE_SHIRT_TAG} material={cloth(pal.shirt)} castShadow />
+      {companion ? (
+        <>
+          <mesh geometry={B.waistband} material={ov} castShadow />
+          <CompanionClothes />
+        </>
+      ) : (
+        <>
       <mesh geometry={B.bib} userData={KNEE_SHIRT_TAG} material={ov} castShadow />
       <mesh geometry={B.bibPocket} userData={KNEE_SHIRT_TAG} material={ov} castShadow />
       <mesh geometry={B.waistband} userData={KNEE_SHIRT_TAG} material={ov} castShadow />
@@ -1756,6 +1834,8 @@ function TorsoPart({ B }: { B: Body }) {
       {B.strapBtn.map((g, i) => (
         <mesh key={`on${i}`} geometry={g} material={plain(C.brass, true)} />
       ))}
+        </>
+      )}
       <mesh geometry={B.strap} material={leather(pal.leather)} castShadow />
       <mesh geometry={B.belt} material={leather(pal.leather)} castShadow />
       <mesh geometry={B.buckle} material={plain(C.brass, true)} />
@@ -2047,6 +2127,8 @@ const liveOf = () => live;
 /** NUM-93: a puppet rig (Player 2) reads none of Player 1's live state: neutral sword-carrying stand-in values. */
 const PUPPET_LIVE = { holding: "sword", blade: "steel", swinging: false, swingKind: 0, swingU: 0, qaSwing: null, shieldUp: false, bigDaddy: false, mounted: false, rideKind: "", itemsAway: false, climbing: null, titlePose: false, playT: 0, reachBackAt: -99, gliding: false } as unknown as typeof live;
 
+const COMPANION_BUILD = { ...AGE_BUILD.young, tall: AGE_BUILD.young.tall * 0.95 };
+
 export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigRefs; gear?: HeroRigGear; puppet?: boolean }) {
   const G = useMemo(() => (GEOS ??= build()), []);
   const B = G.bodyRig;
@@ -2055,7 +2137,7 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
   const lookCtx = useHeroLookCtx();
   const isP2 = lookCtx?.playerId === "p2";
   const p1Age = useGame((s) => heroAgeOf(heroWearShown(s, fresh).quests));
-  const AB = buildFor(lookCtx?.questsOverride ? heroAgeOf(lookCtx.questsOverride) : p1Age);
+  const AB = lookCtx?.companion ? COMPANION_BUILD : buildFor(lookCtx?.questsOverride ? heroAgeOf(lookCtx.questsOverride) : p1Age);
   const P = useMemo(() => {
     const waist = V(0, HIP_Y * LEG_K + 0.04, 0);
     const neck = V(0, HEAD_PIVOT_Y, 0);
@@ -2554,7 +2636,7 @@ export function HeroProposalRig({ refs, gear, puppet = false }: { refs: HeroRigR
                     <HandPart G={G} B={B} i={i} tilt={0} open={J.open[i]} fist={J.fist[i]} mudra={J.mudra[i]} />
                   </group>
                   {i === 0 ? <group ref={mBow} name="nhBowMount" position={[MOUNT.bowHand.x, MOUNT.bowHand.y, MOUNT.bowHand.z]} scale={1 / RIG_K} /> : null}
-                  {i === 1 ? <group ref={mHand} name="nhHandMount" position={[MOUNT.hand.x, MOUNT.hand.y, MOUNT.hand.z]} scale={1 / RIG_K} /> : null}
+                  {i === 1 ? <group ref={mHand} name="nhHandMount" position={[MOUNT.hand.x, MOUNT.hand.y, MOUNT.hand.z]} scale={1 / RIG_K}>{lookCtx?.companion?.handSword}</group> : null}
                 </group>
               </group>
             </group>

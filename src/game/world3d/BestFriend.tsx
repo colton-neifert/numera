@@ -18,7 +18,10 @@ import { inTown } from "./newTownRules";
 import { live } from "./live";
 import { useGame } from "../store";
 import { sfx } from "../audio";
-import { lamb } from "./mats";
+import { HeroProposalRig, type HeroRigRefs } from "./people/heroProposal";
+import { HeroLookCtx } from "./heroLookCtx";
+import { HERO_LOOK, type HumanLook } from "./heroLookData";
+import { BOY_LOOK } from "../looks";
 import { HeroSword } from "./heroes";
 import { setThinWords } from "./overheadWords";
 import type { WorldId } from "../types";
@@ -56,6 +59,22 @@ const BATTLE_CALLOUT_TEXTS = [
   "Yeah! We make the best team!",
 ];
 
+const MILO_LOOK: HumanLook = {
+  ...HERO_LOOK,
+  hair: "#a34820",
+  hairStyle: "curly",
+  tunic: "#2f7d6e",
+  shirt: "#efe5cf",
+  scarf: "#e07b28",
+  pants: "#4d463e",
+  pantsOwn: true,
+  boots: "#7a5030",
+  kit: "vest",
+  freckles: true,
+};
+
+const MILO_YOUNG_QUESTS: Record<string, number> = {};
+
 type Props = {
   worldId: WorldId;
   collide: (x: number, z: number) => { x: number; z: number } | null;
@@ -89,6 +108,18 @@ export function BestFriend({ worldId, collide, paused }: Props) {
   const forearmR = useRef<THREE.Group>(null);
   const legL = useRef<THREE.Group>(null);
   const legR = useRef<THREE.Group>(null);
+  const torsoAnchor = useRef<THREE.Group>(null);
+  const forearmL = useRef<THREE.Group>(null);
+  const lHand = useRef<THREE.Group>(null);
+  const rHand = useRef<THREE.Group>(null);
+  const lShin = useRef<THREE.Group>(null);
+  const rShin = useRef<THREE.Group>(null);
+  const lBoot = useRef<THREE.Group>(null);
+  const rBoot = useRef<THREE.Group>(null);
+  const anchors = useMemo<HeroRigRefs>(() => ({
+    root, torso: torsoAnchor, head, lArm: armL, rArm: armR, lFore: forearmL, rFore: forearmR,
+    lHand, rHand, lLeg: legL, rLeg: legR, lShin, rShin, lBoot, rBoot,
+  }), []);
   const scarfTailL = useRef<THREE.Mesh>(null);
   const scarfTailR = useRef<THREE.Mesh>(null);
   const swordHand = useRef<THREE.Group>(null);
@@ -665,7 +696,7 @@ export function BestFriend({ worldId, collide, paused }: Props) {
     if (calloutSprite.current) {
       const alpha = friendLive.calloutLeft > 0 ? Math.min(1, friendLive.calloutLeft / 0.35) : 0;
       setThinWords(calloutSprite.current, friendLive.callout, alpha, 0.24, "#fff6d8");
-      calloutSprite.current.position.y = 1.62;
+      calloutSprite.current.position.y = 1.9;
     }
   });
 
@@ -808,8 +839,15 @@ export function BestFriend({ worldId, collide, paused }: Props) {
       }
 
       armR.current.rotation.set(rx, ry, rz);
-      forearmR.current.rotation.set(fx, 0, 0);
+      forearmR.current.rotation.set(-fx, 0, 0);
     }
+
+    // Bend the knees as Milo walks, following the hero rig's joint directions.
+    if (lShin.current && rShin.current) {
+      lShin.current.rotation.set(-0.06 - Math.max(0, -c) * 0.65 * runK, 0, 0);
+      rShin.current.rotation.set(-0.06 - Math.max(0, c) * 0.65 * runK, 0, 0);
+    }
+    forearmL.current?.rotation.set(opts.waving ? 0.35 : 0.18, 0, 0);
 
     // Neckerchief tail flutter
     const flutter = Math.sin(opts.phase * 1.7) * (0.12 + runK * 0.35);
@@ -836,274 +874,59 @@ export function BestFriend({ worldId, collide, paused }: Props) {
     }
   }
 
-  // Palette for Milo — unique, warm, kid-adventurer look
-  const SKIN = "#efc09a";
-  const HAIR = "#7c4424";
-  const HAIR_HI = "#985832";
-  const VEST = "#2f7d6e";
-  const SHIRT = "#efe5cf";
-  const SCARF = "#e07b28";
-  const SHORTS = "#4d463e";
-  const SOCKS = "#467054";
-  const BOOTS = "#7a5030";
-  const BELT = "#523520";
-
   return (
     <group ref={root} name="best-friend-milo">
       <group ref={body}>
-        {/* === SHORT KID LEGS (y: 0..0.44) === */}
-        <group ref={legL} position={[-0.085, 0.44, 0]}>
-          {/* Shorts leg */}
-          <mesh position={[0, -0.09, 0]} castShadow>
-            <capsuleGeometry args={[0.058, 0.11, 5, 10]} />
-            {lamb(SHORTS, { kind: "cloth" })}
-          </mesh>
-          {/* Knee + sock */}
-          <mesh position={[0, -0.23, 0]} castShadow>
-            <capsuleGeometry args={[0.043, 0.12, 5, 8]} />
-            {lamb(SOCKS, { kind: "cloth" })}
-          </mesh>
-          {/* Cuffed leather boot */}
-          <mesh position={[0, -0.36, -0.02]} castShadow>
-            <boxGeometry args={[0.095, 0.12, 0.155]} />
-            {lamb(BOOTS, { kind: "leather" })}
-          </mesh>
-          <mesh position={[0, -0.295, 0]} castShadow>
-            <cylinderGeometry args={[0.056, 0.052, 0.04, 10]} />
-            {lamb("#8e623d", { kind: "leather" })}
-          </mesh>
+        {/* Milo's existing movement and gestures drive the young hero's shared rig. */}
+        <group ref={torsoAnchor} position={[0, 0.58, 0]}>
+          <group ref={head} />
+          <group ref={armL}><group ref={forearmL} /></group>
+          <group ref={armR}><group ref={forearmR} /></group>
         </group>
-
-        <group ref={legR} position={[0.085, 0.44, 0]}>
-          <mesh position={[0, -0.09, 0]} castShadow>
-            <capsuleGeometry args={[0.058, 0.11, 5, 10]} />
-            {lamb(SHORTS, { kind: "cloth" })}
-          </mesh>
-          <mesh position={[0, -0.23, 0]} castShadow>
-            <capsuleGeometry args={[0.043, 0.12, 5, 8]} />
-            {lamb(SOCKS, { kind: "cloth" })}
-          </mesh>
-          <mesh position={[0, -0.36, -0.02]} castShadow>
-            <boxGeometry args={[0.095, 0.12, 0.155]} />
-            {lamb(BOOTS, { kind: "leather" })}
-          </mesh>
-          <mesh position={[0, -0.295, 0]} castShadow>
-            <cylinderGeometry args={[0.056, 0.052, 0.04, 10]} />
-            {lamb("#8e623d", { kind: "leather" })}
-          </mesh>
-        </group>
-
-        {/* === COMPACT KID TORSO (y: 0.44..0.84) === */}
-        <mesh position={[0, 0.47, 0]} castShadow>
-          <sphereGeometry args={[0.145, 12, 10]} />
-          {lamb(SHORTS, { kind: "cloth" })}
-        </mesh>
-        {/* Cream undershirt */}
-        <mesh position={[0, 0.65, 0]} scale={[1.05, 1.0, 0.88]} castShadow>
-          <capsuleGeometry args={[0.135, 0.22, 6, 12]} />
-          {lamb(SHIRT, { kind: "cloth" })}
-        </mesh>
-        {/* Forest-teal adventure vest */}
-        <mesh position={[0, 0.64, 0.01]} scale={[1.12, 1.0, 0.94]} castShadow>
-          <cylinderGeometry args={[0.138, 0.148, 0.34, 12]} />
-          {lamb(VEST, { kind: "cloth" })}
-        </mesh>
-        {/* Vest front cream V-opening */}
-        <mesh position={[0, 0.72, -0.125]} castShadow>
-          <boxGeometry args={[0.08, 0.15, 0.02]} />
-          {lamb(SHIRT, { kind: "cloth" })}
-        </mesh>
-        {/* Leather belt + gold buckle + side pouch */}
-        <mesh position={[0, 0.50, 0]} castShadow>
-          <cylinderGeometry args={[0.154, 0.154, 0.045, 14]} />
-          {lamb(BELT, { kind: "leather" })}
-        </mesh>
-        <mesh position={[0, 0.50, -0.15]} castShadow>
-          <boxGeometry args={[0.055, 0.05, 0.02]} />
-          {lamb("#d8ae42", { kind: "metal" })}
-        </mesh>
-        <mesh position={[-0.16, 0.48, 0.02]} rotation={[0, 0, 0.14]} castShadow>
-          <boxGeometry args={[0.065, 0.095, 0.085]} />
-          {lamb("#8c5c34", { kind: "leather" })}
-        </mesh>
-
-        {/* Sunset-amber neckerchief + fluttering tails */}
-        <mesh position={[0, 0.825, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-          <torusGeometry args={[0.115, 0.032, 8, 16]} />
-          {lamb(SCARF, { kind: "cloth" })}
-        </mesh>
-        <mesh position={[0, 0.785, -0.115]} rotation={[0.35, 0, 0]} castShadow>
-          <coneGeometry args={[0.075, 0.11, 4]} />
-          {lamb(SCARF, { kind: "cloth" })}
-        </mesh>
-        <mesh ref={scarfTailL} position={[-0.04, 0.78, 0.12]} castShadow>
-          <boxGeometry args={[0.045, 0.14, 0.018]} />
-          {lamb(SCARF, { kind: "cloth" })}
-        </mesh>
-        <mesh ref={scarfTailR} position={[0.04, 0.77, 0.12]} castShadow>
-          <boxGeometry args={[0.042, 0.12, 0.018]} />
-          {lamb("#c9651c", { kind: "cloth" })}
-        </mesh>
-
-        {/* Sheathed sword diagonally on Milo's back when peaceful */}
-        <group ref={swordBack} position={[0.03, 0.66, 0.155]} rotation={[0.12, 0, 2.52]}>
-          <HeroSword scale={0.72} />
-        </group>
-
-        {/* === THIN KID ARMS (y: 0.78) === */}
-        <group ref={armL} position={[-0.18, 0.77, 0]}>
-          {/* Rolled cream sleeve */}
-          <mesh position={[0, -0.06, 0]} castShadow>
-            <capsuleGeometry args={[0.048, 0.08, 5, 8]} />
-            {lamb(SHIRT, { kind: "cloth" })}
-          </mesh>
-          {/* Thin kid forearm */}
-          <mesh position={[0, -0.19, 0]} castShadow>
-            <capsuleGeometry args={[0.036, 0.14, 5, 8]} />
-            {lamb(SKIN, { kind: "skin" })}
-          </mesh>
-          {/* Kid hand */}
-          <mesh position={[0, -0.29, 0]} castShadow>
-            <sphereGeometry args={[0.042, 8, 8]} />
-            {lamb(SKIN, { kind: "skin" })}
-          </mesh>
-        </group>
-
-        <group ref={armR} position={[0.18, 0.77, 0]}>
-          <mesh position={[0, -0.06, 0]} castShadow>
-            <capsuleGeometry args={[0.048, 0.08, 5, 8]} />
-            {lamb(SHIRT, { kind: "cloth" })}
-          </mesh>
-          <group ref={forearmR} position={[0, -0.14, 0]}>
-            <mesh position={[0, -0.07, 0]} castShadow>
-              <capsuleGeometry args={[0.036, 0.13, 5, 8]} />
-              {lamb(SKIN, { kind: "skin" })}
-            </mesh>
-            <mesh position={[0, -0.16, 0]} castShadow>
-              <sphereGeometry args={[0.042, 8, 8]} />
-              {lamb(SKIN, { kind: "skin" })}
-            </mesh>
-            {/* Drawn kid-sized sword in right hand */}
-            <group ref={swordHand} position={[0, -0.17, -0.04]} rotation={[Math.PI / 2, 0, 0]} visible={false}>
-              <HeroSword scale={0.72} />
+        <group ref={legL}><group ref={lShin} /></group>
+        <group ref={legR}><group ref={rShin} /></group>
+        <group position={[0, 0.165, 0]}>
+          <group scale={1.1}>
+            <group position={[0, 0.04, 0]}>
+              <HeroLookCtx.Provider value={{
+                look: {
+                  ...BOY_LOOK,
+                  hair: MILO_LOOK.hair,
+                  skin: MILO_LOOK.skin,
+                  eyes: "#2f7a9c",
+                  hairStyle: "curly",
+                  freckles: true,
+                },
+                plainLook: true,
+                questsOverride: MILO_YOUNG_QUESTS,
+                companion: {
+                  vest: MILO_LOOK.tunic,
+                  scarf: MILO_LOOK.scarf!,
+                  shirt: MILO_LOOK.shirt!,
+                  pants: MILO_LOOK.pants,
+                  boots: MILO_LOOK.boots,
+                  scarfTailL,
+                  scarfTailR,
+                  handSword: (
+                    <group ref={swordHand} position={[0, -0.065, -0.02]} rotation={[Math.PI / 2, 0, 0]} visible={false}>
+                      <HeroSword scale={0.72} />
+                    </group>
+                  ),
+                  backSword: (
+                    <group ref={swordBack} position={[0.0, 1.02, 0.165]} rotation={[0.12, 0, -0.62]}>
+                      <HeroSword scale={0.65} />
+                    </group>
+                  ),
+                },
+              }}>
+                <HeroProposalRig refs={anchors} puppet />
+              </HeroLookCtx.Provider>
             </group>
           </group>
         </group>
 
-        {/* === BIG ROUND KID HEAD & EXPRESSIVE FACE (y: 0.85..1.28) === */}
-        <group ref={head} position={[0, 0.86, 0]}>
-          {/* Neck */}
-          <mesh position={[0, 0.02, 0]} castShadow>
-            <cylinderGeometry args={[0.058, 0.064, 0.07, 10]} />
-            {lamb(SKIN, { kind: "skin" })}
-          </mesh>
-          {/* Round kid skull (big relative to body!) */}
-          <mesh position={[0, 0.21, 0]} scale={[1.07, 1.0, 1.03]} castShadow>
-            <sphereGeometry args={[0.195, 16, 14]} />
-            {lamb(SKIN, { kind: "skin" })}
-          </mesh>
-          {/* Cute button nose */}
-          <mesh position={[0, 0.185, -0.195]} scale={[0.9, 0.78, 0.9]} castShadow>
-            <sphereGeometry args={[0.026, 8, 8]} />
-            {lamb("#e3ac84", { kind: "skin" })}
-          </mesh>
-          {/* Warm rosy kid cheeks */}
-          <mesh position={[-0.095, 0.165, -0.168]} scale={[1.2, 0.7, 0.4]}>
-            <sphereGeometry args={[0.032, 8, 6]} />
-            <meshBasicMaterial color="#e88a78" transparent opacity={0.28} />
-          </mesh>
-          <mesh position={[0.095, 0.165, -0.168]} scale={[1.2, 0.7, 0.4]}>
-            <sphereGeometry args={[0.032, 8, 6]} />
-            <meshBasicMaterial color="#e88a78" transparent opacity={0.28} />
-          </mesh>
-          {/* Kid ears */}
-          <mesh position={[-0.20, 0.195, 0.01]} scale={[0.55, 0.95, 0.75]} castShadow>
-            <sphereGeometry args={[0.044, 8, 8]} />
-            {lamb(SKIN, { kind: "skin" })}
-          </mesh>
-          <mesh position={[0.20, 0.195, 0.01]} scale={[0.55, 0.95, 0.75]} castShadow>
-            <sphereGeometry args={[0.044, 8, 8]} />
-            {lamb(SKIN, { kind: "skin" })}
-          </mesh>
-
-          {/* Big expressive friendly kid eyes (bigger than real, not chibi, clean on face surface) */}
-          {([-1, 1] as const).map((side) => (
-            <group key={side} position={[side * 0.072, 0.212, -0.182]} rotation={[0, side * -0.18, 0]}>
-              <mesh scale={[1.0, 1.14, 0.45]}>
-                <sphereGeometry args={[0.036, 12, 10]} />
-                <meshBasicMaterial color="#fbfaf6" />
-              </mesh>
-              <mesh position={[0, -0.002, -0.014]} scale={[1.0, 1.1, 0.4]}>
-                <sphereGeometry args={[0.024, 12, 10]} />
-                <meshBasicMaterial color="#2f7a9c" />
-              </mesh>
-              <mesh position={[0, -0.002, -0.020]} scale={[1.0, 1.08, 0.35]}>
-                <sphereGeometry args={[0.013, 10, 8]} />
-                <meshBasicMaterial color="#181c24" />
-              </mesh>
-              <mesh position={[side * -0.008, 0.009, -0.023]}>
-                <sphereGeometry args={[0.0065, 8, 6]} />
-                <meshBasicMaterial color="#ffffff" />
-              </mesh>
-              <mesh position={[0, 0.032, -0.008]} rotation={[0, 0, side * -0.08]}>
-                <boxGeometry args={[0.064, 0.010, 0.014]} />
-                <meshBasicMaterial color="#3c2214" />
-              </mesh>
-            </group>
-          ))}
-          {/* Expressive kid eyebrows */}
-          <mesh position={[-0.074, 0.272, -0.184]} rotation={[0, 0.16, 0.10]}>
-            <boxGeometry args={[0.062, 0.014, 0.016]} />
-            {lamb("#5a2e16", { kind: "hair" })}
-          </mesh>
-          <mesh position={[0.074, 0.272, -0.184]} rotation={[0, -0.16, -0.10]}>
-            <boxGeometry args={[0.062, 0.014, 0.016]} />
-            {lamb("#5a2e16", { kind: "hair" })}
-          </mesh>
-          {/* Friendly kid smile */}
-          <mesh position={[0, 0.132, -0.186]} rotation={[0, 0, Math.PI]}>
-            <torusGeometry args={[0.032, 0.0085, 6, 12, Math.PI]} />
-            <meshBasicMaterial color="#7d3c2d" />
-          </mesh>
-
-          {/* Tousled chestnut-auburn hair + signature cowlick */}
-          <mesh position={[0, 0.255, 0.025]} scale={[1.14, 0.96, 1.12]} castShadow>
-            <sphereGeometry args={[0.195, 14, 12]} />
-            {lamb(HAIR, { kind: "hair" })}
-          </mesh>
-          {/* Messy front bangs */}
-          {[
-            [-0.10, 0.34, -0.14, 0.065, 0.25],
-            [-0.02, 0.36, -0.16, 0.072, -0.12],
-            [0.07, 0.35, -0.15, 0.068, -0.32],
-            [0.14, 0.31, -0.11, 0.058, -0.45],
-            [-0.15, 0.30, -0.10, 0.055, 0.42],
-          ].map((b, i) => (
-            <mesh key={i} position={[b[0]!, b[1]!, b[2]!]} rotation={[0.45, 0, b[4]!]} castShadow>
-              <coneGeometry args={[b[3]!, 0.13, 6]} />
-              {lamb(i % 2 === 0 ? HAIR : HAIR_HI, { kind: "hair" })}
-            </mesh>
-          ))}
-          {/* Back messy hair tufts */}
-          {[
-            [-0.11, 0.17, 0.17, 0.07],
-            [0, 0.16, 0.19, 0.075],
-            [0.11, 0.17, 0.17, 0.07],
-          ].map((b, i) => (
-            <mesh key={i} position={[b[0]!, b[1]!, b[2]!]} rotation={[-0.65, 0, 0]} castShadow>
-              <coneGeometry args={[b[3]!, 0.14, 6]} />
-              {lamb(HAIR, { kind: "hair" })}
-            </mesh>
-          ))}
-          {/* Signature playful top cowlick! */}
-          <mesh position={[0.02, 0.45, -0.02]} rotation={[0.25, 0.2, -0.45]} castShadow>
-            <coneGeometry args={[0.036, 0.12, 6]} />
-            {lamb(HAIR_HI, { kind: "hair" })}
-          </mesh>
-        </group>
-
         {/* Glowing sword slash arc during active attacks */}
-        <mesh ref={slashArc} position={[0, 0.72, -0.65]} visible={false}>
+        <mesh ref={slashArc} position={[0, 1.0, -0.65]} visible={false}>
           <ringGeometry args={[0.45, 0.95, 16, 1, 0, Math.PI * 0.85]} />
           <meshBasicMaterial color="#ffe89c" transparent opacity={0.6} side={THREE.DoubleSide} depthWrite={false} />
         </mesh>

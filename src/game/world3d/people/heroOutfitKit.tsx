@@ -64,10 +64,12 @@ export function usePal(): Pal {
   const tunic = ctx?.look.tunic ?? "";
   const official = ctx ? BOY_LOOK.tunic : "";
   const dye = !id && tunic && tunic.toLowerCase() !== official.toLowerCase() ? tunic.toLowerCase() : "";
+  const companion = ctx?.companion;
   return useMemo(() => {
     const pal = { ...DEFAULT_PAL, ...(PAL[kitKey(id)] ?? {}) };
+    if (companion) return { ...pal, shirt: companion.shirt, overalls: companion.pants, boot: companion.boots };
     return dye ? { ...pal, overalls: dye } : pal;
-  }, [id, dye]);
+  }, [id, dye, companion?.shirt, companion?.pants, companion?.boots, Boolean(companion)]);
 }
 
 /* ------------------------------------------------------------------ materials */
